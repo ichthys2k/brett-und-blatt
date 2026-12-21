@@ -21,4 +21,4 @@ bub:biologie:kl10-04:p-xy	Brett & Blatt::Biologie::Erbgänge und Stammbäume	XY	
 bub:biologie:kl10-04:p-quadrat	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Quadrat im Stammbaum	männliche Person	fach::biologie klasse::10 niveau::e
 bub:biologie:kl10-04:p-kreis	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Kreis im Stammbaum	weibliche Person	fach::biologie klasse::10 niveau::e
 bub:biologie:kl10-04:p-gefuellt	Brett & Blatt::Biologie::Erbgänge und Stammbäume	ausgefülltes Zeichen	Person mit dem Merkmal	fach::biologie klasse::10 niveau::e
-bub:biologie:kl10-04:p-linie	Brett & Blatt::Biologie::Erbgänge und Stammbäume	waagrechte Verbindungslinie	Elternpaar	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-04:p-linie	Brett & Blatt::Biologie::Erbgänge und Stammbäume	waagrechte Linie zwischen Kreis und Quadrat	Elternpaar	fach::biologie klasse::10 niveau::e

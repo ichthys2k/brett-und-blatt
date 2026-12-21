@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"chemie-kl9-02-schaetzen","name":"Chemie Klasse 9 – Metalle (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-02:s-fe-schmelz	Brett & Blatt::Chemie::Metalle	Bei ungefähr welcher Temperatur schmilzt reines Eisen?	1538	°C	200	3000	Reines Eisen schmilzt bei rund 1538 °C.	Gerundeter Tabellenwert bei Normaldruck	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:s-cu-schmelz	Brett & Blatt::Chemie::Metalle	Bei ungefähr welcher Temperatur schmilzt reines Kupfer?	1085	°C	100	3000	Kupfer schmilzt bei rund 1085 °C.	Gerundeter Tabellenwert bei Normaldruck	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:s-al-schmelz	Brett & Blatt::Chemie::Metalle	Bei ungefähr welcher Temperatur schmilzt Aluminium?	660	°C	50	2000	Aluminium schmilzt bei rund 660 °C. Das erleichtert das Einschmelzen von Schrott.	Gerundeter Tabellenwert bei Normaldruck	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:s-w-schmelz	Brett & Blatt::Chemie::Metalle	Bei ungefähr welcher Temperatur schmilzt Wolfram, das Metall mit dem höchsten Schmelzpunkt?	3422	°C	500	5000	Wolfram schmilzt erst bei rund 3420 °C. Deshalb diente es als Glühdraht.	Gerundeter Tabellenwert bei Normaldruck	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-02:s-cu-dichte	Brett & Blatt::Chemie::Metalle	Wie viel Gramm wiegt ein Würfel Kupfer mit 1 cm Kantenlänge ungefähr?	8,96	g	1	20	Kupfer hat eine Dichte von rund 8,96 g je cm³.	Gerundeter Tabellenwert bei Normaldruck	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:s-gold585	Brett & Blatt::Chemie::Metalle	Wie viel Gramm reines Gold stecken in 100 g Gold mit dem Stempel 585?	58,5	g	10	90	Der Stempel 585 bedeutet 585 Tausendstel Gold, also 58,5 g in 100 g.		fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:s-roheisen-c	Brett & Blatt::Chemie::Metalle	Wie viel Prozent Kohlenstoff enthält Roheisen ungefähr?	4	%	0	20	Roheisen enthält etwa 4 % Kohlenstoff. Das macht es spröde.		fach::chemie klasse::9 niveau::e

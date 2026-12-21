@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"chemie-kl8-05-schaetzen","name":"Chemie Klasse 8 – Atome und Ionen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-05:s-masse	Brett & Blatt::Chemie::Atome und Ionen	Ungefähr wie viele Elektronen sind zusammen so schwer wie ein Proton?	1836	Elektronen	100	5000	Ein Proton hat rund 1836-mal so viel Masse wie ein Elektron.	CODATA 2022	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-05:s-thomson	Brett & Blatt::Chemie::Atome und Ionen	In welchem Jahr wies Joseph John Thomson das Elektron nach?	1897		1800	1950	Thomson untersuchte Kathodenstrahlen und erkannte 1897, dass sie aus sehr leichten negativen Teilchen bestehen.	Geschichte der Physik, Veröffentlichung Thomsons von 1897	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-05:s-rutherford	Brett & Blatt::Chemie::Atome und Ionen	In welchem Jahr stellte Ernest Rutherford sein Kern-Hülle-Modell vor?	1911		1850	1960	Rutherford deutete 1911 die Ergebnisse der Streuversuche mit einem kleinen Atomkern.	Veröffentlichung Rutherfords von 1911	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-05:s-neutron	Brett & Blatt::Chemie::Atome und Ionen	In welchem Jahr wies James Chadwick das Neutron nach?	1932		1880	1970	Weil das Neutron ungeladen ist, gelang sein Nachweis erst 1932.	Veröffentlichung Chadwicks von 1932	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:s-reflexion	Brett & Blatt::Chemie::Atome und Ionen	Bei Versuchen von Geiger und Marsden mit Platin wurde etwa eines von wie vielen Alphateilchen zurückgeworfen?	8000	Teilchen	10	20000	Nur etwa eines von 8000 Teilchen wurde zurückgeworfen, ein Zeichen dafür, wie klein der Kern ist.	Geiger und Marsden, 1909	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:s-ie-helium	Brett & Blatt::Chemie::Atome und Ionen	Wie groß ist ungefähr die erste Ionisierungsenergie von Helium in Kilojoule je Mol?	2372	kJ/mol	100	6000	Helium hält seine Elektronen mit rund 2372 kJ/mol so fest wie kein anderes Element.	NIST Atomic Spectra Database, Stand 2024	fach::chemie klasse::8 niveau::e

@@ -16,7 +16,7 @@ bub:biologie:kl10-05:p-pakicetus	Brett & Blatt::Biologie::Evolution	Pakicetus	Fr
 bub:biologie:kl10-05:p-quastenflosser	Brett & Blatt::Biologie::Evolution	Quastenflosser	Fisch, der als lebendes Fossil gilt	fach::biologie klasse::10 niveau::m niveau::e
 bub:biologie:kl10-05:p-birkenspanner	Brett & Blatt::Biologie::Evolution	Birkenspanner	Tarnung auf rußigen Bäumen	fach::biologie klasse::10 niveau::m niveau::e
 bub:biologie:kl10-05:p-galapagos	Brett & Blatt::Biologie::Evolution	Galapagosinseln	Finken mit verschiedenen Schnäbeln	fach::biologie klasse::10 niveau::m niveau::e
-bub:biologie:kl10-05:p-giraffe	Brett & Blatt::Biologie::Evolution	Giraffenhals	Lieblingsbeispiel zum Vergleich zweier Theorien	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-giraffe	Brett & Blatt::Biologie::Evolution	Giraffenhals	Beispiel, das Lamarck und Darwin verschieden erklären	fach::biologie klasse::10 niveau::m niveau::e
 bub:biologie:kl10-05:p-wurmfortsatz	Brett & Blatt::Biologie::Evolution	Wurmfortsatz	Zurückgebildeter Anhang des Blinddarms	fach::biologie klasse::10 niveau::m niveau::e
 bub:biologie:kl10-05:p-maultier	Brett & Blatt::Biologie::Evolution	Maultier	Unfruchtbarer Nachkomme zweier Arten	fach::biologie klasse::10 niveau::m niveau::e
 bub:biologie:kl10-05:p-bakterien	Brett & Blatt::Biologie::Evolution	Resistente Bakterien	Auslese durch Antibiotika	fach::biologie klasse::10 niveau::m niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl7-05-paare","name":"Chemie Klasse 7 – Teilchen und Aggregatzustände (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-05:p-schmelzen	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	fest → flüssig	Schmelzen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-erstarren	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	flüssig → fest	Erstarren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-verdampfen	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	flüssig → gasförmig	Verdampfen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-kondensieren	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	gasförmig → flüssig	Kondensieren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-sublimieren	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	fest → gasförmig	Sublimieren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-resublimieren	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	gasförmig → fest	Resublimieren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-helium	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Helium	einzelne Atome	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-wasser	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Wassermolekül	2 H-Atome, 1 O-Atom	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-kochsalz	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Speisesalzkristall	Na⁺- und Cl⁻-Ionen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-eisen	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Eisen	dicht gepackte Metallatome	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-co2	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	CO₂-Molekül	1 C-Atom, 2 O-Atome	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-fest	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Teilchen im Feststoff	schwingen am festen Platz	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-fluessig	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Teilchen in der Flüssigkeit	verschieben sich dicht an dicht	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:p-gas	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Teilchen im Gas	fliegen weit verstreut	fach::chemie klasse::7 niveau::g niveau::m niveau::e

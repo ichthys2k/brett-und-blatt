@@ -20,6 +20,6 @@ bub:biologie:kl8-05:p-meer	Brett & Blatt::Biologie::Artenvielfalt und Klima	Ozea
 bub:biologie:kl8-05:p-weizen	Brett & Blatt::Biologie::Artenvielfalt und Klima	Weizen	liefert Körner für Mehl	fach::biologie klasse::8 niveau::g niveau::m niveau::e
 bub:biologie:kl8-05:p-raps	Brett & Blatt::Biologie::Artenvielfalt und Klima	Raps	liefert Samen für Speiseöl	fach::biologie klasse::8 niveau::g niveau::m niveau::e
 bub:biologie:kl8-05:p-apfelbaum	Brett & Blatt::Biologie::Artenvielfalt und Klima	Apfelbaum	Früchte nach Bestäubung durch Insekten	fach::biologie klasse::8 niveau::g niveau::m niveau::e
-bub:biologie:kl8-05:p-lein	Brett & Blatt::Biologie::Artenvielfalt und Klima	Lein	liefert Fasern für Stoffe und Öl	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-lein	Brett & Blatt::Biologie::Artenvielfalt und Klima	Lein	liefert Fasern für Leinenstoff	fach::biologie klasse::8 niveau::m niveau::e
 bub:biologie:kl8-05:p-gentech-vielfalt	Brett & Blatt::Biologie::Artenvielfalt und Klima	Genetische Vielfalt	Unterschiede im Erbgut einer Art	fach::biologie klasse::8 niveau::m niveau::e
 bub:biologie:kl8-05:p-oekosystemvielfalt	Brett & Blatt::Biologie::Artenvielfalt und Klima	Ökosystemvielfalt	verschiedene Lebensräume	fach::biologie klasse::8 niveau::m niveau::e

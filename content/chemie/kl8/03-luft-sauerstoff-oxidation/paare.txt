@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl8-03-paare","name":"Chemie Klasse 8 – Luft, Verbrennung und Oxide (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-03:p-stickstoff	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Größter Anteil der Luft	Stickstoff	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:p-argon	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Häufigstes Edelgas der Luft	Argon	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:p-glimm	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Glimmender Holzspan flammt auf	Sauerstoff	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-kalk	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Kalkwasser wird milchig	Kohlenstoffdioxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-mg	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Brennendes Magnesium	Grelles, weißes Licht	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-s	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Brennender Schwefel	Blaue Flamme und stechender Geruch	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-cu	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Kupfer in der Flamme	Schwarzer Belag	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-fe	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Eisen an feuchter Luft	Rotbrauner Rost	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-co	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Verbrennung bei Sauerstoffmangel	Kohlenstoffmonooxid	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:p-kupferoxid	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Kupfer(II)-oxid	CuO	fach::chemie klasse::8 niveau::m niveau::e tippen::formel
+bub:chemie:kl8-03:p-r-s	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Schwefel + Sauerstoff	Schwefeldioxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-r-zn	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Zink + Sauerstoff	Zinkoxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:p-r-al	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Aluminium + Sauerstoff	Aluminiumoxid	fach::chemie klasse::8 niveau::m niveau::e

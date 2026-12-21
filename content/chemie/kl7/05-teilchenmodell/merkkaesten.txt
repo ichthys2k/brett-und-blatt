@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl7-05-merkkaesten","name":"Chemie Klasse 7 – Teilchen und Aggregatzustände (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-05:mk-teilchen	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Alle Stoffe bestehen aus kleinsten {{c1::Teilchen}}, die sich ständig {{c2::bewegen::Was tun sie?}}.	Grundannahmen	Selbst in einem ruhenden Stein zittern die Bausteine.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:mk-zustaende	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Im Feststoff sind die Teilchen {{c1::regelmäßig::Wie angeordnet?}} angeordnet, im Gas ist ihr Abstand sehr {{c2::groß::groß oder klein?}}.	Fest und gasförmig	Eis behält seine Form, Wasserdampf füllt die ganze Küche.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:mk-energie	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Je höher die {{c1::Temperatur}}, desto {{c2::schneller::schneller oder langsamer?}} bewegen sich die Teilchen.	Wärme und Bewegung	Warmer Tee mischt sich mit Sirup rascher als kalter.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:mk-kreis	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Beim {{c1::Kondensieren}} wird ein Gas flüssig, beim Erstarren wird eine Flüssigkeit {{c2::fest}}.	Abkühlen	Wasserdampf wird am kalten Fenster zu Tropfen, im Gefrierfach entsteht Eis.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:mk-bausteine	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Edelgase bestehen aus einzelnen {{c1::Atomen}}, Wasser aus {{c2::Molekülen}} und Kochsalz aus {{c3::Ionen}}.	Verschiedene Bausteine	Neon, Wasser und Speisesalz sind also verschieden aufgebaut.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-05:mk-anziehung	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Zwischen Teilchen wirken {{c1::Anziehungskräfte::Was hält sie zusammen?}}. Beim Verdampfen müssen sie {{c2::überwunden}} werden.	Zusammenhalt	Deshalb braucht man zum Verdampfen von Wasser viel Energie.			fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-05:mk-diffusion	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Das selbstständige Vermischen von Stoffen durch die Teilchenbewegung heißt {{c1::Diffusion}}.	Ganz ohne Rühren	Der Duft einer geschälten Orange erreicht bald den ganzen Raum.			fach::chemie klasse::7 niveau::e
+bub:chemie:kl7-05:mk-grenzen	Brett & Blatt::Chemie::Teilchen und Aggregatzustände	Ein Modell {{c1::vereinfacht}} die Wirklichkeit. Ein einzelnes Teilchen hat deshalb keinen {{c2::Aggregatzustand::fest, flüssig, gasförmig}}.	Was das Modell nicht kann	Ein einzelnes Wasserteilchen ist weder nass noch gefroren.			fach::chemie klasse::7 niveau::m niveau::e

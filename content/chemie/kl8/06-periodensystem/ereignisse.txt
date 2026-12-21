@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl8-06-ereignisse","name":"Chemie Klasse 8 – Ordnung der Elemente (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-06:e-doebereiner	Brett & Blatt::Chemie::Ordnung der Elemente	Johann Wolfgang Döbereiner beschreibt Dreiergruppen ähnlicher Elemente, die Triaden	1829		Wege zum Periodensystem	1829 fasste er zum Beispiel Lithium, Natrium und Kalium zusammen. Das war ein früher Schritt zur Ordnung.		fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-06:e-newlands	Brett & Blatt::Chemie::Ordnung der Elemente	John Newlands stellt fest, dass sich in seiner Reihe jedes achte Element ähnlich verhält	1865		Wege zum Periodensystem	1865 nannte er das Gesetz der Oktaven. Damals wurde er dafür noch belächelt.		fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-06:e-mendelejew	Brett & Blatt::Chemie::Ordnung der Elemente	Dmitri Mendelejew veröffentlicht sein Periodensystem mit Lücken für unbekannte Elemente	1869		Wege zum Periodensystem	1869 ordnete er die bekannten Elemente und sagte weitere voraus.		fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-06:e-meyer	Brett & Blatt::Chemie::Ordnung der Elemente	Lothar Meyer veröffentlicht seine Ordnung der Elemente und zeigt wiederkehrende Eigenschaften in einer Kurve	1870		Wege zum Periodensystem	Seine Arbeit erschien 1870. Er war unabhängig von Mendelejew zu ähnlichen Ergebnissen gekommen.		fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-06:e-gallium	Brett & Blatt::Chemie::Ordnung der Elemente	Das vorhergesagte Element Gallium wird entdeckt	1875		Wege zum Periodensystem	Paul-Émile Lecoq de Boisbaudran fand es 1875. Das stärkte Mendelejews Ordnung.		fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-06:e-germanium	Brett & Blatt::Chemie::Ordnung der Elemente	Clemens Winkler entdeckt das Germanium	1886		Wege zum Periodensystem	1886 fand er das Element, dessen Eigenschaften Mendelejew gut vorausgesagt hatte.		fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-06:e-argon	Brett & Blatt::Chemie::Ordnung der Elemente	Lord Rayleigh und William Ramsay weisen das Edelgas Argon in der Luft nach	1894		Wege zum Periodensystem	1894 wurde Argon bekannt. Für die Edelgase kam später eine eigene Gruppe hinzu.		fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-06:e-moseley	Brett & Blatt::Chemie::Ordnung der Elemente	Henry Moseley zeigt, dass die Kernladung die Reihenfolge der Elemente bestimmt	1913		Wege zum Periodensystem	Seit seinen Messungen von 1913 ist die Ordnungszahl eine messbare Größe.		fach::chemie klasse::8 niveau::e

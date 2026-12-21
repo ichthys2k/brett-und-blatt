@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl8-01-merkkaesten","name":"Chemie Klasse 8 – Stoffe werden umgewandelt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-01:mk-merkmale	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Bei einer chemischen Reaktion entstehen neue {{c1::Stoffe}}, und es wird {{c2::Energie}} abgegeben oder aufgenommen.	Kennzeichen	Beim Verbrennen von Magnesium entsteht ein weißes Pulver, und es leuchtet grell.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:mk-schema	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Die {{c1::Edukte::Fachwort für Ausgangsstoffe}} stehen links vom Pfeil, die {{c2::Produkte::Fachwort für Endstoffe}} rechts davon.	Aufbau eines Schemas	Eisen + Schwefel → Eisensulfid			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:mk-masse	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Die Masse aller Ausgangsstoffe ist {{c1::gleich::größer, kleiner oder gleich?}} der Masse aller entstandenen Stoffe.	Gesetz an der Waage	Im verschlossenen Gefäß zeigt die Waage vorher und nachher denselben Wert.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:mk-synthese	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Entsteht aus mehreren Stoffen ein neuer, heißt das {{c1::Synthese}}; zerfällt ein Stoff in mehrere, heißt das {{c2::Analyse}}.	Aufbauen und Zerlegen	Silberoxid zerfällt beim Erhitzen in Silber und Sauerstoff.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:mk-atome	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Bei einer Reaktion werden Bindungen {{c1::gelöst}} und neue geknüpft, die Atome selbst bleiben {{c2::erhalten}}.	Blick auf die Teilchen	Aus den Molekülen von Wasserstoff und Sauerstoff werden Wassermoleküle.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-01:mk-energie	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Um Bindungen zu trennen, muss Energie {{c1::zugeführt::zugeführt oder abgegeben?}} werden; beim Knüpfen neuer Bindungen wird Energie {{c2::abgegeben::zugeführt oder abgegeben?}}.	Energie und Bindungen	Ob insgesamt Wärme frei wird, hängt von beiden Anteilen ab.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-01:mk-verhaeltnis	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Magnesium und Sauerstoff reagieren im Massenverhältnis von etwa 3 : {{c1::2}}; aus 6 g Magnesium entstehen rund {{c2::10}} g Magnesiumoxid.	Feste Anteile	Die Formel MgO zeigt, dass auf ein Mg-Atom ein O-Atom kommt.			fach::chemie klasse::8 niveau::e

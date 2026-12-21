@@ -19,3 +19,7 @@ bub:biologie:kl8-03:p-nabelarterie	Brett & Blatt::Biologie::Schwangerschaft, Ver
 bub:biologie:kl8-03:p-folsaeure	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Folsäure	Vitamin für das Nervensystem	fach::biologie klasse::8 niveau::m niveau::e
 bub:biologie:kl8-03:p-mutterpass	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Mutterpass	Heft mit Untersuchungsergebnissen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
 bub:biologie:kl8-03:p-muttermilch	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Muttermilch	Nahrung mit Abwehrstoffen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-kondom	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Kondom	schützt auch vor vielen Infektionen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-pille	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Kombinationspille	Hormone unterdrücken den Eisprung	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-kupferspirale	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Kupferspirale	hemmt Spermien ohne Hormone	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:p-vasektomie	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Sterilisation beim Mann	Die Samenleiter werden durchtrennt	fach::biologie klasse::8 niveau::e

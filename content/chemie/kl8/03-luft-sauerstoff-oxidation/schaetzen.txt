@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"chemie-kl8-03-schaetzen","name":"Chemie Klasse 8 – Luft, Verbrennung und Oxide (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-03:s-stickstoff	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Wie viel Prozent der trockenen Luft sind ungefähr Stickstoff?	78	%	0	100	Stickstoff macht rund 78 Volumenprozent der trockenen Luft aus.		fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:s-sauerstoff	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Wie viel Prozent der trockenen Luft sind ungefähr Sauerstoff?	21	%	0	100	Etwa 21 Volumenprozent, also gut ein Fünftel, sind Sauerstoff.		fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:s-argon	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Wie viel Prozent der trockenen Luft sind ungefähr Argon?	0,9	%	0	10	Argon ist mit gut 0,9 Volumenprozent das häufigste Edelgas der Luft.		fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:s-co2-heute	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Wie viele von einer Million Teilchen der Luft waren 2024 ungefähr Kohlenstoffdioxid?	425	Teilchen	100	1000	2024 lag das Jahresmittel bei etwa 425 von einer Million, das sind rund 0,04 %.	NOAA, Messstation Mauna Loa, Jahresmittel 2024	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:s-co2-frueher	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Wie viele von einer Million Teilchen der Luft waren um 1750 ungefähr Kohlenstoffdioxid?	280	Teilchen	50	800	Vor der Industrialisierung waren es etwa 280 von einer Million, heute sind es deutlich mehr.	IPCC, 6. Sachstandsbericht (2021)	fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-03:s-liter-luft	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Wie viel Gramm wiegt ungefähr ein Liter Luft?	1,2	g	0,1	5	Ein Liter Luft wiegt bei Zimmertemperatur etwa 1,2 g. Gase haben also auch Masse.	Luftdichte bei 20 °C und normalem Luftdruck	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:s-klassenzimmer	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Wie viel wiegt ungefähr die Luft in einem Klassenzimmer mit 200 Kubikmetern?	240	kg	5	1000	200 m³ sind 200 000 Liter. Bei etwa 1,2 g je Liter ergibt das rund 240 kg.	Luftdichte bei 20 °C und normalem Luftdruck	fach::chemie klasse::8 niveau::e

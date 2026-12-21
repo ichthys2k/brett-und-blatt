@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl9-02-merkkaesten","name":"Chemie Klasse 9 – Metalle (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-02:mk-gitter	Brett & Blatt::Chemie::Metalle	Nach dem Elektronengasmodell sitzen im Metall {{c1::positiv::welche Ladung?}} geladene Atomrümpfe, zwischen denen sich {{c2::Elektronen}} frei bewegen.	Das Modell vom Metall	Beim Natrium gibt jedes Atom ein Außenelektron ab.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:mk-strom	Brett & Blatt::Chemie::Metalle	Ein Metall leitet Strom, weil sich seine {{c1::Elektronen::welche Teilchen?}} durch das Gitter {{c2::bewegen}} können.	Metalle als Leiter	Im Kupferkabel wandern sie zum Pluspol.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:mk-verformen	Brett & Blatt::Chemie::Metalle	Beim Hämmern gleiten die Schichten der {{c1::Atomrümpfe}} aneinander vorbei, und das Metall {{c2::zerbricht::was passiert gerade nicht?}} dabei nicht.	Biegen statt brechen	Goldschmiede schlagen Gold zu sehr dünnen Folien.			fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-02:mk-legierung	Brett & Blatt::Chemie::Metalle	Eine {{c1::Legierung}} entsteht, wenn man Metalle zusammen {{c2::schmilzt::welcher Vorgang?}} und erstarren lässt.	Metalle mischen	Aus Kupfer und Zinn wird so Bronze.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:mk-hochofen	Brett & Blatt::Chemie::Metalle	Im Hochofen entzieht vor allem {{c1::Kohlenstoffmonooxid}} dem Eisenoxid den {{c2::Sauerstoff}}.	Eisen aus Erz	Unten wird flüssiges Roheisen abgestochen.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:mk-stahl	Brett & Blatt::Chemie::Metalle	Roheisen ist {{c1::spröde::spröde oder gut schmiedbar?}}; erst wenn der Anteil an {{c2::Kohlenstoff}} sinkt, erhält man Stahl.	Vom Roheisen zum Stahl	Dazu bläst man Sauerstoff in die Schmelze.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:mk-kupfer	Brett & Blatt::Chemie::Metalle	Sehr reines Kupfer gewinnt man durch {{c1::Elektrolyse}}; man braucht es vor allem für elektrische {{c2::Leitungen}}.	Kupfer reinigen und nutzen	Schon kleine Verunreinigungen verschlechtern die Leitfähigkeit.			fach::chemie klasse::9 niveau::m niveau::e

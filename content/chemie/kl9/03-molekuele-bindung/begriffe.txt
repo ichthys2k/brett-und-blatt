@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl9-03-begriffe","name":"Chemie Klasse 9 – Elektronenpaarbindung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-03:b-ep-bindung	Brett & Blatt::Chemie::Elektronenpaarbindung	Elektronenpaarbindung	Zusammenhalt zweier Atome, die sich negativ geladene Teilchen ihrer äußersten Schale teilen.	Atom<br>teilen<br>gemeinsam<br>Molekül<br>Strich	Wird auch Atombindung genannt		Atombindung<br>kovalente Bindung<br>Elektronenpaar-Bindung	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-bindendes-paar	Brett & Blatt::Chemie::Elektronenpaarbindung	Bindendes Elektronenpaar	Zwei negative Ladungsträger zwischen zwei Atomkernen, die beiden Partnern gemeinsam zugerechnet werden.	Strich<br>gemeinsam<br>Atome<br>Bindung<br>teilen	Steht als Strich zwischen den Symbolen		bindendes Paar	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-freies-paar	Brett & Blatt::Chemie::Elektronenpaarbindung	Freies Elektronenpaar	Zwei negative Ladungsträger der äußersten Schale, die nur zu einem Atom gehören und keinen Nachbarn festhalten.	Strich<br>nur<br>Atom<br>Bindung<br>Außenschale	Am Sauerstoff im Wasser gibt es zwei davon		nichtbindendes Elektronenpaar<br>freies Paar	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-einfach	Brett & Blatt::Chemie::Elektronenpaarbindung	Einfachbindung	Verknüpfung zweier Atome durch genau zwei gemeinsame Elektronen.	ein<br>Strich<br>Paar<br>Wasserstoff<br>H₂	So sind die Atome im H₂ verknüpft			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-doppel	Brett & Blatt::Chemie::Elektronenpaarbindung	Doppelbindung	Verknüpfung zweier Atome durch zwei gemeinsame Elektronenpaare.	zwei<br>Striche<br>Sauerstoff<br>O₂<br>Ethen	So sind die Atome im O₂ verknüpft			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-dreifach	Brett & Blatt::Chemie::Elektronenpaarbindung	Dreifachbindung	Verknüpfung zweier Atome durch sechs gemeinsame Elektronen.	drei<br>Striche<br>Stickstoff<br>N₂<br>Ethin	So sind die Atome im N₂ verknüpft			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-oktett	Brett & Blatt::Chemie::Elektronenpaarbindung	Oktettregel	Faustregel, nach der viele Atome in Verbindungen acht Außenelektronen erreichen.	acht<br>Edelgas<br>Schale<br>Elektronen<br>stabil	Das Wort kommt von der Zahl Acht			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-valenzstrich	Brett & Blatt::Chemie::Elektronenpaarbindung	Valenzstrichformel	Darstellung eines Moleküls mit Elementsymbolen und Linien für alle gemeinsamen und freien Außenelektronenpaare.	Strich<br>Lewis<br>Symbol<br>Zeichnung<br>Molekül	Nach dem Chemiker Lewis benannt ist eine andere Bezeichnung		Lewis-Formel<br>Lewisformel	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-summenformel	Brett & Blatt::Chemie::Elektronenpaarbindung	Summenformel	Kurzschreibweise, die für ein Molekül nur die Sorten und die Anzahl seiner Atome angibt.	Atome<br>Anzahl<br>Index<br>Formel<br>H₂O	Beispiel: C₂H₆O		Molekülformel	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-strukturformel	Brett & Blatt::Chemie::Elektronenpaarbindung	Strukturformel	Darstellung, die zeigt, welches Atom eines Moleküls mit welchem Nachbarn verknüpft ist.	Striche<br>Bindung<br>Zeichnung<br>Molekül<br>Aufbau	Unterscheidet Ethanol von Dimethylether			fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-03:b-kalotten	Brett & Blatt::Chemie::Elektronenpaarbindung	Kalottenmodell	Räumliches Bild eines Teilchenverbandes aus sich durchdringenden Kugeln passender Größe.	Kugel<br>Raum<br>Modell<br>Gestalt<br>3D	Zeigt den Platzbedarf der Atome			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:b-kugelstab	Brett & Blatt::Chemie::Elektronenpaarbindung	Kugel-Stab-Modell	Räumlicher Nachbau, bei dem kleine Bälle für die Atome und Verbindungshölzchen für die Bindungen stehen.	Kugel<br>Stab<br>Modell<br>Baukasten<br>Raum	Aus dem Molekülbaukasten		Kugelstabmodell	fach::chemie klasse::9 niveau::m niveau::e

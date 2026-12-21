@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl8-05-merkkaesten","name":"Chemie Klasse 8 – Atome und Ionen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-05:mk-bausteine	Brett & Blatt::Chemie::Atome und Ionen	Im Kern eines Atoms sitzen positiv geladene {{c1::Protonen}} und ungeladene {{c2::Neutronen}}. In der Hülle befinden sich die negativ geladenen {{c3::Elektronen}}.	Die drei Bausteine	Ein Heliumatom hat meist zwei Teilchen jeder Sorte.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-05:mk-versuch	Brett & Blatt::Chemie::Atome und Ionen	Beim Streuversuch flogen die {{c1::meisten::wie viele?}} Alphateilchen durch die Goldfolie. Daraus folgt, dass ein Atom fast nur aus {{c2::leerem::voll oder leer?}} Raum besteht.	Der Versuch mit der Goldfolie	Nur ganz wenige Teilchen kamen einem Kern so nahe, dass sie stark abgelenkt wurden.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-05:mk-schalen	Brett & Blatt::Chemie::Atome und Ionen	In die erste Schale passen höchstens {{c1::2}} Elektronen. Die Elektronen der äußersten Schale heißen {{c2::Außenelektronen}}.	Schalenmodell	Natrium ist mit 2, 8 und 1 Elektron besetzt.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:mk-kation	Brett & Blatt::Chemie::Atome und Ionen	Gibt ein Atom Elektronen ab, entsteht ein {{c1::positiv::Vorzeichen?}} geladenes Ion. Es heißt {{c2::Kation}}.	Elektronenabgabe	Aus Na wird Na⁺.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:mk-anion	Brett & Blatt::Chemie::Atome und Ionen	Nimmt ein Atom Elektronen auf, entsteht ein {{c1::negativ::Vorzeichen?}} geladenes Ion. Es heißt {{c2::Anion}}.	Elektronenaufnahme	Aus Cl wird Cl⁻.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:mk-edelgas	Brett & Blatt::Chemie::Atome und Ionen	Viele Atome bilden Ionen, deren Elektronenhülle wie die eines {{c1::Edelgases}} aufgebaut ist, meist mit {{c2::acht::Anzahl}} Außenelektronen.	Stabile Anordnung	Mg²⁺ hat dieselbe Anordnung wie Neon.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:mk-lewis	Brett & Blatt::Chemie::Atome und Ionen	In der Lewis-Schreibweise zeigt man nur die {{c1::Außenelektronen}}. Zwei davon als {{c2::Paar}} zeichnet man als Strich.	Lewis-Schreibweise	Beim Chloratom stehen drei Striche und ein Punkt um das Symbol.			fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-05:mk-ionisierung	Brett & Blatt::Chemie::Atome und Ionen	Die Energie zum Entfernen eines Elektrons heißt {{c1::Ionisierungsenergie}}. Bei Alkalimetallen wie Natrium ist sie {{c2::niedrig::hoch oder niedrig?}}.	Elektronen entfernen	Ein Neonatom gibt sein Elektron viel schwerer ab.			fach::chemie klasse::8 niveau::e

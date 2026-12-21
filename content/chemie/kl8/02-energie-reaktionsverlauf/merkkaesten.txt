@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl8-02-merkkaesten","name":"Chemie Klasse 8 – Energie und Reaktionsverlauf (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-02:mk-richtung	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Eine Reaktion, die Energie abgibt, heißt {{c1::exotherm::Fachwort}}. Eine Reaktion, die Energie aufnimmt, heißt {{c2::endotherm::Fachwort}}.	Zwei Richtungen	Holz verbrennt und gibt Wärme ab; Wasser zerlegt sich nur unter Zufuhr von Strom.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:mk-start	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Um eine Reaktion zu starten, braucht man die {{c1::Aktivierungsenergie}}.	Der Start	Beim Gasherd liefert ein Funke den Anschub.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:mk-kat	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Ein Katalysator {{c1::senkt::Verb}} die Aktivierungsenergie und wird dabei nicht {{c2::verbraucht}}.	Helfer der Reaktion	Braunstein kann man nach der Zersetzung abfiltrieren und erneut verwenden.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-02:mk-stufen	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Bei einer exothermen Reaktion liegen die Produkte energetisch {{c1::tiefer::höher oder tiefer?}} als die Edukte.	Energiestufen	Die Differenz geht an die Umgebung.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-02:mk-flaeche	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Je feiner ein Feststoff zerteilt ist, desto größer ist seine {{c1::Oberfläche}} und desto {{c2::schneller::schneller oder langsamer?}} reagiert er.	Fein verteilt	Holzspäne brennen rascher als ein Baumstamm.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:mk-temp	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Mit steigender {{c1::Temperatur}} laufen Reaktionen meist schneller ab, weil die Teilchen heftiger zusammenstoßen.	Wärme und Tempo	Teig geht im Warmen schneller auf als im Kühlschrank.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-02:mk-feuer	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Ein Feuer braucht Brennstoff, {{c1::Sauerstoff::ein Gas der Luft}} und eine ausreichend hohe {{c2::Temperatur}}.	Drei Bedingungen	Nimmt man eine davon weg, erlischt die Flamme.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:mk-fett	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Brennendes Fett löscht man nie mit {{c1::Wasser}}, sondern indem man einen {{c2::Deckel}} auflegt.	Fettbrand	Ohne Luftzufuhr geht die Flamme in der Pfanne aus.			fach::chemie klasse::8 niveau::g niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl7-04-merkkaesten","name":"Chemie Klasse 7 – Stoffe ordnen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-04:mk-rein-gemisch	Brett & Blatt::Chemie::Stoffe ordnen	Ein {{c1::Reinstoff}} besteht nur aus einer Stoffart, ein {{c2::Gemisch}} enthält mehrere Stoffe nebeneinander.	Die erste Einteilung	Destilliertes Wasser ist rein, Mineralwasser enthält mehrere Stoffe.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:mk-element-verbindung	Brett & Blatt::Chemie::Stoffe ordnen	Ein Reinstoff, den man chemisch nicht zerlegen kann, ist ein {{c1::Element}}. Sind verschiedene Atomsorten fest verknüpft, spricht man von einer {{c2::Verbindung}}.	Zwei Arten reiner Stoffe	Eisen gehört zur ersten Art, Wasser zur zweiten.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:mk-metalle	Brett & Blatt::Chemie::Stoffe ordnen	Metalle {{c1::leiten}} den elektrischen Strom gut und haben einen typischen {{c2::Glanz}}.	Erkennungszeichen	Kupferdraht wird für Stromleitungen verwendet.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:mk-salze	Brett & Blatt::Chemie::Stoffe ordnen	Typische Salze bestehen aus einem {{c1::Metall}} und einem Nichtmetall und haben eine {{c2::hohe::hohe oder niedrige?}} Schmelztemperatur.	Stoffgruppe Salze	Natriumchlorid schmilzt erst bei etwa 800 °C.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:mk-molekular	Brett & Blatt::Chemie::Stoffe ordnen	Stoffe aus Molekülen haben meist {{c1::niedrige::niedrige oder hohe?}} Siedetemperaturen und heißen deshalb oft {{c2::flüchtig}}.	Molekulare Stoffe	Ethanol verdunstet rasch von der Haut.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:mk-loesung-legierung	Brett & Blatt::Chemie::Stoffe ordnen	Zucker in Wasser ergibt eine {{c1::Lösung}}, während Kupfer und Zink zusammengeschmolzen eine {{c2::Legierung}} bilden.	Einheitlich aussehende Gemische	Die zweite heißt Messing.			fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-04:mk-susp-emul	Brett & Blatt::Chemie::Stoffe ordnen	In einer Suspension schwebt ein {{c1::Feststoff}} in einer Flüssigkeit, in einer Emulsion schweben feine {{c2::Tröpfchen}} einer zweiten Flüssigkeit.	Zwei trübe Gemische	Schlammwasser gehört zur ersten, Milch zur zweiten Art.			fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-04:mk-rauch-nebel	Brett & Blatt::Chemie::Stoffe ordnen	Rauch besteht aus festen Teilchen in einem {{c1::Gas}}, Nebel dagegen aus {{c2::flüssigen::fest oder flüssig?}} Teilchen darin.	Gemische in der Luft	Der Schornstein stößt das erste aus, über Wiesen sieht man oft das zweite.			fach::chemie klasse::7 niveau::e
