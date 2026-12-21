@@ -39,8 +39,8 @@ export interface Relief {
 export function buildRelief(seedText: string = WELT_SEED): Relief {
   const seed = seedNumber(seedText);
   const y = (x: number, z: number): number => {
-    // Sanfte Hügel; im Tal bleibt der Boden nahe 0.
-    let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 3;
+    // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Echaz).
+    let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
     // Albtrauf: Anstieg nach Süden mit rauer Kante.
     const t = traufZ(x);
     const s = smooth(t - 120, t + 100, z);
