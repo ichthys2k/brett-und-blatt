@@ -13,6 +13,7 @@ import { clearPendingVillage, readPendingVillage, villageTools } from '../../lib
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
+import { TischLive } from '../stadt/TischLive';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
@@ -337,6 +338,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     [openRooms, tableRooms],
   );
   const sitAtTable = useCallback((gameId: string) => void handleSitAtTable(gameId), [handleSitAtTable]);
+  /** Zuschauen am Tisch in der Stadt: die laufende öffentliche Runde als Tisch-Bildschirm (`stadt/TischLive.tsx`). */
+  const tableLive = useCallback((gameId: string) => <TischLive key={gameId} gameId={gameId} rooms={openRooms} />, [openRooms]);
 
   /** Portale im Dorf (D3 #1897): Ziele wechseln täglich; der Rückweg ins Dorf bleibt gemerkt (`WORLD_RETURN_KEY`). */
   const portalGames = useMemo(() => (worldId === 'dorf' ? portalZuordnung(portalZiele(threeDGames()), portalSlot(Date.now())) : []), [worldId]);
@@ -696,7 +699,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         classVillage={code ? classTotals : undefined}
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
-        {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
+        {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(worldId === LOBBY_WORLD_ID ? { tableLive } : {}) } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null } : {})}

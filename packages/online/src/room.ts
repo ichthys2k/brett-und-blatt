@@ -91,6 +91,8 @@ export const MAX_MEMBERS = 40;
 export const MAX_WORLD_MEMBERS = 64;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
 export const MAX_DISPLAYS = 3;
+/** Öffentliche Tischrunden (Mutschelbach) dürfen mehr zuschauende Bildschirme haben. */
+export const MAX_TABLE_DISPLAYS = 8;
 /**
  * Höchstens so viele Verbindungen je Mitglied (SRV-B-14): Handy, Brille, Beamer-Fenster und ein paar
  * vergessene Tabs haben Platz; ein Skript vervielfacht mit einer Kennung nicht Rundsendungen und Grenzen.
@@ -1084,7 +1086,7 @@ export class Room {
    * und Anklopfende. Der Adapter lehnt darüber neue WebSockets ab.
    */
   acceptsConnection(): boolean {
-    return this.connections.size < this.capacity() * 2 + MAX_DISPLAYS + MAX_KNOCKS;
+    return this.connections.size < this.capacity() * 2 + this.maxDisplays() + MAX_KNOCKS;
   }
 
   /**
@@ -1112,7 +1114,9 @@ export class Room {
     if (!module) return null;
     const playingJoinable = this.phase === 'playing' && Boolean(module.info.joinMidGame) && Boolean(this.game && !this.game.session.result);
     // Läuft die Partie schon, aber Zuschauer dürfen anfragen (#299): „läuft – Anfrage möglich“.
-    const running = this.phase !== 'lobby' && !playingJoinable && Boolean(this.game) && this.joinOffered();
+    // Öffentliche Tischrunden sind immer zum Zuschauen gelistet, auch mit fester Spielerzahl (Mutschelbach, Zuschauen am Tisch).
+    const tableWatch = this.tableRoom && Boolean(this.game && !this.game.session.result);
+    const running = this.phase !== 'lobby' && !playingJoinable && Boolean(this.game) && (this.joinOffered() || tableWatch);
     if (this.phase !== 'lobby' && !playingJoinable && !running) return null;
     const seats = (playingJoinable || running) && this.game ? this.game.seats : this.lobby.seats;
     const openSeats = seats.filter((s) => s.kind === 'human' && s.memberId === null).length;
@@ -1280,6 +1284,11 @@ export class Room {
   // -------------------------------------------------------------------------
   // Nachrichten
 
+  /** Grenze der Tisch-Bildschirme: bei öffentlichen Tischrunden 8, sonst 3. */
+  private maxDisplays(): number {
+    return this.tableRoom && this.lobby.isPublic ? MAX_TABLE_DISPLAYS : MAX_DISPLAYS;
+  }
+
   /** Ein Tisch-Bildschirm meldet sich an: kein Mitglied, keine Raumleitung, nur Zuschauen. */
   private attachDisplay(connectionId: string, message: Extract<ClientMessage, { type: 'display' }>): void {
     if (!protocolSupported(message.protocol)) {
@@ -1294,7 +1303,7 @@ export class Room {
     }
     // Mit dem Token eines Mitglieds (Beamer-Fenster aus demselben Browser) darf der Bildschirm für es Lobby-Arbeit tun.
     const leader = message.token ? this.tokens.get(message.token) : undefined;
-    if (!this.displays.has(connectionId) && this.displays.size >= MAX_DISPLAYS) {
+    if (!this.displays.has(connectionId) && this.displays.size >= this.maxDisplays()) {
       // Das Fenster eines Mitglieds geht vor: Fremde Bildschirme ohne Kennung sollen den Beamer nicht aussperren (SRV-B-04).
       const anonymous = leader ? [...this.displays].find((id) => !this.displayLeaders.has(id)) : undefined;
       if (anonymous === undefined) {
