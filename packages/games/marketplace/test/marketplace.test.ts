@@ -221,7 +221,7 @@ describe('marketplace: Versteigerung', () => {
 });
 
 describe('marketplace: Handel und Partnerschaft', () => {
-  it('tauscht Betriebe und Brezeln nach Zustimmung', () => {
+  it('tauscht Betriebe und Mutscheln nach Zustimmung', () => {
     let s = own(own(table({ phase: 'end', mustRoll: false }), 0, 7), 1, 8);
     const offer: MarketMove = { type: 'offer', to: 1, give: [7], take: [8], pay: 2 };
     expect(isLegal(s, 0, offer)).toBe(true);

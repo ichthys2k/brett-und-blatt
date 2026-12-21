@@ -26,5 +26,5 @@ if (process.argv.includes('--install')) {
   const listed = execFileSync('kpackagetool6', ['-t', 'Plasma/Applet', '-l'], { encoding: 'utf8' });
   const mode = listed.split('\n').some((line) => line.trim() === PLUGIN_ID) ? '-u' : '-i';
   execFileSync('kpackagetool6', ['-t', 'Plasma/Applet', mode, out], { stdio: 'inherit' });
-  console.log(mode === '-u' ? 'Widget erneuert. Plasma lädt es beim nächsten Anmelden oder nach „plasmashell --replace“ neu.' : 'Widget installiert: Rechtsklick auf die Leiste › Widgets hinzufügen › „Brezelbach“.');
+  console.log(mode === '-u' ? 'Widget erneuert. Plasma lädt es beim nächsten Anmelden oder nach „plasmashell --replace“ neu.' : 'Widget installiert: Rechtsklick auf die Leiste › Widgets hinzufügen › „Mutschelbach“.');
 }

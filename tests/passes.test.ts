@@ -125,7 +125,7 @@ describe('Mehrere Pässe an einem Gerät (#139)', () => {
   });
 });
 
-describe('Brezelbach je Pass (#824)', () => {
+describe('Mutschelbach je Pass (#824)', () => {
   it('jeder Pass an einem Gerät hat seinen eigenen Dorfstand', () => {
     const store = legacy();
     store.set('brett-und-blatt:brezelbach', '{"dorf":"mia"}');

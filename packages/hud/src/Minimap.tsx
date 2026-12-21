@@ -14,7 +14,7 @@ import { minimapProject, minimapSpeech, minimapUnproject, type MinimapBounds, ty
 export interface MinimapProps {
   points: readonly MinimapPoint[];
   bounds: MinimapBounds;
-  /** Namen der Arten für den Vorleser-Text (z. B. `{ item: 'Brezeln', goal: 'Korb' }`). */
+  /** Namen der Arten für den Vorleser-Text (z. B. `{ item: 'Mutscheln', goal: 'Korb' }`). */
   names?: Partial<Record<MinimapKind, string>>;
   onExpand?: () => void;
   /** Antippen meldet den Weltpunkt (nur in der großen Karte bzw. wenn `onExpand` fehlt). */
