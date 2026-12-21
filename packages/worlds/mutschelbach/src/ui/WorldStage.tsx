@@ -1,0 +1,351 @@
+import { DEFAULT_FIGURE, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
+import { figureStyle, setFigureStyle } from '@brett-und-blatt/figur3d/light';
+import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import { AvatarRig3D, MeshHostTransport, type AvatarPoseRefState, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { naechsterOrt, type Ort } from '../orte';
+import { SPAWN, WELT_ID, WELT_R } from '../spec';
+import { buildWelt, type Welt } from '../welt';
+import { meta } from '../meta';
+
+/*
+ * Bühne von „Mutschelbach in Kenney-Optik“ (#2101, P5): eigenes, schlankes Welt-Modul ohne Voxel. Die Welt kommt als Daten aus
+ * `buildWelt` und wird von zwei `KenneyMerged`-Schichten gezeichnet (Kacheln weit in großen Zellen, alles andere nah in kleinen).
+ * Gehen, Rennen und Kollision rechnet `Kollision` lokal (Client-Autorität wie in den anderen Welten); Mitspieler laufen über
+ * `MeshHostTransport` (WebRTC mit WebSocket-Rückfall) und werden als Kenney-Figuren gezeichnet. Keine Ereignisse, kein Speichern.
+ */
+
+interface RoomStateLike {
+  you: string | null;
+  room: RoomMessage | null;
+}
+
+interface ConnectionLike {
+  send(message: ClientMessage): void;
+  subscribe(listener: () => void): () => void;
+  getState(): { room: RoomMessage | null };
+  onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
+  onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
+  onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+}
+
+export interface MutschelbachWorldViewProps {
+  playerFigure: FigureSpec;
+  roomState?: RoomStateLike | null;
+  connection?: ConnectionLike | null;
+  iceServerUrl?: string | null;
+  forceFallback?: boolean;
+  onBack: () => void;
+  /** Tisch: öffnet das Spiel (Web-App merkt sich den Rückweg). */
+  onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
+  onCreateRoom?: () => void;
+  onCopyRoom?: () => void;
+  onLeaveRoom?: () => void;
+  roomBusy?: boolean;
+  copied?: boolean;
+}
+
+interface Remote {
+  id: string;
+  spec: FigureSpec;
+}
+
+function remoteSpec(figure: string | undefined, name: string, id: string): FigureSpec {
+  if (figure) {
+    const parsed = parsePlayerFigure(figure);
+    if (parsed) return parsed;
+  }
+  return figureFromSeed(name || id) ?? DEFAULT_FIGURE;
+}
+
+function seedOf(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i += 1) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+const WEITE = 800;
+
+interface SceneProps {
+  welt: Welt;
+  spec: FigureSpec;
+  transportRef: RefObject<MeshHostTransport<unknown, unknown> | null>;
+  remotes: readonly Remote[];
+  poseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
+  onNear: (ort: Ort | null) => void;
+  useKey: RefObject<(() => void) | null>;
+}
+
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: SceneProps) {
+  const nearId = useRef<string | null>(null);
+  const { camera, gl } = useThree();
+  const [ferne, nah] = useMemo(
+    () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
+    [welt],
+  );
+  const state = useRef({ pos: [SPAWN[0], 0, SPAWN[1]] as [number, number, number], yaw: Math.PI });
+  const pose = useRef<AvatarPoseRefState>({ pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' });
+  const keys = useRef(new Set<string>());
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const lastSent = useRef(0);
+  const lastClip = useRef('');
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      keys.current.add(e.key.toLowerCase());
+      if (e.key.toLowerCase() === 'e') useKey.current?.();
+    };
+    const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    const el = gl.domElement;
+    let origin: { x: number; y: number } | null = null;
+    const pd = (e: PointerEvent) => {
+      origin = { x: e.clientX, y: e.clientY };
+    };
+    const pm = (e: PointerEvent) => {
+      if (origin && e.buttons) touch.current = { x: (e.clientX - origin.x) / 60, y: (e.clientY - origin.y) / 60 };
+    };
+    const pu = () => {
+      origin = null;
+      touch.current = null;
+    };
+    el.addEventListener('pointerdown', pd);
+    el.addEventListener('pointermove', pm);
+    window.addEventListener('pointerup', pu);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      el.removeEventListener('pointerdown', pd);
+      el.removeEventListener('pointermove', pm);
+      window.removeEventListener('pointerup', pu);
+    };
+  }, [gl, useKey]);
+
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05);
+    const k = keys.current;
+    const s = state.current;
+    let fx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+    let fz = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
+    if (touch.current) {
+      fx += Math.max(-1, Math.min(1, touch.current.x));
+      fz += Math.max(-1, Math.min(1, touch.current.y));
+    }
+    const len = Math.hypot(fx, fz);
+    let clip = 'stehen';
+    let vx = 0;
+    let vz = 0;
+    if (len > 0.05) {
+      const sprint = k.has('shift');
+      const sp = (sprint ? 10 : 5.5) * Math.min(1, len);
+      const wx = (fx * Math.cos(s.yaw) + fz * Math.sin(s.yaw)) / len;
+      const wz = (-fx * Math.sin(s.yaw) + fz * Math.cos(s.yaw)) / len;
+      const lim = WELT_R - 20;
+      const [nx, nz] = welt.kollision.move(s.pos[0], s.pos[2], wx * sp * dt, wz * sp * dt, 0.4);
+      s.pos[0] = Math.max(-lim, Math.min(lim, nx));
+      s.pos[2] = Math.max(-lim, Math.min(lim, nz));
+      vx = wx * sp;
+      vz = wz * sp;
+      pose.current.yaw = Math.atan2(wx, wz);
+      clip = sprint ? 'laufen' : 'gehen';
+    }
+    pose.current.pos = [s.pos[0], s.pos[1], s.pos[2]];
+    pose.current.vel = [vx, 0, vz];
+    pose.current.clip = clip;
+    const near = naechsterOrt(s.pos[0], s.pos[2]);
+    if ((near?.id ?? null) !== nearId.current) {
+      nearId.current = near?.id ?? null;
+      onNear(near);
+    }
+    // Kamera hinter der Figur; Wände und Häuser schieben sie näher heran (Strahl in 0,5-m-Schritten gegen die Kollision).
+    let camDist = 9;
+    for (let d = 1; d <= 9; d += 0.5) {
+      if (welt.kollision.blocked(s.pos[0] + Math.sin(s.yaw) * d, s.pos[2] + Math.cos(s.yaw) * d, 0.2)) {
+        camDist = Math.max(1.5, d - 0.8);
+        break;
+      }
+    }
+    camera.position.set(s.pos[0] + Math.sin(s.yaw) * camDist, 2.5 + (camDist / 9) * 3.5, s.pos[2] + Math.cos(s.yaw) * camDist);
+    camera.lookAt(s.pos[0] - Math.sin(s.yaw) * 6, 2, s.pos[2] - Math.cos(s.yaw) * 6);
+
+    const transport = transportRef.current;
+    if (transport) {
+      const now = performance.now();
+      if (clip !== lastClip.current || (clip !== 'stehen' && now - lastSent.current > 100) || now - lastSent.current > 250) {
+        lastSent.current = now;
+        lastClip.current = clip;
+        transport.sendPose({ seat: 0, pos: pose.current.pos, vel: pose.current.vel, yaw: pose.current.yaw, clip, flags: 0, seq: 0 });
+      }
+      for (const [id, remote] of transport.sampleRemotePoses(Date.now())) {
+        let ref = poseRefs.current.get(id);
+        if (!ref) {
+          ref = { current: { pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
+          poseRefs.current.set(id, ref);
+        }
+        ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: remote.action, clip: remote.clip };
+      }
+    }
+  });
+
+  return (
+    <>
+      <color attach="background" args={['#bfe3f2']} />
+      <fog attach="fog" args={['#bfe3f2', WEITE * 0.55, WEITE * 1.3]} />
+      <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
+      <directionalLight position={[120, 220, 80]} intensity={1.9} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
+        <planeGeometry args={[6000, 6000]} />
+        <meshStandardMaterial color="#63c0a7" />
+      </mesh>
+      <Suspense fallback={null}>
+        <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={WEITE} />
+        <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={380} />
+        <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={false} outline={false} />
+        {remotes.map((r) => {
+          let ref = poseRefs.current.get(r.id);
+          if (!ref) {
+            ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
+            poseRefs.current.set(r.id, ref);
+          }
+          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={false} outline={false} seed={seedOf(r.id)} />;
+        })}
+      </Suspense>
+    </>
+  );
+}
+
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onOpenGame, onOpenPortal, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+  const [near, setNear] = useState<Ort | null>(null);
+  const useKey = useRef<(() => void) | null>(null);
+  const act = () => {
+    if (!near) return;
+    if (near.art === 'tisch') onOpenGame?.(near.spiel, 'local');
+    else onOpenPortal?.(near.ziel);
+  };
+  useKey.current = act;
+  const welt = useMemo(() => buildWelt(), []);
+  const transportRef = useRef<MeshHostTransport<unknown, unknown> | null>(null);
+  const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  const [remotes, setRemotes] = useState<readonly Remote[]>([]);
+  const you = roomState?.you ?? null;
+
+  // Kenney-Figuren in dieser Welt; beim Verlassen wieder der Stil davor.
+  useEffect(() => {
+    const before = figureStyle();
+    setFigureStyle('kenney');
+    return () => setFigureStyle(before);
+  }, []);
+
+  useEffect(() => {
+    if (!connection || !you) {
+      transportRef.current = null;
+      setRemotes([]);
+      return;
+    }
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+    // `<StrictMode>` mountet doppelt: der 0-ms-Aufschub schützt den ersten WebRTC-Aufbau.
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      const bridge: WorldRoomBridge = {
+        send: (msg) => connection.send(msg),
+        onRtc: (handler) => connection.onRtc((m) => handler({ from: m.from, signal: m.signal })),
+        onWorldPose: (handler) => connection.onWorldPose((m) => handler({ from: m.from, packet: m.packet })),
+        onWorldEvent: (handler) => connection.onWorldEvent((m) => handler({ from: m.from, payload: m.payload })),
+      };
+      const transport = new MeshHostTransport<unknown, unknown>({
+        bridge,
+        localMemberId: you,
+        serverUrl: iceServerUrl ?? undefined,
+        forceFallback: Boolean(forceFallback),
+        plausibility: { bounds: { minX: -WELT_R, maxX: WELT_R, minY: -20, maxY: 200, minZ: -WELT_R, maxZ: WELT_R } },
+        eventFilter: () => false,
+        snapshotProvider: () => null,
+      });
+      transportRef.current = transport;
+      (window as unknown as { __mutschelNet?: unknown }).__mutschelNet = {
+        get peers() {
+          return [...poseRefs.current.entries()].map(([id, r]) => ({ id, pos: r.current.pos }));
+        },
+      };
+      let last = '';
+      const sync = (room: RoomMessage | null) => {
+        if (!room) return;
+        transport.syncRoom(room);
+        const peers = room.members.filter((m) => m.id !== you && m.connected && Boolean(m.world));
+        const sig = peers.map((m) => `${m.id}:${m.name}:${m.figure ?? ''}`).join('|');
+        if (sig === last) return;
+        last = sig;
+        const ids = new Set(peers.map((m) => m.id));
+        for (const key of [...poseRefs.current.keys()]) if (!ids.has(key)) poseRefs.current.delete(key);
+        setRemotes(peers.map((m) => ({ id: m.id, spec: remoteSpec(m.figure, m.name, m.id) })));
+      };
+      sync(connection.getState().room);
+      const off = connection.subscribe(() => sync(connection.getState().room));
+      const offCorr = transport.onCorrection(() => {});
+      cleanup = () => {
+        off();
+        offCorr();
+        transport.dispose();
+        delete (window as unknown as { __mutschelNet?: unknown }).__mutschelNet;
+        if (transportRef.current === transport) transportRef.current = null;
+        setRemotes([]);
+      };
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      cleanup?.();
+    };
+  }, [connection, you, iceServerUrl, forceFallback]);
+
+  return (
+    <div className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', width: '100%', height: '100dvh', background: '#bfe3f2' }}>
+      <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
+        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} useKey={useKey} />
+      </Canvas>
+      <button
+        type="button"
+        onClick={onBack}
+        className="mutschelbach-back"
+        style={{ position: 'absolute', left: 12, top: 12, padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}
+      >
+        ← Zurück
+      </button>
+      <div style={{ position: 'absolute', right: 12, top: 12, display: 'flex', gap: 8 }}>
+        {!you && onCreateRoom && (
+          <button type="button" data-action="create-room" disabled={roomBusy} onClick={onCreateRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
+            Raum öffnen
+          </button>
+        )}
+        {you && onCopyRoom && (
+          <button type="button" data-action="copy-room" onClick={onCopyRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
+            {copied ? 'Link kopiert' : 'Link kopieren'}
+          </button>
+        )}
+        {you && onLeaveRoom && (
+          <button type="button" data-action="leave-room" onClick={onLeaveRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
+            Raum verlassen
+          </button>
+        )}
+      </div>
+      {near && (
+        <button
+          type="button"
+          onClick={act}
+          className="mutschelbach-ort"
+          style={{ position: 'absolute', left: '50%', bottom: 64, transform: 'translateX(-50%)', padding: '12px 20px', minHeight: 48, borderRadius: 12, border: 0, background: '#e0684b', color: '#fff', font: '700 16px system-ui' }}
+        >
+          {near.art === 'tisch' ? `Spielen: ${near.name} (E)` : `Portal: ${near.name} (E)`}
+        </button>
+      )}
+      <div style={{ position: 'absolute', left: 12, bottom: 12, padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
+        {meta.name}: Pfeiltasten oder WASD gehen, Umschalt rennt, am Handy mit dem Daumen ziehen.
+      </div>
+    </div>
+  );
+}
