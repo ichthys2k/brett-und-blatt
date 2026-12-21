@@ -283,5 +283,7 @@
       "format": "1:1",
       "freistellen": true
     }
-  ]
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
 }
