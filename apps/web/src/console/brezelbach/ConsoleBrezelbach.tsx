@@ -572,9 +572,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     }
   }, [guildKey]);
 
-  // Jede zehnte Brezel geht in die Lauge und bekommt Salz.
-  const salted = clicks > 0 && clicks % 10 === 0;
-
   // Einstieg ohne Überforderung (#1029): was frei ist, entscheidet `unlockedFeatures`.
   const unlocked = unlockedFeatures(state);
   const has = (f: BrezelbachFeature) => unlocked.has(f);
@@ -1167,8 +1164,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               aria-label={perClick > 1 ? `Mutschel schlingen: +${formatPretzels(perClick, true)} Mutscheln` : 'Mutschel schlingen: eine Mutschel mehr'}
               onClick={knead}
             >
-              <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}${salted ? ' bzb-knead-salt' : ''}`} aria-hidden="true">
-                <BrezelbachArt kind={salted ? 'lye-pretzel' : 'pretzel'} event={seasonEvent} />
+              <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}`} aria-hidden="true">
+                <BrezelbachArt kind="pretzel" event={seasonEvent} />
               </span>
               {floats.map((f) => (
                 <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px` } as CSSProperties}>
