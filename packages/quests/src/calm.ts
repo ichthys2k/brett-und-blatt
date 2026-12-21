@@ -75,9 +75,18 @@ export interface CalmState {
   quietMs: number;
   /** Wolken am Himmel? Solange ja, ruht das Warten auf das nächste Tier. */
   cloudy: boolean;
+  /** Lärm unter den Wolken in Millisekunden (setzt sich beim Aufklaren zurück): nach jeder Welle fängt er neu an. */
+  scareMs: number;
+  /** Wie viele Fluchtwellen schon gelaufen sind (0 bis 3); beim Aufklaren wieder 0. */
+  wave: number;
 }
 
-export const INITIAL_CALM: CalmState = { level: 0, calmMs: 0, loudMs: 0, quietMs: 0, cloudy: false };
+export const INITIAL_CALM: CalmState = { level: 0, calmMs: 0, loudMs: 0, quietMs: 0, cloudy: false, scareMs: 0, wave: 0 };
+
+/** Wie viele Fluchtwellen es gibt: In drei Wellen verlassen alle Tiere die Wiese, wenn es zu lange laut bleibt. */
+export const SCARE_WAVES = 3;
+/** So lange muss es unter den Wolken weiter laut sein, bis die nächste Welle Tiere flieht. */
+export const SCARE_WAVE_MS = 12_000;
 
 /** So lange muss es nach dem Lärm ruhig sein, bis die Wolken weiterziehen. */
 export const CLEAR_MS = 1500;
@@ -94,6 +103,8 @@ export interface CalmStep {
   state: CalmState;
   /** Wie viele Tiere in diesem Schritt dazugekommen sind (0 oder 1, bei sehr großem Schritt mehr). */
   arrived: number;
+  /** Wie viele Tiere in diesem Schritt scheu geworden und gegangen sind (Fluchtwelle bei anhaltendem Lärm). */
+  fled: number;
 }
 
 /**
@@ -101,21 +112,32 @@ export interface CalmStep {
  * läuft die Ruhezeit; ist sie voll, kommt ein Tier. Dauert der Lärm länger, ziehen Wolken auf: Die Ruhezeit hält an, nichts geht verloren.
  * Nach `CLEAR_MS` Ruhe klart es auf. `full` (Wiese voll) hält nur das Zählen an.
  */
-export function stepCalm(state: CalmState, input: CalmInput, settings: CalmSettings, full = false): CalmStep {
+export function stepCalm(state: CalmState, input: CalmInput, settings: CalmSettings, full = false, animals = 0): CalmStep {
   const dt = clamp(input.dtMs, 0, 5000);
   const level = input.measured === null ? smoothLevel(state.level, input.loudByHand ? LEVEL_MAX : LEVEL_MIN, dt, 300) : smoothLevel(state.level, clamp(input.measured, LEVEL_MIN, LEVEL_MAX), dt);
   const loud = input.measured === null ? input.loudByHand === true : level > settings.target;
-  let { calmMs, loudMs, quietMs, cloudy } = state;
+  let { calmMs, loudMs, quietMs, cloudy, scareMs, wave } = state;
+  let fled = 0;
   if (loud) {
     loudMs += dt;
     quietMs = 0;
     if (loudMs >= settings.spikeSeconds * 1000) cloudy = true;
+    // Bleibt es unter den Wolken laut, werden die Tiere scheu und gehen in Wellen (jede holt den Rest ein Stück näher an null).
+    if (cloudy) scareMs += dt;
+    if (cloudy && wave < SCARE_WAVES && scareMs >= SCARE_WAVE_MS) {
+      scareMs -= SCARE_WAVE_MS;
+      fled = Math.min(animals, Math.ceil(animals / (SCARE_WAVES - wave)));
+      wave++;
+      calmMs = 0;
+    }
   } else {
     quietMs += dt;
     loudMs = Math.max(0, loudMs - dt * 2);
     if (cloudy && quietMs >= CLEAR_MS) {
       cloudy = false;
       loudMs = 0;
+      scareMs = 0;
+      wave = 0;
     }
   }
   let arrived = 0;
@@ -127,7 +149,7 @@ export function stepCalm(state: CalmState, input: CalmInput, settings: CalmSetti
     arrived++;
   }
   if (full) calmMs = Math.min(calmMs, need);
-  return { state: { level, calmMs, loudMs, quietMs, cloudy }, arrived };
+  return { state: { level, calmMs, loudMs, quietMs, cloudy, scareMs, wave }, arrived, fled };
 }
 
 /** Anteil (0 bis 1) der Ruhezeit bis zum nächsten Tier, für die Anzeige. */
