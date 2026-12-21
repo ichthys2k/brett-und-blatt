@@ -313,6 +313,7 @@ import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
   STREAM_RADIUS,
+  STREAM_RADIUS_VR,
   STREAMING_SWITCH_KEY,
   chunkOfPoint,
   createViewDistance,
@@ -1520,9 +1521,11 @@ function VoxelSceneContent({
   const fogNow = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
   const fogTarget = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
   const shrinkTo = useRef<number | null>(null);
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (!streaming) return;
-    const next = viewDistance.frame(delta);
+    // In der Brille höchstens `STREAM_RADIUS_VR` Chunks weit (Zeichenaufrufe je Auge, #2111).
+    const capped = viewDistance.cap(state.gl.xr.isPresenting ? STREAM_RADIUS_VR : null);
+    const next = capped ?? viewDistance.frame(delta);
     if (next !== null) {
       const t = fogForRadius(next);
       if (t[1] > fogTarget.current[1]) {
@@ -1627,7 +1630,7 @@ function VoxelSceneContent({
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
-        {orte && <WorldOrte gridRef={gridRef} truhe={orte} />}
+        {orte && <WorldOrte gridRef={gridRef} playerPoseRef={playerPoseRef} truhe={orte} />}
         {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {platz && (
           <PlatzProps

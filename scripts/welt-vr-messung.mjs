@@ -147,6 +147,11 @@ function summarize(samples) {
 }
 
 function checkBudget(label, sum) {
+  // `OHNEGRENZE=1`: nur ausgeben, nicht abbrechen (Vorher-Nachher-Messung, #2111).
+  if (process.env.OHNEGRENZE === '1') {
+    console.log(`${label}: Welt ${sum.weltAufrufeJeAuge} Aufrufe, ${sum.weltDreieckeJeAuge} Dreiecke, ${sum.weltLichter} Lichter je Auge; HUD ${sum.hudAufrufeJeAuge} Aufrufe`);
+    return;
+  }
   assert(sum.hudAufrufeJeAuge <= HUD_BUDGET.calls, `${label}: HUD ${sum.hudAufrufeJeAuge} Zeichenaufrufe je Auge (höchstens ${HUD_BUDGET.calls})`);
   assert(sum.hudDreieckeJeAuge <= HUD_BUDGET.triangles, `${label}: HUD ${sum.hudDreieckeJeAuge} Dreiecke je Auge (höchstens ${HUD_BUDGET.triangles})`);
   assert(sum.hudLichter <= HUD_BUDGET.lights, `${label}: HUD mit ${sum.hudLichter} Lichtern`);
@@ -254,7 +259,7 @@ async function orteInVr(browser, base, ego) {
   const open = async (start, aktionPattern) => {
     await page.goto(`${base}#/welt/kloetzchenland?start=${start}`);
     await page.reload();
-    await page.locator('[data-world-stage="kloetzchenland"] canvas').waitFor({ timeout: 30_000 });
+    await page.locator('[data-world-stage="kloetzchenland"] canvas').first().waitFor({ timeout: 30_000 });
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
     await page.locator('[data-world-vr="bereit"]').click();
     await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });
@@ -320,7 +325,7 @@ async function standInVr(browser, base) {
   try {
     await page.goto(`${base}#/welt/kloetzchenland?start=17,13`);
     await page.reload();
-    await page.locator('[data-world-stage="kloetzchenland"] canvas').waitFor({ timeout: 30_000 });
+    await page.locator('[data-world-stage="kloetzchenland"] canvas').first().waitFor({ timeout: 30_000 });
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
     await page.locator('[data-world-vr="bereit"]').click();
     await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });

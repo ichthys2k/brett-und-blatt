@@ -32,12 +32,40 @@ export interface GolfHud {
   power: number;
 }
 
+/** Ergebnis eines Schlags, den die Bühne bis zum Stillstand gerechnet hat. */
+export interface GolfRestReport {
+  x: number;
+  z: number;
+  strokes: number;
+  sunk: boolean;
+  clock: number;
+}
+
+/** Sicht auf eine Partie zu mehreren (B1b): wer dran ist, wo die anderen liegen, was gerade geschlagen wird. */
+export interface GolfMatchView {
+  /** Wechselt mit jedem Zug (`Bahn:Zugnummer`), dann beginnt die Bühne den Zug frisch. */
+  turnKey: string;
+  /** Ich bin dran und darf ziehen. */
+  mine: boolean;
+  /** Ausgangslage des Balls, der dran ist. */
+  active: { x: number; z: number; strokes: number; clock: number; color: string };
+  /** Schlag, der gerade läuft, für alle, die zuschauen. */
+  incoming: { angle: number; power: number; clock: number } | null;
+  /** Ruhende Bälle der anderen (nur die, die noch im Spiel sind). */
+  others: readonly { id: string; x: number; z: number; color: string }[];
+  /** Ich melde das Ergebnis für den Schlagenden (er selbst oder ein Mitspieler, wenn er gegangen ist). */
+  reports: boolean;
+  onShot: (angle: number, power: number, clock: number) => void;
+  onRest: (report: GolfRestReport) => void;
+}
+
 export interface GolfStageProps {
   level: GolfLevel;
   /** Ändert sich bei „Neu starten“, damit die Bahn frisch beginnt. */
   resetNonce: number;
   onHud: (hud: GolfHud) => void;
   onSunk: (strokes: number) => void;
+  match?: GolfMatchView;
 }
 
 const COLORS = { grass: '#6fbf5a', sand: '#e8d28a', ice: '#bfe6f5', water: '#4a90d9', wall: '#8a5a3a', mover: '#d9573f', hole: '#1e1e1e', ball: '#fffdf5' };
@@ -100,8 +128,24 @@ function FitCamera({ level }: { level: GolfLevel }) {
   return null;
 }
 
-function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
-  const ball = useRef<GolfBall>(createBall(level));
+function startBall(level: GolfLevel, match: GolfMatchView | undefined): GolfBall {
+  const b = createBall(level);
+  if (match) {
+    b.x = b.restX = match.active.x;
+    b.z = b.restZ = match.active.z;
+    b.strokes = match.active.strokes;
+    b.clock = match.active.clock;
+  }
+  return b;
+}
+
+function Course({ level, onHud, onSunk, match }: Omit<GolfStageProps, 'resetNonce'>) {
+  const ball = useRef<GolfBall>(startBall(level, match));
+  const matchRef = useRef(match);
+  matchRef.current = match;
+  const shotFired = useRef(false);
+  const restSent = useRef(false);
+  const otherParts = useMemo(() => [part('ball-blue', 0, 0, 0, BALL_SCALE)], []);
   const ballMesh = useRef<Group>(null);
   const lastBounces = useRef(0);
   const sunkSound = useRef(false);
@@ -131,6 +175,16 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
 
   useEffect(() => report(0), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Zuschauen: der Schlag eines anderen beginnt bei seinem Takt der Klopfer und läuft in derselben Rechnung.
+  const incoming = match?.incoming ?? null;
+  const mineNow = match?.mine ?? true;
+  useEffect(() => {
+    if (!incoming || mineNow || shotFired.current) return;
+    shotFired.current = true;
+    ball.current.clock = incoming.clock;
+    if (shoot(ball.current, incoming.angle, incoming.power)) sound.play('kenney-aufprall-weich');
+  }, [incoming, mineNow]);
+
   useFrame((_, dt) => {
     const b = ball.current;
     acc.current += Math.min(dt, 0.1);
@@ -152,7 +206,7 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
         }
         if (!done.current && sinkT.current >= 1) {
           done.current = true;
-          onSunk(holeScore(b));
+          if (!matchRef.current) onSunk(holeScore(b));
         }
       } else {
         m.position.set(b.x, FLOOR_Y + GOLF_BALL_RADIUS, b.z);
@@ -185,6 +239,11 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
     }
     if (b.splashed && !lastSplash.current) sound.play('kenney-hud-geht-nicht');
     lastSplash.current = b.splashed;
+    const mv = matchRef.current;
+    if (mv && shotFired.current && !restSent.current && mv.reports && b.phase !== 'rolling' && (b.phase !== 'sunk' || done.current)) {
+      restSent.current = true;
+      mv.onRest({ x: b.x, z: b.z, strokes: b.strokes, sunk: b.phase === 'sunk', clock: b.clock });
+    }
     report(aim.current?.power ?? 0);
   });
 
@@ -195,6 +254,7 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
 
   const down = (e: ThreeEvent<PointerEvent>) => {
     if (ball.current.phase !== 'aim') return;
+    if (matchRef.current && (!matchRef.current.mine || shotFired.current)) return;
     const p = worldPoint(e);
     if (!p) return;
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -211,7 +271,16 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
     const a = aim.current;
     drag.current = null;
     aim.current = null;
-    if (a && ball.current.phase === 'aim' && shoot(ball.current, a.angle, a.power)) sound.play('kenney-aufprall-weich');
+    const mv = matchRef.current;
+    if (mv && (!mv.mine || shotFired.current)) return;
+    const clockAtShot = ball.current.clock;
+    if (a && ball.current.phase === 'aim' && shoot(ball.current, a.angle, a.power)) {
+      sound.play('kenney-aufprall-weich');
+      if (mv) {
+        shotFired.current = true;
+        mv.onShot(a.angle, a.power, clockAtShot);
+      }
+    }
   };
 
   return (
@@ -241,6 +310,22 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
       <group ref={ballMesh} position={[level.tee.x, FLOOR_Y + GOLF_BALL_RADIUS, level.tee.z]}>
         <KenneyParts placements={ballParts} castShadow />
       </group>
+      {/* Ruhende Bälle der anderen, je mit Ring in der Farbe der Person */}
+      {match?.others.map((o) => (
+        <group key={o.id} position={[o.x, FLOOR_Y + GOLF_BALL_RADIUS, o.z]}>
+          <KenneyParts placements={otherParts} castShadow />
+          <mesh position={[0, -GOLF_BALL_RADIUS + 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[GOLF_BALL_RADIUS + 0.04, GOLF_BALL_RADIUS + 0.1, 20]} />
+            <meshBasicMaterial color={o.color} />
+          </mesh>
+        </group>
+      ))}
+      {match && (
+        <mesh position={[ball.current.restX, FLOOR_Y + 0.03, ball.current.restZ]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[GOLF_BALL_RADIUS + 0.04, GOLF_BALL_RADIUS + 0.1, 20]} />
+          <meshBasicMaterial color={match.active.color} />
+        </mesh>
+      )}
       {/* Zielpfeil: zeigt in Schlagrichtung, Länge = Stärke */}
       <group ref={arrow} visible={false}>
         <mesh position={[0.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -261,7 +346,7 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
   );
 }
 
-export function GolfStage({ level, resetNonce, onHud, onSunk }: GolfStageProps) {
+export function GolfStage({ level, resetNonce, onHud, onSunk, match }: GolfStageProps) {
   return (
     <Canvas dpr={[1, 2]} camera={{ fov: 45, near: 0.1, far: 200 }} style={{ touchAction: 'none' }}>
       <color attach="background" args={['#cfe6f5']} />
@@ -269,7 +354,7 @@ export function GolfStage({ level, resetNonce, onHud, onSunk }: GolfStageProps) 
       <hemisphereLight args={['#fff7e4', '#6d7a55', 0.6]} />
       <directionalLight position={[6, 14, 8]} intensity={1.0} />
       <FitCamera level={level} />
-      <Course key={`${level.id}-${resetNonce}`} level={level} onHud={onHud} onSunk={onSunk} />
+      <Course key={`${level.id}-${resetNonce}-${match?.turnKey ?? ''}`} level={level} onHud={onHud} onSunk={onSunk} match={match} />
     </Canvas>
   );
 }

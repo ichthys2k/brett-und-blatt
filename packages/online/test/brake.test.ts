@@ -84,6 +84,8 @@ describe('Gemeinsame Bremse (#321)', () => {
     expect(BRAKE_RULES.uploadPackage.perHour).toBeLessThan(BRAKE_RULES.upload.perHour);
     // Eine Klasse mit 30 Kindern und je zehn neuen Kennungen passt in eine Stunde.
     expect(BRAKE_RULES.upload.perHour).toBeGreaterThanOrEqual(30 * 10);
+    // Alle 40 Kinder einer Klasse hinter einer Adresse treten innerhalb einer Minute mit je etwa fünf neuen Kennungen bei.
+    expect(BRAKE_RULES.upload.perMinute).toBeGreaterThanOrEqual(40 * 5);
   });
 
   it('hat für alle zusammen höhere Grenzen als für einen Absender', () => {

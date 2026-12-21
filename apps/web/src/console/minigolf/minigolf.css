@@ -55,3 +55,35 @@
   padding: 0.4rem 1.2rem;
   font-weight: 700;
 }
+
+.mgf-players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.mgf-players li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mgf-players li[data-active] {
+  font-weight: 700;
+}
+
+.mgf-players li[data-away] {
+  opacity: 0.55;
+}
+
+.mgf-players i {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}

@@ -70,7 +70,8 @@ export function WorldAnimals({
 
   const scratch = useMemo(() => new Vector3(), []);
 
-  useFrame((_, rawDt) => {
+  useFrame((state, rawDt) => {
+    const scene = state.scene;
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
     const grid = gridRef.current;
     if (!grid || !holder.current) return;
@@ -110,7 +111,7 @@ export function WorldAnimals({
       live.add(a.id);
       let v = visuals.current.get(a.id);
       if (!v) {
-        const figure = buildFigure3d(specFor(a.kind), { who: 'pet', quality, outline: false });
+        const figure = buildFigure3d(specFor(a.kind), { who: 'pet', quality, outline: false, merge: true });
         const size = figure.bounds.getSize(scratch);
         const scale = ANIMAL_HEIGHT / Math.max(1e-6, size.y);
         const centre = figure.bounds.getCenter(new Vector3());
@@ -123,9 +124,14 @@ export function WorldAnimals({
         v = { group, figure, anim: createFigureAnimState('pet', hashText(a.id)) };
         visuals.current.set(a.id, v);
       }
+      // Entfernungsstufe (#2111): jenseits des Nebels ist das Tier nicht zu sehen, also auch nicht zeichnen und nicht posieren.
+      const far = scene.fog && 'far' in scene.fog ? (scene.fog.far as number) : Infinity;
+      const near2 = Math.hypot(a.x - pos[0], a.z - pos[2]);
+      v.group.visible = near2 <= far + 2;
       v.group.position.set(a.x, a.y, a.z);
       v.group.rotation.y = a.yaw;
       v.anim = stepFigureAnim(v.anim, { vel: [a.vx, 0, a.vz], grounded: true, action: null }, dt * 1000);
+      if (!v.group.visible) continue;
       if (a.sleeping) {
         // Nachts schlafen (3.G): eigener Clip, solange das Tier ruht.
         v.sleepMs = (v.sleepMs ?? 0) + dt * 1000;
