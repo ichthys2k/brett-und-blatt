@@ -33,6 +33,7 @@ export function threeDGames(): ThreeDGame[] {
       online: true,
     })),
     { id: RUMPELPFAD_ID, name: 'Rumpelpfad', symbol: '≋', meta: '3D-Hindernisrennen · 1–64 Spieler', href: paths.obstacleRace, online: true },
+    { id: 'minigolf', name: 'Minigolf', symbol: '⛳', meta: '3D-Minigolf · 1 Spieler', href: paths.minigolf, online: false },
     { id: 'bewegungslabor', name: 'Bewegungslabor', symbol: '◇', meta: '3D-Parcours · 1 Spieler', href: paths.movementLab, online: false },
   ];
 }
