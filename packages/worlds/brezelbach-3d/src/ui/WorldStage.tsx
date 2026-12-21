@@ -54,6 +54,7 @@ import {
   type PushNeighbor,
   type WorldPhysicsOptions,
 } from '@brett-und-blatt/physik3d';
+import { GuestsLayer } from './GuestsLayer';
 import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
 import { FigureModel } from '@brett-und-blatt/tisch3d/figures';
 import { MathText, askConfirm, type SoundName } from '@brett-und-blatt/ui';
@@ -122,6 +123,7 @@ import {
   type Brezel3dNetDiagnostics,
   type Brezel3dNetEvent,
   type Brezel3dNetSnapshot,
+  type GuestPoseTuple,
   type Brezel3dRemoteDiagnostics,
 } from '../net';
 import {
@@ -945,6 +947,7 @@ export function Brezel3dStage({
 
   const transportRef = useRef<MeshHostTransport<Brezel3dNetEvent, Brezel3dNetSnapshot> | null>(null);
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  const guestNetPosesRef = useRef<readonly GuestPoseTuple[] | null>(null);
   // Erlebnisstreifen (Bewegungskern M0 bis M6): Stöße, Rücksetzen, Mehlkahn, Boden für den Bodenkreis.
   const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
   const incomingPushRef = useRef<PushEvent[] | null>([]);
@@ -1078,6 +1081,10 @@ export function Brezel3dStage({
             const queue = incomingPushRef.current;
             if (queue && queue.length < 8) queue.push({ fromId: from, toId: push.toId, dir: push.dir, strength: push.strength, seq: push.seq });
           }
+          return;
+        }
+        if (ev.type === 'guests') {
+          guestNetPosesRef.current = ev.poses;
           return;
         }
         const current = docRef.current;
@@ -1449,6 +1456,16 @@ export function Brezel3dStage({
                 seed={hashMemberSeed(member.id)}
               />
             ))}
+            <GuestsLayer
+              items={doc.items}
+              transportRef={transportRef}
+              online={Boolean(connection)}
+              playerPoseRef={playerPoseRef}
+              getRemotePoseRef={getRemotePoseRef}
+              remoteIds={remoteMembers.map((m) => m.id)}
+              netPosesRef={guestNetPosesRef}
+              seed={doc.name}
+            />
             <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
           </group>
         </group>
