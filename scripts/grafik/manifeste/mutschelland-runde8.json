@@ -1,0 +1,55 @@
+{
+  "beschreibung": "Runde 8: drei Motive neu (genau 8 Zacken; Reutlinger Stadtbild ohne Mutschel).",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "sommer-gericht-1",
+      "titel": "Gericht 1",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a golden buttered a Mutschel (a flat round yeast bread shaped like an eight-pointed star: exactly eight short rounded points spaced evenly around a round raised centre, glossy golden crust).",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "sommer-gericht-5",
+      "titel": "Gericht 5",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a cheese a Mutschel (a flat round yeast bread shaped like an eight-pointed star: exactly eight short rounded points spaced evenly around a round raised centre, glossy golden crust) with melted cheese.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "rang-staedtchen",
+      "titel": "Städtchen: Stadtmauer",
+      "stil": "Painterly storybook oil illustration in the warm palette of the reference images, visible brushwork, warm golden light from the upper left. The strip is cut out on a plain flat pure green background (#00B140): no sky, no ground, no landscape, no trees. No text, no letters, no numbers, no people, no animals, no faces.",
+      "prompt": "The skyline of Reutlingen as a cosy fairy-tale medieval town: a low stone town wall with round towers and a gate tower, the tall slender stone spire of the Marienkirche rising in the middle, half-timbered gabled houses with steep red-tiled roofs peeking above the wall, and on the far left a small hill with a castle tower. A wide panoramic row seen from the front, painted as one continuous strip across the FULL width of the image, positioned in the upper middle part of the image (roughly between 18% and 45% of the image height), at the far edge of a village: it must look like the distant edge of a medieval town on the horizon. The top and the bottom of the image stay plain flat pure green (#00B140), with nothing but a thin soft contact shadow under the strip.",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 78,
+      "format": "16:9",
+      "freistellen": true
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}
