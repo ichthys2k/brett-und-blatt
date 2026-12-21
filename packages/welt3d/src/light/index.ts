@@ -53,3 +53,4 @@ export * from './worldItems';
 export * from './vrWalk';
 export * from './vrStore';
 export * from './playerGrab';
+export * from './grabLink';
