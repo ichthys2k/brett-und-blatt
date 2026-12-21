@@ -56,8 +56,10 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   createRoom: { perMinute: 40, perHour: 240 },
   create: { perMinute: 10, perHour: 30 },
   ice: { perMinute: 6, perHour: 40 },
-  // Eine Schulklasse legt beim ersten Abgleich je Kind mehrere Sicherungen und Freundes-Fächer an; das muss hindurchpassen.
-  upload: { perMinute: 60, perHour: 600 },
+  // Eine Schulklasse legt beim ersten Abgleich je Kind mehrere Sicherungen und Freundes-Fächer an; das muss hindurchpassen,
+  // und zwar auch, wenn alle 30 bis 40 Kinder hinter derselben Schuladresse im selben Moment beitreten (6c-Test 21.12.2026:
+  // bei 60 je Minute bekamen die letzten Kinder `429`).
+  upload: { perMinute: 300, perHour: 2000 },
   uploadPackage: { perMinute: 5, perHour: 30 },
 };
 
@@ -69,7 +71,7 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
 export const BRAKE_GLOBAL_RULES: Readonly<Partial<Record<BrakeKind, BrakeRule>>> = {
   createRoom: { perMinute: 200, perHour: 1500 },
   create: { perMinute: 50, perHour: 300 },
-  upload: { perMinute: 600, perHour: 12000 },
+  upload: { perMinute: 1200, perHour: 12000 },
   uploadPackage: { perMinute: 30, perHour: 300 },
 };
 
