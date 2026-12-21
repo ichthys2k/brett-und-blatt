@@ -1,4 +1,4 @@
-import { type BoardProps, type GameUi, LearnPicker, math, RoundWall } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { RELAY_LEARN_MIN, relayLearningReport, type RelayGroup, type RelayMove, type RelayState } from '../rules';
 import './styles.css';
@@ -46,6 +46,14 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   useEffect(() => setChosen(null), [step, group?.phase]);
   const canPick = group?.phase === 'ask' && legalMoves.some((m) => m.type === 'pick');
   const canNext = legalMoves.some((m) => m.type === 'next');
+  // Vorlesen (#1508): beim Fragen nur die Frage (die Antworten sind auf die Gruppe verteilt, nichts davon verraten),
+  // in der Auflösung Urteil, richtige Antwort und Erklärung.
+  const asking = group?.phase === 'ask';
+  const showsQuestion = Boolean(question) && !view.over && group?.phase !== 'done';
+  const resolvedOk = group?.pick?.ok === true;
+  const speechParts = !showsQuestion || !question ? null : asking ? [question.text] : answerSpeechParts(resolvedOk, question.options[question.correct] ?? '', question.info);
+  const speech = useSpokenParts(speechParts, `${asking ? 'q' : 'a'}:${index}:${step}`);
+  const revealKind = !asking && question ? answerPartKind(speech.part, resolvedOk, Boolean(question.info)) : null;
 
   return (
     <div className="trl" data-phase={group?.phase ?? 'tafel'}>
@@ -76,7 +84,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         </p>
       ) : question ? (
         <>
-          <p className="trl-question">{math(question.text)}</p>
+          <p className="trl-question bub-speaking-target" data-speaking={(asking && speech.part === 0) || undefined}>{math(question.text)}</p>
+          {speechParts && <SpeakButton speak={speech.speak} label={asking ? 'Frage vorlesen' : 'Auflösung vorlesen'} />}
           {group?.phase === 'ask' ? (
             <>
               <p className="trl-hint">
@@ -105,15 +114,15 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
             <>
               <ul className="trl-answers" aria-label="Auflösung">
                 {question.options.map((option, i) => (
-                  <li key={i} data-correct={i === question.correct || undefined} data-picked={group?.pick?.option === i || undefined}>
+                  <li key={i} className="bub-speaking-target" data-speaking={(i === question.correct && revealKind === 'correct') || undefined} data-correct={i === question.correct || undefined} data-picked={group?.pick?.option === i || undefined}>
                     {math(option ?? '')}
                   </li>
                 ))}
               </ul>
-              <p className="trl-verdict" role="status" data-ok={group?.pick?.ok || undefined}>
+              <p className="trl-verdict bub-speaking-target" data-speaking={revealKind === 'verdict' || undefined} role="status" data-ok={group?.pick?.ok || undefined}>
                 {group?.pick?.ok ? `Richtig! Die Serie wächst auf ${group.streak}.` : 'Leider falsch: Die Serie ist wieder bei null.'}
               </p>
-              {question.info && <p className="trl-info">{math(question.info)}</p>}
+              {question.info && <p className="trl-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>{math(question.info)}</p>}
               {canNext && (
                 <button type="button" className="trl-submit bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
                   Weiter ▸

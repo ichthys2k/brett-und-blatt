@@ -1,4 +1,4 @@
-import { type BoardProps, type GameUi, LearnPicker, math, RoundWall } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { CLASS_LEARN_MIN, challengerOf, classLearningReport, classSize, type ClassMove, type ClassQuestion, type ClassState } from '../rules';
 import './styles.css';
@@ -34,6 +34,8 @@ function Options({
   chosen,
   onPick,
   showDist,
+  speakingOption = null,
+  speakingCorrect = false,
 }: {
   view: ClassState;
   question: ClassQuestion;
@@ -41,6 +43,9 @@ function Options({
   chosen: number | null;
   onPick: ((option: number) => void) | null;
   showDist: boolean;
+  /** Gerade vorgelesene Antwort bzw. die vorgelesene richtige Antwort (Hervorhebung). */
+  speakingOption?: number | null;
+  speakingCorrect?: boolean;
 }) {
   const revealed = view.phase === 'reveal';
   const total = view.classDist ? view.classDist.reduce((a, b) => a + b, 0) : 0;
@@ -54,7 +59,8 @@ function Options({
           <li key={i}>
             <button
               type="button"
-              className="egk-option"
+              className="egk-option bub-speaking-target"
+              data-speaking={speakingOption === i || (right && speakingCorrect) || undefined}
               data-out={out || undefined}
               data-correct={right || undefined}
               data-mine={mine === i || undefined}
@@ -87,14 +93,14 @@ function Options({
 }
 
 /** Ergebnis der Runde: nur Zahlen für die Klasse, nichts über einzelne Kinder. */
-function Outcome({ view, me, question }: { view: ClassState; me: number | null; question: ClassQuestion }) {
+function Outcome({ view, me, question, speakingKind = null }: { view: ClassState; me: number | null; question: ClassQuestion; speakingKind?: 'verdict' | 'correct' | 'info' | null }) {
   const outcome = view.outcome;
   if (!outcome) return null;
   const size = classSize(view);
   const mineAnswer = me === null ? null : view.answers[me];
   return (
     <div className="egk-outcome" role="status">
-      <p className="egk-outcome-line" data-ok={outcome.challengerRight || undefined}>
+      <p className="egk-outcome-line bub-speaking-target" data-speaking={speakingKind === 'verdict' || undefined} data-ok={outcome.challengerRight || undefined}>
         🎯 Herausforderer: {outcome.challengerRight ? 'richtig' : 'falsch'} <strong>+{outcome.challengerGain}</strong>
       </p>
       <p className="egk-outcome-line">
@@ -105,7 +111,7 @@ function Outcome({ view, me, question }: { view: ClassState; me: number | null; 
           {mineAnswer === null ? 'Du hast nicht geantwortet.' : mineAnswer === question.correct ? '✅ Deine Antwort war richtig.' : '❌ Deine Antwort war falsch – nächste Runde zählt deine richtige Antwort doppelt.'}
         </p>
       )}
-      {question.info && <p className="egk-info">{math(question.info)}</p>}
+      {question.info && <p className="egk-info bub-speaking-target" data-speaking={speakingKind === 'info' || undefined}>{math(question.info)}</p>}
     </div>
   );
 }
@@ -116,6 +122,13 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const challenger = challengerOf(view);
   const question = view.questions[view.round] ?? null;
   const size = classSize(view);
+  // Vorlesen (#1508): Frage mit Antworten, nach dem Aufdecken die Auflösung (Urteil über den Herausforderer).
+  const isReveal = view.phase === 'reveal';
+  const challengerRight = view.outcome?.challengerRight === true;
+  const speechParts = !question ? null : isReveal ? answerSpeechParts(challengerRight, question.options[question.correct] ?? '', question.info) : questionSpeechParts(question.text, question.options);
+  const speech = useSpokenParts(speechParts, `${isReveal ? 'a' : 'q'}:${view.round}`);
+  const speakingOption = isReveal ? null : optionOfPart(speech.part);
+  const revealKind = isReveal && question ? answerPartKind(speech.part, challengerRight, Boolean(question.info)) : null;
 
   if (view.phase === 'finished' || !question) {
     const challengerWon = view.challengerScore > view.classScore;
@@ -175,7 +188,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       )}
       <ScoreBoard view={view} names={seatNames} />
 
-      <p className="egk-question">{math(question.text)}</p>
+      <p className="egk-question bub-speaking-target" data-speaking={(!isReveal && speech.part === 0) || undefined}>{math(question.text)}</p>
+      {speechParts && <SpeakButton speak={speech.speak} label={isReveal ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
       {me !== null && view.behind[me] && view.phase !== 'reveal' && (
         <p className="egk-catchup" role="status">
           🔥 Aufholrunde: Deine richtige Antwort zählt diese Runde doppelt!
@@ -189,6 +203,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         chosen={view.chosen}
         onPick={canAnswer ? (option) => onMove({ type: 'answer', option }) : null}
         showDist={distShown}
+        speakingOption={speakingOption}
+        speakingCorrect={revealKind === 'correct'}
       />
 
       {isChallenger && view.phase === 'challenger' && (
@@ -213,7 +229,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       )}
       {revealed && (
         <>
-          <Outcome view={view} me={me} question={question} />
+          <Outcome view={view} me={me} question={question} speakingKind={revealKind} />
           {canNext && (
             <button type="button" className="egk-next bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
               Weiter ▸

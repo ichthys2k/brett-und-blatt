@@ -1,5 +1,5 @@
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, isMathFigure, LearnFigure, LearnPicker, math, RoundWall } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, isMathFigure, LearnFigure, LearnPicker, math, optionOfPart, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   CAMP_EVERY,
@@ -195,11 +195,18 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
     if (!el || (active && active !== document.body && !el.contains(active))) return;
     el.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
   }, [step]);
+  // Vorlesen (#1508): die Frage mit den Antworten, nach der Antwort die Auflösung (nur aus der eigenen Sicht).
+  const asking = me.phase === 'answer' && q ? q : null;
+  const answered = !asking && me.phase === 'pick' ? me.last : null;
+  const speechParts = asking ? questionSpeechParts(asking.prompt, asking.choices) : answered ? answerSpeechParts(answered.ok, answered.correct) : null;
+  const speech = useSpokenParts(speechParts, asking ? `q:${asking.id}` : answered ? `a:${me.asked}:${answered.ok}` : 'none');
+  const speakingOption = asking ? optionOfPart(speech.part) : null;
+  const revealKind = answered ? answerPartKind(speech.part, answered.ok, false) : null;
   const reward = view.flood ? (s: Stage) => `+${s} ${s === 1 ? 'Stein' : 'Steine'}` : (s: Stage) => `+${s} ${s === 1 ? 'Stockwerk' : 'Stockwerke'}`;
   return (
     <div className="tc-controls" ref={root}>
       {me.last && me.phase === 'pick' && (
-        <p className="tc-feedback" data-ok={me.last.ok || undefined} role="status">
+        <p className="tc-feedback bub-speaking-target" data-ok={me.last.ok || undefined} data-speaking={revealKind !== null || undefined} role="status">
           {me.last.ok ? `✔ Richtig! ${reward(me.last.stage)}` : <>✘ Leider falsch{view.climb ? ' – zurück zum Lager' : ''}. Richtig war: {math(me.last.correct)}</>}
         </p>
       )}
@@ -225,13 +232,14 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
       )}
       {me.phase === 'answer' && q && (
         <div className="tc-question" data-stage={q.stage}>
-          <p className="tc-prompt">{math(q.prompt)}</p>
+          <p className="tc-prompt bub-speaking-target" data-speaking={speech.part === 0 || undefined}>{math(q.prompt)}</p>
+          <SpeakButton speak={speech.speak} label="Frage vorlesen" />
           {q.image && (isMathFigure(q.image) ? <LearnFigure code={q.image} className="tc-figure" /> : <p className="tc-emoji">{q.image}</p>)}
           <div className="tc-answers" data-count={q.choices.length}>
             {q.choices.map((text, index) => {
               const m = answers.find((a) => a.index === index);
               return (
-                <button key={index} type="button" className="bub-game-button tc-answer" disabled={!m} onClick={() => m && onMove(m)}>
+                <button key={index} type="button" className="bub-game-button bub-speaking-target tc-answer" data-speaking={speakingOption === index || undefined} disabled={!m} onClick={() => m && onMove(m)}>
                   <span className="tc-letter">{LETTERS[index]}</span>
                   <span>{math(text)}</span>
                 </button>

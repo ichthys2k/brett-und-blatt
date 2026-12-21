@@ -1,5 +1,5 @@
 import type { CompanionReaction } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, LearnPicker, math, RoundWall } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { BUTTON_LEARN_MIN, buttonLearningReport, type ButtonMove, type ButtonState } from '../rules';
 import './styles.css';
@@ -32,6 +32,11 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
   const canPick = view.phase === 'answer' && buzzerControl !== undefined && buzzerControl.legalMoves.some((m) => m.type === 'pick');
   const next = controls.find((c) => c.legalMoves.some((m) => m.type === 'next'));
   const mine = controls.map((c) => c.seat);
+  // Vorlesen (#1508): Frage mit Antworten, nach dem Aufdecken die Auflösung (die richtige Antwort erst dann).
+  const speechParts = !question ? null : revealed ? answerSpeechParts(view.solver !== null, question.options[question.correct] ?? '', question.info) : questionSpeechParts(question.text, question.options);
+  const speech = useSpokenParts(speechParts, `${revealed ? 'a' : 'q'}:${view.round}`);
+  const speakingOption = revealed ? null : optionOfPart(speech.part);
+  const revealKind = revealed && question ? answerPartKind(speech.part, view.solver !== null, Boolean(question.info)) : null;
   const timerMs = view.phase === 'ask' ? view.askMs : view.phase === 'answer' ? view.answerMs : 0;
 
   if (view.phase === 'finished' || !question) {
@@ -63,7 +68,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
         </div>
       )}
 
-      <p className="bqz-question">{math(question.text)}</p>
+      <p className="bqz-question bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(question.text)}</p>
+      {speechParts && <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
 
       <ul className="bqz-options" aria-label="Antworten">
         {question.options.map((option, i) => {
@@ -74,7 +80,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
             <li key={i}>
               <button
                 type="button"
-                className="bqz-option"
+                className="bqz-option bub-speaking-target"
+                data-speaking={speakingOption === i || (right && revealKind === 'correct') || undefined}
                 data-out={out || undefined}
                 data-correct={right || undefined}
                 disabled={!choosable}
@@ -118,10 +125,10 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
 
       {revealed && (
         <>
-          <p className="bqz-verdict" role="status" data-ok={view.solver !== null || undefined}>
+          <p className="bqz-verdict bub-speaking-target" data-speaking={revealKind === 'verdict' || undefined} role="status" data-ok={view.solver !== null || undefined}>
             {view.solver !== null ? `Richtig, ${nameOf(seatNames, view.solver)}! +${view.gained[view.solver]}` : 'Niemand wusste es.'}
           </p>
-          {question.info && <p className="bqz-info">{math(question.info)}</p>}
+          {question.info && <p className="bqz-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>{math(question.info)}</p>}
           {next && (
             <button type="button" className="bqz-next bub-game-button bub-game-primary" onClick={() => next.onMove({ type: 'next' })}>
               Weiter ▸

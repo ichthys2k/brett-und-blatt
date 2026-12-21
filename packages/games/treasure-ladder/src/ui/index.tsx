@@ -3,7 +3,7 @@ import { learningReport } from '../rules';
 import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group';
 import { isGroup, type LadderView } from '../module';
 import type { CSSProperties } from 'react';
-import { askConfirm, type BoardProps, type GameUi, isMathFigure, LearnFigure, math } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, type GameUi, isMathFigure, LearnFigure, math, optionOfPart, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { AnswerInput, LearnPicker } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
@@ -60,6 +60,15 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
   const chest = view.outcome === 'won' ? paintImage('truhe') : view.winnings > 0 ? paintImage('taler') : paintImage('truhe-zu');
   const revealed = view.phase !== 'question';
 
+  // Vorlesen (#1508): Frage mit Antworten (entfernte Antworten stumm; getippt nur die Frage), nach der Auflösung Urteil, Lösung, Erklärung.
+  const right = view.chosen === q.correct;
+  const speechParts = revealed
+    ? answerSpeechParts(right, q.options[q.correct] ?? '', q.info || undefined)
+    : questionSpeechParts(q.prompt, view.typed ? [] : q.options.map((text, i) => (view.removed.includes(i) ? '' : text)));
+  const speech = useSpokenParts(speechParts, `${revealed ? 'a' : 'q'}:${q.id}`);
+  const speakingOption = revealed ? null : optionOfPart(speech.part);
+  const revealKind = revealed ? answerPartKind(speech.part, right, Boolean(q.info)) : null;
+
   return (
     <div className="sl-root">
     <div className="sl-layout">
@@ -94,7 +103,8 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         <div className="sl-question bub-game-panel" aria-live="polite">
           {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
           <span className="sl-category">{q.category}</span>
-          <p className="sl-prompt">{math(q.prompt)}</p>
+          <p className="sl-prompt bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(q.prompt)}</p>
+          <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
           {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
           {q.emojis && !(view.typed && !revealed && toolDrawsImage(q.tool)) && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
         </div>
@@ -147,7 +157,8 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
               <button
                 key={`${q.id}-${index}`}
                 type="button"
-                className="sl-option"
+                className="sl-option bub-speaking-target"
+                data-speaking={speakingOption === index || (revealKind === 'correct' && index === q.correct) || undefined}
                 data-state={state}
                 data-removed={removed || undefined}
                 disabled={removed || !canMove(move)}
@@ -179,7 +190,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
 
         {revealed && (
           <div className="sl-reveal bub-game-panel" data-correct={view.chosen === q.correct || undefined}>
-            <h3 className="sl-reveal-title">
+            <h3 className="sl-reveal-title bub-speaking-target" data-speaking={revealKind === 'verdict' || undefined}>
               {view.chosen === null
                 ? `Richtig gewesen wäre ${OPTION_LETTERS[q.correct]}.`
                 : view.chosen === q.correct
@@ -187,7 +198,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
                   : `Leider falsch ❌ – richtig ist ${OPTION_LETTERS[q.correct]}.`}
             </h3>
             {view.typedText && <p className="sl-info">Deine Antwort: „{view.typedText}“</p>}
-            {q.info && <p className="sl-info">{math(q.info)}</p>}
+            {q.info && <p className="sl-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>{math(q.info)}</p>}
             <div className="sl-reveal-actions">
               {q.link ? (
                 <a className="sl-link" href={q.link} target="_blank" rel="noopener noreferrer">

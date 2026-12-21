@@ -1,5 +1,5 @@
 /** Oberfläche der Schatzleiter für viele (#1141): Team auf einer Leiter, Team gegen Team und Klassenmodus (Tafel). */
-import { askConfirm, type BoardProps, isMathFigure, LearnFigure, math } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, isMathFigure, LearnFigure, math, optionOfPart, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { OPTION_LETTERS } from '../describe';
 import { groupLifelines, helpOf, isDeciding, laneIndexOf, speakerOf, type Ballot, type LadderGroupView, type LadderLane } from '../group';
 import { meta } from '../meta';
@@ -135,6 +135,19 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
   const coin = paintImage('taler');
   const hostess = paintImage('wirtin');
 
+  // Vorlesen (#1508): Frage mit Antworten (entfernte Antworten stumm), nach der Auflösung Urteil (nur mit eigener Leiter), Lösung, Erklärung.
+  const right = mine ? mine.chosen === q.correct : true;
+  const correctText = q.options[q.correct] ?? '';
+  const speechParts = !revealed
+    ? questionSpeechParts(q.prompt, q.options.map((text, i) => (help?.removed.includes(i) ? '' : text)))
+    : mine
+      ? answerSpeechParts(right, correctText, q.info || undefined)
+      : ['Richtig war:', correctText, ...(q.info ? [q.info] : [])];
+  const speech = useSpokenParts(speechParts, `${revealed ? 'a' : 'q'}:${q.id}:${view.stage}`);
+  const speakingOption = revealed ? null : optionOfPart(speech.part);
+  // Ohne eigene Leiter fehlt das Urteil: Teil 0 ist dann „Richtig war:“, Teil 1 die Lösung.
+  const revealKind = !revealed ? null : mine ? answerPartKind(speech.part, right, Boolean(q.info)) : speech.part === null ? null : speech.part === 0 ? 'verdict' : speech.part === 1 ? 'correct' : q.info ? 'info' : null;
+
   const quit = async () => {
     if (!canQuit) return;
     if (deciding || !team) {
@@ -214,7 +227,8 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
           <div className="sl-question bub-game-panel" aria-live="polite">
             {hostess && <img className="sl-art sl-hostess" src={hostess} alt="" draggable={false} />}
             <span className="sl-category">{q.category}</span>
-            <p className="sl-prompt">{math(q.prompt)}</p>
+            <p className="sl-prompt bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(q.prompt)}</p>
+            <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
             {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
             {q.emojis && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
           </div>
@@ -289,7 +303,8 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
                 <button
                   key={`${q.id}-${index}`}
                   type="button"
-                  className="sl-option"
+                  className="sl-option bub-speaking-target"
+                  data-speaking={speakingOption === index || (revealKind === 'correct' && index === q.correct) || undefined}
                   data-state={state}
                   data-removed={removed || undefined}
                   disabled={removed || !canMove(move)}
@@ -328,14 +343,14 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
 
           {revealed && (
             <div className="sl-reveal bub-game-panel" data-correct={(mine ? mine.chosen === q.correct : true) || undefined}>
-              <h3 className="sl-reveal-title">
+              <h3 className="sl-reveal-title bub-speaking-target" data-speaking={revealKind === 'verdict' || undefined}>
                 {!mine || mine.chosen === null
                   ? `Richtig ${over ? 'war' : 'ist'} ${OPTION_LETTERS[q.correct]}.`
                   : mine.chosen === q.correct
                     ? 'Richtig! ✅'
                     : `Leider falsch ❌ – richtig ist ${OPTION_LETTERS[q.correct]}.`}
               </h3>
-              {q.info && <p className="sl-info">{math(q.info)}</p>}
+              {q.info && <p className="sl-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>{math(q.info)}</p>}
               <div className="sl-reveal-actions">
                 {q.link ? (
                   <a className="sl-link" href={q.link} target="_blank" rel="noopener noreferrer">
