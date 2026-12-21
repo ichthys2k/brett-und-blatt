@@ -1,7 +1,7 @@
 import { isBand, parseScaleValue, TIMELINE_SET_SIZE } from '../rules';
 import { BAND_STAGES, bandMaxPoints, type BandCard, correctGaps, gapLabel } from '../band';
 import { mathToPlain, roundLearningReport } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, math, RoundFrame } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, math, RoundFrame, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { TimelineMove, TimelineQuestion, TimelineState } from '../rules';
@@ -39,13 +39,13 @@ function NumberLine({ question }: { question: TimelineQuestion }) {
   );
 }
 
-function Solution({ question, mine }: { question: TimelineQuestion; mine: number[] | null }) {
+function Solution({ question, mine, speakingPart = null }: { question: TimelineQuestion; mine: number[] | null; speakingPart?: number | null }) {
   return (
     <>
     {question.scale === 'number' && <NumberLine question={question} />}
     <ol className="tl-list">
       {question.order!.map((item, place) => (
-        <li key={item} className="tl-row" data-state={mine === null ? undefined : mine[place] === item ? 'right' : 'wrong'}>
+        <li key={item} className="tl-row bub-speaking-target" data-speaking={speakingPart === place + 1 || undefined} data-state={mine === null ? undefined : mine[place] === item ? 'right' : 'wrong'}>
           <span className="tl-name">{math(question.items[item])}</span>
           {question.years![item] && <span className="tl-year">{question.years![item]}</span>}
           {mine !== null && <span aria-label={mine[place] === item ? 'richtig' : 'falsch'}>{mine[place] === item ? '✓' : '✗'}</span>}
@@ -57,11 +57,13 @@ function Solution({ question, mine }: { question: TimelineQuestion; mine: number
 }
 
 /** Neue Karte und Hinweisleiter des Zeitbands (#1360): offene Stufen mit Text, die übrigen noch verschlossen. */
-function BandCardBox({ question, stage, open }: { question: TimelineQuestion; stage: number; open: boolean }) {
+function BandCardBox({ question, stage, open, speaking = false }: { question: TimelineQuestion; stage: number; open: boolean; speaking?: boolean }) {
   const hints = question.hints ?? [];
   return (
     <div className="tl-card">
-      <p className="tl-card-name">{math(question.items[0])}</p>
+      <p className="tl-card-name bub-speaking-target" data-speaking={speaking || undefined}>
+        {math(question.items[0])}
+      </p>
       {!open && question.years?.[0] && <p className="tl-card-year">{question.years[0]}</p>}
       <ol className="tl-ladder" aria-label="Hinweise">
         {hints.map((hint, i) => (
@@ -147,6 +149,8 @@ function BandBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boar
   useEffect(() => setPick(null), [view.round]);
   const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
   const answering = view.phase === 'answer';
+  // Vorlesen (#1508): nur der Name der Karte (nie das Jahr). Die Hinweise sind erzeugte Sätze ohne Aufnahme und blieben still.
+  const speech = useSpokenParts([question.items[0]!], `b:${view.round}`);
   return (
     <RoundFrame
       view={view}
@@ -163,7 +167,8 @@ function BandBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boar
         </>
       }
     >
-      <BandCardBox question={question} stage={stage} open={answering} />
+      <BandCardBox question={question} stage={stage} open={answering} speaking={speech.part === 0} />
+      <SpeakButton speak={speech.speak} label="Karte vorlesen" />
       {canAnswer && (
         <>
           <BandList band={band} pick={pick} onPick={setPick} />
@@ -199,6 +204,9 @@ function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boa
   const [order, setOrder] = useState<number[]>(() => question.items.map((_, i) => i));
   useEffect(() => setOrder(question.items.map((_, i) => i)), [view.round, question.id]);
   const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
+  // Vorlesen (#1508): Titel und Einträge in der Reihenfolge auf dem Bildschirm; in der Auflösung die richtige Reihenfolge.
+  const spokenItems = view.phase === 'answer' ? (canAnswer ? order : question.items.map((_, i) => i)) : question.order!;
+  const speech = useSpokenParts([question.title, ...spokenItems.map((i) => question.items[i]!)], `o:${view.round}:${view.phase}`);
   const swap = (place: number, to: number) => {
     const next = [...order];
     [next[place], next[to]] = [next[to]!, next[place]!];
@@ -230,13 +238,16 @@ function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boa
         </>
       }
     >
-      <p className="tl-title">{math(question.title)}</p>
+      <p className="tl-title bub-speaking-target" data-speaking={speech.part === 0 || undefined}>
+        {math(question.title)}
+      </p>
+      <SpeakButton speak={speech.speak} label="Vorlesen" />
       {canAnswer && (
         <>
           <p className="tl-hint">{question.scale === 'number' ? 'Die kleinste Zahl nach oben' : 'Das Früheste nach oben'}</p>
           <ol className="tl-list">
             {order.map((item, place) => (
-              <li key={item} className="tl-row">
+              <li key={item} className="tl-row bub-speaking-target" data-speaking={speech.part === place + 1 || undefined}>
                 <span className="tl-name">{math(question.items[item])}</span>
                 <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach oben`} disabled={place === 0} onClick={() => swap(place, place - 1)}>
                   ▲
@@ -255,7 +266,7 @@ function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boa
       {view.phase === 'answer' && !canAnswer && <p className="tl-hint">Warte auf die anderen …</p>}
       {view.phase !== 'answer' && (
         <>
-          <Solution question={question} mine={me === null ? null : (view.answers[me] ?? null)} />
+          <Solution question={question} mine={me === null ? null : (view.answers[me] ?? null)} speakingPart={speech.part} />
           {me !== null && <p className="tl-hint">+{view.gained[me] ?? 0} Punkte</p>}
         </>
       )}

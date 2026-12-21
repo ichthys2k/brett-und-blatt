@@ -58,12 +58,14 @@ function parse(file) {
 const files = [];
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name === 'vorlagen.txt') files.push(p); } };
 walk(path.join(root, 'content/mathe'));
+walk(path.join(root, 'content/physik'));
 
 const missing = new Map();
 const stats = {};
 for (const file of files) {
-  const rel = path.relative(path.join(root, 'content/mathe'), file);
-  const stufe = rel.includes(path.sep) ? rel.split(path.sep)[0] : 'ohne-stufe';
+  const inPhysik = file.includes(`${path.sep}content${path.sep}physik${path.sep}`);
+  const rel = path.relative(path.join(root, inPhysik ? 'content/physik' : 'content/mathe'), file);
+  const stufe = inPhysik ? `physik-${rel.split(path.sep)[0]}` : rel.includes(path.sep) ? rel.split(path.sep)[0] : 'ohne-stufe';
   if (NUR && stufe !== NUR) continue;
   const st = (stats[stufe] ??= { aufgaben: 0, ohneAufgabe: 0, antworten: 0, ohneAntwort: 0 });
   for (const row of parse(file)) {
