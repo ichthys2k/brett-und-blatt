@@ -2432,7 +2432,8 @@ export function GipfelWorldView({
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>(course.defaultCamera);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
-  const [riddlesEnabled, setRiddlesEnabled] = useState(true);
+  const [riddlesChoice, setRiddlesEnabled] = useState(true);
+  const riddlesEnabled = riddlesChoice || Boolean(course.riddlesRequired);
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [hud, setHud] = useState<GipfelHudSnapshot>({
@@ -2708,7 +2709,7 @@ export function GipfelWorldView({
       title: 'Kurs und Hilfen',
       items: [
         ...GIPFEL_COURSE_ORDER.map((id) => ({ id: `kurs-${id}`, label: GIPFEL_COURSES[id].name, pressed: courseId === id, onSelect: () => selectCourse(id), attrs: { 'data-course-btn': id } })),
-        { id: 'raetsel', label: 'Rätseltore', checked: riddlesEnabled, onToggle: setRiddlesEnabled },
+        { id: 'raetsel', label: 'Rätseltore', hint: course.riddlesRequired ? 'In diesem Kurs Pflicht' : undefined, checked: riddlesEnabled, disabled: Boolean(course.riddlesRequired), onToggle: setRiddlesEnabled },
         { id: 'geist', label: 'Geist', hint: bestRun ? 'Läuft deine Bestzeit mit' : 'Erst nach einem Lauf mit Zeit', checked: ghostOn, disabled: !bestRun, onToggle: setGhostOn, attrs: { 'data-option': 'geist' } },
         { id: 'bodenkreis', label: 'Bodenkreis', hint: 'Zeigt, wo die Figur landet', checked: groundMarker, onToggle: setGroundMarker, attrs: { 'data-option': 'bodenkreis' } },
       ],
