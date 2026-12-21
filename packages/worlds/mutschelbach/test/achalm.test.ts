@@ -11,8 +11,8 @@ describe('Achalm mit Burg auf dem stufenlosen Gelände', () => {
   });
 
   it('lässt sich vom Fuß bis zum Burgtor zu Fuß ersteigen', () => {
-    let x = ACHALM.x;
-    let z = ACHALM.z - 220;
+    let x: number = ACHALM.x;
+    let z: number = ACHALM.z - 220;
     let seite = 1;
     for (let i = 0; i < 9000 && z < ACHALM.z - 16; i += 1) {
       // Bäume umgehen: steht der Weg, seitlich ausweichen (Richtung merkt sich `seite`).
