@@ -17,7 +17,7 @@ export const MAX_BYTES = 64 * 1024;
 
 export class PassSyncError extends Error {}
 
-/** Salt des Blocks, wie `deriveBlockKeys(passKey, 'brezelbach')` es nutzt. */
+/** Salt des Blocks, wie `deriveBlockKeys(passKey, 'mutschelbach')` es nutzt. */
 export const BLOCK_SALT = `brett-und-blatt/pass/${BLOCK}/v1`;
 
 /** Prüft den Passschlüssel (43 Zeichen Base64url = 32 Byte). */

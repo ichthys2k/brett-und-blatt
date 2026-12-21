@@ -1,5 +1,6 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
-import { SPAWN, WELT_SEED, buildWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,7 +30,7 @@ function hashParams(): Record<string, string> {
 function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stats>) => void; teile: number }) {
   const params = useMemo(hashParams, []);
   const start: [number, number] = [Number(params.x ?? SPAWN[0]), Number(params.z ?? SPAWN[1])];
-  const state = useRef({ pos: [start[0], 0, start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180 });
+  const state = useRef({ pos: [start[0], welt.relief.y(start[0], start[1]), start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180 });
   const keys = useRef(new Set<string>());
   const touch = useRef<{ x: number; y: number } | null>(null);
   const figur = useRef<Group>(null);
@@ -84,16 +85,19 @@ function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stat
       const sp = (k.has('shift') ? 10 : 5.5) * Math.min(1, len) * dt;
       const wx = (fx * Math.cos(s.yaw) + fz * Math.sin(s.yaw)) / len;
       const wz = (-fx * Math.sin(s.yaw) + fz * Math.cos(s.yaw)) / len;
-      const [nx, nz] = welt.kollision.move(s.pos[0], s.pos[2], wx * sp, wz * sp, 0.4);
+      const [nx, nz] = welt.gehe(s.pos[0], s.pos[2], wx * sp, wz * sp, 0.4);
       s.pos[0] = nx;
       s.pos[2] = nz;
       if (figur.current) figur.current.rotation.y = Math.atan2(wx, wz);
     }
+    s.pos[1] = welt.relief.y(s.pos[0], s.pos[2]);
     if (figur.current) figur.current.position.set(s.pos[0], s.pos[1], s.pos[2]);
     const dist = Number(params.abstand ?? (hoehe > 0 ? hoehe * 0.35 : 9));
-    const up = hoehe > 0 ? hoehe : 6;
-    camera.position.set(s.pos[0] + Math.sin(s.yaw) * dist, up, s.pos[2] + Math.cos(s.yaw) * dist);
-    camera.lookAt(s.pos[0] - Math.sin(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6), hoehe > 0 && !params.abstand ? 0 : 2, s.pos[2] - Math.cos(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6));
+    const camX = s.pos[0] + Math.sin(s.yaw) * dist;
+    const camZ = s.pos[2] + Math.cos(s.yaw) * dist;
+    const up = Math.max(s.pos[1] + (hoehe > 0 ? hoehe : 6), welt.relief.y(camX, camZ) + 1.2);
+    camera.position.set(camX, up, camZ);
+    camera.lookAt(s.pos[0] - Math.sin(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6), s.pos[1] + (hoehe > 0 && !params.abstand ? 0 : 2), s.pos[2] - Math.cos(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6));
   });
 
   const calls = useRef(0);
@@ -117,10 +121,11 @@ function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stat
       <fog attach="fog" args={['#bfe3f2', weite * 0.55, weite * 1.3]} />
       <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
       <directionalLight position={[120, 220, 80]} intensity={1.9} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
-        <meshStandardMaterial color="#63c0a7" />
+        <meshStandardMaterial color="#4fa8d6" roughness={0.35} />
       </mesh>
+      <Gelaende relief={welt.relief} focusRef={state} weite={weite} />
       <Suspense fallback={null}>
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />

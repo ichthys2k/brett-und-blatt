@@ -138,5 +138,5 @@ describe('Sortierung und Katalog', () => {
   });
 
   it('externe Quellen sind benannt', () => expect([...EXTERNAL_SOURCES].sort()).toEqual(['class', 'herald', 'honor']));
-  it('Brezelbach-Standardstand hat keinen Ausrufer (leerer Stand)', () => expect(createBrezelbach()).toBeTruthy());
+  it('Mutschelbach-Standardstand hat keinen Ausrufer (leerer Stand)', () => expect(createBrezelbach()).toBeTruthy());
 });

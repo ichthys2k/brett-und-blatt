@@ -30,7 +30,7 @@ describe('Klassenkarte (#151)', () => {
     expect([...CARD_STAMP_KINDS]).toEqual([...STAMP_KINDS]);
   });
 
-  it('enthält alle 6 Abschnitte, Brezelbach (#858) standardmäßig aus', () => {
+  it('enthält alle 6 Abschnitte, Mutschelbach (#858) standardmäßig aus', () => {
     expect(CARD_SECTIONS).toEqual(['stamps', 'trophies', 'favorites', 'album', 'botRating', 'brezelbach']);
     expect(DEFAULT_CARD_SECTIONS).toEqual({
       stamps: true,

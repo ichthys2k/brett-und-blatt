@@ -24,11 +24,11 @@ const options: OptionSpec[] = [
   {
     id: 'start',
     label: 'Startkapital',
-    description: 'Spätere Plätze bekommen je 1 Brezel mehr als Ausgleich.',
+    description: 'Spätere Plätze bekommen je 1 Mutschel mehr als Ausgleich.',
     choices: [
-      { value: '30', label: '30 Brezeln' },
-      { value: '40', label: '40 Brezeln' },
-      { value: '50', label: '50 Brezeln' },
+      { value: '30', label: '30 Mutscheln' },
+      { value: '40', label: '40 Mutscheln' },
+      { value: '50', label: '50 Mutscheln' },
     ],
     default: '40',
   },
@@ -65,7 +65,7 @@ const options: OptionSpec[] = [
     id: 'auction',
     label: 'Versteigerung',
     choices: [
-      { value: 'open', label: 'Reihum in Schritten von 1 Brezel' },
+      { value: 'open', label: 'Reihum in Schritten von 1 Mutschel' },
       { value: 'sealed', label: 'Verdecktes Einmalgebot' },
     ],
     default: 'open',

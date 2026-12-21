@@ -1,13 +1,14 @@
 import { hasKenneyModel } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
 import { WELT_R, WELT_SEED } from '../src/spec';
-import { ACHALM, buildUmland, echazDistance, kachelAt, traufZ, walkableTile } from '../src/umland';
+import { buildRelief } from '../src/relief';
+import { bodenAt, buildUmland } from '../src/umland';
 import { seedNumber } from '../src/rng';
 
 const seed = seedNumber(WELT_SEED);
 const u = buildUmland(WELT_SEED, 700);
 
-describe('Umland (Hexkacheln, #2101)', () => {
+describe('Umland (Bäume und Brücke auf dem Gelände)', () => {
   it('nutzt nur Modelle des Manifests und ist deterministisch', () => {
     expect(u.teile.filter((p) => !hasKenneyModel(p)).map((p) => `${p.kit}/${p.model}`)).toEqual([]);
     const again = buildUmland(WELT_SEED, 700);
@@ -22,14 +23,20 @@ describe('Umland (Hexkacheln, #2101)', () => {
     }
   });
 
-  it('setzt Achalm als Berg, die Echaz als Wasser mit Brücke und sperrt Hügel', () => {
-    expect(kachelAt(seed, ACHALM.x, ACHALM.z).typ).toBe('stone-mountain');
-    expect(kachelAt(seed, 300, 316).typ).toBe('water');
-    expect(['water', 'bridge']).toContain(kachelAt(seed, 0, 285).typ);
-    expect(kachelAt(seed, 0, 285).typ === 'bridge' || echazDistance(0, 285) > 22).toBe(true);
-    expect(walkableTile(seed, 0, 120)).toBe(true);
-    expect(walkableTile(seed, ACHALM.x, ACHALM.z)).toBe(false);
-    expect(kachelAt(seed, 0, traufZ(0) + 200).typ).toBe('stone-mountain');
+  it('setzt Bäume auf den Boden des Reliefs und die Brücke über die Echaz', () => {
+    const relief = buildRelief(WELT_SEED);
+    const baeume = u.teile.filter((p) => p.from === 'wald');
+    expect(baeume.length).toBeGreaterThan(200);
+    for (const t of baeume) expect(t.pos[1]).toBeCloseTo(relief.y(t.pos[0], t.pos[2]), 6);
+    const bruecke = u.teile.filter((p) => p.model === 'bridge');
+    expect(bruecke.length).toBeGreaterThan(0);
+    for (const b of bruecke) expect(b.pos[2]).toBeGreaterThan(200);
+  });
+
+  it('unterscheidet Wiese, Acker, Sand und Fels', () => {
+    expect(bodenAt(seed, 0, 120, 0, 0.02)).not.toBe('fels');
+    expect(bodenAt(seed, 0, 0, 5, 0.9)).toBe('fels');
+    expect(bodenAt(seed, 0, 0, -1, 0.05)).toBe('sand');
   });
 
   it('hat viele Bäume, aber begrenzte Teilzahl je Radius', () => {

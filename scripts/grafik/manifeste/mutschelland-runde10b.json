@@ -1,0 +1,42 @@
+{
+  "beschreibung": "Runde 10: Gebäude, Szenen und Zeichen neu mit Mutscheln (genau acht Zacken) statt Brezeln.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": false,
+  "motive": [
+    {
+      "id": "ostern-suche-5",
+      "titel": "Brezel-Ei",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single golden Easter egg standing upright, with a large flat star relief on its front: a regular star with EXACTLY EIGHT evenly spaced pointed tips around a round centre; count the tips: eight, never five, never six, never seven, like a sun with eight rays.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "entdeckung-starter-kit-2",
+      "titel": "Entdeckung: Grundausstattung II",
+      "prompt": "A miniature wooden watermill wheel propped beside a woven wicker basket piled with only three or four large golden Mutscheln, each a flat star-shaped yeast bread with EXACTLY EIGHT evenly spaced pointed tips around a round centre; count the tips: eight, never five, never six, never seven, braided dough wreath around a raised round centre, seen from above so every tip is visible.",
+      "stil": "Painterly storybook oil illustration of a single object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        256,
+        256
+      ],
+      "format": "1:1",
+      "qualitaet": 80,
+      "freistellen": true
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}

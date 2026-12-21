@@ -45,13 +45,13 @@ function describeEvent(event: GameEvent, name: (seat: SeatId) => string): string
     case 'rolled':
       return `${name(seat)} würfelt ${(event.a as number) + (event.b as number)}.`;
     case 'bought':
-      return `${name(seat)} kauft ${field} für ${event.price} 🥨.`;
+      return `${name(seat)} kauft ${field} für ${event.price} ✴.`;
     case 'ware':
-      return `${name(seat)} zahlt ${event.amount} 🥨 Ware an ${name(event.owner as SeatId)}.`;
+      return `${name(seat)} zahlt ${event.amount} ✴ Ware an ${name(event.owner as SeatId)}.`;
     case 'built':
       return `${name(seat)} baut auf ${field}.`;
     case 'goMoney':
-      return `${name(seat)} bekommt ${event.amount} 🥨 Marktgeld.`;
+      return `${name(seat)} bekommt ${event.amount} ✴ Marktgeld.`;
     case 'jailed':
       return `${name(seat)} muss in den Kerker. Der Hofnarr scherzt: „${jesterJoke(event.seat as number)}“`;
 
@@ -68,7 +68,7 @@ function describeEvent(event: GameEvent, name: (seat: SeatId) => string): string
     case 'partnered':
       return `Zunftpartnerschaft bei den ${GUILDS[event.guild as number]!.name}n!`;
     case 'debt':
-      return `${name(seat)} hilft aus: ${event.amount} 🥨 Schuldschein.`;
+      return `${name(seat)} hilft aus: ${event.amount} ✴ Schuldschein.`;
     case 'auction':
       return `${field} wird versteigert.`;
     case 'resigned':
@@ -95,7 +95,7 @@ function fieldInspect(view: MarketView, field: number, name: (seat: SeatId) => s
   const lines: string[] = [];
   if (figure) lines.push(`${figure.name}, ${figure.title}`);
   else if (SPECIAL[field]) lines.push(SPECIAL[field]!);
-  if (g !== null) lines.push(ownerName ? `Gehört ${ownerName}` : `Frei, Preis ${priceOf(field)} 🥨`);
+  if (g !== null) lines.push(ownerName ? `Gehört ${ownerName}` : `Frei, Preis ${priceOf(field)} ✴`);
   return {
     title: `${FIELD_ICONS[field]} ${FIELD_NAMES[field]}`,
     subtitle: guild ? `Zunft der ${guild.name}` : undefined,
@@ -108,7 +108,7 @@ function fieldInspect(view: MarketView, field: number, name: (seat: SeatId) => s
 /** Wappentier einer Familie als Bild, sonst das Emoji (#306). */
 function FamilyIcon({ seat, className = '' }: { seat: number; className?: string }) {
   const src = familyImage(seat);
-  return src ? <img className={`mkt-family-img ${className}`} src={src} alt="" draggable={false} /> : <span className={className}>{FAMILY_ICONS[seat] ?? '🥨'}</span>;
+  return src ? <img className={`mkt-family-img ${className}`} src={src} alt="" draggable={false} /> : <span className={className}>{FAMILY_ICONS[seat] ?? '✴'}</span>;
 }
 
 function FieldSheet({ view, field, name, onClose }: { view: MarketView; field: number; name: (seat: SeatId) => string; onClose(): void }) {
@@ -136,21 +136,21 @@ function FieldSheet({ view, field, name, onClose }: { view: MarketView; field: n
             <img src={graphic} alt={FIELD_NAMES[field]} className="mkt-field-card-img" width={68} height={68} />
             <div className="mkt-field-card-body">
               <div className="mkt-field-card-title">{guild ? `Zunft der ${guild.name}` : FIELD_NAMES[field]}</div>
-              <div className="mkt-field-card-sub">{SPECIAL[field] ?? (guild ? `Feld ${field + 1} von 36` : 'Brezelbach')}</div>
+              <div className="mkt-field-card-sub">{SPECIAL[field] ?? (guild ? `Feld ${field + 1} von 36` : 'Mutschelbach')}</div>
             </div>
           </div>
         ) : null}
         {g !== null ? (
           <>
-            <div>{guild ? `Zunft der ${guild.name}` : 'Gemeinschaftsbetrieb'} · Preis {priceOf(field)} 🥨</div>
+            <div>{guild ? `Zunft der ${guild.name}` : 'Gemeinschaftsbetrieb'} · Preis {priceOf(field)} ✴</div>
             {guild ? (
               <div>
-                Ware: {guild.ware[0]} (ganze Zunft {guild.ware[0] * 2}) · Werkstatt {guild.ware[1]} · Zunfthaus {guild.ware[2]} · Bauen je {guild.build} 🥨
+                Ware: {guild.ware[0]} (ganze Zunft {guild.ware[0] * 2}) · Werkstatt {guild.ware[1]} · Zunfthaus {guild.ware[2]} · Bauen je {guild.build} ✴
               </div>
             ) : (
-              <div>Ware: 2 🥨 je Gemeinschaftsbetrieb des Besitzers</div>
+              <div>Ware: 2 ✴ je Gemeinschaftsbetrieb des Besitzers</div>
             )}
-            <div>{ownerName ? `Besitzer: ${ownerName}${view.mortgaged[field] ? ' (verpfändet)' : ''} · Ware jetzt ${rent} 🥨` : 'Noch frei'}</div>
+            <div>{ownerName ? `Besitzer: ${ownerName}${view.mortgaged[field] ? ' (verpfändet)' : ''} · Ware jetzt ${rent} ✴` : 'Noch frei'}</div>
           </>
         ) : (
           <div>{SPECIAL[field] ?? 'Sonderfeld'}</div>
@@ -166,17 +166,17 @@ function FieldSheet({ view, field, name, onClose }: { view: MarketView; field: n
 const SPECIAL: Record<number, string> = {
   0: 'Start. Wer vorbeizieht, bekommt Marktgeld.',
   2: 'Ausruferkarte ziehen.',
-  4: '10 % der Kasse an das Kloster, mindestens 2 Brezeln.',
+  4: '10 % der Kasse an das Kloster, mindestens 2 Mutscheln.',
   9: 'Nur zu Besuch, außer man wurde hineingeführt.',
-  11: 'Kräutergarten: +2 Brezeln.',
+  11: 'Kräutergarten: +2 Mutscheln.',
   16: 'Ausruferkarte ziehen.',
-  18: '+2 Brezeln; alle dürfen einmal handeln.',
-  20: 'Audienz beim König: 4 Brezeln Hofsold oder ein Bau zum halben Preis.',
+  18: '+2 Mutscheln; alle dürfen einmal handeln.',
+  20: 'Audienz beim König: 4 Mutscheln Hofsold oder ein Bau zum halben Preis.',
   24: 'Ausruferkarte ziehen.',
   27: 'Die Wache führt dich in den Kerker, ohne Marktgeld.',
-  29: 'Kräuter sammeln: +1 Brezel.',
+  29: 'Kräuter sammeln: +1 Mutschel.',
   32: 'Ausruferkarte ziehen.',
-  33: '4 Brezeln an die Stadt.',
+  33: '4 Mutscheln an die Stadt.',
   35: 'Markttag: einen freien Betrieb irgendwo zum Listenpreis kaufen.',
 };
 
@@ -273,7 +273,7 @@ function TradeSheet({ view, seat, name, onMove, onClose }: { view: MarketView; s
           {column(`${name(to)} gibt`, to, take, setTake)}
         </div>
         <div className="mkt-row">
-          <span>{pay >= 0 ? `Du zahlst ${pay} 🥨` : `Du bekommst ${-pay} 🥨`}</span>
+          <span>{pay >= 0 ? `Du zahlst ${pay} ✴` : `Du bekommst ${-pay} ✴`}</span>
           <span className="mkt-actions">
             <button type="button" className="mkt-btn bub-game-button" aria-label="Weniger zahlen" onClick={() => setPay(pay - 1)}>
               −
@@ -299,8 +299,8 @@ function TradeSheet({ view, seat, name, onMove, onClose }: { view: MarketView; s
 function offerText(view: MarketView, name: (seat: SeatId) => string): string {
   const offer = view.offer!;
   const names = (fields: number[]) => fields.map((f) => FIELD_NAMES[f]).join(', ');
-  const give = [offer.give.length ? names(offer.give) : '', offer.pay > 0 ? `${offer.pay} 🥨` : ''].filter(Boolean).join(' und ') || 'nichts';
-  const take = [offer.take.length ? names(offer.take) : '', offer.pay < 0 ? `${-offer.pay} 🥨` : ''].filter(Boolean).join(' und ') || 'nichts';
+  const give = [offer.give.length ? names(offer.give) : '', offer.pay > 0 ? `${offer.pay} ✴` : ''].filter(Boolean).join(' und ') || 'nichts';
+  const take = [offer.take.length ? names(offer.take) : '', offer.pay < 0 ? `${-offer.pay} ✴` : ''].filter(Boolean).join(' und ') || 'nichts';
   return `${name(offer.from)} bietet ${give} und möchte dafür ${take}.`;
 }
 
@@ -361,7 +361,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
       return (
         <div className="mkt-panel">
           <div className="mkt-panel-title">
-            {FIELD_NAMES[view.field!]} kaufen? ({priceOf(view.field!)} 🥨)
+            {FIELD_NAMES[view.field!]} kaufen? ({priceOf(view.field!)} ✴)
           </div>
           <div className="mkt-actions">
             {has('buy') && btn({ type: 'buy' }, 'Kaufen', true)}
@@ -375,7 +375,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
     case 'auction':
       return (
         <div className="mkt-actions">
-          {has('bid') && btn({ type: 'bid' }, `${view.auction!.bid + 1} 🥨 bieten`, true)}
+          {has('bid') && btn({ type: 'bid' }, `${view.auction!.bid + 1} ✴ bieten`, true)}
           {btn({ type: 'fold' }, 'Aussteigen')}
         </div>
       );
@@ -387,7 +387,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
             <button type="button" className="mkt-btn bub-game-button" aria-label="Weniger" onClick={() => setSealed(Math.max(0, sealed - 1))}>
               −
             </button>
-            <strong>{sealed} 🥨</strong>
+            <strong>{sealed} ✴</strong>
             <button type="button" className="mkt-btn bub-game-button" aria-label="Mehr" onClick={() => setSealed(Math.min(view.players[seat]!.cash, sealed + 1))}>
               +
             </button>
@@ -406,7 +406,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
             </div>
           </div>
           <div className="mkt-actions">
-            {btn({ type: 'errand', choice: 'cash' }, '+2 🥨', true)}
+            {btn({ type: 'errand', choice: 'cash' }, '+2 ✴', true)}
             {([1, 2, 3] as const).map((n) => btn({ type: 'errand', choice: n }, `${n} weiter`))}
           </div>
         </div>
@@ -422,7 +422,7 @@ function Actions({ view, seat, legalMoves, hint, onMove, name, openManage, openT
             </div>
           </div>
           <div className="mkt-actions">
-            {btn({ type: 'audience', build: null }, '4 🥨 Hofsold', true)}
+            {btn({ type: 'audience', build: null }, '4 ✴ Hofsold', true)}
             {legalMoves.flatMap((m) => (m.type === 'audience' && m.build !== null ? [btn(m, `Bauen: ${FIELD_NAMES[m.build]}`)] : []))}
           </div>
         </div>
@@ -566,7 +566,7 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames, hint }: Pr
           {view.auction && (
             <div className="mkt-panel">
               <div className="mkt-panel-title">🔨 Versteigerung: {FIELD_NAMES[view.auction.field]} (Liste {priceOf(view.auction.field)})</div>
-              <div>{view.auction.leader !== null ? `Höchstes Gebot: ${view.auction.bid} 🥨 von ${name(view.auction.leader)}` : 'Noch kein Gebot'}</div>
+              <div>{view.auction.leader !== null ? `Höchstes Gebot: ${view.auction.bid} ✴ von ${name(view.auction.leader)}` : 'Noch kein Gebot'}</div>
             </div>
           )}
           <Actions view={view} seat={seat} legalMoves={legalMoves} hint={hint} onMove={onMove} name={name} openManage={() => setSheet('manage')} openTrade={() => setSheet('trade')} />
@@ -620,7 +620,7 @@ export const gameUi: GameUi<MarketView, MarketMove> = {
   seatDetail: (view, seat) => {
     const p = view.players[seat];
     if (!p) return null;
-    return p.gone ? 'hat aufgegeben' : `${p.cash} 🥨${p.jailTurns >= 0 ? ' · Kerker' : ''}`;
+    return p.gone ? 'hat aufgegeben' : `${p.cash} ✴${p.jailTurns >= 0 ? ' · Kerker' : ''}`;
   },
   seatScore: (view, seat) => (view.players[seat]?.gone ? null : worth(view, seat)),
   sounds: {

@@ -1,0 +1,1 @@
+**21.12.2026 – Plan Strategie-UI für alle Genres (Refs Vorhaben Strategie-UI).** `docs/spiele/strategie-ui.md` hält Konzept, Entscheidungen und Etappen S0–S7 einer gemeinsamen Befehlsoberfläche fest (Fußleiste Karte | Auswahl | 3×3-Raster, Schnellring, Flächenwerkzeug, Schnellleiste, Geisterbilder; Editor als Modus „Werkstatt“); noch kein Code.

@@ -7,7 +7,7 @@ Die Brezel aus der Kopfzeile von [Brett & Blatt](https://spiele.lipponer.de) als
 | **Klick auf die Brezel** | eine Brezel backen (die Brezel zuckt kurz) |
 | **Plakette** | Vorrat in Kurzform („842“, „1,2k“, „12M“); rot mit Zahl bei neuen Runden oder Zetteln; „?“ = noch nicht verbunden, „–“ = in deiner Klasse abgeschaltet |
 | **Maus darüber** | genaue Zahl, Brezeln pro Sekunde, Zettel und offene Runden |
-| **Rechtsklick** | 🥨 Brezelstube öffnen · 📌 Schwarzes Brett · 🚪 Offene Runden ▸ (Klick = beitreten) · 🔔 Meldungen an/aus · 🎲 Brett & Blatt öffnen |
+| **Rechtsklick** | ✴ Brezelstube öffnen · 📌 Schwarzes Brett · 🚪 Offene Runden ▸ (Klick = beitreten) · 🔔 Meldungen an/aus · 🎲 Brett & Blatt öffnen |
 | **Alt+Umschalt+B** | Brezelstube öffnen (änderbar unter `chrome://extensions/shortcuts`) |
 | **Meldungen** | neue offene Runden (mit Lieblingsspielen nur deren Runden) und neue Zettel am Schwarzen Brett, mit Knopf „Mitspielen“ |
 

@@ -267,7 +267,8 @@ describe('Hausbau', () => {
 
 describe('Hexkacheln und Straßen', () => {
   it('Kachel tauschen: Höhe und Festigkeit passen zur Art', () => {
-    const kachel = angewendet(leer).teile.find((t) => t.kit === 'hexagon-kit' && t.model === 'grass') as AufgeloestesTeil;
+    // Seit dem Gelände-Umbau erzeugt Mutschelbach keine Wiesenkacheln mehr; die Kachel wird für den Test von Hand beschrieben.
+    const kachel = { ...(angewendet(leer).teile[0] as AufgeloestesTeil), kit: 'hexagon-kit', model: 'grass', pos: [0, -2, 0], scale: [40, 10, 40] } as AufgeloestesTeil;
     const a = hexTauschen(kachel, 'stone-mountain')!;
     expect(a.model).toBe('stone-mountain');
     expect(a.solid).toBe(true);

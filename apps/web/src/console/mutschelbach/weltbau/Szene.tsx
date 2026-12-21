@@ -406,14 +406,15 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
     const c = cam.current;
     const k = keys.current;
     const v = c.dist * 0.9 * dt * (k.has('shift') ? 2.5 : 1);
-    const fx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
-    const fz = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
+    // Kamera nur mit Pfeilen: W A S D und Q E gehören dem Tastenraster der Fußleiste (Strategie-UI S5).
+    const fx = (k.has('arrowright') ? 1 : 0) - (k.has('arrowleft') ? 1 : 0);
+    const fz = (k.has('arrowdown') ? 1 : 0) - (k.has('arrowup') ? 1 : 0);
     if (fx || fz) {
       c.tx += (fx * Math.cos(c.yaw) + fz * Math.sin(c.yaw)) * v;
       c.tz += (-fx * Math.sin(c.yaw) + fz * Math.cos(c.yaw)) * v;
     }
-    if (k.has('q')) c.yaw += 1.4 * dt;
-    if (k.has('e')) c.yaw -= 1.4 * dt;
+    if (k.has(',')) c.yaw += 1.4 * dt;
+    if (k.has('.')) c.yaw -= 1.4 * dt;
     camera.position.set(c.tx + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, Math.sin(c.pitch) * c.dist, c.tz + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist);
     camera.lookAt(c.tx, 0, c.tz);
   });

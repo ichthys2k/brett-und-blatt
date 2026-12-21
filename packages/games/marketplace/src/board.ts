@@ -32,14 +32,14 @@ export const PARTNER_BONUS = 5;
 export const FIELD_COUNT = 36;
 
 export const FIELD_NAMES: string[] = [
-  'Stadttor', 'Brezelstube', 'Ausrufer', 'Backhaus', 'Zehnt', 'Lebkuchenbäckerei', 'Mühle am Bach', 'Spinnstube', 'Färberei',
+  'Stadttor', 'Mutschelstube', 'Ausrufer', 'Backhaus', 'Zehnt', 'Lebkuchenbäckerei', 'Mühle am Bach', 'Spinnstube', 'Färberei',
   'Kerker', 'Tuchhalle', 'Kloster', 'Bienenhaus', 'Kerzenzieherei', 'Brücke', 'Honigladen', 'Ausrufer', 'Gerberei',
   'Jahrmarkt', 'Schusterei', 'Thronsaal', 'Sattlerei', 'Marktwaage', 'Hufschmiede', 'Ausrufer', 'Glockengießerei', 'Goldschmiede',
   'Burgwache', 'Steinbruch', 'Waldweg', 'Steinmetzhütte', 'Taverne', 'Ausrufer', 'Königszoll', 'Dombauhütte', 'Dorfbrunnen',
 ];
 
 export const FIELD_ICONS: string[] = [
-  '🏰', '🥨', '📣', '🍞', '⛪', '🍪', '⚙️', '🧵', '🎨',
+  '🏰', '✴', '📣', '🍞', '⛪', '🍪', '⚙️', '🧵', '🎨',
   '🔒', '🧶', '🌿', '🐝', '🕯️', '🌉', '🍯', '📣', '🟤',
   '🎪', '👞', '👑', '🐎', '⚖️', '🧲', '📣', '🔔', '💍',
   '💂', '🪨', '🌲', '🔨', '🥛', '📣', '💰', '⛰️', '⛲',
@@ -73,10 +73,10 @@ export const NEWS_TEXT: Record<NewsId, { title: string; text: string }> = {
   shoes: { title: 'Schuhmode am Hof', text: 'Schuster: doppelte Ware' },
   tourney: { title: 'Ritterturnier', text: 'Schmiede: doppelte Ware' },
   cathedral: { title: 'Dombaufest', text: 'Steinmetze: doppelte Ware' },
-  pilgrims: { title: 'Pilgerzug', text: 'Der Kräutergarten gibt 4 statt 2 Brezeln' },
+  pilgrims: { title: 'Pilgerzug', text: 'Der Kräutergarten gibt 4 statt 2 Mutscheln' },
   flood: { title: 'Hochwasser', text: 'Mühle und Brücke ruhen, keine Ware' },
   kingVisit: { title: 'Königsbesuch', text: 'Doppeltes Marktgeld am Stadttor' },
-  frost: { title: 'Winterfrost', text: 'Bauen kostet 1 Brezel mehr je Stufe' },
+  frost: { title: 'Winterfrost', text: 'Bauen kostet 1 Mutschel mehr je Stufe' },
   peace: { title: 'Handelsfrieden', text: 'Jeder darf einmal handeln' },
   calm: { title: 'Ruhe im Land', text: 'Keine Besonderheit' },
 };
@@ -87,18 +87,18 @@ export const CARDS = ['errand', 'pardon', 'toJail', 'blessing', 'birthday', 'fes
 export type CardId = (typeof CARDS)[number];
 
 export const CARD_TEXT: Record<CardId, { title: string; text: string }> = {
-  errand: { title: 'Botengang', text: '+2 Brezeln oder 1 bis 3 Felder weiterziehen' },
+  errand: { title: 'Botengang', text: '+2 Mutscheln oder 1 bis 3 Felder weiterziehen' },
   pardon: { title: 'Freibrief', text: 'Behalten; damit verlässt du den Kerker sofort' },
   toJail: { title: 'Ab in den Kerker', text: 'Direkt in den Kerker, ohne Marktgeld' },
   blessing: { title: 'Segen des Klosters', text: 'Die nächste Ware, die du zahlst, ist halbiert' },
-  birthday: { title: 'Geburtstag im Dorf', text: 'Jeder schenkt dir 1 Brezel' },
-  festival: { title: 'Brunnenfest', text: 'Du gibst jedem 1 Brezel' },
-  repairs: { title: 'Ausbesserung', text: 'Je Werkstatt 1, je Zunfthaus 2 Brezeln' },
-  praise: { title: 'Lob vom König', text: '+4 Brezeln' },
+  birthday: { title: 'Geburtstag im Dorf', text: 'Jeder schenkt dir 1 Mutschel' },
+  festival: { title: 'Brunnenfest', text: 'Du gibst jedem 1 Mutschel' },
+  repairs: { title: 'Ausbesserung', text: 'Je Werkstatt 1, je Zunfthaus 2 Mutscheln' },
+  praise: { title: 'Lob vom König', text: '+4 Mutscheln' },
   toGate: { title: 'Zurück zum Stadttor', text: 'Zum Stadttor ziehen, Marktgeld bekommen' },
   pilgrimage: { title: 'Pilgerweg', text: 'Zum Kloster ziehen' },
-  purse: { title: 'Gefundener Beutel', text: '+3 Brezeln' },
-  crooked: { title: 'Krumme Waage', text: '3 Brezeln Strafe an die Stadt' },
+  purse: { title: 'Gefundener Beutel', text: '+3 Mutscheln' },
+  crooked: { title: 'Krumme Waage', text: '3 Mutscheln Strafe an die Stadt' },
 };
 
 export const SEASONS = ['Frühling', 'Sommer', 'Herbst', 'Winter'];

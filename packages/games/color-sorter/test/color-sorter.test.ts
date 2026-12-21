@@ -245,7 +245,7 @@ describe('Kataloge (Schritt 4)', () => {
     expect(run.hand.map((x) => x.rank)).toEqual([13, 5, 9, 2]);
   });
 
-  it('Ausmisten und Pflastern bringen Brezeln', () => {
+  it('Ausmisten und Pflastern bringen Mutscheln', () => {
     const before = inRound(hand).runs[0]!.tokens;
     expect(use(inRound(hand), 'spell', 'hanged', [0, 1]).tokens).toBe(before + 2);
     const paved = use(inRound(hand), 'spell', 'hierophant', [2]);
@@ -497,7 +497,7 @@ describe('Neue Herrschaften und Höflinge (W-017)', () => {
     expect(scoreHand(runWith(base, { current: current('iceQueen') }), pair, [], rng()).score).toBe(12 * 2);
   });
 
-  it('Kater: Tauschen kostet eine Brezel, ohne Brezeln kein Tauschen', () => {
+  it('Kater: Tauschen kostet eine Mutschel, ohne Mutscheln kein Tauschen', () => {
     let state = start();
     state = play(state, 0, { type: 'start' });
     state.runs[0]!.current!.boss = 'tomcat';
