@@ -66,7 +66,7 @@ export function threeDMain(games: readonly ThreeDGame[] = threeDGames()): ThreeD
 export function threeDExperiments(games: readonly ThreeDGame[] = threeDGames()): ThreeDGame[] {
   return [
     ...games.filter((g) => g.experiment),
-    { id: 'spielwiese', name: 'Spielwiese', symbol: '✿', meta: 'Experiment · 3D-Spielwiese', href: paths.playground, online: false, experiment: true },
+    { id: 'spielwiese', name: 'Spielwiese', symbol: '◆', meta: 'Experiment · 3D-Spielwiese', href: paths.playground, online: false, experiment: true },
     { id: 'vr-app', name: 'VR-App', symbol: '◎', meta: 'Experiment · öffnet die VR-App in einem neuen Tab', href: VR_APP_URL, online: false, experiment: true, external: true },
   ];
 }

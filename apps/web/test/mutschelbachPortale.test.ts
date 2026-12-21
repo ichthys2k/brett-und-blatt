@@ -9,7 +9,7 @@ import { featuredWorlds, isLobbyWorld, worldInfoById } from '../src/lib/worlds';
 const KENNUNGEN = ['kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer', 'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek'];
 
 function room(hub: string, filledSeats: number): OpenRoomListing {
-  return { code: 'X', gameId: 'x', gameName: 'x', gameEmoji: 'x', hostName: 'a', hostAvatar: '🦊', totalSeats: 8, filledSeats, createdAt: 1, updatedAt: 1, hub };
+  return { code: 'X', gameId: 'x', gameName: 'x', gameEmoji: 'x', hostName: 'a', hostAvatar: 'x', totalSeats: 8, filledSeats, createdAt: 1, updatedAt: 1, hub };
 }
 
 describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {

@@ -42,7 +42,7 @@ export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: 'gipfelhuepfer', name: 'Gipfelhüpfer', symbol: '▲', href: paths.world('gipfelhuepfer'), gruppe: 'abenteuer', hub: 'gipfelhuepfer', art: 'Hüpfspiel' },
   { id: 'brezelbach-3d', name: 'Mutschelland 3D', symbol: '⌂', href: paths.world('brezelbach-3d'), gruppe: 'labor', hub: 'brezelbach-3d', art: 'Aufbauspiel', experiment: true },
   { id: 'dorf', name: 'Dorf Mutschelland', symbol: '◈', href: paths.dorf, gruppe: 'labor', hub: 'dorf', art: 'Das alte Dorf als Treffpunkt', experiment: true },
-  { id: 'spielwiese', name: 'Spielwiese', symbol: '✿', href: paths.playground, gruppe: 'labor', art: '3D-Spielwiese', experiment: true },
+  { id: 'spielwiese', name: 'Spielwiese', symbol: '◆', href: paths.playground, gruppe: 'labor', art: '3D-Spielwiese', experiment: true },
   { id: 'bewegungslabor', name: 'Bewegungslabor', symbol: '◇', href: paths.movementLab, gruppe: 'labor', art: '3D-Parcours', experiment: true },
   { id: 'vr-app', name: 'VR-App', symbol: '◎', href: VR_APP_URL, gruppe: 'labor', art: 'App für die VR-Brille', experiment: true, extern: true },
   { id: 'bibliothek', name: 'Bibliothek', symbol: '☰', href: paths.library, gruppe: 'lernen', art: 'Alle Spiele und Lernstoffe' },
