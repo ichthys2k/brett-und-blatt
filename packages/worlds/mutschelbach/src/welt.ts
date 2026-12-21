@@ -25,8 +25,10 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   baueMauer(b);
   baueStrassen(b);
   const markt = baueMarkt(b);
-  const sperren = [markt, ...baueWahrzeichen(b), ...baueOrte(b)];
-  const haeuser = baueHaeuser(b, sperren, seed);
+  const wahrzeichen = baueWahrzeichen(b);
+  const orte = baueOrte(b);
+  const sperren = [markt, ...wahrzeichen, ...orte];
+  const haeuser = baueHaeuser(b, sperren, seed, orte);
   baueSchmuck(b, seed);
   baueBurg(b);
   const relief = buildRelief(seed);

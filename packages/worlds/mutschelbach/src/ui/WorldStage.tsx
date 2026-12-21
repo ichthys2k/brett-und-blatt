@@ -4,8 +4,11 @@ import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import { AvatarRig3D, MeshHostTransport, type AvatarPoseRefState, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { naechsterOrt, type Ort } from '../orte';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
+import { ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
+import { stadtteilAt } from '../stadtteile';
+import { OrteZeichnung } from './Orte';
 import { WASSER_Y } from '../relief';
 import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
@@ -43,9 +46,23 @@ export interface MutschelbachWorldViewProps {
   onBack: () => void;
   /** Schrittklänge je Untergrund (Katalogklänge `schritt-…`); ohne Rückruf bleibt es still. */
   onSound?: (name: SchrittKlangName, opts?: { volume?: number }) => void;
-  /** Tisch: öffnet das Spiel (Web-App merkt sich den Rückweg). */
+  /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
-  onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
+  /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
+  portals?: readonly { id: string; name: string; symbol: string; text: string }[];
+  onUsePortal?: (portalId: string) => void;
+  /** Zustand eines Tischs zu einem Spiel (Platz nehmen, Runde eröffnen, Zuschauen) und die Aktion dazu. */
+  tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
+  onSitAtTable?: (gameId: string) => void;
+  /** Live-Ansicht einer laufenden Partie; sie erscheint im Panel, wenn der Status `watch` ist. */
+  tableLive?: (gameId: string) => ReactNode;
+  /** Auskunft und Knöpfe zu Rathaus, Turniertafel, Schwarzem Brett, Spiegel und Laden. */
+  placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
+  onPlaceAction?: (placeId: string, actionId: string) => void;
+  /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
+  arrival?: string | null;
+  /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
+  overlayOpen?: boolean;
   onCreateRoom?: () => void;
   onCopyRoom?: () => void;
   onLeaveRoom?: () => void;
@@ -81,6 +98,9 @@ interface SceneProps {
   remotes: readonly Remote[];
   poseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
   onNear: (ort: Ort | null) => void;
+  onDistrict: (name: string) => void;
+  overlayRef: RefObject<boolean>;
+  start: { x: number; z: number; yaw: number };
   useKey: RefObject<(() => void) | null>;
   onSound?: MutschelbachWorldViewProps['onSound'];
 }
@@ -88,16 +108,18 @@ interface SceneProps {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, onSound }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, onSound }: SceneProps) {
   const nearId = useRef<string | null>(null);
+  const districtId = useRef('');
+  const tag = Math.floor(Date.now() / 86_400_000);
   const schritt = useRef({ strecke: 0, letzterMs: 0 });
   const { camera, gl } = useThree();
   const [ferne, nah] = useMemo(
     () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
     [welt],
   );
-  const state = useRef({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]] as [number, number, number], yaw: Math.PI, pitch: 0.25 });
-  const pose = useRef<AvatarPoseRefState>({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' });
+  const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: 0.25 });
+  const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
   const keys = useRef(new Set<string>());
   const touch = useRef<{ x: number; y: number } | null>(null);
   const padA = useRef(false);
@@ -106,6 +128,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, on
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (overlayRef.current) return;
       keys.current.add(e.key.toLowerCase());
       if (e.key.toLowerCase() === 'e' || e.key === 'Enter') useKey.current?.();
     };
@@ -147,12 +170,25 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, on
       el.removeEventListener('pointermove', pm);
       window.removeEventListener('pointerup', pu);
     };
-  }, [gl, useKey]);
+  }, [gl, useKey, overlayRef]);
+
+  // Prüfhaken für Bildschirmfotos und Proben: setzt die Figur und die Kameradrehung.
+  useEffect(() => {
+    const w = window as unknown as { __mutschelWarp?: (x: number, z: number, yaw?: number) => void };
+    w.__mutschelWarp = (x, z, yaw) => {
+      state.current.pos = [x, welt.relief.y(x, z), z];
+      if (yaw !== undefined) state.current.yaw = yaw;
+    };
+    return () => {
+      delete w.__mutschelWarp;
+    };
+  }, [welt]);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const k = keys.current;
     const s = state.current;
+    if (overlayRef.current) k.clear();
     let fx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
     let fz = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
     if (touch.current) {
@@ -169,7 +205,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, on
       fz += az;
       padSprint = !!pad.buttons[7]?.pressed;
       const a = !!pad.buttons[0]?.pressed;
-      if (a && !padA.current) useKey.current?.();
+      if (a && !padA.current && !overlayRef.current) useKey.current?.();
       padA.current = a;
     }
     // Umsehen: Q und E drehen die Kamera, rechter Stick dreht und neigt sie.
@@ -215,6 +251,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, on
     pose.current.pos = [s.pos[0], s.pos[1], s.pos[2]];
     pose.current.vel = [vx, 0, vz];
     pose.current.clip = clip;
+    const teil = stadtteilAt(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren';
+    if (teil !== districtId.current) {
+      districtId.current = teil;
+      onDistrict(teil);
+    }
     const near = naechsterOrt(s.pos[0], s.pos[2]);
     if ((near?.id ?? null) !== nearId.current) {
       nearId.current = near?.id ?? null;
@@ -266,6 +307,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, on
       </mesh>
       <Gelaende relief={welt.relief} focusRef={state} weite={WEITE} />
       <Suspense fallback={null}>
+        <OrteZeichnung relief={welt.relief} tag={tag} />
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={WEITE} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={380} />
         <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={false} outline={false} />
@@ -282,7 +324,60 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, on
   );
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, onOpenPortal, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+interface PanelRueckrufe {
+  portals?: MutschelbachWorldViewProps['portals'];
+  onUsePortal?: MutschelbachWorldViewProps['onUsePortal'];
+  tableStatus?: MutschelbachWorldViewProps['tableStatus'];
+  onSitAtTable?: MutschelbachWorldViewProps['onSitAtTable'];
+  tableLive?: MutschelbachWorldViewProps['tableLive'];
+  placeInfo?: MutschelbachWorldViewProps['placeInfo'];
+  onPlaceAction?: MutschelbachWorldViewProps['onPlaceAction'];
+  onOpenGame?: MutschelbachWorldViewProps['onOpenGame'];
+}
+
+interface PanelModell {
+  titel: string;
+  untertitel?: string;
+  text?: string;
+  live?: ReactNode;
+  buttons: { label: string; run: () => void }[];
+}
+
+const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Runde eröffnen', watch: 'Zuschauen' } as const;
+
+/** Was das Panel in der Nähe eines Ortes zeigt: Name, Text und Knöpfe; der erste Knopf gehört zu E und Controller A. */
+export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
+  if (o.art === 'tisch') {
+    const gameId = tischSpiel(o);
+    const spiel = TISCH_SPIELE.find((s) => s.id === gameId);
+    const titel = spiel?.name ?? o.name;
+    const untertitel = `${o.name} (${spiel ? `${spiel.min}–${spiel.max} Spieler` : ''})`;
+    const status = r.tableStatus?.(gameId) ?? null;
+    if (!r.tableStatus || !status) {
+      return { titel, untertitel, buttons: r.onOpenGame ? [{ label: 'Spielen', run: () => r.onOpenGame?.(gameId, 'local') }] : [] };
+    }
+    return {
+      titel,
+      untertitel,
+      text: status.text,
+      live: status.action === 'watch' ? r.tableLive?.(gameId) : undefined,
+      buttons: [{ label: TISCH_KNOPF[status.action], run: () => r.onSitAtTable?.(gameId) }],
+    };
+  }
+  if (o.art === 'portal') {
+    const p = r.portals?.find((x) => x.id === o.ziel);
+    if (!p) return { titel: o.name, text: 'Dieses Portal ist noch verschlossen.', buttons: [] };
+    return { titel: `${p.symbol} ${p.name}`.trim(), text: p.text, buttons: [{ label: 'Hindurchgehen', run: () => r.onUsePortal?.(o.ziel) }] };
+  }
+  const info = r.placeInfo?.(o.ort) ?? null;
+  return {
+    titel: o.name,
+    text: info?.text,
+    buttons: (info?.actions ?? []).map((a) => ({ label: a.label, run: () => r.onPlaceAction?.(o.ort, a.id) })),
+  };
+}
+
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [vollbild, setVollbild] = useState(false);
@@ -296,10 +391,20 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     else void stageRef.current?.requestFullscreen?.();
   };
   const useKey = useRef<(() => void) | null>(null);
+  const [district, setDistrict] = useState('Markt');
+  const overlayRef = useRef(false);
+  overlayRef.current = Boolean(overlayOpen);
+  const start = useMemo(() => {
+    const a = arrival ? ankunftVon(arrival) : null;
+    const o = arrival ? ortMitId(arrival) : null;
+    if (!a || !o) return { x: SPAWN[0], z: SPAWN[1], yaw: Math.PI };
+    // Die Figur blickt zum Ort: die Kamera steht hinter ihr, `yaw` zeigt von der Figur zur Kamera.
+    return { x: a[0], z: a[1], yaw: Math.atan2(a[0] - o.x, a[1] - o.z) };
+  }, [arrival]);
+  const panel = near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, onOpenGame }) : null;
   const act = () => {
-    if (!near) return;
-    if (near.art === 'tisch') onOpenGame?.(near.spiel, 'local');
-    else onOpenPortal?.(near.ziel);
+    if (overlayRef.current) return;
+    panel?.buttons[0]?.run();
   };
   useKey.current = act;
   const welt = useMemo(() => holeSpielWelt(), []);
@@ -381,7 +486,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', width: '100%', height: '100dvh', background: '#bfe3f2' }}>
       <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} useKey={useKey} onSound={onSound} />
+        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} onDistrict={setDistrict} overlayRef={overlayRef} start={start} useKey={useKey} onSound={onSound} />
       </Canvas>
       <button
         type="button"
@@ -411,18 +516,28 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           </button>
         )}
       </div>
-      {near && (
-        <button
-          type="button"
-          onClick={act}
-          className="mutschelbach-ort"
-          style={{ position: 'absolute', left: '50%', bottom: 64, transform: 'translateX(-50%)', padding: '12px 20px', minHeight: 48, borderRadius: 12, border: 0, background: '#e0684b', color: '#fff', font: '700 16px system-ui' }}
-        >
-          {near.art === 'tisch' ? `Spielen: ${near.name} (E)` : `Portal: ${near.name} (E)`}
-        </button>
+      <div className="mutschelbach-ortsanzeige" style={{ position: 'absolute', left: '50%', top: 14, transform: 'translateX(-50%)', padding: '6px 14px', borderRadius: 999, background: 'rgba(0,0,0,.55)', color: '#fff', font: '600 14px system-ui', pointerEvents: 'none' }}>
+        {district}
+      </div>
+      {panel && (
+        <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', width: 'min(440px, calc(100% - 24px))', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)' }}>
+          <div style={{ font: '700 17px system-ui' }}>{panel.titel}</div>
+          {panel.untertitel && <div style={{ opacity: 0.75, fontSize: 13 }}>{panel.untertitel}</div>}
+          {panel.text && <div style={{ marginTop: 6 }}>{panel.text}</div>}
+          {panel.live && <div className="mutschelbach-live" style={{ marginTop: 8 }}>{panel.live}</div>}
+          {panel.buttons.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+              {panel.buttons.map((bt, i) => (
+                <button key={bt.label} type="button" data-action={i === 0 ? 'primary' : undefined} onClick={bt.run} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: i === 0 ? '#e0684b' : 'rgba(255,255,255,.18)', color: '#fff', font: '700 15px system-ui' }}>
+                  {bt.label}{i === 0 ? ' (E)' : ''}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
       <div style={{ position: 'absolute', left: 12, bottom: 12, padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
-        {meta.name}: WASD oder Pfeiltasten gehen, Umschalt rennt, Maus ziehen oder Q/R drehen die Kamera, E benutzt; am Handy mit dem Daumen ziehen.
+        {meta.name}: WASD oder Pfeiltasten gehen, Umschalt rennt, Maus ziehen oder Q/R drehen die Kamera, E benutzt Tische, Portale und Orte; am Handy mit dem Daumen ziehen.
       </div>
     </div>
   );

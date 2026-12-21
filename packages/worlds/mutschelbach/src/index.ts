@@ -10,3 +10,4 @@ export * from './geografie';
 export * from './relief';
 export * from './gelaende';
 export * from './untergrund';
+export * from './stadtteile';
