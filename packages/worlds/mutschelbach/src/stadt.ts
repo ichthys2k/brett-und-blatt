@@ -13,6 +13,12 @@ const CASTLE = 'castle-kit';
 
 
 /** Reservierte Fläche in Metern (Wahrzeichen, Markt): Grundstücke weichen aus. */
+/** Die zwei Portalbögen der früheren Stadt an der Tübinger Straße (je ±4 m); nur noch für die Nummerierung der Häuser. */
+const ALTE_PORTALSPERREN: readonly Sperre[] = [
+  { x0: -11, z0: 26, x1: -3, z1: 34 },
+  { x0: 3, z0: 26, x1: 11, z1: 34 },
+];
+
 export interface Sperre {
   x0: number;
   z0: number;
@@ -114,7 +120,12 @@ function schneidet(a: Sperre, c: Sperre): boolean {
  * Häuser, Gärten und Bäume auf Grundstücken von 5 × 5 Zellen zwischen den Straßen. Grundstücke, die Sperren
  * schneiden, bleiben frei. Haus = ein Block (`wall-block`) mit Satteldach; viele Häuser ergeben eine Zeile.
  */
-export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string): number {
+export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string, neueSperren: readonly Sperre[] = []): number {
+  // Der Welt-Editor (#2116) hängt an stabilen Teile-Kennungen, und die enthalten die Herkunft `haus-<n>`. Damit die Häuser der
+  // alten Stadt ihre Nummern behalten, zählt `alt` so weiter, als gälten nur die früheren Sperren (samt der zwei alten Portalbögen
+  // an der Tübinger Straße); Grundstücke, die erst jetzt frei werden, heißen `haus-neu-…`.
+  const frueher: readonly Sperre[] = [...sperren.filter((s) => !neueSperren.includes(s)), ...ALTE_PORTALSPERREN];
+  let alt = 0;
   const seed = seedNumber(seedText);
   let count = 0;
   const lot = 5;
@@ -126,9 +137,15 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
           const cx = qx * (ix + (lot - 1) / 2) * CELL;
           const cz = qz * (iz + (lot - 1) / 2) * CELL;
           const flaeche: Sperre = { x0: cx - 2.5 * CELL, z0: cz - 2.5 * CELL, x1: cx + 2.5 * CELL, z1: cz + 2.5 * CELL };
-          if (sperren.some((s) => schneidet(s, flaeche))) continue;
           const r = hash2(seed, Math.round(cx), Math.round(cz));
-          b.from = `haus-${count}`;
+          const frueherFrei = !frueher.some((s) => schneidet(s, flaeche));
+          if (sperren.some((s) => schneidet(s, flaeche))) {
+            if (frueherFrei && r < 0.72) alt += 1;
+            continue;
+          }
+          const vorher = alt;
+          if (frueherFrei && r < 0.72) alt += 1;
+          b.from = frueherFrei ? `haus-${vorher}` : `haus-neu-${qx > 0 ? 'o' : 'w'}${qz > 0 ? 's' : 'n'}${ix}-${iz}`;
           if (r < 0.72) {
             const w = (3 + Math.floor(hash2(seed + 1, Math.round(cx), Math.round(cz)) * 2)) * CELL;
             const d = (3 + Math.floor(hash2(seed + 2, Math.round(cx), Math.round(cz)) * 2)) * CELL;
@@ -141,7 +158,7 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
               const modell = modelle[pick]!;
               const turmartig = modell.includes('tower');
               const front = Math.abs(cx) < Math.abs(cz) ? (cx > 0 ? 270 : 90) : cz > 0 ? 180 : 0;
-              b.put('modular-buildings', modell, [cx, 0, cz], front as 0 | 90 | 180 | 270, turmartig ? 3.2 : 3.6, true);
+              b.put('modular-buildings', modell, [cx, 0, cz], front as 0 | 90 | 180 | 270, turmartig ? 4.4 : 5, true);
               count += 1;
               continue;
             }

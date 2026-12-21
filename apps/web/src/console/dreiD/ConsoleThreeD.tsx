@@ -1,6 +1,7 @@
 import { KnsEmpty, KnsGrid, KnsPage, KnsSection, KnsTile } from '@brett-und-blatt/ui';
 import { GAME_SERVER, useOpenRooms } from '../../lib/online';
-import { threeDGames, type ThreeDGame } from '../../lib/dreiD';
+import { threeDExperiments, threeDGames, threeDMain, type ThreeDGame } from '../../lib/dreiD';
+import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { useGameShots } from '../../lib/gameShots';
 import { useTileClip } from '../GameTile';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -17,35 +18,61 @@ function WorldTile({ game, autoFocus }: { game: ThreeDGame; autoFocus: boolean }
     <KnsTile
       href={game.href}
       variant="link"
+      {...(game.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       image={image}
       art={image ? '' : game.symbol}
       title={game.name}
-      meta={game.meta}
+      meta={game.external ? `${game.meta} (externe Seite)` : game.meta}
       preview={preview}
       {...handlers}
       data-kns-id={`3d:${game.id}`}
       data-kns-autofocus={autoFocus ? '' : undefined}
-      aria-label={`${game.name}. ${game.meta}`}
+      aria-label={`${game.name}. ${game.meta}${game.external ? '. Öffnet eine externe Seite in einem neuen Tab' : ''}`}
     />
   );
 }
 
 /**
- * Mutschelland 3D: alle Spiele der 3D-Engine an einer Stelle, darunter die offenen Online-Runden. Wer in einer
- * Runde mitspielen will, tippt sie an; neue Runden eröffnet man im jeweiligen Spiel („Raum eröffnen“).
+ * 3D-Welten: zuerst die Stadt Mutschelbach (Treffpunkt und Portale), dann alle Spiele der 3D-Engine, am Ende die
+ * Experimente im Forschungslabor, darunter die offenen Online-Runden. Wer in einer Runde mitspielen will, tippt sie an;
+ * neue Runden eröffnet man im jeweiligen Spiel („Raum eröffnen“).
  */
 export function ConsoleThreeD() {
-  const games = threeDGames();
+  const all = threeDGames();
+  const main = threeDMain(all);
+  const stadt = main.filter((g) => g.id === LOBBY_WORLD_ID);
+  const spiele = main.filter((g) => g.id !== LOBBY_WORLD_ID);
+  const experimente = threeDExperiments(all);
   const rooms = useOpenRooms();
   const open = sortOpenRooms((rooms ?? []).filter((room) => room.hub));
   return (
     <ConsoleFrame tab="play">
-      <KnsPage title="Mutschelland 3D" subtitle="Alle Spiele in der 3D-Engine: allein, zu mehreren an einem Gerät oder online.">
+      <KnsPage title="3D-Welten" subtitle="Die Stadt Mutschelbach und alle Spiele in der 3D-Engine: allein, zu mehreren an einem Gerät oder online.">
+        {stadt.length > 0 && (
+          <KnsSection title="Stadt und Treffpunkt" hint="Von hier geht es zu Spieltischen, Turnieren und allen anderen Welten.">
+            <KnsGrid>
+              {stadt.map((game, index) => (
+                <li key={game.id}>
+                  <WorldTile game={game} autoFocus={index === 0} />
+                </li>
+              ))}
+            </KnsGrid>
+          </KnsSection>
+        )}
         <KnsSection title="Spiele">
           <KnsGrid>
-            {games.map((game, index) => (
+            {spiele.map((game, index) => (
               <li key={game.id}>
-                <WorldTile game={game} autoFocus={index === 0} />
+                <WorldTile game={game} autoFocus={stadt.length === 0 && index === 0} />
+              </li>
+            ))}
+          </KnsGrid>
+        </KnsSection>
+        <KnsSection title="Experimente" hint="Unfertige Welten aus dem Forschungslabor: sie können wackeln.">
+          <KnsGrid>
+            {experimente.map((game) => (
+              <li key={game.id}>
+                <WorldTile game={game} autoFocus={false} />
               </li>
             ))}
           </KnsGrid>

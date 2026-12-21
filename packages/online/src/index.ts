@@ -16,6 +16,7 @@ export {
   MATCH_ARRIVAL_MS,
   MATCH_AWAY_MS,
   MAX_DISPLAYS,
+  MAX_TABLE_DISPLAYS,
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_MEMBERS,
   MAX_WORLD_MEMBERS,
@@ -121,6 +122,7 @@ export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
 export * from './rtcFilter';
 export * from './dorf';
+export * from './mutschelbach';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';

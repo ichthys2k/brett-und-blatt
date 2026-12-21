@@ -128,6 +128,10 @@ Brillen können sich gegenseitig als Figur sehen. Kopf und Hände laufen **direk
 - Koordinaten in Metern und als Quaternion, im **eigenen Tischsystem**: Der eigene Platz liegt vorn (+z), die Tischmitte bei `(0, 0.74, -0.55)`. Der Empfänger dreht um die Tischmitte auf den Platz des Absenders.
 - `GET /rtc/ice` liefert die ICE-Server, gleiche Zugangsregel wie `/rooms`: immer STUN von Cloudflare, mit eingerichtetem Schlüssel zusätzlich TURN.
 
+### Öffentliche Stadt Mutschelbach (optional, D2 #2161)
+
+`GET /mutschelbach` (Zugang wie `/rooms`) zeigt den Füllstand der sieben öffentlichen Instanzen: `{ "instances": [{ "code": "🐶🐶🍎🍎", "number": 1, "count": 12, "capacity": 64 }, …], "capacity": 64 }`; `POST /mutschelbach` nennt die erste mit freiem Platz (legt sie bei Bedarf an): `{ "code": "…", "number": 1, "count": 13, "capacity": 64 }`, bei vollem Haus 503 `{ "error": "full" }`. Die Raumcodes sind reserviert (zwei Paare gleicher Emojis, nie vier gleiche), zufällige Raumcodes meiden sie, ebenso die der Tavernen und des früheren Dorfs. Der Raum ist ein öffentlicher Welt-Raum mit `RoomMessage.dorf: true` (Name aus der Vorzeit des Dorfs): höchstens 32 Mitglieder, keine Sprache (`voiceOff: "public"`), keine Leitungsrechte über Fremde, `reportMember` wie in der Taverne. Das frühere `GET`/`POST /dorf` gibt es nicht mehr; das Dorf hat nur noch private Räume.
+
 ### Öffentliche Taverne (optional, #916)
 
 `POST /taverne` (Zugang wie `/rooms`) nennt die erste öffentliche Taverne mit freiem Platz: `{ "code": "🐶🐶🐶🐶", "number": 1 }`. Die Raumcodes der Tavernen sind reserviert (vier gleiche Emojis, höchstens neun Tavernen). Ohne eingerichteten TURN-Server antwortet der Server mit 503 und `{ "error": "noTurn" }`, bei vollem Haus mit `{ "error": "full" }`.

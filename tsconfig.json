@@ -41,6 +41,8 @@
     "packages/figur3d/test",
     "packages/kenney3d/src",
     "packages/kenney3d/test",
+    "packages/strategie/src",
+    "packages/strategie/test",
     "packages/weltbau/src",
     "packages/weltbau/test",
     "packages/physik3d/src",

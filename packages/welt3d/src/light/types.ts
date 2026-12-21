@@ -9,7 +9,7 @@ export type Vec3 = readonly [number, number, number];
 export const WORLD_CAMERA_MODES = ['third', 'first', 'side25d', 'topdown', 'vrDiorama'] as const;
 export type WorldCameraMode = (typeof WORLD_CAMERA_MODES)[number];
 
-export const WORLD_GENRES = ['jump-and-run', 'builder', 'voxel', 'adventure'] as const;
+export const WORLD_GENRES = ['jump-and-run', 'builder', 'voxel', 'strategy', 'adventure'] as const;
 export type WorldGenre = (typeof WORLD_GENRES)[number];
 
 export interface WorldInfo {
@@ -35,6 +35,8 @@ export interface WorldInfo {
    * und reicht die Reaktionen als `reactionChoices` an das Radialmenü der Welt (H2 #1805).
    */
   hud?: boolean;
+  /** Unfertige Welt („Experiment“): bleibt erreichbar, erscheint aber nicht in Start-Regal und Bibliothek, sondern im Forschungslabor. */
+  experiment?: boolean;
 }
 
 /** Plattformunabhängiger Eingabezustand pro Simulationsschritt (60/72 Hz). */

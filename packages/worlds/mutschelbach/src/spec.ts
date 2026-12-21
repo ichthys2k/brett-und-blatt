@@ -23,7 +23,8 @@ export const WELT_R = 1400;
 
 /** Bodenhöhe der Stadt und des begehbaren Tals. */
 export const GROUND_Y = 0;
-export const SPAWN: readonly [number, number] = [0, STADT_R * 0.55];
+/** Start am Brunnen auf dem Markt, frei stehend (südlich vom Brunnen). */
+export const SPAWN: readonly [number, number] = [0, 5.4];
 
 /** Ein Teil der Welt: Kenney-Platzierung, Herkunft und ob es für Figuren fest ist. */
 export interface WeltTeil extends KenneyPlacement {

@@ -10,7 +10,7 @@ import { useWorldPeople } from '../welten/worldPeople';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { storage, type Profile } from '../../lib/storage';
-import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import {
   PLAYGROUND_CAMERA_LABELS,
   PLAYGROUND_CAMERA_MODES,
@@ -205,7 +205,7 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
       <div className="spw-shell">
 
         <div className="spw-viewport">
-          <WorldMenu title="Spielwiese" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
+          <WorldMenu title="Spielwiese" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} fixed />
           <div className="spw-goal" aria-live="polite">
             Sterne: {hud.score} / {hud.totalStars}
             {hud.goalReached ? ' · Ziel erreicht' : ''}
