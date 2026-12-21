@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl5-03-paare","name":"Musik Klasse 5 – Instrumentenfamilien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-03:p-violine	Brett & Blatt::Musik::Instrumentenfamilien	Violine	höchstes Streichinstrument im Orchester	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-kontrabass	Brett & Blatt::Musik::Instrumentenfamilien	Kontrabass	tiefstes Streichinstrument im Orchester	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-cello	Brett & Blatt::Musik::Instrumentenfamilien	Violoncello	steht beim Spielen zwischen den Knien	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-harfe	Brett & Blatt::Musik::Instrumentenfamilien	Harfe	Saiten in einem großen dreieckigen Rahmen	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-gitarre	Brett & Blatt::Musik::Instrumentenfamilien	Gitarre	sechs Saiten über einem Griffbrett mit Bünden	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-oboe	Brett & Blatt::Musik::Instrumentenfamilien	Oboe	hohes Holzblasinstrument mit Doppelrohrblatt	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-fagott	Brett & Blatt::Musik::Instrumentenfamilien	Fagott	tiefes Holzblasinstrument mit Doppelrohrblatt	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-klarinette	Brett & Blatt::Musik::Instrumentenfamilien	Klarinette	einfaches Rohrblatt, Körper meist schwarz	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-saxophon	Brett & Blatt::Musik::Instrumentenfamilien	Saxophon	Holzbläser mit Körper aus Messing und Schilfblatt	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-blockfloete	Brett & Blatt::Musik::Instrumentenfamilien	Blockflöte	Luft strömt durch einen Windkanal im Schnabel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-posaune	Brett & Blatt::Musik::Instrumentenfamilien	Posaune	Tonhöhe wird mit einem Zug verändert	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-horn	Brett & Blatt::Musik::Instrumentenfamilien	Waldhorn	langes Rohr, kreisförmig aufgewickelt	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-tuba	Brett & Blatt::Musik::Instrumentenfamilien	Tuba	tiefstes Blechblasinstrument im Orchester	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-pauke	Brett & Blatt::Musik::Instrumentenfamilien	Pauke	stimmbares Fell über einem großen Kessel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-xylophon	Brett & Blatt::Musik::Instrumentenfamilien	Xylophon	Holzstäbe verschiedener Länge	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:p-becken	Brett & Blatt::Musik::Instrumentenfamilien	Becken (Instrument)	runde Metallscheiben, die scheppernd klingen	fach::musik klasse::5 niveau::g niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl5-04-merkkaesten","name":"Musik Klasse 5 – Aufbau von Liedern (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-04:mk-strophe-refrain	Brett & Blatt::Musik::Aufbau von Liedern	In jeder {{c1::Strophe}} wechselt der Text, der {{c2::Refrain}} dagegen kehrt meist wortgleich wieder.	Zwei wichtige Liedteile	Beim Refrain können oft alle schon nach dem ersten Mal mitsingen.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:mk-rahmen	Brett & Blatt::Musik::Aufbau von Liedern	Am Anfang eines Songs steht oft das {{c1::Intro}}, am Ende das {{c2::Outro}}.	Der Rahmen eines Songs	Beide kommen häufig ganz ohne Gesang aus.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:mk-bridge	Brett & Blatt::Musik::Aufbau von Liedern	Die {{c1::Bridge::Liedteil}} klingt anders als Strophe und Refrain und bringt kurz vor Schluss Abwechslung.	Ein Teil, der überrascht	Danach wirkt der bekannte Refrain wieder frisch.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:mk-mittel	Brett & Blatt::Musik::Aufbau von Liedern	Musik lebt von drei Mitteln: etwas kommt genau gleich wieder ({{c1::Wiederholung}}), leicht abgewandelt ({{c2::Veränderung}}) oder deutlich anders ({{c3::Kontrast}}).	Bausteine jeder Form	So entstehen Wiedererkennen und Abwechslung.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:mk-buchstaben	Brett & Blatt::Musik::Aufbau von Liedern	Im Formschema bekommen gleiche Teile {{c1::denselben}} Buchstaben und neue Teile einen {{c2::anderen::welchen?}} Buchstaben.	Bauplan mit Buchstaben	Ein kleiner Strich wie bei A′ zeigt eine leichte Abwandlung.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:mk-aba	Brett & Blatt::Musik::Aufbau von Liedern	Bei der Form A-B-A kehrt nach dem Mittelteil der {{c1::erste::welcher?}} Teil zurück.	Dreiteilige Liedform	So ist die Melodie von „Morgen kommt der Weihnachtsmann“ gebaut.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:mk-kanon	Brett & Blatt::Musik::Aufbau von Liedern	Beim {{c1::Kanon}} singen alle dieselbe Melodie, beginnen aber {{c2::nacheinander::wann?}}.	Mehrstimmig mit nur einer Melodie	„Bruder Jakob“ eignet sich gut dafür.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:mk-phrase	Brett & Blatt::Musik::Aufbau von Liedern	Eine Melodie ist in kurze Sinnabschnitte gegliedert, die man {{c1::Phrasen}} nennt.	Gliederung einer Melodie	Zwischen zwei solchen Abschnitten kann man gut atmen.			fach::musik klasse::5 niveau::e

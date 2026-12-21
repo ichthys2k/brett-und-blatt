@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl5-06-merkkaesten","name":"Musik Klasse 5 – Komponisten und ihre Lebenswelt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-06:mk-bach-haendel	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Bach arbeitete als Kantor in {{c1::Leipzig}}. Händel, der im selben Jahr geboren wurde, machte Karriere in {{c2::London}}.	Zwei Wege	Der eine blieb in Mitteldeutschland, der andere zog ins Ausland.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:mk-hof	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Viele Musiker waren früher bei einem {{c1::Fürsten::weltlicher Herr}} oder bei der {{c2::Kirche::Einrichtung}} angestellt. Sie schrieben, was gebraucht wurde.	Arbeitgeber	Zum Beispiel Tafelmusik für das Schloss oder Kantaten für den Gottesdienst.			fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:mk-mozart	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Mozart wurde in {{c1::Salzburg}} geboren und lebte später als freier Musiker in {{c2::Wien}}.	Mozarts Weg	Dort gab er Konzerte und Unterricht.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:mk-beethoven	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Beethoven verlor nach und nach sein {{c1::Gehör}}. Trotzdem komponierte er noch seine neunte {{c2::Sinfonie}}.	Beethovens Spätwerk	Er konnte sich die Klänge innerlich vorstellen.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:mk-frauen	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Fanny Hensel und Clara Schumann zeigen, dass es {{c1::Frauen::wer?}} in der Musik schwerer hatten. Clara wurde vor allem als {{c2::Pianistin}} berühmt.	Komponistinnen im 19. Jahrhundert	Vielen Mädchen wurde kein Musikberuf zugetraut.			fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:mk-price	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Florence Price war eine afroamerikanische Komponistin aus den {{c1::USA::Land}}. Ihre Sinfonie spielte ein großes Orchester in {{c2::Chicago}}.	Ein Durchbruch	Sie verband europäische Formen mit Anklängen an die Musik schwarzer Amerikaner.			fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:mk-film	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Heute arbeiten viele Komponistinnen und Komponisten für den {{c1::Film}}. Ihre Musik unterstützt die {{c2::Bilder}} und die Gefühle der Geschichte.	Beruf heute	Ein spannendes Thema kündigt zum Beispiel eine Gefahr an.			fach::musik klasse::5 niveau::g niveau::m niveau::e

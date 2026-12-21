@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-05-paare","name":"Latein Klasse 6 – Präsens und Imperativ (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-05:p-laudo	Brett & Blatt::Latein::Präsens und Imperativ	ich lobe (laudare)	laudo	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-clamas	Brett & Blatt::Latein::Präsens und Imperativ	du schreist (clamare)	clamas	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-videt	Brett & Blatt::Latein::Präsens und Imperativ	er sieht (videre)	videt	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-monemus	Brett & Blatt::Latein::Präsens und Imperativ	wir mahnen (monere)	monemus	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-auditis	Brett & Blatt::Latein::Präsens und Imperativ	ihr hört (audire)	auditis	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-veniunt	Brett & Blatt::Latein::Präsens und Imperativ	sie kommen (venire)	veniunt	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-dicit	Brett & Blatt::Latein::Präsens und Imperativ	er sagt (dicere)	dicit	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-capiunt	Brett & Blatt::Latein::Präsens und Imperativ	sie fangen (capere)	capiunt	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-sum	Brett & Blatt::Latein::Präsens und Imperativ	ich bin (esse)	sum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-estis	Brett & Blatt::Latein::Präsens und Imperativ	ihr seid (esse)	estis	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-potes	Brett & Blatt::Latein::Präsens und Imperativ	du kannst (posse)	potes	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-it	Brett & Blatt::Latein::Präsens und Imperativ	er geht (ire)	it	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-porta	Brett & Blatt::Latein::Präsens und Imperativ	Trag! (portare, an eine Person)	porta	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-venite	Brett & Blatt::Latein::Präsens und Imperativ	Kommt! (venire, an mehrere)	venite	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-fac	Brett & Blatt::Latein::Präsens und Imperativ	Mach! (facere, an eine Person)	fac	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-05:p-este	Brett & Blatt::Latein::Präsens und Imperativ	Seid! (esse, an mehrere)	este	fach::latein klasse::6 niveau::e tippen::genau

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl5-06-begriffe","name":"Musik Klasse 5 – Komponisten und ihre Lebenswelt (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-06:b-komponist	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Komponist	Mensch, der sich neue Musikstücke ausdenkt und meist auch aufschreibt.	Noten<br>schreiben<br>Musik<br>Bach<br>Werk	Mozart war einer		Komponistin	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:b-kantor	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Kantor	Kirchenmusiker, der den Chor leitet und für die Musik im Gottesdienst sorgt.	Kirche<br>Chor<br>Bach<br>Leipzig<br>Orgel	Bach hatte dieses Amt an der Thomasschule		Kantorin	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:b-organist	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Organist	Person, die in der Kirche das große Pfeifeninstrument mit Tasten und Pedalen spielt.	Orgel<br>Kirche<br>Pfeifen<br>Tasten<br>spielen	Bach begann in Arnstadt in diesem Beruf		Organistin	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:b-kapellmeister	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Hofkapellmeister	Leiter der Musiker im Dienst eines Fürsten.	Fürst<br>Orchester<br>leiten<br>Schloss<br>Dirigent	Ein angesehenes Amt an einem Schloss		Kapellmeister	fach::musik klasse::5 niveau::e
+bub:musik:kl5-06:b-wunderkind	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Wunderkind	Sehr junger Mensch, der schon erstaunlich viel kann wie sonst nur Erwachsene.	Kind<br>Talent<br>Mozart<br>begabt<br>früh	Der junge Mozart wurde so genannt			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:b-tournee	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Konzertreise	Fahrt von Stadt zu Stadt, um an verschiedenen Orten vor Publikum zu spielen.	Konzert<br>Reise<br>Städte<br>Publikum<br>unterwegs	Die Familie Mozart war lange so unterwegs		Tournee	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:b-virtuose	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Virtuose	Musikerin oder Musiker mit außergewöhnlich großem spielerischem Können.	Meister<br>Können<br>schwierig<br>üben<br>Instrument	Das Wort stammt aus dem Italienischen		Virtuosin	fach::musik klasse::5 niveau::e
+bub:musik:kl5-06:b-pianistin	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Pianistin	Frau, die auf einem Tasteninstrument mit Saiten und Hämmern auftritt.	Klavier<br>Tasten<br>Clara<br>spielen<br>Flügel	Clara Schumann war eine berühmte		Klavierspielerin	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:b-urauffuehrung	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Uraufführung	Das allererste Mal, dass ein neues Stück öffentlich erklingt.	erste<br>neu<br>Publikum<br>Konzert<br>Premiere	Danach kennt das Publikum das Werk		Premiere	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:b-auftragswerk	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Auftragswerk	Stück, das jemand bestellt und bezahlt.	bestellen<br>bezahlen<br>Geld<br>Kunde<br>Fürst	Fürsten, Kirchen und Filmfirmen geben so etwas in Auftrag		Auftragskomposition	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:b-maezen	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Mäzen	Wohlhabende Person, die Künstlerinnen und Künstler mit Geld unterstützt, ohne selbst Kunst zu machen.	Geld<br>fördern<br>reich<br>Sponsor<br>Künstler	Beethoven hatte mehrere davon im Adel		Förderer<br>Gönner	fach::musik klasse::5 niveau::e
+bub:musik:kl5-06:b-filmmusik	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Filmmusik	Klänge, die eigens dazu gemacht sind, die Bilder auf der Leinwand zu begleiten.	Kino<br>Film<br>Soundtrack<br>Leinwand<br>Williams	John Williams ist dafür berühmt		Soundtrack	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:b-handschrift	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Manuskript	Mit der Hand geschriebene Fassung eines Werks, bevor es gedruckt wird.	Hand<br>schreiben<br>Noten<br>Papier<br>Original	Florence Price hinterließ viele davon		Handschrift	fach::musik klasse::5 niveau::e

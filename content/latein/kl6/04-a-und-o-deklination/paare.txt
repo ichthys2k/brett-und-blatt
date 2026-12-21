@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-04-paare","name":"Latein Klasse 6 – a- und o-Deklination (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-04:p-den-freund	Brett & Blatt::Latein::a- und o-Deklination	den Freund (Akkusativ)	amicum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-die-freunde-akk	Brett & Blatt::Latein::a- und o-Deklination	die Freunde (Akkusativ)	amicos	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-des-herrn	Brett & Blatt::Latein::a- und o-Deklination	des Herrn	domini	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-o-herr	Brett & Blatt::Latein::a- und o-Deklination	Herr! (Anrede)	domine	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-dem-jungen	Brett & Blatt::Latein::a- und o-Deklination	dem Jungen (Dativ)	puero	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-der-felder	Brett & Blatt::Latein::a- und o-Deklination	der Felder (Genitiv Plural)	agrorum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-die-geschenke	Brett & Blatt::Latein::a- und o-Deklination	die Geschenke (Nominativ Plural)	dona	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-der-maedchen	Brett & Blatt::Latein::a- und o-Deklination	der Mädchen (Genitiv Plural)	puellarum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-die-herrin-akk	Brett & Blatt::Latein::a- und o-Deklination	die Herrin (Akkusativ)	dominam	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-ich	Brett & Blatt::Latein::a- und o-Deklination	ich	ego	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-dich	Brett & Blatt::Latein::a- und o-Deklination	dich	te	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-dir	Brett & Blatt::Latein::a- und o-Deklination	dir	tibi	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-uns-dat	Brett & Blatt::Latein::a- und o-Deklination	uns (wem?)	nobis	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-ihr	Brett & Blatt::Latein::a- und o-Deklination	ihr (2. Person Plural, Nominativ)	vos	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-mit-mir	Brett & Blatt::Latein::a- und o-Deklination	mit mir	mecum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-mit-dir	Brett & Blatt::Latein::a- und o-Deklination	mit dir	tecum	fach::latein klasse::6 niveau::e tippen::genau

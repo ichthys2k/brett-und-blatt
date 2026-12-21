@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl5-02-paare","name":"Deutsch Klasse 5 – Verb und Zeitformen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-02:p-sein	Brett & Blatt::Deutsch::Verb und Zeitformen	ich + sein (Präsens)	ich bin	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-haben	Brett & Blatt::Deutsch::Verb und Zeitformen	du + haben (Präsens)	du hast	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-werden	Brett & Blatt::Deutsch::Verb und Zeitformen	er + werden (Präsens)	er wird	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-essen	Brett & Blatt::Deutsch::Verb und Zeitformen	du + essen (Präsens)	du isst	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-sehen	Brett & Blatt::Deutsch::Verb und Zeitformen	sie (eine Person) + sehen (Präsens)	sie sieht	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-sein-praet	Brett & Blatt::Deutsch::Verb und Zeitformen	wir + sein (Präteritum)	wir waren	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-gehen	Brett & Blatt::Deutsch::Verb und Zeitformen	er + gehen (Präteritum)	er ging	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-nehmen	Brett & Blatt::Deutsch::Verb und Zeitformen	ich + nehmen (Präteritum)	ich nahm	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-lachen	Brett & Blatt::Deutsch::Verb und Zeitformen	ihr + lachen (Präteritum)	ihr lachtet	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-schreiben	Brett & Blatt::Deutsch::Verb und Zeitformen	ich + schreiben (Perfekt)	ich habe geschrieben	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-fliegen	Brett & Blatt::Deutsch::Verb und Zeitformen	sie (Mehrzahl) + fliegen (Perfekt)	sie sind geflogen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-bleiben	Brett & Blatt::Deutsch::Verb und Zeitformen	du + bleiben (Perfekt)	du bist geblieben	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-helfen	Brett & Blatt::Deutsch::Verb und Zeitformen	wir + helfen (Futur I)	wir werden helfen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-02:p-tanzen	Brett & Blatt::Deutsch::Verb und Zeitformen	ihr + tanzen (Futur I)	ihr werdet tanzen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau

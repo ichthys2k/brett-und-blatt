@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl6-02-merkkaesten","name":"Französisch Klasse 6 – Familie und Zuhause (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-02:mk-soeur	Brett & Blatt::Französisch::Familie und Zuhause	Ma {{c1::sœur / soeur::Schwester}} s’appelle Léa.	Familie vorstellen	Meine Schwester heißt Léa.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-grand-pere	Brett & Blatt::Französisch::Familie und Zuhause	Mon {{c1::grand-père::Großvater}} habite à Lyon.	Verwandte	Mein Opa wohnt in Lyon.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-appartement	Brett & Blatt::Französisch::Familie und Zuhause	Nous habitons dans un {{c1::appartement::Wohnung}} au troisième étage.	Wo wir wohnen	Wir wohnen in einer Wohnung im dritten Stock.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-cuisine	Brett & Blatt::Französisch::Familie und Zuhause	Papa prépare le repas dans la {{c1::cuisine::Küche}}.	Die Räume	Papa kocht in der Küche.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-bureau	Brett & Blatt::Französisch::Familie und Zuhause	Je fais mes devoirs à mon {{c1::bureau::Schreibtisch}}.	Im eigenen Zimmer	Ich mache meine Hausaufgaben am Schreibtisch.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-animal	Brett & Blatt::Französisch::Familie und Zuhause	Tu as un {{c1::animal::Tier}} à la maison ?	Nach Haustieren fragen	Hast du ein Haustier?			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-mignonne	Brett & Blatt::Französisch::Familie und Zuhause	Ma petite chienne est très {{c1::mignonne::süß, weiblich}}.	Ein Tier beschreiben	Meine kleine Hündin ist sehr süß.			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-gentil	Brett & Blatt::Französisch::Familie und Zuhause	Mon oncle est très {{c1::gentil::nett}} : il m’aide toujours.	Eine Person beschreiben	Mein Onkel ist sehr nett, er hilft mir immer.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:mk-rez-de-chaussee	Brett & Blatt::Französisch::Familie und Zuhause	Le salon est au {{c1::rez-de-chaussée::Erdgeschoss}}, les chambres sont en haut.	Im Haus	Das Wohnzimmer ist unten, die Schlafzimmer sind oben.			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl6-05-paare","name":"Französisch Klasse 6 – Nomen und Begleiter (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-05:p-mon-frere	Brett & Blatt::Französisch::Nomen und Begleiter	mein Bruder	mon frère	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-ma-mere	Brett & Blatt::Französisch::Nomen und Begleiter	meine Mutter	ma mère	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-mes-amis	Brett & Blatt::Französisch::Nomen und Begleiter	meine Freunde	mes amis / mes copains	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-mon-amie	Brett & Blatt::Französisch::Nomen und Begleiter	meine Freundin	mon amie / ma copine	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-ton-sac	Brett & Blatt::Französisch::Nomen und Begleiter	deine Tasche	ton sac	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-ta-chambre	Brett & Blatt::Französisch::Nomen und Begleiter	dein Zimmer	ta chambre	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-son-pere	Brett & Blatt::Französisch::Nomen und Begleiter	sein Vater	son père	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-notre-ecole	Brett & Blatt::Französisch::Nomen und Begleiter	unsere Schule	notre école	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-nos-livres	Brett & Blatt::Französisch::Nomen und Begleiter	unsere Bücher	nos livres	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-votre-prof	Brett & Blatt::Französisch::Nomen und Begleiter	euer Lehrer	votre professeur / votre prof	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-leur-jardin	Brett & Blatt::Französisch::Nomen und Begleiter	ihr Garten (der Garten der Nachbarn)	leur jardin	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-leurs-velos	Brett & Blatt::Französisch::Nomen und Begleiter	ihre Fahrräder (die der Kinder)	leurs vélos	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-a-le	Brett & Blatt::Französisch::Nomen und Begleiter	à + le	au	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-a-les	Brett & Blatt::Französisch::Nomen und Begleiter	à + les	aux	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-de-le	Brett & Blatt::Französisch::Nomen und Begleiter	de + le	du	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-de-les	Brett & Blatt::Französisch::Nomen und Begleiter	de + les	des	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

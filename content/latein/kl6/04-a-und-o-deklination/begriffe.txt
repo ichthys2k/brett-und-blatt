@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl6-04-begriffe","name":"Latein Klasse 6 – a- und o-Deklination (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-04:b-deklination	Brett & Blatt::Latein::a- und o-Deklination	Deklination	Das Abwandeln eines Hauptworts oder Eigenschaftsworts nach Fall und Zahl.	beugen<br>Endung<br>Fall<br>Substantiv	Bei Verben heißt das Gegenstück Konjugation		Beugung	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-kasus	Brett & Blatt::Latein::a- und o-Deklination	Kasus	Fachwort für den Fall, in dem ein Wort im Satz steht.	Fall<br>Nominativ<br>Endung<br>Satz	Im Deutschen gibt es vier davon, im Latein sechs		Fall	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-numerus	Brett & Blatt::Latein::a- und o-Deklination	Numerus	Merkmal, das angibt, ob von einem oder von mehreren die Rede ist.	Zahl<br>Singular<br>Plural<br>Mehrzahl	Er kennt zwei Werte		Zahl	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-genus	Brett & Blatt::Latein::a- und o-Deklination	Genus	Das grammatische Geschlecht eines Wortes.	männlich<br>weiblich<br>sächlich<br>Artikel	Im Wörterbuch steht es als m, f oder n		Geschlecht	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-nominativ	Brett & Blatt::Latein::a- und o-Deklination	Nominativ	Der Fall, nach dem man mit „Wer oder was?“ fragt.	Subjekt<br>erster Fall<br>wer<br>Grundform	In dieser Form stehen Wörter im Wörterbuch		Werfall	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-genitiv	Brett & Blatt::Latein::a- und o-Deklination	Genitiv	Der Fall, nach dem man mit „Wessen?“ fragt.	Besitz<br>wessen<br>zweiter Fall<br>von	An ihm erkennt man den Stamm eines Wortes		Wesfall	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-dativ	Brett & Blatt::Latein::a- und o-Deklination	Dativ	Der Fall, nach dem man mit „Wem?“ fragt.	wem<br>geben<br>dritter Fall<br>für	Er nennt oft den Empfänger		Wemfall	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-akkusativ	Brett & Blatt::Latein::a- und o-Deklination	Akkusativ	Der Fall, nach dem man mit „Wen oder was?“ fragt.	wen<br>Objekt<br>vierter Fall<br>sehen	Er endet im Singular meist auf -m		Wenfall	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-ablativ	Brett & Blatt::Latein::a- und o-Deklination	Ablativ	Lateinischer Fall, den es im Deutschen nicht gibt und den man oft mit „mit“, „durch“ oder „in“ übersetzt.	mit<br>durch<br>Latein<br>sechster Fall	Er steht häufig nach Präpositionen wie in, ex oder cum			fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-vokativ	Brett & Blatt::Latein::a- und o-Deklination	Vokativ	Die Form, mit der man jemanden direkt anspricht.	Anrede<br>rufen<br>Marce<br>Fall	Man findet ihn oft zwischen Kommas		Anredefall	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-neutrum	Brett & Blatt::Latein::a- und o-Deklination	Neutrum	Ein Wort mit sächlichem Geschlecht.	sächlich<br>das<br>templum<br>Geschlecht	Im Plural endet es auf -a		Neutra	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-kongruenz	Brett & Blatt::Latein::a- und o-Deklination	Kongruenz	Übereinstimmung eines Eigenschaftsworts mit seinem Bezugswort in Fall, Zahl und Geschlecht.	KNG<br>Adjektiv<br>passen<br>Bezugswort	Die Buchstaben KNG helfen beim Merken		KNG-Kongruenz	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-stamm	Brett & Blatt::Latein::a- und o-Deklination	Stamm	Der gleichbleibende Teil eines Wortes, an den die wechselnden Ausgänge angehängt werden.	Endung<br>Genitiv<br>Wort<br>gleich	Man findet ihn, wenn man beim Genitiv den Ausgang weglässt		Wortstamm	fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:b-personalpronomen	Brett & Blatt::Latein::a- und o-Deklination	Personalpronomen	Ein Fürwort, das für eine Person steht, zum Beispiel für den Sprecher oder den Angeredeten.	ich<br>du<br>Fürwort<br>ego	Lateinische Beispiele sind tu und nos		persönliches Fürwort	fach::latein klasse::6 niveau::e

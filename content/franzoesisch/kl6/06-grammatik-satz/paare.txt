@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl6-06-paare","name":"Französisch Klasse 6 – Erste Sätze (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-06:p-dans	Brett & Blatt::Französisch::Erste Sätze	in (drinnen)	dans	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-sur	Brett & Blatt::Französisch::Erste Sätze	auf	sur	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-sous	Brett & Blatt::Französisch::Erste Sätze	unter	sous	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-devant	Brett & Blatt::Französisch::Erste Sätze	vor (räumlich)	devant	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-derriere	Brett & Blatt::Französisch::Erste Sätze	hinter	derrière	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-chez	Brett & Blatt::Französisch::Erste Sätze	bei (jemandem zu Hause)	chez	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-qui	Brett & Blatt::Französisch::Erste Sätze	wer	qui	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-que	Brett & Blatt::Französisch::Erste Sätze	was? (als Anfang einer Frage)	qu’est-ce que	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-ou	Brett & Blatt::Französisch::Erste Sätze	wo, wohin	où	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-quand	Brett & Blatt::Französisch::Erste Sätze	wann	quand	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-pourquoi	Brett & Blatt::Französisch::Erste Sätze	warum	pourquoi	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-combien	Brett & Blatt::Französisch::Erste Sätze	wie viel	combien	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-comment	Brett & Blatt::Französisch::Erste Sätze	wie? (Frage nach Art und Weise)	comment	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-il-y-a	Brett & Blatt::Französisch::Erste Sätze	es gibt	il y a	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-moi	Brett & Blatt::Französisch::Erste Sätze	ich (allein, nach „c’est“)	moi	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-06:p-eux	Brett & Blatt::Französisch::Erste Sätze	sie, ihnen (mehrere Jungen, allein oder nach „avec“)	eux	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

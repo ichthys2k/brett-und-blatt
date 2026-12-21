@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl6-07-merkkaesten","name":"Latein Klasse 6 – Satzglieder und Fälle (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-07:mk-nom-subjekt	Brett & Blatt::Latein::Satzglieder und Fälle	Das Subjekt steht im Lateinischen im {{c1::Nominativ}}.	Der Fall des Subjekts	In „Servus laborat“ ist servus das Subjekt.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:mk-akk-objekt	Brett & Blatt::Latein::Satzglieder und Fälle	Auf die Frage „wen oder was?“ antwortet das Objekt im {{c1::Akkusativ}}.	Das häufigste Objekt	In „Puer librum portat“ ist librum das Objekt.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:mk-pn	Brett & Blatt::Latein::Satzglieder und Fälle	Das Prädikatsnomen steht wie das Subjekt im {{c1::Nominativ}}.	Ergänzung zu esse	Iulia laeta est: Iulia ist froh.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:mk-in	Brett & Blatt::Latein::Satzglieder und Fälle	Nach in steht auf die Frage „wohin?“ der {{c1::Akkusativ}}, auf die Frage „wo?“ der {{c2::Ablativ}}.	Zwei Fälle nach in	In hortum ambulo, in horto sedeo.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:mk-gen	Brett & Blatt::Latein::Satzglieder und Fälle	Der Genitivus possessivus gibt an, wem etwas {{c1::gehört}}.	Besitz	Villa senatoris ist das Landhaus des Senators.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:mk-instr	Brett & Blatt::Latein::Satzglieder und Fälle	Der Ablativus instrumenti antwortet auf die Frage „{{c1::womit::Fragewort}}?“.	Das Mittel	Nauta nave navigat: Der Seemann fährt mit dem Schiff.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:mk-richtung	Brett & Blatt::Latein::Satzglieder und Fälle	„Der Kaufmann eilt nach Rom“ heißt: Mercator {{c1::Romam::Rom, passende Form}} properat.	Ziel ohne Präposition	Bei Städtenamen steht auf die Frage „wohin?“ der bloße Akkusativ.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:mk-befehl	Brett & Blatt::Latein::Satzglieder und Fälle	Sagst du einem Kind „Komm ins Landhaus!“, heißt es: {{c1::Intra::Befehlsform von intrare, eine Person}} in villam!	Befehl an eine Person	Bei mehreren Personen lautet die Form intrate.			fach::latein klasse::6 niveau::e tippen::genau

@@ -13,8 +13,8 @@ bub:chemie:kl9-06:p-cuo-c	Brett & Blatt::Chemie::Elektronen geben und nehmen	Kup
 bub:chemie:kl9-06:p-cuo-h2	Brett & Blatt::Chemie::Elektronen geben und nehmen	Kupferoxid + Wasserstoff	Kupfer + Wasser	fach::chemie klasse::9 niveau::g niveau::m niveau::e
 bub:chemie:kl9-06:p-thermit	Brett & Blatt::Chemie::Elektronen geben und nehmen	Eisenoxid + Aluminium	Eisen + Aluminiumoxid	fach::chemie klasse::9 niveau::g niveau::m niveau::e
 bub:chemie:kl9-06:p-cuo-eisen	Brett & Blatt::Chemie::Elektronen geben und nehmen	Kupferoxid + Eisen	Kupfer + Eisenoxid	fach::chemie klasse::9 niveau::g niveau::m niveau::e
-bub:chemie:kl9-06:p-pluspol	Brett & Blatt::Chemie::Elektronen geben und nehmen	Elektrode am Pluspol	Anode	fach::chemie klasse::9 niveau::m niveau::e
-bub:chemie:kl9-06:p-minuspol	Brett & Blatt::Chemie::Elektronen geben und nehmen	Elektrode am Minuspol	Kathode	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-pluspol	Brett & Blatt::Chemie::Elektronen geben und nehmen	Elektrode am Pluspol bei der Elektrolyse	Anode	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-minuspol	Brett & Blatt::Chemie::Elektronen geben und nehmen	Elektrode am Minuspol bei der Elektrolyse	Kathode	fach::chemie klasse::9 niveau::m niveau::e
 bub:chemie:kl9-06:p-donator	Brett & Blatt::Chemie::Elektronen geben und nehmen	Gibt Elektronen ab	Donator	fach::chemie klasse::9 niveau::m niveau::e
 bub:chemie:kl9-06:p-akzeptor	Brett & Blatt::Chemie::Elektronen geben und nehmen	Nimmt Elektronen auf	Akzeptor	fach::chemie klasse::9 niveau::m niveau::e
 bub:chemie:kl9-06:p-cu-ion	Brett & Blatt::Chemie::Elektronen geben und nehmen	Cu²⁺ + 2 e⁻	Cu	fach::chemie klasse::9 niveau::m niveau::e tippen::formel

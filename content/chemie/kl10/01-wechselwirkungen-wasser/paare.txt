@@ -8,7 +8,7 @@
 #tags column:5
 #bub paket:{"id":"chemie-kl10-01-paare","name":"Chemie Klasse 10 – Wechselwirkungen und Wasser (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:chemie:kl10-01:p-hb	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	H-Atom an F, O oder N	Stark positiv polarisiert	fach::chemie klasse::10 niveau::m niveau::e
-bub:chemie:kl10-01:p-vdw	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Edelgas beim Abkühlen	Zusammenhalt nur durch kurzlebige Dipole	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-vdw	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Flüssiges Edelgas	Zusammenhalt nur durch kurzlebige Dipole	fach::chemie klasse::10 niveau::e
 bub:chemie:kl10-01:p-kette	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Längere Alkankette	Höhere Siedetemperatur	fach::chemie klasse::10 niveau::e
 bub:chemie:kl10-01:p-verzweigt	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Verzweigtes Molekül	Kleinere Berührungsfläche	fach::chemie klasse::10 niveau::e
 bub:chemie:kl10-01:p-eis	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Eiskristall	Offenes Gitter mit Hohlräumen	fach::chemie klasse::10 niveau::e

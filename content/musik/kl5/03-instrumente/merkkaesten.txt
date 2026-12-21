@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl5-03-merkkaesten","name":"Musik Klasse 5 – Instrumentenfamilien (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-03:mk-familien	Brett & Blatt::Musik::Instrumentenfamilien	Geige und Cello sind {{c1::Streichinstrumente}}, Gitarre und Harfe sind dagegen {{c2::Zupfinstrumente}}.	Zwei Arten von Saitenklang	Beide Gruppen haben Saiten, sie werden nur verschieden gespielt.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:mk-schwingung	Brett & Blatt::Musik::Instrumentenfamilien	Ein Ton entsteht, wenn etwas {{c1::schwingt}} und die {{c2::Luft}} diese Bewegung zum Ohr weiterträgt.	Vom Instrument zum Ohr	Bei einer angezupften Gummischnur kann man das Zittern sehen.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:mk-laenge	Brett & Blatt::Musik::Instrumentenfamilien	Je länger eine Saite oder Luftsäule ist, desto {{c1::tiefer::höher oder tiefer?}} klingt der Ton.	Lang und kurz	Die große Tuba spielt ganz andere Lagen als die kleine Piccoloflöte.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:mk-holzblech	Brett & Blatt::Musik::Instrumentenfamilien	Bei Blechbläsern schwingen die {{c1::Lippen}}, bei der Klarinette ein {{c2::Rohrblatt}}.	Zwei Wege, ein Rohr anzublasen	Darum gehört das Saxophon trotz seines Messings zum Holz.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:mk-schlag	Brett & Blatt::Musik::Instrumentenfamilien	Pauke und Xylophon haben eine bestimmte {{c1::Tonhöhe}}, Becken und Triangel nicht.	Zwei Sorten von Schlaginstrumenten	Mit dem Xylophon kann man eine Melodie spielen.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:mk-tasten	Brett & Blatt::Musik::Instrumentenfamilien	Beim Klavier schlagen {{c1::Hämmer}} an die Saiten, bei der Orgel klingen {{c2::Pfeifen}}.	Hinter den Tasten	Außen sehen die Tasten ähnlich aus, innen arbeiten beide ganz verschieden.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:mk-farbe	Brett & Blatt::Musik::Instrumentenfamilien	Spielen zwei Instrumente denselben Ton, unterscheiden sie sich durch ihre {{c1::Klangfarbe}}.	Gleicher Ton, anderer Eindruck	Eine Trompete klingt strahlend, eine Querflöte eher weich und hell.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:mk-resonanz	Brett & Blatt::Musik::Instrumentenfamilien	Der hohle Körper einer Gitarre schwingt mit und macht den Ton der Saiten {{c1::lauter::Wie verändert er ihn?}}.	Wozu der Bauch gut ist	Eine Saite auf einem bloßen Brett hört man kaum.			fach::musik klasse::5 niveau::g niveau::m niveau::e

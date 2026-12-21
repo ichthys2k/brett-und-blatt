@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl5-01-merkkaesten","name":"Deutsch Klasse 5 – Nomen und Begleiter (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-01:mk-faelle	Brett & Blatt::Deutsch::Nomen und Begleiter	Die vier Fälle heißen Nominativ, {{c1::Genitiv}}, Dativ und {{c2::Akkusativ}}.	Die vier Fälle	Der Hund, des Hundes, dem Hund, den Hund.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:mk-merkmale	Brett & Blatt::Deutsch::Nomen und Begleiter	Ein Nomen hat ein festes {{c1::Genus::Fachwort für Geschlecht}}. Nach {{c2::Numerus::Fachwort für Anzahl}} und Kasus kann es sich verändern.	Merkmale des Nomens	„Die Blume“ ist immer feminin, sie kann aber auch „die Blumen“ heißen.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:mk-artikel	Brett & Blatt::Deutsch::Nomen und Begleiter	„Der, die, das“ sind {{c1::bestimmte}} Artikel, „ein, eine“ sind {{c2::unbestimmte}} Artikel.	Zwei Arten von Begleitern	Ein Hund bellt. Der Hund gehört unseren Nachbarn.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:mk-personal	Brett & Blatt::Deutsch::Nomen und Begleiter	Ein {{c1::Personalpronomen}} wie „er“ oder „sie“ kann ein Nomen mit Artikel ersetzen.	Stellvertreter	Der Ball rollt. Er rollt.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:mk-possessiv	Brett & Blatt::Deutsch::Nomen und Begleiter	Wörter wie „mein“, „dein“ und „sein“ sind {{c1::Possessivpronomen}}.	Wem gehört es?	Das ist dein Heft, und das ist mein Heft.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:mk-praeposition	Brett & Blatt::Deutsch::Nomen und Begleiter	Eine {{c1::Präposition}} wie „unter“ oder „hinter“ ist unveränderlich.	Kleine Wörter der Lage	Die Katze liegt unter der Bank.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:mk-komparativ	Brett & Blatt::Deutsch::Nomen und Begleiter	Sind zwei Dinge verschieden, steht der Komparativ mit {{c1::als::als oder wie?}}. Sind sie gleich, steht „so“ mit {{c2::wie::als oder wie?}}.	Vergleichen	Ich bin kleiner als du, aber so schnell wie du.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:mk-steigerung	Brett & Blatt::Deutsch::Nomen und Begleiter	Adjektive haben drei Stufen: Positiv, {{c1::Komparativ}} und {{c2::Superlativ}}.	Die Steigerung	Warm, wärmer, am wärmsten.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
