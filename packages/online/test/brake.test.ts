@@ -70,9 +70,9 @@ describe('Gemeinsame Bremse (#321)', () => {
     expect(BRAKE_RULES.code.perHour).toBe(60);
   });
 
-  it('bremst TURN-Abrufe (Audit SRV-B-09): wenige je Minute, kein Dauerbezug', () => {
-    expect(BRAKE_RULES.ice.perMinute).toBeLessThanOrEqual(10);
-    expect(BRAKE_RULES.ice.perHour).toBeLessThanOrEqual(60);
+  it('bremst TURN-Abrufe (Audit SRV-B-09): eine Klasse kommt durch, kein Dauerbezug', () => {
+    expect(BRAKE_RULES.ice.perMinute).toBeGreaterThanOrEqual(40);
+    expect(BRAKE_RULES.ice.perHour).toBeLessThanOrEqual(500);
     const rule = BRAKE_RULES.ice;
     expect(brakeWait(countTimes(rule.perMinute - 1, () => 1000), rule, 1000)).toBe(0);
     expect(brakeWait(countTimes(rule.perMinute, () => 1000), rule, 1000)).toBeGreaterThan(0);

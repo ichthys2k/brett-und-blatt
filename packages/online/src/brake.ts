@@ -52,10 +52,11 @@ export const BRAKE_DAY_MS = 24 * BRAKE_HOUR_MS;
  */
 export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   code: { perMinute: 15, perHour: 60 },
-  room: { perMinute: 15, perHour: 120, perDay: 300 },
-  createRoom: { perMinute: 40, perHour: 240 },
+  room: { perMinute: 60, perHour: 120, perDay: 300 },
+  createRoom: { perMinute: 120, perHour: 600 },
   create: { perMinute: 10, perHour: 30 },
-  ice: { perMinute: 6, perHour: 40 },
+  // Eine Klasse holt beim Betreten einer 3D-Welt oder des Sprachchats gleichzeitig je Kind einmal Zugangsdaten (6c, 22.12.2026).
+  ice: { perMinute: 120, perHour: 400 },
   // Eine Schulklasse legt beim ersten Abgleich je Kind mehrere Sicherungen und Freundes-Fächer an; das muss hindurchpassen,
   // und zwar auch, wenn alle 30 bis 40 Kinder hinter derselben Schuladresse im selben Moment beitreten (6c-Test 21.12.2026:
   // bei 60 je Minute bekamen die letzten Kinder `429`).
