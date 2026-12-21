@@ -1,0 +1,133 @@
+{
+  "beschreibung": "Runde 12: Kleine Zeichen, Bewohner und Stufenmedaillen mit Mutschel (genau acht Zacken) statt Brezel.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": false,
+  "motive": [
+    {
+      "id": "brezel",
+      "titel": "Brezel (Klickziel)",
+      "freistellen": true,
+      "prompt": "A single large golden-brown soft Mutschel, an eight-pointed star-shaped yeast bread with exactly eight short rounded points evenly spaced around a round raised centre, glossy crust, appetising and friendly.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "goldbrezel",
+      "titel": "Goldene Brezel (#883)",
+      "freistellen": true,
+      "prompt": "A single large eight-pointed star-shaped Mutschel bread with exactly eight short rounded points around a round raised centre, glowing in polished gold with a warm sparkle and a few small stars around it, precious but friendly, square composition.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "laugenbrezel",
+      "titel": "Laugenbrezel mit Salz",
+      "freistellen": true,
+      "prompt": "A single large dark-brown lye Mutschel, an eight-pointed star-shaped bread with exactly eight short rounded points around a round raised centre, shiny crust and coarse white salt crystals sprinkled on top, a faint warm sparkle.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "fuchs",
+      "titel": "Krämerin Fuchs",
+      "prompt": "A clever, kind anthropomorphic vixen shopkeeper in a green market dress with a shawl, holding a small set of brass scales, a basket of eight-pointed star-shaped Mutschel breads (exactly eight points each) at her side.",
+      "stil": "Painterly warm baroque oil portrait of a whimsical storybook animal character of a fairy-tale kingdom, in the style of the reference images: warm candlelight, rich fabric textures, dark warm background with subtle damask pattern, warm gold and deep colours, detailed expressive friendly face with a clever twinkle, humorous but dignified, suitable for children. Bust portrait facing the viewer, head and shoulders fully inside the image, centred with space around so it can be cropped to a circle. No text, no letters, no numbers, no watermark.",
+      "groesse": [
+        256,
+        256
+      ],
+      "format": "1:1",
+      "qualitaet": 80,
+      "freistellen": true
+    },
+    {
+      "id": "gans",
+      "titel": "Bäckerin Gans",
+      "prompt": "A warm, motherly anthropomorphic goose baker in a white bonnet and baker's apron, proudly holding a fresh golden eight-pointed star-shaped Mutschel bread with exactly eight points.",
+      "stil": "Painterly warm baroque oil portrait of a whimsical storybook animal character of a fairy-tale kingdom, in the style of the reference images: warm candlelight, rich fabric textures, dark warm background with subtle damask pattern, warm gold and deep colours, detailed expressive friendly face with a clever twinkle, humorous but dignified, suitable for children. Bust portrait facing the viewer, head and shoulders fully inside the image, centred with space around so it can be cropped to a circle. No text, no letters, no numbers, no watermark.",
+      "groesse": [
+        256,
+        256
+      ],
+      "format": "1:1",
+      "qualitaet": 80,
+      "freistellen": true
+    },
+    {
+      "id": "sommer-gericht-2",
+      "titel": "Gericht 2",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single long salted lye stick of Mutschel dough, a long golden-brown bread stick with coarse salt, next to one small eight-pointed star-shaped Mutschel with exactly eight points.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "stufe-bronze",
+      "titel": "Abzeichen Stufe 1 bis 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A bold simple round bronze medal badge with a thick burnished rim and a raised embossed eight-pointed star emblem with exactly eight points in the centre, strong silhouette readable at tiny 48 pixel icon size, centred.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "stufe-silber",
+      "titel": "Abzeichen Stufe 4 bis 6",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A bold simple round polished silver medal badge with a scalloped star rim and a raised embossed eight-pointed star emblem with exactly eight points in the centre, strong silhouette readable at tiny 48 pixel icon size, centred.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "stufe-gold",
+      "titel": "Abzeichen Stufe 7 bis 9",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A bold simple round gleaming gold medal badge framed by a golden laurel wreath and a raised embossed eight-pointed star emblem with exactly eight points in the centre, strong silhouette readable at tiny 48 pixel icon size, centred.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}
