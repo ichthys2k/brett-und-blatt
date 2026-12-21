@@ -59,6 +59,8 @@ export interface MatchLobbyProps {
   roomBusy?: boolean;
   /** Kurzanleitung in wenigen Zeilen. */
   help?: readonly string[];
+  /** Vor der Aufstellung, z. B. die Wahl der Figur. */
+  lead?: ReactNode;
   children?: ReactNode;
 }
 
@@ -71,6 +73,7 @@ export function MatchLobby(p: MatchLobbyProps) {
           <h1>{p.title}</h1>
           <p>{p.subtitle}</p>
         </header>
+        {p.lead}
         <div className="strat-teams">
           {([1, 2] as const).map((team) => {
             const info = TEAM_INFO[team];
@@ -84,7 +87,7 @@ export function MatchLobby(p: MatchLobbyProps) {
                 <ul>
                   {seats.map((r) => (
                     <li key={r.id} className={r.id === p.me ? 'strat-seat strat-seat-me' : 'strat-seat'}>
-                      <span className="strat-seat-name">{r.id === p.me ? `${r.name} (du)` : r.name}</span>
+                      <span className="strat-seat-name">{r.id === p.me && r.name !== 'Du' ? `${r.name} (du)` : r.name}</span>
                       {p.seatNote && <span className="strat-seat-note">{p.seatNote(r)}</span>}
                     </li>
                   ))}

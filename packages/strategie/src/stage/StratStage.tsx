@@ -58,7 +58,7 @@ class StageEngine {
   rate = 12;
   port: Viewport = { width: 1, height: 1 };
 
-  constructor(readonly props: Pick<StratStageProps, 'size' | 'cell' | 'theme' | 'kinds' | 'floor' | 'water' | 'start' | 'minDist' | 'maxDist' | 'scenery'>) {
+  constructor(readonly props: Pick<StratStageProps, 'size' | 'cell' | 'theme' | 'kinds' | 'floor' | 'water' | 'start' | 'minDist' | 'maxDist' | 'scenery' | 'glows'>) {
     const { size, cell, theme } = props;
     const reduced = reducedMotion();
     this.shared = createShared(size, cell, theme, reduced);
@@ -78,6 +78,7 @@ class StageEngine {
     this.shown = clampView(props.start, this.limits);
     this.goal = { ...this.shown };
     this.still.pool.begin();
+    for (const g of props.glows ?? []) this.still.add(DECAL.shadowRound, g.x, g.z, g.r, g.r, 0, g.color, g.alpha ?? 0.5);
     for (const s of sceneryShadows(props.scenery)) this.still.add(DECAL.shadowRound, s.x, s.z, s.rx, s.rz, 0, '#0d1024', 0.4);
     this.still.pool.end();
   }
@@ -122,7 +123,7 @@ class StageEngine {
 }
 
 function StageScene({ latest }: { latest: { current: StratStageProps } }) {
-  const { size, cell, theme, kinds, floor, water, scenery, minDist, maxDist } = latest.current;
+  const { size, cell, theme, kinds, floor, water, scenery, minDist, maxDist, glows } = latest.current;
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
@@ -132,7 +133,7 @@ function StageScene({ latest }: { latest: { current: StratStageProps } }) {
   const engine = useMemo(
     () => new StageEngine({ ...latest.current }),
     // Neu gebaut wird nur bei anderer Karte, Landschaft oder Artenliste.
-    [size, cell, theme, kinds, floor, water, scenery, minDist, maxDist],
+    [size, cell, theme, kinds, floor, water, scenery, minDist, maxDist, glows],
   );
   useEffect(() => {
     undressed.current = true;

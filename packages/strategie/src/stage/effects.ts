@@ -52,6 +52,11 @@ export class EffectLayer {
   constructor(private readonly puffs: PuffLayer, private readonly reduced: boolean) {}
 
   add(fx: StageFx): void {
+    if (fx.kind === 'stop') {
+      const at = this.list.findIndex((e) => e.fx.kind === 'throw' && e.fx.id === fx.id);
+      if (at >= 0) this.list.splice(at, 1);
+      return;
+    }
     const seed = Math.random();
     if (fx.kind === 'splash') this.burstSplash(fx.x, fx.z, fx.r, fx.look, fx.team);
     else if (fx.kind === 'hearts') this.hearts(fx.x, fx.z, fx.r);

@@ -1,4 +1,5 @@
 import { KnsDialog } from '@brett-und-blatt/ui';
+import type { ReactNode } from 'react';
 import { HudIconView } from './HudIconView';
 import { shopBlock, type ShopItem, type ShopPurse, type ShopSlot } from './light';
 
@@ -11,9 +12,11 @@ export interface ShopWindowProps {
   onBuy: (id: string) => void;
   onSell?: (slot: number) => void;
   onClose: () => void;
+  /** Zeile unter Geldbeutel und Plätzen, z. B. Schalter „Von selbst einkaufen“ oder ein Hinweis. */
+  tools?: ReactNode;
 }
 
-export function ShopWindow({ title, purse, items, slots, onBuy, onSell, onClose }: ShopWindowProps) {
+export function ShopWindow({ title, purse, items, slots, onBuy, onSell, onClose, tools }: ShopWindowProps) {
   return (
     <KnsDialog title={title} onClose={onClose} size="l" className="hud-window hud-shop" data-hud-shop="">
       <div className="hud-shop-top">
@@ -35,6 +38,7 @@ export function ShopWindow({ title, purse, items, slots, onBuy, onSell, onClose 
           })}
         </div>
       </div>
+      {tools}
       <ul className="hud-shop-items">
         {items.map((it) => {
           const why = shopBlock(it, purse);

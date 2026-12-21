@@ -17,6 +17,14 @@ export interface IconTipProps {
   children: ReactNode;
 }
 
+const visibleFocus = (el: Element): boolean => {
+  try {
+    return el.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+};
+
 export function IconTip({ name, keyLabel, hint, cost, why, children }: IconTipProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -34,7 +42,8 @@ export function IconTip({ name, keyLabel, hint, cost, why, children }: IconTipPr
       aria-describedby={open ? id : undefined}
       onPointerEnter={(e) => e.pointerType === 'mouse' && show()}
       onPointerLeave={hide}
-      onFocus={show}
+      // Antippen setzt auch den Fokus; dann bliebe der Tipp über dem Spielfeld stehen. Nur sichtbarer Fokus (Taste, Controller) zählt.
+      onFocus={(e) => visibleFocus(e.target) && show()}
       onBlur={hide}
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse') return;

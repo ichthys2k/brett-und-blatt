@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { KnsIconButton } from '@brett-und-blatt/ui';
 import { HudIconView } from './HudIconView';
 import { IconTip } from './IconTip';
@@ -14,6 +14,8 @@ export interface CommandDeckProps {
   mode: string;
   onMode?: (id: string) => void;
   onCommand: (modeId: string, command: DeckCommand) => void;
+  /** Gesperrter Befehl gedrückt (Taste oder Knopf): Die Welt kann den Grund (`command.reason`) deutlich zeigen. */
+  onBlocked?: (modeId: string, command: DeckCommand) => void;
   /** Minikarte samt Ebenenknöpfen (`Minimap`). */
   map?: ReactNode;
   /** Auswahlfeld (`SelectionPanel`) bzw. Palette. */
@@ -34,7 +36,7 @@ function useKeyLayout(): KeyLayoutMap | null {
   return layout;
 }
 
-export function CommandDeck({ spec, mode, onMode, onCommand, map, selection, keysActive = true }: CommandDeckProps) {
+export function CommandDeck({ spec, mode, onMode, onCommand, onBlocked, map, selection, keysActive = true }: CommandDeckProps) {
   const current = spec.modes.find((m) => m.id === mode) ?? spec.modes[0];
   const labels = useMemo(() => hotgridLabels(), []);
   const layout = useKeyLayout();
@@ -42,6 +44,8 @@ export function CommandDeck({ spec, mode, onMode, onCommand, map, selection, key
   // Der Rückruf steht in einem Ref: Der Tastenhörer hängt so nur an `current` und wird nicht bei jedem Bild neu angelegt.
   const commandRef = useRef(onCommand);
   commandRef.current = onCommand;
+  const blockedRef = useRef(onBlocked);
+  blockedRef.current = onBlocked;
   useEffect(() => {
     if (!keysActive || !current) return;
     const onKey = (e: KeyboardEvent) => {
@@ -53,6 +57,7 @@ export function CommandDeck({ spec, mode, onMode, onCommand, map, selection, key
       if (!c) return;
       e.preventDefault();
       if (!c.disabled) commandRef.current(current.id, c);
+      else blockedRef.current?.(current.id, c);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -84,10 +89,17 @@ export function CommandDeck({ spec, mode, onMode, onCommand, map, selection, key
                     pressed={c.pressed}
                     aria-disabled={c.disabled || undefined}
                     className="hud-command-button bub-game-button"
-                    onClick={() => !c.disabled && onCommand(current.id, c)}
+                    onClick={() => (c.disabled ? onBlocked?.(current.id, c) : onCommand(current.id, c))}
                   />
                 </IconTip>
                 <kbd className="hud-command-key" aria-hidden="true">{keyLabels[i]}</kbd>
+                {c.price && c.price.length > 0 && (
+                  <span className="hud-command-price" aria-hidden="true">
+                    {c.price.map((n, k) => (
+                      <i key={k} data-short={n.short ? '' : undefined} style={{ '--hud-price': n.color } as CSSProperties}>{n.value}</i>
+                    ))}
+                  </span>
+                )}
               </div>
             );
           })}

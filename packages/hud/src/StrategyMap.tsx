@@ -37,7 +37,7 @@ export interface StrategyMapProps {
 
 const LONG_PRESS_MS = 450;
 const DRAG_PX = 6;
-const FOG: readonly (Rgba | null)[] = [[12, 16, 24, 215], [12, 16, 24, 110], null];
+const FOG: readonly (Rgba | null)[] = [[56, 69, 86, 232], [40, 51, 68, 120], null];
 
 function layer(source: StrategyMapGrid, colors: readonly (Rgba | null | undefined)[]): HTMLCanvasElement | null {
   const c = document.createElement('canvas');

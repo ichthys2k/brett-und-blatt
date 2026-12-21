@@ -7,9 +7,10 @@ import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, diamondShape, heartShape
 export type PropId =
   | 'wasser' | 'schnee' | 'karte' | 'wuerfel' | 'brezel' | 'herz' | 'pinsel'
   | 'keks' | 'bonusherz' | 'stern' | 'farbe'
-  | 'sammelfahne' | 'welle' | 'puetze';
+  | 'sammelfahne' | 'welle' | 'puetze'
+  | 'tasse' | 'schneemauer' | 'ofen';
 
-export const PROP_IDS: readonly PropId[] = ['wasser', 'schnee', 'karte', 'wuerfel', 'brezel', 'herz', 'pinsel', 'keks', 'bonusherz', 'stern', 'farbe', 'sammelfahne', 'welle', 'puetze'];
+export const PROP_IDS: readonly PropId[] = ['wasser', 'schnee', 'karte', 'wuerfel', 'brezel', 'herz', 'pinsel', 'keks', 'bonusherz', 'stern', 'farbe', 'sammelfahne', 'welle', 'puetze', 'tasse', 'schneemauer', 'ofen'];
 export const PROP_BUDGET = 500;
 
 const RED = '#e8455a';
@@ -99,6 +100,42 @@ const DRAW: Readonly<Record<PropId, (b: GeoBuilder) => void>> = {
   puetze(b) {
     b.tube(1, 1.04, 0.05, '#a9dcf2', { at: [0, 0.03, 0] }, 16);
     b.tube(0.72, 0.72, 0.05, '#c8ecfa', { at: [0.12, 0.045, 0.05], scale: [1, 1, 0.8] }, 14);
+  },
+  /** Dampfende Tasse; das Getränk trägt die Farbe der Instanz. */
+  tasse(b) {
+    b.tube(0.24, 0.2, 0.4, '#fff7ea', {}, 12);
+    b.tube(0.245, 0.235, 0.1, TEAM, { at: [0, -0.02, 0] }, 12, true);
+    b.tube(0.205, 0.205, 0.03, TEAM, { at: [0, 0.2, 0] }, 12);
+    b.ring(0.23, 0.028, '#ffffff', { at: [0, 0.2, 0], rot: [Math.PI / 2, 0, 0] }, 12, 4);
+    b.ring(0.12, 0.04, '#fff7ea', { at: [0.29, 0, 0] }, 9, 5);
+    for (const [x, z] of [[-0.06, 0.04], [0.08, -0.05]] as const) b.ball(0.065, '#ffffff', { at: [x, 0.24, z] }, 6, 4);
+    b.ball(0.05, '#ffffff', { at: [0.02, 0.42, 0], scale: [0.7, 1.5, 0.7] }, 6, 4);
+    b.ball(0.04, '#ffffff', { at: [-0.05, 0.58, 0], scale: [0.7, 1.5, 0.7] }, 6, 4);
+  },
+  /** Ein Feld der Schneemauer (1 × 1 m), gestapelte Schneequader. */
+  schneemauer(b) {
+    b.box(1, 0.5, 0.86, '#dfeefc', { at: [0, 0.25, 0] });
+    b.box(0.47, 0.42, 0.78, '#f7fbff', { at: [-0.25, 0.7, 0.02] });
+    b.box(0.47, 0.42, 0.78, '#eaf4ff', { at: [0.25, 0.7, -0.02] });
+    b.box(1.02, 0.05, 0.88, '#bcd5ee', { at: [0, 0.5, 0] });
+    b.ball(0.3, '#ffffff', { at: [-0.22, 0.92, 0], scale: [1, 0.55, 1.1] }, 8, 4);
+    b.ball(0.28, '#ffffff', { at: [0.25, 0.92, 0.05], scale: [1, 0.55, 1.1] }, 8, 4);
+  },
+  /** Kachelofen zum Trocknen, Feuertür nach +z. */
+  ofen(b) {
+    b.box(1.7, 0.25, 1.4, '#8d7f78', { at: [0, 0.12, 0] });
+    b.box(1.45, 1.25, 1.15, '#3f8f86', { at: [0, 0.87, 0] });
+    b.box(1.6, 0.16, 1.3, '#e9dcc3', { at: [0, 1.55, 0] });
+    b.box(1.05, 0.6, 0.8, '#4aa197', { at: [0, 1.92, 0] });
+    b.box(1.2, 0.12, 0.95, '#e9dcc3', { at: [0, 2.26, 0] });
+    b.tube(0.15, 0.15, 0.9, '#55505c', { at: [0.25, 2.7, -0.1] }, 9);
+    b.tube(0.24, 0.24, 0.1, '#46424d', { at: [0.25, 3.15, -0.1] }, 9);
+    b.box(0.74, 0.7, 0.08, '#3a3440', { at: [0, 0.8, 0.58] });
+    b.box(0.56, 0.5, 0.06, '#ff9a34', { at: [0, 0.8, 0.62] });
+    b.ball(0.18, '#ffe27a', { at: [0, 0.7, 0.65], scale: [1, 1.4, 0.3] }, 7, 5);
+    for (const x of [-0.12, 0.12]) b.box(0.05, 0.52, 0.05, '#3a3440', { at: [x, 0.8, 0.67] });
+    for (const x of [-0.6, 0.6]) for (const y of [0.5, 0.9, 1.3]) b.box(0.18, 0.28, 0.04, '#7cc7bd', { at: [x, y, 0.58] });
+    b.ball(0.45, '#ffffff', { at: [-0.25, 2.33, 0], scale: [1, 0.22, 0.8] }, 9, 4);
   },
 };
 

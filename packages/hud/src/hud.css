@@ -2042,6 +2042,43 @@
   grid-template-columns: repeat(3, 56px);
   gap: 4px;
 }
+.hud-command-price {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  left: 1px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+.hud-command-price i {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-style: normal;
+}
+.hud-command-price i::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--hud-price);
+}
+.hud-command-price i[data-short] {
+  color: var(--color-danger, #b3261e);
+  text-decoration: underline;
+}
+.hud-command:has(.hud-command-price) .hud-icon {
+  margin-bottom: 10px;
+}
+.hud-command .hud-command-button[aria-disabled='true'] .hud-icon {
+  opacity: 0.4;
+}
 .hud-deck-modes {
   display: flex;
   gap: 4px;

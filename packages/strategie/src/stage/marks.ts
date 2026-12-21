@@ -98,7 +98,19 @@ export class MarkLayer {
           const turn = Math.sin(t * 1.5 + m.z) * 0.55 * calm;
           decals.add(DECAL.shadowRound, m.x, m.z, 0.55, 0.45, 0, '#0d1024', 0.4);
           decals.add(DECAL.zone, m.x, m.z, 0.8, 0.8, 0, '#fff2b8', 0.55);
+          if (m.look === 'punsch' || m.look === 'kakao') {
+            actors.prop('tasse', m.x, bob - 0.1, m.z, 0, turn, 0, 1.5, 1.5, 1.5, m.look === 'punsch' ? '#d8344f' : '#8a5230');
+            break;
+          }
           actors.prop(m.look === 'herz' ? 'bonusherz' : m.look, m.x, bob, m.z, m.look === 'farbe' ? 0 : -0.45, turn, 0, 1.25, 1.25, 1.25, '#ffffff');
+          break;
+        }
+        case 'strip':
+          decals.strip(DECAL.line, m.x, m.z, m.tx, m.tz, m.width, m.color, 0.95);
+          break;
+        case 'thing': {
+          const size = m.size ?? 1;
+          actors.prop(m.look, m.x, 0, m.z, 0, m.yaw ?? 0, 0, size, size, size, '#ffffff');
           break;
         }
       }

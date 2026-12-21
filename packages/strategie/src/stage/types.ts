@@ -57,12 +57,18 @@ export type GroundMark =
   | { id: string; kind: 'rally'; x: number; z: number; fromX: number; fromZ: number; team: 1 | 2 }
   | { id: string; kind: 'ping'; x: number; z: number; ping: string; bornMs: number }
   | { id: string; kind: 'zone'; x: number; z: number; r: number; color: string; label?: string }
-  | { id: string; kind: 'pickup'; x: number; z: number; look: 'keks' | 'herz' | 'stern' | 'farbe' };
+  | { id: string; kind: 'pickup'; x: number; z: number; look: 'keks' | 'herz' | 'stern' | 'farbe' | 'punsch' | 'kakao' }
+  /** Festes kleines Ding auf Zeit oder auf Dauer (Schneemauer, Ofen), gezeichnet wie die Figuren. */
+  | { id: string; kind: 'thing'; look: 'schneemauer' | 'ofen'; x: number; z: number; yaw?: number; size?: number }
+  /** Bahn am Boden von A nach B (Eisrutsche), solange sie in der Liste steht. */
+  | { id: string; kind: 'strip'; x: number; z: number; tx: number; tz: number; width: number; color: string };
 
 /** Kurzlebige Wirkung; die Bühne spielt sie ab und vergisst sie. Höchstens etwa 60 zugleich, ältere fallen weg. */
 export type StageFx =
   /** Fliegendes Ding im Bogen von A nach B, am Ende ein Platscher. */
-  | { kind: 'throw'; look: 'wasser' | 'schnee' | 'karte' | 'wuerfel' | 'brezel' | 'herz' | 'pinsel'; x: number; z: number; tx: number; tz: number; seconds: number; team: TeamId; size?: number }
+  | { kind: 'throw'; look: 'wasser' | 'schnee' | 'karte' | 'wuerfel' | 'brezel' | 'herz' | 'pinsel'; x: number; z: number; tx: number; tz: number; seconds: number; team: TeamId; size?: number; /** Kennung für `stop`. */ id?: number }
+  /** Nimmt den Wurf mit dieser Kennung aus der Luft (getroffen oder abgeprallt), ohne Platscher am alten Ziel. */
+  | { kind: 'stop'; id: number }
   | { kind: 'splash'; x: number; z: number; r: number; team: TeamId; look: 'wasser' | 'schnee' | 'farbe' }
   /** Ring, der sich ausbreitet (Kreiswirkung). */
   | { kind: 'ring'; x: number; z: number; r: number; seconds: number; color: string }
@@ -131,6 +137,8 @@ export interface StratStageProps {
   water?: Uint8Array | null;
   /** Grundgröße der Bodentextur: Wege u. ä. (0 Wiese, 1 Weg, 2 Platz, 3 Eis); optional. */
   floor?: Uint8Array | null;
+  /** Warme Lichtflecken am Boden (Laternen, Ofen); fest, einmal hochgeladen. */
+  glows?: readonly { x: number; z: number; r: number; color: string; alpha?: number }[];
   start: CameraView;
   minDist?: number;
   maxDist?: number;

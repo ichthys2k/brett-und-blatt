@@ -15,6 +15,8 @@ export interface DeckCommand {
   hint?: string;
   /** Kosten für den Tipp, z. B. `{ holz: 6 }` nach Anzeigenamen. */
   cost?: Readonly<Record<string, number>>;
+  /** Preis als kleine Zahlen am Knopf (am Finger gibt es keinen Tipp): je Vorrat ein Farbpunkt, `short` = reicht nicht. */
+  price?: readonly { value: number; color: string; short?: boolean }[];
   disabled?: boolean;
   /** Pflicht bei `disabled`: sagt in Worten, warum („Es fehlen 2 Holz“). */
   reason?: string;

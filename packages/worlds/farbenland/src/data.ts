@@ -13,11 +13,11 @@ export const UNITS: Readonly<Record<UnitKind, UnitDef>> = {
 
 export const BUILDINGS: Readonly<Record<BuildingKind, BuildingDef>> = {
   haus: { name: 'Haus', text: 'Hier wohnen alle, hier wird getrocknet und abgegeben. Lässt sich nicht umfärben.', color: 0, wood: 0, build: 0, cells: 4, height: 3.4, hold: 1000, sight: 10, supply: 8, trains: ['bauer', 'laeufer'], dropOff: true },
-  huette: { name: 'Hütte', text: 'Sechs Plätze mehr für Figuren.', color: 0, wood: 30, build: 10, cells: 2, height: 1.9, hold: 120, sight: 5, supply: 6, trains: [], dropOff: false },
-  muehle: { name: 'Farbmühle', text: 'Färbt ihr Umland, bringt Farbe und nimmt Lasten an.', color: 0, wood: 60, build: 15, cells: 3, height: 3.2, hold: 160, sight: 7, supply: 0, trains: [], dropOff: true },
-  werkstatt: { name: 'Werkstatt', text: 'Hier entstehen Pinselbuben und Springer.', color: 40, wood: 80, build: 18, cells: 3, height: 2.6, hold: 220, sight: 7, supply: 0, trains: ['bube', 'springer'], dropOff: false },
-  brunnen: { name: 'Brunnen', text: 'Spritzt fremde Figuren nass und trocknet eigene.', color: 20, wood: 70, build: 14, cells: 2, height: 1.8, hold: 200, sight: 9, supply: 0, trains: [], dropOff: false },
-  burg: { name: 'Burg', text: 'Turmwagen, Dame und Verbesserungen. Braucht eine Werkstatt.', color: 120, wood: 120, build: 26, cells: 4, height: 4.6, hold: 320, sight: 9, supply: 0, trains: ['turmwagen', 'dame'], needs: 'werkstatt', dropOff: false },
+  huette: { name: 'Hütte', text: 'Sechs Plätze mehr für Figuren.', color: 0, wood: 30, build: 10, cells: 2, height: 1.9, hold: 220, sight: 5, supply: 6, trains: [], dropOff: false },
+  muehle: { name: 'Farbmühle', text: 'Färbt ihr Umland, bringt Farbe und nimmt Lasten an.', color: 0, wood: 60, build: 15, cells: 3, height: 3.2, hold: 260, sight: 7, supply: 0, trains: [], dropOff: true },
+  werkstatt: { name: 'Werkstatt', text: 'Hier entstehen Pinselbuben und Springer.', color: 40, wood: 80, build: 18, cells: 3, height: 2.6, hold: 340, sight: 7, supply: 0, trains: ['bube', 'springer'], dropOff: false },
+  brunnen: { name: 'Brunnen', text: 'Spritzt fremde Figuren nass und trocknet eigene.', color: 20, wood: 70, build: 14, cells: 2, height: 1.8, hold: 300, sight: 9, supply: 0, trains: [], dropOff: false },
+  burg: { name: 'Burg', text: 'Turmwagen, Dame und Verbesserungen. Braucht eine Werkstatt.', color: 120, wood: 120, build: 26, cells: 4, height: 4.6, hold: 480, sight: 9, supply: 0, trains: ['turmwagen', 'dame'], needs: 'werkstatt', dropOff: false },
 };
 
 export const UPGRADE_DEFS: Readonly<Record<UpgradeId, UpgradeDef>> = {
@@ -27,13 +27,25 @@ export const UPGRADE_DEFS: Readonly<Record<UpgradeId, UpgradeDef>> = {
 };
 
 export const WELL = { power: 9, every: 1.1, range: 8, dries: 6, dryRange: 5 } as const;
-export const QUEEN = { dries: 6, dryRange: 5, rainRadius: 5, rainRange: 10, rainCooldown: 35, rainSeconds: 4 } as const;
+export const QUEEN = { dries: 6, dryRange: 5, rainRadius: 5, rainRange: 10, rainCooldown: 35, rainSeconds: 4, rainDye: 12 } as const;
 export const JUMP = { range: 5, cooldown: 10 } as const;
-export const GATHER = { carry: 6, seconds: 3, bloom: 180, tree: 150 } as const;
-export const MILL = { radius: 6, colorPerSecond: 0.5 } as const;
+export const GATHER = { carry: 6, seconds: 5, bloom: 180, tree: 150, regrow: 0.3 } as const;
+export const MILL = { radius: 6, colorPerSecond: 0.5, paintEvery: 0.2 } as const;
 export const START = { color: 100, wood: 60, bauern: 5 } as const;
 export const SUPPLY_MAX = 60;
 export const QUEUE_MAX = 5;
 export const LEAD = { share: 0.7, seconds: 20 } as const;
 /** Bodenwirkung aufs Tempo. */
 export const TERRAIN_SPEED = { own: 1.15, foe: 0.9 } as const;
+/** Mindestabstand eigener Gebäude zum Haus des anderen Teams. */
+export const NO_BUILD_NEAR_HOME = 11;
+/** Höchstzahl Gebäude je Team (hält die Rahmen klein). */
+export const BUILDINGS_MAX = 26;
+/** Befehle je Kette. */
+export const CHAIN_MAX = 6;
+/** Trocknen: im Umkreis des Hauses je Sekunde, nach dem Nasswerden, Tempo auf dem Heimweg, von selbst auf eigenem Boden. */
+export const DRYING = { homeRange: 5, home: 14, wetSeconds: 9, wetSpeed: 1.25, calm: 8, own: 2 } as const;
+/** Wirkung der Verbesserungen: breitere Spur (m), Tempo, Trockenheit. */
+export const UPGRADE_FX = { paint: 0.6, speed: 1.12, dry: 1.25 } as const;
+/** Umfärben: Farbkraft nach dem Wechsel (Anteil), Ausbessern je Sekunde und Bauer (Anteil), von selbst nach Ruhe (Anteil je Sekunde). */
+export const DYE = { after: 0.4, repair: 0.05, self: 0.006, calm: 12 } as const;
