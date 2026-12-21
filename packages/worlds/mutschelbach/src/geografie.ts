@@ -1,0 +1,40 @@
+/*
+ * Feste Geografie von Mutschelland: Achalm, Echaz und Albtrauf als reine Formeln in Metern (x nach Osten, z nach Süden).
+ * Daraus formt `relief.ts` das begehbare Gelände.
+ */
+
+/** Mittelpunkt des Achalm-Kegels (Südosten der Stadt) und Radius der Kachelringe. */
+export const ACHALM = { x: 470, z: 640, ringe: 3 } as const;
+/** Höhe der Achalm-Kuppe über dem Tal in Metern. */
+export const ACHALM_TOP = 62;
+
+/** Linie der Echaz südlich der Stadt (von Osten nach Westen). */
+export const ECHAZ: readonly (readonly [number, number])[] = [
+  [1500, 470],
+  [900, 420],
+  [500, 330],
+  [200, 300],
+  [-100, 270],
+  [-500, 340],
+  [-900, 260],
+  [-1500, 330],
+];
+
+/** Mittellinie des Albtraufs: Bergkette im Süden, die die Welt abschließt. */
+export function traufZ(x: number): number {
+  return 1020 + 90 * Math.sin(x / 260) + 40 * Math.sin(x / 90);
+}
+
+function distToSegment(px: number, pz: number, a: readonly [number, number], b: readonly [number, number]): number {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(px - (a[0] + t * dx), pz - (a[1] + t * dz));
+}
+
+/** Abstand zur Echaz in Metern. */
+export function echazDistance(x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < ECHAZ.length; i += 1) best = Math.min(best, distToSegment(x, z, ECHAZ[i]!, ECHAZ[i + 1]!));
+  return best;
+}
