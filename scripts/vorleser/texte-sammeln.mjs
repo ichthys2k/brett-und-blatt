@@ -21,7 +21,8 @@ import { fileURLToPath } from 'node:url';
 import { ALL_STUFEN, VOICE, collectEntries } from './sammeln.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const stufen = process.argv.slice(2).length ? process.argv.slice(2) : ALL_STUFEN;
+const stufenArgs = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const stufen = stufenArgs.length ? stufenArgs : ALL_STUFEN;
 const { entries: list, scannedFiles, scannedNotes, skippedTemplates } = await collectEntries({ stufen });
 
 /*
@@ -46,13 +47,22 @@ const ersatzPath = path.join(root, 'scripts/vorleser/ersatz.json');
 const ersatz = fs.existsSync(ersatzPath) ? JSON.parse(fs.readFileSync(ersatzPath, 'utf8')) : {};
 const fileOf = (hash) => ersatz[hash] ?? hash;
 
+// `--nur-vorhandene`: ins Manifest nur Texte, deren MP3 im Klang-Repo (`KLAENGE_DIR/vorleser`) liegt. So zeigt das
+// Manifest bei einem Teilstand nie auf fehlende Dateien; die App spricht den Rest mit der Browserstimme. Die Arbeitsliste
+// (`arbeit.json`) bleibt vollständig, damit `rendern.py` weiter alles Fehlende findet.
+const nurVorhandene = process.argv.includes('--nur-vorhandene');
+const klangDir = path.join(process.env.KLAENGE_DIR ?? path.join(root, '../brett-und-blatt-klaenge'), 'vorleser');
+const vorhanden = (hash) => !nurVorhandene || fs.existsSync(path.join(klangDir, `${fileOf(hash)}.mp3`));
+const manifestList = list.filter((e) => vorhanden(e.hash));
+const manifestParts = parts.filter((p) => vorhanden(p.hash));
+
 const generated = new Date().toISOString().slice(0, 10);
 const manifest = {
   voice: VOICE,
   generated,
-  count: list.length + parts.length,
-  files: Object.fromEntries(list.map((e) => [e.hash, fileOf(e.hash)])),
-  ...(parts.length ? { parts: Object.fromEntries(parts.map((p) => [p.hash, fileOf(p.hash)])) } : {}),
+  count: manifestList.length + manifestParts.length,
+  files: Object.fromEntries(manifestList.map((e) => [e.hash, fileOf(e.hash)])),
+  ...(manifestParts.length ? { parts: Object.fromEntries(manifestParts.map((p) => [p.hash, fileOf(p.hash)])) } : {}),
 };
 const work = { voice: VOICE, generated, items: [...list, ...parts].map(({ hash, text }) => ({ hash, text })) };
 const report = {
