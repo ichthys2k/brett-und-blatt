@@ -391,6 +391,8 @@ export interface WorldPlatformSpec {
   phase?: number;
   /** Oberfläche der Plattform (z. B. Förderband); wirkt nur, solange die Figur darauf steht. */
   surface?: SurfaceProps;
+  /** Eigene Lage als Funktion der gemeinsamen Zeit (Sekunden); ersetzt dann Hin-und-her (Schalter-Türen und Aufzüge, #2109). */
+  positionAt?: (elapsedSec: number) => Vec3;
 }
 
 /** Wand-Tags eines Colliders (#1761): `run` = Wandlauf erlaubt, `noJump` = kein Rutschen, Wandsprung oder Wandlauf. */
@@ -1412,6 +1414,7 @@ export function finishCharacterMotion(
 
 /** Deterministische Hin-und-her-Bewegung einer bewegten Plattform zwischen `start` und `end`. */
 export function sampleMovingPlatform(spec: WorldPlatformSpec, elapsedSec: number): Vec3 {
+  if (spec.positionAt) return spec.positionAt(finite(elapsedSec, 0));
   const dx = spec.end[0] - spec.start[0];
   const dy = spec.end[1] - spec.start[1];
   const dz = spec.end[2] - spec.start[2];
