@@ -66,15 +66,15 @@ describe('Mutschelbach-Instanzen', () => {
 
   it('Füllstand als Text und Liste', () => {
     expect(mutschelbachLabel(2)).toBe('Mutschelbach 2');
-    expect(mutschelbachFill({ number: 1, count: 12, capacity: MUTSCHELBACH_CAPACITY })).toBe('Mutschelbach 1 · 12/32');
+    expect(mutschelbachFill({ number: 1, count: 12, capacity: MUTSCHELBACH_CAPACITY })).toBe('Mutschelbach 1 · 12/64');
     const all = mutschelbachInstances([12, 32]);
     expect(all).toHaveLength(MUTSCHELBACH_COUNT);
     expect(all[0]).toMatchObject({ number: 1, count: 12, code: MUTSCHELBACH_CODES[0] });
     expect(all[2]!.count).toBe(0);
   });
 
-  it('32 Plätze unter der Welt-Obergrenze; der öffentliche Einstieg ist standardmäßig an', () => {
-    expect(MUTSCHELBACH_CAPACITY).toBe(32);
+  it('64 Plätze an der Welt-Obergrenze; der öffentliche Einstieg ist standardmäßig an', () => {
+    expect(MUTSCHELBACH_CAPACITY).toBe(64);
     expect(MUTSCHELBACH_CAPACITY).toBeLessThanOrEqual(MAX_WORLD_MEMBERS);
     expect(MUTSCHELBACH_PUBLIC).toBe(true);
   });

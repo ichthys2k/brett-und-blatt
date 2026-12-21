@@ -8,7 +8,7 @@
 import { ROOM_EMOJIS } from './codes';
 
 /** Höchstzahl je öffentlicher Instanz (Richtwert; der Welt-Raum fasst bis zu 64). */
-export const DORF_CAPACITY = 32;
+export const DORF_CAPACITY = 64;
 /** So viele Dorf-Codes sind reserviert. */
 export const DORF_COUNT = 7;
 

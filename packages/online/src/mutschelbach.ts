@@ -3,7 +3,7 @@
  * (`dorf.ts`) und die Taverne (`tavern.ts`) gibt es feste, reservierte Raumcodes („Mutschelbach 1“ … „Mutschelbach 7“);
  * wer eintritt, bekommt die erste Instanz mit freiem Platz. Fremde sehen die gewählten Namen, es gibt keine Sprache,
  * nur Melden und Ausblenden. Der Raum ist serverseitig derselbe Raumtyp wie das frühere öffentliche Dorf
- * (`Room.makeDorf`, `RoomMessage.dorf`): öffentlicher Welt-Raum mit 32 Plätzen, `voiceOff: 'public'`, `Room.moderated()`.
+ * (`Room.makeDorf`, `RoomMessage.dorf`): öffentlicher Welt-Raum mit 64 Plätzen, `voiceOff: 'public'`, `Room.moderated()`.
  * Die Dorf-Codes bleiben reserviert (`isDorfCode`), damit alte Räume nicht kollidieren; das Dorf selbst ist nur noch
  * ein Experiment mit privaten Räumen.
  */
@@ -51,7 +51,7 @@ export interface MutschelbachInstance {
   capacity: number;
 }
 
-/** Füllstand als Text: „Mutschelbach 1 · 12/32“. */
+/** Füllstand als Text: „Mutschelbach 1 · 12/64“. */
 export const mutschelbachFill = (i: Pick<MutschelbachInstance, 'number' | 'count' | 'capacity'>): string => `${mutschelbachLabel(i.number)} · ${i.count}/${i.capacity}`;
 
 /**
