@@ -103,7 +103,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'movementLab':
       return later(<ConsoleLabor />);
     case 'minigolf':
-      return later(<ConsoleGolf />);
+      return later(<ConsoleGolf code={route.code} />);
     case 'obstacleRace':
       return later(<ConsoleRumpel code={route.code} forceFallback={route.fallback === true} />);
     case 'playground':
