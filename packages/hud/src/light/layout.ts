@@ -1,5 +1,6 @@
 import type { ActionDef, Hotbar, HudMode, InputBinding } from './actions';
 import type { ContainerDef } from './containers';
+import type { DeckSpec } from './deck';
 import type { ActionId, ContainerId, ItemDef } from './items';
 import type { RecipeDef } from './recipes';
 import type { SelectionDef } from './select';
@@ -152,6 +153,8 @@ export interface HudSpec {
   transfer: readonly { from: ContainerId | '*'; to: readonly ContainerId[] }[];
   /** Ablegen in die Welt erlaubt (Standard false, Entscheidung 9). */
   allowDrop: boolean;
+  /** Fußleiste der Strategie-Oberfläche (S1 #2127): Modi mit je einem Raster aus höchstens neun Symbolknöpfen; geprüft in HUD 13. */
+  deck?: DeckSpec;
   /** Weltmenü (G1 #1966): Pflicht mit dem Baustein `menuButton`; bietet immer Zurück und die Wahl der Knöpfe. */
   menu?: WorldMenuSpec;
   /** Die Welt kennt das Ducken (Taste Z, am Controller B, Knopf „Ducken“); die Seite „Tasten“ im Weltmenü nennt es dann (#1964). */
