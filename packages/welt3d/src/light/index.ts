@@ -12,6 +12,7 @@ export * from './anim';
 export * from './motionClips';
 export * from './reaction';
 export * from './runReport';
+export * from './roundKit';
 export * from './levelConventions';
 export * from './groundMarker';
 export * from './hindernisse';
