@@ -60,6 +60,11 @@ function readWorldReturn(): string | null {
   }
 }
 
+/** Ziel für „Zurück“ in Spielen und Welten: die gemerkte Welt (Stadt, Dorf), von der man kam, sonst `fallback`. */
+export function worldReturnOr(fallback: string): string {
+  return readWorldReturn() ?? fallback;
+}
+
 /** Welt-Id aus dem Rückweg (`#/welt/<id>[/<code>]`). */
 function worldIdOf(hash: string): string | null {
   const m = /^#\/welt\/([^/?]+)/.exec(hash);
@@ -98,7 +103,7 @@ function WorldReturn() {
           window.location.hash = target;
         }}
       >
-        ‹ {t('console.worldReturn')}
+        ‹ {t(worldIdOf(target) === 'mutschelbach' ? 'console.worldReturn.stadt' : 'console.worldReturn')}
       </button>
     </div>
   );

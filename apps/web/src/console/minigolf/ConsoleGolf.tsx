@@ -5,7 +5,7 @@ import { Suspense, lazy, useCallback, useState } from 'react';
 import { GAME_SERVER, createRoom } from '../../lib/online';
 import { navigate, paths } from '../../lib/router';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
-import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { useWorldPeople } from '../welten/worldPeople';
 import '../spielwiese/spielwiese.css';
 import './minigolf.css';
@@ -142,7 +142,7 @@ function SoloGolf({ roomMenu }: { roomMenu: WorldMenuSection[] }) {
     <ConsoleFrame tab={null}>
       <div className="spw-shell" data-minigolf>
         <div className="spw-viewport">
-          <WorldMenu title="Minigolf" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
+          <WorldMenu title="Minigolf" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} fixed />
           <PeopleBand {...people} fixed />
           <div className="mgf-board" aria-live="polite">
             <strong>

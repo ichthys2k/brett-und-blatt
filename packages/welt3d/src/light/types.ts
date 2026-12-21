@@ -35,6 +35,8 @@ export interface WorldInfo {
    * und reicht die Reaktionen als `reactionChoices` an das Radialmenü der Welt (H2 #1805).
    */
   hud?: boolean;
+  /** Unfertige Welt („Experiment“): bleibt erreichbar, erscheint aber nicht in Start-Regal und Bibliothek, sondern im Forschungslabor. */
+  experiment?: boolean;
 }
 
 /** Plattformunabhängiger Eingabezustand pro Simulationsschritt (60/72 Hz). */

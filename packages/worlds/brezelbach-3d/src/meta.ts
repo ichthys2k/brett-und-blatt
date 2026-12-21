@@ -8,7 +8,7 @@ export const meta: WorldInfo = {
   id: 'brezelbach-3d',
   name: 'Mutschelland 3D',
   description:
-    'Ruhiges 3D-Aufbauspiel für eine eigene Mutschelbacher Dorfinsel: Bauen aus der Vogelperspektive, Spazieren durch die Straßen und Drehen auf dem VR-Dioramatisch.',
+    'Ruhiges 3D-Aufbauspiel für eine eigene Mutschelbacher Dorfinsel: Bauen aus der Vogelperspektive, Spazieren durch die Straßen und Drehen auf dem VR-Dioramatisch. Experiment: unfertig, kann wackeln.',
   genre: 'builder',
   players: { min: 1, max: 8 },
   cameras: ['topdown', 'third', 'vrDiorama'],
@@ -26,5 +26,6 @@ export const meta: WorldInfo = {
   // Zeichnet sein HUD mit `@brett-und-blatt/hud`; die Web-App blendet den eigenen Reaktionsknopf aus (G4 #1969).
   hud: true,
   draft: false,
+  experiment: true,
   requiresServerSaveFeature: true,
 };

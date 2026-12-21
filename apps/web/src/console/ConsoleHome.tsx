@@ -13,12 +13,13 @@ import { findGame, games } from '../lib/registry';
 import { GAME_SERVER } from '../lib/online';
 import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
-import { publishedWorlds, worldGenreLabel, worldSymbol } from '../lib/worlds';
+import { featuredWorlds, LOBBY_WORLD_ID, worldGenreLabel, worldSymbol } from '../lib/worlds';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GameTile, useTileScene } from './GameTile';
 import { HeraldCard } from './HeraldCard';
 import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
 import { ConsoleStartNotices } from './pass/PassAccount';
+import { StadtEinstieg } from './stadt/StadtEinstieg';
 import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
 import { useInitialFocus } from './useInitialFocus';
@@ -95,6 +96,7 @@ export function ConsoleHome() {
     >
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
+        {featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) && <StadtEinstieg idPrefix="start" autoFocus={!(snapshot && resumeInfo)} />}
         {!(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
           <KnsEmpty
             icon="🎲"
@@ -102,7 +104,7 @@ export function ConsoleHome() {
             text="Hier erscheinen später deine letzte Partie, deine zuletzt gespielten Spiele und deine Lieblinge."
             action={
               <div className="kns-resume-actions">
-                <KnsButton variant="primary" data-kns-autofocus data-kns-id="start:games" onClick={() => navigate(paths.home)}>
+                <KnsButton variant="primary" {...(featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) ? {} : { 'data-kns-autofocus': '' })} data-kns-id="start:games" onClick={() => navigate(paths.home)}>
                   Alle Spiele ansehen
                 </KnsButton>
                 <KnsButton data-kns-id="start:together" onClick={() => navigate(paths.online)}>
@@ -118,14 +120,14 @@ export function ConsoleHome() {
         <MyRoomsShelf />
         <OpenRoomsShelf />
         {favoriteGames.length > 0 && <KnsShelf title={t('console.shelf.favorites')}>{favoriteGames.map((info) => tile('favorites', info))}</KnsShelf>}
-        {publishedWorlds.length > 0 && (
+        {featuredWorlds.some((w) => w.id !== LOBBY_WORLD_ID) && (
           <KnsShelf title={tavern ? 'Welten-Tor' : 'Welten & Abenteuer'} subtitle="Echtzeit-3D-Welten zum Hüpfen, Bauen und gemeinsamen Erkunden.">
-            {publishedWorlds.map((world) => {
-              const meta = `${worldGenreLabel(world)} · ${world.players.min}–${world.players.max} Spieler`;
+            {featuredWorlds.filter((w) => w.id !== LOBBY_WORLD_ID).map((world) => {
+              const meta = world.id === LOBBY_WORLD_ID ? 'Stadt und Treffpunkt' : `${worldGenreLabel(world)} · ${world.players.min}–${world.players.max} Spieler`;
               return (
                 <li key={`worlds:${world.id}`}>
                   <KnsTile
-                    href={world.id === 'dorf' ? paths.dorf : paths.world(world.id)}
+                    href={paths.world(world.id)}
                     variant="link"
                     art={worldSymbol(world)}
                     title={world.name}

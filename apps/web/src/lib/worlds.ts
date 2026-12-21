@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import type { QuestChipData } from '@brett-und-blatt/hud/light';
 import type { FigureSpec, LearnItem } from '@brett-und-blatt/engine';
@@ -77,6 +77,10 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   /** Dorf, Tische als Räume (D2 #1896): Zustand des Tischs zu einem Spiel und „Platz nehmen“ (betritt oder legt den Raum an). */
   tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
   onSitAtTable?: (gameId: string) => void;
+  /** Mutschelbach, Spieltische: Live-Brett der laufenden Partie an einem Tisch (die Bühne zeigt es nahe am Tisch; noch ohne Nutzer). */
+  tableLive?: (gameId: string) => ReactNode;
+  /** Mutschelbach, Ankunft: Ort-id, an der die Figur erscheint (`portal-<kennung>` nach einem Portal, `tisch-…` nach einer Partie). */
+  arrival?: string | null;
   /** Dorf, Portale (D3 #1897): Ziele der Torbögen und „Hindurchgehen“ (die Web-App navigiert und merkt den Rückweg). */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
@@ -116,6 +120,19 @@ const uiFiles = import.meta.glob<WorldUiComponent>('../../../../packages/worlds/
   import: 'worldUi',
 });
 
+/** Die Hauptlobby: die Stadt als Portalwelt (Spieltische, Portale, Orte). */
+export const LOBBY_WORLD_ID = 'mutschelbach';
+
+/**
+ * Welten mit Spieltischen als Räume, Orten und Portalen der Plattform: die Hauptlobby und das Dorf (jetzt Experiment).
+ * Statt verstreuter `worldId === …`-Vergleiche immer `isLobbyWorld` fragen.
+ */
+export const LOBBY_WORLDS: readonly string[] = [LOBBY_WORLD_ID, 'dorf'];
+
+export function isLobbyWorld(worldId: string): boolean {
+  return LOBBY_WORLDS.includes(worldId);
+}
+
 export const worldFolders = new Map<string, string>(
   Object.entries(metaFiles).map(([path, info]) => [info.id, path.replace(/\/src\/meta\.ts$/, '')]),
 );
@@ -126,6 +143,14 @@ export const worldInfos: readonly WorldInfo[] = Object.values(metaFiles).sort((a
 
 /** Freigegebene Welten ohne `draft: true` für Bibliothek, Startseite und VR-Portal (#1621). */
 export const publishedWorlds: readonly WorldInfo[] = worldInfos.filter((w) => !w.draft);
+
+/**
+ * Welten für Start-Regal, Bibliothek und Systemmenü: veröffentlicht und kein „Experiment“ (Mutschelland 3D und das Dorf
+ * stehen im Forschungslabor). Mutschelbach, die Hauptlobby, steht zuerst.
+ */
+export const featuredWorlds: readonly WorldInfo[] = publishedWorlds
+  .filter((w) => !w.experiment)
+  .sort((a, b) => Number(b.id === LOBBY_WORLD_ID) - Number(a.id === LOBBY_WORLD_ID));
 
 export function worldInfoById(worldId: string): WorldInfo | undefined {
   return worldInfos.find((w) => w.id === worldId);

@@ -15,7 +15,7 @@ import { useWorldPeople } from '../welten/worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { storage, type Profile } from '../../lib/storage';
-import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
 import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
 import { RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS, RUMPEL_ROUND_PLAN } from './rumpelCourse';
@@ -309,7 +309,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
             touch={touchShown}
             onPlaced={setPlacement}
             widgets={{
-              menuButton: <WorldMenu title="Rumpelpfad" onBack={() => navigate(paths.menu)} sections={menuSections} />,
+              menuButton: <WorldMenu title="Rumpelpfad" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} />,
               people: <PeopleBand {...people} />,
               run: (
                 <RunTrack

@@ -1,4 +1,5 @@
-// Mehrgeräte-Probe für Mutschelbach in Kenney-Optik (#2101): zwei Browser, Raum öffnen, Beitritt, Mitspieler sichtbar und bewegt.
+// Mehrgeräte-Probe für Mutschelbach in Kenney-Optik (#2101, erweitert in der Abnahme G #2161): zwei Browser, öffentliche Instanz,
+// Mitspieler sichtbar und bewegt, Leuteband, Schnellsatz und Emote, kein Sprachknopf, Melden und Ausblenden.
 //   node scripts/mutschelbach-net-probe.mjs [--server URL --web URL]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -177,16 +178,23 @@ try {
     const page = await ctx.newPage();
     attachListeners(page, label, errors);
     await page.goto(url);
-    await page.locator('.mutschelbach-stage canvas').waitFor({ timeout: 60_000 });
+    await page.locator('.mutschelbach-stage canvas').first().waitFor({ timeout: 60_000 });
     return page;
   };
+  // D2 (#2161): Ohne Raumcode betritt jeder die erste Instanz „Mutschelbach 1“ mit freiem Platz, ohne Rückfrage.
   const a = await open(ctxA, `${webBase}/#/welt/mutschelbach`, 'A');
-  await a.locator('[data-action="create-room"]').click();
-  // „Wer darf mitspielen?“: Privat wählen (Abbrechen-Knopf heißt dort „Privat“).
-  await a.getByRole('button', { name: 'Privat', exact: true }).click({ timeout: 20_000 });
-  await a.waitForFunction(() => window.location.hash.startsWith('#/welt/mutschelbach/'), null, { timeout: 30_000 });
-  const roomUrl = `${webBase}/${await a.evaluate(() => window.location.hash)}`;
-  const b = await open(ctxB, roomUrl, 'B');
+  await a.waitForFunction(() => /^#\/welt\/mutschelbach\/[^/?]+/.test(window.location.hash), null, { timeout: 30_000 });
+  const b = await open(ctxB, `${webBase}/#/welt/mutschelbach`, 'B');
+  await b.waitForFunction(() => /^#\/welt\/mutschelbach\/[^/?]+/.test(window.location.hash), null, { timeout: 30_000 });
+  const hashA = await a.evaluate(() => window.location.hash);
+  const hashB = await b.evaluate(() => window.location.hash);
+  assert(hashA === hashB, `A und B landen in verschiedenen Instanzen: ${hashA} / ${hashB}`);
+  const status = await (await fetch(`${serverBase}/mutschelbach`, { headers: { Origin: webBase } })).json();
+  assert(status.instances[0].count === 2 && status.instances.slice(1).every((i) => i.count === 0), `Füllstand unerwartet: ${JSON.stringify(status.instances.map((i) => i.count))}`);
+  console.log(`Beide in derselben Instanz (${status.instances[0].number}), ${status.instances[0].count}/${status.capacity}`);
+  // Mit ?allein=1 bleibt die Stadt allein (kein Raumcode in der Adresse).
+  const c = await open(await browser.newContext({ viewport: { width: 900, height: 600 } }), `${webBase}/#/welt/mutschelbach?allein=1`, 'C');
+  assert(!/mutschelbach\/[^/?]+/.test(await c.evaluate(() => window.location.hash)), 'Allein-Modus betrat einen Raum.');
   // B läuft ein Stück, A muss B als Mitspieler mit bewegter Pose sehen.
   await a.waitForFunction(() => (window.__mutschelNet?.peers.length ?? 0) === 1, null, { timeout: 60_000 });
   const p1 = await a.evaluate(() => window.__mutschelNet.peers[0].pos);
@@ -198,6 +206,28 @@ try {
   const moved = Math.hypot(p2[0] - p1[0], p2[2] - p1[2]);
   console.log(`Mitspieler gesehen, Bewegung bei A: ${moved.toFixed(1)} m`);
   assert(moved > 3, 'Mitspieler B bewegte sich bei A nicht sichtbar.');
+  // Leuteband, Schnellsatz und Emote (Refs #2161): B steht neben A und sagt etwas; A sieht es im Meldungsstrom.
+  assert(/1 Mitspieler/.test((await a.locator('.hud-people-band').getAttribute('aria-label')) ?? ''), 'Leuteband zeigt B nicht.');
+  for (const p of [a, b]) assert((await p.locator('[aria-label*="Mikro"], [aria-label*="Sprachchat"]').count()) === 0, 'In der öffentlichen Instanz gibt es einen Sprachknopf.');
+  await a.evaluate(() => window.__mutschelWarp(0, 0, 0));
+  await b.evaluate(() => window.__mutschelWarp(4, 4, 0));
+  await b.keyboard.press('g');
+  await b.locator('[data-hud-radial-item="g:gruss"]').click();
+  await b.locator('[data-hud-radial-item^="p:"]').first().click();
+  await a.waitForFunction(() => /Hallo/.test(document.querySelector('.hud-feed, [data-hud-feed]')?.textContent ?? ''), null, { timeout: 15_000 });
+  console.log('Schnellsatz kam bei A an');
+  await b.keyboard.press('g');
+  await b.locator('[data-hud-radial-item="gesten"]').click();
+  await b.locator('[data-hud-radial-item^="e:"]').first().click();
+  await a.waitForFunction(() => /winkt|jubelt|dankt|hilft|baut/i.test(document.querySelector('.hud-feed, [data-hud-feed]')?.textContent ?? ''), null, { timeout: 15_000 });
+  console.log('Emote kam bei A an');
+  // Melden (mit Rückfrage) und Ausblenden in zwei Klicks bis zum Knopf.
+  await a.locator('.hud-people-band').click();
+  await a.locator('.hud-people-actions button', { hasText: 'Melden' }).click();
+  await a.locator('.kns-ask button').last().click();
+  await a.waitForFunction(() => [...document.querySelectorAll('.hud-people-actions button')].some((b) => /Gemeldet/.test(b.textContent ?? '')), null, { timeout: 10_000 });
+  console.log('Melden wirkt (Gemeldet, B ausgeblendet)');
+  await a.keyboard.press('Escape');
   console.log('OK');
 } catch (e) {
   console.error(String(e));

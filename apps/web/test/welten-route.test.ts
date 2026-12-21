@@ -21,6 +21,10 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
       filter: 'worlds',
     });
     expect(paths.world('gipfelhuepfer')).toBe('#/welt/gipfelhuepfer');
+    // Stadt allein (D2 #2161): ohne öffentliche Instanz; mit Raumcode bleibt es ein privater Raum.
+    expect(paths.worldAlone('mutschelbach')).toBe('#/welt/mutschelbach?allein=1');
+    expect(parseRoute('#/welt/mutschelbach?allein=1')).toEqual({ name: 'world', worldId: 'mutschelbach', allein: true });
+    expect(parseRoute('#/welt/mutschelbach/ABCD')).toEqual({ name: 'world', worldId: 'mutschelbach', code: 'ABCD' });
     expect(paths.worldRoom('gipfelhuepfer', 'WXYZ', { fallback: true })).toBe('#/welt/gipfelhuepfer/WXYZ?fallback=1');
   });
 

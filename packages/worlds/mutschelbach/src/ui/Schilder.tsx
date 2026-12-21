@@ -1,0 +1,211 @@
+import { useThree } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import { packeRegale, zellGroesse } from '../atlas';
+import { tischSchildLage, type Ort } from '../orte';
+import { SCHILDER, type Schild } from '../schilder';
+import type { Relief } from '../relief';
+
+/*
+ * Schilder und Fahnen der Stadt (Feinschliff, #2161): alle Texte stehen in einem Atlas und werden als ein Netz mit zwei Flächen
+ * je Schild (Vorder- und Rückseite) in einem Zeichenaufruf gezeichnet. Das ersetzt die Einzel-Sprites der ersten Fassung.
+ */
+
+const ATLAS_BREITE = 2048;
+
+type Zeichner = (g: CanvasRenderingContext2D, w: number, h: number, text: string, sub: string | undefined) => void;
+
+function abgerundet(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+}
+
+function anpassen(g: CanvasRenderingContext2D, text: string, maxB: number, start: number, gewicht = 700): number {
+  let size = start;
+  g.font = `${gewicht} ${size}px system-ui, sans-serif`;
+  while (g.measureText(text).width > maxB && size > 12) {
+    size -= 2;
+    g.font = `${gewicht} ${size}px system-ui, sans-serif`;
+  }
+  return size;
+}
+
+function brett(g: CanvasRenderingContext2D, w: number, h: number, rand: string, text: string, sub?: string): void {
+  const r = Math.min(h * 0.22, 22);
+  abgerundet(g, 2, 2, w - 4, h - 4, r);
+  g.fillStyle = 'rgba(42,28,18,1)';
+  g.fill();
+  g.lineWidth = Math.max(4, h * 0.06);
+  g.strokeStyle = rand;
+  g.stroke();
+  g.fillStyle = '#fff4d8';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (sub) {
+    const s1 = anpassen(g, text, w * 0.9, h * 0.46);
+    g.fillText(text, w / 2, h * 0.38);
+    void s1;
+    anpassen(g, sub, w * 0.86, h * 0.26, 600);
+    g.fillStyle = rand;
+    g.fillText(sub, w / 2, h * 0.76);
+  } else {
+    anpassen(g, text, w * 0.9, h * 0.56);
+    g.fillText(text, w / 2, h * 0.53);
+  }
+}
+
+function fahne(g: CanvasRenderingContext2D, w: number, h: number, farbe: string, zeichen: Schild['zeichen']): void {
+  g.fillStyle = farbe;
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,0.25)';
+  g.fillRect(0, 0, w, h * 0.04);
+  g.fillRect(0, h * 0.96, w, h * 0.04);
+  g.fillStyle = '#fff4d8';
+  g.fillRect(w * 0.08, h * 0.12, w * 0.84, h * 0.025);
+  g.fillRect(w * 0.08, h * 0.84, w * 0.84, h * 0.025);
+  g.save();
+  g.translate(w / 2, h / 2);
+  const u = w * 0.3;
+  g.fillStyle = '#fff4d8';
+  g.strokeStyle = '#fff4d8';
+  g.lineWidth = u * 0.28;
+  if (zeichen === 'schach') {
+    for (let i = -1; i <= 1; i += 1) for (let j = -1; j <= 1; j += 1) if ((i + j) % 2 === 0) g.fillRect(i * u * 0.7 - u * 0.35, j * u * 0.7 - u * 0.35, u * 0.7, u * 0.7);
+  } else if (zeichen === 'kreuz') {
+    g.fillRect(-u * 0.15, -u * 1.1, u * 0.3, u * 2.2);
+    g.fillRect(-u * 0.7, -u * 0.5, u * 1.4, u * 0.3);
+  } else if (zeichen === 'buch') {
+    g.fillRect(-u * 1.0, -u * 0.6, u * 0.95, u * 1.2);
+    g.fillRect(u * 0.05, -u * 0.6, u * 0.95, u * 1.2);
+  } else {
+    g.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const rr = i % 2 === 0 ? u * 1.1 : u * 0.45;
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
+function zeichnerFuer(s: Schild): Zeichner {
+  if (s.stil === 'banner') return (g, w, h) => fahne(g, w, h, s.sub ?? '#888', s.zeichen);
+  const rand = s.stil === 'holz' ? '#e8c27a' : s.stil;
+  return (g, w, h, text, sub) => brett(g, w, h, rand, text, sub);
+}
+
+interface Quelle {
+  schild: Schild;
+  /** Text der Vorderseite und Rückseite (Wegweiser). */
+  vorn: string;
+  hinten: string;
+}
+
+function schlussel(s: Schild, text: string): string {
+  return `${s.stil}|${text}|${s.sub ?? ''}|${s.zeichen ?? ''}|${s.breite}|${s.hoehe}`;
+}
+
+function tischSchilder(tische: readonly { o: Ort; name: string }[]): Schild[] {
+  return tische.map(({ o, name }) => {
+    const l = tischSchildLage(o);
+    const rad = (l.drehung * Math.PI) / 180;
+    return { id: `schild-${o.id}`, text: name, x: l.x + Math.sin(rad) * 0.25, y: l.y, z: l.z + Math.cos(rad) * 0.25, drehung: l.drehung, breite: 3.2, hoehe: 0.85, stil: '#c98f4b' };
+  });
+}
+
+/** Baut Atlas und Netz für alle Schilder (und die Tischschilder des Tages). */
+export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], hoeheAn: (x: number, z: number) => number): { canvas: HTMLCanvasElement; geo: THREE.BufferGeometry } {
+  const alle: Schild[] = [...SCHILDER, ...tischSchilder(tische)];
+  const quellen: Quelle[] = alle.map((schild) => ({ schild, vorn: schild.text, hinten: schild.textRueck ?? schild.text }));
+  // Zellen deduplizieren: gleiche Schilder teilen sich eine Zelle.
+  const zellen = new Map<string, { s: Schild; text: string; w: number; h: number }>();
+  const zelleVon = (s: Schild, text: string) => {
+    const key = schlussel(s, text);
+    if (!zellen.has(key)) zellen.set(key, { s, text, ...zellGroesse(s.breite, s.hoehe) });
+    return key;
+  };
+  const keys = quellen.map((q) => [zelleVon(q.schild, q.vorn), zelleVon(q.schild, q.hinten)] as const);
+  const liste = [...zellen.entries()];
+  const { plaetze, hoehe } = packeRegale(liste.map(([, z]) => ({ w: z.w, h: z.h })), ATLAS_BREITE);
+  const H = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(64, hoehe))));
+  const canvas = document.createElement('canvas');
+  canvas.width = ATLAS_BREITE;
+  canvas.height = H;
+  const g = canvas.getContext('2d')!;
+  const platz = new Map<string, { x: number; y: number; w: number; h: number }>();
+  liste.forEach(([key, z], i) => {
+    const p = plaetze[i]!;
+    platz.set(key, { x: p.x, y: p.y, w: z.w, h: z.h });
+    g.save();
+    g.translate(p.x, p.y);
+    g.beginPath();
+    g.rect(0, 0, z.w, z.h);
+    g.clip();
+    zeichnerFuer(z.s)(g, z.w, z.h, z.text, z.s.sub);
+    g.restore();
+  });
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const flaeche = (s: Schild, key: string, rueck: boolean) => {
+    const p = platz.get(key)!;
+    const rad = (s.drehung * Math.PI) / 180;
+    let nx = Math.sin(rad);
+    let nz = Math.cos(rad);
+    if (rueck) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const rx = nz;
+    const rz = -nx;
+    const cx = s.x - (rueck ? nx : -nx) * 0.0 + nx * 0.015;
+    const cz = s.z + nz * 0.015;
+    const y0 = hoeheAn(s.x, s.z) + s.y;
+    const hw = s.breite / 2;
+    const hh = s.hoehe / 2;
+    const u0 = (p.x + 1) / ATLAS_BREITE;
+    const u1 = (p.x + p.w - 1) / ATLAS_BREITE;
+    const v0 = 1 - (p.y + p.h - 1) / H;
+    const v1 = 1 - (p.y + 1) / H;
+    const base = pos.length / 3;
+    pos.push(cx - rx * hw, y0 - hh, cz - rz * hw, cx + rx * hw, y0 - hh, cz + rz * hw, cx + rx * hw, y0 + hh, cz + rz * hw, cx - rx * hw, y0 + hh, cz - rz * hw);
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  alle.forEach((s, i) => {
+    flaeche(s, keys[i]![0], false);
+    flaeche(s, keys[i]![1], true);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  return { canvas, geo };
+}
+
+export function SchilderZeichnung({ relief, tische }: { relief: Relief; tische: readonly { o: Ort; name: string }[] }) {
+  const gl = useThree((s) => s.gl);
+  const { tex, geo } = useMemo(() => {
+    const { canvas, geo } = baueSchilderNetz(tische, (x, z) => relief.y(x, z));
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy());
+    return { tex, geo };
+  }, [relief, tische, gl]);
+  useEffect(
+    () => () => {
+      tex.dispose();
+      geo.dispose();
+    },
+    [tex, geo],
+  );
+  return (
+    <mesh geometry={geo} frustumCulled={false}>
+      <meshBasicMaterial map={tex} alphaTest={0.4} toneMapped={false} />
+    </mesh>
+  );
+}

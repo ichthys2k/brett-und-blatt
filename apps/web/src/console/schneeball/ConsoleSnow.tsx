@@ -3,7 +3,7 @@ import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/h
 import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
 import { Suspense, lazy, useCallback, useState } from 'react';
 import { navigate, paths } from '../../lib/router';
-import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { useWorldPeople } from '../welten/worldPeople';
 import '../spielwiese/spielwiese.css';
 import '../minigolf/minigolf.css';
@@ -61,7 +61,7 @@ export function ConsoleSnow() {
     <ConsoleFrame tab={null}>
       <div className="spw-shell" data-schneeball>
         <div className="spw-viewport">
-          <WorldMenu title="Schneeballwiese" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
+          <WorldMenu title="Schneeballwiese" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} fixed />
           <PeopleBand {...people} fixed />
           <div className="mgf-board" aria-live="polite">
             <strong>Schneeballwiese</strong>

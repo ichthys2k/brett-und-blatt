@@ -61,6 +61,8 @@ const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) =
 const ConsoleLabor = lazy(() => import('./bewegungslabor/ConsoleLabor').then((m) => ({ default: m.ConsoleLabor })));
 const ConsolePlayground = lazy(() => import('./spielwiese/ConsolePlayground').then((m) => ({ default: m.ConsolePlayground })));
 const ConsoleWorld = lazy(() => import('./welten/ConsoleWorld').then((m) => ({ default: m.ConsoleWorld })));
+import { StadtEinstieg } from './welten/StadtEinstieg';
+import { LOBBY_WORLD_ID } from '../lib/worlds';
 const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -112,7 +114,15 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'playground':
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
-      return later(<ConsoleWorld key={route.worldId} worldId={route.worldId} code={route.code} forceFallback={route.fallback === true} />);
+      return later(
+        route.worldId === LOBBY_WORLD_ID && !route.code ? (
+          <StadtEinstieg allein={route.allein === true} forceFallback={route.fallback === true}>
+            <ConsoleWorld key={route.worldId} worldId={route.worldId} forceFallback={route.fallback === true} />
+          </StadtEinstieg>
+        ) : (
+          <ConsoleWorld key={route.worldId} worldId={route.worldId} code={route.code} forceFallback={route.fallback === true} />
+        ),
+      );
     case 'sound':
       return <ConsoleOptions section={route.section} />;
     case 'online':

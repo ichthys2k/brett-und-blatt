@@ -38,7 +38,7 @@ export { KeyLegend } from './KeyLegend';
 export { useHudPad, modalOpen, type HudPadOptions } from './useHudPad';
 export { loadHudPrefs, saveHudPrefs, useHudPrefs } from './prefsStore';
 export { SelectionPanel, type SelectionPanelProps, type SelectionUnitView } from './SelectionPanel';
-export { Minimap, MinimapWindow, type MinimapProps, type MinimapWindowProps } from './Minimap';
+export { Minimap, MinimapWindow, type MinimapArea, type MinimapProps, type MinimapWindowProps } from './Minimap';
 export { SelectionLayer, TargetTag, type SelectionLayerProps } from './SelectionLayer';
 export { WorldMenu, WorldMenuDialog, type WorldMenuDialogProps, type WorldMenuItem, type WorldMenuProps, type WorldMenuSection } from './WorldMenu';
 export { PeopleBand, useThrottledValue, type PeopleBandAction, type PeopleBandProps } from './PeopleBand';
