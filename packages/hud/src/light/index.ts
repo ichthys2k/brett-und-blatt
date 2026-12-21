@@ -30,3 +30,7 @@ export * from './tafel';
 export * from './sound';
 export * from './hotgrid';
 export * from './deck';
+export * from './layers';
+export * from './area';
+export * from './plan';
+export * from './history';
