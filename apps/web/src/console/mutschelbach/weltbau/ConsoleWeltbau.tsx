@@ -53,6 +53,7 @@ import { navigate, paths } from '../../../lib/router';
 import { ladeBau, ladeVorlagen, speichereBau, speichereVorlagen } from '../../../lib/weltbauStore';
 import { ConsoleFrame } from '../../ConsoleFrame';
 import { Szene, useZellen } from './Szene';
+import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
 import { WERKZEUGE, type Aktionen, type EditorZustand, type Werkzeug } from './typen';
 import { specsFuer, vorschauFuer } from './werkzeuge';
 
@@ -136,7 +137,7 @@ const knopf = (aktiv = false): React.CSSProperties => ({
 });
 const feld: React.CSSProperties = { padding: '4px 6px', borderRadius: 6, border: '1px solid rgba(128,128,128,.45)', background: 'transparent', color: 'inherit', font: '13px system-ui' };
 
-export function ConsoleWeltbau() {
+export function ConsoleWeltbau({ geteilt }: { geteilt?: string } = {}) {
   const [desktop, setDesktop] = useState(istDesktop);
   useEffect(() => {
     const mq = window.matchMedia('(pointer: fine) and (min-width: 1024px)');
@@ -154,10 +155,10 @@ export function ConsoleWeltbau() {
       </ConsoleFrame>
     );
   }
-  return <Editor />;
+  return <Editor geteilt={geteilt} />;
 }
 
-function Editor() {
+function Editor({ geteilt }: { geteilt?: string }) {
   const welt = useMemo(() => buildWelt(WELT_SEED), []);
   const [verlauf, setVerlauf] = useState(() => neuerVerlauf(ladeBau()));
   const doc = verlauf.jetzt;
@@ -380,6 +381,55 @@ function Editor() {
     setVerlauf((v) => festhalten(v, r.doc));
     setAuswahl([]);
   };
+  const [teilLink, setTeilLink] = useState<string | null>(() => aktuellerWeltbauLink());
+  const [teilt, setTeilt] = useState(false);
+  const teilen = async () => {
+    if (teilt) return;
+    if (istLeer(doc)) return setMeldung('Es gibt noch keine Änderungen zum Teilen.');
+    if (!(await askConfirm({ title: 'Bau per Link teilen?', text: 'Dein Bau wird verschlüsselt auf dem Server abgelegt; nur wer den Link kennt, kann ihn ansehen und als eigenen laden. Du kannst das Teilen jederzeit beenden. Gib den Link nur Menschen, die du kennst.', action: 'Teilen' }))) return;
+    setTeilt(true);
+    try {
+      const link = await teileWeltbau(doc);
+      setTeilLink(link);
+      try {
+        await navigator.clipboard.writeText(link);
+        setMeldung('Link kopiert. Er zeigt immer den zuletzt geteilten Stand; „Teilen“ aktualisiert ihn.');
+      } catch {
+        setMeldung(`Link: ${link}`);
+      }
+    } catch (e) {
+      setMeldung(e instanceof Error && e.message === 'gross' ? 'Der Bau ist zu groß zum Teilen.' : 'Teilen hat nicht geklappt (kein Server oder keine Verbindung).');
+    } finally {
+      setTeilt(false);
+    }
+  };
+  const teilenBeenden = async () => {
+    if (!(await askConfirm({ title: 'Teilen beenden?', text: 'Der Link funktioniert danach nicht mehr; der Bau wird auf dem Server gelöscht. Dein eigener Bau bleibt.', action: 'Beenden' }))) return;
+    try {
+      await beendeWeltbauTeilen();
+      setTeilLink(null);
+      setMeldung('Der Link ist abgeschaltet.');
+    } catch {
+      setMeldung('Beenden hat nicht geklappt (keine Verbindung). Bitte später noch einmal versuchen.');
+    }
+  };
+  useEffect(() => {
+    if (!geteilt) return;
+    let aktiv = true;
+    void holeGeteiltenWeltbau(geteilt).then(async (r) => {
+      if (!aktiv) return;
+      if (r === 'missing') return setMeldung('Diesen geteilten Bau gibt es nicht (mehr).');
+      if (r === 'error' || (istLeer(r.doc) && r.doc.gruppen.length === 0)) return setMeldung('Der geteilte Bau konnte nicht gelesen werden.');
+      if (!(await askConfirm({ title: 'Geteilten Bau laden?', text: `Jemand hat dir einen Bau geschickt: ${r.doc.neu.length} neue Teile, ${r.doc.weg.length} entfernte. Er ersetzt deinen aktuellen Bau (Rückgängig bringt ihn zurück).`, action: 'Laden' }))) return;
+      setVerlauf((v) => festhalten(v, r.doc));
+      setAuswahl([]);
+      navigate(paths.mutschelbachBau);
+    });
+    return () => {
+      aktiv = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geteilt]);
   const alleZurueck = async () => {
     if (istLeer(doc)) return;
     if (!(await askConfirm({ title: 'Alle Änderungen verwerfen?', text: 'Die Stadt kehrt zum Stand ohne deine Änderungen zurück. Mit Rückgängig (Strg+Z) holst du sie wieder.', action: 'Verwerfen' }))) return;
@@ -415,6 +465,14 @@ function Editor() {
           <button type="button" style={knopf()} onClick={exportieren}>
             Exportieren
           </button>
+          <button type="button" style={knopf()} onClick={() => void teilen()} disabled={teilt} title="Den Bau verschlüsselt ablegen und einen Link zum Weitergeben erzeugen">
+            {teilLink ? 'Teilen aktualisieren' : 'Teilen'}
+          </button>
+          {teilLink && (
+            <button type="button" style={knopf()} onClick={() => void teilenBeenden()}>
+              Teilen beenden
+            </button>
+          )}
           <button type="button" style={knopf()} onClick={() => dateiRef.current?.click()}>
             Laden
           </button>

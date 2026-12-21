@@ -94,7 +94,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'mutschelbachKenney':
       return later(<ConsoleMutschelbach />);
     case 'mutschelbachBau':
-      return later(<ConsoleWeltbau />);
+      return later(<ConsoleWeltbau geteilt={route.geteilt} />);
     case 'dorf':
       return later(<ConsoleDorf />);
     case 'demo':
