@@ -5245,6 +5245,13 @@
 :root[data-shell='console'] .kns-stadt-einstieg {
   border-width: 2px;
   border-color: var(--color-accent, var(--color-line));
+  /* Der Knopf steht in einer eigenen, vollbreiten Zeile: Steuerkreuz und Stick finden ihn nur, wenn er sich waagrecht mit
+     den Zielen darunter und darüber überlappt (Abnahme G, #2161). */
+  flex-wrap: wrap;
+}
+
+:root[data-shell='console'] .kns-stadt-einstieg .kns-resume-actions {
+  flex: 1 1 100%;
 }
 
 :root[data-shell='console'] .kns-stadt-einstieg-text {
