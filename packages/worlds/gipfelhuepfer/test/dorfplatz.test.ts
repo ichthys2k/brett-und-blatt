@@ -25,8 +25,8 @@ const C = DORFPLATZ;
 const N = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false } as const;
 
 describe('Dorfplatz: Daten', () => {
-  it('ist der vorletzte Kurs (achter), frei begehbar in der Verfolgerkamera, ganz aus Kenney-Teilen', () => {
-    expect(GIPFEL_COURSE_ORDER.at(-2)).toBe('dorfplatz');
+  it('ist der achte Kurs, frei begehbar in der Verfolgerkamera, ganz aus Kenney-Teilen', () => {
+    expect(GIPFEL_COURSE_ORDER[7]).toBe('dorfplatz');
     expect(GIPFEL_COURSES.dorfplatz).toBe(C);
     expect(C.defaultCamera).toBe('third');
     expect(buildCourseTerrainBoxes(C)).toEqual([]);

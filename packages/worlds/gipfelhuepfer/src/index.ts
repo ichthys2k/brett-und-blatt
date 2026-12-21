@@ -9,6 +9,7 @@ export {
   type GipfelState,
 } from './world';
 export { SCHALTERPFAD, SP_MECHANISM } from './schalterpfad';
+export { FLUCHTRAUM, FR_MECHANISM, FR_UPPER } from './fluchtraum';
 export {
   GIPFEL_COURSES,
   GIPFEL_COURSE_ORDER,

@@ -25,6 +25,7 @@ import { HUEPFHAIN } from './huepfhain';
 import type { GipfelKenneyPart } from './kenney';
 import { DORFPLATZ } from './dorfplatz';
 import { SCHALTERPFAD } from './schalterpfad';
+import { FLUCHTRAUM } from './fluchtraum';
 import type { MechanismSpec } from '@brett-und-blatt/physik3d/mechanism';
 import { KENNEYPFAD } from './kenneypfad';
 import { MEISTERPFAD } from './meisterpfad';
@@ -49,7 +50,8 @@ export type GipfelCourseId =
   | 'huepfhain'
   | 'kenneypfad'
   | 'dorfplatz'
-  | 'schalterpfad';
+  | 'schalterpfad'
+  | 'fluchtraum';
 
 export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wiesenpfad',
@@ -61,6 +63,7 @@ export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'kenneypfad',
   'dorfplatz',
   'schalterpfad',
+  'fluchtraum',
 ];
 
 export interface GipfelStaticBlock {
@@ -228,6 +231,8 @@ export interface GipfelCourseSpec {
   platforms: readonly WorldPlatformSpec[];
   /** Schalter, Türen und Aufzüge (#2109): Lage der Fahrer folgt den Schalter-Ereignissen, siehe `@brett-und-blatt/physik3d/mechanism`. */
   mechanism?: MechanismSpec;
+  /** Rätseltore sind Teil des Wegs (Fluchtraum): sie gelten auch bei abgeschaltetem Häkchen „Rätseltore“. */
+  riddlesRequired?: boolean;
   springs: readonly GipfelSpringSpec[];
   checkpoints: readonly GipfelCheckpointSpec[];
   stars: readonly GipfelStarSpec[];
@@ -277,6 +282,7 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   kenneypfad: KENNEYPFAD,
   dorfplatz: DORFPLATZ,
   schalterpfad: SCHALTERPFAD,
+  fluchtraum: FLUCHTRAUM,
   // -------------------------------------------------------------------------
   // Kurs 1: Wiesenpfad (2.5D-Einstieg, sanfte Sprünge, 1 Sprungfeder, 5 Sterne)
   wiesenpfad: {
@@ -575,7 +581,8 @@ export function isGipfelCourseId(id: string | undefined): id is GipfelCourseId {
     id === 'huepfhain' ||
     id === 'kenneypfad' ||
     id === 'dorfplatz' ||
-    id === 'schalterpfad'
+    id === 'schalterpfad' ||
+    id === 'fluchtraum'
   );
 }
 
