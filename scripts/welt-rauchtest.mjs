@@ -209,21 +209,21 @@ async function checkSammelStrategy(page) {
   const helpers = await helperPositions(page);
   assert(helpers.length >= 1, `Strategie: kein Helfer im Kontext (${JSON.stringify(helpers)})`);
   await page.keyboard.press('KeyC');
-  await until(page, () => document.querySelector('[data-hud-select-layer]') !== null && document.querySelector('[data-hud-card]') !== null, null, 5_000, 'Strategie: C öffnet das Befehlen nicht (Auswahl-Ebene oder Befehlskarte fehlt)');
+  await until(page, () => document.querySelector('[data-hud-select-layer]') !== null && document.querySelector('[data-hud-deck]') !== null, null, 5_000, 'Strategie: C öffnet das Befehlen nicht (Auswahl-Ebene oder Fußleiste fehlt)');
   await until(page, () => window.__worldContext?.camera === 'topdown', null, 5_000, 'Strategie: Befehlen schaltet nicht in die Draufsicht');
-  await page.keyboard.press('KeyT');
-  await until(page, (n) => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection')) === n, helpers.length, 3_000, 'Strategie: T wählt nicht alle Helfer');
-  await page.keyboard.press('KeyE');
+  await page.keyboard.press('KeyA');
+  await until(page, (n) => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection')) === n, helpers.length, 3_000, 'Strategie: A wählt nicht alle Helfer');
+  await page.keyboard.press('KeyW');
   // Zum Korb: der erste Helfer erreicht die Mitte (Korb-Halbmesser 3,2 m) und hält dort kurz.
   await until(
     page,
     () => (window.__sammelHelpers ?? []).some((h) => Math.hypot(h.x, h.z) < 4.5),
     null,
     15_000,
-    'Strategie: „Zum Korb“ (E) führt keinen Helfer zur Mitte',
+    'Strategie: „Zum Korb“ (W) führt keinen Helfer zur Mitte',
   );
-  await page.keyboard.press('KeyT');
-  await until(page, () => document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection') === '0', null, 3_000, 'Strategie: T hebt die Auswahl nicht auf');
+  await page.keyboard.press('KeyA');
+  await until(page, () => document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection') === '0', null, 3_000, 'Strategie: A hebt die Auswahl nicht auf');
   // Rahmen über die ganze Bühne (Maus): der Helfer an der Mitte ist in der Draufsicht zu sehen.
   const layer = await page.locator('[data-hud-select-layer]').boundingBox();
   assert(layer, 'Strategie: Auswahl-Ebene ohne Größe');
@@ -240,7 +240,7 @@ async function checkSammelStrategy(page) {
   await page.keyboard.press('Shift+Digit1');
   await until(page, () => Number(document.querySelector('[data-hud-group="1"]')?.getAttribute('data-count')) >= 1, null, 3_000, 'Strategie: Umschalt+1 merkt keine Gruppe');
   await page.keyboard.press('KeyC');
-  await until(page, () => document.querySelector('[data-hud-select-layer]') === null && document.querySelector('[data-hud-card]') === null, null, 3_000, 'Strategie: C führt nicht zurück ins Laufen');
+  await until(page, () => document.querySelector('[data-hud-select-layer]') === null && document.querySelector('[data-hud-deck]') === null, null, 3_000, 'Strategie: C führt nicht zurück ins Laufen');
   return { helpers: helpers.length, boxed };
 }
 

@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUTS, type ActionDef, type HudIcon, type HudLayout, type HudSpec } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, symbolIcon, type ActionDef, type DeckSpec, type HudIcon, type HudLayout, type HudSpec } from '@brett-und-blatt/hud/light';
 import { CARRY_CAP } from './field';
 
 /*
@@ -38,8 +38,31 @@ export const SAMMEL_CIRCLE = 7;
 /** Kontrollgruppen im Modus `befehlen`. */
 export const SAMMEL_GROUPS = 4;
 
+/** Fußleiste im Befehlen (Strategie-UI S7 #2133): sechs Symbolknöpfe auf Q W E / A S D; im Laufen gibt es keine Fußleiste. */
+export const SAMMEL_DECK: DeckSpec = {
+  modes: [
+    {
+      id: 'befehlen',
+      label: 'Befehlen',
+      icon: symbolIcon('gruppe'),
+      grid: [
+        { id: SAMMEL_COMMANDS.auto, label: 'Frei sammeln', icon: symbolIcon('sammeln'), hint: 'Helfer suchen selbst Mutscheln' },
+        { id: SAMMEL_COMMANDS.korb, label: 'Zum Korb bringen', icon: symbolIcon('lager'), hint: 'Helfer liefern ab' },
+        { id: SAMMEL_COMMANDS.hierher, label: 'Bei mir sammeln', icon: symbolIcon('gehen'), hint: 'Helfer kommen zu dir' },
+        { id: SAMMEL_COMMANDS.alle, label: 'Alle Helfer wählen', icon: symbolIcon('gruppe') },
+        { id: SAMMEL_COMMANDS.kreis, label: 'Helfer in der Nähe wählen', icon: symbolIcon('auswaehlen') },
+        { id: SAMMEL_COMMANDS.gruppe, label: 'Nächste Gruppe', icon: symbolIcon('stern') },
+        null,
+        null,
+        null,
+      ],
+    },
+  ],
+};
+
 export const SAMMEL_HUD: HudSpec = {
   world: 'sammelfieber',
+  deck: SAMMEL_DECK,
   items: [
     { id: 'brezel', name: 'Mutschel', plural: 'Mutscheln', category: 'fund', icon: { kind: 'swatch', color: '#c98644' }, maxStack: CARRY_CAP },
     { id: 'gold', name: 'Goldene Mutschel', plural: 'Goldene Mutscheln', category: 'fund', icon: glyph('leuchtstern'), maxStack: CARRY_CAP },
@@ -78,12 +101,7 @@ export const SAMMEL_HUD: HudSpec = {
     { action: SAMMEL_COMMANDS.alle, device: 'gamepad', input: 'pad:dpad-up', modes: ['befehlen'] },
     { action: SAMMEL_COMMANDS.gruppe, device: 'gamepad', input: 'pad:dpad-right', modes: ['befehlen'] },
     { action: SAMMEL_COMMANDS.kreis, device: 'gamepad', input: 'pad:rb', modes: ['befehlen'] },
-    // Tastatur im Befehlen: Q frei sammeln, E zum Korb, H bei mir, T alle, N in der Nähe (Ziffern rufen Gruppen).
-    { action: SAMMEL_COMMANDS.auto, device: 'keyboard', input: 'key:KeyQ', modes: ['befehlen'] },
-    { action: SAMMEL_COMMANDS.korb, device: 'keyboard', input: 'key:KeyE', modes: ['befehlen'] },
-    { action: SAMMEL_COMMANDS.hierher, device: 'keyboard', input: 'key:KeyH', modes: ['befehlen'] },
-    { action: SAMMEL_COMMANDS.alle, device: 'keyboard', input: 'key:KeyT', modes: ['befehlen'] },
-    { action: SAMMEL_COMMANDS.kreis, device: 'keyboard', input: 'key:KeyN', modes: ['befehlen'] },
+    // Tastatur im Befehlen: die Befehle liegen auf dem Raster der Fußleiste (Q W E / A S D nach Position, `deck` unten; Ziffern rufen Gruppen).
   ],
   modes: [
     { id: 'laufen', label: 'Laufen', touchActions: ['jump', 'hecht', 'secondary'], pointer: 'free', crosshair: 'none', dpad: 'move' },
