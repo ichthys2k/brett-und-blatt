@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STREAM_FOG, STREAM_RADIUS, STREAM_RADIUS_MIN, createViewDistance, fogForRadius } from '../src/streaming';
+import { STREAM_FOG, STREAM_RADIUS, STREAM_RADIUS_MIN, STREAM_RADIUS_VR, createViewDistance, fogForRadius } from '../src/streaming';
 
 function run(c: ReturnType<typeof createViewDistance>, fps: number, seconds: number): number[] {
   const out: number[] = [];
@@ -33,6 +33,22 @@ describe('dynamische Sichtweite', () => {
   it('hält zwischen 45 und 58 fps die Sicht', () => {
     const c = createViewDistance();
     expect(run(c, 52, 60)).toEqual([]);
+  });
+});
+
+describe('Sichtweite in der Brille (#2111)', () => {
+  it('deckelt sofort und wächst danach nicht über den Deckel', () => {
+    const c = createViewDistance(5);
+    expect(c.cap(STREAM_RADIUS_VR)).toBe(STREAM_RADIUS_VR);
+    expect(c.radius).toBe(STREAM_RADIUS_VR);
+    expect(run(c, 60, 60)).toEqual([]);
+    expect(c.cap(STREAM_RADIUS_VR)).toBeNull();
+  });
+  it('wächst nach Aufheben des Deckels wieder', () => {
+    const c = createViewDistance(5);
+    c.cap(STREAM_RADIUS_VR);
+    c.cap(null);
+    expect(run(c, 60, 60)).toEqual([3, 4, 5]);
   });
 });
 

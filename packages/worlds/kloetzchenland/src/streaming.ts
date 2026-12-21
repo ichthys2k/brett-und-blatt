@@ -77,7 +77,15 @@ export interface ViewDistanceController {
   readonly radius: number;
   /** Meldet die Dauer eines Bildes; liefert den neuen Radius, wenn er sich geändert hat, sonst `null`. */
   frame(dtSeconds: number): number | null;
+  /**
+   * Deckelt die Sichtweite (z. B. in der VR-Brille, #2111: Zeichenaufrufe je Auge) oder hebt den Deckel mit `null` auf.
+   * Liefert den neuen Radius, wenn er dadurch kleiner wurde, sonst `null`.
+   */
+  cap(maxRadius: number | null): number | null;
 }
+
+/** Sichtweite in der VR-Brille (Chunks): weniger Chunks heißt weniger Zeichenaufrufe je Auge (#2111). */
+export const STREAM_RADIUS_VR = 2;
 
 /**
  * @param maxRadius Obergrenze (z. B. 4 auf dem Handy)
@@ -90,7 +98,18 @@ export function createViewDistance(maxRadius = STREAM_RADIUS_MAX, startRadius = 
   let good = 0;
   let bad = 0;
   let cooldown = VIEW_COOLDOWN_S;
+  let capTo: number | null = null;
   return {
+    cap(maxRadius) {
+      capTo = maxRadius === null ? null : Math.max(STREAM_RADIUS_MIN, Math.min(max, maxRadius));
+      if (capTo !== null && radius > capTo) {
+        radius = capTo;
+        good = 0;
+        bad = 0;
+        return radius;
+      }
+      return null;
+    },
     get radius() {
       return radius;
     },
@@ -104,7 +123,7 @@ export function createViewDistance(maxRadius = STREAM_RADIUS_MAX, startRadius = 
       if (cooldown > 0) return null;
       let next = radius;
       if (bad >= VIEW_SHRINK_AFTER_S && radius > STREAM_RADIUS_MIN) next = radius - 1;
-      else if (good >= VIEW_GROW_AFTER_S && radius < max) next = radius + 1;
+      else if (good >= VIEW_GROW_AFTER_S && radius < (capTo ?? max)) next = radius + 1;
       if (next === radius) return null;
       radius = next;
       good = 0;
