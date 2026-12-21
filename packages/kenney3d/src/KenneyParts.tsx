@@ -21,6 +21,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { groupPlacements, kenneyKey, kenneyScale, type KenneyPartRef, type KenneyPlacement } from './light';
+import { KenneyMerged } from './KenneyMerged';
 import { kenneyKitUrls } from './urls';
 
 /** Ein Teilnetz eines geladenen Modells mit seiner Lage im Modell. */
@@ -198,10 +199,21 @@ export interface KenneyPartsProps {
   placements: readonly KenneyPlacement[];
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /**
+   * Feste Teile zu einem Netz je Rasterzelle zusammenfassen (Zeichenaufrufe sparen, #2111): `true` oder die Kantenlänge
+   * der Zellen in Metern (Standard 32). Dann kostet die ganze Liste einen Aufruf je Zelle statt einen je Modell und
+   * Teilnetz; die Farbe kommt aus der Farbtafel je Ecke (wie im Dorf). Nur für Teile, die sich nie bewegen.
+   */
+  merge?: boolean | number;
 }
 
-/** Zeichnet eine Liste von Kenney-Platzierungen, gleiche Modelle instanziert. */
-export function KenneyParts({ placements, castShadow, receiveShadow }: KenneyPartsProps) {
+/** Zeichnet eine Liste von Kenney-Platzierungen, gleiche Modelle instanziert (oder, mit `merge`, zusammengefasst). */
+export function KenneyParts({ placements, castShadow, receiveShadow, merge }: KenneyPartsProps) {
+  if (merge) return <KenneyMerged placements={placements} cellSize={typeof merge === 'number' ? merge : undefined} castShadow={castShadow} receiveShadow={receiveShadow} />;
+  return <KenneyPartsInstanced placements={placements} castShadow={castShadow} receiveShadow={receiveShadow} />;
+}
+
+function KenneyPartsInstanced({ placements, castShadow, receiveShadow }: Omit<KenneyPartsProps, 'merge'>) {
   const groups = useMemo(() => [...groupPlacements(placements).entries()], [placements]);
   return (
     <group name="kenney-parts">
