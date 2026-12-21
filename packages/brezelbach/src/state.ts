@@ -164,7 +164,7 @@ export interface DeviceLedger {
   levels?: Partial<Record<BuildingId, number>>;
   /** Aus früheren Abschnitten (nach Aufstiegen); fehlt, wenn es keine gab. */
   kept?: Kept;
-  /** Zeitspannen, für die dieses Gerät Produktion gutgeschrieben hat (#1354): `[von, bis, Brezeln]`, die jüngsten `BAKES_KEPT`; fehlt, wenn keine. */
+  /** Zeitspannen, für die dieses Gerät Produktion gutgeschrieben hat (#1354): `[von, bis, Mutscheln]`, die jüngsten `BAKES_KEPT`; fehlt, wenn keine. */
   bakes?: Bake[];
   /** Brezeln, die dieses Gerät für Zeit gutgeschrieben hat, die ein anderes Gerät schon gebacken hatte (#1354); zählt vom Vorrat ab, wächst nur, fehlt bei 0. */
   dup?: number;

@@ -2,7 +2,7 @@
   "KPlugin": {
     "Id": "de.lipponer.brezelbach",
     "Name": "Mutschelbach",
-    "Description": "Die Brezel von Brett & Blatt in der Kontrollleiste: Klick backt, dazu Schwarzes Brett und offene Runden.",
+    "Description": "Die Mutschel von Brett & Blatt in der Kontrollleiste: Klick backt, dazu Schwarzes Brett und offene Runden.",
     "Icon": "applications-games",
     "Authors": [{ "Name": "Brett & Blatt", "Email": "855814+ichthys2k@users.noreply.github.com" }],
     "Category": "Fun and Games",

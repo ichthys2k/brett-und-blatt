@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Der Hof von Brezelbach: Beete, Wasser aus Partien, Wachstum und Ernte (reine Logik, #988)",
+  "description": "Der Hof von Mutschelbach: Beete, Wasser aus Partien, Wachstum und Ernte (reine Logik, #988)",
   "exports": {
     ".": "./src/index.ts"
   }

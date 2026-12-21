@@ -9,7 +9,7 @@ import { naechsterOrt, type Ort } from '../orte';
 import { WASSER_Y } from '../relief';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
 import { Gelaende } from './Gelaende';
-import { buildWelt, type Welt } from '../welt';
+import { holeSpielWelt, type Welt } from '../welt';
 import { meta } from '../meta';
 
 /*
@@ -235,7 +235,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     else onOpenPortal?.(near.ziel);
   };
   useKey.current = act;
-  const welt = useMemo(() => buildWelt(), []);
+  const welt = useMemo(() => holeSpielWelt(), []);
   const transportRef = useRef<MeshHostTransport<unknown, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remotes, setRemotes] = useState<readonly Remote[]>([]);

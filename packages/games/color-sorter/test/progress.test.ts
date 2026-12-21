@@ -70,7 +70,7 @@ describe('Endlos-Modus', () => {
 });
 
 describe('Boss neu wählen', () => {
-  it('geht nur mit der Bittschrift, einmal je Hoftag, und kostet 5 Brezeln', () => {
+  it('geht nur mit der Bittschrift, einmal je Hoftag, und kostet 5 Mutscheln', () => {
     let state = start();
     const run = state.runs[0]!;
     Object.assign(run, { round: 2, phase: 'choose', tokens: 20 });

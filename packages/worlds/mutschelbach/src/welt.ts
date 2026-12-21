@@ -62,3 +62,19 @@ export function mitBlockern(welt: Welt, blocker: Blocker[]): Welt {
   const kollision = new Kollision(blocker);
   return { ...welt, blocker, kollision, gehe: baueGehe(kollision, welt.relief) };
 }
+
+/**
+ * Haken für den Welt-Editor (#2116): Die Web-App setzt hier eine Funktion, die aus der erzeugten Welt die bearbeitete macht
+ * (das Paket der Welt kennt den Editor nicht). Ohne Haken bleibt die Welt, wie sie erzeugt wurde.
+ */
+let bearbeiter: ((welt: Welt) => Welt) | null = null;
+
+export function setzeWeltBearbeiter(fn: ((welt: Welt) => Welt) | null): void {
+  bearbeiter = fn;
+}
+
+/** Die Welt, die gespielt wird: erzeugt und, falls ein Bearbeiter gesetzt ist, mit den Änderungen des Editors. */
+export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
+  const w = buildWelt(seed, radius);
+  return bearbeiter ? bearbeiter(w) : w;
+}

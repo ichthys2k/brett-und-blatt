@@ -112,7 +112,7 @@ describe('Klasse', () => {
   });
 });
 
-describe('Brezelbach für die Klasse (#856)', () => {
+describe('Mutschelbach für die Klasse (#856)', () => {
   it('ist erlaubt, bis die Leitung es abschaltet', () => {
     const state = fresh();
     joinClass(state, person(1), 2);
@@ -130,7 +130,7 @@ describe('Brezelbach für die Klasse (#856)', () => {
   });
 });
 
-describe('Brezelbach-Dorf auf der Klassenkarte (#858)', () => {
+describe('Mutschelbach-Dorf auf der Klassenkarte (#858)', () => {
   const village = { rank: 1, residents: 5, stamps: 7 };
 
   it('ist standardmäßig aus; die Leitung schaltet es ein', () => {
@@ -154,7 +154,7 @@ describe('Brezelbach-Dorf auf der Klassenkarte (#858)', () => {
     expect(sanitizeCard({ village }, DEFAULT_CARD_SECTIONS, 1)?.village).toBeUndefined();
   });
 
-  it('fällt aus den Karten, wenn Brezelbach abgeschaltet wird, und bleibt dann aus', () => {
+  it('fällt aus den Karten, wenn Mutschelbach abgeschaltet wird, und bleibt dann aus', () => {
     const state = fresh();
     joinClass(state, person(1), 2);
     configureClass(state, T(0), { sections: { brezelbach: true } }, 3);
@@ -223,7 +223,7 @@ describe('Jahreszeiten-Events in der Klasse (#886)', () => {
   });
 });
 
-describe('Klassenziel von Brezelbach (#857)', () => {
+describe('Klassenziel von Mutschelbach (#857)', () => {
   const NOON = Date.UTC(2026, 10, 27, 12);
   const hof = CLASS_GOALS[0]!;
 
@@ -269,7 +269,7 @@ describe('Klassenziel von Brezelbach (#857)', () => {
     expect(state.members[T(1)]!.give).toBe(CLASS_GOAL_MAX_DAY_SECONDS + 100);
   });
 
-  it('ohne Ziel oder bei ausgeschaltetem Brezelbach zählt nichts', () => {
+  it('ohne Ziel oder bei ausgeschaltetem Mutschelbach zählt nichts', () => {
     const state = fresh();
     joinClass(state, person(1), 2);
     expect(giveToGoal(state, T(1), 60, NOON)).toEqual({ error: expect.any(String) });
@@ -810,7 +810,7 @@ describe('Klassen-Maibaum (#987)', () => {
     expect(classView(state, T(1)).maibaum!.hangers.map((h) => h.guild)).toEqual([5]);
   });
 
-  it('abgeschaltetes Brezelbach: kein Schild, kein Baum in der Sicht', () => {
+  it('abgeschaltetes Mutschelbach: kein Schild, kein Baum in der Sicht', () => {
     const state = twoMembers();
     hangMaibaumSign(state, T(1), 1, MAY);
     expect(configureClass(state, T(0), { brezelbach: false }, MAY)).toEqual({ ok: true });

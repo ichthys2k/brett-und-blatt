@@ -46,7 +46,7 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind sechsunddreißig (drei aus Q2 dazu: Bot-Stufen und Turnier; zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Brezelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
+  it('es sind sechsunddreißig (drei aus Q2 dazu: Bot-Stufen und Turnier; zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Mutschelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
     expect(BUILTIN_QUESTS).toHaveLength(36);
     // Q2 (#1654) verlangt mindestens zwanzig; gezählt werden ausdrücklich alle eingebauten, auch Welten, Bewohner, Rätsel und Stand.
     expect(BUILTIN_QUESTS.length).toBeGreaterThanOrEqual(20);
@@ -66,7 +66,7 @@ describe('Eingebaute Quests (#1664)', () => {
     for (const c of CATEGORIES) expect(c.gameIds.length).toBeGreaterThanOrEqual(3);
   });
 
-  it('Auftraggeber sind Bewohner von Brezelbach', () => {
+  it('Auftraggeber sind Bewohner von Mutschelbach', () => {
     const names = new Set(RESIDENTS.map((r) => r.name));
     for (const quest of BUILTIN_QUESTS) expect(names.has(quest.giver ?? ''), `${quest.id}: ${quest.giver}`).toBe(true);
   });
