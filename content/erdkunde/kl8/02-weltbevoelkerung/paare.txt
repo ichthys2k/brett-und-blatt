@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl8-02-paare","name":"Erdkunde Klasse 8 – Weltbevölkerung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-02:p-asien	Brett & Blatt::Erdkunde::Weltbevölkerung	Bevölkerung Asiens	rund 4,8 Milliarden Einwohner	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-afrika	Brett & Blatt::Erdkunde::Weltbevölkerung	Bevölkerung Afrikas	rund 1,5 Milliarden Einwohner	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-europa	Brett & Blatt::Erdkunde::Weltbevölkerung	Bevölkerung Europas	rund 750 Millionen Einwohner	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-lateinamerika	Brett & Blatt::Erdkunde::Weltbevölkerung	Bevölkerung Lateinamerikas mit Karibik	rund 660 Millionen Einwohner	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-nordamerika	Brett & Blatt::Erdkunde::Weltbevölkerung	Bevölkerung von USA und Kanada	rund 385 Millionen Einwohner	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-ozeanien	Brett & Blatt::Erdkunde::Weltbevölkerung	Bevölkerung Australiens und Ozeaniens	rund 45 Millionen Einwohner	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-pyramide	Brett & Blatt::Erdkunde::Weltbevölkerung	Pyramidenform	viele Kinder, wenige Alte	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-glocke	Brett & Blatt::Erdkunde::Weltbevölkerung	Glockenform	etwa gleich starke junge Jahrgänge	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-urne	Brett & Blatt::Erdkunde::Weltbevölkerung	Urnenform	schmale Basis, viele Ältere	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-geburtenueberschuss	Brett & Blatt::Erdkunde::Weltbevölkerung	Geburtenüberschuss	mehr Geburten als Sterbefälle	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-sterbeueberschuss	Brett & Blatt::Erdkunde::Weltbevölkerung	Sterbeüberschuss	mehr Sterbefälle als Geburten	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-wanderungssaldo	Brett & Blatt::Erdkunde::Weltbevölkerung	Wanderungssaldo	Zuzüge minus Fortzüge	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-02:p-wueste	Brett & Blatt::Erdkunde::Weltbevölkerung	Inneres Australiens	sehr dünn besiedelt, weil es dort sehr trocken ist	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-ganges	Brett & Blatt::Erdkunde::Weltbevölkerung	Ganges-Tiefland	sehr dicht besiedelt, mit fruchtbaren Böden	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:p-promille	Brett & Blatt::Erdkunde::Weltbevölkerung	1 Promille	1 von 1000	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

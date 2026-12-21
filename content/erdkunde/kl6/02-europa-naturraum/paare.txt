@@ -20,6 +20,6 @@ bub:erdkunde:kl6-02:p-po	Brett & Blatt::Erdkunde::Europas Großräume und Naturr
 bub:erdkunde:kl6-02:p-seine	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Mündungsgewässer der Seine	Ärmelkanal	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
 bub:erdkunde:kl6-02:p-iberisch	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Iberische Halbinsel	Spanien und Portugal	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
 bub:erdkunde:kl6-02:p-juetland	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Halbinsel Jütland	Dänemark	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
-bub:erdkunde:kl6-02:p-krim	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Halbinsel im Schwarzen Meer	Krim	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-02:p-balkan	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Balkanhalbinsel	Griechenland und Bulgarien	fach::erdkunde klasse::6 niveau::m niveau::e
 bub:erdkunde:kl6-02:p-aetna	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Vulkan auf Sizilien	Ätna	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
 bub:erdkunde:kl6-02:p-vesuv	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Vulkan bei Neapel	Vesuv	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

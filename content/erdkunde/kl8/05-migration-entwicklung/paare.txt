@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl8-05-paare","name":"Erdkunde Klasse 8 – Migration und Entwicklungszusammenarbeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-05:p-sdg1	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 1	Keine Armut	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg2	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 2	Kein Hunger	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg3	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 3	Gesundheit und Wohlergehen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg4	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 4	Hochwertige Bildung	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg5	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 5	Geschlechtergleichheit	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg6	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 6	Sauberes Wasser	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg7	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 7	Bezahlbare und saubere Energie	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg10	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 10	Weniger Ungleichheiten	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg13	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 13	Klimaschutz	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg14	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 14	Leben unter Wasser	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg15	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 15	Leben an Land	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-sdg17	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Nachhaltigkeitsziel 17	Partnerschaften	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:p-bmz	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	BMZ	Deutsches Entwicklungsministerium	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-05:p-giz	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	GIZ	Bundeseigene Gesellschaft für Projekte vor Ort	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-05:p-unicef	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	UNICEF	Kinderhilfswerk der Vereinten Nationen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

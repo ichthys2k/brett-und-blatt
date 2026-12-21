@@ -16,8 +16,10 @@ bub:erdkunde:kl7-04:p-humid	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetat
 bub:erdkunde:kl7-04:p-itc	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	ITC	Zusammenströmen der Passate	fach::erdkunde klasse::7 niveau::e
 bub:erdkunde:kl7-04:p-hoch30	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Subtropisch-randtropisches Hoch	absinkende, trockene Luft	fach::erdkunde klasse::7 niveau::e
 bub:erdkunde:kl7-04:p-regenwald	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Tropischer Regenwald	immergrüner Wald am Äquator	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
-bub:erdkunde:kl7-04:p-steppe	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Steppe	Grasland der gemäßigten Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
-bub:erdkunde:kl7-04:p-taiga	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Borealer Nadelwald	Nadelbäume mit langen, kalten Wintern	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
-bub:erdkunde:kl7-04:p-tundra	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Tundra	baumlose Landschaft nahe den Polen	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
-bub:erdkunde:kl7-04:p-hart	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Hartlaubvegetation	Winterregen und trockene Sommer	fach::erdkunde klasse::7 niveau::m niveau::e
-bub:erdkunde:kl7-04:p-laub	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Sommergrüner Laubwald	Bäume werfen im Herbst die Blätter ab	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-steppe	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Steppe	trockene gemäßigte Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-taiga	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Borealer Nadelwald	kaltgemäßigte Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-tundra	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Tundra	subpolare Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-hart	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Hartlaubvegetation	winterfeuchte Subtropen	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-04:p-laub	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Sommergrüner Laubwald	kühlgemäßigte Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-savanne	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Savanne	Gräser und lockere Baumbestände der Tropen	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-wueste	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Wüste	fast ohne Pflanzen	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

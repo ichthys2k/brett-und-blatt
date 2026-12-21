@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl9-03-merkkaesten","name":"Erdkunde Klasse 9 – Kreislauf der Gesteine (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-03:mk-drei-gruppen	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Nach der Entstehung unterscheidet man Magmatite, {{c1::Sedimentite::aus Ablagerungen}} und {{c2::Metamorphite::durch Umwandlung}}.	Drei Gruppen	Basalt, Sandstein und Marmor stehen für je eine davon.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:mk-abkuehlung	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Kühlt eine Schmelze langsam ab, werden die Kristalle {{c1::groß::groß oder klein?}}; bei rascher Abkühlung bleiben sie {{c2::klein::groß oder klein?}}.	Tempo und Korngröße	Deshalb sieht Granit körnig aus, Basalt dagegen fast gleichmäßig.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:mk-lage	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Tief in der Kruste erstarren {{c1::Plutonite::Fachwort für Tiefengesteine}}, an der Oberfläche {{c2::Vulkanite::Fachwort für Ergussgesteine}}.	Wo die Schmelze fest wird	Granit gehört zur ersten, Basalt zur zweiten Gruppe.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:mk-sediment-weg	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Gestein an der Oberfläche zerfällt durch {{c1::Verwitterung}}, wird fortgetragen und bei der {{c2::Sedimentation::Fachwort für das Absetzen}} wieder abgelegt.	Vom Fels zur Schicht	Aus einem Granitfels wird so am Ende Sand in einem Flussdelta oder Meer.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:mk-metamorphose	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Bei der Metamorphose verändern hoher {{c1::Druck}} und hohe Temperatur ein Gestein, ohne dass es {{c2::schmilzt}}.	Umbau im festen Zustand	So wird Kalkstein zu Marmor.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:mk-mineral	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Ein Gestein ist meist ein natürliches Gemenge aus verschiedenen {{c1::Mineralen}}.	Woraus Fels besteht	Im Granit sieht man Feldspat, Quarz und Glimmer nebeneinander.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:mk-kreislauf	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Werden Gesteine tief versenkt und aufgeschmolzen, entsteht {{c1::Magma}}, aus dem beim Erstarren wieder {{c2::Magmatite::eine der drei Gruppen}} werden.	Der Ring schließt sich	Solche Vorgänge dauern meist viele Millionen Jahre.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:mk-bw	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	In Baden-Württemberg liegt Granit vor allem im {{c1::Schwarzwald::Gebirge im Südwesten}}, während die Schwäbische Alb überwiegend aus {{c2::Kalkstein::Gesteinsart}} besteht.	Gesteine vor der Haustür	Im Oberrheingraben werden außerdem Kies und Sand abgebaut.			fach::erdkunde klasse::9 niveau::e

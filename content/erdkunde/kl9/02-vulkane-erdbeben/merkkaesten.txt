@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl9-02-merkkaesten","name":"Erdkunde Klasse 9 – Vulkane, Erdbeben und Tsunami (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-02:mk-magma-lava	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Im Untergrund heißt die Gesteinsschmelze {{c1::Magma}}. Tritt sie aus, sammelt sich am Gipfel oft eine trichterförmige Öffnung, der {{c2::Krater}}.	Aufbau eines Vulkans	Beim Ausbruch steigt die Schmelze durch den Schlot nach oben.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:mk-vulkantypen	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Zähe Lava und Asche bauen einen steilen {{c1::Schichtvulkan}} auf. Dünnflüssige Lava bildet einen flachen {{c2::Schildvulkan}}.	Zwei Bauarten	Der Vesuv ist steil, der Mauna Loa weit und flach.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:mk-herd	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Der Herd eines Bebens in der Tiefe heißt {{c1::Hypozentrum}}. Der Punkt an der Oberfläche direkt darüber ist das {{c2::Epizentrum}}.	Wo ein Beben entsteht	Nahe am Punkt über dem Herd wackelt der Boden meist am stärksten.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:mk-staerke	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Die Stärke eines Erdbebens gibt man als {{c1::Magnitude}} an. Die Bodenbewegungen zeichnet ein {{c2::Seismograf}} auf.	Messen von Beben	Viele Stationen auf der ganzen Welt registrieren starke Beben.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:mk-feuerring	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Rund um den {{c1::Pazifik}} liegen besonders viele Vulkane und Erdbebengebiete. Diesen Gürtel nennt man {{c2::Feuerring}}.	Gefährdete Zone	Japan, Indonesien und Chile gehören dazu.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:mk-tsunami	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Auf offenem Meer ist ein Tsunami sehr schnell und {{c1::niedrig::hoch oder niedrig?}}. An der Küste wird er langsamer und {{c2::höher::höher oder flacher?}}.	Eine Welle verändert sich	Im flachen Wasser staut sich die Welle auf.			fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-02:mk-seebeben	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Ein starkes {{c1::Seebeben}} kann den Meeresboden heben und so einen {{c2::Tsunami}} auslösen.	Vom Meeresgrund zur Küste	2011 traf nach einem solchen Ereignis eine Flutwelle die Ostküste Japans.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-02:mk-schutz	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Den Zeitpunkt eines Erdbebens kann man nicht {{c1::vorhersagen}}. Deshalb sind eine sichere {{c2::Bauweise}} und Übungen wichtig.	Vorsorge statt Vorhersage	In Japan üben schon Kinder, wie man sich bei einem Beben verhält.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e

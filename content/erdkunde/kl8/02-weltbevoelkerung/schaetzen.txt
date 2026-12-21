@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl8-02-schaetzen","name":"Erdkunde Klasse 8 – Weltbevölkerung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-02:s-welt-2024	Brett & Blatt::Erdkunde::Weltbevölkerung	Wie viele Menschen lebten 2024 ungefähr auf der Erde?	8,2	Milliarden	2	15	2024 waren es rund 8,2 Milliarden Menschen.	UN, World Population Prospects 2024, gerundet	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:s-jahr-1-mrd	Brett & Blatt::Erdkunde::Weltbevölkerung	Um welches Jahr lebte erstmals 1 Milliarde Menschen auf der Erde?	1804		1000	2000	Die erste Milliarde wurde um 1800 erreicht, meist wird 1804 genannt.	Schätzung der Vereinten Nationen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:s-jahr-8-mrd	Brett & Blatt::Erdkunde::Weltbevölkerung	In welchem Jahr erreichte die Weltbevölkerung laut den Vereinten Nationen 8 Milliarden?	2022		1980	2040	Im November 2022 rechneten die Vereinten Nationen den achtmilliardsten Menschen.	Vereinte Nationen, 2022	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:s-asien-anteil	Brett & Blatt::Erdkunde::Weltbevölkerung	Wie viel Prozent aller Menschen leben ungefähr in Asien?	59	Prozent	10	95	Rund 4,8 von 8,2 Milliarden Menschen leben in Asien, also knapp 60 Prozent.	UN, World Population Prospects 2024, gerundet	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:s-geburten-jahr	Brett & Blatt::Erdkunde::Weltbevölkerung	Wie viele Babys kommen weltweit ungefähr in einem Jahr zur Welt?	132	Millionen	20	400	Weltweit sind es rund 132 Millionen Geburten im Jahr.	UN, World Population Prospects 2024, gerundet (Stand 2024)	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-02:s-kinder-je-frau	Brett & Blatt::Erdkunde::Weltbevölkerung	Wie viele Kinder bekommt eine Frau im weltweiten Durchschnitt ungefähr (Stand 2024)?	2,25	Kinder	1	6	Weltweit sind es etwa 2,2 bis 2,3 Kinder je Frau, um 1965 waren es noch rund 5.	UN, World Population Prospects 2024, gerundet	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:s-lebenserwartung	Brett & Blatt::Erdkunde::Weltbevölkerung	Wie hoch war die weltweite Lebenserwartung bei der Geburt 2024 ungefähr?	73	Jahre	40	100	Im Weltdurchschnitt lag sie bei etwa 73 Jahren.	UN, World Population Prospects 2024, gerundet	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:s-dichte-welt	Brett & Blatt::Erdkunde::Weltbevölkerung	Wie viele Menschen leben im Durchschnitt auf 1 km² Land der Erde (ohne Antarktis)?	60	Einwohner	5	500	Gut 8 Milliarden Menschen auf rund 135 Millionen km² ergeben etwa 60 je km².	UN, World Population Prospects 2024, gerundet; Fläche ohne Antarktis	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-02:s-prognose-2050	Brett & Blatt::Erdkunde::Weltbevölkerung	Wie viele Menschen werden 2050 nach der mittleren UN-Prognose auf der Erde leben?	9,7	Milliarden	7	15	Die mittlere Variante rechnet für 2050 mit etwa 9,7 Milliarden.	UN, World Population Prospects 2024, gerundet	fach::erdkunde klasse::8 niveau::m niveau::e

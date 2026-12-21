@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl9-01-merkkaesten","name":"Erdkunde Klasse 9 – Schalenbau und Platten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-01:mk-schalen	Brett & Blatt::Erdkunde::Schalenbau und Platten	Von außen nach innen folgen Erdkruste, {{c1::Mantel}} und {{c2::Kern::innerste Schale}}.	Aufbau der Erde	Wie ein Pfirsich mit dünner Haut, Fleisch und Stein.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-01:mk-kern	Brett & Blatt::Erdkunde::Schalenbau und Platten	Der äußere Erdkern ist {{c1::flüssig::fest oder flüssig?}}, der innere dagegen {{c2::fest::fest oder flüssig?}}.	Zwei Teile in der Mitte	Im Innersten ist der Druck am größten.			fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:mk-platten	Brett & Blatt::Erdkunde::Schalenbau und Platten	Die äußere Gesteinshülle ist in {{c1::Platten}} zerteilt, die sich jedes Jahr um wenige {{c2::Zentimeter::Längenmaß}} bewegen.	Bewegte Erde	Europa und Nordamerika entfernen sich langsam voneinander.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-01:mk-gebirge	Brett & Blatt::Erdkunde::Schalenbau und Platten	Stoßen zwei Kontinente zusammen, entsteht ein {{c1::Faltengebirge}}.	Wenn Platten aufeinandertreffen	Der Himalaya wächst noch immer.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-01:mk-ruecken	Brett & Blatt::Erdkunde::Schalenbau und Platten	Weichen Platten auseinander, steigt {{c1::Magma}} auf und bildet neue {{c2::Kruste}}.	Neues Gestein am Meeresgrund	So wird der Atlantik langsam breiter.			fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:mk-graben	Brett & Blatt::Erdkunde::Schalenbau und Platten	Wird die Kruste {{c1::gedehnt::gedehnt oder gestaucht?}}, kann ein Streifen {{c2::absinken::nach oben oder unten?}} und ein Graben entstehen.	Wie ein Graben entsteht	Ein Beispiel ist der Ostafrikanische Graben.			fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:mk-litho	Brett & Blatt::Erdkunde::Schalenbau und Platten	Kruste und oberster Mantel bilden die starre {{c1::Lithosphäre}}, darunter liegt die weiche {{c2::Asthenosphäre}}.	Hart über weich	Die Platten gleiten auf der weichen Zone.			fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-01:mk-subduktion	Brett & Blatt::Erdkunde::Schalenbau und Platten	Bei der {{c1::Subduktion}} taucht die {{c2::dichtere::leichter oder dichter?}} Platte unter die andere ab, und es entsteht eine {{c3::Tiefseerinne}}.	Abtauchende Platten	Vor der Westküste Südamerikas liegt der Atacamagraben.			fach::erdkunde klasse::9 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl8-07-merkkaesten","name":"Erdkunde Klasse 8 – Zukunftsgestaltung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-07:mk-leitidee	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Nachhaltig ist eine Entwicklung, wenn sie heutige Bedürfnisse erfüllt, ohne die Chancen künftiger {{c1::Generationen}} zu schmälern.	Leitgedanke	Ein Wald wird so genutzt, dass auch die Enkel noch Holz ernten können.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-07:mk-dreieck	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Das Nachhaltigkeitsdreieck verbindet Ökologie, {{c1::Wirtschaft::Fachbereich}} und Soziales.	Drei Seiten	Ein neuer Betrieb soll sich rechnen, fair bezahlen und die Umwelt schonen.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-07:mk-nachwachsen	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Von Holz, Fisch und anderen erneuerbaren Rohstoffen darf auf Dauer nicht mehr entnommen werden, als {{c1::nachwächst}}.	Grenze der Nutzung	Werden mehr Fische gefangen, als geboren werden, schrumpft der Bestand.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-07:mk-konflikt	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Lässt sich ein Ziel nur auf Kosten eines anderen erreichen, liegt ein {{c1::Zielkonflikt}} vor.	Abwägen	Ein neues Baugebiet schafft Wohnungen, verbraucht aber Ackerland.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-07:mk-strategien	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Weniger verbrauchen heißt {{c1::Suffizienz}}, denselben Nutzen mit weniger Aufwand erreichen heißt {{c2::Effizienz}}.	Zwei Sparstrategien	Ein Kleidungsstück länger tragen oder ein sparsameres Gerät nutzen.			fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-07:mk-rebound	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Wird eine Einsparung durch zusätzlichen Verbrauch aufgezehrt, spricht man vom {{c1::Rebound}}-Effekt.	Tückisches Sparen	Weil die neue Lampe wenig Strom braucht, bleibt sie die ganze Nacht an.			fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-07:mk-ebenen	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Handeln kann man auf mehreren Ebenen: als Einzelne, in der {{c1::Gemeinde::Ort}}, als Staat und weltweit durch gemeinsame {{c2::Abkommen::Vereinbarungen}}.	Wer kann etwas tun?	Ein Radweg vor Ort und ein Klimavertrag zwischen Staaten ergänzen sich.			fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-07:mk-projekt	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Ein Projekt beginnt mit der {{c1::Bestandsaufnahme}}, danach folgen Ziel, Planung, Durchführung und {{c2::Auswertung}}.	Schritt für Schritt	Erst den Stromverbrauch der Schule messen, am Ende erneut messen.			fach::erdkunde klasse::8 niveau::e

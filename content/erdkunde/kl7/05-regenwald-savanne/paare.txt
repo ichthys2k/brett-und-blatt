@@ -18,7 +18,7 @@ bub:erdkunde:kl7-05:p-kakao	Brett & Blatt::Erdkunde::Regenwald und Savanne	Kakao
 bub:erdkunde:kl7-05:p-kautschuk	Brett & Blatt::Erdkunde::Regenwald und Savanne	Kautschukbaum	Milchsaft für Gummi	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-05:p-feucht	Brett & Blatt::Erdkunde::Regenwald und Savanne	Feuchtsavanne	hohes Gras und viele Bäume	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-05:p-trocken	Brett & Blatt::Erdkunde::Regenwald und Savanne	Trockensavanne	brusthohes Gras, lockerer Baumbestand	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
-bub:erdkunde:kl7-05:p-dorn	Brett & Blatt::Erdkunde::Regenwald und Savanne	Dornsavanne	niedriges Gras und Stachelsträucher	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-dorn	Brett & Blatt::Erdkunde::Regenwald und Savanne	Dornsavanne	kurzes, lückiges Gras und kaum Bäume	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-05:p-akazie	Brett & Blatt::Erdkunde::Regenwald und Savanne	Schirmakazie	breite, flache Baumkrone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-05:p-baobab	Brett & Blatt::Erdkunde::Regenwald und Savanne	Affenbrotbaum	Wasserspeicher im Stamm	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-05:p-hirse	Brett & Blatt::Erdkunde::Regenwald und Savanne	Hirse	Getreide, das Trockenheit gut verträgt	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

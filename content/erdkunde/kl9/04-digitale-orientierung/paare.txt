@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl9-04-paare","name":"Erdkunde Klasse 9 – Fernerkundung und Web-GIS (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-04:p-drohne	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Drohne	Luftbilder aus geringer Höhe	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-wettersat	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Geostationärer Wettersatellit	Steht scheinbar über dem Äquator	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-04:p-radar	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Radar	Durchdringt Wolken	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-04:p-waermebild	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Wärmeinfrarot	Misst die Temperatur von Oberflächen	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-nahinfrarot	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Nahes Infrarot	Zeigt den Zustand von Pflanzen	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-04:p-punktdaten	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Standort einer Haltestelle	Punkt im GIS	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-liniendaten	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Verlauf einer Straße	Linie im GIS	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-flaechendaten	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Grenzen eines Schutzgebiets	Fläche im GIS	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-rasterdaten	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Satellitenfoto aus Pixeln	Rasterdaten	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-04:p-senkrecht	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Senkrechtluftbild	Blick genau von oben nach unten	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-schraeg	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Schrägluftbild	Blick schräg von oben, Fassaden sichtbar	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-copernicus	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Copernicus	Erdbeobachtungsprogramm der Europäischen Union	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-04:p-galileo	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Galileo	Europäisches Satellitensystem zur Ortung	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-04:p-zoomen	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Hineinzoomen	Kleinerer Ausschnitt mit mehr Einzelheiten	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:p-orthofoto	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Orthofoto	Entzerrtes, maßstabstreues Luftbild	fach::erdkunde klasse::9 niveau::m niveau::e

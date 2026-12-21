@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"erdkunde-kl8-06-steckbriefe","name":"Erdkunde Klasse 8 – Ein Welthandelsgut (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-06:st-brasilien	Brett & Blatt::Erdkunde::Ein Welthandelsgut	kaffeelaender:brasilien	Kaffeeländer			Brasilien		Kaffeeernte in 1000 t	3170		true	Einwohner in Mio.	212		true	Fläche in 1000 km²	8510		true													Größter Kaffeeerzeuger der Erde. Ernte: FAO 2022, gerundet; Einwohner: Stand etwa 2024.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:st-vietnam	Brett & Blatt::Erdkunde::Ein Welthandelsgut	kaffeelaender:vietnam	Kaffeeländer			Vietnam		Kaffeeernte in 1000 t	1950		true	Einwohner in Mio.	101		true	Fläche in 1000 km²	331		true													Liefert vor allem die Art Robusta. Ernte: FAO 2022, gerundet; Einwohner: Stand etwa 2024.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:st-indonesien	Brett & Blatt::Erdkunde::Ein Welthandelsgut	kaffeelaender:indonesien	Kaffeeländer			Indonesien		Kaffeeernte in 1000 t	790		true	Einwohner in Mio.	283		true	Fläche in 1000 km²	1900		true													Kaffee wächst hier auf mehreren großen Inseln. Ernte: FAO 2022, gerundet; Einwohner: Stand etwa 2024.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:st-kolumbien	Brett & Blatt::Erdkunde::Ein Welthandelsgut	kaffeelaender:kolumbien	Kaffeeländer			Kolumbien		Kaffeeernte in 1000 t	670		true	Einwohner in Mio.	53		true	Fläche in 1000 km²	1140		true													Bekannt für Arabica aus den Anden. Ernte: FAO 2022, gerundet; Einwohner: Stand etwa 2024.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:st-aethiopien	Brett & Blatt::Erdkunde::Ein Welthandelsgut	kaffeelaender:aethiopien	Kaffeeländer			Äthiopien		Kaffeeernte in 1000 t	500		true	Einwohner in Mio.	132		true	Fläche in 1000 km²	1100		true													Gilt als Ursprungsland des Arabica-Kaffees. Ernte: FAO 2022, gerundet; Einwohner: Stand etwa 2024.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:st-honduras	Brett & Blatt::Erdkunde::Ein Welthandelsgut	kaffeelaender:honduras	Kaffeeländer			Honduras		Kaffeeernte in 1000 t	380		true	Einwohner in Mio.	10		true	Fläche in 1000 km²	112		true													Wichtiger Erzeuger in Mittelamerika. Ernte: FAO 2022, gerundet; Einwohner: Stand etwa 2024.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

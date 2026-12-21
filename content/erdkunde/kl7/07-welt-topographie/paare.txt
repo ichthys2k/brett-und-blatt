@@ -15,7 +15,7 @@ bub:erdkunde:kl7-07:p-kenia	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirg
 bub:erdkunde:kl7-07:p-nigeria	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Nigeria	Abuja	fach::erdkunde klasse::7 niveau::m niveau::e
 bub:erdkunde:kl7-07:p-argentinien	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Argentinien	Buenos Aires	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-07:p-peru	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Peru	Lima	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
-bub:erdkunde:kl7-07:p-chile	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Chile	Santiago de Chile	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-chile	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Chile	Santiago (de Chile)	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-07:p-kolumbien	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Kolumbien	Bogotá	fach::erdkunde klasse::7 niveau::m niveau::e
 bub:erdkunde:kl7-07:p-mexiko	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Mexiko	Mexiko-Stadt	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
 bub:erdkunde:kl7-07:p-kuba	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Kuba	Havanna	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

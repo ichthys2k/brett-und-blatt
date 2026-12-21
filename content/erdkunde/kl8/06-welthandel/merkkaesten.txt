@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl8-06-merkkaesten","name":"Erdkunde Klasse 8 – Ein Welthandelsgut (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-06:mk-tropen	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Kaffee und Kakao wachsen vor allem in den {{c1::Tropen::Klimazone}}, viel verbraucht werden sie in {{c2::reicheren::reicheren oder ärmeren?}} Ländern.	Anbau und Verbrauch	Kakao aus Westafrika wird in Europa zu Schokolade.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:mk-wert	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Der größte Teil des Gewinns entsteht meist beim {{c1::Verarbeiten::Tätigkeit nach der Ernte}} und Verkaufen, nicht beim Anbau.	Wo das Geld bleibt	Von einer Tafel Schokolade erhält der Anbau nur einen kleinen Teil.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:mk-bananen	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Bananen werden {{c1::grün::Farbe}} geerntet, gekühlt verschifft und in Europa in {{c2::Reifekammern::besondere Räume}} gelb.	Der Weg der Banane	Im Kühlschiff bleibt die Frucht bei etwa 13 °C.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:mk-aralsee	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Baumwolle braucht viel {{c1::Wasser}}. Die Bewässerung aus Flüssen ließ den {{c2::Aralsee::See in Zentralasien}} stark schrumpfen.	Durstige Faser	Wo einst Schiffe fuhren, liegt heute Salzwüste.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:mk-lieferkette	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Alle Stationen vom Rohstoff bis zum Laden bilden die {{c1::Lieferkette}} eines Produkts.	Viele Stationen	Bei einem Smartphone reicht sie über mehrere Kontinente.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:mk-fair	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Im Fairen Handel schützt ein {{c1::Mindestpreis}} vor Preisstürzen, und eine {{c2::Prämie::zusätzliches Geld}} fließt in gemeinsame Vorhaben.	Fairer Handel	Eine Genossenschaft baut davon zum Beispiel einen Brunnen.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:mk-preis	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Ist das Angebot größer als die Nachfrage, {{c1::sinkt::steigt oder sinkt?}} der Preis einer Ware.	Angebot und Nachfrage	Nach sehr guten Ernten bekommen Bauern oft weniger je Kilogramm.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:mk-handy	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Ein Smartphone länger zu nutzen und am Ende zu {{c1::recyceln::Verb}}, spart Rohstoffe.	Bewusst verbrauchen	Alte Geräte gehören zur Sammelstelle, nicht in den Restmüll.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

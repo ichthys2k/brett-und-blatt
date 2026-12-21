@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl8-01-paare","name":"Erdkunde Klasse 8 – Treibhauseffekt und Folgen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-01:p-co2	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	CO₂	wichtigstes Gas aus Kohle, Öl und Gas	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:p-methan	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Methan	kommt aus Reisfeldern und Rindermägen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:p-lachgas	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Lachgas	entsteht vor allem auf stark gedüngten Feldern	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:p-wasserdampf	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Wasserdampf	häufigstes natürliches Treibhausgas	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:p-groenland	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Grönland	große Insel mit dickem Eisschild	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:p-ozean	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Ozeane	nehmen die meiste zusätzliche Wärme auf	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:p-moor	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Moore	speichern Kohlenstoff als Torf	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:p-duerre	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Dürre	ausgetrocknete Böden durch fehlenden Regen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:p-windrad	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Windrad	erzeugt Strom aus bewegter Luft	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:p-torf	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Torf	Pflanzenreste, die im nassen Moor kaum verrotten	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:p-deich	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Deich	Wall gegen Sturmfluten an der Küste	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:p-paris	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Abkommen von Paris	Klimaziel aller Staaten von 2015	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:p-ipcc	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Weltklimarat (IPCC)	fasst den Stand der Klimaforschung zusammen	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-01:p-atmosphaere	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Troposphäre	unterste Schicht der Lufthülle mit dem Wetter	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-01:p-solar	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Solaranlage	macht aus Sonnenlicht Strom oder warmes Wasser	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

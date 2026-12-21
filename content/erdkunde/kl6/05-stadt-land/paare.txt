@@ -20,5 +20,5 @@ bub:erdkunde:kl6-05:p-haltestelle	Brett & Blatt::Erdkunde::Lebensraum Stadt und 
 bub:erdkunde:kl6-05:p-parkride	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Park-and-Ride	Auto am Stadtrand abstellen und umsteigen	fach::erdkunde klasse::6 niveau::m niveau::e
 bub:erdkunde:kl6-05:p-fussgaenger	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Fußgängerzone	Einkaufsstraße ohne Autoverkehr	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
 bub:erdkunde:kl6-05:p-rathaus	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Rathaus	Sitz der Verwaltung einer Gemeinde	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
-bub:erdkunde:kl6-05:p-bahnhof	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Bahnhof	Ein- und Aussteigen in den Zug	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-bahnhof	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Bahnhof	hier halten Züge zum Ein- und Aussteigen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
 bub:erdkunde:kl6-05:p-dorfladen	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Dorfladen	Lebensmittel für den täglichen Bedarf im kleinen Ort	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl10-01-paare","name":"Erdkunde Klasse 10 – Raumentwicklung beurteilen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-01:p-primaer	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Primärer Sektor	Ackerbau und Forstwirtschaft	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:p-sekundaer	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Sekundärer Sektor	Industrie und Handwerk	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:p-tertiaer	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Tertiärer Sektor	Handel und andere Dienste	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:p-harter	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Harter Standortfaktor	Autobahnanschluss	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:p-weicher	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Weicher Standortfaktor	Gutes Kulturangebot	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:p-kernzone	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Kernzone	Natur ohne Nutzung	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-01:p-pflegezone	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Pflegezone	Schonende Pflege der Landschaft	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-01:p-entwicklungszone	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Entwicklungszone	Wohnen und Wirtschaften	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-01:p-fruchtfolge	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Fruchtfolge	Jährlicher Wechsel der Feldfrüchte	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:p-hecke	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Hecke am Feldrand	Schutz vor Bodenabtrag durch Wind	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:p-carsharing	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Carsharing	Autos gemeinsam nutzen	fach::erdkunde klasse::10 niveau::g niveau::m
+bub:erdkunde:kl10-01:p-umgehung	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Umgehungsstraße	Verkehr um den Ort herumleiten	fach::erdkunde klasse::10 niveau::g niveau::m
+bub:erdkunde:kl10-01:p-tempo30	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Verkehrsberuhigung	Tempo 30 und breitere Gehwege	fach::erdkunde klasse::10 niveau::g niveau::m
+bub:erdkunde:kl10-01:p-photovoltaik	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Photovoltaik	Strom aus Sonnenlicht	fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-01:p-geothermie	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Geothermie	Wärme aus dem Untergrund	fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-01:p-biogas	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Biogasanlage	Gas aus Gülle und Pflanzenresten	fach::erdkunde klasse::10 niveau::e

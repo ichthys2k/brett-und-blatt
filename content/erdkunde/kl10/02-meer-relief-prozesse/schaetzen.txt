@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl10-02-schaetzen","name":"Erdkunde Klasse 10 – Meeresboden und Meer in Bewegung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-02:s-mitteltiefe	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wie tief ist der Ozean im Durchschnitt ungefähr?	3700	m	500	8000	Im Mittel sind die Ozeane rund 3700 m tief.	NOAA, Stand 2024	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:s-challenger	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wie tief ist die tiefste bekannte Stelle im Marianengraben ungefähr?	11000	m	4000	15000	Die Challengertiefe reicht rund 11 000 m unter den Meeresspiegel.	NOAA, Stand 2024	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:s-ruecken	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wie lang ist das System der mittelozeanischen Rücken auf der Erde ungefähr insgesamt?	65000	km	5000	100000	Die Rücken ziehen sich rund 65 000 km durch die Ozeane, weit länger als die Anden.	NOAA, Stand 2024	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:s-schelfkante	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	In welcher Wassertiefe endet der Schelf ungefähr?	200	m	20	1500	Der Schelf reicht meist bis etwa 200 m Tiefe, örtlich auch tiefer oder weniger tief.	NOAA, Stand 2024	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:s-fundy	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wie groß kann der Tidenhub in der Bay of Fundy in Kanada ungefähr werden?	16	m	2	30	In der trichterförmigen Bucht steigt und fällt das Wasser um bis zu rund 16 m.	NOAA, Stand 2024	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:s-foerderband	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wie lange braucht Wasser ungefähr für eine Runde im weltweiten Förderband der Ozeane?	1000	Jahre	10	5000	Die Schätzungen liegen in der Größenordnung von 1000 Jahren.	NOAA, Stand 2024	fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-02:s-senke	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wie viel Prozent des vom Menschen ausgestoßenen Kohlenstoffdioxids nimmt der Ozean ungefähr auf?	26	Prozent	0	100	Der Ozean nimmt rund ein Viertel auf.	Global Carbon Project, Bericht 2024	fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-02:s-totesmeer	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wie viele Gramm Salz enthält 1 Kilogramm Wasser im Toten Meer ungefähr? Das Tote Meer ist ein Salzsee.	340	g	35	600	Mit rund 340 g je Kilogramm ist es etwa zehnmal so salzig wie Meerwasser.	Gerundeter Lexikonwert, Stand 2024	fach::erdkunde klasse::10 niveau::m niveau::e

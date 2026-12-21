@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl8-03-merkkaesten","name":"Erdkunde Klasse 8 – Verstädterung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-03:mk-definition	Brett & Blatt::Erdkunde::Verstädterung	Bei der {{c1::Verstädterung}} steigt der Anteil der Menschen, die in Städten leben.	Ein Wandel weltweit	1950 lebte rund ein Drittel der Menschheit in Städten, 2018 schon mehr als die Hälfte.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:mk-megacity	Brett & Blatt::Erdkunde::Verstädterung	Eine {{c1::Megacity}} hat mindestens {{c2::10}} Millionen Einwohner.	Riesenstädte	Tokio, Delhi und São Paulo gehören dazu.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:mk-pushpull	Brett & Blatt::Erdkunde::Verstädterung	{{c1::Push}}-Faktoren drängen Menschen fort, {{c2::Pull}}-Faktoren ziehen sie an.	Warum Menschen umziehen	Dürre im Dorf drängt fort, Aussicht auf Arbeit in der Stadt lockt.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:mk-slum	Brett & Blatt::Erdkunde::Verstädterung	Gebiete mit selbst gebauten Hütten und schlechter Versorgung heißen {{c1::Armutsviertel}}.	Leben am Rand	Oft fehlen sauberes Wasser und Abwasserleitungen.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:mk-wachstum	Brett & Blatt::Erdkunde::Verstädterung	Städte in Entwicklungsländern wachsen durch {{c1::Zuwanderung}} vom Land und durch einen hohen Überschuss an {{c2::Geburten}}.	Zwei Quellen des Wachstums	Viele Zugezogene sind jung und gründen in der Stadt eine Familie.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:mk-informell	Brett & Blatt::Erdkunde::Verstädterung	Wer ohne Vertrag und Anmeldung arbeitet, gehört zum {{c1::informellen}} Sektor.	Arbeit ohne Absicherung	Straßenverkäufer, Müllsammler und Schuhputzer zählen oft dazu.			fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-03:mk-flaeche	Brett & Blatt::Erdkunde::Verstädterung	Wachsende Städte haben einen hohen {{c1::Flächenbedarf}} und verbrauchen oft fruchtbares {{c2::Ackerland}}.	Platz für die Stadt	Neue Siedlungen und Straßen wachsen ins Umland hinein.			fach::erdkunde klasse::8 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl10-03-schaetzen","name":"Erdkunde Klasse 10 – Ozeane im Klimawandel (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-03:s-anstieg	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Um wie viele Zentimeter ist der mittlere Meeresspiegel von 1901 bis 2018 ungefähr gestiegen?	20	cm	0	100	Weltweit waren es rund 20 cm, und der Anstieg hat sich in den letzten Jahrzehnten beschleunigt.	IPCC, 6. Sachstandsbericht (2021)	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:s-rate	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Um wie viele Millimeter pro Jahr stieg der Meeresspiegel im Zeitraum 2006 bis 2018 ungefähr?	3,7	mm	0	20	Etwa 3,7 mm je Jahr, deutlich schneller als im Mittel des 20. Jahrhunderts.	IPCC, 6. Sachstandsbericht (2021)	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:s-waerme	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Wie viel Prozent der zusätzlichen Wärme im Klimasystem hat das Meer seit 1971 ungefähr aufgenommen?	91	%	10	100	Rund 91 % der zusätzlichen Energie stecken im Ozean, nur ein kleiner Rest erwärmt Land, Eis und Luft.	IPCC, 6. Sachstandsbericht (2021)	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:s-temperatur	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Um wie viel Grad Celsius war die Meeresoberfläche 2011–2020 wärmer als 1850–1900?	0,9	°C	0	5	Knapp 0,9 °C im weltweiten Mittel; über Land war die Erwärmung stärker.	IPCC, 6. Sachstandsbericht (2021)	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:s-senke	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Wie viel Prozent des vom Menschen ausgestoßenen CO₂ nimmt der Ozean ungefähr auf?	25	%	0	90	Etwa ein Viertel. Der Rest bleibt in der Luft oder wird an Land gebunden.	Global Carbon Budget 2023	fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-03:s-eisminimum	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Wie viele Millionen Quadratkilometer bedeckte das arktische Meereis beim Tiefstand im September 2012 ungefähr?	3,4	Mio. km²	1	15	Damals wurde mit rund 3,4 Mio. km² ein Tiefstand der Satellitenmessungen erreicht.	NSIDC, Messung September 2012	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:s-groenland	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Um wie viele Meter würde der Meeresspiegel steigen, wenn der gesamte Eisschild Grönlands abschmölze?	7	m	0	70	Etwa 7 m. Ein vollständiges Abschmelzen würde allerdings sehr viele Jahrhunderte dauern.	IPCC, 6. Sachstandsbericht (2021)	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:s-ph	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Welchen pH-Wert hat das Oberflächenwasser der Ozeane heute ungefähr?	8,1		0	14	Etwa 8,1; vor der Industrialisierung waren es rund 8,2.	IPCC, 6. Sachstandsbericht (2021)	fach::erdkunde klasse::10 niveau::e
