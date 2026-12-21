@@ -16,6 +16,7 @@ export * from './roundKit';
 export * from './levelConventions';
 export * from './groundMarker';
 export * from './hindernisse';
+export * from './throwable';
 export * from './voiceBus';
 export {
   LoopbackWorldNetHub,
