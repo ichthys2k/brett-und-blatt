@@ -16,8 +16,8 @@ Werkzeuge 1 bis 7 (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße w
 
 ## Grenzen und Offenes
 - Kein Server-Speicher und kein Teilen außer Datei; kein gemeinsames Bauen (E4 im Plan).
-- Die Spielbühne `WorldStage` (Mehrspieler) liest die Änderungen noch nicht, nur die Entwurfsbegehung `#/mutschelbach`.
+- Die Spielbühne `WorldStage` (Mehrspieler, `#/welt/mutschelbach`) zeigt die Änderungen seit #2116 über den Haken `setzeWeltBearbeiter`/`holeSpielWelt` (`packages/worlds/mutschelbach/src/welt.ts`, Anbindung `apps/web/src/lib/weltbauAnbindung.ts`, geladen von `loadWorldUi`); es sind aber nur die Änderungen dieses Geräts: jeder Mitspieler sieht seine eigene Stadt, bis es einen Server-Speicher gibt (E4).
 - Nature Kit und Mini Characters fehlen in der Palette (Knoten-Transform in `KenneyMerged`, Meshopt).
 - Kollision bleibt Boxen im Grundriss; Teile auf Höhe (Stockwerke) sind für Figuren nicht begehbar.
-- Keine Mehrfachauswahl per Rahmen (Lasso), keine Feinjustage der Höhe außer Stufen.
+- Lasso: Ziehen auf freier Fläche (Werkzeug „Auswählen“) wählt alle Teile, deren Mitte im Rahmen liegt (ohne Hexkacheln), Umschalt fügt hinzu. Keine Feinjustage der Höhe außer Stufen.
 - Handy, Controller und VR-Bearbeiten sind ausdrücklich nicht vorgesehen.
