@@ -1,0 +1,108 @@
+{
+  "beschreibung": "Runde 11: Winterfassungen der neuen Mutschel-Gebäude (Schnee auf Dächern und Markisen), Refs #2081.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": false,
+  "motive": [
+    {
+      "id": "brezelstube-schnee",
+      "titel": "brezelstube verschneit",
+      "freistellen": true,
+      "prompt": "A small half-timbered bakery house of the Mutschel village with a big bay window full of Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), a wooden eight-pointed-star-shaped sign without any writing, warm light inside. It is winter: soft fluffy white snow covers the roofs, ledges and awnings, small icicles hang at the eaves, and only a little snow lies on the ground at the base; the walls, doors, windows and all other parts keep their warm colours. Any Mutschel shown is a flat star-shaped yeast bread with exactly eight evenly spaced pointed tips, count the tips: eight.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "marktstand-schnee",
+      "titel": "marktstand verschneit",
+      "freistellen": true,
+      "prompt": "A small wooden market stall with a striped awning, a counter full of Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), bread rolls and a set of brass scales. It is winter: soft fluffy white snow covers the roofs, ledges and awnings, small icicles hang at the eaves, and only a little snow lies on the ground at the base; the walls, doors, windows and all other parts keep their warm colours. Any Mutschel shown is a flat star-shaped yeast bread with exactly eight evenly spaced pointed tips, count the tips: eight.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "kloster-schnee",
+      "titel": "kloster verschneit",
+      "freistellen": true,
+      "prompt": "A small stone monastery with a little bell tower, a cloister garden with beehives and herb beds, and a basket of Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points) at the gate. It is winter: soft fluffy white snow covers the roofs, ledges and awnings, small icicles hang at the eaves, and only a little snow lies on the ground at the base; the walls, doors, windows and all other parts keep their warm colours. Any Mutschel shown is a flat star-shaped yeast bread with exactly eight evenly spaced pointed tips, count the tips: eight.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "jahrmarkt-schnee",
+      "titel": "jahrmarkt verschneit",
+      "freistellen": true,
+      "prompt": "A small festive village fair: a colourful striped tent with pennant flags, a little carousel and a stand with gingerbread hearts and Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points). It is winter: soft fluffy white snow covers the roofs, ledges and awnings, small icicles hang at the eaves, and only a little snow lies on the ground at the base; the walls, doors, windows and all other parts keep their warm colours. Any Mutschel shown is a flat star-shaped yeast bread with exactly eight evenly spaced pointed tips, count the tips: eight.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "burgkueche-schnee",
+      "titel": "burgkueche verschneit",
+      "freistellen": true,
+      "prompt": "A small corner of a royal castle kitchen: stone walls with a crenellated top, a huge hearth with copper pots, a long table piled with golden Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), jester bells hanging from a hook. It is winter: soft fluffy white snow covers the roofs, ledges and awnings, small icicles hang at the eaves, and only a little snow lies on the ground at the base; the walls, doors, windows and all other parts keep their warm colours. Any Mutschel shown is a flat star-shaped yeast bread with exactly eight evenly spaced pointed tips, count the tips: eight.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "drachenofen-schnee",
+      "titel": "drachenofen verschneit",
+      "freistellen": true,
+      "prompt": "A friendly little copper-red dragon curled around a big round stone oven, gently breathing warm fire into it to bake Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), a cute and kind expression. It is winter: soft fluffy white snow covers the roofs, ledges and awnings, small icicles hang at the eaves, and only a little snow lies on the ground at the base; the walls, doors, windows and all other parts keep their warm colours. Any Mutschel shown is a flat star-shaped yeast bread with exactly eight evenly spaced pointed tips, count the tips: eight.",
+      "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, human faces, hands, scary or aggressive expression, green on the object itself, background gradient",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "hofbaeckerei-schnee",
+      "titel": "hofbaeckerei verschneit",
+      "freistellen": true,
+      "prompt": "A splendid small royal bakery building with a golden crown on its roof, tall ovens with gilded doors, royal banners in deep red and gold without any emblems with writing, and above the entrance a giant golden eight-pointed star-shaped Mutschel with exactly eight points. It is winter: soft fluffy white snow covers the roofs, ledges and awnings, small icicles hang at the eaves, and only a little snow lies on the ground at the base; the walls, doors, windows and all other parts keep their warm colours. Any Mutschel shown is a flat star-shaped yeast bread with exactly eight evenly spaced pointed tips, count the tips: eight.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutscheln (flat eight-pointed star-shaped yeast breads with exactly eight points), in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}
