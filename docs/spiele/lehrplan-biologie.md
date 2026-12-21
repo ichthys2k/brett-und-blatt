@@ -1,6 +1,6 @@
 # Biologie-Lernpakete nach dem Bildungsplan Baden-Württemberg (Gymnasium und Sekundarstufe I, Klasse 5–10)
 
-Stand: 21.12.2026. Themenplan, noch kein Paket gebaut. Lernarten: [`lernen-hub.md`](lernen-hub.md), Bildzonen: [`lernen-hotspot.md`](lernen-hotspot.md). Der Physikanteil von BNT liegt schon unter `content/physik/bnt5`, `bnt6` (siehe [`physik-lehrplan-bw/bnt.md`](physik-lehrplan-bw/bnt.md)) und wird hier nicht wiederholt.
+Stand: 21.12.2026. Gebaut und fachlich gegengelesen: alle 29 Pakete dieses Plans (22.12.2026). Lernarten: [`lernen-hub.md`](lernen-hub.md), Bildzonen: [`lernen-hotspot.md`](lernen-hotspot.md). Der Physikanteil von BNT liegt schon unter `content/physik/bnt5`, `bnt6` (siehe [`physik-lehrplan-bw/bnt.md`](physik-lehrplan-bw/bnt.md)) und wird hier nicht wiederholt.
 
 ## 1. Quelle und Stand
 

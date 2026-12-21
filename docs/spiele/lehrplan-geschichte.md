@@ -1,6 +1,6 @@
 # Geschichte-Lernpakete nach dem Bildungsplan Baden-Württemberg (Klasse 5–10, Ausblick 11)
 
-Stand: 21.12.2026, Themenplan zu Issue #2007 (nur Planung, noch kein Paket gebaut). Vollständig überarbeitet: eine gemeinsame Paketreihe `kl5` … `kl10` für Gymnasium und Sekundarstufe I, Sek I jetzt gegen die Quelle geprüft. Baut auf dem Lernen-Hub und den Regeln aus [Mathe-Lernpakete nach dem Bildungsplan BW](mathe-lehrplan-bw.md) auf; Lernarten siehe [Weitere Fächer, Abschnitt 3.7](lernen-weitere-faecher-recherche.md). Alle Texte in eigenen Worten.
+Stand: 21.12.2026, Themenplan zu Issue #2007. Gebaut und fachlich gegengelesen: alle 37 Pakete dieses Plans (22.12.2026). Vollständig überarbeitet: eine gemeinsame Paketreihe `kl5` … `kl10` für Gymnasium und Sekundarstufe I, Sek I jetzt gegen die Quelle geprüft. Baut auf dem Lernen-Hub und den Regeln aus [Mathe-Lernpakete nach dem Bildungsplan BW](mathe-lehrplan-bw.md) auf; Lernarten siehe [Weitere Fächer, Abschnitt 3.7](lernen-weitere-faecher-recherche.md). Alle Texte in eigenen Worten.
 
 ## 1. Quelle und Stand (alles am 21.12.2026 abgerufen)
 

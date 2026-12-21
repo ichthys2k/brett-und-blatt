@@ -1,6 +1,6 @@
 # Deutsch-Lernpakete nach dem Bildungsplan Baden-Württemberg (Gymnasium und Sekundarstufe I, Klasse 5–10)
 
-Stand: 21.12.2026, Themenplan, noch kein Paket gebaut. Aufbau wie [Geschichte](lehrplan-geschichte.md), Lernarten siehe [Weitere Fächer](lernen-weitere-faecher-recherche.md).
+Stand: 21.12.2026. Gebaut und fachlich gegengelesen: ein Grundstock von 5 Paketen unter `content/deutsch/` (22.12.2026), die übrigen Pakete dieses Plans stehen noch aus. Aufbau wie [Geschichte](lehrplan-geschichte.md), Lernarten siehe [Weitere Fächer](lernen-weitere-faecher-recherche.md).
 
 ## 1. Quelle und Stand
 

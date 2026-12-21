@@ -1,6 +1,6 @@
 # Musik-Lernpakete nach dem Bildungsplan Baden-Württemberg (Gymnasium und Sekundarstufe I, Klasse 5–10)
 
-Stand: 21.12.2026. Nur Planung, noch kein Paket gebaut. Schwerpunkt ist der Bereich „Musik verstehen“ (Musiklehre, Hören, Instrumente, Formen, Stile). Die Lernarten stehen in [Weitere Fächer, Abschnitt 3.7](lernen-weitere-faecher-recherche.md).
+Stand: 21.12.2026. Gebaut und fachlich gegengelesen: ein Grundstock von 5 Paketen unter `content/musik/` (22.12.2026), die übrigen Pakete dieses Plans stehen noch aus. Schwerpunkt ist der Bereich „Musik verstehen“ (Musiklehre, Hören, Instrumente, Formen, Stile). Die Lernarten stehen in [Weitere Fächer, Abschnitt 3.7](lernen-weitere-faecher-recherche.md).
 
 ## 1. Quelle und Stand
 

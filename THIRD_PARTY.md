@@ -878,7 +878,7 @@ Die Effekte liegen nicht in diesem Repo. Nach der ElevenLabs-Lizenz dürfen sie 
 
 ## Lernstoff weitere Fächer (#2011, #2018)
 
-Die Englisch-Pakete unter `content/englisch/` (Klasse 5: Family and Friends, School, unregelmäßige Verben) sind **eigene Texte** (Wörter, Beispielsätze und Fragen von Claude in eigenen Worten geschrieben, ohne Schulbuch- oder Fremdsätze) unter **CC BY-SA 4.0**; sie sind fachlich noch zu prüfen. Es ist **noch keine Fremdquelle übernommen**: weder Wiktionary-Daten, Tatoeba-Sätze (von Cornelius ausdrücklich abgelehnt), Natural Earth, Wikidata, Wikimedia Commons noch VexFlow, abcjs oder RDKit.js. Wird eine davon aufgenommen, kommen Quelle, Lizenz und Nachweis hierher; die Lizenzprüfung steht als Vorlage in `docs/spiele/lernen-weitere-faecher-recherche.md`, Abschnitt 4.
+Die Lernpakete der Fächer Geschichte, Erdkunde, Biologie, Chemie, Englisch, Französisch, Latein, Deutsch und Musik unter `content/<fach>/` sind **eigene Texte** (Fragen, Wörter, Beispielsätze, Wortformen und Erklärungen in eigenen Worten geschrieben, ohne Schulbuch- oder Fremdsätze) unter **CC BY-SA 4.0**; je Paket von einer zweiten KI fachlich gegengelesen, eine Durchsicht durch Lehrkräfte steht aus. An Fremdquellen sind nur die beiden gemeinfreien unten übernommen (Natural Earth, Wikidata); **nicht** übernommen sind Wiktionary-Daten, Tatoeba-Sätze (von Cornelius ausdrücklich abgelehnt), Wikimedia-Commons-Bilder, VexFlow, abcjs oder RDKit.js – Noten, Periodensystem, Schemata und Karten zeichnet eigener Code. Die Lizenzprüfung steht als Vorlage in `docs/spiele/lernen-weitere-faecher-recherche.md`, Abschnitt 4.
 
 ## Natural Earth (Karten im Lernstoff)
 

@@ -1,6 +1,6 @@
 # Erdkunde-Lernpakete nach dem Bildungsplan Baden-Württemberg (Fach Geographie, Gymnasium und Sekundarstufe I, Klasse 5–10)
 
-Stand: 21.12.2026, Themenplan zu Issue #2007 (nur Planung, noch kein Paket gebaut). Baut auf dem Lernen-Hub und den Regeln aus [Mathe-Lernpakete nach dem Bildungsplan BW](mathe-lehrplan-bw.md) auf; Lernarten siehe [Weitere Fächer, Abschnitt 3.8](lernen-weitere-faecher-recherche.md). Im Plan heißt das Fach **Geographie**; in den Paketen bleibt der Name „Erdkunde“ (`fach::erdkunde`). Diese Fassung ersetzt die vom 19.12.2026 (getrennte Reihen `gym<n>`/`sek<n>`, Sek I ungeprüft).
+Stand: 21.12.2026, Themenplan zu Issue #2007. Gebaut und fachlich gegengelesen: alle 37 Pakete dieses Plans (22.12.2026). Baut auf dem Lernen-Hub und den Regeln aus [Mathe-Lernpakete nach dem Bildungsplan BW](mathe-lehrplan-bw.md) auf; Lernarten siehe [Weitere Fächer, Abschnitt 3.8](lernen-weitere-faecher-recherche.md). Im Plan heißt das Fach **Geographie**; in den Paketen bleibt der Name „Erdkunde“ (`fach::erdkunde`). Diese Fassung ersetzt die vom 19.12.2026 (getrennte Reihen `gym<n>`/`sek<n>`, Sek I ungeprüft).
 
 ## 1. Quelle und Stand
 

@@ -1,6 +1,6 @@
 # Chemie-Lernpakete nach dem Bildungsplan Baden-Württemberg (Gymnasium und Sekundarstufe I, Klasse 7–10)
 
-Stand: 21.12.2026, Themenplan (nur Planung, noch kein Paket gebaut). Vorbilder: [Geschichte-Themenplan](lehrplan-geschichte.md), [Physik-Lernpakete](physik-lehrplan-bw.md), Lernarten in [Mathe lernen](mathe-lernen.md).
+Stand: 21.12.2026, Themenplan. Gebaut und fachlich gegengelesen: alle 23 Pakete dieses Plans (22.12.2026). Vorbilder: [Geschichte-Themenplan](lehrplan-geschichte.md), [Physik-Lernpakete](physik-lehrplan-bw.md), Lernarten in [Mathe lernen](mathe-lernen.md).
 
 ## 1. Quelle und Stand
 

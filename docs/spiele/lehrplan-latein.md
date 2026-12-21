@@ -1,6 +1,6 @@
 # Latein-Lernpakete nach dem Bildungsplan Baden-Württemberg (Gymnasium, zweite Fremdsprache, Klasse 6–10)
 
-Stand: 21.12.2026, reiner Themenplan (noch kein Paket gebaut). Aufbau wie [Geschichte-Lernpakete](lehrplan-geschichte.md).
+Stand: 21.12.2026. Gebaut und fachlich gegengelesen: ein Grundstock von 5 Paketen unter `content/latein/` (22.12.2026), die übrigen Pakete dieses Plans stehen noch aus. Aufbau wie [Geschichte-Lernpakete](lehrplan-geschichte.md).
 
 ## 1. Quelle und Stand
 
