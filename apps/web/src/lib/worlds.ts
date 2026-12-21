@@ -178,6 +178,11 @@ export function filterWorlds(
   });
 }
 
+/** Hängt den Welt-Editor (#2116) in die Welt Mutschelbach ein, bevor sie lädt; schlägt das fehl, bleibt die Welt unbearbeitet. */
+function anbinden(): Promise<void> {
+  return import('./weltbauAnbindung').then((m) => m.anbinden()).catch(() => undefined);
+}
+
 const loadedUis = new Map<string, Promise<WorldUiComponent>>();
 
 export function loadWorldUi(worldId: string): Promise<WorldUiComponent> {
@@ -185,7 +190,7 @@ export function loadWorldUi(worldId: string): Promise<WorldUiComponent> {
   if (!promise) {
     const folder = worldFolders.get(worldId);
     const loader = folder ? uiFiles[`${folder}/src/ui/index.tsx`] : undefined;
-    promise = loader ? loader() : Promise.reject(new Error(`Unbekannte Welt: ${worldId}`));
+    promise = loader ? (worldId === 'mutschelbach' ? anbinden().then(() => loader()) : loader()) : Promise.reject(new Error(`Unbekannte Welt: ${worldId}`));
     promise.catch(() => loadedUis.delete(worldId));
     loadedUis.set(worldId, promise);
   }

@@ -48,3 +48,18 @@ describe('Welt Mutschelbach in Kenney-Optik (#2101)', () => {
     }
   });
 });
+
+describe('Bearbeiter-Haken (#2116)', () => {
+  it('holeSpielWelt wendet den gesetzten Bearbeiter an und ohne ihn die erzeugte Welt', async () => {
+    const { holeSpielWelt, setzeWeltBearbeiter, buildWelt } = await import('../src');
+    const roh = buildWelt();
+    expect(holeSpielWelt().teile.length).toBe(roh.teile.length);
+    setzeWeltBearbeiter((w) => ({ ...w, teile: w.teile.slice(0, 5) }));
+    try {
+      expect(holeSpielWelt().teile.length).toBe(5);
+    } finally {
+      setzeWeltBearbeiter(null);
+    }
+    expect(holeSpielWelt().teile.length).toBe(roh.teile.length);
+  });
+});

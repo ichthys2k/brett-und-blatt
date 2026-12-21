@@ -1048,7 +1048,7 @@ export function RumpelStage({
       const by = transport?.localMemberId ?? SELF_ID;
       finishedMsRef.current = info.raceMs;
       if (addFinish(boardRef.current, { by, ms: info.raceMs })) snapshotRevRef.current += 1;
-      transport?.sendEvent({ type: 'finish', by, ms: Math.round(info.raceMs), round: info.round });
+      transport?.sendEvent({ type: 'round-report', report: { by, ms: Math.round(info.raceMs), points: 0, round: info.round, stage: 'lauf' } });
     },
     [clock],
   );
