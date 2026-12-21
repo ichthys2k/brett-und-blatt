@@ -11,7 +11,7 @@ export const meta: WorldInfo = {
   cameras: ['third'],
   vrCamera: 'vrDiorama',
   howToPlay: [
-    'Laufe mit WASD oder den Pfeiltasten, mit Umschalt rennst du. Am Handy ziehst du mit dem Daumen.',
+    'Laufe mit WASD oder den Pfeiltasten, mit Umschalt rennst du; E benutzt Tische und Portale. Mit gezogener Maus oder Q und R siehst du dich um, am Controller mit dem rechten Stick. Am Handy ziehst du mit dem Daumen. Oben rechts schaltest du auf Vollbild.',
     'Die Stadtmauer hat drei Tore: das Tübinger Tor im Süden, das Nordtor und das Gartentor im Osten.',
     'Vor den Toren liegen Felder und Wald, im Süden fließt die Echaz, dahinter steigt die Achalm auf.',
     'Mit dem Raumcode laufen Freunde in derselben Stadt.',

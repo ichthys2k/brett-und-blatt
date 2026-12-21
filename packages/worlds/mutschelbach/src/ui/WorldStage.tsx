@@ -88,7 +88,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
     () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
     [welt],
   );
-  const state = useRef({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]] as [number, number, number], yaw: Math.PI });
+  const state = useRef({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]] as [number, number, number], yaw: Math.PI, pitch: 0.25 });
   const pose = useRef<AvatarPoseRefState>({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' });
   const keys = useRef(new Set<string>());
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -99,18 +99,31 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       keys.current.add(e.key.toLowerCase());
-      if (e.key.toLowerCase() === 'e') useKey.current?.();
+      if (e.key.toLowerCase() === 'e' || e.key === 'Enter') useKey.current?.();
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     const el = gl.domElement;
     let origin: { x: number; y: number } | null = null;
+    let last: { x: number; y: number } | null = null;
     const pd = (e: PointerEvent) => {
       origin = { x: e.clientX, y: e.clientY };
+      last = { x: e.clientX, y: e.clientY };
     };
     const pm = (e: PointerEvent) => {
-      if (origin && e.buttons) touch.current = { x: (e.clientX - origin.x) / 60, y: (e.clientY - origin.y) / 60 };
+      if (!origin || !e.buttons) return;
+      if (e.pointerType === 'mouse') {
+        // Maus: Ziehen dreht und neigt die Kamera um die Figur.
+        const s = state.current;
+        if (last) {
+          s.yaw -= (e.clientX - last.x) * 0.006;
+          s.pitch = Math.max(0, Math.min(1.1, s.pitch + (e.clientY - last.y) * 0.005));
+        }
+        last = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      touch.current = { x: (e.clientX - origin.x) / 60, y: (e.clientY - origin.y) / 60 };
     };
     const pu = () => {
       origin = null;
@@ -151,6 +164,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
       if (a && !padA.current) useKey.current?.();
       padA.current = a;
     }
+    // Umsehen: Q und E drehen die Kamera, rechter Stick dreht und neigt sie.
+    s.yaw += ((k.has('q') ? 1 : 0) - (k.has('r') ? 1 : 0)) * 1.8 * dt;
+    if (pad) {
+      const rx = Math.abs(pad.axes[2] ?? 0) > 0.2 ? (pad.axes[2] ?? 0) : 0;
+      const ry = Math.abs(pad.axes[3] ?? 0) > 0.2 ? (pad.axes[3] ?? 0) : 0;
+      s.yaw -= rx * 2.2 * dt;
+      s.pitch = Math.max(0, Math.min(1.1, s.pitch + ry * 1.2 * dt));
+    }
     const len = Math.hypot(fx, fz);
     let clip = 'stehen';
     let vx = 0;
@@ -189,7 +210,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
     // Kamera nie unter das Gelände: mindestens 1,2 m über dem Boden an ihrer Stelle.
     const camX = s.pos[0] + Math.sin(s.yaw) * camDist;
     const camZ = s.pos[2] + Math.cos(s.yaw) * camDist;
-    const camY = Math.max(s.pos[1] + 2.5 + (camDist / 9) * 3.5, welt.relief.y(camX, camZ) + 1.2);
+    const camY = Math.max(s.pos[1] + 2.5 + (camDist / 9) * 3.5 + s.pitch * camDist * 1.2, welt.relief.y(camX, camZ) + 1.2);
     camera.position.set(camX, camY, camZ);
     camera.lookAt(s.pos[0] - Math.sin(s.yaw) * 6, s.pos[1] + 2, s.pos[2] - Math.cos(s.yaw) * 6);
 
@@ -242,6 +263,17 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
 
 export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onOpenGame, onOpenPortal, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [vollbild, setVollbild] = useState(false);
+  useEffect(() => {
+    const on = () => setVollbild(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  const toggleVollbild = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void stageRef.current?.requestFullscreen?.();
+  };
   const useKey = useRef<(() => void) | null>(null);
   const act = () => {
     if (!near) return;
@@ -326,7 +358,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [connection, you, iceServerUrl, forceFallback]);
 
   return (
-    <div className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', width: '100%', height: '100dvh', background: '#bfe3f2' }}>
+    <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', width: '100%', height: '100dvh', background: '#bfe3f2' }}>
       <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
         <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} useKey={useKey} />
       </Canvas>
@@ -339,6 +371,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         ← Zurück
       </button>
       <div style={{ position: 'absolute', right: 12, top: 12, display: 'flex', gap: 8 }}>
+        <button type="button" data-action="fullscreen" onClick={toggleVollbild} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
+          {vollbild ? 'Vollbild beenden' : 'Vollbild'}
+        </button>
         {!you && onCreateRoom && (
           <button type="button" data-action="create-room" disabled={roomBusy} onClick={onCreateRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
             Raum öffnen
@@ -366,7 +401,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         </button>
       )}
       <div style={{ position: 'absolute', left: 12, bottom: 12, padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
-        {meta.name}: Pfeiltasten oder WASD gehen, Umschalt rennt, am Handy mit dem Daumen ziehen.
+        {meta.name}: WASD oder Pfeiltasten gehen, Umschalt rennt, Maus ziehen oder Q/R drehen die Kamera, E benutzt; am Handy mit dem Daumen ziehen.
       </div>
     </div>
   );
