@@ -6,7 +6,7 @@ import type { ClassView } from '@brett-und-blatt/online';
 import { useFeature } from '../../lib/features';
 import { paths } from '../../lib/router';
 import { FREE_MEADOW, addAnimals, animalsOf, clearMeadow, removeAnimals, loadStill, saveStill, type StillState } from '../../lib/stillarbeit';
-import { classCompanions, recentCompanions } from '../../lib/stillCompanions';
+import { classCompanionStats, classCompanions, recentCompanions } from '../../lib/stillCompanions';
 import { micAvailable, startMicMeter, type MicFailure, type MicMeter } from '../../lib/stillarbeitMic';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { FeatureOffRow } from '../FeatureOff';
@@ -365,6 +365,13 @@ export function ConsoleStillarbeit() {
                   setState(next);
                 }}
               />
+              {classTiere && meadow !== FREE_MEADOW && state.companions && (
+                <KnsInfoRow
+                  label="Tiere der Klasse"
+                  hint="Ein Kind meldet sein Passtier, wenn es die App mit seiner Klasse öffnet (höchstens alle 30 Minuten) und im Pass ein Tier gewählt hat. Kinder, die die App seit dem Freischalten nicht neu geladen haben, fehlen noch."
+                  value={classView ? `${classCompanionStats(classView).reported} von ${classCompanionStats(classView).kids} Kindern` : 'wird geladen'}
+                />
+              )}
               <KnsSliderRow label="Lautstärkeziel" hint="0 ist ganz leise, 100 sehr laut. Alles darüber gilt als laut; mit Mikrofon zeigt der Balken oben den Pegel." value={settings.target} min={TARGET_RANGE.min} max={TARGET_RANGE.max} step={TARGET_RANGE.step} onChange={(target) => update({ target })} format={(v) => String(v)} />
               <KnsSliderRow label="Dauer bis zum nächsten Tier" value={settings.secondsPerAnimal} min={SECONDS_RANGE.min} max={SECONDS_RANGE.max} step={SECONDS_RANGE.step} onChange={(secondsPerAnimal) => update({ secondsPerAnimal })} format={(v) => (v >= 60 ? `${Math.floor(v / 60)} Min.${v % 60 ? ` ${v % 60} s` : ''}` : `${v} s`)} />
               <KnsSliderRow label="Kurze Spitzen erlaubt" hint="So lange darf es laut sein, bevor Wolken aufziehen." value={settings.spikeSeconds} min={SPIKE_RANGE.min} max={SPIKE_RANGE.max} step={SPIKE_RANGE.step} onChange={(spikeSeconds) => update({ spikeSeconds })} format={(v) => `${v} s`} />
