@@ -34,7 +34,7 @@ const { rewardPartKey, claimQuest } = await import('../src/lib/questRewards');
 const { FEATURES, FEATURE_NAMES, featuresFromEnv } = await import('../../../packages/online/src');
 const { ConsoleStillarbeit } = await import('../src/console/stillarbeit/ConsoleStillarbeit');
 const { Meadow, petGait } = await import('../src/console/stillarbeit/Meadow');
-const { recentCompanions, classCompanions } = await import('../src/lib/stillCompanions');
+const { recentCompanions, classCompanions, classCompanionStats } = await import('../src/lib/stillCompanions');
 const { passBook } = await import('../src/lib/passes');
 const { figureFromSeed, withPassPet, passPet } = await import('../../../packages/engine/src');
 
@@ -243,6 +243,9 @@ describe('Begleittiere auf der Wiese (2D, Passtiere)', () => {
     expect(classCompanions(many)).toHaveLength(12);
     expect(classCompanions(null)).toEqual([]);
     expect(JSON.stringify(classCompanions(view))).not.toContain('Kind');
+    // Anzeige in den Einstellungen: Kinder ohne Leitung, davon mit gemeldetem Tier (Zeit und gültiger Text).
+    expect(classCompanionStats(view)).toEqual({ kids: 5, reported: 4 });
+    expect(classCompanionStats(null)).toEqual({ kids: 0, reported: 0 });
   });
 
   it('der Pass merkt sich, wann er zuletzt benutzt wurde, nur lokal', () => {

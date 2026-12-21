@@ -75,7 +75,7 @@
 @keyframes still-poof { 0% { scale: 0.3; opacity: 0.8; } 100% { scale: 3.2; opacity: 0; } }
 /* Wolken: die Tiere bleiben stehen, ducken sich und werden ruhig */
 .still-meadow[data-cloudy] .still-drift { animation-play-state: paused; }
-.still-meadow[data-cloudy] .still-pet [data-bone], .still-meadow[data-cloudy] .still-pet [data-gaze], .still-meadow[data-cloudy] .still-bob { animation: none; }
+.still-meadow[data-cloudy] .still-pet:not([data-leaving]) [data-bone], .still-meadow[data-cloudy] .still-pet:not([data-leaving]) [data-gaze], .still-meadow[data-cloudy] .still-bob:not([data-leaving]) { animation: none; }
 .still-meadow[data-cloudy] .still-duck { transform: scale(1.06, 0.84); }
 .still-meadow[data-cloudy] .still-pet [data-bone='head'] { translate: 0 5px; }
 .still-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
@@ -124,3 +124,7 @@
 .still-full-next { position: absolute; inset: auto 0 0 0; height: 4px; background: rgba(255, 255, 255, 0.15); }
 .still-full-next > span { display: block; height: 100%; background: #e6b450; transition: width 0.25s linear; }
 @media (prefers-reduced-motion: reduce) { .still-full-bar { transition: none; } }
+/* Scheue Tiere laufen seitlich aus dem Bild (Fluchtwelle); die Gangart der Tiere läuft dabei weiter. */
+.still-leave { animation: still-walk-out 3s cubic-bezier(0.5, 0, 0.85, 0.6) both; }
+@keyframes still-walk-out { 0% { translate: 0 0; opacity: 1; } 85% { opacity: 1; } 100% { translate: var(--from, 40px) 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .still-leave { animation: none; opacity: 0; } }

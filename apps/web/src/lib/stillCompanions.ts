@@ -49,3 +49,9 @@ export function classCompanions(view: Pick<ClassView, 'members'> | null | undefi
   }
   return out;
 }
+
+/** Wie viele Kinder der Klasse ein Passtier gemeldet haben (für die Anzeige in den Einstellungen; keine Namen). */
+export function classCompanionStats(view: Pick<ClassView, 'members'> | null | undefined): { kids: number; reported: number } {
+  const kids = (view?.members ?? []).filter((m) => !m.lead);
+  return { kids: kids.length, reported: kids.filter((m) => typeof m.seenAt === 'number' && typeof m.pet === 'string').length };
+}
