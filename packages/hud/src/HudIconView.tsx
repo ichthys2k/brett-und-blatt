@@ -10,6 +10,7 @@ export function HudIconView({ icon, size }: { icon: HudIcon | null | undefined; 
     return hasSprite(icon.name) ? <Icon name={icon.name as IconName} className="hud-icon hud-glyph" {...(size ? { size } : {})} /> : <IconPlaceholder className="hud-icon hud-glyph" {...(size ? { size } : {})} />;
   }
   if (icon.kind === 'item') return <HudItemIcon name={icon.name} {...(size ? { size } : {})} />;
+  if (icon.mask) return <span className="hud-icon hud-mask" style={{ maskImage: `url("${icon.src}")`, WebkitMaskImage: `url("${icon.src}")` }} aria-hidden="true" />;
   return <img className="hud-icon hud-image" src={icon.src} alt="" draggable={false} />;
 }
 

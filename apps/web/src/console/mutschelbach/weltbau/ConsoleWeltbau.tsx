@@ -45,8 +45,8 @@ import {
   type WeltBau,
 } from '@brett-und-blatt/weltbau';
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
-import { CommandDeck } from '@brett-und-blatt/hud';
-import { symbolIcon, type DeckCommand, type DeckSpec } from '@brett-und-blatt/hud/light';
+import { CommandDeck, MapLayers, Minimap, QuickBar, QuickRing } from '@brett-und-blatt/hud';
+import { initialLayers, symbolIcon, toggleLayer, type DeckCommand, type DeckSpec, type LayerState, type MinimapPoint } from '@brett-und-blatt/hud/light';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate, paths } from '../../../lib/router';
@@ -89,12 +89,22 @@ const TASTEN: ReadonlyArray<[string, string]> = [
   ['Entf', 'Auswahl löschen'],
   ['Strg+D', 'Auswahl kopieren'],
   ['Strg+Z / Strg+Y', 'Rückgängig / Wiederholen'],
+  ['F', 'Schnellring an der Maus'],
+  ['Umschalt + 1 bis 6', 'Schnellleiste'],
   ['Esc', 'Zurück zum Auswählen'],
 ];
 
 const glyph = (name: string) => ({ kind: 'glyph' as const, name });
 /** Symbole der Fußleiste je Werkzeug aus dem Symbolsatz „Befehle“. */
-const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', hex: 'gelaende', vorlage: 'vorlage' };
+const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', hex: 'gelaende', vorlage: 'vorlage', pipette: 'pipette' };
+
+/** Karten-Ebenen des Editors: je Farbe eine Bedeutung. */
+const EBENEN = [
+  { id: 'teile', label: 'Teile der Stadt', color: '#c98644', icon: symbolIcon('haus') },
+  { id: 'auswahl', label: 'Auswahl', color: '#d2562f', icon: symbolIcon('stern') },
+] as const;
+/** Angeheftete Werkzeuge der Schnellleiste (Umschalt + 1 bis 6). */
+const ANGEHEFTET: readonly Werkzeug[] = ['wahlen', 'setzen', 'haus', 'strasse', 'flaeche', 'pipette'];
 
 function werkstattDeck(werkzeug: Werkzeug, kannZurueck: boolean, kannVor: boolean): DeckSpec {
   const tool = (w: (typeof WERKZEUGE)[number]): DeckCommand => ({ id: w.id, label: w.name, icon: symbolIcon(WERKZEUG_SYMBOL[w.id]), hint: w.hilfe, pressed: werkzeug === w.id });
@@ -163,6 +173,15 @@ function Editor() {
   const doc = verlauf.jetzt;
   const angew = useMemo(() => anwenden(welt.teile, welt.blocker, doc), [welt, doc]);
   const boxen = useMemo(() => angew.teile.map((t) => (hasKenneyModel(t) ? placementBox(t) : null)), [angew]);
+  const karte = useMemo(() => {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const b of boxen) {
+      if (!b) continue;
+      minX = Math.min(minX, b.min[0]); maxX = Math.max(maxX, b.max[0]); minZ = Math.min(minZ, b.min[2]); maxZ = Math.max(maxZ, b.max[2]);
+    }
+    if (!Number.isFinite(minX)) { minX = -50; maxX = 50; minZ = -50; maxZ = 50; }
+    return { minX, maxX, minZ, maxZ };
+  }, [boxen]);
   const indexVonId = useMemo(() => new Map(angew.teile.map((t, i) => [t.id, i] as const)), [angew]);
   const zellen = useZellen(angew.teile);
 
@@ -183,6 +202,14 @@ function Editor() {
   const [suche, setSuche] = useState('');
   const [offen, setOffen] = useState<ReadonlySet<string>>(new Set(['Wände']));
   const [hinweis, setHinweis] = useState<{ text: string; weich: boolean } | null>(null);
+  const [ebenen, setEbenen] = useState<LayerState>(() => initialLayers(EBENEN));
+  const [ringMitte, setRingMitte] = useState<{ x: number; y: number } | null>(null);
+  const zeigerRef = useRef({ x: 600, y: 400 });
+  useEffect(() => {
+    const f = (e: PointerEvent) => void (zeigerRef.current = { x: e.clientX, y: e.clientY });
+    window.addEventListener('pointermove', f, { passive: true });
+    return () => window.removeEventListener('pointermove', f);
+  }, []);
   const [gespeichert, setGespeichert] = useState<'ja' | 'nein' | 'zugross'>('ja');
   const [meldung, setMeldung] = useState<string | null>(null);
   const [kameraZiel, setKameraZiel] = useState<{ x: number; z: number; dist: number; nonce: number } | null>(null);
@@ -197,6 +224,18 @@ function Editor() {
 
   const zustand = useRef<EditorZustand>(null as unknown as EditorZustand);
   zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, hexArt, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
+  const punkte = useMemo<MinimapPoint[]>(() => {
+    const gewaehlt = new Set(auswahl);
+    const out: MinimapPoint[] = [];
+    angew.teile.forEach((t, i) => {
+      const b = boxen[i];
+      if (!b) return;
+      const gew = gewaehlt.has(t.id);
+      if (gew ? !ebenen.auswahl : !ebenen.teile) return;
+      out.push({ id: t.id, kind: gew ? 'selected' : 'item', x: (b.min[0] + b.max[0]) / 2, z: (b.min[2] + b.max[2]) / 2 });
+    });
+    return out;
+  }, [angew, boxen, auswahl, ebenen]);
   const neuste = useRef({ doc, angew, auswahl, sel });
   neuste.current = { doc, angew, auswahl, sel };
 
@@ -265,6 +304,13 @@ function Editor() {
       const a = hexTauschen(t, zustand.current.hexArt);
       if (a) wende((d) => aendern(d, t, a));
     },
+    pipette(id) {
+      const t = neuste.current.angew.teile.find((x) => x.id === id);
+      if (!t) return;
+      setPaletteWahl({ kit: t.kit, model: t.model, name: t.model, skala: t.scale ?? 1, fest: !!t.solid });
+      setFest(!!t.solid);
+      setWerkzeug('setzen');
+    },
     hinweis(text, weich) {
       setHinweis(text ? { text, weich } : null);
     },
@@ -324,6 +370,11 @@ function Editor() {
         e.preventDefault();
       } else if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
+      } else if (e.shiftKey && /^Digit[1-6]$/.test(e.code)) {
+        const w = ANGEHEFTET[Number(e.code.slice(5)) - 1];
+        if (w) setWerkzeug(w);
+      } else if (k === 'f') {
+        setRingMitte({ ...zeigerRef.current });
       } else if (k === 'delete' || k === 'backspace') {
         e.preventDefault();
         loeschen();
@@ -725,7 +776,18 @@ function Editor() {
         </div>
 
         <div style={{ gridColumn: '1 / -1' }} data-testid="weltbau-fussleiste">
+          <QuickBar
+            commands={werkstattDeck(werkzeug, false, false).modes[0]!.grid.filter((x): x is DeckCommand => !!x).concat([{ id: 'pipette', label: 'Pipette', icon: symbolIcon('pipette'), hint: 'Teil aufnehmen' }])}
+            pinned={ANGEHEFTET}
+            onCommand={(cmd) => setWerkzeug(cmd.id as Werkzeug)}
+          />
           <CommandDeck
+            map={
+              <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }} data-testid="weltbau-karte">
+                <Minimap points={punkte} bounds={karte} size={120} names={{ item: 'Teile', selected: 'Auswahl' }} />
+                <MapLayers defs={EBENEN} state={ebenen} onToggle={(id) => setEbenen((s) => toggleLayer(s, id))} />
+              </div>
+            }
             spec={werkstattDeck(werkzeug, verlauf.zurueck.length > 0, verlauf.vor.length > 0)}
             mode="werkstatt"
             onCommand={(_, c) => {
@@ -749,6 +811,29 @@ function Editor() {
             }
           />
         </div>
+      </div>
+      <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 50 }}>
+        <QuickRing
+          title="Schnellring"
+          center={ringMitte}
+          items={[
+            { id: 'drehen', label: 'Drehen', icon: symbolIcon('drehen') },
+            { id: 'kopieren', label: 'Kopieren', icon: symbolIcon('kopieren'), disabled: sel.length === 0, reason: 'Erst Teile wählen' },
+            { id: 'loeschen', label: 'Löschen', icon: symbolIcon('loeschen'), disabled: sel.length === 0, reason: 'Erst Teile wählen' },
+            { id: 'pipette', label: 'Pipette', icon: symbolIcon('pipette') },
+            { id: 'karte', label: 'Karte und Ebenen', icon: symbolIcon('karte') },
+            { id: 'wahlen', label: 'Auswählen', icon: symbolIcon('auswaehlen') },
+          ]}
+          onPick={(id) => {
+            if (id === 'drehen') drehenAktion();
+            else if (id === 'kopieren') kopieren();
+            else if (id === 'loeschen') loeschen();
+            else if (id === 'pipette') setWerkzeug('pipette');
+            else if (id === 'wahlen') setWerkzeug('wahlen');
+            else if (id === 'karte') document.querySelector('[data-testid="weltbau-karte"]')?.scrollIntoView?.({ block: 'nearest' });
+          }}
+          onClose={() => setRingMitte(null)}
+        />
       </div>
     </ConsoleFrame>
   );

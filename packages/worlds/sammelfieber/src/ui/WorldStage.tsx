@@ -17,7 +17,9 @@ import {
   HudActionButton,
   HudRoot,
   KeyLegend,
+  MapLayers,
   Minimap,
+  QuickRing,
   MinimapWindow,
   RadialMenu,
   SelectionLayer,
@@ -57,6 +59,10 @@ import {
   type MinimapBounds,
   type MinimapPoint,
   type DeckSpec,
+  type LayerState,
+  initialLayers,
+  symbolIcon,
+  toggleLayer,
   type ScreenPoint,
   type SelectableUnit,
   type SelectionState,
@@ -784,6 +790,13 @@ const thumbsFor = (mode: string): ActionDef[] =>
   (SAMMEL_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])
     .map((id) => SAMMEL_HUD.actions.find((a) => a.id === id))
     .filter((a): a is ActionDef => Boolean(a));
+/** Karten-Ebenen: je Farbe eine Bedeutung. */
+const SAMMEL_LAYERS = [
+  { id: 'helfer', label: 'Helfer', color: '#7a4fb3', icon: symbolIcon('gruppe') },
+  { id: 'fund', label: 'Mutscheln', color: '#c98644', icon: symbolIcon('sammeln') },
+  { id: 'ziele', label: 'Korb und Ziele', color: '#d2562f', icon: symbolIcon('lager') },
+] as const;
+const LAYER_OF_KIND: Readonly<Record<MinimapPoint['kind'], string>> = { self: 'helfer', player: 'helfer', unit: 'helfer', selected: 'helfer', item: 'fund', goal: 'ziele', target: 'ziele' };
 const MAP_BOUNDS: MinimapBounds = { minX: -ARENA_HALF, maxX: ARENA_HALF, minZ: -ARENA_HALF, maxZ: ARENA_HALF };
 
 interface RemoteMemberAvatar {
@@ -1445,6 +1458,14 @@ export function SammelWorldView({
   const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   const [mode, setMode] = useState<SammelMode>('laufen');
   const [radialOpen, setRadialOpen] = useState(false);
+  const [layers, setLayers] = useState<LayerState>(() => initialLayers(SAMMEL_LAYERS));
+  const [ringCenter, setRingCenter] = useState<{ x: number; y: number } | null>(null);
+  const pointerPos = useRef({ x: 400, y: 300 });
+  useEffect(() => {
+    const f = (e: PointerEvent) => void (pointerPos.current = { x: e.clientX, y: e.clientY });
+    window.addEventListener('pointermove', f, { passive: true });
+    return () => window.removeEventListener('pointermove', f);
+  }, []);
   const [mapOpen, setMapOpen] = useState(false);
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const [selection, setSelection] = useState<SelectionState>(() => createSelection(SAMMEL_GROUPS));
@@ -1616,6 +1637,17 @@ export function SammelWorldView({
     ...(mode === 'befehlen' ? { onSlot: (i: number) => i < SAMMEL_GROUPS && pressGroupAt(i, false), onStoreSlot: (i: number) => i < SAMMEL_GROUPS && pressGroupAt(i, true) } : {}),
   });
   useHudPad({ spec: SAMMEL_HUD, mode, onAction: onHudAction, enabled: keysOn });
+  // Schnellring auf Tab (F winkt, die Maus bleibt für Auswahl und Befehle frei): öffnet an der Maus, Esc oder ein Befehl schließt.
+  useEffect(() => {
+    if (mode !== 'befehlen' || !keysOn) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Tab' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      setRingCenter({ ...pointerPos.current });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, keysOn]);
   const legend = useMemo(() => legendEntries(SAMMEL_HUD, mode, device), [mode, device]);
 
   // Auswahl in der Welt: Rahmen (Maus), Lasso (Finger), Antippen; Rechtsklick bzw. Antippen auf freiem Boden schickt.
@@ -1859,7 +1891,8 @@ export function SammelWorldView({
               ) : null,
             status: <StatusBars bars={bars} />,
             feed: <EventFeed lines={feed.lines} />,
-            minimap: <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
+            // Im Befehlen sitzt die Karte unten links in der Fußleiste, im Laufen steht sie in ihrer Zone.
+            minimap: mode === 'befehlen' ? null : <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
             ...(mode === 'befehlen'
               ? {
                   selection: (
@@ -1873,7 +1906,20 @@ export function SammelWorldView({
                       onStoreToggle={() => setStoring((v) => !v)}
                     />
                   ),
-                  commandCard: <CommandDeck spec={deck} mode="befehlen" onCommand={(_m, c) => onHudAction(c.id)} keysActive={keysOn} />,
+                  commandCard: (
+                    <CommandDeck
+                      spec={deck}
+                      mode="befehlen"
+                      onCommand={(_m, c) => onHudAction(c.id)}
+                      keysActive={keysOn}
+                      map={
+                        <div className="sfv-karte" style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+                          <Minimap points={mapPoints.filter((p) => layers[LAYER_OF_KIND[p.kind]])} bounds={MAP_BOUNDS} names={MAP_NAMES} size={112} onExpand={() => setMapOpen(true)} />
+                          <MapLayers defs={SAMMEL_LAYERS} state={layers} onToggle={(id) => setLayers((s) => toggleLayer(s, id))} />
+                        </div>
+                      }
+                    />
+                  ),
                 }
               : {}),
             modeButton: (
@@ -1912,6 +1958,17 @@ export function SammelWorldView({
             />
           )}
         </HudRoot>
+        {mode === 'befehlen' && (
+          <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 50 }}>
+            <QuickRing
+              title="Schnellring"
+              center={ringCenter}
+              items={deck.modes[0]!.grid.slice(0, 6).filter((c): c is NonNullable<typeof c> => !!c).map((c) => ({ id: c.id, label: c.label, icon: c.icon, ...(c.disabled ? { disabled: true, reason: c.reason } : {}) }))}
+              onPick={onHudAction}
+              onClose={() => setRingCenter(null)}
+            />
+          </div>
+        )}
 
       </div>
     </div>

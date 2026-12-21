@@ -228,6 +228,9 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         const c = zelleVon(p[0], p[1]);
         mal.current = { zellen: new Map([[`${c[0]},${c[1]}`, c]]), letzte: c, weg: z.werkzeug === 'strasseWeg' || e.shiftKey, ...(z.werkzeug === 'flaeche' ? { start: c } : {}) };
         setMalenAnzeige([c]);
+      } else if (z.werkzeug === 'pipette') {
+        const i = treffer(e);
+        if (i !== null) aktionen.current.pipette(z.teile[i]!.id);
       } else if (z.werkzeug === 'hex') {
         const i = treffer(e, true);
         if (i !== null) aktionen.current.hexAn(z.teile[i]!.id);
@@ -303,7 +306,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         }
         return;
       }
-      if (z.werkzeug === 'wahlen') {
+      if (z.werkzeug === 'wahlen' || z.werkzeug === 'pipette') {
         setHover(treffer(e));
         hinweisMelden(null);
       } else if (z.werkzeug === 'hex') {

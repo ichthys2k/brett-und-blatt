@@ -222,7 +222,7 @@ export function isDpadInput(input: string): boolean {
  * Belegt die Welt eine Eingabe selbst, ersetzt das die Grundbelegung dieser Eingabe (z. B. `V` = Vorlage drehen im Modus „bauen“).
  * In Modi mit `dpad: 'move'` entfallen alle Steuerkreuz-Bindungen (dort bewegt das Steuerkreuz die Figur).
  */
-export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes'>>, mode: string, device: InputDevice): InputBinding[] {
+export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes' | 'deck'>>, mode: string, device: InputDevice): InputBinding[] {
   const known = new Set(spec.actions.map((a) => a.id));
   const dpadMoves = spec.modes?.find((m) => m.id === mode)?.dpad === 'move';
   const usable = (x: InputBinding) => !(dpadMoves && isDpadInput(x.input));
@@ -361,11 +361,11 @@ const LEGEND_ORDER = ['jump', 'hecht', 'use', 'benutzen', 'secondary', 'bag', 'm
  * Einträge der Tastenleiste (`KeyLegend`) aus der Belegung des Modus für die zuletzt benutzte Eingabe: am Gamepad die
  * wichtigsten Aktionen und „Start Menü“, an Tastatur und Maus „WASD Laufen“ und die wichtigsten Aktionen; am Handy keine.
  */
-export function legendEntries(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes'>>, mode: string, device: InputDevice, max = KEY_LEGEND_MAX): LegendEntry[] {
+export function legendEntries(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes' | 'deck'>>, mode: string, device: InputDevice, max = KEY_LEGEND_MAX): LegendEntry[] {
   if (device === 'touch' || device === 'xr-controller' || device === 'xr-hand') return [];
   const pad = device === 'gamepad';
   const dev: InputDevice = pad ? 'gamepad' : 'keyboard';
-  const out: LegendEntry[] = pad ? [] : [{ key: 'WASD', verb: 'Laufen', action: null }];
+  const out: LegendEntry[] = pad ? [] : [{ key: spec.deck?.modes.some((m) => m.id === mode) ? 'Pfeile' : 'WASD', verb: 'Laufen', action: null }];
   const rank = (id: ActionId) => (LEGEND_ORDER.includes(id) ? LEGEND_ORDER.indexOf(id) : LEGEND_ORDER.length);
   const actions = [...spec.actions].sort((a, b) => rank(a.id) - rank(b.id));
   const room = Math.max(0, max - (pad ? 1 : 0));

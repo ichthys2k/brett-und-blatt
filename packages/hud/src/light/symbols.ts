@@ -44,13 +44,13 @@ export const SYMBOL_NAMES = Object.keys(P) as readonly string[];
 export type SymbolName = keyof typeof P;
 
 /** Das Strichsymbol als SVG-Text (Strichfarbe `color`). */
-export function symbolSvg(name: string, color = '#e8edf4'): string {
+export function symbolSvg(name: string, color = '#000'): string {
   const body = P[name];
   if (!body) throw new Error(`Unbekanntes Befehlssymbol „${name}“`);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 }
 
-/** Symbol als `HudIcon` (Bild aus Datenadresse, ohne Netz). */
-export function symbolIcon(name: string, color?: string): HudIcon {
-  return { kind: 'image', src: `data:image/svg+xml;utf8,${encodeURIComponent(symbolSvg(name, color))}` };
+/** Symbol als `HudIcon` (Bild aus Datenadresse, ohne Netz), als Maske: Es nimmt die Textfarbe der Umgebung an. */
+export function symbolIcon(name: string): HudIcon {
+  return { kind: 'image', mask: true, src: `data:image/svg+xml;utf8,${encodeURIComponent(symbolSvg(name))}` };
 }
