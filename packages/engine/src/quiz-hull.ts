@@ -1,6 +1,6 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import { checkTypedAnswer } from './math/answer';
-import { TEXT_TOLERANCE_OPTION, textToleranceOf, type TextTolerance } from './math/textAnswer';
+import { TEXT_TOLERANCE_OPTION, textToleranceOf, type TextTolerance, type TypingRule } from './math/textAnswer';
 import { toolField } from './math/latex';
 import { isComparisonOptions } from './math/rational';
 import { isLegalMove } from './module-helpers';
@@ -37,6 +37,8 @@ export interface QuizQuestion {
   traps?: string[];
   /** Getippte Antwort muss wie die Lösung geschrieben sein (#1129). */
   strict?: boolean;
+  /** Strenge Prüfung getippter Antworten dieser Karte (`tippen::genau`, `tippen::akzente`); geht der Stufe der Partie vor. */
+  typing?: TypingRule;
   /** Antwortform in Worten (Hinweisstufe 1); steht auch in der Sicht. */
   form?: string;
   /** Hinweis zum Ansatz (Hinweisstufe 2); steht auch in der Sicht, enthält nie die Lösung. */
@@ -110,8 +112,8 @@ export function tolerantOption() {
 }
 
 /** Welche der Antworten meint ein getippter Text (gleichwertig)? −1: keine. */
-export function typedOption(question: Pick<QuizQuestion, 'options'>, text: string, textLevel?: TextTolerance): number {
-  return question.options.findIndex((o) => checkTypedAnswer(text, o, false, undefined, textLevel, question.options.filter((r) => r !== o)));
+export function typedOption(question: Pick<QuizQuestion, 'options' | 'typing'>, text: string, textLevel?: TextTolerance): number {
+  return question.options.findIndex((o) => checkTypedAnswer(text, o, false, undefined, question.typing ?? textLevel, question.options.filter((r) => r !== o)));
 }
 
 const HIDDEN_RNG: RngState = [0, 0, 0, 0];
@@ -137,6 +139,7 @@ export function questionsFromOption(options: Options, rng: Rng): { name: string;
         ...(item.info ? { info: item.info } : {}),
         ...(traps && traps.some((t) => t !== '-') ? { traps: order.map((i) => traps[i] ?? '-') } : {}),
         ...(item.strict ? { strict: true } : {}),
+        ...(item.typing ? { typing: item.typing } : {}),
         ...(item.form ? { form: item.form } : {}),
         ...(item.hint ? { hint: item.hint } : {}),
         ...(item.speech ? { speech: item.speech } : {}),
@@ -285,7 +288,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const q = state.quiz.questions[state.quiz.asked[seat]! % state.quiz.questions.length]!;
       if (move.type === 'quizAnswer') return answer(state, seat, move.option === q.correct, move.option);
       if (move.type === 'quizTyped') {
-        const right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, state.quiz.textLevel, q.options.filter((_, i) => i !== q.correct));
+        const right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, q.typing ?? state.quiz.textLevel, q.options.filter((_, i) => i !== q.correct));
         return answer(state, seat, right, right ? q.correct : typedOption(q, move.text, state.quiz.textLevel));
       }
       const rng = new Rng(state.quiz.rng);

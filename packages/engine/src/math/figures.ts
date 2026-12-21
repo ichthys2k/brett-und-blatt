@@ -7,8 +7,12 @@
  *
  * Farben: Linien und Schrift in `currentColor` (passt zu hell und dunkel), gefüllte Plättchen in einem festen Orange.
  */
+import { MAP_FIGURES } from '../geo/maps';
+import { CHEM_FIGURES } from '../chem/chemFigures';
+import { GEO_FIGURES } from './geoFigures';
 import { PHYSICS_FIGURES } from './physicsFigures';
 import { ZONE_FIGURES } from './zoneBoards';
+import { flattenMusicCall, isMusicFigureName, MUSIC_FIGURES, musicArgs, musicSound, type SoundNote } from '../music/figures';
 import { MathError } from './rational';
 
 export interface Figure {
@@ -27,6 +31,10 @@ interface FigureDef {
   check: (a: number[]) => void;
   draw: (a: number[]) => { w: number; h: number; body: string };
   alt: (a: number[]) => string;
+  /** Braucht nachgeladene Daten (Karten, #2006): lädt sie; null, wenn schon alles da ist. */
+  prepare?: (a: number[]) => Promise<void> | null;
+  /** Kennungen statt Zahlen im Aufruf (`karte(europa; FR)`): übersetzt sie in Zahlen und zurück; `read` wirft `MathError`. */
+  words?: { read: (parts: readonly string[]) => number[]; write: (a: readonly number[]) => string[] };
 }
 
 const ACCENT = '#e8590c';
@@ -1787,7 +1795,11 @@ const PLUS_FIGURES: Record<string, FigureDef> = {
 };
 Object.assign(FIGURES, PLUS_FIGURES);
 Object.assign(FIGURES, PHYSICS_FIGURES);
+Object.assign(FIGURES, GEO_FIGURES);
 Object.assign(FIGURES, ZONE_FIGURES);
+Object.assign(FIGURES, MAP_FIGURES);
+Object.assign(FIGURES, MUSIC_FIGURES);
+Object.assign(FIGURES, CHEM_FIGURES);
 
 /** Ecken von Original, Bild und Zentrum der Streckung. */
 function streckungPoints([k, zx, zy, ...r]: number[]): [number, number][] {
@@ -1824,14 +1836,29 @@ export function checkFigureShape(name: string, count: number): void {
 /** Der Code im Bildfeld, z. B. `figur:uhr(3; 45)`. */
 export function figureCode(fig: Figure): string {
   checkFigure(fig);
+  const words = FIGURES[fig.name]!.words;
+  if (words) return `${PREFIX}${fig.name}(${words.write(fig.args).join('; ')})`;
   return `${PREFIX}${fig.name}(${fig.args.map((x) => String(Math.round(x * 1e6) / 1e6)).join('; ')})`;
 }
 
 /** Liest einen Code; null, wenn er kein gültiges Bild beschreibt. */
 export function parseFigure(code: string): Figure | null {
-  const m = CODE.exec(code.trim());
+  const m = CODE.exec(flattenMusicCall(code.trim()));
   if (!m) return null;
-  const parts = m[2]!.trim() ? m[2]!.split(';').map((s) => s.trim()) : [];
+  const raw = m[2]!.trim() ? m[2]!.split(';').map((s) => s.trim()) : [];
+  const words = Object.prototype.hasOwnProperty.call(FIGURES, m[1]!) ? FIGURES[m[1]!]!.words : undefined;
+  if (words) {
+    try {
+      const fig = { name: m[1]!, args: words.read(raw) };
+      checkFigure(fig);
+      return fig;
+    } catch (e) {
+      if (e instanceof MathError) return null;
+      throw e;
+    }
+  }
+  // Musikfiguren (#2006) nehmen auch Wörter: `noten(violin; c1)`.
+  const parts = isMusicFigureName(m[1]!) ? musicArgs(m[1]!, raw) : raw;
   if (parts.some((p) => !/^-?\d+(?:\.\d+)?$/.test(p))) return null;
   const fig = { name: m[1]!, args: parts.map(Number) };
   try {
@@ -1843,14 +1870,22 @@ export function parseFigure(code: string): Figure | null {
   }
 }
 
+/** Lädt, was das Bild zum Zeichnen braucht (Karten); null, wenn `figureSvg` sofort zeichnen kann oder der Code ungültig ist. */
+export function prepareFigure(code: string): Promise<void> | null {
+  const fig = parseFigure(code);
+  return (fig && FIGURES[fig.name]!.prepare?.(fig.args)) || null;
+}
+
 /**
  * Das Bild als vollständiges SVG (mit `role="img"` und Beschreibung); null bei ungültigem Code. `standalone`: als eigene Datei (Anki,
  * Karteikasten über `<img>`) – mit weißem Grund und fester Schriftfarbe, weil `currentColor` dort nicht von der Seite erbt.
+ * Karten brauchen nachgeladene Daten: Bis `prepareFigure(code)` fertig ist, kommt auch für sie null.
  */
 export function figureSvg(code: string, options: { standalone?: boolean } = {}): string | null {
   const fig = parseFigure(code);
   if (!fig) return null;
   const def = FIGURES[fig.name]!;
+  if (def.prepare?.(fig.args)) return null;
   const { w, h, body } = def.draw(fig.args);
   const alt = def.alt(fig.args).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const ground = options.standalone ? `<rect x="0" y="0" width="${fmt(w)}" height="${fmt(h)}" fill="#ffffff"/>` : '';
@@ -1864,6 +1899,15 @@ export function figureMediaSvg(fileName: string): string | null {
   return code ? figureSvg(code, { standalone: true }) : null;
 }
 
+/** Der Inhalt einer Musikfigur als Klang (#2006); null bei allen anderen Bildern, ungültigem Code und Figuren ohne Ton. */
+export function soundOf(code: string): SoundNote[] | null {
+  const fig = parseFigure(code);
+  return fig && musicSound(fig.name, fig.args);
+}
+
+/** Ist das eine Musikfigur (Notenbild oder Hörbeispiel, #2006)? Ohne sie ist die Frage nicht lösbar. */
+export const isMusicFigure = (image: string | undefined | null): image is string => isMathFigure(image) && isMusicFigureName(/^figur:([a-z]+)/.exec(image)?.[1] ?? '');
+
 /** Beschreibung für Bildschirmleser; leer bei ungültigem Code. */
 export function figureAlt(code: string): string {
   const fig = parseFigure(code);
@@ -1874,11 +1918,26 @@ export function figureAlt(code: string): string {
 export function figureFileName(code: string): string | null {
   const fig = parseFigure(code);
   if (!fig) return null;
+  const words = FIGURES[fig.name]!.words;
+  if (words) return `figur-${[fig.name, ...words.write(fig.args)].join('-').toLowerCase()}.svg`;
   return `figur-${fig.name}${fig.args.map((x) => `-${String(Math.round(x * 1e6) / 1e6).replace('-', 'm').replace('.', 'p')}`).join('')}.svg`;
 }
 
 /** Umkehrung von `figureFileName`: der Code zu einem Mediennamen, sonst null. */
 export function figureFromFileName(name: string): string | null {
+  // Karten (#2006) tragen Kennungen im Dateinamen: `figur-karte-europa-fr-de.svg`.
+  const words = /^figur-([a-z]+)((?:-[a-z0-9]+)*)\.svg$/i.exec(name);
+  if (words && Object.prototype.hasOwnProperty.call(FIGURES, words[1]!) && FIGURES[words[1]!]!.words) {
+    const fig = parseFigure(`${PREFIX}${words[1]}(${words[2]!.split('-').filter(Boolean).join('; ')})`);
+    return fig && figureCode(fig);
+  }
+  // Musikfiguren (#2006) dürfen im Dateinamen Wörter tragen: `figur-noten-violin-c1-fis1.svg`.
+  const music = /^figur-([a-z]+)((?:-[a-z0-9]+)*)\.svg$/.exec(name);
+  if (music && isMusicFigureName(music[1]!)) {
+    const values = music[2]!.split('-').filter(Boolean).map((p) => (/^m?\d+(?:p\d+)?$/.test(p) ? p.replace('m', '-').replace('p', '.') : p));
+    const fig = parseFigure(`${PREFIX}${music[1]}(${values.join('; ')})`);
+    return fig && figureCode(fig);
+  }
   const m = /^figur-([a-z]+)((?:-m?\d+(?:p\d+)?)*)\.svg$/.exec(name);
   if (!m) return null;
   const args = m[2]!.split('-').filter(Boolean).map((p) => p.replace('m', '-').replace('p', '.'));

@@ -148,7 +148,7 @@ export function applyLearnMove(state: DrachenspielState, seat: SeatId, move: Dra
     chosen = move.option;
     right = chosen === q.correct;
   } else if (move.type === 'learnTyped') {
-    right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, learn.textLevel, q.options.filter((_, i) => i !== q.correct));
+    right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, q.typing ?? learn.textLevel, q.options.filter((_, i) => i !== q.correct));
     chosen = right ? q.correct : typedOption(q, move.text, learn.textLevel);
   } else if (move.type === 'learnBot') {
     const rng = new Rng(learn.rng);

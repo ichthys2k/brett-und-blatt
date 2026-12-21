@@ -33,7 +33,12 @@
  *   `figure` = `figur:uhr(3; 45)`.
  * - Werkzeug (#1775): ein Antwort-Werkzeug statt des Eingabefelds, z. B. `schriftlich(minus; a; b)` (siehe `tools.ts`); die Aufgabe trägt dann
  *   `tool` = `schriftlich(minus; 532; 278)`. Fehlt es, bleibt es beim Eingabefeld.
+ *   - `musik:<art>` (#2006): Tonname, Intervall, Tonart, Notenwert … als Wort („fis“, „kleine Terz“), siehe `music/formats.ts` und
+ *     `docs/spiele/werkzeuge-musik.md`; im Feld „Bild“ gehen dort auch Wörter (`noten(violin; t)`), dazu die Funktionen aus `music/functions.ts`.
+ *   - `chemie:<art>` (#2006): Formel, Stoffname, Elementsymbol, Reaktionsgleichung …; die Variable dazu heißt `s: stoff(H2O|CO2)`,
+ *     `z: element(1-20)` oder `g: gleichung(leicht)`, siehe `chem/formats.ts` und `docs/spiele/werkzeuge-chemie.md`.
  * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund, sgn (Vorzeichen −1, 0, 1), vergleich(a; b) (−1, 0, 1; #1387)
+ * Seit #2006 auch summe, mittel, maxstelle, minstelle (Stelle ab 1) und aridmonate(t1; …; t12; n1; …; n12).
  * (Werte mit „;“ oder „, “ trennen).
  */
 import type { Rng } from '../random';
@@ -45,6 +50,10 @@ import { checkCondition, evalExpr, evalSurd, exprVariables, parseCondition, pars
 import { approxRational, formatSurd, surd, surdEq, surdToNumber, surdToTex, type Surd } from './surd';
 import { add, cmp, COMPARISON_SIGNS, formatDecimal, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
 import { splitMath } from '../anki/math';
+import { flattenMusicCall, isMusicFigureName, musicArgs } from '../music/figures';
+import { chemFigureWord } from '../chem/chemFigures';
+import { chemNearby, chemTex, chemTraps, chemVariable, isChemFormat } from '../chem/formats';
+import { isMusicFormat, musicNearby } from '../music/formats';
 import { formatQuantity, formatQuantityTex, parseTolerance, parseUnit, unitText, type Unit } from './units';
 
 export interface TaskTemplateSource {
@@ -163,6 +172,8 @@ function parseVariable(line: string): VarSpec {
   if (!NAME.test(name)) throw new MathError(`Ungültiger Variablenname „${name}“`);
   if (!choice) return { name, kind: 'calc', expr: parseExpr(m[2]!) };
   const body = m[2]!.trim();
+  const chem = chemVariable(body);
+  if (chem) return { name, kind: 'list', values: chem.map((v) => rat(v)) };
   if (body.includes('|')) return { name, kind: 'list', values: body.split('|').map((v) => number(v, name)) };
   const range = /^(.+?)\s*\.\.\s*(.+?)(?:\s+(?:schritt|step)\s+(.+))?$/i.exec(body);
   if (!range) return { name, kind: 'list', values: [number(body, name)] };
@@ -266,8 +277,9 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
   const errors = parseErrorRules(splitStatements(source.errors ?? ''));
   for (const rule of errors) known(rule.expr, `Fehlerregel ${rule.id}`);
   const formatText = (source.format ?? '').trim();
-  const strict = formatText.endsWith('!');
-  const figure = parseFigureField(source.figure ?? '');
+  // Musik-Formate sind immer genau: „cis-Moll“ ist kein Tippfehler von „fis-Moll“ (#2006).
+  const strict = formatText.endsWith('!') || isMusicFormat(format) || isChemFormat(format);
+  const figure = parseFigureField(source.figure ?? '', names);
   if (figure) for (const arg of figure.args) known(arg, 'Bild');
   const tool = parseToolField(source.tool ?? '');
   if (tool) for (const arg of tool.args) known(arg, 'Werkzeug');
@@ -275,13 +287,16 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
 }
 
 /** Feld „Bild“: `name(ausdruck; ausdruck …)`; leer ergibt null. */
-function parseFigureField(text: string): { name: string; args: Expr[] } | null {
-  const t = text.replace(/<br\s*\/?>/gi, ' ').trim();
+function parseFigureField(text: string, names: ReadonlySet<string>): { name: string; args: Expr[] } | null {
+  const t = flattenMusicCall(text.replace(/<br\s*\/?>/gi, ' ').trim());
   if (!t) return null;
   const m = /^([a-zäöü]+)\s*\(([\s\S]*)\)$/i.exec(t);
   if (!m) throw new MathError(`Bild „${t}“: erwartet z. B. uhr(h; m) oder zehnerfeld(a)`);
   const name = m[1]!.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue');
-  const args = splitStatements(m[2]!).map((a) => parseExpr(a));
+  const parts = splitStatements(m[2]!);
+  // Musikfiguren (#2006) nehmen auch Wörter (`violin`, `fis1`); Variablen der Vorlage gehen vor.
+  // Ebenso Chemie-Figuren (`lewis(H2O)`, `energiediagramm(exo)`).
+  const args = (isMusicFigureName(name) ? musicArgs(name, parts, names) : parts.map((p, i) => (names.has(p) ? p : String(chemFigureWord(name, p, i) ?? p)))).map((a) => parseExpr(a));
   checkFigureShape(name, args.length);
   return { name, args };
 }
@@ -307,6 +322,7 @@ function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Ratio
  * Zahl ungegliedert, sonst läse man „12 345/7“ als gemischte Zahl (#1387); in einer Formel werden Gruppen zu `\,`.
  */
 function placeholderText(value: Rational, format: NumberFormat, before: string, after: string, inMath: boolean, root?: Surd, unit?: Unit): string {
+  if (inMath && isChemFormat(format)) return `{${chemTex(ratToNumber(value), format)}}`;
   let plain = root ? formatSurd(root) : unit ? formatQuantity(value, unit) : formatRational(value, format);
   if (/\/\s*$/.test(before) || /^\s*\//.test(after)) plain = plain.split(GROUP_SEPARATOR).join('');
   const text = inMath ? (root ? surdToTex(root) : unit ? formatQuantityTex(value, unit) : numberTextToTex(plain)) : plain;
@@ -372,6 +388,8 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
             if (text.startsWith('≈')) throw new MathError('Werkzeug: nur endliche Dezimalzahlen');
             return text;
           }
+          // Klaviertaste (#2006): Töne mit Vorzeichen sind Zehntel (fis' = 3,1).
+          if (template.tool!.name === 'taste') return String(ratToNumber(v));
           // Gerade (#1811): die Steigung darf ein Bruch sein, geschrieben „z/n“.
           if (template.tool!.name === 'gerade' && v.d !== 1 && template.tool!.args[0] === a) return `${v.n}/${v.d}`;
           if (v.d !== 1 || (v.n < 0 && !SIGNED_TOOLS.includes(template.tool!.name))) throw new MathError(`Werkzeug: nur ganze Zahlen ${SIGNED_TOOLS.includes(template.tool!.name) ? '' : 'ab 0'}`.trim());
@@ -462,13 +480,16 @@ export function speechParts(template: CompiledTemplate, task: TaskInstance): Tas
   return parts;
 }
 
+/** Bei Musikbildern (#2006) steckt die Aufgabe im Bild („Wie heißt diese Note?“): gleicher Text mit anderem Bild ist eine neue Aufgabe. */
+const isMusicTask = (task: TaskInstance): boolean => isMusicFigureName(/^figur:([a-z]+)/.exec(task.figure ?? '')?.[1] ?? '');
+
 /** Bis zu `count` verschiedene Aufgaben (verschiedene Texte) aus einer Vorlage. */
 export function instantiateMany(template: CompiledTemplate, rng: Rng, count: number): TaskInstance[] {
   const out: TaskInstance[] = [];
   for (let i = 0; i < count * 4 && out.length < count; i++) {
     const task = instantiate(template, rng);
     if (!task) break;
-    if (!out.some((t) => t.prompt === task.prompt)) out.push(task);
+    if (!out.some((t) => t.prompt === task.prompt && (t.figure === task.figure || !isMusicTask(task)))) out.push(task);
   }
   return out;
 }
@@ -540,6 +561,8 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
       if (!(e instanceof MathError)) throw e;
     }
   }
+  // Formeln und Reaktionsgleichungen (#2006) bringen ihre typischen Fehler mit, z. B. Indizes statt Koeffizienten verändert.
+  if (isChemFormat(task.format)) for (const t of chemTraps(ratToNumber(task.value), task.format)) if (!seen.has(t.text) && seen.add(t.text)) out.push(t);
   return out;
 }
 
@@ -614,6 +637,17 @@ export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, c
     }
   };
   const correct = formatRational(value, format);
+  if (isChemFormat(format)) return chemNearby(ratToNumber(value), format, rng, count);
+  if (isMusicFormat(format)) {
+    const texts = musicNearby(ratToNumber(value), format).flatMap((v) => {
+      try {
+        return [formatRational(rat(Math.round(v * 1200), 1200), format)];
+      } catch {
+        return [];
+      }
+    });
+    return rng.shuffle([...new Set(texts)].filter((t) => t !== correct).slice(0, Math.max(count, 5))).slice(0, count);
+  }
   // Vergleichszeichen: Es gibt genau zwei falsche (#1387).
   if (format === 'zeichen') return rng.shuffle(COMPARISON_SIGNS.filter((s) => s !== correct)).slice(0, count);
   /** Kandidaten zweiter Wahl: nur, wenn die ersten nicht reichen. */

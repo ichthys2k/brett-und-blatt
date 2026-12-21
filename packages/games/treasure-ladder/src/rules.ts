@@ -515,13 +515,14 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
   if (move.type === 'answer' || move.type === 'typed') {
     // Getippt (#1129): richtig, wenn gleichwertig zur Lösung; sonst die gleichwertige falsche Antwort (für den typischen Fehler) oder keine.
     const solution = state.question.options[state.question.correct] ?? '';
-    const strict = state.custom?.find((q) => q.id === state.question.id)?.strict;
+    const own = state.custom?.find((q) => q.id === state.question.id);
+    const textLevel = own?.typing ?? state.textLevel;
     const option =
       move.type === 'answer'
         ? move.option
-        : checkTypedAnswer(move.text, solution, strict, undefined, state.textLevel, state.question.options.filter((_, i) => i !== state.question.correct))
+        : checkTypedAnswer(move.text, solution, own?.strict, undefined, textLevel, state.question.options.filter((_, i) => i !== state.question.correct))
           ? state.question.correct
-          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel, state.question.options.filter((r) => r !== o)));
+          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o, false, undefined, textLevel, state.question.options.filter((r) => r !== o)));
     const typedText = move.type === 'typed' ? { typedText: move.text.trim() } : {};
     const correct = option === state.question.correct;
     const events: GameEvent[] = [{ type: 'answered', correct, stage: state.stage }];

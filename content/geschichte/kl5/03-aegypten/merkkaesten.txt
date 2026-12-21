@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl5-03-merkkaesten","name":"Geschichte Klasse 5 – Ägypten als Hochkultur (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-03:mk-nil	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Jedes Jahr trat der {{c1::Nil}} über die Ufer. Auf den Feldern blieb fruchtbarer {{c2::Schlamm}} zurück.	Die Nilschwemme	Ohne die Flut wäre der Boden trocken und wenig ertragreich gewesen.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:mk-vorraete	Brett & Blatt::Geschichte::Ägypten als Hochkultur	In {{c1::Speichern}} sammelte man Getreide, damit die Menschen auch nach einer schlechten {{c2::Ernte}} genug zu essen hatten.	Vorräte anlegen	Blieb die Flut zu niedrig, wuchs auf vielen Feldern kaum etwas.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:mk-gesellschaft	Brett & Blatt::Geschichte::Ägypten als Hochkultur	An der Spitze der Gesellschaft stand der {{c1::Pharao}}. Die größte Gruppe waren die {{c2::Bauern}}.	Aufbau der Gesellschaft	Dazwischen standen Beamte, Priester, Schreiber und Handwerker.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:mk-pyramiden	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Pyramiden waren {{c1::Gräber}} für Könige. Der tote Körper wurde als {{c2::Mumie}} haltbar gemacht.	Pyramiden und Mumien	In die Gräber legte man auch Speisen, Möbel und Schmuck.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:mk-schrift	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Die Ägypter schrieben mit Bildzeichen, den {{c1::Hieroglyphen}}. Als Schreibmaterial nutzten sie {{c2::Papyrus}}.	Schrift	Schreiber hielten damit zum Beispiel fest, wie viel Korn abgegeben wurde.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:mk-arbeitsteilung	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Weil die Bauern mehr ernteten, als sie selbst brauchten, konnten andere besondere {{c1::Berufe}} ausüben. Das nennt man {{c2::Arbeitsteilung}}.	Arbeitsteilung	Töpferinnen, Steinmetze, Schreiber und Priester lebten vom Überschuss der Felder.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:mk-totengericht	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Beim Totengericht wurde das {{c1::Herz}} des Toten gegen eine {{c2::Feder}} gewogen.	Das Totengericht	Die Feder gehörte der Göttin Maat, die für Wahrheit und Ordnung stand.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:mk-zeitrechnung	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Bei Jahren vor Christus gilt: Je {{c1::größer}} die Zahl, desto {{c2::länger}} liegt das Jahr zurück.	Jahre vor Christus	2600 v. Chr. war früher als 1300 v. Chr.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:mk-herrschaft	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Herrscht ein Einzelner und wird die Macht vererbt, spricht man von einer {{c1::Monarchie}}. Der Glaube an viele Götter heißt {{c2::Polytheismus}}.	Fachbegriffe zu Herrschaft und Religion	Beides trifft auf das alte Ägypten zu.			fach::geschichte klasse::5 niveau::e

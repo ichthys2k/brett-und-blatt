@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Biologie 9
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-virus","name":"Biologie Klasse 9 – Virus (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:biologie:zonen-virus	Brett & Blatt::Biologie 9::Bakterien und Viren	{{c1::image-occlusion:ellipse:left=.6907:top=.2353:rx=.0324:ry=.0407:oi=1}}<br>{{c2::image-occlusion:polygon:left=.262:top=.328:points=.459,.795 .42,.783 .384,.762 .351,.734 .322,.699 .298,.659 .28,.615 .268,.567 .262,.517 .263,.467 .271,.418 .285,.371 .305,.328 .334,.353 .317,.39 .305,.43 .298,.472 .297,.515 .302,.557 .313,.598 .328,.636 .348,.67 .373,.699 .401,.723 .432,.741 .465,.752:oi=1}}<br>{{c3::image-occlusion:polygon:left=.5:top=.4:points=.638,.4 .638,.6 .5,.7 .5,.66 .61,.58 .61,.42:oi=1}}<br>{{c4::image-occlusion:polygon:left=.406:top=.359:points=.406,.444 .424,.404 .453,.37 .484,.359 .518,.363 .557,.378 .588,.407 .59,.457 .582,.511 .582,.555 .576,.593 .556,.624 .529,.644 .5,.652 .471,.644 .44,.615 .418,.578 .422,.544 .429,.511 .415,.478:oi=1}}	"<img src=""figur-virus.svg"">"	Virus	Mit seinen Oberflächenproteinen dockt das Virus an eine passende Wirtszelle an.<br>Die Virushülle umgibt manche Viren; Seife kann sie zerstören.<br>Das Kapsid ist eine Kapsel aus Eiweiß, die die Erbinformation schützt.<br>Die Erbinformation enthält den Bauplan für neue Viren; vermehren können sie sich nur in einer Wirtszelle.	Oberflächenprotein<br>Virushülle<br>Kapsid (Eiweißkapsel)<br>Erbinformation	2	Bakterien und Viren	fach::biologie klasse::9 niveau::g niveau::m niveau::e

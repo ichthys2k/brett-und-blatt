@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Biologie 10
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-dna","name":"Biologie Klasse 10 – DNA (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:biologie:zonen-dna	Brett & Blatt::Biologie 10::DNA	{{c1::image-occlusion:ellipse:left=.7471:top=.2593:rx=.0353:ry=.0444:oi=1}}<br>{{c2::image-occlusion:polygon:left=.7:top=.589:points=.7,.637 .729,.589 .776,.607 .776,.667 .729,.685:oi=1}}<br>{{c3::image-occlusion:polygon:left=.482:top=.596:points=.482,.596 .671,.596 .671,.678 .482,.678 .5,.637:oi=1}}<br>{{c4::image-occlusion:polygon:left=.447:top=.37:points=.447,.37 .494,.37 .494,.459 .447,.459:oi=1}}<br>{{c5::image-occlusion:polygon:left=.171:top=.248:points=.176,.274 .195,.256 .218,.248 .239,.255 .259,.274 .271,.31 .288,.344 .326,.353 .371,.352 .416,.348 .453,.352 .463,.379 .462,.415 .463,.45 .453,.478 .417,.483 .371,.481 .325,.484 .282,.485 .246,.482 .218,.47 .203,.438 .194,.4 .182,.366 .174,.333 .171,.301:oi=1}}	"<img src=""figur-dna.svg"">"	DNA-Abschnitt	Phosphat und Zucker bilden abwechselnd das Rückgrat des DNA-Strangs.<br>Am Zucker hängt die Base; Zucker und Phosphat bilden das Rückgrat des DNA-Strangs.<br>Die Reihenfolge der vier Basen Adenin, Thymin, Cytosin und Guanin speichert die Erbinformation.<br>Wasserstoffbrücken halten die Basenpaare zusammen: zwei bei Adenin und Thymin, drei bei Cytosin und Guanin.<br>Ein Nukleotid ist ein DNA-Baustein aus Phosphat, Zucker und einer Base.	Phosphat<br>Zucker (Desoxyribose)<br>Base<br>Wasserstoffbrücken<br>Nukleotid	3	DNA	fach::biologie klasse::10 niveau::m niveau::e

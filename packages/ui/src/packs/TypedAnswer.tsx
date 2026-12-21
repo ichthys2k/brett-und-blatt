@@ -52,6 +52,8 @@ export function TypedAnswer({
           maxLength={maxLength}
           inputMode={signs ? 'text' : 'decimal'}
           autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
           spellCheck={false}
           disabled={disabled}
           onChange={(e) => setText(e.target.value)}

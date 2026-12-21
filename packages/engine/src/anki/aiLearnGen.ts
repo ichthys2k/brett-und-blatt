@@ -1,5 +1,6 @@
 import { BUB_ESTIMATE_FIELDS, BUB_EVENT_FIELDS, BUB_QUIZ_FIELDS, BUB_TERM_FIELDS } from './gameNotetypes';
 import { clozeGaps } from './learnItems';
+import { yearText } from './years';
 
 /*
  * KI-Erstellung von Lernkarten (#1053, Vorhaben #1051): reine Logik ohne Netz. Je Lernart ein festes Antwortschema
@@ -361,7 +362,7 @@ export function cardSummary(kind: AiLearnKind, fields: readonly string[]): { tit
     case 'estimate':
       return { title: at('Frage'), detail: `${at('Zahl')} ${at('Einheit')} (zwischen ${at('Min')} und ${at('Max')})`.trim() };
     case 'event':
-      return { title: at('Ereignis'), detail: at('Jahr') };
+      return { title: at('Ereignis'), detail: yearText(at('Jahr')) };
     case 'term':
       return { title: at('Begriff'), detail: at('Erklärung') };
     case 'pair':

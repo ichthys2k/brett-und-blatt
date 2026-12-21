@@ -2,8 +2,10 @@ import { findClozes, replaceClozes } from './clozeParse';
 import { fractionToTex } from '../math/rational';
 import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
-import { figureFromFileName } from '../math/figures';
+import { figureFromFileName, isMusicFigure } from '../math/figures';
+import { musicAnswerForm } from '../music/formats';
 import { zoneBoard, zoneBoardOfImage, zoneCount } from '../math/zoneBoards';
+import { isChemFormat, isFormulaFormat } from '../chem/formats';
 import { answerToolError } from '../math/tools';
 import { formulaCards, formulaTasks, parseFormula } from '../math/formula';
 import { Rng } from '../random';
@@ -20,9 +22,18 @@ import {
   BUB_TERM_NOTETYPE_ID,
   BUB_TASK_NOTETYPE_ID,
   BUB_ZONES_NOTETYPE_ID,
+  BUB_SENTENCE_NOTETYPE_ID,
+  BUB_WORDFORMS_FIELDS,
+  BUB_WORDFORMS_NOTETYPE_ID,
 } from './gameNotetypes';
 import { parseOcclusion } from './occlusion';
+import { characterTool } from '../lang/characters';
+import { readWordForms, wordFormQuestions, type WordFormSource } from '../lang/wordForms';
+import { WordFormError } from '../lang/paradigm';
+import { sentenceProblem, sentenceQuestions, type SentenceSource } from '../sentence';
 import { decodeEntities } from './text';
+import { formatYear, parseEventYear } from './years';
+import { isTypingRule, TYPING_FORMS, typingRuleOf, type TypingRule } from '../math/textAnswer';
 import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
 
 /*
@@ -37,7 +48,7 @@ import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
 
 export type { LearnKind } from '../types';
 
-export const LEARN_KINDS: readonly LearnKind[] = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll', 'task', 'hotspot'];
+export const LEARN_KINDS: readonly LearnKind[] = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll', 'task', 'hotspot', 'sentence'];
 
 export const LEARN_KIND_LABELS: Readonly<Record<LearnKind, { one: string; many: string }>> = {
   pair: { one: 'Paar', many: 'Paare' },
@@ -50,6 +61,7 @@ export const LEARN_KIND_LABELS: Readonly<Record<LearnKind, { one: string; many: 
   poll: { one: 'Umfrage', many: 'Umfragen' },
   task: { one: 'Aufgabenvorlage', many: 'Aufgabenvorlagen' },
   hotspot: { one: 'Bild mit Zonen', many: 'Bilder mit Zonen' },
+  sentence: { one: 'Satz', many: 'Sätze' },
 };
 
 // ---------------------------------------------------------------- Lerneinträge
@@ -103,6 +115,8 @@ export interface ChoiceItem extends LearnBase {
   form?: string;
   /** Hinweis der Aufgabe (Hinweisstufe 2): ein Satz zum Ansatz, ohne die Lösung. Steht auch in der Sicht. */
   hint?: string;
+  /** Strenge Prüfung getippter Antworten (Schlagwort `tippen::genau` bzw. `tippen::akzente`); fehlt sie, gilt die Stufe der Partie. */
+  typing?: TypingRule;
 }
 
 export interface ClozeGap {
@@ -137,6 +151,7 @@ export interface EstimateItem extends LearnBase {
 export interface EventItem extends LearnBase {
   kind: 'event';
   event: string;
+  /** Jahr; vor Christus negativ (−753), nie 0. Anzeigen über `formatYear`. */
   year?: number;
   /** Platz in einer Reihe (1 = zuerst), wenn kein Jahr bekannt ist. */
   rank?: number;
@@ -213,12 +228,22 @@ export interface HotspotItem extends LearnBase {
   info?: string;
 }
 
-export type LearnItem = PairItem | ChoiceItem | ClozeItem | EstimateItem | EventItem | TermItem | ProfileItem | PollItem | TaskItem | HotspotItem;
+/**
+ * Satz mit Auszeichnung (#2006, `docs/spiele/werkzeuge-satz.md`): Wortarten, Satzglieder, Kommas oder Wortstellung. Spiele bekommen daraus Auswahlfragen
+ * (`deriveItems(…, 'choice')`), beim Tippen mit dem Werkzeug `satz(…)`, nie die Lernart selbst.
+ */
+export interface SentenceItem extends LearnBase, SentenceSource {
+  kind: 'sentence';
+}
+
+export type LearnItem = PairItem | ChoiceItem | ClozeItem | EstimateItem | EventItem | TermItem | ProfileItem | PollItem | TaskItem | HotspotItem | SentenceItem;
 export type LearnItemOf<K extends LearnKind> = Extract<LearnItem, { kind: K }>;
 
 /** Hinweisstufe 1: in welcher Form die Antwort erwartet wird (nur Schreibweise, nie der Wert). */
 export function answerForm(format: string | undefined, strict: boolean | undefined, unit: unknown): string | undefined {
   if (unit) return 'mit Einheit';
+  const music = musicAnswerForm(format);
+  if (music) return music;
   switch (format) {
     case 'bruch': return strict ? 'als vollständig gekürzter Bruch, z. B. 3/4' : 'als Bruch, z. B. 3/4';
     case 'gemischt': return 'als gemischte Zahl, z. B. 1 1/2';
@@ -360,6 +385,16 @@ const ROLES = {
     level: ['stufe', 'level'],
     category: ['thema', 'kategorie', 'category'],
   },
+  sentence: {
+    sentence: ['satz'],
+    task: ['aufgabe'],
+    names: ['kennungen'],
+    more: ['weitere'],
+    given: ['vorgabe'],
+    info: ['erklärung'],
+    level: ['stufe', 'level'],
+    category: ['thema', 'kategorie', 'category'],
+  },
 } as const satisfies Record<LearnKind, Record<string, readonly string[]>>;
 
 /** Die Rollen einer Lernart (für den Dialog „Was ist was?“), z. B. Quizfrage: question, correct, wrong1 … */
@@ -399,6 +434,11 @@ export const LEARN_ROLE_LABELS: Readonly<Record<string, string>> = {
   answers: 'Antworten',
   occlusion: 'Bildmasken',
   labels: 'Beschriftungen',
+  sentence: 'Satz mit Auszeichnung',
+  task: 'Aufgabe',
+  names: 'Kennungen',
+  more: 'Weitere',
+  given: 'Vorgabe',
   title: 'Titel',
 };
 
@@ -440,6 +480,8 @@ const KIND_BY_ID: Readonly<Record<number, LearnKind>> = {
   [BUB_FACT_BOX_NOTETYPE_ID]: 'cloze',
   [BUB_FORMULA_NOTETYPE_ID]: 'task',
   [BUB_ZONES_NOTETYPE_ID]: 'hotspot',
+  [BUB_SENTENCE_NOTETYPE_ID]: 'sentence',
+  [BUB_WORDFORMS_NOTETYPE_ID]: 'choice',
 };
 
 /**
@@ -524,6 +566,58 @@ function formulaItemsOf(note: AnkiNote, nt: AnkiNotetype, base: LearnBase): Lear
   }
 }
 
+/** Die Felder einer Wortformen-Notiz in der Reihenfolge des Notiztyps als Text (#2006). */
+export function wordFormSourceOf(fields: readonly string[]): WordFormSource {
+  const get = (name: (typeof BUB_WORDFORMS_FIELDS)[number]): string => fieldText(fields[BUB_WORDFORMS_FIELDS.indexOf(name)] ?? '').trim();
+  return { word: get('Wort'), language: get('Sprache'), paradigm: get('Paradigma'), stems: get('Stammformen'), meaning: get('Bedeutung'), rows: get('Reihen'), fixed: get('Feste Formen'), questions: get('Fragen') };
+}
+
+/** Fragen je Notiz: Das Bilden der Formen ist teuer, Stapel werden oft gelesen. */
+const wordFormCache = new WeakMap<AnkiNote, { fields: string; items: Omit<ChoiceItem, keyof LearnBase | 'kind'>[]; keys: string[] }>();
+
+/**
+ * Notiz „Wortformen“ (#2006): eine gewöhnliche Auswahlfrage je Form (`<guid>#<form>`), damit jedes Lernspiel sie ohne Änderung nimmt. Getippt zählen
+ * Akzente immer; beim Bestimmen gilt jede richtige Bestimmung, darum dort die nachsichtige Prüfung. Fehlerhafte Angaben meldet `wordFormProblem`.
+ */
+function wordFormItemsOf(note: AnkiNote, base: LearnBase): LearnItem[] {
+  const fields = note.fields.join('\u001f');
+  let found = wordFormCache.get(note);
+  if (found?.fields !== fields) {
+    try {
+      const questions = wordFormQuestions(readWordForms(wordFormSourceOf(note.fields)), note.guid);
+      found = { fields, keys: questions.map((q) => q.key), items: questions.map(({ key: _k, kind, ...q }) => ({ ...q, ...(kind === 'bestimmen' ? {} : { typing: typingRuleOf(note.tags) ?? 'akzente' }) })) };
+    } catch (e) {
+      if (!(e instanceof WordFormError)) throw e;
+      found = { fields, keys: [], items: [] };
+    }
+    wordFormCache.set(note, found);
+  }
+  const text = (name: (typeof BUB_WORDFORMS_FIELDS)[number]): string => fieldText(note.fields[BUB_WORDFORMS_FIELDS.indexOf(name)] ?? '').trim();
+  const level = parseNumber(text('Stufe') || tagValue(note.tags, 'stufe') || '');
+  const category = text('Thema') || tagValue(note.tags, 'thema');
+  const info = text('Erklärung');
+  return found.items.map((q, i) => {
+    // Beim Bestimmen darf das Schlagwort tippen::… nicht streng prüfen: mehrere Bestimmungen sind richtig.
+    const tags = q.typing ? base.tags : base.tags?.filter((t) => !/^tippen::/i.test(t));
+    return { ...base, ...(tags ? { tags } : {}), id: `${base.id}#${found.keys[i]!}`, ...(level !== null ? { level } : {}), ...(category ? { category } : {}), kind: 'choice', ...q, wrong: [...q.wrong], ...(info ? { info } : {}) };
+  });
+}
+
+/** Die Felder einer Satz-Notiz in der Reihenfolge des Notiztyps (Satz, Aufgabe, Erklärung, Kennungen, Weitere, Vorgabe) als Text. */
+export function sentenceSourceOf(fields: readonly string[]): SentenceSource {
+  const [sentence = '', task = '', info = '', names = '', more = '', given = ''] = fields;
+  const labels = fieldList(names);
+  const lines = fieldText(more).split('\n').map((l) => l.trim()).filter(Boolean);
+  return {
+    text: fieldText(sentence).replace(/\s+/g, ' '),
+    task: fieldText(task),
+    ...(labels.length ? { names: labels } : {}),
+    ...(lines.length ? { more: lines } : {}),
+    ...(fieldText(given) ? { given: fieldText(given) } : {}),
+    ...(fieldText(info) ? { info: fieldText(info) } : {}),
+  };
+}
+
 function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckName: string | undefined): LearnItem | null {
   const raw = (role: string): string => {
     const i = mapping.fields[role];
@@ -582,7 +676,7 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
     }
     case 'event': {
       const event = text('event');
-      const year = num('year');
+      const year = parseEventYear(text('year')) ?? undefined;
       const rank = num('rank');
       if (!event || (year === undefined && rank === undefined)) return null;
       return { ...base, kind: 'event', event, ...extra({ year, rank, series: opt('series'), info: opt('info'), source: opt('source') }) };
@@ -615,6 +709,11 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       const numbers = parseOcclusion(occlusion).map((s) => s.n).sort((a, b) => a - b);
       if (numbers.length !== labels.length || numbers.some((n, i) => n !== i + 1)) return null;
       return { ...base, kind: 'hotspot', board, occlusion, labels, ...extra({ title: opt('title'), info: opt('info') }) };
+    }
+    case 'sentence': {
+      const item: SentenceItem = { ...base, kind: 'sentence', ...sentenceSourceOf(['sentence', 'task', 'info', 'names', 'more', 'given'].map(raw)) };
+      // Fehlerhafte Auszeichnung zeigt die Inhaltsprüfung (`sentenceProblem`); hier fällt die Notiz weg.
+      return sentenceProblem(item) === null ? item : null;
     }
   }
 }
@@ -682,6 +781,11 @@ export function learnItemsOf(col: AnkiCollection, deckIds?: readonly number[], m
       items.push(...formulaItemsOf(note, nt, { id: note.guid, noteId: note.id, ...(deckName ? { deck: deckName } : {}), ...tags }));
       continue;
     }
+    if (nt.id === BUB_WORDFORMS_NOTETYPE_ID) {
+      const deckName = decks.get(note.did)?.name;
+      items.push(...wordFormItemsOf(note, { id: note.guid, noteId: note.id, ...(deckName ? { deck: deckName } : {}), ...(note.tags.length ? { tags: [...note.tags] } : {}) }));
+      continue;
+    }
     let mapping = mappings?.[nt.id];
     if (!mapping) {
       if (!suggested.has(nt.id)) suggested.set(nt.id, suggestMapping(nt));
@@ -735,16 +839,37 @@ export function distractorsFor(correct: string, pool: readonly DistractorCandida
     .map((x) => x.c.text);
 }
 
-/** Falsche Zahlen nahe bei `value` (für Schätz- und Jahresfragen ohne Pool), gerundet wie der Wert. */
-function nearbyNumbers(value: number, rng: Rng, n: number, isYear = false): string[] {
+/**
+ * Falsche Jahre nahe bei `year`: gleiche Zeitrechnung (nie über das Jahr 0 hinweg), nicht in der Zukunft, und vor Christus so rund wie das
+ * Jahr selbst (2600 v. Chr. → 2300, 2900 …).
+ */
+function nearbyYears(year: number, rng: Rng, n: number): string[] {
   const out = new Set<string>();
-  const step = isYear ? Math.max(1, Math.round(Math.abs(2026 - value) / 10)) : 0;
+  const size = Math.abs(year);
+  let step = Math.max(1, Math.min(Math.round(Math.abs(2026 - year) / 10), Math.round(size / 5)));
+  if (year < 0) {
+    let round = 1;
+    while (size % (round * 10) === 0) round *= 10;
+    step = Math.max(1, Math.round(size / 10 / round)) * round;
+  }
+  let guard = 0;
+  while (out.size < n && guard++ < 40) {
+    const candidate = year + (rng.int(9) - 4 || 5) * step;
+    if (candidate === 0 || candidate < 0 !== year < 0 || (candidate > 2026 && year <= 2026)) continue;
+    out.add(formatYear(candidate));
+  }
+  return [...out];
+}
+
+/** Falsche Zahlen nahe bei `value` (für Schätzfragen ohne Pool), gerundet wie der Wert. */
+function nearbyNumbers(value: number, rng: Rng, n: number): string[] {
+  const out = new Set<string>();
   const decimals = Number.isInteger(value) ? 0 : Math.min(3, String(value).split('.')[1]?.length ?? 0);
   const fmt = (x: number) => (decimals ? x.toFixed(decimals).replace('.', ',') : String(Math.round(x)));
   const factors = rng.shuffle([0.5, 0.75, 1.25, 1.5, 2, 3]);
   let guard = 0;
   while (out.size < n && guard++ < 40) {
-    const candidate = isYear ? value + (rng.int(9) - 4 || 5) * step : value === 0 ? rng.int(10) + 1 : value * factors[guard % factors.length]!;
+    const candidate = value === 0 ? rng.int(10) + 1 : value * factors[guard % factors.length]!;
     const text = fmt(candidate);
     if (text !== fmt(value)) out.add(text);
   }
@@ -782,7 +907,7 @@ function toPairs(items: readonly LearnItem[], rng?: Rng): PairItem[] {
         out.push({ ...baseOf(item), kind: 'pair', a: item.question, b: withUnit(item.value, item.unit) });
         break;
       case 'event':
-        if (item.year !== undefined) out.push({ ...baseOf(item), kind: 'pair', a: item.event, b: fmtNumber(item.year) });
+        if (item.year !== undefined) out.push({ ...baseOf(item), kind: 'pair', a: item.event, b: formatYear(item.year) });
         break;
       case 'task':
         if (rng) for (const { base, task } of taskInstances(item, rng)) out.push({ ...base, kind: 'pair', a: task.prompt, b: fractionToTex(task.answer) });
@@ -831,29 +956,35 @@ const shortLabel = (label: string): string => label.replace(/\s*\([^)]*\)/g, '')
 function hotspotChoices(item: HotspotItem, rng: Rng, wrongCount: number): ChoiceItem[] {
   const k = item.labels.length;
   const lead = item.title ? `${item.title}: ` : '';
+  // Tafeln mit eigenen Fragetexten, z. B. Periodensystem „Wo steht Natrium?“ (#2006)
+  const ask = zoneBoard(item.board)?.ask;
+  // Eine Zeile je Zone im Feld „Erklärung“ (#2006): Jede Frage zeigt nur den Satz zu ihrem Teil, sonst gilt der Text für alle.
+  const lines = (item.info ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const infoOf = (n: number): string | undefined => (lines.length === k ? lines[n - 1] : item.info);
   const out: ChoiceItem[] = [];
   for (let n = 1; n <= k; n++) {
     const label = item.labels[n - 1]!;
+    const info = infoOf(n);
     const otherLabels = [...new Set(item.labels.filter((l, i) => i !== n - 1 && key(l) !== key(label)))];
     const otherNumbers = Array.from({ length: k }, (_, i) => String(i + 1)).filter((v) => v !== String(n));
     out.push({
       ...baseOf(item, `#was-${n}`),
       kind: 'choice',
-      question: `${lead}Was ist markiert?`,
+      question: `${lead}${ask?.what ?? 'Was ist markiert?'}`,
       correct: label,
       wrong: rng.shuffle(otherLabels).slice(0, wrongCount),
       image: `figur:${item.board}(${n})`,
-      ...(item.info ? { info: item.info } : {}),
+      ...(info ? { info } : {}),
     });
     out.push({
       ...baseOf(item, `#wo-${n}`),
       kind: 'choice',
-      question: `${lead}Wo ist der Teil ‚${shortLabel(label)}‘?`,
+      question: `${lead}${ask?.where(shortLabel(label)) ?? `Wo ist der Teil ‚${shortLabel(label)}‘?`}`,
       correct: String(n),
       wrong: rng.shuffle(otherNumbers).slice(0, wrongCount),
       image: `figur:${item.board}(0)`,
       tool: `zone(${item.board})`,
-      ...(item.info ? { info: item.info } : {}),
+      ...(info ? { info } : {}),
     });
   }
   return out;
@@ -861,9 +992,15 @@ function hotspotChoices(item: HotspotItem, rng: Rng, wrongCount: number): Choice
 
 /**
  * Zeichnet diese Auswahlfrage ein Bild, das nur die Oberfläche mit Bildern zeigen kann (eine Bildtafel, #2012)? Spiele ohne Bildanzeige filtern
- * solche Fragen heraus (`LearnPicker` ohne `images`).
+ * solche Fragen heraus (`LearnPicker` ohne `images`). Notenbilder, Hörfragen und Karten (#2006) zählen ebenso.
  */
-export const needsImage = (item: LearnItem): boolean => item.kind === 'choice' && zoneBoardOfImage(item.image) !== null;
+export const needsImage = (item: LearnItem): boolean => item.kind === 'choice' && (zoneBoardOfImage(item.image) !== null || isMusicFigure(item.image) || /^figur:karte\(/.test(item.image ?? ''));
+
+/** Strenge Tipp-Prüfung einer Notiz (Schlagwort `tippen::…`) als Felder der Auswahlfrage, samt Hinweis zur Schreibweise. */
+function typingFields(item: LearnItem): Pick<ChoiceItem, 'typing' | 'form'> {
+  const typing = item.kind === 'choice' && item.typing ? item.typing : typingRuleOf(item.tags);
+  return typing ? { typing, form: (item.kind === 'choice' && item.form) || TYPING_FORMS[typing] } : {};
+}
 
 /** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
 function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): ChoiceItem[] {
@@ -872,7 +1009,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   const closed = new Set<ChoiceItem>();
   const profiles = items.filter((i): i is ProfileItem => i.kind === 'profile');
   for (const item of items) {
-    if (item.kind === 'choice') drafts.push(item);
+    if (item.kind === 'choice') drafts.push({ ...item, ...typingFields(item) });
     else if (item.kind === 'task') {
       // Erst typische Fehler aus den Fehlerregeln (#1128), dann Antworten aus der Nähe der Lösung im selben Format; nie aus anderen Aufgaben.
       for (const { base, task, compiled } of taskInstances(item, rng)) {
@@ -884,7 +1021,9 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         const speech = speechParts(compiled, task);
         const draft: ChoiceItem = { ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(task.tool ? { tool: task.tool } : {}), ...(answerForm(task.format, task.strict, task.unit) ? { form: answerForm(task.format, task.strict, task.unit)! } : {}), ...(item.hint ? { hint: item.hint } : {}), ...(item.info ? { info: item.info } : {}), ...(speech && speech.length > 1 ? { speech: speech.map((p) => p.text) } : {}) };
         drafts.push(draft);
-        if (task.format === 'zeichen') closed.add(draft);
+        // Formeln und Reaktionsgleichungen (#2006) prüft die Formel-Regel: Groß- und Kleinschreibung zählt (CO ist nicht Co).
+        if (isFormulaFormat(task.format)) Object.assign(draft, { typing: 'formel', form: TYPING_FORMS.formel });
+        if (task.format === 'zeichen' || isChemFormat(task.format)) closed.add(draft);
       }
     } else if (item.kind === 'hotspot') {
       // Zwei Fragen je Zone (#2012); beide mit fester Auswahl: Falschantworten nur aus derselben Tafel, nie aus anderen Notizen.
@@ -892,14 +1031,22 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         drafts.push(draft);
         closed.add(draft);
       }
+    } else if (item.kind === 'sentence') {
+      // Fragen zu Wortarten, Satzgliedern, Kommas und Wortstellung (#2006), alle mit fester Auswahl aus demselben Satz.
+      for (const { key: part, ...q } of sentenceQuestions(item, rng, wrongCount)) {
+        const draft: ChoiceItem = { ...baseOf(item, `#${part}`), kind: 'choice', ...q };
+        drafts.push(draft);
+        closed.add(draft);
+      }
     } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
-    else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
+    else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: formatYear(item.year), wrong: nearbyYears(item.year, rng, wrongCount), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'term') {
       const question = item.explanation ?? item.hints[0];
-      if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}) });
+      if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}), ...typingFields(item) });
     } else if (item.kind !== 'profile' && item.kind !== 'poll') {
-      // Paare mit gleichen Seiten (Bildpaare wie 🐶 ↔ 🐶) ergeben keine Frage.
-      for (const pair of toPairs([item], rng)) if (key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [] });
+      // Paare mit gleichen Seiten (Bildpaare wie 🐶 ↔ 🐶) ergeben keine Frage; bei strenger Prüfung zählt auch „essen“ ↔ „Essen“ als verschieden.
+      const typing = typingFields(item);
+      for (const pair of toPairs([item], rng)) if (typing.typing ? pair.a !== pair.b : key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [], ...typing });
     }
   }
   // Steckbriefe: „Wer hat am meisten …?“ je Wert, aus Gruppen von vier Karten.
@@ -919,6 +1066,8 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
       }
     }
   }
+  // Französische Wörter mit strenger Prüfung bekommen die Sonderzeichen-Leiste (#2006).
+  for (const d of drafts) if (!d.tool && d.typing && d.typing !== 'formel' && d.tags?.some((t) => /^fach::franz(?:oe|ö)sisch$/i.test(t)) && /^[\p{L}\s'’.,;:!?()/-]+$/u.test(d.correct)) Object.assign(d, { tool: characterTool('fr') });
   const pool: DistractorCandidate[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}) }));
   return drafts.map((d) => {
     if (d.wrong.length >= wrongCount || closed.has(d)) return d.wrong.length > wrongCount ? { ...d, wrong: d.wrong.slice(0, wrongCount), ...(d.traps ? { traps: d.traps.slice(0, wrongCount) } : {}) } : d;
@@ -932,7 +1081,13 @@ function toEstimates(items: readonly LearnItem[], rng?: Rng): EstimateItem[] {
   const out: EstimateItem[] = [];
   for (const item of items) {
     if (item.kind === 'estimate') out.push(item);
-    else if (item.kind === 'event' && item.year !== undefined) out.push({ ...baseOf(item), kind: 'estimate', question: `In welchem Jahr: ${item.event}?`, value: item.year, unit: '', ...(item.info ? { info: item.info } : {}) });
+    else if (item.kind === 'event' && item.year !== undefined) out.push({
+        ...baseOf(item),
+        kind: 'estimate',
+        // Vor Christus wird die Jahreszahl selbst geschätzt (753 mit Einheit „v. Chr.“), nicht −753.
+        ...(item.year < 0 ? { question: `In welchem Jahr vor Christus: ${item.event}?`, value: -item.year, unit: 'v. Chr.', min: 1 } : { question: `In welchem Jahr: ${item.event}?`, value: item.year, unit: '' }),
+        ...(item.info ? { info: item.info } : {}),
+      });
     else if (item.kind === 'profile') for (const v of item.values) out.push({ ...baseOf(item, `#${key(v.label)}`), kind: 'estimate', question: `${v.label}: ${item.name}?`, value: v.value, unit: v.unit });
     // Vorlagen mit Dezimal- oder ganzzahliger Lösung als Überschlag (Prozent und Brüche lassen sich schlecht schätzen).
     else if (item.kind === 'task' && rng)
@@ -1036,7 +1191,7 @@ export const LEARN_NAME_MAX = 60;
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint', 'typing'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
@@ -1045,10 +1200,11 @@ const OPTION_FIELDS = {
   poll: ['question', 'answers', 'level', 'category'],
   task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'figure', 'info', 'level', 'category', 'tool', 'hint'],
   hotspot: ['board', 'occlusion', 'labels', 'title', 'info', 'level', 'category'],
+  sentence: ['text', 'task', 'names', 'more', 'given', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
 const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict']);
-const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps', 'labels']);
+const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps', 'labels', 'names', 'more']);
 
 export interface LearnOptionValue<K extends LearnKind = LearnKind> {
   /** Name des Stoffs (z. B. Stapelname), für die Anzeige. */
@@ -1152,6 +1308,7 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     poll: ['question'],
     task: ['prompt', 'variables', 'solution'],
     hotspot: ['board', 'labels'],
+    sentence: ['text', 'task'],
   };
   if (required[kind].some((f) => out[f] === undefined)) return null;
   // Listen und Pflichtfelder auffüllen, die nicht leer sein dürfen bzw. als leer fehlen dürfen.
@@ -1161,6 +1318,7 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     out.wrong ??= [];
     if (out.strict !== undefined) out.strict = out.strict === 1;
     if (out.strict === false) delete out.strict;
+    if (out.typing !== undefined && !isTypingRule(out.typing)) delete out.typing;
     // Das Werkzeug ist Beiwerk (#1775): Unbrauchbares fällt weg, die Frage bleibt (mit Eingabefeld).
     if (out.tool !== undefined && answerToolError(out.tool as string) !== null) delete out.tool;
     // Fehlerregeln nur, wenn sie zu den Falschantworten passen (#1128).
@@ -1171,6 +1329,7 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     if ((out.gaps as ClozeGap[]).length === 0) return null;
   }
   if (kind === 'estimate') out.unit ??= '';
+  if (kind === 'event' && out.year === 0) delete out.year;
   if (kind === 'event' && out.year === undefined && out.rank === undefined) return null;
   if (kind === 'term') {
     out.taboo ??= [];
@@ -1179,7 +1338,9 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
   if (kind === 'profile') out.values ??= [];
   if (kind === 'poll' && (!Array.isArray(out.answers) || out.answers.length < 2)) return null;
   // Bildzonen (#2012): Der Server kennt nur eingebaute Tafeln; die Beschriftungen müssen zur Zahl der Zonen passen.
-  if (kind === 'hotspot' && (zoneBoard(out.board as string) === undefined || (out.labels as string[]).length !== zoneCount(out.board as string))) return null;
+  if (kind === 'hotspot' && (zoneCount(out.board as string) === 0 || (out.labels as string[]).length !== zoneCount(out.board as string))) return null;
+  // Sätze (#2006): nur mit gültiger Auszeichnung.
+  if (kind === 'sentence' && sentenceProblem(out as unknown as SentenceItem) !== null) return null;
   // Vorlagen prüft der Server mit demselben Leser wie der Browser: fehlerhafte fallen weg.
   if (kind === 'task' && templateProblem(out as unknown as TaskItem, Rng.fromSeed(String(out.id), 'vorlage-pruefen')) !== null) return null;
   return out as unknown as LearnItem;

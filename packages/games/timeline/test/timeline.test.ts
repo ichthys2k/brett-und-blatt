@@ -14,6 +14,15 @@ describe('timeline: allgemeine Prüfungen', () => {
 });
 
 describe('timeline: Regeln', () => {
+  it('Jahre vor Christus stehen vor denen nach Christus und heißen „v. Chr.“ (#2007)', () => {
+    const event = (id: string, name: string, year: number): EventItem => ({ id, kind: 'event', event: name, year, series: 'Rom' });
+    const rom = [event('1', 'Ende Westroms', 476), event('2', 'Gründung Roms', -753), event('3', 'Tod Caesars', -44), event('4', 'Hannibal zieht über die Alpen', -218), event('5', 'Ausbruch des Vesuvs', 79)];
+    const q = buildQuestion(timelineSetsFromLearn(rom, 1, Rng.fromSeed('rom'), 'Rom')[0]!, Rng.fromSeed('q'));
+    expect(q.order!.map((i) => q.items[i])).toEqual(['Gründung Roms', 'Hannibal zieht über die Alpen', 'Tod Caesars', 'Ausbruch des Vesuvs', 'Ende Westroms']);
+    expect(q.order!.map((i) => q.years![i])).toEqual(['753 v. Chr.', '218 v. Chr.', '44 v. Chr.', '79', '476']);
+    expect(parseYear('753 v. Chr.')).toBe(-753);
+  });
+
   it('trennt die Jahreszahl vom Namen, damit die Anzeige nichts verrät', () => {
     expect(splitItem('Telefon (1876)')).toEqual({ name: 'Telefon', year: '1876' });
     expect(splitItem('Pfingsten')).toEqual({ name: 'Pfingsten', year: '' });

@@ -879,3 +879,11 @@ Die Effekte liegen nicht in diesem Repo. Nach der ElevenLabs-Lizenz dürfen sie 
 ## Lernstoff weitere Fächer (#2011, #2018)
 
 Die Englisch-Pakete unter `content/englisch/` (Klasse 5: Family and Friends, School, unregelmäßige Verben) sind **eigene Texte** (Wörter, Beispielsätze und Fragen von Claude in eigenen Worten geschrieben, ohne Schulbuch- oder Fremdsätze) unter **CC BY-SA 4.0**; sie sind fachlich noch zu prüfen. Es ist **noch keine Fremdquelle übernommen**: weder Wiktionary-Daten, Tatoeba-Sätze (von Cornelius ausdrücklich abgelehnt), Natural Earth, Wikidata, Wikimedia Commons noch VexFlow, abcjs oder RDKit.js. Wird eine davon aufgenommen, kommen Quelle, Lizenz und Nachweis hierher; die Lizenzprüfung steht als Vorlage in `docs/spiele/lernen-weitere-faecher-recherche.md`, Abschnitt 4.
+
+## Natural Earth (Karten im Lernstoff)
+
+Grenzen, Flüsse, Gebirge, Meere, Seen und Städte der Karten (`packages/engine/src/geo/data/`, Zonen in `content/erdkunde/bildzonen/`), vereinfacht mit `scripts/karten/erzeugen.mjs`. Natural Earth Version 5.1.2, gemeinfrei (Public Domain), abgerufen am 21.12.2026 aus https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson; Projektseite https://www.naturalearthdata.com/. Made with Natural Earth. Die Umrisse der deutschen Mittelgebirge sind eigene Angaben.
+
+## Wikidata (Chemische Elemente)
+
+Symbol, deutscher Name, Ordnungszahl, Atommasse und Elektronegativität der 118 Elemente (`packages/engine/src/chem/elements.ts`) sind mit **Wikidata** (https://www.wikidata.org/, **CC0 1.0**) abgeglichen, abgerufen am 21.12.2026. Atommassen sind auf eine Nachkommastelle gerundet; für Na, Mg, Cl, Ag und Pb stehen die genaueren Pauling-Werte. Schalen, Gruppen, Familien, Stofftabelle, Reaktionsgleichungen und alle Zeichnungen (auch Laborgeräte und GHS-Piktogramme) sind eigene Arbeit.

@@ -1,4 +1,4 @@
-import { figureAlt, figureSvg, zoneAnchors, zoneAt, zoneBoard, zoneInDirection, zonePlace, zoneShapes, type OcclusionShape, type ZoneDirection } from '@brett-und-blatt/engine';
+import { figureAlt, figureSvg, zoneAnchors, zoneAt, zoneBoard, zoneInDirection, zoneLeaders, zonePlace, zoneShapes, type OcclusionShape, type ZoneDirection } from '@brett-und-blatt/engine';
 
 /*
  * Rechnung des Werkzeugs „Bildzonen antippen“ (#2012) ohne Oberfläche: Zonen und Anker der Tafel, Treffertest für einen Punkt im Bild, Lage in
@@ -12,9 +12,11 @@ export interface ZoneLayout {
   shapes: readonly OcclusionShape[];
   /** Ankerpunkt je Nummer (Anteile der Bildgröße): hier sitzt die Plakette. */
   anchors: Record<number, [number, number]>;
-  /** Das Bild ohne Markierung als fertiges SVG (nur aus Zahlen, ohne fremden Text). */
+  /** Das Bild ohne Markierung, mit Führungslinien zu den Plaketten neben dem Bild, als fertiges SVG (nur aus Zahlen, ohne fremden Text). */
   svg: string;
   alt: string;
+  /** Viele kleine Felder dicht an dicht (Periodensystem, #2006): kleinere Plaketten. */
+  dense?: boolean;
 }
 
 /** Layout einer Tafel; null, wenn es sie nicht gibt. */
@@ -24,7 +26,7 @@ export function zoneLayout(board: string): ZoneLayout | null {
   const code = `figur:${board}()`;
   const svg = figureSvg(code);
   if (!svg) return null;
-  return { board, aspect: def.w / def.h, shapes: zoneShapes(board), anchors: zoneAnchors(board), svg, alt: figureAlt(code) };
+  return { board, aspect: def.w / def.h, shapes: zoneShapes(board), anchors: zoneAnchors(board), svg: svg.replace(/<\/svg>$/, `${zoneLeaders(board)}</svg>`), alt: figureAlt(code), ...(def.dense ? { dense: true } : {}) };
 }
 
 /** So weit (in Pixeln) darf ein Tippen neben eine Zone fallen und trifft trotzdem die nächste. */

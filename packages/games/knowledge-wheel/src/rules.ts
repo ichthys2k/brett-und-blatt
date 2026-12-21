@@ -234,6 +234,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       ...(item.image ? { image: item.image } : {}),
       ...toolField(item.tool, item.correct),
       ...(item.strict ? { strict: true } : {}),
+      ...(item.typing ? { typing: item.typing } : {}),
       ...(item.form ? { form: item.form } : {}),
       ...(item.hint ? { hint: item.hint } : {}),
     });
@@ -533,9 +534,9 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
       const option =
         move.type === 'answer'
           ? move.option
-          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict, undefined, state.textLevel, question.options.filter((_, i) => i !== question.correct))
+          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict, undefined, raw?.typing ?? state.textLevel, question.options.filter((_, i) => i !== question.correct))
             ? question.correct
-            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel, question.options.filter((r) => r !== o)));
+            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o, false, undefined, raw?.typing ?? state.textLevel, question.options.filter((r) => r !== o)));
       const right = option === question.correct;
       const stats = state.stats.map((s, i) =>
         i === seat

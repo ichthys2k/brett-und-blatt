@@ -5,7 +5,7 @@
  * die Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
 
-import { compendiumGradeOf } from '@brett-und-blatt/engine';
+import { compendiumGradeOf, type TypingRule } from '@brett-und-blatt/engine';
 
 /** Die sechs Kategorien, in der Reihenfolge der Ecken auf dem Rad. */
 export const CATEGORIES = [
@@ -37,6 +37,8 @@ export interface WheelQuestion {
   source?: string;
   /** Getippte Antworten müssen wie die Lösung geschrieben sein (#1129, eigener Stoff). */
   strict?: boolean;
+  /** Strenge Prüfung getippter Antworten dieser Karte (Schlagwort `tippen::…`), nur bei eigenem Stoff. */
+  typing?: TypingRule;
   /** Optionaler Bilddateiname aus dem Kompendium oder Emoji-Hinweis. */
   image?: string;
   /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen, nur bei eigenem Stoff. */

@@ -1,0 +1,95 @@
+/* Reaktionsgleichung ausgleichen (#2006). Alle Klassen tragen den Präfix bub-rg. */
+.bub-rg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  min-width: 0;
+}
+.bub-rg-words {
+  margin: 0;
+  text-align: center;
+  color: var(--color-muted);
+}
+.bub-rg-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.bub-rg-sign {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.bub-rg-term {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 4rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.bub-rg-step {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bub-rg-step:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+.bub-rg-step:disabled,
+.bub-rg-step[data-end] {
+  opacity: 0.45;
+}
+.bub-rg-formula {
+  padding: 0.5rem 0.6rem;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 1.15rem;
+}
+.bub-rg-count {
+  color: var(--color-accent);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.bub-rg-table {
+  align-self: center;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.bub-rg-table caption {
+  padding-bottom: 0.2rem;
+  font-weight: 700;
+}
+.bub-rg-table th,
+.bub-rg-table td {
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--color-line);
+  text-align: center;
+}
+.bub-rg-table tr[data-equal] td {
+  font-weight: 700;
+}
+.bub-rg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.bub-rg-loading {
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-muted);
+}

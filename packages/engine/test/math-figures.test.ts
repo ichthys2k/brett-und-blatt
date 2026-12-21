@@ -15,13 +15,18 @@ import {
   FIGURE_HELP,
   instantiate,
   isMathFigure,
+  MAP_BOARDS,
   learnItemsOf,
   parseFigure,
   Rng,
   sanitizeHtml,
   templateProblem,
 } from '../src';
+import { BIO_ZONE_BOARDS } from '../src/math/zoneBoardsBio';
 import { CUBE_NET_COUNT, cubeNetCells } from '../src/math/figures';
+import { GEO_SAMPLES } from './geo-samples';
+import { MUSIC_SAMPLES } from './music-samples';
+import { CHEM_SAMPLES } from './chem-samples';
 
 /* Erzeugte Bilder der Aufgabenvorlagen (#1190): Katalog, Code, Dateiname, Vorlage und Lernschicht. */
 
@@ -80,9 +85,17 @@ const SAMPLES: Record<string, string> = {
   histogramm: 'figur:histogramm(150; 10; 3; 8; 12; 6; 2)',
   boxplot: 'figur:boxplot(2; 5; 8; 12; 20)',
   binomial: 'figur:binomial(10; 0.4; 3; 5)',
+  // Erdkunde und Geschichte (#2006; mehr in geo-figures.test.ts)
+  ...GEO_SAMPLES,
+  // Chemie (#2006; mehr in chem-figures.test.ts)
+  ...CHEM_SAMPLES,
   // Bildzonen (#2012; mehr in zone-boards.test.ts)
   pflanzenzelle: 'figur:pflanzenzelle(3)',
   tierzelle: 'figur:tierzelle(0)',
+  // Biologie-Schemata (#2006)
+  ...Object.fromEntries(Object.keys(BIO_ZONE_BOARDS).map((name) => [name, `figur:${name}(1)`])),
+  // Musik (#2006; mehr in music-figures.test.ts)
+  ...MUSIC_SAMPLES,
   // Physik (#1860)
   stdiagramm: 'figur:stdiagramm(0; 0; 4; 8; 8; 8; 12; 0)',
   vtdiagramm: 'figur:vtdiagramm(0; 0; 5; 10; 15; 10; 20; -5)',
@@ -110,7 +123,9 @@ const SAMPLES: Record<string, string> = {
 
 describe('Bilder der Aufgabenvorlagen (#1190)', () => {
   it('jedes Bild im Katalog hat ein Beispiel', () => {
-    expect(FIGURE_HELP.map((f) => f.name).sort()).toEqual(Object.keys(SAMPLES).sort());
+    // Karten laden ihre Daten nach und haben eigene Tests (karten.test.ts).
+    const own = FIGURE_HELP.map((f) => f.name).filter((name) => name !== 'karte' && !Object.keys(MAP_BOARDS).includes(name));
+    expect(own.sort()).toEqual(Object.keys(SAMPLES).sort());
   });
 
   for (const [name, code] of Object.entries(SAMPLES)) {

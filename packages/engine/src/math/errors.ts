@@ -3,6 +3,7 @@
  * `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)`; der Ausdruck rechnet aus, was bei diesem Fehler herauskommt. Bekannte
  * Kennungen haben einen deutschen Namen für die Auswertung; unbekannte sind erlaubt und heißen wie ihre Kennung.
  */
+import { CHEM_ERROR_RULES } from '../chem/formats';
 import { parseExpr, type Expr } from './expr';
 import { MathError } from './rational';
 import { MISCONCEPTIONS } from '../physics/misconceptions';
@@ -49,6 +50,23 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'nicht-sortiert': { label: 'Median ohne Sortieren bestimmt', topics: ['Daten'] },
   // Runden
   'abgeschnitten': { label: 'Abgeschnitten statt gerundet', topics: ['Dezimalzahlen'] },
+  // Musik (#2006)
+  'schluessel-verwechselt': { label: 'Violin- und Bassschlüssel verwechselt', topics: ['Musik'] },
+  'terz-daneben': { label: 'Um eine Linie verrutscht (Terz daneben)', topics: ['Musik'] },
+  'note-daneben': { label: 'Um eine Stufe verzählt', topics: ['Musik'] },
+  'h-b-verwechselt': { label: 'H und B verwechselt', topics: ['Musik'] },
+  'vorzeichen-uebersehen': { label: 'Vorzeichen übersehen', topics: ['Musik'] },
+  'kreuz-be-vertauscht': { label: 'Kreuz und Be vertauscht', topics: ['Musik'] },
+  'gross-klein-vertauscht': { label: 'Große und kleine Form des Intervalls vertauscht', topics: ['Musik'] },
+  'grundton-nicht-mitgezaehlt': { label: 'Beim Intervall den ersten Ton nicht mitgezählt', topics: ['Musik'] },
+  'dur-moll-vertauscht': { label: 'Dur und Moll vertauscht', topics: ['Musik'] },
+  'paralleltonart': { label: 'Mit der Paralleltonart verwechselt', topics: ['Musik'] },
+  'umkehrung-uebersehen': { label: 'Umkehrung übersehen: unterster Ton für den Grundton gehalten', topics: ['Musik'] },
+  'punkt-uebersehen': { label: 'Punkt hinter der Note übersehen', topics: ['Musik'] },
+  'notenwert-daneben': { label: 'Notenwert halbiert oder verdoppelt', topics: ['Musik'] },
+  'halbtoene-statt-stufen': { label: 'Halbtöne statt Stufen gezählt (oder umgekehrt)', topics: ['Musik'] },
+  // Chemie (#2006)
+  ...CHEM_ERROR_RULES,
   // Allgemein
   'punkt-vor-strich': { label: 'Punkt vor Strich missachtet', topics: ['Rechnen'] },
   'rechenfehler': { label: 'Rechenfehler', topics: ['Rechnen'] },

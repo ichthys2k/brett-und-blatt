@@ -26,9 +26,9 @@ Stand: 21.12.2026, nur Themenplan (kein Paket gebaut). Englisch als erste Fremds
 
 | Datei bzw. Ordner | Inhalt | Einordnung |
 |---|---|---|
-| `content/englisch/gym5/01-family-friends-school/` | Fragen, Paare, Lückensätze (to be, have got, simple present, Familie, Schule) | wird `kl5/01-family-friends-school` |
-| `content/englisch/gym5/02-irregular-verbs/` | Paare, Lückensätze (simple past) | wird `kl5/02-irregular-verbs` |
-| `content/englisch/gym6/01-present-perfect-irregular-verbs/` | Lückensätze (present perfect) | wird `kl6/01-present-perfect-irregular-verbs` |
+| `content/englisch/kl5/01-family-friends-school/` | Fragen, Paare, Lückensätze (to be, have got, simple present, Familie, Schule) | bis 21.12.2026 `gym5/01-family-friends-school`; guids unverändert |
+| `content/englisch/kl5/02-irregular-verbs/` | Paare, Lückensätze (simple past) | bis 21.12.2026 `gym5/02-irregular-verbs`; guids unverändert |
+| `content/englisch/kl6/01-present-perfect-irregular-verbs/` | Lückensätze (present perfect) | bis 21.12.2026 `gym6/01-present-perfect-irregular-verbs`; guids unverändert |
 | `content/paare/englisch.txt` | 30 Paare Deutsch–Englisch, ohne Klasse | bleibt das Paare-Set; einzelne Wörter dürfen in kl5 wiederkehren |
 
 Beim Umziehen der Piloten: Tags um `niveau::g`/`m` ergänzen, wo der Stoff auch in Sek I liegt; Verben mit den Listen in Abschnitt 4.7 abgleichen.

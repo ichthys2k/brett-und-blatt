@@ -2,6 +2,7 @@ import { AI_KIND_SPECS, type AiCard, type AiLearnKind } from './aiLearnGen';
 import { addDeck, addNote } from './collection';
 import { clozeGaps } from './learnItems';
 import type { AnkiCollection } from './types';
+import { yearText } from './years';
 
 /*
  * Werkzeuge der Prüfansicht für KI-Karten (#1143): Rechenaufgaben nachrechnen, das Format einer Karte wechseln und die
@@ -138,7 +139,7 @@ export function convertAiCard(card: AiCard, to: AiLearnKind): AiCard | null {
       [front, back] = [at('Frage'), `${at('Zahl')} ${at('Einheit')}`.trim()];
       break;
     case 'event':
-      [front, back] = [`Wann? ${at('Ereignis')}`, at('Jahr')];
+      [front, back] = [`Wann? ${at('Ereignis')}`, yearText(at('Jahr'))];
       break;
   }
   if (!front || !back) return null;

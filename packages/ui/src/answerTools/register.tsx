@@ -12,6 +12,9 @@ import type { NumberLineProps } from './zahlenstrahl/NumberLine';
 import type { PlaceValueProps } from './stellenwert/PlaceValue';
 import type { WrittenCalcProps } from './written/WrittenCalc';
 import type { ZonePickerProps } from './zone/ZonePicker';
+import type { PianoKeysProps } from './taste/PianoKeys';
+import type { SentenceToolProps } from './satz/SentenceTool';
+import type { EquationProps } from './gleichung/Equation';
 
 /*
  * Anmeldung der mitgelieferten Werkzeuge (#1776): „Schriftlich rechnen“ wird erst geladen, wenn eine Aufgabe es braucht (das Raster, die
@@ -158,3 +161,42 @@ export function ZonePickerLazy(props: ZonePickerProps) {
 }
 
 registerAnswerTool('zone', (props: AnswerToolProps) => <ZonePickerLazy {...props} />);
+
+const SentenceToolInner = lazy(() => import('./satz/SentenceTool').then((m) => ({ default: m.SentenceTool })));
+
+/** „Im Satz markieren“ (#2006), nachgeladen. */
+export function SentenceToolLazy(props: SentenceToolProps) {
+  return (
+    <Suspense fallback={<div className="bub-sz-loading" role="status">Satz wird geladen …</div>}>
+      <SentenceToolInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('satz', (props: AnswerToolProps) => <SentenceToolLazy {...props} />);
+
+const EquationInner = lazy(() => import('./gleichung/Equation').then((m) => ({ default: m.Equation })));
+
+/** „Reaktionsgleichung ausgleichen“ (#2006), nachgeladen. */
+export function EquationLazy(props: EquationProps) {
+  return (
+    <Suspense fallback={<div className="bub-rg-loading" role="status">Gleichung wird geladen …</div>}>
+      <EquationInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('gleichung', (props: AnswerToolProps) => <EquationLazy {...props} />);
+
+const PianoKeysInner = lazy(() => import('./taste/PianoKeys').then((m) => ({ default: m.PianoKeys })));
+
+/** „Taste antippen“ (#2006), nachgeladen. */
+export function PianoKeysLazy(props: PianoKeysProps) {
+  return (
+    <Suspense fallback={<div className="bub-kt-loading" role="status">Klaviatur wird geladen …</div>}>
+      <PianoKeysInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('taste', (props: AnswerToolProps) => <PianoKeysLazy {...props} />);

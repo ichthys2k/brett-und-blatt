@@ -1,0 +1,21 @@
+/** Je Bild für Erdkunde und Geschichte ein gültiges Beispiel (auch für den Katalogtest in math-figures.test.ts). */
+export const GEO_SAMPLES: Record<string, string> = {
+  klimadiagramm: 'figur:klimadiagramm(0.6; 1.9; 5.6; 9.7; 14; 17.3; 19.2; 18.6; 15; 9.9; 4.8; 1.7; 42; 37; 48; 55; 80; 89; 86; 79; 61; 56; 55; 50)',
+  alterspyramide: 'figur:alterspyramide(3)',
+  gradnetz: 'figur:gradnetz(50; 10)',
+  globus: 'figur:globus(2)',
+  kompass: 'figur:kompass(135)',
+  massstab: 'figur:massstab(25000; 4)',
+  hoehenprofil: 'figur:hoehenprofil(200; 350; 800; 1200; 600; 300)',
+  hoehenlinien: 'figur:hoehenlinien(300; 50; 5; 4)',
+  erdschalen: 'figur:erdschalen()',
+  plattengrenze: 'figur:plattengrenze(2)',
+  vulkan: 'figur:vulkan(1)',
+  passatkreislauf: 'figur:passatkreislauf()',
+  jahreszeiten: 'figur:jahreszeiten()',
+  wasserkreislauf: 'figur:wasserkreislauf()',
+  zeitleiste: 'figur:zeitleiste(-1000; 500; -753; -44; 476)',
+  zeitmarken: 'figur:zeitmarken(-1000; 500; -753; -44; 476)',
+  zeitbalken: 'figur:zeitbalken(-800; 600; -753; -509; -509; -27; -27; 476)',
+  staendepyramide: 'figur:staendepyramide(4)',
+};

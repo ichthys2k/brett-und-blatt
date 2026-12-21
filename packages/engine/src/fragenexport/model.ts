@@ -1,6 +1,7 @@
 import { findClozes, replaceClozes } from '../anki/clozeParse';
 import { deriveItems, type LearnItem } from '../anki/learnItems';
 import { mathToPlain } from '../anki/math';
+import { formatYear } from '../anki/years';
 import { Rng } from '../random';
 
 /*
@@ -128,7 +129,7 @@ export function questionsForExport(items: readonly LearnItem[], options: ExportO
         return;
       case 'event':
         if (item.year === undefined) return skip(item.event, 'Ereignis nur mit Platz in einer Reihe, ohne Jahr');
-        questions.push({ kind: 'short', question: `Wann war das: ${plain(item.event)}?`, answers: [String(item.year)], ...(item.info ? { info: plain(item.info) } : {}) });
+        questions.push({ kind: 'short', question: `Wann war das: ${plain(item.event)}?`, answers: [formatYear(item.year)], ...(item.info ? { info: plain(item.info) } : {}) });
         return;
       case 'profile':
         return skip(item.name, 'Steckbriefe (Werte zum Vergleichen) gibt es in keinem anderen Format');

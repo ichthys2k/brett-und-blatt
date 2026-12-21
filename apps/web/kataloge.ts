@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { buildApkg, COMPENDIUM_CATEGORIES, compendiumCatalogFromTexts, contentFormatOf, contentPackCollection, figureMediaSvg, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
+import { buildApkg, COMPENDIUM_CATEGORIES, compendiumCatalogFromTexts, contentFormatOf, contentPackCollection, figureMediaSvg, loadAllMaps, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
 import { sqlDeps } from './src/lib/ankiSql';
 
 /*
@@ -133,6 +133,8 @@ function medien(root: string, namen: Set<string>): Map<string, Uint8Array> {
 export async function inhaltApkg(root: string, quelle: string): Promise<Uint8Array> {
   const { zipSync } = await import('fflate');
   const collection = contentPackCollection(readContentPack(readFileSync(resolve(root, 'content', `${quelle}.txt`), 'utf8'), `content/${quelle}.txt`));
+  // Karten (`figur-karte….svg`) zeichnet die Engine erst, wenn ihre Daten geladen sind.
+  await loadAllMaps();
   const media = medien(root, usedMedia(collection));
   const files = buildApkg({ collection, media }, { scheduling: false, media: true, now: PAKET_ZEIT }, await apkgDeps());
   return zipSync(Object.fromEntries(Object.entries(files).map(([name, data]) => [name, [data, { level: name.startsWith('collection') || name === 'media' ? 6 : 0, mtime: PAKET_ZEIT }]])));

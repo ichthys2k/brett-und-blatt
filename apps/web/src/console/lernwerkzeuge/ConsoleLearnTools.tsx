@@ -3,6 +3,7 @@ import { AnswerInput, KnsBanner, KnsButton, KnsInfoRow, KnsPage, KnsSection, Kns
 import { useMemo, useState } from 'react';
 import { DEMO_TEMPLATES, FIGURE_EXAMPLES, TOOL_GROUPS, type DemoTemplate, type ToolGroup } from '../../lib/lernwerkzeugeDemo';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { WordFormDemo } from './WordFormDemo';
 
 /*
  * Demoseite „Lernwerkzeuge“ (`#/werkzeuge`): ein Arbeitsblatt zum Ausprobieren aller Eingabeformen, Antwort-Werkzeuge, Bilder
@@ -184,6 +185,7 @@ export function ConsoleLearnTools() {
         <KnsSplit nav={NAV} current={section} onSelect={(id) => setSection(id as Section)} label="Lernwerkzeuge">
           {section === 'eingabe' && <InputSection />}
           {section === 'werkzeuge' && TOOL_GROUPS.map((g) => <ToolDemo key={g.id} group={g} />)}
+          {section === 'werkzeuge' && <WordFormDemo />}
           {section === 'bilder' && <ImagesSection />}
           {section === 'vorlagen' && (
             <>
