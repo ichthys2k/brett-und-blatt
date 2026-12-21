@@ -9,6 +9,7 @@ import { partyOffer, usePartyOffer } from '../lib/partyOffer';
 import { navigate, paths, useRoute } from '../lib/router';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
 import { ConsolePinRoomRow } from './lobby/LobbyRows';
+import { PartyMitkommen } from './stadt/PartyMitkommen';
 
 /*
  * Party-Leiste (#1876): ein kleines Feld, das in jedem Bildschirm am selben Platz sitzt und die Party zeigt, solange
@@ -77,6 +78,7 @@ export function PartyBar() {
       </button>
       )}
       {open && <PartyDialog onClose={() => setOpen(false)} />}
+      <PartyMitkommen />
       {offer && !inParty && (
         <KnsDialog
           title={t('party.offerTitle')}

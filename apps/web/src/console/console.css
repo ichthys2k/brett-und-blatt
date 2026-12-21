@@ -5240,3 +5240,14 @@
   background: transparent;
   color: inherit;
 }
+
+/* Einstieg in die Stadt Mutschelbach (Paket D1, #2161): Maße vom Weiterspielen-Feld, nur Rand und Text ergänzt. */
+:root[data-shell='console'] .kns-stadt-einstieg {
+  border-width: 2px;
+  border-color: var(--color-accent, var(--color-line));
+}
+
+:root[data-shell='console'] .kns-stadt-einstieg-text {
+  margin: 0;
+  font-size: var(--kns-text);
+}

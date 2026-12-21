@@ -103,7 +103,7 @@ function WorldReturn() {
           window.location.hash = target;
         }}
       >
-        ‹ {t('console.worldReturn')}
+        ‹ {t(worldIdOf(target) === 'mutschelbach' ? 'console.worldReturn.stadt' : 'console.worldReturn')}
       </button>
     </div>
   );
