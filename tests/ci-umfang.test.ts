@@ -25,11 +25,13 @@ interface Umfang {
   snesSpiele: string[];
 }
 
-const umfang = (...dateien: string[]): Umfang =>
+const umfang = (...dateien: string[]): Umfang => umfangMit({}, ...dateien);
+
+const umfangMit = (env: Record<string, string>, ...dateien: string[]): Umfang =>
   JSON.parse(
     execFileSync(process.execPath, ['scripts/ci-umfang.mjs', '--json', '--dateien', ...dateien], {
       encoding: 'utf8',
-      env: { ...process.env, CI_VOLL: '', CI_GEPRUEFT: '', GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '' },
+      env: { ...process.env, CI_VOLL: '', CI_GEPRUEFT: '', CI_SCHLANK: '', ...env, GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '' },
     }),
   );
 
@@ -108,5 +110,26 @@ describe('Prüfumfang der CI', () => {
     for (const datei of ['pnpm-lock.yaml', 'scripts/rauchtest.mjs', '.github/workflows/ci.yml', 'irgendwas.txt']) {
       expect(umfang(datei).voll, datei).toBe(true);
     }
+  });
+
+  describe('schlank (PR und main)', () => {
+    const schlank = (...d: string[]) => umfangMit({ CI_SCHLANK: 'true' }, ...d);
+
+    it('Web-App: Stichprobe statt aller Spiele, Konsolen-Proben nur bei Änderungen an der Konsole', () => {
+      const lib = schlank('apps/web/src/lib/gameCatalog.ts');
+      expect(lib.spiele.length).toBeLessThanOrEqual(12);
+      expect(lib.spiele.length).toBeGreaterThan(0);
+      expect(lib.konsole).toBe(false);
+      expect(schlank('apps/web/src/console/screens.tsx').konsole).toBe(true);
+      expect(umfang('apps/web/src/lib/gameCatalog.ts').spiele.length).toBeGreaterThan(12);
+    });
+
+    it('geändertes Spiel bleibt immer im Rauchtest; volle Prüfung bleibt voll', () => {
+      expect(schlank('packages/games/go/src/ui/index.tsx').spiele).toContain('go');
+      const v = schlank('package.json');
+      expect(v.voll).toBe(true);
+      expect(v.konsole).toBe(true);
+      expect(v.spiele.length).toBeGreaterThan(12);
+    });
   });
 });

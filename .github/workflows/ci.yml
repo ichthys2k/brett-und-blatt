@@ -3,7 +3,7 @@ name: Prüfungen
 # Geprüft wird nur, was eine Änderung betreffen kann (#1117): scripts/ci-umfang.mjs leitet aus den
 # geänderten Dateien ab, welche Tests, welche Spiele im Rauchtest, ob die Konsolen-Proben und ob das
 # SNES-ROM dran sind. Auf main wird ein Stand, der im PR schon grün war (gleicher Baum), nicht noch
-# einmal geprüft. Sonntags und über „Run workflow“ läuft alles.
+# einmal geprüft. Jede Nacht und über „Run workflow“ läuft alles; in PRs und auf main läuft nur der schlanke Umfang (Stichprobe im Rauchtest, Konsolen-Proben nur bei Änderungen an der Konsole).
 #
 # Veröffentlicht wird nicht mehr bei jedem Push auf main, sondern gebündelt: jede Nacht um 2 Uhr sowie um 8 und
 # 16 Uhr (Europe/Berlin), jeweils nur, wenn sich main seit dem letzten Veröffentlichen geändert hat. Läuft gerade
@@ -14,11 +14,9 @@ on:
   push:
     branches: [main]
   pull_request:
-  # GitHub Merge Queue: Der Lauf prüft den Stand, der nach dem Einreihen auf main landen würde (ohne Veröffentlichung).
-  merge_group:
   schedule:
-    # Sonntag früh: alles prüfen als Sicherheitsnetz für den eingeschränkten Umfang (ohne Veröffentlichung).
-    - cron: '17 2 * * 0'
+    # Jede Nacht (0 bzw. 1 Uhr Berlin): alles prüfen als Sicherheitsnetz für den schlanken Umfang in PRs und auf main (ohne Veröffentlichung).
+    - cron: '17 23 * * *'
     # Veröffentlichungstermine 2, 8 und 16 Uhr deutscher Zeit. GitHub kennt nur UTC: Beide möglichen UTC-Stunden
     # (Winter- und Sommerzeit) stehen hier, der Schritt „Veröffentlichungstermin“ lässt nur die passende durch.
     - cron: '5 0,1 * * *'
@@ -45,7 +43,7 @@ permissions:
 # Ein neuer Push auf denselben PR bricht dessen alten Lauf ab; auf main läuft jeder Lauf zu Ende.
 # Veröffentlichungsläufe (Termin oder Knopf) teilen sich eine Gruppe und laufen nacheinander, nie gleichzeitig.
 concurrency:
-  group: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 2 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen)) && 'deploy-main' || format('pruefungen-{0}-{1}', github.event_name, github.ref) }}
+  group: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 23 * * *') || (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen)) && 'deploy-main' || format('pruefungen-{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -120,7 +118,7 @@ jobs:
           veroeffentlichen=false
           ueberspringen=false
           if [ "$GITHUB_REF" = refs/heads/main ]; then
-            if [ "$EREIGNIS" = schedule ] && [ "$PLAN" != '17 2 * * 0' ]; then
+            if [ "$EREIGNIS" = schedule ] && [ "$PLAN" != '17 23 * * *' ]; then
               stunde=$(TZ=Europe/Berlin date +%-H)
               case "$stunde" in 2|8|16) ;; *) echo "Berlin: $stunde Uhr, kein Termin."; ueberspringen=true ;; esac
               if [ "$ueberspringen" = false ]; then
@@ -142,10 +140,11 @@ jobs:
         id: umfang
         run: node scripts/ci-umfang.mjs
         env:
-          CI_BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
-          CI_VOLL: ${{ (github.event_name == 'schedule' && github.event.schedule == '17 2 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
+          CI_BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_SCHLANK: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+          CI_VOLL: ${{ (github.event_name == 'schedule' && github.event.schedule == '17 23 * * *') || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
           # Veröffentlichungstermine prüfen nichts neu: Der Stand auf main war schon in seinem PR geprüft.
-          CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft || (github.event_name == 'schedule' && github.event.schedule != '17 2 * * 0') }}
+          CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft || (github.event_name == 'schedule' && github.event.schedule != '17 23 * * *') }}
 
   # Typprüfung und Tests; bei voller Prüfung auf drei Läufer verteilt (vitest --shard).
   pruefen:
@@ -299,6 +298,13 @@ jobs:
       # Nur vor der Veröffentlichung; Bilder und Clips kommen in dist/, nicht ins Repo.
       # Nur geänderte Spiele neu (#723): Der Bestand des letzten Laufs liegt im Zwischenspeicher der Actions;
       # komplett neu über „Run workflow“ mit dem Haken bilder_neu.
+      - name: Browser-Zwischenspeicher
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Browser für die Bildschirmfotos installieren
         if: needs.umfang.outputs.veroeffentlichen == 'true'
         run: pnpm exec playwright install chromium
@@ -380,6 +386,12 @@ jobs:
         env:
           VITE_GAME_SERVER: ${{ vars.GAME_SERVER }}
 
+      - name: Browser-Zwischenspeicher
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Browser für den Rauchtest installieren
         run: pnpm exec playwright install chromium
 
@@ -432,6 +444,12 @@ jobs:
         run: pnpm build
         env:
           VITE_GAME_SERVER: ${{ vars.GAME_SERVER }}
+
+      - name: Browser-Zwischenspeicher
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Browser installieren
         run: pnpm exec playwright install chromium
