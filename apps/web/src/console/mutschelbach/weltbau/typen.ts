@@ -1,7 +1,7 @@
 import type { KenneyBox, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { AufgeloestesTeil, BasisBlocker, HausOptionen, PaletteEintrag, RasterModus, Rechteck, Vorlage, WeltBau } from '@brett-und-blatt/weltbau';
 
-export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'flaeche' | 'hex' | 'vorlage';
+export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'flaeche' | 'hex' | 'vorlage' | 'pipette';
 
 export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: string; hilfe: string }> = [
   { id: 'wahlen', name: 'Auswählen', taste: '1', hilfe: 'Klicken wählt, Ziehen verschiebt, Ziehen auf freier Fläche zieht ein Lasso, Umschalt fügt hinzu.' },
@@ -11,6 +11,7 @@ export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: strin
   { id: 'strasseWeg', name: 'Straße weg', taste: '5', hilfe: 'Mit gedrückter Maustaste Pflaster wegnehmen.' },
   { id: 'flaeche', name: 'Fläche pflastern', taste: '8', hilfe: 'Rechteck aufziehen: alle freien Zellen bekommen Pflaster. Mit Umschalt wird das Pflaster weggenommen.' },
   { id: 'hex', name: 'Gelände', taste: '6', hilfe: 'Hexkachel anklicken: wird zur gewählten Art.' },
+  { id: 'pipette', name: 'Pipette', taste: '9', hilfe: 'Ein Teil anklicken: Es wird zum Teil, das du setzt (Größe und Fest-Eigenschaft inklusive).' },
   { id: 'vorlage', name: 'Vorlage', taste: '7', hilfe: 'Gespeicherte Vorlage stempeln. R dreht.' },
 ];
 
@@ -45,6 +46,8 @@ export interface Aktionen {
   setzenAn(x: number, z: number): void;
   malen(zellen: ReadonlyArray<readonly [number, number]>, weg: boolean): void;
   hexAn(id: string): void;
+  /** Pipette: das Teil als Palette-Wahl übernehmen und zum Setzen wechseln. */
+  pipette(id: string): void;
   hinweis(text: string | null, weich: boolean): void;
   ort(x: number, z: number): void;
 }

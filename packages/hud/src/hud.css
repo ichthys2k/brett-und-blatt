@@ -2118,3 +2118,17 @@
 .hud-inspector-step { width: 44px; height: 44px; font-size: 1.2rem; }
 .hud-inspector-actions { display: flex; gap: 4px; }
 .hud-inspector-action { width: 44px; height: 44px; }
+
+/* Strichsymbole des Satzes „Befehle“: Form aus dem Bild, Farbe aus dem Umfeld. */
+.hud-mask {
+  display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}

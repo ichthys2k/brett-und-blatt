@@ -21,7 +21,8 @@ export type HudIcon =
   | { kind: 'glyph'; name: string }
   /** Farbiges Mini-Icon aus `@brett-und-blatt/ui/farbig` (#1910), z. B. `holz`, `befehl-bauen`. */
   | { kind: 'item'; name: string }
-  | { kind: 'image'; src: string };
+  /** `mask`: Bild nur als Form, gefüllt mit der Textfarbe des Umfelds (Strichsymbole passen sich dem hellen und dunklen Aussehen an). */
+  | { kind: 'image'; src: string; mask?: boolean };
 
 export interface ItemDef {
   id: ItemId;
