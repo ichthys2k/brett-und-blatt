@@ -8,7 +8,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react
 import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
 import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
-import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { useWorldPeople } from '../welten/worldPeople';
 import { PLAYGROUND_CAMERA_LABELS, PLAYGROUND_CAMERA_MODES } from '../spielwiese/playgroundCourse';
 import '../spielwiese/spielwiese.css';
@@ -148,7 +148,7 @@ export function ConsoleLabor() {
       <div className="spw-shell">
 
         <div className="spw-viewport">
-          <WorldMenu title="Bewegungslabor" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
+          <WorldMenu title="Bewegungslabor" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} fixed />
           <PeopleBand {...people} fixed />
           {/* Messwerte bleiben sichtbar (das Labor misst), jetzt als Tafel unter dem Weltmenü statt in der Kopfzeile (G1 #1966). */}
             <div className="spw-stats bwl-measure bwl-overlay" aria-live="off">

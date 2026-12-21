@@ -13,7 +13,7 @@ import { findGame, games } from '../lib/registry';
 import { GAME_SERVER } from '../lib/online';
 import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
-import { publishedWorlds, worldGenreLabel, worldSymbol } from '../lib/worlds';
+import { featuredWorlds, LOBBY_WORLD_ID, worldGenreLabel, worldSymbol } from '../lib/worlds';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GameTile, useTileScene } from './GameTile';
 import { HeraldCard } from './HeraldCard';
@@ -118,14 +118,14 @@ export function ConsoleHome() {
         <MyRoomsShelf />
         <OpenRoomsShelf />
         {favoriteGames.length > 0 && <KnsShelf title={t('console.shelf.favorites')}>{favoriteGames.map((info) => tile('favorites', info))}</KnsShelf>}
-        {publishedWorlds.length > 0 && (
+        {featuredWorlds.length > 0 && (
           <KnsShelf title={tavern ? 'Welten-Tor' : 'Welten & Abenteuer'} subtitle="Echtzeit-3D-Welten zum Hüpfen, Bauen und gemeinsamen Erkunden.">
-            {publishedWorlds.map((world) => {
-              const meta = `${worldGenreLabel(world)} · ${world.players.min}–${world.players.max} Spieler`;
+            {featuredWorlds.map((world) => {
+              const meta = world.id === LOBBY_WORLD_ID ? 'Stadt und Treffpunkt' : `${worldGenreLabel(world)} · ${world.players.min}–${world.players.max} Spieler`;
               return (
                 <li key={`worlds:${world.id}`}>
                   <KnsTile
-                    href={world.id === 'dorf' ? paths.dorf : paths.world(world.id)}
+                    href={paths.world(world.id)}
                     variant="link"
                     art={worldSymbol(world)}
                     title={world.name}
