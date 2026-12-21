@@ -1,11 +1,11 @@
-import { DEFAULT_CALM_SETTINGS, INITIAL_CALM, MAX_ANIMALS, SECONDS_RANGE, SPIKE_RANGE, TARGET_RANGE, calmProgress, smoothLevel, stepCalm, type CalmSettings, type CalmState } from '@brett-und-blatt/quests';
+import { DEFAULT_CALM_SETTINGS, INITIAL_CALM, MAX_ANIMALS, SECONDS_RANGE, SPIKE_RANGE, TARGET_RANGE, SCARE_WAVES, calmProgress, smoothLevel, stepCalm, type CalmSettings, type CalmState } from '@brett-und-blatt/quests';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsSliderRow, KnsToggleRow, askConfirm } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { classAct, loadClasses } from '../../lib/classes';
 import type { ClassView } from '@brett-und-blatt/online';
 import { useFeature } from '../../lib/features';
 import { paths } from '../../lib/router';
-import { FREE_MEADOW, addAnimals, animalsOf, clearMeadow, loadStill, saveStill, type StillState } from '../../lib/stillarbeit';
+import { FREE_MEADOW, addAnimals, animalsOf, clearMeadow, removeAnimals, loadStill, saveStill, type StillState } from '../../lib/stillarbeit';
 import { classCompanions, recentCompanions } from '../../lib/stillCompanions';
 import { micAvailable, startMicMeter, type MicFailure, type MicMeter } from '../../lib/stillarbeitMic';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -120,10 +120,15 @@ export function ConsoleStillarbeit() {
         setCalm(calmRef.current);
         return;
       }
-      const step = stepCalm(calmRef.current, { dtMs: dt, measured, loudByHand: handRef.current }, current.settings, full);
+      const step = stepCalm(calmRef.current, { dtMs: dt, measured, loudByHand: handRef.current }, current.settings, full, here);
       calmRef.current = step.state;
       setCalm(step.state);
-      if (step.arrived > 0) {
+      if (step.fled > 0) {
+        const next = removeAnimals(current, current.current, step.fled);
+        stateRef.current = next;
+        setState(next);
+        setLastArrived(undefined);
+      } else if (step.arrived > 0) {
         const next = addAnimals(current, current.current, step.arrived);
         stateRef.current = next;
         setState(next);
@@ -202,7 +207,7 @@ export function ConsoleStillarbeit() {
   const animals = animalsOf(state, meadow);
   const settings = state.settings;
   const overTarget = micOn && calm.level > settings.target;
-  const mood = !running ? 'Pause. Start, wenn ihr bereit seid.' : calm.cloudy ? 'Wolken ziehen auf. Die Tiere warten, bis es wieder ruhig ist.' : animals >= MAX_ANIMALS ? 'Die Wiese ist voll. Was für eine Klasse!' : 'Es ist ruhig. Das nächste Tier kommt bald.';
+  const mood = !running ? 'Pause. Start, wenn ihr bereit seid.' : calm.cloudy && calm.wave > 0 ? (calm.wave >= SCARE_WAVES ? 'Alle Tiere sind scheu geworden und weg. Wird es ruhig, beginnt ihr von vorn.' : `Die Tiere werden scheu und ziehen sich zurück (Welle ${calm.wave} von ${SCARE_WAVES}). Wird es ruhig, bleibt der Rest.`) : calm.cloudy ? 'Wolken ziehen auf. Die Tiere warten, bis es wieder ruhig ist.' : animals >= MAX_ANIMALS ? 'Die Wiese ist voll. Was für eine Klasse!' : 'Es ist ruhig. Das nächste Tier kommt bald.';
 
   const startStop = (
     <KnsButton variant="primary" size="l" onClick={() => setRunning((r) => !r)}>
