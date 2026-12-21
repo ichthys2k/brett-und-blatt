@@ -21,6 +21,9 @@
 //   Workflow selbst lösen die volle Prüfung aus.
 // - Das SNES-ROM wird nur geprüft, wenn sich `apps/snes`, die Engine oder die Regeln eines Spiels
 //   ändern, das das ROM nachbildet (dann nur diese Spiele über SNES_SPIELE).
+// - Schlank (PR und Push auf main, `CI_SCHLANK=true`/`--schlank`): Der Rauchtest läuft nur für die direkt betroffenen
+//   Spiele, bei vielen betroffenen Spielen für eine feste Stichprobe (höchstens `STICHPROBE`), die Konsolen-Proben
+//   nur bei Änderungen an der Konsolen-Oberfläche selbst. Alles Übrige prüft der nächtliche Lauf mit `voll`.
 // Die Repo-Tests unter `tests/` (lesen viele Dateien direkt, ohne Import) und die Typprüfung laufen immer.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -41,6 +44,7 @@ const arg = (name) => {
 const voll = args.includes('--voll') || process.env.CI_VOLL === 'true';
 // Auf main: Derselbe Stand (gleicher Baum) hat im PR schon alle Prüfungen bestanden.
 const geprueft = process.env.CI_GEPRUEFT === 'true';
+const schlank = args.includes('--schlank') || process.env.CI_SCHLANK === 'true';
 const json = args.includes('--json');
 const ziel = arg('--ziel') ?? 'HEAD';
 const basis = arg('--basis') ?? (process.env.CI_BASIS || 'origin/main');
@@ -190,6 +194,12 @@ const s = scope(files);
 // ---------------------------------------------------------------------------
 // Ergebnis
 
+// Schlanker Rauchtest: höchstens so viele Spiele (eine Rauchtest-Gruppe), gleichmäßig aus allen gewählt.
+const STICHPROBE = 12;
+// Änderungen, die die Konsolen-Proben im PR rechtfertigen (sonst nur im nächtlichen Lauf).
+const KONSOLE_KERN = [/^apps\/web\/src\/console\//, /^apps\/web\/src\/(App|main)\.tsx?$/, /^apps\/web\/src\/lib\/(shell|controller)/, /^packages\/ui\/src\/konsole\//];
+const stichprobe = (ids, n) => (ids.length <= n ? ids : Array.from({ length: n }, (_, i) => ids[Math.floor((i * ids.length) / n)]));
+
 const TEST_DIRS = { 'apps/server': 'apps/server/test', 'apps/web': 'apps/web/test', 'apps/erweiterung': 'apps/erweiterung/test', 'apps/plasma': 'apps/plasma/test' };
 
 let result;
@@ -225,7 +235,11 @@ if (geprueft && !voll) {
   const affected = dependents(s.changed);
   const web = s.changed.has('apps/web');
   const gamesAffected = allGames.filter((id) => affected.has(`packages/games/${id}`));
-  const spiele = (web ? allGames : gamesAffected).filter(playable);
+  const alleSpiele = (web ? allGames : gamesAffected).filter(playable);
+  // Schlank: direkt geänderte Spiele immer, sonst eine Stichprobe (auch bei Änderungen an der Web-App oder Engine).
+  const direkt = alleSpiele.filter((id) => s.changed.has(`packages/games/${id}`));
+  const spiele = !schlank || alleSpiele.length <= STICHPROBE ? alleSpiele : [...new Set([...direkt, ...stichprobe([...alleSpiele].sort(), STICHPROBE)])];
+  const konsoleKern = !schlank || (files ?? []).some((f) => KONSOLE_KERN.some((re) => re.test(f)));
   // Gemeinsame Pakete, die die Web-App nutzt (Engine, Baukasten, …), verändern auch die Menüs.
   const webDeps = dependents([...s.changed].filter((d) => !d.startsWith('packages/games/') && !d.startsWith('packages/worlds/') && !d.startsWith('apps/')));
   if (s.webContent) affected.add('apps/web');
@@ -243,7 +257,7 @@ if (geprueft && !voll) {
     tests,
     server: affected.has('apps/server') || affected.has('apps/cli'),
     browser: spiele.length > 0,
-    konsole: web || s.webContent || webDeps.has('apps/web'),
+    konsole: (web || s.webContent || webDeps.has('apps/web')) && konsoleKern,
     xr: affected.has('apps/xr'),
     snes: snesAll || snesSpiele.length > 0,
     snesSpiele: snesAll ? [] : snesSpiele,
