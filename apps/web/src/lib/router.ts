@@ -82,7 +82,7 @@ export type Route =
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
   | { name: 'dorf' }
   | { name: 'mutschelbachKenney' }
-  | { name: 'mutschelbachBau' }
+  | { name: 'mutschelbachBau'; /** Schlüssel eines geteilten Baus (E4). */ geteilt?: string }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
   | { name: 'quests'; tab?: string; chain?: string; quest?: string }
   | { name: 'stillarbeit' }
@@ -208,7 +208,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'werkzeuge') return { name: 'learnTools' };
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'dorf') return { name: 'dorf' };
-  if (parts[0] === 'mutschelbach' && parts[1] === 'bauen') return { name: 'mutschelbachBau' };
+  if (parts[0] === 'mutschelbach' && parts[1] === 'bauen') return params.k ? { name: 'mutschelbachBau', geteilt: params.k.slice(0, 64) } : { name: 'mutschelbachBau' };
   if (parts[0] === 'mutschelbach') return { name: 'mutschelbachKenney' };
   if (parts[0] === 'questbuch') {
     // `kette`: eine eingebaute Rätselkette (Kennung) oder eine geteilte (Text aus `encodeChain`, #1770); sie gehört auf die Seite „Rätsel“.
