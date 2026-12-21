@@ -24,6 +24,8 @@ import {
 import { HUEPFHAIN } from './huepfhain';
 import type { GipfelKenneyPart } from './kenney';
 import { DORFPLATZ } from './dorfplatz';
+import { SCHALTERPFAD } from './schalterpfad';
+import type { MechanismSpec } from '@brett-und-blatt/physik3d/mechanism';
 import { KENNEYPFAD } from './kenneypfad';
 import { MEISTERPFAD } from './meisterpfad';
 import type { EnemySpec } from '@brett-und-blatt/physik3d/stomp';
@@ -46,7 +48,8 @@ export type GipfelCourseId =
   | 'meisterpfad'
   | 'huepfhain'
   | 'kenneypfad'
-  | 'dorfplatz';
+  | 'dorfplatz'
+  | 'schalterpfad';
 
 export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wiesenpfad',
@@ -57,6 +60,7 @@ export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'huepfhain',
   'kenneypfad',
   'dorfplatz',
+  'schalterpfad',
 ];
 
 export interface GipfelStaticBlock {
@@ -189,7 +193,8 @@ export type GipfelFeature =
   | 'ladder'
   | 'diveGap'
   | 'movingPlatform'
-  | 'bar';
+  | 'bar'
+  | 'mechanism';
 
 export interface GipfelDecoItem {
   id: string;
@@ -221,6 +226,8 @@ export interface GipfelCourseSpec {
   blocks: readonly GipfelStaticBlock[];
   bridges: readonly GipfelBridgeBlock[];
   platforms: readonly WorldPlatformSpec[];
+  /** Schalter, Türen und Aufzüge (#2109): Lage der Fahrer folgt den Schalter-Ereignissen, siehe `@brett-und-blatt/physik3d/mechanism`. */
+  mechanism?: MechanismSpec;
   springs: readonly GipfelSpringSpec[];
   checkpoints: readonly GipfelCheckpointSpec[];
   stars: readonly GipfelStarSpec[];
@@ -269,6 +276,7 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   huepfhain: HUEPFHAIN,
   kenneypfad: KENNEYPFAD,
   dorfplatz: DORFPLATZ,
+  schalterpfad: SCHALTERPFAD,
   // -------------------------------------------------------------------------
   // Kurs 1: Wiesenpfad (2.5D-Einstieg, sanfte Sprünge, 1 Sprungfeder, 5 Sterne)
   wiesenpfad: {
@@ -566,7 +574,8 @@ export function isGipfelCourseId(id: string | undefined): id is GipfelCourseId {
     id === 'meisterpfad' ||
     id === 'huepfhain' ||
     id === 'kenneypfad' ||
-    id === 'dorfplatz'
+    id === 'dorfplatz' ||
+    id === 'schalterpfad'
   );
 }
 
@@ -640,6 +649,7 @@ export function courseFeatures(course: GipfelCourseSpec): Set<GipfelFeature> {
   if ((course.diveGaps ?? []).length > 0) f.add('diveGap');
   if (course.platforms.length > 0) f.add('movingPlatform');
   if ((course.bars ?? []).length > 0) f.add('bar');
+  if (course.mechanism && course.mechanism.movers.length > 0) f.add('mechanism');
   if ((course.shafts ?? []).length > 0) f.add('wallJump');
   // Kante: aneinanderstoßende Blöcke, die 2 bis 3 m höher sind (nur mit Kante greifen und Hochziehen erreichbar).
   for (const a of course.blocks) {

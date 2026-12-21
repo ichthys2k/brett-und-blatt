@@ -49,7 +49,8 @@ export function BrezelbachArt({ kind, event }: { kind: ArtKind; event?: SeasonEv
   const festive = event === 'weihnacht' ? byName.get(kind === 'backdrop' ? 'backstube-weihnacht' : kind === 'pretzel' ? 'brezel-weihnacht' : '') : undefined;
   const src = festive ?? (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
   // Das Klickobjekt ist die Reutlinger Mutschel (#2081); in der Weihnachtssaison bleibt das Zipfelmützen-Bild.
-  const mutschel = festive ? undefined : kind === 'pretzel' ? mutschelUrl('mutschel') : kind === 'lye-pretzel' ? mutschelUrl('mutschel-b') : kind === 'golden-pretzel' ? mutschelUrl('mutschel') : undefined;
+  // In der Weihnachtssaison zeigt die Mutschel ihre Zipfelmütze, sobald es ein Bild dafür gibt (`mutschel-weihnacht`); bis dahin die normale Mutschel, nie die Brezel.
+  const mutschel = kind === 'pretzel' ? ((festive && mutschelUrl('mutschel-weihnacht')) || mutschelUrl('mutschel')) : kind === 'lye-pretzel' ? mutschelUrl('mutschel-b') : kind === 'golden-pretzel' ? mutschelUrl('mutschel') : undefined;
   if (mutschel) return <img className={kind === 'golden-pretzel' ? 'bzb-art-img bzb-art-golden' : 'bzb-art-img'} src={mutschel} alt="" decoding="async" draggable={false} />;
   if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
   // Fehlt das Bild der goldenen Brezel (#883), steht die Brezel mit goldenem Filter da.

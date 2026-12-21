@@ -1,6 +1,6 @@
 import { balance, click, formatPretzels } from '@brett-und-blatt/brezelbach';
 import { Suspense, lazy, useRef, useState } from 'react';
-import pretzelUrl from '../assets/brezelbach/brezel.webp';
+import pretzelUrl from '../assets/mutschel/mutschel.webp';
 import { updateBrezelbach, useBrezelbach } from '../lib/brezelbachStore';
 import { deviceCounterId } from '../lib/deviceCounter';
 import { passSyncSoon } from '../lib/playerPass';
@@ -13,7 +13,7 @@ import { StarOfBethlehem } from './StarOfBethlehem';
 
 // Die Brezelstube als Fenster über der Partie wird erst bei Bedarf geladen (und vermeidet einen Importkreis mit dem Rahmen).
 // Die Brezel mit Zipfelmütze (#887) gibt es nur, wenn das Bild da ist.
-const FESTIVE_FILES = import.meta.glob<string>('../assets/brezelbach/brezel-weihnacht.webp', { eager: true, query: '?url', import: 'default' });
+const FESTIVE_FILES = import.meta.glob<string>('../assets/mutschel/mutschel-weihnacht.webp', { eager: true, query: '?url', import: 'default' });
 const FESTIVE_PRETZEL: string | undefined = Object.values(FESTIVE_FILES)[0];
 
 const BrezelbachWindow = lazy(() => import('./brezelbach/BrezelbachWindow'));
