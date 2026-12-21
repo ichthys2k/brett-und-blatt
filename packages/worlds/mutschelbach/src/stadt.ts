@@ -158,7 +158,7 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
               const modell = modelle[pick]!;
               const turmartig = modell.includes('tower');
               const front = Math.abs(cx) < Math.abs(cz) ? (cx > 0 ? 270 : 90) : cz > 0 ? 180 : 0;
-              b.put('modular-buildings', modell, [cx, 0, cz], front as 0 | 90 | 180 | 270, turmartig ? 3.2 : 3.6, true);
+              b.put('modular-buildings', modell, [cx, 0, cz], front as 0 | 90 | 180 | 270, turmartig ? 4.4 : 5, true);
               count += 1;
               continue;
             }

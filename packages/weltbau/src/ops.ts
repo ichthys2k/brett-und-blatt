@@ -184,7 +184,7 @@ export function aufloesen(doc: WeltBau, gruppeId: string): WeltBau {
 }
 
 /** Erzeugte Bauwerke: alle Teile mit gleicher Herkunft gehören zusammen (Bürgerhaus, Burg, Kirche, Torturm). */
-const BAUWERKE = /^(haus-\d+|achalm|marienkirche|tuebinger-tor|nordtor|gartentor)$/;
+const BAUWERKE = /^(haus-\d+|haus-neu-[a-z0-9-]+|fuell-haus-[a-z0-9-]+|gasthaus|schachturm|achalm|marienkirche|tuebinger-tor|nordtor|gartentor)$/;
 
 export function istBauwerk(from: string): boolean {
   return BAUWERKE.test(from);

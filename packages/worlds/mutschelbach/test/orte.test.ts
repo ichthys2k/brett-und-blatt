@@ -61,3 +61,53 @@ describe('Orte der Stadt', () => {
     expect(b.teile).toEqual(welt.teile);
   });
 });
+
+describe('Wege und Schilder (Feinschliff)', () => {
+  const welt = buildWelt();
+  /** Flächenfüllung auf einem 1,2-m-Raster ab dem Spawn; `r` ist der Platzbedarf der Figur. */
+  function erreichbar(r: number): (x: number, z: number) => boolean {
+    const S = 1.2;
+    const key = (i: number, j: number) => `${i},${j}`;
+    const gesehen = new Set<string>();
+    const start: [number, number] = [Math.round(SPAWN[0] / S), Math.round(SPAWN[1] / S)];
+    const todo = [start];
+    gesehen.add(key(...start));
+    while (todo.length) {
+      const [i, j] = todo.pop()!;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const a = i + di;
+        const b = j + dj;
+        if (gesehen.has(key(a, b)) || Math.abs(a * S) > STADT_R + 6 || Math.abs(b * S) > STADT_R + 6) continue;
+        if (welt.kollision.blocked(a * S, b * S, r)) continue;
+        gesehen.add(key(a, b));
+        todo.push([a, b]);
+      }
+    }
+    return (x, z) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([di, dj]) => gesehen.has(key(Math.round(x / S) + di!, Math.round(z / S) + dj!)));
+  }
+
+  it('erreicht jeden Ort vom Spawn aus', () => {
+    const da = erreichbar(0.4);
+    for (const o of ORTE) expect(da(o.ankunft[0], o.ankunft[1]), o.id).toBe(true);
+  });
+
+  it('hält die Wege zu den Vierteln mindestens 3 m breit', () => {
+    const da = erreichbar(1.5);
+    for (const s of STADTTEILE) expect(da(s.ankunft[0], s.ankunft[1]), s.id).toBe(true);
+    // Mitte der Plätze: Portalplatz, Laborhalle, Brettgasse.
+    for (const [x, z] of [[33.6, 36], [-33.6, 34], [-30, -27.6]] as const) expect(da(x, z), `${x},${z}`).toBe(true);
+  });
+});
+
+describe('Schilderatlas', () => {
+  it('passt mit allen Schildern und Tischschildern in 2048 × 4096 Pixel', async () => {
+    const { SCHILDER, packeRegale, zellGroesse } = await import('../src');
+    const zellen = new Map<string, { w: number; h: number }>();
+    for (const s of SCHILDER) {
+      for (const t of [s.text, s.textRueck ?? s.text]) zellen.set(`${s.stil}|${t}|${s.sub}|${s.breite}|${s.hoehe}`, zellGroesse(s.breite, s.hoehe));
+    }
+    for (let i = 0; i < 12; i += 1) zellen.set(`tisch${i}`, zellGroesse(3.2, 0.85));
+    const { hoehe } = packeRegale([...zellen.values()], 2048);
+    expect(hoehe).toBeLessThanOrEqual(2048);
+  });
+});

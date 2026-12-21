@@ -4,6 +4,7 @@ import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
 import { WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { baueOrte } from './orte';
 import { baueSchmuck } from './schmuck';
+import { baueFuellung } from './fuellung';
 import { baueHaeuser, baueMarkt, baueMauer, baueStrassen } from './stadt';
 import { buildUmland } from './umland';
 import { baueBurg, baueWahrzeichen } from './wahrzeichen';
@@ -29,6 +30,7 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   const orte = baueOrte(b);
   const sperren = [markt, ...wahrzeichen, ...orte];
   const haeuser = baueHaeuser(b, sperren, seed, orte);
+  baueFuellung(b, [markt, wahrzeichen[0]!, ...orte], seed);
   baueSchmuck(b, seed);
   baueBurg(b);
   const relief = buildRelief(seed);

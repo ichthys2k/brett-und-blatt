@@ -19,7 +19,7 @@ describe('Welt Mutschelbach in Kenney-Optik (#2101)', () => {
   it('hat Häuser, Wald und eine überschaubare Zahl verschiedener Modelle', () => {
     expect(welt.haeuser).toBeGreaterThan(10);
     expect(welt.baeume).toBeGreaterThan(100);
-    expect(new Set(welt.teile.map((p) => kenneyKey(p))).size).toBeLessThanOrEqual(60);
+    expect(new Set(welt.teile.map((p) => kenneyKey(p))).size).toBeLessThanOrEqual(72);
   });
 
   it('lässt Spawn, Marktmitte-Rand und alle Tore begehbar (Figur 0,4 m)', () => {
