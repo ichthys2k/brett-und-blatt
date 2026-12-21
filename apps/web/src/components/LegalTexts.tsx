@@ -418,6 +418,19 @@ export function PrivacyText() {
         Lehrkraft das unter „Pass, Geräte &amp; Sicherheit“ ausdrücklich erlauben (Standard: aus).
       </p>
 
+      {/* Bestenliste der Speedruns in der Klasse (#1765, Schalter `speedrun-liste`) – Text von Cornelius am 21.12.2026 freigegeben; der Schalter ist in Produktion aus. */}
+      <p>
+        <strong>Bestenliste der Speedruns in der Klasse (nur nach Freischaltung):</strong> In den Lauf-Strecken der 3D-Welten misst die App deine Zeit. Nur wenn
+        diese Funktion freigeschaltet ist <em>und</em> die Leitung deiner Klasse die Rangliste eingeschaltet hat (Standard: aus), kann deine beste Zeit je Strecke
+        in der Bestenliste deiner Klasse erscheinen. Wer nicht in einer Klasse ist oder wessen Klasse die Rangliste nicht eingeschaltet hat, schickt nie etwas ab.
+        Gesendet werden Strecke, Zeit, Zahl der Rücksprünge, eine Startmeldung und die Aufzeichnung deiner Eingaben während des Laufs (Richtung, Sprung, Hecht,
+        Leiter als Zahlenfolge, ohne Ton, Bild, Text und Mitspieler); sie dient nur dazu, die Zeit zu prüfen. Gezeigt werden die besten zehn je Strecke und dein eigener
+        Platz mit dem Namen und dem Bild deiner Klassenkarte, nur den Mitgliedern deiner Klasse, nie klassenübergreifend oder öffentlich. Sehr schnelle Zeiten sieht
+        zunächst nur die Leitung. Gespeichert wird je Strecke und Gerät nur die Bestzeit im Speicher deiner Klasse auf dem Spieleserver. Verlässt du die Klasse,
+        werden deine Zeiten gelöscht; löst die Leitung die Klasse auf oder schaltet sie die Rangliste aus, wird nichts mehr angenommen oder gezeigt. Deine Bestzeiten
+        auf dem eigenen Gerät bleiben bei dir.
+      </p>
+
       <h2>VR-App (vr.spiele.lipponer.de)</h2>
       <p>
         Die VR-App für die Meta Quest nutzt denselben Spieleserver wie diese Seite; dafür gilt das oben Gesagte. Sie wird von Cloudflare Pages ausgeliefert, wobei

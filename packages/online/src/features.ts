@@ -61,7 +61,7 @@ export const FEATURES = {
   },
   'speedrun-liste': {
     label: 'Bestenliste der Speedruns innerhalb einer Klasse',
-    detail: 'Bestzeiten (mit Aufzeichnung der Eingaben) werden je Klasse und Strecke mit dem Namen der Klassenkarte gespeichert und nur den Mitgliedern der Klasse gezeigt; die Leitung muss Ranglisten zusätzlich einschalten. Datenschutztext: Freigabe ausstehend.',
+    detail: 'Bestzeiten (mit Aufzeichnung der Eingaben) werden je Klasse und Strecke mit dem Namen der Klassenkarte gespeichert und nur den Mitgliedern der Klasse gezeigt; die Leitung muss Ranglisten zusätzlich einschalten. Datenschutztext freigegeben am 21.12.2026 (#2064), Schalter in Produktion noch aus.',
     issues: [1765],
   },
   weltsprache: {
