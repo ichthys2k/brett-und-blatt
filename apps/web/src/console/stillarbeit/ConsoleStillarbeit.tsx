@@ -253,14 +253,14 @@ export function ConsoleStillarbeit() {
             className="still-full-icon"
             onClick={() => setRunning((r) => !r)}
             aria-label={
-              running ? "Pause" : animals > 0 ? "Weiter" : "Stillarbeit starten"
+              running ? 'Pause' : animals > 0 ? 'Weiter' : 'Stillarbeit starten'
             }
-            title={running ? "Pause" : "Start"}
+            title={running ? 'Pause' : 'Start'}
           >
-            {running ? "❚❚" : "▶"}
+            {running ? 'Pause' : 'Weiter'}
           </button>
           <span className="still-full-count">
-            {animals === 1 ? "1 Tier" : `${animals} Tiere`}
+            {animals === 1 ? '1 Tier' : `${animals} Tiere`}
           </span>
           <span className="still-mood" role="status" aria-live="polite">
             {mood}
@@ -274,7 +274,7 @@ export function ConsoleStillarbeit() {
             aria-label="Vollbild beenden"
             title="Vollbild beenden (Esc)"
           >
-            ⤡
+            Beenden
           </button>
         </div>
         <div
@@ -303,7 +303,7 @@ export function ConsoleStillarbeit() {
         className="still-page"
         actions={
           <KnsButton onClick={toggleBeamer} title="Wiese im Vollbild zeigen (Beamer)">
-            ⛶ Vollbild
+            Vollbild
           </KnsButton>
         }
       >

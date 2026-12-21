@@ -1,3 +1,1 @@
-# 21.12.2026 – Stillarbeit: Vollbild
-
-- `apps/web/src/console/stillarbeit/ConsoleStillarbeit.tsx`, `stillarbeit.css`: Der Knopf „⛶ Vollbild“ zeigt nur noch die Wiese über den ganzen Bildschirm (echtes Browser-Vollbild). Die Bedienleiste (Start/Pause, Tierzahl, Stimmung, Hand-Knöpfe, Beenden) ist dezent und blendet sich nach 3 s Ruhe samt Mauszeiger aus; Esc beendet das Vollbild und schließt die Ansicht.
+**21.12.2026 – Stillarbeit: Vollbildmodus.** Der Knopf „Vollbild“ in `apps/web/src/console/stillarbeit/ConsoleStillarbeit.tsx` zeigt nur die Wiese über den ganzen Bildschirm (echtes Browser-Vollbild, Esc beendet es). Die dezente Leiste unten (Pause/Weiter, Tierzahl, Stimmung, Hand-Knöpfe, Beenden) und der Mauszeiger blenden sich nach 3 s Ruhe aus (`stillarbeit.css`, Klassen `still-full-*`).
