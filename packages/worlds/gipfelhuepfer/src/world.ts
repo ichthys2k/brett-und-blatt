@@ -438,7 +438,7 @@ export function buildGipfelContext(input: GipfelContextInput): WorldContext {
 
 function createInitialState(seats: number, options: Record<string, string>, seed: string): GipfelState {
   const course = getGipfelCourse(options.course);
-  const riddlesEnabled = options.riddles !== '0';
+  const riddlesEnabled = options.riddles !== '0' || Boolean(course.riddlesRequired);
   const requestedCamera = options.camera as WorldCameraMode | undefined;
   const camera: WorldCameraMode =
     requestedCamera && (meta.cameras as readonly string[]).includes(requestedCamera)
