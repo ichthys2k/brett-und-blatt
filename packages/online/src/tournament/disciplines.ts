@@ -9,7 +9,7 @@ import type { TournamentMatch, TournamentSnapshot } from './types';
  */
 
 export const DISCIPLINES_MIN = 2;
-export const DISCIPLINES_MAX = 8;
+export const DISCIPLINES_MAX = 10;
 
 export function hasDisciplines(s: TournamentSnapshot): boolean {
   return (s.settings.disciplines?.length ?? 0) >= DISCIPLINES_MIN;

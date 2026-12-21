@@ -1,4 +1,5 @@
-import type { MatchScore, TournamentSnapshot } from './types';
+import { matchGame } from './disciplines';
+import type { MatchScore, TournamentMatch, TournamentSnapshot } from './types';
 
 /**
  * Begegnungen als „Best of N“ (W-058 Stufe 3 Teil 5, #131): Eine Begegnung besteht aus bis zu
@@ -23,6 +24,12 @@ export function bestOfStage(s: Pick<TournamentSnapshot, 'stages' | 'settings'>, 
   if (kind === 'tables') return 1;
   if ((kind === 'ko' || kind === 'double') && s.settings.bestOfKo) return s.settings.bestOfKo;
   return s.settings.bestOf ?? 1;
+}
+
+/** Partien je Begegnung für eine Partie: ein eigener Wert für ihr Spiel (Spieleabend) gilt vor dem der Phase. */
+export function bestOfMatch(s: TournamentSnapshot, match: TournamentMatch): number {
+  const game = matchGame(s, match);
+  return (game ? s.settings.bestOfGames?.[game] : undefined) ?? bestOfStage(s, match.stage);
 }
 
 /** Gewonnene Partien, die eine Begegnung entscheiden. */
