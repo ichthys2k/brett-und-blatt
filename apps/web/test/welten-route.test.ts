@@ -47,7 +47,7 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
     expect(parseRoute('#/welt/kloetzchenland')).toEqual({ name: 'world', worldId: 'kloetzchenland' });
 
     expect(worldInfos.length).toBeGreaterThanOrEqual(3);
-    expect(publishedWorlds.map((w) => w.id).sort()).toEqual(['brezelbach-3d', 'dorf', 'gipfelhuepfer', 'kloetzchenland', 'sammelfieber']);
+    expect(publishedWorlds.map((w) => w.id).sort()).toEqual(['brezelbach-3d', 'dorf', 'gipfelhuepfer', 'kloetzchenland', 'mutschelbach', 'sammelfieber']);
   });
 
   it('bietet die Rubrik Welten & Abenteuer, Suche/Spielerzahl-Filter und den Schul-Schalter welten-speichern', () => {

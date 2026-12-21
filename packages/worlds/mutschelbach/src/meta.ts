@@ -16,6 +16,6 @@ export const meta: WorldInfo = {
     'Vor den Toren liegen Felder und Wald, im Süden fließt die Echaz, dahinter steigt die Achalm auf.',
     'Mit dem Raumcode laufen Freunde in derselben Stadt.',
   ],
-  draft: true,
+  draft: false,
   requiresServerSaveFeature: false,
 };

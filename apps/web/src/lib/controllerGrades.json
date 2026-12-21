@@ -709,5 +709,14 @@
     "presses": 0,
     "textInput": false,
     "unreachable": 0
+  },
+  "mutschelbach": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "linker Stick geht, A benutzt, RT rennt; Weltmenü über das gemeinsame Menü",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
   }
 }

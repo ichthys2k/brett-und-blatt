@@ -36,6 +36,7 @@ const FARBEN: Record<Boden, readonly [number, number, number]> = {
   acker: [0xcf, 0xb0, 0x6a],
   sand: [0xd8, 0xc6, 0x90],
   fels: [0x90, 0x8c, 0x85],
+  weg: [0xb9, 0x97, 0x66],
 };
 
 function linear(c: number): number {

@@ -38,3 +38,28 @@ export function echazDistance(x: number, z: number): number {
   for (let i = 0; i + 1 < ECHAZ.length; i += 1) best = Math.min(best, distToSegment(x, z, ECHAZ[i]!, ECHAZ[i + 1]!));
   return best;
 }
+
+/**
+ * Weg von der Brücke über die Echaz (x = 0) zur Burg Achalm: Fußweg in Schlangenlinien, der den Kegel von Norden
+ * her in Kehren hinaufführt. Linie in Metern (x nach Osten, z nach Süden).
+ */
+export const BURGWEG: readonly (readonly [number, number])[] = [
+  [0, 160],
+  [0, 300],
+  [60, 360],
+  [180, 410],
+  [300, 470],
+  [380, 520],
+  [450, 540],
+  [380, 580],
+  [450, 600],
+  [500, 625],
+  [472, 628],
+];
+
+/** Abstand zum Burgweg in Metern. */
+export function burgwegDistance(x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < BURGWEG.length; i += 1) best = Math.min(best, distToSegment(x, z, BURGWEG[i]!, BURGWEG[i + 1]!));
+  return best;
+}

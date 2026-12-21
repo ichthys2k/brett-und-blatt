@@ -92,6 +92,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
   const pose = useRef<AvatarPoseRefState>({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' });
   const keys = useRef(new Set<string>());
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const padA = useRef(false);
   const lastSent = useRef(0);
   const lastClip = useRef('');
 
@@ -137,12 +138,25 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
       fx += Math.max(-1, Math.min(1, touch.current.x));
       fz += Math.max(-1, Math.min(1, touch.current.y));
     }
+    // Controller: linker Stick geht, A benutzt (Spielen/Portal), rechter Trigger rennt.
+    let padSprint = false;
+    const pad = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g?.connected) : undefined;
+    if (pad) {
+      const ax = Math.abs(pad.axes[0] ?? 0) > 0.2 ? (pad.axes[0] ?? 0) : 0;
+      const az = Math.abs(pad.axes[1] ?? 0) > 0.2 ? (pad.axes[1] ?? 0) : 0;
+      fx += ax;
+      fz += az;
+      padSprint = !!pad.buttons[7]?.pressed;
+      const a = !!pad.buttons[0]?.pressed;
+      if (a && !padA.current) useKey.current?.();
+      padA.current = a;
+    }
     const len = Math.hypot(fx, fz);
     let clip = 'stehen';
     let vx = 0;
     let vz = 0;
     if (len > 0.05) {
-      const sprint = k.has('shift');
+      const sprint = k.has('shift') || padSprint;
       const sp = (sprint ? 10 : 5.5) * Math.min(1, len);
       const wx = (fx * Math.cos(s.yaw) + fz * Math.sin(s.yaw)) / len;
       const wz = (-fx * Math.sin(s.yaw) + fz * Math.cos(s.yaw)) / len;
