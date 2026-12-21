@@ -31,6 +31,20 @@ function torhaus(b: Bau, tor: Tor, turmBreite: number, mitte: number, dach: bool
   const sx = waagrecht ? TOR_ZELLEN * CELL : tiefe;
   const sz = waagrecht ? tiefe : TOR_ZELLEN * CELL;
   b.put(CASTLE, 'wall', [mx, sturzY, mz], 0, [sx, 1.4 / 1.31 * 1.0, sz]);
+  if (dach) {
+    // Tübinger Tor: gestufter Bogen unter dem Sturz (Kragsteine verengen die Öffnung nach oben) und zwei Fahnen vorn.
+    for (const [i, y] of [2.5, 3.15].entries()) {
+      const w = 1.7 * (i + 1);
+      for (const sg of [-1, 1]) {
+        const [cx, cz] = pos(sg * (halbOffen - w / 2), 0);
+        b.put(CASTLE, 'wall', [cx, y, cz], 0, [waagrecht ? w : tiefe, 0.65 / 1.31, waagrecht ? tiefe : w]);
+      }
+    }
+    for (const sg of [-1, 1]) {
+      const [fx, fz] = pos(sg * (halbOffen - 0.4), tiefe / 2 + 0.1);
+      b.put(TOWN, 'banner-green', [fx, 1.4, fz], waagrecht ? 90 : 0, CELL * 1.1);
+    }
+  }
   if (dach) satteldach(b, TOWN, 'roof-high', mx - sx / 2, mz - sz / 2, mx + sx / 2, mz + sz / 2, sturzY + 1.4, 2.6);
 }
 
