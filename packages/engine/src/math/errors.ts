@@ -3203,6 +3203,16 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'bnt603-zeit-der-thermoskanne': { label: 'Die Zeit der Thermoskanne statt des Unterschieds genannt', topics: ['Physik'] },
   'koeffizient-atome-vergessen': { label: 'Die Zahl vor der Formel beim Atomezählen nicht beachtet', topics: ['Chemie'] },
   'index-atome-vergessen': { label: 'Den Index in der Formel beim Atomezählen nicht beachtet', topics: ['Chemie'] },
+  // Erdkunde: Höhenlinien und Gradnetz (#2006)
+  'hoehenlinie-nachbar-tiefer': { label: 'Die nächsttiefere Höhenlinie statt der eigenen abgelesen', topics: ['Erdkunde'] },
+  'hoehenlinie-nachbar-hoeher': { label: 'Die nächsthöhere Höhenlinie statt der eigenen abgelesen', topics: ['Erdkunde'] },
+  'hoehenlinie-abstand-zu-viel': { label: 'Zwischen zwei Höhenlinien einen Abstand zu viel gezählt', topics: ['Erdkunde'] },
+  'breite-laenge-vertauscht': { label: 'Geografische Breite und Länge vertauscht', topics: ['Erdkunde'] },
+  'gradnetz-linie-verzaehlt': { label: 'Im Gradnetz um eine Linie (10°) verzählt', topics: ['Erdkunde'] },
+  'pol-mit-180': { label: 'Bis zum Pol 180° statt 90° angenommen', topics: ['Erdkunde'] },
+  'falscher-pol': { label: 'Den Abstand zum falschen Pol berechnet', topics: ['Erdkunde'] },
+  'breitengrade-abgezogen': { label: 'Breitengrade nördlich und südlich des Äquators voneinander abgezogen statt zusammengezählt', topics: ['Erdkunde'] },
+  'arid-humid-verwechselt': { label: 'Trockene (aride) und feuchte (humide) Monate verwechselt', topics: ['Erdkunde'] },
   // Physik: Fehlvorstellungen (#1859), Katalog in `physics/misconceptions.ts`
   ...Object.fromEntries(Object.entries(MISCONCEPTIONS).map(([id, m]) => [id, { label: m.label, topics: ['Physik', m.topic] } satisfies ErrorRuleInfo])),
 };

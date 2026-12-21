@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl6-04-merkkaesten","name":"Erdkunde Klasse 6 – Klima und Nutzung in Europa (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-04:mk-tundra	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	In der {{c1::Tundra}} wachsen wegen der Kälte keine hohen Bäume.	Leben am Rand der Kälte	Moose, Flechten und Zwergsträucher bedecken den Boden.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:mk-boreal	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Im borealen Wald wachsen vor allem {{c1::Nadelbäume::Art der Bäume}}. Ihr Holz nutzt die {{c2::Forstwirtschaft}}.	Der große Wald im Norden	In Finnland wird aus dem Holz zum Beispiel Papier.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:mk-hartlaub	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Hartlaubgewächse haben kleine, ledrige Blätter und {{c1::verdunsten::Wasserhaushalt}} dadurch wenig Wasser.	Gut gerüstet gegen Dürre	Lorbeer und Steineiche sind Beispiele.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:mk-regen	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Beim {{c1::Regenfeldbau}} reicht den Pflanzen der Niederschlag, beim {{c2::Bewässerungsfeldbau}} wird Wasser künstlich zugeführt.	Zwei Arten des Ackerbaus	Weizen kommt oft ohne Kanäle aus, Gemüse im Sommer meist nicht.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:mk-mitte	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	In Mitteleuropa wachsen von Natur aus vor allem Laub- und {{c1::Mischwälder}}.	Wald in der Mitte	Viele dieser Wälder wurden für Felder und Städte gerodet.			fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-04:mk-stufen	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Je höher man in den Alpen steigt, desto {{c1::kälter::wärmer oder kälter?}} wird es.	Höhenstufen	Deshalb wechseln sich Laubwald, Nadelwald, Matten und Fels ab.			fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-04:mk-matten	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Oberhalb der {{c1::Waldgrenze}} folgen Sträucher und Matten, ganz oben Fels, Schnee und Eis.	Über den Bäumen	In den Alpen liegt diese Linie meist um 2000 m.			fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-04:mk-alm	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Bei der {{c1::Almwirtschaft}} grast das Vieh im Sommer auf Bergweiden und steht im {{c2::Winter::Jahreszeit}} im Tal.	Wirtschaften in zwei Höhen	Im Tal wird im Sommer Heu gemacht.			fach::erdkunde klasse::6 niveau::e

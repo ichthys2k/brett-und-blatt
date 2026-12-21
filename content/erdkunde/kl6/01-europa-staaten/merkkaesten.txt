@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl6-01-merkkaesten","name":"Erdkunde Klasse 6 – Europas Staaten und die EU (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-01:mk-grenzen	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Im Westen wird Europa vom {{c1::Atlantik}} begrenzt, im Süden vom {{c2::Mittelmeer}}.	Meere am Rand Europas	Auf der Weltkarte sieht man Europa als große Halbinsel im Westen Eurasiens.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:mk-ural	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Im Osten gilt meist das Gebirge {{c1::Ural}} als Grenze zwischen Europa und {{c2::Asien}}.	Wo Europa im Osten endet	Russland liegt deshalb auf beiden Seiten dieser Grenze.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:mk-eu	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Die Abkürzung EU steht für die {{c1::Europäische Union}}. Ihr gehören {{c2::27::Zahl}} Staaten an.	Ein Bündnis vieler Länder	Deutschland, Frankreich und Italien gehören von Anfang an zu diesem Zusammenschluss und seinen Vorläufern.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:mk-euro	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Das gemeinsame Geld heißt {{c1::Euro}}. Nicht alle Mitglieder der {{c2::EU::Bündnis}} haben ihn eingeführt.	Gemeinsames Bezahlen	Dänemark und Polen bezahlen zum Beispiel noch mit eigenem Geld.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:mk-flagge	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Auf der Europaflagge stehen {{c1::zwölf::Zahl}} Sterne in Form eines {{c2::Kreises::Form}} auf blauem Grund.	Ein Zeichen für Europa	Die Sterne sind gelb, und ihre Zahl ändert sich auch bei neuen Beitritten nicht.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:mk-hauptstadt	Brett & Blatt::Erdkunde::Europas Staaten und die EU	In der {{c1::Hauptstadt}} eines Staates hat meist die {{c2::Regierung}} ihren Sitz.	Mittelpunkt eines Staates	In Frankreich ist das Paris.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:mk-schengen	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Im {{c1::Schengen}}-Raum gibt es in der Regel keine ständigen Kontrollen an den {{c2::Grenzen}} zwischen den Ländern.	Freies Reisen	Wer von Deutschland nach Österreich fährt, muss meist nicht anhalten.			fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:mk-zwerg	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Der kleinste Staat Europas ist die {{c1::Vatikanstadt}}. Sie liegt mitten in der Stadt {{c2::Rom}}.	Ein winziges Land	Er ist kleiner als mancher Stadtpark.			fach::erdkunde klasse::6 niveau::e

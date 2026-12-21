@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl7-02-merkkaesten","name":"Erdkunde Klasse 7 – Wetter in Tropen und Mitteleuropa (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-02:mk-tagesklima	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	In den Tropen nahe am Äquator ist der Unterschied zwischen {{c1::Tag::Tageszeit}} und Nacht größer als zwischen den Monaten. Man spricht vom {{c2::Tageszeitenklima}}.	Typisch Tropen	Mittags ist es dort schwülheiß, in der Nacht deutlich kühler.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:mk-mittagsregen	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Die Sonne erwärmt die feuchte Luft, sie steigt auf und {{c1::kühlt ab::erwärmt sich oder kühlt ab?}}. Der Wasserdampf {{c2::kondensiert}} zu hohen Wolken, die kräftig abregnen.	Regen am Nachmittag	Im Regenwald ziehen nach dem Mittag oft Gewitterwolken auf.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:mk-feuchte	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Warme Luft kann {{c1::mehr::mehr oder weniger?}} Wasserdampf aufnehmen als kalte. Ist sie gesättigt, beträgt die relative Luftfeuchtigkeit {{c2::100}} %.	Wasser in der Luft	Im Bad beschlägt nach dem Duschen der kalte Spiegel.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-02:mk-druck	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Luft strömt vom {{c1::hohen::hoch oder tief?}} zum niedrigeren Luftdruck. Diese Bewegung nennen wir {{c2::Wind}}.	Druckunterschiede	Ein Luftballon, aus dem man Luft lässt, pustet nach außen.			fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-02:mk-westwinde	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Mitteleuropa liegt in der {{c1::Westwindzone}}. Wandernde Tiefdruckwirbel, die {{c2::Zyklonen::wie heißen sie?}}, ziehen vom Atlantik heran und bringen wechselhaftes Wetter.	Wetter bei uns	Im Herbst folgt oft ein Regengebiet auf das nächste.			fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-02:mk-wirbelsturm	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Tropische Wirbelstürme entstehen über {{c1::warmem::warm oder kalt?}} Meerwasser. In ihrer Mitte liegt das ruhige {{c2::Auge}}.	Riesige Wirbel	Über dem Land verlieren sie rasch an Kraft.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:mk-namen	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Im Atlantik heißt ein tropischer Wirbelsturm {{c1::Hurrikan}}, im nordwestlichen Pazifik {{c2::Taifun}}.	Ein Sturm, verschiedene Namen	Beides beschreibt dieselbe Art von Sturm.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:mk-folgen	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Bei einer {{c1::Dürre}} fehlt lange der Regen. Bei {{c2::Starkregen}} fällt sehr viel in kurzer Zeit, und es kann zu Überschwemmungen kommen.	Zwei Extreme	Beides kann die Ernte vernichten.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

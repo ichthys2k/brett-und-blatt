@@ -7,15 +7,11 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"geschichte-kl10-03-paare","name":"Geschichte Klasse 10 – Konflikte der Gegenwart (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:geschichte:kl10-03:p-al-qaida	Brett & Blatt::Geschichte::Konflikte der Gegenwart	al-Qaida	Terrornetzwerk hinter dem 11. September	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
-bub:geschichte:kl10-03:p-bin-laden	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Osama bin Laden	Anführer von al-Qaida	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
-bub:geschichte:kl10-03:p-taliban	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Taliban	Islamistische Bewegung in Afghanistan	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
-bub:geschichte:kl10-03:p-wtc	Brett & Blatt::Geschichte::Konflikte der Gegenwart	World Trade Center	Zwillingstürme in New York	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
 bub:geschichte:kl10-03:p-pentagon	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Pentagon	Sitz des US-Verteidigungsministeriums	fach::geschichte klasse::10 niveau::m niveau::e
 bub:geschichte:kl10-03:p-artikel5	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Artikel 5 des NATO-Vertrags	Beistand bei einem Angriff	fach::geschichte klasse::10 niveau::m niveau::e
-bub:geschichte:kl10-03:p-isaf	Brett & Blatt::Geschichte::Konflikte der Gegenwart	ISAF	Schutztruppe in Afghanistan	fach::geschichte klasse::10 niveau::m niveau::e
-bub:geschichte:kl10-03:p-somalia	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Somalia	Staatszerfall am Horn von Afrika	fach::geschichte klasse::10 niveau::m niveau::e
-bub:geschichte:kl10-03:p-suedsudan	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Südsudan	Abspaltung vom Sudan	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-03:p-isaf	Brett & Blatt::Geschichte::Konflikte der Gegenwart	ISAF	Internationale Schutztruppe in Afghanistan	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-03:p-somalia	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Somalia	Land am Horn von Afrika, Staatszerfall ab 1991	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-03:p-suedsudan	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Südsudan	Seit 2011 unabhängiger Staat in Afrika	fach::geschichte klasse::10 niveau::m niveau::e
 bub:geschichte:kl10-03:p-kurden	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Kurden	Großes Volk ohne eigenen Staat	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
 bub:geschichte:kl10-03:p-sevres	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Vertrag von Sèvres	Aussicht auf ein selbstständiges Kurdistan	fach::geschichte klasse::10 niveau::e
 bub:geschichte:kl10-03:p-lausanne	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Vertrag von Lausanne	Grenzen ohne kurdischen Staat	fach::geschichte klasse::10 niveau::e
@@ -23,3 +19,5 @@ bub:geschichte:kl10-03:p-muslimbrueder	Brett & Blatt::Geschichte::Konflikte der 
 bub:geschichte:kl10-03:p-khomeini	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Ayatollah Khomeini	Führer der Revolution im Iran	fach::geschichte klasse::10 niveau::e
 bub:geschichte:kl10-03:p-sicherheitsrat	Brett & Blatt::Geschichte::Konflikte der Gegenwart	UN-Sicherheitsrat	Gremium für den Weltfrieden	fach::geschichte klasse::10 niveau::m niveau::e
 bub:geschichte:kl10-03:p-istgh	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Internationaler Strafgerichtshof	Verfahren gegen Einzelne in Den Haag	fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-03:p-new-york	Brett & Blatt::Geschichte::Konflikte der Gegenwart	New York	Hauptsitz der Vereinten Nationen	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-03:p-un-charta	Brett & Blatt::Geschichte::Konflikte der Gegenwart	UN-Charta	Gründungsvertrag der Vereinten Nationen	fach::geschichte klasse::10 niveau::g niveau::m niveau::e

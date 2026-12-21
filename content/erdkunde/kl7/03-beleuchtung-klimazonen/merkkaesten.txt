@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl7-03-merkkaesten","name":"Erdkunde Klasse 7 – Sonnenstand, Jahreszeiten, Klimazonen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-03:mk-achse	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Die Erdachse ist um etwa {{c1::23,5::Zahl}} Grad geneigt und zeigt beim Umlauf immer in {{c2::dieselbe::welche?}} Richtung.	Die Stellung der Achse	Deshalb ist mal der Norden, mal der Süden stärker zur Sonne gewandt.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:mk-jahreszeiten	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Wenn die Nordhalbkugel zur Sonne geneigt ist, hat sie {{c1::Sommer::Jahreszeit}}, die Südhalbkugel dann {{c2::Winter::Jahreszeit}}.	Gegensätze auf der Erde	Im Juli ist es in Deutschland warm, weit im Süden der Erde kühl.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:mk-winkel	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Je {{c1::steiler::steiler oder flacher?}} die Sonnenstrahlen einfallen, desto stärker erwärmt sich der Boden.	Wärme vom Himmel	Mittags ist es meist wärmer als am frühen Morgen.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:mk-wendekreise	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Die Sonne kann mittags nur zwischen den beiden {{c1::Wendekreisen}} im {{c2::Zenit::höchster Punkt}} stehen.	Senkrechte Strahlen	In Mitteleuropa steht sie nie ganz oben.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:mk-polar	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Nördlich des nördlichen Polarkreises gibt es im Sommer den {{c1::Polartag}} und im Winter die {{c2::Polarnacht}}.	Besondere Zeiten im hohen Norden	In Nordnorwegen scheint im Juni auch um Mitternacht die Sonne.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:mk-zonen	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Von den Tropen zu den Polen nimmt die {{c1::Temperatur::Klimagröße}} ab, weil die Sonne immer {{c2::flacher::wie einfallend?}} steht.	Ordnung der Zonen	Auf die Tropen folgen Subtropen, gemäßigte Breiten und Polargebiete.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:mk-diagramm	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Im Klimadiagramm zeigt die Kurve die Monatsmittel der {{c1::Temperatur}}, die Säulen zeigen die Summen des {{c2::Niederschlags}} je Monat.	Zwei Größen in einem Bild	Unten stehen die zwölf Monate von Januar bis Dezember.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:mk-klima	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Außer der Breitenlage prägen auch die Nähe zum {{c1::Meer}} und die {{c2::Höhe::Lage über dem Meeresspiegel}} das Klima eines Ortes.	Was Klima noch beeinflusst	Auf hohen Bergen am Äquator kann Schnee liegen.			fach::erdkunde klasse::7 niveau::m niveau::e

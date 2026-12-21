@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl7-07-schaetzen","name":"Erdkunde Klasse 7 – Länder, Flüsse und Gebirge der Erde (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-07:s-everest	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie hoch ist der Mount Everest ungefähr?	8849	m	3000	12000	Der Mount Everest ist rund 8849 m hoch.	Vermessung Nepal und China, 2020	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:s-kilimandscharo	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie hoch ist der Kilimandscharo ungefähr?	5895	m	2000	9000	Der höchste Berg Afrikas ist rund 5895 m hoch.	Stand 2024, gerundete amtliche Höhe	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:s-aconcagua	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie hoch ist der Aconcagua, der höchste Berg der Anden, ungefähr?	6960	m	3000	9000	Der Aconcagua in Argentinien ist rund 6960 m hoch.	Argentinisches Landesvermessungsamt, 2012	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:s-nil	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie lang ist der Nil ungefähr?	6650	km	1000	9000	Der Nil ist rund 6650 km lang und damit einer der beiden längsten Flüsse der Erde.	Encyclopaedia Britannica, Stand 2024	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:s-jangtse	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie lang ist der Jangtse ungefähr?	6300	km	1500	9000	Der Jangtse ist rund 6300 km lang.	Encyclopaedia Britannica, Stand 2024	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:s-sahara	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie groß ist die Sahara ungefähr?	9	Millionen km²	1	20	Die Sahara bedeckt rund 9 Millionen Quadratkilometer, das ist etwa die 25-fache Fläche Deutschlands.	Encyclopaedia Britannica, Stand 2024	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:s-afrika-staaten	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie viele Staaten gibt es ungefähr in Afrika?	54	Staaten	10	90	In Afrika gibt es 54 Staaten, die Mitglied der Vereinten Nationen sind.	Vereinte Nationen, Stand 2024	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:s-indien	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Wie viele Menschen leben ungefähr in Indien?	1450	Millionen	200	2500	Indien hatte 2024 rund 1450 Millionen Einwohner.	Vereinte Nationen, World Population Prospects 2024	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl6-04-paare","name":"Erdkunde Klasse 6 – Klima und Nutzung in Europa (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-04:p-flechte	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Flechte	Futter für Rentiere im Winter	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-kiefer	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Kiefer	Nadelbaum mit langen Nadeln und Zapfen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-oelbaum	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Ölbaum	liefert Oliven	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-korkeiche	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Korkeiche	Rinde für Flaschenverschlüsse	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-zitrus	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Orangen am Mittelmeer	meist auf bewässerten Flächen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-samen	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Volk der Samen	Rentierhaltung im Norden Europas	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-harvester	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Harvester	Maschine für die Holzernte	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-med	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Mittelmeerraum	trockene Sommer, feuchte Winter	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-papier	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Fichtenholz aus Skandinavien	Rohstoff für Papier	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-04:p-gewaechshaus	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Gewächshäuser in Südspanien	Gemüse unter Folie und Glas	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-04:p-buche	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Rotbuche	prägender Laubbaum Mitteleuropas	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-04:p-latsche	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Latsche	niedrige Kiefer nahe der Waldgrenze	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-04:p-matten	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	alpine Matten	Grasflächen über der Waldgrenze	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-04:p-almauftrieb	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Almauftrieb	Vieh zieht im Frühsommer bergauf	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-04:p-heu	Brett & Blatt::Erdkunde::Klima und Nutzung in Europa	Talwiese im Sommer	Heu für den Winter	fach::erdkunde klasse::6 niveau::e

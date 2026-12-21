@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl6-05-merkkaesten","name":"Erdkunde Klasse 6 – Lebensraum Stadt und Dorf (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-05:mk-city	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Im Zentrum einer großen Stadt, der {{c1::City::englisches Wort}}, sind die Bodenpreise {{c2::hoch::hoch oder niedrig?}}.	Das Herz der Stadt	Darum stehen dort eher Kaufhäuser als Einfamilienhäuser.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:mk-dichte	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Die Bevölkerungsdichte erhält man, wenn man die {{c1::Einwohnerzahl}} durch die {{c2::Fläche}} teilt.	Rechenweg	500 Menschen auf 5 km² ergeben 100 Menschen je km².			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:mk-pendler	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Wer zum Arbeiten in eine Stadt kommt, ist für sie ein {{c1::Einpendler::Ein- oder Aus-?}}; für seinen Wohnort ist er ein {{c2::Auspendler::Ein- oder Aus-?}}.	Zwei Blickwinkel	Eine Frau aus dem Dorf fährt morgens in die Kreisstadt.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:mk-viertel	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Wo vor allem Menschen leben, spricht man vom {{c1::Wohngebiet}}; wo Fabriken stehen, vom {{c2::Industriegebiet}}.	Viertel haben Aufgaben	Zwischen beiden liegen oft Grünstreifen als Puffer.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:mk-verkehr	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Busse und Bahnen gehören zum öffentlichen {{c1::Nahverkehr}}.	Unterwegs ohne eigenes Auto	Er entlastet die Straßen im Zentrum.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:mk-vergleich	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Im Vergleich zur Großstadt ist ein Dorf {{c1::lockerer::dichter oder lockerer?}} bebaut und hat {{c2::weniger::mehr oder weniger?}} Einkaufsmöglichkeiten.	Stadt und Land	Für den Großeinkauf fahren viele Dorfbewohner in die Stadt.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:mk-erholung	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Parks, Seen und Wälder dienen der {{c1::Erholung}}; Schulen und Büchereien dienen der {{c2::Bildung}}.	Was Orte noch bieten	Beides gehört zu den Aufgaben einer Gemeinde.			fach::erdkunde klasse::6 niveau::e

@@ -18,7 +18,7 @@ bub:geschichte:kl9-08:p-walesa	Brett & Blatt::Geschichte::Wende und Deutsche Ein
 bub:geschichte:kl9-08:p-havel	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Václav Havel	Dramatiker und neuer Präsident in Prag	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-08:p-bohley	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Bärbel Bohley	Mitgründerin des Neuen Forums	fach::geschichte klasse::9 niveau::e
 bub:geschichte:kl9-08:p-ungarn	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Ungarn	Baute 1989 Grenzanlagen zu Österreich ab	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-08:p-rumaenien	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Rumänien	Sturz des Diktators Ceaușescu mit blutigen Kämpfen	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-rumaenien	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Rumänien	Sturz des Diktators Ceaușescu	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-08:p-tschechoslowakei	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Tschechoslowakei	Samtene Revolution	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-08:p-polen	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Polen	Verhandlungen am Runden Tisch und halbfreie Wahlen	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-08:p-dmark	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	1. Juli 1990	D-Mark kommt in die DDR	fach::geschichte klasse::9 niveau::g niveau::m niveau::e

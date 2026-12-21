@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl7-05-merkkaesten","name":"Erdkunde Klasse 7 – Regenwald und Savanne (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-05:mk-stockwerke	Brett & Blatt::Erdkunde::Regenwald und Savanne	Unter dem dichten {{c1::Blätterdach::oberer Abschluss des Walds}} ist es dunkel, deshalb wachsen am Boden nur {{c2::wenige::wenige oder viele?}} Pflanzen.	Licht und Schatten	Junge Bäume warten oft, bis durch einen umgestürzten Stamm eine Lücke entsteht.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:mk-kreislauf	Brett & Blatt::Erdkunde::Regenwald und Savanne	Im Regenwald stecken die meisten Nährstoffe in den {{c1::Pflanzen::Boden oder Pflanzen?}}. Totes Laub wird sehr {{c2::schnell::Tempo}} zersetzt.	Ein kurzer Kreislauf	Wird der Wald abgeholzt, geht mit dem Holz auch der Vorrat verloren.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-05:mk-boden	Brett & Blatt::Erdkunde::Regenwald und Savanne	Viele Böden der immerfeuchten Tropen sind tief verwittert und können Nährstoffe nur {{c1::schlecht::gut oder schlecht?}} speichern.	Tropische Böden	Üppiger Wald bedeutet also nicht, dass der Boden fruchtbar ist.			fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-05:mk-brand	Brett & Blatt::Erdkunde::Regenwald und Savanne	Bei der {{c1::Brandrodung}} düngt die {{c2::Asche}} den Boden nur für kurze Zeit.	Neues Ackerland	Schon nach wenigen Ernten muss eine neue Fläche gesucht werden.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:mk-savanne	Brett & Blatt::Erdkunde::Regenwald und Savanne	Von der {{c1::Feuchtsavanne}} über die Trockensavanne zur Dornsavanne wird der Niederschlag {{c2::geringer::mehr oder weniger?}}.	Savannentypen	Entsprechend werden die Gräser kürzer und die Bäume seltener.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:mk-desert	Brett & Blatt::Erdkunde::Regenwald und Savanne	Überweidung, Abholzung und zu intensiver Ackerbau können in trockenen Gebieten zur {{c1::Desertifikation::Fachwort}} führen.	Wenn Land verödet	Besonders gefährdet ist der Sahel.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-05:mk-nachhaltig	Brett & Blatt::Erdkunde::Regenwald und Savanne	Nachhaltig ist eine Nutzung, wenn auch {{c1::künftige::frühere oder künftige?}} Generationen den Raum noch nutzen können.	Für morgen mitdenken	Mischanbau unter Bäumen hält den Boden länger fruchtbar.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

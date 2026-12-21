@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl6-03-merkkaesten","name":"Erdkunde Klasse 6 – Klimazonen Europas (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-03:mk-nord-sued	Brett & Blatt::Erdkunde::Klimazonen Europas	Von Süden nach Norden wird es in Europa im Jahresdurchschnitt {{c1::kälter::wärmer oder kälter?}}.	Von Süd nach Nord	Auf Sizilien ist es im Januar viel milder als am Nordkap.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:mk-see	Brett & Blatt::Erdkunde::Klimazonen Europas	Das Meer erwärmt sich nur träge und kühlt auch nur {{c1::langsam::Tempo?}} ab. Deshalb sind an der Küste die Winter {{c2::mild}}.	Ausgleich durch das Meer	In Irland gibt es selten strengen Frost.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:mk-konti	Brett & Blatt::Erdkunde::Klimazonen Europas	Weit vom Meer entfernt sind die Sommer {{c1::warm::warm oder kühl?}} und die Winter sehr {{c2::kalt}}.	Klima im Binnenland	Im Osten Europas liegt im Winter oft lange Schnee.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:mk-mittelmeer	Brett & Blatt::Erdkunde::Klimazonen Europas	Im Mittelmeerklima fällt der meiste Regen im {{c1::Winterhalbjahr::welche Jahreshälfte?}}, die Sommer sind {{c2::trocken}}.	Regen zur kühlen Zeit	In Südspanien regnet es im Juli fast nie.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:mk-tundra	Brett & Blatt::Erdkunde::Klimazonen Europas	Die baumlose Landschaft der subpolaren Zone heißt {{c1::Tundra}}.	Landschaft im hohen Norden	Dort wachsen Moose, Flechten und niedrige Sträucher.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:mk-hoehe	Brett & Blatt::Erdkunde::Klimazonen Europas	Im Gebirge nimmt die Temperatur mit der {{c1::Höhe}} ab.	Kalt nach oben	Auf hohen Alpengipfeln kann auch im Sommer Schnee liegen.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:mk-arid-humid	Brett & Blatt::Erdkunde::Klimazonen Europas	Ist der Niederschlag größer als die Verdunstung, ist das Klima {{c1::humid}}, im umgekehrten Fall {{c2::arid}}.	Feucht oder trocken	Im Klimadiagramm liegt bei Trockenheit die Säule unter der Kurve.			fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-03:mk-golfstrom	Brett & Blatt::Erdkunde::Klimazonen Europas	Der {{c1::Golfstrom}} bringt warmes Wasser in Richtung Europa. Deshalb bleiben viele Häfen im Norden {{c2::eisfrei}}.	Warmes Wasser im Atlantik	Seine Verlängerung heißt Nordatlantikstrom.			fach::erdkunde klasse::6 niveau::e

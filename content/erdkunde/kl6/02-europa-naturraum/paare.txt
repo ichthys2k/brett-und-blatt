@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl6-02-paare","name":"Erdkunde Klasse 6 – Europas Großräume und Naturraum (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-02:p-mont-blanc	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Höchster Gipfel der Alpen	Mont Blanc	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-aneto	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Höchster Gipfel der Pyrenäen	Pico de Aneto	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-02:p-gerlach	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Höchster Gipfel der Karpaten	Gerlsdorfer Spitze	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-02:p-galdhoepiggen	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Höchster Gipfel des Skandinavischen Gebirges	Galdhøpiggen	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-02:p-narodnaja	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Höchster Gipfel des Urals	Narodnaja	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-02:p-elbrus	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Höchster Gipfel des Kaukasus	Elbrus	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-02:p-rhein	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Mündungsgewässer des Rheins	Nordsee	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-donau	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Mündungsgewässer der Donau	Schwarzes Meer	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-wolga	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Mündungsgewässer der Wolga	Kaspisches Meer	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-po	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Mündungsgewässer des Po	Adria	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-seine	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Mündungsgewässer der Seine	Ärmelkanal	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-iberisch	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Iberische Halbinsel	Spanien und Portugal	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-juetland	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Halbinsel Jütland	Dänemark	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-krim	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Halbinsel im Schwarzen Meer	Krim	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-02:p-aetna	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Vulkan auf Sizilien	Ätna	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:p-vesuv	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Vulkan bei Neapel	Vesuv	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

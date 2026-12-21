@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl6-06-paare","name":"Erdkunde Klasse 6 – Bauernhof und Industriestandort (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-06:p-weizen	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Weizenfeld	Ackerbau	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-weide	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Kühe auf der Weide	Grünlandwirtschaft	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-weinberg	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Weinberg	Sonderkultur	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-zuckerruebe	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Zuckerrübe	Zucker	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-raps	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Raps	Speiseöl	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-milch	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Molkerei	Käse und Joghurt aus Milch	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-muehle	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Getreidemühle	Mehl	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-erz	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Eisenerz	Stahlwerk	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-holz	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Holz	Papierfabrik	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-erdoel	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Erdöl	Raffinerie	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-06:p-kalk	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Kalkstein	Zementwerk	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-06:p-spargel	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Spargel	Ernte im Frühjahr	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-kuerbis	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Kürbis	Ernte im Herbst	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-binnenschiff	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Binnenschiff	Wasserstraße	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-gueterzug	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Güterzug	Schienennetz	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-06:p-hofladen	Brett & Blatt::Erdkunde::Bauernhof und Industriestandort	Hofladen	Verkauf direkt beim Erzeuger	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

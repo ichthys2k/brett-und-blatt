@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl6-07-merkkaesten","name":"Erdkunde Klasse 6 – Dienstleistungen und Nachhaltigkeit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-07:mk-dienst	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Friseurinnen und Busfahrer erbringen eine {{c1::Dienstleistung}}: Sie tun etwas für andere, ohne eine {{c2::Ware}} herzustellen.	Arbeiten für andere	Auch Lehrkräfte und Pflegekräfte gehören dazu.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:mk-handel	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Im {{c1::Einzelhandel::Einzel- oder Großhandel}} kaufen Familien ein. Der {{c2::Großhandel::Einzel- oder Großhandel}} beliefert Läden und Gaststätten.	Zwei Stufen des Verkaufs	Eine Bäckerei bekommt ihr Mehl in großen Säcken.			fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-07:mk-stadtrand	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Große Einkaufszentren liegen oft am {{c1::Stadtrand::Lage in der Stadt}}. Dadurch verlieren Läden in der {{c2::Innenstadt}} manchmal Kundschaft.	Einkaufen mit Folgen	Mit dem Auto und großen Parkplätzen ist der Weg hinaus bequem.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:mk-tourismus	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Der Tourismus schafft in vielen Orten {{c1::Arbeitsplätze::Was entsteht?}}, kann aber die {{c2::Natur::Was leidet?}} belasten.	Nutzen und Schaden	Neue Pisten bringen Gäste, roden aber Wald.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:mk-sanft	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Beim {{c1::sanften::sanft oder massenhaft?}} Tourismus schont man die Umwelt, etwa durch die Anreise mit der {{c2::Bahn::Verkehrsmittel}}.	Rücksicht im Urlaub	Zu Fuß oder mit dem Rad erkundet man dann die Gegend.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:mk-nachhaltig	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Nachhaltigkeit verbindet drei Bereiche: Umwelt, {{c1::Wirtschaft::Womit Menschen Geld verdienen}} und {{c2::Soziales::Wie Menschen miteinander leben}}.	Drei Seiten einer Sache	Ein Angebot soll der Natur, dem Einkommen und den Menschen dienen.			fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-07:mk-wasser	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Im Sommer ist am Mittelmeer das {{c1::Wasser}} knapp, weil wenig {{c2::Regen}} fällt und viele Gäste da sind.	Urlaub in trockener Zeit	Pools und Duschen verbrauchen besonders viel.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:mk-standort	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Wer einen Standort bewertet, muss Vorteile und {{c1::Nachteile::Gegenteil von Vorteilen}} {{c2::abwägen::Was tut man mit beiden?}}.	Erst vergleichen, dann entscheiden	Bei einem neuen Lift zählen Arbeit und Naturschutz.			fach::erdkunde klasse::6 niveau::e

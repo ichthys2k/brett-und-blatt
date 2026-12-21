@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl6-05-paare","name":"Erdkunde Klasse 6 – Lebensraum Stadt und Dorf (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-05:p-city	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	City	Geschäfte, Banken und Büros im Zentrum	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-marktplatz	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Marktplatz	zentraler Platz mit Ständen am Wochenmarkt	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-radweg	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Radweg	eigene Spur für Fahrräder	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-stosszeit	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Stoßzeit	Uhrzeit mit besonders vielen Fahrten	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-park	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Stadtpark	Wiesen und Bäume zum Ausruhen	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-05:p-uni	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Universität	Ort zum Studieren nach der Schule	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-05:p-buecherei	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Stadtbücherei	Bücher und Medien zum Ausleihen	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-05:p-einpendler	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Einpendler	kommt zum Arbeiten in den Ort hinein	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-auspendler	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Auspendler	verlässt zum Arbeiten den Wohnort	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-haltestelle	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Haltestelle	hier warten Fahrgäste auf den Bus	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-parkride	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Park-and-Ride	Auto am Stadtrand abstellen und umsteigen	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-05:p-fussgaenger	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Fußgängerzone	Einkaufsstraße ohne Autoverkehr	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-rathaus	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Rathaus	Sitz der Verwaltung einer Gemeinde	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-bahnhof	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Bahnhof	Ein- und Aussteigen in den Zug	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-05:p-dorfladen	Brett & Blatt::Erdkunde::Lebensraum Stadt und Dorf	Dorfladen	Lebensmittel für den täglichen Bedarf im kleinen Ort	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

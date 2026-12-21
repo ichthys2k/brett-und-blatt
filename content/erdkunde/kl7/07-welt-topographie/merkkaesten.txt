@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl7-07-merkkaesten","name":"Erdkunde Klasse 7 – Länder, Flüsse und Gebirge der Erde (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-07:mk-afrika-stroeme	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Der {{c1::Nil}} fließt durch Ägypten ins Mittelmeer, der {{c2::Kongo}} durch den Regenwald Zentralafrikas in den Atlantik.	Zwei Ströme in Afrika	Am Nil liegt Kairo, am Kongo liegt Kinshasa.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:mk-amerika-stroeme	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	In Südamerika fließt der {{c1::Amazonas}} zum Atlantik, in den USA fließt der {{c2::Mississippi}} zum Golf von Mexiko.	Große Ströme Amerikas	Der eine fließt nach Osten, der andere nach Süden.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:mk-gebirge-amerika	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Im Westen Nordamerikas liegen die {{c1::Rocky Mountains}}, im Westen Südamerikas die {{c2::Anden}}.	Gebirge auf der Westseite	Beide gehören zu einer langen Gebirgskette nahe am Pazifik.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:mk-himalaya	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Der höchste Berg der Erde ist der {{c1::Mount Everest}}. Er steht im {{c2::Himalaya::Gebirge}}.	Ganz oben	Sein Gipfel liegt auf der Grenze zwischen Nepal und China.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:mk-wuesten	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Die {{c1::Sahara}} liegt in Nordafrika, die {{c2::Gobi}} in Zentralasien und die {{c3::Atacama}} an der Küste Südamerikas.	Wüsten auf drei Kontinenten	Die Gobi ist im Winter sehr kalt.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:mk-groesste-staaten	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Der größte Staat der Erde ist {{c1::Russland}}, der zweitgrößte ist {{c2::Kanada}}.	Flächenriesen	Beide reichen weit in den kalten Norden.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:mk-hauptstadt-falle	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Die Hauptstadt Australiens ist {{c1::Canberra}}, die Hauptstadt Kanadas ist {{c2::Ottawa}}.	Nicht immer die größte Stadt	Sydney und Toronto sind größer, aber keine Hauptstädte ihres Staates.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:mk-jangtse	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Der längste Strom Asiens ist der {{c1::Jangtse}}; er fließt nur durch {{c2::China::Staat}}.	Ein Strom in Asien	Er mündet bei Shanghai.			fach::erdkunde klasse::7 niveau::m niveau::e

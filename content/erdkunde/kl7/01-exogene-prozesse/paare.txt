@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl7-01-paare","name":"Erdkunde Klasse 7 – Verwitterung bis Ablagerung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-01:p-frost	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Wasser gefriert in Klüften	Frostsprengung	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-wurzel	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Wurzel drückt Riss auseinander	Biologische Verwitterung	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-rost	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Eisen im Stein rostet	Chemische Verwitterung	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-01:p-hitze	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Heiße Tage, kalte Nächte	Temperaturverwitterung	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-karst	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Saures Wasser im Kalkstein	Höhlen und Rillen	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-01:p-duene	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Wind lädt Sand ab	Düne	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-pilz	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Sand schleift den Felsfuß	Pilzfelsen	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-wadi	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Sturzflut in der Wüste	Wadi	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-loess	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Verwehter Staub der Eiszeit	Lössboden	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-01:p-delta	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Fluss erreicht das Meer	Delta	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-faecher	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Bach verlässt das Gebirge	Schwemmfächer	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-01:p-moraene	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Gletscher lädt Schutt ab	Moräne	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-trog	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Eiszunge hobelt ein Tal aus	Trogtal	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-01:p-eisberg	Brett & Blatt::Erdkunde::Verwitterung bis Ablagerung	Inlandeis bricht am Meer ab	Eisberg	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

@@ -7,8 +7,8 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"erdkunde-kl5-07-paare","name":"Erdkunde Klasse 5 – Täler, Boden, Naturgefahren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:erdkunde:kl5-07:p-v-tal	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Kerbtal	V-förmiger Querschnitt	fach::erdkunde klasse::5 niveau::e thema::tal
-bub:erdkunde:kl5-07:p-u-tal	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Trogtal	U-förmiger Querschnitt	fach::erdkunde klasse::5 niveau::e thema::tal
+bub:erdkunde:kl5-07:p-v-tal	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Kerbtal	schmales Tal, das ein Fluss eingeschnitten hat	fach::erdkunde klasse::5 niveau::e thema::tal
+bub:erdkunde:kl5-07:p-u-tal	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Trogtal	breites Tal, das ein Gletscher ausgeschürft hat	fach::erdkunde klasse::5 niveau::e thema::tal
 bub:erdkunde:kl5-07:p-sohle	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Sohlental	breiter, flacher Talgrund	fach::erdkunde klasse::5 niveau::e thema::tal
 bub:erdkunde:kl5-07:p-gleithang	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Gleithang	Innenseite der Flussschlinge mit Ablagerung	fach::erdkunde klasse::5 niveau::e thema::tal
 bub:erdkunde:kl5-07:p-oberboden	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Oberboden	dunkle Schicht mit viel Humus	fach::erdkunde klasse::5 niveau::e thema::boden

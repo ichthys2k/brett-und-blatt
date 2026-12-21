@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl7-05-schaetzen","name":"Erdkunde Klasse 7 – Regenwald und Savanne (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-05:s-riesenhoehe	Brett & Blatt::Erdkunde::Regenwald und Savanne	Wie hoch können Urwaldriesen im tropischen Regenwald ungefähr werden?	60	m	10	150	Die höchsten Bäume überragen das Blätterdach und erreichen rund 60 m, vereinzelt noch mehr.	Gerundeter Richtwert aus der Geographie, Stand 2026	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:s-licht	Brett & Blatt::Erdkunde::Regenwald und Savanne	Wie viel Prozent des Sonnenlichts erreichen ungefähr den Boden eines dichten Regenwalds?	2	%	0	40	Nur etwa 1 bis 2 % des Lichts kommen durch alle Blätterschichten nach unten.	Gerundeter Richtwert aus der Geographie, Stand 2026	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:s-regen	Brett & Blatt::Erdkunde::Regenwald und Savanne	Wie viel Niederschlag fällt an einem typischen Ort im tropischen Regenwald ungefähr in einem Jahr?	2500	mm	200	8000	Typisch sind 2000 bis 3000 mm, also ein Vielfaches dessen, was in der Dornsavanne fällt.	Gerundeter Richtwert aus der Geographie, Stand 2026	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:s-amazonas	Brett & Blatt::Erdkunde::Regenwald und Savanne	Wie groß ist der Amazonas-Regenwald ungefähr?	5,5	Mio. km²	0,5	15	Mit rund 5,5 Millionen km² ist er der größte tropische Regenwald der Erde.	Gerundeter Richtwert aus der Geographie, Stand 2026	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-05:s-oelpalme	Brett & Blatt::Erdkunde::Regenwald und Savanne	Wie viele Jahre nach dem Pflanzen trägt eine Ölpalme ungefähr erstmals erntereife Früchte?	3	Jahre	1	20	Nach etwa drei Jahren beginnt die Ernte; danach wird viele Jahre lang geerntet.	Gerundeter Richtwert aus der Geographie, Stand 2026	fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-05:s-mauer	Brett & Blatt::Erdkunde::Regenwald und Savanne	Wie lang soll die „Große Grüne Mauer“ quer durch Afrika ungefähr werden?	8000	km	500	15000	Geplant ist ein Streifen von rund 8000 km Länge vom Senegal bis nach Dschibuti.	Planangabe der Afrikanischen Union zum Programmstart 2007	fach::erdkunde klasse::7 niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl7-03-paare","name":"Erdkunde Klasse 7 – Sonnenstand, Jahreszeiten, Klimazonen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-03:p-wk-n	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Wendekreis des Krebses	23,5° Nord	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-wk-s	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Wendekreis des Steinbocks	23,5° Süd	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-pk-n	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Nördlicher Polarkreis	66,5° Nord	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-pk-s	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Südlicher Polarkreis	66,5° Süd	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-pol	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	90° nördlicher Breite	Nordpol	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-juni	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Um den 21. Juni	Längster Tag im Norden	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-dezember	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Um den 21. Dezember	Kürzester Tag im Norden	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-maerz	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Um den 21. März	Frühlingsbeginn im Norden	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-september	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Um den 23. September	Herbstbeginn im Norden	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-nordpol-juni	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Nordpol im Juni	Ständig hell	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-suedpol-juni	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Südpol im Juni	Ständig dunkel	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-tropen	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Tropen	Ganzjährig warm	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-gemaessigt	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Gemäßigte Zone	Vier Jahreszeiten	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-polarzone	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Polarzone	Ganzjährig kalt	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-03:p-kurve	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Rote Kurve im Diagramm	Monatsmittel der Wärme	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-03:p-saeulen	Brett & Blatt::Erdkunde::Sonnenstand, Jahreszeiten, Klimazonen	Blaue Säulen im Diagramm	Regen und Schnee je Monat	fach::erdkunde klasse::7 niveau::m niveau::e
