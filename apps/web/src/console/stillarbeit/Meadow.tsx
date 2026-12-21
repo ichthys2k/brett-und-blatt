@@ -1,7 +1,7 @@
 import { passPet, type FigureSpec, type PassPet } from '@brett-und-blatt/engine';
 import { ANIMAL_KINDS, animalKind, animalSpot, type AnimalKind } from '@brett-und-blatt/quests';
 import { FIGURE_VIEWS, figureSvg } from '@brett-und-blatt/ui';
-import { useMemo, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 /*
  * Die Wiese der Stillarbeit (#1771): eigene, einfache Zeichnungen (kein Fremdbild, keine Emoji), im Aussehen der Tavernen-Farben:
@@ -125,6 +125,8 @@ const OLD_GAIT: Record<AnimalKind, Gait> = { hase: 'hop', igel: 'walk', vogel: '
 
 /** Maße der Wiese in Zeichen-Einheiten (viewBox 160 × 90) und des Tierbildes (viewBox `FIGURE_VIEWS.pet`, 116 × 116, Boden bei y = 112). */
 const PET_BOX = 22;
+/** Wie lange gegangene Tiere noch zu sehen sind (passt zu `still-walk-out`). */
+const LEAVE_MS = 3000;
 const PET_FEET = 112 / 116;
 
 interface Sprite {
@@ -155,9 +157,21 @@ export function Meadow({ animals, cloudy, lastArrived, companions = [] }: Meadow
       }),
     [companions],
   );
-  const spots = Array.from({ length: animals }, (_, i) => {
+  // Sinkt die Zahl (Fluchtwelle, neue Stunde), laufen die gegangenen Tiere noch ein Stück aus dem Bild, statt zu verschwinden.
+  const previous = useRef(animals);
+  const [leaving, setLeaving] = useState<{ from: number; to: number } | null>(null);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = animals;
+    if (animals >= before) return;
+    setLeaving({ from: animals, to: before });
+    const id = window.setTimeout(() => setLeaving(null), LEAVE_MS + 200);
+    return () => window.clearTimeout(id);
+  }, [animals]);
+  const total = leaving ? Math.max(animals, leaving.to) : animals;
+  const spots = Array.from({ length: total }, (_, i) => {
     const sprite = sprites.length > 0 ? sprites[i % sprites.length]! : null;
-    return { i, kind: animalKind(i), sprite, ...animalSpot(i) };
+    return { i, kind: animalKind(i), sprite, gone: i >= animals, ...animalSpot(i) };
   });
   // Hintere Tiere zuerst zeichnen, damit vordere sie verdecken.
   spots.sort((a, b) => a.y - b.y);
@@ -195,7 +209,7 @@ export function Meadow({ animals, cloudy, lastArrived, companions = [] }: Meadow
           ))}
         </g>
         <g>
-          {spots.map(({ i, kind, sprite, x, y, scale }) => {
+          {spots.map(({ i, kind, sprite, gone, x, y, scale }) => {
             const cx = (x * 160) / 100;
             const feet = (y * 90) / 100;
             const vars = { '--k': (0.85 + ((i * 37) % 30) / 100).toFixed(2), '--d': `${(-((i * 17) % 90) / 10).toFixed(1)}s`, '--dx': 2.5 + (i % 4) } as CSSProperties;
@@ -204,15 +218,15 @@ export function Meadow({ animals, cloudy, lastArrived, companions = [] }: Meadow
             const width = sprite ? PET_BOX * scale * sprite.size : 0;
             return (
               <g key={i} transform={sprite ? `translate(${(cx - width / 2).toFixed(2)} ${(feet - width * PET_FEET).toFixed(2)})` : `translate(${(cx - 12 * scale).toFixed(2)} ${(feet - 19 * scale).toFixed(2)})`}>
-                <g className={arriving ? 'still-enter' : undefined} style={arriving ? ({ '--from': `${from.toFixed(1)}px` } as CSSProperties) : undefined}>
+                <g className={gone ? 'still-leave' : arriving ? 'still-enter' : undefined} style={arriving || gone ? ({ '--from': `${from.toFixed(1)}px` } as CSSProperties) : undefined}>
                   <g className="still-drift" style={vars}>
                     <g className="still-duck">
                       {sprite ? (
-                        <svg className="still-pet" data-gait={sprite.gait} width={width} height={width} viewBox={FIGURE_VIEWS.pet} overflow="visible" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sprite.markup }} />
+                        <svg className="still-pet" data-gait={sprite.gait} data-leaving={gone ? '' : undefined} width={width} height={width} viewBox={FIGURE_VIEWS.pet} overflow="visible" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sprite.markup }} />
                       ) : (
                         <g transform={`scale(${(scale * 0.5).toFixed(3)})`}>
                           <ellipse cx="24" cy="38" rx="15" ry="3" fill="#2e2014" opacity="0.18" />
-                          <g className="still-bob" data-gait={OLD_GAIT[kind]}>
+                          <g className="still-bob" data-gait={OLD_GAIT[kind]} data-leaving={gone ? '' : undefined}>
                             <AnimalArt kind={kind} />
                           </g>
                         </g>
