@@ -18,7 +18,8 @@ import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
 import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
-import { RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS } from './rumpelCourse';
+import { RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS, RUMPEL_ROUND_PLAN } from './rumpelCourse';
+import { addRoundReport, assignTeams, createRoundBoard, teamStageResults } from '@brett-und-blatt/welt3d/light';
 import type { RumpelHud } from './RumpelStage';
 import './rumpelpfad.css';
 
@@ -190,10 +191,20 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   // Teamsumme im Raum: alle Läufer aus dem Raum mit ihrer Zielzeit, nach Namen geordnet (nie nach Zeit, keine Rangliste).
   const team = (() => {
     if (!code || !roomState?.room) return null;
-    const members: TeamMember[] = roomState.room.members
-      .map((m) => ({ name: m.id === roomState.you ? 'Du' : m.name, timeMs: hud.top.find((f) => f.by === m.id)?.ms ?? null }))
+    const room = roomState.room;
+    if (room.members.length < 2) return null;
+    // Teamsumme über den Runden-Rahmen: ein Team, Zielzeiten dieser Runde als Meldungen (A1 #2108).
+    const board = createRoundBoard();
+    for (const f of hud.top) addRoundReport(RUMPEL_ROUND_PLAN, board, { by: f.by, ms: f.ms, points: 0, round: hud.round, stage: 'lauf' });
+    const ids = room.members.map((m) => m.id);
+    const [result] = teamStageResults(board, hud.round, 'lauf', ids, assignTeams(ids, 1));
+    if (!result) return null;
+    const names = new Map(room.members.map((m) => [m.id, m.id === roomState.you ? 'Du' : m.name]));
+    // Namen alphabetisch (nie nach Zeit, keine Rangliste).
+    const members: TeamMember[] = result.members
+      .map((m) => ({ name: names.get(m.id) ?? m.id, timeMs: m.ms }))
       .sort((a, b) => a.name.localeCompare(b.name, 'de'));
-    return members.length > 1 ? { total: teamTotal(members), members } : null;
+    return { total: teamTotal(members), members };
   })();
   const showResult = lastRun !== null && lastRun.round === hud.round && dismissedRound !== hud.round && hud.myMs !== null;
   const runPhase = hud.myMs !== null ? 'finished' : hud.phase === 'race' && hud.raceMs > 0 ? 'running' : 'ready';
