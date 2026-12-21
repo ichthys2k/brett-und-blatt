@@ -170,6 +170,8 @@ function PinDialog({
 }
 
 function PassIcon({ entry }: { entry: PassEntry }) {
+  // Das Begleittier (Bild des Passes) zuerst, wie in der Kopfzeile; das Wappen nur, wenn es kein Bild gibt.
+  if (entry.avatar) return <Avatar value={entry.avatar} />;
   const crest = parseCrest(entry.crest);
   if (crest)
     return (
@@ -179,7 +181,7 @@ function PassIcon({ entry }: { entry: PassEntry }) {
         label={t("crest.of", { name: nameOf(entry) })}
       />
     );
-  return <>{entry.avatar ? <Avatar value={entry.avatar} /> : "🙂"}</>;
+  return <>🙂</>;
 }
 
 /** Das Fenster „Wer spielt?“ mit allen Pässen des Geräts. */
