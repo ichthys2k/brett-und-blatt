@@ -6,7 +6,7 @@ export const PING_KINDS = ['hierhin', 'achtung', 'hilfe', 'danke'] as const;
 export type PingKind = (typeof PING_KINDS)[number];
 export const PING_LABELS: Readonly<Record<PingKind, string>> = { hierhin: 'Hierhin', achtung: 'Achtung', hilfe: 'Hilfe bitte', danke: 'Danke' };
 
-export const TEAM_PHRASES = ['Ich komme!', 'Bleibt zusammen!', 'Gut gemacht!', 'Ich brauche Hilfe.', 'Wir färben die Mitte!', 'Kurz zurück!'] as const;
+export const TEAM_PHRASES = ['Ich komme!', 'Bleibt zusammen!', 'Gut gemacht!', 'Ich brauche Hilfe.', 'Alle zur Mitte!', 'Kurz zurück!'] as const;
 
 export interface Ping {
   /** Fortlaufende Nummer der Runde. */
