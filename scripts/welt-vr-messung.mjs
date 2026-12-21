@@ -261,6 +261,8 @@ async function orteInVr(browser, base, ego) {
     await page.reload();
     await page.locator('[data-world-stage="kloetzchenland"] canvas').first().waitFor({ timeout: 30_000 });
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+    // Seit G1 (#1966) steht „In VR betreten“ im Weltmenü (Abschnitt Kamera).
+    await page.locator('[data-hud-world-menu-open]').first().click();
     await page.locator('[data-world-vr="bereit"]').click();
     await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });
     // Seit #1974 beginnt die Sitzung in der Ich-Ansicht; das Diorama (Tisch) schaltet der Knopf „VR-Ego: Komfort“ ein.
@@ -327,6 +329,8 @@ async function standInVr(browser, base) {
     await page.reload();
     await page.locator('[data-world-stage="kloetzchenland"] canvas').first().waitFor({ timeout: 30_000 });
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+    // Seit G1 (#1966) steht „In VR betreten“ im Weltmenü (Abschnitt Kamera).
+    await page.locator('[data-hud-world-menu-open]').first().click();
     await page.locator('[data-world-vr="bereit"]').click();
     await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });
     await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
