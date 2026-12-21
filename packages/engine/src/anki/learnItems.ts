@@ -117,6 +117,8 @@ export interface ChoiceItem extends LearnBase {
   hint?: string;
   /** Strenge Prüfung getippter Antworten (Schlagwort `tippen::genau` bzw. `tippen::akzente`); fehlt sie, gilt die Stufe der Partie. */
   typing?: TypingRule;
+  /** Alternativen aus „Auch richtig“ des Begriffs: Beim Tippen zählen sie wie die Lösung, als Falschantwort erscheinen sie nie. */
+  aliases?: string[];
 }
 
 export interface ClozeGap {
@@ -1002,6 +1004,12 @@ function typingFields(item: LearnItem): Pick<ChoiceItem, 'typing' | 'form'> {
   return typing ? { typing, form: (item.kind === 'choice' && item.form) || TYPING_FORMS[typing] } : {};
 }
 
+/** Alternativen eines Begriffs („Auch richtig“) für getippte Antworten, in den Grenzen der Option `lern`. */
+function typedAliases(item: TermItem): Pick<ChoiceItem, 'aliases'> {
+  const aliases = (item.aliases ?? []).filter((a) => a !== item.term && a.length <= LEARN_LIST_TEXT_MAX).slice(0, LEARN_LIST_MAX);
+  return aliases.length ? { aliases } : {};
+}
+
 /** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
 function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): ChoiceItem[] {
   const drafts: ChoiceItem[] = [];
@@ -1042,7 +1050,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: formatYear(item.year), wrong: nearbyYears(item.year, rng, wrongCount), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'term') {
       const question = item.explanation ?? item.hints[0];
-      if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}), ...typingFields(item) });
+      if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}), ...typingFields(item), ...typedAliases(item) });
     } else if (item.kind !== 'profile' && item.kind !== 'poll') {
       // Paare mit gleichen Seiten (Bildpaare wie 🐶 ↔ 🐶) ergeben keine Frage; bei strenger Prüfung zählt auch „essen“ ↔ „Essen“ als verschieden.
       const typing = typingFields(item);
@@ -1068,10 +1076,12 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   }
   // Französische Wörter mit strenger Prüfung bekommen die Sonderzeichen-Leiste (#2006).
   for (const d of drafts) if (!d.tool && d.typing && d.typing !== 'formel' && d.tags?.some((t) => /^fach::franz(?:oe|ö)sisch$/i.test(t)) && /^[\p{L}\s'’.,;:!?()/-]+$/u.test(d.correct)) Object.assign(d, { tool: characterTool('fr') });
-  const pool: DistractorCandidate[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}) }));
+  const pool: (DistractorCandidate & { aliases?: string[] })[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}), ...(d.aliases ? { aliases: d.aliases } : {}) }));
+  // „Auch richtig“ gilt in beide Richtungen: Ein Begriff, der Alternative des anderen ist, wäre keine falsche Antwort.
+  const synonym = (d: ChoiceItem, p: { text: string; aliases?: string[] }): boolean => !!d.aliases?.some((a) => key(a) === key(p.text)) || !!p.aliases?.some((a) => key(a) === key(d.correct));
   return drafts.map((d) => {
     if (d.wrong.length >= wrongCount || closed.has(d)) return d.wrong.length > wrongCount ? { ...d, wrong: d.wrong.slice(0, wrongCount), ...(d.traps ? { traps: d.traps.slice(0, wrongCount) } : {}) } : d;
-    const extra = distractorsFor(d.correct, pool.filter((p) => !d.wrong.some((w) => key(w) === key(p.text))), rng, wrongCount - d.wrong.length, d.category);
+    const extra = distractorsFor(d.correct, pool.filter((p) => !d.wrong.some((w) => key(w) === key(p.text)) && !synonym(d, p)), rng, wrongCount - d.wrong.length, d.category);
     return { ...d, wrong: [...d.wrong, ...extra], ...(d.traps ? { traps: [...d.traps, ...extra.map(() => '-')] } : {}) };
   });
 }
@@ -1187,11 +1197,14 @@ export const LEARN_OPTION_MAX = 14_000;
 export const LEARN_ENTRIES_MAX = 200;
 export const LEARN_FIELD_MAX = 600;
 export const LEARN_NAME_MAX = 60;
+/** Listenfelder (Falschantworten, Hinweise, „Auch richtig“ …): so viele Einträge, so lang je Eintrag. */
+const LEARN_LIST_MAX = 20;
+const LEARN_LIST_TEXT_MAX = 200;
 
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint', 'typing'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint', 'typing', 'aliases'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
@@ -1283,8 +1296,8 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
       }
       out.values = values;
     } else if (LIST_FIELDS.has(f)) {
-      if (!Array.isArray(v) || v.length > 20) return null;
-      const list = v.map((x) => cleanText(x, 200));
+      if (!Array.isArray(v) || v.length > LEARN_LIST_MAX) return null;
+      const list = v.map((x) => cleanText(x, LEARN_LIST_TEXT_MAX));
       if (list.some((x) => x === null)) return null;
       out[f] = list;
     } else if (NUMBER_FIELDS.has(f)) {

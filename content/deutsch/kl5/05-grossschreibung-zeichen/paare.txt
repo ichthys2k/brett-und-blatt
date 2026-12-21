@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl5-05-paare","name":"Deutsch Klasse 5 – Großschreibung und erste Zeichen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-05:p-ung	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	wohnen + -ung	Wohnung	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-05:p-heit	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	frei + -heit	Freiheit	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-05:p-keit	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	heiter + -keit	Heiterkeit	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-05:p-nis	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	finster + -nis	Finsternis	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-05:p-schaft	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Freund + -schaft	Freundschaft	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-05:p-tum	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	reich + -tum	Reichtum	fach::deutsch klasse::5 niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-05:p-am	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	am	an dem	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-im	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	im	in dem	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-zum	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	zum	zu dem	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-beim	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	beim	bei dem	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-ins	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	ins	in das	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-zur	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	zur	zu der	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-doppel	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Zeichen nach „Sie ruft“ vor der wörtlichen Rede	Doppelpunkt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-hinten	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Zeichen zwischen der wörtlichen Rede und „ruft sie“	Komma	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:p-mitte	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Zeichen rechts und links von „sagt er“ mitten in der Rede	zwei Kommas	fach::deutsch klasse::5 niveau::m niveau::e

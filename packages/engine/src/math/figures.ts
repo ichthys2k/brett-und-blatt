@@ -999,7 +999,7 @@ const MORE_FIGURES: Record<string, FigureDef> = {
       pts.forEach(([x, y], i) => {
         s += `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="3.2" fill="${ACCENT}"/>` + text(x, y0 + 13, String(i + 1), 9);
       });
-      return { w: width, h: 142, body: s };
+      return { w: width, h: 148, body: s };
     },
     alt: (a) => `Liniendiagramm: ${a.map((w, i) => `${i + 1}: ${de(w)}`).join(', ')}`,
   },

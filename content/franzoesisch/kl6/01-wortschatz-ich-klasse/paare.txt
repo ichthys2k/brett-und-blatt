@@ -24,7 +24,7 @@ bub:franzoesisch:kl6-01:p-livre	Brett & Blatt::Französisch::Ich und meine Klass
 bub:franzoesisch:kl6-01:p-stylo	Brett & Blatt::Französisch::Ich und meine Klasse	der Kuli / der Füller	le stylo	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-crayon	Brett & Blatt::Französisch::Ich und meine Klasse	der Bleistift	le crayon	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-feutre	Brett & Blatt::Französisch::Ich und meine Klasse	der Filzstift	le feutre	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-01:p-feuille	Brett & Blatt::Französisch::Ich und meine Klasse	das Blatt Papier	la feuille	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-feuille	Brett & Blatt::Französisch::Ich und meine Klasse	das Blatt Papier	la feuille (de papier)	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-classeur	Brett & Blatt::Französisch::Ich und meine Klasse	der Ordner (zum Abheften)	le classeur	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-sac	Brett & Blatt::Französisch::Ich und meine Klasse	der Rucksack	le sac à dos	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-ordi	Brett & Blatt::Französisch::Ich und meine Klasse	der Computer	l’ordinateur	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
@@ -46,13 +46,14 @@ bub:franzoesisch:kl6-01:p-z16	Brett & Blatt::Französisch::Ich und meine Klasse	
 bub:franzoesisch:kl6-01:p-z19	Brett & Blatt::Französisch::Ich und meine Klasse	neunzehn	dix-neuf	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-z20	Brett & Blatt::Französisch::Ich und meine Klasse	zwanzig	vingt	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-rouge	Brett & Blatt::Französisch::Ich und meine Klasse	rot	rouge	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-01:p-bleu	Brett & Blatt::Französisch::Ich und meine Klasse	blau	bleu / bleue	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-01:p-blanc	Brett & Blatt::Französisch::Ich und meine Klasse	weiß	blanc / blanche	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-bleu	Brett & Blatt::Französisch::Ich und meine Klasse	blau (zwei Formen)	bleu / bleue	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-blanc	Brett & Blatt::Französisch::Ich und meine Klasse	weiß (zwei Formen)	blanc / blanche	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-orange	Brett & Blatt::Französisch::Ich und meine Klasse	orange (Farbe)	orange	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-rose	Brett & Blatt::Französisch::Ich und meine Klasse	rosa	rose	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-01:p-vert	Brett & Blatt::Französisch::Ich und meine Klasse	grün	vert / verte	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-01:p-noir	Brett & Blatt::Französisch::Ich und meine Klasse	schwarz	noir / noire	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-01:p-gris	Brett & Blatt::Französisch::Ich und meine Klasse	grau	gris / grise	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-vert	Brett & Blatt::Französisch::Ich und meine Klasse	grün (zwei Formen)	vert / verte	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-noir	Brett & Blatt::Französisch::Ich und meine Klasse	schwarz (zwei Formen)	noir / noire	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-gris	Brett & Blatt::Französisch::Ich und meine Klasse	grau (zwei Formen)	gris / grise	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-jaune	Brett & Blatt::Französisch::Ich und meine Klasse	gelb	jaune	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-01:p-violet	Brett & Blatt::Französisch::Ich und meine Klasse	lila	violet / violette	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-violet	Brett & Blatt::Französisch::Ich und meine Klasse	lila (zwei Formen)	violet / violette	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-01:p-marron	Brett & Blatt::Französisch::Ich und meine Klasse	braun	marron / brun / brune	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:p-z13	Brett & Blatt::Französisch::Ich und meine Klasse	dreizehn	treize	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

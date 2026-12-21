@@ -28,7 +28,7 @@ bub:latein:kl6-01:p-amicus	Brett & Blatt::Latein::Familie, Haus, Schule	der Freu
 bub:latein:kl6-01:p-amica	Brett & Blatt::Latein::Familie, Haus, Schule	die Freundin	amica (amicae, f)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-villa	Brett & Blatt::Latein::Familie, Haus, Schule	das Landhaus, das Landgut	villa (villae, f)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-domus	Brett & Blatt::Latein::Familie, Haus, Schule	das Haus	domus (domus, f)	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-01:p-porta	Brett & Blatt::Latein::Familie, Haus, Schule	das Tor, die Pforte	porta (portae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-porta	Brett & Blatt::Latein::Familie, Haus, Schule	die Tür, das Tor	porta (portae, f)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-aqua	Brett & Blatt::Latein::Familie, Haus, Schule	das Wasser	aqua (aquae, f)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-cibus	Brett & Blatt::Latein::Familie, Haus, Schule	die Speise, die Nahrung	cibus (cibi, m)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-cena	Brett & Blatt::Latein::Familie, Haus, Schule	die Hauptmahlzeit, das Abendessen	cena (cenae, f)	fach::latein klasse::6 niveau::e tippen::genau
@@ -43,7 +43,7 @@ bub:latein:kl6-01:p-liber	Brett & Blatt::Latein::Familie, Haus, Schule	das Buch	
 bub:latein:kl6-01:p-tabula	Brett & Blatt::Latein::Familie, Haus, Schule	die Tafel, die Schreibtafel	tabula (tabulae, f)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-littera	Brett & Blatt::Latein::Familie, Haus, Schule	der Buchstabe	littera (litterae, f)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-verbum	Brett & Blatt::Latein::Familie, Haus, Schule	das Wort	verbum (verbi, n)	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-01:p-esse	Brett & Blatt::Latein::Familie, Haus, Schule	sein	esse (sum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-esse	Brett & Blatt::Latein::Familie, Haus, Schule	sein (Verb)	esse (sum)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-adesse	Brett & Blatt::Latein::Familie, Haus, Schule	da sein, anwesend sein; helfen	adesse (adsum)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-abesse	Brett & Blatt::Latein::Familie, Haus, Schule	abwesend sein, fehlen	abesse (absum)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-01:p-habitare	Brett & Blatt::Latein::Familie, Haus, Schule	wohnen, bewohnen	habitare (habito)	fach::latein klasse::6 niveau::e tippen::genau

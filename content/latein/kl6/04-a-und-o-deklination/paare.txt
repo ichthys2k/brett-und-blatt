@@ -12,8 +12,8 @@ bub:latein:kl6-04:p-die-freunde-akk	Brett & Blatt::Latein::a- und o-Deklination	
 bub:latein:kl6-04:p-des-herrn	Brett & Blatt::Latein::a- und o-Deklination	des Herrn	domini	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-04:p-o-herr	Brett & Blatt::Latein::a- und o-Deklination	Herr! (Anrede)	domine	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-04:p-dem-jungen	Brett & Blatt::Latein::a- und o-Deklination	dem Jungen (Dativ)	puero	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-04:p-der-felder	Brett & Blatt::Latein::a- und o-Deklination	der Felder (Genitiv Plural)	agrorum	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-04:p-die-geschenke	Brett & Blatt::Latein::a- und o-Deklination	die Geschenke (Nominativ Plural)	dona	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-der-felder	Brett & Blatt::Latein::a- und o-Deklination	der Felder (Genitiv Plural von ager)	agrorum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:p-die-geschenke	Brett & Blatt::Latein::a- und o-Deklination	die Geschenke (Nominativ Plural von donum)	dona	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-04:p-der-maedchen	Brett & Blatt::Latein::a- und o-Deklination	der Mädchen (Genitiv Plural)	puellarum	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-04:p-die-herrin-akk	Brett & Blatt::Latein::a- und o-Deklination	die Herrin (Akkusativ)	dominam	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-04:p-ich	Brett & Blatt::Latein::a- und o-Deklination	ich	ego	fach::latein klasse::6 niveau::e tippen::genau

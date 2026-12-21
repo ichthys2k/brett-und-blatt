@@ -134,6 +134,27 @@ export function checkTypedAnswer(input: string, correctText: string, strict = fa
   return checkTextAnswer(input, correct, strict ? 'streng' : textLevel, rivals?.map((r) => mathToPlain(r).trim()));
 }
 
+/** Was die Tipp-Prüfung von einer Auswahlfrage braucht; `aliases` sind die Alternativen aus dem Feld „Auch richtig“. */
+export interface TypedChoice {
+  options: readonly string[];
+  correct: number;
+  strict?: boolean;
+  typing?: TypingRule;
+  aliases?: readonly string[];
+}
+
+/**
+ * Stimmt die getippte Antwort zu einer Auswahlfrage? Es zählen die Lösung und jede Alternative aus „Auch richtig“, alle nach derselben Regel
+ * (`tippen::…` der Karte, sonst die Stufe der Partie); die übrigen Antworten sind die Gegenkandidaten der Tippfehler-Prüfung.
+ */
+export function checkTypedChoice(input: string, question: TypedChoice, textLevel?: TextTolerance): boolean {
+  const rivals = question.options.filter((_, i) => i !== question.correct);
+  return [question.options[question.correct] ?? '', ...(question.aliases ?? [])].some((answer) => checkTypedAnswer(input, answer, question.strict, undefined, question.typing ?? textLevel, rivals));
+}
+
+/** Ist die erwartete Antwort eine reine Zahl (auch Bruch, Prozent, Näherung)? Nur dann passt am Handy die Zifferntastatur. */
+export const isNumberAnswer = (correctText: string): boolean => parseRational(mathToPlain(correctText).trim().replace(/^≈\s*/, '')) !== null;
+
 function checkMathAnswer(input: string, correctText: string, strict: boolean, tolerance?: string, textLevel?: TextTolerance): boolean {
   if (!input.trim()) return false;
   const correct = mathToPlain(correctText).trim();

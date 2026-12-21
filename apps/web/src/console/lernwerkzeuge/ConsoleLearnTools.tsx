@@ -1,4 +1,4 @@
-import { answerToolError, answerToolResult, checkTypedAnswer, compileTemplate, errorRuleLabel, FIGURE_HELP, figureSvg, instantiate, parseAnswerTool, Rng, trapAnswers, randomSeed } from '@brett-und-blatt/engine';
+import { answerToolError, answerToolResult, checkTypedAnswer, compileTemplate, errorRuleLabel, FIGURE_HELP, figureSvg, instantiate, isNumberAnswer, parseAnswerTool, Rng, trapAnswers, randomSeed } from '@brett-und-blatt/engine';
 import { AnswerInput, KnsBanner, KnsButton, KnsInfoRow, KnsPage, KnsSection, KnsSplit, LearnFigure, MathText, TypedAnswer } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
 import { DEMO_TEMPLATES, FIGURE_EXAMPLES, TOOL_GROUPS, type DemoTemplate, type ToolGroup } from '../../lib/lernwerkzeugeDemo';
@@ -79,7 +79,7 @@ function InputSection() {
   return (
     <>
       <KnsSection title="Tippen mit Ziffernblock" hint="Brüche, gemischte Zahlen, Dezimalzahlen, negative Zahlen und Prozent; Tastatur, Finger und Controller.">
-        <TypedAnswer onSubmit={setTyped} />
+        <TypedAnswer numeric onSubmit={setTyped} />
         {typed !== null && <KnsInfoRow label="Eingegeben" value={<MathText text={typed} />} />}
       </KnsSection>
       <KnsSection title="Gleichwertige Schreibweisen" hint="Wähle die richtige Lösung und tippe sie anders geschrieben: die Prüfung rechnet exakt.">
@@ -107,7 +107,7 @@ function InputSection() {
       </KnsSection>
       <KnsSection title="Hinweisleiste" hint="Tipp zur Antwortform, dann Hinweis zum Ansatz, zuletzt „Aufgeben“ mit Lösung. Aufgaben ohne Hilfe lassen die Leiste weg.">
         <p><MathText text="\(\frac{2}{5} + \frac{1}{5}\) = ?" /></p>
-        <AnswerInput giveUp form="als Bruch" hint="Gleichnamige Brüche: Zähler addieren, Nenner behalten." onSubmit={setHintAnswer} />
+        <AnswerInput numeric giveUp form="als Bruch" hint="Gleichnamige Brüche: Zähler addieren, Nenner behalten." onSubmit={setHintAnswer} />
         {hintAnswer !== null && <Verdict ok={hintAnswer !== '?' && checkTypedAnswer(hintAnswer, '3/5')} text={hintAnswer === '?' ? 'Aufgegeben. Lösung: 3/5' : checkTypedAnswer(hintAnswer, '3/5') ? 'Richtig: 3/5' : 'Noch nicht. Probiere es mit dem Tipp.'} />}
       </KnsSection>
     </>
@@ -165,7 +165,7 @@ function TemplateDemo({ template }: { template: DemoTemplate }) {
     <KnsSection title={template.label} hint={template.errors ? 'Tippe einen typischen Fehler ein: die Rückmeldung nennt die Fehlerart.' : undefined}>
       <p><MathText text={task.prompt} /></p>
       {task.figure && <LearnFigure code={task.figure} />}
-      <AnswerInput key={`${seed}`} tool={toolSpec} giveUp form={template.form} hint={template.hint} onSubmit={setAnswer} />
+      <AnswerInput key={`${seed}`} tool={toolSpec} numeric={isNumberAnswer(task.answer)} giveUp form={template.form} hint={template.hint} onSubmit={setAnswer} />
       {verdict && <Verdict ok={verdict.ok} text={verdict.text} />}
       <div className="kns-demo-presets">
         <KnsButton onClick={() => { setSeed(randomSeed()); setAnswer(null); }}>Neue Zahlen</KnsButton>

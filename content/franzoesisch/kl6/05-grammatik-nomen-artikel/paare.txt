@@ -23,3 +23,6 @@ bub:franzoesisch:kl6-05:p-a-le	Brett & Blatt::Französisch::Nomen und Begleiter	
 bub:franzoesisch:kl6-05:p-a-les	Brett & Blatt::Französisch::Nomen und Begleiter	à + les	aux	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-05:p-de-le	Brett & Blatt::Französisch::Nomen und Begleiter	de + le	du	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-05:p-de-les	Brett & Blatt::Französisch::Nomen und Begleiter	de + les	des	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-tes-parents	Brett & Blatt::Französisch::Nomen und Begleiter	deine Eltern	tes parents	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-ses-cousins	Brett & Blatt::Französisch::Nomen und Begleiter	seine Cousins (die von Paul)	ses cousins	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:p-vos-cahiers	Brett & Blatt::Französisch::Nomen und Begleiter	eure Hefte	vos cahiers	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

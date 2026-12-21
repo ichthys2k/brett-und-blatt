@@ -16,7 +16,7 @@ bub:musik:kl5-06:p-schumann	Brett & Blatt::Musik::Komponisten und ihre Lebenswel
 bub:musik:kl5-06:p-price	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Florence Price	Sinfonie in e-Moll, aufgeführt in Chicago	fach::musik klasse::5 niveau::m niveau::e
 bub:musik:kl5-06:p-williams	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	John Williams	Musik zu „Star Wars“	fach::musik klasse::5 niveau::g niveau::m niveau::e
 bub:musik:kl5-06:p-zimmer	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Hans Zimmer	Musik zu „Der König der Löwen“	fach::musik klasse::5 niveau::g niveau::m niveau::e
-bub:musik:kl5-06:p-gudna	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Hildur Guðnadóttir	Musik zum Film „Joker“	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:p-franco	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Germaine Franco	Filmmusik zu „Encanto“	fach::musik klasse::5 niveau::m niveau::e
 bub:musik:kl5-06:p-wasser	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	„Wassermusik“	Komponiert von Händel	fach::musik klasse::5 niveau::m niveau::e
 bub:musik:kl5-06:p-zauber	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	„Die Zauberflöte“	Komponiert von Mozart	fach::musik klasse::5 niveau::g niveau::m niveau::e
 bub:musik:kl5-06:p-weihnacht	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	„Weihnachtsoratorium“	Komponiert von Bach	fach::musik klasse::5 niveau::g niveau::m niveau::e

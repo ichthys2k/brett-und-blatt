@@ -64,6 +64,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'umkehrung-uebersehen': { label: 'Umkehrung übersehen: unterster Ton für den Grundton gehalten', topics: ['Musik'] },
   'punkt-uebersehen': { label: 'Punkt hinter der Note übersehen', topics: ['Musik'] },
   'notenwert-daneben': { label: 'Notenwert halbiert oder verdoppelt', topics: ['Musik'] },
+  'pause-uebersehen': { label: 'Pause nicht mitgezählt', topics: ['Musik'] },
   'halbtoene-statt-stufen': { label: 'Halbtöne statt Stufen gezählt (oder umgekehrt)', topics: ['Musik'] },
   // Chemie (#2006)
   ...CHEM_ERROR_RULES,

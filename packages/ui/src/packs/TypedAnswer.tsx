@@ -6,6 +6,7 @@ import { useState } from 'react';
  * tippen. Gleichwertigkeit prüft das Spiel (`checkTypedAnswer`), nicht diese Oberfläche.
  * Bei Vergleichsaufgaben (Format `zeichen`, #1392) ist die Antwort immer genau eines der drei Zeichen – mit `signs` zeigt der
  * Ziffernblock statt der Ziffern nur „<“, „=“ und „>“ an; ein Tastendruck ersetzt die Eingabe, statt sie zu verlängern.
+ * Die Zifferntastatur des Handys erscheint nur mit `numeric` (Antwort ist eine Zahl); Wörter brauchen die Buchstaben.
  */
 
 const KEYS = ['7', '8', '9', '/', '4', '5', '6', ',', '1', '2', '3', '%', '−', '0', '␣', '⌫'] as const;
@@ -17,12 +18,15 @@ export function TypedAnswer({
   maxLength = 40,
   label = 'Deine Antwort',
   signs = false,
+  numeric = false,
 }: {
   onSubmit: (text: string) => void;
   disabled?: boolean;
   maxLength?: number;
   label?: string;
   signs?: boolean;
+  /** Die erwartete Antwort ist eine Zahl; sonst bekommt das Handy die Buchstabentastatur. */
+  numeric?: boolean;
 }) {
   const [text, setText] = useState('');
   const keys: readonly string[] = signs ? SIGN_KEYS : KEYS;
@@ -50,7 +54,7 @@ export function TypedAnswer({
           className="bub-typed-input"
           value={text}
           maxLength={maxLength}
-          inputMode={signs ? 'text' : 'decimal'}
+          inputMode={numeric && !signs ? 'decimal' : 'text'}
           autoComplete="off"
           autoCapitalize="off"
           autoCorrect="off"

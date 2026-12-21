@@ -185,8 +185,9 @@ function drawGlobe([h = 0]: number[]): { w: number; h: number; body: string } {
   const cx = 130;
   const cy = 115;
   const R = 90;
-  const col = (n: number) => (h === n ? ACCENT : INK);
-  const wid = (n: number) => (h === n ? 3.4 : 1.6);
+  // n = 0 steht für Linien ohne Nummer; h = 0 heißt „nichts hervorheben“.
+  const col = (n: number) => (n > 0 && h === n ? ACCENT : INK);
+  const wid = (n: number) => (n > 0 && h === n ? 3.4 : 1.6);
   // Breitenkreis als flacher Bogen (vorn sichtbar), Längenhalbkreis als halbe Ellipse von Pol zu Pol.
   const parallel = (lat: number, n: number) => {
     const y = cy - R * Math.sin(lat * RAD);

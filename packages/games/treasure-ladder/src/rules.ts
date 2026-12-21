@@ -5,10 +5,12 @@
  */
 import {
   checkTypedAnswer,
+  checkTypedChoice,
   tolerantOption,
   textToleranceOf,
   type TextTolerance,
   isComparisonOptions,
+  isNumberAnswer,
   Rng,
   decodeLearnOption,
   learnOptionSpec,
@@ -108,6 +110,8 @@ export interface LadderQuestionView {
   link?: string;
   /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
   signs?: boolean;
+  /** Die Antwort ist eine Zahl: beim Tippen Zifferntastatur statt Buchstaben. Nur in der Sicht gesetzt. */
+  numeric?: boolean;
 }
 
 export interface Advice {
@@ -514,13 +518,12 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
 
   if (move.type === 'answer' || move.type === 'typed') {
     // Getippt (#1129): richtig, wenn gleichwertig zur Lösung; sonst die gleichwertige falsche Antwort (für den typischen Fehler) oder keine.
-    const solution = state.question.options[state.question.correct] ?? '';
     const own = state.custom?.find((q) => q.id === state.question.id);
     const textLevel = own?.typing ?? state.textLevel;
     const option =
       move.type === 'answer'
         ? move.option
-        : checkTypedAnswer(move.text, solution, own?.strict, undefined, textLevel, state.question.options.filter((_, i) => i !== state.question.correct))
+        : checkTypedChoice(move.text, { options: state.question.options, correct: state.question.correct, strict: own?.strict, typing: own?.typing, aliases: own?.aliases }, state.textLevel)
           ? state.question.correct
           : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o, false, undefined, textLevel, state.question.options.filter((r) => r !== o)));
     const typedText = move.type === 'typed' ? { typedText: move.text.trim() } : {};
@@ -567,7 +570,7 @@ export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): L
     question:
       state.phase === 'question'
         ? state.typed
-          ? { ...withoutSolution(state.question), options: ['', '', '', ''], signs: isComparisonOptions(state.question.options) }
+          ? { ...withoutSolution(state.question), options: ['', '', '', ''], signs: isComparisonOptions(state.question.options), numeric: state.question.numeric ?? isNumberAnswer(state.question.options[state.question.correct] ?? '') }
           : withoutSolution(state.question)
         : state.question,
     planned: state.planned.slice(0, state.stage),

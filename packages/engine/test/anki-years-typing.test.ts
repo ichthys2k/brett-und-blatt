@@ -7,6 +7,8 @@ import {
   BUB_QUIZ_NOTETYPE,
   BUB_TERM_NOTETYPE,
   checkTypedAnswer,
+  checkTypedChoice,
+  isNumberAnswer,
   decodeLearnOption,
   deriveItems,
   emptyCollection,
@@ -166,5 +168,38 @@ describe('Strenge Prüfung getippter Antworten (tippen::…)', () => {
     expect(q.typing).toBe('akzente');
     expect(checkTypedAnswer('l’ecole', 'l’école')).toBe(true);
     expect(checkTypedAnswer('l’ecole', 'l’école', q.strict, undefined, q.typing)).toBe(false);
+  });
+});
+
+describe('„Auch richtig“ beim Tippen von Begriffen', () => {
+  const col = collection(
+    { type: BUB_TERM_NOTETYPE, fields: ['le professeur', 'Person, die unterrichtet', '', '', '', 'le prof<br>la prof'], tags: ['tippen::akzente'] },
+    { type: BUB_TERM_NOTETYPE, fields: ['noon', 'Twelve o’clock', '', '', '', 'midday'], tags: ['tippen::genau'] },
+    { type: BUB_TERM_NOTETYPE, fields: ['midday', 'Mitte des Tages'] },
+    { type: BUB_TERM_NOTETYPE, fields: ['Aufforderung', 'Bitte oder Befehl', '', '', '', 'Imperativ'] },
+    { type: BUB_TERM_NOTETYPE, fields: ['Wasser', 'Formel H₂O', '', '', '', 'H₂O'], tags: ['tippen::formel'] },
+    { type: BUB_TERM_NOTETYPE, fields: ['Aussage', 'Satz mit Punkt'] },
+  );
+  const choices = deriveItems(learnItemsOf(col), 'choice', rng()) as ChoiceItem[];
+  const { questions } = questionsFromOption({ lern: encodeLearnOption({ name: 'T', kind: 'choice', items: choices }) }, rng())!;
+  const check = (correct: string, text: string) => checkTypedChoice(text, questions.find((q) => q.options[q.correct] === correct)!);
+
+  it('zählt Alternativen nach derselben Regel wie die Lösung', () => {
+    for (const [correct, text] of [['le professeur', 'le prof'], ['le professeur', 'la prof'], ['noon', 'midday'], ['noon', 'noon'], ['Aufforderung', 'imperativ'], ['Aufforderung', 'Imperatif'], ['Wasser', 'H2O']] as const) expect(check(correct, text), text).toBe(true);
+    for (const [correct, text] of [['le professeur', 'Le Prof'], ['noon', 'Midday'], ['noon', 'middai'], ['Aufforderung', 'Aussage'], ['Wasser', 'h2o'], ['midday', 'evening']] as const) expect(check(correct, text), text).toBe(false);
+  });
+
+  it('Alternativen sind nie Falschantwort und stehen nicht unter den Antworten', () => {
+    for (let i = 0; i < 30; i++) {
+      const qs = deriveItems(learnItemsOf(col), 'choice', Rng.fromSeed(`s${i}`, 'auch-richtig')) as ChoiceItem[];
+      expect(qs.find((q) => q.correct === 'noon')!.wrong).not.toContain('midday');
+      expect(qs.find((q) => q.correct === 'midday')!.wrong).not.toContain('noon');
+      expect(qs.every((q) => q.wrong.length === 3)).toBe(true);
+    }
+  });
+
+  it('erkennt Zahlen als erwartete Antwort (Zifferntastatur)', () => {
+    for (const t of ['12', '−3', '3/4', '\\(\\frac{3}{4}\\)', '1 1/2', '0,75', '75 %', '≈ 0,667']) expect(isNumberAnswer(t), t).toBe(true);
+    for (const t of ['le prof', '12 m/s', '753 v. Chr.', 'H₂O', '105 R 4', '2x + 1', '']) expect(isNumberAnswer(t), t).toBe(false);
   });
 });

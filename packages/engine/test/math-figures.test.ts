@@ -432,4 +432,12 @@ describe('Bilder der Aufgabenvorlagen (#1190)', () => {
     const svg = figureSvg('figur:uhr(3; 0)')!;
     expect(sanitizeHtml(`<p>Uhr</p>${svg}`)).not.toContain('<svg');
   });
+
+  it('liniendiagramm: die Ziffern der x-Achse liegen ganz im Bild', () => {
+    const svg = figureSvg('figur:liniendiagramm(12; 15; 9; 20)')!;
+    const height = Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(svg)![1]);
+    const baselines = [...svg.matchAll(/<text [^>]*?\by="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(baselines.length).toBeGreaterThan(4);
+    expect(Math.max(...baselines) + 3).toBeLessThanOrEqual(height);
+  });
 });

@@ -16,7 +16,7 @@ bub:franzoesisch:kl6-07:p-aller-a-pied	Brett & Blatt::Französisch::Präsens der
 bub:franzoesisch:kl6-07:p-aller-a-l-ecole	Brett & Blatt::Französisch::Präsens der Grundverben	zur Schule gehen	aller à l’école	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-07:p-faire-du-sport	Brett & Blatt::Französisch::Präsens der Grundverben	Sport treiben	faire du sport	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-07:p-faire-ses-devoirs	Brett & Blatt::Französisch::Präsens der Grundverben	seine Hausaufgaben machen	faire ses devoirs	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-07:p-faire-la-cuisine	Brett & Blatt::Französisch::Präsens der Grundverben	kochen (in der Küche Essen zubereiten)	faire la cuisine	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-faire-la-cuisine	Brett & Blatt::Französisch::Präsens der Grundverben	kochen (in der Küche Essen zubereiten)	faire la cuisine / cuisiner	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-07:p-je-suis	Brett & Blatt::Französisch::Präsens der Grundverben	ich bin	je suis	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-07:p-tu-as	Brett & Blatt::Französisch::Präsens der Grundverben	du hast	tu as	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-07:p-il-va	Brett & Blatt::Französisch::Präsens der Grundverben	er geht	il va	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

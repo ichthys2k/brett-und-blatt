@@ -43,3 +43,5 @@ bub:franzoesisch:kl6-02:p-maus	Brett & Blatt::Französisch::Familie und Zuhause	
 bub:franzoesisch:kl6-02:p-nett	Brett & Blatt::Französisch::Familie und Zuhause	nett (zwei Formen)	gentil / gentille	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-02:p-lustig	Brett & Blatt::Französisch::Familie und Zuhause	lustig, komisch	drôle	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-02:p-alt	Brett & Blatt::Französisch::Familie und Zuhause	alt (zwei Formen)	vieux / vieille	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-gross	Brett & Blatt::Französisch::Familie und Zuhause	groß (zwei Formen)	grand / grande	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-huebsch	Brett & Blatt::Französisch::Familie und Zuhause	hübsch (zwei Formen)	joli / jolie	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente

@@ -39,6 +39,8 @@ export interface WheelQuestion {
   strict?: boolean;
   /** Strenge Prüfung getippter Antworten dieser Karte (Schlagwort `tippen::…`), nur bei eigenem Stoff. */
   typing?: TypingRule;
+  /** Alternativen aus „Auch richtig“, die getippt auch zählen; nur bei eigenem Stoff und nur im Spielstand. */
+  aliases?: readonly string[];
   /** Optionaler Bilddateiname aus dem Kompendium oder Emoji-Hinweis. */
   image?: string;
   /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen, nur bei eigenem Stoff. */

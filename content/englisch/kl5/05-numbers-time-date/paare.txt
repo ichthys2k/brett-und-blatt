@@ -17,14 +17,10 @@ bub:englisch:kl5-05:p-sun	Brett & Blatt::Englisch::Numbers, Time, Date	Sonntag	S
 bub:englisch:kl5-05:p-jan	Brett & Blatt::Englisch::Numbers, Time, Date	Januar	January	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-feb	Brett & Blatt::Englisch::Numbers, Time, Date	Februar	February	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-mar	Brett & Blatt::Englisch::Numbers, Time, Date	März	March	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-05:p-apr	Brett & Blatt::Englisch::Numbers, Time, Date	April	April	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-may	Brett & Blatt::Englisch::Numbers, Time, Date	Mai	May	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-jun	Brett & Blatt::Englisch::Numbers, Time, Date	Juni	June	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-jul	Brett & Blatt::Englisch::Numbers, Time, Date	Juli	July	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-05:p-aug	Brett & Blatt::Englisch::Numbers, Time, Date	August	August	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-05:p-sep	Brett & Blatt::Englisch::Numbers, Time, Date	September	September	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-oct	Brett & Blatt::Englisch::Numbers, Time, Date	Oktober	October	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-05:p-nov	Brett & Blatt::Englisch::Numbers, Time, Date	November	November	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-dec	Brett & Blatt::Englisch::Numbers, Time, Date	Dezember	December	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-eleven	Brett & Blatt::Englisch::Numbers, Time, Date	11 (als Wort)	eleven	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-05:p-twelve	Brett & Blatt::Englisch::Numbers, Time, Date	12 (als Wort)	twelve	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau

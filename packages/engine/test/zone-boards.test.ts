@@ -129,4 +129,17 @@ describe('Bildtafeln', () => {
   it('die Hilfe nennt die Tafeln', () => {
     expect(FIGURE_HELP.map((f) => f.name)).toEqual(expect.arrayContaining(names));
   });
+
+  it.each(names)('%s: der Pfeil auf eine markierte Zone wird nie abgeschnitten', (name) => {
+    const { w, h } = ZONE_BOARDS[name]!;
+    for (let n = 1; n <= zoneCount(name); n++) {
+      const svg = figureSvg(`figur:${name}(${n})`)!;
+      const m = [...svg.matchAll(/<line x1="([-\d.]+)" y1="([-\d.]+)"[^>]*stroke-width="7" stroke-linecap="round"\/>.*?<polygon points="([^"]+)"/g)].at(-1)!;
+      const points = [[Number(m[1]), Number(m[2]), 3.5], ...m[3]!.split(' ').map((p) => [...p.split(',').map(Number), 0.75])] as [number, number, number][];
+      for (const [x, y, r] of points) {
+        expect(Math.min(x, y) - r, `${name}(${n})`).toBeGreaterThanOrEqual(0);
+        expect(Math.max(x + r - w, y + r - h), `${name}(${n})`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
 });

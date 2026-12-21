@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl5-03-paare","name":"Deutsch Klasse 5 – Satzglieder und Satzschluss (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-03:p-wer	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Wer oder was?	Subjekt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-wen	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Wen oder was?	Akkusativobjekt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-wem	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Wem?	Dativobjekt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-wessen	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Wessen?	Genitivobjekt	fach::deutsch klasse::5 niveau::m niveau::e
+bub:deutsch:kl5-03:p-tut	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Was tut jemand, was geschieht?	Prädikat	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-verschieben	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Teile im Satz an eine andere Stelle rücken	Umstellprobe	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-austausch	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Aus „der alte Mann“ wird „er“	Ersatzprobe	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-punkt	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Der Bus ist schon weg.	Aussagesatz	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-frage	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Wo ist mein Heft?	Fragesatz	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-auff	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Gib mir den Stift!	Aufforderungssatz	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-ausr	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	Was für ein Sturm!	Ausrufesatz	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-v-dat	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	mein Freund: Ich danke …	meinem Freund	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-v-akk	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	mein Freund: Ich besuche …	meinen Freund	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-03:p-v-gen	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	der König: Wir gedenken …	des Königs	fach::deutsch klasse::5 niveau::m niveau::e
+bub:deutsch:kl5-03:p-v-zwei	Brett & Blatt::Deutsch::Satzglieder und Satzschluss	das Kind: Ich schenke … einen Ball	dem Kind	fach::deutsch klasse::5 niveau::g niveau::m niveau::e

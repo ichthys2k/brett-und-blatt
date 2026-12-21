@@ -207,7 +207,7 @@ const ARROW_MIN = 16;
 
 /**
  * Pfeil auf die Zone: Er kommt von der Seite des Ankers (liegt dieser außerhalb der Zone) bzw. von der Seite, die vom Bildmittelpunkt wegzeigt,
- * und endet kurz vor dem Rand der Zone. Ist am Bildrand wenig Platz, wird er kürzer, zeigt aber immer auf die Zone.
+ * und endet kurz vor dem Rand der Zone. Ist am Bildrand wenig Platz, wird er kürzer; passt er dort gar nicht, kommt er von der Gegenseite.
  */
 function arrow(name: string, board: ZoneBoard, shape: OcclusionShape): string {
   const [w, h] = [board.w, board.h];
@@ -217,15 +217,21 @@ function arrow(name: string, board: ZoneBoard, shape: OcclusionShape): string {
   let [dx, dy] = Math.hypot(ax - cx, ay - cy) > 10 ? [ax - cx, ay - cy] : [cx - w / 2, cy - h / 2];
   if (Math.hypot(dx, dy) < 1) [dx, dy] = [0, -1];
   const len = Math.hypot(dx, dy);
-  const u: [number, number] = [dx / len, dy / len];
-  const gap = extentAlong(shape, u, w, h) + 5;
-  const tip: [number, number] = [cx + u[0] * gap, cy + u[1] * gap];
-  // so lang wie möglich bis zum Bildrand (6 Einheiten Abstand)
-  let room = ARROW_LENGTH;
-  for (const [pos, d, max] of [[tip[0], u[0], w], [tip[1], u[1], h]] as const) {
-    if (d > 1e-9) room = Math.min(room, (max - 6 - pos) / d);
-    else if (d < -1e-9) room = Math.min(room, (6 - pos) / d);
-  }
+  const from = (u: [number, number]) => {
+    const gap = extentAlong(shape, u, w, h) + 5;
+    const tip: [number, number] = [cx + u[0] * gap, cy + u[1] * gap];
+    // so lang wie möglich bis zum Bildrand (6 Einheiten Abstand)
+    let room = ARROW_LENGTH;
+    for (const [pos, d, max] of [[tip[0], u[0], w], [tip[1], u[1], h]] as const) {
+      if (d > 1e-9) room = Math.min(room, (max - 6 - pos) / d);
+      else if (d < -1e-9) room = Math.min(room, (6 - pos) / d);
+    }
+    return { tip, u, room };
+  };
+  const outer = from([dx / len, dy / len]);
+  const inner = from([-dx / len, -dy / len]);
+  // Der Abstand zum Rand darf schrumpfen, abgeschnitten werden darf der Pfeil nicht (Randspalten des Periodensystems).
+  const { tip, u, room } = outer.room < ARROW_MIN - 2 && inner.room > outer.room ? inner : outer;
   return arrowMark(tip, u, Math.max(ARROW_MIN, room));
 }
 

@@ -84,4 +84,10 @@ describe('Figuren für Erdkunde und Geschichte', () => {
     expect(c.figure).toMatch(/^figur:klimadiagramm\(/);
     expect(figureSvg(c.figure!)).toContain('<svg');
   });
+
+  it('globus() hebt nichts hervor, globus(n) genau eine Nummer', () => {
+    const lines = (code: string) => figureSvg(code)!.match(/stroke-width="3\.4"/g)?.length ?? 0;
+    expect(lines('figur:globus()')).toBe(0);
+    expect(lines('figur:globus(4)')).toBe(1);
+  });
 });
