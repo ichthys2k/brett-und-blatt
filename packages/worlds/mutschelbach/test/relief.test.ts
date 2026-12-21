@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ACHALM, echazDistance, traufZ } from '../src/geografie';
 import { ACHALM_KUPPE, MAX_STEIGUNG, WASSER_Y, buildRelief } from '../src/relief';
 import { STADT_R, WELT_R, WELT_SEED } from '../src/spec';
-import { buildWelt } from '../src/welt';
+import { buildWelt, hangTempo } from '../src/welt';
+import { schrittKlangAt } from '../src/untergrund';
+import { aufLandstrasse } from '../src/geografie';
 
 const r = buildRelief(WELT_SEED);
 
@@ -64,5 +66,31 @@ describe('Relief (Gelände, glatt)', () => {
     const [nx, nz] = welt.gehe(px, pz, (g[0] / len) * 0.3, (g[1] / len) * 0.3, 0.4);
     const weg = Math.hypot(nx - px, nz - pz);
     if (weg > 1e-9) expect((r.y(nx, nz) - r.y(px, pz)) / weg).toBeLessThanOrEqual(MAX_STEIGUNG + 1e-9);
+  });
+
+  it('macht bergauf langsamer und bergab etwas schneller', () => {
+    const hang = { y: (px: number) => px * 0.5, steigung: () => 0.5 };
+    const [auf] = hangTempo(hang, 0, 0, 1, 0);
+    const [ab] = hangTempo(hang, 0, 0, -1, 0);
+    expect(auf).toBeLessThan(1);
+    expect(auf).toBeGreaterThan(0.3);
+    expect(Math.abs(ab)).toBeGreaterThan(1);
+    expect(Math.abs(ab)).toBeLessThanOrEqual(1.25);
+    const flach = { y: () => 0, steigung: () => 0 };
+    expect(hangTempo(flach, 0, 0, 1, 0)).toEqual([1, 0]);
+  });
+
+  it('wählt Schrittklang nach Untergrund und färbt Landstraßen als Weg', () => {
+    expect(schrittKlangAt(r, 0, 10)).toBe('schritt-stein');
+    expect(schrittKlangAt(r, 300, 316)).toBeNull();
+    expect(aufLandstrasse(0, 150)).toBe(true);
+    expect(aufLandstrasse(40, 150)).toBe(false);
+    expect(aufLandstrasse(150, 0)).toBe(true);
+    expect(aufLandstrasse(-150, 0)).toBe(false);
+  });
+
+  it('setzt Straßen nur noch innerhalb der Stadt als Kacheln', () => {
+    const welt = buildWelt(WELT_SEED, 300);
+    for (const t of welt.teile) if (t.from === 'strassen') expect(Math.max(Math.abs(t.pos[0]), Math.abs(t.pos[2]))).toBeLessThanOrEqual(STADT_R + 0.1);
   });
 });

@@ -63,3 +63,16 @@ export function burgwegDistance(x: number, z: number): number {
   for (let i = 0; i + 1 < BURGWEG.length; i += 1) best = Math.min(best, distToSegment(x, z, BURGWEG[i]!, BURGWEG[i + 1]!));
   return best;
 }
+
+/** Länge der Landstraßen vor den Toren in Metern, von der Stadtmitte aus gemessen. */
+export const LANDSTRASSE = 280;
+/** Halbe Breite der Landstraßen in Metern (drei Zellen von 2,4 m). */
+export const LANDSTRASSE_HALB = 3.6;
+/** Halbe Seite der Stadt in Metern (Mauer); die Landstraßen beginnen an den Toren. */
+const TOR_R = 57.6;
+
+/** Liegt `(x, z)` auf einer Landstraße vor Nordtor, Tübinger Tor (Süden) oder Gartentor (Osten)? */
+export function aufLandstrasse(x: number, z: number): boolean {
+  if (Math.abs(x) <= LANDSTRASSE_HALB && Math.abs(z) > TOR_R && Math.abs(z) <= LANDSTRASSE) return true;
+  return Math.abs(z) <= LANDSTRASSE_HALB && x > TOR_R && x <= LANDSTRASSE;
+}
