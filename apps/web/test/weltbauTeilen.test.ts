@@ -53,7 +53,7 @@ describe('Welt-Editor: Bau teilen (E4)', () => {
     const link = await teileWeltbau(doc);
     expect(aktuellerWeltbauLink()).toBe(link);
     // Der Server sieht keinen Klartext.
-    const [{ bytes }] = [...ablage.values()] as [{ bytes: Uint8Array }];
+    const bytes = [...ablage.values()][0]!.bytes;
     expect(new TextDecoder().decode(bytes)).not.toContain('lantern');
     // Zweites Teilen ersetzt unter demselben Link.
     expect(await teileWeltbau(doc)).toBe(link);
