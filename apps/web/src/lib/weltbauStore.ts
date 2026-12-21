@@ -1,0 +1,68 @@
+import { Kollision, WELT_ID, WELT_SEED, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { anwenden, lesenAusText, schreiben, leeresBau, type Vorlage, type WeltBau } from '@brett-und-blatt/weltbau';
+
+/*
+ * Speicher des Welt-Editors (#2116) je Gerät: das Änderungsdokument der Welt und die eigenen Vorlagen. Nichts davon
+ * geht an einen Server; Teilen läuft über Export und Import einer Datei.
+ */
+
+const KEY = `brett-und-blatt:weltbau:${WELT_ID}`;
+const VORLAGEN_KEY = `brett-und-blatt:weltbau:vorlagen`;
+
+function lokal(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function ladeBau(): WeltBau {
+  const s = lokal();
+  const text = s?.getItem(KEY);
+  return text ? lesenAusText(text, WELT_ID, WELT_SEED).doc : leeresBau(WELT_ID, WELT_SEED);
+}
+
+/** `true`, wenn gespeichert (oder leer gelöscht); `false`, wenn zu groß oder der Speicher nicht geht. */
+export function speichereBau(doc: WeltBau): boolean {
+  const s = lokal();
+  if (!s) return false;
+  try {
+    if (doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0) {
+      s.removeItem(KEY);
+      return true;
+    }
+    const text = schreiben(doc);
+    if (text === null) return false;
+    s.setItem(KEY, text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function ladeVorlagen(): Vorlage[] {
+  const s = lokal();
+  try {
+    const raw = JSON.parse(s?.getItem(VORLAGEN_KEY) ?? '[]') as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((v): v is Vorlage => typeof v === 'object' && v !== null && typeof (v as Vorlage).id === 'string' && Array.isArray((v as Vorlage).teile)).slice(0, 50);
+  } catch {
+    return [];
+  }
+}
+
+export function speichereVorlagen(liste: readonly Vorlage[]): void {
+  try {
+    lokal()?.setItem(VORLAGEN_KEY, JSON.stringify(liste.slice(0, 50)));
+  } catch {
+    /* Speicher voll: Vorlagen bleiben dann nur in dieser Sitzung */
+  }
+}
+
+/** Die Welt mit den gespeicherten Änderungen (Teile, Blocker und Kollision neu gerechnet). */
+export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
+  if (doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0) return welt;
+  const r = anwenden(welt.teile, welt.blocker, doc);
+  return { ...welt, teile: r.teile, blocker: r.blocker, kollision: new Kollision(r.blocker) };
+}

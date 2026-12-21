@@ -27,6 +27,7 @@
     "@brett-und-blatt/tisch3d": "workspace:*",
     "@brett-und-blatt/ui": "workspace:*",
     "@brett-und-blatt/welt3d": "workspace:*",
+    "@brett-und-blatt/weltbau": "workspace:*",
     "@fontsource/almendra": "5.3.1",
     "@react-three/fiber": "9.8.2",
     "@teacherdotdev/question-commons": "0.3.1",

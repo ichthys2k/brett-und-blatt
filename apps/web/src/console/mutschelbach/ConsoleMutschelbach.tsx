@@ -1,6 +1,7 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { SPAWN, WELT_SEED, buildWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -139,7 +140,7 @@ function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stat
 }
 
 export function ConsoleMutschelbach() {
-  const welt = useMemo(() => buildWelt(WELT_SEED), []);
+  const welt = useMemo(() => bearbeiteteWelt(buildWelt(WELT_SEED), ladeBau()), []);
   const [stats, setStats] = useState<Stats>({ cells: 0, triangles: 0, teile: welt.teile.length, calls: 0, drawn: 0 });
   const update = useRef((s: Partial<Stats>) => setStats((o) => ({ ...o, ...s })));
   return (

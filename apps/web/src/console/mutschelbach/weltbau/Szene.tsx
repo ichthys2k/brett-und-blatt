@@ -1,0 +1,448 @@
+import type { KenneyBox, KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import { KenneyMerged, KenneyParts } from '@brett-und-blatt/kenney3d';
+import { ZELLE, istHexKachel, zelleVon, zellenZwischen, type AufgeloestesTeil } from '@brett-und-blatt/weltbau';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { BoxGeometry, EdgesGeometry, Group, Raycaster, Vector2 } from 'three';
+import type { Aktionen, EditorZustand } from './typen';
+import { gerastet, vorschauFuer, type Vorschau } from './werkzeuge';
+
+/*
+ * 3D-Fläche des Welt-Editors (#2116): Kamera von oben (rechte Maustaste dreht, mittlere schiebt, Rad zoomt, WASD/Pfeile
+ * schieben, Q/E drehen), Zeiger → Boden bzw. Teil, Vorschau des Werkzeugs und Auswahl als Kantenlinien. Gezeichnet wird je
+ * Rasterzelle ein `KenneyMerged`; eine Änderung baut nur die Zellen neu, deren Inhalt sich geändert hat.
+ */
+
+interface Zelle {
+  key: string;
+  list: AufgeloestesTeil[];
+  mx: number;
+  mz: number;
+  groesse: number;
+}
+
+const NAH = 32;
+const FERN = 160;
+/** Ab dieser Entfernung von der Stadtmitte gelten die großen Zellen (Umland und Wald). */
+const FERN_AB = 120;
+
+function signatur(t: AufgeloestesTeil): string {
+  return `${t.id}|${t.kit}|${t.model}|${t.pos[0]},${t.pos[1]},${t.pos[2]}|${t.rotY ?? 0}|${typeof t.scale === 'number' ? t.scale : (t.scale?.join(',') ?? '')}`;
+}
+
+/** Zellen mit stabilen Listen: ändert sich der Inhalt einer Zelle nicht, bleibt dieselbe Liste (und damit das fertige Netz). */
+export function useZellen(teile: readonly AufgeloestesTeil[]): Zelle[] {
+  const cache = useRef(new Map<string, { sig: string; list: AufgeloestesTeil[] }>());
+  return useMemo(() => {
+    const gruppen = new Map<string, { groesse: number; cx: number; cz: number; list: AufgeloestesTeil[] }>();
+    for (const t of teile) {
+      const groesse = Math.hypot(t.pos[0], t.pos[2]) > FERN_AB ? FERN : NAH;
+      const cx = Math.floor(t.pos[0] / groesse);
+      const cz = Math.floor(t.pos[2] / groesse);
+      const key = `${groesse}:${cx},${cz}`;
+      let g = gruppen.get(key);
+      if (!g) {
+        g = { groesse, cx, cz, list: [] };
+        gruppen.set(key, g);
+      }
+      g.list.push(t);
+    }
+    const alt = cache.current;
+    const neu = new Map<string, { sig: string; list: AufgeloestesTeil[] }>();
+    const out: Zelle[] = [];
+    for (const [key, g] of gruppen) {
+      const sig = g.list.map(signatur).join(';');
+      const known = alt.get(key);
+      const list = known && known.sig === sig ? known.list : g.list;
+      neu.set(key, { sig, list });
+      out.push({ key, list, mx: (g.cx + 0.5) * g.groesse, mz: (g.cz + 0.5) * g.groesse, groesse: g.groesse });
+    }
+    cache.current = neu;
+    return out;
+  }, [teile]);
+}
+
+function ZelleAnsicht({ zelle, fokus }: { zelle: Zelle; fokus: RefObject<{ tx: number; tz: number }> }) {
+  const g = useRef<Group>(null);
+  useFrame(() => {
+    if (!g.current) return;
+    const f = fokus.current;
+    g.current.visible = (zelle.mx - f.tx) ** 2 + (zelle.mz - f.tz) ** 2 <= (SICHT + zelle.groesse) ** 2;
+  });
+  return (
+    <group ref={g}>
+      <KenneyMerged placements={zelle.list as readonly KenneyPlacement[]} cellSize={1e6} />
+    </group>
+  );
+}
+
+const SICHT = 650;
+
+const KANTEN = new EdgesGeometry(new BoxGeometry(1, 1, 1));
+
+function BoxLinie({ box, farbe }: { box: KenneyBox; farbe: string }) {
+  const sx = Math.max(0.05, box.max[0] - box.min[0]);
+  const sy = Math.max(0.05, box.max[1] - box.min[1]);
+  const sz = Math.max(0.05, box.max[2] - box.min[2]);
+  return (
+    <lineSegments geometry={KANTEN} position={[(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2, (box.min[2] + box.max[2]) / 2]} scale={[sx, sy, sz]}>
+      <lineBasicMaterial color={farbe} depthTest={false} transparent opacity={0.95} />
+    </lineSegments>
+  );
+}
+
+function schnitt(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, b: KenneyBox): number | null {
+  let tmin = 0;
+  let tmax = Infinity;
+  const oo = [o.x, o.y, o.z];
+  const dd = [d.x, d.y, d.z];
+  for (let k = 0; k < 3; k += 1) {
+    if (Math.abs(dd[k]!) < 1e-9) {
+      if (oo[k]! < b.min[k]! || oo[k]! > b.max[k]!) return null;
+    } else {
+      let t1 = (b.min[k]! - oo[k]!) / dd[k]!;
+      let t2 = (b.max[k]! - oo[k]!) / dd[k]!;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return null;
+    }
+  }
+  return tmin;
+}
+
+interface Ziehen {
+  ids: string[];
+  startX: number;
+  startZ: number;
+  dx: number;
+  dz: number;
+  px: number;
+  py: number;
+  bewegt: boolean;
+}
+
+export interface SzeneProps {
+  zustand: RefObject<EditorZustand>;
+  aktionen: RefObject<Aktionen>;
+  zellen: readonly Zelle[];
+  /** Kamera-Wunsch von außen (Knopf „Stadtmitte“): Ziel und Abstand. */
+  kameraZiel: { x: number; z: number; dist: number; nonce: number } | null;
+}
+
+export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
+  const { camera, gl } = useThree();
+  const cam = useRef({ tx: 0, tz: 20, dist: 110, yaw: 0, pitch: 0.95 });
+  const keys = useRef(new Set<string>());
+  const ray = useMemo(() => new Raycaster(), []);
+  const ziehen = useRef<Ziehen | null>(null);
+  const mal = useRef<{ zellen: Map<string, [number, number]>; letzte: [number, number] | null; weg: boolean } | null>(null);
+  const orbit = useRef<{ x: number; y: number; modus: 'dreh' | 'schieb' } | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [vorschau, setVorschau] = useState<(Vorschau & { x: number; z: number }) | null>(null);
+  const [versatz, setVersatz] = useState<{ dx: number; dz: number } | null>(null);
+  const [farbeMalen, setMalenAnzeige] = useState<Array<[number, number]>>([]);
+  const letzterHinweis = useRef('');
+
+  useEffect(() => {
+    if (!kameraZiel) return;
+    cam.current.tx = kameraZiel.x;
+    cam.current.tz = kameraZiel.z;
+    cam.current.dist = kameraZiel.dist;
+  }, [kameraZiel]);
+
+  function strahl(e: { clientX: number; clientY: number }) {
+    const r = gl.domElement.getBoundingClientRect();
+    ray.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    return ray.ray;
+  }
+
+  function boden(e: { clientX: number; clientY: number }, y = 0): [number, number] | null {
+    const r = strahl(e);
+    if (r.direction.y > -1e-6) return null;
+    const t = (y - r.origin.y) / r.direction.y;
+    const x = r.origin.x + r.direction.x * t;
+    const z = r.origin.z + r.direction.z * t;
+    return Math.hypot(x, z) > 1500 ? null : [x, z];
+  }
+
+  function treffer(e: { clientX: number; clientY: number }, nurHex = false): number | null {
+    const z = zustand.current;
+    const r = strahl(e);
+    let best = -1;
+    let bestT = Infinity;
+    for (let i = 0; i < z.boxen.length; i += 1) {
+      const b = z.boxen[i];
+      if (!b) continue;
+      const t = z.teile[i]!;
+      if (nurHex ? !istHexKachel(t) : istHexKachel(t)) continue;
+      const d = schnitt(r.origin, r.direction, b);
+      if (d !== null && d < bestT) {
+        best = i;
+        bestT = d;
+      }
+    }
+    return best < 0 ? null : best;
+  }
+
+  function hinweisMelden(v: Vorschau | null) {
+    const a = aktionen.current;
+    const text = v && v.hinweise.length > 0 ? v.hinweise.map((h) => h.text).join(' ') : '';
+    if (text === letzterHinweis.current) return;
+    letzterHinweis.current = text;
+    a.hinweis(text || null, !v?.hinweise.some((h) => h.art === 'hart'));
+  }
+
+  useEffect(() => {
+    const el = gl.domElement;
+    const hatZiel = (e: KeyboardEvent) => (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]') != null;
+
+    const down = (e: PointerEvent) => {
+      el.focus();
+      const z = zustand.current;
+      if (e.button === 2 || e.button === 1) {
+        orbit.current = { x: e.clientX, y: e.clientY, modus: e.button === 2 ? 'dreh' : 'schieb' };
+        el.setPointerCapture(e.pointerId);
+        return;
+      }
+      if (e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      if (z.werkzeug === 'wahlen') {
+        const i = treffer(e);
+        const id = i === null ? null : z.teile[i]!.id;
+        if (id === null) {
+          if (!e.shiftKey) aktionen.current.auswaehlen(null, false, false);
+          return;
+        }
+        aktionen.current.auswaehlen(id, e.shiftKey, !e.altKey);
+        const p = boden(e);
+        if (p && !e.shiftKey) ziehen.current = { ids: [id], startX: p[0], startZ: p[1], dx: 0, dz: 0, px: e.clientX, py: e.clientY, bewegt: false };
+      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg') {
+        const p = boden(e);
+        if (!p) return;
+        const c = zelleVon(p[0], p[1]);
+        mal.current = { zellen: new Map([[`${c[0]},${c[1]}`, c]]), letzte: c, weg: z.werkzeug === 'strasseWeg' };
+        setMalenAnzeige([c]);
+      } else if (z.werkzeug === 'hex') {
+        const i = treffer(e, true);
+        if (i !== null) aktionen.current.hexAn(z.teile[i]!.id);
+      } else {
+        const p = boden(e, 0);
+        if (!p) return;
+        const [x, zz] = gerastet(z, p[0], p[1]);
+        aktionen.current.setzenAn(x, zz);
+      }
+    };
+
+    const move = (e: PointerEvent) => {
+      const z = zustand.current;
+      if (orbit.current) {
+        const dx = e.clientX - orbit.current.x;
+        const dy = e.clientY - orbit.current.y;
+        orbit.current.x = e.clientX;
+        orbit.current.y = e.clientY;
+        const c = cam.current;
+        if (orbit.current.modus === 'dreh') {
+          c.yaw -= dx * 0.006;
+          c.pitch = Math.max(0.15, Math.min(1.5, c.pitch + dy * 0.005));
+        } else {
+          const f = c.dist * 0.0016;
+          c.tx += (-Math.cos(c.yaw) * dx - Math.sin(c.yaw) * dy) * f;
+          c.tz += (Math.sin(c.yaw) * dx - Math.cos(c.yaw) * dy) * f;
+        }
+        return;
+      }
+      const p = boden(e);
+      if (p) aktionen.current.ort(p[0], p[1]);
+      if (ziehen.current) {
+        const d = ziehen.current;
+        if (!d.bewegt && Math.hypot(e.clientX - d.px, e.clientY - d.py) < 5) return;
+        d.bewegt = true;
+        if (!p) return;
+        const [gx, gz] = gerastet({ ...z, werkzeug: 'wahlen' }, p[0] - d.startX, p[1] - d.startZ);
+        if (gx !== d.dx || gz !== d.dz) {
+          d.dx = gx;
+          d.dz = gz;
+          setVersatz({ dx: gx, dz: gz });
+        }
+        return;
+      }
+      if (mal.current) {
+        if (!p) return;
+        const c = zelleVon(p[0], p[1]);
+        const m = mal.current;
+        if (!m.letzte || m.letzte[0] !== c[0] || m.letzte[1] !== c[1]) {
+          for (const q of zellenZwischen(m.letzte ?? c, c)) m.zellen.set(`${q[0]},${q[1]}`, q);
+          m.letzte = c;
+          setMalenAnzeige([...m.zellen.values()]);
+        }
+        return;
+      }
+      if (z.werkzeug === 'wahlen') {
+        setHover(treffer(e));
+        hinweisMelden(null);
+      } else if (z.werkzeug === 'hex') {
+        setHover(treffer(e, true));
+      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg') {
+        if (p) {
+          const c = zelleVon(p[0], p[1]);
+          setVorschau({ specs: [], boxen: [{ min: [c[0] * ZELLE - ZELLE / 2, 0, c[1] * ZELLE - ZELLE / 2], max: [c[0] * ZELLE + ZELLE / 2, 0.3, c[1] * ZELLE + ZELLE / 2] }], hinweise: [], x: c[0], z: c[1] });
+        }
+      } else if (p) {
+        const [x, zz] = gerastet(z, p[0], p[1]);
+        const v = vorschauFuer(z, x, zz);
+        setVorschau((alt) => (alt && alt.x === x && alt.z === zz && alt.specs.length === v.specs.length ? alt : { ...v, x, z: zz }));
+        hinweisMelden(v);
+      }
+    };
+
+    const up = (e: PointerEvent) => {
+      try {
+        el.releasePointerCapture(e.pointerId);
+      } catch {
+        /* nicht gefangen */
+      }
+      orbit.current = null;
+      if (ziehen.current) {
+        const d = ziehen.current;
+        ziehen.current = null;
+        setVersatz(null);
+        if (d.bewegt && (d.dx !== 0 || d.dz !== 0)) aktionen.current.verschieben(d.dx, d.dz);
+      }
+      if (mal.current) {
+        const m = mal.current;
+        mal.current = null;
+        setMalenAnzeige([]);
+        aktionen.current.malen([...m.zellen.values()], m.weg);
+      }
+    };
+
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const c = cam.current;
+      c.dist = Math.max(6, Math.min(900, c.dist * Math.exp(e.deltaY * 0.0012)));
+    };
+    const menu = (e: Event) => e.preventDefault();
+    const kd = (e: KeyboardEvent) => {
+      if (hatZiel(e)) return;
+      keys.current.add(e.key.toLowerCase());
+    };
+    const ku = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
+    const leave = () => {
+      setHover(null);
+      setVorschau(null);
+      hinweisMelden(null);
+    };
+
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', leave);
+    el.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('contextmenu', menu);
+    window.addEventListener('keydown', kd);
+    window.addEventListener('keyup', ku);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointerleave', leave);
+      el.removeEventListener('wheel', wheel);
+      el.removeEventListener('contextmenu', menu);
+      window.removeEventListener('keydown', kd);
+      window.removeEventListener('keyup', ku);
+    };
+    // Die Handler lesen alles aus Refs; sie müssen nur einmal je Fläche angelegt werden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, camera]);
+
+  // Werkzeugwechsel räumt Vorschau und Hover auf.
+  const werkzeug = zustand.current.werkzeug;
+  useEffect(() => {
+    setVorschau(null);
+    setHover(null);
+    hinweisMelden(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [werkzeug, zustand.current.palette, zustand.current.haus, zustand.current.rotY, zustand.current.viertel, zustand.current.raster, zustand.current.hoehe]);
+
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05);
+    const c = cam.current;
+    const k = keys.current;
+    const v = c.dist * 0.9 * dt * (k.has('shift') ? 2.5 : 1);
+    const fx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+    const fz = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
+    if (fx || fz) {
+      c.tx += (fx * Math.cos(c.yaw) + fz * Math.sin(c.yaw)) * v;
+      c.tz += (-fx * Math.sin(c.yaw) + fz * Math.cos(c.yaw)) * v;
+    }
+    if (k.has('q')) c.yaw += 1.4 * dt;
+    if (k.has('e')) c.yaw -= 1.4 * dt;
+    camera.position.set(c.tx + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, Math.sin(c.pitch) * c.dist, c.tz + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist);
+    camera.lookAt(c.tx, 0, c.tz);
+  });
+
+  const z = zustand.current;
+  const auswahlBoxen = useMemo(() => {
+    const out: KenneyBox[] = [];
+    for (const id of z.auswahl) {
+      const i = z.indexVonId.get(id);
+      const b = i === undefined ? null : z.boxen[i];
+      if (b) out.push(b);
+      if (out.length >= 300) break;
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [z.auswahl, z.boxen, z.indexVonId]);
+
+  const fokus = useMemo(() => ({ get current() { return cam.current; } }) as RefObject<{ tx: number; tz: number }>, []);
+  const hart = vorschau?.hinweise.some((h) => h.art === 'hart') ?? false;
+  const weich = vorschau?.hinweise.some((h) => h.art === 'weich') ?? false;
+  const vorschauFarbe = hart ? '#e0443b' : weich ? '#e8a13a' : '#3fbf6a';
+  const hoverBox = hover !== null ? z.boxen[hover] : null;
+
+  return (
+    <>
+      <color attach="background" args={['#bfe3f2']} />
+      <fog attach="fog" args={['#bfe3f2', 900, 2600]} />
+      <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
+      <directionalLight position={[120, 220, 80]} intensity={1.9} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
+        <planeGeometry args={[6000, 6000]} />
+        <meshStandardMaterial color="#63c0a7" />
+      </mesh>
+      <Suspense fallback={null}>
+        {zellen.map((zelle) => (
+          <ZelleAnsicht key={zelle.key} zelle={zelle} fokus={fokus} />
+        ))}
+        {vorschau && vorschau.specs.length > 0 && <KenneyParts placements={vorschau.specs as readonly KenneyPlacement[]} />}
+      </Suspense>
+      {hoverBox && <BoxLinie box={hoverBox} farbe="#ffffff" />}
+      {auswahlBoxen.map((b, i) => (
+        <BoxLinie
+          key={i}
+          farbe="#2f7bff"
+          box={versatz ? { min: [b.min[0] + versatz.dx, b.min[1], b.min[2] + versatz.dz], max: [b.max[0] + versatz.dx, b.max[1], b.max[2] + versatz.dz] } : b}
+        />
+      ))}
+      {vorschau && vorschau.boxen.length > 0 && vorschau.specs.length <= 12 && vorschau.boxen.map((b, i) => <BoxLinie key={i} box={b} farbe={vorschauFarbe} />)}
+      {vorschau && vorschau.specs.length > 12 && <BoxLinie box={vereinigt(vorschau.boxen)} farbe={vorschauFarbe} />}
+      {vorschau && vorschau.specs.length === 0 && vorschau.boxen.map((b, i) => <BoxLinie key={`s${i}`} box={b} farbe="#ffffff" />)}
+      {farbeMalen.map((c) => (
+        <BoxLinie key={`${c[0]},${c[1]}`} farbe={mal.current?.weg ? '#e0443b' : '#3fbf6a'} box={{ min: [c[0] * ZELLE - ZELLE / 2, 0, c[1] * ZELLE - ZELLE / 2], max: [c[0] * ZELLE + ZELLE / 2, 0.3, c[1] * ZELLE + ZELLE / 2] }} />
+      ))}
+    </>
+  );
+}
+
+function vereinigt(boxen: readonly KenneyBox[]): KenneyBox {
+  const min: [number, number, number] = [Infinity, Infinity, Infinity];
+  const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (const b of boxen) {
+    for (let k = 0; k < 3; k += 1) {
+      min[k] = Math.min(min[k]!, b.min[k]!);
+      max[k] = Math.max(max[k]!, b.max[k]!);
+    }
+  }
+  return { min, max };
+}
