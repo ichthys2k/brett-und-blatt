@@ -1,3 +1,4 @@
+import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import type { VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
 import { useFrame } from '@react-three/fiber';
 import { useRef, type RefObject } from 'react';
@@ -18,14 +19,6 @@ const MESSING = '#f2c445';
 const BREZEL = '#c98a3c';
 
 const mat = (color: string, emissive = '#000000', intensity = 0) => new MeshStandardMaterial({ color, roughness: 0.7, metalness: 0, emissive, emissiveIntensity: intensity });
-
-function Box({ p, s, m }: { p: [number, number, number]; s: [number, number, number]; m: MeshStandardMaterial }) {
-  return (
-    <mesh position={p} material={m}>
-      <boxGeometry args={s} />
-    </mesh>
-  );
-}
 
 /** Eine Brezel: ein Ring mit gekreuzten Armen; liegt in der Ebene x–y, zeigt also nach +z (fürs Schild) oder wird gekippt (Theke). */
 function Brezel({ material, scale = 1 }: { material: MeshStandardMaterial; scale?: number }) {
@@ -120,7 +113,39 @@ const STAND_MESHES: { key: StandMat; geometry: BufferGeometry }[] = (['holz', 'd
   geometry: mergeGeometries(standParts().filter((p) => p.mat === key).map((p) => p.geo), false)!,
 }));
 
-export function WorldOrte({ gridRef, truhe }: { gridRef: RefObject<VoxelWorldGrid>; truhe: TruhenZustand }) {
+type KastenTeil = readonly [mat: 'holz' | 'dunkel' | 'messing', p: readonly [number, number, number], s: readonly [number, number, number]];
+
+/** Fasst feste Kästen nach Werkstoff zu je einem Netz zusammen (die Lage steckt in den Eckpunkten). */
+function kastenNetze(teile: readonly KastenTeil[]): { key: 'holz' | 'dunkel' | 'messing'; geometry: BufferGeometry }[] {
+  const out: { key: 'holz' | 'dunkel' | 'messing'; geometry: BufferGeometry }[] = [];
+  for (const key of ['holz', 'dunkel', 'messing'] as const) {
+    const geos = teile.filter((t) => t[0] === key).map(([, p, s]) => new BoxGeometry(s[0], s[1], s[2]).translate(p[0], p[1], p[2]));
+    if (geos.length > 0) out.push({ key, geometry: mergeGeometries(geos, false)! });
+  }
+  return out;
+}
+
+const TRUHE_KORPUS = kastenNetze([
+  ['holz', [0, 0.25, 0], [0.96, 0.5, 0.64]],
+  ['dunkel', [0, 0.03, 0], [1.02, 0.08, 0.7]],
+  ['dunkel', [0, 0.5, 0], [1.02, 0.05, 0.7]],
+  ['messing', [-0.32, 0.25, 0], [0.1, 0.52, 0.68]],
+  ['messing', [0.32, 0.25, 0], [0.1, 0.52, 0.68]],
+  ['messing', [0, 0.4, 0.34], [0.26, 0.24, 0.06]],
+  ['dunkel', [0, 0.37, 0.38], [0.06, 0.1, 0.04]],
+]);
+
+const TRUHE_DECKEL = kastenNetze([
+  ['holz', [0, 0.09, 0.33], [0.96, 0.18, 0.66]],
+  ['holz', [0, 0.21, 0.33], [0.96, 0.08, 0.46]],
+  ['messing', [-0.32, 0.1, 0.33], [0.1, 0.2, 0.7]],
+  ['messing', [0.32, 0.1, 0.33], [0.1, 0.2, 0.7]],
+  ['messing', [-0.32, 0.22, 0.33], [0.1, 0.1, 0.48]],
+  ['messing', [0.32, 0.22, 0.33], [0.1, 0.1, 0.48]],
+  ['messing', [0, 0.06, 0.68], [0.22, 0.14, 0.05]],
+]);
+
+export function WorldOrte({ gridRef, playerPoseRef, truhe }: { gridRef: RefObject<VoxelWorldGrid>; playerPoseRef: RefObject<AvatarPoseRefState>; truhe: TruhenZustand }) {
   const truheRef = useRef<Group>(null);
   const deckelRef = useRef<Group>(null);
   const inhaltRef = useRef<Group>(null);
@@ -131,7 +156,7 @@ export function WorldOrte({ gridRef, truhe }: { gridRef: RefObject<VoxelWorldGri
   const angle = useRef(truhe === 'zu' ? 0 : -1.9);
   const clock = useRef(0);
 
-  useFrame((_, rawDt) => {
+  useFrame((state, rawDt) => {
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
     clock.current += dt;
     const grid = gridRef.current;
@@ -157,8 +182,13 @@ export function WorldOrte({ gridRef, truhe }: { gridRef: RefObject<VoxelWorldGri
       }
     }
     (window as unknown as { __kloetzchenOrte?: unknown }).__kloetzchenOrte = { truhe: truheRef.current ? truheRef.current.position.toArray() : null, placed: { ...placed.current } };
-    if (truheRef.current) truheRef.current.visible = placed.current.truhe;
-    if (standRef.current) standRef.current.visible = placed.current.stand;
+    // Entfernungsstufe (#2111): jenseits des Nebels (plus Ausdehnung des Ortes) wird der Ort nicht gezeichnet.
+    const fog = state.scene.fog;
+    const far = fog && 'far' in fog ? (fog.far as number) : Infinity;
+    const pos = playerPoseRef.current?.pos;
+    const near = (x: number, z: number, reach: number) => !pos || Math.hypot(x - pos[0], z - pos[2]) <= far + reach;
+    if (truheRef.current) truheRef.current.visible = placed.current.truhe && near(TRUHE_BLOCK[0] + 0.5, TRUHE_BLOCK[1] + 0.5, 3);
+    if (standRef.current) standRef.current.visible = placed.current.stand && near(STAND_MITTE[0], STAND_MITTE[1], 6);
     angle.current = deckelSchritt(angle.current, truhe !== 'zu', dt);
     if (deckelRef.current) deckelRef.current.rotation.x = angle.current;
     if (inhaltRef.current) inhaltRef.current.visible = truhe === 'offen';
@@ -178,26 +208,16 @@ export function WorldOrte({ gridRef, truhe }: { gridRef: RefObject<VoxelWorldGri
   return (
     <group name="kzl-orte">
       <group ref={truheRef} name="kzl-truhe" visible={false} rotation={[0, TRUHE_YAW, 0]} scale={1.2}>
-        {/* Korpus: Planken mit dunklem Sockel und Messingbändern */}
-        <Box p={[0, 0.25, 0]} s={[0.96, 0.5, 0.64]} m={MATS.holz} />
-        <Box p={[0, 0.03, 0]} s={[1.02, 0.08, 0.7]} m={MATS.dunkel} />
-        <Box p={[0, 0.5, 0]} s={[1.02, 0.05, 0.7]} m={MATS.dunkel} />
-        <Box p={[-0.32, 0.25, 0]} s={[0.1, 0.52, 0.68]} m={MATS.messing} />
-        <Box p={[0.32, 0.25, 0]} s={[0.1, 0.52, 0.68]} m={MATS.messing} />
-        {/* Deckel: Klappe um die hintere Oberkante, oben abgestuft wie ein Tonnendach aus Klötzchen */}
+        {/* Korpus samt Schloss: nach Werkstoff zu drei Netzen verschmolzen (VR-Budget, #2111) */}
+        {TRUHE_KORPUS.map((m) => (
+          <mesh key={m.key} geometry={m.geometry} material={MATS[m.key]} />
+        ))}
+        {/* Deckel: Klappe um die hintere Oberkante, oben abgestuft wie ein Tonnendach aus Klötzchen (zwei Netze) */}
         <group ref={deckelRef} position={[0, 0.525, -0.33]}>
-          <Box p={[0, 0.09, 0.33]} s={[0.96, 0.18, 0.66]} m={MATS.holz} />
-          <Box p={[0, 0.21, 0.33]} s={[0.96, 0.08, 0.46]} m={MATS.holz} />
-          <Box p={[-0.32, 0.1, 0.33]} s={[0.1, 0.2, 0.7]} m={MATS.messing} />
-          <Box p={[0.32, 0.1, 0.33]} s={[0.1, 0.2, 0.7]} m={MATS.messing} />
-          <Box p={[-0.32, 0.22, 0.33]} s={[0.1, 0.1, 0.48]} m={MATS.messing} />
-          <Box p={[0.32, 0.22, 0.33]} s={[0.1, 0.1, 0.48]} m={MATS.messing} />
-          {/* Riegel des Schlosses am Deckel */}
-          <Box p={[0, 0.06, 0.68]} s={[0.22, 0.14, 0.05]} m={MATS.messing} />
+          {TRUHE_DECKEL.map((m) => (
+            <mesh key={m.key} geometry={m.geometry} material={MATS[m.key]} />
+          ))}
         </group>
-        {/* Schloss am Korpus */}
-        <Box p={[0, 0.4, 0.34]} s={[0.26, 0.24, 0.06]} m={MATS.messing} />
-        <Box p={[0, 0.37, 0.38]} s={[0.06, 0.1, 0.04]} m={MATS.dunkel} />
         {/* Inhalt: die Brezel liegt im offenen Kasten */}
         <group ref={inhaltRef} position={[0, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <Brezel material={MATS.brezel} scale={1.2} />
