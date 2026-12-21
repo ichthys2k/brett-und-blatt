@@ -148,13 +148,13 @@ import {
   parsePointRules,
   randomRoomCode,
   DORF_CAPACITY,
-  DORF_CODES,
+  MUTSCHELBACH_CAPACITY,
+  MUTSCHELBACH_CODES,
   TAVERN_CAPACITY,
   TAVERN_CODES,
-  dorfInstances,
-  isDorfCode,
-  isTavernCode,
-  pickDorf,
+  mutschelbachInstances,
+  isReservedRoomCode,
+  pickMutschelbach,
   tavernNumber,
   serverBotRunner,
   type ClassState,
@@ -294,7 +294,7 @@ import {
  * - `GET /rooms` bzw. `GET /rooms/open` liefert offene Spiele der letzten 60 Minuten;
  *   mit WebSocket-Upgrade kommt die Liste live (bei jeder Änderung neu).
  * - `GET /rooms/<code>` mit WebSocket-Upgrade betritt einen Raum.
- * - `GET /dorf` zeigt den Füllstand der öffentlichen Dorf-Instanzen, `POST /dorf` nennt die erste mit freiem Platz (#1837; legt sie bei Bedarf an).
+ * - `GET /mutschelbach` zeigt den Füllstand der öffentlichen Stadt-Instanzen „Mutschelbach 1–7“, `POST /mutschelbach` nennt die erste mit freiem Platz (D2 #2161; legt sie bei Bedarf an). Das Dorf hat keine öffentlichen Instanzen mehr.
  * - `POST /taverne` nennt die erste öffentliche Taverne mit freiem Platz (#916; nur mit TURN-Schlüsseln).
  * - `POST /turniere` legt ein Turnier an, `GET /turniere/<Code>` mit WebSocket-Upgrade öffnet die Turnierseite.
  * - `GET /bibelquiz/fragen` liefert den Fragenkatalog des Bibel-Quiz (liegt nicht im Browser-Bundle).
@@ -1019,7 +1019,7 @@ export default {
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
-        if (isTavernCode(code) || isDorfCode(code)) continue;
+        if (isReservedRoomCode(code)) continue;
         if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
@@ -1036,19 +1036,19 @@ export default {
       return json({ error: 'full', message: 'Alle Tavernen sind gerade voll.' }, 503, cors);
     }
 
-    // Öffentliches Dorf (#1837): Füllstand aller Instanzen („Dorf 1 · 12/32“) und Zuweisung der ersten mit freiem Platz.
-    // Ohne Konto und ohne Raumcode; Posen laufen wie in jedem Welt-Raum über den Server, es braucht kein TURN.
-    if (url.pathname === '/dorf' && (request.method === 'GET' || request.method === 'POST')) {
+    // Öffentliche Stadt (D2 #2161, vorher Dorf #1837): Füllstand aller Instanzen („Mutschelbach 1 · 12/32“) und Zuweisung der
+    // ersten mit freiem Platz. Ohne Konto und ohne Raumcode; Posen laufen wie in jedem Welt-Raum über den Server, es braucht kein TURN.
+    if (url.pathname === '/mutschelbach' && (request.method === 'GET' || request.method === 'POST')) {
       if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
-      const counts = await Promise.all(DORF_CODES.map((code) => roomStub(env, code).dorfCount(code)));
-      if (request.method === 'GET') return json({ instances: dorfInstances(counts), capacity: DORF_CAPACITY }, 200, cors);
+      const counts = await Promise.all(MUTSCHELBACH_CODES.map((code) => roomStub(env, code).dorfCount(code)));
+      if (request.method === 'GET') return json({ instances: mutschelbachInstances(counts), capacity: MUTSCHELBACH_CAPACITY }, 200, cors);
       // Lücken zuerst; ist die Zuweisung inzwischen voll (Wettlauf), die nächste versuchen.
-      for (let number = pickDorf(counts); number !== null; number = pickDorf(counts)) {
-        const code = DORF_CODES[number - 1]!;
+      for (let number = pickMutschelbach(counts); number !== null; number = pickMutschelbach(counts)) {
+        const code = MUTSCHELBACH_CODES[number - 1]!;
         counts[number - 1] = await roomStub(env, code).openDorf(code);
-        if (counts[number - 1]! < DORF_CAPACITY) return json({ code, number, count: counts[number - 1]! + 1, capacity: DORF_CAPACITY }, 200, cors);
+        if (counts[number - 1]! < MUTSCHELBACH_CAPACITY) return json({ code, number, count: counts[number - 1]! + 1, capacity: MUTSCHELBACH_CAPACITY }, 200, cors);
       }
-      return json({ error: 'full', message: 'Alle Dörfer sind gerade voll.' }, 503, cors);
+      return json({ error: 'full', message: 'Alle Mutschelbach-Instanzen sind gerade voll.' }, 503, cors);
     }
 
     // Schwarzes Brett „Wer hat Lust?“ (#65): live per WebSocket, ohne Upgrade nur die Zahl der Zettel. Die Zahl dürfen auch
@@ -2085,13 +2085,13 @@ export class GameRoom extends DurableObject<Env> {
     return this.room.isTavern() ? this.room.presentCount() : TAVERN_CAPACITY;
   }
 
-  /** Öffentliches Dorf (#1837): wie viele gerade da sind, ohne den Raum anzulegen. Ein normaler Raum unter diesem Code gilt als voll. */
+  /** Öffentliche Stadt-Instanz (Raumtyp „dorf“, #1837/D2 #2161): wie viele gerade da sind, ohne den Raum anzulegen. Ein normaler Raum unter diesem Code gilt als voll. */
   async dorfCount(_code: string): Promise<number> {
     if (!this.room) return 0;
     return this.room.isDorf() ? this.room.presentCount() : DORF_CAPACITY;
   }
 
-  /** Öffentliches Dorf (#1837): legt die Instanz bei Bedarf an und meldet, wie viele gerade da sind. */
+  /** Öffentliche Stadt-Instanz (Raumtyp „dorf“, #1837/D2 #2161): legt die Instanz bei Bedarf an und meldet, wie viele gerade da sind. */
   async openDorf(code: string): Promise<number> {
     if (!this.room) {
       const room = new Room(code, this.deps(), true);
@@ -2857,7 +2857,7 @@ export class LobbyRegistry extends DurableObject<Env> {
     const hostToken = sockets.map((ws) => boardAttachment(ws)!).find((a) => a.owner === match.host)?.token ?? null;
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
-      if (isTavernCode(code) || isDorfCode(code)) continue;
+      if (isReservedRoomCode(code)) continue;
       if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken)) {
         const party = await this.openMatchedParty(match.owners.length);
         for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId, ...(party ? { party } : {}) } satisfies BoardServerMessage));
@@ -2876,7 +2876,7 @@ export class LobbyRegistry extends DurableObject<Env> {
     if (size < 2 || size > PARTY_MAX_MEMBERS) return null;
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
-      if (isTavernCode(code) || isDorfCode(code)) continue;
+      if (isReservedRoomCode(code)) continue;
       try {
         if (await partyStub(this.env, code).create(code)) return code;
       } catch {
@@ -4714,7 +4714,7 @@ export class TournamentRoom extends DurableObject<Env> {
   private async createMatchRoom(config: MatchRoomConfig): Promise<string | null> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
-      if (isTavernCode(code) || isDorfCode(code)) continue;
+      if (isReservedRoomCode(code)) continue;
       try {
         if (await roomStub(this.env, code).createMatch(code, config)) return code;
       } catch (err) {

@@ -99,7 +99,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -243,6 +243,7 @@ export function parseRoute(hash: string): Route {
       worldId: decodeSafe(parts[1]),
       ...(parts[2] ? { code: decodeSafe(parts[2]) } : {}),
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
+      ...(params.allein === '1' ? { allein: true as const } : {}),
     };
   }
   if (parts[0] === 'plattenjahr' && parts[1] === 'k' && trackIdFromPath(parts[2])) return { name: 'recordScanner', track: parts[2] };
@@ -362,6 +363,8 @@ export const paths = {
     `#/spielwiese/${encodeURIComponent(code)}${options?.fallback ? '?fallback=1' : ''}`,
   /** Echtzeit-2D/3D-Welten (#1618). */
   world: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}`,
+  /** Welt ohne öffentliche Instanz, nur für dich (die Stadt Mutschelbach betritt sonst automatisch eine Instanz, D2 #2161). */
+  worldAlone: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}?allein=1`,
   worldRoom: (worldId: string, code: string, options?: { fallback?: boolean }) =>
     `#/welt/${encodeURIComponent(worldId)}/${encodeURIComponent(code)}${options?.fallback ? '?fallback=1' : ''}`,
 };

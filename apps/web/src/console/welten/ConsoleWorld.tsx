@@ -487,7 +487,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
-      // Das Dorf hat seine öffentlichen Instanzen unter `#/dorf`; ein eigener Raum hier ist immer privat und ohne Liste/Sprache.
+      // Das Dorf hat keine öffentlichen Instanzen mehr (D2 #2161); dort ist ein eigener Raum immer privat und ohne Liste/Sprache.
+      // Öffentlich ist nur die Stadt (Instanzen „Mutschelbach 1–7“, automatisch beim Öffnen); „Raum öffnen“ bleibt für eigene Runden.
       const isDorf = worldId === 'dorf';
       const isPublic = isDorf ? false : await askRoomPublic();
       const nextCode = await createRoom(isDorf ? { isPublic: false, world: true } : { isPublic, world: true, hub: worldId, voice: !isPublic });
@@ -635,7 +636,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(weltPlaetze || dorfMenuItems.length > 0
           ? { menuExtra: [...dorfMenuItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
           : {})}
-        {...(worldId === 'dorf' ? { worldNote: dorfNote } : {})}
+        {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
         {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
         onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
