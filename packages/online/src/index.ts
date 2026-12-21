@@ -121,6 +121,7 @@ export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
 export * from './rtcFilter';
 export * from './dorf';
+export * from './mutschelbach';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';

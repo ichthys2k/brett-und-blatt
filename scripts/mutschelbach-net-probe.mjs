@@ -180,15 +180,20 @@ try {
     await page.locator('.mutschelbach-stage canvas').waitFor({ timeout: 60_000 });
     return page;
   };
+  // D2 (#2161): Ohne Raumcode betritt jeder die erste Instanz „Mutschelbach 1“ mit freiem Platz, ohne Rückfrage.
   const a = await open(ctxA, `${webBase}/#/welt/mutschelbach`, 'A');
-  // Seit dem Lobby-HUD (#2161) steht „Online-Raum“ im Weltmenü.
-  await a.locator('[data-hud-world-menu-open]').first().click();
-  await a.locator('[data-action="create-room"]').click();
-  // „Wer darf mitspielen?“: Privat wählen (Abbrechen-Knopf heißt dort „Privat“).
-  await a.getByRole('button', { name: 'Privat', exact: true }).click({ timeout: 20_000 });
-  await a.waitForFunction(() => window.location.hash.startsWith('#/welt/mutschelbach/'), null, { timeout: 30_000 });
-  const roomUrl = `${webBase}/${await a.evaluate(() => window.location.hash)}`;
-  const b = await open(ctxB, roomUrl, 'B');
+  await a.waitForFunction(() => /^#\/welt\/mutschelbach\/[^/?]+/.test(window.location.hash), null, { timeout: 30_000 });
+  const b = await open(ctxB, `${webBase}/#/welt/mutschelbach`, 'B');
+  await b.waitForFunction(() => /^#\/welt\/mutschelbach\/[^/?]+/.test(window.location.hash), null, { timeout: 30_000 });
+  const hashA = await a.evaluate(() => window.location.hash);
+  const hashB = await b.evaluate(() => window.location.hash);
+  assert(hashA === hashB, `A und B landen in verschiedenen Instanzen: ${hashA} / ${hashB}`);
+  const status = await (await fetch(`${serverBase}/mutschelbach`, { headers: { Origin: webBase } })).json();
+  assert(status.instances[0].count === 2 && status.instances.slice(1).every((i) => i.count === 0), `Füllstand unerwartet: ${JSON.stringify(status.instances.map((i) => i.count))}`);
+  console.log(`Beide in derselben Instanz (${status.instances[0].number}), ${status.instances[0].count}/${status.capacity}`);
+  // Mit ?allein=1 bleibt die Stadt allein (kein Raumcode in der Adresse).
+  const c = await open(await browser.newContext({ viewport: { width: 900, height: 600 } }), `${webBase}/#/welt/mutschelbach?allein=1`, 'C');
+  assert(!/mutschelbach\/[^/?]+/.test(await c.evaluate(() => window.location.hash)), 'Allein-Modus betrat einen Raum.');
   // B läuft ein Stück, A muss B als Mitspieler mit bewegter Pose sehen.
   await a.waitForFunction(() => (window.__mutschelNet?.peers.length ?? 0) === 1, null, { timeout: 60_000 });
   const p1 = await a.evaluate(() => window.__mutschelNet.peers[0].pos);
