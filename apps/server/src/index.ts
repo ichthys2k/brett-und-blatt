@@ -784,6 +784,10 @@ function publicLibraryStub(env: Env): DurableObjectStub<PublicLibrary> {
   return namespace.get(namespace.idFromName('bibliothek'));
 }
 
+/** Ablageschlüssel und Höchstgröße der Standardstadt von Mutschelbach (#2116). */
+const WELT_STANDARD_KEY = 'welt-standard/mutschelbach.json';
+const WELT_STANDARD_MAX_CHARS = 600_000;
+
 const publicFile = (id: string): string => `bibliothek/${id}.apkg`;
 
 const sha256Hex = async (text: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -1270,6 +1274,42 @@ export default {
       // Klassen- und Schulcodes sind zugleich der Zugang: nur gekürzt ins Protokoll (Audit SRV-A-13).
       console.log(JSON.stringify({ betreiber: operator[1], ziel: operator[1] === 'klasse' || operator[1] === 'org' ? logCode(target) : target, am: new Date().toISOString(), geloescht: done }));
       return json({ ok: done }, done ? 200 : 404, { ...cors, 'Cache-Control': 'no-store' });
+    }
+
+    // Standardstadt von Mutschelbach (#2116): der vom Betreiber im Welt-Editor veröffentlichte Bau (Klartext, ohne Personenbezug), den alle Spieler
+    // in der Mehrspieler-Welt sehen. Lesen darf die eigene Web-App, Schreiben und Löschen nur der Betreiber-Schlüssel. Ablage in R2 (`PACKAGES`).
+    if (url.pathname === '/welt-standard/mutschelbach') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (request.method === 'GET') {
+        const object = await env.PACKAGES.get(WELT_STANDARD_KEY);
+        if (!object) return json({ error: 'missing' }, 404, { ...cors, 'Cache-Control': 'no-store' });
+        return new Response(object.body, { status: 200, headers: { ...cors, 'Cache-Control': 'public, max-age=60', 'Content-Type': 'application/json' } });
+      }
+      if (request.method !== 'PUT' && request.method !== 'DELETE') return json({ error: 'method' }, 405, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      if (!(await isOperator(request, env.OPERATOR_KEY))) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      if (request.method === 'DELETE') {
+        await env.PACKAGES.delete(WELT_STANDARD_KEY);
+        console.log(JSON.stringify({ betreiber: 'welt-standard', aktion: 'geloescht', am: new Date().toISOString() }));
+        return json({ ok: true }, 200, noStore);
+      }
+      const text = await request.text();
+      if (text.length === 0 || text.length > WELT_STANDARD_MAX_CHARS) return json({ error: 'size' }, 413, noStore);
+      try {
+        const doc = JSON.parse(text) as unknown;
+        if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) return json({ error: 'body' }, 400, noStore);
+      } catch {
+        return json({ error: 'body' }, 400, noStore);
+      }
+      await env.PACKAGES.put(WELT_STANDARD_KEY, text, { httpMetadata: { contentType: 'application/json' } });
+      console.log(JSON.stringify({ betreiber: 'welt-standard', aktion: 'veroeffentlicht', zeichen: text.length, am: new Date().toISOString() }));
+      return json({ ok: true }, 200, noStore);
     }
 
     if (url.pathname === '/turniere' && request.method === 'POST') {
