@@ -34,7 +34,20 @@ export type Brezel3dNetEvent =
   | { type: 'rotate'; id: string; rot: VillageRot; by: string; requiresBuildRight?: true }
   | { type: 'remove'; id: string; by: string; requiresBuildRight?: true }
   | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
-  | { type: 'reset'; mode?: BuildMode; by: string };
+  | { type: 'reset'; mode?: BuildMode; by: string }
+  /** Dorfgäste (#2110): Posen aus der Raumleitung, `[id, x, z, yaw, moving]` in Inselkoordinaten. */
+  | { type: 'guests'; by: string; poses: GuestPoseTuple[] };
+
+export type GuestPoseTuple = [id: string, x: number, z: number, yaw: number, moving: 0 | 1];
+
+const isGuestPose = (v: unknown): v is GuestPoseTuple =>
+  Array.isArray(v) &&
+  v.length === 5 &&
+  typeof v[0] === 'string' &&
+  v[0].length > 0 &&
+  v[0].length <= 16 &&
+  [v[1], v[2], v[3]].every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 100) &&
+  (v[4] === 0 || v[4] === 1);
 
 export interface Brezel3dNetSnapshot {
   rev: number;
@@ -96,6 +109,11 @@ export function isValidBrezel3dEvent(
   if (ev.type === 'setRights') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
     return typeof ev.allowGuestsBuild === 'boolean';
+  }
+  if (ev.type === 'guests') {
+    // Nur die Raumleitung bestimmt, wo die Gäste stehen.
+    if (hostMemberId === null || senderId !== hostMemberId) return false;
+    return Array.isArray(ev.poses) && ev.poses.length <= 6 && ev.poses.every(isGuestPose);
   }
   if (ev.type === 'reset') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
@@ -176,6 +194,8 @@ export function applyBrezel3dEvent(
   if (!isValidBrezel3dEvent(event, senderId, hostMemberId, doc.allowGuestsBuild)) {
     return null;
   }
+
+  if (event.type === 'guests') return null;
 
   if (event.type === 'setRights') {
     if (doc.allowGuestsBuild === event.allowGuestsBuild) return null;

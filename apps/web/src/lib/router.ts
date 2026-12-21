@@ -81,6 +81,8 @@ export type Route =
   | { name: 'demo' }
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
   | { name: 'dorf' }
+  | { name: 'mutschelbachKenney' }
+  | { name: 'mutschelbachBau' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
   | { name: 'quests'; tab?: string; chain?: string; quest?: string }
   | { name: 'stillarbeit' }
@@ -88,6 +90,8 @@ export type Route =
   | { name: 'playground'; code?: string; fallback?: true }
   /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
   | { name: 'movementLab' }
+  /** Minigolf (#2112), über #/minigolf. */
+  | { name: 'minigolf' }
   /** Brezelbach 3D: alle 3D-Spiele mit offenen Runden, über #/3d. */
   | { name: 'threeD' }
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
@@ -202,6 +206,8 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'werkzeuge') return { name: 'learnTools' };
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'dorf') return { name: 'dorf' };
+  if (parts[0] === 'mutschelbach' && parts[1] === 'bauen') return { name: 'mutschelbachBau' };
+  if (parts[0] === 'mutschelbach') return { name: 'mutschelbachKenney' };
   if (parts[0] === 'questbuch') {
     // `kette`: eine eingebaute Rätselkette (Kennung) oder eine geteilte (Text aus `encodeChain`, #1770); sie gehört auf die Seite „Rätsel“.
     const chain = params.kette ? params.kette.slice(0, 2500) : undefined;
@@ -212,6 +218,7 @@ export function parseRoute(hash: string): Route {
   }
   if (parts[0] === 'stillarbeit') return { name: 'stillarbeit' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
+  if (parts[0] === 'minigolf') return { name: 'minigolf' };
   if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
     return {
@@ -324,6 +331,10 @@ export const paths = {
   demo: '#/demo',
   /** Eingang ins öffentliche Dorf (#1837). */
   dorf: '#/dorf',
+  /** Mutschelbach in reiner Kenney-Optik (#2101), Entwurfsansicht. */
+  mutschelbachKenney: '#/mutschelbach',
+  /** Welt-Editor für Mutschelbach (#2116), nur Desktop. */
+  mutschelbachBau: '#/mutschelbach/bauen',
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
   /** Rätselkette (#1770): eingebaute Kennung oder der Text einer geteilten Kette; Seite „Rätsel“ des Quest-Buchs. */
@@ -333,6 +344,7 @@ export const paths = {
   riddle: (chain: string) => `#/questbuch?seite=raetsel&kette=${encodeURIComponent(chain)}`,
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',
+  minigolf: '#/minigolf',
   /** Brezelbach 3D: alle 3D-Spiele. */
   threeD: '#/3d',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */

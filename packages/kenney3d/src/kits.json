@@ -5338,6 +5338,1579 @@
         }
       }
     },
+    "minigolf-kit": {
+      "name": "Minigolf Kit",
+      "version": "3.1",
+      "source": "https://kenney.nl/assets/minigolf-kit",
+      "license": "CC0-1.0",
+      "author": "Kenney (www.kenney.nl)",
+      "retrieved": "2026-12-20",
+      "textures": [
+        "Textures/colormap.png"
+      ],
+      "models": {
+        "ball-blue": {
+          "min": [
+            -0.035,
+            -0.0349,
+            -0.035
+          ],
+          "max": [
+            0.035,
+            0.0348,
+            0.035
+          ],
+          "bytes": 58356
+        },
+        "ball-red": {
+          "min": [
+            -0.035,
+            -0.0349,
+            -0.035
+          ],
+          "max": [
+            0.035,
+            0.0348,
+            0.035
+          ],
+          "bytes": 58356
+        },
+        "block": {
+          "min": [
+            -0.4999,
+            0,
+            -0.4999
+          ],
+          "max": [
+            0.4999,
+            0.1467,
+            0.4999
+          ],
+          "bytes": 2900
+        },
+        "castle": {
+          "min": [
+            -0.4999,
+            0,
+            -0.4999
+          ],
+          "max": [
+            0.4999,
+            0.651,
+            0.4999
+          ],
+          "bytes": 16760
+        },
+        "club-red": {
+          "min": [
+            -0.0369,
+            -0.7687,
+            -0.1175
+          ],
+          "max": [
+            0.0369,
+            0.2818,
+            0.0927
+          ],
+          "bytes": 11340
+        },
+        "flag-red": {
+          "min": [
+            -0.3565,
+            0,
+            -0.039
+          ],
+          "max": [
+            0.039,
+            1.0249,
+            0.039
+          ],
+          "bytes": 9384
+        },
+        "hole-round": {
+          "min": [
+            -0.4999,
+            0,
+            -0.4999
+          ],
+          "max": [
+            0.4999,
+            0.1467,
+            0.4999
+          ],
+          "bytes": 13116
+        },
+        "obstacle-block": {
+          "min": [
+            -0.4999,
+            0,
+            -0.4999
+          ],
+          "max": [
+            0.4999,
+            0.1467,
+            0.4999
+          ],
+          "bytes": 6108
+        },
+        "open": {
+          "min": [
+            -0.4999,
+            0,
+            -0.4999
+          ],
+          "max": [
+            0.4999,
+            0.0633,
+            0.4999
+          ],
+          "bytes": 2884
+        },
+        "straight": {
+          "min": [
+            -0.4999,
+            0,
+            -0.4999
+          ],
+          "max": [
+            0.4999,
+            0.1467,
+            0.4999
+          ],
+          "bytes": 4096
+        },
+        "windmill": {
+          "min": [
+            -0.6022,
+            0,
+            -0.4999
+          ],
+          "max": [
+            0.6022,
+            1.5589,
+            0.4999
+          ],
+          "bytes": 27096
+        }
+      }
+    },
+    "modular-buildings": {
+      "name": "Modular Buildings",
+      "version": "2.1",
+      "source": "https://kenney.nl/assets/modular-buildings",
+      "license": "CC0-1.0",
+      "author": "Kenney (www.kenney.nl)",
+      "retrieved": "2026-12-21",
+      "textures": [
+        "Textures/colormap.png"
+      ],
+      "models": {
+        "building-block": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 2848
+        },
+        "building-corner": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 3152
+        },
+        "building-corner-bottom": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4460
+        },
+        "building-corner-top": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 3064
+        },
+        "building-corner-window": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4376
+        },
+        "building-corner-window-middle": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4396
+        },
+        "building-corner-window-narrow": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4396
+        },
+        "building-corner-window-sill": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 9180
+        },
+        "building-corner-window-top-round": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 5308
+        },
+        "building-corner-window-top-square": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4408
+        },
+        "building-door": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4048
+        },
+        "building-door-window": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 5272
+        },
+        "building-door-window-narrow": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 5292
+        },
+        "building-edges-door": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4668
+        },
+        "building-sample-house-a": {
+          "min": [
+            -0.5478,
+            0,
+            -1
+          ],
+          "max": [
+            0.5478,
+            1.1437,
+            1
+          ],
+          "bytes": 28336
+        },
+        "building-sample-house-b": {
+          "min": [
+            -0.5456,
+            0,
+            -1.1
+          ],
+          "max": [
+            0.5456,
+            1.9813,
+            1.1
+          ],
+          "bytes": 33788
+        },
+        "building-sample-house-c": {
+          "min": [
+            -1,
+            0,
+            -1.1
+          ],
+          "max": [
+            1,
+            1.9813,
+            1.1
+          ],
+          "bytes": 31552
+        },
+        "building-sample-tower-a": {
+          "min": [
+            -0.55,
+            0,
+            -0.55
+          ],
+          "max": [
+            0.55,
+            2.5,
+            0.7
+          ],
+          "bytes": 35256
+        },
+        "building-sample-tower-b": {
+          "min": [
+            -0.55,
+            0,
+            -0.55
+          ],
+          "max": [
+            0.55,
+            1.8875,
+            0.7
+          ],
+          "bytes": 28904
+        },
+        "building-sample-tower-c": {
+          "min": [
+            -0.55,
+            0,
+            -0.55
+          ],
+          "max": [
+            0.55,
+            3.1375,
+            0.725
+          ],
+          "bytes": 33964
+        },
+        "building-sample-tower-d": {
+          "min": [
+            -0.55,
+            0,
+            -0.55
+          ],
+          "max": [
+            0.55,
+            3.7625,
+            0.55
+          ],
+          "bytes": 44856
+        },
+        "building-steps-narrow": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.8375,
+            0.7
+          ],
+          "bytes": 7900
+        },
+        "building-steps-narrow-windows": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.8375,
+            0.7
+          ],
+          "bytes": 10324
+        },
+        "building-steps-narrow-windows-round": {
+          "min": [
+            -0.5,
+            0,
+            -0.6
+          ],
+          "max": [
+            0.5,
+            0.8375,
+            0.6
+          ],
+          "bytes": 12180
+        },
+        "building-steps-wide": {
+          "min": [
+            -0.5,
+            0,
+            -0.6
+          ],
+          "max": [
+            0.5,
+            0.8375,
+            0.6
+          ],
+          "bytes": 8512
+        },
+        "building-window": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4052
+        },
+        "building-window-awnings": {
+          "min": [
+            -0.5,
+            0,
+            -0.5641
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5641
+          ],
+          "bytes": 10912
+        },
+        "building-window-balcony": {
+          "min": [
+            -0.5,
+            0,
+            -0.575
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.575
+          ],
+          "bytes": 7512
+        },
+        "building-window-door-window": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 6496
+        },
+        "building-window-door-window-round": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 8320
+        },
+        "building-window-large": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4072
+        },
+        "building-window-large-left": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 3788
+        },
+        "building-window-large-middle": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 3492
+        },
+        "building-window-large-right": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 3788
+        },
+        "building-window-left": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4068
+        },
+        "building-window-left-sill": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.55
+          ],
+          "bytes": 5096
+        },
+        "building-window-right": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4072
+        },
+        "building-window-right-sill": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.55
+          ],
+          "bytes": 9032
+        },
+        "building-window-sill": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.55
+          ],
+          "bytes": 5080
+        },
+        "building-window-wide": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 4068
+        },
+        "building-window-wide-sill": {
+          "min": [
+            -0.5,
+            0,
+            -0.525
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.525
+          ],
+          "bytes": 5116
+        },
+        "building-windows": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 5260
+        },
+        "building-windows-high-middle": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 5480
+        },
+        "building-windows-high-top-round": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 7112
+        },
+        "building-windows-high-top-square": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 5308
+        },
+        "building-windows-round": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.5
+          ],
+          "bytes": 7084
+        },
+        "building-windows-sills": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.55
+          ],
+          "bytes": 7292
+        },
+        "building-windows-sills-round": {
+          "min": [
+            -0.5,
+            0,
+            -0.525
+          ],
+          "max": [
+            0.5,
+            0.625,
+            0.525
+          ],
+          "bytes": 9128
+        },
+        "detail-ac-a": {
+          "min": [
+            -0.12,
+            0,
+            -0.12
+          ],
+          "max": [
+            0.12,
+            0.1062,
+            0.12
+          ],
+          "bytes": 6560
+        },
+        "detail-ac-b": {
+          "min": [
+            -0.155,
+            -0.025,
+            -0.05
+          ],
+          "max": [
+            0.155,
+            0.2,
+            0.075
+          ],
+          "bytes": 8956
+        },
+        "door-brown": {
+          "min": [
+            -0.125,
+            0,
+            -0.025
+          ],
+          "max": [
+            0.125,
+            0.5,
+            0.025
+          ],
+          "bytes": 4072
+        },
+        "door-brown-glass": {
+          "min": [
+            -0.125,
+            0,
+            0
+          ],
+          "max": [
+            0.125,
+            0.5,
+            0.05
+          ],
+          "bytes": 4072
+        },
+        "door-brown-window": {
+          "min": [
+            -0.125,
+            0,
+            0
+          ],
+          "max": [
+            0.125,
+            0.5,
+            0.05
+          ],
+          "bytes": 4076
+        },
+        "door-white": {
+          "min": [
+            -0.125,
+            0,
+            0
+          ],
+          "max": [
+            0.125,
+            0.5,
+            0.05
+          ],
+          "bytes": 4056
+        },
+        "door-white-glass": {
+          "min": [
+            -0.125,
+            0,
+            -0.025
+          ],
+          "max": [
+            0.125,
+            0.5,
+            0.025
+          ],
+          "bytes": 4092
+        },
+        "door-white-window": {
+          "min": [
+            -0.125,
+            0,
+            -0.025
+          ],
+          "max": [
+            0.125,
+            0.5,
+            0.025
+          ],
+          "bytes": 4092
+        },
+        "roof-flat-awning-a": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.61
+          ],
+          "bytes": 4452
+        },
+        "roof-flat-awning-b": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.725
+          ],
+          "bytes": 3852
+        },
+        "roof-flat-awning-c": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.725
+          ],
+          "bytes": 7044
+        },
+        "roof-flat-border-center": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 4092
+        },
+        "roof-flat-border-center-corner": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 4716
+        },
+        "roof-flat-border-corner": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 3792
+        },
+        "roof-flat-border-corner-slanted": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 4416
+        },
+        "roof-flat-border-corner-slanted-passage": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 5344
+        },
+        "roof-flat-border-end": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 4084
+        },
+        "roof-flat-border-side": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 3484
+        },
+        "roof-flat-border-straight": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 4096
+        },
+        "roof-flat-center": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.1062,
+            0.5
+          ],
+          "bytes": 2868
+        },
+        "roof-flat-corner": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.1062,
+            0.5
+          ],
+          "bytes": 3168
+        },
+        "roof-flat-corner-high": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 3184
+        },
+        "roof-flat-detail-a": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 6892
+        },
+        "roof-flat-detail-b": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 5676
+        },
+        "roof-flat-detail-c": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 5124
+        },
+        "roof-flat-detail-d": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.2125,
+            0.5
+          ],
+          "bytes": 6148
+        },
+        "roof-flat-top": {
+          "min": [
+            -0.55,
+            0,
+            -0.55
+          ],
+          "max": [
+            0.55,
+            0.2125,
+            0.55
+          ],
+          "bytes": 4212
+        },
+        "roof-gable": {
+          "min": [
+            -0.5456,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5456,
+            0.5188,
+            0.5
+          ],
+          "bytes": 3624
+        },
+        "roof-gable-corner": {
+          "min": [
+            -0.5456,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.5188,
+            0.5456
+          ],
+          "bytes": 3548
+        },
+        "roof-gable-end": {
+          "min": [
+            -0.5456,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5456,
+            0.5188,
+            0.5
+          ],
+          "bytes": 3452
+        },
+        "roof-slanted": {
+          "min": [
+            -0.5,
+            -0.057,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.725,
+            0.6392
+          ],
+          "bytes": 4104
+        },
+        "roof-slanted-corner-a": {
+          "min": [
+            -0.5,
+            -0.057,
+            -0.5
+          ],
+          "max": [
+            0.6392,
+            0.725,
+            0.6392
+          ],
+          "bytes": 4688
+        },
+        "roof-slanted-corner-b": {
+          "min": [
+            -0.5,
+            -0.057,
+            -0.5
+          ],
+          "max": [
+            0.6392,
+            0.725,
+            0.6392
+          ],
+          "bytes": 4288
+        },
+        "roof-slanted-corner-c": {
+          "min": [
+            -0.5,
+            -0.057,
+            -0.5
+          ],
+          "max": [
+            0.6392,
+            0.725,
+            0.6392
+          ],
+          "bytes": 3992
+        },
+        "roof-slanted-corner-inner": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.725,
+            0.5
+          ],
+          "bytes": 3428
+        },
+        "roof-slanted-detail": {
+          "min": [
+            -0.5,
+            -0.057,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.725,
+            0.6392
+          ],
+          "bytes": 5120
+        },
+        "roof-slanted-flat": {
+          "min": [
+            -0.5,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.1062,
+            0.5
+          ],
+          "bytes": 2872
+        },
+        "roof-slanted-window": {
+          "min": [
+            -0.5,
+            -0.057,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.725,
+            0.6392
+          ],
+          "bytes": 9080
+        },
+        "window-brown": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.38,
+            0.05
+          ],
+          "bytes": 7320
+        },
+        "window-brown-detailed": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.38,
+            0.05
+          ],
+          "bytes": 4324
+        },
+        "window-brown-large": {
+          "min": [
+            -0.1875,
+            0,
+            0
+          ],
+          "max": [
+            0.1875,
+            0.5,
+            0.05
+          ],
+          "bytes": 4504
+        },
+        "window-brown-narrow": {
+          "min": [
+            -0.0937,
+            0,
+            0
+          ],
+          "max": [
+            0.0938,
+            0.4219,
+            0.05
+          ],
+          "bytes": 7344
+        },
+        "window-brown-round-low": {
+          "min": [
+            -0.1562,
+            0,
+            -0.025
+          ],
+          "max": [
+            0.1563,
+            0.3462,
+            0.025
+          ],
+          "bytes": 5948
+        },
+        "window-brown-round-middle": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.625,
+            0.05
+          ],
+          "bytes": 4116
+        },
+        "window-brown-round-narrow": {
+          "min": [
+            -0.0937,
+            0,
+            0
+          ],
+          "max": [
+            0.0938,
+            0.4219,
+            0.05
+          ],
+          "bytes": 5940
+        },
+        "window-brown-round-top": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.4662,
+            0.05
+          ],
+          "bytes": 5916
+        },
+        "window-brown-round-wide": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.4662,
+            0.05
+          ],
+          "bytes": 5932
+        },
+        "window-brown-tall": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.5,
+            0.05
+          ],
+          "bytes": 7320
+        },
+        "window-brown-wide": {
+          "min": [
+            -0.375,
+            0,
+            0
+          ],
+          "max": [
+            0.375,
+            0.38,
+            0.05
+          ],
+          "bytes": 4516
+        },
+        "window-white": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.38,
+            0.05
+          ],
+          "bytes": 4504
+        },
+        "window-white-detailed": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.38,
+            0.05
+          ],
+          "bytes": 4324
+        },
+        "window-white-large": {
+          "min": [
+            -0.1875,
+            0,
+            0
+          ],
+          "max": [
+            0.1875,
+            0.5,
+            0.05
+          ],
+          "bytes": 4504
+        },
+        "window-white-narrow": {
+          "min": [
+            -0.0937,
+            0,
+            0
+          ],
+          "max": [
+            0.0938,
+            0.4219,
+            0.05
+          ],
+          "bytes": 4524
+        },
+        "window-white-round-low": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.3462,
+            0.05
+          ],
+          "bytes": 5928
+        },
+        "window-white-round-middle": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.625,
+            0.05
+          ],
+          "bytes": 4116
+        },
+        "window-white-round-narrow": {
+          "min": [
+            -0.0937,
+            0,
+            0
+          ],
+          "max": [
+            0.0938,
+            0.4219,
+            0.05
+          ],
+          "bytes": 5940
+        },
+        "window-white-round-top": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.4662,
+            0.05
+          ],
+          "bytes": 5916
+        },
+        "window-white-round-wide": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.4662,
+            0.05
+          ],
+          "bytes": 5932
+        },
+        "window-white-tall": {
+          "min": [
+            -0.1562,
+            0,
+            0
+          ],
+          "max": [
+            0.1563,
+            0.5,
+            0.05
+          ],
+          "bytes": 4504
+        },
+        "window-white-wide": {
+          "min": [
+            -0.375,
+            0,
+            -0.025
+          ],
+          "max": [
+            0.375,
+            0.38,
+            0.025
+          ],
+          "bytes": 4532
+        }
+      }
+    },
     "nature-kit": {
       "name": "Nature Kit",
       "version": "2.1",

@@ -134,6 +134,14 @@ import { GIPFEL_HUD } from '../hud';
 import { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from '../lauf';
 import { BAR_HEIGHT, BAR_WIDTH, gipfelBarAngle, gipfelBarPush } from '../mechanics';
 import { KenneyParts } from '@brett-und-blatt/kenney3d';
+import {
+  MechanismLog,
+  SwitchTracker,
+  mechanismPlatforms,
+  switchActiveAt,
+  type MechMoverSpec,
+  type MechSwitchEvent,
+} from '@brett-und-blatt/physik3d/mechanism';
 import { DEFAULT_STOMP_CONFIG, enemyPoseAt, firstEnemyContact, type EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 import { meta } from '../meta';
 import {
@@ -144,6 +152,7 @@ import {
   gipfelTeleportTargets,
   isValidGipfelSnapshot,
   mergeGipfelSnapshot,
+  MECH_SNAPSHOT_MAX,
   snapshotFromSharedProgress,
   type GipfelFinishRecord,
   type GipfelNetDiagnostics,
@@ -603,6 +612,14 @@ const NEIGHBOR_RADIUS = 8;
 const TELEPORT_DETECT_METERS = 4;
 const TELEPORT_FLAG_SECONDS = 0.5;
 
+/** Laufzeit der Level-Mechanik (#2109) für eine Bühne: Ereignisprotokoll, Spurfolger der eigenen Figur, Schalterflächen, Uhr (Sekunden). */
+interface MechRuntime {
+  log: MechanismLog;
+  tracker: SwitchTracker;
+  pads: Map<string, Object3D>;
+  clock: () => number;
+}
+
 interface ControllerProps {
   course: GipfelCourseSpec;
   manager: WorldInputManager;
@@ -631,6 +648,8 @@ interface ControllerProps {
   ghostPoseRef: RefObject<AvatarPoseRefState>;
   cameraTargetRef: RefObject<WorldCameraTarget>;
   platformRefs: RefObject<Map<string, Object3D>>;
+  /** Level-Mechanik (#2109): Protokoll, Spurfolger, Schalterflächen und Uhr; `null` ohne Mechanik im Kurs. */
+  mechRef: RefObject<MechRuntime | null>;
   starMeshesRef: RefObject<Map<string, Mesh>>;
   collectedRef: RefObject<Set<string>>;
   unlockedGatesRef: RefObject<Set<string>>;
@@ -681,6 +700,7 @@ function GipfelController({
   ghostPoseRef,
   cameraTargetRef,
   platformRefs,
+  mechRef,
   starMeshesRef,
   collectedRef,
   unlockedGatesRef,
@@ -798,6 +818,15 @@ function GipfelController({
       } as CharacterMoveInput;
     }
 
+    const mechView = mechRef.current;
+    if (mechView && course.mechanism) {
+      const t = mechView.clock();
+      for (const sw of course.mechanism.switches) {
+        const pad = mechView.pads.get(sw.id);
+        if (pad) pad.position.y = sw.pos[1] + (switchActiveAt(sw, mechView.log.forSwitch(sw.id), t) ? 0.03 : 0.14);
+      }
+    }
+
     const phys = physicsStateRef.current;
     const pose = playerPoseRef.current;
     let activeNearGate: GipfelRiddleGateSpec | null = null;
@@ -805,6 +834,14 @@ function GipfelController({
     if (phys) {
       if (!paused) {
         tickRef.current += 1;
+
+        // Level-Mechanik: eigenes Betreten und Verlassen der Schalter ins Protokoll und an die Mitspieler.
+        const mech = mechRef.current;
+        if (mech) {
+          for (const ev of mech.tracker.update(phys.pos, mech.clock())) {
+            if (mech.log.add(ev)) transportRef.current?.sendEvent({ type: 'mech', courseId: course.id, ...ev });
+          }
+        }
 
         // Koop-Schalter-Haltezeit lokal herunterzählen
         const nowSec = performance.now() / 1000;
@@ -1285,12 +1322,19 @@ export function GipfelStage({
     enemyDefeatedRef.current.clear();
     bounceRef.current = null;
   }, [course.id, resetNonce]);
+  // Level-Mechanik (#2109): Protokoll je Kurs, Uhr wie die der Plattformen (Serverzeit, sonst Gerätezeit).
+  const mechLog = useMemo(() => new MechanismLog(), [course.id]);
+  const mechRef = useRef<MechRuntime | null>(null);
+  const mechPads = useRef(new Map<string, Object3D>());
   const handleStomp = useCallback(() => onSound?.('treffer'), [onSound]);
   const handleLand = useCallback(() => onSound?.('kenney-landen'), [onSound]);
   const serverClockRef = useRef(new ServerClock());
+  const hasMechanismRef = useRef(false);
+  hasMechanismRef.current = Boolean(course.mechanism);
   const platformClockRef = useRef<(() => number | undefined) | null>(() => {
     const clock = serverClockRef.current;
-    return clock.synced ? clock.serverTimeMs(Date.now()) / 1000 : undefined;
+    if (clock.synced) return clock.serverTimeMs(Date.now()) / 1000;
+    return hasMechanismRef.current ? performance.now() / 1000 : undefined;
   });
   // Drehbalken laufen online nach der Serverzeit, allein nach der Zeit der gerechneten Schritte.
   const barClock = useRef<TimeSource>(() => {
@@ -1435,6 +1479,10 @@ export function GipfelStage({
         resetProgress();
         return;
       }
+      if (ev.type === 'mech') {
+        if (ev.courseId === course.id && ev.by !== (roomState?.you ?? 'ich')) mechLog.add({ switchId: ev.switchId, t: ev.t, press: ev.press, by: ev.by });
+        return;
+      }
 
       const changed = applyGipfelEvent(progress, ev);
       if (!changed) return;
@@ -1454,7 +1502,7 @@ export function GipfelStage({
       snapshotRevRef.current += 1;
       pushStateUp();
     },
-    [course.id, onHostCourseSwitch, pushStateUp, resetProgress],
+    [course.id, mechLog, onHostCourseSwitch, pushStateUp, resetProgress, roomState?.you],
   );
 
   const courseIdRef = useRef<GipfelCourseId>(course.id);
@@ -1508,7 +1556,7 @@ export function GipfelStage({
             activeSwitches: new Set(activeSwitchesRef.current.keys()),
             finishes: [...finishesRef.current],
           };
-          return snapshotFromSharedProgress(p, snapshotRevRef.current);
+          return { ...snapshotFromSharedProgress(p, snapshotRevRef.current), mech: mechLog.snapshot().slice(-MECH_SNAPSHOT_MAX) };
         },
       });
       transportRef.current = transport;
@@ -1535,6 +1583,7 @@ export function GipfelStage({
           onHostCourseSwitchRef.current(snap.courseId);
           return;
         }
+        for (const e of snap.mech ?? []) mechLog.add(e);
         const p = createGipfelSharedProgress(courseIdRef.current);
         p.collectedStars = new Set(collectedRef.current);
         p.unlockedGates = new Set(unlockedGatesRef.current);
@@ -1714,17 +1763,35 @@ export function GipfelStage({
   // Eigene Kennung für Stöße: im Raum die Mitglieds-Kennung, allein „ich“.
   const selfId = you ?? 'ich';
 
+  useEffect(() => {
+    const mechanism = course.mechanism;
+    if (!mechanism) {
+      mechRef.current = null;
+      return;
+    }
+    mechLog.clear();
+    mechRef.current = {
+      log: mechLog,
+      tracker: new SwitchTracker(mechanism, selfId),
+      pads: mechPads.current,
+      clock: () => platformClockRef.current?.() ?? performance.now() / 1000,
+    };
+    return () => {
+      mechRef.current = null;
+    };
+  }, [course.mechanism, mechLog, selfId, resetNonce]);
+
   const physicsOptions = useMemo<WorldPhysicsOptions>(
     () => ({
       spawn: [course.spawn[0], course.spawn[1], course.spawn[2]],
       colliders: buildCourseStaticColliders(course),
-      platforms: course.platforms,
+      platforms: course.mechanism ? [...course.platforms, ...mechanismPlatforms(course.mechanism, mechLog)] : course.platforms,
       sensors: buildCourseSensors(course, { riddlesEnabled }),
       // Das Spielgefühl ist ausdrücklich das Profil „präzise“ (Coyote, Sprungpuffer, Sprint, Hecht, Kante, Leiter, Wände).
       profile: 'precise',
       selfId,
     }),
-    [course, riddlesEnabled, selfId],
+    [course, riddlesEnabled, selfId, mechLog],
   );
 
   // Geist: die beste eigene Aufzeichnung dieses Kurses (nur zwischen den Läufen gewechselt).
@@ -1928,6 +1995,7 @@ export function GipfelStage({
           ghostPoseRef={ghostPoseRef}
           cameraTargetRef={cameraTargetRef}
           platformRefs={platformRefs}
+          mechRef={mechRef}
           starMeshesRef={starMeshesRef}
           collectedRef={collectedRef}
           unlockedGatesRef={unlockedGatesRef}
@@ -2010,6 +2078,41 @@ export function GipfelStage({
               <mesh name={plat.id}>
                 <boxGeometry args={[plat.size[0], plat.size[1], plat.size[2]]} />
                 <meshToonMaterial color="#c97d3b" />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Level-Mechanik (#2109): Türen und Aufzüge fahren als Plattformen, Schalterflächen liegen im Boden */}
+          {(course.mechanism?.movers ?? []).map((m: MechMoverSpec) => (
+            <group
+              key={m.id}
+              ref={(obj) => {
+                if (obj) platformRefs.current.set(m.id, obj);
+                else platformRefs.current.delete(m.id);
+              }}
+              position={[m.closed[0], m.closed[1], m.closed[2]]}
+            >
+              <mesh name={m.id}>
+                <boxGeometry args={[m.size[0], m.size[1], m.size[2]]} />
+                <meshToonMaterial color={m.kind === 'door' ? '#8a5a2b' : '#4f8fbf'} />
+              </mesh>
+            </group>
+          ))}
+          {(course.mechanism?.switches ?? []).map((sw) => (
+            <group key={sw.id} position={[sw.pos[0], 0, sw.pos[2]]}>
+              <mesh position={[0, sw.pos[1] + 0.02, 0]}>
+                <boxGeometry args={[sw.half[0] * 2 + 0.3, 0.06, sw.half[2] * 2 + 0.3]} />
+                <meshToonMaterial color="#575d66" />
+              </mesh>
+              <mesh
+                ref={(obj) => {
+                  if (obj) mechPads.current.set(sw.id, obj);
+                  else mechPads.current.delete(sw.id);
+                }}
+                position={[0, sw.pos[1] + 0.14, 0]}
+              >
+                <boxGeometry args={[sw.half[0] * 2, 0.12, sw.half[2] * 2]} />
+                <meshToonMaterial color={sw.mode === 'toggle' ? '#d96b3b' : sw.mode === 'timer' ? '#e0b43a' : '#3fae6a'} />
               </mesh>
             </group>
           ))}

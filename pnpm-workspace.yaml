@@ -13,6 +13,7 @@ packages:
   - packages/dice3d
   - packages/figur3d
   - packages/kenney3d
+  - packages/weltbau
   - packages/physik3d
   - packages/welt3d
   - packages/worlds/*
