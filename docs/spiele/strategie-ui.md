@@ -43,3 +43,20 @@ Rein in `packages/hud/src/light/`: `deck.ts` (Zonen, Raster-Belegung), `hotgrid.
 - **S5** Werkstatt: `ToolRail`, `Palette`, `Inspector`, Verlauf; Weltbau-Oberfläche wechselt auf die Bausteine.
 - **S6** `StatSpark`, Ereignisleiste, Engpasshinweise in Worten.
 - **S7** Touch (Raster 3 × 2, Lasso), Controller (Kreisauswahl, Ring), Proben; VR-Tafeln später.
+
+## Bausteine für RTS und MOBA (21.12.2026)
+
+Für [Farbenland und Schneeball-Arena](strategie-spiele.md), alle in `packages/hud` (Rechnungen und Typen in `src/light/strategy.ts`). Sie lesen keinen Weltzustand (Werte hinein, Rückrufe hinaus), nehmen dem Spiel keinen Fokus und brauchen keine `HudRoot`.
+
+| Baustein | Zweck |
+|---|---|
+| `StratFrame`, `useStratForm` | Rahmen für Desktop (Fußleiste, mit `footer="floating"` ohne; für die Arena empfohlen), Handy quer und hoch; freie Fläche reicht Zeiger durch. Kartengröße: `stratMapSize(form)` |
+| `AbilityBar` | Fähigkeiten mit Abklingkranz, Rang, „+“; auf dem Touchscreen Ziehen zum Zielen, zurück in die Mitte oder auf „Abbrechen“ verwirft; `compact` = Daumenbogen mit Hauptknopf |
+| `ResourceBar`, `ScoreBar` | Vorräte; Teamanteile (oder `leftText`/`rightText`) mit Uhr |
+| `ProductionPanel`, `UnitCards`, `ControlGroups` | Warteschlange, Figurenkarten (ab 13 je Art), Gruppen |
+| `AlertStrip` | Meldungen mit `pushAlert` (Sperrzeit je Art, höchstens vier), `dismissAlert`, `expireAlerts` (Zeiten in ms) |
+| `StrategyMap` | Gelände, Farbe, Nebel, Zeichen, Kamerarahmen, Zurufe; Farben als `#rgb`/`#rrggbb`; `version` bei Rasteränderungen erhöhen, `bounds`/`teamColors` stabil halten |
+| `PhraseWheel` | feste Zeichen und Sätze fürs eigene Team, kein Freitext |
+| `TeamBoard`, `ShopWindow` | Teamtafel ohne Punkte einzelner; Bude mit Sperrgrund in Worten |
+
+Mehrere Teile in einem Platz des Rahmens stapelt die Klasse `hud-stack`. Die Strichsymbole (Vorräte, Gebäude, Figuren, Fähigkeiten, Ausrüstung, `karo`, `blatt`) stehen in `light/symbols.ts`.
