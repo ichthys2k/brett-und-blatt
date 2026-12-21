@@ -479,7 +479,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
         <span title="Hoftag und Audienz">
           🗺️ {view.endless && run.level > FINAL_LEVEL ? `${run.level} ∞` : `${run.level}/${FINAL_LEVEL}`} · {ROUND_NAMES[run.round]}
         </span>
-        <span title="Brezeln">🥨 {run.tokens}</span>
+        <span title="Mutscheln">🥨 {run.tokens}</span>
         {round && (
           <span title="Vorführungen und Tauschen">
             ✋ {round.handsLeft} · 🗑️ {round.discardsLeft}
@@ -847,7 +847,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
         <b>🗑️ {round.discardsLeft}</b>
       </span>
       <span className="cs-stat cs-stat-wide">
-        <small>Aktuelle Brezeln</small>
+        <small>Aktuelle Mutscheln</small>
         <b>🥨 {run.tokens}</b>
       </span>
       <span className="cs-stat">
@@ -1094,7 +1094,7 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
         onClose={() => setSelected(null)}
         actions={
           <Btn primary disabled={!buy} onClick={() => buy && (onMove(buy), setSelected(null))}>
-            {buy ? `Kaufen (${offer.price} 🥨)` : offer.price > run.tokens ? 'Zu wenig Brezeln' : 'Kein Platz'}
+            {buy ? `Kaufen (${offer.price} 🥨)` : offer.price > run.tokens ? 'Zu wenig Mutscheln' : 'Kein Platz'}
           </Btn>
         }
       />
@@ -1111,7 +1111,7 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
         onClose={() => setSelected(null)}
         actions={
           <Btn primary disabled={!buy} onClick={() => buy && (onMove(buy), setSelected(null))}>
-            {buy ? `Öffnen (${pack.price} 🥨)` : 'Zu wenig Brezeln'}
+            {buy ? `Öffnen (${pack.price} 🥨)` : 'Zu wenig Mutscheln'}
           </Btn>
         }
       />

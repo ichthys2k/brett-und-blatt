@@ -390,8 +390,8 @@ export type MailboxError = 'aus' | 'body' | 'invalid' | 'used' | 'full' | 'bound
  * - einwerfen: `{ ok, open, bound, again? }` (`bound`: ist schon ein Gerät verbunden?)
  * - abholen: `{ ok, codes }` oder `key`/`none`
  * - loesen: `{ ok }` oder `key`/`none`
- * - melden (App, Schlüssel): `{ bild?, figur?, dorf?: { brezeln, proMinute } }` → `{ ok }` oder `key`/`none`
- * - lesen (Home Assistant, ohne Schlüssel): `{ ok, open, bild?, figur?, dorf?: { brezeln, proMinute, stand } }` oder `none`
+ * - melden (App, Schlüssel): `{ bild?, figur?, dorf?: { mutscheln, proMinute } }` → `{ ok }` oder `key`/`none`
+ * - lesen (Home Assistant, ohne Schlüssel): `{ ok, open, bild?, figur?, dorf?: { mutscheln, proMinute, stand } }` oder `none`
  * - lob (Home Assistant, unterschrieben): `{ lob: { id, text, stempel, mac } }` → `{ ok, again? }` oder `invalid`/`full`
  * - quittieren (App, Schlüssel): `{ lob?: [id, …], quests?: [id, …], bestaetigt?: [id, …] }` → `{ ok }`; `abholen` liefert zusätzlich `lob: [{ id, text, stempel, at }]`
  * - quest, bestaetigen, einstellung (Home Assistant, unterschrieben; Q3 #1655, `mailboxQuest.ts`): Quest von zu Hause, Bestätigung, Elternschalter

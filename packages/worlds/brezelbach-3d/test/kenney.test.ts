@@ -68,7 +68,7 @@ describe('Kenney-Optik von Mutschelland 3D (K5 #1851)', () => {
     expect(all.length).toBeLessThan(400);
   });
 
-  it('schaltet mit ?kenneybrezelbach=1 an, Standard aus (original)', () => {
+  it('schaltet mit ?kenneymutschelbach=1 an, Standard aus (original)', () => {
     expect(KENNEY_SWITCH_KEY).toBe('brett-und-blatt:kenneybrezelbach');
     expect(kenneyBrezelbachEnabled({ search: '', hash: '' })).toBe(false);
     expect(kenneyBrezelbachEnabled({ search: '?kenneybrezelbach=1', hash: '' })).toBe(true);

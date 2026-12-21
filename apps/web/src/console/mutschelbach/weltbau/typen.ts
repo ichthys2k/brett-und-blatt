@@ -4,7 +4,7 @@ import type { AufgeloestesTeil, BasisBlocker, HausOptionen, PaletteEintrag, Rast
 export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'hex' | 'vorlage';
 
 export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: string; hilfe: string }> = [
-  { id: 'wahlen', name: 'Auswählen', taste: '1', hilfe: 'Klicken wählt, Ziehen verschiebt, Umschalt fügt hinzu.' },
+  { id: 'wahlen', name: 'Auswählen', taste: '1', hilfe: 'Klicken wählt, Ziehen verschiebt, Ziehen auf freier Fläche zieht ein Lasso, Umschalt fügt hinzu.' },
   { id: 'setzen', name: 'Teil setzen', taste: '2', hilfe: 'Teil in der Palette wählen und in die Stadt klicken. R dreht.' },
   { id: 'haus', name: 'Haus bauen', taste: '3', hilfe: 'Grundriss rechts einstellen, klicken setzt das Haus. R dreht die Tür.' },
   { id: 'strasse', name: 'Straße malen', taste: '4', hilfe: 'Mit gedrückter Maustaste über die Zellen ziehen.' },
@@ -38,6 +38,8 @@ export interface EditorZustand {
 export interface Aktionen {
   /** Auswahl setzen; `additiv` fügt hinzu bzw. nimmt heraus. Ganze Gruppen, wenn `gruppe` wahr ist. */
   auswaehlen(id: string | null, additiv: boolean, gruppe: boolean): void;
+  /** Lasso: alle genannten Teile wählen (ersetzt die Auswahl, mit `additiv` kommen sie dazu). */
+  auswaehlenViele(ids: readonly string[], additiv: boolean): void;
   verschieben(dx: number, dz: number): void;
   setzenAn(x: number, z: number): void;
   malen(zellen: ReadonlyArray<readonly [number, number]>, weg: boolean): void;

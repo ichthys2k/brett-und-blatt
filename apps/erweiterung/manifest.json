@@ -17,6 +17,6 @@
   "host_permissions": ["https://brett-und-blatt.lipponer.workers.dev/*", "https://spiele.lipponer.de/*"],
   "content_scripts": [{ "matches": ["https://spiele.lipponer.de/*"], "js": ["bridge.js"], "run_at": "document_start" }],
   "commands": {
-    "brezelstube": { "suggested_key": { "default": "Alt+Shift+B" }, "description": "Brezelstube öffnen" }
+    "brezelstube": { "suggested_key": { "default": "Alt+Shift+B" }, "description": "Mutschelstube öffnen" }
   }
 }

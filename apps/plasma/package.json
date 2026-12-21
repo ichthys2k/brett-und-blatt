@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "KDE-Plasma-Widget (#1028): die Brezel von Brezelbach in der Kontrollleiste, Schwarzes Brett und offene Runden",
+  "description": "KDE-Plasma-Widget (#1028): die Mutschel von Mutschelbach in der Kontrollleiste, Schwarzes Brett und offene Runden",
   "scripts": {
     "build": "node scripts/build.mjs",
     "install-widget": "node scripts/build.mjs --install"

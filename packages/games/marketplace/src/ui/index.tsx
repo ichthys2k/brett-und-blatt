@@ -136,7 +136,7 @@ function FieldSheet({ view, field, name, onClose }: { view: MarketView; field: n
             <img src={graphic} alt={FIELD_NAMES[field]} className="mkt-field-card-img" width={68} height={68} />
             <div className="mkt-field-card-body">
               <div className="mkt-field-card-title">{guild ? `Zunft der ${guild.name}` : FIELD_NAMES[field]}</div>
-              <div className="mkt-field-card-sub">{SPECIAL[field] ?? (guild ? `Feld ${field + 1} von 36` : 'Brezelbach')}</div>
+              <div className="mkt-field-card-sub">{SPECIAL[field] ?? (guild ? `Feld ${field + 1} von 36` : 'Mutschelbach')}</div>
             </div>
           </div>
         ) : null}
@@ -166,17 +166,17 @@ function FieldSheet({ view, field, name, onClose }: { view: MarketView; field: n
 const SPECIAL: Record<number, string> = {
   0: 'Start. Wer vorbeizieht, bekommt Marktgeld.',
   2: 'Ausruferkarte ziehen.',
-  4: '10 % der Kasse an das Kloster, mindestens 2 Brezeln.',
+  4: '10 % der Kasse an das Kloster, mindestens 2 Mutscheln.',
   9: 'Nur zu Besuch, außer man wurde hineingeführt.',
-  11: 'Kräutergarten: +2 Brezeln.',
+  11: 'Kräutergarten: +2 Mutscheln.',
   16: 'Ausruferkarte ziehen.',
-  18: '+2 Brezeln; alle dürfen einmal handeln.',
-  20: 'Audienz beim König: 4 Brezeln Hofsold oder ein Bau zum halben Preis.',
+  18: '+2 Mutscheln; alle dürfen einmal handeln.',
+  20: 'Audienz beim König: 4 Mutscheln Hofsold oder ein Bau zum halben Preis.',
   24: 'Ausruferkarte ziehen.',
   27: 'Die Wache führt dich in den Kerker, ohne Marktgeld.',
-  29: 'Kräuter sammeln: +1 Brezel.',
+  29: 'Kräuter sammeln: +1 Mutschel.',
   32: 'Ausruferkarte ziehen.',
-  33: '4 Brezeln an die Stadt.',
+  33: '4 Mutscheln an die Stadt.',
   35: 'Markttag: einen freien Betrieb irgendwo zum Listenpreis kaufen.',
 };
 

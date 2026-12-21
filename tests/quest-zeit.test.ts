@@ -46,7 +46,7 @@ describe('Tages-, Wochen- und Festquests (#1659)', () => {
     expect(activeQuestDefs(at, { passId: 'pass-1', done: {} }).map((d) => d.id)).toEqual(defs.map((d) => d.id));
   });
 
-  it('Auftraggeber sind Bewohner von Brezelbach; alle erzeugten Quests bestehen die Vertragsprüfungen', () => {
+  it('Auftraggeber sind Bewohner von Mutschelbach; alle erzeugten Quests bestehen die Vertragsprüfungen', () => {
     const names = new Set(RESIDENTS.map((r) => r.name));
     for (const t of QUEST_TEMPLATES) expect(names.has(t.giver), t.id).toBe(true);
     for (const s of QUEST_SEASONS) for (const q of s.quests) expect(names.has(q.giver), `${s.id}/${q.key}`).toBe(true);

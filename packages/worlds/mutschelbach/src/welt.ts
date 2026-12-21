@@ -30,3 +30,19 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   const blocker = [...b.blocker, ...u.blocker];
   return { teile, blocker, kollision: new Kollision(blocker), haeuser, baeume: u.baeume };
 }
+
+/**
+ * Haken für den Welt-Editor (#2116): Die Web-App setzt hier eine Funktion, die aus der erzeugten Welt die bearbeitete macht
+ * (das Paket der Welt kennt den Editor nicht). Ohne Haken bleibt die Welt, wie sie erzeugt wurde.
+ */
+let bearbeiter: ((welt: Welt) => Welt) | null = null;
+
+export function setzeWeltBearbeiter(fn: ((welt: Welt) => Welt) | null): void {
+  bearbeiter = fn;
+}
+
+/** Die Welt, die gespielt wird: erzeugt und, falls ein Bearbeiter gesetzt ist, mit den Änderungen des Editors. */
+export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
+  const w = buildWelt(seed, radius);
+  return bearbeiter ? bearbeiter(w) : w;
+}

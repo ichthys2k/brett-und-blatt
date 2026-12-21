@@ -15,7 +15,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.isSection: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 26
             wrapMode: Text.Wrap
-            text: "Öffne in Brett & Blatt die Mutschelstube (spiele.lipponer.de › Mutschelbach › ⚙ Einstellungen) und kopiere unter „Brezel in der KDE-Leiste“ den Verbindungscode. Das Widget wird dann ein eigenes Gerät deines Spielerpasses: Seine Brezeln landen in deinem Dorf."
+            text: "Öffne in Brett & Blatt die Mutschelstube (spiele.lipponer.de › Mutschelbach › ⚙ Einstellungen) und kopiere unter „Mutschel in der KDE-Leiste“ den Verbindungscode. Das Widget wird dann ein eigenes Gerät deines Spielerpasses: Seine Mutscheln landen in deinem Dorf."
         }
 
         QQC2.TextField {
@@ -28,7 +28,7 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             readonly property var parsed: Logic.Bub.readLink(codeField.text)
-            text: codeField.text === "" ? "Nicht verbunden." : parsed ? (parsed.allowed ? "Code passt." : "Code passt – in deiner Klasse ist Brezelbach gerade abgeschaltet.") : "Dieser Code passt nicht. Kopiere ihn bitte noch einmal vollständig."
+            text: codeField.text === "" ? "Nicht verbunden." : parsed ? (parsed.allowed ? "Code passt." : "Code passt – in deiner Klasse ist Mutschelbach gerade abgeschaltet.") : "Dieser Code passt nicht. Kopiere ihn bitte noch einmal vollständig."
             color: codeField.text !== "" && !parsed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             wrapMode: Text.Wrap
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22

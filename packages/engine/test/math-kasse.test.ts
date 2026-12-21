@@ -106,7 +106,7 @@ describe('Kasse: Münzen, Scheine und Hinweise', () => {
   });
 });
 
-describe('Brezelstand: Kundschaft', () => {
+describe('Mutschelstand: Kundschaft', () => {
   it('ist reproduzierbar, die Stufe wächst bis fünf und der Aufruf passt zur Rechnung', () => {
     expect(standCustomer(2, 0)).toEqual(standCustomer(2, 0));
     expect(standCustomer(2, 0)).not.toEqual(standCustomer(2, 1));
