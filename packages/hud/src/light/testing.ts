@@ -4,6 +4,8 @@ import { countOf, createContainer } from './containers';
 import { applyEnvelope, applyIntent, baseOf, createIntentSession, runCraftQueue, type HudIntent, type IntentEnvelope } from './intents';
 import { MAX_CARD_COMMANDS } from './layout';
 import { MAX_CONTROL_GROUPS } from './select';
+import { deckProblems } from './deck';
+import { hotgridSlot } from './hotgrid';
 import { MAX_RECIPE_SECONDS, createCraftQueue, recipeSeconds, type CraftQueue } from './recipes';
 import { createSharedClient, createSharedState, hostContainerIds, hostReceive, predictShared, preparePeerIntent, receiveGive, receiveShared, submitShared, type SharedClient } from './shared';
 import { CONTAINER_ID_PATTERN, ID_PATTERN, POUCH_MAX, stackLimit, defOf, type Container, type ContainerId, type Containers, type ItemId } from './items';
@@ -643,6 +645,21 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         }
         if (spec.actions.some((a) => a.id === 'benutzen') && !spec.modes.some((m) => bindingsFor(spec, m.id, 'gamepad').some((x) => x.action === 'benutzen' && x.input === 'pad:lt'))) fail('LT ist in keinem Modus „Benutzen“');
         for (const m of spec.modes) if (padKeyRows(spec, m.id).length < 6) fail(`Modus ${m.id}: Seite „Tasten“ ist fast leer`);
+      },
+    },
+    {
+      name: 'HUD 13: Fußleiste – höchstens neun Plätze je Modus, Name und Grund bei gesperrten Befehlen, keine Gewaltwörter, Raster-Tasten nicht anderweitig belegt',
+      run: () => {
+        if (!spec.deck) return;
+        for (const problem of deckProblems(spec.deck, HUD_VIOLENCE_WORDS)) fail(problem);
+        // Die Raster-Tasten gehören der Fußleiste: Eine Belegung derselben Taste in einem Modus der Fußleiste wäre doppelt.
+        const modeIds = new Set(spec.deck.modes.map((m) => m.id));
+        for (const b of spec.bindings) {
+          if (b.input && /^key:/i.test(b.input)) {
+            const code = b.input.replace(/^key:/i, '');
+            if (hotgridSlot(code) !== null && (!b.modes || b.modes.some((id) => modeIds.has(id)))) fail(`Taste ${code} gehört dem Raster der Fußleiste, belegt aber „${b.action}“`);
+          }
+        }
       },
     },
   ];
