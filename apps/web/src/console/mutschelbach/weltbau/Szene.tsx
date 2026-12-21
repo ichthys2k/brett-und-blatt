@@ -4,6 +4,7 @@ import { ZELLE, istHexKachel, zelleVon, zellenZwischen, type AufgeloestesTeil } 
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, EdgesGeometry, Group, Raycaster, Vector2 } from 'three';
+import { AREA_MAX_CELLS } from '@brett-und-blatt/hud/light';
 import type { Aktionen, EditorZustand } from './typen';
 import { gerastet, vorschauFuer, type Vorschau } from './werkzeuge';
 
@@ -136,7 +137,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
   const keys = useRef(new Set<string>());
   const ray = useMemo(() => new Raycaster(), []);
   const ziehen = useRef<Ziehen | null>(null);
-  const mal = useRef<{ zellen: Map<string, [number, number]>; letzte: [number, number] | null; weg: boolean } | null>(null);
+  const mal = useRef<{ zellen: Map<string, [number, number]>; letzte: [number, number] | null; weg: boolean; start?: [number, number] } | null>(null);
   const lasso = useRef<{ sx: number; sz: number; ex: number; ez: number; px: number; py: number; bewegt: boolean; additiv: boolean } | null>(null);
   const [lassoAnzeige, setLassoAnzeige] = useState<KenneyBox | null>(null);
   const orbit = useRef<{ x: number; y: number; modus: 'dreh' | 'schieb' } | null>(null);
@@ -221,11 +222,11 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         aktionen.current.auswaehlen(id, e.shiftKey, !e.altKey);
         const p = boden(e);
         if (p && !e.shiftKey) ziehen.current = { ids: [id], startX: p[0], startZ: p[1], dx: 0, dz: 0, px: e.clientX, py: e.clientY, bewegt: false };
-      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg') {
+      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg' || z.werkzeug === 'flaeche') {
         const p = boden(e);
         if (!p) return;
         const c = zelleVon(p[0], p[1]);
-        mal.current = { zellen: new Map([[`${c[0]},${c[1]}`, c]]), letzte: c, weg: z.werkzeug === 'strasseWeg' };
+        mal.current = { zellen: new Map([[`${c[0]},${c[1]}`, c]]), letzte: c, weg: z.werkzeug === 'strasseWeg' || e.shiftKey, ...(z.werkzeug === 'flaeche' ? { start: c } : {}) };
         setMalenAnzeige([c]);
       } else if (z.werkzeug === 'hex') {
         const i = treffer(e, true);
@@ -285,7 +286,17 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         if (!p) return;
         const c = zelleVon(p[0], p[1]);
         const m = mal.current;
-        if (!m.letzte || m.letzte[0] !== c[0] || m.letzte[1] !== c[1]) {
+        if (m.start && (!m.letzte || m.letzte[0] !== c[0] || m.letzte[1] !== c[1])) {
+          // Fläche: Rechteck zwischen Start und Zeiger (höchstens AREA_MAX_CELLS Zellen).
+          m.letzte = c;
+          m.zellen = new Map();
+          const x0 = Math.min(m.start[0], c[0]);
+          const x1 = Math.max(m.start[0], c[0]);
+          const y0 = Math.min(m.start[1], c[1]);
+          const y1 = Math.max(m.start[1], c[1]);
+          if ((x1 - x0 + 1) * (y1 - y0 + 1) <= AREA_MAX_CELLS) for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) m.zellen.set(`${x},${y}`, [x, y]);
+          setMalenAnzeige([...m.zellen.values()]);
+        } else if (!m.start && (!m.letzte || m.letzte[0] !== c[0] || m.letzte[1] !== c[1])) {
           for (const q of zellenZwischen(m.letzte ?? c, c)) m.zellen.set(`${q[0]},${q[1]}`, q);
           m.letzte = c;
           setMalenAnzeige([...m.zellen.values()]);
@@ -297,7 +308,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         hinweisMelden(null);
       } else if (z.werkzeug === 'hex') {
         setHover(treffer(e, true));
-      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg') {
+      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg' || z.werkzeug === 'flaeche') {
         if (p) {
           const c = zelleVon(p[0], p[1]);
           setVorschau({ specs: [], boxen: [{ min: [c[0] * ZELLE - ZELLE / 2, 0, c[1] * ZELLE - ZELLE / 2], max: [c[0] * ZELLE + ZELLE / 2, 0.3, c[1] * ZELLE + ZELLE / 2] }], hinweise: [], x: c[0], z: c[1] });
