@@ -1,11 +1,11 @@
-import { DEFAULT_CALM_SETTINGS, INITIAL_CALM, MAX_ANIMALS, SECONDS_RANGE, SPIKE_RANGE, TARGET_RANGE, calmProgress, smoothLevel, stepCalm, type CalmSettings, type CalmState } from '@brett-und-blatt/quests';
+import { DEFAULT_CALM_SETTINGS, INITIAL_CALM, MAX_ANIMALS, SECONDS_RANGE, SPIKE_RANGE, TARGET_RANGE, SCARE_WAVES, calmProgress, smoothLevel, stepCalm, type CalmSettings, type CalmState } from '@brett-und-blatt/quests';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsSliderRow, KnsToggleRow, askConfirm } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { classAct, loadClasses } from '../../lib/classes';
 import type { ClassView } from '@brett-und-blatt/online';
 import { useFeature } from '../../lib/features';
 import { paths } from '../../lib/router';
-import { FREE_MEADOW, addAnimals, animalsOf, clearMeadow, loadStill, saveStill, type StillState } from '../../lib/stillarbeit';
+import { FREE_MEADOW, addAnimals, animalsOf, clearMeadow, removeAnimals, loadStill, saveStill, type StillState } from '../../lib/stillarbeit';
 import { classCompanions, recentCompanions } from '../../lib/stillCompanions';
 import { micAvailable, startMicMeter, type MicFailure, type MicMeter } from '../../lib/stillarbeitMic';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -120,10 +120,15 @@ export function ConsoleStillarbeit() {
         setCalm(calmRef.current);
         return;
       }
-      const step = stepCalm(calmRef.current, { dtMs: dt, measured, loudByHand: handRef.current }, current.settings, full);
+      const step = stepCalm(calmRef.current, { dtMs: dt, measured, loudByHand: handRef.current }, current.settings, full, here);
       calmRef.current = step.state;
       setCalm(step.state);
-      if (step.arrived > 0) {
+      if (step.fled > 0) {
+        const next = removeAnimals(current, current.current, step.fled);
+        stateRef.current = next;
+        setState(next);
+        setLastArrived(undefined);
+      } else if (step.arrived > 0) {
         const next = addAnimals(current, current.current, step.arrived);
         stateRef.current = next;
         setState(next);
@@ -173,10 +178,36 @@ export function ConsoleStillarbeit() {
     }
   };
 
+  // Vollbild verlassen (Esc, Browser-Knopf): auch die Vollbild-Ansicht schließen; Bedienleiste nach 3 s Ruhe ausblenden.
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) setBeamer(false);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const [awake, setAwake] = useState(true);
+  useEffect(() => {
+    if (!beamer) return;
+    let timer = 0;
+    const wake = () => {
+      setAwake(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAwake(false), 3000);
+    };
+    wake();
+    const events = ["pointermove", "pointerdown", "keydown"] as const;
+    for (const e of events) window.addEventListener(e, wake);
+    return () => {
+      window.clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, wake);
+    };
+  }, [beamer]);
+
   const animals = animalsOf(state, meadow);
   const settings = state.settings;
   const overTarget = micOn && calm.level > settings.target;
-  const mood = !running ? 'Pause. Start, wenn ihr bereit seid.' : calm.cloudy ? 'Wolken ziehen auf. Die Tiere warten, bis es wieder ruhig ist.' : animals >= MAX_ANIMALS ? 'Die Wiese ist voll. Was für eine Klasse!' : 'Es ist ruhig. Das nächste Tier kommt bald.';
+  const mood = !running ? 'Pause. Start, wenn ihr bereit seid.' : calm.cloudy && calm.wave > 0 ? (calm.wave >= SCARE_WAVES ? 'Alle Tiere sind scheu geworden und weg. Wird es ruhig, beginnt ihr von vorn.' : `Die Tiere werden scheu und ziehen sich zurück (Welle ${calm.wave} von ${SCARE_WAVES}). Wird es ruhig, bleibt der Rest.`) : calm.cloudy ? 'Wolken ziehen auf. Die Tiere warten, bis es wieder ruhig ist.' : animals >= MAX_ANIMALS ? 'Die Wiese ist voll. Was für eine Klasse!' : 'Es ist ruhig. Das nächste Tier kommt bald.';
 
   const startStop = (
     <KnsButton variant="primary" size="l" onClick={() => setRunning((r) => !r)}>
@@ -212,27 +243,77 @@ export function ConsoleStillarbeit() {
     </>
   );
 
+  if (beamer) {
+    return (
+      <div className="still-full" data-awake={awake ? "" : undefined}>
+        <Meadow
+          animals={animals}
+          companions={companions}
+          cloudy={running && calm.cloudy}
+          {...(lastArrived !== undefined ? { lastArrived } : {})}
+        />
+        <div className="still-full-bar">
+          <button
+            type="button"
+            className="still-full-icon"
+            onClick={() => setRunning((r) => !r)}
+            aria-label={
+              running ? 'Pause' : animals > 0 ? 'Weiter' : 'Stillarbeit starten'
+            }
+            title={running ? 'Pause' : 'Start'}
+          >
+            {running ? 'Pause' : 'Weiter'}
+          </button>
+          <span className="still-full-count">
+            {animals === 1 ? '1 Tier' : `${animals} Tiere`}
+          </span>
+          <span className="still-mood" role="status" aria-live="polite">
+            {mood}
+          </span>
+          {micIndicator}
+          {!micOn && <HandButtons loud={loudByHand} onChange={setLoudByHand} />}
+          <button
+            type="button"
+            className="still-full-icon still-full-exit"
+            onClick={toggleBeamer}
+            aria-label="Vollbild beenden"
+            title="Vollbild beenden (Esc)"
+          >
+            Beenden
+          </button>
+        </div>
+        <div
+          className="still-full-next"
+          role="progressbar"
+          aria-label="Bis zum nächsten Tier"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(calmProgress(calm, settings) * 100)}
+        >
+          <span
+            style={{
+              width: `${Math.round(calmProgress(calm, settings) * 100)}%`,
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ConsoleFrame tab="learn">
       <KnsPage
         title="Stillarbeit mit Tieren"
         subtitle="Solange es leise ist, kommen Tiere auf die Wiese. Bei Lärm ziehen Wolken auf, nichts geht verloren."
         className="still-page"
-        data-beamer={beamer ? '' : undefined}
         actions={
-          <KnsButton onClick={toggleBeamer} aria-pressed={beamer}>
-            {beamer ? 'Einstellungen zeigen' : 'Beamer-Ansicht'}
+          <KnsButton onClick={toggleBeamer} title="Wiese im Vollbild zeigen (Beamer)">
+            Vollbild
           </KnsButton>
         }
       >
         {stage}
-        {beamer ? (
-          !micOn && (
-            <div className="still-actions">
-              <HandButtons loud={loudByHand} onChange={setLoudByHand} />
-            </div>
-          )
-        ) : (
+        {
           <>
             <KnsSection title="Lautstärke" hint="Mit Mikrofon misst der Browser den Pegel im Raum, ohne etwas aufzunehmen. Ohne Mikrofon tippst du selbst „leise“ oder „laut“.">
               <KnsBanner tone="info" title="Datenschutz">
@@ -310,7 +391,7 @@ export function ConsoleStillarbeit() {
               <KnsLinkRow label="Zum Quest-Buch" hint="Jedes Tier zählt für die Quest „Die Stillarbeits-Wiese“." href={paths.quests} />
             </KnsSection>
           </>
-        )}
+        }
       </KnsPage>
     </ConsoleFrame>
   );

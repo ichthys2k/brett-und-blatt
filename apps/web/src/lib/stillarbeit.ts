@@ -69,6 +69,14 @@ export function addAnimals(state: StillState, meadow: string, count: number, at 
   return next;
 }
 
+/** Scheue Tiere verlassen die Wiese (Fluchtwelle bei anhaltendem Lärm); die Quest behält, was sie schon gezählt hat. */
+export function removeAnimals(state: StillState, meadow: string, count: number): StillState {
+  const after = Math.max(0, animalsOf(state, meadow) - Math.max(0, Math.floor(count)));
+  const next: StillState = { ...state, animals: { ...state.animals, [meadow]: after } };
+  saveStill(next);
+  return next;
+}
+
 /** Eine neue Stunde: leere Wiese (freiwillig, die Quest behält ihren Fortschritt). */
 export function clearMeadow(state: StillState, meadow: string): StillState {
   const next: StillState = { ...state, animals: { ...state.animals, [meadow]: 0 } };

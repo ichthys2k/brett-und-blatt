@@ -189,3 +189,24 @@ describe('Ereignis animalCame', () => {
     expect(last.completed).toEqual(['stille:wiese']);
   });
 });
+
+describe('Fluchtwellen bei anhaltendem Lärm', () => {
+  it('lassen in drei Wellen alle Tiere gehen und enden beim Aufklaren', () => {
+    let state = INITIAL_CALM;
+    let animals = 9;
+    const gone: number[] = [];
+    for (let i = 0; i < 4 * 200 && animals > 0; i++) {
+      const step = stepCalm(state, { dtMs: 250, measured: 95 }, { ...DEFAULT_CALM_SETTINGS, spikeSeconds: 1 }, false, animals);
+      state = step.state;
+      if (step.fled > 0) {
+        animals -= step.fled;
+        gone.push(step.fled);
+      }
+    }
+    expect(gone).toEqual([3, 3, 3]);
+    expect(state.wave).toBe(3);
+    for (let i = 0; i < 20; i++) state = stepCalm(state, { dtMs: 250, measured: 0 }, DEFAULT_CALM_SETTINGS).state;
+    expect(state.wave).toBe(0);
+    expect(state.cloudy).toBe(false);
+  });
+});
