@@ -109,3 +109,12 @@ In der Stadt zeigt das Panel an einem Spieltisch die laufende öffentliche Parti
 - [x] Melden, Ausblenden, Hilfe? **Nicht nötig:** Zuschauende können nichts senden und niemanden ansprechen; sichtbar sind nur die selbst gewählten Namen der Spielenden, wie schon in der Tischliste.
 - [x] Ratenbegrenzung und Umkreis? **Ja.** Ein Raum lässt höchstens 3 Tisch-Bildschirme zu, eine öffentliche Tischrunde höchstens 8 (`MAX_TABLE_DISPLAYS`); ist die Grenze erreicht, zeigt die Stadt „Der Tisch ist umringt.“. Die Nachrichtenbremse je Verbindung gilt unverändert.
 - [x] Personenbezogenes gespeichert? **Nein.** Nichts wird gespeichert, kein Pass-Eintrag, keine Zählung einzelner Zuschauer.
+
+## Geprüft: Zeichen und Sätze in Farbenland und Schneeball-Arena (21.12.2026)
+Zwei Strategie-Spiele, Team gegen Team, mit privaten und offenen Räumen (Entscheidung von Cornelius, 21.12.2026: offene Räume mit Fremden erlaubt, Verständigung nur über feste Bausteine). Spezifikation: `docs/spiele/strategie-spiele.md`.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Vier feste Zeichen auf der Karte (Hierhin, Achtung, Hilfe bitte, Danke) und sechs feste Sätze (`packages/strategie/src/light/signals.ts`); über das Netz gehen nur Nummern, die Raumleitung prüft sie. Offene Räume haben keinen Sprachchat.
+- [x] Wer sieht sie? **Nur das eigene Team.** Zum anderen Team gibt es keinen Kanal, also auch keinen Spott.
+- [x] Melden und Ausblenden? **Ja, wie in allen Welten:** das Leuteband oben rechts mit Ausblenden und Melden; gezeigt wird nur der selbst gewählte Name.
+- [x] Ratenbegrenzung? **Ja:** höchstens vier Zeichen oder Sätze je Person in zehn Sekunden (`PING_LIMIT`, `PING_WINDOW`), dazu die Bremse des Raums.
+- [x] Gewalt und Druck? **Nein.** Wer getroffen wird, ist nass, läuft heim, trocknet und spielt weiter. Gewertet wird nur das Team; das Ergebnis zeigt den eigenen Beitrag ohne Vergleich, nie eine Rangliste. Keine Käufe, keine Serien, keine Belohnung fürs Wiederkommen.
+- [x] Personenbezogenes gespeichert? **Nein.** Nur Einstellungen und gelesene Hinweise bleiben im Browser des Geräts.

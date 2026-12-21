@@ -1,0 +1,325 @@
+import type { BotLevel, PingKind, SteerBody, TeamId } from '@brett-und-blatt/strategie/light';
+import type { Lane } from './arena';
+
+/* Spielstand der Schneeball-Arena: einfache Objekte, die `tick` an Ort und Stelle ändert. */
+
+export interface ArenaOptions {
+  minutes: 5 | 8 | 12;
+  bots: BotLevel;
+}
+
+/** Arten der Figuren; der Index ist `ActorRow.kind`. */
+export const ARENA_KINDS = [
+  { id: 'baeuerchen', radius: 0.4, height: 1.1, bar: 'always' },
+  { id: 'schlitten', radius: 0.6, height: 1.4, bar: 'always' },
+  { id: 'roessel', radius: 0.5, height: 1.9, bar: 'always' },
+  { id: 'bruno', radius: 0.6, height: 2, bar: 'always' },
+  { id: 'herzeline', radius: 0.5, height: 1.9, bar: 'always' },
+  { id: 'joker', radius: 0.5, height: 1.9, bar: 'always' },
+  { id: 'wuerfel', radius: 0.5, height: 1.7, bar: 'always' },
+  { id: 'ente', radius: 0.5, height: 1.7, bar: 'always' },
+  { id: 'schneemann', radius: 1.1, height: 3, bar: 'always' },
+  { id: 'teamfahne', radius: 1.2, height: 4.5, bar: 'always' },
+  { id: 'bude', radius: 1.3, height: 2.6, bar: 'never' },
+  { id: 'lager', radius: 1, height: 1, bar: 'hurt' },
+] as const satisfies readonly { id: string; radius: number; height: number; bar: 'always' | 'hurt' | 'never' }[];
+export type ArenaKindId = (typeof ARENA_KINDS)[number]['id'];
+export const kindIndex = (id: ArenaKindId): number => ARENA_KINDS.findIndex((k) => k.id === id);
+
+export const BUFF_KINDS = ['langsam', 'flott', 'schild', 'tarnung', 'wirr', 'festung', 'punsch', 'kakao', 'laune', 'schwung', 'versteckt'] as const;
+export type BuffKind = (typeof BUFF_KINDS)[number];
+/** Texte der Zustände fürs HUD. */
+export const BUFF_LABELS: Readonly<Record<BuffKind, string>> = {
+  langsam: 'Langsamer',
+  flott: 'Schneller',
+  schild: 'Schirm',
+  tarnung: 'Unsichtbar',
+  wirr: 'Durcheinander',
+  festung: 'Turmfestung',
+  punsch: 'Kinderpunsch: schneller',
+  kakao: 'Kakao: trocknet',
+  laune: 'Gute Laune: stärkere Würfe',
+  schwung: 'Schwung: nächster Wurf stärker',
+  versteckt: 'Im Versteck',
+};
+
+export interface Buff {
+  k: BuffKind;
+  /** Rest in Sekunden. */
+  t: number;
+  /** Stärke: Anteil (0,3 = 30 %), beim Schirm der Rest an Nässe, den er abhält. */
+  v: number;
+}
+
+export type UnitSort = 'held' | 'helfer' | 'doppel' | 'schneemann' | 'fahne' | 'lager';
+
+export interface Unit extends SteerBody {
+  id: number;
+  team: TeamId;
+  sort: UnitSort;
+  kind: number;
+  dry: number;
+  max: number;
+  /** Schutz: 25 heißt, dass ein Wurf nur zu 80 % wirkt. */
+  guard: number;
+  /** Sekunden bis zum nächsten Wurf. */
+  cd: number;
+  /** Aktuelles Wurfziel (0 = keins). */
+  tgt: number;
+  /** Zeigt noch so lange die Wurfbewegung. */
+  act: number;
+  buffs: Buff[];
+  /** Bit 1/2: Team Brett/Blatt sieht die Figur gerade. */
+  vis: number;
+  moving: boolean;
+  goal: readonly [number, number] | null;
+}
+
+export interface Helper extends Unit {
+  sort: 'helfer' | 'doppel';
+  lane: Lane;
+  /** Nächster Wegpunkt in Laufrichtung (0 bis 5). */
+  wp: number;
+  /** Nur Doppelgänger: Rest der Zeit, Nässe beim Platzen, Held. */
+  life: number;
+  amt: number;
+  by: number;
+}
+
+export interface Fixed extends Unit {
+  sort: 'schneemann' | 'fahne' | 'lager';
+  /** Platz in `SNOWMEN` bzw. `CAMPS`; bei der Fahne das Team. */
+  spot: number;
+  /** Lager: Sekunden bis zum Wiederkommen; sonst 0. */
+  back: number;
+  /** Letzter Treffer (Spielzeit). */
+  hurtAt: number;
+  /** Lager und Schneemann: wer zuletzt geärgert hat bzw. Treffer in Folge aufs selbe Ziel. */
+  mem: number;
+}
+
+export type Order =
+  | { k: 'none' }
+  | { k: 'move'; x: number; z: number }
+  | { k: 'advance'; x: number; z: number }
+  | { k: 'target'; id: number };
+
+export interface Leap {
+  fx: number;
+  fz: number;
+  tx: number;
+  tz: number;
+  /** Vergangene Zeit und Dauer. */
+  t: number;
+  d: number;
+  slot: 0 | 3 | 1;
+  rank: number;
+  /** Weitere Sprünge zum Ziel (Dreisprung). */
+  left: number;
+  gx: number;
+  gz: number;
+}
+
+export interface HeroStats {
+  arm: number;
+  craft: number;
+  every: number;
+  range: number;
+  speed: number;
+  regen: number;
+  maxPuste: number;
+  pusteRegen: number;
+  haste: number;
+  sight: number;
+  cookies: number;
+}
+
+export interface Hero extends Unit {
+  sort: 'held';
+  /** Nummer in `HERO_IDS`. */
+  hero: number;
+  slot: number;
+  team: 1 | 2;
+  /** Mensch am Steuer (Mitglieds-Kennung) oder leer: Bot. */
+  by: string;
+  bot: BotLevel;
+  puste: number;
+  level: number;
+  xp: number;
+  cookies: number;
+  points: number;
+  ranks: number[];
+  cds: number[];
+  items: number[];
+  order: Order;
+  stick: { dx: number; dz: number; t: number } | null;
+  /** Sekunden, bis die nasse Figur wieder mitspielt (0 = dabei). */
+  wet: number;
+  recall: number;
+  leap: Leap | null;
+  /** Steht nach Wurf oder Fähigkeit kurz still. */
+  pause: number;
+  hurtAt: number;
+  /** Zeitpunkt des letzten Treffers je gegnerischem Platz (0 bis 2). */
+  hurtBy: number[];
+  /** Zuletzt einen gegnerischen Helden getroffen (Schneemänner achten darauf). */
+  naughty: number;
+  /** Eben geworfen: so lange auch im Gebüsch zu sehen. */
+  reveal: number;
+  throws: number;
+  /** Glatte Spur beim Galopp. */
+  trail: { t: number; v: number; next: number } | null;
+  autoLevel: boolean;
+  autoBuy: boolean;
+  /** Seit wann ein Punkt offen ist. */
+  waited: number;
+  homeFor: number;
+  /** Eigener Beitrag: mit nass gemacht, Helfer, Schneemann-Treffer in Prozent, getrocknet. */
+  made: number[];
+  s: HeroStats;
+  brain: Brain;
+}
+
+/** Gedächtnis eines Bots. */
+export interface Brain {
+  lane: Lane;
+  /** Nächstes Nachdenken (Spielzeit). */
+  next: number;
+  rest: boolean;
+  /** Hilferuf: Ort und Ende. */
+  hx: number;
+  hz: number;
+  hUntil: number;
+}
+
+export interface HitEffect {
+  slow?: number;
+  slowT?: number;
+  wirr?: number;
+  push?: number;
+}
+
+export interface Shot {
+  id: number;
+  team: TeamId;
+  by: number;
+  look: number;
+  x: number;
+  z: number;
+  dx: number;
+  dz: number;
+  speed: number;
+  left: number;
+  r: number;
+  amt: number;
+  /** > 0: fliegt dieser Figur hinterher (Schneebälle). */
+  home: number;
+  pierce: boolean;
+  hits: number[];
+  /** Gemeinsame Treffer eines Fächers: Wurf-Kennung. */
+  fan: number;
+  splash: number;
+  skill: boolean;
+  eff: HitEffect;
+}
+
+export const AREA_KINDS = ['platscher', 'konfetti', 'wuerfel', 'stampfer', 'mischen', 'teppich', 'herzregen', 'spur', 'rutsche', 'festung'] as const;
+export type AreaKind = (typeof AREA_KINDS)[number];
+
+export interface Area {
+  id: number;
+  kind: AreaKind;
+  team: 1 | 2;
+  by: number;
+  x: number;
+  z: number;
+  r: number;
+  /** Nur `rutsche`: Ende der Bahn (`r` ist die halbe Breite). */
+  x2: number;
+  z2: number;
+  /** Rest in Sekunden; Ankündigungen wirken, wenn er null erreicht. */
+  t: number;
+  amt: number;
+  v: number;
+  eff: HitEffect;
+  /** Taktgeber für dauernde Wirkung. */
+  beat: number;
+}
+
+export interface SnowWall {
+  cells: number[];
+  t: number;
+  team: 1 | 2;
+}
+
+export interface FxEvent {
+  n: number;
+  at: number;
+  /** Welche Teams es sehen (Bitmaske). */
+  mask: number;
+  row: number[];
+}
+
+export interface TeamNote {
+  n: number;
+  at: number;
+  team: 1 | 2;
+  by: number;
+  /** Zeichen auf der Karte oder fester Satz. */
+  ping?: PingKind;
+  phrase?: number;
+  x: number;
+  z: number;
+}
+
+export interface ArenaResult {
+  winner: TeamId;
+  /** Wodurch entschieden: Teamfahne geholt, Fahnen, Schneekraft oder gleich. */
+  why: 'teamfahne' | 'fahnen' | 'schneekraft' | 'gleich';
+}
+
+export interface ArenaState {
+  tick: number;
+  time: number;
+  /** Spieldauer in Sekunden. */
+  len: number;
+  rng: number;
+  options: ArenaOptions;
+  over: ArenaResult | null;
+  nextId: number;
+  serial: number;
+  waves: number;
+  heroes: Hero[];
+  helpers: Helper[];
+  snowmen: Fixed[];
+  banners: Fixed[];
+  camps: Fixed[];
+  /** Je Bonus: Sekunden bis er wieder dampft (0 = da). */
+  boons: number[];
+  shots: Shot[];
+  areas: Area[];
+  walls: SnowWall[];
+  fx: FxEvent[];
+  news: FxEvent[];
+  notes: TeamNote[];
+  /** Zeitpunkte der letzten Zeichen je Mitglied. */
+  said: Record<string, number[]>;
+  /** Letzter bekannter Stand der festen Dinge je Team: Schneemänner, Fahnen (Prozent), Lager, Boni (0/1). */
+  known: [number[], number[]];
+}
+
+export type ArenaCommand =
+  | { c: 'move'; x: number; z: number }
+  | { c: 'advance'; x: number; z: number }
+  | { c: 'stop' }
+  | { c: 'target'; id: number }
+  | { c: 'stick'; dx: number; dz: number }
+  | { c: 'cast'; slot: 'q' | 'w' | 'e' | 'r'; x?: number; z?: number; id?: number }
+  | { c: 'level'; slot: 'q' | 'w' | 'e' | 'r' }
+  | { c: 'buy'; item: string }
+  | { c: 'sell'; slot: number }
+  | { c: 'recall' }
+  | { c: 'ping'; kind: PingKind; x: number; z: number }
+  | { c: 'phrase'; i: number }
+  | { c: 'autoLevel'; on: boolean }
+  | { c: 'autoBuy'; on: boolean };

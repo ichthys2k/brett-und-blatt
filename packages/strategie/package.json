@@ -1,0 +1,30 @@
+{
+  "name": "@brett-und-blatt/strategie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Gemeinsamer Kern der Strategie-Spiele Farbenland (RTS) und Schneeball-Arena (MOBA): Karte, Flussfelder, Gruppenbewegung, Sicht, Rahmen fürs Netz und Zwischenbilder unter ./light (ohne React, three und DOM); Runde, Netz und Bühne unter ./ui und ./stage.",
+  "exports": {
+    "./light": "./src/light/index.ts",
+    "./ui": "./src/ui/index.ts",
+    "./stage": "./src/stage/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/hud": "workspace:*",
+    "@brett-und-blatt/kenney3d": "workspace:*",
+    "@brett-und-blatt/online": "workspace:*",
+    "@brett-und-blatt/ui": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*",
+    "@react-three/fiber": "9.8.2",
+    "three": "0.187.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

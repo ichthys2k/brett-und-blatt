@@ -9,7 +9,7 @@ export type Vec3 = readonly [number, number, number];
 export const WORLD_CAMERA_MODES = ['third', 'first', 'side25d', 'topdown', 'vrDiorama'] as const;
 export type WorldCameraMode = (typeof WORLD_CAMERA_MODES)[number];
 
-export const WORLD_GENRES = ['jump-and-run', 'builder', 'voxel', 'adventure'] as const;
+export const WORLD_GENRES = ['jump-and-run', 'builder', 'voxel', 'strategy', 'adventure'] as const;
 export type WorldGenre = (typeof WORLD_GENRES)[number];
 
 export interface WorldInfo {

@@ -165,6 +165,8 @@ export function worldSymbol(info: Pick<WorldInfo, 'genre'>): string {
       return '⌂';
     case 'voxel':
       return '⊞';
+    case 'strategy':
+      return '♜';
     default:
       return '◈';
   }
@@ -179,6 +181,8 @@ export function worldGenreLabel(info: Pick<WorldInfo, 'genre'>): string {
       return '3D-Aufbauspiel';
     case 'voxel':
       return '3D-Voxel-Welt';
+    case 'strategy':
+      return '3D-Strategie';
     default:
       return '3D-Welt';
   }
