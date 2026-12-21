@@ -319,6 +319,10 @@ jobs:
         if: needs.umfang.outputs.veroeffentlichen == 'true'
         run: node scripts/bildschirmfotos.mjs --bestand .bildschirmfotos-bestand ${{ inputs.bilder_neu && '--alle' || '' }}
 
+      - name: Vorschaubilder und Micro-Trailer der 3D-Welten
+        if: needs.umfang.outputs.veroeffentlichen == 'true'
+        run: node scripts/welten-bilder.mjs --bestand .bildschirmfotos-bestand ${{ inputs.bilder_neu && '--alle' || '' }}
+
       - name: Bestand der Bildschirmfotos merken
         if: needs.umfang.outputs.veroeffentlichen == 'true'
         run: rm -rf .bildschirmfotos-bestand && cp -r apps/web/dist/bildschirmfotos .bildschirmfotos-bestand
