@@ -35,3 +35,4 @@ export * from './area';
 export * from './plan';
 export * from './history';
 export * from './ring';
+export * from './symbols';

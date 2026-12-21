@@ -12,7 +12,7 @@ import {
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
-  CommandCard,
+  CommandDeck,
   EventFeed,
   HudActionButton,
   HudRoot,
@@ -35,7 +35,6 @@ import {
   WorldMenu,
   technikOn,
   useBestTime,
-  type CardCommand,
   type HudPlacement,
   type PeopleBandProps,
   type SelectionUnitView,
@@ -57,6 +56,7 @@ import {
   type ActionDef,
   type MinimapBounds,
   type MinimapPoint,
+  type DeckSpec,
   type ScreenPoint,
   type SelectableUnit,
   type SelectionState,
@@ -114,7 +114,7 @@ import {
   type Mesh,
   type Object3D,
 } from 'three';
-import { SAMMEL_CIRCLE, SAMMEL_COMMANDS, SAMMEL_GROUPS, SAMMEL_HUD } from '../hud';
+import { SAMMEL_CIRCLE, SAMMEL_COMMANDS, SAMMEL_DECK, SAMMEL_GROUPS, SAMMEL_HUD } from '../hud';
 import {
   ARENA_HALF,
   BASE_RADIUS,
@@ -1054,7 +1054,7 @@ export function SammelStage({
     [],
   );
   useEffect(() => {
-    manager.setConfig({ padLayout: hudMode === 'befehlen' ? PAD_LAYOUT_BEFEHLEN : PAD_LAYOUT_LAUFEN });
+    manager.setConfig({ padLayout: hudMode === 'befehlen' ? PAD_LAYOUT_BEFEHLEN : PAD_LAYOUT_LAUFEN, gridKeys: hudMode === 'befehlen' });
   }, [manager, hudMode]);
   useEffect(() => {
     manager.setSuspended(inputSuspended);
@@ -1370,7 +1370,6 @@ type Order = 'auto' | 'sammeln' | 'korb';
 
 const MODE_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'mode');
 const RADIAL_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'radial');
-const CARD = SAMMEL_HUD.commandCards![0]!;
 const NEEDS_SELECTION: ReadonlySet<string> = new Set([SAMMEL_COMMANDS.auto, SAMMEL_COMMANDS.korb, SAMMEL_COMMANDS.hierher]);
 const MAP_NAMES = { unit: 'Helfer', selected: 'ausgewählte Helfer', item: 'Mutscheln', goal: 'Korb', player: 'Mitspieler', target: 'Sammelpunkt' } as const;
 
@@ -1701,17 +1700,24 @@ export function SammelWorldView({
     const h = helpers.find((u) => u.id === id);
     return { id, name: helperName(id), ...(h ? { note: helperNote(h) } : {}) };
   });
-  const commands: CardCommand[] = CARD.pages[0]!.commands.map((action) => {
-    const def = SAMMEL_HUD.actions.find((a) => a.id === action)!;
-    const blocked = NEEDS_SELECTION.has(action) && selection.selected.length === 0;
-    return {
-      action,
-      label: def.label,
-      icon: def.icon,
-      ...(blocked ? { disabled: true, reason: 'erst Helfer wählen' } : {}),
-      ...(action === SAMMEL_COMMANDS.alle ? { pressed: helpers.length > 0 && selection.selected.length === helpers.length } : {}),
-    };
-  });
+  // Fußleiste: dieselben Befehle wie im Spec, gesperrt mit Grund, solange keine Helfer gewählt sind.
+  const deck = useMemo<DeckSpec>(
+    () => ({
+      modes: SAMMEL_DECK.modes.map((m) => ({
+        ...m,
+        grid: m.grid.map((c) => {
+          if (!c) return c;
+          const blocked = NEEDS_SELECTION.has(c.id) && selection.selected.length === 0;
+          return {
+            ...c,
+            ...(blocked ? { disabled: true, reason: 'Erst Helfer wählen' } : {}),
+            ...(c.id === SAMMEL_COMMANDS.alle ? { pressed: helpers.length > 0 && selection.selected.length === helpers.length } : {}),
+          };
+        }),
+      })),
+    }),
+    [helpers.length, selection.selected.length],
+  );
 
   // Weltmenü (G1 #1966): Kamera, Bots, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
   const menuSections: WorldMenuSection[] = [
@@ -1867,7 +1873,7 @@ export function SammelWorldView({
                       onStoreToggle={() => setStoring((v) => !v)}
                     />
                   ),
-                  commandCard: <CommandCard label={CARD.label} commands={commands} onCommand={onHudAction} showKeys={false} />,
+                  commandCard: <CommandDeck spec={deck} mode="befehlen" onCommand={(_m, c) => onHudAction(c.id)} keysActive={keysOn} />,
                 }
               : {}),
             modeButton: (

@@ -1,7 +1,7 @@
 import type { KenneyBox, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { AufgeloestesTeil, BasisBlocker, HausOptionen, PaletteEintrag, RasterModus, Rechteck, Vorlage, WeltBau } from '@brett-und-blatt/weltbau';
 
-export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'hex' | 'vorlage';
+export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'flaeche' | 'hex' | 'vorlage';
 
 export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: string; hilfe: string }> = [
   { id: 'wahlen', name: 'Auswählen', taste: '1', hilfe: 'Klicken wählt, Ziehen verschiebt, Ziehen auf freier Fläche zieht ein Lasso, Umschalt fügt hinzu.' },
@@ -9,6 +9,7 @@ export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: strin
   { id: 'haus', name: 'Haus bauen', taste: '3', hilfe: 'Grundriss rechts einstellen, klicken setzt das Haus. R dreht die Tür.' },
   { id: 'strasse', name: 'Straße malen', taste: '4', hilfe: 'Mit gedrückter Maustaste über die Zellen ziehen.' },
   { id: 'strasseWeg', name: 'Straße weg', taste: '5', hilfe: 'Mit gedrückter Maustaste Pflaster wegnehmen.' },
+  { id: 'flaeche', name: 'Fläche pflastern', taste: '8', hilfe: 'Rechteck aufziehen: alle freien Zellen bekommen Pflaster. Mit Umschalt wird das Pflaster weggenommen.' },
   { id: 'hex', name: 'Gelände', taste: '6', hilfe: 'Hexkachel anklicken: wird zur gewählten Art.' },
   { id: 'vorlage', name: 'Vorlage', taste: '7', hilfe: 'Gespeicherte Vorlage stempeln. R dreht.' },
 ];
