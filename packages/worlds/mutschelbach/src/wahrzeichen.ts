@@ -61,7 +61,22 @@ export function baueMarienkirche(b: Bau): Sperre {
     for (const sg of [-1, 1]) b.put(TOWN, 'pillar-stone', [x, 0, cz + sg * (breite / 2 + 0.5)], 0, [2.2, h * 0.8, 2.2]);
   }
   const s = CELL * 2.2;
-  turm(b, x0 - s / 2, cz, s, 3);
+  // Westturm: Schäfte aus Stein, darüber ein hoher Steinhelm (spitze Dachteile übereinander) und der goldene Engel.
+  const tx = x0 - s / 2;
+  b.put(CASTLE, 'tower-square-base', [tx, 0, cz], 0, s, true);
+  let ty = 1.01 * s;
+  for (let i = 0; i < 2; i += 1) {
+    b.put(CASTLE, 'tower-square-mid', [tx, ty, cz], 0, s);
+    ty += 1.01 * s;
+  }
+  b.put(CASTLE, 'tower-square-top', [tx, ty, cz], 0, s);
+  ty += 0.5 * s;
+  const helm = [1.0, 0.7, 0.45, 0.25];
+  for (const f of helm) {
+    b.put(TOWN, 'roof-point', [tx, ty, cz], 0, [s * 0.9 * f, s * 1.1, s * 0.9 * f]);
+    ty += s * 0.55;
+  }
+  b.put('platformer-kit', 'coin-gold', [tx, ty, cz], 0, s * 0.5);
   b.block(x0 - s, cz - s / 2, x0, cz + s / 2);
   const chor = CELL * 2.5;
   b.put(CASTLE, 'tower-hexagon-base', [x1 + chor * 0.4, 0, cz], 0, chor, true);
@@ -93,8 +108,17 @@ export function baueBurg(b: Bau): void {
   satteldach(b, TOWN, 'roof-high', x - 1, z - 1, x + 9, z + 5, y + 4.5, 3);
 }
 
+/** Maximilianbrunnen auf dem Markt: die runde Schale bekommt eine Säule mit goldener Kugel (Münze) und Fahnen. */
+export function baueBrunnen(b: Bau): void {
+  b.from = 'maximilianbrunnen';
+  b.put(TOWN, 'pillar-stone', [0, 0.3, 0], 0, [CELL * 0.6, CELL * 1.6, CELL * 0.6]);
+  b.put('platformer-kit', 'coin-gold', [0, 0.3 + CELL * 1.6, 0], 0, CELL * 0.6);
+  for (const sg of [-1, 1]) b.put(TOWN, 'banner-red', [sg * CELL * 1.3, 0, 0], sg > 0 ? 90 : 270, CELL * 0.9);
+}
+
 export function baueWahrzeichen(b: Bau): Sperre[] {
   baueTore(b);
+  baueBrunnen(b);
   const kirche = baueMarienkirche(b);
   const torSperren: Sperre[] = TORE.map((t) => ({ x0: t.x - 14, z0: t.z - 14, x1: t.x + 14, z1: t.z + 14 }));
   void STADT_R;
