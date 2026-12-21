@@ -16,6 +16,7 @@ packages:
   - packages/weltbau
   - packages/physik3d
   - packages/welt3d
+  - packages/strategie
   - packages/worlds/*
   - packages/games/*
 allowBuilds:

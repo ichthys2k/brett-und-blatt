@@ -1,0 +1,74 @@
+# Farbenland (RTS) und Schneeball-Arena (MOBA)
+
+Stand 21.12.2026. Auftrag von Cornelius (21.12., abends): beide Spiele komplett und spielbar, Team gegen Team, gewaltfrei. Lückenanalyse: https://claude.ai/artifact/HNypU16oCvsGCUQyjLvADV. Oberfläche nach [`strategie-ui.md`](strategie-ui.md), Jugendschutz nach [`../jugendschutz.md`](../jugendschutz.md).
+
+## Entscheidungen (Cornelius, 21.12.2026)
+
+1. **RTS „Farbenland“:** Helfer sammeln, bauen Farbmühlen und färben Felder ein; nach 12 Minuten zählt die Fläche des Teams.
+2. **MOBA „Schneeball-Arena“:** 3 gegen 3, zwei Wege, etwa 8 Minuten, sechs Heldinnen und Helden mit je vier Fähigkeiten; Bots füllen freie Plätze.
+3. Reihenfolge: zuerst das RTS, dann das MOBA.
+4. Beide Spiele kommen gleich in die Bibliothek (kein `draft`).
+5. Offene Räume mit Fremden sind erlaubt; Verständigung nur über feste Zeichen und Sätze, nur im eigenen Team.
+
+## Leitplanken
+
+- **Nass statt besiegt:** Ein Treffer senkt die *Trockenheit*. Bei null ist eine Figur nass: Sie läuft nach Hause, trocknet und spielt weiter. Es gibt keine Waffen, keinen Schaden, keine Toten; `HUD_VIOLENCE_WORDS` gilt für jeden Text.
+- **Nur Teamwerte:** Ergebnis ist die Teamfläche bzw. die Fahnen des Teams und der eigene Beitrag ohne Vergleich. Nie eine Liste einzelner Menschen.
+- **Geheimnisse:** Der Host schickt jedem Team nur, was es sieht. Ausnahme ist der Stand für die Übergabe der Raumleitung (`sync`), den die Oberfläche nie anzeigt.
+- **Thema Brett & Blatt:** Die Teams heißen *Brett* (Blau, Karo) und *Blatt* (Orange, Blatt). Figuren sind lebendig gewordene Schachfiguren, Spielkarten und Würfel. Eigene Figuren, keine Vorlagen aus anderen Spielen.
+
+## Aufbau
+
+| Paket | Inhalt |
+|---|---|
+| `packages/strategie/light` | Karte, Flussfelder, Gruppenbewegung, Sicht, Rahmen fürs Netz, Zwischenbilder (`ActorBook`), Aufstellung, Zeichen; Vertrag `StratGame` |
+| `packages/strategie/ui` | Runde und Netz (`useMatch`), Aufstellung vor der Runde |
+| `packages/strategie/stage` | gemeinsame Bühne: Kamera, Boden mit Farbe und Nebel, instanzierte Figuren, Balken, Zielhilfen |
+| `packages/hud` | neue Bausteine: Fähigkeitenleiste, Produktion, Vorratsleiste, Alarme, Karte mit Kamerarahmen, Boden, Nebel und Zeichen |
+| `packages/worlds/farbenland` | RTS: Regeln, Karten, Bot, HUD, Ansicht |
+| `packages/worlds/schneeball-arena` | MOBA: Regeln, Heldinnen und Helden, Bots, HUD, Ansicht |
+
+### Netz
+
+Nur der Host rechnet (20 Schritte je Sekunde, Zeitgeber statt Bildschleife). Gäste schicken Befehle; der Host prüft sie und schickt jedem 8 bis 10 Rahmen je Sekunde mit 12 Byte je sichtbarer Figur. Ohne direkte Verbindung gehen die Rahmen reihum über den Raum, höchstens 7 je Sekunde. Alle 4 s geht ein kompakter Stand an alle, damit die nächste Raumleitung weiterspielen kann.
+
+## Farbenland
+
+Karte 64 × 64 m, punktsymmetrisch, drei Landschaften. Je Team 1 bis 3 Menschen, die *gemeinsam* befehlen, sonst der Bot (drei Stufen). Runde 6 oder 12 Minuten; wer 20 s lang 70 % der Fläche hält, gewinnt vorher.
+
+**Vorräte:** Farbe (aus Farbblumen und Mühlen) und Holz (aus Bäumen), dazu Plätze (Hütten).
+
+| Figur | Rolle |
+|---|---|
+| Bauer | sammelt, baut, repariert |
+| Läufer | schnell, sieht weit, zieht eine dünne Farbspur |
+| Pinselbube | färbt breit, färbt Gebäude um |
+| Springer | wirft Wasserbälle, springt über Hindernisse |
+| Turmwagen | langsam, standfest, große Farbfläche, Wasserschwall |
+| Dame | eine je Team: trocknet Freunde in der Nähe, Farbregen |
+
+| Gebäude | Zweck |
+|---|---|
+| Haus | Start, Abgabe, trocknet; stellt Bauern und Läufer; nicht umfärbbar |
+| Hütte | mehr Plätze |
+| Farbmühle | färbt ihr Umland, bringt Farbe, Abgabe |
+| Werkstatt | Pinselbube, Springer |
+| Brunnen | hält Gegner mit Wasser fern, trocknet Freunde |
+| Burg | Turmwagen, Dame, drei Verbesserungen |
+
+Eigener Boden macht schneller, fremder langsamer. Fremde Gebäude werden *umgefärbt* statt abgerissen und wechseln dann das Team.
+
+## Schneeball-Arena
+
+Verschneiter Marktplatz mit zwei Wegen (Kastanienweg, Eisweg) und einem Wäldchen dazwischen. Je Weg stehen zwei Schneemänner pro Team, dahinter die große Teamfahne. Ist ein Schneemann geschmolzen, weht dort die Fahne des anderen Teams. Wer die große Fahne holt, gewinnt; nach 8 Minuten zählen die Fahnen des Teams, bei Gleichstand die Schneekraft.
+
+| Held | Rolle | Idee |
+|---|---|---|
+| Rosa Rössel | Flink | Schachpferd, Rösselsprung |
+| Bruno Turm | Schutz | Rochade, Mauer |
+| Dame Herzeline | Hilfe | trocknet mit Herzkarten |
+| Till Joker | Schabernack | Tarnung, Kartentrick, Konfetti |
+| Wanda Würfel | Glück | Würfe mit Augenzahl |
+| Erna Ente | Weite | Wasserwellen, Eisrutsche |
+
+Kleine Helfer („Bäuerchen“) laufen in Wellen über die Wege. Erfahrung hebt die Stufe bis 8, Kekse kaufen Ausrüstung an der Bude (sechs Plätze).
