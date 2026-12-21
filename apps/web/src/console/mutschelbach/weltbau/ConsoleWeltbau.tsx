@@ -45,6 +45,8 @@ import {
   type WeltBau,
 } from '@brett-und-blatt/weltbau';
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
+import { CommandDeck } from '@brett-und-blatt/hud';
+import type { DeckCommand, DeckSpec } from '@brett-und-blatt/hud/light';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate, paths } from '../../../lib/router';
@@ -77,8 +79,9 @@ const TASTEN: ReadonlyArray<[string, string]> = [
   ['Rechte Maustaste ziehen', 'Kamera drehen'],
   ['Mittlere Maustaste ziehen', 'Kamera schieben'],
   ['Mausrad', 'Zoom'],
-  ['W A S D / Pfeile', 'Kamera schieben (Umschalt schneller)'],
-  ['Q / E', 'Kamera drehen'],
+  ['Pfeile', 'Kamera schieben (Umschalt schneller)'],
+  [', / .', 'Kamera drehen'],
+  ['Q W E / A S D / Y X C', 'Werkzeuge der Fußleiste (Tastenraster)'],
   ['1 bis 7', 'Werkzeug wählen'],
   ['R', 'Drehen'],
   ['Bild ↑ / Bild ↓', 'Höher / tiefer um eine halbe Zelle'],
@@ -88,6 +91,35 @@ const TASTEN: ReadonlyArray<[string, string]> = [
   ['Strg+Z / Strg+Y', 'Rückgängig / Wiederholen'],
   ['Esc', 'Zurück zum Auswählen'],
 ];
+
+const glyph = (name: string) => ({ kind: 'glyph' as const, name });
+/** Symbole der Fußleiste je Werkzeug; der Symbolsatz „Befehle“ (S1) ersetzt sie später durch eigene (Haus, Straße, Gelände). */
+const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswahlknopf', setzen: 'plus', haus: 'burg', strasse: 'weg', strasseWeg: 'loeschen', hex: 'blatt', vorlage: 'klemmbrett' };
+
+function werkstattDeck(werkzeug: Werkzeug, kannZurueck: boolean, kannVor: boolean): DeckSpec {
+  const tool = (w: (typeof WERKZEUGE)[number]): DeckCommand => ({ id: w.id, label: w.name, icon: glyph(WERKZEUG_SYMBOL[w.id]), hint: w.hilfe, pressed: werkzeug === w.id });
+  const byId = (id: Werkzeug) => tool(WERKZEUGE.find((w) => w.id === id)!);
+  return {
+    modes: [
+      {
+        id: 'werkstatt',
+        label: 'Werkstatt',
+        icon: glyph('werkzeug'),
+        grid: [
+          byId('wahlen'),
+          byId('setzen'),
+          byId('haus'),
+          byId('strasse'),
+          byId('strasseWeg'),
+          byId('hex'),
+          byId('vorlage'),
+          { id: 'zurueck', label: 'Rückgängig', icon: glyph('zurueck'), hint: 'Strg+Z', disabled: !kannZurueck, reason: 'Es gibt nichts zurückzunehmen' },
+          { id: 'vor', label: 'Wiederholen', icon: glyph('wiederholen'), hint: 'Strg+Y', disabled: !kannVor, reason: 'Es gibt nichts zu wiederholen' },
+        ],
+      },
+    ],
+  };
+}
 
 function istDesktop(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(pointer: fine) and (min-width: 1024px)').matches;
@@ -371,20 +403,8 @@ function Editor() {
 
   return (
     <ConsoleFrame tab={null}>
-      <div style={{ display: 'grid', gridTemplateColumns: '270px 1fr 250px', gridTemplateRows: 'auto 1fr auto', gap: 8, height: 'calc(100dvh - 150px)', minHeight: 480, font: '13px/1.4 system-ui' }} data-testid="weltbau">
+      <div style={{ display: 'grid', gridTemplateColumns: '270px 1fr 250px', gridTemplateRows: 'auto 1fr auto auto', gap: 8, height: 'calc(100dvh - 150px)', minHeight: 480, font: '13px/1.4 system-ui' }} data-testid="weltbau">
         <div style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          {WERKZEUGE.map((w) => (
-            <button key={w.id} type="button" title={`${w.hilfe} (${w.taste})`} style={knopf(werkzeug === w.id)} onClick={() => setWerkzeug(w.id)} data-werkzeug={w.id}>
-              {w.taste} {w.name}
-            </button>
-          ))}
-          <span style={{ width: 12 }} />
-          <button type="button" style={knopf()} disabled={verlauf.zurueck.length === 0} onClick={() => setVerlauf(rueckgaengig)} title="Strg+Z">
-            Rückgängig
-          </button>
-          <button type="button" style={knopf()} disabled={verlauf.vor.length === 0} onClick={() => setVerlauf(wiederholen)} title="Strg+Y">
-            Wiederholen
-          </button>
           <button type="button" style={knopf()} onClick={() => setKameraZiel({ x: 0, z: 20, dist: 110, nonce: Date.now() })}>
             Stadtmitte
           </button>
@@ -704,7 +724,17 @@ function Editor() {
           </details>
         </div>
 
-        <div style={{ gridColumn: '1 / -1', minHeight: 20, color: hinweis ? (hinweis.weich ? '#e8a13a' : '#e0443b') : 'inherit' }} role="status" aria-live="polite" data-testid="weltbau-status">
+        <div style={{ gridColumn: '1 / -1' }} data-testid="weltbau-fussleiste">
+          <CommandDeck
+            spec={werkstattDeck(werkzeug, verlauf.zurueck.length > 0, verlauf.vor.length > 0)}
+            mode="werkstatt"
+            onCommand={(_, c) => {
+              if (c.id === 'zurueck') setVerlauf(rueckgaengig);
+              else if (c.id === 'vor') setVerlauf(wiederholen);
+              else setWerkzeug(c.id as Werkzeug);
+            }}
+            selection={
+        <div style={{ minHeight: 20, color: hinweis ? (hinweis.weich ? '#e8a13a' : '#e0443b') : 'inherit' }} role="status" aria-live="polite" data-testid="weltbau-status">
           {meldung ? (
             <>
               {meldung}{' '}
@@ -715,6 +745,9 @@ function Editor() {
           ) : (
             (hinweis?.text ?? 'Bereit. Palette links, Werkzeuge oben, Kamera mit der rechten Maustaste.')
           )}
+        </div>
+            }
+          />
         </div>
       </div>
     </ConsoleFrame>
