@@ -791,7 +791,7 @@ function main() {
   const ref = report.grid.find((r) => r.players === 4 && r.years === 3);
   console.log('\n## Zünfte (4 Spieler, 3 Jahre; fair = 25 %)\n');
   console.log(table(['Zunft', 'Ware je Partie', 'ganz %', 'Sieg wenn ganz %', 'Partner %', 'Sieg als Partner %'], ref.guilds.map((g) => [g.name, fmt(g.rent), fmt(g.wholeShare), fmt(g.wholeWin), fmt(g.partnerShare), fmt(g.partnerWin)])));
-  console.log(`\nGemeinschaftsbetriebe: ${fmt(ref.communityRent)} Brezeln Ware je Partie.`);
+  console.log(`\nGemeinschaftsbetriebe: ${fmt(ref.communityRent)} Mutscheln Ware je Partie.`);
 
   report.gift = guildGift(cfg, 4, 3, Math.ceil(games / 2), 7_000_000);
   console.log('\n## Ursache: Ein Platz startet mit der ganzen Zunft zum Listenpreis (Startgeld 60, 4 Spieler, 3 Jahre)\n');

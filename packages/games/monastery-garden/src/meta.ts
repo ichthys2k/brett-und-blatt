@@ -5,7 +5,7 @@ export const meta: GameInfo = {
   id: 'monastery-garden',
   name: 'Klostergarten',
   description:
-    'Legespiel im Klostergarten: Säe zur richtigen Jahreszeit, pflanze gute Nachbarn und ziehe Kreuzungen – wie Gregor Mendel im Klostergarten. Die Pflanzen landen im Album deines Hofs in Brezelbach.',
+    'Legespiel im Klostergarten: Säe zur richtigen Jahreszeit, pflanze gute Nachbarn und ziehe Kreuzungen – wie Gregor Mendel im Klostergarten. Die Pflanzen landen im Album deines Hofs in Mutschelbach.',
   emoji: '🌱',
   players: { min: 1, max: 4 },
   modes: ['solo', 'hotseat', 'online'],

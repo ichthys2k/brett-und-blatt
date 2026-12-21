@@ -1,0 +1,94 @@
+{
+  "beschreibung": "Runde 12: Kleine Zeichen, Bewohner und Stufenmedaillen mit Mutschel (genau acht Zacken) statt Brezel.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": false,
+  "motive": [
+    {
+      "id": "brezel",
+      "titel": "Brezel (Klickziel)",
+      "freistellen": true,
+      "prompt": "A single large golden-brown glossy Mutschel, a flat star-shaped yeast bread with EXACTLY EIGHT evenly spaced pointed tips; count the tips: eight, never five, never six, never seven, a round raised centre wrapped by a braided dough wreath, seen from above, appetising and friendly.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "goldbrezel",
+      "titel": "Goldene Brezel (#883)",
+      "freistellen": true,
+      "prompt": "A single large Mutschel made of polished gold, a flat star shape with EXACTLY EIGHT evenly spaced pointed tips; count the tips: eight, never five, never six, never seven, a round raised centre, warm sparkle, precious but friendly, seen from above.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "laugenbrezel",
+      "titel": "Laugenbrezel mit Salz",
+      "freistellen": true,
+      "prompt": "A single large dark-brown lye Mutschel, a flat star-shaped bread with EXACTLY EIGHT evenly spaced pointed tips; count the tips: eight, never five, never six, never seven, a round raised centre, shiny crust with coarse white salt crystals, seen from above.",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "groesse": [
+        384,
+        384
+      ],
+      "format": "1:1",
+      "qualitaet": 80
+    },
+    {
+      "id": "stufe-bronze",
+      "titel": "Abzeichen Stufe 1 bis 3",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A bold round bronze medal badge with a thick burnished rim and a raised embossed star emblem in the centre with EXACTLY EIGHT evenly spaced pointed tips; count the tips: eight, never five, never six, never seven, like a compass rose or sun with eight rays, strong silhouette, centred.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "stufe-silber",
+      "titel": "Abzeichen Stufe 4 bis 6",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A bold round polished silver medal badge with a scalloped rim and a raised embossed star emblem in the centre with EXACTLY EIGHT evenly spaced pointed tips; count the tips: eight, never five, never six, never seven, like a sun with eight rays, strong silhouette, centred.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "stufe-gold",
+      "titel": "Abzeichen Stufe 7 bis 9",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A bold round gleaming gold medal badge framed by a golden laurel wreath and a raised embossed star emblem in the centre with EXACTLY EIGHT evenly spaced pointed tips; count the tips: eight, never five, never six, never seven, like a sun with eight rays, strong silhouette, centred.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschels, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}
