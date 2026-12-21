@@ -1,6 +1,6 @@
 import { ResultCard, modalOpen, useStratForm, type PeopleBandProps, type WorldMenuItem, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { dismissAlert, expireAlerts, pushAlert, type AlertTone, type DeckCommand, type HudAlert } from '@brett-und-blatt/hud/light';
-import { BOT_LEVELS, BOT_LEVEL_NAMES, TEAM_INFO, TEAM_PHRASES, type PingKind } from '@brett-und-blatt/strategie/light';
+import { BOT_LEVELS, BOT_LEVEL_NAMES, TEAM_INFO, TEAM_PHRASES, busiestSpot, type PingKind } from '@brett-und-blatt/strategie/light';
 import { StratStage, type StageApi } from '@brett-und-blatt/strategie/stage';
 import { LobbyOption, MatchLobby, useMatch, type MatchConnection, type MatchRoomInfo } from '@brett-und-blatt/strategie/ui';
 import type { SoundName } from '@brett-und-blatt/ui';
@@ -495,6 +495,17 @@ export function FarbenlandView(props: FarbenlandViewProps) {
       timeLeft: (seconds: number) => {
         const st = probe.current.match.stateRef.current;
         if (st) st.time = Math.max(st.time, st.len - seconds);
+      },
+      /** Für Vorschaubilder: Bots übernehmen beide Teams, die Runde läuft `seconds` vor. */
+      demo: (seconds: number) => {
+        const st = probe.current.match.stateRef.current;
+        if (!st) return;
+        landGame.setRoster(st, []);
+        for (let i = 0; i < seconds * landGame.tickHz && !landGame.isOver(st); i += 1) landGame.tick(st, 1 / landGame.tickHz);
+        window.setTimeout(() => {
+          const at = busiestSpot(session.book.list);
+          if (at) session.api.current?.focus(at[0], at[1], { dist: 24 });
+        }, 900);
       },
     };
     return () => {

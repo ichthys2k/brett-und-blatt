@@ -6,7 +6,7 @@ export const meta: WorldInfo = {
   name: 'Farbenland',
   description:
     'Team Brett gegen Team Blatt: Sammle Farbe und Holz, baue Farbmühlen und Werkstätten und schick Bauern, Pinselbuben und Springer los. Wer am Ende mehr Fläche eingefärbt hat, gewinnt – allein gegen Bots oder online mit bis zu drei Menschen je Team.',
-  genre: 'builder',
+  genre: 'strategy',
   players: { min: 1, max: 6 },
   cameras: ['topdown'],
   vrCamera: 'vrDiorama',

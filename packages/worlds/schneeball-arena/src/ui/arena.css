@@ -1242,3 +1242,11 @@
     font-size: 0.86rem;
   }
 }
+/* Handy hoch: Der Hinweis bleibt schmal, damit die eigene Figur in der Bildmitte frei steht. */
+.sba-phone-portrait .sba-tip {
+  font-size: 0.82rem;
+}
+:root .sba-phone-portrait .sba-tip.bub-game-panel {
+  padding: 5px 6px 5px 8px;
+  gap: 7px;
+}

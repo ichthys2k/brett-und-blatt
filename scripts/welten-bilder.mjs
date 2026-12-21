@@ -34,6 +34,8 @@ const WORLDS = {
   'brezelbach-3d': { hash: '#/welt/brezelbach-3d', keys: ['KeyW'], jump: false, watch: ['packages/worlds/brezelbach-3d'] },
   sammelfieber: { hash: '#/welt/sammelfieber', keys: ['KeyW'], jump: false, watch: ['packages/worlds/sammelfieber'] },
   mutschelbach: { hash: '#/welt/mutschelbach', camera: 'third', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach'] },
+  farbenland: { hash: '#/welt/farbenland', start: '__farbenland', demo: 200, keys: [], jump: false, watch: ['packages/worlds/farbenland', 'packages/strategie'] },
+  'schneeball-arena': { hash: '#/welt/schneeball-arena', start: '__arena', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneeball-arena', 'packages/strategie'] },
   rumpelpfad: { hash: '#/rumpelpfad', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/hindernis', 'packages/physik3d'] },
   minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['apps/web/src/console/minigolf'] },
   schneeball: { hash: '#/schneeball', keys: [], jump: false, watch: ['apps/web/src/console/schneeball'] },
@@ -149,6 +151,13 @@ async function open(browser, id, extra = {}) {
   const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: 'light', ...extra });
   const page = await context.newPage();
   await page.goto(`${base}${WORLDS[id].hash}`);
+  // Strategie-Spiele beginnen mit der Aufstellung: Runde starten und Bots ein Stück vorspielen lassen.
+  if (WORLDS[id].start) {
+    await page.locator('[data-action="start-round"]').first().click({ timeout: 30_000 });
+    await page.waitForFunction((name) => Boolean(window[name]?.demo), WORLDS[id].start, { timeout: 30_000 });
+    await page.waitForTimeout(3_000);
+    await page.evaluate(([name, seconds]) => window[name].demo(seconds), [WORLDS[id].start, WORLDS[id].demo]);
+  }
   await page.waitForSelector('canvas', { timeout: 30_000 });
   await page.waitForTimeout(LOAD_MS);
   if (WORLDS[id].camera) {

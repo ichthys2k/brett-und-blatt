@@ -1,5 +1,5 @@
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
-import { BOT_LEVEL_NAMES, BOT_LEVELS, TEAM_INFO } from '@brett-und-blatt/strategie/light';
+import { BOT_LEVEL_NAMES, BOT_LEVELS, TEAM_INFO, busiestSpot } from '@brett-und-blatt/strategie/light';
 import { LobbyOption, MatchLobby, useMatch, type MatchConnection, type MatchRoomInfo } from '@brett-und-blatt/strategie/ui';
 import type { SoundName } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -109,7 +109,23 @@ export function ArenaView(props: ArenaViewProps) {
     const w = window as unknown as Record<string, unknown>;
     const context = () => session.context();
     w.__worldContext = context;
-    w.__arena = { stateRef: match.stateRef, command, session, api: () => session.apiRef.current };
+    w.__arena = {
+      stateRef: match.stateRef,
+      command,
+      session,
+      api: () => session.apiRef.current,
+      /** Für Vorschaubilder: Bots übernehmen alle Figuren, die Runde läuft `seconds` vor. */
+      demo: (seconds: number) => {
+        const st = match.stateRef.current;
+        if (!st) return;
+        arenaGame.setRoster(st, []);
+        for (let i = 0; i < seconds * arenaGame.tickHz && !arenaGame.isOver(st); i += 1) arenaGame.tick(st, 1 / arenaGame.tickHz);
+        window.setTimeout(() => {
+          const at = busiestSpot(session.book.list);
+          if (at) session.apiRef.current?.focus(at[0], at[1], { dist: 20 });
+        }, 900);
+      },
+    };
     return () => {
       if (w.__worldContext === context) delete w.__worldContext;
       delete w.__arena;

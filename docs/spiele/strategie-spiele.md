@@ -72,3 +72,23 @@ Verschneiter Marktplatz mit zwei Wegen (Kastanienweg, Eisweg) und einem Wäldche
 | Erna Ente | Weite | Wasserwellen, Eisrutsche |
 
 Kleine Helfer („Bäuerchen“) laufen in Wellen über die Wege. Erfahrung hebt die Stufe bis 8, Kekse kaufen Ausrüstung an der Bude (sechs Plätze).
+
+## Stand (22.12.2026)
+
+Beide Spiele sind fertig spielbar unter `#/welt/farbenland` und `#/welt/schneeball-arena`, allein gegen Bots und online (bis drei Menschen je Team, privat oder als offene Runde), mit Maus und Tastatur, Finger (hoch und quer) und Controller.
+
+**Ausgewogenheit (Bot-Runden):**
+
+| Runde | Anzahl | Ergebnis |
+|---|---|---|
+| Farbenland, schwer gegen schwer, 12 min | 75 | Seite Brett 50 %, 13 % enden vorher mit 70 % der Fläche |
+| Farbenland, mittel gegen mittel | 210 | Seite Brett 55 % |
+| Farbenland, schwer gegen mittel | 60 | schwer gewinnt 59 |
+| Schneeball-Arena, schwer, 8 min | 320 | linke Seite 48 %, Ende im Mittel nach 7:10, jede Figur 41 bis 58 % |
+| Schneeball-Arena, schwer gegen leicht | 40 | schwer gewinnt alle |
+
+Zahlen zum Drehen: `packages/worlds/farbenland/src/data.ts` und `packages/worlds/schneeball-arena/src/tuning.ts`. Rechenzeit je Schritt unter 0,5 ms, Rahmen höchstens etwa 5 KB, Übergabestand höchstens 5,4 KB.
+
+**Prüfen:** `corepack pnpm exec vitest run packages/strategie packages/worlds/farbenland packages/worlds/schneeball-arena`; `node scripts/strategie-probe.mjs` spielt beide online mit zwei Browsern (privat und offen) samt Wechsel der Raumleitung. Im Browser hängen `window.__farbenland` und `window.__arena` (Stand, Befehle, `demo(sekunden)` für Vorschaubilder).
+
+**Bekannte Grenzen:** Nach einem Wechsel der Raumleitung fehlen Würfe in der Luft, Schneemauern und spätere Glieder einer Befehlskette. Die Bildrate auf echten Handys ist noch nicht gemessen. Eine VR-Ansicht, Portale in Mutschelbach und eigene Musik fehlen. Klänge kommen aus dem vorhandenen Katalog.

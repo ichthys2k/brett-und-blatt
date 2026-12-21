@@ -200,3 +200,24 @@ export class ActorBook {
     this.lastMs = 0;
   }
 }
+
+/** Ort mit dem meisten Trubel: Figuren beider Teams dicht beieinander zählen mehr als viele eigene (Vorschaubilder, Zuschauen). */
+export function busiestSpot(list: readonly ActorRow[], radius = 9): [number, number] | null {
+  let best: [number, number] | null = null;
+  let top = -1;
+  const units = list.filter((a) => a.team !== 0 && !(a.flags & (FLAG_BUILDING | FLAG_WET)));
+  for (const a of units) {
+    let own = 0;
+    let foe = 0;
+    for (const b of units) if (Math.hypot(a.x - b.x, a.z - b.z) <= radius) {
+      if (b.team === a.team) own += 1;
+      else foe += 1;
+    }
+    const score = own + foe + 4 * Math.min(own, foe);
+    if (score > top) {
+      top = score;
+      best = [a.x, a.z];
+    }
+  }
+  return best;
+}
