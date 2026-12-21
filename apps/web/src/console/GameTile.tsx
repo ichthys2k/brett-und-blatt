@@ -26,7 +26,7 @@ export function useTileScene(gameId: string): string | undefined {
 const CLIP_DELAY_MS = 350;
 
 /** Micro-Trailer (#720): Clip in Schleife, solange die Kachel überfahren wird oder den Fokus hat. */
-function useTileClip(gameId: string) {
+export function useTileClip(gameId: string) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const [wanted, setWanted] = useState(false);

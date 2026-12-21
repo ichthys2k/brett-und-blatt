@@ -33,7 +33,7 @@ export const HERALD_REWARD_SECONDS = 10 * 60;
 
 export const HERALD_ORDERS: readonly HeraldOrder[] = [
   { id: 'gaense', text: 'Hört, hört! Die Gänse feiern Hochzeit – wer heute drei verschiedene Spiele spielt, bekommt eine Festmutschel.', task: 'Spiele drei verschiedene Spiele.', rule: { kind: 'distinct', n: 3 } },
-  { id: 'uracher', text: 'Die Uracher Sage erzählt: Ein Bäcker sollte ein Gebäck erfinden, durch das die Sonne dreimal scheint. Versuch es mit drei verschiedenen Spielen!', task: 'Spiele drei verschiedene Spiele (nach der Uracher Brezelsage).', rule: { kind: 'distinct', n: 3 } },
+  { id: 'uracher', text: 'Die Uracher Sage erzählt: Ein Bäcker sollte ein Gebäck erfinden, durch das die Sonne dreimal scheint. Versuch es mit drei verschiedenen Spielen!', task: 'Spiele drei verschiedene Spiele (nach der Uracher Mutschelsage).', rule: { kind: 'distinct', n: 3 } },
   { id: 'marktschrei', text: 'Hört, hört! Heute ist Markttag – spielt zwei verschiedene Spiele, dann gibt es eine Festmutschel!', task: 'Spiele zwei verschiedene Spiele.', rule: { kind: 'distinct', n: 2 } },
   { id: 'fuenf', text: 'Der Wirt lädt zum Spielabend: Fünf Partien heute, und die Festmutschel gehört dir!', task: 'Spiele fünf Partien.', rule: { kind: 'plays', n: 5 } },
   { id: 'drei', text: 'Kleiner Zeitvertreib gefällig? Drei Partien heute bringen eine Festmutschel.', task: 'Spiele drei Partien.', rule: { kind: 'plays', n: 3 } },

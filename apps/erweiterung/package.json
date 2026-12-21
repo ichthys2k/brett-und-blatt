@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Browser-Erweiterung für Chrome und Edge (#1027): die Brezel von Brezelbach in der Symbolleiste, Schwarzes Brett und offene Runden",
+  "description": "Browser-Erweiterung für Chrome und Edge (#1027): die Mutschel von Mutschelbach in der Symbolleiste, Schwarzes Brett und offene Runden",
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --dev"

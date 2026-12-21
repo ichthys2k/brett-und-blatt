@@ -129,7 +129,7 @@ describe('Quest-Stand je Pass (#1650)', () => {
     expect(countWorldEvent('kloetzchenland', 'mined', 400)).toEqual([]);
   });
 
-  it('Welt-Ereignisse aus Gipfelhüpfer und Brezelbach 3D zählen (#1657)', () => {
+  it('Welt-Ereignisse aus Gipfelhüpfer und Mutschelbach 3D zählen (#1657)', () => {
     expect(countWorldEvent('gipfelhuepfer', 'goal', 100)).toEqual(['welt:gipfelhuepfer:ziel']);
     for (let i = 0; i < 9; i++) countWorldEvent('gipfelhuepfer', 'star', 110 + i);
     countWorldEvent('gipfelhuepfer', 'checkpoint', 120);

@@ -27,7 +27,7 @@ const { standCustomer, answerToolResult, parseAnswerTool, checkTypedAnswer } = a
 
 const quest = BUILTIN_QUESTS.find((q) => q.id === 'stand:brezelstand')!;
 
-describe('Brezelstand (#1769)', () => {
+describe('Mutschelstand (#1769)', () => {
   beforeEach(() => {
     data.clear();
     takeCompletedQuests();

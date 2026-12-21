@@ -11,7 +11,7 @@
  * Klopfergasse (Klopfer zwischen Geländern), Eis-Slalom und Rückwärtsband mit Hürden, Trampolin und fahrende
  * Plattformen über der Leere, Rampe mit Gegenwind-Deck samt Drehbalken, Dreh-Finale und Zielbogen.
  */
-import { roundAt as kitRoundAt, type RoundPlan } from '@brett-und-blatt/welt3d/light';
+import { isValidRoundEvent, roundAt as kitRoundAt, type RoundEvent, type RoundPlan } from '@brett-und-blatt/welt3d/light';
 import {
   ICE_FRICTION,
   type SurfaceProps,
@@ -436,7 +436,8 @@ export function placeOf(board: RumpelBoard, id: string): number | null {
 
 /* ---- Netz-Ereignisse und -Stand ---- */
 
-export type RumpelEvent = { type: 'finish'; by: string; ms: number; round: number };
+/** `finish` ist die alte Form (bleibt gültig, damit offene Fenster sich verstehen); neu ist `round-report` aus dem Runden-Rahmen. */
+export type RumpelEvent = { type: 'finish'; by: string; ms: number; round: number } | RoundEvent;
 
 export interface RumpelSnapshot {
   round: number;
@@ -449,6 +450,7 @@ const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 export function isValidRumpelEvent(event: unknown): event is RumpelEvent {
   if (!event || typeof event !== 'object' || Array.isArray(event)) return false;
   const ev = event as Record<string, unknown>;
+  if (ev.type === 'round-report') return isValidRoundEvent(RUMPEL_ROUND_PLAN, event) && isId((ev.report as { by: unknown }).by);
   return (
     ev.type === 'finish' &&
     isId(ev.by) &&
@@ -481,6 +483,11 @@ export function isValidRumpelSnapshot(snapshot: unknown): snapshot is RumpelSnap
 
 /** Übernimmt ein Ereignis in die Zielzeiten der laufenden Runde (Ereignisse anderer Runden werden ignoriert). */
 export function applyRumpelEvent(board: RumpelBoard, event: RumpelEvent): boolean {
+  if (event.type === 'round-report') {
+    const r = event.report;
+    if (r.stage !== 'lauf' || r.round !== board.round || r.ms === null) return false;
+    return addFinish(board, { by: r.by, ms: r.ms });
+  }
   if (event.round !== board.round) return false;
   return addFinish(board, { by: event.by, ms: event.ms });
 }

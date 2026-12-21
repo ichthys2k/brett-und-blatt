@@ -137,6 +137,8 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
   const ray = useMemo(() => new Raycaster(), []);
   const ziehen = useRef<Ziehen | null>(null);
   const mal = useRef<{ zellen: Map<string, [number, number]>; letzte: [number, number] | null; weg: boolean } | null>(null);
+  const lasso = useRef<{ sx: number; sz: number; ex: number; ez: number; px: number; py: number; bewegt: boolean; additiv: boolean } | null>(null);
+  const [lassoAnzeige, setLassoAnzeige] = useState<KenneyBox | null>(null);
   const orbit = useRef<{ x: number; y: number; modus: 'dreh' | 'schieb' } | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [vorschau, setVorschau] = useState<(Vorschau & { x: number; z: number }) | null>(null);
@@ -212,6 +214,8 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         const id = i === null ? null : z.teile[i]!.id;
         if (id === null) {
           if (!e.shiftKey) aktionen.current.auswaehlen(null, false, false);
+          const q = boden(e);
+          if (q) lasso.current = { sx: q[0], sz: q[1], ex: q[0], ez: q[1], px: e.clientX, py: e.clientY, bewegt: false, additiv: e.shiftKey };
           return;
         }
         aktionen.current.auswaehlen(id, e.shiftKey, !e.altKey);
@@ -254,6 +258,16 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
       }
       const p = boden(e);
       if (p) aktionen.current.ort(p[0], p[1]);
+      if (lasso.current) {
+        const l = lasso.current;
+        if (!l.bewegt && Math.hypot(e.clientX - l.px, e.clientY - l.py) < 5) return;
+        l.bewegt = true;
+        if (!p) return;
+        l.ex = p[0];
+        l.ez = p[1];
+        setLassoAnzeige({ min: [Math.min(l.sx, l.ex), 0, Math.min(l.sz, l.ez)], max: [Math.max(l.sx, l.ex), 0.3, Math.max(l.sz, l.ez)] });
+        return;
+      }
       if (ziehen.current) {
         const d = ziehen.current;
         if (!d.bewegt && Math.hypot(e.clientX - d.px, e.clientY - d.py) < 5) return;
@@ -303,6 +317,28 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         /* nicht gefangen */
       }
       orbit.current = null;
+      if (lasso.current) {
+        const l = lasso.current;
+        lasso.current = null;
+        setLassoAnzeige(null);
+        if (l.bewegt) {
+          const z = zustand.current;
+          const x0 = Math.min(l.sx, l.ex);
+          const x1 = Math.max(l.sx, l.ex);
+          const z0 = Math.min(l.sz, l.ez);
+          const z1 = Math.max(l.sz, l.ez);
+          const ids: string[] = [];
+          for (let i = 0; i < z.boxen.length; i += 1) {
+            const b = z.boxen[i];
+            const t = z.teile[i];
+            if (!b || !t || istHexKachel(t)) continue;
+            const cx = (b.min[0] + b.max[0]) / 2;
+            const cz = (b.min[2] + b.max[2]) / 2;
+            if (cx >= x0 && cx <= x1 && cz >= z0 && cz <= z1) ids.push(t.id);
+          }
+          if (ids.length > 0) aktionen.current.auswaehlenViele(ids, l.additiv);
+        }
+      }
       if (ziehen.current) {
         const d = ziehen.current;
         ziehen.current = null;
@@ -418,6 +454,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
         {vorschau && vorschau.specs.length > 0 && <KenneyParts placements={vorschau.specs as readonly KenneyPlacement[]} />}
       </Suspense>
       {hoverBox && <BoxLinie box={hoverBox} farbe="#ffffff" />}
+      {lassoAnzeige && <BoxLinie box={lassoAnzeige} farbe="#2f7bff" />}
       {auswahlBoxen.map((b, i) => (
         <BoxLinie
           key={i}

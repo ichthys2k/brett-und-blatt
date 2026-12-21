@@ -45,7 +45,7 @@ PlasmoidItem {
     // ------------------------------------------------------------ Ablage (SQLite von Qt, je Widget ein Eintrag)
 
     function db() {
-        return LocalStorage.openDatabaseSync("BrezelbachWidget", "1.0", "Brezelbach-Widget", 200000);
+        return LocalStorage.openDatabaseSync("BrezelbachWidget", "1.0", "Mutschelbach-Widget", 200000);
     }
 
     function loadSaved() {
@@ -241,7 +241,7 @@ PlasmoidItem {
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
-            text: "Brezelstube öffnen"
+            text: "Mutschelstube öffnen"
             icon.name: "go-home"
             onTriggered: root.openPage("/#/brezelbach")
         },
@@ -393,7 +393,7 @@ PlasmoidItem {
             RowLayout {
                 Layout.fillWidth: true
                 PlasmaComponents.Button {
-                    text: "Brezelstube öffnen"
+                    text: "Mutschelstube öffnen"
                     icon.name: "go-home"
                     Layout.fillWidth: true
                     onClicked: root.openPage("/#/brezelbach")

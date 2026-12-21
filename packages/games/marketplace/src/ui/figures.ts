@@ -21,14 +21,14 @@ export const JESTER_JOKES: readonly string[] = [
   'Der König fragt: „Warum lachst du?“ – Der Narr: „Weil Lachen zollfrei ist, Eure Majestät!“',
   'Warum trägt der Biber eine Kelle als Schwanz? Weil er beim Mörteln keinen Löffel findet!',
   'Sitzen zwei Eulen im Turm. Sagt die eine: „Uhu!“ Sagt die andere: „Ganz meiner Meinung.“',
-  'Lieber eine Brezel in der Hand als eine Krone, die drückt!',
+  'Lieber eine Mutschel in der Hand als eine Krone, die drückt!',
 ];
 
 export const FIGURES: Record<FigureId, FigureInfo> = {
   herald: {
     id: 'herald',
     name: 'Der Ausrufer',
-    title: 'Hofherold von Brezelbach',
+    title: 'Hofherold von Mutschelbach',
     image: files['./figures/herald.webp'] ?? '',
     quote: 'Hört, Ihr Leut’, und lasst Euch sagen!',
   },
@@ -42,7 +42,7 @@ export const FIGURES: Record<FigureId, FigureInfo> = {
   abbot: {
     id: 'abbot',
     name: 'Abt Esel',
-    title: 'Vorsteher des Klosters Brezelbach',
+    title: 'Vorsteher des Klosters Mutschelbach',
     image: files['./figures/abbot.webp'] ?? '',
     quote: 'Geduld und frische Kräuter heilen manchen Kummer.',
   },

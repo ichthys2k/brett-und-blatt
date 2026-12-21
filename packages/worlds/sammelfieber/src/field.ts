@@ -1,3 +1,4 @@
+import type { RoundPlan } from '@brett-und-blatt/welt3d/light';
 import {
   ICE_FRICTION,
   type SurfaceProps,
@@ -682,3 +683,8 @@ export function resolveObstacles(field: Field, x: number, z: number): [number, n
   }
   return [px, pz];
 }
+
+/** Rundenplan im Runden-Rahmen (A1 #2108): eine Etappe „sammeln“; Sammelfieber zählt schon heute eine Teamsumme (`teamScore`). Die Welt rechnet ihre Uhr selbst (feste Dauer), der Plan beschreibt sie für Banner, Ergebnisanzeige und Folgespiele. */
+export const SAMMEL_ROUND_PLAN: RoundPlan = {
+  stages: [{ id: 'sammeln', label: 'Sammelfieber', countdownMs: 0, runMs: ROUND_DURATION_MS, resultsMs: 0 }],
+};

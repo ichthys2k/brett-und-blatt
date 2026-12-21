@@ -91,7 +91,7 @@ const dreams: DreamDef[] = [
   { key: 'numbers', name: 'Zahlenrolle', emoji: '📜', text: 'Entfernt 1 zufällige Handkarte, dafür 4 verzierte Zahlenkarten ins Deck', targets: [0, 0] },
   { key: 'crestBook', name: 'Wappenbuch', emoji: '📕', text: 'Bis zu 2 Karten bekommen je ein zufälliges Wappen', targets: [1, 2] },
   { key: 'aura', name: 'Polierstein', emoji: '💎', text: '1 Karte bekommt zufälligen Glanz', targets: [1, 1] },
-  { key: 'spook', name: 'Flaschengeist', emoji: '🧞', text: 'Erzeugt einen seltenen Narren, deine Brezeln gehen auf 0', targets: [0, 0] },
+  { key: 'spook', name: 'Flaschengeist', emoji: '🧞', text: 'Erzeugt einen seltenen Narren, deine Mutscheln gehen auf 0', targets: [0, 0] },
   { key: 'swirl', name: 'Färbekessel', emoji: '🫕', text: 'Alle Handkarten bekommen dieselbe zufällige Farbe', targets: [0, 0] },
   { key: 'bubble', name: 'Tarnkappe', emoji: '🎩', text: 'Ein zufälliger Narr wird unsichtbar (+1 Narrenplatz), Handgröße −1', targets: [0, 0] },
   { key: 'cleanup', name: 'Kehraus', emoji: '🔥', text: 'Entfernt 5 zufällige Handkarten, dafür +20 🥨', targets: [0, 0] },
@@ -148,7 +148,7 @@ export const FOILS: Record<Foil, { name: string; emoji: string; text: string; pr
 
 export const SEALS: Record<Seal, { name: string; emoji: string; text: string }> = {
   gold: {
-    name: 'Brezel-Wappen',
+    name: 'Mutschel-Wappen',
     emoji: '🥨',
     text: '+3 🥨, wenn die Karte gewertet wird',
   },
@@ -607,7 +607,7 @@ const bosses: BossDef[] = [
     key: 'tomcat',
     name: 'Hinze, der Kater',
     emoji: '🐈',
-    text: 'Zollherr: Jedes Tauschen kostet 1 🥨, ohne Brezeln kein Tauschen',
+    text: 'Zollherr: Jedes Tauschen kostet 1 🥨, ohne Mutscheln kein Tauschen',
     minLevel: 2,
   },
   {
@@ -640,7 +640,7 @@ export const COURTIERS_MORNING: Courtier[] = [
   { key: 'hedgehog', name: 'Gärtner Igel', emoji: '🦔', saying: 'Nur keine spitzen Bemerkungen!' },
   { key: 'hare', name: 'Lampe, der Hase', emoji: '🐰', saying: 'Erschreck mich bloß nicht mit der Pointe.' },
   { key: 'rooster', name: 'Henning, der Hahn', emoji: '🐓', saying: 'Ich wecke den ganzen Hof, wenn es lustig wird!' },
-  { key: 'hamster', name: 'Küchenjunge Hamster', emoji: '🐹', saying: 'Hast du Brezeln dabei? Ich frage nur so.' },
+  { key: 'hamster', name: 'Küchenjunge Hamster', emoji: '🐹', saying: 'Hast du Mutscheln dabei? Ich frage nur so.' },
   { key: 'owl', name: 'Schreiberin Eule', emoji: '🦉', saying: 'Ich schreibe jeden Witz mit. Jeden.' },
   { key: 'penguin', name: 'Mundschenk Pinguin', emoji: '🐧', saying: 'Ein Lacher, ein Becher. So ist es Brauch.' },
   { key: 'raccoon', name: 'Wäscher Waschbär', emoji: '🦝', saying: 'Bitte nur saubere Witze.' },

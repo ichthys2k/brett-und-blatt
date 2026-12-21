@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Pilotspiel 2 (Welten W7, #1619): 3D-Aufbauspiel Brezelbach 3D mit Bauansicht, 3rd-Person-Spaziergang und VR-Diorama.",
+  "description": "Pilotspiel 2 (Welten W7, #1619): 3D-Aufbauspiel Mutschelbach 3D mit Bauansicht, 3rd-Person-Spaziergang und VR-Diorama.",
   "exports": {
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",

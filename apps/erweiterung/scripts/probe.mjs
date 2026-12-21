@@ -53,7 +53,7 @@ try {
   });
   await page.goto(`${web}/#/brezelbach`);
   await page.reload();
-  const section = page.getByText('Brezel in der Symbolleiste');
+  const section = page.getByText('Mutschel in der Symbolleiste');
   await section.first().waitFor({ timeout: 20_000 });
   check(await page.getByText('installiert, noch nicht verbunden').isVisible(), 'Seite erkennt die Erweiterung');
 
@@ -75,7 +75,7 @@ try {
 
   // Auf Wunsch ein Bild des Abschnitts (ERWEITERUNG_BILD=<Datei>).
   if (process.env.ERWEITERUNG_BILD) {
-    const heading = page.getByText('Brezel in der Symbolleiste').first();
+    const heading = page.getByText('Mutschel in der Symbolleiste').first();
     await heading.scrollIntoViewIfNeeded();
     await page.locator('section', { has: heading }).last().screenshot({ path: process.env.ERWEITERUNG_BILD }).catch(() => page.screenshot({ path: process.env.ERWEITERUNG_BILD }));
   }
@@ -88,7 +88,7 @@ try {
   const badge = await sw(() => chrome.action.getBadgeText({}));
   check(/^\d/.test(badge), `Plakette zeigt den Vorrat („${badge}“)`);
   const title = await sw(() => chrome.action.getTitle({}));
-  check(title.includes('Brezeln') && title.includes('Rechtsklick'), 'Tooltip mit Vorrat und Bedienung');
+  check(title.includes('Mutscheln') && title.includes('Rechtsklick'), 'Tooltip mit Vorrat und Bedienung');
 
   // Abgleich und Web-App: Die Klicks der Erweiterung landen im Dorf der Seite.
   await sw(() => globalThis.bubProbe.syncNow());

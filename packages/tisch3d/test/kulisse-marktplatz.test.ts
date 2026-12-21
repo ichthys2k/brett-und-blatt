@@ -17,7 +17,7 @@ import {
 import { selectModelUrl } from '../src/figures/FigureModel';
 import { getFigureModel } from '../src/figures/catalog';
 
-describe('Kulisse „Marktplatz“ – Brezelbach bei Abendlicht (#1482, #1498)', () => {
+describe('Kulisse „Marktplatz“ – Mutschelbach bei Abendlicht (#1482, #1498)', () => {
   it('moduliert Laternen-Flackern sanft um die Grundhelligkeit', () => {
     const samples = Array.from({ length: 40 }, (_, i) => flickerIntensity(0.85, i * 0.25, 1.2));
     expect(Math.min(...samples)).toBeGreaterThan(0.7);

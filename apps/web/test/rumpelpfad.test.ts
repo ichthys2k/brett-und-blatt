@@ -355,3 +355,16 @@ describe('Rumpelpfad: bewegte Plattformen', () => {
     expect(Math.max(...rel) - Math.min(...rel)).toBeLessThan(0.02);
   });
 });
+
+describe('Rumpelpfad im Runden-Rahmen (A1 #2108)', () => {
+  it('round-report wird wie finish angenommen, andere Runden und Etappen nicht', () => {
+    const board = createBoard(3);
+    const ev = (over: Record<string, unknown>) => ({ type: 'round-report', report: { by: 'a', ms: 5000, points: 0, round: 3, stage: 'lauf', ...over } });
+    expect(isValidRumpelEvent(ev({}))).toBe(true);
+    expect(isValidRumpelEvent(ev({ ms: 1e9 }))).toBe(false);
+    expect(applyRumpelEvent(board, ev({}) as never)).toBe(true);
+    expect(applyRumpelEvent(board, ev({}) as never)).toBe(false);
+    expect(applyRumpelEvent(board, ev({ by: 'b', round: 2 }) as never)).toBe(false);
+    expect(applyRumpelEvent(board, ev({ by: 'b', stage: 'andere' }) as never)).toBe(false);
+  });
+});

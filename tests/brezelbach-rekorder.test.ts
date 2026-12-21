@@ -143,7 +143,7 @@ describe('Backzeit am Partieende (#825)', () => {
     expect(creditLearningRound('r3', 10, 10 * MIN, NOON)).toBeNull();
   });
 
-  it('Schalter der Leitung (#856): ist Brezelbach in einer Klasse des Passes abgeschaltet, gibt es keine Backzeit', () => {
+  it('Schalter der Leitung (#856): ist Mutschelbach in einer Klasse des Passes abgeschaltet, gibt es keine Backzeit', () => {
     data.set('brett-und-blatt:klassen', JSON.stringify([{ code: 'ABC123', name: 'Klasse 6b' }]));
     const seats = [human, bot('hard')];
     // erlaubt (oder noch unbekannt): wie sonst
