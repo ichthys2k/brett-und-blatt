@@ -96,7 +96,7 @@ export function ConsoleHome() {
     >
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
-        {featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) && <StadtEinstieg idPrefix="start" />}
+        {featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) && <StadtEinstieg idPrefix="start" autoFocus={!(snapshot && resumeInfo)} />}
         {!(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
           <KnsEmpty
             icon="🎲"
@@ -104,7 +104,7 @@ export function ConsoleHome() {
             text="Hier erscheinen später deine letzte Partie, deine zuletzt gespielten Spiele und deine Lieblinge."
             action={
               <div className="kns-resume-actions">
-                <KnsButton variant="primary" data-kns-autofocus data-kns-id="start:games" onClick={() => navigate(paths.home)}>
+                <KnsButton variant="primary" {...(featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) ? {} : { 'data-kns-autofocus': '' })} data-kns-id="start:games" onClick={() => navigate(paths.home)}>
                   Alle Spiele ansehen
                 </KnsButton>
                 <KnsButton data-kns-id="start:together" onClick={() => navigate(paths.online)}>

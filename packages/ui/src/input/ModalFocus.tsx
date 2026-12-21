@@ -41,7 +41,13 @@ export function ModalFocusManager() {
     const check = () => {
       frame = 0;
       const modal = topModal();
-      if (modal === openRef.current) return;
+      if (modal === openRef.current) {
+        // Ersetzt ein Klick den fokussierten Knopf im Fenster (z. B. „Gründen“ im Rathaus), fällt der Fokus auf `body`: dann
+        // greift Esc nicht mehr. Das Fenster selbst nimmt ihn zurück (Abnahme G, #2161).
+        const active = document.activeElement;
+        if (modal && (!active || active === document.body)) modal.focus({ preventScroll: true });
+        return;
+      }
       const previous = openRef.current;
       openRef.current = modal;
       if (modal) {

@@ -414,7 +414,7 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
     const gameId = tischSpiel(o);
     const spiel = TISCH_SPIELE.find((s) => s.id === gameId);
     const titel = spiel?.name ?? o.name;
-    const untertitel = `${o.name} (${spiel ? `${spiel.min}–${spiel.max} Spieler` : ''})`;
+    const untertitel = `${o.name}${spiel ? ` (${spiel.min === spiel.max ? `${spiel.min} Spieler` : `${spiel.min}–${spiel.max} Spieler`})` : ''}`;
     const status = r.tableStatus?.(gameId) ?? null;
     if (!r.tableStatus || !status) {
       return { titel, untertitel, buttons: r.onOpenGame ? [{ label: 'Spielen', run: () => r.onOpenGame?.(gameId, 'local') }] : [] };
@@ -806,8 +806,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             }
           : {})}
       />
+      {/* Orts-Panel: z-index 10 liegt über der Wisch-Ebene (7) und dem HUD (8), sonst fängt `w3d-touch-swipe` jeden Tipp auf die Knöpfe ab (Abnahme G, #2161). */}
       {panel && (
-        <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: lage.left, bottom: lage.bottom, width: lage.width, maxHeight: '60%', overflowY: 'auto', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)', zIndex: 5 }}>
+        <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: lage.left, bottom: lage.bottom, width: lage.width, maxHeight: '60%', overflowY: 'auto', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)', zIndex: 10 }}>
           <div style={{ font: '700 17px system-ui' }}>{panel.titel}</div>
           {panel.untertitel && <div style={{ opacity: 0.75, fontSize: 13 }}>{panel.untertitel}</div>}
           {panel.text && <div style={{ marginTop: 6 }}>{panel.text}</div>}

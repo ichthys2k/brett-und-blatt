@@ -18,7 +18,7 @@ import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
-import { dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
+import { TISCH_SPIELE, dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
 import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
 import { askRoomPublic, threeDGames } from '../../lib/dreiD';
 import { heuteZeilen, neuesteSpiele, ortAuskunft } from '../../lib/dorfMarkt';
@@ -332,7 +332,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const tableStatusFor = useCallback(
     (gameId: string) => {
       if (!tableRooms) return null;
-      const { text, action } = tableStatus(openRooms, gameId);
+      // Platzzahl des Spiels mitgeben: sonst stünde an jedem leeren Tisch „Frei, 2 Plätze“ (Skat, Vierer-Schach, Mäxle …).
+      const spiel = TISCH_SPIELE.find((s) => s.id === gameId);
+      const { text, action } = tableStatus(openRooms, gameId, spiel?.min, spiel?.max);
       return { text, action };
     },
     [openRooms, tableRooms],
