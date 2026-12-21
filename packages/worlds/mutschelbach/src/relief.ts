@@ -51,8 +51,8 @@ export function buildRelief(seedText: string = WELT_SEED): Relief {
     h = h * (1 - aw) + ACHALM_KUPPE * aw;
     // Echaz: Einschnitt; bei x = 0 liegt die Brücke auf Höhe 0.
     const d = echazDistance(x, z);
-    h = BETT_Y + (h - BETT_Y) * smooth(5, 24, d);
-    const bruecke = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(30, 50, d));
+    h = BETT_Y + (h - BETT_Y) * smooth(3, 15, d);
+    const bruecke = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
     h *= 1 - bruecke;
     // Stadt: Planierung auf Höhe 0 innerhalb der Mauer, weicher Rand.
     const rStadt = Math.max(Math.abs(x), Math.abs(z));

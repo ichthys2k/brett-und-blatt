@@ -5,14 +5,16 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 ## Umgesetzt (T0/T1)
 
 - `packages/worlds/mutschelbach/src/relief.ts`: reine Höhenfunktion `buildRelief(seed).y(x, z)` (plus `steigung`): Hügel, Planierung der Stadt auf Höhe 0, Achalm-Kegel mit ebener Kuppe für die Burg (`ACHALM_KUPPE`), Albtrauf im Süden, Echaz-Einschnitt mit Damm bei x = 0 (Brücke), abfallender Weltrand. Die Geografie (Achalm, Echaz, Albtrauf) liegt in `geografie.ts`.
-- `gelaende.ts` (rein) und `ui/Gelaende.tsx`: Kacheln von 64 m in vier Gitterweiten (2/4/8/16 m, Stufen bei 140/320/560 m), Low-Poly mit Dreiecksfarben nach Boden (`bodenAt`: Wiese, Acker, Sand, Fels), Röckchen statt Nahtflicken, Bau höchstens 5 ms je Bild, Wasserfläche auf `WASSER_Y`.
+- `gelaende.ts` (rein) und `ui/Gelaende.tsx`: Kacheln von 64 m in vier Gitterweiten (2/4/8/16 m, Stufen bei 110/260/480 m), Low-Poly mit Dreiecksfarben nach Boden (`bodenAt`: Wiese, Acker, Sand, Fels), Röckchen statt Nahtflicken, Bau höchstens 5 ms je Bild, Wasserfläche auf `WASSER_Y`.
 - `welt.ts`: `Welt.relief` und `Welt.gehe` (Kollision plus Steigungsgrenze `MAX_STEIGUNG` = 1, also 45°); `mitBlockern` baut Kollision und Gehen nach Editor-Änderungen neu.
 - `umland.ts`: keine Hex-Kacheln für Wiese, Hügel, Berg und Wasser mehr; Bäume und die Brücke sitzen auf dem Relief.
 - Mutschelbach hat eine eigene einfache Bewegung ohne Rapier; Hänge brauchen deshalb keinen Trimesh-Collider, die Fußhöhe ist `relief.y`. Rapier würde erst mit Springen nötig.
 
 ## Offen (T2–T5)
 
-- Feinschliff Darstellung: Wege, weichere Fernsicht, Dreiecksbudget auf Handy messen; die Echaz ist noch recht breit.
+- Feinschliff Darstellung: Wege, weichere Fernsicht.
+- **Messung (21.12., Rechner ohne GPU):** rund um den Spawn 516 Kacheln und etwa 94 000 Dreiecke (Test `gelaende.test.ts` hält unter 110 000). Bau einer Kachel: 3,9 ms bei 2 m, 0,5 ms bei 4 m, 0,15 ms bei 8 m, 0,05 ms bei 16 m; auf einem Handy ist die feinste Stufe wohl drei- bis viermal langsamer, also ein möglicher Ruckler beim Nachladen (Abhilfe: Höhen zwischenspeichern oder im Worker bauen). Bilder je Sekunde lassen sich ohne GPU nicht messen; Mutschelbach hat keine VR-Ansicht, der Quest-Nachbau (`scripts/welt-vr-messung.mjs`) deckt es nicht ab. Handy und Quest bitte von Hand prüfen.
+- Die Echaz ist seit 21.12. schmal (rund 10 m Wasserbreite, Ufer flacher auslaufend).
 - Spielgefühl: Rutschen an steilen Hängen, Schrittgeräusche je Boden, Wegfindung mit Gefälle, Minikarte mit Höhenlinien.
 - Mehrspieler: Server prüft die Fußhöhe mit derselben Funktion (`WorldStage` sendet `relief.y`).
 - Formen (Delta-Raster, Welt-Editor): Der Editor-Tausch von Hex-Kacheln (E3) hat in Mutschelbach keine Kacheln mehr zum Tauschen.
