@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl7-04-merkkaesten","name":"Biologie Klasse 7 – Verdauung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-04:mk-weg	Brett & Blatt::Biologie::Verdauung	Die Nahrung wandert vom Mund durch die {{c1::Speiseröhre}} in den Magen und von dort in den {{c2::Dünndarm}}.	Der Weg durch den Körper	Danach folgen Dickdarm und After.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:mk-zerlegen	Brett & Blatt::Biologie::Verdauung	Bei der Verdauung werden große Nährstoffteilchen in kleine {{c1::Bausteine}} zerlegt, die durch die {{c2::Darmwand}} passen.	Warum wir verdauen	Aus Stärke wird zum Beispiel Traubenzucker.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:mk-speichel	Brett & Blatt::Biologie::Verdauung	Im Mund beginnt der Abbau der {{c1::Stärke}} durch ein Enzym aus dem {{c2::Speichel}}.	Verdauung im Mund	Langes Kauen lässt Brot süß schmecken.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:mk-magen	Brett & Blatt::Biologie::Verdauung	Im Magen tötet {{c1::Salzsäure}} viele Keime, und das Enzym Pepsin beginnt, {{c2::Eiweiße}} zu spalten.	Der Magen	Eine Schleimschicht schützt die Wand.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:mk-galle	Brett & Blatt::Biologie::Verdauung	Die {{c1::Leber}} bildet Gallensaft, die {{c2::Gallenblase}} speichert ihn.	Galle	Der Gallensaft verteilt Fette in kleine Tröpfchen.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:mk-enzyme	Brett & Blatt::Biologie::Verdauung	Jedes Enzym passt wie ein {{c1::Schlüssel}} zum Schloss nur zu einem bestimmten Stoff und wird dabei nicht {{c2::verbraucht}}.	Wie Enzyme arbeiten	Lipase spaltet Fette, aber keine Stärke.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:mk-duenndarm	Brett & Blatt::Biologie::Verdauung	Falten, Zotten und Mikrovilli vergrößern die {{c1::Oberfläche}} des Dünndarms, sodass mehr Bausteine ins {{c2::Blut}} gelangen können.	Aufnahme im Dünndarm	Fette gelangen zuerst in die Lymphe.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:mk-dickdarm	Brett & Blatt::Biologie::Verdauung	Der Dickdarm gewinnt {{c1::Wasser}} und Mineralsalze zurück, der Rest verlässt den Körper als {{c2::Kot}}.	Im Dickdarm	Darmbakterien bauen dort einen Teil der Ballaststoffe ab.			fach::biologie klasse::7 niveau::g niveau::m niveau::e

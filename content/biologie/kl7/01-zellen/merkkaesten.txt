@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl7-01-merkkaesten","name":"Biologie Klasse 7 – Zellen und Mikroskop (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-01:mk-mikroskop-teile	Brett & Blatt::Biologie::Zellen und Mikroskop	Man schaut durch das {{c1::Okular::Linse am Auge}}. Dicht über dem Präparat sitzt das {{c2::Objektiv::Linse unten}}.	Zwei Linsen	Beide zusammen ergeben die Gesamtvergrößerung.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:mk-gesamt	Brett & Blatt::Biologie::Zellen und Mikroskop	Die Gesamtvergrößerung erhält man, indem man die Vergrößerung von Okular und Objektiv {{c1::multipliziert::Rechenart}}.	Vergrößerung berechnen	Ein Okular 10× und ein Objektiv 40× ergeben 400×.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:mk-pflanze-tier	Brett & Blatt::Biologie::Zellen und Mikroskop	Nur Pflanzenzellen haben eine feste {{c1::Zellwand}} und grüne {{c2::Chloroplasten::Ort der Fotosynthese}}.	Pflanze und Tier im Vergleich	Zellkern, Zellmembran und Zellplasma besitzen dagegen beide.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:mk-kern-membran	Brett & Blatt::Biologie::Zellen und Mikroskop	Der {{c1::Zellkern}} enthält die Erbinformation. Die {{c2::Zellmembran}} umschließt das Zellplasma und lässt nur bestimmte Stoffe durch.	Steuerung und Grenze	Beides findet man in Tier- und Pflanzenzellen.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:mk-energie	Brett & Blatt::Biologie::Zellen und Mikroskop	Im {{c1::Mitochondrium}} wird aus Nährstoffen Energie freigesetzt. In der {{c2::Vakuole}} einer Pflanzenzelle liegt der Zellsaft.	Energie und Speicher	Muskelzellen brauchen viel Energie und haben deshalb besonders viele davon.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-01:mk-wachstum	Brett & Blatt::Biologie::Zellen und Mikroskop	Lebewesen wachsen, weil sich ihre Zellen {{c1::teilen}} und danach wieder {{c2::größer::kleiner oder größer?}} werden.	Wie Lebewesen wachsen	Aus einer befruchteten Eizelle entsteht so ein ganzer Körper.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:mk-spezialisiert	Brett & Blatt::Biologie::Zellen und Mikroskop	Der Bau einer Zelle passt zu ihrer {{c1::Aufgabe}}: Eine Wurzelhaarzelle vergrößert ihre {{c2::Oberfläche}} und nimmt so mehr Wasser auf.	Bau und Funktion	Auch Nerven- und Muskelzellen zeigen diesen Zusammenhang.			fach::biologie klasse::7 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl6-01-merkkaesten","name":"Biologie Klasse 6 – Pflanzenfamilien und Samenausbreitung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-01:mk-kreuz	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Bei Kreuzblütlern stehen {{c1::vier::Zahl}} Kronblätter über Kreuz. Ihre Früchte heißen {{c2::Schoten}} oder Schötchen.	Familie mit vier Kronblättern	Raps, Senf und Hirtentäschel gehören dazu.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:mk-lippen	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Lippenblütler haben meist einen {{c1::vierkantigen::Form}} Stängel. Ihre Krone ist in Ober- und {{c2::Unterlippe}} geteilt.	Stängel und Blüte	Beispiele sind Taubnessel, Salbei und Minze.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:mk-korb	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Bei Korbblütlern bilden viele kleine Blüten ein {{c1::Körbchen}}. Die inneren Blüten der Sonnenblume sind {{c2::Röhrenblüten}}.	Viele sind eins	Am Rand der Sonnenblume sitzen große gelbe Zungenblüten.			fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-01:mk-wind	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Früchte, die der Wind verbreitet, sind sehr {{c1::leicht::Gewicht}} und haben oft {{c2::Flügel}} oder Haare.	Mit dem Wind unterwegs	Ahorn und Löwenzahn zeigen beide Bauweisen.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:mk-tiere	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Saftige Früchte werden von Tieren {{c1::gefressen}}. Klettfrüchte bleiben dagegen mit {{c2::Häkchen}} im Fell hängen.	Tiere als Transporteure	Vögel verbreiten so Kirschen und Holunder.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:mk-selbst	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Beim Springkraut steht die Frucht unter {{c1::Spannung}}. Die Kokosnuss dagegen wird durch {{c2::Wasser}} verbreitet.	Ohne Tier und Wind	Beide kommen ohne Flügel und Haken aus.			fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-01:mk-baeume	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	{{c1::Nadelbäume}} bilden meist Zapfen. Fast alle sind immergrün, nur die {{c2::Lärche}} wird im Winter kahl.	Grün oder kahl im Winter	Fichte, Tanne und Kiefer behalten ihr Grün.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:mk-schmett	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Die Krone eines Schmetterlingsblütlers besteht aus Fahne, zwei {{c1::Flügeln}} und dem {{c2::Schiffchen}}. Die Frucht ist eine Hülse.	Erbse und Verwandte	Auch Ginster und Wicke sind so gebaut.			fach::biologie klasse::6 niveau::e

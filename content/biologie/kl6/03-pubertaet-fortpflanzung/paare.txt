@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl6-03-paare","name":"Biologie Klasse 6 – Pubertät und Fortpflanzung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-03:p-eierstock	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Eierstock	Reifung der Eizellen	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-eileiter	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Eileiter	Weg der Eizelle zur Gebärmutter	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-gebaermutter	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Gebärmutter	Ort, an dem das Kind heranwächst	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-hoden	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Hoden	Bildung der Spermien	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-nebenhoden	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Nebenhoden	Speicher für reifende Spermien	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-03:p-samenleiter	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Samenleiter	Transport der Spermien zur Harnröhre	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-prostata	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Vorsteherdrüse	Flüssigkeit, die Spermien beweglich macht	fach::biologie klasse::6 niveau::e
+bub:biologie:kl6-03:p-eisprung	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Eisprung	Eizelle verlässt den Eierstock	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-menstruation	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Menstruation	Abstoßen der Gebärmutterschleimhaut	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-befruchtung	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Befruchtung	Verschmelzen zweier Keimzellkerne	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-einnistung	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Einnistung	Keim setzt sich in der Schleimhaut fest	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-03:p-fruchtwasser	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Fruchtwasser	Dämpfung von Stößen	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-kehlkopf	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Wachsender Kehlkopf	Tiefere Stimme	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-talg	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Aktivere Talgdrüsen	Fettigere Haut und Pickel	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:p-testosteron	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Testosteron	Geschlechtshormon aus den Hoden	fach::biologie klasse::6 niveau::e

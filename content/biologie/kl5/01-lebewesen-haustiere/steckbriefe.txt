@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"biologie-kl5-01-steckbriefe","name":"Biologie Klasse 5 – Lebewesen und Haustiere (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-01:st-hund	Brett & Blatt::Biologie::Lebewesen und Haustiere	haustiere:hund	Heim- und Nutztiere			Hund		Tragzeit in Tagen (ungefähr)	63	Tage	true																					Vom Wolf abstammender Zehengänger mit feiner Nase.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:st-rind	Brett & Blatt::Biologie::Lebewesen und Haustiere	haustiere:rind	Heim- und Nutztiere			Rind		Tragzeit in Tagen (ungefähr)	280	Tage	true																					Wiederkäuer, dessen Wildform der Auerochse ist.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:st-schwein	Brett & Blatt::Biologie::Lebewesen und Haustiere	haustiere:schwein	Heim- und Nutztiere			Schwein		Tragzeit in Tagen (ungefähr)	115	Tage	true																					Allesfresser, der mit seiner Rüsselscheibe im Boden wühlt.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:st-pferd	Brett & Blatt::Biologie::Lebewesen und Haustiere	haustiere:pferd	Heim- und Nutztiere			Pferd		Tragzeit in Tagen (ungefähr)	335	Tage	true																					Fluchttier, das auf einer Zehe je Bein läuft.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:st-schaf	Brett & Blatt::Biologie::Lebewesen und Haustiere	haustiere:schaf	Heim- und Nutztiere			Schaf		Tragzeit in Tagen (ungefähr)	150	Tage	true																					Wiederkäuer, der Wolle und Milch liefert.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:st-kaninchen	Brett & Blatt::Biologie::Lebewesen und Haustiere	haustiere:kaninchen	Heim- und Nutztiere			Kaninchen		Tragzeit in Tagen (ungefähr)	31	Tage	true																					Geselliges Tier, dessen Wildform Baue gräbt.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:st-goldhamster	Brett & Blatt::Biologie::Lebewesen und Haustiere	haustiere:goldhamster	Heim- und Nutztiere			Goldhamster		Tragzeit in Tagen (ungefähr)	16	Tage	true																					Nachtaktiver Nager mit Backentaschen.			fach::biologie klasse::5 niveau::g niveau::m niveau::e

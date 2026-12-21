@@ -11,7 +11,7 @@ bub:erdkunde:kl10-03:p-deich	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Deic
 bub:erdkunde:kl10-03:p-buhne	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Buhne	Quer ins Meer gebauter Damm gegen Sandverlust	fach::erdkunde klasse::10 niveau::m niveau::e
 bub:erdkunde:kl10-03:p-wellenbrecher	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Wellenbrecher	Bauwerk vor dem Ufer, das die Brandung schwächt	fach::erdkunde klasse::10 niveau::m niveau::e
 bub:erdkunde:kl10-03:p-warft	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Warft	Aufgeschütteter Wohnhügel auf den Halligen	fach::erdkunde klasse::10 niveau::m niveau::e
-bub:erdkunde:kl10-03:p-salzwiese	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Salzwiese	Bewachsenes Vorland, das bei hohem Wasser überflutet	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:p-salzwiese	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Salzwiese	Bewachsenes Vorland, das bei hohem Wasser überflutet wird	fach::erdkunde klasse::10 niveau::m niveau::e
 bub:erdkunde:kl10-03:p-duene	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Düne	Vom Wind aufgehäufter Sandwall am Strand	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
 bub:erdkunde:kl10-03:p-landeis	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Schmelzendes Landeis	Bringt zusätzliches Wasser ins Meer	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
 bub:erdkunde:kl10-03:p-meereis	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Schmelzendes Meereis	Legt dunkle Wasserfläche frei	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e

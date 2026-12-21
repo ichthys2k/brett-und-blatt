@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl7-03-begriffe","name":"Biologie Klasse 7 – Ernährung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-03:b-naehrstoff	Brett & Blatt::Biologie::Ernährung	Nährstoff	Bestandteil der Nahrung, den der Körper zum Leben, Wachsen oder als Energiequelle braucht.	Nahrung<br>Essen<br>Fett<br>Eiweiß<br>Energie	Kohlenhydrate gehören dazu			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-kohlenhydrate	Brett & Blatt::Biologie::Ernährung	Kohlenhydrate	Stoffgruppe, zu der Zucker und Stärke gehören.	Zucker<br>Stärke<br>Brot<br>Nudeln<br>Energie	Traubenzucker ist eines davon		Kohlehydrate	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-eiweiss	Brett & Blatt::Biologie::Ernährung	Eiweiß	Stoff aus langen Ketten von Aminosäuren, der vor allem zum Aufbau von Zellen dient.	Protein<br>Ei<br>Muskel<br>Aminosäure<br>Fleisch	Auf Verpackungen steht oft das Fremdwort dafür		Protein<br>Eiweiße<br>Proteine	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-fett	Brett & Blatt::Biologie::Ernährung	Fett	Nährstoff mit dem höchsten Energiegehalt je Gramm, der sich nicht in Wasser löst.	Öl<br>Butter<br>Speicher<br>Energie<br>Fettsäure	Öl ist bei Raumtemperatur eine flüssige Form davon		Fette	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-aminosaeure	Brett & Blatt::Biologie::Ernährung	Aminosäure	Kleiner Baustein, aus dem lange Eiweißketten zusammengesetzt sind.	Protein<br>Kette<br>Baustein<br>Muskel<br>essenziell	Es gibt rund zwanzig Sorten davon		Aminosäuren	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:b-vitamin	Brett & Blatt::Biologie::Ernährung	Vitamin	Wirkstoff, der in kleinen Mengen lebensnotwendig ist und keine Energie liefert.	Obst<br>Gemüse<br>Buchstabe<br>gesund<br>Mangel	Man benennt sie mit Buchstaben		Vitamine	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-mineralstoff	Brett & Blatt::Biologie::Ernährung	Mineralstoff	Anorganische Substanz wie Calcium oder Iod, die der Körper in kleinen Mengen braucht.	Calcium<br>Eisen<br>Salz<br>Iod<br>Knochen	Eisen ist ein Beispiel		Mineralstoffe<br>Mineral	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-ballaststoff	Brett & Blatt::Biologie::Ernährung	Ballaststoffe	Pflanzenfasern, die der Mensch kaum verdauen kann und die den Darm anregen.	Faser<br>Vollkorn<br>Darm<br>Gemüse<br>verdauen	Vollkornprodukte sind reich daran		Ballaststoff	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-brennwert	Brett & Blatt::Biologie::Ernährung	Brennwert	Angabe, wie viel Energie in einer bestimmten Menge eines Lebensmittels steckt.	Kilojoule<br>Kalorien<br>Energie<br>Packung<br>Fett	Er wird in kJ angegeben		Energiegehalt	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-grundumsatz	Brett & Blatt::Biologie::Ernährung	Grundumsatz	Bedarf an Energie bei völliger Ruhe, um Atmung, Herzschlag und Wärme zu erhalten.	Ruhe<br>Schlaf<br>Energie<br>Kalorien<br>Herz	Gemessen wird er liegend und nüchtern			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:b-leistungsumsatz	Brett & Blatt::Biologie::Ernährung	Leistungsumsatz	Zusätzlicher Energiebedarf durch Bewegung, Arbeit und andere Tätigkeiten.	Sport<br>Arbeit<br>Bewegung<br>Energie<br>zusätzlich	Er hängt stark vom Alltag ab		Arbeitsumsatz	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:b-gesamtumsatz	Brett & Blatt::Biologie::Ernährung	Gesamtumsatz	Alles, was ein Mensch an einem Tag an Energie verbraucht.	Tag<br>Energie<br>Summe<br>Grund<br>Leistung	Zwei Teile werden dafür addiert			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:b-baustoffe	Brett & Blatt::Biologie::Ernährung	Baustoffe	Nahrungsbestandteile, aus denen neue Zellen und Gewebe entstehen.	Zellen<br>Wachstum<br>Eiweiß<br>Knochen<br>Muskel	Vor allem im Wachstum sind sie wichtig		Baustoff	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:b-betriebsstoffe	Brett & Blatt::Biologie::Ernährung	Betriebsstoffe	Nahrungsbestandteile, die in den Zellen abgebaut werden und so Energie liefern.	Energie<br>Kraft<br>Zucker<br>Fett<br>Wärme	Vergleichbar mit dem Kraftstoff eines Autos		Betriebsstoff	fach::biologie klasse::7 niveau::g niveau::m niveau::e

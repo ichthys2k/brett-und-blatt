@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl5-03-merkkaesten","name":"Biologie Klasse 5 – Fische, Amphibien und Reptilien (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-03:mk-atmung-fisch	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Fische atmen mit {{c1::Kiemen}}. Das Atemwasser gelangt durch das {{c2::Maul}} hinein.	So atmet ein Fisch	Unter dem Kiemendeckel strömt das Wasser wieder hinaus.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:mk-schweben	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Mit der gasgefüllten {{c1::Schwimmblase}} kann ein Fisch im Wasser schweben.	Leben in der Tiefe	Viele Knochenfische besitzen dieses Organ, Haie dagegen nicht.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:mk-befruchtung-fisch	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Bei Fröschen und den meisten Fischen findet die Befruchtung {{c1::außerhalb::innerhalb oder außerhalb?}} des Körpers statt.	Nachwuchs im Wasser	Die Spermien schwimmen im Wasser zu den Eiern.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:mk-froschentwicklung	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Aus dem Froschlaich schlüpfen {{c1::Kaulquappen}}. Ihre Verwandlung zum Frosch heißt {{c2::Metamorphose}}.	Vom Ei zum Frosch	Dabei wachsen Beine, und der Schwanz verschwindet.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:mk-lurchatmung	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Erwachsene Frösche atmen mit einfachen {{c1::Lungen}} und zusätzlich durch die feuchte {{c2::Haut}}.	Atmen an Land und im Wasser	Unter Wasser hilft beim Ruhen vor allem die zweite Art der Atmung.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:mk-reptil-merkmale	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Reptilien haben eine trockene Haut mit Schuppen aus {{c1::Horn}} und atmen mit {{c2::Lungen}}.	An das Land angepasst	Deshalb können sie auch an heißen, trockenen Orten leben.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:mk-reptil-ei	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Bei Reptilien ist die Befruchtung eine {{c1::innere::innere oder äußere?}}. Die Eier haben eine schützende {{c2::Schale}}.	Fortpflanzung an Land	Manche Arten, etwa die Waldeidechse, bringen auch lebende Junge zur Welt.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:mk-schutz	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Amphibien brauchen zum Laichen saubere {{c1::Gewässer}}. Krötenzäune schützen die Tiere vor dem {{c2::Straßenverkehr}}.	Lurche schützen	Helferinnen und Helfer tragen die Tiere in Eimern über die Fahrbahn.			fach::biologie klasse::5 niveau::g niveau::m niveau::e

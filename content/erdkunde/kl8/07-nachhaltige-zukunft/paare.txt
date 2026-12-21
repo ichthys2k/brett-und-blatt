@@ -16,7 +16,7 @@ bub:erdkunde:kl8-07:p-leihladen	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Leih
 bub:erdkunde:kl8-07:p-mehrweg	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Mehrwegflasche	Befüllen, zurückgeben, neu befüllen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
 bub:erdkunde:kl8-07:p-carlowitz	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Hans Carl von Carlowitz	Schrift zur Waldnutzung, 1713	fach::erdkunde klasse::8 niveau::e
 bub:erdkunde:kl8-07:p-brundtland	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Brundtland-Bericht	Bekannte Begriffsbestimmung, 1987	fach::erdkunde klasse::8 niveau::e
-bub:erdkunde:kl8-07:p-rio	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Umweltgipfel in Rio	Beschluss der Agenda 21	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-07:p-rio	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Umweltgipfel in Rio, 1992	Beschluss der Agenda 21	fach::erdkunde klasse::8 niveau::e
 bub:erdkunde:kl8-07:p-regional	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Obst aus der Region	Kurze Transportwege	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
 bub:erdkunde:kl8-07:p-suffizienz	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Kleidung länger tragen	Suffizienz im Alltag	fach::erdkunde klasse::8 niveau::e
 bub:erdkunde:kl8-07:p-effizienz	Brett & Blatt::Erdkunde::Zukunftsgestaltung	Alte Heizpumpe austauschen	Effizienz durch Technik	fach::erdkunde klasse::8 niveau::e

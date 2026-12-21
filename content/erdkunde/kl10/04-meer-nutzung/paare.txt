@@ -19,6 +19,6 @@ bub:erdkunde:kl10-04:p-knollen	Brett & Blatt::Erdkunde::Nutzung und Gefährdung 
 bub:erdkunde:kl10-04:p-sand	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Sandabbau vor der Küste	Baustoff aus dem Meeresboden	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
 bub:erdkunde:kl10-04:p-gezeiten	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Gezeitenkraftwerk	Strom aus Ebbe und Flut	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
 bub:erdkunde:kl10-04:p-plattform	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Bohrplattform	Förderung von Erdöl und Erdgas	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
-bub:erdkunde:kl10-04:p-anker	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Ankern im Seegras	Risse in Unterwasserwiesen	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-anker	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Ankern im Seegras	Reißt Lücken in Unterwasserwiesen	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
 bub:erdkunde:kl10-04:p-duenen	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Trampelpfade in Dünen	Wind kann den Sand forttragen	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
 bub:erdkunde:kl10-04:p-klaer	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Kläranlagen an Urlaubsorten	Weniger Nährstoffe und Keime im Meer	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e

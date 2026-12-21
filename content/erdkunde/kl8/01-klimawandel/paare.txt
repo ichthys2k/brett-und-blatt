@@ -18,7 +18,7 @@ bub:erdkunde:kl8-01:p-duerre	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen
 bub:erdkunde:kl8-01:p-windrad	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Windrad	erzeugt Strom aus bewegter Luft	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
 bub:erdkunde:kl8-01:p-torf	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Torf	Pflanzenreste, die im nassen Moor kaum verrotten	fach::erdkunde klasse::8 niveau::m niveau::e
 bub:erdkunde:kl8-01:p-deich	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Deich	Wall gegen Sturmfluten an der Küste	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
-bub:erdkunde:kl8-01:p-paris	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Abkommen von Paris	Klimaziel aller Staaten von 2015	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:p-paris	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Abkommen von Paris	Klimavertrag fast aller Staaten von 2015	fach::erdkunde klasse::8 niveau::m niveau::e
 bub:erdkunde:kl8-01:p-ipcc	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Weltklimarat (IPCC)	fasst den Stand der Klimaforschung zusammen	fach::erdkunde klasse::8 niveau::e
 bub:erdkunde:kl8-01:p-atmosphaere	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Troposphäre	unterste Schicht der Lufthülle mit dem Wetter	fach::erdkunde klasse::8 niveau::e
 bub:erdkunde:kl8-01:p-solar	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Solaranlage	macht aus Sonnenlicht Strom oder warmes Wasser	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

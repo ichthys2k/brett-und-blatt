@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl5-04-paare","name":"Biologie Klasse 5 – Vögel und Jahreszeiten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-04:p-deckfeder	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Deckfeder	gibt dem Körper die glatte Form	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-daune	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Daunenfeder	hält warme Luft am Körper	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-schwung	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Schwungfeder	bildet die Fläche des Flügels	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-steuer	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Steuerfeder	lenkt und bremst am Schwanz	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-igel	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Igel im Winter	Winterschlaf	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-eichhoernchen	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Eichhörnchen im Winter	Winterruhe	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-grasfrosch	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Grasfrosch im Winter	Kältestarre	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-schwalbe	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Rauchschwalbe im Winter	Vogelzug	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-fische	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Haut der Fische	Schuppen mit Schleim	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-amphibien	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Haut der Amphibien	nackt und feucht	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-reptilien	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Haut der Reptilien	trockene Hornschuppen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-voegel	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Haut der Vögel	Federkleid	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-saeuger	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Haut der Säugetiere	Haare oder Fell	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-rotkehlchen	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Rotkehlchen	orangerote Brust und Kehle	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-amsel	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Amselmännchen	schwarz mit gelbem Schnabel	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-elster	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Elster	schwarz-weiß mit langem Schwanz	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:p-kuckuck	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Kuckuck	legt Eier in fremde Nester	fach::biologie klasse::5 niveau::m niveau::e

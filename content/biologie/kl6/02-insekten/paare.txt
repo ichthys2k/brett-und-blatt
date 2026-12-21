@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl6-02-paare","name":"Biologie Klasse 6 – Insekten und andere Wirbellose (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-02:p-heuschrecke	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Hinterbein der Heuschrecke	Sprungbein	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-maulwurfsgrille	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Vorderbein der Maulwurfsgrille	Grabbein	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-gelbrand	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Hinterbein des Gelbrandkäfers	Schwimmbein	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-gottesanbeterin	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Vorderbein der Gottesanbeterin	Fangbein	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-bienenbein	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Hinterbein der Honigbiene	Sammelbein	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-laufkaefer	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Bein des Laufkäfers	Laufbein	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-mundkaefer	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Mundwerkzeuge des Maikäfers	beißend-kauend	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-mundmuecke	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Mundwerkzeuge der Stechmücke	stechend-saugend	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-mundfliege	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Mundwerkzeuge der Stubenfliege	Tupfrüssel	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-mundfalter	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Mundwerkzeuge des Tagfalters	Saugrüssel zum Einrollen	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-mundbiene	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Mundwerkzeuge der Honigbiene	leckend-saugend	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-raupe	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Larve eines Schmetterlings	Raupe	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-engerling	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Larve eines Maikäfers	Engerling	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-made	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Larve einer Fliege	Made	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:p-spinnentier	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Kreuzspinne	Spinnentiere	fach::biologie klasse::6 niveau::e
+bub:biologie:kl6-02:p-krebstier	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Wasserfloh	Krebstiere	fach::biologie klasse::6 niveau::e

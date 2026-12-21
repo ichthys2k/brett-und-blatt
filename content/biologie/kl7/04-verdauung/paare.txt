@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl7-04-paare","name":"Biologie Klasse 7 – Verdauung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-04:p-mund	Brett & Blatt::Biologie::Verdauung	Mundhöhle	Kauen und Einspeicheln	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-speiseroehre	Brett & Blatt::Biologie::Verdauung	Speiseröhre	Transport zum Magen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-magen	Brett & Blatt::Biologie::Verdauung	Magen	saurer Verdauungssaft	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-duenndarm	Brett & Blatt::Biologie::Verdauung	Dünndarm	Aufnahme der Nährstoffbausteine	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-dickdarm	Brett & Blatt::Biologie::Verdauung	Dickdarm	Rückgewinnung von Wasser	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-after	Brett & Blatt::Biologie::Verdauung	After	Ausscheiden des Kots	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-leber	Brett & Blatt::Biologie::Verdauung	Leber	Bildung des Gallensafts	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:p-gallenblase	Brett & Blatt::Biologie::Verdauung	Gallenblase	Speicher für Galle	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:p-bsd	Brett & Blatt::Biologie::Verdauung	Bauchspeicheldrüse	Saft mit vielen Enzymen	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:p-amylase	Brett & Blatt::Biologie::Verdauung	Amylase	spaltet Stärke	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:p-pepsin	Brett & Blatt::Biologie::Verdauung	Pepsin	spaltet Eiweiß im Magen	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:p-lipase	Brett & Blatt::Biologie::Verdauung	Lipase	spaltet Fett	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:p-staerke	Brett & Blatt::Biologie::Verdauung	Baustein der Stärke	Traubenzucker	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-eiweiss	Brett & Blatt::Biologie::Verdauung	Bausteine der Eiweiße	Aminosäuren	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:p-fett	Brett & Blatt::Biologie::Verdauung	Bausteine der Fette	Glycerin und Fettsäuren	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:p-zotten	Brett & Blatt::Biologie::Verdauung	Darmzotten	vergrößerte Aufnahmefläche	fach::biologie klasse::7 niveau::m niveau::e

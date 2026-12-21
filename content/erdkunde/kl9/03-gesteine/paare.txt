@@ -22,3 +22,4 @@ bub:erdkunde:kl9-03:p-marmor	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Mar
 bub:erdkunde:kl9-03:p-quarzit	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Quarzit	umgewandelter Quarzsandstein	fach::erdkunde klasse::9 niveau::e
 bub:erdkunde:kl9-03:p-gneis	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Gneis	gebändertes Umwandlungsgestein	fach::erdkunde klasse::9 niveau::e
 bub:erdkunde:kl9-03:p-schiefer	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Tonschiefer	spaltet in dünne Platten	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-kalkstein	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Kalkstein	verfestigter Schlamm aus Schalenresten	fach::erdkunde klasse::9 niveau::e
