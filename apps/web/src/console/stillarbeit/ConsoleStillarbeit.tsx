@@ -1,16 +1,18 @@
 import { DEFAULT_CALM_SETTINGS, INITIAL_CALM, MAX_ANIMALS, SECONDS_RANGE, SPIKE_RANGE, TARGET_RANGE, calmProgress, smoothLevel, stepCalm, type CalmSettings, type CalmState } from '@brett-und-blatt/quests';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsSliderRow, KnsToggleRow, askConfirm } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadClasses } from '../../lib/classes';
+import { classAct, loadClasses } from '../../lib/classes';
+import type { ClassView } from '@brett-und-blatt/online';
 import { useFeature } from '../../lib/features';
 import { paths } from '../../lib/router';
 import { FREE_MEADOW, addAnimals, animalsOf, clearMeadow, loadStill, saveStill, type StillState } from '../../lib/stillarbeit';
-import { recentCompanions } from '../../lib/stillCompanions';
+import { classCompanions, recentCompanions } from '../../lib/stillCompanions';
 import { micAvailable, startMicMeter, type MicFailure, type MicMeter } from '../../lib/stillarbeitMic';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { FeatureOffRow } from '../FeatureOff';
 import { Meadow } from './Meadow';
 import './stillarbeit.css';
+import { pollWhileVisible } from '../../lib/pollVisible';
 
 /*
  * Stillarbeits-Tiere (#1771): Die Lehrkraft öffnet die Wiese am Beamer. Solange es im Raum leise ist, kommen nach und nach Tiere; bei Lärm
@@ -36,7 +38,27 @@ export function ConsoleStillarbeit() {
   });
   const meadow = state.current;
   // Die Begleittiere der zuletzt benutzten Pässe (nur lokal gelesen); ohne sie oder bei „aus“ bleiben die einfachen Wiesentiere.
-  const companions = useMemo(() => (state.companions ? recentCompanions() : []), [state.companions]);
+  const ownCompanions = useMemo(() => (state.companions ? recentCompanions() : []), [state.companions]);
+  // Mit Schalter `stillarbeit-klassentiere` und gewählter Klasse: die Tiere der zuletzt angemeldeten Kinder (nur die Leitung bekommt sie vom Server).
+  const classTiere = useFeature('stillarbeit-klassentiere', meadow === FREE_MEADOW ? null : meadow);
+  const [classView, setClassView] = useState<ClassView | null>(null);
+  useEffect(() => {
+    setClassView(null);
+    if (!state.companions || !classTiere || meadow === FREE_MEADOW) return;
+    let alive = true;
+    const load = () =>
+      void classAct(meadow, 'view').then((reply) => {
+        if (alive && reply.ok) setClassView(reply.view);
+      });
+    load();
+    const stop = pollWhileVisible(load, 90_000);
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [state.companions, classTiere, meadow]);
+  const fromClass = useMemo(() => (classTiere && meadow !== FREE_MEADOW ? classCompanions(classView) : []), [classTiere, meadow, classView]);
+  const companions = fromClass.length > 0 ? fromClass : ownCompanions;
   const micAllowed = useFeature('stillarbeit-mikrofon', meadow === FREE_MEADOW ? null : meadow);
   const [running, setRunning] = useState(false);
   const [beamer, setBeamer] = useState(false);
@@ -330,7 +352,7 @@ export function ConsoleStillarbeit() {
               />
               <KnsToggleRow
                 label="Begleittiere der Pässe"
-                hint="Auf der Wiese laufen die Begleittiere der Pässe, die zuletzt auf diesem Gerät benutzt wurden, neueste zuerst. Es werden keine Namen gezeigt und nichts gesendet. Ohne Pässe mit Tier kommen die einfachen Wiesentiere."
+                hint={classTiere && meadow !== FREE_MEADOW ? 'Auf der Wiese laufen die Begleittiere der Kinder, die sich zuletzt in dieser Klasse angemeldet haben, neueste zuerst (höchstens 12). Es werden keine Namen gezeigt. Ohne Tiere der Klasse laufen die Tiere der Pässe dieses Geräts, sonst die einfachen Wiesentiere.' : 'Auf der Wiese laufen die Begleittiere der Pässe, die zuletzt auf diesem Gerät benutzt wurden, neueste zuerst. Es werden keine Namen gezeigt und nichts gesendet. Ohne Pässe mit Tier kommen die einfachen Wiesentiere.'}
                 checked={state.companions}
                 onChange={(on) => {
                   const next = { ...state, companions: on };
