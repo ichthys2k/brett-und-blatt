@@ -773,13 +773,13 @@ Die 3D-Modelle und Farbtafeln stammen aus den Asset-Paketen von [Kenney](https:/
 3D-Spielfiguren für den Web-3D- und VR-Tisch (`packages/tisch3d/src/figures/modelle/`, #1457) werden lokal über die Pipeline `docs/grafik/lokal-erzeugen-3d.md` erzeugt (FLUX.2 [klein] 4B Base Apache-2.0 + Stil-LoRA `bub-stil` → BiRefNet MIT → TRELLIS.2 MIT → Blender → glTF Transform + meshoptimizer) und nur über `node scripts/3d/uebernehmen.mjs` aufgenommen (`packages/tisch3d/src/figures/modelle.json`, geprüft durch `tests/3d-figuren.test.ts`). Vorlagebilder, Rohmodelle und `.blend`-Dateien liegen ausschließlich im privaten Repo `ichthys2k/brett-und-blatt-grafik` (`originale/3d/`). Selbst erzeugte Figuren stehen unter **CC BY-SA 4.0** (Brett & Blatt), Fremdmodelle unter **CC0-1.0**.
 
 <!-- 3d-figuren: Einträge schreibt scripts/3d/uebernehmen.mjs -->
+- `wirtsstube/brezel.glb` – Mutschel (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/blumentopf.glb` – Blumentopf (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/mehlsack.glb` – Mehlsack (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/brotzeit.glb` – Brotlaib mit Käse (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/hund.glb` – Schlafender Hund (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/truhe.glb` – Holztruhe (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/kessel.glb` – Kupferkessel (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
-- `wirtsstube/brezel.glb` – Brezel auf Holzteller (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/regal.glb` – Vorratsregal (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/krug.glb` – Milchkrug (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `wirtsstube/katze.glb` – Tavernenkatze (Wirtsstube), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0

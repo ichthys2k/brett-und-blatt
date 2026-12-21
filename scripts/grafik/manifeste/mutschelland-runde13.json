@@ -1,0 +1,185 @@
+{
+  "beschreibung": "Runde 13: Zeichen und Beiwerk (Nikolaus-Bär, Maske, Kerze, Laterne, Schneehaube, Wappen) ohne Brezel, Mutschel nur mit genau acht Zacken.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": false,
+  "motive": [
+    {
+      "id": "fasching-maske-6",
+      "titel": "Maske: Spättle-Hansel",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a smiling carved wooden carnival mask with a patchwork-pattern hood in many colours.",
+      "stil": "Painterly storybook oil illustration of a single friendly, cheerful carved wooden carnival mask in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its star-shaped Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no body, no person, only the mask itself with a gentle friendly smile."
+    },
+    {
+      "id": "mai-gold-innkeeper",
+      "titel": "Vergoldetes Schild der Wirtsleute",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with a cooking pot and a loaf of bread, no lettering.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its star-shaped Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "martin-laterne-innkeeper",
+      "titel": "Laterne innkeeper",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a paper lantern with a glowing warm candle light inside.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its star-shaped Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "geburtstag-wunsch-1",
+      "titel": "Geburtstagskerze 1",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a single birthday candle with a small flame.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its star-shaped Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "geburtstag-wunsch-4",
+      "titel": "Geburtstagskerze 4",
+      "format": "1:1",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "prompt": "A single a birthday candle with a small flame and a star.",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its star-shaped Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces."
+    },
+    {
+      "id": "schneehaube",
+      "titel": "Schneehaube (Ebene für Gebäude)",
+      "format": "1:1",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its star-shaped Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A soft fluffy cap of white snow, shaped like a thick blanket draped over a small roof, with a few icicles hanging from its front edge, sparkling snow crystals, seen slightly from above, centred, as a decoration layer that can be placed on top of a small building. Only the snow cap itself, no building under it."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Mutschelbach, a cosy medieval Mutschel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "id": "nikolaus-1",
+      "titel": "Stufe 1: Bischofsmütze",
+      "prompt": "The old brown bear wears only a tall red and gold bishop mitre hat, nothing else, standing upright and smiling kindly, paws down. Isolated single figurine on a tiny round patch of snow only, absolutely no houses, no scenery, no background objects, the whole background is plain flat green."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Mutschelbach, a cosy medieval Mutschel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "id": "nikolaus-2",
+      "titel": "Stufe 2: Roter Mantel",
+      "prompt": "The old brown bear wears the tall red and gold bishop mitre and a long warm red cloak with white fur trim and a gold clasp, standing in the snow, smiling kindly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Mutschelbach, a cosy medieval Mutschel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "id": "nikolaus-3",
+      "titel": "Stufe 3: Bischofsstab",
+      "prompt": "The old brown bear wears the red and gold mitre and the long red cloak with white fur trim and holds a tall golden bishop crozier with a curled top in one paw, standing in the snow, smiling kindly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Mutschelbach, a cosy medieval Mutschel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "id": "nikolaus-4",
+      "titel": "Stufe 4: Goldenes Buch",
+      "prompt": "The old brown bear in red mitre and red cloak holds a golden crozier in one paw and a large closed golden book in the other, standing in the snow, smiling kindly. Isolated single figurine on a tiny round patch of snow only, absolutely no houses, no scenery, no background objects, the whole background is plain flat green."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Mutschelbach, a cosy medieval Mutschel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "id": "nikolaus-6",
+      "titel": "Stufe 6: Schlitten",
+      "prompt": "The old brown bear in red mitre and red cloak stands beside a small wooden sleigh with curled runners that is loaded with sacks of gifts, wrapped parcels and a golden book, snow around, smiling kindly. Centred, fully inside the image."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Mutschelbach, a cosy medieval Mutschel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "id": "nikolaus-7",
+      "titel": "Stufe 7: Esel und Rentiere",
+      "prompt": "The old brown bear in red mitre and red cloak sits on a small wooden sleigh loaded with sacks, pulled by a small grey donkey and two reindeer with red harnesses, seen from the side, smiling kindly. Isolated single figurine on a tiny round patch of snow only, absolutely no houses, no scenery, no background objects, the whole background is plain flat green."
+    },
+    {
+      "format": "1:1",
+      "groesse": [
+        320,
+        320
+      ],
+      "qualitaet": 80,
+      "freistellen": true,
+      "stil": "Painterly storybook oil illustration of a gentle old brown bear who is the Saint Nicholas of Mutschelbach, a cosy medieval Mutschel village in a fairy-tale animal kingdom, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, kind friendly face, reverent and warm, seen full figure from the front at an angle like a small collectible figurine. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers.",
+      "id": "nikolaus-8",
+      "titel": "Stufe 8: Gabenfest",
+      "prompt": "The old brown bear in red mitre and red cloak with golden crozier stands on the loaded sleigh with donkey and reindeer, surrounded by glowing lanterns on poles, a few fir trees with small candles and falling snow, a festive golden glow, joyful and warm. Centred, fully inside the image."
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}

@@ -4,6 +4,7 @@
  * kein Freitext; alles mit Touch, Maus und Controller bedienbar (Konsolen-Bausteine, kein `window.confirm`).
  */
 import { RadialMenu } from '@brett-und-blatt/hud';
+import type { GrabLink } from '@brett-und-blatt/welt3d/light';
 import { KnsButton, KnsDialog, KnsList, KnsListItem } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { EMOTES_BASIC, emotesAvailable, type EmoteDef } from '../emotes';
@@ -28,6 +29,14 @@ export interface ZusammenActions {
   /** Dem Raum der Gruppe beitreten (der Code bleibt unsichtbar). */
   enterGroupRoom: () => void;
   dismissGroupRoom: () => void;
+  /** Mitnehmen an der Hand (#2064): nur in privaten Räumen vorhanden; fehlt es, gibt es keine Knöpfe dafür. */
+  grab?: {
+    invite: (id: string) => void;
+    inviteNearest: () => void;
+    accept: (id: string) => void;
+    decline: (id: string) => void;
+    release: () => void;
+  };
 }
 
 export interface SozialMenueProps {
@@ -49,8 +58,36 @@ export interface SozialMenueProps {
   version: number;
   own: string | null;
   actions: ZusammenActions;
+  /** Zustand des Mitnehmens (#2064), nur in privaten Räumen. */
+  grab?: GrabLink;
   /** Sprache im Raum (#1873): fehlt ohne Sprache, dann gibt es „Stumm“ nicht. */
   voice?: { silenced: ReadonlySet<string>; onSilence: (id: string, on: boolean) => void };
+}
+
+/** Mitnehmen in der Personenkarte (#2064): einladen, annehmen oder loslassen; immer nur mit Zustimmung der Person. */
+function GrabCardButtons({ personId, own, blocked, actions, grab }: { personId: string; own: string | null; blocked: boolean; actions: ZusammenActions; grab?: GrabLink }) {
+  const g = actions.grab;
+  if (!g) return null;
+  const grip = own && grab ? grab.grip(own) : null;
+  if (grip?.partner === personId) {
+    return (
+      <KnsButton variant="danger" size="l" data-action="person-loslassen" onClick={g.release}>
+        Loslassen
+      </KnsButton>
+    );
+  }
+  if (grab?.incoming().includes(personId) && !blocked) {
+    return (
+      <KnsButton variant="primary" size="l" data-action="person-mitnehmen-ja" onClick={() => g.accept(personId)}>
+        Mitnehmen annehmen
+      </KnsButton>
+    );
+  }
+  return (
+    <KnsButton variant="secondary" size="l" data-action="person-mitnehmen" disabled={blocked || grip !== null} onClick={() => g.invite(personId)}>
+      An der Hand mitnehmen
+    </KnsButton>
+  );
 }
 
 /** Hilfehinweis mit deutschen Anlaufstellen; immer sichtbar in der Personenkarte. */
@@ -70,7 +107,7 @@ export function HelpNotice() {
   );
 }
 
-function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClose, zusammen, own, actions, voice }: { voice?: SozialMenueProps['voice']; person: PersonEntry; hidden: boolean; reported: boolean; onToggleHidden: () => void; onReport: () => void; onClose: () => void; zusammen: Zusammen; own: string | null; actions: ZusammenActions }) {
+function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClose, zusammen, own, actions, voice, grab }: { grab?: GrabLink; voice?: SozialMenueProps['voice']; person: PersonEntry; hidden: boolean; reported: boolean; onToggleHidden: () => void; onReport: () => void; onClose: () => void; zusammen: Zusammen; own: string | null; actions: ZusammenActions }) {
   const [asking, setAsking] = useState(false);
   const inGroup = zusammen.group?.members.includes(person.id) ?? false;
   const canInvite = !hidden && !reported && !inGroup && (zusammen.group === null || (own !== null && zusammen.isLeader(own)));
@@ -100,6 +137,7 @@ function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClos
               Zusammen spielen
             </KnsButton>
           )}
+          {actions.grab && <GrabCardButtons personId={person.id} own={own} blocked={hidden || reported} actions={actions} grab={grab} />}
           <p className="kzl-karte-hinweis">Highfive geht nur ganz in der Nähe und nur, wenn beide zustimmen. Zusammen spielen ist eine Einladung, bis zu 8 Personen, ohne Namen.</p>
         </div>
         <KnsButton variant="secondary" size="l" data-action="person-ausblenden" aria-pressed={hidden} onClick={onToggleHidden}>
@@ -139,7 +177,7 @@ function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClos
   );
 }
 
-export function SozialMenue({ view, setView, calm, onToggleCalm, onPhrase, people, hidden, reported, onToggleHidden, onReport, onEmote, hasPet, zusammen, version, own, actions, voice }: SozialMenueProps) {
+export function SozialMenue({ view, setView, calm, onToggleCalm, onPhrase, people, hidden, reported, onToggleHidden, onReport, onEmote, hasPet, zusammen, version, own, actions, voice, grab }: SozialMenueProps) {
   if (view === null) return null;
   const close = () => setView(null);
   if (view === 'main') {
@@ -183,13 +221,17 @@ export function SozialMenue({ view, setView, calm, onToggleCalm, onPhrase, peopl
   }
   if (view === 'gesten' || view === 'mehr') {
     // Zwei Räder zu höchstens acht Einträgen: die ersten fünf Emotes, dann die neuen aus L3 samt Highfive.
+    const grabHeld = Boolean(own && grab?.grip(own));
     const list: readonly EmoteDef[] = view === 'gesten' ? EMOTES_BASIC : emotesAvailable(hasPet).filter((e) => !EMOTES_BASIC.includes(e));
     return (
       <RadialMenu
         title={view === 'gesten' ? 'Gesten' : 'Mehr Gesten'}
-        items={[...list.map((e) => ({ id: `e:${e.id}`, label: e.label })), ...(view === 'mehr' ? [{ id: 'highfive', label: 'Highfive', note: 'mit der nächsten Person, wenn sie zustimmt' }] : [])]}
+        items={[...list.map((e) => ({ id: `e:${e.id}`, label: e.label })), ...(view === 'mehr' ? [{ id: 'highfive', label: 'Highfive', note: 'mit der nächsten Person, wenn sie zustimmt' }] : []),
+          ...(view === 'mehr' && actions.grab ? [grabHeld ? { id: 'loslassen', label: 'Loslassen', note: 'die Hand wieder frei geben' } : { id: 'mitnehmen', label: 'Mitnehmen', note: 'die nächste Person an die Hand, wenn sie zustimmt' }] : [])]}
         onPick={(id) => {
           if (id === 'highfive') actions.highfiveNearest();
+          else if (id === 'mitnehmen') actions.grab?.inviteNearest();
+          else if (id === 'loslassen') actions.grab?.release();
           else if (id.startsWith('e:')) onEmote(id.slice(2));
           close();
         }}
@@ -221,7 +263,7 @@ export function SozialMenue({ view, setView, calm, onToggleCalm, onPhrase, peopl
     queueMicrotask(() => setView('people'));
     return null;
   }
-  return <PersonCard person={person} hidden={hidden.has(person.id)} reported={reported.has(person.id)} onToggleHidden={() => onToggleHidden(person.id)} onReport={() => onReport(person.id)} onClose={() => setView('people')} zusammen={zusammen} own={own} actions={actions} voice={voice} />;
+  return <PersonCard person={person} hidden={hidden.has(person.id)} reported={reported.has(person.id)} onToggleHidden={() => onToggleHidden(person.id)} onReport={() => onReport(person.id)} onClose={() => setView('people')} zusammen={zusammen} own={own} actions={actions} voice={voice} grab={grab} />;
 }
 
 /** Deine Gruppe: Band, Mitglieder, Verlassen und der eigene Raum. Ohne Gruppe nur ein Hinweis, wie man eine gründet. */
@@ -264,12 +306,14 @@ function GroupSection({ zusammen, people, own, actions }: { zusammen: Zusammen; 
  * Offene Einladungen an mich (Highfive, Gruppe, Raum der Gruppe) als schmale Leiste, immer sichtbar und mit Knöpfen
  * für Touch, Maus und Controller. Ausgeblendete Personen und der Ruhemodus kommen gar nicht erst hinein (`Zusammen`).
  */
-export function EinladungsLeiste({ zusammen, version, nameOf, isHidden, actions }: { zusammen: Zusammen; version: number; nameOf: (id: string) => string; isHidden: (id: string) => boolean; actions: ZusammenActions }) {
+export function EinladungsLeiste({ zusammen, version, nameOf, isHidden, actions, grab, own }: { zusammen: Zusammen; version: number; nameOf: (id: string) => string; isHidden: (id: string) => boolean; actions: ZusammenActions; grab?: GrabLink; own?: string | null }) {
   void version;
+  const grabIn = grab && actions.grab ? grab.incoming().filter((id) => !isHidden(id)) : [];
+  const grip = grab && actions.grab && own ? grab.grip(own) : null;
   const highfives = [...zusammen.highfiveIn.keys()].filter((id) => !isHidden(id));
   const groups = zusammen.group ? [] : [...zusammen.groupIn.keys()].filter((id) => !isHidden(id));
   const offer = zusammen.roomOffer && !isHidden(zusammen.roomOffer.from) ? zusammen.roomOffer : null;
-  if (highfives.length === 0 && groups.length === 0 && !offer) return null;
+  if (highfives.length === 0 && groups.length === 0 && !offer && grabIn.length === 0 && !grip) return null;
   return (
     <div className="kzl-einladungen" role="region" aria-label="Einladungen" data-kzl-einladungen="">
       {highfives.map((id) => (
@@ -279,6 +323,19 @@ export function EinladungsLeiste({ zusammen, version, nameOf, isHidden, actions 
           <KnsButton variant="quiet" data-action="highfive-nein" onClick={() => actions.declineHighfive(id)}>Nein</KnsButton>
         </div>
       ))}
+      {grabIn.map((id) => (
+        <div key={`m${id}`} className="kzl-einladung" role="group" aria-label={`${nameOf(id)} möchte dich an der Hand mitnehmen`} data-kzl-mitnehmen="">
+          <span>{nameOf(id)} möchte dich an der Hand mitnehmen</span>
+          <KnsButton variant="primary" data-action="mitnehmen-ja" onClick={() => actions.grab?.accept(id)}>Ja</KnsButton>
+          <KnsButton variant="quiet" data-action="mitnehmen-nein" onClick={() => actions.grab?.decline(id)}>Nein</KnsButton>
+        </div>
+      ))}
+      {grip && (
+        <div className="kzl-einladung" role="group" aria-label="An der Hand" data-kzl-an-der-hand="">
+          <span>{grip.role === 'held' ? `Du gehst an der Hand von ${nameOf(grip.partner)}` : `${nameOf(grip.partner)} geht an deiner Hand`}</span>
+          <KnsButton variant="danger" data-action="loslassen" onClick={() => actions.grab?.release()}>Loslassen</KnsButton>
+        </div>
+      )}
       {groups.map((id) => (
         <div key={`g${id}`} className="kzl-einladung" role="group" aria-label={`${nameOf(id)} lädt dich ein`}>
           <span>{nameOf(id)} lädt dich zum Zusammenspielen ein</span>

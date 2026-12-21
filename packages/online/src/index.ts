@@ -6,6 +6,7 @@ export * from './worldTrade';
 export * from './phrases';
 export * from './chatBlocks';
 export * from './social';
+export * from './grab';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName, cleanPersonName, NAME_MAX_DIGIT_RUN } from './names';
 export {

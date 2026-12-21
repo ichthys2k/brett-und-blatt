@@ -322,22 +322,22 @@ try {
     const chosen = () => page.evaluate(() => document.querySelector('[data-hud-card] .hud-command-button[aria-pressed="true"]')?.closest('[data-hud-command]')?.getAttribute('data-hud-command') ?? null);
     const cardPage = () => page.evaluate(() => document.querySelector('[data-hud-card-page]')?.getAttribute('data-hud-card-page') ?? null);
     await pressWorld(1);
-    if (!(await inBrezel())) throw new Error('Brezelbach: B ohne Fenster hat die Welt verlassen');
+    if (!(await inBrezel())) throw new Error('Mutschelbach: B ohne Fenster hat die Welt verlassen');
     const cmd0 = await chosen();
-    if (!cmd0) throw new Error('Brezelbach: Kein Befehl der Karte gewählt');
+    if (!cmd0) throw new Error('Mutschelbach: Kein Befehl der Karte gewählt');
     await pressWorld(5); // RB
     const cmd1 = await until(chosen, (v) => Boolean(v) && v !== cmd0);
-    if (!(await inBrezel())) throw new Error('Brezelbach: RB hat die Welt verlassen (Reiter der Konsole)');
-    if (!cmd1 || cmd1 === cmd0) throw new Error(`Brezelbach: RB sollte das nächste Bauwerk wählen (${cmd0} → ${cmd1})`);
+    if (!(await inBrezel())) throw new Error('Mutschelbach: RB hat die Welt verlassen (Reiter der Konsole)');
+    if (!cmd1 || cmd1 === cmd0) throw new Error(`Mutschelbach: RB sollte das nächste Bauwerk wählen (${cmd0} → ${cmd1})`);
     // Ans Ende der ersten Seite und darüber hinaus: die Seite blättert mit.
     const page0 = await cardPage();
     for (let i = 0; i < 6 && (await until(cardPage, (v) => v !== page0, 600)) === page0; i += 1) await pressWorld(5);
     await until(cardPage, (v) => v !== page0);
-    if ((await cardPage()) === page0) throw new Error('Brezelbach: RB sollte am Seitenende weiterblättern');
+    if ((await cardPage()) === page0) throw new Error('Mutschelbach: RB sollte am Seitenende weiterblättern');
     await pressWorld(4); // LB
-    if ((await until(cardPage, (v) => v === page0)) !== page0) throw new Error('Brezelbach: LB sollte zur vorigen Seite zurück');
+    if ((await until(cardPage, (v) => v === page0)) !== page0) throw new Error('Mutschelbach: LB sollte zur vorigen Seite zurück');
     const auswahl = (await page.locator('.hud-root').innerText()).replace(/\s+/g, ' ');
-    if (!/Bauen: /.test(auswahl)) throw new Error(`Brezelbach: Das Ereignisband sollte das gewählte Bauwerk nennen (${auswahl.slice(0, 200)})`);
+    if (!/Bauen: /.test(auswahl)) throw new Error(`Mutschelbach: Das Ereignisband sollte das gewählte Bauwerk nennen (${auswahl.slice(0, 200)})`);
 
     // 8. Sammelfieber mit Strategie-HUD (H5 #1808): LB ins Befehlen, Steuerkreuz hoch wählt alle Helfer, B schickt sie zum Korb
     // (und bleibt in der Welt), Steuerkreuz rechts wählt der Reihe nach, LB zurück ins Laufen.
@@ -346,7 +346,7 @@ try {
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5 && (window.__sammelHelpers ?? []).length > 0, null, { timeout: 25000 });
     await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
     const inSammel = () => page.evaluate(() => location.hash.startsWith('#/welt/sammelfieber'));
-    const hasCard = () => page.locator('[data-hud-card]').count();
+    const hasCard = () => page.locator('[data-hud-deck]').count();
     const selected = () => page.evaluate(() => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection') ?? -1));
     const feedText = () => page.evaluate(() => document.querySelector('.hud-feed')?.textContent ?? '');
     await pressWorld(4); // LB

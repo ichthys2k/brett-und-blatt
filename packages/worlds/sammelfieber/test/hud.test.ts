@@ -26,7 +26,9 @@ describe('HudSpec von Sammelfieber', () => {
   });
 
   it('Befehle auf allen Eingaben: Tastatur, Controller, Karte für Maus und Finger', () => {
-    expect(bindingsFor(SAMMEL_HUD, 'befehlen', 'keyboard').find((b) => b.action === SAMMEL_COMMANDS.korb)?.input).toBe('key:KeyE');
+    // Tastatur: Befehle liegen auf dem Raster der Fußleiste (Q W E / A S D nach Position), nicht mehr als einzelne Bindungen.
+    expect(bindingsFor(SAMMEL_HUD, 'befehlen', 'keyboard').some((b) => b.action === SAMMEL_COMMANDS.korb)).toBe(false);
+    expect(SAMMEL_HUD.deck?.modes[0]?.grid.slice(0, 6).map((c) => c?.id)).toEqual([SAMMEL_COMMANDS.auto, SAMMEL_COMMANDS.korb, SAMMEL_COMMANDS.hierher, SAMMEL_COMMANDS.alle, SAMMEL_COMMANDS.kreis, SAMMEL_COMMANDS.gruppe]);
     expect(hintFor(SAMMEL_HUD, 'mode', 'keyboard')).toBe('Drücke C');
     expect(bindingsFor(SAMMEL_HUD, 'befehlen', 'gamepad').find((b) => b.action === SAMMEL_COMMANDS.korb)?.input).toBe('pad:b');
     expect(bindingsFor(SAMMEL_HUD, 'befehlen', 'gamepad').find((b) => b.action === 'mode')?.input).toBe('pad:lb');

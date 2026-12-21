@@ -1349,26 +1349,26 @@
     "schluessel": "wirtsstube.brezel",
     "datei": "wirtsstube/brezel.glb",
     "lod1": "wirtsstube/brezel-lod1.glb",
-    "lod1Dreiecke": 699,
-    "titel": "Mutschel auf Holzteller (Wirtsstube)",
+    "lod1Dreiecke": 700,
+    "titel": "Mutschel (Wirtsstube)",
     "autor": "Brett & Blatt (Cornelius Lipponer)",
     "quelle": "eigen:originale/3d/wirtsstube/brezel",
     "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
     "lizenz": "CC BY-SA 4.0",
     "dreiecke": 2600,
-    "groesseKb": 71.6,
+    "groesseKb": 65.6,
     "hoeheMeter": 0.04,
     "kollision": {
       "form": "cylinder",
-      "halbhoehe": 0.02042,
-      "radius": 0.0661,
+      "halbhoehe": 0.02018,
+      "radius": 0.08788,
       "bbox": {
-        "breite": 0.13219,
-        "hoehe": 0.04085,
-        "tiefe": 0.12644
+        "breite": 0.17576,
+        "hoehe": 0.04037,
+        "tiefe": 0.17573
       }
     },
-    "uebernommen": "2026-12-12"
+    "uebernommen": "2026-12-21"
   },
   {
     "schluessel": "wirtsstube.brotzeit",
