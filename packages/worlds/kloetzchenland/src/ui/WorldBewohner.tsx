@@ -73,7 +73,7 @@ export function WorldBewohner({
         continue;
       }
       if (!v) {
-        const figure = buildFigure3d(b.figure, { who: 'person', quality, outline: false });
+        const figure = buildFigure3d(b.figure, { who: 'person', quality, outline: false, merge: true });
         const size = figure.bounds.getSize(new Vector3());
         const scale = PERSON_HEIGHT / Math.max(1e-6, size.y);
         const centre = figure.bounds.getCenter(new Vector3());
