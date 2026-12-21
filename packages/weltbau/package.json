@@ -1,0 +1,17 @@
+{
+  "name": "@brett-und-blatt/weltbau",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Welt-Editor (#2116): Änderungsdokument WeltBau v1 über einer erzeugten Kenney-Welt, Regeln, Raster, Rückgängig, Hausbau und Hexkacheln. Reine Logik ohne three und DOM.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/kenney3d": "workspace:*"
+  },
+  "devDependencies": {
+    "@brett-und-blatt/world-mutschelbach": "workspace:*"
+  }
+}

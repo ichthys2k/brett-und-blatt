@@ -49,10 +49,13 @@ const ConsoleBrezelbach = lazy(() => import('./brezelbach/ConsoleBrezelbach').th
 const ConsoleRedeem = lazy(() => import('./brezelbach/ConsoleRedeem').then((m) => ({ default: m.ConsoleRedeem })));
 const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m) => ({ default: m.ConsoleConnect })));
 const ConsoleFigures = lazy(() => import('./figuren/ConsoleFigures').then((m) => ({ default: m.ConsoleFigures })));
+const ConsoleMutschelbach = lazy(() => import('./mutschelbach/ConsoleMutschelbach').then((m) => ({ default: m.ConsoleMutschelbach })));
+const ConsoleWeltbau = lazy(() => import('./mutschelbach/weltbau/ConsoleWeltbau').then((m) => ({ default: m.ConsoleWeltbau })));
 const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
+const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
 const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
 const ConsoleLabor = lazy(() => import('./bewegungslabor/ConsoleLabor').then((m) => ({ default: m.ConsoleLabor })));
 const ConsolePlayground = lazy(() => import('./spielwiese/ConsolePlayground').then((m) => ({ default: m.ConsolePlayground })));
@@ -87,6 +90,10 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleLearnTools />);
     case 'figures':
       return later(<ConsoleFigures />);
+    case 'mutschelbachKenney':
+      return later(<ConsoleMutschelbach />);
+    case 'mutschelbachBau':
+      return later(<ConsoleWeltbau />);
     case 'dorf':
       return later(<ConsoleDorf />);
     case 'demo':
@@ -95,6 +102,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleThreeD />;
     case 'movementLab':
       return later(<ConsoleLabor />);
+    case 'minigolf':
+      return later(<ConsoleGolf />);
     case 'obstacleRace':
       return later(<ConsoleRumpel code={route.code} forceFallback={route.fallback === true} />);
     case 'playground':
