@@ -18,7 +18,7 @@ export const EMOJI_PATTERN =
   /[\u{1F000}-\u{1FAFF}][\uFE0F]?(?:\u200D[\u{1F000}-\u{1FAFF}\u2640\u2642\u2695-\u2708][\uFE0F]?)*|[\u2600-\u27BF\u2B50\u2B55\u2B1B\u2B1C\u231A\u231B\u23E9-\u23F3\u23F8-\u23FA\u2705\u274C\u274E\u2753-\u2755\u2757\u2795-\u2797\u27B0\u2764\u2934\u2935]\uFE0F?/gu;
 
 /** Textsymbole, die der Bereich 2600–27BF mitfängt, die aber keine Emoji sind (✓ ✕ ★ ♥ …); sie folgen im Block „Kleine Symbole“. */
-const TEXT_SYMBOLS = new Set([...'✓✕✗✘✔✖★☆♥♦♣♠♪♫☰✦✧✚✂✎✏☐☑☒♟♞♝♜♛♚♙♘♗♖♕♔☀☁☂☃❄❤'].map((c) => c));
+const TEXT_SYMBOLS = new Set([...'✓✕✗✘✔✖★☆♥♦♣♠♪♫☰✦✧✚✂✎✏☐☑☒♟♞♝♜♛♚♙♘♗♖♕♔☀☁☂☃❄❤✴'].map((c) => c));
 
 /**
  * Dateien, in denen Emoji erlaubt bleiben, mit Grund:

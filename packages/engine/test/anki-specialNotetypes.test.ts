@@ -140,13 +140,13 @@ describe('Anki-Spezialnotiztypen (K4)', () => {
       const frontHtml = renderCardSide(BUB_COURT_CARD_NOTETYPE, note, 0, 'front');
       expect(frontHtml.html).toContain('Der Jongleur');
       expect(frontHtml.html).toContain('5');
-      expect(frontHtml.html).toContain('🥨');
+      expect(frontHtml.html).toContain('✴');
       expect(frontHtml.html).toContain('+2 Lachen je gewertete Karte');
       expect(frontHtml.html).toContain('🤹');
 
       const backHtml = renderCardSide(BUB_COURT_CARD_NOTETYPE, note, 0, 'back');
       expect(backHtml.html).toContain('id="bub-answer"');
-      expect(backHtml.html).toContain('Preis: 5 🥨');
+      expect(backHtml.html).toContain('Preis: 5 ✴');
     });
 
     it('rendert Quartettkarte Vorder- und Rückseite mit Eigenschaftstabelle', () => {

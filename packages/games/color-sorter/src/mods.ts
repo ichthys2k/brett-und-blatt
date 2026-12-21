@@ -144,10 +144,10 @@ const list: ModDef[] = [
   {
     key: 'baker',
     name: 'Der Bäckerjunge',
-    emoji: '🥨',
+    emoji: '✴',
     rarity: 'common',
     price: 5,
-    text: '+1 🥨 je gewerteter Bube',
+    text: '+1 ✴ je gewerteter Bube',
     onCard: (card) => (card.enh !== 'granite' && card.rank === JACK ? { tokens: 1 } : null),
   },
   {
@@ -252,7 +252,7 @@ const list: ModDef[] = [
     emoji: '🌞',
     rarity: 'common',
     price: 5,
-    text: '+2 🥨, wenn mindestens 3 Karo-Karten gewertet werden',
+    text: '+2 ✴, wenn mindestens 3 Karo-Karten gewertet werden',
     onHand: (ctx) => (ctx.scoring.filter((c) => hasColor(c, 'd')).length >= 3 ? { tokens: 2 } : null),
   },
   {
@@ -454,7 +454,7 @@ const list: ModDef[] = [
     emoji: '🗝️',
     rarity: 'uncommon',
     price: 6,
-    text: '+1 🥨 je Ass, das am Ende der Audienz in der Hand ist',
+    text: '+1 ✴ je Ass, das am Ende der Audienz in der Hand ist',
     onRoundEnd: (_, run) => ({ tokens: run.hand.filter((c) => c.enh !== 'granite' && c.rank === ACE).length }),
   },
   {
@@ -510,7 +510,7 @@ const list: ModDef[] = [
     emoji: '👩',
     rarity: 'common',
     price: 6,
-    text: '+1 🥨 am Ende jeder Audienz, je Hoftag 1 mehr',
+    text: '+1 ✴ am Ende jeder Audienz, je Hoftag 1 mehr',
     onRoundEnd: (_, run) => ({ tokens: run.level }),
   },
   {
@@ -519,7 +519,7 @@ const list: ModDef[] = [
     emoji: '🧘',
     rarity: 'common',
     price: 4,
-    text: '+2 🥨 am Ende der Audienz, wenn nicht getauscht wurde',
+    text: '+2 ✴ am Ende der Audienz, wenn nicht getauscht wurde',
     onRoundEnd: (_, run) => ({
       tokens: run.current && run.current.discardsLeft === run.discards ? 2 : 0,
     }),
@@ -541,7 +541,7 @@ const list: ModDef[] = [
     emoji: '🧺',
     rarity: 'uncommon',
     price: 5,
-    text: '+1 🥨 je getauschte Bildkarte',
+    text: '+1 ✴ je getauschte Bildkarte',
     onDiscard: (cards) => ({
       tokens: cards.filter((c) => c.enh !== 'granite' && isFace(c.rank)).length,
     }),
@@ -672,7 +672,7 @@ const list: ModDef[] = [
     emoji: '🗃️',
     rarity: 'common',
     price: 5,
-    text: '+1 Lachen je 4 🥨 in deinem Vorrat (höchstens +12)',
+    text: '+1 Lachen je 4 ✴ in deinem Vorrat (höchstens +12)',
     onHand: (ctx) => {
       const mult = Math.min(12, Math.floor(Math.max(0, ctx.run.tokens) / 4));
       return mult > 0 ? { mult } : null;
