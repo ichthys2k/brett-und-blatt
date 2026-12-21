@@ -6,7 +6,9 @@ import { AvatarRig3D, MeshHostTransport, type AvatarPoseRefState, type WorldRoom
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { naechsterOrt, type Ort } from '../orte';
+import { WASSER_Y } from '../relief';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
+import { Gelaende } from './Gelaende';
 import { buildWelt, type Welt } from '../welt';
 import { meta } from '../meta';
 
@@ -86,8 +88,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
     () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
     [welt],
   );
-  const state = useRef({ pos: [SPAWN[0], 0, SPAWN[1]] as [number, number, number], yaw: Math.PI });
-  const pose = useRef<AvatarPoseRefState>({ pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' });
+  const state = useRef({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]] as [number, number, number], yaw: Math.PI });
+  const pose = useRef<AvatarPoseRefState>({ pos: [SPAWN[0], welt.relief.y(SPAWN[0], SPAWN[1]), SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' });
   const keys = useRef(new Set<string>());
   const touch = useRef<{ x: number; y: number } | null>(null);
   const lastSent = useRef(0);
@@ -145,9 +147,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
       const wx = (fx * Math.cos(s.yaw) + fz * Math.sin(s.yaw)) / len;
       const wz = (-fx * Math.sin(s.yaw) + fz * Math.cos(s.yaw)) / len;
       const lim = WELT_R - 20;
-      const [nx, nz] = welt.kollision.move(s.pos[0], s.pos[2], wx * sp * dt, wz * sp * dt, 0.4);
+      const [nx, nz] = welt.gehe(s.pos[0], s.pos[2], wx * sp * dt, wz * sp * dt, 0.4);
       s.pos[0] = Math.max(-lim, Math.min(lim, nx));
       s.pos[2] = Math.max(-lim, Math.min(lim, nz));
+      s.pos[1] = welt.relief.y(s.pos[0], s.pos[2]);
       vx = wx * sp;
       vz = wz * sp;
       pose.current.yaw = Math.atan2(wx, wz);
@@ -169,8 +172,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
         break;
       }
     }
-    camera.position.set(s.pos[0] + Math.sin(s.yaw) * camDist, 2.5 + (camDist / 9) * 3.5, s.pos[2] + Math.cos(s.yaw) * camDist);
-    camera.lookAt(s.pos[0] - Math.sin(s.yaw) * 6, 2, s.pos[2] - Math.cos(s.yaw) * 6);
+    // Kamera nie unter das Gelände: mindestens 1,2 m über dem Boden an ihrer Stelle.
+    const camX = s.pos[0] + Math.sin(s.yaw) * camDist;
+    const camZ = s.pos[2] + Math.cos(s.yaw) * camDist;
+    const camY = Math.max(s.pos[1] + 2.5 + (camDist / 9) * 3.5, welt.relief.y(camX, camZ) + 1.2);
+    camera.position.set(camX, camY, camZ);
+    camera.lookAt(s.pos[0] - Math.sin(s.yaw) * 6, s.pos[1] + 2, s.pos[2] - Math.cos(s.yaw) * 6);
 
     const transport = transportRef.current;
     if (transport) {
@@ -197,10 +204,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
       <fog attach="fog" args={['#bfe3f2', WEITE * 0.55, WEITE * 1.3]} />
       <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
       <directionalLight position={[120, 220, 80]} intensity={1.9} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
-        <meshStandardMaterial color="#63c0a7" />
+        <meshStandardMaterial color="#4fa8d6" roughness={0.35} />
       </mesh>
+      <Gelaende relief={welt.relief} focusRef={state} weite={WEITE} />
       <Suspense fallback={null}>
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={WEITE} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={380} />
