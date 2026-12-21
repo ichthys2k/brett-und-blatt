@@ -1,4 +1,4 @@
-import { type BoardProps, type GameUi, LearnPicker, math, RoundWall } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { elapsedSeconds, formatTime, learningReport, WHO_HAS_LEARN_MIN, type WhoHasMove, type WhoHasView } from '../rules';
 import './styles.css';
@@ -77,6 +77,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const last = view.chain[view.chain.length - 1];
   const name = (seat: number) => seatNames[seat] ?? `Platz ${seat + 1}`;
   const question = view.current === null ? null : view.current;
+  // Vorlesen (#1508): die offene Frage der Kette (öffentlich); die eigenen Handkarten bleiben still.
+  const speech = useSpokenParts(question === null ? null : [question], `q:${view.chain.length}:${question ?? ''}`);
   const wallQuestion = (
     <>
       <p className="wh-wall-question">{question === null ? 'Geschafft!' : <>Wer hat {math(question)}?</>}</p>
@@ -103,7 +105,10 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         ) : (
           <>
             <p className="wh-ask-label">{view.chain.length === 0 ? 'Los geht’s! Wer hat …' : 'Wer hat …'}</p>
-            <p className="wh-ask">{math(question)}?</p>
+            <p className="wh-ask bub-speaking-target" data-speaking={speech.part === 0 || undefined}>
+              {math(question)}?
+            </p>
+            <SpeakButton speak={speech.speak} label="Frage vorlesen" />
             {last && (
               <p className="wh-last">
                 {name(last.seat)} hatte {math(last.answer)}.

@@ -33,6 +33,8 @@ export const EXTRA_GRUPPEN = {
   wortspiele: ['wortspiele'],
   klostergarten: ['klostergarten'],
   klassenspiele: ['klassenspiele'],
+  physik: ['physik'],
+  biologie: ['biologie'],
   'mathe-lose': ['mathe/begriffe.txt', 'mathe/fragen.txt', 'mathe/merkkaesten.txt', 'mathe/paare.txt', 'mathe/schaetzen.txt', 'mathe/aufgabenarten.txt'],
 };
 /** Dateien, die trotz Ordner nicht vorgelesen werden (andere Sprache). */
@@ -47,6 +49,7 @@ export const SPEAKABLE = new Set([
   'Begriff', 'Erklärung', 'Hinweise', 'Auch richtig',
   'Merksatz', 'Titel', 'Beispiel',
   'Antwort', 'Hinweis', 'Aufgabe', 'Lösung', 'Kontext',
+  'Ereignis', 'Antworten', // Zeitstrahl-Ereignisse, Umfrage-Antworten (eine je <br>)
 ]);
 // Aufgabenvorlagen mit Zufallszahlen werden bewusst übersprungen (Issue #1444, offen in #1505).
 export const SKIP_NOTETYPES = new Set(['Brett & Blatt: Aufgabenvorlage']);
@@ -145,7 +148,10 @@ export async function collectEntries({ stufen = ALL_STUFEN } = {}) {
     for (const row of rows) {
       scannedNotes++;
       for (const col of speakCols) {
-        const value = (row[col] ?? '').trim();
+        // `Antworten` (Umfragen) ist eine <br>-Liste; die Spiele sprechen jede Antwort einzeln.
+        const cells = col === 'Antworten' ? (row[col] ?? '').split(/<br\s*\/?>/i) : [row[col] ?? ''];
+        for (const cell of cells) {
+        const value = cell.trim();
         if (!value) continue;
         const spoken = speechText(value);
         // Nur Emojis o. Ä. ohne Buchstaben (Paare, Wortspiele): nichts zu sprechen.
@@ -155,6 +161,7 @@ export async function collectEntries({ stufen = ALL_STUFEN } = {}) {
         entry.stufen.add(stufe);
         if (entry.sources.length < 3) entry.sources.push(path.relative(root, file) + '#' + col);
         entries.set(hash, entry);
+        }
       }
     }
   }

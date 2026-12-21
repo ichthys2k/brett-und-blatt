@@ -74,6 +74,7 @@ const walk = (d) => {
   }
 };
 walk(path.join(root, 'content/mathe'));
+walk(path.join(root, 'content/physik'));
 files.sort();
 
 const items = [];
