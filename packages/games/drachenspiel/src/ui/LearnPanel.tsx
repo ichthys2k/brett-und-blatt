@@ -1,4 +1,5 @@
-import { QuizPanel, math } from '@brett-und-blatt/ui';
+import { useEffect, useRef, useState } from 'react';
+import { QuizPanel, SpeakButton, answerSpeechParts, math, speakUiSequence, speechMode } from '@brett-und-blatt/ui';
 import type { DrachenspielMove, DrachenspielView } from '../types';
 
 /*
@@ -8,23 +9,41 @@ import type { DrachenspielMove, DrachenspielView } from '../types';
 
 export function LearnPanel({ view, mySeat, canAnswer, onMove }: { view: DrachenspielView; mySeat: number; canAnswer: boolean; onMove: (move: DrachenspielMove) => void }) {
   const learn = view.learn;
-  if (!learn) return null;
   const mine = view.activeSeat === mySeat;
-  const question = learn.earning && mine ? learn.current : null;
-  const last = learn.last;
+  const question = learn && learn.earning && mine ? learn.current : null;
+  const last = learn?.last ?? null;
   const me = view.players[mySeat as 0 | 1];
+  // Vorlesen (#1508): Die Rückmeldung läuft zusammen mit der nächsten Frage (QuizPanel) bzw. allein, wenn keine Frage mehr folgt.
+  const leadSpoken = useRef('');
+  const [feedbackSpeaking, setFeedbackSpeaking] = useState(false);
+  const feedbackParts = last ? answerSpeechParts(last.right, last.question.options[last.question.correct] ?? '', last.question.info) : [];
+  const takeLead = (): string[] => {
+    if (!last) return [];
+    const key = `${last.question.id}|${last.right}`;
+    if (leadSpoken.current === key) return [];
+    leadSpoken.current = key;
+    return feedbackParts;
+  };
+  useEffect(() => {
+    if (!last || speechMode() !== 'auto' || question) return;
+    speakUiSequence(feedbackParts, { force: false, onPart: (part) => setFeedbackSpeaking(part !== null) });
+  }, [last?.question.id, last?.right]);
+  if (!learn) return null;
   return (
     <div className="ds-learn" data-earning={question ? 'true' : undefined}>
       {last && (
-        <p className={`ds-learn-last ${last.right ? 'ds-learn-right' : 'ds-learn-wrong'}`} role="status">
+        <p className={`ds-learn-last bub-speaking-target ${last.right ? 'ds-learn-right' : 'ds-learn-wrong'}`} data-speaking={feedbackSpeaking || undefined} role="status">
           {last.right ? '✓ Richtig: ein Knappe mehr.' : <>✗ Falsch – richtig war „{math(last.question.options[last.question.correct] ?? '?')}“.</>}
           {last.question.info ? <> {math(last.question.info)}</> : null}
+          <SpeakButton speak={() => speakUiSequence(feedbackParts, { force: true, onPart: (part) => setFeedbackSpeaking(part !== null) })} label="Lösung vorlesen" />
         </p>
       )}
       {question && (
         <QuizPanel
           question={question}
           disabled={!canAnswer}
+          takeLead={takeLead}
+          onFeedbackSpeaking={setFeedbackSpeaking}
           kicker={`📚 ${learn.own} · Knappen verdienen: ${me.mana} 🏇, noch bis zu ${learn.left} Aufgaben`}
           onAnswer={(option) => onMove({ type: 'learnAnswer', option })}
           {...(learn.typed ? { onType: (text: string) => onMove({ type: 'learnTyped', text }) } : {})}
