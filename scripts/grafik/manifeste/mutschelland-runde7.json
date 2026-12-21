@@ -1,0 +1,289 @@
+{
+  "beschreibung": "#2081 Runde 7: Brezel-Bilder von Brezelbach durch die Reutlinger Mutschel ersetzen (die sichtbarsten ca. 22). Gleiche Dateinamen wie die alten Bilder. Nur Auswahlbilder.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "dorfschild",
+      "titel": "Dorfschild",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single empty wooden hanging signboard on a curved wrought-iron bracket, warm brown painted planks with a carved border and a small golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) carving at the top, a blank smooth face with no lettering at all so that a name can be written on it later, seen straight from the front.",
+      "groesse": [
+        384,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "3:2",
+      "freistellen": true
+    },
+    {
+      "id": "ostern-ei-baker",
+      "titel": "Goldenes Ei der Bäcker",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a golden painted Easter egg with a tiny a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) pattern, resting in a little nest of straw, Easter in Mutschelbach.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "mai-schild-baker",
+      "titel": "Schild der Bäcker",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with a golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust), no lettering.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "mai-schild-court",
+      "titel": "Schild der Hof",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single wooden hanging guild sign for a maypole, painted wood in spring colours with ribbons, decorated with a small crown, no lettering.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "mai-gold-baker",
+      "titel": "Vergoldetes Schild der Bäcker",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single gilded golden hanging guild sign for a maypole, shining gold with ribbons, decorated with a golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust), no lettering.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "martin-geteilt",
+      "titel": "Geteilte Martinsbrezel",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single large golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) broken in two halves lying side by side.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "sommer-gericht-1",
+      "titel": "Gericht 1",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a golden buttered a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust).",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "sommer-gericht-5",
+      "titel": "Gericht 5",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a cheese a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) with melted cheese.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "sommer-medaille-1",
+      "titel": "Medaille 1",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a bronze medal with a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) on a ribbon.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "sommer-medaille-2",
+      "titel": "Medaille 2",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a silver medal with a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) on a ribbon.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "sommer-medaille-3",
+      "titel": "Medaille 3",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a gold medal with a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) on a ribbon.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "brezelsonntag-umzug-3",
+      "titel": "Umzug 3",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a small village banner flag of the bakers with a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) emblem on a pole.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "brezelsonntag-umzug-21",
+      "titel": "Umzug 21",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a grand parade float decorated with flowers, banners and a giant a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust).",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "gebaeck-bratapfel-brezel",
+      "titel": "Bratapfel-Brezel",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) knot with a baked apple filling peeking out of the middle, sprinkled with cinnamon sugar and sliced almonds, a small red apple beside it. Centred, as a small collectible icon, fully inside the image.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "rang-staedtchen",
+      "titel": "Städtchen: Stadtmauer",
+      "stil": "Painterly storybook oil illustration in the warm palette of the reference images, visible brushwork, warm golden light from the upper left. The strip is cut out on a plain flat pure green background (#00B140): no sky, no ground, no landscape, no trees. No text, no letters, no numbers, no people, no animals, no faces.",
+      "prompt": "The skyline of Mutschelbach, a cosy fairy-tale a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) town. A low stone town wall with round towers and one wooden town gate, red-tiled tower roofs, a few small gables peeking above the wall. A wide panoramic row seen from the front, painted as one continuous strip across the FULL width of the image, positioned in the upper middle part of the image (roughly between 18% and 45% of the image height), at the far edge of a village: it must look like the distant edge of a medieval town on the horizon. The top and the bottom of the image stay plain flat pure green (#00B140), with nothing but a thin soft contact shadow under the strip.",
+      "groesse": [
+        1280,
+        720
+      ],
+      "qualitaet": 78,
+      "format": "16:9",
+      "freistellen": true
+    },
+    {
+      "id": "entdeckung-royal-hand",
+      "titel": "Entdeckung: Königliche Hand",
+      "stil": "Painterly storybook oil illustration of a single object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A gilded royal wooden rolling pin adorned with a tiny golden crown at its centre and a dusting of sparkling flour beside a small golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust).",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "entdeckung-golden-long",
+      "titel": "Entdeckung: Glühende Teller",
+      "stil": "Painterly storybook oil illustration of a single object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A round hammered copper baking tray radiating warm golden sparks and embers beneath a glowing golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust).",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "entdeckung-click-master",
+      "titel": "Entdeckung: Klickmeisterin",
+      "stil": "Painterly storybook oil illustration of a single object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "An ornate braided golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) wreath tied with a crimson velvet prize ribbon and sparkling golden highlights.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "entdeckung-long-fest",
+      "titel": "Entdeckung: Großes Brezelfest",
+      "stil": "Painterly storybook oil illustration of a single object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A festive wooden archway garland wrapped in colourful bunting flags and golden ribbons with a large golden a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) hanging from the top.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "entdeckung-guild-cap",
+      "titel": "Entdeckung: Zunftkasse",
+      "stil": "Painterly storybook oil illustration of a single object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A sturdy small wooden guild strongbox bound with iron straps, lid cracked open to reveal gleaming golden coins inside.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "brezel-weihnacht",
+      "titel": "Brezel mit Zipfelmütze",
+      "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single golden-brown salted a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust) wearing a small red Santa hat with a white fur trim and a white pompom, with a tiny sprig of holly, seen slightly from above, centred, readable as a small icon, same style as a classic a Mutschel (an eight-pointed star-shaped yeast bread with a round raised centre wrapped by a braided dough wreath, glossy golden crust).",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}

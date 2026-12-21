@@ -1,4 +1,5 @@
 import { parseRoomCode } from '@brett-und-blatt/online';
+import { isValidMechEvent, type MechSwitchEvent } from '@brett-und-blatt/physik3d/mechanism';
 import type { Vec3, WorldBounds, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
 import { getGipfelCourse, isGipfelCourseId, type GipfelCourseId } from './courses';
 
@@ -6,6 +7,9 @@ import { getGipfelCourse, isGipfelCourseId, type GipfelCourseId } from './course
  * Reines Netzwerk- und Validierungsmodell für den Online-Modus von „Gipfelhüpfer“ (#1618).
  * Frei von `three`, React, Rapier und DOM.
  */
+
+/** Höchstzahl der Schalter-Ereignisse im Schnappschuss. */
+export const MECH_SNAPSHOT_MAX = 64;
 
 /** Grenzen für die Plausibilitätsprüfung von Posen; der Meisterpfad reicht in x bis etwa 196 m und in y bis 20 m. */
 export const GIPFEL_WORLD_BOUNDS: WorldBounds = {
@@ -28,6 +32,8 @@ export type GipfelNetEvent =
   | { type: 'star'; courseId: GipfelCourseId; starId: string; by: string }
   | { type: 'gate'; courseId: GipfelCourseId; gateId: string; by: string }
   | { type: 'switch'; courseId: GipfelCourseId; switchId: string; active: boolean; by: string }
+  /** Schalter der Level-Mechanik (#2109): Betreten oder Verlassen zur gemeinsamen Zeit `t` (Sekunden). */
+  | { type: 'mech'; courseId: GipfelCourseId; switchId: string; t: number; press: boolean; by: string }
   | { type: 'finish'; courseId: GipfelCourseId; timeMs: number; stars: number; name?: string; by: string }
   | { type: 'course'; courseId: GipfelCourseId; by: string }
   | { type: 'reset'; courseId: GipfelCourseId; by: string }
@@ -41,6 +47,8 @@ export interface GipfelNetSnapshot {
   unlockedGates: string[];
   activeSwitches: string[];
   finishes: GipfelFinishRecord[];
+  /** Bisherige Schalter-Ereignisse der Level-Mechanik für Nachzügler (höchstens `MECH_SNAPSHOT_MAX`). */
+  mech?: MechSwitchEvent[];
 }
 
 export interface GipfelSharedProgress {
@@ -116,6 +124,8 @@ export function isValidGipfelEvent(event: unknown): event is GipfelNetEvent {
         typeof ev.active === 'boolean' &&
         course.coopSwitches.some((s) => s.id === ev.switchId)
       );
+    case 'mech':
+      return !!course.mechanism && isValidMechEvent(course.mechanism, { switchId: ev.switchId, t: ev.t, press: ev.press, by: ev.by });
     case 'finish':
       return (
         typeof ev.timeMs === 'number' &&
@@ -154,6 +164,10 @@ export function isValidGipfelSnapshot(snapshot: unknown): snapshot is GipfelNetS
   for (const id of snap.activeSwitches) {
     if (typeof id !== 'string' || !course.coopSwitches.some((s) => s.id === id)) return false;
   }
+  if (snap.mech !== undefined) {
+    if (!Array.isArray(snap.mech) || snap.mech.length > MECH_SNAPSHOT_MAX || !course.mechanism) return false;
+    for (const e of snap.mech) if (!isValidMechEvent(course.mechanism, e)) return false;
+  }
   if (!Array.isArray(snap.finishes) || snap.finishes.length > 32) return false;
   for (const f of snap.finishes) {
     if (!f || typeof f !== 'object' || Array.isArray(f)) return false;
@@ -171,7 +185,7 @@ export function gipfelTeleportTargets(course: { spawn: Vec3; checkpoints: readon
 
 /** Wendet ein gültiges Netzwerk-Ereignis idempotent auf `progress` an. */
 export function applyGipfelEvent(progress: GipfelSharedProgress, event: GipfelNetEvent): boolean {
-  if (event.type === 'checkpoints') return false;
+  if (event.type === 'checkpoints' || event.type === 'mech') return false;
   if (event.type === 'course' || event.type === 'reset') {
     const changed =
       progress.courseId !== event.courseId ||

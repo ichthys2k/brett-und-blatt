@@ -8,6 +8,7 @@ export {
   type GipfelSnapshot,
   type GipfelState,
 } from './world';
+export { SCHALTERPFAD, SP_MECHANISM } from './schalterpfad';
 export {
   GIPFEL_COURSES,
   GIPFEL_COURSE_ORDER,
