@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl9-07-ereignisse","name":"Geschichte Klasse 9 – BRD und DDR (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-07:e-waehrung	Brett & Blatt::Geschichte::BRD und DDR	In den Westzonen wird die Deutsche Mark eingeführt	1948		Geteiltes Deutschland	Die Währungsreform von 1948 gab dem Geld wieder Wert.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:e-grundgesetz	Brett & Blatt::Geschichte::BRD und DDR	Das Grundgesetz wird verkündet	1949		Geteiltes Deutschland	Am 23. Mai 1949 wurde es verkündet. Damit entstand die Bundesrepublik.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:e-ddr	Brett & Blatt::Geschichte::BRD und DDR	Die Deutsche Demokratische Republik wird gegründet	1949		Geteiltes Deutschland	Am 7. Oktober 1949 entstand im Osten ein eigener Staat.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:e-bw	Brett & Blatt::Geschichte::BRD und DDR	Aus drei Ländern entsteht das Land Baden-Württemberg	1952		Geteiltes Deutschland	1952 schlossen sich Württemberg-Baden, Baden und Württemberg-Hohenzollern zusammen.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:e-17juni	Brett & Blatt::Geschichte::BRD und DDR	Arbeiter und viele andere erheben sich in der DDR	1953		Geteiltes Deutschland	Der Aufstand vom 17. Juni 1953 wurde mit sowjetischer Gewalt beendet.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:e-italien	Brett & Blatt::Geschichte::BRD und DDR	Die Bundesrepublik schließt mit Italien ein Abkommen zur Anwerbung von Arbeitskräften	1955		Geteiltes Deutschland	1955 begann so die organisierte Anwerbung von Gastarbeitern.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:e-mauer	Brett & Blatt::Geschichte::BRD und DDR	Die DDR riegelt die Grenze in Berlin ab und baut die Mauer	1961		Geteiltes Deutschland	Ab dem 13. August 1961 war der Weg nach West-Berlin versperrt.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:e-tuerkei	Brett & Blatt::Geschichte::BRD und DDR	Die Bundesrepublik vereinbart mit der Türkei die Anwerbung von Arbeitskräften	1961		Geteiltes Deutschland	Seit 1961 kamen viele Menschen aus der Türkei.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:e-koalition	Brett & Blatt::Geschichte::BRD und DDR	CDU/CSU und SPD bilden erstmals eine Große Koalition im Bund	1966		Geteiltes Deutschland	Seit 1966 regierten die beiden größten Parteien gemeinsam unter Kurt Georg Kiesinger.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-07:e-notstand	Brett & Blatt::Geschichte::BRD und DDR	Der Bundestag beschließt die Notstandsgesetze	1968		Geteiltes Deutschland	1968 gab es dagegen starke Proteste der außerparlamentarischen Opposition.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-07:e-brandt	Brett & Blatt::Geschichte::BRD und DDR	Willy Brandt wird Bundeskanzler	1969		Geteiltes Deutschland	1969 begann die Regierung aus SPD und FDP.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:e-honecker	Brett & Blatt::Geschichte::BRD und DDR	Erich Honecker übernimmt die Spitze der SED	1971		Geteiltes Deutschland	1971 löste er Walter Ulbricht ab.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:e-grundlagenvertrag	Brett & Blatt::Geschichte::BRD und DDR	Bundesrepublik und DDR unterzeichnen den Grundlagenvertrag	1972		Geteiltes Deutschland	1972 regelten beide Staaten ihre Beziehungen und wollten gute Nachbarschaft.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:e-anwerbestopp	Brett & Blatt::Geschichte::BRD und DDR	Die Bundesrepublik stoppt die Anwerbung von Arbeitskräften aus dem Ausland	1973		Geteiltes Deutschland	1973 endete die Anwerbung, auch wegen der Ölkrise. Viele Zugewanderte blieben.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:e-biermann	Brett & Blatt::Geschichte::BRD und DDR	Die DDR bürgert den Liedermacher Wolf Biermann aus	1976		Geteiltes Deutschland	1976 durfte er nach einem Konzert im Westen nicht zurückkehren. Viele protestierten.		fach::geschichte klasse::9 niveau::e

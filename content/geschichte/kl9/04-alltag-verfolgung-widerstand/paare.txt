@@ -13,13 +13,13 @@ bub:geschichte:kl9-04:p-scholl	Brett & Blatt::Geschichte::Alltag, Verfolgung und
 bub:geschichte:kl9-04:p-elser	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Georg Elser	Bombe im Bürgerbräukeller 1939	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
 bub:geschichte:kl9-04:p-stauffenberg	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Claus von Stauffenberg	Anschlag vom 20. Juli 1944	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
 bub:geschichte:kl9-04:p-galen	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Bischof von Galen	Predigten gegen die Krankenmorde	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-04:p-niemoeller	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Martin Niemöller	Pfarrer der Bekennenden Kirche	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-04:p-niemoeller	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Martin Niemöller	Gründer des Pfarrernotbunds	fach::geschichte klasse::9 niveau::e
 bub:geschichte:kl9-04:p-moltke	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Helmuth James von Moltke	Kopf des Kreisauer Kreises	fach::geschichte klasse::9 niveau::e
-bub:geschichte:kl9-04:p-dachau	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Dachau	Frühes Konzentrationslager bei München	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-04:p-grafeneck	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Grafeneck	Tötungsanstalt auf der Schwäbischen Alb	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-04:p-bdm	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Bund Deutscher Mädel	Verband für Mädchen ab 14 Jahren	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-bdm	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Bund Deutscher Mädel	NS-Verband für Mädchen ab 14 Jahren	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
 bub:geschichte:kl9-04:p-jungvolk	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Deutsches Jungvolk	Gruppe für Jungen von 10 bis 14	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-04:p-volksempfaenger	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Volksempfänger	Billiges Radiogerät	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
 bub:geschichte:kl9-04:p-kdf	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Kraft durch Freude	Freizeit- und Urlaubsangebote	fach::geschichte klasse::9 niveau::e
-bub:geschichte:kl9-04:p-rad	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Reichsarbeitsdienst	Pflichtarbeit junger Erwachsener	fach::geschichte klasse::9 niveau::e
-bub:geschichte:kl9-04:p-nuernberg	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Nürnberger Gesetze	Entrechtung der Juden 1935	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-rad	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Reichsarbeitsdienst	Arbeitspflicht für junge Erwachsene	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-04:p-bonhoeffer	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Dietrich Bonhoeffer	Theologe im Kreis der Verschwörer gegen Hitler	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-04:p-rote-kapelle	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Arvid Harnack und Harro Schulze-Boysen	Netzwerk „Rote Kapelle“	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-04:p-edelweiss	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Edelweißpiraten	Jugendgruppen außerhalb der HJ	fach::geschichte klasse::9 niveau::m niveau::e

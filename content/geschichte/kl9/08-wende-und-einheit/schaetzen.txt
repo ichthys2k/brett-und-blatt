@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl9-08-schaetzen","name":"Geschichte Klasse 9 – Wende und Deutsche Einheit (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-08:s-mauerdauer	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Wie viele Jahre trennte die Berliner Mauer die Stadt ungefähr?	28	Jahre	5	80	Von August 1961 bis November 1989 waren es gut 28 Jahre.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:s-mauerlaenge	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Wie lang waren die Sperranlagen rund um West-Berlin ungefähr?	155	km	20	500	Die Grenzanlagen um West-Berlin waren rund 155 km lang.	Stand 1989; gerundet	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:s-grenze	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Wie lang war die Grenze zwischen der Bundesrepublik und der DDR ungefähr?	1400	km	200	3000	Die innerdeutsche Grenze war rund 1400 km lang.	Stand 1989; gerundet	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:s-leipzig	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Wie viele Menschen demonstrierten am 9. Oktober 1989 ungefähr in Leipzig?	70000	Menschen	5000	300000	Rund 70 000 Menschen zogen an diesem Montag über den Ring.	Stand 1989; Schätzwert	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:s-laender	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Wie viele neue Bundesländer entstanden 1990 auf dem Gebiet der DDR (ohne Berlin)?	5	Länder	1	16	Es entstanden Brandenburg, Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt und Thüringen.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:s-bundeswehr	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Auf wie viele Soldaten begrenzte der Zwei-plus-Vier-Vertrag die deutschen Streitkräfte höchstens?	370000	Soldaten	50000	800000	Die Obergrenze lag bei 370 000 Soldaten.	Vertrag von 1990	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:s-republiken	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Aus wie vielen Teilrepubliken bestand die Sowjetunion vor ihrem Zerfall?	15	Republiken	2	40	Die 15 Republiken wurden nach 1991 eigene Staaten.	Stand 1990	fach::geschichte klasse::9 niveau::e

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl5-07-schaetzen","name":"Erdkunde Klasse 5 – Täler, Boden, Naturgefahren (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-07:s-orkan	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Ab ungefähr welcher Windgeschwindigkeit spricht man von einem Orkan?	118	km/h	40	250	Ab etwa 118 Kilometern je Stunde, das ist Windstärke 12, heißt ein Sturm Orkan.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::sturm
+bub:erdkunde:kl5-07:s-lava	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Wie heiß ist dünnflüssige Lava beim Austritt ungefähr?	1100	°C	100	3000	Solche Lava ist rund 1100 Grad Celsius heiß, je nach Art auch etwas mehr oder weniger.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::vulkan
+bub:erdkunde:kl5-07:s-boden	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Wie viele Jahre dauert es ungefähr, bis sich 1 cm Boden neu gebildet hat?	200	Jahre	1	1000	Meist braucht 1 cm Boden etwa 100 bis 300 Jahre. Deshalb muss man ihn schützen.	Grober Richtwert; hängt von Gestein und Klima ab.	fach::erdkunde klasse::5 niveau::e thema::boden
+bub:erdkunde:kl5-07:s-lawine	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Wie schnell kann eine große Staublawine ungefähr werden?	300	km/h	20	600	Staublawinen können rund 300 Kilometer je Stunde erreichen. Davonlaufen ist unmöglich.	Grober Richtwert.	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::lawine
+bub:erdkunde:kl5-07:s-hamburg	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	In welchem Jahr traf eine schwere Sturmflut Hamburg und führte danach zum Ausbau der Deiche?	1962		1850	2000	Die Sturmflut vom Februar 1962 überschwemmte mehrere Stadtteile Hamburgs. Danach wurden die Deiche erhöht.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::sturmflut
+bub:erdkunde:kl5-07:s-vesuv	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	In welchem Jahr nach Christus verschüttete ein Ausbruch des Vesuvs die Stadt Pompeji?	79	n. Chr.	1	500	Im Jahr 79 begrub der Vesuv Pompeji unter Asche und Gestein.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::vulkan

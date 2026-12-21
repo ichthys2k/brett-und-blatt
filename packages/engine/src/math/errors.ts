@@ -85,6 +85,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'null-im-quotienten': { label: 'Null im Ergebnis der Division vergessen', topics: ['Rechnen'] },
   'einmaleins-fehler': { label: 'Falsches Ergebnis im kleinen Einmaleins (ein Vielfaches daneben)', topics: ['Einmaleins'] },
   'entbuendelung-vergessen': { label: 'Beim Entbündeln die Stelle nicht vermindert oder die 10 nicht beachtet', topics: ['Rechnen'] },
+  'ausgangswert-nicht-abgezogen': { label: 'Beim Zuwachs den neuen Wert genannt, den Ausgangswert nicht abgezogen', topics: ['Rechnen'] },
   'nullen-falsch': { label: 'Nullen vergessen oder zu viele geschrieben', topics: ['Zahlen'] },
   'basis-mal-exponent': { label: 'Potenz als Basis mal Exponent gerechnet', topics: ['Rechnen'] },
   'eins-prim': { label: '1 als Primzahl gezählt', topics: ['Teilbarkeit'] },

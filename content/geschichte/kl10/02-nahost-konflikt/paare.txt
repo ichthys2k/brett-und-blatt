@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl10-02-paare","name":"Geschichte Klasse 10 – Israel und Palästina (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-02:p-herzl	Brett & Blatt::Geschichte::Israel und Palästina	Theodor Herzl	Verfasser der Schrift „Der Judenstaat“	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:p-ben-gurion	Brett & Blatt::Geschichte::Israel und Palästina	David Ben-Gurion	erster Ministerpräsident Israels	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:p-arafat	Brett & Blatt::Geschichte::Israel und Palästina	Jassir Arafat	langjähriger Vorsitzender der PLO	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:p-rabin	Brett & Blatt::Geschichte::Israel und Palästina	Jitzchak Rabin	israelischer Regierungschef, 1995 ermordet	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-sadat	Brett & Blatt::Geschichte::Israel und Palästina	Anwar as-Sadat	Ägyptens Präsident beim Friedensschluss	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-begin	Brett & Blatt::Geschichte::Israel und Palästina	Menachem Begin	Israels Regierungschef beim Frieden mit Ägypten	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-balfour	Brett & Blatt::Geschichte::Israel und Palästina	Arthur Balfour	britischer Außenminister im Jahr 1917	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-nakba	Brett & Blatt::Geschichte::Israel und Palästina	Nakba	arabisch für „Katastrophe“	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:p-intifada	Brett & Blatt::Geschichte::Israel und Palästina	erste Intifada	Beginn im Jahr 1987	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-westjordanland	Brett & Blatt::Geschichte::Israel und Palästina	Westjordanland 1949–1967	von Jordanien beherrscht	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-gaza	Brett & Blatt::Geschichte::Israel und Palästina	Gazastreifen 1949–1967	von Ägypten verwaltet	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-golan	Brett & Blatt::Geschichte::Israel und Palästina	Golanhöhen	1967 von Syrien erobertes Bergland	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:p-sinai	Brett & Blatt::Geschichte::Israel und Palästina	Sinai-Halbinsel	bis 1982 an Ägypten zurückgegeben	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-campdavid	Brett & Blatt::Geschichte::Israel und Palästina	Camp David	Ort von Gesprächen in den USA	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-02:p-basel	Brett & Blatt::Geschichte::Israel und Palästina	Basel 1897	erster Zionistenkongress	fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-02:p-res181	Brett & Blatt::Geschichte::Israel und Palästina	UN-Resolution 181	Beschluss zur Teilung Palästinas	fach::geschichte klasse::10 niveau::e

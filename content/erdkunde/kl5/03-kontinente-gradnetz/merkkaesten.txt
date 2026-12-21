@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl5-03-merkkaesten","name":"Erdkunde Klasse 5 – Kontinente, Ozeane, Gradnetz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-03:mk-kontinente	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Die großen Landmassen heißen {{c1::Kontinente}}, die großen Weltmeere heißen {{c2::Ozeane}}.	Land und Meer	Afrika ist eine solche Landmasse, der Atlantik ein solches Meer.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:mk-halbkugeln	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Der {{c1::Äquator}} teilt die Erde in eine Nordhalbkugel und eine {{c2::Südhalbkugel}}.	Zwei Hälften	Deutschland liegt in der oberen Hälfte, Australien in der unteren.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:mk-pole	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Am oberen Ende der Erdachse liegt der {{c1::Nordpol}}, am unteren Ende der {{c2::Südpol}}.	Die Enden der Achse	Beide Orte sind von Eis umgeben.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:mk-gradnetz	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Das Gradnetz besteht aus {{c1::Breitenkreisen}} und {{c2::Längenhalbkreisen}}.	Linien auf dem Globus	Die einen laufen quer um die Erde, die anderen von Pol zu Pol.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:mk-nullmeridian	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Der {{c1::Nullmeridian}} verläuft durch Greenwich. Von ihm aus zählt man nach {{c2::Osten}} und nach Westen.	Start der Zählung	Berlin liegt etwa 13 Grad östlich davon.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:mk-grad	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Die Breite zählt man bis {{c1::90}} Grad, die Länge bis {{c2::180}} Grad.	Grenzen der Zahlen	Bei den Polen und auf der Gegenseite von Greenwich endet die Zählung.			fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:mk-groessen	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Der größte Kontinent ist {{c1::Asien}}, der größte Ozean ist der {{c2::Pazifik}}.	Die Größten	Beide liegen nebeneinander.			fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:mk-meridian	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Ein anderes Wort für Längenhalbkreis ist {{c1::Meridian}}.	Fachwort	Auf dem Globus führen diese Linien von oben nach unten.			fach::erdkunde klasse::5 niveau::m niveau::e

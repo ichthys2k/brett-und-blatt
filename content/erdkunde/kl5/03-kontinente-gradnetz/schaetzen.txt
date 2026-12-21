@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl5-03-schaetzen","name":"Erdkunde Klasse 5 – Kontinente, Ozeane, Gradnetz (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-03:s-anzahl-kontinente	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie viele Kontinente zählt man in Deutschland meist?	7	Kontinente	1	12	Man unterscheidet meist sieben: Europa, Asien, Afrika, Nordamerika, Südamerika, Australien und Antarktis.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:s-flaeche-asien	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie groß ist Asien ungefähr?	44	Millionen km²	5	100	Asien hat eine Fläche von rund 44 Millionen Quadratkilometern.	Gerundete Werte, Stand 2024	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:s-flaeche-afrika	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie groß ist Afrika ungefähr?	30	Millionen km²	5	80	Afrika hat eine Fläche von rund 30 Millionen Quadratkilometern.	Gerundete Werte, Stand 2024	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:s-flaeche-europa	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie groß ist Europa ungefähr?	10	Millionen km²	1	50	Europa hat bis zum Ural eine Fläche von rund 10 Millionen Quadratkilometern.	Gerundete Werte, Stand 2024	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:s-flaeche-pazifik	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie groß ist der Pazifik ungefähr?	170	Millionen km²	20	400	Der Pazifik bedeckt rund 170 Millionen Quadratkilometer, je nachdem, ob man Randmeere mitzählt.	Gerundete Werte, Stand 2024	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:s-aequator-laenge	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie lang ist der Äquator ungefähr?	40000	km	5000	100000	Der Äquator ist rund 40 000 Kilometer lang.		fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:s-wasseranteil	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie viel Prozent der Erdoberfläche sind ungefähr mit Wasser bedeckt?	71	Prozent	10	100	Rund 71 Prozent der Erdoberfläche sind Wasser, nur etwa 29 Prozent sind Land.		fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-03:s-erdoberflaeche	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie groß ist die gesamte Oberfläche der Erde ungefähr?	510	Millionen km²	100	1500	Die Erdoberfläche misst rund 510 Millionen Quadratkilometer.		fach::erdkunde klasse::5 niveau::e
+bub:erdkunde:kl5-03:s-grad-pol	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Wie viel Grad Breite hat der Nordpol?	90	Grad	0	360	Vom Äquator mit 0 Grad bis zum Pol zählt man 90 Grad.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e

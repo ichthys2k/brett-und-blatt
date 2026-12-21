@@ -16,7 +16,7 @@ bub:geschichte:kl7-08:p-melanchthon	Brett & Blatt::Geschichte::Reformation und i
 bub:geschichte:kl7-08:p-bora	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Katharina von Bora	Frühere Nonne, die Luther heiratete	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
 bub:geschichte:kl7-08:p-karl	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Karl V.	Kaiser beim Reichstag zu Worms	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
 bub:geschichte:kl7-08:p-muentzer	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Thomas Müntzer	Prediger an der Spitze aufständischer Bauern	fach::geschichte klasse::7 niveau::e
-bub:geschichte:kl7-08:p-wartburg	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Wartburg	Versteck bei der Übersetzung der Bibel	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-08:p-wartburg	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Wartburg	Luthers Versteck nach dem Reichstag	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
 bub:geschichte:kl7-08:p-wittenberg	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Wittenberg	Stadt der 95 Thesen	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
 bub:geschichte:kl7-08:p-worms	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Worms	Reichstag von 1521	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
 bub:geschichte:kl7-08:p-speyer	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Speyer	Protestation von 1529	fach::geschichte klasse::7 niveau::m niveau::e

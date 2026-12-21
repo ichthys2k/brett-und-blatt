@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl10-04-ereignisse","name":"Geschichte Klasse 10 – Europäische Integration (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-04:e-zuerich	Brett & Blatt::Geschichte::Europäische Integration	Winston Churchill wirbt in Zürich für „eine Art Vereinigte Staaten von Europa“	1946		Europäische Einigung	1946 gab Churchill damit einen frühen Anstoß zur Einigung.		fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-04:e-schumanplan	Brett & Blatt::Geschichte::Europäische Integration	Robert Schuman schlägt vor, Kohle und Stahl gemeinsam zu verwalten	1950		Europäische Einigung	Der Plan vom 9. Mai 1950 gilt als Startschuss; daran erinnert der Europatag.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-egks	Brett & Blatt::Geschichte::Europäische Integration	Sechs Staaten unterzeichnen den Vertrag über die Montanunion	1951		Europäische Einigung	1951 wurde der Vertrag in Paris unterzeichnet, 1952 trat er in Kraft.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-rom	Brett & Blatt::Geschichte::Europäische Integration	In Rom werden die Verträge über EWG und Euratom unterzeichnet	1957		Europäische Einigung	Die Römischen Verträge von 1957 traten Anfang 1958 in Kraft.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-elysee	Brett & Blatt::Geschichte::Europäische Integration	Adenauer und de Gaulle unterzeichnen den deutsch-französischen Freundschaftsvertrag	1963		Europäische Einigung	Der Élysée-Vertrag von 1963 ist ein Meilenstein der Aussöhnung.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-nord	Brett & Blatt::Geschichte::Europäische Integration	Dänemark, Irland und das Vereinigte Königreich treten der Gemeinschaft bei	1973		Europäische Einigung	1973 wuchs die Gemeinschaft erstmals, von sechs auf neun Mitglieder.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-04:e-wahl	Brett & Blatt::Geschichte::Europäische Integration	Die Bürger wählen das Europäische Parlament erstmals direkt	1979		Europäische Einigung	Seit 1979 wird alle fünf Jahre gewählt.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-schengen	Brett & Blatt::Geschichte::Europäische Integration	In Schengen wird der Abbau der Grenzkontrollen vereinbart	1985		Europäische Einigung	1985 einigten sich zunächst fünf Staaten; die Kontrollen fielen erst 1995 weg.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-04:e-maastricht	Brett & Blatt::Geschichte::Europäische Integration	In Maastricht wird der Vertrag über die Europäische Union unterzeichnet	1992		Europäische Einigung	Der 1992 unterzeichnete Vertrag trat 1993 in Kraft.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-eurobar	Brett & Blatt::Geschichte::Europäische Integration	Euro-Münzen und Euro-Scheine kommen in Umlauf	2002		Europäische Einigung	2002 kam das Bargeld in zwölf Staaten; als Buchgeld gab es den Euro schon seit 1999.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-ost	Brett & Blatt::Geschichte::Europäische Integration	Zehn Staaten treten auf einmal der Europäischen Union bei	2004		Europäische Einigung	Die Erweiterung von 2004 führte vor allem Staaten aus Mittel- und Osteuropa in die EU.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-lissabon	Brett & Blatt::Geschichte::Europäische Integration	Der Vertrag von Lissabon tritt in Kraft	2009		Europäische Einigung	Seit 2009 hat das Parlament mehr Rechte, und die EU tritt als eine Rechtsperson auf.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:e-nobel	Brett & Blatt::Geschichte::Europäische Integration	Die Europäische Union erhält den Friedensnobelpreis	2012		Europäische Einigung	2012 wurde ihr Beitrag zu Frieden, Versöhnung, Demokratie und Menschenrechten geehrt.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-04:e-brexit	Brett & Blatt::Geschichte::Europäische Integration	Das Vereinigte Königreich verlässt die Europäische Union	2020		Europäische Einigung	Anfang 2020 trat erstmals ein Mitgliedstaat aus; die Volksabstimmung dazu war 2016.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e

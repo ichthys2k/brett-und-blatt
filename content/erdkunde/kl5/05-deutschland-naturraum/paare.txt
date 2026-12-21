@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl5-05-paare","name":"Erdkunde Klasse 5 – Naturräume Deutschlands (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-05:p-hoheacht	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Hohe Acht	Eifel	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-05:p-beerberg	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Großer Beerberg	Thüringer Wald	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-05:p-brocken	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Brocken	Harz	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-arber	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Großer Arber	Bayerischer Wald	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-05:p-fichtelberg	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Fichtelberg	Erzgebirge	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-05:p-wasserkuppe	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Wasserkuppe	Rhön	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-05:p-neckar	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Stuttgart und Heidelberg	Neckar	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-main	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Würzburg und Frankfurt	Main	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-rhein	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Köln und Düsseldorf	Rhein	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-elbe	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Dresden und Hamburg	Elbe	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-donau	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Ulm und Regensburg	Donau	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-weser	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Bremen und Bremerhaven	Weser	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-ruegen	Brett & Blatt::Erdkunde::Naturräume Deutschlands	größte deutsche Insel	Rügen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-helgoland	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Felseninsel weit draußen in der Nordsee	Helgoland	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-bodensee	Brett & Blatt::Erdkunde::Naturräume Deutschlands	größter See an der Grenze im Süden	Bodensee	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:p-mueritz	Brett & Blatt::Erdkunde::Naturräume Deutschlands	größter See, der ganz in Deutschland liegt	Müritz	fach::erdkunde klasse::5 niveau::m niveau::e

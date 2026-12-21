@@ -21,5 +21,5 @@ bub:geschichte:kl9-01:p-tannenberg	Brett & Blatt::Geschichte::Erster Weltkrieg	T
 bub:geschichte:kl9-01:p-kiel	Brett & Blatt::Geschichte::Erster Weltkrieg	Kiel	Hafenstadt, in der sich Matrosen 1918 erhoben	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
 bub:geschichte:kl9-01:p-compiegne	Brett & Blatt::Geschichte::Erster Weltkrieg	Compiègne	Ort des Waffenstillstands im Westen	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-01:p-brest	Brett & Blatt::Geschichte::Erster Weltkrieg	Brest-Litowsk	Ort des Friedens mit Sowjetrussland 1918	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-01:p-versorgung	Brett & Blatt::Geschichte::Erster Weltkrieg	Lebensmittelkarte	Zugeteilte Mengen an Brot oder Fett	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-01:p-uboot	Brett & Blatt::Geschichte::Erster Weltkrieg	U-Boot	Schiff, das unter Wasser angreift	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:p-versorgung	Brett & Blatt::Geschichte::Erster Weltkrieg	Lebensmittelkarte	Berechtigt zum Kauf knapper Mengen Brot oder Fett	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:p-uboot	Brett & Blatt::Geschichte::Erster Weltkrieg	U-Boot	Waffe, die Handelsschiffe aus der Tiefe angriff	fach::geschichte klasse::9 niveau::g niveau::m niveau::e

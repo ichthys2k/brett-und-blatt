@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl10-04-paare","name":"Geschichte Klasse 10 – Europäische Integration (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-04:p-schuman	Brett & Blatt::Geschichte::Europäische Integration	Robert Schuman	Plan für gemeinsame Kohle und Stahl (1950)	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-elysee	Brett & Blatt::Geschichte::Europäische Integration	Élysée-Vertrag	Deutsch-französische Freundschaft (1963)	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-degaulle	Brett & Blatt::Geschichte::Europäische Integration	Charles de Gaulle	Französischer Präsident und Partner des Kanzlers Adenauer	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-mitterrand	Brett & Blatt::Geschichte::Europäische Integration	François Mitterrand	Frankreichs Präsident beim Händedruck von Verdun	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-04:p-monnet	Brett & Blatt::Geschichte::Europäische Integration	Jean Monnet	Vordenker und erster Leiter der Montanunion-Behörde	fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-04:p-rom	Brett & Blatt::Geschichte::Europäische Integration	Römische Verträge	Gründung von EWG und Euratom	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-maastricht	Brett & Blatt::Geschichte::Europäische Integration	Vertrag von Maastricht	Gründung der Europäischen Union	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-lissabon	Brett & Blatt::Geschichte::Europäische Integration	Vertrag von Lissabon	Reform der EU, in Kraft seit 2009	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-04:p-schengen	Brett & Blatt::Geschichte::Europäische Integration	Schengen	Wegfall vieler Grenzkontrollen	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-bruessel	Brett & Blatt::Geschichte::Europäische Integration	Brüssel	Hauptsitz der Europäischen Kommission	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-strassburg	Brett & Blatt::Geschichte::Europäische Integration	Straßburg	Sitz des Europäischen Parlaments	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-luxemburg	Brett & Blatt::Geschichte::Europäische Integration	Luxemburg (Stadt)	Sitz des Europäischen Gerichtshofs	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-04:p-ezb	Brett & Blatt::Geschichte::Europäische Integration	Europäische Zentralbank	Hüterin des Euro mit Sitz am Main	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-04:p-neunmai	Brett & Blatt::Geschichte::Europäische Integration	9. Mai	Europatag	fach::geschichte klasse::10 niveau::g niveau::m niveau::e

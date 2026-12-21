@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl10-02-merkkaesten","name":"Geschichte Klasse 10 – Israel und Palästina (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-02:mk-zionismus	Brett & Blatt::Geschichte::Israel und Palästina	Der {{c1::Zionismus}} strebte einen Staat für das jüdische Volk an. Sein wichtigster Vordenker war Theodor {{c2::Herzl}}.	Eine politische Bewegung	1897 tagte der erste Kongress der Bewegung in Basel.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:mk-mandat	Brett & Blatt::Geschichte::Israel und Palästina	Nach dem Ersten Weltkrieg verwaltete {{c1::Großbritannien}} Palästina als Mandat des {{c2::Völkerbunds}}.	Zeit der Mandatsherrschaft	Jüdische und arabische Bewohner erhoben in dieser Zeit gegensätzliche Forderungen.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:mk-teilung	Brett & Blatt::Geschichte::Israel und Palästina	1947 beschloss die Generalversammlung der {{c1::Vereinten Nationen}}, Palästina in einen jüdischen und einen {{c2::arabischen}} Staat zu teilen.	Beschluss von 1947	Die jüdische Vertretung stimmte zu, die arabische Seite lehnte ab.			fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-02:mk-gruendung	Brett & Blatt::Geschichte::Israel und Palästina	Im Jahr {{c1::1948}} rief David {{c2::Ben-Gurion}} den Staat Israel aus.	Staatsgründung	Gleich danach begann ein Krieg mit arabischen Nachbarstaaten.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:mk-fluechtlinge	Brett & Blatt::Geschichte::Israel und Palästina	Rund um den Krieg von 1948 wurden viele Palästinenser zu {{c1::Flüchtlingen}}. Sie nennen diese Erfahrung {{c2::Nakba}}.	Folgen für die Palästinenser	Die Frage nach einer Rückkehr ist bis heute zwischen beiden Seiten strittig.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:mk-sechstage	Brett & Blatt::Geschichte::Israel und Palästina	Im {{c1::Sechstagekrieg}} besetzte Israel 1967 unter anderem das Westjordanland und den {{c2::Gazastreifen}}.	Ein Krieg mit langen Folgen	Auch Ost-Jerusalem, die Golanhöhen und der Sinai wurden erobert.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:mk-oslo	Brett & Blatt::Geschichte::Israel und Palästina	Im Abkommen von {{c1::Oslo}} erkannten sich Israel und die {{c2::PLO}} 1993 gegenseitig an.	Hoffnung auf Frieden	Die Palästinenser erhielten eine begrenzte Selbstverwaltung.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-02:mk-offen	Brett & Blatt::Geschichte::Israel und Palästina	Ungelöst blieben unter anderem die Grenzen, die israelischen {{c1::Siedlungen}}, die Flüchtlinge und der Status von {{c2::Jerusalem}}.	Offene Streitfragen	Diese Punkte sollten nach dem Abkommen von 1993 erst später verhandelt werden.			fach::geschichte klasse::10 niveau::m niveau::e

@@ -16,7 +16,7 @@ bub:geschichte:kl9-03:p-mai33	Brett & Blatt::Geschichte::Ideologie und Machtübe
 bub:geschichte:kl9-03:p-juli33	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	14. Juli 1933	Gesetz gegen die Neubildung von Parteien	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-03:p-juni34	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	30. Juni 1934	Mordaktion gegen die SA-Führung	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-03:p-august34	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	2. August 1934	Tod des Reichspräsidenten	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-03:p-goering	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Hermann Göring	führender Nationalsozialist im ersten Kabinett Hitlers	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-03:p-goering	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Hermann Göring	Nationalsozialist, ab 1933 Innenminister in Preußen	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-03:p-papen	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Franz von Papen	konservativer Vizekanzler 1933	fach::geschichte klasse::9 niveau::m niveau::e
 bub:geschichte:kl9-03:p-wels	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Otto Wels	SPD-Redner gegen das Ermächtigungsgesetz	fach::geschichte klasse::9 niveau::e
 bub:geschichte:kl9-03:p-februar1	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	1. Februar 1933	Auflösung des Reichstags vor Neuwahlen	fach::geschichte klasse::9 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl5-02-merkkaesten","name":"Erdkunde Klasse 5 – Karte, Kompass und Orientierung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-02:mk-haupt	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Die vier Haupthimmelsrichtungen heißen Norden, {{c1::Osten}}, Süden und {{c2::Westen}}, im Uhrzeigersinn gezählt.	Vier Richtungen	Der Merkspruch „Nie ohne Seife waschen“ hilft bei der Reihenfolge.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:mk-sonne	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Die Sonne geht ungefähr im {{c1::Osten}} auf, steht mittags bei uns im {{c2::Süden}} und geht ungefähr im {{c3::Westen}} unter.	Die Sonne als Wegweiser	Am Vormittag fällt dein Schatten darum nach Westen.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:mk-legende	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Was ein Zeichen auf der Karte bedeutet, steht in der {{c1::Legende}}.	Kartenzeichen lesen	Ein kleines Dreieck mit Zahl kann zum Beispiel einen Berggipfel mit seiner Höhe markieren.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:mk-massstab	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Beim Maßstab 1 : 100 000 entspricht 1 cm auf der Karte {{c1::1 km::Strecke}} in der Wirklichkeit.	Vom Plan zur Natur	Zwei Orte, die 3 cm auseinander liegen, sind in der Natur 3 km entfernt.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:mk-groesse	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Je größer die Zahl hinter dem Doppelpunkt ist, desto {{c1::stärker::stärker oder schwächer?}} ist die Karte verkleinert und desto {{c2::weniger::mehr oder weniger?}} Einzelheiten zeigt sie.	Große Maßstabszahl	Eine Weltkarte zeigt keine einzelnen Häuser.			fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-02:mk-hoehenlinien	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Höhenlinien verbinden Punkte mit {{c1::gleicher}} Höhe; liegen sie dicht beieinander, ist das Gelände {{c2::steil::steil oder flach?}}.	Berge auf dem Papier	Auf flachen Wiesen haben die Linien viel Abstand.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:mk-einnorden	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Beim Einnorden dreht man die Karte, bis ihr Norden mit der Richtung übereinstimmt, die die {{c1::Kompassnadel}} anzeigt.	Karte und Gelände	Danach liegt links auf der Karte auch links in der Landschaft.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:mk-gps	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Ein GPS-Gerät berechnet seinen Standort aus Signalen mehrerer {{c1::Satelliten}}.	Ortung aus dem All	Im Tunnel erreichen diese Signale das Gerät nicht.			fach::erdkunde klasse::5 niveau::e

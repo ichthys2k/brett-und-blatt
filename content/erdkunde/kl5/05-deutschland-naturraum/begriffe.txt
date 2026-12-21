@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"erdkunde-kl5-05-begriffe","name":"Erdkunde Klasse 5 – Naturräume Deutschlands (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-05:b-naturraum	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Naturraum	Gebiet, das durch Oberfläche, Boden, Wasser und Klima ein eigenes Gepräge hat.	Landschaft<br>Natur<br>Gebiet<br>Gebirge<br>Ebene	Er richtet sich nicht nach Ländergrenzen		Naturlandschaft	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-tiefland	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Tiefland	Weithin ebenes Land, das nur wenig über dem Meeresspiegel liegt, meist unter 200 Meter.	flach<br>Norden<br>Ebene<br>niedrig<br>Meer	Das Gegenteil von Bergland		Tiefebene	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-mittelgebirge	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Mittelgebirge	Bergland mit meist abgerundeten, oft bewaldeten Höhen bis ungefähr 1500 Meter.	Berge<br>Wald<br>Harz<br>Alpen<br>Höhe	Harz und Eifel gehören dazu			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-hochgebirge	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Hochgebirge	Sehr hohe Berglandschaft mit steilen Felsen, scharfen Gipfeln und oft Schnee bis in den Sommer.	Alpen<br>Zugspitze<br>Berge<br>Schnee<br>Gipfel	In Deutschland gibt es nur ganz im Süden			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-alpenvorland	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Alpenvorland	Hügeliges Land zwischen der Donau und dem Nordrand des höchsten Gebirges Deutschlands.	Alpen<br>Bayern<br>Seen<br>Hügel<br>Donau	Dort liegen viele Seen, München gehört dazu			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-kueste	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Küste	Streifen, in dem das Festland an das Meer grenzt.	Meer<br>Strand<br>Ufer<br>Nordsee<br>Land	Dort findet man oft Strände und Häfen		Meeresküste	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-insel	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Insel	Stück Land, das ringsum von Wasser umgeben ist.	Wasser<br>Meer<br>Rügen<br>Schiff<br>Strand	Sylt ist eines der Beispiele		Eiland	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-halbinsel	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Halbinsel	Land, das weit ins Wasser ragt und nur an einer Seite mit dem Festland verbunden ist.	Insel<br>Wasser<br>Meer<br>halb<br>Festland	Eiderstedt ist ein Beispiel			fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-05:b-quelle	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Flussquelle	Stelle, an der Wasser aus dem Boden tritt und ein Bach seinen Anfang nimmt.	Fluss<br>Anfang<br>Bach<br>Wasser<br>Mündung	Das Gegenstück zur Mündung		Quelle<br>Ursprung	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-muendung	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Mündung	Stelle, an der ein Fluss in ein Meer, einen See oder einen größeren Strom übergeht.	Fluss<br>Ende<br>Meer<br>Quelle<br>fließt	Sie liegt am unteren Ende eines Stroms			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-nebenfluss	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Nebenfluss	Wasserlauf, der in einen größeren Strom hineinfließt.	münden<br>Fluss<br>Main<br>Rhein<br>klein	Der Neckar ist ein Beispiel dafür		Zufluss	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:b-wasserscheide	Brett & Blatt::Erdkunde::Naturräume Deutschlands	Wasserscheide	Gedachte Grenzlinie, von der aus der Regen in verschiedene Flusssysteme abfließt.	Wasser<br>Grenze<br>Berg<br>Regen<br>Meer	Oft verläuft sie über Höhenzüge			fach::erdkunde klasse::5 niveau::e

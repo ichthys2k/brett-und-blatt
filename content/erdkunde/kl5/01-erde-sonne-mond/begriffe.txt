@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"erdkunde-kl5-01-begriffe","name":"Erdkunde Klasse 5 – Erde im All, Tag und Nacht (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-01:b-sonne	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Sonne	Stern in der Mitte unseres Planetensystems, der Licht und Wärme liefert.	Stern<br>Licht<br>Wärme<br>hell<br>Himmel	Ohne ihn gäbe es kein Leben bei uns			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-planet	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Planet	Großer Himmelskörper, der um einen Stern kreist und nicht selbst leuchtet.	Stern<br>Erde<br>Mars<br>kreisen<br>Kugel	Acht davon gehören zu unserem Sonnensystem		Wandelstern	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-stern	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Stern	Riesiger glühender Gasball, der selbst Licht erzeugt.	Sonne<br>Himmel<br>leuchten<br>Nacht<br>Zacken	Der nächste von uns aus geht morgens auf		Fixstern	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-mond	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Mond	Natürlicher Begleiter, der die Erde umkreist.	Nacht<br>Neumond<br>Sichel<br>Krater<br>Trabant	Menschen haben ihn 1969 zum ersten Mal betreten		Erdmond<br>Erdtrabant	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-umlaufbahn	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Umlaufbahn	Weg, auf dem ein Himmelskörper immer wieder um einen anderen kreist.	Kreis<br>Sonne<br>Weg<br>Erde<br>fliegen	Er ist bei der Erde fast ein Kreis		Orbit<br>Bahn	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-erdachse	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Erdachse	Gedachte Linie vom Nordpol durch die Mitte zum Südpol.	Pol<br>drehen<br>schräg<br>Linie<br>Globus	Am Globus ist sie oft ein Stab			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-rotation	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Erdrotation	Drehung unseres Planeten um sich selbst, die etwa 24 Stunden dauert.	drehen<br>Tag<br>Nacht<br>Achse<br>Kreisel	Sie sorgt für Hell und Dunkel		Rotation	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-revolution	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Erdrevolution	Lauf unseres Planeten um den Stern in der Mitte, der etwa 365 Tage dauert.	Sonne<br>Jahr<br>Bahn<br>Umlauf<br>kreisen	Fachwort, das sonst einen Umsturz meint		Revolution	fach::erdkunde klasse::5 niveau::e
+bub:erdkunde:kl5-01:b-schaltjahr	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Schaltjahr	Kalenderabschnitt mit 366 Tagen.	Februar<br>29<br>vier<br>Kalender<br>Tag	Er kommt meist alle vier Male vor			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-pol	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Pol	Einer der zwei Punkte, an denen die gedachte Drehachse aus der Kugel tritt.	Nord<br>Süd<br>Eis<br>Achse<br>Spitze	Es gibt einen im Norden und einen im Süden			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:b-mondphase	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Mondphase	Jeweilige sichtbare Gestalt unseres Begleiters, etwa Sichel oder volle Scheibe.	Vollmond<br>Neumond<br>Sichel<br>zunehmend<br>Licht	Sie wiederholt sich nach etwa 29,5 Tagen			fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:b-sonnensystem	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Sonnensystem	Gemeinschaft aus einem Stern, acht Planeten, Monden und kleineren Brocken.	Sonne<br>Planeten<br>Weltall<br>Erde<br>Bahnen	Unser Zuhause im All, größer als die Erde			fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:b-anziehung	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Anziehungskraft	Kraft, mit der sich Massen gegenseitig zueinander ziehen.	Magnet<br>Gewicht<br>fallen<br>Schwerkraft<br>Bahn	Sie lässt einen Apfel zu Boden fallen		Schwerkraft<br>Gravitation	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:b-galaxie	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Galaxie	Riesige Ansammlung von vielen Milliarden Sternen, wie die Milchstraße.	Milchstraße<br>Weltall<br>Sterne<br>Spirale<br>Universum	Unsere sieht man nachts als helles Band			fach::erdkunde klasse::5 niveau::e

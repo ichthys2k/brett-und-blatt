@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl9-07-schaetzen","name":"Geschichte Klasse 9 – BRD und DDR (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-07:s-mauerjahre	Brett & Blatt::Geschichte::BRD und DDR	Wie viele Jahre stand die Berliner Mauer ungefähr, vom Bau bis zur Öffnung?	28	Jahre	5	60	Von 1961 bis 1989 waren es 28 Jahre.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:s-mauerlaenge	Brett & Blatt::Geschichte::BRD und DDR	Wie lang war die Grenzanlage rund um West-Berlin ungefähr?	155	km	20	500	Die Mauer und die Sperranlagen um West-Berlin waren rund 155 km lang.	Stand 1989, Bundesstiftung Aufarbeitung	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:s-grenze	Brett & Blatt::Geschichte::BRD und DDR	Wie lang war die Grenze zwischen der Bundesrepublik und der DDR ungefähr (ohne Berlin)?	1400	km	200	3000	Die innerdeutsche Grenze war knapp 1400 km lang.	Stand 1989	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:s-flucht	Brett & Blatt::Geschichte::BRD und DDR	Wie viele Menschen verließen die DDR und Ost-Berlin zwischen 1949 und dem Mauerbau 1961 ungefähr?	2,7	Millionen Menschen	0,5	8	Rund 2,7 Millionen gingen in den Westen, ein großer Verlust für die DDR.	Gerundete Schätzung für 1949 bis 1961	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:s-adenauer	Brett & Blatt::Geschichte::BRD und DDR	Wie alt war Konrad Adenauer, als er 1949 erstmals Bundeskanzler wurde?	73	Jahre	35	90	Adenauer war 73 Jahre alt und blieb bis 1963 im Amt.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:s-kopfgeld	Brett & Blatt::Geschichte::BRD und DDR	Wie viele Deutsche Mark bekam jede Person in den Westzonen 1948 zuerst bar ausgezahlt?	40	DM	5	200	Zum Start der Währungsreform gab es 40 DM je Person, später folgten weitere 20 DM.	Stand 1948	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-07:s-auslaender	Brett & Blatt::Geschichte::BRD und DDR	Wie viele ausländische Beschäftigte gab es in der Bundesrepublik um 1973 ungefähr?	2,6	Millionen	0,2	8	Zum Anwerbestopp 1973 waren es rund 2,6 Millionen.	Stand 1973, gerundet	fach::geschichte klasse::9 niveau::e

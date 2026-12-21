@@ -10,8 +10,8 @@
 bub:geschichte:kl8-08:p-bismarck	Brett & Blatt::Geschichte::Imperialismus in Afrika	Otto von Bismarck	Gastgeber der Afrikakonferenz in Berlin	fach::geschichte klasse::8 niveau::m niveau::e
 bub:geschichte:kl8-08:p-leopold	Brett & Blatt::Geschichte::Imperialismus in Afrika	Leopold II.	Belgischer König, dem der Kongo gehörte	fach::geschichte klasse::8 niveau::m niveau::e
 bub:geschichte:kl8-08:p-menelik	Brett & Blatt::Geschichte::Imperialismus in Afrika	Menelik II.	Kaiser Äthiopiens, der Italien besiegte	fach::geschichte klasse::8 niveau::m niveau::e
-bub:geschichte:kl8-08:p-luederitz	Brett & Blatt::Geschichte::Imperialismus in Afrika	Adolf Lüderitz	Kaufmann, dessen Landkauf nach Südwestafrika führte	fach::geschichte klasse::8 niveau::e
-bub:geschichte:kl8-08:p-peters	Brett & Blatt::Geschichte::Imperialismus in Afrika	Carl Peters	Gründer der Kolonie in Ostafrika	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-08:p-luederitz	Brett & Blatt::Geschichte::Imperialismus in Afrika	Adolf Lüderitz	Kaufmann, der in Südwestafrika Land durch Betrug erwarb	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-08:p-peters	Brett & Blatt::Geschichte::Imperialismus in Afrika	Carl Peters	Gründer der Kolonie in Ostafrika, berüchtigt für Gewalt	fach::geschichte klasse::8 niveau::m niveau::e
 bub:geschichte:kl8-08:p-maharero	Brett & Blatt::Geschichte::Imperialismus in Afrika	Samuel Maharero	Anführer der Herero im Aufstand	fach::geschichte klasse::8 niveau::e
 bub:geschichte:kl8-08:p-witbooi	Brett & Blatt::Geschichte::Imperialismus in Afrika	Hendrik Witbooi	Anführer der Nama im Kampf	fach::geschichte klasse::8 niveau::e
 bub:geschichte:kl8-08:p-trotha	Brett & Blatt::Geschichte::Imperialismus in Afrika	Lothar von Trotha	Deutscher General mit dem Vernichtungsbefehl	fach::geschichte klasse::8 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl10-01-merkkaesten","name":"Geschichte Klasse 10 – Dekolonisierung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-01:mk-weltkrieg	Brett & Blatt::Geschichte::Dekolonisierung	Nach dem {{c1::Zweiten Weltkrieg}} waren Großbritannien und Frankreich geschwächt und konnten ihre {{c2::Kolonien}} schwer halten.	Ein Grund für das Ende der Kolonialreiche	Großbritannien war nach dem Krieg hoch verschuldet.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:mk-gandhi	Brett & Blatt::Geschichte::Dekolonisierung	Gandhi führte den Widerstand gegen die britische Herrschaft {{c1::gewaltlos::mit oder ohne Waffen?}} an.	Widerstand in Indien	Beim Salzmarsch brach er friedlich ein britisches Gesetz.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:mk-indien	Brett & Blatt::Geschichte::Dekolonisierung	Bei der Unabhängigkeit 1947 entstanden aus Britisch-Indien die Staaten Indien und {{c1::Pakistan}}.	Eine Teilung	Pakistan war vor allem für die muslimische Bevölkerung gedacht.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:mk-afrikajahr	Brett & Blatt::Geschichte::Dekolonisierung	Das Jahr {{c1::1960}} heißt Afrikajahr, weil viele Staaten Afrikas {{c2::unabhängig}} wurden.	Höhepunkt in Afrika	Vor allem französische Kolonien wurden damals selbstständig.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:mk-selbstbestimmung	Brett & Blatt::Geschichte::Dekolonisierung	Das {{c1::Selbstbestimmungsrecht}} der Völker besagt, dass jedes Volk seine politische Ordnung selbst wählen darf.	Ein wichtiges Argument	Befreiungsbewegungen beriefen sich darauf.			fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-01:mk-grenzen	Brett & Blatt::Geschichte::Dekolonisierung	Die Kolonialmächte zogen viele Grenzen ohne Rücksicht auf die {{c1::Völker::Menschengruppen}}, was später {{c2::Konflikte}} begünstigte.	Ein schweres Erbe	In Nigeria etwa leben viele Volksgruppen in einem Staat.			fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:mk-blockfrei	Brett & Blatt::Geschichte::Dekolonisierung	Die {{c1::blockfreien}} Staaten wollten sich im Kalten Krieg weder dem Westen noch dem Osten anschließen.	Zwischen den Lagern	Sie trafen sich 1961 in Belgrad.			fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:mk-imperium	Brett & Blatt::Geschichte::Dekolonisierung	In einem {{c1::Imperium}} herrscht ein Zentrum über viele Völker und Gebiete.	Ein Herrschaftsmodell	Das britische Weltreich erstreckte sich einst über alle Kontinente.			fach::geschichte klasse::10 niveau::e

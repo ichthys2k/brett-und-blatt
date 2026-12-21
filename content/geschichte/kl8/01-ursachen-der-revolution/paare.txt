@@ -16,7 +16,7 @@ bub:geschichte:kl8-01:p-dritter	Brett & Blatt::Geschichte::Ursachen der Revoluti
 bub:geschichte:kl8-01:p-montesquieu	Brett & Blatt::Geschichte::Ursachen der Revolution	Montesquieu	Gewaltenteilung	fach::geschichte klasse::8 niveau::m niveau::e
 bub:geschichte:kl8-01:p-rousseau	Brett & Blatt::Geschichte::Ursachen der Revolution	Jean-Jacques Rousseau	Gesellschaftsvertrag	fach::geschichte klasse::8 niveau::m niveau::e
 bub:geschichte:kl8-01:p-voltaire	Brett & Blatt::Geschichte::Ursachen der Revolution	Voltaire	Eintreten für religiöse Toleranz	fach::geschichte klasse::8 niveau::m niveau::e
-bub:geschichte:kl8-01:p-kant	Brett & Blatt::Geschichte::Ursachen der Revolution	Immanuel Kant	„Habe Mut, deinen Verstand zu nutzen“	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-kant	Brett & Blatt::Geschichte::Ursachen der Revolution	Immanuel Kant	„Habe Mut, dich deines eigenen Verstandes zu bedienen!“	fach::geschichte klasse::8 niveau::m niveau::e
 bub:geschichte:kl8-01:p-diderot	Brett & Blatt::Geschichte::Ursachen der Revolution	Denis Diderot	Encyclopédie, ein großes Nachschlagewerk	fach::geschichte klasse::8 niveau::e
 bub:geschichte:kl8-01:p-jefferson	Brett & Blatt::Geschichte::Ursachen der Revolution	Thomas Jefferson	Hauptverfasser der Unabhängigkeitserklärung	fach::geschichte klasse::8 niveau::m niveau::e
 bub:geschichte:kl8-01:p-washington	Brett & Blatt::Geschichte::Ursachen der Revolution	George Washington	Erster Präsident der USA	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
