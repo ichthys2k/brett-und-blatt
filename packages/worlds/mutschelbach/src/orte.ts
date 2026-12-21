@@ -6,7 +6,7 @@ import { CELL } from './spec';
 import type { Sperre } from './stadt';
 
 /** Standort des Wegweisers am Brunnen (die Schilder stehen in `schilder.ts`). */
-export const WEGWEISER = { x: 3.6, z: 4.8 } as const;
+export const WEGWEISER = { x: 7.2, z: 6.2 } as const;
 
 /*
  * Orte der Stadt (Lobby-Umbau, #2161): zwölf Spieltische in der Brettgasse, Portale im Abenteuerviertel, im Forschungslabor
