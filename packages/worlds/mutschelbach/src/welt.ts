@@ -38,10 +38,23 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   return { teile, blocker, kollision, relief, gehe, haeuser, baeume: u.baeume };
 }
 
+/**
+ * Tempo am Hang: bergauf wird der Schritt kürzer (bei Steigung 1 nur noch ein Drittel), bergab etwas länger (höchstens 1,25-fach).
+ * Das Gefühl entsteht, ohne dass die Eingabe etwas davon weiß.
+ */
+export function hangTempo(relief: Relief, x: number, z: number, dx: number, dz: number): [number, number] {
+  const weg = Math.hypot(dx, dz);
+  if (weg < 1e-9) return [dx, dz];
+  const s = (relief.y(x + dx, z + dz) - relief.y(x, z)) / weg;
+  const faktor = s > 0 ? Math.max(0.33, 1 - 0.67 * Math.min(1, s)) : Math.min(1.25, 1 - 0.3 * Math.max(-1, s));
+  return [dx * faktor, dz * faktor];
+}
+
 /** Gehen auf dem Relief: gleitet an Hindernissen entlang und bleibt vor zu steilen Hängen stehen. */
 function baueGehe(kollision: Kollision, relief: Relief): Welt['gehe'] {
-  return (x, z, dx, dz, radius) => {
+  return (x, z, dx0, dz0, radius) => {
     const y0 = relief.y(x, z);
+    const [dx, dz] = hangTempo(relief, x, z, dx0, dz0);
     const zuSteil = (nx: number, nz: number): boolean => {
       const weg = Math.hypot(nx - x, nz - z);
       return weg > 1e-6 && (relief.y(nx, nz) - y0) / weg > MAX_STEIGUNG;

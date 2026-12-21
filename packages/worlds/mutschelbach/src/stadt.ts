@@ -28,8 +28,7 @@ export const MAUER_H = 4.8;
 const STRASSE = 1;
 /** Halbe Seite des Marktplatzes in Zellen. */
 export const MARKT_HALB = 4;
-/** Länge der Landstraßen vor den Toren in Metern. */
-export const LANDSTRASSE = 280;
+export { LANDSTRASSE } from './geografie';
 
 export interface Tor {
   id: string;
@@ -86,14 +85,7 @@ export function baueStrassen(b: Bau): void {
       road(i * CELL, k * CELL);
     }
   }
-  const draussen = Math.floor((LANDSTRASSE - STADT_R) / CELL);
-  for (let n = 1; n <= draussen; n += 1) {
-    for (let k = -STRASSE; k <= STRASSE; k += 1) {
-      road(k * CELL, STADT_R + n * CELL);
-      road(k * CELL, -STADT_R - n * CELL);
-      road(STADT_R + n * CELL, k * CELL);
-    }
-  }
+  // Die Landstraßen vor den Toren sind kein Kachelband mehr: das Gelände färbt sie als Weg (`aufLandstrasse`), so folgen sie den Hügeln.
 }
 
 /** Marktplatz: Brunnen in der Mitte, Marktstände ringsum an den vier Seiten. */

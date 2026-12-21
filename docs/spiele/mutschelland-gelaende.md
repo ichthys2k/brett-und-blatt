@@ -10,6 +10,13 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - `umland.ts`: keine Hex-Kacheln für Wiese, Hügel, Berg und Wasser mehr; Bäume und die Brücke sitzen auf dem Relief.
 - Mutschelbach hat eine eigene einfache Bewegung ohne Rapier; Hänge brauchen deshalb keinen Trimesh-Collider, die Fußhöhe ist `relief.y`. Rapier würde erst mit Springen nötig.
 
+## Spielgefühl und Landstraßen (T3, 21.12. abends)
+
+- Landstraßen vor den Toren sind keine Kachelbänder mehr, sondern Bodenfarbe `weg` im Gelände (`aufLandstrasse` in `geografie.ts`, `bodenAt` in `umland.ts`): sie folgen den Hügeln. Stadt, Wahrzeichen und Burg standen schon auf ebenem Grund (Stadtplanierung, ebene Achalm-Kuppe); ein Test prüft nur die Straßen.
+- Tempo am Hang (`hangTempo` in `welt.ts`): bergauf kürzerer Schritt (bei Steigung 1 ein Drittel), bergab bis 1,25-fach.
+- Schritte je Untergrund (`untergrund.ts`, `schrittKlangAt`): Pflaster in der Stadt, Stein auf Weg und Fels, Sand am Ufer, Gras sonst, im Wasser still; `WorldStage` spielt sie über `onSound` nach 1,7 m Strecke.
+- Nicht gebaut: Rutschen an steilen Hängen (sie sperren einfach); Springen gibt es in Mutschelbach noch nicht.
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.

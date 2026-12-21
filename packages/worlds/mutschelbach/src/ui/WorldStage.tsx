@@ -7,6 +7,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { naechsterOrt, type Ort } from '../orte';
 import { WASSER_Y } from '../relief';
+import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
 import { Gelaende } from './Gelaende';
 import { holeSpielWelt, type Welt } from '../welt';
@@ -40,6 +41,8 @@ export interface MutschelbachWorldViewProps {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Schrittklänge je Untergrund (Katalogklänge `schritt-…`); ohne Rückruf bleibt es still. */
+  onSound?: (name: SchrittKlangName, opts?: { volume?: number }) => void;
   /** Tisch: öffnet das Spiel (Web-App merkt sich den Rückweg). */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
@@ -79,10 +82,15 @@ interface SceneProps {
   poseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
   onNear: (ort: Ort | null) => void;
   useKey: RefObject<(() => void) | null>;
+  onSound?: MutschelbachWorldViewProps['onSound'];
 }
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: SceneProps) {
+/** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
+const SCHRITT_STRECKE = 1.7;
+
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey, onSound }: SceneProps) {
   const nearId = useRef<string | null>(null);
+  const schritt = useRef({ strecke: 0, letzterMs: 0 });
   const { camera, gl } = useThree();
   const [ferne, nah] = useMemo(
     () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
@@ -182,10 +190,23 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
       const wx = (fx * Math.cos(s.yaw) + fz * Math.sin(s.yaw)) / len;
       const wz = (-fx * Math.sin(s.yaw) + fz * Math.cos(s.yaw)) / len;
       const lim = WELT_R - 20;
+      const vorher: [number, number] = [s.pos[0], s.pos[2]];
       const [nx, nz] = welt.gehe(s.pos[0], s.pos[2], wx * sp * dt, wz * sp * dt, 0.4);
       s.pos[0] = Math.max(-lim, Math.min(lim, nx));
       s.pos[2] = Math.max(-lim, Math.min(lim, nz));
       s.pos[1] = welt.relief.y(s.pos[0], s.pos[2]);
+      // Schritte nach zurückgelegter Strecke, je Untergrund; nicht im Wasser, nicht in Sprüngen (Teleport) und höchstens alle 220 ms.
+      const gegangen = Math.hypot(s.pos[0] - vorher[0], s.pos[2] - vorher[1]);
+      if (onSound && gegangen < 3) {
+        schritt.current.strecke += gegangen;
+        const jetzt = performance.now();
+        if (schritt.current.strecke >= SCHRITT_STRECKE && jetzt - schritt.current.letzterMs > 220) {
+          schritt.current.strecke = 0;
+          schritt.current.letzterMs = jetzt;
+          const name = schrittKlangAt(welt.relief, s.pos[0], s.pos[2]);
+          if (name) onSound(name, { volume: sprint ? 0.5 : 0.4 });
+        }
+      }
       vx = wx * sp;
       vz = wz * sp;
       pose.current.yaw = Math.atan2(wx, wz);
@@ -261,7 +282,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
   );
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onOpenGame, onOpenPortal, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, onOpenPortal, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [vollbild, setVollbild] = useState(false);
@@ -360,7 +381,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', width: '100%', height: '100dvh', background: '#bfe3f2' }}>
       <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} useKey={useKey} />
+        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} useKey={useKey} onSound={onSound} />
       </Canvas>
       <button
         type="button"

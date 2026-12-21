@@ -1,4 +1,4 @@
-import { burgwegDistance, ACHALM, echazDistance } from './geografie';
+import { aufLandstrasse, burgwegDistance, ACHALM, echazDistance } from './geografie';
 import { buildRelief, type Relief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -28,6 +28,7 @@ export function hexCenter(col: number, row: number): [number, number] {
 
 /** Boden-Art bei `(x, z)`; reine Funktion von Seed, Höhe und Steigung. */
 export function bodenAt(seed: number, x: number, z: number, h: number, steigung: number): Boden {
+  if (aufLandstrasse(x, z) && steigung < 0.6) return 'weg';
   if (steigung > 0.65 || h > 70) return 'fels';
   // Burgweg: gestampfter Pfad bis zum Tor der Burg.
   if (h > -0.2 && burgwegDistance(x, z) < 2.4) return 'weg';
