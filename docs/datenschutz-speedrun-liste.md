@@ -1,6 +1,6 @@
 # Datenschutz: Bestenliste der Speedruns in der Klasse
 
-**Entwurf, von Cornelius freizugeben.** Stand 21.12.2026 (Issue #2064, Vorhaben #1758, Funktion #1765). Der Text ist für Lehrkräfte, Eltern und Kinder geschrieben. Er wird erst veröffentlicht (Datenschutzseite `apps/web/src/components/LegalTexts.tsx`, Elternbereich), wenn Cornelius ihn freigibt. Der Schalter `speedrun-liste` in `packages/online/src/features.ts` bleibt bis dahin aus; `FREIGABEN` in `apps/server/wrangler.jsonc` wird nicht angefasst.
+**Von Cornelius am 21.12.2026 freigegeben** (Text in `LegalTexts.tsx`, Datenschutzseite). Stand 21.12.2026 (Issue #2064, Vorhaben #1758, Funktion #1765). Der Text ist für Lehrkräfte, Eltern und Kinder geschrieben. Er wird erst veröffentlicht (Datenschutzseite `apps/web/src/components/LegalTexts.tsx`, Elternbereich), wenn Cornelius ihn freigibt. Der Schalter `speedrun-liste` in `packages/online/src/features.ts` bleibt bis dahin aus; `FREIGABEN` in `apps/server/wrangler.jsonc` wird nicht angefasst.
 
 ## Worum es geht
 
