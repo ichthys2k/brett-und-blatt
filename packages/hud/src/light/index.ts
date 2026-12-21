@@ -28,3 +28,5 @@ export * from './quest';
 export * from './collection';
 export * from './tafel';
 export * from './sound';
+export * from './hotgrid';
+export * from './deck';

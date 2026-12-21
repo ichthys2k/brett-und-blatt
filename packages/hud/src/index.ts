@@ -51,3 +51,5 @@ export { RunTrack, type RunTrackProps } from './RunTrack';
 export { ResultCard, type ResultCardProps } from './ResultCard';
 export { loadBestBook, saveBestTime, useBestTime } from './bestTimesStore';
 export { technikOn } from './technik';
+export { IconTip, ICON_TIP_LONG_PRESS_MS, type IconTipProps } from './IconTip';
+export { CommandDeck, type CommandDeckProps } from './CommandDeck';
