@@ -24,3 +24,5 @@ bub:geschichte:kl6-02:p-portanigra	Brett & Blatt::Geschichte::Römisches Germani
 bub:geschichte:kl6-02:p-saalburg	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Saalburg	wiederaufgebautes Kastell im Taunus	fach::geschichte klasse::6 niveau::m niveau::e
 bub:geschichte:kl6-02:p-caldarium	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Caldarium	Warmbaderaum	fach::geschichte klasse::6 niveau::e
 bub:geschichte:kl6-02:p-frigidarium	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Frigidarium	Kaltbaderaum	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-02:p-rottweil	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Arae Flaviae	Rottweil	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:p-ladenburg	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Lopodunum	Ladenburg	fach::geschichte klasse::6 niveau::m niveau::e

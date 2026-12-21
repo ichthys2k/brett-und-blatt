@@ -22,4 +22,4 @@ bub:geschichte:kl7-05:p-duerer	Brett & Blatt::Geschichte::Vom Mittelalter zur Ne
 bub:geschichte:kl7-05:p-brunelleschi	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Filippo Brunelleschi	Kuppel des Doms von Florenz	fach::geschichte klasse::7 niveau::e
 bub:geschichte:kl7-05:p-medici	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Medici	Bankiersfamilie in Florenz	fach::geschichte klasse::7 niveau::e
 bub:geschichte:kl7-05:p-fugger	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Fugger	Kaufmannsfamilie in Augsburg	fach::geschichte klasse::7 niveau::e
-bub:geschichte:kl7-05:p-fuggerei	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Fuggerei	Siedlung für bedürftige Bürger, von 1516	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:p-fuggerei	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Fuggerei	Siedlung für bedürftige Bürger, gestiftet 1521	fach::geschichte klasse::7 niveau::e

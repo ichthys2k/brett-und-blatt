@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl8-05-merkkaesten","name":"Geschichte Klasse 8 – Reichsgründung und Erinnerung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-05:mk-von-oben	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Das Deutsche Reich wurde {{c1::1871}} „von {{c2::oben::oben oder unten?}}“ gegründet.	Gründung des Reiches	Fürsten, Heer und Regierung entschieden, eine Volksabstimmung gab es nicht.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:mk-drei-kriege	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Vor der Gründung führte Preußen Kriege gegen {{c1::Dänemark}}, {{c2::Österreich}} und {{c3::Frankreich}}.	Drei Kriege	Sie fielen in die Jahre 1864, 1866 und 1870/71.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:mk-kaiser-kanzler	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Erster Kaiser wurde {{c1::Wilhelm I.}}, erster Reichskanzler {{c2::Otto von Bismarck}}.	An der Spitze	Der Kaiser war zugleich König von Preußen.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:mk-reichstag	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Den Reichstag wählten {{c1::Männer}} ab {{c2::25}} Jahren.	Wahlrecht	Frauen waren von dieser Wahl ausgeschlossen.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:mk-sedan	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Der {{c1::Sedantag}} am 2. September erinnerte an den Sieg über {{c2::Frankreich}}.	Feiern im Kaiserreich	Viele Schulen hielten an diesem Tag eine Feierstunde.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:mk-bastille	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Der französische Nationalfeiertag erinnert an den Sturm auf die {{c1::Bastille}} im Jahr {{c2::1789}}.	Erinnern in Frankreich	Seit 1880 ist er offizieller Feiertag.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:mk-obrigkeit	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	In einem {{c1::Obrigkeitsstaat}} wird vom Untertan vor allem {{c2::Gehorsam}} erwartet.	Herrschaft und Volk	Uniformen und Titel galten im Kaiserreich oft als sehr viel.			fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:mk-polen	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Polen hatte bis {{c1::1918}} keinen unabhängigen Staat, weil es unter Russland, Preußen und {{c2::Österreich}} aufgeteilt war.	Nation ohne Staat	Die Erinnerung an die Verfassung von 1791 half, den Zusammenhalt zu bewahren.			fach::geschichte klasse::8 niveau::e

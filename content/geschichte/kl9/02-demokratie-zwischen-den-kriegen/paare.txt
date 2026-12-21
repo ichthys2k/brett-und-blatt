@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl9-02-paare","name":"Geschichte Klasse 9 – Demokratie zwischen den Kriegen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-02:p-rathenau	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Walther Rathenau	Außenminister, 1922 ermordet	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-02:p-ebert	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Friedrich Ebert	Erster Reichspräsident	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-02:p-kapp	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Wolfgang Kapp	Führte 1920 einen Putschversuch an	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-scheidemann	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Philipp Scheidemann	Rief am 9. November 1918 die Republik aus	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-stresemann	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Gustav Stresemann	Außenminister der Verständigung	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-briand	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Aristide Briand	Französischer Außenminister in Locarno	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-02:p-bruening	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Heinrich Brüning	Kanzler mit Sparpolitik ab 1930	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-blum	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Léon Blum	Regierungschef der Front populaire	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-02:p-mussolini	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Benito Mussolini	Diktator in Italien	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-02:p-stalin	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Josef Stalin	Diktator der Sowjetunion	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-02:p-franco	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Francisco Franco	Sieger im Spanischen Bürgerkrieg	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-voelkerbund	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Genf	Sitz des Völkerbunds	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-artikel48	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Artikel 48	Recht zu Notverordnungen	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-reichsrat	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Reichsrat	Vertretung der Länder	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-rentenmark	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Rentenmark	Neues Geld gegen die Hyperinflation	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:p-zentrum	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Zentrum	Partei mit katholischer Prägung	fach::geschichte klasse::9 niveau::e

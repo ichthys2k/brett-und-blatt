@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-06-paare","name":"Geschichte Klasse 8 – Industrialisierung und Soziale Frage (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-06:p-watt	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	James Watt	Verbesserte Dampfmaschine	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:p-stephenson	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	George Stephenson	Bau erfolgreicher Dampflokomotiven	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:p-hargreaves	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	James Hargreaves	Spinnmaschine „Jenny“	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:p-fulton	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Robert Fulton	Erfolgreiches Dampfschiff in den USA	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:p-morse	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Samuel Morse	Telegraf mit Punkt-Strich-Zeichen	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:p-marx	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Karl Marx	Kommunistisches Manifest und „Das Kapital“	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:p-engels	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Friedrich Engels	Bericht zur Lage der Arbeiter in England	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:p-lassalle	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Ferdinand Lassalle	Gründung des Allgemeinen Deutschen Arbeitervereins	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:p-bebel	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	August Bebel	Mitgründer der Arbeiterpartei in Eisenach 1869	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:p-wichern	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Johann Hinrich Wichern	„Rauhes Haus“ für arme Kinder in Hamburg	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:p-kolping	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Adolph Kolping	Verein für wandernde Handwerksgesellen	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:p-cartwright	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Edmund Cartwright	Mechanischer Webstuhl	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:p-list	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Friedrich List	Werben für Zollverein und Eisenbahnnetz	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:p-krupp	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Alfred Krupp	Stahlwerke in Essen	fach::geschichte klasse::8 niveau::g niveau::m niveau::e

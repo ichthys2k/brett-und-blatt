@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl9-01-paare","name":"Geschichte Klasse 9 – Erster Weltkrieg (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-01:p-ferdinand	Brett & Blatt::Geschichte::Erster Weltkrieg	Franz Ferdinand	Thronfolger, der 1914 ermordet wurde	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:p-princip	Brett & Blatt::Geschichte::Erster Weltkrieg	Gavrilo Princip	Attentäter von Sarajevo	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-wilhelm	Brett & Blatt::Geschichte::Erster Weltkrieg	Wilhelm II.	Letzter deutscher Kaiser	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:p-nikolaus	Brett & Blatt::Geschichte::Erster Weltkrieg	Nikolaus II.	Letzter Zar Russlands	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-lenin	Brett & Blatt::Geschichte::Erster Weltkrieg	Wladimir Iljitsch Lenin	Führer der Bolschewiki	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-karl	Brett & Blatt::Geschichte::Erster Weltkrieg	Karl I.	Letzter Kaiser von Österreich	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:p-burgfrieden	Brett & Blatt::Geschichte::Erster Weltkrieg	Burgfrieden	Ruhen des Parteienstreits	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-verdun	Brett & Blatt::Geschichte::Erster Weltkrieg	Schlacht um Verdun	Monatelanger Kampf um eine französische Festung	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:p-somme	Brett & Blatt::Geschichte::Erster Weltkrieg	Somme	Fluss, an dem 1916 erstmals Panzer rollten	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-marne	Brett & Blatt::Geschichte::Erster Weltkrieg	Marne	Fluss, an dem 1914 der deutsche Vormarsch scheiterte	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-tannenberg	Brett & Blatt::Geschichte::Erster Weltkrieg	Tannenberg	Schlacht gegen Russland in Ostpreußen 1914	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:p-kiel	Brett & Blatt::Geschichte::Erster Weltkrieg	Kiel	Hafenstadt, in der sich Matrosen 1918 erhoben	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:p-compiegne	Brett & Blatt::Geschichte::Erster Weltkrieg	Compiègne	Ort des Waffenstillstands im Westen	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-brest	Brett & Blatt::Geschichte::Erster Weltkrieg	Brest-Litowsk	Ort des Friedens mit Sowjetrussland 1918	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:p-versorgung	Brett & Blatt::Geschichte::Erster Weltkrieg	Lebensmittelkarte	Zugeteilte Mengen an Brot oder Fett	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:p-uboot	Brett & Blatt::Geschichte::Erster Weltkrieg	U-Boot	Schiff, das unter Wasser angreift	fach::geschichte klasse::9 niveau::g niveau::m niveau::e

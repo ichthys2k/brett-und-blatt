@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-04-paare","name":"Geschichte Klasse 8 – Vormärz und Revolution 1848/49 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-04:p-hambach	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Hambacher Fest	Kundgebung für Freiheit und Einheit 1832	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:p-weber	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Weberaufstand 1844	Protest gegen Hungerlöhne in Schlesien	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:p-fallersleben	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Hoffmann von Fallersleben	Dichter des „Liedes der Deutschen“	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:p-heine	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Heinrich Heine	Dichter eines Gedichts über die schlesischen Weber	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:p-hecker	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Friedrich Hecker	Anführer eines Aufstands in Baden 1848	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:p-blum	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Robert Blum	Abgeordneter, 1848 in Wien hingerichtet	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:p-gagern	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Heinrich von Gagern	Präsident der Nationalversammlung	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:p-schurz	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Carl Schurz	Flüchtling, später Innenminister der USA	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:p-fw4	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Friedrich Wilhelm IV.	König von Preußen, der die Kaiserkrone ablehnte	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:p-paulskirche	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Paulskirche	Tagungsort in Frankfurt am Main	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:p-berlin	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Berlin im März 1848	Barrikadenkämpfe	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:p-rastatt	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Rastatt 1849	Letzte Festung der badischen Aufständischen	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:p-goettingen	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Göttinger Sieben	Professoren, die eine aufgehobene Verfassung verteidigten	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:p-voelkerfruehling	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Völkerfrühling	Aufbruch vieler Völker Europas 1848	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:p-bremerhaven	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Bremerhaven	Hafen für die Überfahrt nach Amerika	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:p-farben	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Schwarz-Rot-Gold	Farben der Freiheitsbewegung	fach::geschichte klasse::8 niveau::g niveau::m niveau::e

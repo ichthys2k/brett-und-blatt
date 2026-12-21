@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl9-01-ereignisse","name":"Geschichte Klasse 9 – Erster Weltkrieg (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-01:e-dreibund	Brett & Blatt::Geschichte::Erster Weltkrieg	Deutschland, Österreich-Ungarn und Italien schließen den Dreibund	1882		Erster Weltkrieg	Das Bündnis von 1882 sollte vor allem gegen Angriffe schützen.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:e-entente	Brett & Blatt::Geschichte::Erster Weltkrieg	Großbritannien und Russland einigen sich, die Triple Entente entsteht	1907		Erster Weltkrieg	Seit 1907 waren Großbritannien, Frankreich und Russland durch Abkommen verbunden.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:e-attentat	Brett & Blatt::Geschichte::Erster Weltkrieg	In Sarajevo wird der österreichische Thronfolger Franz Ferdinand erschossen	1914		Erster Weltkrieg	Das Attentat vom 28. Juni 1914 löste die Julikrise aus; im Sommer 1914 begann der Krieg.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:e-lusitania	Brett & Blatt::Geschichte::Erster Weltkrieg	Ein deutsches U-Boot versenkt das britische Passagierschiff „Lusitania“	1915		Erster Weltkrieg	Der Untergang 1915 empörte die Öffentlichkeit in den USA, weil unter den Toten auch viele Amerikaner waren.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:e-verdun	Brett & Blatt::Geschichte::Erster Weltkrieg	Die deutsche Armee beginnt den Angriff auf die Festung Verdun	1916		Erster Weltkrieg	Die Schlacht begann im Februar 1916 und wurde zum Sinnbild der Materialschlacht.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:e-usa	Brett & Blatt::Geschichte::Erster Weltkrieg	Die USA erklären Deutschland den Krieg	1917		Erster Weltkrieg	Der Kriegseintritt im April 1917 stärkte die Gegner Deutschlands stark.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:e-oktober	Brett & Blatt::Geschichte::Erster Weltkrieg	Die Bolschewiki übernehmen in Russland die Macht	1917		Erster Weltkrieg	Die Oktoberrevolution von 1917 begründete die erste kommunistische Herrschaft.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:e-republik	Brett & Blatt::Geschichte::Erster Weltkrieg	In Berlin wird die Republik ausgerufen und das Ende der Monarchie verkündet	1918		Erster Weltkrieg	Am 9. November 1918 endete das Kaiserreich.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:e-waffenstillstand	Brett & Blatt::Geschichte::Erster Weltkrieg	Der Waffenstillstand von Compiègne beendet die Kämpfe im Westen	1918		Erster Weltkrieg	Am 11. November 1918 schwiegen an der Westfront die Waffen.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:e-sowjetunion	Brett & Blatt::Geschichte::Erster Weltkrieg	Die Sowjetunion wird gegründet	1922		Erster Weltkrieg	1922 schlossen sich Sowjetrussland und weitere Sowjetrepubliken zu einem Staat zusammen.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:e-dreadnought	Brett & Blatt::Geschichte::Erster Weltkrieg	Großbritannien stellt mit der „Dreadnought“ einen neuen Typ Schlachtschiff vor	1906		Erster Weltkrieg	Das Schiff von 1906 verschärfte das Wettrüsten zur See.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:e-marokko	Brett & Blatt::Geschichte::Erster Weltkrieg	Deutschland entsendet ein Kriegsschiff nach Agadir in Marokko	1911		Erster Weltkrieg	Die Zweite Marokkokrise von 1911 verschlechterte das Verhältnis zu Frankreich und Großbritannien.		fach::geschichte klasse::9 niveau::e

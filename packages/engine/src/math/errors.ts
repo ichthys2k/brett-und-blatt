@@ -1585,6 +1585,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'zwoelf-statt-vierundzwanzig': { label: 'Bis Mitternacht mit 12 statt 24 Stunden gerechnet', topics: ['Größen'] },
   'mitternacht-vergessen': { label: 'Nur die Stunden nach Mitternacht gezählt', topics: ['Größen'] },
   'jahrhundert-abgeschnitten': { label: 'Jahrhundert aus den ersten zwei Ziffern ohne +1 genannt (1748 → 17.)', topics: ['Größen'] },
+  'jahre-vchr-addiert': { label: 'Zwei Jahre vor Christus addiert statt voneinander abgezogen', topics: ['Größen'] },
   'nur-eine-umrechnung': { label: 'Nur eine Umrechnungsstufe gerechnet (h → min statt h → s)', topics: ['Größen'] },
   'minuten-vergessen': { label: 'Bei Minuten und Sekunden die Minuten nicht beachtet', topics: ['Größen'] },
   'anfangstag-vergessen': { label: 'Den Starttag bei der Tageszählung nicht mitgezählt', topics: ['Größen'] },

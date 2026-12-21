@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl9-04-paare","name":"Geschichte Klasse 9 – Alltag, Verfolgung und Widerstand (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-04:p-goebbels	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Joseph Goebbels	Propagandaminister	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-himmler	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Heinrich Himmler	Chef der SS und der Polizei	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-04:p-scholl	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Sophie und Hans Scholl	Flugblätter der Weißen Rose	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-elser	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Georg Elser	Bombe im Bürgerbräukeller 1939	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-stauffenberg	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Claus von Stauffenberg	Anschlag vom 20. Juli 1944	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-galen	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Bischof von Galen	Predigten gegen die Krankenmorde	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-04:p-niemoeller	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Martin Niemöller	Pfarrer der Bekennenden Kirche	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-04:p-moltke	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Helmuth James von Moltke	Kopf des Kreisauer Kreises	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-04:p-dachau	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Dachau	Frühes Konzentrationslager bei München	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-grafeneck	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Grafeneck	Tötungsanstalt auf der Schwäbischen Alb	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-04:p-bdm	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Bund Deutscher Mädel	Verband für Mädchen ab 14 Jahren	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-jungvolk	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Deutsches Jungvolk	Gruppe für Jungen von 10 bis 14	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-04:p-volksempfaenger	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Volksempfänger	Billiges Radiogerät	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-04:p-kdf	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Kraft durch Freude	Freizeit- und Urlaubsangebote	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-04:p-rad	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Reichsarbeitsdienst	Pflichtarbeit junger Erwachsener	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-04:p-nuernberg	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Nürnberger Gesetze	Entrechtung der Juden 1935	fach::geschichte klasse::9 niveau::g niveau::m niveau::e

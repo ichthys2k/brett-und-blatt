@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl9-05-schaetzen","name":"Geschichte Klasse 9 – Zweiter Weltkrieg und Shoah (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-05:s-dauer	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Wie viele Jahre dauerte der Zweite Weltkrieg in Europa ungefähr?	5,5	Jahre	1	12	Er dauerte von September 1939 bis Mai 1945, also rund fünfeinhalb Jahre.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-05:s-angeklagte	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Wie viele Personen wurden 1945 im Nürnberger Hauptkriegsverbrecherprozess angeklagt?	24	Personen	5	100	Angeklagt waren 24 führende Vertreter des NS-Staats; gegen 22 erging ein Urteil.	Stand 1945, Internationaler Militärgerichtshof	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-05:s-siegermaechte	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Wie viele Siegermächte stellten die Richter im Nürnberger Hauptprozess?	4	Staaten	1	12	Die USA, die Sowjetunion, Großbritannien und Frankreich stellten 1945 das Gericht.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-05:s-un	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Wie viele Staaten gehörten 1945 zu den Gründungsmitgliedern der Vereinten Nationen?	51	Staaten	10	200	Die neue Organisation sollte künftig den Frieden sichern; 1945 gehörten ihr 51 Staaten an.	Stand 1945, Vereinte Nationen	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-05:s-spaet	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Wie viele Jahre nach Kriegsende begann der Frankfurter Auschwitz-Prozess?	18	Jahre	1	50	Der Prozess begann erst 1963. Viele Täter lebten bis dahin unbehelligt.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-05:s-gerechte	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Wie viele Menschen hat Yad Vashem ungefähr als „Gerechte unter den Völkern“ für die Rettung von Juden geehrt?	28000	Personen	500	100000	Bis Anfang der 2020er-Jahre waren es rund 28 000 Frauen und Männer.	Yad Vashem, Stand etwa 2023	fach::geschichte klasse::9 niveau::e
