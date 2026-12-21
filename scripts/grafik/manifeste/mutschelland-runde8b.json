@@ -1,0 +1,42 @@
+{
+  "beschreibung": "#2081 Runde 8b: Nachrender sommer-gericht-1/-5 mit betonter Zackenzahl. Nur Auswahlbilder.",
+  "ohne": "text, letters, numbers, readable numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, playing-card layout, weapons, scary or aggressive expression, pretzel, soft pretzel, knotted bread",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "sommer-gericht-1",
+      "titel": "Gericht 1",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a golden buttered a Mutschel (a flat star-shaped yeast bread with EXACTLY EIGHT evenly spaced pointed tips around a round raised centre wrapped by a braided dough wreath, glossy golden crust; count the tips: eight, never six, never seven, never ten).",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    },
+    {
+      "id": "sommer-gericht-5",
+      "titel": "Gericht 5",
+      "stil": "Painterly storybook oil illustration of a single festive object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market village famous for its Mutschel breads, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+      "prompt": "A single a cheese a Mutschel (a flat star-shaped yeast bread with EXACTLY EIGHT evenly spaced pointed tips around a round raised centre wrapped by a braided dough wreath, glossy golden crust; count the tips: eight, never six, never seven, never ten) with melted cheese.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 80,
+      "format": "1:1",
+      "freistellen": true
+    }
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
+}
