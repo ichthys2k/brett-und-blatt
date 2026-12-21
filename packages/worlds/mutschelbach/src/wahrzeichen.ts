@@ -1,5 +1,5 @@
 import { Bau, satteldach, turm } from './bau';
-import { ACHALM, ACHALM_TOP } from './umland';
+import { ACHALM, ACHALM_TOP } from './geografie';
 import { CELL, STADT_R } from './spec';
 import { TOR_ZELLEN, TORE, type Sperre, type Tor } from './stadt';
 

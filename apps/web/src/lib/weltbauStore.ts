@@ -1,4 +1,4 @@
-import { Kollision, WELT_ID, WELT_SEED, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { WELT_ID, WELT_SEED, mitBlockern, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { anwenden, lesenAusText, schreiben, leeresBau, type Vorlage, type WeltBau } from '@brett-und-blatt/weltbau';
 
 /*
@@ -64,5 +64,5 @@ export function speichereVorlagen(liste: readonly Vorlage[]): void {
 export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
   if (doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0) return welt;
   const r = anwenden(welt.teile, welt.blocker, doc);
-  return { ...welt, teile: r.teile, blocker: r.blocker, kollision: new Kollision(r.blocker) };
+  return { ...mitBlockern(welt, r.blocker), teile: r.teile };
 }

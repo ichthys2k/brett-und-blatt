@@ -612,7 +612,7 @@ const COURT_CARD_QFMT = `<div class="bub-card-root bub-court-card bub-game-{{Spi
     </div>
     {{#Kaufpreis}}
     <div class="bub-court-price" title="Kaufpreis: {{Kaufpreis}} Mutscheln">
-      <span>{{Kaufpreis}}</span> <span class="bub-court-currency">🥨</span>
+      <span>{{Kaufpreis}}</span> <span class="bub-court-currency">✴</span>
     </div>
     {{/Kaufpreis}}
   </div>
@@ -666,7 +666,7 @@ const COURT_CARD_AFMT = `{{FrontSide}}
     <span class="bub-card-badge">Spiel: {{Spiel}}</span>
     <span class="bub-card-badge">Kategorie: {{Kategorie}}</span>
     {{#Seltenheit}}<span class="bub-card-badge">Seltenheit: {{Seltenheit}}</span>{{/Seltenheit}}
-    {{#Kaufpreis}}<span class="bub-card-badge">Preis: {{Kaufpreis}} 🥨</span>{{/Kaufpreis}}
+    {{#Kaufpreis}}<span class="bub-card-badge">Preis: {{Kaufpreis}} ✴</span>{{/Kaufpreis}}
     {{#Basiswert}}<span class="bub-card-badge">Basis: +{{Basiswert}}</span>{{/Basiswert}}
     {{#Multiplikator}}<span class="bub-card-badge">Mult: ×{{Multiplikator}}</span>{{/Multiplikator}}
     {{#Ausloeser}}<span class="bub-card-badge">Auslöser: {{Ausloeser}}</span>{{/Ausloeser}}

@@ -53,7 +53,7 @@ export const worldModule: WorldModule<MutschelState, MutschelEvent, MutschelStat
     const players: WorldPlayerState[] = Array.from({ length: n }, (_, seat) => {
       const x = SPAWN[0] + ((seat % 8) - (Math.min(n, 8) - 1) / 2) * 1.6;
       const z = SPAWN[1] + Math.floor(seat / 8) * 1.6;
-      return { id: `p${seat}`, seat, name: `Spieler ${seat + 1}`, figure: '', pos: [x, 0, z], vel: [0, 0, 0], yaw: Math.PI, grounded: true, clip: 'stehen', score: 0, checkpoint: [x, 0, z] };
+      return { id: `p${seat}`, seat, name: `Spieler ${seat + 1}`, figure: '', pos: [x, weltFuerKollision().relief.y(x, z), z], vel: [0, 0, 0], yaw: Math.PI, grounded: true, clip: 'stehen', score: 0, checkpoint: [x, weltFuerKollision().relief.y(x, z), z] };
     });
     return { tick: 0, seed: typeof seed === 'string' && seed.length > 0 ? seed : WELT_SEED, players };
   },
@@ -68,15 +68,16 @@ export const worldModule: WorldModule<MutschelState, MutschelEvent, MutschelStat
       if (len > 0.05) {
         const speed = (input.sprintHeld ? RUN : WALK) * Math.min(1, len);
         const [dx, dz] = moveDirection([mx / len, mz / len], input.lookYaw);
-        const [nx, nz] = welt.kollision.move(p.pos[0], p.pos[2], dx * speed * dt, dz * speed * dt, RADIUS);
+        const [nx, nz] = welt.gehe(p.pos[0], p.pos[2], dx * speed * dt, dz * speed * dt, RADIUS);
         const r = Math.hypot(nx, nz);
         const k = r > WELT_R - 20 ? (WELT_R - 20) / r : 1;
         p.vel = [(nx - p.pos[0]) / dt, 0, (nz - p.pos[2]) / dt];
-        p.pos = [nx * k, 0, nz * k];
+        p.pos = [nx * k, welt.relief.y(nx * k, nz * k), nz * k];
         p.yaw = Math.atan2(dx, dz);
         p.clip = input.sprintHeld ? 'laufen' : 'gehen';
       } else {
         p.vel = [0, 0, 0];
+        p.pos = [p.pos[0], welt.relief.y(p.pos[0], p.pos[2]), p.pos[2]];
         p.clip = 'stehen';
       }
     }

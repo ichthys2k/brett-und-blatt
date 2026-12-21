@@ -8,7 +8,7 @@ export const meta: GameInfo = {
   id: 'marketplace',
   name: 'Marktplatz',
   description: 'Würfeln, Handwerksbetriebe kaufen, Zunfthäuser bauen und handeln: Wer nach ein paar Jahren in Mutschelbach das größte Vermögen hat, wird Ratsherr oder Ratsfrau.',
-  emoji: '🥨',
+  emoji: '✴',
   players: { min: 2, max: 6 },
   modes: ['solo', 'hotseat', 'online'],
   patterns: ['open'],

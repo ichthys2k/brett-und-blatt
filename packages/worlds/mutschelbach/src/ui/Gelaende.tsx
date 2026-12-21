@@ -1,0 +1,107 @@
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, DoubleSide } from 'three';
+import { KACHEL, baueKachel, stufeFuer, type Stufe } from '../gelaende';
+import type { Relief } from '../relief';
+import { seedNumber } from '../rng';
+import { WELT_R, WELT_SEED } from '../spec';
+
+/*
+ * Zeichnet das Gelände aus `baueKachel`: um die Figur herum Kacheln in vier Entfernungsstufen, aus dem Relief beim Laufen nachgebaut und
+ * außerhalb der Sichtweite wieder entfernt. Pro Bild werden höchstens ein paar Kacheln gebaut, damit nichts ruckelt.
+ */
+
+interface Eintrag {
+  stufe: Stufe;
+  mesh: Mesh;
+}
+
+export interface GelaendeProps {
+  relief: Relief;
+  focusRef: { current: { pos: readonly number[] } };
+  /** Sichtweite in Metern. */
+  weite: number;
+}
+
+const BAU_BUDGET_MS = 5;
+
+export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
+  const gruppe = useRef<Group>(null);
+  const kacheln = useRef(new Map<string, Eintrag>());
+  const seed = useMemo(() => seedNumber(WELT_SEED), []);
+  const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: DoubleSide }), []);
+  const pruefAb = useRef(0);
+  const warteschlange = useRef<{ cx: number; cz: number; stufe: Stufe; dist: number }[]>([]);
+
+  useEffect(() => {
+    const map = kacheln.current;
+    return () => {
+      for (const e of map.values()) {
+        e.mesh.geometry.dispose();
+        e.mesh.removeFromParent();
+      }
+      map.clear();
+      material.dispose();
+    };
+  }, [material]);
+
+  useFrame((_, dt) => {
+    const g = gruppe.current;
+    if (!g) return;
+    pruefAb.current -= dt;
+    const fx = focusRef.current.pos[0] ?? 0;
+    const fz = focusRef.current.pos[2] ?? 0;
+    if (pruefAb.current <= 0) {
+      pruefAb.current = 0.25;
+      const rad = weite + KACHEL;
+      const lim = WELT_R + 200;
+      const gebraucht = new Set<string>();
+      const queue: { cx: number; cz: number; stufe: Stufe; dist: number }[] = [];
+      for (let cx = Math.floor((fx - rad) / KACHEL); cx <= Math.floor((fx + rad) / KACHEL); cx += 1) {
+        for (let cz = Math.floor((fz - rad) / KACHEL); cz <= Math.floor((fz + rad) / KACHEL); cz += 1) {
+          const mx = (cx + 0.5) * KACHEL;
+          const mz = (cz + 0.5) * KACHEL;
+          if (Math.abs(mx) > lim || Math.abs(mz) > lim) continue;
+          const dist = Math.hypot(mx - fx, mz - fz);
+          if (dist > rad) continue;
+          const key = `${cx},${cz}`;
+          gebraucht.add(key);
+          const stufe = stufeFuer(dist);
+          if (kacheln.current.get(key)?.stufe !== stufe) queue.push({ cx, cz, stufe, dist });
+        }
+      }
+      for (const [key, e] of kacheln.current) {
+        if (gebraucht.has(key)) continue;
+        e.mesh.geometry.dispose();
+        g.remove(e.mesh);
+        kacheln.current.delete(key);
+      }
+      queue.sort((a, b) => a.dist - b.dist);
+      warteschlange.current = queue;
+    }
+    const start = performance.now();
+    const queue = warteschlange.current;
+    while (queue.length > 0 && performance.now() - start < BAU_BUDGET_MS) {
+      const { cx, cz, stufe } = queue.shift()!;
+      const netz = baueKachel(relief, seed, cx, cz, stufe);
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(netz.positions, 3));
+      geo.setAttribute('color', new BufferAttribute(netz.colors, 3));
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      const key = `${cx},${cz}`;
+      const alt = kacheln.current.get(key);
+      if (alt) {
+        alt.mesh.geometry.dispose();
+        g.remove(alt.mesh);
+      }
+      const mesh = new Mesh(geo, material);
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      g.add(mesh);
+      kacheln.current.set(key, { stufe, mesh });
+    }
+  });
+
+  return <group ref={gruppe} />;
+}

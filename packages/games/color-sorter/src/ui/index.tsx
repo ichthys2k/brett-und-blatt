@@ -464,7 +464,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
             {desk && target > 0 && (
               <span className="cs-enemy-reward">
                 <span>{ROUND_NAMES[run.round]}</span>
-                <span>Belohnung: {reward} 🥨</span>
+                <span>Belohnung: {reward} ✴</span>
               </span>
             )}
           </div>
@@ -479,7 +479,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
         <span title="Hoftag und Audienz">
           🗺️ {view.endless && run.level > FINAL_LEVEL ? `${run.level} ∞` : `${run.level}/${FINAL_LEVEL}`} · {ROUND_NAMES[run.round]}
         </span>
-        <span title="Mutscheln">🥨 {run.tokens}</span>
+        <span title="Mutscheln">✴ {run.tokens}</span>
         {round && (
           <span title="Vorführungen und Tauschen">
             ✋ {round.handsLeft} · 🗑️ {round.discardsLeft}
@@ -529,7 +529,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
             title={d.title}
             body={d.effect}
             foot={d.foot}
-            tip={tipFrom(d, [`Verkauf: ${sellValue(mod)} 🥨`])}
+            tip={tipFrom(d, [`Verkauf: ${sellValue(mod)} ✴`])}
             extra={dragProps({ kind: 'mod', index }, `mod:${index}`)}
             tone={`${d.tone} ${mod.foil ? `cs-foil-${mod.foil}` : ''} ${mod.spent ? 'cs-dim' : ''}`}
             badge={mod.sticker ? { eternal: '📌', perishable: '⏳', rental: '🔑' }[mod.sticker] : mod.value !== undefined && modDef(mod.key).initial !== undefined ? formatMult(mod.value) : undefined}
@@ -571,7 +571,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
             emoji={d.emoji}
             symbol={d.symbol}
             title={d.title}
-            tip={tipFrom(d, ['Verkauf: 1 🥨'])}
+            tip={tipFrom(d, ['Verkauf: 1 ✴'])}
             extra={dragProps({ kind: 'cons', index })}
             tone={d.tone}
             selected={selected?.kind === 'cons' && selected.index === index}
@@ -629,7 +629,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
               ▶
             </Btn>
             <Btn disabled={!sell} onClick={() => sell && (onMove(sell), setSelected(null))}>
-              Verkaufen (+{sellValue(mod)} 🥨)
+              Verkaufen (+{sellValue(mod)} ✴)
             </Btn>
           </>
         }
@@ -659,7 +659,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
               Anwenden
             </Btn>
             <Btn disabled={!sell} onClick={() => sell && (onMove(sell), setSelected(null))}>
-              Verkaufen (+1 🥨)
+              Verkaufen (+1 ✴)
             </Btn>
           </>
         }
@@ -820,7 +820,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
       zones = (
         <>
           {dragging.kind === 'cons' && run.phase === 'play' && zone('use', '✨ Anwenden', usable)}
-          {zone('sell', `🥨 Verkaufen (+${sellFor(dragging)})`, sellable)}
+          {zone('sell', `✴ Verkaufen (+${sellFor(dragging)})`, sellable)}
         </>
       );
     } else if (dragging.kind === 'pick') {
@@ -848,7 +848,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames }: Bo
       </span>
       <span className="cs-stat cs-stat-wide">
         <small>Aktuelle Mutscheln</small>
-        <b>🥨 {run.tokens}</b>
+        <b>✴ {run.tokens}</b>
       </span>
       <span className="cs-stat">
         <small>Hoftag</small>
@@ -985,7 +985,7 @@ function stepText(step: ScoreStep): string {
   if (step.chips) parts.push(`${step.chips > 0 ? '+' : ''}${step.chips}`);
   if (step.mult) parts.push(`+${formatMult(step.mult)} Lachen`);
   if (step.xmult !== undefined) parts.push(`×${formatMult(step.xmult)}`);
-  if (step.tokens) parts.push(`${step.tokens > 0 ? '+' : ''}${step.tokens} 🥨`);
+  if (step.tokens) parts.push(`${step.tokens > 0 ? '+' : ''}${step.tokens} ✴`);
   return parts.join(' ');
 }
 
@@ -1017,7 +1017,7 @@ function ChoosePanel({ view, run, can, onMove, hint }: { view: SorterState; run:
       <p className="cs-title">{enemy.name}</p>
       {enemy.text && <p>{enemy.text}</p>}
       <p>
-        Ziel: <strong>{formatNumber(target)}</strong> Applaus · Belohnung: {reward} 🥨
+        Ziel: <strong>{formatNumber(target)}</strong> Applaus · Belohnung: {reward} ✴
       </p>
       <div className="cs-actions">
         <Btn primary hint={hint?.type === 'start'} onClick={() => onMove({ type: 'start' })}>
@@ -1046,7 +1046,7 @@ function ChoosePanel({ view, run, can, onMove, hint }: { view: SorterState; run:
       )}
       {can({ type: 'rerollBoss' }) && (
         <Btn hint={hint?.type === 'rerollBoss'} onClick={() => (playEffect('fs-karte-waehlen'), onMove({ type: 'rerollBoss' }))}>
-          📜 Andere Herrschaft bitten ({BOSS_REROLL_PRICE} 🥨)
+          📜 Andere Herrschaft bitten ({BOSS_REROLL_PRICE} ✴)
         </Btn>
       )}
       {run.round === 0 && <BossPreview view={view} run={run} />}
@@ -1094,7 +1094,7 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
         onClose={() => setSelected(null)}
         actions={
           <Btn primary disabled={!buy} onClick={() => buy && (onMove(buy), setSelected(null))}>
-            {buy ? `Kaufen (${offer.price} 🥨)` : offer.price > run.tokens ? 'Zu wenig Mutscheln' : 'Kein Platz'}
+            {buy ? `Kaufen (${offer.price} ✴)` : offer.price > run.tokens ? 'Zu wenig Mutscheln' : 'Kein Platz'}
           </Btn>
         }
       />
@@ -1111,7 +1111,7 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
         onClose={() => setSelected(null)}
         actions={
           <Btn primary disabled={!buy} onClick={() => buy && (onMove(buy), setSelected(null))}>
-            {buy ? `Öffnen (${pack.price} 🥨)` : 'Zu wenig Mutscheln'}
+            {buy ? `Öffnen (${pack.price} ✴)` : 'Zu wenig Mutscheln'}
           </Btn>
         }
       />
@@ -1126,7 +1126,7 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
         onClose={() => setSelected(null)}
         actions={
           <Btn primary disabled={!can({ type: 'buyTool' })} onClick={() => (onMove({ type: 'buyTool' }), setSelected(null))}>
-            Kaufen ({Math.max(1, Math.floor(TOOL_PRICE * (run.tools.includes('sale') ? 0.75 : 1)))} 🥨)
+            Kaufen ({Math.max(1, Math.floor(TOOL_PRICE * (run.tools.includes('sale') ? 0.75 : 1)))} ✴)
           </Btn>
         }
       />
@@ -1139,10 +1139,10 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
         <strong>🎪 Jahrmarkt</strong>
         {payout && (payout.reward || payout.hands || payout.bonus || payout.extra) ? (
           <span className="cs-payout">
-            Geschafft! +{payout.reward} 🥨 Belohnung
-            {payout.hands ? `, +${payout.hands} 🥨 übrige Vorführungen` : ''}
-            {payout.bonus ? `, +${payout.bonus} 🥨 Vorratsbonus` : ''}
-            {payout.extra ? `, ${payout.extra > 0 ? '+' : ''}${payout.extra} 🥨 Extras` : ''}
+            Geschafft! +{payout.reward} ✴ Belohnung
+            {payout.hands ? `, +${payout.hands} ✴ übrige Vorführungen` : ''}
+            {payout.bonus ? `, +${payout.bonus} ✴ Vorratsbonus` : ''}
+            {payout.extra ? `, ${payout.extra > 0 ? '+' : ''}${payout.extra} ✴ Extras` : ''}
           </span>
         ) : payout ? (
           <span className="cs-payout cs-lost">Audienz verloren – ein Herz weniger.</span>
@@ -1174,8 +1174,8 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
               emoji={d.emoji}
               symbol={d.symbol}
               title={d.title}
-              sub={`${pack.price} 🥨`}
-              tip={tipFrom(d, [`Preis: ${pack.price} 🥨`])}
+              sub={`${pack.price} ✴`}
+              tip={tipFrom(d, [`Preis: ${pack.price} ✴`])}
               extra={dragProps({ kind: 'pack', index })}
               tone={`${d.tone} cs-pack-${pack.size}`}
               selected={sel?.kind === 'pack' && sel.index === index}
@@ -1189,7 +1189,7 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
             emoji={describeTool(shop.tool).emoji}
             symbol={describeTool(shop.tool).symbol}
             title={describeTool(shop.tool).title}
-            sub={`👑 ${Math.max(1, Math.floor(TOOL_PRICE * (run.tools.includes('sale') ? 0.75 : 1)))} 🥨`}
+            sub={`👑 ${Math.max(1, Math.floor(TOOL_PRICE * (run.tools.includes('sale') ? 0.75 : 1)))} ✴`}
             label={`Königlicher Stand: ${describeTool(shop.tool).title}`}
             tip={tipFrom(describeTool(shop.tool), ['Dauerhaftes Privileg für den ganzen Lauf'])}
             extra={dragProps({ kind: 'tool' })}
@@ -1203,14 +1203,14 @@ function ShopPanel({ run, can, find, onMove, hint, selected, setSelected, dragPr
       {info}
       <div className="cs-actions">
         <Btn disabled={!can({ type: 'reroll' })} hint={hint?.type === 'reroll'} onClick={() => onMove({ type: 'reroll' })}>
-          🚶 Weiterschlendern ({shop.rerollCost} 🥨)
+          🚶 Weiterschlendern ({shop.rerollCost} ✴)
         </Btn>
         <Btn primary hint={hint?.type === 'next'} onClick={() => onMove({ type: 'next' })}>
           Weiter ▶
         </Btn>
       </div>
       <p className="cs-muted cs-small-text">
-        Narrenplätze frei: {freeModSlots(run)} · Vorratsbonus: 1 🥨 je {BONUS_STEP} 🥨 (bis {bonusCap(run)} 🥨)
+        Narrenplätze frei: {freeModSlots(run)} · Vorratsbonus: 1 ✴ je {BONUS_STEP} ✴ (bis {bonusCap(run)} ✴)
       </p>
     </div>
   );
@@ -1220,8 +1220,8 @@ function OfferTile({ offer, selected, hint, onClick, pop, className, extra }: { 
   if (offer.type === 'card')
     return (
       <span className={`cs-offer-card ${className ?? ''}`}>
-        <CardView card={offer.card} selected={selected} hint={hint} onClick={onClick ? () => onClick() : undefined} extra={extra} tip={offer.price > 0 ? { ...cardTip(offer.card), lines: [...cardTip(offer.card).lines, `Preis: ${offer.price} 🥨`] } : undefined} />
-        {offer.price > 0 && <span className="cs-tile-sub">{offer.price} 🥨</span>}
+        <CardView card={offer.card} selected={selected} hint={hint} onClick={onClick ? () => onClick() : undefined} extra={extra} tip={offer.price > 0 ? { ...cardTip(offer.card), lines: [...cardTip(offer.card).lines, `Preis: ${offer.price} ✴`] } : undefined} />
+        {offer.price > 0 && <span className="cs-tile-sub">{offer.price} ✴</span>}
       </span>
     );
   const d = describeOffer(offer);
@@ -1233,12 +1233,12 @@ function OfferTile({ offer, selected, hint, onClick, pop, className, extra }: { 
       symbol={d.symbol}
       image={offer.type === 'mod' ? portraitUrl(`fool-${offer.key}`) : undefined}
       title={d.title}
-      sub={offer.price > 0 ? `${offer.price} 🥨` : undefined}
+      sub={offer.price > 0 ? `${offer.price} ✴` : undefined}
       badge={sticker}
       tone={`${d.tone} ${foil} ${className ?? ''}`}
       body={d.effect}
       foot={d.foot}
-      tip={tipFrom(d, offer.price > 0 ? [`Preis: ${offer.price} 🥨`] : [])}
+      tip={tipFrom(d, offer.price > 0 ? [`Preis: ${offer.price} ✴`] : [])}
       extra={extra}
       selected={selected}
       hint={hint}
