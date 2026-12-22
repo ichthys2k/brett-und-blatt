@@ -128,8 +128,14 @@ function seedOf(id: string): number {
 }
 
 const WEITE = 800;
-/** Begleiter fremder Figuren nur für die ersten Mitspieler: spart Zeichenaufrufe in vollen Instanzen (Stadt ist schon knapp). */
-const FREMDE_BEGLEITER_MAX = 8;
+/**
+ * Jede Klötzchen-Figur kostet rund 40–50 Zeichenaufrufe (Begleiter 5–18 weitere), die Stadt braucht schon etwa 85.
+ * Darum zeichnen wir fremde Figuren nur in der Nähe: höchstens `FREMDE_FIGUREN_MAX` im Umkreis `FREMDE_REICHWEITE`,
+ * Begleiter nur bei den nächsten `FREMDE_BEGLEITER_MAX`. Die Auswahl wird zweimal je Sekunde neu getroffen.
+ */
+const FREMDE_FIGUREN_MAX = 10;
+const FREMDE_BEGLEITER_MAX = 4;
+const FREMDE_REICHWEITE = 60;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
@@ -186,6 +192,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const mapAt = useRef(0);
   const lastSent = useRef(0);
   const lastClip = useRef('');
+  const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
+  const naeheAt = useRef(0);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -344,8 +352,22 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip };
       }
     }
-    // Minikarte: höchstens viermal je Sekunde neue Punkte.
+    // Nahbereich: welche fremden Figuren (und Begleiter) gezeichnet werden.
     const jetzt = performance.now();
+    if (jetzt - naeheAt.current > 500) {
+      naeheAt.current = jetzt;
+      const nahe = remotes
+        .map((r) => {
+          const p = poseRefs.current.get(r.id)?.current.pos;
+          return { id: r.id, d: p ? Math.hypot(p[0] - s.pos[0], p[2] - s.pos[2]) : Infinity };
+        })
+        .filter((e) => e.d <= FREMDE_REICHWEITE)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, FREMDE_FIGUREN_MAX);
+      const ids = nahe.map((e) => e.id).sort().join('|') + '#' + nahe.slice(0, FREMDE_BEGLEITER_MAX).map((e) => e.id).sort().join('|');
+      if (ids !== naehe.ids) setNaehe({ ids, fig: new Set(nahe.map((e) => e.id)), pet: new Set(nahe.slice(0, FREMDE_BEGLEITER_MAX).map((e) => e.id)) });
+    }
+    // Minikarte: höchstens viermal je Sekunde neue Punkte.
     if (jetzt - mapAt.current > 250) {
       mapAt.current = jetzt;
       const andere: [number, number][] = [];
@@ -373,13 +395,13 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={WEITE} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={380} />
         <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet outline={false} />
-        {remotes.map((r, i) => {
+        {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
           let ref = poseRefs.current.get(r.id);
           if (!ref) {
             ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
             poseRefs.current.set(r.id, ref);
           }
-          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={i < FREMDE_BEGLEITER_MAX && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
+          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} />
