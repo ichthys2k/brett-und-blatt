@@ -7,7 +7,10 @@
 // die Quest; Aufrufe, Dreiecke und Lichter schon (wie `apps/xr/test/leistung.mjs` für die Taverne).
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-vr-messung.mjs [kloetzchenland] [gipfelhuepfer] [--kurs <gipfel-kurs>] [--json <datei>] [--bilder <ordner>]
+//   node scripts/welt-vr-messung.mjs [kloetzchenland] [gipfelhuepfer] [mutschelbach] [--kurs <gipfel-kurs>] [--json <datei>] [--bilder <ordner>]
+//
+// `mutschelbach` (Stadt, #2161) läuft ohne Server (`?allein=1`): Messung am Markt, in vier Blickrichtungen an mehreren Orten, mit
+// offener Tafel „Sagen und Gesten“, Gehen mit dem linken Stick und „Benutzen“ am Spiegel (beendet die Sitzung).
 //
 // Mit `--kurs` misst Gipfelhüpfer diesen Kurs statt des ersten (z. B. `--kurs dorfplatz`, #1851).
 //
@@ -160,6 +163,84 @@ function checkBudget(label, sum) {
   assert(sum.weltLichter <= PERF_BUDGET.lights, `${label}: Welt mit ${sum.weltLichter} Lichtern`);
 }
 
+/** Stadt Mutschelbach (#2161): Stellen (x, z, Kameradrehung), an denen die Welt gemessen wird. */
+const STADT_STELLEN = { start: null, markt: [0, 6], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200] };
+
+/** Kopf um die Hochachse drehen (Grad). */
+async function turnHead(page, deg) {
+  await page.evaluate((d) => window.__iwer.quaternion.set(0, Math.sin((d * Math.PI) / 360), 0, Math.cos((d * Math.PI) / 360)), deg);
+}
+
+async function messeStadt(page, errors) {
+  const result = { stellen: {}, fehler: errors };
+  const info = () => page.evaluate(() => window.__mutschelInfo?.() ?? null);
+  await page.waitForTimeout(3000);
+  for (const [name, stelle] of Object.entries(STADT_STELLEN)) {
+    if (stelle) await page.evaluate(([x, z]) => window.__mutschelWarp(x, z, 0), stelle);
+    await page.waitForTimeout(2500);
+    const je = [];
+    for (const deg of [0, 90, 180, 270]) {
+      await turnHead(page, deg);
+      await page.waitForTimeout(700);
+      je.push(summarize(await sample(page, 2, 500)));
+      if (deg === 0 || name === 'markt') await shot(page, `mutschelbach-${name}${deg ? `-${deg}` : ''}`);
+    }
+    await turnHead(page, 0);
+    const max = { ...je[0] };
+    for (const key of Object.keys(max)) if (typeof max[key] === 'number') max[key] = Math.max(...je.map((j) => j[key]));
+    max.weltLichter = (await info())?.lights ?? 0;
+    result.stellen[name] = max;
+  }
+  // Sagen und Gesten: linker Stick drücken öffnet die Tafel mit den festen Schnellsätzen.
+  await page.evaluate(() => window.__mutschelWarp(0, 6, 0));
+  await page.waitForTimeout(1500);
+  await tap(page, 'left', 'thumbstick');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'sagen', null, { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-sagen');
+  await pressTafel(page, 'g:gruss');
+  await page.waitForFunction(() => window.__ortTafel?.id === 'sagen-gruss', null, { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-sagen-gruss');
+  result.mitTafel = summarize(await sample(page, 3));
+  result.mitTafel.weltLichter = (await info())?.lights ?? 0;
+  // Ein Schnellsatz schließt die Tafel wieder.
+  await pressTafel(page, 'p:0');
+  await page.waitForFunction(() => !window.__ortTafel, null, { timeout: 10_000 });
+  // Gehen: linker Stick nach vorn; die Figur (Punkt der Minikarte) muss sich bewegen.
+  const lage = () => page.evaluate(() => window.__mutschelPos());
+  const vorher = await lage();
+  await page.evaluate(() => window.__iwer.controllers.left.updateAxes('thumbstick', 0, -1));
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => window.__iwer.controllers.left.updateAxes('thumbstick', 0, 0));
+  const nachher = await lage();
+  result.gegangenMeter = Math.round(Math.hypot(nachher[0] - vorher[0], nachher[2] - vorher[2]) * 10) / 10;
+  assert(result.gegangenMeter > 1, `Mutschelbach: die Figur ist mit dem Stick nicht gegangen (${result.gegangenMeter} m)`);
+  // Benutzen am Spiegel (Kirchviertel): die Sitzung endet, dann öffnet sich dasselbe Fenster wie am Bildschirm.
+  await page.evaluate(() => window.__mutschelWarp(33, -7, 0));
+  await page.waitForSelector('.mutschelbach-panel', { state: 'attached', timeout: 20_000 });
+  result.ort = await page.locator('.mutschelbach-panel').getAttribute('aria-label');
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-ort');
+  // „Mehr“ im Ereignisband (mit dem Strahl) öffnet die Orts-Tafel.
+  assert(await scanFor(page, (r) => r === 'ort:1'), 'Mutschelbach: „Mehr“ im Ereignisband nicht gefunden');
+  await tap(page, 'right', 'trigger');
+  await page.waitForFunction(() => window.__ortTafel?.id?.startsWith('ort-'), null, { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await shot(page, 'mutschelbach-ort-tafel');
+  await pressTafel(page, 'zu');
+  await page.waitForFunction(() => !window.__ortTafel, null, { timeout: 10_000 });
+  // Abzug neben den Tafeln benutzt den Ort.
+  await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
+  await page.waitForTimeout(800);
+  await tap(page, 'right', 'trigger');
+  await page.waitForFunction(() => !document.querySelector('[data-world-vr="aktiv"]') && window.__iwer.activeSession === undefined, null, { timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, 'mutschelbach-nach-benutzen.png') });
+  result.nachBenutzen = await page.evaluate(() => ({ hash: location.hash, dialoge: [...document.querySelectorAll('[role="dialog"]')].map((d) => d.getAttribute('aria-label') ?? d.textContent.slice(0, 40)) }));
+  return result;
+}
+
 /** Bild der Leinwand (der Nachbau zeichnet die Sicht der Brille hinein), auf Wunsch mit gesenktem Blick (Grad). */
 async function shot(page, name, lookDown = 0) {
   if (!shotsDir) return;
@@ -168,7 +249,7 @@ async function shot(page, name, lookDown = 0) {
     await page.waitForTimeout(500);
   }
   const clip = await page.evaluate(() => {
-    const r = (document.querySelector('[data-world-stage] canvas[data-engine]') ?? document.querySelector('[data-world-stage] canvas'))?.getBoundingClientRect();
+    const r = (document.querySelector('[data-world-stage] canvas[data-engine]') ?? document.querySelector('[data-world-stage] canvas') ?? document.querySelector('.mutschelbach-stage canvas[data-engine]'))?.getBoundingClientRect();
     return r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
   });
   await page.screenshot({ path: join(shotsDir, name.endsWith('.jpg') ? name : `${name}.png`), ...(name.endsWith('.jpg') ? { type: 'jpeg', quality: 85 } : {}), ...(clip ? { clip } : {}) });
@@ -410,9 +491,11 @@ try {
         }
       });
     }
-    await page.goto(`${base}#/welt/${world}`);
-    await page.locator(`[data-world-stage="${world}"] canvas`).first().waitFor({ timeout: 30_000 });
-    await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+    // Die Stadt hat eine eigene Bühne ohne `data-world-stage`/`__worldContext` und braucht mit `?allein=1` keinen Server.
+    const stadt = world === 'mutschelbach';
+    await page.goto(`${base}#/welt/${world}${stadt ? '?allein=1' : ''}`);
+    await page.locator(stadt ? '.mutschelbach-stage canvas' : `[data-world-stage="${world}"] canvas`).first().waitFor({ timeout: 30_000 });
+    await page.waitForFunction((s) => (s ? Boolean(window.__mutschelInfo?.().triangles > 20_000) : (window.__worldContext?.tick ?? 0) > 5), stadt, { timeout: 90_000 });
     if (world === 'gipfelhuepfer' && gipfelCourse) {
       await page.locator('[data-hud-world-menu-open]').first().click();
       await page.locator(`[data-course-btn="${gipfelCourse}"]`).first().click();
@@ -433,6 +516,15 @@ try {
     // Ausgangslage: Hände unten und nach vorn (Fächer liegt im Diorama an der Tischkante).
     await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
     await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
+    if (stadt) {
+      const result = await messeStadt(page, errors);
+      for (const [name, sum] of Object.entries(result.stellen)) checkBudget(`mutschelbach (${name})`, sum);
+      checkBudget('mutschelbach (Tafel offen)', result.mitTafel);
+      assert(errors.length === 0, `${world}: Fehler ${errors.join(' | ')}`);
+      results[world] = result;
+      await context.close();
+      continue;
+    }
     const rest = await sample(page, 5);
     const result = { ruhe: summarize(rest), fehler: errors };
     checkBudget(`${world} (Ruhe)`, result.ruhe);
