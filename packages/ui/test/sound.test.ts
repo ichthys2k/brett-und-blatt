@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SOUND_SETTINGS, soundCatalog, soundDuration, soundSettingsFrom, soundsForEvents, eventsOfSeats, type SoundMap } from '../src/audio/sound';
+import { DEFAULT_SOUND_SETTINGS, soundCatalog, soundDuration, soundSettingsFrom, soundsForEvents, soundsToPreload, eventsOfSeats, type SoundMap } from '../src/audio/sound';
 
 describe('DEFAULT_SOUND_SETTINGS', () => {
   it('hat clientMusic standardmäßig deaktiviert', () => {
@@ -54,6 +54,14 @@ describe('soundsForEvents', () => {
 
   it('bleibt ohne Zuordnung still', () => {
     expect(soundsForEvents([{ type: 'placed' }], undefined)).toEqual([]);
+  });
+});
+
+describe('soundsToPreload', () => {
+  it('lädt nur Tisch-Klänge und die fest zugeordneten des Spiels, nicht den ganzen Katalog', () => {
+    const names = soundsToPreload({ placed: 'stein-setzen', won: 'sieg', moved: () => 'stein-ziehen' });
+    expect(names).toEqual(['sieg', 'niederlage', 'unentschieden', 'dein-zug', 'zeit-knapp', 'zeit-um', 'stein-setzen']);
+    expect(soundsToPreload(undefined)).toHaveLength(6);
   });
 });
 
