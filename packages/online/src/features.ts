@@ -74,6 +74,16 @@ export const FEATURES = {
     detail: 'Mitglieder einer Klasse schreiben in ihrer geschlossenen Klassenstadt kurze Texte (höchstens 140 Zeichen, geprüft auf Links, Kontaktdaten und grobe Schimpfwörter, ohne Direktnachrichten). Der Verlauf liegt nur im Speicher des Raums und verschwindet nach 24 Stunden; Melden und Ausblenden wie im Klassenchat. Datenschutz-Folgenabschätzung: Freigabe ausstehend (#1874).',
     issues: [1874],
   },
+  'tafelrunde-rangliste': {
+    label: 'Rangliste der Tafelrunde in Klassen',
+    detail: 'Nach einer Online-Partie der Tafelrunde, in der mindestens zwei Mitglieder saßen, speichert die Klasse je Mitglied Partien, Siege, Punkte und wie oft welcher Platz. Das Ergebnis liest der Server selbst aus dem Spielraum. Nur Mitglieder sehen die Liste (mit Namen und Bild aus der Klasse), und nur, wenn die Leitung Ranglisten eingeschaltet hat. Löschen beim Verlassen und Auflösen. Datenschutztext: Freigabe ausstehend.',
+    issues: [1359],
+  },
+  'tafelrunde-rangliste-offen': {
+    label: 'Öffentliche Rangliste der Tafelrunde',
+    detail: 'Wer es am eigenen Gerät einschaltet, erscheint mit selbst gewähltem Namen, Partien, Siegen und Punkten in einer Liste, die alle sehen. Gezählt wird nur, was der Server aus dem Spielraum liest (mindestens zwei Menschen). Gespeichert wird unter einem Prüfwert der Gerätekennung; Austreten löscht den Eintrag. Vor dem Einschalten: Jugendschutz (Melden) und Datenschutztext klären.',
+    issues: [1359],
+  },
   'stillarbeit-mikrofon': {
     label: 'Mikrofon für die Stillarbeits-Tiere',
     detail: 'Der Browser misst im Klassenraum die Lautstärke (nur den Pegel, nichts wird aufgenommen, gespeichert oder gesendet); Tiere kommen auf die Wiese, solange es leise ist. Ohne Schalter gibt es nur den Handmodus (Lehrkraft tippt „leise“ oder „laut“). Datenschutztext: Freigabe ausstehend.',
@@ -139,6 +149,9 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
       if (body.learning === true || body.dueCards === true) return need('auswertung');
       if (typeof body.aiPerWeek === 'number' && body.aiPerWeek > 0) return need('ki-schueler');
       return null;
+    case 'rankReport':
+    case 'rankBoard':
+      return need('tafelrunde-rangliste');
     case 'runStart':
     case 'runSubmit':
     case 'runBoard':

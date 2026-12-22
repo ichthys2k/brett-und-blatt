@@ -1,5 +1,5 @@
 import { parsePairingCode } from '@brett-und-blatt/online';
-import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { followMode, presenceText } from '../lib/friendsCore';
@@ -78,6 +78,9 @@ export function ConsoleFriends({ code }: { code?: string }) {
               })}
             </KnsList>
           )}
+        </KnsSection>
+        <KnsSection title={t('rank.title')}>
+          <KnsLinkRow label={t('rank.open')} hint={t('rank.openHint')} href={paths.rank} />
         </KnsSection>
         <KnsSection title={t('friends.add')}>
           <div className="kns-friends-actions">

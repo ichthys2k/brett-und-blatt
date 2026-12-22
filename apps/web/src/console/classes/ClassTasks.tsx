@@ -1,9 +1,11 @@
 import type { ClassTask, ClassView } from '@brett-und-blatt/online';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { classPackLinks } from '../../lib/classLearning';
 import { dayInput, readWindowInput } from '../../lib/classPackWindow';
 import { isTaskDone, setTaskDone } from '../../lib/classTaskDone';
 import { taskProgress } from '../../lib/classTaskProgress';
+import { packTaskNames } from '../../lib/classTaskTopics';
 import { classTaskLocked, classTaskProgressText, classTaskText, startClassTask } from '../../lib/classTasks';
 import { gameInfos } from '../../lib/modules';
 import type { ClassApply } from '../../lib/useClass';
@@ -32,6 +34,15 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
   const [problem, setProblem] = useState<string | null>(null);
   const now = Date.now();
   const packName = (id: string) => view.packs.find((p) => p.id === id)?.name ?? 'Paket';
+  const [taskNames, setTaskNames] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    let cancelled = false;
+    void packTaskNames(classPackLinks(code), view.packs).then((names) => !cancelled && setTaskNames(names));
+    return () => {
+      cancelled = true;
+    };
+  }, [code, view.packs]);
+  const names = (id: string) => taskNames[id] ?? packName(id);
   const gameName = (id: string) => gameInfos.find((g) => g.id === id)?.name ?? id;
   if (view.tasks.length === 0 && !view.lead) return null;
 
@@ -60,7 +71,7 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
                 key={task.id}
                 leading={task.due <= now ? '⌛' : '📌'}
                 title={`${gameName(task.game)} mit „${packName(task.pack)}“`}
-                meta={[classTaskText(task, now), view.lead ? '' : classTaskProgressText(taskProgress(task, packName(task.pack)))].filter(Boolean).join(' · ')}
+                meta={[classTaskText(task, now), view.lead ? '' : classTaskProgressText(taskProgress(task, names(task.pack)))].filter(Boolean).join(' · ')}
                 trailing={view.lead ? undefined : classTaskLocked(task, now) ? '🔒' : task.due > now ? 'Spielen ›' : undefined}
                 onActivate={view.lead || task.due <= now || classTaskLocked(task, now) ? undefined : () => void startClassTask(code, view.packs.find((p) => p.id === task.pack), task.game, task.hints).then(setProblem)}
                 actions={
@@ -72,14 +83,14 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
                     <button
                       type="button"
                       className="kns-button kns-button-quiet"
-                      aria-pressed={isTaskDone(code, task.id) || taskProgress(task, packName(task.pack)).reached}
+                      aria-pressed={isTaskDone(code, task.id) || taskProgress(task, names(task.pack)).reached}
                       aria-label={isTaskDone(code, task.id) ? 'Als offen markieren' : 'Als erledigt markieren'}
                       onClick={() => {
                         setTaskDone(code, task.id, !isTaskDone(code, task.id));
                         refresh((n) => n + 1);
                       }}
                     >
-                      {isTaskDone(code, task.id) || taskProgress(task, packName(task.pack)).reached ? '✅' : '⬜'}
+                      {isTaskDone(code, task.id) || taskProgress(task, names(task.pack)).reached ? '✅' : '⬜'}
                     </button>
                   )
                 }

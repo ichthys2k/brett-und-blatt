@@ -11,6 +11,8 @@ import type { AnkiCard, AnkiCollection, AnkiDeck, AnkiGrave, AnkiNote, AnkiNotet
 
 export const COLLECTION_NOTES_MAX = 50_000;
 export const FIELD_LENGTH_MAX = 50_000;
+/** Längste Kennung (guid) einer Notiz. Anki selbst nutzt 10 Zeichen, unsere festen Kennungen `bub:<katalog>:<kennung>` sind länger. */
+export const GUID_MAX = 100;
 export const FIELDS_MAX = 40;
 /** Löschvermerke bleiben so lange, damit ein anderes Gerät Gelöschtes nicht zurückbringt. */
 const GRAVE_KEEP_MS = 90 * 24 * 60 * 60 * 1000;
@@ -234,7 +236,7 @@ export function sanitizeCollection(value: unknown): AnkiCollection {
     if (!isObject(item)) continue;
     const id = int(item.id);
     const nt = typeof item.mid === 'number' ? notetypes.get(item.mid) : undefined;
-    if (id === null || typeof item.guid !== 'string' || !item.guid || item.guid.length > 40 || !nt || !Array.isArray(item.fields) || item.fields.length !== nt.flds.length || !item.fields.every((f) => typeof f === 'string')) continue;
+    if (id === null || typeof item.guid !== 'string' || !item.guid || item.guid.length > GUID_MAX || !nt || !Array.isArray(item.fields) || item.fields.length !== nt.flds.length || !item.fields.every((f) => typeof f === 'string')) continue;
     const did = typeof item.did === 'number' && decks.has(item.did) ? item.did : DEFAULT_DECK_ID;
     const tags = Array.isArray(item.tags) ? cleanTags(item.tags.filter((t): t is string => typeof t === 'string')) : [];
     const flags = int(item.flags);
@@ -252,7 +254,7 @@ export function sanitizeCollection(value: unknown): AnkiCollection {
   }
   const graves: AnkiGrave[] = [];
   if (Array.isArray(v.graves)) for (const item of v.graves.slice(0, 50_000)) {
-    if (isObject(item) && (item.kind === 'note' || item.kind === 'deck' || item.kind === 'notetype') && typeof item.key === 'string' && item.key.length <= 40 && typeof item.at === 'number' && Number.isFinite(item.at)) graves.push({ kind: item.kind, key: item.key, at: item.at });
+    if (isObject(item) && (item.kind === 'note' || item.kind === 'deck' || item.kind === 'notetype') && typeof item.key === 'string' && item.key.length <= GUID_MAX && typeof item.at === 'number' && Number.isFinite(item.at)) graves.push({ kind: item.kind, key: item.key, at: item.at });
   }
   return { v: 2, notetypes: [...notetypes.values()], decks: [...decks.values()], notes: [...notes.values()], graves };
 }

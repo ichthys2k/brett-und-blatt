@@ -15,6 +15,7 @@ import { GAME_SERVER } from './online';
 import { joinPairing, openPairingPayload, pollPairing, sendPairingPayload, sessionCheck, startPairing, PairingError, type PairingSession } from './pairing';
 import { passSyncSoon } from './playerPass';
 import { storage } from './storage';
+import { loadRankBook, rankTotal, sharesRankWithFriends } from './tafelRank';
 import { pollWhileVisible } from './pollVisible';
 
 export const FRIENDS_KEY = 'brett-und-blatt:freunde';
@@ -132,6 +133,8 @@ export async function publishNow(force = false): Promise<void> {
   const profile = storage.loadProfile();
   const visible = isPresenceOn() && document.visibilityState !== 'hidden';
   const note: Note = { v: 1, name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🙂', at: Date.now(), ...(visible ? { presence: ownPresence } : {}) };
+  const rank = sharesRankWithFriends() ? rankTotal(loadRankBook()) : null;
+  if (rank && rank.games > 0) note.rank = rank;
   const fingerprint = JSON.stringify({ ...note, at: 0, friends: friends.map((f) => f.id) });
   // Ohne Anwesenheit reicht ein Zettel, solange sich nichts ändert; mit Anwesenheit hält die Minute ihn frisch.
   if (!force && !visible && fingerprint === lastPublished) return;

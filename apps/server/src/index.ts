@@ -58,6 +58,15 @@ import {
   mayUseRuns,
   recordRun,
   runBoard,
+  emptyRankBoard,
+  recordClassRank,
+  emptyRank,
+  sortRanking,
+  recordPublicRank,
+  publicRankView,
+  type RankBoardState,
+  type RankReport,
+  type PublicRankState,
   type RunStore,
   announceClassRoom,
   closeClassRoom,
@@ -1180,6 +1189,22 @@ export default {
       return json(featuresAnswer(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), body?.codes), 200, { ...cors, 'Cache-Control': 'no-store' });
     }
 
+    // Öffentliche Rangliste der Tafelrunde: Schalter `tafelrunde-rangliste-offen` (Produktion aus). Austreten geht immer.
+    if (url.pathname === '/rangliste/tafelrunde' && request.method === 'POST') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const body = await readJson(request, 1000);
+      const action = body?.action === 'report' || body?.action === 'forget' ? body.action : 'board';
+      const token = typeof body?.token === 'string' && body.token.length >= 8 && body.token.length <= 100 ? body.token : null;
+      if (!token) return json({ error: 'body' }, 400, noStore);
+      if (action !== 'forget' && !featureOn(env, 'tafelrunde-rangliste-offen')) return featureOff('tafelrunde-rangliste-offen', noStore);
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`rang:${token}`));
+      const key = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      const roomCode = action === 'report' && typeof body?.roomCode === 'string' ? parseRoomCode(body.roomCode) : null;
+      const report = roomCode ? await roomStub(env, roomCode).rankReport(token) : null;
+      return json({ board: JSON.parse(await registryStub(env).publicRank(action, key, token, report)) as unknown }, 200, noStore);
+    }
+
     // Plattform-KI für Lernkarten (#1055, #1057).
     if (url.pathname === '/ki' && request.method === 'POST') return handleAi(request, env, cors);
 
@@ -2222,6 +2247,12 @@ export class GameRoom extends DurableObject<Env> {
     return this.room !== null;
   }
 
+  /** Ranglisten: bestätigtes Ergebnis als JSON für eine Klasse oder die öffentliche Liste (nur server-zu-server). */
+  async rankReport(token: string): Promise<string | null> {
+    const report = this.room?.rankReport(token) ?? null;
+    return report ? JSON.stringify(report) : null;
+  }
+
   /** Hat sich jemand mit diesem Token im Raum angemeldet? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
   async hasMember(token: string): Promise<boolean> {
     return this.room?.hasMemberToken(token) ?? false;
@@ -2777,6 +2808,20 @@ export class LobbyRegistry extends DurableObject<Env> {
       }, (owner) => this.boardPush.book.has(owner)),
       saved,
     );
+  }
+
+  /** Öffentliche Rangliste der Tafelrunde (Schalter `tafelrunde-rangliste-offen`). `key`: Prüfwert der Gerätekennung. */
+  async publicRank(action: 'board' | 'report' | 'forget', key: string, token: string, reportJson: string | null): Promise<string> {
+    const state = (await this.ctx.storage.get<PublicRankState>('rang:tafelrunde')) ?? { entries: {} };
+    const now = Date.now();
+    let changed = false;
+    if (action === 'forget' && state.entries[key]) {
+      delete state.entries[key];
+      changed = true;
+    }
+    if (action === 'report' && reportJson) changed = recordPublicRank(state, key, JSON.parse(reportJson) as RankReport, token, now);
+    if (changed) await this.ctx.storage.put('rang:tafelrunde', state);
+    return JSON.stringify(publicRankView(state, key, now));
   }
 
   override async fetch(request?: Request): Promise<Response> {
@@ -3413,6 +3458,7 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && typeof token === 'string') {
           await this.ctx.storage.delete([`progress:${token}`, `due:${token}`, `runstart:${token}`]);
           await this.dropRuns(token);
+          await this.dropRank(token);
         }
         break;
       case 'accept':
@@ -3425,6 +3471,7 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && gone) {
           await this.ctx.storage.delete([`progress:${gone}`, `due:${gone}`, `runstart:${gone}`]);
           await this.dropRuns(gone);
+          await this.dropRank(gone);
         }
         break;
       }
@@ -3557,6 +3604,21 @@ export class ClassRoom extends DurableObject<Env> {
         if (improved) await this.ctx.storage.put(`run:${level}`, store);
         return reply(200, { improved, board: runBoard(state, store, level, key) });
       }
+      // Rangliste der Tafelrunde (Schalter `tafelrunde-rangliste`): Das Gerät nennt nur den Raum, das Ergebnis kommt von dort.
+      case 'rankReport':
+      case 'rankBoard': {
+        const member = typeof token === 'string' ? state.members[token] : undefined;
+        if (!member) return reply(403, { error: 'Du bist nicht in dieser Klasse.' });
+        if (state.leaderboard !== true) return reply(403, { error: 'Die Leitung hat Ranglisten nicht eingeschaltet.' });
+        const board = (await this.ctx.storage.get<RankBoardState>('rank')) ?? emptyRankBoard();
+        if (body.action === 'rankReport') {
+          const roomCode = typeof body.roomCode === 'string' ? parseRoomCode(body.roomCode) : null;
+          const json = roomCode ? await roomStub(this.env, roomCode).rankReport(token as string) : null;
+          if (json && recordClassRank(board, JSON.parse(json) as RankReport, (t) => Boolean(state.members[t]), now)) await this.ctx.storage.put('rank', board);
+        }
+        const rows = Object.entries(state.members).map(([own, m]) => ({ id: m.id, name: m.name, avatar: m.avatar, mine: own === token, stats: board.entries[own]?.stats ?? emptyRank() }));
+        return reply(200, { board: sortRanking(rows.filter((row) => row.stats.games > 0)) });
+      }
       // Klassenwelten (#1850, Schalter `welten-speichern` über `classFeatureBlocked`): Mitglieder sehen, laden und sichern,
       // löschen darf nur die Leitung. Gespeichert werden nur Blöcke, Kisten und Startwert, nie wer gesichert hat.
       case 'worldList':
@@ -3602,6 +3664,13 @@ export class ClassRoom extends DurableObject<Env> {
   }
 
   /** Löscht alle Bestzeiten eines Geräts (Mitglied geht oder wird entfernt, #1765). */
+  private async dropRank(token: string): Promise<void> {
+    const board = await this.ctx.storage.get<RankBoardState>('rank');
+    if (!board?.entries[token]) return;
+    delete board.entries[token];
+    await this.ctx.storage.put('rank', board);
+  }
+
   private async dropRuns(token: string): Promise<void> {
     const stores = await this.ctx.storage.list<RunStore>({ prefix: 'run:' });
     for (const [key, store] of stores) {

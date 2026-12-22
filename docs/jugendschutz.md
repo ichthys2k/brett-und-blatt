@@ -126,3 +126,12 @@ Eingeladene bauen live an der öffentlichen Stadt, alle anderen sehen jede Ände
 - [x] Melden, Ausblenden, Hilfe? **Nur über den Betreiber.** Zuschauende können Gebautes nicht ausblenden. Das ist die offene Schwäche dieser Entscheidung; bei einem größeren oder fremden Bauteam neu prüfen.
 - [x] Ratenbegrenzung und Umkreis? **Ja:** Nachrichten je Verbindung begrenzt, höchstens 24 Bauende, Baubudget je 32-m-Zone, Startplatz, Tore, Portale und Tische sind geschützt.
 - [x] Wird etwas Personenbezogenes gespeichert? **Wenig:** je Einladung ein vergebenes Kürzel und der Prüfwert des Links, 30 Tage lang je Änderung Nummer der Einladung und Zeit. Passnamen und Zeiger werden nicht gespeichert.
+
+## Geprüft: Rangliste der Tafelrunde (22.12.2026)
+Zahlen (Partien, Siege, Punkte, Plätze) auf dem Gerät, optional im verschlüsselten Freundes-Zettel; Klassen- und öffentliche Liste hinter `tafelrunde-rangliste` und `tafelrunde-rangliste-offen` (Produktion aus).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Nur Zahlen und der selbst gewählte Name (Leitplanke 1); Klassen- und Profilbild nur in Klasse und Freundeskreis.
+- [x] Abschaltbar? **Ja:** Freunde und öffentliche Liste sind je Pass Standard aus; die Klassenliste braucht „Rangliste anzeigen“ der Leitung.
+- [ ] Melden, Ausblenden, Hilfe? **In der öffentlichen Liste noch nicht vorhanden**; vor dem Einschalten nachrüsten.
+- [x] Ratenbegrenzung? Klassen-Route wie bisher; die öffentliche Liste nimmt nur vom Server bestätigte Ergebnisse an (je Partie einmal). Vor dem Einschalten eigene Bremse prüfen.
+- [x] Personenbezogenes gespeichert? **Ja, hinter den Schaltern:** je Mitglied bzw. Eintrag Zahlen (öffentlich dazu Name, unter Prüfwert der Kennung, höchstens 500, ein Jahr). Löschen beim Verlassen der Klasse bzw. Austreten aus der Liste. Offen: Datenschutztext.
+

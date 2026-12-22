@@ -44,6 +44,7 @@ import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
+import type { RankReport } from './rank';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
 import {
   AFTER_MAX_CANDIDATES,
@@ -469,6 +470,8 @@ interface Game {
   session: LocalSession;
   /** Welches Mitglied an welchem Platz sitzt (null bei Bots). */
   seatMembers: (string | null)[];
+  /** Gerätekennung je Platz beim Start (nur für Ranglisten, verlässt den Server nie): so zählt auch, wer vorzeitig geht. */
+  seatTokens?: (string | null)[];
   seats: PublicSeat[];
   /** Welcher Lobby-Platz zu welchem Platz der Partie gehört (freie Lobby-Plätze fallen beim Start weg). */
   lobbyIndex?: number[];
@@ -505,7 +508,7 @@ export interface RoomSnapshot {
   createdAt?: number;
   lastActivity: number;
   after?: AfterGameState;
-  game: { session: SessionSnapshot; seatMembers: (string | null)[]; seats: PublicSeat[]; lobbyIndex?: number[]; time: LobbySettings['time']; version: number; round: number; takeBack?: TakeBackState } | null;
+  game: { session: SessionSnapshot; seatMembers: (string | null)[]; seatTokens?: (string | null)[]; seats: PublicSeat[]; lobbyIndex?: number[]; time: LobbySettings['time']; version: number; round: number; takeBack?: TakeBackState } | null;
   match?: { config: MatchRoomConfig; noShow: RoomReport | null; reported: boolean; series?: SeriesState };
   /** Sprachchat gemeldet in Runde … (#352). */
   voiceReported?: number;
@@ -1230,7 +1233,7 @@ export class Room {
       createdAt: this.createdAt,
       lastActivity: this.lastActivity,
       game: game
-        ? { session: game.session.snapshot(), seatMembers: [...game.seatMembers], seats: game.seats, ...(game.lobbyIndex ? { lobbyIndex: game.lobbyIndex } : {}), time: game.time, version: this.gameVersion(), round: game.round, ...(game.takeBack ? { takeBack: structuredClone(game.takeBack) } : {}) }
+        ? { session: game.session.snapshot(), seatMembers: [...game.seatMembers], ...(game.seatTokens ? { seatTokens: [...game.seatTokens] } : {}), seats: game.seats, ...(game.lobbyIndex ? { lobbyIndex: game.lobbyIndex } : {}), time: game.time, version: this.gameVersion(), round: game.round, ...(game.takeBack ? { takeBack: structuredClone(game.takeBack) } : {}) }
         : null,
       ...(this.after ? { after: structuredClone(this.after) } : {}),
       ...(this.match ? { match: structuredClone(this.match) } : {}),
@@ -1321,7 +1324,7 @@ export class Room {
       // Während einer Abstimmung ruht die Partie; die Uhren stehen schon im Schnappschuss.
       if (saved.takeBack?.pending) session.pause();
       const versionOffset = saved.version - session.version;
-      room.attachGame({ module, session, seatMembers: saved.seatMembers, seats: saved.seats, ...(saved.lobbyIndex ? { lobbyIndex: saved.lobbyIndex } : {}), ...(saved.takeBack ? { takeBack: saved.takeBack } : {}), time: saved.time, round: saved.round, versionOffset, unsubscribe: () => {} });
+      room.attachGame({ module, session, seatMembers: saved.seatMembers, ...(saved.seatTokens ? { seatTokens: saved.seatTokens } : {}), seats: saved.seats, ...(saved.lobbyIndex ? { lobbyIndex: saved.lobbyIndex } : {}), ...(saved.takeBack ? { takeBack: saved.takeBack } : {}), time: saved.time, round: saved.round, versionOffset, unsubscribe: () => {} });
     } else if (saved) {
       room.phase = 'lobby';
     }
@@ -2043,7 +2046,7 @@ export class Room {
     // Die Versionen zählen über Partien hinweg weiter, damit kein alter Zug in eine neue Partie rutscht.
     const versionOffset = this.lastVersion + 1;
     this.rounds++;
-    this.attachGame({ module, session, seatMembers: publicSeats.map((s) => s.memberId), seats: publicSeats, lobbyIndex, time: this.lobby.time, round: this.rounds, versionOffset, unsubscribe: () => {} });
+    this.attachGame({ module, session, seatMembers: publicSeats.map((s) => s.memberId), ...(module.rankedPlaces ? { seatTokens: publicSeats.map((s) => (s.memberId ? this.tokenOfMember(s.memberId) : null)) } : {}), seats: publicSeats, lobbyIndex, time: this.lobby.time, round: this.rounds, versionOffset, unsubscribe: () => {} });
     for (const member of this.members.values()) member.awayByDisconnect = false;
     this.broadcastRoom();
     this.broadcastGame([]);
@@ -2109,6 +2112,22 @@ export class Room {
 
   tokenOfMember(memberId: string): string | null {
     return this.members.get(memberId)?.token ?? null;
+  }
+
+  /**
+   * Ranglisten: das Ergebnis der gerade beendeten Partie, aus dem eigenen Spielstand. Nur an jemanden, der selbst am Tisch saß,
+   * nie für Turnierpartien. Die Kennungen darin bleiben auf dem Server.
+   */
+  rankReport(token: string): RankReport | null {
+    const game = this.game;
+    if (!game?.seatTokens || this.match || !game.session.result || !game.module.rankedPlaces || !game.seatTokens.includes(token)) return null;
+    const places = game.module.rankedPlaces(game.session.state as never);
+    if (!places) return null;
+    const seats = game.seatTokens.flatMap((own, seat) => {
+      const place = places[seat];
+      return own && typeof place === 'number' ? [{ token: own, name: game.seats[seat]!.name, place }] : [];
+    });
+    return { id: `${this.code}:${this.createdAt}:${game.round}`, players: game.seats.length, seats };
   }
 
   /** Läuft der Raum als Turnierpartie? */
