@@ -34,6 +34,9 @@ export function applyTournamentMessage(t: Tournament, from: Sender, message: Exc
     case 'keepLong':
       error = t.setKeepLong(token, message.on);
       break;
+    case 'lateJoin':
+      error = t.setLateJoin(token, message.on);
+      break;
     case 'leaderCode': {
       const issued = t.issueLeaderTransfer(token);
       return 'error' in issued ? { kind: 'error', message: issued.error } : { kind: 'ok', leaderCode: issued };

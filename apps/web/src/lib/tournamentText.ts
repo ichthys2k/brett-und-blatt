@@ -119,6 +119,7 @@ export function seriesNote(view: TournamentView): string {
 
 export function matchdayName(view: TournamentView, stage: number): string {
   const startsAt = view.stages[stage]?.startsAt;
+  if (view.stages[stage]?.catchUp) return t('tournament.catchUpDay');
   if (startsAt === undefined) return t('tournament.matchday', { n: stage + 1 });
   return t('tournament.matchdayDate', { n: stage + 1, date: new Date(startsAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) });
 }

@@ -76,6 +76,7 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
   const [offline, setOffline] = useState(false);
   /** Anmeldung mit Freigabe und Check-in (Stufe 5). */
   const [approval, setApproval] = useState(false);
+  const [lateJoin, setLateJoin] = useState(false);
   const [checkin, setCheckin] = useState(false);
   /** Beste Dritte (Stufe 4, WM-Form vor Ort). */
   const [bestThirds, setBestThirds] = useState(false);
@@ -195,7 +196,7 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
       const chosen = Object.fromEntries(visible.filter((spec) => valueOf(spec) !== spec.default).map((spec) => [spec.id, valueOf(spec)]));
       const series = !tables && !teamGame && (!local || result === 'winner') ? { ...(bestOf > 1 ? { bestOf } : {}), ...(format === 'world' && bestOfKo ? { bestOfKo } : {}) } : {};
       const tableSettings = tables ? { tableSize: size, rounds, ...(local && lowWins ? { lowWins: true } : {}) } : {};
-      const common = { name: name.trim(), format, ...(org && !offline ? { org } : {}), ...(format === 'lives' ? { lives } : {}), ...(format === 'dyp' ? { rounds } : {}), ...(checkin ? { checkin: true } : {}), ...(approval && !local ? { approval: true } : {}), thirdPlace: thirdPlace && (format === 'world' || format === 'knockout'), ...(placements && (format === 'world' || format === 'knockout') ? { placements: true } : {}), ...(format === 'league' && returnRound ? { returnRound: true } : {}), ...(format === 'league' && leagueDate && !Number.isNaN(new Date(leagueDate).getTime()) ? { leagueStart: new Date(leagueDate).getTime(), leagueDays } : {}), ...tableSettings, ...series };
+      const common = { name: name.trim(), format, ...(org && !offline ? { org } : {}), ...(format === 'lives' ? { lives } : {}), ...(format === 'dyp' ? { rounds } : {}), ...(checkin ? { checkin: true } : {}), ...(approval && !local ? { approval: true } : {}), ...(lateJoin && (format === 'league' || (format === 'swiss' && !local)) && !teamGame ? { lateJoin: true } : {}), thirdPlace: thirdPlace && (format === 'world' || format === 'knockout'), ...(placements && (format === 'world' || format === 'knockout') ? { placements: true } : {}), ...(format === 'league' && returnRound ? { returnRound: true } : {}), ...(format === 'league' && leagueDate && !Number.isNaN(new Date(leagueDate).getTime()) ? { leagueStart: new Date(leagueDate).getTime(), leagueDays } : {}), ...tableSettings, ...series };
       const many = format === 'league' && multi;
       const gamesBestOf = Object.fromEntries(Object.entries(bestOfGames).filter(([id, n]) => n > 1 && picked.includes(id)));
       const localList = localDisciplines.split('\n').map((line) => line.trim()).filter(Boolean);
@@ -261,6 +262,8 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
     offline,
     setOffline,
     approval,
+    lateJoin,
+    setLateJoin,
     setApproval,
     checkin,
     setCheckin,

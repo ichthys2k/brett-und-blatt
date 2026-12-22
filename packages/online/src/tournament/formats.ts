@@ -305,6 +305,8 @@ export function pairSwissRound(ctx: FormatContext, stage: number, ranked: string
     if (a && b) played.add(pairKey(a, b));
     else if (a && m.outcome?.bye) hadBye.add(a);
   }
+  // Spätgekommene sollen nicht als Erstes ein Freilos (volle Punkte ohne Spiel) bekommen.
+  for (const p of s.players) if (p.late) hadBye.add(p.id);
   const { pairs, bye } = swissPairing(ranked, played, hadBye);
   pairs.forEach(([a, b], i) => s.matches.push(ctx.newMatch(`s${stage}-${i}`, stage, null, [{ player: a }, { player: b }], 'open')));
   if (bye) {

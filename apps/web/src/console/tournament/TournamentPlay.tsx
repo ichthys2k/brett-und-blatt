@@ -14,7 +14,7 @@ import { hasBracket } from '../../lib/tournamentBracket';
 import { capsOf, clock, drawAllowed, fieldName, isEveningView, isLocalView, matchTitle, printableMatches, useLookup, withScore, type Match, type Send } from '../../lib/tournamentText';
 import { GUEST } from '../../lib/useTournamentPage';
 import type { PrintKind } from '../../components/TournamentPrint';
-import { HelpersSection, LeadershipSection, ScheduleSection, SpectatorSection } from './TournamentSetup';
+import { HelpersSection, LeadershipSection, ScheduleSection, SpectatorSection, LateJoinToggle } from './TournamentSetup';
 
 /*
  * Laufendes Turnier in der Konsole (#646): Ergebnisse eintragen (Fenster mit Zählern), Felder vor Ort, Tischrunden,
@@ -320,6 +320,7 @@ export function LeaderTools({ view, code, state, send, onBoard }: { view: Tourna
     <>
       <KnsSection title={`🛠 ${t('tournament.tools')}`}>
         <KnsActionRow label={`📺 ${t('tournament.board')}`} action={t('console.tournament.open')} onAction={onBoard} />
+        {running && <LateJoinToggle view={view} send={send} />}
         {view.phase !== 'signup' && !offline && <KnsToggleRow label={t('tournament.keepLong')} hint={t('tournament.keepLongHint')} checked={view.keepLong} onChange={(on) => send({ type: 'keepLong', on })} />}
         {local && running && view.settings.format !== 'tables' && <KnsStepperRow label={t('tournament.fieldCount')} value={view.fields} min={0} max={32} onChange={(count) => send({ type: 'setFields', count })} />}
         {view.phase !== 'signup' && local && view.settings.format !== 'tables' && correctable.length > 0 && <KnsActionRow label={t('tournament.correct')} action="✏️" onAction={() => setPicking('correct')} />}
@@ -396,7 +397,7 @@ export function LeaderTools({ view, code, state, send, onBoard }: { view: Tourna
           </div>
         </KnsSection>
       )}
-      {local && running && view.settings.format === 'swiss' && <LateEntry view={view} send={send} />}
+      {local && running && (view.settings.format === 'swiss' || view.lateJoinOpen) && <LateEntry view={view} send={send} />}
       {local && !offline && <SpectatorSection view={view} code={code} send={send} />}
       {local && !offline && view.phase !== 'finished' && <HelpersSection view={view} code={code} send={send} />}
       {local && view.phase !== 'finished' && view.settings.format !== 'tables' && <ScheduleSection view={view} send={send} />}

@@ -32,6 +32,17 @@ Zuerst nur Spiele mit zwei Plätzen. Einstiegsgröße 8 oder 16.
 - Start: Beide tippen auf „Bereit“, dann legt der Turnierleiter einen normalen Spielraum an. Der Raum meldet das Ergebnis selbst zurück.
 - Stichtag je Phase. Danach ist eine offene Partie kampflos verloren, wenn nur einer bereit war, sonst für beide. Die Leitung kann verlängern oder ein Ergebnis festlegen.
 
+## Späteinstieg (22.12.2026)
+
+Schalter „Späteinstieg erlauben“ beim Anlegen oder jederzeit durch die Leitung; nur Schweizer System, Bundesliga-Modus und Spieleabend, nicht mit Teams. Solange der Einstieg offen ist, sieht jeder mit dem Link die Turnierseite (Fremde ohne Raumcodes).
+
+- **Schweizer System:** ab der nächsten Auslosung; kein Freilos als Einstieg. Ist die letzte Runde ausgelost, geht nichts mehr.
+- **Bundesliga-Modus:** gegen alle. Je kommendem Spieltag eine Partie (zuerst gegen jemanden, der dort frei ist), der Rest auf einem Nachholspieltag am Ende.
+- **Spieleabend:** unberührte Spieltage werden neu gesetzt; Verpasstes wird nicht nachgeholt.
+- Mit „Anmeldung nur mit Freigabe“ wartet der Nachzügler, bis die Leitung zulässt. Vor Ort meldet die Leitung nach.
+
+Logik: `packages/online/src/tournament/late-join.ts`.
+
 ## Fortschritt für alle Eingeschriebenen
 
 Jeder Eingeschriebene sieht die Turnierseite, auch nach dem Ausscheiden. Sie ist der zentrale Ort des Turniers, nicht nur eine Ergebnisliste.
