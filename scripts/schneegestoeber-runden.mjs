@@ -21,7 +21,7 @@ if (map.relief) await G.installRelief(map.relief, readFileSync(`${root}packages/
 const slots = Number(process.argv[5] ?? (map.relief ? 16 : 32));
 console.log(`Karte ${map.name}, ${slots} Plätze, Stufe ${level}`);
 /** Festhängen: Ein Bot will 20 s am Stück laufen und kommt dabei keine 3 m weit. */
-const stuck = { figures: 0, seconds: 0 };
+const stuck = { figures: 0, seconds: 0, total: 0, longest: 0 };
 const started = performance.now();
 let spent = 0;
 const total = { rounds: 0, winners: 0, out: 0, storm: 0, returns: 0, caps: 0 };
@@ -42,6 +42,7 @@ for (const squadSize of [1, 2, 4]) {
           const m = marks.get(b.id);
           if (!walks || !m || Math.hypot(f.x - m.x, f.z - m.z) > 3) marks.set(b.id, { x: f.x, z: f.z, t: state.phaseT });
           else if (state.phaseT - m.t > 20) {
+            stuck.longest = Math.max(stuck.longest, state.phaseT - m.t);
             stuck.seconds += 1;
             hung.add(b.id);
             if (process.env.ORTE && state.phaseT - m.t < 21.5) console.log(`  hängt: ${s.seed} Figur ${b.id} bei ${f.x.toFixed(0)}/${f.z.toFixed(0)}, Steigung ${G.slopeAt(map, f.x, f.z).steep.toFixed(2)}, Ziel ${JSON.stringify(b.way?.goal)}`);
@@ -62,6 +63,7 @@ for (const squadSize of [1, 2, 4]) {
     }
     const seconds = s.tick * G.DT;
     stuck.figures += hung.size;
+    stuck.total += bots.length;
     spent += seconds;
     times.push(seconds);
     total.rounds += 1;
@@ -84,6 +86,6 @@ console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);
 console.log(`Ausscheiden durch Sturm: ${pct(total.storm, total.out)} (${total.storm} von ${total.out})`);
 console.log(`Rückkehrquote (Rückkehren je Ausscheiden, alle Größen): ${pct(total.returns, total.out)} (${total.returns})`);
 for (const [kind, v] of Object.entries(landing)) console.log(`Landeort ${kind}: ${v.squads} Squads, Siegquote ${pct(v.wins, v.squads)}`);
-console.log(`Festhängen: ${stuck.figures} Figuren, zusammen ${stuck.seconds} s`);
+console.log(`Festhängen: ${stuck.figures} von ${stuck.total} Figuren (${pct(stuck.figures, stuck.total)}), zusammen ${stuck.seconds} s, längstens ${stuck.longest.toFixed(0)} s`);
 console.log(`Rechenzeit: ${((performance.now() - started) / spent / G.TICK_HZ).toFixed(3)} ms je Schritt mit allen Bots`);
 await server.close();

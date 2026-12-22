@@ -28,13 +28,16 @@ export interface BotMind {
   last: Vec2 | null;
   /** Weg über das Gelände zum Ziel `goal` mit dem nächsten Punkt `at`; `t` ist der Schritt der Suche. */
   way: { goal: Vec2; points: Vec2[]; at: number; t: number } | null;
+  /** Sturmschritt, für den der Bot zum nächsten Kreis aufgebrochen ist, und ob er gerade zur Leitfigur aufschließt. */
+  zone: number;
+  follow: boolean;
   dodged: number;
 }
 
 export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
   return {
     id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(),
-    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, dodged: -1,
+    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, zone: -1, follow: false, dodged: -1,
   };
 }
 
@@ -155,8 +158,16 @@ function zoneGoal(view: SquadView, me: Figure): Vec2 {
   return d <= inner ? { x: me.x, z: me.z } : { x: n.x + ((me.x - n.x) / d) * inner, z: n.z + ((me.z - n.z) / d) * inner };
 }
 
-/** Muss die Figur jetzt los, um rechtzeitig in der Zone zu sein? */
-function mustMove(view: SquadView, me: Figure): boolean {
+/** Wer aufgebrochen ist, läuft bis hierher (Anteil des nächsten Kreises), statt an der Grenze hin und her zu pendeln. */
+const ZONE_DONE = 0.65;
+/** Ab diesem Abstand zur Leitfigur schließt ein Bot auf, bis er auf `FOLLOW_DONE` heran ist. */
+const FOLLOW_FAR = 25;
+const FOLLOW_DONE = 12;
+/** Funde, die weiter als so weit von der Leitfigur liegen, lässt er liegen. */
+const FOLLOW_LOOT = 22;
+
+/** Muss, wer an diesem Ort ist, jetzt los, um rechtzeitig in der Zone zu sein? */
+function mustMove(view: SquadView, me: Vec2): boolean {
   const st = view.storm;
   if (st.stage === 'done') return false;
   if (dist(me, st) > st.r - 2) return true;
@@ -211,10 +222,12 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   const returning = view.storm.step < T.RETURN_STEPS;
   const fire = returning && me.caps.length > 0 ? [...view.map.campfires].sort((a, b) => dist(me, a) - dist(me, b))[0] : undefined;
-  const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < 150) : undefined;
+  const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < 150 && !mustMove(view, i)) : undefined;
 
   let goal: Vec2 | null = null;
-  if (mustMove(view, me)) goal = zoneGoal(view, me);
+  if (mustMove(view, me)) mind.zone = view.storm.step;
+  else if (view.storm.stage === 'done' || dist(me, view.storm.next) <= view.storm.next.r * ZONE_DONE + 1) mind.zone = -1;
+  if (mind.zone === view.storm.step) goal = zoneGoal(view, me);
   // Ein fremdes Glöckchen macht neugierig, solange niemand zu sehen ist.
   const bell = !foe ? view.bells.find((b) => !b.own && dist(me, b) > 3 && dist(me, b) < T.BELL_HEAR) : undefined;
   if (!goal && bell) goal = bell;
@@ -253,8 +266,12 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   if (!goal) {
     const leader = view.own.find((f) => f.state === 'up');
-    if (leader && leader.id !== me.id && dist(me, leader) > 25) goal = leader;
-    else if (itemsNear[0]) goal = itemsNear[0];
+    const behind = leader && leader.id !== me.id ? dist(me, leader) : 0;
+    mind.follow = behind > (mind.follow ? FOLLOW_DONE : FOLLOW_FAR);
+    // Funde, von denen es gleich wieder in die Zone ginge oder die weit von der Leitfigur liegen, bleiben liegen.
+    const loot = itemsNear.find((i) => !mustMove(view, i) && (!leader || leader.id === me.id || dist(i, leader) <= FOLLOW_LOOT));
+    if (mind.follow) goal = leader!;
+    else if (loot) goal = loot;
     else {
       if (!mind.target || dist(me, mind.target) < 3 || dist(mind.target, view.storm.next) > view.storm.next.r) {
         const n = view.storm.next;
