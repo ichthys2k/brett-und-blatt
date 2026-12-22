@@ -38,7 +38,8 @@
  *   - `chemie:<art>` (#2006): Formel, Stoffname, Elementsymbol, Reaktionsgleichung …; die Variable dazu heißt `s: stoff(H2O|CO2)`,
  *     `z: element(1-20)` oder `g: gleichung(leicht)`, siehe `chem/formats.ts` und `docs/spiele/werkzeuge-chemie.md`.
  * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund, sgn (Vorzeichen −1, 0, 1), vergleich(a; b) (−1, 0, 1; #1387)
- * Seit #2006 auch summe, mittel, maxstelle, minstelle (Stelle ab 1) und aridmonate(t1; …; t12; n1; …; n12).
+ * Seit #2006 auch summe, mittel, maxstelle, minstelle (Stelle ab 1) und aridmonate(t1; …; t12; n1; …; n12), dazu Werte echter
+ * Klimastationen wie klimasumme(s) (`geo/climateStations.ts`).
  * (Werte mit „;“ oder „, “ trennen).
  */
 import type { Rng } from '../random';
@@ -52,6 +53,7 @@ import { add, cmp, COMPARISON_SIGNS, formatDecimal, formatRational, GROUP_SEPARA
 import { splitMath } from '../anki/math';
 import { flattenMusicCall, isMusicFigureName, musicArgs } from '../music/figures';
 import { chemFigureWord } from '../chem/chemFigures';
+import { climateStationNumber } from '../geo/climateStations';
 import { chemNearby, chemTex, chemTraps, chemVariable, isChemFormat } from '../chem/formats';
 import { isMusicFormat, musicNearby } from '../music/formats';
 import { formatQuantity, formatQuantityTex, parseTolerance, parseUnit, unitText, type Unit } from './units';
@@ -295,8 +297,8 @@ function parseFigureField(text: string, names: ReadonlySet<string>): { name: str
   const name = m[1]!.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue');
   const parts = splitStatements(m[2]!);
   // Musikfiguren (#2006) nehmen auch Wörter (`violin`, `fis1`); Variablen der Vorlage gehen vor.
-  // Ebenso Chemie-Figuren (`lewis(H2O)`, `energiediagramm(exo)`).
-  const args = (isMusicFigureName(name) ? musicArgs(name, parts, names) : parts.map((p, i) => (names.has(p) ? p : String(chemFigureWord(name, p, i) ?? p)))).map((a) => parseExpr(a));
+  // Ebenso Chemie-Figuren (`lewis(H2O)`, `energiediagramm(exo)`) und Klimastationen (`klimadiagramm(stuttgart)`).
+  const args = (isMusicFigureName(name) ? musicArgs(name, parts, names) : parts.map((p, i) => (names.has(p) ? p : String(chemFigureWord(name, p, i) ?? (name === 'klimadiagramm' ? climateStationNumber(p) : undefined) ?? p)))).map((a) => parseExpr(a));
   checkFigureShape(name, args.length);
   return { name, args };
 }

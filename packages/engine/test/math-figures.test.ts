@@ -23,6 +23,10 @@ import {
   templateProblem,
 } from '../src';
 import { BIO_ZONE_BOARDS } from '../src/math/zoneBoardsBio';
+import { CHEMISTRY_ZONE_BOARDS } from '../src/math/zoneBoardsChemie';
+import { GEOGRAPHY_ZONE_BOARDS } from '../src/math/zoneBoardsErdkunde';
+import { HISTORY_ZONE_BOARDS } from '../src/math/zoneBoardsGeschichte';
+import { MUSIC_ZONE_BOARDS } from '../src/math/zoneBoardsMusik';
 import { CUBE_NET_COUNT, cubeNetCells } from '../src/math/figures';
 import { GEO_SAMPLES } from './geo-samples';
 import { MUSIC_SAMPLES } from './music-samples';
@@ -92,8 +96,8 @@ const SAMPLES: Record<string, string> = {
   // Bildzonen (#2012; mehr in zone-boards.test.ts)
   pflanzenzelle: 'figur:pflanzenzelle(3)',
   tierzelle: 'figur:tierzelle(0)',
-  // Biologie-Schemata (#2006)
-  ...Object.fromEntries(Object.keys(BIO_ZONE_BOARDS).map((name) => [name, `figur:${name}(1)`])),
+  // Schemata aller Fächer (#2006)
+  ...Object.fromEntries(Object.keys({ ...BIO_ZONE_BOARDS, ...HISTORY_ZONE_BOARDS, ...GEOGRAPHY_ZONE_BOARDS, ...CHEMISTRY_ZONE_BOARDS, ...MUSIC_ZONE_BOARDS }).map((name) => [name, `figur:${name}(1)`])),
   // Musik (#2006; mehr in music-figures.test.ts)
   ...MUSIC_SAMPLES,
   // Physik (#1860)

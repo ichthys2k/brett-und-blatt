@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl5-09-begriffe","name":"Englisch Klasse 5 – Classroom Phrases (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-09:b-greeting	Brett & Blatt::Englisch::Classroom Phrases	Begrüßung	Worte wie Hello oder Good morning, mit denen man jemanden beim Treffen anspricht.	Hallo<br>Hello<br>treffen<br>Hi<br>Morgen	Das Gegenteil sagt man beim Weggehen		Gruß<br>Begrüssung	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-farewell	Brett & Blatt::Englisch::Classroom Phrases	Verabschiedung	Worte wie Goodbye oder See you, die man sagt, bevor man weggeht.	Tschüss<br>Goodbye<br>gehen<br>Ende<br>Wiedersehen	Passt an das Ende eines Treffens		Abschied	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-apology	Brett & Blatt::Englisch::Classroom Phrases	Entschuldigung	Das sagt man, wenn man etwas falsch gemacht oder jemanden gestört hat, auf Englisch mit sorry.	sorry<br>Fehler<br>leid<br>tut mir<br>verzeihen	Danach antwortet man oft No problem			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-request	Brett & Blatt::Englisch::Classroom Phrases	Bitte	Freundliche Frage, mit der man etwas haben oder tun möchte, oft mit dem Wort please.	please<br>fragen<br>haben<br>höflich<br>Wunsch	Sie steht vor dem Danke			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-introduction	Brett & Blatt::Englisch::Classroom Phrases	Vorstellen	Man nennt seinen Namen und sagt, wer jemand ist, damit sich Leute kennenlernen.	Name<br>kennenlernen<br>This is<br>neu<br>Freund	Geschieht oft beim ersten Treffen		Vorstellung	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-postcard	Brett & Blatt::Englisch::Classroom Phrases	Postkarte	Feste Karte mit Bild, die man aus dem Urlaub ohne Umschlag verschickt.	Urlaub<br>Briefmarke<br>Bild<br>schreiben<br>Gruß	Auf der Vorderseite ist oft ein Foto			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-email	Brett & Blatt::Englisch::Classroom Phrases	E-Mail	Nachricht, die man am Computer oder Handy schreibt und über das Internet verschickt.	Computer<br>Internet<br>Nachricht<br>senden<br>Adresse	Sie kommt ohne Briefmarke an		Email<br>Mail	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-salutation	Brett & Blatt::Englisch::Classroom Phrases	Anrede	Der erste Teil eines Briefes, der die Person direkt anspricht, zum Beispiel Dear Tom.	Dear<br>Anfang<br>Name<br>Brief<br>Hallo	Steht ganz oben im Brief			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-closing	Brett & Blatt::Englisch::Classroom Phrases	Grußformel	Kurze Worte am Ende eines Briefes, vor dem Namen, zum Beispiel Yours.	Yours<br>Ende<br>Brief<br>Unterschrift<br>Liebe	Steht direkt über der Unterschrift		Schlussformel<br>Grussformel	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-conjunction	Brett & Blatt::Englisch::Classroom Phrases	Bindewort	Kleines Wort wie and, but oder because, das zwei Teile verknüpft.	and<br>but<br>because<br>Satz<br>verbinden	Ohne es stünden zwei kurze Sätze nebeneinander		Konjunktion	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-spelling	Brett & Blatt::Englisch::Classroom Phrases	Buchstabieren	Ein Wort Zeichen für Zeichen laut sagen, etwa B-O-O-K.	ABC<br>spell<br>Zeichen<br>Alphabet<br>sagen	Man braucht dazu das Alphabet			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-classroomlang	Brett & Blatt::Englisch::Classroom Phrases	Klassenraumsprache	Englische Sätze, die man im Unterricht täglich braucht, etwa um Hilfe zu bitten.	Schule<br>Unterricht<br>Lehrer<br>Zimmer<br>Englisch	Open your books gehört dazu		Klassenzimmersprache<br>classroom phrases	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:b-thanks	Brett & Blatt::Englisch::Classroom Phrases	Dank	Das drückt man aus, wenn jemand einem geholfen oder etwas geschenkt hat.	Thank you<br>Geschenk<br>helfen<br>nett<br>bitte	Auf Englisch beginnt es oft mit Thank		Danke<br>Dankeschön	fach::englisch klasse::5 niveau::g niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl5-10-paare","name":"Englisch Klasse 5 – Britain: two cities (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-10:p-bridge	Brett & Blatt::Englisch::Britain and its cities	die Brücke	bridge	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-tower	Brett & Blatt::Englisch::Britain and its cities	der Turm	tower	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-square	Brett & Blatt::Englisch::Britain and its cities	der Platz (in einer Stadt)	square	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-palace	Brett & Blatt::Englisch::Britain and its cities	der Palast	palace	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-castle	Brett & Blatt::Englisch::Britain and its cities	die Burg	castle	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-river	Brett & Blatt::Englisch::Britain and its cities	der Fluss	river	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-church	Brett & Blatt::Englisch::Britain and its cities	die Kirche	church	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-wheel	Brett & Blatt::Englisch::Britain and its cities	das Riesenrad	big wheel / Ferris wheel	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-ticket	Brett & Blatt::Englisch::Britain and its cities	die Fahrkarte	ticket	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-map	Brett & Blatt::Englisch::Britain and its cities	der Stadtplan	map / street map	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-station	Brett & Blatt::Englisch::Britain and its cities	der Bahnhof	station / railway station	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-crossing	Brett & Blatt::Englisch::Britain and its cities	der Zebrastreifen	zebra crossing	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-pavement	Brett & Blatt::Englisch::Britain and its cities	der Gehweg (britisches Englisch)	pavement	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:p-guard	Brett & Blatt::Englisch::Britain and its cities	die Wachablösung	(the) Changing of the Guard	fach::englisch klasse::5 niveau::m niveau::e
+bub:englisch:kl5-10:p-bagpipes	Brett & Blatt::Englisch::Britain and its cities	der Dudelsack	bagpipes	fach::englisch klasse::5 niveau::e
+bub:englisch:kl5-10:p-volcano	Brett & Blatt::Englisch::Britain and its cities	der Vulkan	volcano	fach::englisch klasse::5 niveau::e

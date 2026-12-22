@@ -1919,7 +1919,7 @@ export function figureFileName(code: string): string | null {
   const fig = parseFigure(code);
   if (!fig) return null;
   const words = FIGURES[fig.name]!.words;
-  if (words) return `figur-${[fig.name, ...words.write(fig.args)].join('-').toLowerCase()}.svg`;
+  if (words) return `figur-${[fig.name, ...words.write(fig.args).map((p) => p.replace(/^-/, 'm').replace('.', 'p'))].join('-').toLowerCase()}.svg`;
   return `figur-${fig.name}${fig.args.map((x) => `-${String(Math.round(x * 1e6) / 1e6).replace('-', 'm').replace('.', 'p')}`).join('')}.svg`;
 }
 

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl5-07-paare","name":"Deutsch Klasse 5 – Erzähltexte Grundbegriffe (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-07:p-einleitung	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Einleitung	Figuren, Ort und Zeit werden vorgestellt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-hauptteil	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Hauptteil	Die Spannung wächst bis zum Höhepunkt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-schluss	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Schluss	Man erfährt, wie alles ausgeht	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-maerchen	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Märchen	Zauber und Wunder sind ganz selbstverständlich	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-sage	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Sage	Wunderbares an einem wirklichen Ort	fach::deutsch klasse::5 niveau::m niveau::e
+bub:deutsch:kl5-07:p-fabel	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Fabel	Sprechende Tiere und eine Lehre	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-sachtext	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Sachtext	Informiert über die Wirklichkeit	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-fuchs	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Fuchs in der Fabel	listig und schlau	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-loewe	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Löwe in der Fabel	mächtig und stolz	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-wolf	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Wolf in der Fabel	gierig und rücksichtslos	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-lamm	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Lamm in der Fabel	unschuldig und wehrlos	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-ameise	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Ameise in der Fabel	fleißig und vorsorgend	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-grille	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Grille in der Fabel	sorglos und unbekümmert	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-aeusseres	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Äußeres Merkmal	lange schwarze Haare	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:p-inneres	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Inneres Merkmal	große Neugier	fach::deutsch klasse::5 niveau::g niveau::m niveau::e

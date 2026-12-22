@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl5-08-merkkaesten","name":"Deutsch Klasse 5 – Gedichte Grundbegriffe (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-08:mk-vers-strophe	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Eine Zeile im Gedicht heißt {{c1::Vers}}, mehrere zusammengehörige Zeilen bilden eine {{c2::Strophe}}.	Bausteine eines Gedichts	Ein Gedicht mit zwei Abschnitten zu je vier Zeilen hat acht Zeilen.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:mk-reimklang	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Zwei Wörter reimen sich, wenn sie vom letzten betonten {{c1::Vokal}} an gleich {{c2::klingen}}.	Gleichklang	Bei „Haut“ und „laut“ beginnt der gleiche Klang beim au.			fach::deutsch klasse::5 niveau::m niveau::e
+bub:deutsch:kl5-08:mk-paar	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Beim {{c1::Paarreim}} reimen sich zwei Verse, die direkt aufeinanderfolgen. Das Muster ist {{c2::aabb::vier Buchstaben}}.	Reime nebeneinander	Maus, Haus, Baum, Traum.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:mk-kreuz	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Beim Kreuzreim reimt sich Vers 1 auf Vers {{c1::3::Zahl}} und Vers 2 auf Vers {{c2::4::Zahl}}.	Reime im Wechsel	Die Buchstaben dazu sind abab.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:mk-umarm	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Beim {{c1::umarmenden}} Reim steht das Muster abba: Die äußeren Verse schließen die {{c2::inneren}} ein.	Reime außen und innen	Vers 1 und 4 reimen sich, ebenso Vers 2 und 3.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:mk-schema	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Im Reimschema bekommen Verse, die sich reimen, denselben {{c1::Buchstaben}}. Man beginnt beim ersten Vers mit {{c2::a}}.	So notiert man Reime	Jeder neue Klang bekommt den nächsten Buchstaben im Alphabet.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:mk-satz	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Ein Vers ist eine Gedichtzeile und muss kein vollständiger {{c1::Satz}} sein.	Zeile oder mehr?	Ein Gedanke kann in der nächsten Zeile weiterlaufen.			fach::deutsch klasse::5 niveau::m niveau::e

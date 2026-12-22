@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl5-06-begriffe","name":"Englisch Klasse 5 – Nouns and Pronouns (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-06:b-noun	Brett & Blatt::Englisch::Nouns and pronouns	noun	Auf Englisch: Wort für einen Menschen, ein Tier, ein Ding oder einen Ort.	Ding<br>Name<br>dog<br>house	Im Deutschen schreibt man solche Wörter groß		Nomen<br>Substantiv<br>Namenwort	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-singular	Brett & Blatt::Englisch::Nouns and pronouns	singular	Auf Englisch: Im Englischen die Form eines Wortes für genau ein Stück.	eins<br>Mehrzahl<br>Anzahl<br>a	Cat steht so, cats nicht		Einzahl	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-plural	Brett & Blatt::Englisch::Nouns and pronouns	plural	Auf Englisch: Im Englischen die Form eines Wortes für zwei oder mehr Stück.	viele<br>Einzahl<br>s<br>zwei	Children und feet sind Beispiele		Mehrzahl	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-article	Brett & Blatt::Englisch::Nouns and pronouns	article	Auf Englisch: Kleines Begleitwort wie the, a oder an, das vor einem Namenwort steht.	the<br>a<br>der<br>Begleiter	Im Deutschen sind es der, die und das		Artikel	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-pronoun	Brett & Blatt::Englisch::Nouns and pronouns	pronoun	Auf Englisch: Wort, das für einen Namen oder ein Ding steht, damit man nichts wiederholen muss.	he<br>she<br>it<br>ersetzen	I, you und they gehören dazu		Pronomen<br>Fürwort	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-apostrophe	Brett & Blatt::Englisch::Nouns and pronouns	apostrophe	Auf Englisch: Das kleine Häkchen oben in einer Zeile, zum Beispiel in Tom’s oder don’t.	Zeichen<br>Häkchen<br>s<br>Komma	Man sieht es in Kurzformen		Apostroph	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-genitive	Brett & Blatt::Englisch::Nouns and pronouns	genitive	Auf Englisch: Die Form, mit der man zeigt, wem etwas gehört oder wozu es gehört.	Besitz<br>Apostroph<br>of<br>Wessen	Man fragt mit „whose“ danach		Genitiv<br>possessive case	fach::englisch klasse::5 niveau::m niveau::e
+bub:englisch:kl5-06:b-vowel	Brett & Blatt::Englisch::Nouns and pronouns	vowel	Auf Englisch: Ein Laut wie a, e, i, o oder u, bei dem die Luft frei ausströmt.	a<br>e<br>i<br>Buchstabe	Vor ihm steht an statt a		Vokal<br>Selbstlaut	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-consonant	Brett & Blatt::Englisch::Nouns and pronouns	consonant	Auf Englisch: Ein Laut wie b, t oder k, bei dem die Luft behindert wird.	b<br>t<br>Laut<br>Buchstabe	Vor ihm steht a statt an		Konsonant<br>Mitlaut	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-06:b-object-pronoun	Brett & Blatt::Englisch::Nouns and pronouns	object pronoun	Auf Englisch: Form wie me, him oder them, die meist nach dem Verb oder einem Verhältniswort steht.	me<br>him<br>them<br>Verb	Das Gegenstück ist die Form I, he, they		Objektpronomen	fach::englisch klasse::5 niveau::m niveau::e
+bub:englisch:kl5-06:b-subject-pronoun	Brett & Blatt::Englisch::Nouns and pronouns	subject pronoun	Auf Englisch: Form wie I, he oder they, die sagt, wer etwas tut.	I<br>he<br>they<br>wer	Sie steht meist vor dem Verb		Subjektpronomen<br>personal pronoun	fach::englisch klasse::5 niveau::m niveau::e
+bub:englisch:kl5-06:b-demonstrative	Brett & Blatt::Englisch::Nouns and pronouns	demonstrative	Auf Englisch: Wort wie this oder those, mit dem man auf etwas Nahes oder Fernes zeigt.	this<br>that<br>zeigen<br>hier	These und those sind zwei davon		Demonstrativbegleiter<br>Demonstrativpronomen<br>hinweisendes Fürwort	fach::englisch klasse::5 niveau::m niveau::e
+bub:englisch:kl5-06:b-possessive	Brett & Blatt::Englisch::Nouns and pronouns	possessive determiner	Auf Englisch: Begleiter wie my, your oder their, der vor einem Namenwort den Besitzer angibt.	my<br>your<br>gehören<br>Besitz	His und her gehören dazu		possessive adjective<br>Possessivbegleiter<br>besitzanzeigender Begleiter	fach::englisch klasse::5 niveau::m niveau::e

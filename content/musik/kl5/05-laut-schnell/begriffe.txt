@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl5-05-begriffe","name":"Musik Klasse 5 – Dynamik, Tempo, Klangfarbe (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-05:b-dynamik	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Dynamik	Fachwort für alle Abstufungen von leise bis laut in einem Musikstück.	leise<br>laut<br>Lautstärke<br>forte	Gehört zu den Vortragsangaben			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-tempo	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Tempo	Angabe, wie schnell oder langsam die Schläge eines Stücks aufeinander folgen.	schnell<br>langsam<br>Geschwindigkeit<br>Metronom	Ein Metronom kann es vorgeben		Zeitmaß	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-piano	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Piano	Italienische Vortragsangabe mit dem Kürzel p.	leise<br>Klavier<br>forte<br>Lautstärke	Ein Tasteninstrument trägt einen ähnlichen Namen			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-forte	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Forte	Italienische Vortragsangabe mit dem Kürzel f.	laut<br>piano<br>stark<br>Lautstärke	Das Gegenteil von leise			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-crescendo	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Crescendo	Anweisung, nach und nach an Lautstärke zuzunehmen.	lauter<br>Gabel<br>leiser<br>allmählich	Als Zeichen öffnet sich eine Gabel nach rechts			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-decrescendo	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Decrescendo	Anweisung, nach und nach an Lautstärke abzunehmen.	leiser<br>Gabel<br>lauter<br>allmählich	Die Gabel läuft rechts spitz zu		Diminuendo	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-ritardando	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Ritardando	Anweisung, allmählich das Zeitmaß zu verlangsamen.	langsamer<br>bremsen<br>Ende<br>schneller	Oft mit rit. abgekürzt		rit.	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-accelerando	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Accelerando	Anweisung, allmählich das Zeitmaß zu beschleunigen.	schneller<br>Gas<br>beschleunigen<br>langsamer	Oft mit accel. abgekürzt		accel.	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-largo	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Largo	Italienische Tempoangabe für sehr gemächliches, breites Spiel.	langsam<br>breit<br>Adagio<br>Tempo	Zu den langsamsten Angaben			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-adagio	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Adagio	Italienische Tempoangabe für langsames, ruhiges Spiel.	langsam<br>ruhig<br>Largo<br>Tempo	Viele zweite Sätze klingen so			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-andante	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Andante	Italienische Tempoangabe für ruhigen Schritt, wie bei einem Spaziergang.	gehen<br>Schritt<br>mäßig<br>Tempo	Kommt vom Wort für „gehen“			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:b-allegro	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Allegro	Italienische Tempoangabe für schnelles und heiteres Spiel.	schnell<br>fröhlich<br>munter<br>Tempo	Oft am Anfang einer Sinfonie			fach::musik klasse::5 niveau::g niveau::m niveau::e

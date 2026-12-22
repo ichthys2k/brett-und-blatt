@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl5-04-begriffe","name":"Englisch Klasse 5 – Pets, Animals and Hobbies (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-04:b-pet	Brett & Blatt::Englisch::Pets, Animals and Hobbies	pet	An animal that lives with you at home and that you look after.	animal<br>home<br>dog<br>cat	Auf Deutsch: das Haustier			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-vet	Brett & Blatt::Englisch::Pets, Animals and Hobbies	vet	A doctor who helps sick animals.	doctor<br>animal<br>ill<br>help	Das Wort hat nur drei Buchstaben			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-hamster	Brett & Blatt::Englisch::Pets, Animals and Hobbies	hamster	A small furry animal that stores food in its cheeks and is often awake at night.	small<br>cage<br>wheel<br>night	Das Wort klingt fast wie im Deutschen			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-parrot	Brett & Blatt::Englisch::Pets, Animals and Hobbies	parrot	A colourful bird that can copy words.	bird<br>talk<br>colours<br>green	Auf Deutsch: der Papagei			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-hutch	Brett & Blatt::Englisch::Pets, Animals and Hobbies	hutch	A small wooden home with wire at the front, where a rabbit can live in the garden.	rabbit<br>cage<br>garden<br>house	Auf Deutsch: der Kaninchenstall		rabbit hutch	fach::englisch klasse::5 niveau::e tippen::genau
+bub:englisch:kl5-04:b-dolphin	Brett & Blatt::Englisch::Pets, Animals and Hobbies	dolphin	A clever animal that lives in the sea, breathes air and jumps out of the water.	sea<br>swim<br>jump<br>fish	Auf Deutsch: der Delfin			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-elephant	Brett & Blatt::Englisch::Pets, Animals and Hobbies	elephant	A very big grey animal with a long trunk and large ears.	big<br>trunk<br>grey<br>Africa	Auf Deutsch: der Elefant			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-giraffe	Brett & Blatt::Englisch::Pets, Animals and Hobbies	giraffe	A tall African animal with a very long neck.	neck<br>tall<br>Africa<br>spots	Auf Deutsch: die Giraffe			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-hobby	Brett & Blatt::Englisch::Pets, Animals and Hobbies	hobby	Something that you enjoy and often do in your free time.	free time<br>fun<br>like<br>sport	Das Wort ist im Deutschen gleich			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-guitar	Brett & Blatt::Englisch::Pets, Animals and Hobbies	guitar	An instrument with strings; many people play songs on it with their fingers.	music<br>strings<br>band<br>play	Auf Deutsch: die Gitarre			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-piano	Brett & Blatt::Englisch::Pets, Animals and Hobbies	piano	A big instrument with black and white keys.	keys<br>music<br>black<br>white	Auf Deutsch: das Klavier			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-chess	Brett & Blatt::Englisch::Pets, Animals and Hobbies	chess	A board game for two players with a king, a queen and two knights on each side.	board<br>king<br>queen<br>game	Auf Deutsch: Schach			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-team	Brett & Blatt::Englisch::Pets, Animals and Hobbies	team	A group of players who play together against others.	group<br>players<br>sport<br>win	Auf Deutsch: die Mannschaft			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:b-collection	Brett & Blatt::Englisch::Pets, Animals and Hobbies	collection	A group of things, for example stamps or stickers, that someone keeps because they like them.	stamps<br>stickers<br>keep<br>things	Auf Deutsch: die Sammlung			fach::englisch klasse::5 niveau::m niveau::e tippen::genau

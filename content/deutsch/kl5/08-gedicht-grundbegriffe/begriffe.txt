@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl5-08-begriffe","name":"Deutsch Klasse 5 – Gedichte Grundbegriffe (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-08:b-gedicht	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Gedicht	Kurzer Text in Zeilen, der oft besonders klingt und Gefühle oder Bilder ausdrückt.	Verse<br>Zeilen<br>Lyrik<br>reimen	Man kann es auswendig lernen und vortragen			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-vers	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Vers	Eine einzelne Zeile in einem lyrischen Text.	Zeile<br>Gedicht<br>Strophe<br>Reim	Eine Strophe besteht aus mehreren davon		Verszeile	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-strophe	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Strophe	Abschnitt aus mehreren Zeilen, der durch eine Leerzeile vom nächsten getrennt ist.	Vers<br>Gedicht<br>Lied<br>Absatz<br>Zeilen	Beim Lied singt man oft mehrere nacheinander			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-reim	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reim	Gleichklang von Wörtern vom letzten betonten Vokal an, wie bei Haus und Maus.	klingen<br>Haus<br>Vers<br>Gedicht	Er wird oft mit Buchstaben gekennzeichnet			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-endreim	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Endreim	Gleicher Klang an den Schlüssen von zwei oder mehr Zeilen.	Ende<br>Vers<br>klingen<br>Zeile	Die häufigste Art, Zeilen klanglich zu verbinden			fach::deutsch klasse::5 niveau::m niveau::e
+bub:deutsch:kl5-08:b-paarreim	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Paarreim	Zwei aufeinanderfolgende Zeilen klingen am Ende gleich, Muster aabb.	aabb<br>zwei<br>Vers<br>nacheinander	Immer zwei Nachbarn gehören zusammen			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-kreuzreim	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Kreuzreim	Die erste Zeile klingt wie die dritte, die zweite wie die vierte.	abab<br>abwechselnd<br>vier<br>Vers	Das Muster lautet abab		Wechselreim	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-umarmender	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	umarmender Reim	Die erste und die vierte Zeile schließen zwei gleich klingende Zeilen in der Mitte ein.	abba<br>außen<br>innen<br>Mitte	Das Muster lautet abba		umschließender Reim<br>umfassender Reim<br>Umarmungsreim	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-reimschema	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimschema	Muster aus Buchstaben, das zeigt, welche Zeilenenden gleich klingen.	Buchstaben<br>aabb<br>abab<br>Vers	Man schreibt es etwa als abba auf			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-reimwort	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimwort	Ausdruck am Zeilenende, der zu einem anderen klanglich passt.	Haus<br>Maus<br>Ende<br>klingen	„Maus“ ist eines zu „Haus“			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-dichter	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Dichter	Person, die lyrische Texte verfasst.	Gedicht<br>schreiben<br>Autor<br>Lyrik	Die weibliche Form endet auf -in		Dichterin<br>Lyriker<br>Lyrikerin	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:b-prosa	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Prosa	Sprache in durchlaufenden Zeilen, ohne Gliederung in Verse.	Gedicht<br>Erzählung<br>Vers<br>Text	Das Gegenstück zur gebundenen Sprache			fach::deutsch klasse::5 niveau::m niveau::e
+bub:deutsch:kl5-08:b-lyrik	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Lyrik	Sammelbegriff für die Dichtung in Versen, zu der auch Liedtexte zählen.	Gedicht<br>Vers<br>Epik<br>Drama	Eine der drei großen Gattungen			fach::deutsch klasse::5 niveau::m niveau::e
