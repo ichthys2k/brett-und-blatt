@@ -56,7 +56,7 @@ export const gameUi: GameUi<DrachenspielView, DrachenspielMove> = {
   SetupExtra: (props) => (
     <>
       <SetupExtra {...props} />
-      {props.options.knappen === 'quiz' && <LearnPicker options={props.options} setOption={props.setOption} kind="choice" min={8} images />}
+      {props.options.knappen === 'quiz' && <LearnPicker options={props.options} setOption={props.setOption} kind="choice" min={8} images="files" />}
     </>
   ),
   learning: { report: (view, seat) => (view.learn?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })) },

@@ -1,7 +1,7 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import { checkTypedAnswer, checkTypedChoice, isNumberAnswer } from './math/answer';
-import { TEXT_TOLERANCE_OPTION, textToleranceOf, type TextTolerance, type TypingRule } from './math/textAnswer';
-import { toolField } from './math/latex';
+import { TEXT_TOLERANCE_OPTION, textToleranceOf, type TextTolerance } from './math/textAnswer';
+import { stemFromChoice, type QuestionStem } from './question-stem';
 import { isComparisonOptions } from './math/rational';
 import { isLegalMove } from './module-helpers';
 import { Rng, type RngState } from './random';
@@ -22,31 +22,12 @@ export const QUIZ_HULL_MIN = 4;
 /** Wie oft ein Bot je Stufe die Antwort weiß. */
 export const QUIZ_BOT_KNOWS: Readonly<Record<BotLevel, number>> = { easy: 0.5, medium: 0.7, hard: 0.9 };
 
-export interface QuizQuestion {
-  id: string;
-  question: string;
-  image?: string;
-  /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen: Beim Tippen zeigt die Oberfläche es statt des Eingabefelds. Keine Lösung darin. */
-  tool?: string;
+/** Der gemeinsame Fragenkopf (`QuestionStem`) plus gemischte Antworten; `traps` steht je Antwort und nie in der Sicht, `aliases` nie in der offenen Frage. */
+export interface QuizQuestion extends QuestionStem {
   /** Vier (oder weniger) Antworten in gemischter Reihenfolge. */
   options: string[];
   /** Index der richtigen Antwort; in der Sicht −1. */
   correct: number;
-  info?: string;
-  /** Fehlerregel je Antwort (#1128), „-“ für keine; in der Sicht nie (verriete die falschen Antworten). */
-  traps?: string[];
-  /** Getippte Antwort muss wie die Lösung geschrieben sein (#1129). */
-  strict?: boolean;
-  /** Strenge Prüfung getippter Antworten dieser Karte (`tippen::genau`, `tippen::akzente`); geht der Stufe der Partie vor. */
-  typing?: TypingRule;
-  /** Alternativen aus „Auch richtig“, die getippt auch zählen; in der Sicht der offenen Frage nie (verrieten die Lösung). */
-  aliases?: string[];
-  /** Antwortform in Worten (Hinweisstufe 1); steht auch in der Sicht. */
-  form?: string;
-  /** Hinweis zum Ansatz (Hinweisstufe 2); steht auch in der Sicht, enthält nie die Lösung. */
-  hint?: string;
-  /** Sprechbare Teile einer Aufgabe aus einer Vorlage (#1505). */
-  speech?: string[];
   /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
   signs?: boolean;
   /** Die Antwort ist eine Zahl: beim Tippen Zifferntastatur statt Buchstaben. Nur in der Sicht gesetzt. */
@@ -134,20 +115,10 @@ export function questionsFromOption(options: Options, rng: Rng): { name: string;
     const traps = item.traps ? ['-', ...item.traps.slice(0, 3)] : null;
     return [
       {
-        id: item.id,
-        question: item.question,
-        ...(item.image ? { image: item.image } : {}),
-        ...toolField(item.tool, item.correct),
+        ...stemFromChoice(item),
         options: order.map((i) => answers[i]!),
         correct: order.indexOf(0),
-        ...(item.info ? { info: item.info } : {}),
         ...(traps && traps.some((t) => t !== '-') ? { traps: order.map((i) => traps[i] ?? '-') } : {}),
-        ...(item.strict ? { strict: true } : {}),
-        ...(item.typing ? { typing: item.typing } : {}),
-        ...(item.aliases?.length ? { aliases: item.aliases } : {}),
-        ...(item.form ? { form: item.form } : {}),
-        ...(item.hint ? { hint: item.hint } : {}),
-        ...(item.speech ? { speech: item.speech } : {}),
       },
     ];
   });

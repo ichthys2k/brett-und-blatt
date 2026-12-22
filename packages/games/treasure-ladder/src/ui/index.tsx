@@ -3,7 +3,7 @@ import { learningReport } from '../rules';
 import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group';
 import { isGroup, type LadderView } from '../module';
 import type { CSSProperties } from 'react';
-import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, type GameUi, isMathFigure, LearnFigure, math, optionOfPart, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, type GameUi, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { AnswerInput, LearnPicker } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
@@ -22,7 +22,7 @@ import {
 import { OPTION_LETTERS } from '../describe';
 import { lifelineImage, paintImage } from './bilder';
 import { GroupBoard, laneName } from './group';
-import { AudienceBars, LIFELINE_ICONS, Ladder, QuestionImage } from './parts';
+import { AudienceBars, LIFELINE_ICONS, Ladder } from './parts';
 import './styles.css';
 import { mathToPlain, toolDrawsImage } from '@brett-und-blatt/engine';
 
@@ -105,8 +105,8 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
           <span className="sl-category">{q.category}</span>
           <p className="sl-prompt bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(q.prompt)}</p>
           <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
-          {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
-          {q.emojis && !(view.typed && !revealed && toolDrawsImage(q.tool)) && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
+          <QuestionMedia image={q.image} alt={q.prompt} title={q.category} wrapClassName="sl-q-image-wrap" imgClassName="sl-q-image" />
+          {!(view.typed && !revealed && toolDrawsImage(q.tool)) && <QuestionMedia image={q.emojis} alt={q.prompt} title={q.category} figureClassName="sl-figure" emojiClassName="sl-emojis" />}
         </div>
 
         {view.phase === 'question' && (
@@ -234,7 +234,7 @@ function Board(props: BoardProps<LadderView, LadderMove>) {
 export const gameUi: GameUi<LadderView, LadderMove> = {
   musicVariant: (view) => (view.stage >= HIGH_MUSIC_STAGE ? 'high' : null),
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} images />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} images="files" />,
   learning: { report: (view, seat) => (isGroup(view) ? groupLearningReport(view, seat) : learningReport(view)) },
   Board,
   SeatSymbol: TreasureSymbol,

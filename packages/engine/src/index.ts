@@ -54,6 +54,7 @@ export * from './companion-reactions';
 export * from './packs';
 export * from './anki';
 export * from './quiz-hull';
+export * from './question-stem';
 export * from './table';
 export * from './math';
 export * from './geo';

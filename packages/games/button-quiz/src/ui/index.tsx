@@ -1,5 +1,5 @@
 import type { CompanionReaction } from '@brett-und-blatt/engine';
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionStem, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { BUTTON_LEARN_MIN, buttonLearningReport, type ButtonMove, type ButtonState } from '../rules';
 import './styles.css';
@@ -68,8 +68,14 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
         </div>
       )}
 
-      <p className="bqz-question bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(question.text)}</p>
-      {speechParts && <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
+      <QuestionStem
+        question={question.text}
+        image={question.image}
+        compact
+        textClassName="bqz-question"
+        speaking={!revealed && speech.part === 0}
+        speakButton={speechParts && <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
+      />
 
       <ul className="bqz-options" aria-label="Antworten">
         {question.options.map((option, i) => {
@@ -160,7 +166,7 @@ export function companionReaction(prev: ButtonState, view: ButtonState, seat: nu
 export const gameUi: GameUi<ButtonState, ButtonMove> = {
   Board,
   companionReaction,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={BUTTON_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={BUTTON_LEARN_MIN} images="files" />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🔔</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatScore: (view, seat) => view.scores[seat] ?? 0,
