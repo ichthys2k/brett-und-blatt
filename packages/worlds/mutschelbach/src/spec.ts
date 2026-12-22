@@ -39,4 +39,7 @@ export interface Blocker {
   x1: number;
   z1: number;
   from: string;
+  /** Unter- und Oberkante in Metern (Welt-y), wenn bekannt; für die Physik (Springen, Klettern, Draufstehen). */
+  y0?: number;
+  y1?: number;
 }

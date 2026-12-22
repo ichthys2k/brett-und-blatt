@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FANG_TIMEOUT_MS, FANG_WIEDERHOLUNG_MS, MausFang } from '../src/ui/mausFang';
+import { FANG_TIMEOUT_MS, FANG_WIEDERHOLUNG_MS, MausFang } from '../src/input/mausFang';
 
 function aufbau(verhalten: 'ok' | 'ablehnen' | 'still' = 'ok') {
   const canvas = { requestPointerLock: undefined as unknown as () => Promise<void> };

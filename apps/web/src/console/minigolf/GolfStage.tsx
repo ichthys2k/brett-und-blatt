@@ -1,3 +1,4 @@
+import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 /*
  * Lazy-geladene 3D-Bühne für `#/minigolf` (#2112, B1): Bahn von oben schräg, Ball, Bande, Sand, Eis, Wasser und
  * Klopfer als einfache Körper. Die Logik steht in `golfCourse.ts`; hier nur Eingabe (Ziehen wie eine Schleuder,
@@ -347,6 +348,7 @@ function Course({ level, onHud, onSunk, match }: Omit<GolfStageProps, 'resetNonc
 }
 
 export function GolfStage({ level, resetNonce, onHud, onSunk, match }: GolfStageProps) {
+  useWorldIntentGuard();
   return (
     <Canvas dpr={[1, 2]} camera={{ fov: 45, near: 0.1, far: 200 }} style={{ touchAction: 'none' }}>
       <color attach="background" args={['#cfe6f5']} />

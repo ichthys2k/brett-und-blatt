@@ -158,18 +158,13 @@
   height: 100dvh;
   max-height: 100dvh;
 }
-/* Echtes Vollbild: genau der sichtbare Bereich, nie größer (sonst fehlt unten ein Streifen des Bildes und der Leisten). */
-.kzl-shell:fullscreen {
-  width: 100vw;
-  height: 100vh;
-  max-width: 100vw;
-  max-height: 100vh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
+/* Welt im Vollbild (die ganze Seite ist im Vollbild, die Leisten sind ausgeblendet): die Bühne füllt die volle Höhe. */
+:root[data-welt-vollbild] .kzl-shell {
+  height: 100dvh;
+  max-height: 100dvh;
 }
-.kzl-shell:fullscreen .kzl-buehne,
-.kzl-shell:fullscreen .kzl-viewport {
+:root[data-welt-vollbild] .kzl-shell .kzl-buehne,
+:root[data-welt-vollbild] .kzl-shell .kzl-viewport {
   height: 100%;
   min-height: 0;
 }
