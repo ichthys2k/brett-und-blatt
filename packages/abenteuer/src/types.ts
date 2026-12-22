@@ -15,7 +15,9 @@ export type OpponentId =
   /** Prüfung. */
   | 'owl'
   /** Wächter des Dracheneis. */
-  | 'yawn-dragon';
+  | 'yawn-dragon'
+  /** Zweiter Akt, mit dem Pfau als Prüfung und dem Küken als Wächter. */
+  | 'snail' | 'goose' | 'mole' | 'sheep' | 'peacock' | 'hatchling';
 
 /** Tat, Haltung, Gewohnheit. */
 export type CardType = 'deed' | 'stance' | 'habit';

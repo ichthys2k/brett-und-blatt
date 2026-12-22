@@ -54,10 +54,21 @@ function DeckPick({ props, title, type, onClose }: { props: ScreenProps; title: 
 }
 
 function Reward(props: ScreenProps & { cards: string[] }) {
+  // Nach dem Wächter steht die Gruppe schon am Anfang des nächsten Akts.
+  const newAct = (props.view.act ?? 1) > 1 && props.view.position === null;
   return (
     <>
-      <h2>Eine neue Karte?</h2>
-      <p>Nimm eine für dein Deck – oder keine.</p>
+      {newAct ? (
+        <>
+          <h2>Akt {props.view.act}: Das wackelnde Ei</h2>
+          <p>Der Gähndrache lacht – da wackelt das Ei und kullert den Berg hinauf! Ihr seid ausgeruht, habt ein Andenken dazu und dürft eine seltene Karte nehmen.</p>
+        </>
+      ) : (
+        <>
+          <h2>Eine neue Karte?</h2>
+          <p>Nimm eine für dein Deck – oder keine.</p>
+        </>
+      )}
       <div className="degg-offers">
         {props.cards.map((id, index) => (
           <CardTile key={index} id={id} {...tile(props, { type: 'take-card', index })} />
@@ -226,10 +237,16 @@ export function Station(props: ScreenProps) {
 export function Ending({ view, name, reduced, onDeck }: { view: RunView; name: (seat: number) => string; reduced: boolean; onDeck: (seat: number) => void }) {
   const won = view.outcome === 'won';
   const row = view.position === null ? 0 : Number(view.position.split('-')[0]) + 1;
+  const act = view.act ?? 1;
+  const boss = act > 1 ? 'hatchling' : 'yawn-dragon';
   return (
     <div className="degg-station">
       <h2>{won ? 'Das Drachenei ist erreicht!' : 'Der Mut ist aufgebraucht'}</h2>
-      <p>{won ? 'Sogar der Gähndrache lacht mit und lässt euch das Ei bestaunen.' : `Der Weg endet in Reihe ${row} von ${view.map.length}. Beim nächsten Lauf klappt es vielleicht.`}</p>
+      <p>{won
+          ? act > 1
+            ? 'Das Trotzküken muss selbst kichern. Jetzt hat das Drachenei sein Küken und das Küken neue Freunde.'
+            : 'Sogar der Gähndrache lacht mit und lässt euch das Ei bestaunen.'
+          : `Der Weg endet ${(view.acts ?? 1) > 1 ? `in Akt ${act}, ` : ''}in Reihe ${row} von ${view.map.length}. Beim nächsten Lauf klappt es vielleicht.`}</p>
       <div className="degg-cast">
         {view.players.map((player, seat) => (
           <span key={seat} className="degg-cast-one">
@@ -237,7 +254,7 @@ export function Ending({ view, name, reduced, onDeck }: { view: RunView; name: (
           </span>
         ))}
         <span className="degg-cast-one" data-boss="">
-          <Figure figure="yawn-dragon" mood={won ? 'won' : 'normal'} action="idle" actionKey={1} dimension="2d" still={reduced} />
+          <Figure figure={boss} mood={won ? 'won' : 'normal'} action="idle" actionKey={1} dimension="2d" still={reduced} />
         </span>
       </div>
       {view.players.map((player, seat) => (

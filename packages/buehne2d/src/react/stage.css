@@ -43,13 +43,13 @@ button.bn2-unit:is(:hover, :focus-visible) { background: rgba(255, 250, 240, 0.7
   .bn2-side[data-crowded] .bn2-name { font-size: 9.5px; line-height: 1.1; white-space: normal; }
 }
 
-/* Der Wächter ist sichtbar größer als alle anderen. */
-.bn2-unit[data-figure='yawn-dragon'] { max-width: 420px; }
-.bn2-unit[data-figure='yawn-dragon'] .bn2-name { position: relative; z-index: 1; margin-top: 7px; }
-.bn2-unit[data-figure='yawn-dragon'] .bn2-figure { flex-basis: 440px; }
-.bn2-scene:has(.bn2-unit[data-figure='yawn-dragon']) .bn2-side[data-side='party'] .bn2-figure { flex-basis: 160px; }
+/* Die Wächter (Gähndrache, Trotzküken) sind sichtbar größer als alle anderen. */
+.bn2-unit:is([data-figure='yawn-dragon'], [data-figure='hatchling']) { max-width: 420px; }
+.bn2-unit:is([data-figure='yawn-dragon'], [data-figure='hatchling']) .bn2-name { position: relative; z-index: 1; margin-top: 7px; }
+.bn2-unit:is([data-figure='yawn-dragon'], [data-figure='hatchling']) .bn2-figure { flex-basis: 440px; }
+.bn2-scene:has(.bn2-unit:is([data-figure='yawn-dragon'], [data-figure='hatchling'])) .bn2-side[data-side='party'] .bn2-figure { flex-basis: 160px; }
 @container (max-aspect-ratio: 1/1) {
-  .bn2-scene:has(.bn2-unit[data-figure='yawn-dragon']) { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  .bn2-scene:has(.bn2-unit:is([data-figure='yawn-dragon'], [data-figure='hatchling'])) { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
 }
 
 /* Volle Runde am Handy: auch in einer breiten, niedrigen Bühne stehen die Gegenüber über der Gruppe. */

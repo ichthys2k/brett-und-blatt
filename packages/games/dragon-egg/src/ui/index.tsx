@@ -159,7 +159,10 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
         )}
         {!choosing && (
         <div className="degg-tools">
-          <span className="degg-where">{here ? `Reihe ${here.row + 1} von ${view.map.length}: ${NODE_NAMES[here.type]}` : 'Am Anfang des Weges'}</span>
+          <span className="degg-where">
+            {(view.acts ?? 1) > 1 ? `Akt ${view.act} · ` : ''}
+            {here ? `Reihe ${here.row + 1} von ${view.map.length}: ${NODE_NAMES[here.type]}` : 'Am Anfang des Weges'}
+          </span>
           {phase.kind !== 'map' && phase.kind !== 'over' && (
             <button type="button" className="bub-game-button" onClick={() => setShowMap(true)}>
               Weg
