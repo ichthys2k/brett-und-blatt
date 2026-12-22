@@ -101,6 +101,15 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     rewards: [{ kind: 'backzeit', minutes: 10 }],
   },
   {
+    id: 'stadt:auftraege',
+    title: 'Unterwegs in Mutschelbach',
+    text: 'Wer in Mutschelbach baut, stellt auch Aufträge auf: Rundgänge, Verstecke, Botengänge und ein Huhn, das gern wegläuft. Erledige ein paar davon, wann du magst.',
+    giver: 'Der Ausrufer',
+    source: 'builtin',
+    goals: [{ id: 'auftrag', text: 'Schaffe 3 Aufträge in Mutschelbach', match: { kind: 'worldEvent', worldId: 'mutschelbach', name: 'auftrag' }, target: 3 }],
+    rewards: [{ kind: 'stamp', name: 'Stadthelfer' }],
+  },
+  {
     id: 'rubrik:brett',
     title: 'Auf dem Brett',
     text: 'Imker Igel hat in der Spielstube Strategie- und Brettspiele ausgelegt. Probiere ein paar verschiedene.',

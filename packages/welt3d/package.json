@@ -18,7 +18,8 @@
     "./sozial/namen": "./src/sozial/namen.ts",
     "./sozial/namensschilder": "./src/sozial/namensschilder.tsx",
     "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx",
-    "./wesen": "./src/wesen/Wesen.tsx"
+    "./wesen": "./src/wesen/Wesen.tsx",
+    "./auftraege": "./src/auftraege/Auftraege.tsx"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

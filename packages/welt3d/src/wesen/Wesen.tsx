@@ -8,8 +8,9 @@ import { ladeKenneyAnimiert } from '@brett-und-blatt/kenney3d';
 import { lageAuf, SAETZE, taktBei, TIERE, wegBei, type Lage, type LebensRaum, type Weg, type Wesen as WesenDoc } from '@brett-und-blatt/weltbau';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { AnimationMixer, CanvasTexture, SRGBColorSpace, type AnimationAction, type Group, type Sprite } from 'three';
+import { AnimationMixer, type AnimationAction, type Group, type Sprite } from 'three';
 import { AvatarRig3D, type AvatarPoseRefState } from '../avatar/AvatarRig3D';
+import { useBlase } from './blase';
 
 export interface WesenProps {
   wesen: readonly WesenDoc[];
@@ -104,33 +105,6 @@ function Tier({ w, i, umgebung, boden, fokus, reagiert }: Kopf & Pick<WesenProps
       {modell && <primitive object={modell.scene} />}
     </group>
   );
-}
-
-/** Sprechblase mit einem der festen Sätze. */
-function useBlase(text: string): CanvasTexture {
-  const map = useMemo(() => {
-    const c = document.createElement('canvas');
-    c.width = 768;
-    c.height = 112;
-    const g = c.getContext('2d');
-    if (g) {
-      g.font = '600 44px system-ui, sans-serif';
-      const breit = Math.min(752, g.measureText(text).width + 56);
-      g.fillStyle = 'rgba(255,250,236,.95)';
-      g.beginPath();
-      g.roundRect((768 - breit) / 2, 8, breit, 92, 30);
-      g.fill();
-      g.fillStyle = '#2b1d0e';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(text, 384, 56, 720);
-    }
-    const t = new CanvasTexture(c);
-    t.colorSpace = SRGBColorSpace;
-    return t;
-  }, [text]);
-  useEffect(() => () => map.dispose(), [map]);
-  return map;
 }
 
 function Bewohner({ w, i, umgebung, boden, fokus, reagiert }: Kopf & Pick<WesenProps, 'umgebung' | 'boden' | 'fokus' | 'reagiert'>) {

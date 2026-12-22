@@ -7,7 +7,11 @@ import {
   GelaendeFeld,
   ZONE_BUDGET,
   budgetJeZone,
+  entferneAuftrag,
   entferneWesen,
+  neueStation,
+  neuerAuftrag,
+  AUFTRAEGE_MAX,
   entferneWirkung,
   setzeWesen,
   wesenBei,
@@ -84,9 +88,10 @@ import { IconKnopf, PaletteKachel, Schwebe, SCHWEBE, TeilBild } from './Baustein
 import { farbeFuer, Szene, useZellen } from './Szene';
 import { StimmungLade } from './StimmungLade';
 import { LebenLade } from './LebenLade';
+import { AuftragLade } from './AuftragLade';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
-import { WERKZEUGE, type Aktionen, type EditorZustand, type GebietWahl, type PinselModus, type PinselWahl, type Werkzeug, type WirkWahl, type LebenWahl } from './typen';
+import { WERKZEUGE, type Aktionen, type EditorZustand, type GebietWahl, type PinselModus, type PinselWahl, type Werkzeug, type WirkWahl, type LebenWahl, type AuftragWahl } from './typen';
 import { grundHoehe, specsFuer, vorschauFuer } from './werkzeuge';
 
 /*
@@ -130,7 +135,7 @@ const TASTEN: ReadonlyArray<[string, string]> = [
 
 const glyph = (name: string) => ({ kind: 'glyph' as const, name });
 /** Symbole der Fußleiste je Werkzeug aus dem Symbolsatz „Befehle“. */
-const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', gelaende: 'gelaende', vorlage: 'vorlage', pipette: 'pipette', gebiet: 'blatt', zaun: 'mauer', fluss: 'welle', stimmung: 'wetter', leben: 'pfote' };
+const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', gelaende: 'gelaende', vorlage: 'vorlage', pipette: 'pipette', gebiet: 'blatt', zaun: 'mauer', fluss: 'welle', stimmung: 'wetter', leben: 'pfote', auftrag: 'stern' };
 
 const PINSEL_MODI: ReadonlyArray<{ id: PinselModus; name: string; symbol: string }> = [
   { id: 'heben', name: 'Anheben', symbol: 'hoeher' },
@@ -251,11 +256,12 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
 
   const [auswahl, setAuswahl] = useState<string[]>([]);
   const [werkzeug, setWerkzeug] = useState<Werkzeug>('wahlen');
-  const [tab, setTab] = useState<'teile' | 'haus' | 'gelaende' | 'natur' | 'stimmung' | 'leben' | 'vorlagen'>('teile');
-  const [schublade, setSchublade] = useState<'teile' | 'haus' | 'gelaende' | 'natur' | 'stimmung' | 'leben' | 'vorlagen' | null>('teile');
+  const [tab, setTab] = useState<'teile' | 'haus' | 'gelaende' | 'natur' | 'stimmung' | 'leben' | 'auftrag' | 'vorlagen'>('teile');
+  const [schublade, setSchublade] = useState<'teile' | 'haus' | 'gelaende' | 'natur' | 'stimmung' | 'leben' | 'auftrag' | 'vorlagen' | null>('teile');
   const [gebiet, setGebiet] = useState<GebietWahl>({ art: 'wiese', dichte: 2, radius: 6, entfernen: false });
   const [wirk, setWirk] = useState<WirkWahl>({ art: 'schmetterlinge', radius: 6, entfernen: false });
   const [leben, setLeben] = useState<LebenWahl>({ art: 'bewohner', radius: 6, anzahl: 1, satz: 0, entfernen: false });
+  const [auftrag, setAuftrag] = useState<AuftragWahl>({ art: 'rundgang', titel: 0, ding: 0, dann: '', aktiv: null, entfernen: false });
   const [menue, setMenue] = useState(false);
   const [karteOffen, setKarteOffen] = useState(true);
   const [paletteWahl, setPaletteWahl] = useState<PaletteEintrag | null>(null);
@@ -286,7 +292,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   const koordRef = useRef<HTMLSpanElement>(null);
   const [zeigerZone, setZeigerZone] = useState('0,0');
   const [leitungOffen, setLeitungOffen] = useState(false);
-  const budget = useMemo(() => (bau.gemeinsam ? budgetJeZone(doc.neu, doc.flaechen ?? [], doc.wirkungen ?? [], doc.wesen ?? []) : null), [bau.gemeinsam, doc.neu, doc.flaechen, doc.wirkungen, doc.wesen]);
+  const budget = useMemo(() => (bau.gemeinsam ? budgetJeZone(doc.neu, doc.flaechen ?? [], doc.wirkungen ?? [], doc.wesen ?? [], doc.auftraege ?? []) : null), [bau.gemeinsam, doc.neu, doc.flaechen, doc.wirkungen, doc.wesen, doc.auftraege]);
   const umgebung = useMemo(() => wesenUmgebung({ kollision: new Kollision(angew.blocker), relief, teile: angew.teile }), [angew, relief]);
   useEffect(() => {
     if (live?.abgelehnt) setMeldung(ABLEHNUNG[live.abgelehnt.grund]);
@@ -300,7 +306,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   }, [angew, auswahl]);
 
   const zustand = useRef<EditorZustand>(null as unknown as EditorZustand);
-  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
+  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, auftrag, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
   const punkte = useMemo<MinimapPoint[]>(() => {
     const gewaehlt = new Set(auswahl);
     const out: MinimapPoint[] = [];
@@ -401,6 +407,26 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       const next = setzeWesen(d, l.art, [x, y, z], l.radius, l.anzahl, l.satz);
       if (!next) return setMeldung(`Obergrenze erreicht: höchstens ${WESEN_MAX} Reviere.`);
       uebernimm(next);
+    },
+    stationAn(x, y, z, weg) {
+      const d = neuste.current.doc;
+      const a = zustand.current.auftrag;
+      if (weg) {
+        const nah = (d.auftraege ?? []).map((q) => ({ q, m: Math.min(...q.s.map((p) => Math.hypot(p[0] - x, p[2] - z))) })).sort((l, r) => l.m - r.m)[0];
+        if (nah && nah.m < 8) {
+          uebernimm(entferneAuftrag(d, nah.q.id));
+          if (a.aktiv === nah.q.id) setAuftrag({ ...a, aktiv: null });
+        }
+        return;
+      }
+      const mehr = a.aktiv ? neueStation(d, a.aktiv, [x, y, z]) : null;
+      if (mehr) return uebernimm(mehr);
+      // Der gewählte Auftrag ist voll: Er bleibt, ein neuer beginnt erst auf Wunsch.
+      if (a.aktiv && d.auftraege?.some((q) => q.id === a.aktiv)) return setMeldung('Dieser Auftrag hat alle Stationen. „Neuer Auftrag“ beginnt den nächsten.');
+      const neu = neuerAuftrag(d, { a: a.art, t: a.titel, d: a.ding, ...(a.dann ? { w: a.dann } : {}) }, [x, y, z]);
+      if (!neu) return setMeldung(`Obergrenze erreicht: höchstens ${AUFTRAEGE_MAX} Aufträge.`);
+      setAuftrag({ ...a, aktiv: neu.id });
+      uebernimm(neu.doc);
     },
     gebietMalen(zellen, weg) {
       const d = neuste.current.doc;
@@ -531,7 +557,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       } else {
         const w = WERKZEUGE.find((x) => x.taste === k);
         if (w) setWerkzeug(w.id);
-        const lade = w?.id === 'gelaende' ? 'gelaende' : w?.id === 'gebiet' || w?.id === 'zaun' || w?.id === 'fluss' ? 'natur' : w?.id === 'stimmung' ? 'stimmung' : w?.id === 'leben' ? 'leben' : null;
+        const lade = w?.id === 'gelaende' ? 'gelaende' : w?.id === 'gebiet' || w?.id === 'zaun' || w?.id === 'fluss' ? 'natur' : w?.id === 'stimmung' ? 'stimmung' : w?.id === 'leben' ? 'leben' : w?.id === 'auftrag' ? 'auftrag' : null;
         if (lade) {
           setTab(lade);
           setSchublade(lade);
@@ -674,7 +700,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   };
   const wechsleWerkzeug = (w: Werkzeug) => {
     setWerkzeug(w);
-    const ziel = ({ setzen: 'teile', haus: 'haus', gelaende: 'gelaende', strasse: 'gelaende', strasseWeg: 'gelaende', flaeche: 'gelaende', vorlage: 'vorlagen', gebiet: 'natur', zaun: 'natur', fluss: 'natur', stimmung: 'stimmung', leben: 'leben' } as Partial<Record<Werkzeug, typeof tab>>)[w];
+    const ziel = ({ setzen: 'teile', haus: 'haus', gelaende: 'gelaende', strasse: 'gelaende', strasseWeg: 'gelaende', flaeche: 'gelaende', vorlage: 'vorlagen', gebiet: 'natur', zaun: 'natur', fluss: 'natur', stimmung: 'stimmung', leben: 'leben', auftrag: 'auftrag' } as Partial<Record<Werkzeug, typeof tab>>)[w];
     if (ziel) {
       setTab(ziel);
       setSchublade(ziel);
@@ -837,6 +863,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
         <IconKnopf symbol="blatt" label="Natur: Gebiete, Zäune, Flüsse" aktiv={schublade === 'natur'} onClick={() => schubladeAuf('natur')} />
         <IconKnopf symbol="wetter" label="Stimmung: Tageszeit, Wetter, Wirkungen" aktiv={schublade === 'stimmung'} onClick={() => schubladeAuf('stimmung')} />
         <IconKnopf symbol="pfote" label="Bewohner und Tiere" aktiv={schublade === 'leben'} onClick={() => schubladeAuf('leben')} />
+        <IconKnopf symbol="stern" label="Aufträge" aktiv={schublade === 'auftrag'} onClick={() => schubladeAuf('auftrag')} />
         <IconKnopf symbol="vorlage" label="Vorlagen" aktiv={schublade === 'vorlagen'} onClick={() => schubladeAuf('vorlagen')} />
       </div>
       {schublade && (
@@ -1010,6 +1037,21 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
                 setWerkzeug('leben');
               }}
               anzahl={doc.wesen?.length ?? 0}
+            />
+          )}
+          {schublade === 'auftrag' && (
+            <AuftragLade
+              wahl={auftrag}
+              aktiv={werkzeug === 'auftrag'}
+              auftraege={doc.auftraege ?? []}
+              onWahl={(a) => {
+                setAuftrag(a);
+                setWerkzeug('auftrag');
+              }}
+              onWeg={(id) => {
+                uebernimm(entferneAuftrag(neuste.current.doc, id));
+                if (auftrag.aktiv === id) setAuftrag({ ...auftrag, aktiv: null });
+              }}
             />
           )}
           {schublade === 'vorlagen' && (

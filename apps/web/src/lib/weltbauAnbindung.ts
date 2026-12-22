@@ -1,6 +1,7 @@
 import type { WeltBau } from '@brett-und-blatt/weltbau';
-import { setzeWeltBearbeiter, setzeWeltQuelle } from '@brett-und-blatt/world-mutschelbach';
+import { setzeAuftragMelder, setzeWeltBearbeiter, setzeWeltQuelle } from '@brett-und-blatt/world-mutschelbach';
 import { BaustellenVerbindung } from './baustelle';
+import { countWorldEvent } from './questStore';
 import { holeStandardBau } from './weltbauStandard';
 import { bearbeiteteWelt, ladeBau } from './weltbauStore';
 
@@ -14,6 +15,7 @@ const TAKT = 1500;
 export async function anbinden(): Promise<void> {
   const standard = await holeStandardBau();
   let doc = standard ? standard.doc : null;
+  setzeAuftragMelder(() => countWorldEvent('mutschelbach', 'auftrag'));
   setzeWeltBearbeiter((welt) => bearbeiteteWelt(welt, doc ?? ladeBau()));
   setzeWeltQuelle((melde) => {
     let gezeigt = doc ? JSON.stringify(doc) : '';

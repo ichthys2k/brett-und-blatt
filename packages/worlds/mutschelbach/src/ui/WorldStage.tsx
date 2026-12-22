@@ -69,6 +69,9 @@ import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
+import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
+import { WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
+import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
@@ -206,6 +209,8 @@ const FREMDE_REICHWEITE = 120;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
+  /** Zeile fürs Ereignisband (Aufträge). */
+  onMeldung: (text: string) => void;
   welt: Welt;
   spec: FigureSpec;
   transportRef: RefObject<MeshHostTransport<unknown, unknown> | null>;
@@ -272,7 +277,7 @@ interface SozialLaufzeit {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung }: SceneProps) {
   const tischNah = useRef<string | null>(null);
   const tischAt = useRef(0);
   const [fern, setFern] = useState<Readonly<Record<string, number>>>({});
@@ -290,6 +295,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   );
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
+  // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
+  const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
+  const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
   const boden = useCallback((x: number, z: number) => welt.relief.y(x, z), [welt]);
   const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
@@ -625,8 +633,21 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
 
   return (
     <>
+      {welt.auftraege && (
+        <Auftraege
+          auftraege={welt.auftraege}
+          boden={boden}
+          fokus={atmoFokus}
+          onMeldung={onMeldung}
+          onFertig={(q) => {
+            meldeAuftrag(q);
+            const [p, art] = [q.s[q.s.length - 1]!, q.w];
+            if (art) setBelohnung((b) => [...b.filter((e) => e.id !== q.id), { id: q.id, a: art, p: [p[0], p[1], p[2]], r: WIRKUNGEN[art].radius[0] }]);
+          }}
+        />
+      )}
       {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />}
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} />
@@ -1200,6 +1221,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', background: '#bfe3f2' }}>
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
         <Szene
+          onMeldung={push}
           welt={welt}
           spec={playerFigure}
           transportRef={transportRef as RefObject<MeshHostTransport<unknown, unknown> | null>}

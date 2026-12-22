@@ -1,6 +1,7 @@
 export * from './types';
 export * from './atmosphaere';
 export * from './wesen';
+export * from './auftraege';
 export * from './kennung';
 export * from './anwenden';
 export * from './regeln';

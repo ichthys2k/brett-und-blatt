@@ -11,6 +11,7 @@ import type { Group } from 'three';
 import { navigate, paths } from '../../lib/router';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
+import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
@@ -105,6 +106,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
 
   return (
     <>
+      {welt.auftraege && <Auftraege auftraege={welt.auftraege} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />}
       {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />}
       <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>

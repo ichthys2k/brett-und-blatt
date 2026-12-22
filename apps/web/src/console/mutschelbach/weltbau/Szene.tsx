@@ -3,6 +3,7 @@ import type { KenneyBox, KenneyPlacement } from '@brett-und-blatt/kenney3d/light
 import { KenneyMerged, KenneyParts } from '@brett-und-blatt/kenney3d';
 import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil, type Mitbauer, FLAECHE_ZELLE, eckeVon, zaunZwischen, zellenImKreis } from '@brett-und-blatt/weltbau';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
+import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { WASSER_Y, type Relief } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/gelaende-ui';
@@ -393,6 +394,9 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer,
       } else if (z.werkzeug === 'leben') {
         const p = gelaendePunkt(e);
         if (p) aktionen.current.lebenAn(p[0], grundHoehe(z, p[0], p[1]), p[1], z.leben.entfernen || e.shiftKey);
+      } else if (z.werkzeug === 'auftrag') {
+        const p = gelaendePunkt(e);
+        if (p) aktionen.current.stationAn(p[0], grundHoehe(z, p[0], p[1]), p[1], z.auftrag.entfernen || e.shiftKey);
       } else if (z.werkzeug === 'pipette') {
         const i = treffer(e);
         if (i !== null) aktionen.current.pipette(z.teile[i]!.id);
@@ -802,6 +806,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer,
   return (
     <>
       <Atmosphaere stimmung={zustand.current.doc.stimmung} wirkungen={zustand.current.doc.wirkungen} fokus={atmoFokus} nebel={NEBEL} weite={250} />
+      <Auftraege auftraege={zustand.current.doc.auftraege ?? KEINE} boden={boden3d} fokus={atmoFokus} bauen />
       <Wesen wesen={zustand.current.doc.wesen ?? KEINE} umgebung={umgebung} boden={boden3d} fokus={atmoFokus} reagiert={false} weite={120} />
       {zustand.current.werkzeug === 'leben' && (zustand.current.doc.wesen ?? []).map((w) => <WirkRing key={w.id} w={w} farbe="#d2562f" />)}
       {zustand.current.werkzeug === 'stimmung' && (zustand.current.doc.wirkungen ?? []).map((w) => <WirkRing key={w.id} w={w} />)}

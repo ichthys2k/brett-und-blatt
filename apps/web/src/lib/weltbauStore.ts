@@ -78,5 +78,5 @@ export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
   // Bäume wachsen mit dem Gelände; Stadt, Bauten und eigene Teile bleiben, wo sie sind.
   const teile = folgeGelaende(r.teile, feld, folgtDemGelaende(doc.bewegt));
   const mitB = mitBlockern(welt, r.blocker);
-  return { ...(feld.leer() ? mitB : mitRelief(mitB, relief)), teile, ...(doc.stimmung ? { stimmung: doc.stimmung } : {}), ...(doc.wirkungen ? { wirkungen: doc.wirkungen } : {}), ...(doc.wesen ? { wesen: doc.wesen } : {}) };
+  return { ...(feld.leer() ? mitB : mitRelief(mitB, relief)), teile, ...(doc.stimmung ? { stimmung: doc.stimmung } : {}), ...(doc.wirkungen ? { wirkungen: doc.wirkungen } : {}), ...(doc.wesen ? { wesen: doc.wesen } : {}), ...(doc.auftraege ? { auftraege: doc.auftraege } : {}) };
 }

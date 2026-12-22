@@ -75,3 +75,22 @@ Werkzeug „Bewohner und Tiere“ (Taste `l`, Pfote). Man setzt ein **Revier**: 
 - **Modelle:** Kenney „Cube Pets“ (CC0) für die Tiere; Bewohner sind eigene Avatarfiguren mit festem Aussehen je Kennung.
 
 Offen: VR und Handy sind nicht geprüft; Bewohner haben noch keine Tagesabläufe (morgens Markt, abends daheim).
+
+## Aufträge (Etappe 4 des Ausbaus)
+
+Werkzeug „Aufträge“ (Taste `j`, Stern). Art, Titel, Gegenstand und „wenn geschafft, dann“ kommen aus festen Listen; die Stationen setzt man mit Klicks.
+
+| Art | Stationen | So geht es |
+|---|---|---|
+| Rundgang | 2 bis 6 | alle besuchen, Reihenfolge egal |
+| Suche | 1 bis 6 | Marken sind erst aus 12 m zu sehen |
+| Botengang | 2 | an der ersten abholen, an der zweiten abgeben |
+| Entlaufenes Huhn | 1 bis 6 | das Huhn wechselt alle 10 Minuten den Platz und bleibt nach dem Fund 10 Minuten weg |
+
+- **Regeln:** `packages/weltbau/src/auftraege.ts` (`WeltBau.auftraege`, gemeinsames Bauen: `q:<id>`), Darstellung `packages/welt3d/src/auftraege/`. Höchstens 20 Aufträge, je Station 10 Punkte im Zonenbudget.
+- **Belohnung:** nur ein Stempel. Nichts verfällt, es gibt kein Scheitern und keine Rangliste (Leitplanken in `quests.md`).
+- **Wenn, dann:** optional eine Wirkung (etwa Schmetterlinge) an der letzten Station, sichtbar nur für die Person, die den Auftrag geschafft hat.
+- **Stand:** je Gerät (`brett-und-blatt:stadtauftraege`), nicht je Pass. Ändert jemand die Stationen, fängt der Auftrag neu an.
+- **Quest-Buch:** Jeder erstmals geschaffte Auftrag meldet `worldEvent` `auftrag`; die Quest „Unterwegs in Mutschelbach“ gibt nach dreien den Stempel „Stadthelfer“.
+
+Offen: Ketten über mehrere Aufträge, eigene Auslöser außer „geschafft“, VR.

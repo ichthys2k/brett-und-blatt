@@ -1,5 +1,6 @@
 import { hasKenneyModel, type KenneyRotY, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { istTageszeit, istWetter, istWirkArt, wirkRadius, WIRKUNGEN_MAX, type Wirkung } from './atmosphaere';
+import { AUFTRAEGE_MAX, pruefeAuftrag, type WeltAuftrag } from './auftraege';
 import { pruefeWesen, WESEN_MAX, type Wesen } from './wesen';
 import { flaechenSchluessel, istArt, type Flaeche } from './flaechen';
 import { gelaendeLesen } from './gelaende';
@@ -199,6 +200,16 @@ export function lesen(daten: unknown, welt: string, basis: string, hatModell: (k
     wesen.set(w.id, w);
   }
   if (wesen.size > 0) doc.wesen = [...wesen.values()];
+  const auftraege = new Map<string, WeltAuftrag>();
+  for (const raw of (Array.isArray(o.auftraege) ? o.auftraege : []).slice(0, AUFTRAEGE_MAX + 1)) {
+    const q = pruefeAuftrag(raw, istWirkArt);
+    if (!q || auftraege.size >= AUFTRAEGE_MAX) {
+      verworfen += 1;
+      continue;
+    }
+    auftraege.set(q.id, q);
+  }
+  if (auftraege.size > 0) doc.auftraege = [...auftraege.values()];
   const g = gelaendeLesen(o.gelaende, LIMITS.radius);
   if (g.doc) doc.gelaende = g.doc;
   verworfen += g.verworfen;
