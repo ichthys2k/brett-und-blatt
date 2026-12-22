@@ -175,6 +175,8 @@ export interface RoomState {
   encounter?: { from: string; kind: string; until: number } | null;
   /** Klassenchat aus festen Bausteinen (#1865): Verlauf im Speicher dieses Geräts, höchstens 50; nur in geschlossenen Welt-Räumen. */
   classChat?: readonly ClassChatEntry[];
+  /** Klassenstadt: dieses Gerät gehört einer Klassenleitung (der Server hat es bei der Klasse geprüft); sie darf „Ruhe bitte“. */
+  classLead?: boolean;
 }
 
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
@@ -385,6 +387,8 @@ export class RoomConnection {
         // In der Lobby gibt es keine laufende Partie mehr – auch keine, die gerade noch lädt.
         if (message.phase === 'lobby') this.pendingGame = null;
         return this.set(message.phase === 'lobby' ? { room: message, game: null, after: null } : { room: message });
+      case 'classRole':
+        return this.set({ classLead: message.lead === true });
       case 'classChat':
         // Verlauf (nach dem Beitritt oder Wiederverbinden) ersetzt den Stand, neue Nachrichten hängen sich an.
         return this.set({ classChat: message.history ? message.entries.slice(-CHAT_HISTORY_MAX) : [...(this.state.classChat ?? []), ...message.entries].slice(-CHAT_HISTORY_MAX) });

@@ -2088,6 +2088,7 @@ export class GameRoom extends DurableObject<Env> {
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
       if (!snapshot) return;
       this.room = Room.restore(snapshot, this.deps());
+      this.room.setClassLeads((await ctx.storage.get<string[]>('klasseLeitung')) ?? []);
       // Welt-Räume (WA-I1): Chunk-Abbilder liegen unter eigenen Schlüsseln; sie gehen alten Delta-Listen im Schnappschuss vor.
       if (snapshot.world) this.room.restoreWorldChunks(await ctx.storage.list({ prefix: WORLD_CHUNK_STORAGE_PREFIX }));
       for (const ws of ctx.getWebSockets()) {
@@ -2153,9 +2154,7 @@ export class GameRoom extends DurableObject<Env> {
     if (this.room) return this.klassenCode === classCode ? 'ok' : 'taken';
     this.klassenCode = classCode;
     const room = new Room(code, this.deps(), false);
-    room.makeWorld();
-    // Sprache von Anfang an erlaubt (private Gruppe); wirksam nur mit Schalter `weltsprache`, unter 14 mit Elternschalter am Gerät.
-    room.allowVoice();
+    room.makeKlassenstadt();
     this.room = room;
     await this.ctx.storage.put('klasse', classCode);
     await this.persist();
@@ -2229,8 +2228,10 @@ export class GameRoom extends DurableObject<Env> {
     } catch {
       /* unlesbar: verwerfen */
     }
-    if (token && this.klassenCode && (await classStub(this.env, this.klassenCode).isMember(token).catch(() => false))) {
+    const role = token && this.klassenCode ? await classStub(this.env, this.klassenCode).roleOf(token).catch(() => null) : null;
+    if (token && role) {
       this.klasseGeprueft.add(id);
+      await this.markKlassenLeitung(token, role === 'lead');
       return true;
     }
     if (token) {
@@ -2238,6 +2239,15 @@ export class GameRoom extends DurableObject<Env> {
       ws.close(1008, 'Kein Mitglied');
     }
     return false;
+  }
+
+  /** Klassenstadt: Gerät als Klassenleitung vermerken (im Raum und im Speicher, damit es das Schlafen übersteht). */
+  private async markKlassenLeitung(token: string, lead: boolean): Promise<void> {
+    if (!this.room) return;
+    const known = (await this.ctx.storage.get<string[]>('klasseLeitung')) ?? [];
+    if (lead && !known.includes(token)) await this.ctx.storage.put('klasseLeitung', [...known, token].slice(-32));
+    else if (!lead && known.includes(token)) await this.ctx.storage.put('klasseLeitung', known.filter((t) => t !== token));
+    this.room.markClassLead(token, lead);
   }
 
   private pushSender(): PushSender | null {
@@ -3599,6 +3609,13 @@ export class ClassRoom extends DurableObject<Env> {
     tool.used = now;
     await this.save(state);
     return reply(200, { ...classToolView(state, tool, now), ...extra });
+  }
+
+  /** Klassenstadt: Rolle von `token` in dieser Klasse (`'lead'`, `'member'`) oder `null`, wenn es kein Mitglied ist. */
+  async roleOf(token: string): Promise<'lead' | 'member' | null> {
+    const state = await this.ctx.storage.get<ClassState>('class');
+    const member = state && !isClassExpired(state, Date.now()) ? state.members[token] : undefined;
+    return member ? (member.lead ? 'lead' : 'member') : null;
   }
 
   /** Klassenstadt: Ist `token` Mitglied dieser Klasse? */

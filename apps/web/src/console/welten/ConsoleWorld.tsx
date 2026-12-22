@@ -1,3 +1,4 @@
+import type { WorldMenuItem } from '@brett-und-blatt/hud';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, DORF_CAPACITY, parseRoomCode } from '@brett-und-blatt/online';
@@ -9,7 +10,7 @@ import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { classVillageTotals } from '../../lib/classVillage';
 import { classAct } from '../../lib/classes';
-import { clearPendingVillage, readPendingVillage, villageTools } from '../../lib/klassendorf';
+import { QUIET_TEXT, clearPendingVillage, readPendingVillage, villageTools } from '../../lib/klassendorf';
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
@@ -519,7 +520,18 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   );
   const klassenDorf = useKlassenDorf(klassenDaten);
   const dorfMenuItems = worldId === 'dorf' ? [...(klassenDaten ? klassenDorf.items : dorfMenu.items)] : [];
-  const dorfNote = klassenDaten ? klassenDorf.note : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
+  // Klassenstadt: „Ruhe bitte“ für alle sichtbar, der Knopf nur für die Klassenleitung (der Server prüft das bei der Klasse).
+  const klassenstadtQuiet = stadt && rawRoomState?.room?.klassenstadt?.quiet === true;
+  const klassenstadtItems: WorldMenuItem[] =
+    stadt && rawRoomState?.room?.klassenstadt
+      ? [
+          ...(klassenstadtQuiet ? [{ id: 'klassenstadt-ruhe', label: 'Ruhe bitte', hint: QUIET_TEXT, value: 'an', attrs: { 'data-testid': 'klassenstadt-ruhe' } }] : []),
+          ...(rawRoomState.classLead === true
+            ? [{ id: 'klassenstadt-ruhe-knopf', label: 'Ruhe bitte', hint: 'Schnellsätze, Emotes, Gesten und Chat der anderen sind aus', checked: klassenstadtQuiet, onToggle: (on: boolean) => connection?.send({ type: 'setQuiet', on }), attrs: { 'data-testid': 'klassenstadt-ruhe-knopf' } }]
+            : []),
+        ]
+      : [];
+  const dorfNote = klassenDaten ? klassenDorf.note : rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
   const people = useWorldPeople({
     roomState: rawRoomState,
     connection,
@@ -680,8 +692,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         forceFallback={forceFallback}
         onBack={handleBack}
         people={people}
-        {...(weltPlaetze || dorfMenuItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
+        {...(weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
+          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
           : {})}
         {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}

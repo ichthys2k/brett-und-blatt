@@ -505,8 +505,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const blaseRef = useRef(blasePref);
   blaseRef.current = blasePref;
   const [ruhe, setRuheState] = useState(() => readCalmMode(typeof localStorage === 'undefined' ? null : localStorage));
-  const ruheRef = useRef(ruhe);
-  ruheRef.current = ruhe;
+  // Klassenstadt: „Ruhe bitte“ der Klassenleitung wirkt wie der eigene Ruhemodus (der Server hält die Sätze der anderen ohnehin an).
+  const ruheKlasse = roomState?.room?.klassenstadt?.quiet === true;
+  const ruheRef = useRef(ruhe || ruheKlasse);
+  ruheRef.current = ruhe || ruheKlasse;
   const setRuhe = (on: boolean) => {
     setRuheState(on);
     writeCalmMode(typeof localStorage === 'undefined' ? null : localStorage, on);
