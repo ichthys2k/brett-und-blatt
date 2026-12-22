@@ -15,6 +15,7 @@ export function table(view: WordSaladState, moves: readonly WordSaladMove[], sea
     placeholder: '',
     entry: moves.some((m) => m.type === 'submit') ? { mode: 'text', prompt: `Wörter aus „${word}“` } : null,
     sign: [`Wörter aus „${word}“`, ...signImageLines(view.currentImage)],
+    image: view.currentImage,
     label: (m) => describeMove(view as never, m),
     seats: view.seats ?? 1,
     me: seat,

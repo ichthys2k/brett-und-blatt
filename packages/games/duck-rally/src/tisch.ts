@@ -3,7 +3,7 @@
  * das Zahlenfeld, bei Fragen aus eigenem Stoff und Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) haben ein
  * eigenes Feld (`fraction`). Die Lösung steht nie in der Sicht.
  */
-import { signImageLines, typedEntry, type TableAction, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { signImageLines, typedEntry, type TableAction, type TableSpec, type Zone, tableQuestion } from '@brett-und-blatt/engine';
 import type { DuckRallyMove, DuckRallyState } from './rules';
 
 export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], seat: number | null): TableSpec {
@@ -35,5 +35,5 @@ export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], sea
       actions.push({ kind: 'enter', path: [{ zone: 'eingabe', at: 0 }], move: answer, set: { field: 'value', value: 0 } });
     }
   }
-  return { zones, objects: [], actions, secretMoves: true, seating: { count: view.seats, me: seat } };
+  return { zones, objects: [], actions, ...(problem ? tableQuestion(problem.prompt, problem, moves, 'typed') : {}), secretMoves: true, seating: { count: view.seats, me: seat } };
 }

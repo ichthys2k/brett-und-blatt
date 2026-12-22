@@ -1,4 +1,4 @@
-import { QUIZ_BOT_KNOWS, Rng, answerModeOptions, checkTyped, decodeLearnOption, isTypedText, poolTimeFactor, stemFromChoice, typedFieldsOf, typedQuestionFlags, typedSettingOf, type TextTolerance, type TypedFields, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { QUIZ_BOT_KNOWS, Rng, answerModeOptions, checkTyped, decodeLearnOption, isTypedText, poolTimeFactor, stemFromChoice, typedFieldsOf, typedQuestionFlags, typedSettingOf, type TextTolerance, type TypedFields, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId, fitsAnswerMode } from '@brett-und-blatt/engine';
 
 export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'fractions' | 'mix';
 export type RallyDifficulty = 'easy' | 'medium' | 'hard';
@@ -44,7 +44,7 @@ export function learnQuestionsFrom(items: readonly ChoiceItem[], typed = false):
   return items.flatMap((item) => {
     const wrong = [...new Set(item.wrong.filter((w) => w && w !== item.correct))].slice(0, 3);
     const stem = stemFromChoice(item);
-    return (stem.question || stem.image) && item.correct && (typed || wrong.length >= 1)
+    return fitsAnswerMode(item, typed) && (stem.question || stem.image) && item.correct && (typed || wrong.length >= 1)
       ? [{ row: stem.id, question: stem.question, ...(stem.image ? { image: stem.image } : {}), correct: item.correct, wrong, ...(typed ? typedFieldsOf(stem) : {}) }]
       : [];
   });

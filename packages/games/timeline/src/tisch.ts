@@ -3,7 +3,7 @@
  * Eingabe (vom frühesten zum spätesten antippen). „Auflösen“ und „Weiter“ als Knöpfe. Im Zeitband (#1360) stehen Karte,
  * offene Hinweise und das Band auf dem Schild, jede Lücke ist ein Knopf.
  */
-import { entryTable, moveButtons, signImageLines, type TableSpec } from '@brett-und-blatt/engine';
+import { entryTable, moveButtons, signImageLines, type TableSpec, tableQuestion } from '@brett-und-blatt/engine';
 import { gapLabel } from './band';
 import { gameModule, isBand, type TimelineMove } from './rules';
 
@@ -25,6 +25,7 @@ export function table(view: View, moves: readonly TimelineMove[], seat: number |
       zones: [{ kind: 'sign', id: 'frage', lines: sign, at: [0, -0.12] }, ...(buttons.zone ? [buttons.zone] : [])],
       objects: [],
       actions: buttons.actions,
+      ...tableQuestion(sign[0]!, { image: question.images?.[0] }),
       secretMoves: true,
       seating: { count: view.seats, me: seat },
     };
@@ -36,6 +37,7 @@ export function table(view: View, moves: readonly TimelineMove[], seat: number |
     placeholder: [],
     entry: question ? { mode: 'order', prompt: `${question.title}: vom frühesten zum spätesten antippen`, items: question.items } : null,
     sign: question ? [question.title, ...signImageLines(question.images?.find(Boolean))] : [],
+    image: question?.images?.find(Boolean) ?? undefined,
     label: (m) => (m.type === 'close' ? 'Auflösen' : 'Weiter'),
     seats: view.seats,
     me: seat,

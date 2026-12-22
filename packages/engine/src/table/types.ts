@@ -492,7 +492,20 @@ export function withSet(move: unknown, set: { field: string; value: unknown }): 
 }
 
 /** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */
+/**
+ * Die Lernfrage am Tisch (#2216, Etappe 5): was das Schild nicht zeigen kann. Die Web-App legt Bild und Eingabe als 2D-Fläche über
+ * den 3D-Tisch, die VR-App zeichnet das Bild auf eine Tafel. Nur aus der Sicht, nie die Lösung.
+ */
+export interface TableQuestion {
+  text: string;
+  /** Emoji, Bilddatei oder Zeichnung (`figur:…`). */
+  image?: string;
+  /** Getippt: Zugart der Antwort (ihr Zug trägt das Feld `text`) samt Antwort-Werkzeug. */
+  typed?: { type: string; tool?: string; form?: string; hint?: string; signs?: boolean; numeric?: boolean };
+}
+
 export interface TableSpec {
+  question?: TableQuestion;
   zones: Zone[];
   objects: TableObject[];
   actions: TableAction[];

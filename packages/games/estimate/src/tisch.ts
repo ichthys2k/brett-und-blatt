@@ -16,6 +16,7 @@ export function table(view: View, moves: readonly EstimateMove[], seat: number |
     placeholder: 0,
     entry: question ? { mode: 'number', prompt: question.text, min: question.min, max: question.max, unit: question.unit } : null,
     sign: question ? [question.text, ...signImageLines(question.image), `${question.min} bis ${question.max} ${question.unit}`] : [],
+    image: question?.image,
     label: (m) => (m.type === 'close' ? 'Auflösen' : 'Weiter'),
     seats: view.seats,
     me: seat,

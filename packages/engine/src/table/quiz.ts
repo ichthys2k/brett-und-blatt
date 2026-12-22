@@ -1,4 +1,4 @@
-import { isTextImage } from '../anki/learnItems';
+import { signImageLines } from '../question-stem';
 /**
  * Quiz-Hülle am Tisch (#974): Der Tisch eines Quiz-Spiels ist der Tisch des Grundspiels, darüber die Frage als Schild; die
  * Antworten sind Knöpfe. Solange eine Frage offen ist, gibt es keine Spielzüge, danach gelten die Handlungen des Grundspiels
@@ -21,7 +21,7 @@ export function quizTable<V, M>(inner: TableOf<V, M>): TableOf<QuizView<V>, Quiz
     // Außer der Reihe gibt es am Tisch nichts zu antworten: dann auch kein Schild.
     const asking = question !== null && moves.some((m) => m.type === 'quizAnswer' || m.type === 'quizTyped');
     if (question && asking) {
-      zones.push({ kind: 'sign', id: 'quiz-frage', lines: [question.question, ...(question.image ? [isTextImage(question.image) ? question.image : '(Bild)'] : [])], at: [0, -0.38] });
+      zones.push({ kind: 'sign', id: 'quiz-frage', lines: [question.question, ...signImageLines(question.image)], at: [0, -0.38] });
       const answers = moveButtons(moves, (m) => `${String.fromCharCode(65 + (m.type === 'quizAnswer' ? m.option : 0))}: ${m.type === 'quizAnswer' ? (question.options[m.option] ?? '') : ''}`, { skip: (m) => m.type !== 'quizAnswer', id: 'quiz-antwort' });
       if (answers.zone) zones.push(answers.zone);
       // Getippt (#1129): Eingabefeld statt Antwortknöpfen; der Zug steckt in `move.text`.

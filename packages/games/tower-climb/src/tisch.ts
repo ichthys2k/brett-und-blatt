@@ -3,7 +3,7 @@
  * oder Antworten – und für die Spielleitung im Hochwasser „anhalten“ und „anheben“. Die Lösung steht nie in der Sicht.
  */
 import type { TableAction, TableSpec, Zone } from '@brett-und-blatt/engine';
-import { mathToPlain, moveButtons, signImageLines, typedEntry } from '@brett-und-blatt/engine';
+import { mathToPlain, moveButtons, signImageLines, typedEntry, tableQuestion } from '@brett-und-blatt/engine';
 import { towerFloors, type TowerMove, type TowerState } from './rules';
 
 const LABELS = { 1: '🪨 Stufe 1', 2: '🧱 Stufe 2', 3: '✨ Stufe 3' } as const;
@@ -36,5 +36,5 @@ export function table(view: TowerState, moves: readonly TowerMove[], seat: numbe
   if (typed.zone) zones.push(typed.zone);
   if (buttons.zone) zones.push(buttons.zone);
   actions.push(...typed.actions, ...buttons.actions);
-  return { zones, objects: [], actions, seating: { count: view.seats, me: seat } };
+  return { zones, objects: [], actions, ...(me?.question ? tableQuestion(me.question.prompt, me.question, moves, 'typed') : {}), seating: { count: view.seats, me: seat } };
 }

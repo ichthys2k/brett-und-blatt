@@ -11,8 +11,69 @@ export function shortJson(value, max = 400) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+/** Ist das der Beispielzug für eine getippte Antwort? Sein Feld `text` wählt man selbst (#2216). */
+export const isTypedMove = (move) => (move?.type === 'typed' || move?.type === 'quizTyped') && typeof move.text === 'string';
+
+/**
+ * Die offene Lernfrage dieses Platzes aus der Sicht, ohne Spielregeln (#2216): bei „Mit Fragen“ die eigene Frage (auch außer
+ * der Reihe), sonst die Frage der Quizspiele. Null, wenn die Sicht keine nennt.
+ */
+export function askedQuestion(game) {
+  const view = game.view ?? {};
+  const seat = game.yourSeat;
+  if (seat === null || game.result) return null;
+  const hull = view.quiz?.current?.[seat];
+  if (hull) return { ...shape(hull), hull: true, typed: Boolean(view.quiz.typed) };
+  const found =
+    view.question ??
+    view.currentQuestion ??
+    view.questions?.[view.round] ??
+    view.racers?.[seat]?.currentProblem ??
+    view.climbers?.[seat]?.question ??
+    view.pool?.find?.((entry) => entry !== null);
+  if (!found || !(found.question ?? found.prompt ?? found.text ?? found.image ?? found.emojis)) return null;
+  return { ...shape(found), hull: false, typed: game.legalMoves.some(isTypedMove) };
+}
+
+function shape(q) {
+  return {
+    text: [q.question ?? q.prompt ?? q.text ?? '', q.emojis ?? ''].filter(Boolean).join(' '),
+    image: q.image,
+    options: q.options ?? q.shuffledOptions ?? q.choices ?? [],
+  };
+}
+
+/** Formeln `\(…\)` lesbar: Brüche mit „/“, übrige Befehle ohne Klammern. */
+const plain = (text) =>
+  String(text)
+    .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\times/g, '×')
+    .replace(/\\[()[\]]/g, '')
+    .replace(/<[^>]*>/g, ' ')
+    .trim();
+
+/** Das Bild einer Frage in Worten: Zeichnungen beschreibt der Server, Emoji stehen selbst da. */
+function imageText(image, game) {
+  if (!image) return '';
+  if (image.startsWith('figur:')) return `[Zeichnung: ${game.figureTexts?.[image] ?? 'ohne Beschreibung'}]`;
+  return /\.(webp|png|jpe?g|svg|gif)$/i.test(image) ? '[Bild – zu sehen in der Web-App]' : image;
+}
+
+/** Die Frage samt Bild und Antworten als Text, dazu, wie man antwortet. */
+export function formatQuestion(game, question) {
+  const lines = [`Frage: ${plain(question.text)}`];
+  const image = imageText(question.image, game);
+  if (image) lines.push(image);
+  if (!question.typed) question.options.forEach((o, i) => lines.push(`  ${String.fromCharCode(65 + i)}: ${plain(o)}`));
+  if (question.typed) lines.push('Antworten mit: antwort <Text>   (antwort ? gibt auf)');
+  else if (question.hull) lines.push('Antworten mit: antwort <Buchstabe>');
+  return lines.join('\n');
+}
+
 /** Wie ein Zug in der Liste heißt: der Zugtext des Servers, sonst das JSON des Zugs. */
 export function moveText(game, index) {
+  if (isTypedMove(game.legalMoves[index]) && game.legalMoves[index].text === '?') return 'Antwort tippen: antwort <Text>';
   return game.moveLabels?.[index] ?? shortJson(game.legalMoves[index], 120);
 }
 
@@ -69,6 +130,7 @@ export function formatGame(game, { fullView = false } = {}) {
 
 export const HELP = `Befehle:
   <Zahl>              Zug aus der Liste wählen
+  antwort <…>         Lernfrage beantworten: Text bzw. Buchstabe (bei „Mit Fragen“ auch außer der Reihe)
   sicht               ganze Sicht als JSON
   züge                Zugliste noch einmal zeigen
   aufgeben            Partie aufgeben

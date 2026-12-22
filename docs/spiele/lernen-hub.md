@@ -196,7 +196,7 @@ Technisch ließe sich die Quiz-Hülle auch um viele dieser Spiele legen. Der Hub
 
 **Abwägung Wartezeit:** Vorarbeiten während der fremden Züge nimmt die Fragepause weitgehend aus dem Spielablauf; der Vorrat von nur einem Zug verhindert, dass jemand viele Züge auf Halde sammelt und das Lernen vom Spielen trennt. Nachteile: Die Frage konkurriert am Handy mit dem Blick aufs Spielfeld (darum einklappbar), am gemeinsamen Gerät geht es nicht, und falsche Antworten ohne Ersatzzug können die Runde aufhalten (mit Zugzeit begrenzt). Bei Spielen mit vielen Einzelzügen je Runde (Solitaire, allein) fragt die Hülle oft.
 
-**Grenzen:** Im 3D-Modus, in der VR-App und mit fremden Clients antwortet man nur, wenn man dran ist (dort gibt es außer der Reihe keine Zugliste). Der Tipp-Knopf hilft erst, wenn der Zug frei ist. Quiz-Fassungen stehen nicht in Turnieren.
+**Grenzen:** Außer der Reihe stehen keine Züge in `legalMoves`; 3D-Modus, VR-App und Text-Client lesen die offene Frage deshalb aus der Sicht (seit Etappe 5). Antwort-Werkzeuge gibt es in VR und im Text-Client nur in vereinfachter Form bzw. als Text; im Text-Client lassen sich Bildzonen und lange Formentabellen nicht lösen (dort gibt `antwort ?` auf). Der Tipp-Knopf hilft erst, wenn der Zug frei ist. Quiz-Fassungen stehen nicht in Turnieren.
 
 ### 6.5 Lernstand aus jedem Spiel
 - `GameUi.learning.report` gibt es schon (Paare finden). Es wird zur Pflicht für alle Spiele mit `learn`: Jede gestellte Frage meldet sich mit Gut, Schwer oder Nochmal.

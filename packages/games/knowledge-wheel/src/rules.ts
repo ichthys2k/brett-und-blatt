@@ -20,6 +20,7 @@ import {
   type RngState,
   type SeatId,
   type TimePresets,
+  fitsAnswerMode,
 } from '@brett-und-blatt/engine';
 import { BOARD, CATEGORY_COUNT, HUB, reachable } from './board';
 import { CATEGORIES, categoryIndex, questionById, questionCatalog, type Difficulty, type WheelQuestion } from './questions';
@@ -251,7 +252,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
 function ownPool(opts: Options): ReturnType<typeof wheelPoolFromLearn> & { name: string } | null {
   const decoded = decodeLearnOption(opts.lern, WHEEL_LEARN_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const pool = wheelPoolFromLearn(decoded.items as ChoiceItem[], decoded.name);
+  const pool = wheelPoolFromLearn((decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, opts.antworten === 'tippen')), decoded.name);
   return pool ? { ...pool, name: decoded.name } : null;
 }
 

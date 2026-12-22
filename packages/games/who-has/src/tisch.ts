@@ -2,7 +2,7 @@
  * Tischbeschreibung (Tisch-Baukasten): ein Schild mit der gesuchten Frage und der Zeit, darunter die eigenen Karten als Knöpfe.
  * Welche Karte passt, steht nie in der Sicht.
  */
-import { mathToPlain, signImageLines, type TableAction, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { mathToPlain, signImageLines, type TableAction, type TableSpec, type Zone, tableQuestion } from '@brett-und-blatt/engine';
 import { elapsedSeconds, formatTime, type WhoHasMove, type WhoHasView } from './rules';
 
 export function table(view: WhoHasView, moves: readonly WhoHasMove[], seat: number | null): TableSpec {
@@ -18,5 +18,5 @@ export function table(view: WhoHasView, moves: readonly WhoHasMove[], seat: numb
     });
     claims.forEach(({ index }, at) => actions.push({ kind: 'choose', path: [{ zone: 'karten', at }], move: index }));
   }
-  return { zones, objects: [], actions, seating: { count: view.seats, me: seat } };
+  return { zones, objects: [], actions, ...tableQuestion(lines[0]!, { image: view.currentImage }), seating: { count: view.seats, me: seat } };
 }

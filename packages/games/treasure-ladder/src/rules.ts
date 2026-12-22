@@ -28,6 +28,7 @@ import {
   type RngState,
   type SeatId,
   type TimePresets,
+  fitsAnswerMode,
 } from '@brett-und-blatt/engine';
 import {
   LADDER_LEARN_MIN,
@@ -369,7 +370,7 @@ function plan(rng: Rng, pool: readonly LadderQuestion[]): { planned: string[]; s
 function customPool(gameOptions: Options): { name: string; questions: LadderQuestion[] } | null {
   const decoded = decodeLearnOption(gameOptions.lern, LADDER_LEARN_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const questions = ladderQuestionsFromLearn(decoded.items as ChoiceItem[]);
+  const questions = ladderQuestionsFromLearn((decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, gameOptions.antworten === 'tippen')));
   return questions.length >= STAGES ? { name: decoded.name, questions } : null;
 }
 

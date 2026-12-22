@@ -35,6 +35,7 @@ import {
   type BotLevel,
   type TextTolerance,
   type TypedFields,
+  fitsAnswerMode,
 } from '@brett-und-blatt/engine';
 import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 import { meta } from './meta';
@@ -121,6 +122,7 @@ export function relayQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng, 
   const out: RelayQuestion[] = [];
   for (const item of items) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
+    if (!fitsAnswerMode(item, typed)) continue;
     const stem = stemFromChoice(item);
     // Beim Tippen braucht es keine vier Antworten (z. B. „<“, „=“, „>“).
     if ((!stem.question.trim() && !stem.image) || (!typed && answers.length !== 4) || answers.some((a) => !a) || new Set(answers).size !== answers.length) continue;

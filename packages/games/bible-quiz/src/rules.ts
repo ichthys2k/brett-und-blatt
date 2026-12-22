@@ -21,6 +21,7 @@ import {
   type RngState,
   type SeatId,
   type TimePresets,
+  fitsAnswerMode,
 } from '@brett-und-blatt/engine';
 import {
   hasQuestionCatalog,
@@ -147,7 +148,7 @@ function ownQuestions(gameOptions: Options): { name: string; questions: BibleQue
   const decoded = decodeLearnOption(gameOptions.lern, QUIZ_LEARN_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
   const typed = !!typedSettingOf(gameOptions).typed;
-  const usable = (decoded.items as ChoiceItem[]).filter((item) => usableForQuiz(item, typed));
+  const usable = (decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, typed) && usableForQuiz(item, typed));
   const questions = questionsFromLearn(usable, typed);
   return questions.length >= QUIZ_LEARN_MIN ? { name: decoded.name, questions, rows: usable.map((item) => item.id) } : null;
 }

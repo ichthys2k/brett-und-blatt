@@ -2,7 +2,7 @@
  * Tischbeschreibung (Tisch-Baukasten): die Frage auf dem Schild, jede Antwort und jeder Joker ein Knopf; die Klasse antwortet
  * verdeckt. Die Lösung steht nie in der Sicht, die Knöpfe nennen nur die Antworten.
  */
-import { moveButtons, signImageLines, typedEntry, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { moveButtons, signImageLines, typedEntry, type TableSpec, type Zone, tableQuestion } from '@brett-und-blatt/engine';
 import { challengerOf, classSize, type ClassMove, type ClassState } from './rules';
 
 export function table(view: ClassState, moves: readonly ClassMove[], seat: number | null): TableSpec {
@@ -30,5 +30,5 @@ export function table(view: ClassState, moves: readonly ClassMove[], seat: numbe
   if (typed.zone) zones.push(typed.zone);
   if (buttons.zone) zones.push(buttons.zone);
   const actions = [...typed.actions, ...buttons.actions];
-  return { zones, objects: [], actions, hint: view.phase === 'class' ? `${answered} von ${size} haben geantwortet` : undefined };
+  return { zones, objects: [], actions, ...tableQuestion(q?.text ?? '', q, seat === null ? [] : moves, 'typed'), hint: view.phase === 'class' ? `${answered} von ${size} haben geantwortet` : undefined };
 }

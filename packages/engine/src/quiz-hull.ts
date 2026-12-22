@@ -1,4 +1,4 @@
-import { decodeLearnOption, LEARN_OPTION_ID, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
+import { decodeLearnOption, fitsAnswerMode, LEARN_OPTION_ID, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import type { TextTolerance } from './math/textAnswer';
 import { stemFromChoice, type QuestionStem } from './question-stem';
 import { QUIZ_BOT_KNOWS, TYPED_MAX, checkTyped, isTypedText, redactTypedQuestion, typedOption, typedSettingOf, answerModeOptions } from './typed-answers';
@@ -128,7 +128,8 @@ const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
 export function questionsFromOption(options: Options, rng: Rng, optionId: string = LEARN_OPTION_ID): { name: string; questions: QuizQuestion[] } | null {
   const decoded = decodeLearnOption(options[optionId], QUIZ_HULL_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const questions = rng.shuffle(decoded.items as ChoiceItem[]).flatMap((item): QuizQuestion[] => {
+  const { typed } = typedSettingOf(options);
+  const questions = rng.shuffle((decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, typed))).flatMap((item): QuizQuestion[] => {
     const answers = [item.correct, ...item.wrong.slice(0, 3)];
     if (answers.length < 2 || new Set(answers).size !== answers.length || (!item.question && !item.image)) return [];
     const order = rng.shuffle(answers.map((_, i) => i));

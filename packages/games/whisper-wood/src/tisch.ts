@@ -3,7 +3,7 @@
  * dem, was man dort gesehen hat), die Hasen als Figuren. Ziehen, zaubern und melden heißt das Ziel antippen; führen mehrere
  * Züge dorthin (Würfel, Zauber, Meldung), folgt die Wahl als Knopf. Würfeln, Weiter und Warten sind Knöpfe.
  */
-import { signImageLines, moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { signImageLines, moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone, tableQuestion } from '@brett-und-blatt/engine';
 import { CASTLE, NODES } from './board';
 import { describeMove } from './describe';
 import { HIDDEN, itemClue, itemLabel, type WoodMove, type WoodState } from './rules';
@@ -37,5 +37,5 @@ export function table(view: WoodState, moves: readonly WoodMove[], seat: number 
   if (choices) zones.push(choices);
   const { zone, actions: buttonActions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m), { skip: (_m, i) => routed.has(i) });
   if (zone) zones.push(zone);
-  return { zones, objects, actions: [...actions, ...buttonActions], hint: `Runde ${view.round} · Karten bis zum Sieg: ${view.target}` };
+  return { zones, objects, actions: [...actions, ...buttonActions], ...tableQuestion('', { image: wish && wish !== HIDDEN ? view.ownItems?.[wish]?.clueImage : undefined }), hint: `Runde ${view.round} · Karten bis zum Sieg: ${view.target}` };
 }

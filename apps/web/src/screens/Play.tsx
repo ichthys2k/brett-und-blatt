@@ -1152,8 +1152,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               seat={table3DSeat}
               labels={moveLabels3D}
               seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
+              quiz={{ seat: typeof viewer === 'number' ? viewer : null, activeSeat: current[0] ?? null, seatNames: seats.map((s) => s.name) }}
               onMove={(move) => {
-                const seat = table3DSeat ?? undefined;
+                // Antworten gehen auch außer der Reihe (#2216).
+                const seat = table3DSeat ?? (typeof viewer === 'number' ? viewer : undefined);
                 if (seat === undefined) return;
                 const ok = session.submit(seat, move);
                 countHumanMove(ok);

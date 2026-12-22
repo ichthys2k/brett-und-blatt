@@ -1027,6 +1027,12 @@ export const calmOnly = (item: Pick<LearnItem, 'tags'>): boolean => (item.tags ?
 const IMAGE_FILE = /\.(?:webp|png|jpe?g|gif|svg)$/i;
 
 /** Ist das Bildfeld Text (Emoji) statt einer Zeichnung (`figur:…`) oder Bilddatei? */
+/**
+ * Passt der Eintrag zur Antwortart (#2216)? Die Formentabelle („Fülle die Tabelle aus“) gibt es nur beim Tippen: Zur Wahl
+ * stünden vier lange Kommalisten.
+ */
+export const fitsAnswerMode = (item: { tool?: string }, typed: boolean | undefined): boolean => !!typed || !isFormTableTool(item.tool);
+
 export const isTextImage = (image: string | undefined): boolean => !!image && !image.startsWith('figur:') && !IMAGE_FILE.test(image);
 
 /**

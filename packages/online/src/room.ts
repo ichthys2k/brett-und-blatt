@@ -27,6 +27,7 @@ import {
   type SessionConfig,
   type SessionSnapshot,
   timePresetsOf,
+  figureAlt,
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { parseRoomCode } from './codes';
@@ -553,6 +554,21 @@ export interface RoomSnapshot {
  * WebSockets oder Cloudflare – ein dünner Adapter reicht Nachrichten herein und
  * stellt einen Wecker auf `nextWakeup()`.
  */
+/** Beschreibungen aller Zeichnungen in der Sicht (#2216, `GameMessage.figureTexts`). */
+function figureTextsOf(view: unknown): { figureTexts?: Record<string, string> } {
+  const texts: Record<string, string> = {};
+  const walk = (value: unknown): void => {
+    if (typeof value === 'string') {
+      if (value.startsWith('figur:') && !(value in texts)) {
+        const alt = figureAlt(value);
+        if (alt) texts[value] = alt;
+      }
+    } else if (value && typeof value === 'object') for (const entry of Object.values(value)) walk(entry);
+  };
+  walk(view);
+  return Object.keys(texts).length ? { figureTexts: texts } : {};
+}
+
 /** Wie lange jemand anklopfen darf (#1120), bevor er ohne Antwort weggeschickt wird. */
 export const KNOCK_TTL_MS = 2 * 60 * 1000;
 /** So viele dürfen gleichzeitig anklopfen. */
@@ -2851,6 +2867,7 @@ export class Room {
       view,
       legalMoves,
       ...(labels ? { moveLabels: labels } : {}),
+      ...figureTextsOf(view),
       canResign: seat !== null && session.canResign(seat),
       canTakeBack: seat !== null && this.canTakeBack(seat),
       takeBack: this.takeBackInfo(),

@@ -20,6 +20,9 @@ import {
   Rng,
   TYPED_MAX,
   answerToolResult,
+  sentenceSolution,
+  sentenceTargets,
+  quizTable,
   mathToPlain,
   parseAnswerTool,
   contentPackCollection,
@@ -54,6 +57,13 @@ import { gameModule as relay } from '../packages/games/team-relay/src';
 import { gameModule as tower } from '../packages/games/tower-climb/src';
 import { gameModule as ladder } from '../packages/games/treasure-ladder/src';
 import { ladderQuestionsFromLearn } from '../packages/games/treasure-ladder/src/questions';
+import { table as bibleTable } from '../packages/games/bible-quiz/src/tisch';
+import { table as tttTable } from '../packages/games/tic-tac-toe/src/tisch';
+import { inputPlan, type InputPlan } from '../apps/xr/src/scene/input-spec';
+import { questionFigureOf } from '../apps/xr/src/scene/figure-of';
+import { tafelLines } from '../apps/xr/src/scene/tafel-lines';
+import type { GameMessage } from '../packages/online/src';
+import { askedQuestion, formatQuestion } from '../apps/cli/src/format.mjs';
 import { riddlesFromLearnItems } from '../packages/worlds/gipfelhuepfer/src/riddles';
 
 const IMAGES = ['figur:uhr(3; 45)', 'instrument-cello.webp', '🐘🌈'];
@@ -377,5 +387,102 @@ describe('Formentabelle als Antwort-Werkzeug', () => {
       expect(game.isLegal!(state, seat, move), name).toBe(true);
       expect(RIGHT[name]!(game.applyMove(state, seat, move).state, seat), name).toBe(true);
     }
+  });
+});
+
+describe('VR und 3D-Tisch zeigen die Frage und lassen antworten (Etappe 5)', () => {
+  const found = samples();
+  const choice = (extra: Partial<ChoiceItem> = {}) => Array.from({ length: 30 }, (_, i): ChoiceItem => ({ kind: 'choice', id: `v-${i}`, question: `Frage ${i}?`, correct: `Richtig ${i}`, wrong: [`A ${i}`, `B ${i}`, `C ${i}`], ...extra }));
+  const options = (list: ChoiceItem[], typed: boolean): Options => ({ lern: encodeLearnOption({ name: 'VR', kind: 'choice', items: list }), ...(typed ? { antworten: 'tippen' } : {}) });
+
+  /** Die Nachricht, wie sie die VR-App vom Server bekäme. */
+  function message(gameId: string, game: AnyGame, state: unknown, seat: number): GameMessage {
+    return { gameId, yourSeat: seat, view: game.playerView(state, seat), legalMoves: game.legalMoves(state, seat), result: null } as unknown as GameMessage;
+  }
+
+  it('„Mit Fragen“: außer der Reihe stehen die Antworten in VR zur Wahl, der Zug ist erlaubt', () => {
+    for (const typed of [false, true]) {
+      const state = hull.setup(2, options(choice({ image: 'figur:uhr(3; 45)' }), typed), 'vr');
+      const waiting = 1 - (hull.currentPlayers(state)[0] as number);
+      expect(hull.legalMoves(state, waiting)).toEqual([]);
+      const msg = message('quiz-tic-tac-toe', hull as AnyGame, state, waiting);
+      const spec = inputPlan(msg)!.spec;
+      expect(spec.kind).toBe(typed ? 'text' : 'choice');
+      const move = spec.kind === 'choice' ? spec.options[0]!.move : spec.kind === 'text' ? spec.make('Richtig', 0) : null;
+      expect(hull.isLegal!(state, waiting, move as never)).toBe(true);
+      expect(questionFigureOf(msg)).toEqual({ image: 'figur:uhr(3; 45)' });
+      expect(tafelLines(msg)[0]).toContain('Frage');
+    }
+  });
+
+  it('jedes Antwort-Werkzeug bleibt in VR beantwortbar; Bildzonen, Satz und Formentabelle mit eigener Bedienung', () => {
+    for (const [feature, item] of found) {
+      if (!feature.startsWith('Werkzeug ')) continue;
+      const state = hull.setup(2, options(choice({ ...item, id: undefined as never }).map((c, i) => ({ ...c, id: `w-${i}` })), true), 'vr');
+      const seat = hull.currentPlayers(state)[0] as number;
+      const plan: InputPlan = inputPlan(message('quiz-tic-tac-toe', hull as AnyGame, state, seat))!;
+      expect(plan, feature).not.toBeNull();
+      expect(hull.isLegal!(state, seat, plan.spec.giveUp as never), feature).toBe(true);
+      const { spec } = plan;
+      const tool = item.tool ? parseAnswerTool(item.tool) : null;
+      if (tool?.kind === 'zone') expect(spec.kind === 'choice' && spec.options.map((o) => (o.move as { text: string }).text), feature).toContain(item.correct);
+      if (tool?.kind === 'satz') {
+        expect(spec.kind, feature).toBe('pick');
+        const task = tool.task;
+        const targets = task.mode === 'ordnen' ? task.tokens.map((_, i) => i) : sentenceTargets(task);
+        const chosen = sentenceSolution(task, item.correct)!.filter((i) => targets.includes(i));
+        const move = spec.kind === 'pick' ? (spec.make(chosen.map((i) => targets.indexOf(i))) as { text: string }) : { text: '' };
+        expect(checkTypedAnswer(move.text, item.correct), feature).toBe(true);
+      }
+      if (tool?.kind === 'formen') expect(spec.kind, feature).toBe('cells');
+    }
+  });
+
+  it('Enten-Rallye mit eigenem Stoff bietet in VR die Antworten an', () => {
+    const state = duck.setup(1, options(choice(), false), 'vr');
+    let now = state;
+    for (let i = 0; i < 5 && !duck.legalMoves(now, 0).length; i++) now = duck.applyMove(now, 'system', duck.legalMoves(now, 'system')[0]!).state;
+    const spec = inputPlan(message('duck-rally', duck as AnyGame, now, 0))!.spec;
+    // Ohne Tisch in VR kommt das Bild direkt aus der Sicht.
+    const pictured = duck.setup(1, options(choice({ image: 'figur:uhr(3; 45)' }), false), 'vr');
+    expect(questionFigureOf(message('duck-rally', duck as AnyGame, pictured, 0))).toEqual({ image: 'figur:uhr(3; 45)' });
+    expect(spec.kind).toBe('choice');
+    if (spec.kind === 'choice') expect(spec.options.map((o) => o.label).join()).toContain('Richtig');
+  });
+
+  it('die Tischbeschreibung nennt Bild und Eingabe, „Mit Fragen“ das Schild ohne Verweis woandershin', () => {
+    const state = bible.setup(1, options(choice({ image: 'instrument-cello.webp' }), true) as never, 'vr');
+    const spec = bibleTable(bible.playerView(state, 0) as never, bible.legalMoves(state, 0) as never, 0);
+    expect(spec.question).toMatchObject({ image: 'instrument-cello.webp', typed: { type: 'typed' } });
+    const quiz = hull.setup(2, options(choice({ image: 'figur:uhr(3; 45)' }), false), 'vr');
+    const seat = hull.currentPlayers(quiz)[0] as number;
+    const sign = quizTable(tttTable as never)(hull.playerView(quiz, seat) as never, hull.legalMoves(quiz, seat) as never, seat).zones.find((z) => z.id === 'quiz-frage');
+    expect(sign?.kind === 'sign' && sign.lines.join(' ')).toContain('Frage mit Bild');
+  });
+});
+
+describe('Text-Client: Lernfragen ohne Spielregeln (Etappe 5)', () => {
+  const view = { quiz: { typed: false, current: [{ question: 'Wie spät ist es? \\(\\frac{3}{4}\\)', image: 'figur:uhr(3; 45)', options: ['a', 'b'] }] } };
+
+  it('zeigt Frage, Zeichnung in Worten und Antworten; getippt nennt er den Befehl', () => {
+    const game = { view, yourSeat: 0, result: null, legalMoves: [], figureTexts: { 'figur:uhr(3; 45)': 'Uhr' } };
+    const text = formatQuestion(game, askedQuestion(game)!);
+    expect(text).toContain('3/4');
+    expect(text).toContain('[Zeichnung: Uhr]');
+    expect(text).toContain('A: a');
+    const typed = { view: { question: { text: 'Hauptstadt?', options: [] } }, yourSeat: 0, result: null, legalMoves: [{ type: 'typed', text: '?' }] };
+    expect(formatQuestion(typed, askedQuestion(typed)!)).toContain('antwort <Text>');
+  });
+});
+
+describe('Formentabelle nur beim Tippen (Etappe 5)', () => {
+  const tool = formTableToolCode('la', 'Präsens', [''], ['es', 'est', 'sum'].map((f) => ({ label: f, cells: [{ forms: [f] }] })), 'es, est, sum');
+  const list = Array.from({ length: 30 }, (_, i): ChoiceItem => ({ kind: 'choice', id: `t-${i}`, question: 'Fülle die Tabelle aus.', correct: 'es, est, sum', wrong: ['a, b, c', 'd, e, f', 'g, h, i'], tool }));
+  const lernTools: Options = { lern: encodeLearnOption({ name: 'Formen', kind: 'choice', items: list }) };
+
+  it('„Mit Fragen“ stellt sie beim Wählen nicht', () => {
+    const hull = withQuiz(ticTacToe);
+    expect(hull.setup(2, lernTools, 'f').quiz.questions).toEqual([]);
+    expect(hull.setup(2, { ...lernTools, antworten: 'tippen' }, 'f').quiz.questions.length).toBeGreaterThan(0);
   });
 });
