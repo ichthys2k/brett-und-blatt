@@ -107,6 +107,76 @@ export const OPPONENTS: Record<OpponentId, OpponentDef> = {
       { id: 'grumpy-puff', name: 'Mürrisches Rauchwölkchen', weight: 1, maxInRow: 1, effects: [{ kind: 'grumble', amount: 6, times: 2 }] },
     ],
   },
+  snail: {
+    id: 'snail',
+    name: 'Schmollschnecke',
+    grummel: 34,
+    look: 'Blaugraue Schnecke mit großem gestreiftem Haus, Schmolllippe und langen Fühleraugen.',
+    moves: [
+      { id: 'retreat', name: 'Ins Haus verkriechen', weight: 3, maxInRow: 1, effects: [{ kind: 'calm', amount: 8 }] },
+      { id: 'slime-talk', name: 'Zähes Gemecker', weight: 3, maxInRow: 2, effects: [{ kind: 'grumble', amount: 8 }] },
+      { id: 'dawdle', name: 'Trödeln', weight: 2, maxInRow: 1, effects: [{ kind: 'tire', amount: 1 }, { kind: 'grumble', amount: 4 }] },
+    ],
+  },
+  goose: {
+    id: 'goose',
+    name: 'Zetergans',
+    grummel: 32,
+    look: 'Weiße Gans mit rotem Halstuch, langem gerecktem Hals und ausgebreitetem Flügel.',
+    moves: [
+      { id: 'hiss', name: 'Dreimal Zischen', weight: 3, maxInRow: 2, effects: [{ kind: 'grumble', amount: 3, times: 3 }] },
+      { id: 'honk', name: 'Großes Schnattern', weight: 3, maxInRow: 1, effects: [{ kind: 'grumble', amount: 5, all: true }] },
+      { id: 'neck-up', name: 'Hals recken', weight: 2, maxInRow: 1, effects: [{ kind: 'momentum', amount: 2 }, { kind: 'calm', amount: 4 }] },
+    ],
+  },
+  mole: {
+    id: 'mole',
+    name: 'Maulender Maulwurf',
+    grummel: 38,
+    look: 'Dunkelgrauer Maulwurf mit runder Brille und rosa Nase, der aus seinem Erdhügel schaut.',
+    moves: [
+      { id: 'maunder', name: 'Maulen', weight: 4, maxInRow: 2, effects: [{ kind: 'grumble', amount: 9 }] },
+      { id: 'dig-in', name: 'Eingraben', weight: 2, maxInRow: 1, effects: [{ kind: 'calm', amount: 7 }, { kind: 'momentum', amount: 1 }] },
+      { id: 'throw-dirt', name: 'Mit Erde werfen', weight: 2, maxInRow: 1, effects: [{ kind: 'distract', amount: 1 }, { kind: 'grumble', amount: 5 }] },
+    ],
+  },
+  sheep: {
+    id: 'sheep',
+    name: 'Jammerschaf',
+    grummel: 42,
+    look: 'Wolkiges Schaf mit hängenden Ohren, langem Schal und zerknülltem Taschentuch.',
+    moves: [
+      { id: 'lament', name: 'Herzzerreißend jammern', weight: 3, maxInRow: 2, effects: [{ kind: 'grumble', amount: 8 }] },
+      { id: 'sob-story', name: 'Lange Leidensgeschichte', weight: 2, maxInRow: 1, effects: [{ kind: 'tire', amount: 1, all: true }] },
+      { id: 'sniffle', name: 'Schniefen', weight: 3, maxInRow: 1, effects: [{ kind: 'calm', amount: 6 }, { kind: 'grumble', amount: 5 }] },
+    ],
+  },
+  peacock: {
+    id: 'peacock',
+    name: 'Angeberpfau',
+    grummel: 95,
+    look: 'Blauer Pfau mit Krönchen und einem riesigen Federrad voller Augenflecken.',
+    moves: [
+      { id: 'fan-out', name: 'Rad schlagen', weight: 2, maxInRow: 1, effects: [{ kind: 'momentum', amount: 1 }, { kind: 'calm', amount: 8 }] },
+      { id: 'brag', name: 'Angeben', weight: 3, maxInRow: 2, effects: [{ kind: 'grumble', amount: 12 }] },
+      { id: 'dazzle', name: 'Blenden', weight: 2, maxInRow: 1, effects: [{ kind: 'distract', amount: 1, all: true }, { kind: 'grumble', amount: 4, all: true }] },
+      { id: 'screech', name: 'Schrill kreischen', weight: 2, maxInRow: 1, effects: [{ kind: 'grumble', amount: 7, all: true }] },
+    ],
+  },
+  hatchling: {
+    id: 'hatchling',
+    name: 'Trotzküken',
+    grummel: 140,
+    look: 'Frisch geschlüpftes Drachenbaby mit Eierschale als Hut und trotzig verschränkten Ärmchen.',
+    cycle: ['no', 'pout', 'shell-rattle', 'no-no-no', 'tantrum'],
+    moves: [
+      { id: 'no', name: '„Nein!“', weight: 1, maxInRow: 1, effects: [{ kind: 'grumble', amount: 11 }] },
+      { id: 'pout', name: 'Schmollmund', weight: 1, maxInRow: 1, effects: [{ kind: 'calm', amount: 10 }, { kind: 'momentum', amount: 1 }] },
+      { id: 'shell-rattle', name: 'Mit der Schale klappern', weight: 1, maxInRow: 1, effects: [{ kind: 'distract', amount: 1, all: true }, { kind: 'grumble', amount: 4, all: true }] },
+      { id: 'no-no-no', name: '„Nein, nein, nein!“', weight: 1, maxInRow: 1, effects: [{ kind: 'grumble', amount: 4, times: 3 }] },
+      { id: 'tantrum', name: 'Trotzanfall', weight: 1, maxInRow: 1, effects: [{ kind: 'tire', amount: 1, all: true }, { kind: 'grumble', amount: 8, all: true }] },
+    ],
+  },
 };
 
 /** Gruppe, Grummel und Lärm je Spielerzahl (Index 0 = allein). Mit dem Bot abgestimmt. */

@@ -70,6 +70,27 @@ const EVENT_LIST: EventDef[] = [
       { id: 'wave', label: 'Freundlich winken: +3 Mut', boons: [{ kind: 'courage', amount: 3 }] },
     ],
   },
+  {
+    id: 'echo-cave', name: 'Die Echohöhle', text: 'In der Höhle antwortet jemand auf jedes Wort, nur etwas frecher.',
+    options: [
+      { id: 'joke', label: 'Einen Witz hineinrufen: eine neue Karte, −4 Mut', boons: [{ kind: 'card' }, { kind: 'courage', amount: -4 }] },
+      { id: 'sing', label: 'Leise singen: +6 Mut', boons: [{ kind: 'courage', amount: 6 }] },
+    ],
+  },
+  {
+    id: 'kite-tree', name: 'Der Drachen im Baum', text: 'Ein Papierdrachen hängt in den Zweigen, darunter wartet ein Mäusekind.',
+    options: [
+      { id: 'climb', label: 'Hochklettern: −6 Mut, +4 Mut höchstens', boons: [{ kind: 'courage', amount: -6 }, { kind: 'maxCourage', amount: 4 }] },
+      { id: 'shake', label: 'Am Stamm rütteln: +12 Knappen fallen heraus', boons: [{ kind: 'coins', amount: 12 }] },
+    ],
+  },
+  {
+    id: 'sleepy-baker', name: 'Die müde Bäckerin', text: 'Der Teig geht schon über, und die Bäckerin ist eingenickt.',
+    options: [
+      { id: 'knead', label: 'Beim Kneten helfen: ein Vorrat, +10 Knappen', boons: [{ kind: 'snack' }, { kind: 'coins', amount: 10 }] },
+      { id: 'wake', label: 'Sanft wecken: +8 Mut', boons: [{ kind: 'courage', amount: 8 }] },
+    ],
+  },
 ];
 
 export const EVENTS: Record<string, EventDef> = Object.fromEntries(EVENT_LIST.map((e) => [e.id, e]));

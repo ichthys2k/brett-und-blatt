@@ -3,7 +3,7 @@
  * Begegnungen laufen über den Regelkern aus `encounter.ts`.
  */
 import { Rng, type RngState } from '@brett-und-blatt/engine';
-import { BALANCE, FIGHTS, type FightKind } from './balance';
+import { ACTS, BALANCE, FIGHTS, FIGHTS_ACT2, type FightKind } from './balance';
 import { CARDS, cardDef, isUpgraded, UPGRADE_MARK } from './cards';
 import { applyMove as applyEncounterMove, createEncounter, legalMoves as encounterMoves } from './encounter';
 import { EVENTS, type Boon } from './events';
@@ -15,7 +15,9 @@ import type { EncounterEvent, EncounterState, EncounterView, HeroId, KeepsakeDef
 import { playerView as encounterView, sampleHidden as sampleEncounter } from './view';
 
 /** Erhöhen, sobald sich Regeln oder Stand so ändern, dass alte Läufe nicht mehr stimmen. */
-export const RUN_RULES_VERSION = 1;
+export const RUN_RULES_VERSION = 2;
+/** Stände der Fassung 1 (nur ein Akt) lassen sich unverändert zu Ende spielen. */
+const READABLE_VERSIONS = [1, RUN_RULES_VERSION];
 export const MAX_PLAYERS = 4;
 
 export interface RunPlayer {
@@ -59,6 +61,9 @@ export type RunPhase =
 export interface RunState {
   version: number;
   rng: RngState;
+  /** Aktueller Akt und Länge des Laufs; fehlen beide, ist es ein Lauf mit einem Akt. */
+  act?: number;
+  acts?: number;
   /** Reihen der Wegkarte. */
   map: MapNode[][];
   /** Feld, auf dem die Gruppe steht; `null` vor der ersten Wahl. */
@@ -98,6 +103,7 @@ export type RunEvent =
   | { type: 'upgraded'; seat: number; card: string }
   | { type: 'healed'; seat: number; amount: number }
   | { type: 'chose'; seat: number; event: string; option: string }
+  | { type: 'act'; act: number }
   | { type: 'run-end'; outcome: 'won' | 'lost' };
 
 export interface RunConfig {
@@ -132,7 +138,7 @@ export function createRun(config: RunConfig, seed: string): RunState {
   const choosing = config.players.some((p) => p.hero === undefined);
   const map = createMap(rng);
   return {
-    version: RUN_RULES_VERSION, rng: rng.state, map, position: null, players, seenEvents: [],
+    version: RUN_RULES_VERSION, rng: rng.state, act: 1, acts: ACTS, map, position: null, players, seenEvents: [],
     phase: choosing ? { kind: 'heroes', done: config.players.map((p) => p.hero !== undefined) } : { kind: 'map', votes: players.map(() => null) },
     outcome: null,
   };
@@ -143,7 +149,7 @@ export function loadRun(data: string | unknown): { ok: true; state: RunState } |
   try {
     const state = (typeof data === 'string' ? JSON.parse(data) : structuredClone(data)) as RunState;
     if (typeof state !== 'object' || state === null || typeof state.version !== 'number') return { ok: false, reason: 'broken' };
-    if (state.version !== RUN_RULES_VERSION) return { ok: false, reason: 'version' };
+    if (!READABLE_VERSIONS.includes(state.version)) return { ok: false, reason: 'version' };
     const sound =
       Array.isArray(state.rng) && state.rng.length === 4 && Array.isArray(state.map) && typeof state.phase?.kind === 'string' &&
       Array.isArray(state.players) && state.players.length >= 1 && state.players.length <= MAX_PLAYERS &&
@@ -290,7 +296,8 @@ export function fightKind(node: Pick<MapNode, 'row' | 'type'>): FightKind {
 function startFight(ctx: Ctx, kind: FightKind): void {
   const { players } = ctx.state;
   const count = players.length;
-  const base = ctx.rng.pick(FIGHTS[kind]);
+  const second = (ctx.state.act ?? 1) > 1;
+  const base = ctx.rng.pick((second ? FIGHTS_ACT2 : FIGHTS)[kind]);
   const solo = kind === 'trial' || kind === 'guardian';
   const size = solo ? base.length : Math.min(5, base.length + count - 1);
   const opponents = Array.from({ length: size }, (_, i) => base[i % base.length]!);
@@ -299,8 +306,8 @@ function startFight(ctx: Ctx, kind: FightKind): void {
     {
       players: players.map((p) => ({ hero: p.hero, courage: p.courage, maxCourage: p.maxCourage, deck: p.deck, keepsakes: p.keepsakes, snacks: p.snacks })),
       opponents,
-      grummelPercent: scale.grummel[count - 1]!,
-      loudnessPercent: scale.loudness[count - 1]!,
+      grummelPercent: Math.round((scale.grummel[count - 1]! * (second ? BALANCE.act2.grummel[count - 1]! : 100)) / 100),
+      loudnessPercent: Math.round((scale.loudness[count - 1]! * (second ? BALANCE.act2.loudness[count - 1]! : 100)) / 100),
     },
     String(ctx.rng.next()),
   );
@@ -318,7 +325,7 @@ function afterFight(ctx: Ctx, kind: FightKind, encounter: EncounterState): void 
     player.courage = encounter.players[seat]!.courage;
     player.snacks = [...encounter.players[seat]!.snacks];
   });
-  if (kind === 'guardian') return end(ctx, 'won');
+  if (kind === 'guardian') return (state.act ?? 1) < (state.acts ?? 1) ? nextAct(ctx) : end(ctx, 'won');
   const cards = state.players.map((player, seat) => {
     heal(ctx, seat, BALANCE.breather + keepsakeSum(player, 'healAfterWin'));
     coins(ctx, seat, BALANCE.coins[kind] + keepsakeSum(player, 'coinsAfterWin'));
@@ -328,6 +335,22 @@ function afterFight(ctx: Ctx, kind: FightKind, encounter: EncounterState): void 
     }
     if (ctx.rng.chance(BALANCE.snackPercent / 100)) randomSnack(ctx, seat);
     return rewardOffer(player.hero, ctx.rng, kind === 'trial' ? 50 : 15);
+  });
+  state.phase = { kind: 'reward', cards, done: waiting(state.players.length) };
+}
+
+/** Zwischen den Akten: voller Mut, ein Andenken, eine seltene Karte zur Wahl und eine neue Wegkarte. */
+function nextAct(ctx: Ctx): void {
+  const { state } = ctx;
+  state.act = (state.act ?? 1) + 1;
+  state.map = createMap(ctx.rng);
+  state.position = null;
+  ctx.events.push({ type: 'act', act: state.act });
+  const cards = state.players.map((player, seat) => {
+    heal(ctx, seat, player.maxCourage);
+    const keepsake = freeKeepsakes(ctx, seat)[0];
+    if (keepsake) gain(ctx, seat, 'keepsake', keepsake);
+    return rewardOffer(player.hero, ctx.rng, 100);
   });
   state.phase = { kind: 'reward', cards, done: waiting(state.players.length) };
 }

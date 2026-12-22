@@ -49,11 +49,12 @@ function dragonEggLines(game: GameMessage, view: RunView): string[] {
   const me = game.yourSeat;
   const { phase } = view;
   const row = view.position === null ? 0 : nodeById(view.map, view.position).row + 1;
+  const act = (view.acts ?? 1) > 1 ? `Akt ${view.act} · ` : '';
   if (phase.kind === 'encounter') {
     const { encounter } = phase;
     const hand = me === null ? [] : (encounter.players[me]?.hand ?? []);
     return [
-      `Reihe ${row} von ${view.map.length} · Runde ${encounter.round}`,
+      `${act}Reihe ${row} von ${view.map.length} · Runde ${encounter.round}`,
       ...encounter.foes.map((foe, i) =>
         foe.grummel <= 0 ? `${foeName(encounter.foes, i)} lacht mit` : `${foeName(encounter.foes, i)}: Grummel ${foe.grummel} · ${intentText(foe)}`,
       ),
@@ -72,7 +73,7 @@ function dragonEggLines(game: GameMessage, view: RunView): string[] {
       : phase.kind === 'event'
         ? EVENTS[phase.event]!.text
         : { heroes: 'Wer geht mit? Jede Person wählt einen Helden.', map: 'Wohin? Die Mehrheit entscheidet.', reward: 'Eine neue Karte?', treasure: 'Ein Schatz', campfire: 'Lagerfeuer', merchant: 'Die Händlerin' }[phase.kind];
-  const here = view.position === null ? 'Am Anfang des Weges' : `Reihe ${row} von ${view.map.length}: ${NODE_NAMES[nodeById(view.map, view.position).type]}`;
+  const here = view.position === null ? `${act}Am Anfang des Weges` : `${act}Reihe ${row} von ${view.map.length}: ${NODE_NAMES[nodeById(view.map, view.position).type]}`;
   return [here, title, ...party];
 }
 
