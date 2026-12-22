@@ -6,14 +6,14 @@
 import { isCard, spotKey, type CardObject, type Spot, type TableSpec } from '@brett-und-blatt/engine';
 import { cardImage } from '@brett-und-blatt/tisch3d';
 import { dragTilt, math, usePointerDrag } from '@brett-und-blatt/ui';
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 /** Ab so vielen Knöpfen (Reizwerte im Skat) zeigt die Leiste nur die ersten und „weitere“ zum Aufklappen. */
 const MANY_CHOICES = 8;
 /** So weit nach oben (px) muss eine Karte gezogen werden, damit sie als ausgespielt gilt. */
 const PLAY_DISTANCE = 56;
 
-export function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }; onTap: (spot: Spot) => void }) {
+export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }; onTap: (spot: Spot) => void; /** Zeiger, Fokus oder Zug in der eigenen Hand (für den Zeiger am Tisch). */ onBusy?: (busy: boolean) => void }) {
   const [allChoices, setAllChoices] = useState(false);
   const hand = spec.zones.find((z) => z.kind === 'hand');
   const lit = new Set(selection.lit.map(spotKey));
@@ -30,13 +30,20 @@ export function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection
     },
   });
   const startY = dragState.startPoint.y;
+  const [over, setOver] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const busy = over || focused || dragState.isDragging;
+  useEffect(() => {
+    onBusy?.(busy);
+  }, [busy, onBusy]);
+  useEffect(() => () => onBusy?.(false), [onBusy]);
   if (!hand && buttons.length === 0 && !spec.hint) return null;
   const middle = (cards.length - 1) / 2;
   const turn = Math.min(3, 30 / Math.max(1, cards.length));
   return (
     <div className="bub-3d-hand" aria-label="Deine Hand">
       {spec.hint && <p className="bub-3d-hint">{spec.hint}</p>}
-      <div className="bub-3d-fan" data-idle={cards.every((o) => !lit.has(spotKey(o.spot)) && !picked.has(spotKey(o.spot))) || undefined}>
+      <div className="bub-3d-fan" onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={(e) => setFocused(e.target.matches(':focus-visible'))} onBlur={() => setFocused(false)} data-idle={cards.every((o) => !lit.has(spotKey(o.spot)) && !picked.has(spotKey(o.spot))) || undefined}>
         {cards.map((o, i) => {
           const key = spotKey(o.spot);
           const playable = lit.has(key) || picked.has(key);
