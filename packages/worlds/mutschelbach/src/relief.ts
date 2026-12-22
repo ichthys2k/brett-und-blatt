@@ -33,6 +33,12 @@ export interface Relief {
   y(x: number, z: number): number;
   /** Steigung (Höhe je Meter) bei `(x, z)`, größte Richtung. */
   steigung(x: number, z: number): number;
+  /** Vom Welt-Editor überschriebene Bodenart bei `(x, z)` (Terraforming) oder `null`. */
+  boden?(x: number, z: number): 'wiese' | 'acker' | 'sand' | 'fels' | 'weg' | null;
+  /** Hat das Rechteck (Meter) bearbeitetes Gelände? Dort baut die Bühne ein feineres Netz. */
+  bearbeitet?(x0: number, z0: number, x1: number, z1: number): boolean;
+  /** Zählt Änderungen; ändert sie sich, baut die Bühne das Gelände neu. */
+  version?: number;
 }
 
 /** Baut das Relief für einen Seed; Ergebnisse sind rein und ohne Zwischenspeicher. */

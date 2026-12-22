@@ -25,3 +25,7 @@ Werkzeuge 1 bis 7 (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße w
 ## Standardstadt für alle (21.12.2026)
 
 Der Betreiber kann einen Bau im Editor „Für alle veröffentlichen“ (Betreiber-Schlüssel, siehe `docs/betreiber.md`); `loadWorldUi` holt ihn vor dem Laden der Mehrspieler-Welt (`apps/web/src/lib/weltbauAnbindung.ts`, `weltbauStandard.ts`), damit alle dieselbe Stadt sehen. Ohne veröffentlichten Stand gelten die lokalen Änderungen des Geräts. „Stand aller laden“ holt den veröffentlichten Bau zum Weiterbauen. Die Entwurfsbegehung `#/mutschelbach` zeigt weiter nur die eigenen Änderungen. Ändert sich der Generator, bleibt der Bau an die Basis `mutschelbach-1` gebunden.
+
+## Terraforming (22.12.2026, Kern)
+
+`packages/weltbau/src/gelaende.ts`: Änderungen am Gelände liegen als optionales Feld `gelaende` im Dokument (nur Unterschiede zur Höhenfunktion `relief.ts`, Meterraster, Blöcke zu 32 × 32 Punkten, höchstens 1800 Blöcke, Höhe 5-cm-Stufen, Gesamthöhe −20 bis 160 m). Werkzeuge der Pinsel-API: Heben, Senken, Glätten, Einebnen (auf die Höhe unter dem Zeiger), Boden malen/löschen, Rampe zwischen zwei Punkten; Größe, Stärke und weicher Rand sind Parameter, Rückgängig über `Strich`. Die Welt bekommt das Feld über `reliefMitFeld` + `mitRelief`; Bäume (`from: 'wald'`) wachsen mit, Stadt und Bauten bleiben auf ihrer Höhe. Noch offen: Bedienelemente und Gelände-Anzeige im Editor, Rampen/Bauten auf geändertem Boden (Stadt liegt auf Höhe 0).

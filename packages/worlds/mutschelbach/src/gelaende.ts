@@ -11,16 +11,28 @@ import { bodenAt, type Boden } from './umland';
 /** Kantenlänge einer Gelände-Kachel in Metern. */
 export const KACHEL = 64;
 /** Erlaubte Gitterweiten (Meter), fein nach grob; `KACHEL` muss durch sie teilbar sein. */
-export const STUFEN = [2, 4, 8, 16] as const;
+export const STUFEN = [1, 2, 4, 8, 16] as const;
 export type Stufe = (typeof STUFEN)[number];
+
+/** Stufen nach Entfernung (ohne das Meterraster der Feinarbeit). */
+const GROBSTUFEN = [2, 4, 8, 16] as const;
 
 /** Entfernungen (Meter), bis zu denen eine Stufe gilt. */
 export const STUFEN_BIS: readonly number[] = [110, 260, 480, Infinity];
 
+/** Entfernung, bis zu der bearbeitetes Gelände im Meterraster gezeichnet wird (Feinarbeit des Welt-Editors). */
+export const FEIN_BIS = 70;
+
+/** Stufe einer Kachel: nah an bearbeitetem Gelände Meterraster (Stufe 1), sonst nach Entfernung. */
+export function kachelStufe(relief: Relief, cx: number, cz: number, entfernung: number): Stufe {
+  if (entfernung < FEIN_BIS && relief.bearbeitet?.(cx * KACHEL, cz * KACHEL, (cx + 1) * KACHEL, (cz + 1) * KACHEL)) return 1;
+  return stufeFuer(entfernung);
+}
+
 /** Welche Stufe gehört zu einer Entfernung? */
 export function stufeFuer(entfernung: number): Stufe {
   const i = STUFEN_BIS.findIndex((bis) => entfernung < bis);
-  return STUFEN[i < 0 ? STUFEN.length - 1 : i]!;
+  return GROBSTUFEN[i < 0 ? GROBSTUFEN.length - 1 : i]!;
 }
 
 export interface KachelNetz {
@@ -92,7 +104,7 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
     const mz = (az + bz + czp) / 3;
     const my = (ay + by + cy) / 3;
     const licht = 0.94 + 0.12 * hash2(seed + 61, Math.round(mx * 4), Math.round(mz * 4));
-    return farbe(bodenAt(seed, mx, mz, my, steigung), my, licht);
+    return farbe(relief.boden?.(mx, mz) ?? bodenAt(seed, mx, mz, my, steigung), my, licht);
   };
   for (let j = 0; j < n; j += 1) {
     for (let i = 0; i < n; i += 1) {

@@ -9,3 +9,4 @@ export * from './gebaeude';
 export * from './hex';
 export * from './strassen';
 export * from './katalog';
+export * from './gelaende';

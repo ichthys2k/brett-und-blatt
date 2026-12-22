@@ -30,6 +30,7 @@ import { stadtFensterFuer, stadtOrtAuskunft } from '../../lib/stadtOrte';
 import { tischOrtVonSpiel, tischZaehlWelten } from '../../lib/stadtTische';
 import { stadtRueckwegMerken } from '../../lib/stadtRueckweg';
 import { StadtFenster, useStadtFenster } from '../stadt/StadtFenster';
+import { TurnierBand } from '../stadt/TurnierBand';
 import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
 import { openPartyDialog } from '../PartyBar';
 import { useRoomVoice } from '../../components/RoomVoice';
@@ -716,6 +717,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         <StadtFenster
           ziel={stadtFenster.ziel}
           onClose={stadtFenster.close}
+          onWeg={(ankunft) => {
+            stadtRueckwegMerken(ankunft);
+            connection?.leave();
+          }}
+        />
+      )}
+      {stadt && (
+        <TurnierBand
           onWeg={(ankunft) => {
             stadtRueckwegMerken(ankunft);
             connection?.leave();

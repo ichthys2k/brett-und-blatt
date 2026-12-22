@@ -5,6 +5,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsLinkRow, KnsList, KnsL
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
+import { CLASSES_KEY } from '../../lib/classFlags';
 import { LOGIN_EMOJIS, loadSchoolClasses, adoptClassPass, adoptRescuedPass, askTeacher, openRescue, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
 import { hideRescueCode, navigate, paths } from '../../lib/router';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from '../ConsoleCodeEntry';
@@ -92,7 +93,7 @@ function ClassFaces({ code }: { code: string }) {
     setError(null);
     try {
       const pass = await openClassLogin(code, chosen.login, emoji);
-      if (!adoptClassPass(pass)) throw new Error(t('classLogin.full'));
+      if (!adoptClassPass(pass, { [CLASSES_KEY]: JSON.stringify([{ code, name: faces?.name ?? '', at: Date.now() }]) })) throw new Error(t('classLogin.full'));
     } catch (failure) {
       setError(isPassError(failure) ? failure.message : failure instanceof Error && failure.message ? failure.message : t('classLogin.failed'));
       setRound((r) => r + 1);
