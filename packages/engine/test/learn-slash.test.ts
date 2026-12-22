@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { deriveItems, type LearnItem } from '../src/anki/learnItems.ts';
-import { checkTypedChoice } from '../src/math/answer.ts';
-import { Rng } from '../src/index.ts';
+import { deriveItems, type LearnItem } from '../src/anki/learnItems';
+import { checkTypedChoice } from '../src/math/answer';
+import { Rng } from '../src/index';
 
 const choice = (id: string, correct: string, wrong: string[]): LearnItem => ({ id, kind: 'choice', question: `Frage ${id}`, correct, wrong, tags: [] }) as unknown as LearnItem;
 
