@@ -3,6 +3,8 @@ import {
   BASE_INCOME,
   BENCH_SIZE,
   BONDS,
+  CAROUSEL_COSTS,
+  CAROUSEL_EVERY,
   COACH_IDS,
   COACH_VALUES,
   copiesOf,
@@ -12,6 +14,7 @@ import {
   FIGURE_IDS,
   FIGURES,
   interestOf,
+  isCarouselRound,
   ITEM_IDS,
   MAX_ACTIONS,
   MAX_LEVEL,
@@ -43,7 +46,7 @@ import { simulate, TICKS_PER_SECOND, type Film, type Lineup, type Side, type Sid
  * werden erst nach dem Film verbucht, damit die Rangliste den Ausgang nicht vorwegnimmt.
  */
 
-export type Phase = 'pick' | 'plan' | 'fight' | 'finished';
+export type Phase = 'pick' | 'carousel' | 'plan' | 'fight' | 'finished';
 export interface Spot {
   zone: 'bench' | 'field';
   /** Bank 0–7; Feld: Reihe × 7 + Spalte, Reihe 0 ist vorn am Gegner. */
@@ -81,8 +84,26 @@ export type PlanAction =
   /** `skipFilm`: Dieser Platz braucht den Film nicht (Bots), niemand muss dann auf ihn warten. */
   | { type: 'ready'; skipFilm?: true };
 
+/** Eine Figur in der Mitte des Karussells, mit ihrem Ausrüstungsteil. */
+export interface CarouselOffer {
+  figure: FigureId;
+  item: ItemId;
+  /** null: liegt noch da. */
+  takenBy: SeatId | null;
+}
+/** Das Karussell liegt offen in der Mitte: Alles darin sehen alle. */
+export interface Carousel {
+  offers: CarouselOffer[];
+  /** Reihenfolge der Wahl: wer am wenigsten Mut hat, zuerst. */
+  order: SeatId[];
+  /** Stelle in `order`, die gerade wählt. */
+  turn: number;
+}
+
 export type TafelrundeMove =
   | { type: 'coach'; coach: CoachId }
+  /** Im Karussell eine Figur nehmen. */
+  | { type: 'take'; slot: number }
   | PlanAction
   /** Mehrere Handlungen auf einmal (Bots; spart online Nachrichten). */
   | { type: 'batch'; actions: PlanAction[] }
@@ -155,6 +176,8 @@ export interface TafelrundeState {
   pool: number[];
   pairs: Pairing[];
   fights: Fight[];
+  /** Nur in der Phase „carousel“. */
+  carousel: Carousel | null;
   /** null: ohne Uhr. */
   planMs: number | null;
   rng: RngState;
@@ -168,6 +191,8 @@ const FILM_PAUSE_MS = 6_000;
 /** Schaut kein lebender Platz zu (nur Bots übrig), geht es schneller weiter. */
 const UNWATCHED_FILM_MS = 8_000;
 const PICK_MS = 45_000;
+/** Bedenkzeit je Wahl im Karussell (nur mit Planungszeit). */
+const CAROUSEL_MS = 20_000;
 
 export const sameSpot = (a: Spot, b: Spot): boolean => a.zone === b.zone && a.index === b.index;
 export const unitAt = (units: readonly OwnedUnit[], spot: Spot): OwnedUnit | undefined => units.find((u) => sameSpot(u.at, spot));
@@ -253,6 +278,7 @@ export function setup(seats: number, options: Options, seed: string): Tafelrunde
     pool: FIGURE_IDS.map((id) => POOL_COPIES[FIGURES[id].cost - 1]!),
     pairs: [],
     fights: [],
+    carousel: null,
     planMs: seconds === 'none' ? null : Number(seconds) * 1000,
     rng: Rng.fromSeed(seed, 'tafelrunde').state,
   };
@@ -345,6 +371,84 @@ function drawPairs(state: TafelrundeState, rng: Rng): Pairing[] {
 export function bondIncome(units: readonly OwnedUnit[]): number {
   const orchard = countBonds(fieldUnits(units).map((u) => u.figure)).find((b) => b.bond === 'orchard');
   return orchard && orchard.step > 0 ? BONDS.orchard.values[orchard.step - 1]! : 0;
+}
+
+/** Figur der gewünschten Kostenstufe aus dem Vorrat; ist sie leer, die nächstliegende. */
+function drawCarouselFigure(state: TafelrundeState, cost: number, rng: Rng): FigureId | null {
+  for (const tier of [1, 2, 3, 4, 5].sort((a, b) => Math.abs(a - cost) - Math.abs(b - cost) || a - b)) {
+    const stock = FIGURE_IDS.flatMap((id, i) => (FIGURES[id].cost === tier && state.pool[i]! > 0 ? [id] : []));
+    if (stock.length === 0) continue;
+    const figure = rng.pick(stock);
+    state.pool[poolIndex(figure)]!--;
+    return figure;
+  }
+  return null;
+}
+
+/** Legt eine Figur mehr in die Mitte, als gewählt wird, damit auch die Letzten noch eine Wahl haben. */
+function openCarousel(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
+  const round = state.round + 1;
+  const living = livingSeats(state);
+  const cost = CAROUSEL_COSTS[Math.min(CAROUSEL_COSTS.length, round / CAROUSEL_EVERY) - 1]!;
+  const offers: CarouselOffer[] = [];
+  for (let i = 0; i <= living.length; i++) {
+    const figure = drawCarouselFigure(state, cost, rng);
+    if (figure) offers.push({ figure, item: rng.pick(ITEM_IDS), takenBy: null });
+  }
+  if (offers.length === 0) return startRound(state, rng, events);
+  const order = rng.shuffle(living).sort((a, b) => state.players[a]!.courage - state.players[b]!.courage || state.players[a]!.wins - state.players[b]!.wins);
+  state.phase = 'carousel';
+  state.carousel = { offers, order, turn: 0 };
+  events.push({ type: 'carouselStart', round });
+}
+
+/** Unberührtes geht zurück in den Vorrat, dann beginnt die Runde. */
+function closeCarousel(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
+  for (const offer of state.carousel?.offers ?? []) if (offer.takenBy === null) putBack(state, offer.figure, 1);
+  state.carousel = null;
+  startRound(state, rng, events);
+}
+
+/**
+ * Was mit einer genommenen Figur geschieht: auf die Bank (oder sie vervollständigt drei gleiche), bei voller Bank aufs
+ * Feld, und ist auch dort kein Platz, wird sie zu Mutscheln und nur die Ausrüstung bleibt.
+ */
+export function takeTarget(hand: Pick<Hand, 'units' | 'level'>, figure: FigureId): 'bench' | 'field' | 'sold' {
+  if (freeBench(hand.units) >= 0 || hand.units.filter((u) => u.figure === figure && u.stars === 1).length >= 2) return 'bench';
+  return fieldUnits(hand.units).length < hand.level ? 'field' : 'sold';
+}
+
+function takeOffer(state: TafelrundeState, slot: number, rng: Rng, events: GameEvent[]): void {
+  const carousel = state.carousel!;
+  const seat = carousel.order[carousel.turn]!;
+  const { figure, item } = carousel.offers[slot]!;
+  const p = state.players[seat]!;
+  state.carousel = { ...carousel, offers: carousel.offers.map((o, i) => (i === slot ? { ...o, takenBy: seat } : o)), turn: carousel.turn + 1 };
+  events.push({ type: 'taken', seat, figure, item });
+  const target = takeTarget(p, figure);
+  if (target === 'sold') {
+    const gold = sellValue(figure, 1);
+    p.gold += gold;
+    p.items = [...p.items, item];
+    putBack(state, figure, 1);
+    events.push({ type: 'sold', seat, figure, gold });
+  } else {
+    const free = freeBench(p.units);
+    const at: Spot = target === 'field' ? { zone: 'field', index: suggestedCell(p.units, figure) } : { zone: 'bench', index: free < 0 ? BENCH_SIZE : free };
+    const uid = p.nextUid++;
+    p.units = [...p.units, { uid, figure, stars: 1, item, at }];
+    merge(p, seat, events);
+    // Bei voller Bank kann die neue Figur beim Zusammenlegen die bleibende sein: Sie rückt auf einen freien Platz.
+    p.units = p.units.map((u) => (u.at.zone === 'bench' && u.at.index >= BENCH_SIZE ? { ...u, at: { zone: 'bench', index: freeBench(p.units) } } : u));
+  }
+  if (state.carousel.turn >= state.carousel.order.length) closeCarousel(state, rng, events);
+}
+
+/** Wer die Zeit verstreichen lässt, bekommt die Figur, die ihm am meisten bringt: eine eigene Art, sonst die erste. */
+export function autoSlot(state: { carousel: Carousel | null }, units: readonly OwnedUnit[]): number {
+  const offers = state.carousel?.offers ?? [];
+  const own = offers.findIndex((o) => o.takenBy === null && units.some((u) => u.figure === o.figure && u.stars < 3));
+  return own >= 0 ? own : offers.findIndex((o) => o.takenBy === null);
 }
 
 function startRound(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
@@ -503,11 +607,16 @@ function endFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
   if (out.length > 0) eliminate(state, out, rng, events);
   if (finishIfDecided(state, events)) return;
   state.fights = state.fights.map((f) => ({ ...f, film: null }));
-  startRound(state, rng, events);
+  if (isCarouselRound(state.round + 1)) openCarousel(state, rng, events);
+  else startRound(state, rng, events);
 }
 
 export function currentPlayers(state: TafelrundeState): Actor[] {
   if (state.phase === 'finished') return [];
+  if (state.phase === 'carousel') {
+    const picker = state.carousel!.order[state.carousel!.turn]!;
+    return state.planMs === null ? [picker] : [picker, 'system'];
+  }
   const open = livingSeats(state).filter((seat) => !state.players[seat]!.ready);
   if (state.phase === 'fight') return [...open, 'system'];
   return state.planMs === null ? open : [...open, 'system'];
@@ -521,9 +630,11 @@ function filmMs(state: TafelrundeState): number {
 export function systemDelayMs(state: TafelrundeState): number {
   if (state.phase === 'pick') return state.planMs === null ? 0 : PICK_MS;
   if (state.phase === 'plan') return state.planMs ?? 0;
+  if (state.phase === 'carousel') return state.planMs === null ? 0 : CAROUSEL_MS;
   return state.phase === 'fight' ? filmMs(state) : 0;
 }
-export const systemTimerKey = (state: TafelrundeState): string => `${state.phase}:${state.round}`;
+/** Im Karussell läuft die Uhr je Wahl neu. */
+export const systemTimerKey = (state: TafelrundeState): string => `${state.phase}:${state.round}${state.phase === 'carousel' ? `:${state.carousel!.turn}` : ''}`;
 
 // ---------------------------------------------------------------- Züge
 
@@ -556,6 +667,7 @@ export function legalMoves(state: TafelrundeState, actor: Actor): TafelrundeMove
   if (actor === 'system') return [{ type: 'close' }];
   if (state.phase === 'pick') return COACH_IDS.map((coach) => ({ type: 'coach', coach }));
   if (state.phase === 'fight') return [{ type: 'next' }];
+  if (state.phase === 'carousel') return state.carousel!.offers.flatMap((o, slot) => (o.takenBy === null ? [{ type: 'take' as const, slot }] : []));
   return listActions(state.players[actor]!);
 }
 
@@ -571,8 +683,11 @@ export function isLegal(state: TafelrundeState, actor: Actor, move: TafelrundeMo
   if (actor === 'system') return move.type === 'close';
   if (state.phase === 'pick') return move.type === 'coach' && COACH_IDS.includes(move.coach);
   if (state.phase === 'fight') return move.type === 'next';
+  // Das Karussell steht unter demselben Namen in der Sicht.
+  if (state.phase === 'carousel') return move.type === 'take' && Number.isInteger(move.slot) && state.carousel?.offers[move.slot]?.takenBy === null;
   switch (move.type) {
     case 'coach':
+    case 'take':
     case 'next':
     case 'close':
       return false;
@@ -671,8 +786,15 @@ export function applyMove(state: TafelrundeState, actor: Actor, move: Tafelrunde
   switch (move.type) {
     case 'close':
       // Wer keinen Spielleiter gewählt hat, bekommt einen zugelost.
+      if (next.phase === 'carousel') {
+        takeOffer(next, autoSlot(next, next.players[next.carousel!.order[next.carousel!.turn]!]!.units), rng, events);
+        break;
+      }
       if (next.phase === 'pick') for (const p of next.players) p.coach ??= rng.pick(COACH_IDS);
       advance();
+      break;
+    case 'take':
+      takeOffer(next, move.slot, rng, events);
       break;
     case 'coach':
       next.players[actor as SeatId]!.coach = move.coach;
@@ -688,6 +810,17 @@ export function applyMove(state: TafelrundeState, actor: Actor, move: Tafelrunde
       next.players[actor as SeatId]!.courage = 0;
       // Aufgeben heißt immer: letzter der noch Mitspielenden.
       eliminate(next, [actor as SeatId], rng, events);
+      if (next.phase === 'carousel') {
+        // Wer geht, fällt aus der Reihenfolge.
+        const { order, turn } = next.carousel!;
+        const at = order.indexOf(actor as SeatId);
+        next.carousel = { ...next.carousel!, order: order.filter((s) => s !== actor), turn: at >= 0 && at < turn ? turn - 1 : turn };
+        if (finishIfDecided(next, events)) {
+          for (const offer of next.carousel.offers) if (offer.takenBy === null) putBack(next, offer.figure, 1);
+          next.carousel = null;
+        } else if (next.carousel.turn >= next.carousel.order.length) closeCarousel(next, rng, events);
+        break;
+      }
       if (!finishIfDecided(next, events) && next.phase !== 'fight' && allReady()) advance();
       break;
     default:
@@ -703,6 +836,7 @@ export function resignMove(state: TafelrundeState, seat: SeatId): TafelrundeMove
 }
 
 export function timeoutMove(state: TafelrundeState, seat: SeatId): TafelrundeMove {
+  if (state.phase === 'carousel') return { type: 'take', slot: autoSlot(state, state.players[seat]!.units) };
   if (state.phase === 'pick') return { type: 'coach', coach: COACH_IDS[seat % COACH_IDS.length]! };
   return state.phase === 'plan' ? { type: 'ready' } : { type: 'next' };
 }
@@ -717,7 +851,7 @@ export function rankedPlaces(state: TafelrundeState): (number | null)[] | null {
 }
 
 /** Was jemand kauft und umstellt, geht die anderen nichts an; Ablauf und Ausscheiden sehen alle. */
-const PUBLIC_EVENTS = new Set(['planStart', 'fightStart', 'fightEnd', 'eliminated', 'gameOver', 'ready', 'coachPicked', 'levelUp']);
+const PUBLIC_EVENTS = new Set(['planStart', 'fightStart', 'fightEnd', 'eliminated', 'gameOver', 'ready', 'coachPicked', 'levelUp', 'carouselStart', 'taken']);
 export function eventView(event: GameEvent, seat: SeatId | 'spectator'): GameEvent | null {
   return PUBLIC_EVENTS.has(event.type) || event.seat === seat ? event : null;
 }

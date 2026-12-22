@@ -15,6 +15,7 @@ Eigenes Aufstellspiel (Genre Auto-Battler) in der Welt von Brett & Blatt: Figure
 - **Wettstreit:** Die Figuren werfen von allein mit Schneebällen; wer keine Trockenheit mehr hat, ist nass. Höchstens 30 Sekunden, ab 20 Sekunden schneit es.
 - **Mut:** 100 zu Beginn. Wer verliert, büßt Mut ein; bei 0 ist Schluss, Plätze 1 bis 8.
 - **Runden 1–3** gehen gegen Schneefiguren und bringen Ausrüstung.
+- **Karussell:** Vor Runde 6, 12, 18 … liegen Figuren mit je einer Ausrüstung offen in der Mitte, eine mehr als Plätze im Spiel. Wer am wenigsten Mut hat, nimmt zuerst (bei Gleichstand: weniger Siege, dann das Los). Die Kostenstufe steigt: 2, 3, 4, 4, 5 (`CAROUSEL_COSTS`). Die Figur geht auf die Bank, bei voller Bank aufs Feld; ist beides voll, gibt es ihren Wert in Mutscheln und die Ausrüstung in den Vorrat. Nicht Genommenes geht zurück in den Vorrat. Mit Planungszeit hat jede Wahl 20 Sekunden, danach wählt die Spielleitung; ohne Uhr wird gewartet.
 
 Alle Zahlen stehen in `src/data.ts`.
 
@@ -61,10 +62,9 @@ Vor dem Einschalten offen: Datenschutztext (Klasse, öffentliche Liste, Freundes
 
 ## Offene Etappen
 
-1. **Karussell:** gemeinsame Auswahlrunde, Letzte wählen zuerst.
-2. **Verstärkungen:** dauerhafte Vorteile zur Wahl in bestimmten Runden.
-3. **Lernmodus:** Lernstoff bringt Zusatz-Mutscheln (Quiz-Hülle oder eigene Frage in der Planung).
-4. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
+1. **Verstärkungen:** dauerhafte Vorteile zur Wahl in bestimmten Runden.
+2. **Lernmodus:** Lernstoff bringt Zusatz-Mutscheln (Quiz-Hülle oder eigene Frage in der Planung).
+3. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
 
 ## Bekannte Grenzen
 
