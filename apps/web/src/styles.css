@@ -799,8 +799,11 @@ body {
   min-height: 320px;
   border-radius: 1rem;
   overflow: hidden;
-  touch-action: none;
   outline: none;
+}
+/* Wischen dreht den Blick statt zu scrollen – außer auf der Fragefläche, die selbst scrollt. */
+.bub-3d-table > :not(.bub-3d-question) {
+  touch-action: none;
 }
 .bub-3d-table:focus-visible {
   box-shadow: 0 0 0 3px var(--color-accent, #e6b450);
@@ -830,6 +833,48 @@ body {
   place-items: center;
   height: 100%;
   opacity: 0.8;
+}
+/* Lernfrage über dem 3D-Tisch (#2216): oben rechts, am Handy über die ganze Breite; die Leisten unten bleiben frei. */
+.bub-3d-question {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: min(22rem, calc(100% - 0.8rem));
+  max-height: calc(100% - 4.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.bub-3d-question > * {
+  flex: none;
+}
+.bub-3d-question-card,
+.bub-3d-question .bub-quiz-dock {
+  padding: 0.5rem;
+  border: 2px solid var(--color-accent, #e6b450);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: center;
+}
+.bub-3d-question .bub-quiz-dock {
+  position: static;
+  max-height: none;
+}
+.bub-3d-question .bub-quiz-ready {
+  display: flex;
+}
+.bub-3d-question-toggle {
+  min-height: 44px;
+}
+@media (orientation: portrait) {
+  .bub-3d-question {
+    max-height: 55%;
+  }
 }
 .bub-3d-tools {
   position: absolute;

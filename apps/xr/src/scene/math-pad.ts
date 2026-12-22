@@ -13,6 +13,9 @@ export const MATH_PAD_ROWS: string[][] = [
 /** Eigene Tasten für Vergleichsaufgaben (Format `zeichen`, #1392): Die Antwort ist immer genau eines der drei Zeichen. */
 export const SIGN_PAD_ROW: string[] = ['<', '=', '>', '⌫'];
 
+/** Satz- und Rechenzeichen unter den Buchstaben, für Antworten, die sonst ein Werkzeug baut (Punkte, Gleichungen, Formen). */
+export const SYMBOL_PAD_ROW: string[] = [',', '.', ';', '-', '\'', '=', '+', '(', ')', '|', '^'];
+
 /** Höchstlänge einer getippten Antwort (`QUIZ_TYPED_MAX` der Quiz-Hülle, Schatzleiter und Wissensrad). */
 export const TYPED_MAX = 40;
 

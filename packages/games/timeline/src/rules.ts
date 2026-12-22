@@ -10,6 +10,8 @@ export interface TimelineQuestion {
   id: string;
   title: string;
   items: string[];
+  /** Bilder passend zu `items` (eigener Stoff; leer: keines). */
+  images?: string[];
   /** Index in `items` für Platz 1, 2, …; während der Antwortzeit null. */
   order: number[] | null;
   /** Jahreszahl oder leer, passend zu `items`; während der Antwortzeit null. */
@@ -32,6 +34,7 @@ interface RawSet {
   id: string;
   title: string;
   items: string[];
+  images?: string[];
   scale?: 'number';
 }
 
@@ -100,6 +103,7 @@ export function buildQuestion(set: RawSet, rng: Rng): TimelineQuestion {
     items: shown.map((i) => parts[i]!.name),
     order: indices.map((i) => shown.indexOf(i)),
     years: shown.map((i) => parts[i]!.year),
+    ...(set.images ? { images: shown.map((i) => set.images![i] ?? '') } : {}),
     ...(set.scale ? { scale: set.scale } : {}),
   };
 }
@@ -152,7 +156,7 @@ export function timelineSetsFromLearn(items: readonly EventItem[], count: number
     picked.sort((a, b) => keyOf(a) - keyOf(b));
     const label = (e: EventItem) =>
       e.year !== undefined ? `${e.event} (${formatYear(e.year)})` : numbers ? `${e.event} (${formatScaleValue(e.rank!)})` : e.event;
-    sets.push({ id: `lern:${i}`, title: series || name, items: picked.map(label), ...(numbers ? { scale: 'number' as const } : {}) });
+    sets.push({ id: `lern:${i}`, title: series || name, items: picked.map(label), ...(picked.some((e) => e.image) ? { images: picked.map((e) => e.image ?? '') } : {}), ...(numbers ? { scale: 'number' as const } : {}) });
   }
   return sets;
 }
@@ -180,19 +184,21 @@ function bandQuestions(options: Options, count: number, rng: Rng): TimelineQuest
   const own = decoded && decoded.kind === 'event' ? bandSourcesFromLearn(decoded.items as EventItem[], decoded.name) : [];
   const pool = new Set(own.map((c) => c.value)).size >= BAND_ANCHORS + 3 ? own : catalogBandSources(options.bandPack);
   const { anchors, cards } = dealBand(pool, count, rng);
-  let band: BandCard[] = anchors.map(({ name, year, value }) => ({ name, year, value })).sort((a, b) => a.value - b.value);
+  const bandCard = ({ name, year, value, image }: BandSource): BandCard => ({ name, year, value, ...(image ? { image } : {}) });
+  let band: BandCard[] = anchors.map(bandCard).sort((a, b) => a.value - b.value);
   return cards.map((card, round) => {
     const question: TimelineQuestion = {
       id: `band:${round}`,
       title: 'Zeitband',
       items: [card.name],
+      ...(card.image ? { images: [card.image] } : {}),
       order: [0],
       years: [card.year],
       band,
       value: card.value,
       hints: [`Thema: ${card.topic}`, centuryHint(card.value)],
     };
-    band = insertCard(band, { name: card.name, year: card.year, value: card.value });
+    band = insertCard(band, bandCard(card));
     return question;
   });
 }

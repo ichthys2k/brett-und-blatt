@@ -1,6 +1,6 @@
-import type { AnyGameModule, GameInfo } from '@brett-und-blatt/engine';
-import type { GameUi } from '@brett-und-blatt/ui';
-import { gameFolders, gameInfos, loadRules } from './modules';
+import { baseGameId, type AnyGameModule, type GameInfo } from '@brett-und-blatt/engine';
+import { withQuizUi, type GameUi } from '@brett-und-blatt/ui';
+import { gameFolders, gameInfos, isDerivedGame, loadRules } from './modules';
 
 const uiFiles = import.meta.glob<GameUi>('../../../../packages/games/*/src/ui/index.tsx', { import: 'gameUi' });
 
@@ -25,10 +25,11 @@ export function loadGame(id: string): Promise<LoadedGame> {
   let promise = cache.get(id);
   if (!promise) {
     const info = findGame(id);
-    const loadUi = uiFiles[`${gameFolders.get(id)}/src/ui/index.tsx`];
+    const derived = isDerivedGame(id);
+    const loadUi = uiFiles[`${gameFolders.get(derived ? baseGameId(id) : id)}/src/ui/index.tsx`];
     promise =
       info && loadUi
-        ? Promise.all([loadRules(id), loadUi()]).then(([module, ui]) => ({ info, module, ui }))
+        ? Promise.all([loadRules(id), loadUi()]).then(([module, ui]) => ({ info, module, ui: derived ? (withQuizUi(ui, { optionId: module.options.some((o) => o.id === 'fragen') ? 'fragen' : 'lern' }) as GameUi) : ui }))
         : Promise.reject(new Error(`Unbekanntes Spiel: ${id}`));
     promise.catch(() => cache.delete(id));
     cache.set(id, promise);

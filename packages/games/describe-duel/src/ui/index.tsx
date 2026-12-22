@@ -1,4 +1,4 @@
-import { LearnPicker, math } from '@brett-und-blatt/ui';
+import { LearnPicker, math, QuestionMedia } from '@brett-und-blatt/ui';
 import { DUEL_LEARN_MIN, learningReport } from '../rules';
 /**
  * Oberfläche von „Verboten!“. Was jemand sieht, hängt von der Rolle ab: Wer erklärt und
@@ -78,6 +78,7 @@ function TermCard({ view }: { view: DuelState }) {
     <div className="ud-term">
       <p className="ud-label">Begriff</p>
       <p className="ud-term-name">{math(term.name)}</p>
+      <QuestionMedia image={term.image} alt={term.name} compact />
       {view.phase === 'explain' && (
         <p className="ud-blocked">
           {view.blocked.length > 0 ? (
@@ -270,7 +271,7 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelS
 
 export const gameUi: GameUi<DuelState, DuelMove> = {
   // Eigener Lernstoff (#795): Begriffe aus dem Karteikasten, erklärte Begriffe an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="term" min={DUEL_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="term" min={DUEL_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   Board,
   SeatSymbol,

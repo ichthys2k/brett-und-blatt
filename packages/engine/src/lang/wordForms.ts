@@ -4,6 +4,7 @@ import { ENGLISH } from './english';
 import { FRENCH } from './french';
 import { GERMAN } from './german';
 import { LATIN } from './latin';
+import { FORM_TABLE_MAX, FORM_TABLE_MIN, FORM_TABLE_TOOL_MAX, formTableAnswer, formTableToolCode } from './formTableTool';
 import { analyzeForm, cell, plainKey, selectCells, uniq, WordFormError, type FormCell, type LanguageForms, type Paradigm } from './paradigm';
 
 /*
@@ -37,7 +38,8 @@ export interface WordFormSource {
 export interface WordFormQuestion {
   /** Kennung innerhalb der Notiz. */
   key: string;
-  kind: FormQuestionKind;
+  /** `tabelle`: eine ganze Teiltabelle zum Ausfüllen (kommt mit `form`). */
+  kind: FormQuestionKind | 'tabelle';
   question: string;
   correct: string;
   wrong: string[];
@@ -229,6 +231,47 @@ export function wordFormQuestions(forms: WordForms, seed: string): WordFormQuest
       // Falschantworten kommen aus den anderen Wörtern des Stapels (`deriveItems`).
       out.push({ key: `g-${f.replace(/\s+/g, '_')}`, kind: 'grundform', question: `Zu welcher Grundform gehört „${f}“?`, correct: lemma, wrong: [], form: 'als Grundform', ...(tool ? { tool } : {}) });
     }
+  if (kinds.includes('form')) out.push(...tableQuestions(forms, seed, named));
+  return out;
+}
+
+/** Höchstlänge der Lösung einer Tabelle (und jeder falschen Tabelle daneben). */
+const TABLE_ANSWER_MAX = 160;
+
+/**
+ * Je Teiltabelle eine Frage „Fülle die Tabelle aus“: beim Tippen mit dem Werkzeug `formen`, beim Wählen aus der richtigen und
+ * Tabellen mit vertauschten bzw. falsch gebildeten Formen.
+ */
+function tableQuestions(forms: WordForms, seed: string, named: string): WordFormQuestion[] {
+  const out: WordFormQuestion[] = [];
+  for (const table of wordFormTables(forms.cells)) {
+    const cells = table.rows.flatMap((r) => r.cells.filter((c): c is FormCell => c !== null));
+    if (cells.length < FORM_TABLE_MIN || cells.length > FORM_TABLE_MAX) continue;
+    const right = cells.map((c) => c.forms[0]!);
+    const correct = formTableAnswer(right);
+    const tool = formTableToolCode(forms.language, table.title, table.columns, table.rows, correct);
+    if (correct.length > TABLE_ANSWER_MAX || tool.length > FORM_TABLE_TOOL_MAX) continue;
+    const rng = Rng.fromSeed(`${seed}#tabelle-${table.title}`, 'wortformen');
+    const seen = new Set([same(correct)]);
+    const wrong: string[] = [];
+    for (let tries = 0; tries < 40 && wrong.length < WRONG_MAX; tries++) {
+      const changed = [...right];
+      const i = rng.int(cells.length);
+      const fake = wrongForms(cells[i]!, forms, rng)[tries % 2];
+      if (tries % 2 === 0 && fake) changed[i] = fake;
+      else {
+        const j = rng.int(cells.length);
+        [changed[i], changed[j]] = [changed[j]!, changed[i]!];
+      }
+      const text = formTableAnswer(changed);
+      if (!seen.has(same(text)) && text.length <= TABLE_ANSWER_MAX) {
+        seen.add(same(text));
+        wrong.push(text);
+      }
+    }
+    if (wrong.length < 3) continue;
+    out.push({ key: `t-${plainKey(table.title).replace(/\s+/g, '_')}`, kind: 'tabelle', question: `Fülle die Tabelle aus: ${named}, ${table.title}.`, correct, wrong, form: 'alle Formen in die Tabelle', tool });
+  }
   return out;
 }
 
