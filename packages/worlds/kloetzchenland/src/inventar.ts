@@ -1,5 +1,6 @@
 import { inventoryWritable, loadWorldInventory, onInventoryBookChange, saveWorldInventory } from '@brett-und-blatt/hud/store';
 import { KLOETZCHEN_HUD, isSurvivalItem } from './hud';
+import { VITALS_KEY, freshVitals, parseVitals, serializeVitals, type Vitals } from './mut';
 import { ITEM_BLOCK, ITEM_KEYS, KREISLAUF_STORAGE_KEY, parseKreislauf, serializeKreislauf, type Beutel, type ItemKey, type KreislaufState } from './kreislauf';
 
 /*
@@ -117,5 +118,23 @@ export function saveLeiste(leiste: readonly ItemKey[], ueberleben = false): void
     window.localStorage.setItem(ueberleben ? LEISTE_KEY_UEBERLEBEN : LEISTE_KEY, JSON.stringify(leiste));
   } catch {
     // Speicher gesperrt: die Belegung gilt bis zum Neuladen
+  }
+}
+
+/** Mut und Hunger des Überlebensmodus (#2230): je Gerät; ein Gast zeichnet nichts auf. */
+export function loadVitals(): Vitals {
+  try {
+    return parseVitals(window.localStorage.getItem(VITALS_KEY));
+  } catch {
+    return freshVitals();
+  }
+}
+
+export function saveVitals(v: Vitals): void {
+  if (!inventoryWritable()) return;
+  try {
+    window.localStorage.setItem(VITALS_KEY, serializeVitals(v));
+  } catch {
+    // Speicher gesperrt: gilt bis zum Neuladen
   }
 }

@@ -3,16 +3,26 @@ import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import { MOBS, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, mobPartPose, type MobPartPose } from '../mobs';
+import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, mobPartPose, type MobNight, type MobPartPose } from '../mobs';
+import { ARROW_MAX, type Arrow } from '../pfeile';
 
 /*
  * Zeichnet alle Klötzchen-Wesen (#2230) in einem einzigen instanzierten Netz aus Einheitswürfeln: ein Zeichenaufruf und
- * keine Lichter, gleich wie viele da sind. Wo sie sind und wie sie sich bewegen, steht in `mobs.ts`.
+ * keine Lichter, gleich wie viele da sind. Wo sie sind und wie sie sich bewegen, steht in `mobs.ts`. Im Überlebensmodus
+ * liegen auch die eigenen Pfeile in diesem Netz.
  */
 
-const MAX_PARTS = MOB_LIMIT_DESKTOP * MOB_PARTS_MAX;
+const MAX_PARTS = MOB_LIMIT_DESKTOP * MOB_PARTS_MAX + ARROW_MAX * 3;
+const FLASH = new Color('#ffffff');
+/** Pfeil aus drei Quadern entlang der Flugrichtung: Schaft, Spitze, Federn. */
+const ARROW_PARTS = [
+  { z: 0, s: [0.05, 0.05, 0.6], color: new Color('#c9b38a') },
+  { z: 0.34, s: [0.1, 0.1, 0.12], color: new Color('#8e949b') },
+  { z: -0.27, s: [0.14, 0.14, 0.12], color: new Color('#f3f0e6') },
+] as const;
 const COLORS = MOBS.map((m) => m.parts.map((p) => new Color(p.color)));
 const UP = new Vector3(0, 1, 0);
+const FORWARD = new Vector3(0, 0, 1);
 
 /** Verbindung zwischen Zeichnen (jedes Bild) und Netz (viermal je Sekunde), außerhalb von React. */
 export interface MobLink {
@@ -21,8 +31,10 @@ export interface MobLink {
   authority: () => boolean;
   /** Lagen der anderen in der Welt. */
   others: () => readonly Vec3[];
+  /** Überlebensmodus: Helligkeit und eigene Pfeile; `null` = alle friedlich. */
+  night: (MobNight & { tick: (dt: number) => void; arrows: readonly Arrow[] }) | null;
 }
-export const createMobLink = (): MobLink => ({ world: null, authority: () => true, others: () => [] });
+export const createMobLink = (): MobLink => ({ world: null, authority: () => true, others: () => [], night: null });
 
 export function WorldMobs({
   gridRef,
@@ -50,7 +62,7 @@ export function WorldMobs({
     return m;
   }, []);
   const calm = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
-  const tmp = useMemo(() => ({ m: new Matrix4(), pos: new Vector3(), scale: new Vector3(), q: new Quaternion(), part: { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 } as MobPartPose }), []);
+  const tmp = useMemo(() => ({ m: new Matrix4(), pos: new Vector3(), scale: new Vector3(), q: new Quaternion(), color: new Color(), dir: new Vector3(), part: { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 } as MobPartPose }), []);
 
   useEffect(
     () => () => {
@@ -68,7 +80,8 @@ export function WorldMobs({
     if (!grid) return;
     if (!link.world || link.world.grid !== grid) link.world = new MobWorld(grid, { limit, home });
     const own = playerPoseRef.current.pos;
-    link.world.step(dt, [own, ...link.others()], link.authority());
+    link.night?.tick(dt);
+    link.world.step(dt, [own, ...link.others()], link.authority(), link.night);
     const far = scene.fog && 'far' in scene.fog ? (scene.fog.far as number) + 2 : Infinity;
     let n = 0;
     for (const mob of link.world.mobs.values()) {
@@ -81,10 +94,30 @@ export function WorldMobs({
       tmp.q.setFromAxisAngle(UP, yaw);
       for (let i = 0; i < def.parts.length; i += 1) {
         const o = mobPartPose(def, def.parts[i]!, i, mob.t, mob.moving, calm, tmp.part);
+        if (mob.gone > 0) crumblePose(i, 1 - mob.gone / MOB_CRUMBLE, calm, o);
+        else if (mob.wind > 0) {
+          // Ausholen ist deutlich zu sehen: zusammengeduckt und etwas zurück.
+          o.y *= 0.72;
+          o.sy *= 0.72;
+          o.z -= 0.12;
+        } else if (mob.bump > 0) o.z += 0.22;
         tmp.pos.set(x + o.x * cos + o.z * sin, y + o.y, z - o.x * sin + o.z * cos);
         tmp.scale.set(o.sx, o.sy, o.sz);
         mesh.setMatrixAt(n, tmp.m.compose(tmp.pos, tmp.q, tmp.scale));
-        mesh.setColorAt(n, COLORS[mob.kind]![i]!);
+        const color = COLORS[mob.kind]![i]!;
+        mesh.setColorAt(n, mob.flash > 0 ? tmp.color.copy(color).lerp(FLASH, Math.min(0.6, mob.flash * 2)) : color);
+        n += 1;
+      }
+    }
+    for (const a of link.night?.arrows ?? []) {
+      if (n + ARROW_PARTS.length > MAX_PARTS) break;
+      tmp.dir.set(a.vel[0], a.vel[1], a.vel[2]).normalize();
+      tmp.q.setFromUnitVectors(FORWARD, tmp.dir);
+      for (const p of ARROW_PARTS) {
+        tmp.pos.set(a.pos[0] + tmp.dir.x * p.z, a.pos[1] + tmp.dir.y * p.z, a.pos[2] + tmp.dir.z * p.z);
+        tmp.scale.set(p.s[0], p.s[1], p.s[2]);
+        mesh.setMatrixAt(n, tmp.m.compose(tmp.pos, tmp.q, tmp.scale));
+        mesh.setColorAt(n, p.color);
         n += 1;
       }
     }
