@@ -1,3 +1,4 @@
+import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { hasKenneyModel, placementBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -257,6 +258,7 @@ function StageScene({ latest }: { latest: { current: StratStageProps } }) {
  * nur bei anderer Karte neu. Die Bühne schreibt `book` selbst fort (`advance`), das Spiel ruft nur `apply`.
  */
 export function StratStage(props: StratStageProps) {
+  useWorldIntentGuard();
   const latest = useRef(props);
   latest.current = props;
   const sky = THEMES[props.theme].sky;

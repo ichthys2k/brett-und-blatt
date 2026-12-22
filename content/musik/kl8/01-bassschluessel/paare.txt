@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl8-01-paare","name":"Musik Klasse 8 – Töne im Bassschlüssel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-01:p-l1	Brett & Blatt::Musik::Töne im Bassschlüssel	Erste Linie von unten (Bassschlüssel)	großes G	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-l2	Brett & Blatt::Musik::Töne im Bassschlüssel	Zweite Linie von unten (Bassschlüssel)	großes H	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-l3	Brett & Blatt::Musik::Töne im Bassschlüssel	Mittlere Linie (Bassschlüssel)	kleines d	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-l4	Brett & Blatt::Musik::Töne im Bassschlüssel	Vierte Linie von unten (Bassschlüssel)	kleines f	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-l5	Brett & Blatt::Musik::Töne im Bassschlüssel	Oberste Linie (Bassschlüssel)	kleines a	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-z1	Brett & Blatt::Musik::Töne im Bassschlüssel	Erster Zwischenraum von unten (Bassschlüssel)	großes A	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-z2	Brett & Blatt::Musik::Töne im Bassschlüssel	Zweiter Zwischenraum von unten (Bassschlüssel)	kleines c	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-z3	Brett & Blatt::Musik::Töne im Bassschlüssel	Dritter Zwischenraum von unten (Bassschlüssel)	kleines e	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-z4	Brett & Blatt::Musik::Töne im Bassschlüssel	Oberster Zwischenraum (Bassschlüssel)	kleines g	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-unter	Brett & Blatt::Musik::Töne im Bassschlüssel	Freier Raum unter der untersten Linie (Bassschlüssel)	großes F	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-hu1	Brett & Blatt::Musik::Töne im Bassschlüssel	Erste Hilfslinie unter dem System (Bassschlüssel)	großes E	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-raum-d	Brett & Blatt::Musik::Töne im Bassschlüssel	Raum unter der ersten unteren Hilfslinie (Bassschlüssel)	großes D	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-hu2	Brett & Blatt::Musik::Töne im Bassschlüssel	Zweite Hilfslinie unter dem System (Bassschlüssel)	großes C	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-ueber	Brett & Blatt::Musik::Töne im Bassschlüssel	Freier Raum über der obersten Linie (Bassschlüssel)	kleines h	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-ho1	Brett & Blatt::Musik::Töne im Bassschlüssel	Erste Hilfslinie über dem System (Bassschlüssel)	eingestrichenes c	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:p-ho2	Brett & Blatt::Musik::Töne im Bassschlüssel	Zweite Hilfslinie über dem System (Bassschlüssel)	eingestrichenes e	fach::musik klasse::8 niveau::e

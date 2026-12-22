@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl10-06-paare","name":"Deutsch Klasse 10 – Sprache und Identität (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-06:p-dialekt	Brett & Blatt::Deutsch::Sprache und Identität	Sprachform einer Gegend	Dialekt / Mundart	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-standard	Brett & Blatt::Deutsch::Sprache und Identität	überregionale Norm in Schule und Nachrichten	Standardsprache / Hochdeutsch / Standarddeutsch / Hochsprache	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-fachsprache	Brett & Blatt::Deutsch::Sprache und Identität	genaue Sprache eines Berufs oder Faches	Fachsprache	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-jugend	Brett & Blatt::Deutsch::Sprache und Identität	„cringe“ und „lost“	Jugendsprache	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-paarform	Brett & Blatt::Deutsch::Sprache und Identität	„Ärztinnen und Ärzte“	Paarform / Beidnennung / Doppelnennung	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-neutral	Brett & Blatt::Deutsch::Sprache und Identität	„Lehrkräfte“ statt „Lehrer“ (Ersatzwort ohne Geschlechtsangabe)	neutrale Bezeichnung / geschlechtsneutrale Bezeichnung	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-partizipform	Brett & Blatt::Deutsch::Sprache und Identität	„Mitarbeitende“ (Nomen, aus einer Verbform gebildet)	Partizipform / Partizip / Partizip I / substantiviertes Partizip	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-gm	Brett & Blatt::Deutsch::Sprache und Identität	„Jeder Radfahrer braucht Licht.“	generisches Maskulinum	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-amtssprache	Brett & Blatt::Deutsch::Sprache und Identität	Sprache der Behörden eines Staates	Amtssprache	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:p-lingua	Brett & Blatt::Deutsch::Sprache und Identität	gemeinsame Sprache für Menschen verschiedener Muttersprachen	Lingua franca / Verkehrssprache	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-06:p-diglossie	Brett & Blatt::Deutsch::Sprache und Identität	Mundart im Alltag, Hochdeutsch beim Schreiben, wie in der Deutschschweiz	Diglossie	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-06:p-ethnolekt	Brett & Blatt::Deutsch::Sprache und Identität	Sprechweise, die mit einer Herkunftsgruppe verbunden wird	Ethnolekt	fach::deutsch klasse::10 niveau::m niveau::e

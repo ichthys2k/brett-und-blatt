@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl7-03-ereignisse","name":"Englisch Klasse 7 – The USA (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-03:e-columbus	Brett & Blatt::Englisch::The USA	Christopher Columbus reaches America from Europe, where Indigenous peoples have lived for thousands of years	1492		US history	1492 erreichte Kolumbus Amerika; indigene Völker lebten dort schon seit Jahrtausenden.		fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:e-jamestown	Brett & Blatt::Englisch::The USA	English settlers found Jamestown, their first lasting town in North America	1607		US history	1607 entstand Jamestown in Virginia als erste dauerhafte englische Siedlung.		fach::englisch klasse::7 niveau::e
+bub:englisch:kl7-03:e-mayflower	Brett & Blatt::Englisch::The USA	The Pilgrims sail to North America on the Mayflower	1620		US history	1620 kamen die Pilgerväter mit der Mayflower an; ihr Erntefest gilt als Vorbild für Thanksgiving.		fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:e-independence	Brett & Blatt::Englisch::The USA	The American colonies declare their independence from Britain	1776		US history	1776 wurde die Unabhängigkeitserklärung angenommen; daran erinnert der 4. Juli.		fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:e-washington	Brett & Blatt::Englisch::The USA	George Washington becomes the first president of the USA	1789		US history	1789 trat Washington sein Amt als erster Präsident an.		fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:e-yellowstone	Brett & Blatt::Englisch::The USA	Yellowstone becomes the first national park of the USA	1872		US history	1872 wurde Yellowstone unter Schutz gestellt, als erster Nationalpark des Landes.		fach::englisch klasse::7 niveau::e
+bub:englisch:kl7-03:e-liberty	Brett & Blatt::Englisch::The USA	The Statue of Liberty is opened to the public in New York Harbour	1886		US history	1886 wurde die Freiheitsstatue, ein Geschenk Frankreichs, eingeweiht.		fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:e-golden-gate	Brett & Blatt::Englisch::The USA	The Golden Gate Bridge in San Francisco opens	1937		US history	1937 wurde die berühmte Hängebrücke eröffnet.		fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:e-states50	Brett & Blatt::Englisch::The USA	Hawaii becomes the fiftieth state of the USA	1959		US history	1959 kamen Alaska und dann Hawaii als 49. und 50. Staat dazu.		fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:e-moon	Brett & Blatt::Englisch::The USA	Two American astronauts walk on the Moon	1969		US history	1969 landete Apollo 11; Neil Armstrong und Buzz Aldrin betraten den Mond.		fach::englisch klasse::7 niveau::g niveau::m niveau::e

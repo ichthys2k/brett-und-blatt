@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-07-paare","name":"Latein Klasse 9 – Modus im Satz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-07:p-timeo-ne	Brett & Blatt::Latein::Modus im Satz	timeo, ne … (Übersetzung von ne)	dass	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-ne-non	Brett & Blatt::Latein::Modus im Satz	timeo, ne non … (Übersetzung von ne non)	dass nicht	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-ne-final	Brett & Blatt::Latein::Modus im Satz	ne (Absichtssatz)	damit nicht	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-ut-final	Brett & Blatt::Latein::Modus im Satz	ut (Absichtssatz)	damit / um zu	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-ut-kons	Brett & Blatt::Latein::Modus im Satz	ut (Folgesatz)	sodass	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-ut-non	Brett & Blatt::Latein::Modus im Satz	ut non (Folgesatz)	sodass nicht	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-num	Brett & Blatt::Latein::Modus im Satz	num (abhängige Frage)	ob	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-utrum-an	Brett & Blatt::Latein::Modus im Satz	utrum … an	ob … oder	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-cum-primum	Brett & Blatt::Latein::Modus im Satz	cum primum	sobald	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-cum-tum	Brett & Blatt::Latein::Modus im Satz	cum … tum	sowohl … als auch besonders / sowohl … als auch	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-ut-vides	Brett & Blatt::Latein::Modus im Satz	ut vides	wie du siehst	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-eamus	Brett & Blatt::Latein::Modus im Satz	eamus! (von ire)	lasst uns gehen / gehen wir	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-taceat	Brett & Blatt::Latein::Modus im Satz	taceat!	er soll schweigen / sie soll schweigen	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-si-haberem	Brett & Blatt::Latein::Modus im Satz	si haberem	wenn ich hätte	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-si-habuissem	Brett & Blatt::Latein::Modus im Satz	si habuissem	wenn ich gehabt hätte	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-nisi-venisset	Brett & Blatt::Latein::Modus im Satz	nisi venisset	wenn er nicht gekommen wäre / wenn sie nicht gekommen wäre	fach::latein klasse::9 niveau::e

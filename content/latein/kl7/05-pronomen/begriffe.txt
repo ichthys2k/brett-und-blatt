@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl7-05-begriffe","name":"Latein Klasse 7 – Pronomen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-05:b-pronomen	Brett & Blatt::Latein::Pronomen	Pronomen	Ein Wort, das für ein Nomen stehen oder es begleiten kann.	Fürwort<br>ersetzen<br>Nomen<br>er	Beispiele sind is, qui und meus		Fürwort	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-demonstrativ	Brett & Blatt::Latein::Pronomen	Demonstrativpronomen	Fürwort, mit dem man gewissermaßen auf eine bestimmte Person oder Sache zeigt.	hinweisen<br>dieser<br>zeigen<br>jener	Im Deutschen etwa „dieser“		hinweisendes Fürwort	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-relativ	Brett & Blatt::Latein::Pronomen	Relativpronomen	Fürwort, das einen Nebensatz einleitet und an ein Wort davor anknüpft.	qui<br>Nebensatz<br>Bezug<br>welcher	Lateinisch qui, quae, quod		bezügliches Fürwort	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-interrogativ	Brett & Blatt::Latein::Pronomen	Interrogativpronomen	Fürwort für Sätze, mit denen man Auskunft über eine unbekannte Person oder Sache erbittet.	Frage<br>wer<br>was<br>quis	Lateinisch quis und quid		Fragepronomen<br>Fragefürwort	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-possessiv	Brett & Blatt::Latein::Pronomen	Possessivpronomen	Fürwort, das angibt, wem etwas gehört.	Besitz<br>mein<br>dein<br>meus	Lateinisch meus, tuus, suus		besitzanzeigendes Fürwort<br>Possessivum	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-reflexiv	Brett & Blatt::Latein::Pronomen	Reflexivpronomen	Fürwort, das auf den Handelnden des Satzes zurückverweist.	sich<br>se<br>zurück<br>Subjekt	Lateinisch se und sibi		rückbezügliches Fürwort	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-reflexiv-possessiv	Brett & Blatt::Latein::Pronomen	reflexives Possessivum	Besitzanzeigendes Fürwort, bei dem der Besitzer das Subjekt selbst ist.	suus<br>sich<br>Subjekt<br>eigen	Lateinisch suus, sua, suum		reflexives Possessivpronomen	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-deklinieren	Brett & Blatt::Latein::Pronomen	deklinieren	Ein Nomen oder Fürwort nach Fall und Zahl abwandeln.	Fall<br>beugen<br>Endung<br>Kasus	So entstehen aus is die Formen eius und ei		beugen	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-nichtreflexiv	Brett & Blatt::Latein::Pronomen	nichtreflexiv	So heißt ein Pronomen wie eius, das gerade nicht den Handelnden des Satzes meint.	eius<br>Subjekt<br>sich<br>zurück	Das Gegenteil davon ist suus		nicht reflexiv	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-substantivisch	Brett & Blatt::Latein::Pronomen	substantivisch	Eigenschaft eines Pronomens, das allein und ohne begleitendes Nomen steht.	Nomen<br>allein<br>selbstständig<br>Hauptwort	quis kommt ohne Begleitwort aus		selbstständig	fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:b-adjektivisch	Brett & Blatt::Latein::Pronomen	adjektivisch	Eigenschaft eines Pronomens, das ein Nomen begleitet und sich nach ihm richtet.	Adjektiv<br>begleiten<br>Nomen<br>Eigenschaftswort	So wirkt is in „is vir“		begleitend	fach::latein klasse::7 niveau::e

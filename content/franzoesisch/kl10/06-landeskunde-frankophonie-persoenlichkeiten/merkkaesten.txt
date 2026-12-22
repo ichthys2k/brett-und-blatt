@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl10-06-merkkaesten","name":"Französisch Klasse 10 – Frankophonie, Städte und Persönlichkeiten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-06:mk-dakar	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Dakar ist die Hauptstadt des {{c1::Senegal::Land}} und liegt am {{c2::Atlantik::Ozean}}.	Eine Stadt in Westafrika	Die Amtssprache des Landes ist Französisch.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:mk-montreal	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Montréal liegt in der kanadischen Provinz {{c1::Québec}} auf einer Insel im {{c2::Sankt-Lorenz-Strom::Gewässer}}.	Französisch in Nordamerika	Auf den Stoppschildern liest man „Arrêt“ statt „Stop“.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:mk-toulouse	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Toulouse liegt an der {{c1::Garonne::Fluss}} und ist ein Zentrum der {{c2::Luft- und Raumfahrt::Industrie}}.	Die rosa Stadt	Viele Häuser sind aus Backstein.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:mk-nantes	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Nantes liegt an der {{c1::Loire::Fluss}}. Dort wurde der Autor {{c2::Jules Verne::Abenteuerromane}} geboren.	Eine Stadt im Westen	Heute erinnern dort riesige Maschinen an seine Fantasie.			fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:mk-normandie	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Die Präfektur der Region Normandie sitzt in {{c1::Rouen::Stadt an der Seine}}. An der Küste liegt die Klosterinsel {{c2::Mont-Saint-Michel}}.	Eine Region am Ärmelkanal	Aus der Region kommen Camembert und Cidre.			fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:mk-oif	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Die Länder, die durch die französische Sprache verbunden sind, arbeiten in der {{c1::OIF::Abkürzung}} zusammen. Ihr Festtag ist der {{c2::20. März::Datum}}.	Organisation der Sprachgemeinschaft	Die Abkürzung steht für Organisation internationale de la Francophonie.			fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:mk-curie	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Marie Curie erforschte die {{c1::Radioaktivität}} und erhielt {{c2::zwei::Anzahl}} Nobelpreise.	Eine Forscherin in Paris	Der zweite Preis war der in Chemie.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:mk-senghor	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Léopold Sédar {{c1::Senghor}} war Dichter und der erste {{c2::Präsident::Amt}} des unabhängigen Senegal.	Dichtung und Politik	Er wurde auch in die Académie française gewählt.			fach::franzoesisch klasse::10 niveau::m niveau::e

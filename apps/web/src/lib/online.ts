@@ -121,6 +121,9 @@ export function useOpenRooms(): OpenRoomListing[] | null {
   return rooms;
 }
 
+/** Antwort des Servers an Nicht-Mitglieder einer Klassenstadt (muss zum Server passen). */
+export const KLASSENSTADT_FREMD = 'Das ist nicht deine Klassenstadt.';
+
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'gone' | 'kicked' | 'outdated' | 'left' | 'knocking' | 'knockDenied' | 'knockTimeout';
 
 /** Klang je Emoji-Reaktion; alle Schnellnachrichten teilen sich einen. */
@@ -175,6 +178,8 @@ export interface RoomState {
   encounter?: { from: string; kind: string; until: number } | null;
   /** Klassenchat aus festen Bausteinen (#1865): Verlauf im Speicher dieses Geräts, höchstens 50; nur in geschlossenen Welt-Räumen. */
   classChat?: readonly ClassChatEntry[];
+  /** Klassenstadt: dieses Gerät gehört einer Klassenleitung (der Server hat es bei der Klasse geprüft); sie darf „Ruhe bitte“. */
+  classLead?: boolean;
 }
 
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
@@ -385,6 +390,8 @@ export class RoomConnection {
         // In der Lobby gibt es keine laufende Partie mehr – auch keine, die gerade noch lädt.
         if (message.phase === 'lobby') this.pendingGame = null;
         return this.set(message.phase === 'lobby' ? { room: message, game: null, after: null } : { room: message });
+      case 'classRole':
+        return this.set({ classLead: message.lead === true });
       case 'classChat':
         // Verlauf (nach dem Beitritt oder Wiederverbinden) ersetzt den Stand, neue Nachrichten hängen sich an.
         return this.set({ classChat: message.history ? message.entries.slice(-CHAT_HISTORY_MAX) : [...(this.state.classChat ?? []), ...message.entries].slice(-CHAT_HISTORY_MAX) });
@@ -434,6 +441,8 @@ export class RoomConnection {
         // Veraltete Züge löst der Server selbst auf – kein Grund für eine Meldung.
         if (message.code === 'staleMove') return;
         if (message.code === 'protocol') return this.set({ status: 'outdated' });
+        // Fremde Klassenstadt: der Server schließt die Verbindung; nicht neu verbinden, die Welt zeigt den Hinweis.
+        if (message.code === 'notAllowed' && message.message === KLASSENSTADT_FREMD) return this.set({ status: 'kicked', error: message.message });
         // Kein neuer Spielstand folgt: sonst bliebe der Zug gesperrt (WEB-L-3).
         if (message.code === 'illegalMove' || message.code === 'tooLate') this.state.game?.session.releaseWait();
         if (message.code === 'tooLate') {

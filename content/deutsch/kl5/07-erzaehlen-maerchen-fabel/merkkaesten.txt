@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl5-07-merkkaesten","name":"Deutsch Klasse 5 – Erzähltexte Grundbegriffe (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-07:mk-autor-erzaehler	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Ein Buch wird von einem {{c1::Autor::Fachwort mit A}} geschrieben. Die erfundene Stimme, die im Text berichtet, heißt {{c2::Erzähler}}.	Wer schreibt, wer berichtet	Eine erwachsene Frau kann ein Buch schreiben, in dem ein Junge berichtet.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:mk-merkmale	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Haarfarbe und Kleidung sind {{c1::äußere::äußere oder innere?}} Merkmale, Mut und Neid sind {{c2::innere::äußere oder innere?}} Merkmale.	Figuren beschreiben	Ein Junge mit Brille, der gern anderen hilft, hat beides.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:mk-aufbau	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Eine Geschichte besteht oft aus Einleitung, {{c1::Hauptteil}} und Schluss. Die spannendste Stelle heißt {{c2::Höhepunkt}}.	So ist eine Geschichte gebaut	Erst wird vorgestellt, dann wird es aufregend, dann löst sich alles.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:mk-maerchen	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Im Märchen siegt am Ende meist das {{c1::Gute::Gute oder Böse?}}, und oft spielt die Zahl {{c2::drei::eine kleine Zahl, als Wort}} eine Rolle, etwa bei Wünschen.	Merkmale des Märchens	Auch die Sieben kommt häufig vor.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:mk-sage	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Eine Sage knüpft an wirkliche Orte oder Personen an und hat oft einen {{c1::wahren::Gegenteil von „falschen“}} Kern. Sie wurde zuerst {{c2::mündlich::mündlich oder schriftlich?}} weitergegeben.	Die Sage	Manche Sagen erklären, wie ein auffälliger Felsen entstanden sein soll.			fach::deutsch klasse::5 niveau::m niveau::e
+bub:deutsch:kl5-07:mk-fabel	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	In der Fabel handeln meist {{c1::Tiere}} wie Menschen, und am Ende steht oft eine {{c2::Lehre::anderes Wort für Moral}}.	Die Fabel	Der Fuchs überlistet den eitlen Raben.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:mk-nacherzaehlung	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Eine Nacherzählung gibt die Geschichte mit {{c1::eigenen::eigenen oder fremden?}} Worten wieder und steht meist im {{c2::Präteritum::Zeitform}}.	Nacherzählen	Die Reihenfolge der Ereignisse bleibt dabei erhalten.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-07:mk-textsorten	Brett & Blatt::Deutsch::Erzähltexte Grundbegriffe	Ein {{c1::Sachtext}} will informieren, ein literarischer Text gestaltet eine erfundene oder künstlerische Welt.	Zwei große Textarten	Ein Lexikonartikel über Füchse und eine Fabel über einen Fuchs sind nicht dasselbe.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e

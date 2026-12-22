@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"franzoesisch-kl8-08-schaetzen","name":"Französisch Klasse 8 – Region und frankophones Land (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-08:s-kantone	Brett & Blatt::Französisch::Region und frankophones Land	Aus wie vielen Kantonen besteht die Schweiz?	26	Kantone	5	50	Die Schweiz besteht aus 26 Kantonen.	Bundesverfassung der Schweiz, Art. 1	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:s-matterhorn	Brett & Blatt::Französisch::Region und frankophones Land	Wie hoch ist das Matterhorn an der Grenze der Schweiz zu Italien ungefähr?	4478	m	2000	6000	Das Matterhorn ist rund 4478 m hoch.	swisstopo	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:s-ventoux	Brett & Blatt::Französisch::Region und frankophones Land	Wie hoch ist der Mont Ventoux in der Provence ungefähr?	1910	m	500	4000	Der Mont Ventoux ist rund 1910 m hoch und war schon oft Etappenziel der Tour de France.	IGN	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:s-menhire	Brett & Blatt::Französisch::Region und frankophones Land	Wie viele Menhire stehen ungefähr in den Steinreihen von Carnac?	3000	Menhire	100	8000	In den Steinreihen von Carnac stehen rund 3000 Menhire.	Centre des monuments nationaux	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-08:s-pont-avignon	Brett & Blatt::Französisch::Region und frankophones Land	Wie viele Bögen der berühmten Brücke von Avignon stehen heute noch?	4	Bögen	1	22	Von ursprünglich 22 Bögen sind nur 4 erhalten.	Stadt Avignon	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:s-tintin	Brett & Blatt::Französisch::Region und frankophones Land	In welchem Jahr erschien das erste Abenteuer von Tintin in einer belgischen Zeitungsbeilage?	1929		1900	1980	Tintin erschien erstmals 1929 in der Beilage „Le Petit Vingtième“.		fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e

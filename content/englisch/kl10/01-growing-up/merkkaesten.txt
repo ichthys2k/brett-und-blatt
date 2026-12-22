@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl10-01-merkkaesten","name":"Englisch Klasse 10 – Growing up (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-01:mk-rights	Brett & Blatt::Englisch::Growing up	Young people have {{c1::rights::Rechte}}, but they also have duties.	Zwei Seiten	You may give your opinion, and you have to respect other opinions.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:mk-responsibility	Brett & Blatt::Englisch::Growing up	As you get older, you have to take {{c1::responsibility::Verantwortung}} for your own decisions.	Älter werden	If you spend all your money, you have to deal with it.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:mk-allowed	Brett & Blatt::Englisch::Growing up	At eighteen you are {{c1::allowed::dürfen; beginnt mit a}} to vote in the USA, but you may not buy alcohol {{c2::until::bis}} you are twenty-one.	Altersgrenzen in den USA	Different rights start at different ages.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:mk-age	Brett & Blatt::Englisch::Growing up	In England young people officially come of {{c1::age}} when they are {{c2::eighteen::a number in words}}.	Volljährig in England	They can then sign contracts on their own.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:mk-get-on	Brett & Blatt::Englisch::Growing up	Grandparents and grandchildren can {{c1::learn::lernen}} a lot from each other and {{c2::get::sich verstehen}} on well.	Zwischen den Generationen	A grandson explains an app, and his grandmother teaches him to cook.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:mk-used-to	Brett & Blatt::Englisch::Growing up	My parents’ generation {{c1::used::früher}} to make phone calls, while my generation prefers to send messages.	Früher und heute	“Used to” describes habits in the past.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:mk-mobility	Brett & Blatt::Englisch::Growing up	People who can {{c1::afford::sich leisten}} a good education often have better chances of moving {{c2::up::nach oben}} in society.	Social mobility	This is why many countries offer grants to students.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-01:mk-rite	Brett & Blatt::Englisch::Growing up	A rite of {{c1::passage}} shows that a person has moved on to a new stage of {{c2::life}}.	Initiation	Examples are a bar mitzvah, a confirmation or a school graduation.			fach::englisch klasse::10 niveau::e

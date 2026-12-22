@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl9-01-ereignisse","name":"Musik Klasse 9 – Geschichte der Rock- und Popmusik (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-01:e-rnb	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Eine US-Musikzeitschrift führt für die Musik Schwarzer Künstler die Bezeichnung „Rhythm &amp; Blues“ in ihren Hitlisten ein	1949		Stile und Bands	1949 ersetzte das Branchenblatt Billboard damit die abwertende Bezeichnung „Race Records“.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-elvis	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Elvis Presley nimmt in Memphis seine erste Single „That’s All Right“ auf	1954		Stile und Bands	1954 begann damit seine Karriere als Star des Rock ’n’ Roll.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-motown	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	In Detroit wird die Plattenfirma gegründet, die unter dem Namen Motown berühmt wird	1959		Stile und Bands	1959 gründete Berry Gordy das Label, das Soulstars zu Welterfolgen führte.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-beatles	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Die Beatles veröffentlichen ihre erste Single „Love Me Do“	1962		Stile und Bands	1962 begann ihre Laufbahn als Hitband.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-woodstock	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Das Woodstock-Festival bringt Hunderttausende zu Rockmusik zusammen	1969		Stile und Bands	1969 wurde das Treffen zum Sinnbild einer Jugendkultur.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-herc	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	DJ Kool Herc legt auf einer Party in der Bronx auf, die als Geburtsstunde des Hip-Hop gilt	1973		Stile und Bands	1973 verlängerte er dort die Schlagzeugpassagen für die Tanzenden.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-pistols	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Die Sex Pistols bringen ihre erste Single „Anarchy in the U.K.“ heraus	1976		Stile und Bands	1976 wurde der Londoner Punk öffentlich sichtbar.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-rapper	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Mit „Rapper’s Delight“ wird ein Rap-Song erstmals zum großen Hit	1979		Stile und Bands	1979 machte die Sugarhill Gang Rap weit bekannt.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-loveparade	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	In Berlin zieht die erste Loveparade durch die Straßen	1989		Stile und Bands	1989 begann der Umzug klein und wurde zum Treffen der Techno-Szene.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-nevermind	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Die Band Nirvana veröffentlicht das Album „Nevermind“	1991		Stile und Bands	1991 machte das Album den Grunge weltweit bekannt.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-lp	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Die Langspielplatte aus Vinyl kommt auf den Markt	1948		Technik und Medien	Seit 1948 passten viele Minuten Musik auf eine Plattenseite.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-kassette	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Die Kompaktkassette wird vorgestellt	1963		Technik und Medien	1963 begann ein handliches Format, mit dem man auch selbst aufnehmen konnte.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-walkman	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Ein kleiner tragbarer Kassettenspieler mit Kopfhörern kommt in den Handel	1979		Technik und Medien	1979 konnte man Musik erstmals bequem unterwegs hören.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-musiktv	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Ein US-Fernsehsender, der fast nur Musikvideos zeigt, geht auf Sendung	1981		Technik und Medien	1981 wurden Videos zu einem wichtigen Werbemittel für Songs.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-midi	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Mit MIDI wird eine gemeinsame Schnittstelle für elektronische Instrumente eingeführt	1983		Technik und Medien	1983 konnten Synthesizer verschiedener Hersteller miteinander verbunden werden.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:e-tausch	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Eine Internet-Tauschbörse für Musikdateien startet und erschüttert die Plattenindustrie	1999		Technik und Medien	1999 wurden Lieder massenhaft kostenlos getauscht, was zu vielen Gerichtsverfahren führte.		fach::musik klasse::9 niveau::e

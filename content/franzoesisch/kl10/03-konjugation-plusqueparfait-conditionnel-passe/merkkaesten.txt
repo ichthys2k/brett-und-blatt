@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl10-03-merkkaesten","name":"Französisch Klasse 10 – Plus-que-parfait und conditionnel passé (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-03:mk-pqp-bau	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Das plus-que-parfait bildet man aus avoir oder être im {{c1::imparfait::welche französische Zeit?}} und dem {{c2::participe passé::welche Verbform? französisch}}.	Bauplan der Vorvergangenheit	J’avais dormi. Elle était partie.			fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-03:mk-pqp-zweck	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Was vor einem anderen Ereignis in der Vergangenheit geschah, steht im {{c1::plus-que-parfait::welche französische Zeit?}}.	Ein Schritt weiter zurück	Quand il est arrivé, nous avions déjà mangé.			fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-03:mk-cp-bau	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Für „hätte“ und „wäre“ setzt man avoir oder être ins {{c1::conditionnel::welche Form?}} présent und fügt das participe passé an.	Bauplan mit zwei Teilen	Tu aurais ri. Nous serions venus.			fach::franzoesisch klasse::10 niveau::e
+bub:franzoesisch:kl10-03:mk-cp-devoir	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Mit „j’aurais {{c1::dû::devoir}}“ sagt man, was man hätte tun sollen.	Etwas bereuen	J’aurais dû t’écouter.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-03:mk-etre	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Bei Verben mit être richtet sich das Partizip nach dem {{c1::Subjekt::welches Satzglied?}}.	Wer handelt, zählt	Elles étaient sorties. Ils seraient restés.			fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-03:mk-reflex	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Reflexive Verben bilden ihre zusammengesetzten Zeiten mit {{c1::être::welches Hilfsverb?}}.	Mit „sich“ gebildet	Je m’étais couché tôt.			fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-03:mk-im-stamm	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Den Stamm des imparfait erhält man aus der {{c1::nous::welche Person?}}-Form des Präsens ohne -ons.	Der Weg zum Stamm	nous buvons → je buvais			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-03:mk-im-etre	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	Die einzige Ausnahme beim Stamm des imparfait ist {{c1::être::welches Verb?}}: j’étais.	Eine Ausnahme	Nous étions à la maison.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Wortformen
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Wort	Sprache	Paradigma	Stammformen	Bedeutung	Reihen	Feste Formen	Fragen	Erklärung	Stufe	Thema	Tabelle	Tags
+#guid column:1
+#deck column:2
+#tags column:15
+#bub paket:{"id":"englisch-kl5-06-wortformen","name":"Englisch Klasse 5 – Nouns and Pronouns (Wortformen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-06:form-child	Brett & Blatt::Englisch::Nouns and pronouns	child	en	noun		Kind	pl		form	child – children: unregelmäßige Mehrzahl ohne -s.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>children</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-man	Brett & Blatt::Englisch::Nouns and pronouns	man	en	noun		Mann	pl		form	man – men: In der Mehrzahl wird aus dem a ein e.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>men</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-foot	Brett & Blatt::Englisch::Nouns and pronouns	foot	en	noun		Fuß	pl		form	foot – feet: Aus oo wird ee.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>feet</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-tooth	Brett & Blatt::Englisch::Nouns and pronouns	tooth	en	noun		Zahn	pl		form	tooth – teeth: Aus oo wird ee.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>teeth</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-mouse	Brett & Blatt::Englisch::Nouns and pronouns	mouse	en	noun		Maus	pl		form	mouse – mice: eine unregelmäßige Mehrzahl ohne -s.	2	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>mice</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-knife	Brett & Blatt::Englisch::Nouns and pronouns	knife	en	noun		Messer	pl		form	Am Ende wird in der Mehrzahl aus -fe ein -ves.	2	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>knives</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-leaf	Brett & Blatt::Englisch::Nouns and pronouns	leaf	en	noun		Blatt	pl		form	Am Ende wird in der Mehrzahl aus -f ein -ves.	2	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>leaves</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-box	Brett & Blatt::Englisch::Nouns and pronouns	box	en	noun		Kiste	pl		form	Nach x hängt man in der Mehrzahl -es an.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>boxes</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-watch	Brett & Blatt::Englisch::Nouns and pronouns	watch	en	noun		Armbanduhr	pl		form	Nach ch hängt man in der Mehrzahl -es an.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>watches</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-city	Brett & Blatt::Englisch::Nouns and pronouns	city	en	noun		Großstadt	pl		form	Steht vor dem y ein Konsonant, wird daraus -ies.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>cities</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-day	Brett & Blatt::Englisch::Nouns and pronouns	day	en	noun		Tag	pl		form	Steht vor dem y ein Vokal, kommt nur ein -s dazu.	1	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>days</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-potato	Brett & Blatt::Englisch::Nouns and pronouns	potato	en	noun		Kartoffel	pl		form	potato bekommt in der Mehrzahl -es statt nur -s.	2	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>potatoes</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:form-wife	Brett & Blatt::Englisch::Nouns and pronouns	wife	en	noun		Ehefrau	pl		form	Aus wife wird wives: -fe wird zu -ves.	2	Plurals	<div><b>Substantiv</b></div><table><tr><th>plural</th><td>wives</td></tr></table>	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau

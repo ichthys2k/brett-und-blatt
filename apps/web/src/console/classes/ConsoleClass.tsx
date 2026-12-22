@@ -1,5 +1,5 @@
 import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
-import { CITY_RANKS, formatDuration, villageScore } from '@brett-und-blatt/brezelbach';
+import { CITY_RANKS, compareVillages, formatDuration } from '@brett-und-blatt/brezelbach';
 import { parseCrest } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -8,13 +8,16 @@ import { QrCode } from '../../components/OnlineParts';
 import { LEARNING_NOTICE } from '../../lib/classLearning';
 import { syncClassPasses } from '../../lib/classPassesShare';
 import { createClassPasses, exportAliases, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
+import type { ChildPass } from '../../lib/classPassesCore';
 import { askConfirm } from '@brett-und-blatt/ui';
-import { classLoginLink } from '../../lib/classLogin';
+import { classLoginLink, rescueLink } from '../../lib/classLogin';
 import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
 import { classTables, villageEntry } from '../../lib/klassendorf';
+import { enterKlassenstadt } from '../../lib/klassenstadt';
+import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { classAct, forgetClass, hiddenSections, openClassRoom, openClassVillage, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
@@ -35,7 +38,7 @@ type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
 const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lead: 'Leitung' };
 
-const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland (Dorf: Stufe, Bewohner, Stempel)' };
+const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland (Dorf: Stufe, Bewohner, Stempel, gebackene Mutscheln)' };
 const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland-Dorf' };
 const gameName = (id: string) => findGame(id)?.name ?? id;
 
@@ -178,6 +181,18 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
   const tables = classTables(view);
   return (
     <>
+      <KnsSection title="Klassenstadt" hint="Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ohne Sprache und ohne Freitext. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.">
+        <KnsActionRow
+          label="Zur Klassenstadt"
+          action="🏙️"
+          variant="primary"
+          onAction={() =>
+            void enterKlassenstadt(code)
+              .then((room) => navigate(paths.worldRoom(LOBBY_WORLD_ID, room)))
+              .catch((error: unknown) => onError(error instanceof Error ? error.message : 'Die Klassenstadt ließ sich nicht öffnen.'))
+          }
+        />
+      </KnsSection>
       <KnsSection title="Klassendorf" hint="Ein geschlossenes Dorf nur für diese Klasse, ohne Sprache und ohne Freitext. Der Zugang steht nur hier; die Leitung hat Ruhe-Knopf, Tische und Turnierbühne.">
         {village ? (
           <div className="kns-tournament-list">
@@ -411,9 +426,9 @@ export function BoardGoal({ goal }: { goal: NonNullable<ClassView['goal']> }) {
 }
 
 /** „Städtchen · 5 Bewohner · 7 Stempel“ aus dem Dorf einer Klassenkarte. */
-function villageText(village: { rank: number; residents: number; stamps: number }): string {
+function villageText(village: { rank: number; residents: number; stamps: number; produced?: number }): string {
   const city = CITY_RANKS[Math.min(village.rank, CITY_RANKS.length - 1)]!;
-  return `${city.emoji} ${city.name} · ${village.residents} Bewohner · ${village.stamps} Stempel`;
+  return `${city.emoji} ${city.name} · ${village.residents} Bewohner · ${village.stamps} Stempel${village.produced !== undefined ? ` · ${village.produced.toLocaleString('de-DE')} Mutscheln` : ''}`;
 }
 
 /** Stempelwand und Rangliste (wenn die Leitung sie zeigt). */
@@ -425,7 +440,7 @@ export function ClassWall({ view }: { view: ClassView }) {
   const villages = view.sections.brezelbach
     ? view.members
         .flatMap((m) => (m.card?.village ? [{ member: m, village: m.card.village }] : []))
-        .sort((a, b) => (view.leaderboard ? villageScore(b.village) - villageScore(a.village) : 0) || a.member.name.localeCompare(b.member.name))
+        .sort((a, b) => (view.leaderboard ? compareVillages(a.village, b.village) : 0) || a.member.name.localeCompare(b.member.name))
     : [];
   if (games.length === 0 && board.length === 0 && villages.length === 0) return <KnsEmpty icon="🎖️" title="Noch keine Stempel und keine Rangliste." text="Sobald Mitglieder spielen und ihre Karte zeigen, erscheint hier die Wand." />;
   return (
@@ -458,7 +473,7 @@ export function ClassWall({ view }: { view: ClassView }) {
         </KnsSection>
       )}
       {villages.length > 0 && (
-        <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Stufe, Stempel und Bewohner – geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
+        <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Nach gebackenen Mutscheln insgesamt geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
           {villages.map(({ member: m, village }) => (
             <KnsInfoRow key={m.id} label={`${m.avatar} ${m.name}`} value={villageText(village)} />
           ))}
@@ -506,6 +521,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
   const [name, setName] = useState(view.name);
   const [invite, setInvite] = useState(false);
   const [deviceLink, setDeviceLink] = useState(false);
+  const [directLink, setDirectLink] = useState<ChildPass | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [board, setBoard] = useState(false);
   const [dissolving, setDissolving] = useState(false);
@@ -671,11 +687,14 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
                       >
                         🙂
                       </KnsButton>
+                      <KnsButton variant="quiet" aria-label={`Direktlink: ${child.name}`} title="Direktlink zum Pass (wie der QR-Code der Karte)" onClick={() => setDirectLink(child)}>
+                        🔗
+                      </KnsButton>
                       <KnsButton
                         variant="quiet"
                         aria-label={`Neue Karte: ${child.name}`}
                         onClick={async () => {
-                          if (!(await askConfirm({ title: `Neue Karte für ${child.name}?`, text: 'Die alte Karte gilt danach nicht mehr. Drucke die neue gleich aus.', action: 'Neue Karte' }))) return;
+                          if (!(await askConfirm({ title: `Neue Karte für ${child.name}?`, text: 'Die alte Karte und ihr Direktlink gelten danach nicht mehr. Drucke die neue gleich aus.', action: 'Neue Karte' }))) return;
                           void newChildCard(child)
                             .then((next) => {
                               setChildren(loadChildPasses().filter((c) => c.classCode === code));
@@ -702,7 +721,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
             onAction={() => printChildCards(children.filter((c) => selected.includes(c.token)), view.name)}
           />
         )}
-        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Scheckkartenformat, zehn je Seite. Jede Karte ist zugleich die Rettungskarte des Kindes. 🙂 vergibt neue Bilder, 🔁 stellt eine neue Karte aus (die alte gilt dann nicht mehr)." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
+        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Scheckkartenformat, zehn je Seite. Jede Karte ist zugleich die Rettungskarte des Kindes. 🙂 vergibt neue Bilder, 🔗 zeigt den Link hinter dem QR-Code zum Kopieren, 🔁 stellt eine neue Karte aus (die alte gilt dann nicht mehr)." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
         {children.length > 0 && (
           <KnsActionRow
             label="Pseudonyme für Noten exportieren"
@@ -724,6 +743,16 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         <KnsActionRow label="Klasse auflösen" hint="Alle Mitglieder verlieren sie." action="🗑️" variant="danger" onAction={() => setDissolving(true)} />
       </KnsSection>
       {invite && <LinkDialog title={`Klasse „${view.name}“`} link={link} onClose={() => setInvite(false)} />}
+      {directLink && (
+        <LinkDialog title={`Direktlink für ${directLink.name}`} link={rescueLink(directLink.syncCode)} onClose={() => setDirectLink(null)}>
+          <p className="kns-row-hint">
+            Dieser Link öffnet den ganzen Pass von {directLink.name}, genau wie die Rettungskarte. Gib ihn nur diesem Kind oder den Eltern, nie in einen Gruppen-Chat.
+          </p>
+          <p className="kns-row-hint">
+            Mit 🔁 „Neue Karte“ werden dieser Link und die alte Karte ungültig. Wer den Pass schon geöffnet hat, behält, was auf seinem Gerät liegt.
+          </p>
+        </LinkDialog>
+      )}
       {deviceLink && <LinkDialog title={`Anmelden in „${view.name}“`} link={classLoginLink(code)} onClose={() => setDeviceLink(false)} />}
       {board && (
         <KnsDialog title={view.name} size="l" onClose={() => setBoard(false)}>

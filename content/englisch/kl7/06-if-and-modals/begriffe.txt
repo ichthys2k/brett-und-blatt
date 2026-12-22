@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl7-06-begriffe","name":"Englisch Klasse 7 – If-clauses and modals (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-06:b-if-clause	Brett & Blatt::Englisch::If-clauses and modals	if-clause	Der Teil eines Satzgefüges, der die Bedingung nennt und mit „falls, wenn“ beginnt.	falls<br>Bedingung<br>Hauptsatz<br>Komma<br>rains	Darin steht meist das simple present		if clause<br>if-Satz	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:b-main-clause	Brett & Blatt::Englisch::If-clauses and modals	main clause	Der Teil eines englischen Satzgefüges, der auch allein stehen kann.	allein<br>Folge<br>will<br>if<br>Komma	Bei Bedingungssätzen steht hier oft will		Hauptsatz	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:b-condition	Brett & Blatt::Englisch::If-clauses and modals	condition	Something that must happen first before something else can happen.	first<br>if<br>must<br>happen<br>before	German: Voraussetzung		Bedingung	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:b-result	Brett & Blatt::Englisch::If-clauses and modals	result	What happens because of something that happened before.	happen<br>because<br>end<br>after<br>effect	German: Ergebnis		consequence	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:b-advice	Brett & Blatt::Englisch::If-clauses and modals	advice	Words that tell a friend what you think is the best thing to do.	should<br>help<br>friend<br>tip<br>idea	You give it with should		piece of advice	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:b-ability	Brett & Blatt::Englisch::If-clauses and modals	ability	The power or skill to do something, for example to swim.	can<br>skill<br>able<br>talent<br>swim	can talks about this			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:b-ban	Brett & Blatt::Englisch::If-clauses and modals	ban	An official rule that says people must not do something.	rule<br>forbidden<br>stop<br>mustn't<br>sign	Three letters		prohibition	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:b-request	Brett & Blatt::Englisch::If-clauses and modals	request	A polite question in which you want somebody to do something for you.	ask<br>please<br>could<br>polite<br>help	Often starts with Could you			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:b-suggestion	Brett & Blatt::Englisch::If-clauses and modals	suggestion	An idea that you give to others about what you could do together.	idea<br>could<br>plan<br>we<br>propose	Often starts with We could			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:b-possibility	Brett & Blatt::Englisch::If-clauses and modals	possibility	Something that can perhaps happen, but nobody is sure about it.	maybe<br>could<br>perhaps<br>sure<br>chance	You show it with could			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:b-warning	Brett & Blatt::Englisch::If-clauses and modals	warning	Words or a sign that tell you about a danger before something bad happens.	danger<br>careful<br>sign<br>bad<br>look out	German: Hinweis auf Gefahr			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:b-rule	Brett & Blatt::Englisch::If-clauses and modals	school rules	A list of things that pupils may and may not do in lessons and breaks.	pupils<br>must<br>allowed<br>class<br>list	Two words			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:b-short-form	Brett & Blatt::Englisch::If-clauses and modals	short form	Zwei Wörter, die zu einem zusammengezogen werden und dabei einen Apostroph bekommen.	Apostroph<br>zusammen<br>won't<br>lang<br>Wort	Beispiel: will not wird zu …		contraction<br>Kurzform	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:b-negation	Brett & Blatt::Englisch::If-clauses and modals	negation	Wenn ein Satz mit not oder n’t ins Gegenteil gedreht wird.	not<br>nein<br>kein<br>Gegenteil<br>nicht	won’t und shouldn’t zeigen sie		Verneinung	fach::englisch klasse::7 niveau::g niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl8-02-merkkaesten","name":"Musik Klasse 8 – Paralleltonarten und Blues-Pentatonik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-02:mk-parallel	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Tonarten haben dieselben {{c1::Vorzeichen}}, aber verschiedene {{c2::Grundtöne}}.	Verwandte Paare	G-Dur und e-Moll haben beide ein Fis.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:mk-abstand	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Der Grundton der parallelen Molltonart liegt eine {{c1::kleine Terz::Intervall}} {{c2::unter::über oder unter?}} dem Grundton der Durtonart.	Vom Dur zum Moll	Von D-Dur aus findet man so h-Moll.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:mk-vz	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Die Vorzeichen am Zeilenanfang folgen direkt auf den {{c1::Notenschlüssel}} und gelten in jeder {{c2::Oktave}}.	Die Vorzeichnung	Ein Fis am Anfang gilt auch für das tiefe F.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:mk-kreuze	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Die Kreuze erscheinen in der Reihenfolge Fis, {{c1::Cis}}, {{c2::Gis}}, Dis.	Reihenfolge der Kreuze	Von Kreuz zu Kreuz liegt jeweils eine Quinte.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:mk-be	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Die Be erscheinen in der Reihenfolge B, {{c1::Es}}, {{c2::As}}, Des.	Reihenfolge der Be	Die Reihe läuft in Quarten aufwärts.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:mk-penta	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Die Blues-Pentatonik besteht aus Grundton, kleiner {{c1::Terz}}, Quarte, Quinte und kleiner {{c2::Septime}}.	Fünf Töne für den Blues	Auf A sind das a, c, d, e und g.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:mk-bluesleiter	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Fügt man der Blues-Pentatonik die verminderte {{c1::Quinte::Intervall}} hinzu, entsteht die {{c2::Bluestonleiter}}.	Ein Ton mehr	Auf C kommt dafür das Ges dazu.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:mk-zirkel	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Im Quintenzirkel kommt mit jedem Schritt im Uhrzeigersinn ein {{c1::Kreuz}} hinzu oder ein {{c2::Be}} fällt weg.	Kreis der Tonarten	Von C-Dur geht es zuerst nach G-Dur.			fach::musik klasse::8 niveau::e zusatz::ausblick

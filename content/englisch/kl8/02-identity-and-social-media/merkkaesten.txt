@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-02-merkkaesten","name":"Englisch Klasse 8 – Identity and networks (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-02:mk-pressure	Brett & Blatt::Englisch::Identity and networks	When friends push you to do something you do not want to do, this is called peer {{c1::pressure::Druck}}.	Gruppendruck	You can say: No, thank you, I would rather not.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:mk-say-no	Brett & Blatt::Englisch::Identity and networks	If you do not want to join in, you can say: No, I’d {{c1::rather::lieber}} not.	Freundlich Nein sagen	A real friend accepts your answer.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:mk-online	Brett & Blatt::Englisch::Identity and networks	Auf Englisch ist man online „{{c1::on::Präposition}} the internet“.	Präpositionen im Netz	I found the video on the internet.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:mk-safety	Brett & Blatt::Englisch::Identity and networks	Online safety rule: Never {{c1::share::weitergeben}} your password with anyone except your parents.	Sicher im Netz	A strong password is long and hard to guess.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:mk-help	Brett & Blatt::Englisch::Identity and networks	If you are bullied online, do not hit back. {{c1::Save / Keep::speichern}} the evidence, block the person and ask an adult for {{c2::help::Hilfe}}.	Bei Cybermobbing	On the platform you can also report the account.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:mk-consent	Brett & Blatt::Englisch::Identity and networks	Bevor du ein Foto von anderen postest, fragst du um Erlaubnis: Can I post this {{c1::photo / picture::Bild}} of you?	Erst fragen	Your friend may say no, and that is fine.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:mk-stand-up	Brett & Blatt::Englisch::Identity and networks	Sich für jemanden einsetzen heißt: to stand up {{c1::for::Präposition}} somebody.	Anderen helfen	I always stand up for my friends.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:mk-equal	Brett & Blatt::Englisch::Identity and networks	Gleichberechtigung heißt: Girls and boys should have the same {{c1::rights::Rechte}} and the same chances.	Gleiche Chancen	Nobody should be left out because of their gender.			fach::englisch klasse::8 niveau::m niveau::e

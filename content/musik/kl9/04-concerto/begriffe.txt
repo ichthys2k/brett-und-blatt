@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl9-04-begriffe","name":"Musik Klasse 9 – Barockes Concerto (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-04:b-concerto-grosso	Brett & Blatt::Musik::Barockes Concerto	Concerto grosso	Barocke Orchestergattung, in der sich eine kleine Spielergruppe und die ganze Besetzung abwechseln.	Gruppe<br>Barock<br>Orchester<br>Corelli	Corelli schrieb zwölf davon als Opus 6			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-solokonzert	Brett & Blatt::Musik::Barockes Concerto	Solokonzert	Werk, in dem ein einzelnes Instrument dem Orchester gegenübersteht.	Instrument<br>Orchester<br>Violine<br>Vivaldi	Vivaldi schrieb davon Hunderte			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-concertino	Brett & Blatt::Musik::Barockes Concerto	Concertino	Kleine Gruppe von Spielern mit den hervorgehobenen Partien im barocken Gruppenwerk.	Gruppe<br>Geigen<br>klein<br>Orchester	Bei Corelli zwei Geigen und ein Cello		Solistengruppe	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-ripieno	Brett & Blatt::Musik::Barockes Concerto	Ripieno	Volle Besetzung, die im barocken Gruppenwerk den wenigen Einzelspielern antwortet.	voll<br>alle<br>Orchester<br>Streicher	Der italienische Name bedeutet „gefüllt“		Tutti	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-solo	Brett & Blatt::Musik::Barockes Concerto	Solo	Abschnitt, den eine einzelne Person spielt oder singt, während die anderen schweigen oder begleiten.	allein<br>einzeln<br>Orchester<br>Konzert	Das Gegenteil heißt „alle“			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-ritornell	Brett & Blatt::Musik::Barockes Concerto	Ritornell	Orchesterabschnitt, der im Konzertsatz immer wieder auftaucht und ihn gliedert.	Wiederkehr<br>Tutti<br>Refrain<br>Konzert	Er ähnelt dem Refrain eines Liedes			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-sequenz	Brett & Blatt::Musik::Barockes Concerto	Sequenz	Ein Motiv wird mehrmals hintereinander auf anderen Tonstufen wiederholt.	Motiv<br>Stufe<br>höher<br>tiefer	Wie eine Treppe aus gleichen Bausteinen			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-variation	Brett & Blatt::Musik::Barockes Concerto	Variation	Veränderte Fassung eines Themas, in der man das Original noch erkennt.	Thema<br>ändern<br>umspielen<br>Melodie	Mozart schuf solche Reihen über ein Kinderlied			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-cembalo	Brett & Blatt::Musik::Barockes Concerto	Cembalo	Tasteninstrument, dessen Saiten beim Spielen angezupft werden.	Tasten<br>Saiten<br>Klavier<br>Barock	Ein kleiner Kiel reißt die Saite an			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-triller	Brett & Blatt::Musik::Barockes Concerto	Triller	Verzierung mit schnellem, mehrfachem Wechsel zwischen einem Ton und seinem Nachbarn.	Verzierung<br>schnell<br>Nachbarton<br>tr	In den Noten oft durch zwei Buchstaben angezeigt			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-verzierung	Brett & Blatt::Musik::Barockes Concerto	Verzierung	Kleine Nebentöne, die eine Melodie ausschmücken.	Schmuck<br>Triller<br>Mordent<br>Melodie	Triller und Mordent gehören dazu		Ornament	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-terrassendynamik	Brett & Blatt::Musik::Barockes Concerto	Terrassendynamik	Lautstärke wechselt in Stufen, ohne allmähliches Anschwellen.	laut<br>leise<br>Stufen<br>plötzlich	Denk an Absätze an einem Hang			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:b-tongebung	Brett & Blatt::Musik::Barockes Concerto	Tongebung	Art, wie ein Klang beim Spielen erzeugt und gestaltet wird.	Klang<br>Bogen<br>Vibrato<br>spielen	Bogendruck und Ansatz wirken sich darauf aus			fach::musik klasse::9 niveau::e

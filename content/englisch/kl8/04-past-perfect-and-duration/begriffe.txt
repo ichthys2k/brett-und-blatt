@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-04-begriffe","name":"Englisch Klasse 8 – Past Perfect and Duration (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-04:b-ppp	Brett & Blatt::Englisch::Past perfect and duration	present perfect progressive	Zeitform aus have oder has, been und der -ing-Form für etwas, das bis jetzt andauert.	have been<br>-ing<br>since<br>for<br>bis jetzt	Beispiel: I have been waiting.		present perfect continuous	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-pp	Brett & Blatt::Englisch::Past perfect and duration	past perfect	Zeitform mit had und der 3. Verbform für das, was noch früher geschah als etwas Vergangenes.	had<br>Vorvergangenheit<br>früher<br>vorher<br>3. Form	Beispiel: The train had left.		Plusquamperfekt	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-04:b-ppr	Brett & Blatt::Englisch::Past perfect and duration	past perfect progressive	Zeitform aus had, been und der -ing-Form für eine Dauer bis zu einem Zeitpunkt in der Vergangenheit.	had been<br>-ing<br>Dauer<br>früher<br>vorher	Beispiel: She had been crying.		past perfect continuous	fach::englisch klasse::8 niveau::e
+bub:englisch:kl8-04:b-state	Brett & Blatt::Englisch::Past perfect and duration	state verb	Wort für einen Zustand wie know oder belong, das meist keine Verlaufsform hat.	know<br>like<br>belong<br>Zustand<br>-ing	Gegenteil eines Tätigkeitswortes		stative verb	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-activity	Brett & Blatt::Englisch::Past perfect and duration	activity verb	Wort für eine Tätigkeit wie run oder paint, die eine Weile laufen kann.	run<br>work<br>Tätigkeit<br>Handlung<br>-ing	Es hat eine Verlaufsform.		action verb<br>dynamic verb	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-participle	Brett & Blatt::Englisch::Past perfect and duration	present participle	Verbform auf -ing, die nach been in den Verlaufszeiten steht.	-ing<br>been<br>working<br>Form<br>Verlauf	Beispiel: waiting		ing form<br>-ing form	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-helper	Brett & Blatt::Englisch::Past perfect and duration	had	Hilfswort, das im Englischen die Vorvergangenheit für alle Personen gleich bildet.	have<br>has<br>Hilfsverb<br>past<br>perfect	Drei Buchstaben, Kurzform ’d		’d	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-04:b-since	Brett & Blatt::Englisch::Past perfect and duration	since	Englisches Wort für „seit“, nach dem der Beginn steht.	for<br>Zeitpunkt<br>seit<br>Montag<br>Start	Beispiel mit einem Wochentag			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-for	Brett & Blatt::Englisch::Past perfect and duration	for	Englisches Wort für „seit“ oder „lang“, nach dem eine Zeitspanne steht.	since<br>Dauer<br>seit<br>Stunden<br>lang	Beispiel: two hours			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-lately	Brett & Blatt::Englisch::Past perfect and duration	lately	Englisches Adverb für „in letzter Zeit“.	recently<br>Zeit<br>neulich<br>late<br>Wochen	Es beginnt wie das Wort für „spät“.		recently	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-bythen	Brett & Blatt::Englisch::Past perfect and duration	by the time	Englische Wendung mit drei Wörtern für „als es so weit war“ oder „bis“, gefolgt von einem Satz.	when<br>until<br>bis<br>als<br>Zeit	Beispiel: … we arrived, it was over.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:b-before	Brett & Blatt::Englisch::Past perfect and duration	before	Englische Konjunktion, die sagt, dass die Handlung im Hauptsatz früher geschah als die im Nebensatz.	after<br>früher<br>zuerst<br>davor<br>bevor	Gegenstück zu after			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-04:b-after	Brett & Blatt::Englisch::Past perfect and duration	after	Englische Konjunktion, nach der die frühere von zwei Handlungen genannt wird.	before<br>später<br>danach<br>nachdem<br>zuerst	Gegenstück zu before			fach::englisch klasse::8 niveau::g niveau::m niveau::e

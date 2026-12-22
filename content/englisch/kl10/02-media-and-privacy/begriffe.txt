@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl10-02-begriffe","name":"Englisch Klasse 10 – Media and me (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-02:b-data-protection	Brett & Blatt::Englisch::Media and me	data protection	Laws and rules that decide how companies and authorities may handle personal information.	law<br>personal<br>information<br>privacy	The EU has a well-known regulation on this, the GDPR			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-footprint	Brett & Blatt::Englisch::Media and me	digital footprint	All the traces that you leave behind when you use the internet.	traces<br>internet<br>online<br>history	It is hard to erase and may be seen years later			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-terms	Brett & Blatt::Englisch::Media and me	terms and conditions	The long text of rules that you have to accept before you can use a service.	accept<br>rules<br>contract<br>read	Many people tick the box without reading them		terms of use<br>terms of service	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-detox	Brett & Blatt::Englisch::Media and me	digital detox	A time in which you deliberately stay away from your phone and social media.	phone<br>break<br>offline<br>pause	Its second word is also used for getting rid of poison			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:b-factcheck	Brett & Blatt::Englisch::Media and me	fact check	A careful test of whether a statement or news story is really true.	true<br>news<br>verify<br>claim	Journalists carry one out before they publish		fact-check<br>fact-checking	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:b-algorithm	Brett & Blatt::Englisch::Media and me	algorithm	A set of rules that a computer follows, for example to decide which posts you see first.	computer<br>rules<br>feed<br>program	Social networks use one to sort your feed			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-bubble	Brett & Blatt::Englisch::Media and me	filter bubble	A situation in which you mostly see content that matches what you already like and think.	algorithm<br>feed<br>opinion<br>same	Personalised search results can put you inside it			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-echo	Brett & Blatt::Englisch::Media and me	echo chamber	A group or space where people only hear their own views repeated back to them.	opinion<br>repeat<br>group<br>same	The name comes from a room where sound comes back			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-eyewitness	Brett & Blatt::Englisch::Media and me	eyewitness	A person who saw an event happen and can describe it.	saw<br>event<br>accident<br>report	Reporters like to interview one after an accident		eye witness<br>eye-witness	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:b-journalist	Brett & Blatt::Englisch::Media and me	journalist	A person whose job is to research and report news.	news<br>newspaper<br>write<br>report	May work for a paper, a broadcaster or a website		reporter	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:b-press	Brett & Blatt::Englisch::Media and me	freedom of the press	The right of newspapers and broadcasters to report without control by the government.	newspaper<br>censorship<br>government<br>media	It is limited where there is censorship		press freedom<br>freedom of press	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-censorship	Brett & Blatt::Englisch::Media and me	censorship	The control or removal of information by a government or another authority.	ban<br>government<br>forbid<br>delete	The opposite of being able to publish freely			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-public-domain	Brett & Blatt::Englisch::Media and me	public domain	The status of works that are no longer protected by copyright, so everyone may use them.	free<br>old<br>work<br>use	Very old books and music usually belong to it			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:b-slogan	Brett & Blatt::Englisch::Media and me	slogan	A short phrase that is easy to remember and used to sell a product or an idea.	advert<br>phrase<br>brand<br>remember	Campaigns and companies often repeat it		tagline	fach::englisch klasse::10 niveau::g niveau::m niveau::e

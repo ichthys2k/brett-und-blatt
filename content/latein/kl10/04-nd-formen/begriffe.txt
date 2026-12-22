@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-04-begriffe","name":"Latein Klasse 10 – Gerundium und Gerundivum (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-04:b-gerundium	Brett & Blatt::Latein::Gerundium und Gerundivum	Gerundium	Verbalsubstantiv auf -ndi, -ndo, -ndum, das den Infinitiv in den abhängigen Fällen ersetzt.	Infinitiv<br>-nd-<br>Substantiv<br>Fälle<br>Verb	Der Nominativ fehlt			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-gerundivum	Brett & Blatt::Latein::Gerundium und Gerundivum	Gerundivum	Verbaladjektiv auf -ndus, -nda, -ndum, das sich nach einem Bezugswort richtet.	-nd-<br>Adjektiv<br>müssen<br>passiv<br>Endung	Oft heißt es „zu loben“		Gerundiv	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-dativus	Brett & Blatt::Latein::Gerundium und Gerundivum	Dativus auctoris	Dritter Fall, der bei einer Form mit -nd- und esse die Person nennt, die handeln muss.	Dativ<br>Person<br>müssen<br>mihi<br>Urheber	mihi ist ein Beispiel		dat. auctoris<br>Dativ des Urhebers	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-kongruenz	Brett & Blatt::Latein::Gerundium und Gerundivum	Kongruenz	Übereinstimmung von Wörtern in Fall, Zahl und Geschlecht.	KNG<br>Endung<br>Bezugswort<br>Adjektiv<br>gleich	Abgekürzt oft mit drei Buchstaben		KNG-Kongruenz	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-postposition	Brett & Blatt::Latein::Gerundium und Gerundivum	Postposition	Verhältniswort, das hinter dem Wort steht, zu dem es gehört.	causa<br>gratia<br>hinter<br>Genitiv<br>danach	Das Gegenstück steht davor		Nachstellung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-unpersoenlich	Brett & Blatt::Latein::Gerundium und Gerundivum	unpersönliche Konstruktion	Ausdrucksweise ohne bestimmtes Subjekt, bei der die Form im Neutrum Singular steht, wie bei pugnandum est.	man<br>Subjekt<br>Neutrum<br>pugnandum<br>ohne	Im Deutschen meist mit „man“		unpersönliche Wendung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-obliquus	Brett & Blatt::Latein::Gerundium und Gerundivum	Casus obliquus	Jeder abhängige Fall, also alles außer Nominativ und Vokativ.	Genitiv<br>Dativ<br>Akkusativ<br>Ablativ<br>abhängig	Nur in solchen Fällen gibt es das Gerundium		obliquer Kasus<br>Casus obliqui<br>abhängiger Fall	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-attribut	Brett & Blatt::Latein::Gerundium und Gerundivum	Attribut	Angabe, die ein Substantiv näher bestimmt, etwa ein Adjektiv oder ein Genitiv.	Beifügung<br>Substantiv<br>näher<br>Eigenschaft<br>Genitiv	Ein Satzgliedteil		Beifügung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-finalsatz	Brett & Blatt::Latein::Gerundium und Gerundivum	Finalsatz	Nebensatz, der Zweck oder Absicht angibt, auf Deutsch oft mit „damit“.	Zweck<br>Absicht<br>ut<br>damit<br>Nebensatz	Das lateinische Wort finis heißt Ziel		Absichtssatz<br>Zwecksatz	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-aci	Brett & Blatt::Latein::Gerundium und Gerundivum	AcI	Konstruktion aus einem vierten Fall als Sinnsubjekt und einer Nennform, oft nach Verben des Sagens und Wahrnehmens.	Akkusativ<br>Infinitiv<br>dass<br>sagen<br>sehen	Abkürzung aus drei Buchstaben		Akkusativ mit Infinitiv<br>accusativus cum infinitivo	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-pc	Brett & Blatt::Latein::Gerundium und Gerundivum	Participium coniunctum	Verbundenes Verbaladjektiv, das zu einem Satzglied gehört und eine Nebenhandlung nennt.	Partizip<br>verbunden<br>Bezugswort<br>PC<br>Nebensatz	Das Bezugswort steht im selben Fall		PC	fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:b-ablabs	Brett & Blatt::Latein::Gerundium und Gerundivum	Ablativus absolutus	Losgelöste Wendung im fünften Fall aus Nomen und Partizip, die vom übrigen Satz unabhängig ist.	Ablativ<br>losgelöst<br>Partizip<br>absolut<br>Nebensatz	urbe capta ist ein Beispiel		Abl. abs.<br>Ablativ absolut	fach::latein klasse::10 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl10-05-merkkaesten","name":"Deutsch Klasse 10 – Bedeutung im Wandel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-05:mk-umfang	Brett & Blatt::Deutsch::Bedeutung im Wandel	Passt ein Wort später auf mehr Dinge, spricht man von {{c1::Bedeutungserweiterung / Erweiterung::Umfang}}. „Hochzeit“ dagegen meint heute weniger Feste als früher, ein Fall von {{c2::Bedeutungsverengung / Verengung::Umfang}}.	Mehr oder weniger	„Sache“ und „Hochzeit“ sind zwei Gegenbeispiele.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:mk-wertung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Wird ein Wort abfälliger, heißt das {{c1::Bedeutungsverschlechterung / Verschlechterung::Wertung}}. Beim „Marschall“, der vom Knecht zum hohen Offizier aufstieg, liegt eine {{c2::Bedeutungsverbesserung / Verbesserung::Wertung}} vor.	Auf- und Abwertung	„Gemein“ wurde abgewertet, „toll“ aufgewertet.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:mk-metapher	Brett & Blatt::Deutsch::Bedeutung im Wandel	Wenn ein Ausdruck wegen einer Ähnlichkeit auf etwas Neues übertragen wird, entsteht eine {{c1::Metapher}}. So bekommt das Wort eine zusätzliche Verwendung.	Ein Bild wird zum Namen	Beim „Flaschenhals“ erinnert die Form an den Körper.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:mk-homo	Brett & Blatt::Deutsch::Bedeutung im Wandel	Bei der {{c1::Homonymie}} sind die Inhalte gleich klingender Wörter unverwandt. Bei der {{c2::Polysemie}} hängen die Lesarten eines Wortes zusammen.	Zwei Arten von Mehrdeutigkeit	„Tau“ als Seil und als Morgennässe gegenüber „Flügel“.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:mk-einbindung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Entlehnte Verben werden im Deutschen gebeugt: aus „to mail“ wird „ich habe {{c1::gemailt::Partizip II}}“. Entlehnte Nomen erhalten einen {{c2::Artikel::Begleiter wie der, die, das}} und werden großgeschrieben.	Anglizismen im Satz	„Das Update“, „der Job“, „die Mail“.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:mk-lehn	Brett & Blatt::Deutsch::Bedeutung im Wandel	Wird ein englischer Ausdruck Teil für Teil nachgebildet, ist das eine {{c1::Lehnübersetzung::Lehn…}}. Erhält ein deutsches Wort nur einen neuen Sinn, ist es eine {{c2::Lehnbedeutung::Lehn…}}.	Verstecktes Englisch	„Flutlicht“ gegenüber „feuern“ für „entlassen“.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:mk-schein	Brett & Blatt::Deutsch::Bedeutung im Wandel	Ein Ausdruck, der englisch aussieht, aber dort anders oder gar nicht verwendet wird, heißt {{c1::Scheinanglizismus / Pseudoanglizismus}}.	Falsche Freunde im eigenen Haus	„Handy“ und „Beamer“ sind bekannte Fälle.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:mk-wortfeld	Brett & Blatt::Deutsch::Bedeutung im Wandel	Bei der Wortfeldanalyse vergleicht man sinnverwandte Wörter nach {{c1::Merkmalen / Eigenschaften / Semen::Worin unterscheiden sie sich?}} wie Tempo oder Wertung.	Genau unterscheiden	„Schreiten“ wirkt würdevoll, „latschen“ nachlässig.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"englisch-kl9-03-steckbriefe","name":"Englisch Klasse 9 – Australia (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-03:st-wa	Brett & Blatt::Englisch::Australia	au-states:wa	Australian states and territories			Western Australia		Fläche	2527000	km²	true	Einwohner 2021	2,66	Mio.	true																	Western Australia covers about a third of the country; its capital is Perth.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:st-qld	Brett & Blatt::Englisch::Australia	au-states:qld	Australian states and territories			Queensland		Fläche	1730000	km²	true	Einwohner 2021	5,16	Mio.	true																	Queensland is in the north-east, next to the Great Barrier Reef.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:st-nt	Brett & Blatt::Englisch::Australia	au-states:nt	Australian states and territories			Northern Territory		Fläche	1348000	km²	true	Einwohner 2021	0,23	Mio.	true																	The Northern Territory stretches from Darwin to the red centre.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:st-sa	Brett & Blatt::Englisch::Australia	au-states:sa	Australian states and territories			South Australia		Fläche	984000	km²	true	Einwohner 2021	1,78	Mio.	true																	South Australia is very dry; most people live in and around Adelaide.			fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:st-nsw	Brett & Blatt::Englisch::Australia	au-states:nsw	Australian states and territories			New South Wales		Fläche	801000	km²	true	Einwohner 2021	8,07	Mio.	true																	New South Wales has more people than any other state; its capital is Sydney.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:st-vic	Brett & Blatt::Englisch::Australia	au-states:vic	Australian states and territories			Victoria		Fläche	227000	km²	true	Einwohner 2021	6,50	Mio.	true																	Victoria is in the south-east; its capital is Melbourne.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:st-tas	Brett & Blatt::Englisch::Australia	au-states:tas	Australian states and territories			Tasmania		Fläche	68000	km²	true	Einwohner 2021	0,56	Mio.	true																	Tasmania is an island state known for its forests and mountains.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:st-act	Brett & Blatt::Englisch::Australia	au-states:act	Australian states and territories			Australian Capital Territory		Fläche	2400	km²	true	Einwohner 2021	0,45	Mio.	true																	This small territory is home to Canberra.			fach::englisch klasse::9 niveau::e

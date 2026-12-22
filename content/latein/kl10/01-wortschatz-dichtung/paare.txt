@@ -1,0 +1,71 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-01-paare","name":"Latein Klasse 10 – Dichtersprache (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-01:p-poeta	Brett & Blatt::Latein::Dichtersprache	der Dichter	poeta (poetae, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-carmen	Brett & Blatt::Latein::Dichtersprache	das Gedicht, das Lied	carmen (carminis, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-versus	Brett & Blatt::Latein::Dichtersprache	der Vers, die Gedichtzeile	versus (versus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-basium	Brett & Blatt::Latein::Dichtersprache	der Kuss (umgangssprachliches Wort mit b)	basium (basii, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-osculum	Brett & Blatt::Latein::Dichtersprache	der Kuss (eigentlich „Mündchen“)	osculum (osculi, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-cor	Brett & Blatt::Latein::Dichtersprache	das Herz	cor (cordis, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-pectus	Brett & Blatt::Latein::Dichtersprache	die Brust	pectus (pectoris, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-os	Brett & Blatt::Latein::Dichtersprache	der Mund, das Gesicht	os (oris, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-oculus	Brett & Blatt::Latein::Dichtersprache	das Auge	oculus (oculi, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-crinis	Brett & Blatt::Latein::Dichtersprache	das Haar	crinis (crinis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-lacrima	Brett & Blatt::Latein::Dichtersprache	die Träne	lacrima (lacrimae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-risus	Brett & Blatt::Latein::Dichtersprache	das Lachen	risus (risus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-ignis	Brett & Blatt::Latein::Dichtersprache	das Feuer	ignis (ignis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-flamma	Brett & Blatt::Latein::Dichtersprache	die Flamme	flamma (flammae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-nix	Brett & Blatt::Latein::Dichtersprache	der Schnee	nix (nivis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-fons	Brett & Blatt::Latein::Dichtersprache	die Quelle	fons (fontis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-rivus	Brett & Blatt::Latein::Dichtersprache	der Bach	rivus (rivi, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-ripa	Brett & Blatt::Latein::Dichtersprache	das Ufer eines Flusses	ripa (ripae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-saxum	Brett & Blatt::Latein::Dichtersprache	der Fels, der große Stein	saxum (saxi, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-ovis	Brett & Blatt::Latein::Dichtersprache	das Schaf	ovis (ovis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-agnus	Brett & Blatt::Latein::Dichtersprache	das Lamm	agnus (agni, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-vulpes	Brett & Blatt::Latein::Dichtersprache	der Fuchs	vulpes (vulpis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-corvus	Brett & Blatt::Latein::Dichtersprache	der Rabe	corvus (corvi, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-asinus	Brett & Blatt::Latein::Dichtersprache	der Esel	asinus (asini, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-rana	Brett & Blatt::Latein::Dichtersprache	der Frosch	rana (ranae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-aquila	Brett & Blatt::Latein::Dichtersprache	der Adler	aquila (aquilae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-ala	Brett & Blatt::Latein::Dichtersprache	der Flügel	ala (alae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-cauda	Brett & Blatt::Latein::Dichtersprache	der Schwanz eines Tieres	cauda (caudae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-dens	Brett & Blatt::Latein::Dichtersprache	der Zahn	dens (dentis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-avis	Brett & Blatt::Latein::Dichtersprache	der Vogel (allgemeines Wort)	avis (avis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-passer	Brett & Blatt::Latein::Dichtersprache	der Sperling, der Spatz	passer (passeris, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-fur	Brett & Blatt::Latein::Dichtersprache	der Dieb	fur (furis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-medicus	Brett & Blatt::Latein::Dichtersprache	der Arzt	medicus (medici, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-ardere	Brett & Blatt::Latein::Dichtersprache	brennen, glühen (Perfekt auf -si)	ardere (arsi)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-flagrare	Brett & Blatt::Latein::Dichtersprache	lodern, in hellen Flammen stehen	flagrare	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-urere	Brett & Blatt::Latein::Dichtersprache	etwas verbrennen, versengen	urere (ussi, ustum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-cantare	Brett & Blatt::Latein::Dichtersprache	singen (abgeleitetes Verb mit regelmäßigem Perfekt)	cantare	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-canere	Brett & Blatt::Latein::Dichtersprache	singen, ein Instrument spielen (Perfekt mit Reduplikation)	canere (cecini)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-ludere	Brett & Blatt::Latein::Dichtersprache	spielen, scherzen	ludere (lusi, lusum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-fingere	Brett & Blatt::Latein::Dichtersprache	formen, gestalten, erdichten	fingere (finxi, fictum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-vertere	Brett & Blatt::Latein::Dichtersprache	wenden, drehen, verwandeln	vertere (verti, versum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-decipere	Brett & Blatt::Latein::Dichtersprache	betrügen, in die Falle locken (Kompositum von capere)	decipere (decepi, deceptum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-fallere	Brett & Blatt::Latein::Dichtersprache	täuschen (Perfekt mit Reduplikation)	fallere (fefelli)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-simulare	Brett & Blatt::Latein::Dichtersprache	vortäuschen, so tun als ob	simulare	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-dissimulare	Brett & Blatt::Latein::Dichtersprache	verbergen, sich nicht anmerken lassen	dissimulare	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-vitare	Brett & Blatt::Latein::Dichtersprache	meiden, ausweichen	vitare	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-nubere	Brett & Blatt::Latein::Dichtersprache	heiraten (von der Frau gesagt)	nubere (nupsi, nuptum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-miserari	Brett & Blatt::Latein::Dichtersprache	bedauern, beklagen (Deponens)	miserari (miseratus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-tener	Brett & Blatt::Latein::Dichtersprache	zart	tener (tenera, tenerum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-mollis	Brett & Blatt::Latein::Dichtersprache	weich, sanft	mollis (molle)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-dulcis	Brett & Blatt::Latein::Dichtersprache	süß, lieblich	dulcis (dulce)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-acerbus	Brett & Blatt::Latein::Dichtersprache	herb, bitter, unreif	acerbus (acerba, acerbum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-levis	Brett & Blatt::Latein::Dichtersprache	leicht (von geringem Gewicht), leichtfertig	levis (leve)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-pinguis	Brett & Blatt::Latein::Dichtersprache	fett, gemästet	pinguis (pingue)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-macer	Brett & Blatt::Latein::Dichtersprache	mager	macer (macra, macrum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-foedus	Brett & Blatt::Latein::Dichtersprache	hässlich, abscheulich (Adjektiv)	foedus (foeda, foedum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-callidus	Brett & Blatt::Latein::Dichtersprache	schlau, gewitzt	callidus (callida, callidum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-improbus	Brett & Blatt::Latein::Dichtersprache	unverschämt, schlecht	improbus (improba, improbum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-lepidus	Brett & Blatt::Latein::Dichtersprache	witzig, geistreich, fein	lepidus (lepida, lepidum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-venustus	Brett & Blatt::Latein::Dichtersprache	anmutig, reizvoll	venustus (venusta, venustum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-vetus	Brett & Blatt::Latein::Dichtersprache	alt (lange bestehend)	vetus (veteris)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-01:p-recens	Brett & Blatt::Latein::Dichtersprache	frisch, neu entstanden	recens (recentis)	fach::latein klasse::10 niveau::e tippen::genau

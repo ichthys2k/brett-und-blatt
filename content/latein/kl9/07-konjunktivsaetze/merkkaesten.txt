@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl9-07-merkkaesten","name":"Latein Klasse 9 – Modus im Satz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-07:mk-begehr	Brett & Blatt::Latein::Modus im Satz	Nach Verben des Bittens und Befehlens steht der Begehrsatz mit ut oder, verneint, mit {{c1::ne}}; sein Verb steht im {{c2::Konjunktiv::Modus}}.	Wünsche und Befehle als Nebensatz	Rogo te, ne abeas: Ich bitte dich, nicht wegzugehen.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-fuerchten	Brett & Blatt::Latein::Modus im Satz	Nach timere übersetzt man ne mit „{{c1::dass::Subjunktion}}“; bei ne non kommt in der Übersetzung ein {{c2::nicht::Verneinungswort}} hinzu.	Verben des Fürchtens	Timeo, ne cadas: Ich fürchte, dass du fällst.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-final-kons	Brett & Blatt::Latein::Modus im Satz	Ein {{c1::Finalsatz::Fachwort}} nennt die Absicht, ein Konsekutivsatz die {{c2::Folge}} einer Handlung.	Zweck und Ergebnis	Laboro, ut vivam – tam fessus sum, ut dormiam.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-kons-signal	Brett & Blatt::Latein::Modus im Satz	Vor einem Konsekutivsatz stehen oft Wörter wie tam, ita oder {{c1::tantus::„so groß“, lateinisch}}; verneint wird er mit {{c2::non::ut … welches Wort?}}.	Woran man die Folge erkennt	Tantus erat clamor, ut nemo dormiret.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-indirekt	Brett & Blatt::Latein::Modus im Satz	Die indirekte Frage hängt von Verben wie nescire oder {{c1::interrogare / rogare / quaerere::fragen, lateinisch}} ab und steht im {{c2::Konjunktiv::Modus}}.	Fragen im Nebensatz	Nescio, ubi sis: Ich weiß nicht, wo du bist.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-cum-konj	Brett & Blatt::Latein::Modus im Satz	Mit Konjunktiv kann cum „als“, „{{c1::weil / da::Grund}}“ oder „obwohl“ bedeuten; das Wort {{c2::tamen::lateinisch für „dennoch“}} hilft, den Gegengrund zu erkennen.	Die Gesichter von cum	Cum pauper sit, tamen laetus est.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-cum-ind	Brett & Blatt::Latein::Modus im Satz	Cum mit Indikativ bedeutet „wenn“, „sooft“ oder „{{c1::als::zeitlich, Vergangenheit}}“; cum mit Ablativ ist eine {{c2::Präposition::Wortart}}.	cum ohne Konjunktiv	Cum amico ambulo.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-irrealis	Brett & Blatt::Latein::Modus im Satz	Der Irrealis der Gegenwart steht im Konjunktiv {{c1::Imperfekt}}, der Irrealis der Vergangenheit im Konjunktiv {{c2::Plusquamperfekt}}.	Unwirkliches	Si scirem, dicerem. Si scivissem, dixissem.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:mk-hauptsatz	Brett & Blatt::Latein::Modus im Satz	Im Hauptsatz heißt die Aufforderung in der 1. Person Plural {{c1::Hortativ}}, in der 3. Person {{c2::Jussiv}}.	Konjunktiv ohne Nebensatz	Eamus! – Veniat!			fach::latein klasse::9 niveau::e

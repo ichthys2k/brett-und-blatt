@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl10-08-merkkaesten","name":"Latein Klasse 10 – Gesellschaft und Werte (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-08:mk-census	Brett & Blatt::Latein::Gesellschaft und Werte	Wer zu den Rittern zählen wollte, brauchte ein Vermögen von mindestens {{c1::400 000::Zahl}} Sesterzen.	Vermögen und Rang	Unter Augustus lag die Grenze für Senatoren noch deutlich höher.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:mk-klientel	Brett & Blatt::Latein::Gesellschaft und Werte	Das Verhältnis zwischen Patron und Klient beruhte auf gegenseitiger {{c1::fides::lateinisches Wort für Treue}}.	Geben und Nehmen	Der eine gewährte Schutz, der andere Dienste und Unterstützung.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:mk-cursus	Brett & Blatt::Latein::Gesellschaft und Werte	Die Ämterlaufbahn führte von der Quästur über die {{c1::Prätur::Amt der Rechtsprechung}} zum Konsulat.	Stufe für Stufe	Die Ädilität konnte man dazwischen übernehmen.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:mk-intervall	Brett & Blatt::Latein::Gesellschaft und Werte	Zwischen zwei Ämtern der Laufbahn musste eine {{c1::Pause::ohne Amt}} liegen, und für jedes Amt galt ein {{c2::Mindestalter::Voraussetzung beim Lebensalter}}.	Regeln für den Aufstieg	So sollte niemand zu schnell zu mächtig werden.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:mk-homo-novus	Brett & Blatt::Latein::Gesellschaft und Werte	Cicero stammte aus einer Ritterfamilie und wurde {{c1::63::Jahr}} v. Chr. Konsul.	Aufstieg eines Neulings	Er hatte keine Vorfahren, die schon dieses Amt innegehabt hatten.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:mk-mos	Brett & Blatt::Latein::Gesellschaft und Werte	Die Römer maßen ihr Handeln am {{c1::mos maiorum::lateinisch, zwei Wörter}}.	Vorbilder zählen	Erzählungen über frühere Helden zeigten, wie man sich verhalten sollte.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:mk-negotium	Brett & Blatt::Latein::Gesellschaft und Werte	Ein vornehmer Römer unterschied zwischen dem {{c1::negotium::lateinisch}} in der Öffentlichkeit und dem {{c2::otium::lateinisch}} im Privaten.	Zwei Seiten des Lebens	Politik und Gericht standen Lesen und Erholung auf dem Landgut gegenüber.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:mk-ausgrabung	Brett & Blatt::Latein::Gesellschaft und Werte	Bei einer Grabung sind tiefere Schichten in der Regel {{c1::früher::früher oder später?}} entstanden als höhere.	Lesen im Boden	Darum wird Schicht für Schicht abgetragen und alles genau aufgezeichnet.			fach::latein klasse::10 niveau::e

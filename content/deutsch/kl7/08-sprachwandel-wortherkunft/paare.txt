@@ -1,0 +1,30 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl7-08-paare","name":"Deutsch Klasse 7 – Herkunft und Wandel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-08:p-fenster	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „fenestra“	Fenster	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-keller	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „cellarium“ (Vorratsraum)	Keller	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-ziegel	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „tegula“ (Baumaterial)	Ziegel	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-wein	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „vinum“	Wein	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-kueche	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „coquina“ (Raum im Haus)	Küche	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-kaese	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „caseus“ (Lebensmittel)	Käse	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-tisch	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „discus“ (Scheibe, heute ein Möbelstück)	Tisch	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-kiste	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „cista“ (Behälter)	Kiste	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-muenze	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „moneta“ (Geldstück)	Münze	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-pflanze	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „planta“ (Gewächs)	Pflanze	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-schule	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „schola“	Schule	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-schreiben	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „scribere“ (Verb)	schreiben	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-pforte	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus lateinisch „porta“ (kleines Tor)	Pforte	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:p-keks	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus englisch „cakes“ (Gebäck)	Keks	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-08:p-streik	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus englisch „strike“ (Arbeitskampf)	Streik	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-08:p-buero	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort aus französisch „bureau“ (Arbeitsraum)	Büro	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-08:p-herunterladen	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort für „downloaden“	herunterladen / runterladen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:p-besprechung	Brett & Blatt::Deutsch::Herkunft und Wandel	Deutsches Wort für „Meeting“ im Beruf	Besprechung / Sitzung / Treffen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:p-schnacken	Brett & Blatt::Deutsch::Herkunft und Wandel	Norddeutsches Wort für „sich unterhalten“ (beginnt mit „sch“)	schnacken	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:p-schlachter	Brett & Blatt::Deutsch::Herkunft und Wandel	Norddeutsches Wort für „Metzger“ (beginnt mit „Sch“)	Schlachter	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:p-moehre	Brett & Blatt::Deutsch::Herkunft und Wandel	Anderes Wort für „Karotte“, vor allem im Norden (beginnt mit „M“)	Möhre / Mohrrübe	fach::deutsch klasse::7 niveau::g niveau::m niveau::e

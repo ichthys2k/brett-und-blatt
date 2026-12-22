@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl7-06-ereignisse","name":"Deutsch Klasse 7 – Literatur des Mittelalters (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-06:e-erec	Brett & Blatt::Deutsch::Literatur des Mittelalters	Um diese Zeit dichtet Hartmann von Aue mit „Erec“ den ersten deutschen Artusroman	1180		Vom Lied zum gedruckten Buch	Um 1180 machte Hartmann den Stoff um König Artus in deutscher Sprache bekannt.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-nib	Brett & Blatt::Deutsch::Literatur des Mittelalters	Um diese Zeit wird das Nibelungenlied aufgeschrieben	1200		Vom Lied zum gedruckten Buch	Um 1200 wurde aus alten Sagen ein großes Epos in Schriftform.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-walther	Brett & Blatt::Deutsch::Literatur des Mittelalters	Walther von der Vogelweide erhält Geld für einen Pelzmantel	1203		Vom Lied zum gedruckten Buch	Die Rechnung von 1203 ist der einzige bekannte Urkundenbeleg für den Dichter.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-manesse	Brett & Blatt::Deutsch::Literatur des Mittelalters	Um diese Zeit beginnt die Arbeit am Codex Manesse	1300		Vom Lied zum gedruckten Buch	Um 1300 begann man in Zürich, Minnelieder in der großen Handschrift zu sammeln.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-papier	Brett & Blatt::Deutsch::Literatur des Mittelalters	In Nürnberg nimmt eine der ersten Papiermühlen nördlich der Alpen den Betrieb auf	1390		Vom Lied zum gedruckten Buch	1390 ließ Ulman Stromer dort Papier herstellen; es war billiger als Pergament.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-druck	Brett & Blatt::Deutsch::Literatur des Mittelalters	Um diese Zeit beginnt Johannes Gutenberg in Mainz mit beweglichen Lettern zu drucken	1450		Vom Lied zum gedruckten Buch	Um 1450 begann damit das Zeitalter des Buchdrucks in Europa.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-parzival	Brett & Blatt::Deutsch::Literatur des Mittelalters	Wolfram von Eschenbachs „Parzival“ erscheint in Straßburg als gedrucktes Buch	1477		Vom Lied zum gedruckten Buch	1477 kam der alte Versroman durch die neue Technik in viele Hände.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-luther	Brett & Blatt::Deutsch::Literatur des Mittelalters	Martin Luthers deutsche Übersetzung des Neuen Testaments erscheint im Druck	1522		Vom Lied zum gedruckten Buch	1522 verbreitete sich der Text dank Buchdruck sehr schnell.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-wieder	Brett & Blatt::Deutsch::Literatur des Mittelalters	In Hohenems wird eine vergessene Handschrift des Nibelungenliedes wiederentdeckt	1755		Vom Lied zum gedruckten Buch	1755 begann so die neue Beschäftigung mit dem mittelalterlichen Epos.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:e-unesco	Brett & Blatt::Deutsch::Literatur des Mittelalters	Die drei wichtigsten Nibelungen-Handschriften werden ins UNESCO-Weltdokumentenerbe aufgenommen	2009		Vom Lied zum gedruckten Buch	Seit 2009 gelten sie als besonders schützenswertes Erbe der Menschheit.		fach::deutsch klasse::7 niveau::e

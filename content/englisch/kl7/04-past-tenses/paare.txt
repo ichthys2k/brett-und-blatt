@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-04-paare","name":"Englisch Klasse 7 – Past Tenses (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-04:p-since-monday	Brett & Blatt::Englisch::Past tenses	seit Montag	since Monday	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-for-two-years	Brett & Blatt::Englisch::Past tenses	seit zwei Jahren (Dauer)	for two years	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-three-days-ago	Brett & Blatt::Englisch::Past tenses	vor drei Tagen	three days ago	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-last-week	Brett & Blatt::Englisch::Past tenses	letzte Woche	last week	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-so-far	Brett & Blatt::Englisch::Past tenses	bis jetzt (bisher)	so far / until now / up to now	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-ever-since	Brett & Blatt::Englisch::Past tenses	seitdem (durchgehend bis heute)	ever since / since then	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:p-how-long	Brett & Blatt::Englisch::Past tenses	Wie lange schon?	How long?	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-go-school	Brett & Blatt::Englisch::Past tenses	zur Schule gehen (als Schüler)	go to school	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-go-bed	Brett & Blatt::Englisch::Past tenses	ins Bett gehen (schlafen)	go to bed	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-in-hospital	Brett & Blatt::Englisch::Past tenses	im Krankenhaus liegen (als Patient, britisch)	be in hospital	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:p-at-lunch	Brett & Blatt::Englisch::Past tenses	beim Mittagessen sein	be at lunch / be having lunch	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:p-by-bus	Brett & Blatt::Englisch::Past tenses	mit dem Bus (Art der Fahrt)	by bus	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-at-that-moment	Brett & Blatt::Englisch::Past tenses	genau in diesem Augenblick (damals)	at that moment / just then	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:p-suddenly	Brett & Blatt::Englisch::Past tenses	plötzlich	suddenly / all of a sudden	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:p-meanwhile	Brett & Blatt::Englisch::Past tenses	in der Zwischenzeit	meanwhile / in the meantime	fach::englisch klasse::7 niveau::e

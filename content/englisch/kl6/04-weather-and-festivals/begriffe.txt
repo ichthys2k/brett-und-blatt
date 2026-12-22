@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl6-04-begriffe","name":"Englisch Klasse 6 – Weather and celebrations (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-04:b-rainbow	Brett & Blatt::Englisch::Weather and celebrations	rainbow	A colourful half circle in the sky when the sun shines and water drops are in the air.	colours<br>sky<br>sun<br>seven	Er hat viele Farben			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-thunderstorm	Brett & Blatt::Englisch::Weather and celebrations	thunderstorm	Bad weather with lightning, loud noises in the sky and heavy showers.	lightning<br>loud<br>sky<br>flash	Man sucht dann besser Schutz im Haus			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-fog	Brett & Blatt::Englisch::Weather and celebrations	fog	A thick grey cloud close to the ground that makes it hard to see.	grey<br>cloud<br>see<br>ground	Autos schalten dann das Licht ein		mist	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-drizzle	Brett & Blatt::Englisch::Weather and celebrations	drizzle	Very light wet weather with tiny drops that fall slowly.	rain<br>drops<br>wet<br>light	Man wird nur langsam nass			fach::englisch klasse::6 niveau::e tippen::genau
+bub:englisch:kl6-04:b-forecast	Brett & Blatt::Englisch::Weather and celebrations	forecast	A report on TV, radio or an app that tells you what tomorrow will probably be like outside.	tomorrow<br>weather<br>TV<br>report	Es geht um eine Vorhersage		weather forecast	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-temperature	Brett & Blatt::Englisch::Weather and celebrations	temperature	The number of degrees that shows how hot or cold something is.	hot<br>cold<br>degrees<br>thermometer	Man liest sie am Thermometer ab			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-fireworks	Brett & Blatt::Englisch::Weather and celebrations	fireworks	They go bang and make bright colours in the night sky, for example on 5 November.	bang<br>sky<br>night<br>rockets	Raketen gehören dazu		firework	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-pumpkin	Brett & Blatt::Englisch::Weather and celebrations	pumpkin	A big round orange vegetable that people cut a face into in October.	orange<br>Halloween<br>lantern<br>face	Man kann daraus auch Suppe kochen			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-costume	Brett & Blatt::Englisch::Weather and celebrations	costume	Special clothes that make you look like a witch, a pirate or a ghost.	clothes<br>Halloween<br>witch<br>party	Man trägt es, um sich zu verkleiden		fancy dress	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-invitation	Brett & Blatt::Englisch::Weather and celebrations	invitation	A card or message that asks you to come to a party.	party<br>card<br>come<br>ask	Darauf stehen Ort und Uhrzeit			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-pancake	Brett & Blatt::Englisch::Weather and celebrations	pancake	A thin flat food made of eggs, flour and milk, cooked on both sides.	eggs<br>flour<br>milk<br>flat	Man kann es in der Luft wenden			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-candle	Brett & Blatt::Englisch::Weather and celebrations	candle	A stick of wax with a string in the middle; you light it and it gives a small flame.	wax<br>light<br>flame<br>birthday	Auf Geburtstagskuchen stecken oft mehrere			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-snowman	Brett & Blatt::Englisch::Weather and celebrations	snowman	A figure that children build in winter from big white balls, often with a carrot as a nose.	winter<br>carrot<br>white<br>cold	Er schmilzt, wenn es warm wird			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:b-frost	Brett & Blatt::Englisch::Weather and celebrations	frost	A thin white layer of ice on grass, cars and windows after a very cold night.	ice<br>white<br>cold<br>night	Autofahrer kratzen ihn morgens weg			fach::englisch klasse::6 niveau::m niveau::e tippen::genau

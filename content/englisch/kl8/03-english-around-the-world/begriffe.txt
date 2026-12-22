@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-03-begriffe","name":"Englisch Klasse 8 – Ireland, India and more (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-03:b-official	Brett & Blatt::Englisch::Ireland, India and more	official language	The tongue a state uses in its offices, courts and laws.	state<br>government<br>laws<br>country<br>speak	India has more than one			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-mother	Brett & Blatt::Englisch::Ireland, India and more	mother tongue	The first speech a child learns at home.	first<br>home<br>child<br>parents<br>speak	Think of a parent and a part of your mouth		first language<br>native language	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-bilingual	Brett & Blatt::Englisch::Ireland, India and more	bilingual	Able to speak two tongues very well.	two<br>speak<br>language<br>English<br>both	Starts with the Latin word part for two			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:b-lingua	Brett & Blatt::Englisch::Ireland, India and more	lingua franca	A shared means of talking for people whose first languages are different.	English<br>common<br>world<br>communicate<br>shared	Two Latin words			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:b-shamrock	Brett & Blatt::Englisch::Ireland, India and more	shamrock	A small green plant with three leaves that stands for Ireland.	Ireland<br>clover<br>three<br>leaves<br>green	Popular on 17 March		clover	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-emerald	Brett & Blatt::Englisch::Ireland, India and more	Emerald Isle	A poetic nickname for the country west of Britain with very green fields.	Ireland<br>green<br>nickname<br>jewel<br>island	Named after a green precious stone		the Emerald Isle	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:b-diwali	Brett & Blatt::Englisch::Ireland, India and more	Diwali	A Hindu festival of lights in autumn with oil lamps and sweets.	India<br>lights<br>lamps<br>Hindu<br>festival	Celebrated in October or November		Deepavali	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-holi	Brett & Blatt::Englisch::Ireland, India and more	Holi	A spring festival in India where people throw bright powder at each other.	colours<br>India<br>spring<br>powder<br>Hindu	Everyone gets very colourful		festival of colours	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-monsoon	Brett & Blatt::Englisch::Ireland, India and more	monsoon	A seasonal wind in South Asia that brings very heavy rain in summer.	rain<br>India<br>summer<br>wind<br>wet	Farmers wait for it every year		the monsoon	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:b-bollywood	Brett & Blatt::Englisch::Ireland, India and more	Bollywood	The Hindi film industry based in Mumbai, known for songs and dancing.	film<br>India<br>Mumbai<br>dance<br>movie	The name sounds like a place in California			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-rupee	Brett & Blatt::Englisch::Ireland, India and more	rupee	The money people pay with in India.	India<br>money<br>currency<br>pay<br>coin	Its sign looks a bit like an R			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-rand	Brett & Blatt::Englisch::Ireland, India and more	rand	The money people pay with in South Africa.	South Africa<br>money<br>currency<br>pay<br>coin	Short word with four letters			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:b-rainbow	Brett & Blatt::Englisch::Ireland, India and more	Rainbow Nation	A nickname for South Africa that praises its many peoples and cultures.	South Africa<br>colours<br>Tutu<br>peoples<br>nickname	Named after something in the sky after rain		the Rainbow Nation	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:b-safari	Brett & Blatt::Englisch::Ireland, India and more	safari	A trip to watch or photograph wild animals, often in Africa.	animals<br>Africa<br>trip<br>lion<br>Kruger	The word comes from Swahili			fach::englisch klasse::8 niveau::g niveau::m niveau::e

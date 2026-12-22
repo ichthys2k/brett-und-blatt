@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-04-paare","name":"Deutsch Klasse 9 – Stilmittel und Bildsprache (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-04:p-antithese	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Himmelhoch jauchzend, zum Tode betrübt“ (Goethe)	Antithese	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-parallelismus	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Der Bäcker knetet den Teig, der Maler mischt die Farbe.“	Parallelismus	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-chiasmus	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Eng ist die Welt, und das Gehirn ist weit.“ (Schiller)	Chiasmus	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-04:p-klimax	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Ein Tropfen, ein Bach, ein reißender Strom“	Klimax / Steigerung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-ellipse	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Was nun?“	Ellipse	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-hyperbel	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„ein Berg von Hausaufgaben, höher als der Kirchturm“	Hyperbel / Übertreibung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-euphemismus	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Seniorenresidenz“ statt „Altersheim“	Euphemismus / Beschönigung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-rhetfrage	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Sind wir denn alle blind?“ (in einer Rede)	rhetorische Frage / Scheinfrage	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-ironie	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	„Du bist ja ein Blitzmerker!“ (zu jemandem, der sehr spät etwas begreift)	Ironie	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-taube	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Taube mit Ölzweig (steht für …)	Frieden	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-anker	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Anker als Sinnbild (steht für …)	Hoffnung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-rose	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	rote Rose (steht für …)	Liebe	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-lorbeer	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Lorbeerkranz (steht für …)	Sieg / Ruhm	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-waage	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Waage am Gerichtsgebäude (steht für …)	Gerechtigkeit	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:p-sensenmann	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Gerippe mit Sense als Allegorie (verkörpert …)	(den) Tod	fach::deutsch klasse::9 niveau::e

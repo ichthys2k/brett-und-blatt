@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl10-08-begriffe","name":"Englisch Klasse 10 – Talking about texts and films (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-08:b-narrator	Brett & Blatt::Englisch::Talking about texts and films	narrator	The voice that tells the events in a work of fiction.	story<br>tell<br>voice<br>author<br>book	Not the same as the author			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-point-of-view	Brett & Blatt::Englisch::Talking about texts and films	point of view	The position from which events are seen and told.	perspective<br>narrator<br>eyes<br>opinion<br>see	For example first person or third person		perspective<br>viewpoint	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-setting	Brett & Blatt::Englisch::Talking about texts and films	setting	The place and time in which the action happens.	place<br>time<br>where<br>when<br>story	It answers „where?“ and „when?“			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:b-protagonist	Brett & Blatt::Englisch::Talking about texts and films	protagonist	The most important figure in a novel, film or play.	hero<br>main<br>character<br>film<br>lead	Often called the hero or heroine		main character	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-antagonist	Brett & Blatt::Englisch::Talking about texts and films	antagonist	The person or force that works against the main figure.	villain<br>enemy<br>against<br>opponent<br>bad	Often the villain			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-plot	Brett & Blatt::Englisch::Talking about texts and films	plot	The chain of events that makes up the action of a novel or film.	story<br>events<br>action<br>happen<br>ending	It includes the beginning, the middle and the end		storyline	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:b-conflict	Brett & Blatt::Englisch::Talking about texts and films	conflict	A serious struggle or problem that drives the action forward.	fight<br>problem<br>argument<br>solve<br>war	It can be between people or inside one person			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-turning-point	Brett & Blatt::Englisch::Talking about texts and films	turning point	The moment when the action suddenly takes a new direction.	change<br>moment<br>direction<br>suddenly<br>story	Afterwards things are different			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-suspense	Brett & Blatt::Englisch::Talking about texts and films	suspense	The exciting feeling of not knowing what will happen next.	exciting<br>tension<br>thriller<br>wait<br>nervous	Thrillers live on it		tension	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-flashback	Brett & Blatt::Englisch::Talking about texts and films	flashback	A scene that shows something which happened at an earlier time.	past<br>memory<br>before<br>earlier<br>remember	It interrupts the present action			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-soundtrack	Brett & Blatt::Englisch::Talking about texts and films	soundtrack	The music that is used in a film.	music<br>film<br>songs<br>album<br>hear	You can often buy it on its own		score<br>film music	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:b-subtitles	Brett & Blatt::Englisch::Talking about texts and films	subtitles	Written words at the bottom of the screen that show what people are saying.	screen<br>read<br>translation<br>language<br>words	Helpful when you watch a film in a foreign language		subtitle	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:b-stage-directions	Brett & Blatt::Englisch::Talking about texts and films	stage directions	Notes in a play that tell the actors how to move and speak.	play<br>actors<br>theatre<br>script<br>notes	Often printed in italics		stage direction	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:b-cartoon	Brett & Blatt::Englisch::Talking about texts and films	cartoon	A funny drawing in a newspaper or magazine that often criticises something.	drawing<br>funny<br>comic<br>picture<br>newspaper	Political ones comment on current events			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:b-comment	Brett & Blatt::Englisch::Talking about texts and films	comment	A text in which a writer gives a personal opinion on a current topic.	opinion<br>newspaper<br>report<br>view<br>write	Not neutral, unlike a news report		commentary<br>editorial	fach::englisch klasse::10 niveau::g niveau::m niveau::e

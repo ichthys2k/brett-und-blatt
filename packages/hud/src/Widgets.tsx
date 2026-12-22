@@ -24,6 +24,8 @@ export interface FeedLine {
   tone?: FeedTone;
   /** Höchstens zwei Knöpfe (z. B. „Rätsel lösen“); sie nehmen nie selbst den Fokus. */
   actions?: readonly FeedAction[];
+  /** Kleines Vorschaubild vor dem Text (z. B. das Ziel eines Portals); rein schmückend, der Text sagt alles. */
+  image?: string;
   /** Angeheftet (`pin`): steht vor kurzen Meldungen und bleibt bei wenig Platz sichtbar. */
   pinned?: boolean;
 }
@@ -49,6 +51,7 @@ export function EventFeed({ lines, max }: { lines: readonly FeedLine[]; max?: nu
       {shown.map((line) => (
         <div key={line.id} className={`hud-feed-line hud-feed-${line.tone ?? 'info'}`} data-hud-feed={line.id}>
           {line.tone === 'warning' && <span className="hud-feed-mark" aria-hidden="true">!</span>}
+          {line.image && <img className="hud-feed-image" src={line.image} alt="" width={64} height={36} loading="lazy" decoding="async" />}
           <span className="hud-feed-text">{line.text}</span>
           {line.actions?.slice(0, 2).map((a) => (
             <button

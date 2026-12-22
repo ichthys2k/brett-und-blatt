@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl7-01-paare","name":"Musik Klasse 7 – Stimme und Klangerzeugung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-01:p-sopran	Brett & Blatt::Musik::Stimme und Klangerzeugung	hohe Frauenstimme	Sopran	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-mezzo	Brett & Blatt::Musik::Stimme und Klangerzeugung	mittlere Frauenstimme	Mezzosopran	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-alt	Brett & Blatt::Musik::Stimme und Klangerzeugung	tiefe Frauenstimme	Alt	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-tenor	Brett & Blatt::Musik::Stimme und Klangerzeugung	hohe Männerstimme	Tenor	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-bariton	Brett & Blatt::Musik::Stimme und Klangerzeugung	mittlere Männerstimme	Bariton	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-bass	Brett & Blatt::Musik::Stimme und Klangerzeugung	tiefe Männerstimme	Bass	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-zwerchfell	Brett & Blatt::Musik::Stimme und Klangerzeugung	wichtigster Atemmuskel	Zwerchfell	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-kehlkopf	Brett & Blatt::Musik::Stimme und Klangerzeugung	Gehäuse der Stimmlippen	Kehlkopf	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-mundhoehle	Brett & Blatt::Musik::Stimme und Klangerzeugung	Resonanzraum, in dem die Zunge die Vokale formt	Mundhöhle	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-stimmritze	Brett & Blatt::Musik::Stimme und Klangerzeugung	Spalt zwischen den Stimmlippen	Stimmritze	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-01:p-gitarre	Brett & Blatt::Musik::Stimme und Klangerzeugung	Klangerzeuger der Gitarre	Saite	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-trompete	Brett & Blatt::Musik::Stimme und Klangerzeugung	Klangerzeuger der Trompete	Lippen	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-klarinette	Brett & Blatt::Musik::Stimme und Klangerzeugung	Klangerzeuger der Klarinette	Rohrblatt	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-bb	Brett & Blatt::Musik::Stimme und Klangerzeugung	Lippenlaut „b“ beim Beatboxing	Bassdrum	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-ts	Brett & Blatt::Musik::Stimme und Klangerzeugung	Zischlaut „ts“ beim Beatboxing	Hi-Hat	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:p-nt2	Brett & Blatt::Musik::Stimme und Klangerzeugung	Abstand vom Grundton zum 2. Naturton	Oktave	fach::musik klasse::7 niveau::e

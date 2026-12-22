@@ -27,6 +27,14 @@ export function flakeCount(width: number, inGame: boolean, coarse: boolean): num
   return Math.min(SNOW_MAX_FLAKES, Math.round(width / 12));
 }
 
+/** Routen der 3D-Welten: dort liegt kein Seiten-Schnee darüber (Wetter der Welt selbst bleibt). */
+const WORLD_ROUTES: ReadonlySet<string> = new Set([
+  'world', 'dorf', 'mutschelbachKenney', 'mutschelbachBau', 'playground', 'movementLab', 'minigolf', 'snowball', 'obstacleRace', 'demo',
+]);
+export function isWorldRoute(name: string): boolean {
+  return WORLD_ROUTES.has(name);
+}
+
 /** Eine weiche Flocke als Bild (einmal gezeichnet, dann nur kopiert). */
 function sprite(radius: number, soft: number): HTMLCanvasElement {
   const size = Math.ceil(radius * 4);
@@ -166,7 +174,7 @@ export function SnowField() {
   const event = useSeasonEvent();
   const route = useRoute();
   const inGame = route.name === 'play' || route.name === 'room';
-  const on = event === 'weihnacht' && snowEnabled();
+  const on = event === 'weihnacht' && snowEnabled() && !isWorldRoute(route.name);
   const calm = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [, setTick] = useState(0);
 

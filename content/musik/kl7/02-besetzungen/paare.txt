@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl7-02-paare","name":"Musik Klasse 7 – Vokale und instrumentale Ensembles (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-02:p-solo	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Gesang oder Spiel einer einzigen Person	Solo	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-tutti	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Alle spielen oder singen zusammen (italienisch)	tutti	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-terzett	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Gesangsstück für drei Solostimmen	Terzett	fach::musik klasse::7 niveau::e
+bub:musik:kl7-02:p-klaviertrio	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Violine, Violoncello und Klavier	Klaviertrio	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-02:p-blaeserquintett	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Flöte, Oboe, Klarinette, Horn und Fagott	Bläserquintett	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-02:p-kinderchor	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Chor aus Mädchen und Jungen vor dem Stimmbruch	Kinderchor	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-maennerchor	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Chor aus Tenören und Bässen	Männerchor	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-gemischt	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Chor mit Sopran, Alt, Tenor und Bass	gemischter Chor	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-bratsche	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Streichquartett: Instrument der Mittellage zwischen Geige und Cello	Bratsche / Viola	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-02:p-taktstock	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Dünner Stab in der Hand der Orchesterleitung	Taktstock / Dirigentenstab	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-kontrabass-orch	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Tiefste Streichergruppe im Sinfonieorchester	Kontrabässe	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-schlagwerk	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Orchestergruppe mit Pauken, Becken und Trommeln	Schlagwerk / Schlagzeug	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-leadsaenger	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Person, die in der Band die Hauptmelodie singt	Leadsänger / Leadsängerin / Frontfrau / Frontmann	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-keyboard	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Elektronisches Tasteninstrument, das in vielen Bands mitspielt	Keyboard	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:p-bandleader	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Leitung einer Big Band	Bandleader / Bandleaderin	fach::musik klasse::7 niveau::g niveau::m niveau::e

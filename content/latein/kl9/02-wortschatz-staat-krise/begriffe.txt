@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl9-02-begriffe","name":"Latein Klasse 9 – Krise, Heer, Provinz (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-02:b-plurale-tantum	Brett & Blatt::Latein::Krise, Heer, Provinz	Plurale tantum	Ein Hauptwort, das nur in der Mehrzahl vorkommt, obwohl es eine einzelne Sache meinen kann.	Mehrzahl<br>Einzahl<br>insidiae<br>Numerus<br>nur	insidiae ist ein Beispiel		Pluraletantum<br>Pluralwort	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-suppletion	Brett & Blatt::Latein::Krise, Heer, Provinz	Suppletion	Erscheinung, dass ein Verb seine Stammformen aus verschiedenen Wurzeln zusammensetzt.	Stamm<br>Wurzel<br>ferre<br>tuli<br>unregelmäßig	Man sieht es bei fero, tuli, latum		Suppletivismus	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-foederation	Brett & Blatt::Latein::Krise, Heer, Provinz	Föderation	Zusammenschluss mehrerer Staaten auf Grundlage eines Vertrags; das Wort stammt von foedus.	Bund<br>Vertrag<br>Staaten<br>Bündnis<br>Union	Darin steckt das lateinische Wort für Bündnis		Bundesstaat<br>Staatenbund	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-offerte	Brett & Blatt::Latein::Krise, Heer, Provinz	Offerte	Schriftliches Angebot eines Händlers; das Wort geht auf „entgegenbringen“ zurück.	Angebot<br>Preis<br>Händler<br>offerre<br>anbieten	Es leitet sich von offerre ab			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-transfer	Brett & Blatt::Latein::Krise, Heer, Provinz	Transfer	Übertragung oder Verlegung von etwas oder jemandem an einen anderen Ort.	Wechsel<br>hinüber<br>tragen<br>Übergabe<br>Ort	Trans heißt „hinüber“		Übertragung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-referat	Brett & Blatt::Latein::Krise, Heer, Provinz	Referat	Vortrag, in dem jemand über ein Thema berichtet; das Wort geht auf „zurückbringen“ zurück.	Vortrag<br>berichten<br>Schule<br>referre<br>Rede	In der Klasse hält man oft eines			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-differenz	Brett & Blatt::Latein::Krise, Heer, Provinz	Differenz	Unterschied zwischen zwei Größen, auch Meinungsverschiedenheit.	Unterschied<br>Rest<br>minus<br>Streit<br>differre	In der Mathematik das Ergebnis einer Subtraktion		Unterschied	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-konferenz	Brett & Blatt::Latein::Krise, Heer, Provinz	Konferenz	Treffen, bei dem mehrere Fachleute oder Staatsleute gemeinsam beraten; das Wort geht auf „zusammentragen“ zurück.	Treffen<br>Tagung<br>beraten<br>conferre<br>Sitzung	Dort trägt man Meinungen zusammen		Tagung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-fragment	Brett & Blatt::Latein::Krise, Heer, Provinz	Fragment	Erhaltenes Bruchstück eines Textes oder eines Gegenstands.	Stück<br>Teil<br>Rest<br>zerbrochen<br>frangere	Von antiken Werken ist oft nur so etwas erhalten		Bruchstück	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-aggression	Brett & Blatt::Latein::Krise, Heer, Provinz	Aggression	Angriffslustiges, feindseliges Verhalten; das Wort geht auf ein lateinisches Deponens für „herangehen“ zurück.	Angriff<br>Wut<br>Gewalt<br>aggredi<br>feindlich	Es stammt von aggredi			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-postulat	Brett & Blatt::Latein::Krise, Heer, Provinz	Postulat	Nachdrücklich erhobene Forderung oder Annahme, die man ohne Beweis voraussetzt.	Forderung<br>verlangen<br>These<br>postulare<br>Annahme	Darin steckt das lateinische Wort für „fordern“		Forderung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:b-ruptur	Brett & Blatt::Latein::Krise, Heer, Provinz	Ruptur	In der Medizin der Riss eines Gewebes, etwa einer Sehne.	Riss<br>reißen<br>Sehne<br>rumpere<br>Bruch	Es stammt von rumpere		Riss	fach::latein klasse::9 niveau::e

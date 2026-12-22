@@ -6,7 +6,7 @@ Erzeugte SVG-Bilder wie bei Mathe und Physik (`packages/engine/src/math/geoFigur
 
 - **Aufgabenvorlage** (Feld „Bild“): `name(ausdruck; ausdruck; …)`, Variablen der Vorlage sind erlaubt, z. B. `massstab(n; cm)`.
 - **Feste Frage, Begriff, Merkkasten** (Feld „Bild“): `<img src="figur-NAME-WERT-WERT.svg">`. Jeder Wert beginnt mit `-`; ein Minuszeichen wird `m`, ein Komma wird `p`. Beispiele: `kompass(135)` → `figur-kompass-135.svg`; `zeitleiste(-1000; 500; -753)` → `figur-zeitleiste-m1000-500-m753.svg`; `massstab(25000; 3,5)` → `figur-massstab-25000-3p5.svg`; `erdschalen()` → `figur-erdschalen.svg`. In der Anki-Textdatei steht das Feld mit verdoppelten Anführungszeichen: `"<img src=""figur-erdschalen.svg"">"`.
-- Argumente sind **immer Zahlen** (keine Wörter). Werte mit `;` trennen; Dezimalzahlen in Vorlagen mit Komma oder Punkt.
+- Argumente sind **immer Zahlen** (keine Wörter; einzige Ausnahme: die Kennung einer Klimastation). Werte mit `;` trennen; Dezimalzahlen in Vorlagen mit Komma oder Punkt.
 - Unsinnige Werte machen das Bild ungültig (es wird nicht gezeigt); eine Vorlage würfelt dann neu.
 
 ## Aufrufe
@@ -15,6 +15,7 @@ Erzeugte SVG-Bilder wie bei Mathe und Physik (`packages/engine/src/math/geoFigur
 
 | Aufruf | Bedeutung |
 |---|---|
+| `klimadiagramm(station; kopf)` | Echte Station aus der Liste unten, z. B. `klimadiagramm(stuttgart)` oder `figur-klimadiagramm-stuttgart.svg`. Kopf nach Walter/Lieth mit Name, Land, Höhe, Lage, Jahresmittel und Jahressumme; unten steht immer der Quellenhinweis. `kopf`: 1 ohne Jahreswerte (wenn danach gefragt ist), 2 „Station ohne Namen“ mit Höhe (wenn der Ort die Lösung verriete), 3 ohne beides |
 | `klimadiagramm(t1; …; t12; n1; …; n12)` | Januar bis Dezember: erst 12 Temperaturen (°C, −60 bis 45), dann 12 Niederschläge (mm, 0 bis 1000). Kurve rot, Säulen blau, 10 °C ≙ 20 mm |
 | `alterspyramide(form)` | 1 Pyramide, 2 Glocke, 3 Urne (Beispielwerte) |
 | `alterspyramide(m1; …; m9; w1; …; w9)` | Prozent je Gruppe 0–9, 10–19 … 70–79, 80+; erst Männer (links), dann Frauen; 0 bis 40 |
@@ -48,10 +49,61 @@ Neben `ggT`, `kgV`, `min`, `max`, `rund` … gibt es (Werte mit `;` trennen, hö
 - `max(…)`, `min(…)` höchster bzw. tiefster Wert (Jahresamplitude: `max(…) − min(…)`)
 - `maxstelle(…)`, `minstelle(…)` Stelle ab 1 des größten bzw. kleinsten Werts (wärmster Monat: 7 = Juli; bei Gleichstand die erste, darum eindeutige Werte wählen)
 - `aridmonate(t1; …; t12; n1; …; n12)` Zahl der Monate mit Niederschlag < 2 · Temperatur
+- Werte einer Klimastation (`s` = Zahl der Station, siehe unten): `klimatemp(s; monat)`, `klimaregen(s; monat)`, `klimamittel(s)`, `klimasumme(s)`, `klimawarm(s)`/`klimakalt(s)` (wärmster und kältester Monat), `klimanass(s)`/`klimatrocken(s)`, `klimaarid(s)` (Zahl der ariden Monate), `klimafrueher(s)` (Jahresmittel der Temperatur 1961–1990)
+
+## Klimastationen
+
+Echte Monatsmittel in `packages/engine/src/geo/climateStations.ts`, Datenbasis Deutscher Wetterdienst (CC BY 4.0, Nachweis in `THIRD_PARTY.md`), abgerufen am 22.12.2026. Neue Stationen in `scripts/karten/klimastationen.mjs` **ans Ende** eintragen und `node scripts/karten/klimastationen.mjs <Ordner außerhalb des Repos>` laufen lassen, nie Werte von Hand ändern. In Vorlagen wählt eine Variable die Station über ihre Zahl (`s: 17|19|39`), das Bild ist dann `klimadiagramm(s)`; feste Bilder nehmen die Kennung. Feste Fragen nennen im Feld „Quelle“ `Daten: Deutscher Wetterdienst, 1991–2020` bzw. `1961–1990`.
+
+| Zahl | Kennung | Station | Zeitraum | aride Monate |
+|---|---|---|---|---|
+| 1 | `stuttgart` | Stuttgart, Deutschland (Stuttgart (Schnarrenberg), DWD-Station 4928) | 1991–2020 | 0 |
+| 2 | `freiburg` | Freiburg im Breisgau, Deutschland (Freiburg, DWD-Station 1443) | 1991–2020 | 0 |
+| 3 | `hamburg` | Hamburg, Deutschland (Hamburg-Fuhlsbüttel, DWD-Station 1975) | 1991–2020 | 0 |
+| 4 | `berlin` | Berlin, Deutschland (Berlin-Tempelhof, DWD-Station 433) | 1991–2020 | 0 |
+| 5 | `muenchen` | München, Deutschland (München-Stadt, DWD-Station 3379) | 1991–2020 | 0 |
+| 6 | `feldberg` | Feldberg im Schwarzwald, Deutschland (Feldberg/Schwarzwald, DWD-Station 1346) | 1991–2020 | 0 |
+| 7 | `zugspitze` | Zugspitze, Deutschland (Zugspitze, DWD-Station 5792) | 1991–2020 | 0 |
+| 8 | `london` | London, Großbritannien (London, WMO 03772) | 1991–2020 | 0 |
+| 9 | `valentia` | Valentia, Irland (Valentia Observ., WMO 03953) | 1991–2020 | 0 |
+| 10 | `bergen` | Bergen, Norwegen (Bergen, WMO 01317) | 1991–2020 | 0 |
+| 11 | `vardoe` | Vardø, Norwegen (Vardo, WMO 01098) | 1961–1990 | 0 |
+| 12 | `sodankylae` | Sodankylä, Finnland (Sodankyla, WMO 02836) | 1991–2020 | 0 |
+| 13 | `warschau` | Warschau, Polen (Warsaw, WMO 12375) | 1991–2020 | 0 |
+| 14 | `moskau` | Moskau, Russland (Moscow, WMO 27612) | 1991–2020 | 0 |
+| 15 | `rom` | Rom, Italien (Rom (Fiumicino Airp.), WMO 16242) | 1991–2020 | 3 |
+| 16 | `messina` | Messina, Italien (Messina, WMO 16420) | 1991–2020 | 4 |
+| 17 | `sevilla` | Sevilla, Spanien (Sevilla Airp., WMO 08391) | 1991–2020 | 5 |
+| 18 | `athen` | Athen, Griechenland (Athen (Observat.), WMO 16714) | 1961–1990 | 6 |
+| 19 | `tunis` | Tunis, Tunesien (Tunis, WMO 60715) | 1991–2020 | 4 |
+| 20 | `kairo` | Kairo, Ägypten (Kairo Airp., WMO 62366) | 1991–2020 | 12 |
+| 21 | `insalah` | In Salah, Algerien (In Salah Airp., WMO 60630) | 1991–2020 | 12 |
+| 22 | `niamey` | Niamey, Niger (Niamey Airport, WMO 61052) | 1991–2020 | 8 |
+| 23 | `bamako` | Bamako, Mali (Bamako Airp., WMO 61291) | 1991–2020 | 7 |
+| 24 | `manaus` | Manaus, Brasilien (Manaus, WMO 82331) | 1991–2020 | 1 |
+| 25 | `belem` | Belém, Brasilien (Belem, WMO 82191) | 1991–2020 | 0 |
+| 26 | `singapur` | Singapur, Singapur (Singapore Airp., WMO 48698) | 1991–2020 | 0 |
+| 27 | `mumbai` | Mumbai, Indien (Mumbai/Colaba, WMO 43057) | 1991–2020 | 7 |
+| 28 | `daressalam` | Daressalam, Tansania (Dar es Salaam Airport, WMO 63894) | 1991–2020 | 5 |
+| 29 | `livingstone` | Livingstone, Sambia (Livingstone, WMO 67743) | 1991–2020 | 7 |
+| 30 | `darwin` | Darwin, Australien (Darwin/NT, WMO 94120) | 1991–2020 | 5 |
+| 31 | `brasilia` | Brasília, Brasilien (Brasilia, WMO 83377) | 1991–2020 | 5 |
+| 32 | `kapstadt` | Kapstadt, Südafrika (Cape Town Airport, WMO 68816) | 1991–2020 | 6 |
+| 33 | `newyork` | New York, USA (New York (C. Park)/NY, WMO 72506) | 1991–2020 | 0 |
+| 34 | `lima` | Lima, Peru (Lima/Callao, WMO 84628) | 1961–1990 | 12 |
+| 35 | `irkutsk` | Irkutsk, Russland (Irkutsk, WMO 30710) | 1991–2020 | 0 |
+| 36 | `jakutsk` | Jakutsk, Russland (Jakutsk, WMO 24959) | 1991–2020 | 1 |
+| 37 | `dikson` | Dikson, Russland (Ostrov Dikson, WMO 20674) | 1991–2020 | 0 |
+| 38 | `utqiagvik` | Utqiaġvik (Barrow), USA (Barrow/ ASK, WMO 70026) | 1991–2020 | 0 |
+| 39 | `malaga` | Málaga, Spanien (Malaga Airp., WMO 08482) | 1991–2020 | 5 |
+
+- **Jahressumme** = Summe der zwölf Monate (auf ganze mm gerundet). **Jahresmittel** = Jahreswert der Quelle, bei CLIMAT-Stationen aus den Monaten berechnet.
+- **Aride Monate zählen** nur mit Stationen, bei denen Säule und Kurve in jedem Monat deutlich auseinanderliegen: gut sind `niamey`, `mumbai`, `livingstone`, `brasilia`, `sevilla`, `malaga`, `tunis`; knapp ist es z. B. in `bamako` (Oktober), `rom` (Mai) und `messina` (Mai).
+- **Temperaturen ablesen** nicht bei sehr nassen Stationen (`belem`, `mumbai`, `bamako` …): Die gemeinsame Achse staucht dort die Kurve.
 
 ## Beispiele zum Kopieren
 
-Die Felder heißen wie im Notiztyp „Brett & Blatt: Aufgabenvorlage“. Die Klimawerte sind **erfundene** Beispiele; echte Stationen brauchen eine gemeinfreie Quelle mit Messzeitraum.
+Die Felder heißen wie im Notiztyp „Brett & Blatt: Aufgabenvorlage“. Die Klimawerte in Beispiel 2 und 3 sind **erfunden**; für Lernpakete echte Stationen nehmen (Beispiel 2a).
 
 ### 1. Maßstab rechnen (Vorlage)
 
@@ -69,6 +121,15 @@ Die Felder heißen wie im Notiztyp „Brett & Blatt: Aufgabenvorlage“. Die Kli
 - Lösung: `summe(n1; n2; n3; n4; n5; n6; n7; n8; n9; n10; n11; n12)`
 - Format: `groesse:mm~8%`
 - Bild: `klimadiagramm(1; 2; 6; 10; 14; 17; 19; 18; 15; 10; 5; 2; n1; n2; n3; n4; n5; n6; n7; n8; n9; n10; n11; n12)`
+
+### 2a. Klimadiagramm einer echten Station (Vorlage)
+
+- Vorlage: `Wie viel Niederschlag fällt an dieser Station im ganzen Jahr ungefähr?`
+- Variablen: `s: 1|2|3|4`
+- Lösung: `klimasumme(s)`
+- Format: `groesse:mm~8%`
+- Fehler: `skala-falsch = klimasumme(s) / 2`
+- Bild: `klimadiagramm(s; 1)`
 
 ### 3. Trockene Monate zählen (Vorlage)
 

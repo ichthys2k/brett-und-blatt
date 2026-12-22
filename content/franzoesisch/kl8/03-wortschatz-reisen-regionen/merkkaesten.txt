@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl8-03-merkkaesten","name":"Französisch Klasse 8 – Landschaft, Unterwegs und Gesundheit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-03:mk-avoir-mal	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Schmerzen drückt man mit avoir mal aus: J’ai mal {{c1::à la::zu + la}} tête.	Wo tut es weh?	Vor einem weiblichen Körperteil steht à und der Artikel la.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:mk-mal-au	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Bei männlichen Körperteilen verschmilzt à le: Il a mal {{c1::au}} dos.	Kurz zusammengezogen	Ebenso sagt man: Elle a mal au genou.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:mk-mal-aux	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Bei der Mehrzahl verschmilzt à les: J’ai mal {{c1::aux}} pieds.	Mehrzahl beim Schmerz	Nach langem Gehen hört man diesen Satz oft.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:mk-nord-de	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Lille liegt im Norden Frankreichs: Lille est {{c1::dans le nord::im + Himmelsrichtung}} de la France.	Lage beschreiben	Mit au nord de meint man dagegen meist: nördlich außerhalb von etwas.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:mk-au-sud	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Außerhalb einer Grenze sagt man au sud de: L’Espagne est {{c1::au sud-ouest::Zwischenrichtung}} de la France.	Nachbarn	Ebenso: La Belgique est au nord-est de la France.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:mk-train-retard	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Wenn der Zug nicht pünktlich ist, sagt man: Le train a du {{c1::retard}}.	Am Bahnhof	Auch möglich ist: Le train est en retard.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:mk-rater	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Kommt man zu spät, hat man den Bus {{c1::raté::Partizip von rater}}.	Verpasst	J’ai raté le bus, je prends le suivant.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:mk-malade	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	Wer nicht gesund ist, sagt: Je suis {{c1::malade}}.	Sich nicht wohlfühlen	Das Wort ist für Mädchen und Jungen gleich.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

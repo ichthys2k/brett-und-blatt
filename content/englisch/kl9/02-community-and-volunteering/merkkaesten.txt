@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl9-02-merkkaesten","name":"Englisch Klasse 9 – Making a difference (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-02:mk-volunteer-at	Brett & Blatt::Englisch::Making a difference	You can volunteer {{c1::at::Präposition mit a}} an animal shelter.	Where you help	She volunteers at a youth club on Fridays.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:mk-donate-to	Brett & Blatt::Englisch::Making a difference	People donate money {{c1::to::Präposition}} a charity.	Giving to others	He donated his old bike to a charity shop.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:mk-raise	Brett & Blatt::Englisch::Making a difference	To collect money for a good cause is to {{c1::raise::Verb, nicht rise}} money.	Collecting money	Our class raised 200 pounds with a cake sale.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:mk-take-part	Brett & Blatt::Englisch::Making a difference	If you join in an activity, you take {{c1::part}} in it.	Joining in	Lots of pupils took part in the clean-up day.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:mk-involved	Brett & Blatt::Englisch::Making a difference	If you want to help and be active, you can get {{c1::involved::adjective, beginnt mit i}} in a local project.	Being active	She got involved in a garden project.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:mk-gerund	Brett & Blatt::Englisch::Making a difference	After “interested in” we use the -ing form: I am interested in {{c1::helping::help}} other people.	Showing interest	He is interested in working with children.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:mk-gap	Brett & Blatt::Englisch::Making a difference	Many young people take a {{c1::gap}} year before they go to university.	Between school and university	Some of them spend it volunteering abroad.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:mk-gender	Brett & Blatt::Englisch::Making a difference	Jobs have no gender: girls and boys can {{c1::both::alle zwei}} become nurses or engineers.	Jobs for everyone	A good job choice depends on interests and skills.			fach::englisch klasse::9 niveau::g niveau::m niveau::e

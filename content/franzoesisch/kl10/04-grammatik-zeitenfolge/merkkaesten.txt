@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl10-04-merkkaesten","name":"Französisch Klasse 10 – Zeitenfolge und Bedingungen in der Vergangenheit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-04:mk-praesens	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	Steht das Verb des Sagens in der Vergangenheit, wird aus dem présent das {{c1::imparfait::welche Zeit?}}.	Ein Schritt zurück	« Je dors. » → Il a dit qu’il dormait.			fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-04:mk-passe	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	In der indirekten Rede der Vergangenheit wird das passé composé zum {{c1::plus-que-parfait::welche Zeit?}}.	Noch weiter zurück	« J’ai fini. » → Elle a dit qu’elle avait fini.			fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-04:mk-futur	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	Kündigt jemand etwas an und berichtet man später davon, wird aus dem futur das {{c1::conditionnel::Verbform mit „würde“}} présent.	Zukunft von damals aus	« Je viendrai. » → Il a promis qu’il viendrait.			fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-04:mk-einleitung	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	Steht das einleitende Verb im {{c1::présent::Zeit}}, bleiben die Zeiten der wörtlichen Rede erhalten.	Kein Zeitenwechsel	« J’ai soif. » → Il dit qu’il a soif.			fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-04:mk-frage	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	Eine Ja-Nein-Frage schließt man indirekt mit {{c1::si::kleines Wort}} an; aus der Objektfrage mit „quoi“ wird {{c2::ce que::zwei Wörter}}.	Fragen weitergeben	« Tu viens ? » → Elle demande si tu viens.			fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-04:mk-sivergangen	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	Nach si steht für eine verpasste Bedingung das {{c1::plus-que-parfait::Zeit}}, im Hauptsatz das {{c2::conditionnel passé::Modus und Zeit}}.	Zu spät	Si j’avais su, j’aurais appelé.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-04:mk-apres	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	Nach après steht der infinitif {{c1::passé::welche Zeit?}}, nach avant de der einfache Infinitiv.	Davor und danach	Après avoir lu, il dort. Avant de dormir, il lit.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-04:mk-accord	Brett & Blatt::Französisch::Zeitenfolge und Bedingungen in der Vergangenheit	Im infinitif passé mit {{c1::être::Hilfsverb}} richtet sich das Partizip nach dem Subjekt.	Endungen beachten	Après être sortie, Léa a ri.			fach::franzoesisch klasse::10 niveau::e tippen::akzente

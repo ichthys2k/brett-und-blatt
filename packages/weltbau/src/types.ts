@@ -1,3 +1,4 @@
+import type { GelaendeDoc } from './gelaende';
 import type { KenneyPlacement, KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 
 /*
@@ -61,6 +62,8 @@ export interface WeltBau {
   weg: string[];
   bewegt: BewegtTeil[];
   gruppen: BauGruppe[];
+  /** Terraforming: Änderungen am Gelände (optional, ältere Dokumente haben es nicht). */
+  gelaende?: GelaendeDoc;
 }
 
 /** Teil ohne Kennung, wie es Werkzeuge erzeugen (Hausbau, Vorlagen, Stempel). */
@@ -100,5 +103,5 @@ export function leeresBau(welt: string, basis: string): WeltBau {
 }
 
 export function istLeer(doc: WeltBau): boolean {
-  return doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0;
+  return doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0 && doc.gelaende === undefined;
 }

@@ -1,10 +1,12 @@
-# Werkzeug: beschriftbare Schemata für Biologie (Bildzonen)
+# Werkzeug: beschriftbare Schemata (Bildzonen) für Biologie, Geschichte, Erdkunde, Chemie und Musik
 
-Stand 21.12.2026, Teil von #2006. 23 selbst gezeichnete Bildtafeln für die Lernart „Bild-Hotspot“ (Konzept: [`lernen-hotspot.md`](lernen-hotspot.md)). Jede Tafel hat nummerierte Teile, die man benennen („Was ist markiert?“) oder antippen („Wo ist …?“) kann. Zu jeder Tafel gibt es schon ein fertiges Paket unter `content/biologie/bildzonen/`: **Bildzonen-Notizen nicht noch einmal anlegen**, sondern die Tafeln als Bild in eigenen Fragen nutzen.
+Stand 22.12.2026, Teil von #2006. 52 selbst gezeichnete Bildtafeln (27 Biologie, 7 Geschichte, 7 Erdkunde, 5 Chemie, 6 Musik) für die Lernart „Bild-Hotspot“ (Konzept: [`lernen-hotspot.md`](lernen-hotspot.md)). Jede Tafel hat nummerierte Teile, die man benennen („Was ist markiert?“) oder antippen („Wo ist …?“) kann. Zu jeder Tafel gibt es schon ein fertiges Paket unter `content/<fach>/bildzonen/`: **Bildzonen-Notizen nicht noch einmal anlegen**, sondern die Tafeln als Bild in eigenen Fragen nutzen.
 
 Beim Menschen gilt die Sicht von vorn: **Die rechte Körperseite liegt links im Bild.** Die Zeichnungen sind Schemata und vor dem Einsatz fachlich zu prüfen.
 
 ## Tafeln und Nummern der Teile
+
+### Biologie
 
 Die Nummer ist das Argument der Figur. `zellen.txt` enthält außerdem `pflanzenzelle` (1 Zellwand, 2 Zellmembran, 3 Zellplasma, 4 Zellkern, 5 Vakuole, 6 Chloroplast) und `tierzelle` (1 Zellmembran, 2 Zellplasma, 3 Zellkern, 4 Mitochondrium).
 
@@ -33,8 +35,65 @@ Die Nummer ist das Argument der Figur. `zellen.txt` enthält außerdem `pflanzen
 | `synapse` | Synapse | 10 | e | `synapse.txt` | 1 Endknöpfchen, 2 Synaptisches Bläschen (Vesikel), 3 Präsynaptische Membran, 4 Synaptischer Spalt, 5 Botenstoff (Transmitter), 6 Rezeptor, 7 Postsynaptische Membran |
 | `chromosom` | Chromosom | 10 | m, e | `chromosom.txt` | 1 Chromatid, 2 Centromer, 3 Telomer (Chromosomenende), 4 Histone (Eiweiße), 5 DNA-Doppelhelix |
 | `dna` | DNA-Abschnitt | 10 | m, e | `dna.txt` | 1 Phosphat, 2 Zucker (Desoxyribose), 3 Base, 4 Wasserstoffbrücken, 5 Nukleotid |
+| `reflexbogen` | Reflexbogen | 10 | e | `reflexbogen.txt` | 1 Rezeptor (Sinneszelle), 2 Sensorischer Nerv (sensorische Nervenfaser), 3 Spinalganglion, 4 Rückenmark, 5 Schaltneuron (Interneuron), 6 Motorischer Nerv (motorische Nervenfaser), 7 Muskel (Effektor) |
+| `wirbelsaeule` | Wirbelsäule | 7 | m, e | `wirbelsaeule.txt` | 1 Halswirbelsäule, 2 Brustwirbelsäule, 3 Lendenwirbelsäule, 4 Kreuzbein, 5 Steißbein, 6 Bandscheibe, 7 Dornfortsatz |
+| `darmzotte` | Darmzotte | 7 | m, e | `darmzotte.txt` | 1 Mikrovilli (Bürstensaum), 2 Darmepithel (Deckgewebe), 3 Blutkapillaren (Kapillarnetz), 4 Lymphgefäß, 5 Arterie, 6 Vene |
+| `armmuskeln` | Muskeln und Knochen im Arm | 7 | m, e | `armmuskeln.txt` | 1 Beuger (Bizeps), 2 Strecker (Trizeps), 3 Sehne, 4 Oberarmknochen, 5 Elle, 6 Speiche, 7 Ellenbogengelenk, 8 Schulterblatt |
 
 `bluete` und `bluetenteile` zeigen dasselbe Bild. `bluete` nennt Staubblatt und Stempel als Ganzes (leichter), `bluetenteile` ihre Einzelteile.
+
+### Geschichte
+
+| Tafel | Bild | Klasse | Niveau | Paket | Teile |
+|---|---|---|---|---|---|
+| `burg` | Burg | 7 | g, m, e | `burg.txt` | 1 Bergfried, 2 Palas, 3 Ringmauer, 4 Zugbrücke, 5 Burggraben (Graben), 6 Torhaus, 7 Zwinger, 8 Burgkapelle (Kapelle) |
+| `kloster` | Kloster | 7 | g, m, e | `kloster.txt` | 1 Kirche, 2 Kreuzgang, 3 Dormitorium (Schlafsaal), 4 Refektorium (Speisesaal), 5 Skriptorium (Schreibstube), 6 Klostergarten (Garten), 7 Vorratsraum (Vorratskeller), 8 Küche (Klosterküche) |
+| `domus` | Römisches Stadthaus (Domus) | 6 | m, e | `domus.txt` | 1 Vestibulum (Eingang), 2 Atrium (Innenhof), 3 Impluvium (Regenwasserbecken), 4 Cubiculum (Schlafzimmer), 5 Tablinum (Arbeitszimmer), 6 Triclinium (Speisezimmer), 7 Peristyl (Säulenhof), 8 Culina (Küche) |
+| `aegyptenpyramide` | Gesellschaft im alten Ägypten | 5 | g, m, e | `gesellschaft-aegypten.txt` | 1 Pharao, 2 Wesir, 3 Priester und hohe Beamte, 4 Schreiber, 5 Handwerker, 6 Bauern |
+| `mittelalterpyramide` | Gesellschaft im Mittelalter | 7 | e | `staendepyramide.txt` | 1 König, 2 Klerus (Geistliche), 3 Adel, 4 Bürger (Stadtbewohner), 5 Bauern |
+| `dreifelder` | Dreifelderwirtschaft im Frühsommer | 7 | g, m, e | `dreifelderwirtschaft.txt` | 1 Wintergetreide (Winterfeld), 2 Sommergetreide (Sommerfeld), 3 Brache, 4 Dorf, 5 Allmende (Gemeindeweide), 6 Wald |
+| `gewaltenteilung` | Gewaltenteilung | 8 | m, e | `gewaltenteilung.txt` | 1 Legislative (gesetzgebende Gewalt), 2 Exekutive (ausführende Gewalt), 3 Judikative (rechtsprechende Gewalt), 4 Volk, 5 Wahl |
+
+`mittelalterpyramide` und `aegyptenpyramide` sind Bildtafeln mit Zonen; die ältere Figur `staendepyramide(n)` aus `geoFigures.ts` bleibt davon unberührt.
+
+### Erdkunde
+
+| Tafel | Bild | Klasse | Niveau | Paket | Teile |
+|---|---|---|---|---|---|
+| `gesteinskreislauf` | Gesteinskreislauf | 9 | e | `gesteinskreislauf.txt` | 1 Magma, 2 Vulkanisches Gestein (Vulkanit), 3 Tiefengestein (Plutonit), 4 Verwitterung und Abtragung, 5 Lockersediment (Ablagerung), 6 Sedimentgestein, 7 Umwandlungsgestein (Metamorphit) |
+| `hoehenstufen` | Höhenstufen in den Alpen | 6 | e | `hoehenstufen.txt` | 1 Talstufe (Äcker, Wiesen und Siedlungen), 2 Laub- und Mischwald, 3 Nadelwald, 4 Krummholz (Zwergsträucher), 5 Matten (Almwiesen), 6 Fels und Schutt, 7 Schnee und Eis |
+| `erdaufbau` | Schalenbau der Erde | 9 | g, m, e | `schalenbau.txt` | 1 Erdkruste (Kruste), 2 Oberer Erdmantel (oberer Mantel), 3 Unterer Erdmantel (unterer Mantel), 4 Äußerer Erdkern (äußerer Kern), 5 Innerer Erdkern (innerer Kern) |
+| `wasserkreis` | Kreislauf des Wassers | 5 | g, m, e | `wasserkreislauf.txt` | 1 Verdunstung, 2 Wolkenbildung (Kondensation), 3 Transport durch den Wind, 4 Niederschlag, 5 Oberflächenabfluss (Fluss), 6 Versickerung, 7 Grundwasser |
+| `vulkanschnitt` | Schichtvulkan | 9 | g, m, e | `vulkan.txt` | 1 Magmakammer, 2 Schlot, 3 Krater, 4 Lavastrom (Lava), 5 Aschewolke, 6 Nebenkrater (Seitenkrater), 7 Vulkankegel (Schichten aus Asche und Lava) |
+| `stadtmodell` | Aufbau einer Stadt | 6 | g, m, e | `stadt.txt` | 1 City (Innenstadt), 2 Wohngebiet mit Einfamilienhäusern (Wohnviertel), 3 Industriegebiet, 4 Hochhaussiedlung (Großwohnsiedlung), 5 Park (Grünfläche), 6 Umland |
+| `klimazonen` | Klimazonen der Erde (vereinfacht) | 7 | g, m, e | `klimazonen.txt` | 1 Polargebiete (Polarzone), 2 Gemäßigte Zone (gemäßigte Breiten), 3 Subtropen, 4 Tropen, 5 Äquator, 6 Wendekreis, 7 Polarkreis |
+
+Karten und Umrisse stehen in [`werkzeuge-karten.md`](werkzeuge-karten.md). Ähnliche Figuren ohne Zonen (`vulkan`, `erdschalen`, `wasserkreislauf`) stehen in [`werkzeuge-geofiguren.md`](werkzeuge-geofiguren.md); die Tafeln hier heißen deshalb anders. `erdaufbau` zeigt die Kruste zu dick, `klimazonen` die Breitenkreise in gleichen Abständen und die Zonen vereinfacht nach der Sonneneinstrahlung.
+
+### Chemie
+
+| Tafel | Bild | Klasse | Niveau | Paket | Teile |
+|---|---|---|---|---|---|
+| `titration` | Titration | 10 | e | `titration.txt` | 1 Stativ, 2 Bürette, 3 Maßlösung, 4 Hahn, 5 Erlenmeyerkolben, 6 Probelösung mit Indikator (Probelösung), 7 Magnetrührer |
+| `elektrolysezelle` | Elektrolyse einer Kupferchlorid-Lösung | 9 | m, e | `elektrolyse.txt` | 1 Spannungsquelle, 2 Anode (Pluspol), 3 Kathode (Minuspol), 4 Elektrolyt (Salzlösung), 5 Kation, 6 Anion, 7 Abgeschiedenes Metall (Kupfer) |
+| `destillation` | Destillation | 7 | g, m, e | `destillation.txt` | 1 Gasbrenner (Heizquelle), 2 Rundkolben (Destillierkolben), 3 Gemisch, 4 Thermometer, 5 Kühler, 6 Kühlwasserzulauf (Zulauf), 7 Vorlage (Auffanggefäß), 8 Destillat |
+| `gasbrenner` | Gasbrenner | 7 | g, m, e | `gasbrenner.txt` | 1 Brennerrohr, 2 Luftregulierung, 3 Gasregulierung (Gasschraube), 4 Gasschlauch, 5 Fuß (Standfuß), 6 Innenkegel, 7 Außenkegel |
+| `kohlenstoffkreislauf` | Kreislauf des Kohlenstoffs | 10 | m, e | `kohlenstoffkreislauf.txt` | 1 Atmosphäre (Kohlenstoffdioxid in der Luft), 2 Fotosynthese, 3 Atmung (Zellatmung), 4 Zersetzung, 5 Verbrennung, 6 Fossile Brennstoffe (Kohle und Erdöl), 7 Ozean (Meer) |
+
+Das Periodensystem mit Zonen steht in [`werkzeuge-chemie.md`](werkzeuge-chemie.md).
+
+### Musik
+
+| Tafel | Bild | Klasse | Niveau | Paket | Teile |
+|---|---|---|---|---|---|
+| `oktavlagen` | Oktavlagen auf der Klaviatur | 8 | e | `oktavlagen.txt` | 1 Kontraoktave, 2 Große Oktave, 3 Kleine Oktave, 4 Eingestrichene Oktave, 5 Zweigestrichene Oktave, 6 Dreigestrichene Oktave, 7 Viergestrichene Oktave |
+| `orchester` | Sitzordnung im Sinfonieorchester | 7 | g, m, e | `orchester.txt` | 1 Erste Violinen, 2 Zweite Violinen, 3 Bratschen, 4 Celli (Violoncelli), 5 Kontrabässe, 6 Holzbläser, 7 Blechbläser, 8 Schlagwerk (Schlaginstrumente), 9 Dirigentenpult (Dirigent) |
+| `gitarre` | Gitarre | 5 | g, m, e | `gitarre.txt` | 1 Kopf (Kopfplatte), 2 Wirbel (Stimmwirbel), 3 Sattel, 4 Griffbrett, 5 Bundstäbchen (Bund), 6 Saiten, 7 Schallloch, 8 Steg, 9 Korpus (Resonanzkörper) |
+| `geige` | Geige (Violine) | 5 | g, m, e | `geige.txt` | 1 Schnecke, 2 Wirbel (Stimmwirbel), 3 Griffbrett, 4 F-Loch (Schallloch), 5 Steg, 6 Saitenhalter, 7 Kinnhalter, 8 Korpus (Resonanzkörper), 9 Bogen |
+| `trompete` | Trompete | 5 | g, m, e | `trompete.txt` | 1 Mundstück, 2 Mundrohr, 3 Ventile, 4 Stimmzug, 5 Schallbecher (Schalltrichter), 6 Wasserklappe |
+| `querfloete` | Querflöte | 5 | g, m, e | `querfloete.txt` | 1 Verschlusskappe (Krone), 2 Kopfstück, 3 Mundlochplatte (Mundloch), 4 Mittelstück, 5 Fußstück, 6 Klappe |
+
+`orchester` zeigt eine verbreitete Aufstellung, andere sind üblich. In `oktavlagen` markiert der Punkt das eingestrichene c. Noten und einfache Klaviatur: [`werkzeuge-musik.md`](werkzeuge-musik.md).
 
 ## Aufruf
 
@@ -79,11 +138,11 @@ Hat das Feld „Erklärung“ einer Bildzonen-Notiz **genau so viele Zeilen wie 
 
 ## Neue Tafel im Code
 
-`packages/engine/src/math/zoneBoardsBio.ts` (Pflanzen, Tiere, Zellen) und `zoneBoardsBioMensch.ts` (Körper) nutzen die Zeichenhilfen aus `zoneBoardsDraw.ts`: `blob`, `poly`, `oval`, `box`, `tube`, `ringPart` ergeben eine Form, die `paint` zeichnet und `zone(form, plakette, ziel)` als Maske verwendet. `boardOf` setzt daraus die Tafel zusammen. Regeln, die `packages/engine/test/zone-boards.test.ts` prüft: 4 bis 12 Teile, keine Schrift, Plaketten bei 320 px Breite mindestens 44 px auseinander (bei 340 Einheiten Breite also 47 Einheiten), der Zielpunkt der Führungslinie trifft beim Antippen genau seinen Teil. Danach eine Notiz unter `content/biologie/bildzonen/` anlegen, deren Feld „Occlusion“ gleich `ZONE_BOARDS[tafel].occlusion` ist. **Wer Zonen ändert, muss dieses Feld neu übernehmen**; `tests/bildzonen-inhalte.test.ts` meldet Abweichungen. Ansehen: `#/bausteine`, Reiter „Rechnen“, Abschnitt „Bildzonen“.
+`packages/engine/src/math/zoneBoardsBio.ts` (Pflanzen, Tiere, Zellen) und `zoneBoardsBioMensch.ts`, `zoneBoardsBioKoerper.ts` (Körper), dazu `zoneBoardsGeschichte.ts`, `zoneBoardsErdkunde.ts`, `zoneBoardsChemie.ts` und `zoneBoardsMusik.ts` nutzen die Zeichenhilfen aus `zoneBoardsDraw.ts`: `blob`, `poly`, `oval`, `box`, `tube`, `ringPart` ergeben eine Form, die `paint` zeichnet und `zone(form, plakette, ziel)` als Maske verwendet; kleine Bildteile (Person, Baum, Haus, Wolke, Pfeil) liegen in `zoneBoardsParts.ts`. Der Name einer Tafel darf keiner vorhandenen Figur gleichen, sonst überschreibt er sie. `boardOf` setzt daraus die Tafel zusammen. Regeln, die `packages/engine/test/zone-boards.test.ts` prüft: 4 bis 12 Teile, keine Schrift, Plaketten bei 320 px Breite mindestens 44 px auseinander (bei 340 Einheiten Breite also 47 Einheiten), der Zielpunkt der Führungslinie trifft beim Antippen genau seinen Teil. Danach eine Notiz unter `content/<fach>/bildzonen/` anlegen, deren Feld „Occlusion“ gleich `ZONE_BOARDS[tafel].occlusion` ist. **Wer Zonen ändert, muss dieses Feld neu übernehmen**; `tests/bildzonen-inhalte.test.ts` (Biologie) und `tests/bildzonen-schemata.test.ts` (übrige Fächer) melden Abweichungen. Ansehen: `#/bausteine`, Reiter „Rechnen“, Abschnitt „Bildzonen“.
 
 ## Grenzen
 
 - Die Quiz-Hülle, Wissensrad, Schatzleiter und Turmaufstieg zeigen Bilder. Spiele ohne Bildanzeige lassen Bildzonen-Fragen weg.
 - `dna` unterscheidet die vier Basen nur über Form und Farbe, nicht über Buchstaben. Zwei Striche zwischen den Basen stehen für Adenin–Thymin, drei für Cytosin–Guanin.
 - `skelett` zeigt Brustbein und Schulterblatt ohne eigene Nummer, `herz` nur die obere Hohlvene mit Nummer (höchstens 12 Teile je Tafel).
-- Noch nicht gezeichnet: Vogelskelett, Feder, Gebiss, Hundeskelett, Maulwurf, Mikroskop, Samen, Darmzotte, Wirbelsäule, Armmuskeln, Drüsen, Reflexbogen, Embryo, Nahrungsnetz.
+- Noch nicht gezeichnet: Vogelskelett, Feder, Gebiss, Hundeskelett, Maulwurf, Mikroskop, Samen, Drüsen, Embryo, Nahrungsnetz.

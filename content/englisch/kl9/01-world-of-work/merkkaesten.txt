@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl9-01-merkkaesten","name":"Englisch Klasse 9 – Jobs and applications (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-01:mk-apply	Brett & Blatt::Englisch::Jobs and applications	You apply {{c1::for::Präposition}} a job.	Applying	Name the job clearly and say where you saw it.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:mk-cv	Brett & Blatt::Englisch::Jobs and applications	In your {{c1::CV::zwei Buchstaben}} you list your education and experience.	Your documents	Keep it clear and short, for example one or two pages.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:mk-good-at	Brett & Blatt::Englisch::Jobs and applications	To talk about strengths, say: I am good {{c1::at::Präposition}} solving problems.	Talking about strengths	Give a short example that shows the strength.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:mk-look-forward	Brett & Blatt::Englisch::Jobs and applications	At the end of a letter you can write: I look forward to {{c1::hearing::Form von hear}} from you.	Ending a letter	The word “to” is a preposition here.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:mk-closings	Brett & Blatt::Englisch::Jobs and applications	After “Dear Mr Khan” a British letter ends with “Yours {{c1::sincerely}}”.	Formal closings	After “Dear Sir or Madam” the usual closing is “Yours faithfully”.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:mk-advert	Brett & Blatt::Englisch::Jobs and applications	In a cover letter you can begin: I am writing to apply for the job that was {{c1::advertised::Partizip von advertise}} on your website.	Opening a cover letter	Say at once which job you mean and where you saw it.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:mk-job-work	Brett & Blatt::Englisch::Jobs and applications	Say “a {{c1::job::job oder work}}” for one position, but “a lot of {{c2::work::job oder work}}” for things you have to do.	Countable or not	One of the two words is countable and takes “a”.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:mk-interview	Brett & Blatt::Englisch::Jobs and applications	Before a job {{c1::interview::Gespräch}} it helps to read about the company.	Getting ready	Think of one or two questions that you would like to ask.			fach::englisch klasse::9 niveau::g niveau::m niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl8-04-merkkaesten","name":"Musik Klasse 8 – Musiktheater und Ballade (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-04:mk-buehne	Brett & Blatt::Musik::Musiktheater und Ballade	Oper und {{c1::Musical::Form mit Songs und Tanz}} sind Formen des Musiktheaters: Eine Handlung wird auf der Bühne gespielt und mit Musik erzählt.	Musiktheater	Die „West Side Story“ ist ein Beispiel für die Form mit viel Tanz.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:mk-ouverture-finale	Brett & Blatt::Musik::Musiktheater und Ballade	Die {{c1::Ouvertüre::Teil am Anfang}} eröffnet eine Oper, das {{c2::Finale::Teil am Ende}} schließt sie ab.	Anfang und Ende	Im Schlussteil singen oft viele Figuren gleichzeitig.			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:mk-arie-rez	Brett & Blatt::Musik::Musiktheater und Ballade	Im {{c1::Rezitativ::Sprechgesang}} geht die Handlung schnell voran, in der {{c2::Arie::Sologesang}} zeigt eine Figur ausführlich ihre Gefühle.	Zwei Arten zu singen	Erst erzählt eine Figur, was geschehen ist, dann singt sie über ihre Trauer.			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:mk-libretto	Brett & Blatt::Musik::Musiktheater und Ballade	Den Text einer Oper nennt man {{c1::Libretto}}, die Musik dazu erfindet der Komponist.	Wort und Musik	Manche Textdichter arbeiteten immer wieder mit demselben Musiker zusammen.			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:mk-ballade	Brett & Blatt::Musik::Musiktheater und Ballade	Eine {{c1::Ballade}} erzählt in Versen eine spannende Geschichte und wird oft als Lied vertont.	Erzählen im Gedicht	„Erlkönig“ von Goethe ist ein bekanntes Beispiel.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-04:mk-wortton	Brett & Blatt::Musik::Musiktheater und Ballade	Beim Wort-Ton-Verhältnis fragt man, wie die {{c1::Musik}} den Inhalt und die Stimmung des Textes ausdrückt.	Wort und Ton	Aufgeregte Worte können höher, lauter und schneller erklingen.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-04:mk-durchkomp	Brett & Blatt::Musik::Musiktheater und Ballade	Ein {{c1::durchkomponiertes}} Lied bekommt zu jeder Strophe neue Musik, ein Strophenlied wiederholt dieselbe Melodie.	Zwei Liedformen	Schuberts „Erlkönig“ folgt der Handlung Schritt für Schritt.			fach::musik klasse::8 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"musik-kl9-04-steckbriefe","name":"Musik Klasse 9 – Barockes Concerto (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-04:st-corelli	Brett & Blatt::Musik::Barockes Concerto	barockkonzert:corelli	Komponisten des Barockkonzerts			Arcangelo Corelli		Erreichte Lebensjahre	59	Jahre	true																					Geiger in Rom, Meister des Concerto grosso.			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:st-torelli	Brett & Blatt::Musik::Barockes Concerto	barockkonzert:torelli	Komponisten des Barockkonzerts			Giuseppe Torelli		Erreichte Lebensjahre	50	Jahre	true																					Wirkte in Bologna und half, das Solokonzert zu entwickeln.			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:st-albinoni	Brett & Blatt::Musik::Barockes Concerto	barockkonzert:albinoni	Komponisten des Barockkonzerts			Tomaso Albinoni		Erreichte Lebensjahre	79	Jahre	true																					Komponist aus Venedig, schrieb auch Konzerte für Oboe.			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:st-vivaldi	Brett & Blatt::Musik::Barockes Concerto	barockkonzert:vivaldi	Komponisten des Barockkonzerts			Antonio Vivaldi		Erreichte Lebensjahre	63	Jahre	true																					Geiger und Priester aus Venedig mit Hunderten von Konzerten.			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:st-telemann	Brett & Blatt::Musik::Barockes Concerto	barockkonzert:telemann	Komponisten des Barockkonzerts			Georg Philipp Telemann		Erreichte Lebensjahre	86	Jahre	true																					Städtischer Musikdirektor in Hamburg und sehr produktiv.			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:st-haendel	Brett & Blatt::Musik::Barockes Concerto	barockkonzert:haendel	Komponisten des Barockkonzerts			Georg Friedrich Händel		Erreichte Lebensjahre	74	Jahre	true																					Aus Halle stammend, lebte später in London.			fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:st-bach	Brett & Blatt::Musik::Barockes Concerto	barockkonzert:bach	Komponisten des Barockkonzerts			Johann Sebastian Bach		Erreichte Lebensjahre	65	Jahre	true																					Schöpfer der Brandenburgischen Konzerte, zuletzt Thomaskantor in Leipzig.			fach::musik klasse::9 niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl7-03-paare","name":"Deutsch Klasse 7 – Nominalisierung und Komma im Gefüge (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-03:p-tanzen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Verb „tanzen“ nach dem Artikel: das …	Tanzen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-zumessen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	„zu dem“ verschmolzen, dann das Verb: „___ brauche ich eine Gabel“ (essen)	Zum Essen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-schnell	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Adjektiv nach „nichts“: nichts … (schnell)	Schnelles	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-schoen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Adjektiv nach „viel“: viel … (schön)	Schönes	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-wichtig	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Adjektiv nach Artikel: das … ist, dass alle da sind (wichtig)	Wichtige	fach::deutsch klasse::7 niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-morgens	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	regelmäßig am Morgen (ein Wort mit s)	morgens	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-mittags	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	regelmäßig am Mittag (ein Wort mit s)	mittags	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-dienstags	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	immer am Dienstag (ein Wort mit s)	dienstags	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-uebermorgen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	der Tag nach dem morgigen	übermorgen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-vorgestern	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	der Tag vor dem gestrigen	vorgestern	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-nachhinein	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Fügung für „hinterher“ (im …)	im Nachhinein	fach::deutsch klasse::7 niveau::e tippen::genau
+bub:deutsch:kl7-03:p-uebrigen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Fügung für „übrigens“ (im …)	im Übrigen	fach::deutsch klasse::7 niveau::e tippen::genau
+bub:deutsch:kl7-03:p-zukunft	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Fügung für „von nun an“ (in …)	in Zukunft	fach::deutsch klasse::7 niveau::e tippen::genau
+bub:deutsch:kl7-03:p-bezug	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Fügung für „was … betrifft“ (in … auf)	in Bezug auf	fach::deutsch klasse::7 niveau::e tippen::genau
+bub:deutsch:kl7-03:p-weiteren	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Fügung für „außerdem“ (des …)	des Weiteren	fach::deutsch klasse::7 niveau::e tippen::genau
+bub:deutsch:kl7-03:p-kleinauf	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Fügung für „schon seit der Kindheit“ (von … auf)	von klein auf	fach::deutsch klasse::7 niveau::e tippen::genau

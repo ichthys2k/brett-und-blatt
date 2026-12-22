@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-01-paare","name":"Deutsch Klasse 8 – Konjunktiv und indirekte Rede (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-01:p-sein	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er ist (Konjunktiv I)	er sei	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-haben	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	sie hat (Konjunktiv I)	sie habe	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-werden	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er wird (Konjunktiv I)	er werde	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-wissen	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er weiß (Konjunktiv I)	er wisse	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-koennen	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er kann (Konjunktiv I)	er könne	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-kommen-k2	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er kam (Konjunktiv II)	er käme	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-gehen-k2	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er ging (Konjunktiv II)	er ginge	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-geben-k2	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er gab (Konjunktiv II)	er gäbe	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-haben-k2	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er hatte (Konjunktiv II)	er hätte	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-sein-k2	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	er war (Konjunktiv II)	er wäre	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-lesen-imp	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	lesen (Imperativ Singular)	lies	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-sein-imp	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	sein (Imperativ Singular)	sei	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-essen-imp	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	essen (Imperativ Singular)	iss	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-01:p-geben-imp	Brett & Blatt::Deutsch::Konjunktiv und indirekte Rede	geben (Imperativ Singular)	gib	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau

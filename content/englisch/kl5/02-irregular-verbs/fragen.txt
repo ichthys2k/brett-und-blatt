@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"englisch-kl5-02-fragen","name":"Englisch Klasse 5 – Irregular Verbs (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:gym5-02:f-was	Brett & Blatt::Englisch::Irregular Verbs	Complete the sentence: I ___ at home yesterday.	was	were	am	be	Zu I, he, she und it gehört im simple past was.			1		was/were	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-were	Brett & Blatt::Englisch::Irregular Verbs	Complete the sentence: We ___ in the park last Sunday.	were	was	are	did	Zu you, we und they gehört im simple past were.			1		was/were	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-wasnt	Brett & Blatt::Englisch::Irregular Verbs	Complete the sentence: It ___ cold yesterday, so we went swimming.	wasn't / was not	weren't	didn't	isn't	Zum Baden war es warm genug. Zu it gehört was, verneint wasn't.			2		was/were	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:gym5-02:f-ed	Brett & Blatt::Englisch::Irregular Verbs	Which ending do regular verbs like play or walk take in the simple past?	-ed	-ing	-es	-en	Regelmäßige Verben bilden das simple past mit -ed: played, walked.			1		Bildung	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-did-question	Brett & Blatt::Englisch::Irregular Verbs	Complete the question: ___ you see the match yesterday?	Did	Do	Were	Have	Fragen im simple past beginnen mit did, das Verb bleibt in der Grundform.			1		did	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-base-form	Brett & Blatt::Englisch::Irregular Verbs	Complete the question: Where did you ___ yesterday?	go	went	gone	going	Nach did steht die Grundform, denn did zeigt die Vergangenheit schon an.			2		did	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-didnt	Brett & Blatt::Englisch::Irregular Verbs	Complete the sentence: I ___ like the film last night.	didn't / did not	don't	wasn't	haven't	Im simple past verneint man Vollverben mit didn't und der Grundform.			1		did	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:gym5-02:f-negative	Brett & Blatt::Englisch::Irregular Verbs	Which sentence is correct?	She didn't eat her lunch.	She didn't ate her lunch.	She not ate her lunch.	She didn't eats her lunch.	Nach didn't steht immer die Grundform: eat.			2		did	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-what-did	Brett & Blatt::Englisch::Irregular Verbs	Which question is correct?	What did he say?	What did he said?	What said he?	What does he said?	Nach dem Fragewort folgt did, dann das Subjekt und die Grundform.			2		did	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-short-answer	Brett & Blatt::Englisch::Irregular Verbs	Complete the short answer: Did you walk to school? – Yes, I ___.	did	walked	do	was	Die Kurzantwort nimmt das Hilfsverb der Frage auf: did.			1		did	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-signal	Brett & Blatt::Englisch::Irregular Verbs	Which word tells you that you need the simple past?	yesterday	tomorrow	now	usually	Yesterday nennt einen Zeitpunkt, der vorbei ist.			1		Signalwörter	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-ago	Brett & Blatt::Englisch::Irregular Verbs	Complete the sentence: Ann bought this book two days ___.	ago	last	since	yesterday	Ago heißt „vor“ und steht hinter der Zeitangabe: two days ago.			2		Signalwörter	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-last	Brett & Blatt::Englisch::Irregular Verbs	Complete the sentence: We went to Wales ___ summer.	last	ago	next	yesterday	Last summer heißt „letzten Sommer“; went zeigt, dass es vorbei ist.			1		Signalwörter	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-put	Brett & Blatt::Englisch::Irregular Verbs	Complete the sentence: Yesterday I ___ my bag under the table.	put	putted	pat	puts	Put bleibt im simple past unverändert.			1		Bildung	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:gym5-02:f-unchanged	Brett & Blatt::Englisch::Irregular Verbs	Which verb has the same form in the simple past as in the infinitive?	cut	sit	run	take	Cut bleibt gleich; die anderen heißen sat, ran und took.			2		Bildung	fach::englisch klasse::5 niveau::g niveau::m niveau::e

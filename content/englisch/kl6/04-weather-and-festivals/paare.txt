@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl6-04-paare","name":"Englisch Klasse 6 – Weather and celebrations (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-04:p-cloudy	Brett & Blatt::Englisch::Weather and celebrations	bewölkt	cloudy	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-rainy	Brett & Blatt::Englisch::Weather and celebrations	regnerisch	rainy	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-snowy	Brett & Blatt::Englisch::Weather and celebrations	verschneit, schneereich	snowy	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-stormy	Brett & Blatt::Englisch::Weather and celebrations	stürmisch	stormy	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-icy	Brett & Blatt::Englisch::Weather and celebrations	eisig, vereist	icy	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-warm-cool	Brett & Blatt::Englisch::Weather and celebrations	kühl (angenehm bis leicht kalt)	cool	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-autumn	Brett & Blatt::Englisch::Weather and celebrations	der Herbst	autumn / fall	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-thunder	Brett & Blatt::Englisch::Weather and celebrations	der Donner	thunder	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-lightning	Brett & Blatt::Englisch::Weather and celebrations	der Blitz	lightning	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-umbrella	Brett & Blatt::Englisch::Weather and celebrations	der Regenschirm	umbrella	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-newyear	Brett & Blatt::Englisch::Weather and celebrations	Silvester (der Abend)	New Year’s Eve	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-eve	Brett & Blatt::Englisch::Weather and celebrations	Heiligabend	Christmas Eve	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-merry	Brett & Blatt::Englisch::Weather and celebrations	Frohe Weihnachten!	Merry Christmas! / Happy Christmas!	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-04:p-easter	Brett & Blatt::Englisch::Weather and celebrations	Frohe Ostern!	Happy Easter!	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-04:p-newyear-wish	Brett & Blatt::Englisch::Weather and celebrations	Ein gutes neues Jahr!	Happy New Year!	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-04:p-thanks-invite	Brett & Blatt::Englisch::Weather and celebrations	Danke für die Einladung.	Thanks for the invitation. / Thank you for the invitation.	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-04:p-cant-come	Brett & Blatt::Englisch::Weather and celebrations	Leider kann ich nicht kommen.	Sorry, I can’t come. / I’m sorry, I can’t come. / I’m afraid I can’t come. / Unfortunately, I can’t come.	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-04:p-birthday-present	Brett & Blatt::Englisch::Weather and celebrations	das Geburtstagsgeschenk	birthday present / birthday gift	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-congratulations	Brett & Blatt::Englisch::Weather and celebrations	Herzlichen Glückwunsch! (zum Beispiel zu einem Sieg)	Congratulations!	fach::englisch klasse::6 niveau::g niveau::m niveau::e

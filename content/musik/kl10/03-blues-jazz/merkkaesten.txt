@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl10-03-merkkaesten","name":"Musik Klasse 10 – Vom Blues zum Jazz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-03:mk-wurzeln	Brett & Blatt::Musik::Vom Blues zum Jazz	Lieder, die bei gemeinsamer Arbeit den Takt vorgeben, heißen {{c1::Worksongs::englischer Fachbegriff}}; aus ihnen speiste sich später der {{c2::Blues::Stil mit zwölftaktigem Schema}}.	Wurzeln im Süden der USA	Versklavte Menschen sangen sie auf den Plantagen im Wechsel von Ruf und Antwort.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:mk-schema	Brett & Blatt::Musik::Vom Blues zum Jazz	Das Bluesschema umfasst {{c1::12::Zahl}} Takte in drei Zeilen zu je {{c2::vier::Zahl als Wort}} Takten.	Die Grundform	In C-Dur beginnt es mit vier Takten C-Dur.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:mk-aab	Brett & Blatt::Musik::Vom Blues zum Jazz	Eine typische Bluesstrophe folgt dem Muster {{c1::AAB::drei Buchstaben}}: Die erste Zeile wird {{c2::wiederholt::Verb, Partizip}}.	Aufbau der Strophe	Die dritte Zeile bildet die Antwort.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:mk-scat	Brett & Blatt::Musik::Vom Blues zum Jazz	Beim {{c1::Scat}} singt man improvisierend mit Silben ohne Wortsinn.	Stimme als Instrument	Silben wie „du-ba-dab“ ersetzen den Text.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:mk-ternaer	Brett & Blatt::Musik::Vom Blues zum Jazz	Beim Swing wird jeder Schlag {{c1::ternär::Fachwort}} empfunden, die Achtel klingen daher {{c2::lang}}-kurz.	Das Schwingen	Gerade gespielte Achtel klingen dagegen gleich lang.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-03:mk-stile	Brett & Blatt::Musik::Vom Blues zum Jazz	Am Anfang steht der New-Orleans-Jazz, in den 1930er-Jahren folgt der {{c1::Swing}} und in den 1940er-Jahren der {{c2::Bebop}}.	Drei Stile nacheinander	Aus Kollektivspiel wird Tanzmusik, dann anspruchsvolle Kunst zum Zuhören.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:mk-chorus	Brett & Blatt::Musik::Vom Blues zum Jazz	Ein kompletter Durchlauf der Form, über den ein Solo gespielt wird, heißt im Jazz {{c1::Chorus}}.	Runde für Runde	Ein Solo kann mehrere solche Runden lang dauern.			fach::musik klasse::10 niveau::m niveau::e

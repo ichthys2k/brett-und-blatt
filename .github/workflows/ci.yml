@@ -667,6 +667,53 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: edce5b79ce86adb04d7e64f0f41c44d2
           WRANGLER_SEND_METRICS: 'false'
 
+  # Zweiter Ort für die Web-App (Umzug weg von der Bremse je IP bei GitHub Pages, docs/betreiber.md):
+  # dasselbe Paket zusätzlich bei Cloudflare Pages. Läuft erst, wenn die Repo-Variable WEB_CLOUDFLARE
+  # auf 1 steht; wohin spiele.lipponer.de zeigt, entscheidet allein das DNS.
+  deploy-web-cloudflare:
+    name: Web-App auch bei Cloudflare veröffentlichen
+    needs: [bauen, deploy-server]
+    if: always() && needs.deploy-server.result == 'success' && vars.WEB_CLOUDFLARE == '1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: cloudflare-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Abhängigkeiten installieren
+        run: pnpm install --frozen-lockfile
+
+      - name: Gebaute App holen
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name github-pages --dir paket
+          mkdir -p apps/web/dist
+          tar -xf paket/artifact.tar -C apps/web/dist
+          cp apps/web/cloudflare/_routes.json apps/web/dist/
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # Aus apps/web/cloudflare heraus, damit Wrangler die Funktion unter functions/ mitnimmt.
+      - name: Bei Cloudflare Pages veröffentlichen
+        run: |
+          pnpm --filter @brett-und-blatt/server exec wrangler --cwd ../web/cloudflare pages project create brett-und-blatt-web --production-branch main || true
+          pnpm --filter @brett-und-blatt/server exec wrangler --cwd ../web/cloudflare pages deploy ../dist --project-name brett-und-blatt-web --branch main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Konto von Cornelius, wie in apps/server/wrangler.jsonc (nicht geheim).
+          CLOUDFLARE_ACCOUNT_ID: edce5b79ce86adb04d7e64f0f41c44d2
+          WRANGLER_SEND_METRICS: 'false'
+
   # Veröffentlicht wird nur, was alle Prüfungen bestanden hat und erst,
   # wenn der passende Spieleserver läuft.
   deploy:

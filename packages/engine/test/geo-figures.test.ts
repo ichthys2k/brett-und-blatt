@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFigure, compileTemplate, figureAlt, figureFileName, figureFromFileName, figureSvg, instantiate, parseFigure, Rng } from '../src';
+import { checkFigure, CLIMATE_STATIONS, climateStation, climateStationNumber, compileTemplate, figureAlt, figureFileName, figureFromFileName, figureSvg, instantiate, parseFigure, Rng } from '../src';
 import { GEO_FIGURES } from '../src/math/geoFigures';
 import { evaluate } from '../src/math/expr';
 import { GEO_SAMPLES } from './geo-samples';
@@ -7,7 +7,7 @@ import { GEO_SAMPLES } from './geo-samples';
 /* Figuren für Erdkunde und Geschichte (#2006): jede zeichnet, beschreibt sich und lehnt unsinnige Werte ab. */
 
 const BAD: Record<string, string[]> = {
-  klimadiagramm: ['1; 2; 3', `${Array(12).fill(50).join('; ')}; ${Array(12).fill(10).join('; ')}`, `${Array(12).fill(10).join('; ')}; ${Array(12).fill(-1).join('; ')}`],
+  klimadiagramm: ['', '0', '999', 'atlantis', 'stuttgart; 4', 'stuttgart; berlin', '1; 2; 3', `${Array(12).fill(50).join('; ')}; ${Array(12).fill(10).join('; ')}`, `${Array(12).fill(10).join('; ')}; ${Array(12).fill(-1).join('; ')}`],
   alterspyramide: ['4', '1; 2', `${Array(18).fill(0).join('; ')}`],
   gradnetz: ['100; 0', '0; 200', '45; 10'],
   globus: ['7'],
@@ -89,5 +89,44 @@ describe('Figuren für Erdkunde und Geschichte', () => {
     const lines = (code: string) => figureSvg(code)!.match(/stroke-width="3\.4"/g)?.length ?? 0;
     expect(lines('figur:globus()')).toBe(0);
     expect(lines('figur:globus(4)')).toBe(1);
+  });
+
+  it('Klimastationen: vollständig, eindeutig, in sich stimmig', () => {
+    expect(new Set(CLIMATE_STATIONS.map((s) => s.id)).size).toBe(CLIMATE_STATIONS.length);
+    for (const s of CLIMATE_STATIONS) {
+      expect(s.id).toMatch(/^[a-z]+$/);
+      expect([s.t.length, s.n.length], s.id).toEqual([12, 12]);
+      expect(Math.abs(s.t.reduce((a, b) => a + b) / 12 - s.meanT), s.id).toBeLessThan(0.11);
+      expect(Math.abs(s.n.reduce((a, b) => a + b) - s.sumN), s.id).toBeLessThan(1.1);
+      const code = `figur:klimadiagramm(${s.id})`;
+      expect(figureSvg(code), s.id).toContain('Daten: Deutscher Wetterdienst');
+      expect(figureFromFileName(figureFileName(code)!), s.id).toBe(code);
+    }
+  });
+
+  it('klimadiagramm(station; kopf): Kopf zeigt oder verschweigt Name und Jahreswerte', () => {
+    const svg = (args: string) => figureSvg(`figur:klimadiagramm(${args})`)!;
+    expect(svg('stuttgart')).toMatch(/Stuttgart[\s\S]*314 m[\s\S]*10,7 °C[\s\S]*691 mm/);
+    expect(svg('stuttgart; 1')).toContain('Stuttgart');
+    expect(svg('stuttgart; 1')).not.toMatch(/10,7 °C<|691 mm/);
+    expect(svg('kapstadt; 2')).not.toMatch(/Kapstadt|Südafrika|34° S/);
+    expect(svg('kapstadt; 2')).toContain('493 mm');
+    expect(svg('kapstadt; 3')).not.toMatch(/Kapstadt|493 mm/);
+    // Zahl der Station (aus Vorlagen) wird zur Kennung; Dateinamen ohne Kennung bleiben, wie sie waren.
+    expect(figureFileName(`figur:klimadiagramm(${climateStationNumber('kapstadt')}; 2)`)).toBe('figur-klimadiagramm-kapstadt-2.svg');
+    expect(figureFileName('figur:klimadiagramm(-1.5; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12; 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12)')).toBe('figur-klimadiagramm-m1p5-2-3-4-5-6-7-8-9-10-11-12-1-2-3-4-5-6-7-8-9-10-11-12.svg');
+  });
+
+  it('Klimastationen in Vorlagen: Funktionen und Bild nennen dieselbe Station', () => {
+    const nr = climateStationNumber('sevilla')!;
+    const v = (s: string) => evaluate(s).n / evaluate(s).d;
+    expect([v(`klimatemp(${nr}; 7)`), v(`klimaregen(${nr}; 7)`), v(`klimamittel(${nr})`), v(`klimasumme(${nr})`), v(`klimaarid(${nr})`)]).toEqual([28, 0.6, 19.3, 504, 5]);
+    expect([v(`klimawarm(${nr})`), v(`klimakalt(${nr})`), v(`klimanass(${nr})`), v(`klimatrocken(${nr})`), v(`klimafrueher(${nr})`)]).toEqual([28.1, 11.2, 77.2, 0.6, 18.2]);
+    expect(() => evaluate('klimasumme(999)')).toThrow(/gibt es nicht/);
+    expect(() => evaluate(`klimatemp(${nr}; 13)`)).toThrow(/1 bis 12/);
+    const t = instantiate(compileTemplate({ prompt: 'Wie viele Monate sind arid?', variables: `s: ${nr}`, solution: 'klimaarid(s)', figure: 'klimadiagramm(s; 1)' }), Rng.fromSeed('c', 'geo'))!;
+    expect([t.answer, t.figure]).toEqual(['5', 'figur:klimadiagramm(sevilla; 1)']);
+    expect(compileTemplate({ prompt: 'Wie viel?', variables: 'a: 1..2', solution: 'a', figure: 'klimadiagramm(rom)' }).figure?.name).toBe('klimadiagramm');
+    expect(climateStation(nr).name).toBe('Sevilla');
   });
 });

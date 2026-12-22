@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-05-merkkaesten","name":"Englisch Klasse 8 – If-clauses 2, adverbial clauses (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-05:mk-form	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	Im Bedingungssatz Typ 2 steht im if-Satz das simple {{c1::past::Zeit}}, im Hauptsatz „{{c2::would::Hilfsverb}}“ mit der Grundform.	Bau von Typ 2	If I found a cat, I would take it home.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-05:mk-unreal	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	Typ 2 benutzt man für Lagen, die nur {{c1::vorgestellt::wirklich oder vorgestellt?}} oder sehr unwahrscheinlich sind.	Wann Typ 2?	If I were a bird, I would fly to Africa.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-05:mk-might	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	Ist die Folge nur vielleicht möglich, nimmt man statt „would“ das Wort „{{c1::might::Modalverb mit mi…}}“.	Unsichere Folge	If we asked nicely, they might say yes.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-05:mk-reason	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	„Because“, „as“ und „since“ können einen Nebensatz des {{c1::Grundes::Zeit, Zweck oder …?}} einleiten.	Drei Bindewörter	Since it is Sunday, the shop is closed.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:mk-purpose	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	„So that“ nennt den {{c1::Zweck::Frage: wozu?}} einer Handlung; oft folgt „can“ oder „could“.	So that	I wrote it down so that I could remember it.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:mk-concession	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	„Although“ und „though“ heißen auf Deutsch „{{c1::obwohl}}“.	Einräumung	Though she is small, she plays basketball well.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:mk-despite	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	Vor einem ganzen Satz steht „{{c1::although::al…}}“, vor einem Nomen dagegen „{{c2::despite::de…}}“.	Zwei Wege zum Trotzdem	Although it rained, we played. – Despite the rain, we played.			fach::englisch klasse::8 niveau::e

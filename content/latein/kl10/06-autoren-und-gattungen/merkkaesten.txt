@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl10-06-merkkaesten","name":"Latein Klasse 10 – Autoren, Werke, Rezeption (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-06:mk-caesar	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Caesars Werk über den Krieg in {{c1::Gallien}} berichtet von ihm in der {{c2::dritten::erste, zweite oder dritte?}} Person.	Caesar als Erzähler	Es heißt „Caesar rückte vor“ und nicht „ich rückte vor“.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:mk-cicero	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Cicero hinterließ Reden, philosophische Schriften und viele {{c1::Briefe::Textart}}; als Konsul deckte er die Verschwörung des {{c2::Catilina}} auf.	Cicero	Zu den Reden gehören die Catilinarien und die Philippiken.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:mk-epigramm	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ein Epigramm ist {{c1::kurz::Länge}} und endet oft mit einer {{c2::Pointe}}.	Spott in wenigen Versen	Martial nahm damit typische Schwächen der Menschen aufs Korn.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:mk-fabel	Brett & Blatt::Latein::Autoren, Werke, Rezeption	In den Fabeln des {{c1::Phaedrus}} handeln meist {{c2::Tiere::Wer?}} wie Menschen.	Lehrreiche Erzählungen	Der Wolf sucht einen Vorwand, um das Lamm zu fressen.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:mk-metamorphosen	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ovids „Metamorphosen“ erzählen Sagen von {{c1::Verwandlungen}} und reichen vom Chaos am Anfang der Welt bis zu {{c2::Caesar::römischer Feldherr}}, der zum Stern wird.	Ein großes Werk in Versen	Am Ende steht die Vergöttlichung Caesars, dazu ein Ausblick auf Augustus.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:mk-catull	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Catull schreibt persönlich wirkende Gedichte über Liebe und Hass an eine Frau, die er {{c1::Lesbia}} nennt.	Dichtung der Gefühle	Er war jung und gehörte zu den „neuen Dichtern“ seiner Zeit.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:mk-plinius	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Plinius der {{c1::Jüngere::Jüngere oder Ältere?}} schildert in Briefen an Tacitus den Ausbruch des {{c2::Vesuvs / Vesuv}}.	Augenzeugenbericht	Er beobachtete das Ereignis 79 n. Chr. vom Golf von Neapel aus.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:mk-nachleben	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Im Mittelalter blieb {{c1::Latein::Sprache}} die Sprache von Kirche und Wissenschaft; in der Renaissance suchten die {{c2::Humanisten}} nach antiken Handschriften.	Antike lebt weiter	Viele Texte kennen wir nur, weil sie immer wieder abgeschrieben wurden.			fach::latein klasse::10 niveau::e

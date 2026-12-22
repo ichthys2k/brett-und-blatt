@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl9-03-merkkaesten","name":"Latein Klasse 9 – Funktionswörter und häufige Verben (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-03:mk-causa	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Die Wörter causa und gratia stehen {{c1::hinter / nach::Stellung}} ihrem Bezugswort, das im {{c2::Genitiv::Kasus}} steht.	Zweck angeben	Pacis causa heißt „um des Friedens willen“.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:mk-adverb	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Adjektive auf -us, -a, -um bilden das Adverb meist mit der Endung {{c1::-e}}, Adjektive der 3. Deklination meist mit {{c2::-iter}}.	Vom Adjektiv zum Adverb	Aus clarus wird clare, aus celer wird celeriter.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:mk-dativ	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Die Verben nocere, favere und invidere verlangen die betroffene Person im {{c1::Dativ::welcher Fall?}}.	Anderer Fall als gewohnt	Amico faveo heißt „ich begünstige den Freund“.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:mk-doppelt	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Steht „neque“ zweimal im Satz, heißt das „{{c1::weder::erstes Wort}} … noch“; ein doppeltes „et“ heißt „{{c2::sowohl::erstes Wort}} … als auch“.	Paarweise Verbindungen	Et pater et mater adsunt.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:mk-korrelativ	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Auf „tot“ (so viele) antwortet im Vergleichssatz das Wort {{c1::quot}}.	Zusammengehörige Wörter	So viele Schüler, so viele Tafeln: Beide Satzteile gehören zusammen.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:mk-beide	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Das Pronomen „uterque“ bedeutet „{{c1::jeder von beiden / beide::wie viele?}}“, „neuter“ dagegen „{{c2::keiner von beiden::Verneinung}}“.	Wenn es um zwei geht	Uterque frater venit.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:mk-wurzel	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Ein unbekanntes Wort lässt sich oft erschließen, wenn man seinen {{c1::Wortstamm / Stamm / Wurzel::Kern des Wortes}} mit bekannten Wörtern vergleicht.	Wörter entschlüsseln	Agricultura enthält ager und colere.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:mk-praep	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Die Präposition coram verlangt den {{c1::Ablativ::Kasus}}, praeter dagegen den {{c2::Akkusativ::Kasus}}.	Welcher Fall folgt?	Coram iudice, praeter villam.			fach::latein klasse::9 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl9-05-merkkaesten","name":"Latein Klasse 9 – Neue Formen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-05:mk-dep	Brett & Blatt::Latein::Neue Formen	Ein Deponens hat {{c1::passive::aktive oder passive?}} Formen, aber {{c2::aktive::aktive oder passive?}} Bedeutung.	Form und Sinn	hortor heißt „ich ermahne“.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:mk-perfekt	Brett & Blatt::Latein::Neue Formen	Das Perfekt eines Deponens besteht aus dem Partizip und einer Form von {{c1::esse}}.	Zusammengesetzte Zeiten	locutus sum heißt „ich habe gesprochen“.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:mk-ppa	Brett & Blatt::Latein::Neue Formen	Trotz seiner Sonderrolle hat auch ein Deponens ein Partizip Präsens auf -{{c1::ns}} mit aktiver Form.	Ausnahme im Formenbild	hortans heißt „ermahnend“.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:mk-e-dekl	Brett & Blatt::Latein::Neue Formen	In der e-Deklination endet der Genitiv Singular auf -{{c1::ei}} und der Genitiv Plural auf -{{c2::erum}}.	Die Endungen von res	res, rei, rerum.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:mk-u-dekl	Brett & Blatt::Latein::Neue Formen	In der u-Deklination heißt es im Dativ Singular -{{c1::ui}}, im Dativ und Ablativ Plural -{{c2::ibus}}.	Die Endungen von manus	manui, manibus.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:mk-idem	Brett & Blatt::Latein::Neue Formen	Beim lateinischen Pronomen für „derselbe“ wird nur der erste Teil gebeugt; die Silbe -{{c1::dem}} bleibt unverändert.	derselbe, dieselbe	eiusdem, eidem, eosdem.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:mk-adverb-e	Brett & Blatt::Latein::Neue Formen	Adjektive der a- und o-Deklination bilden das Adverb auf -{{c1::e}}, die der 3. Deklination meist auf -{{c2::iter}}.	Zwei Bildungsweisen	longe und fortiter.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:mk-qui-adj	Brett & Blatt::Latein::Neue Formen	Begleitet das Fragewort ein Substantiv, heißt es im Nominativ Singular Neutrum {{c1::quod}}, steht es allein, {{c2::quid}}.	Fragen mit und ohne Substantiv	Quod donum? Quid vides?			fach::latein klasse::9 niveau::e tippen::genau

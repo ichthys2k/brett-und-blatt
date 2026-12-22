@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-04-paare","name":"Latein Klasse 10 – Gerundium und Gerundivum (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-04:p-ars-scribendi	Brett & Blatt::Latein::Gerundium und Gerundivum	die Kunst des Schreibens (ars, scribere)	ars scribendi / scribendi ars	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-cupidus-audiendi	Brett & Blatt::Latein::Gerundium und Gerundivum	begierig zu hören (cupidus, audire)	cupidus audiendi / audiendi cupidus	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-ad-discendum	Brett & Blatt::Latein::Gerundium und Gerundivum	zum Lernen (ad, discere)	ad discendum	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-discendi-causa	Brett & Blatt::Latein::Gerundium und Gerundivum	um zu lernen (causa, discere)	discendi causa	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-videndi-gratia	Brett & Blatt::Latein::Gerundium und Gerundivum	um zu sehen (gratia, videre)	videndi gratia	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-docendo	Brett & Blatt::Latein::Gerundium und Gerundivum	durch Lehren (docere)	docendo	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-in-currendo	Brett & Blatt::Latein::Gerundium und Gerundivum	beim Laufen (in, currere)	in currendo	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-tempus-eundi	Brett & Blatt::Latein::Gerundium und Gerundivum	Zeit zu gehen (tempus, ire)	tempus eundi / eundi tempus	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-liber-legendus	Brett & Blatt::Latein::Gerundium und Gerundivum	das Buch muss gelesen werden (liber, legere)	liber legendus est / legendus est liber / liber est legendus	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-epistula-scribenda	Brett & Blatt::Latein::Gerundium und Gerundivum	der Brief muss geschrieben werden (epistula, scribere)	epistula scribenda est / scribenda est epistula / epistula est scribenda	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-mihi-laborandum	Brett & Blatt::Latein::Gerundium und Gerundivum	ich muss arbeiten (laborare, unpersönlich)	mihi laborandum est / laborandum mihi est / laborandum est mihi	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-tacendum	Brett & Blatt::Latein::Gerundium und Gerundivum	man muss schweigen (tacere)	tacendum est	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-pacem-petendam	Brett & Blatt::Latein::Gerundium und Gerundivum	um Frieden zu erbitten (ad, pax, petere)	ad pacem petendam	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-libris-legendis	Brett & Blatt::Latein::Gerundium und Gerundivum	beim Lesen der Bücher (in, libri, legere)	in libris legendis	fach::latein klasse::10 niveau::e tippen::genau

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl6-03-merkkaesten","name":"Latein Klasse 6 – Reisen, Natur, Handeln (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-03:mk-simplex	Brett & Blatt::Latein::Reisen, Natur, Handeln	Ein Verb ohne Vorsilbe heißt {{c1::Simplex}}, mit Vorsilbe heißt es {{c2::Kompositum}}.	Einfach oder zusammengesetzt	Ire ist einfach, redire ist zusammengesetzt.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:mk-trans	Brett & Blatt::Latein::Reisen, Natur, Handeln	Die Vorsilbe {{c1::trans::lateinisch}}- bedeutet „hinüber“.	Über die Grenze	Transire heißt „hinübergehen“.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:mk-re	Brett & Blatt::Latein::Reisen, Natur, Handeln	Die Vorsilbe re- in „remittere“ bedeutet {{c1::zurück::Richtung}}.	Die Richtung umkehren	Remittere heißt „zurückschicken“.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:mk-esse	Brett & Blatt::Latein::Reisen, Natur, Handeln	Die Verben deesse, prodesse und praeesse sind Komposita von {{c1::esse::lateinisch}}.	Eine Verbfamilie	Deesse heißt „fehlen“, prodesse „nützen“.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:mk-posse	Brett & Blatt::Latein::Reisen, Natur, Handeln	Das lateinische Verb für „können“ heißt {{c1::posse::Infinitiv}} und hat in der 1. Person Singular die Form {{c2::possum::ich kann}}.	Ein besonderes Verb	Non possum dormire.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:mk-capere	Brett & Blatt::Latein::Reisen, Natur, Handeln	Nach einer Vorsilbe wird aus dem a in capere oft ein {{c1::i}}.	Lautwechsel	Aus capere wird accipere.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:mk-nach	Brett & Blatt::Latein::Reisen, Natur, Handeln	Die Präposition post bedeutet „{{c1::nach::zeitlich}}“ oder „hinter“, ihr Gegenstück ante bedeutet „{{c2::vor::zeitlich}}“.	Früher und später	Ante noctem, post noctem.			fach::latein klasse::6 niveau::e

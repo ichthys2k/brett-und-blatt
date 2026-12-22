@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"musik-kl10-01-steckbriefe","name":"Musik Klasse 10 – Kunstlied und Popsong (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-01:st-muellerin	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:muellerin	Liederzyklen			Die schöne Müllerin		Zahl der Lieder	20		true																					Schubert, Gedichte von Wilhelm Müller.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:st-winterreise	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:winterreise	Liederzyklen			Winterreise		Zahl der Lieder	24		true																					Schubert, Gedichte von Wilhelm Müller.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:st-dichterliebe	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:dichterliebe	Liederzyklen			Dichterliebe		Zahl der Lieder	16		true																					Robert Schumann, Gedichte von Heinrich Heine.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:st-frauenliebe	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:frauenliebe	Liederzyklen			Frauenliebe und -leben		Zahl der Lieder	8		true																					Robert Schumann, Gedichte von Adelbert von Chamisso.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:st-eichendorff	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:eichendorff	Liederzyklen			Liederkreis op. 39		Zahl der Lieder	12		true																					Robert Schumann, Gedichte von Joseph von Eichendorff.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:st-heinekreis	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:heinekreis	Liederzyklen			Liederkreis op. 24		Zahl der Lieder	9		true																					Robert Schumann, Gedichte von Heinrich Heine.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:st-geliebte	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:geliebte	Liederzyklen			An die ferne Geliebte		Zahl der Lieder	6		true																					Ludwig van Beethoven, Gedichte von Alois Jeitteles.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:st-ernste	Brett & Blatt::Musik::Kunstlied und Popsong	liederzyklen:ernste	Liederzyklen			Vier ernste Gesänge		Zahl der Lieder	4		true																					Johannes Brahms, Texte aus der Bibel.			fach::musik klasse::10 niveau::e

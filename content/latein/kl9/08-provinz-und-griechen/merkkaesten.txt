@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl9-08-merkkaesten","name":"Latein Klasse 9 – Provinz und Kulturkontakt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-08:mk-provinz	Brett & Blatt::Latein::Provinz und Kulturkontakt	Eroberte Gebiete außerhalb Italiens nannte man {{c1::Provinzen}}. An ihrer Spitze stand ein {{c2::Statthalter}}.	Verwaltung des Reiches	Verres verwaltete Sizilien und wurde danach angeklagt.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:mk-legion	Brett & Blatt::Latein::Provinz und Kulturkontakt	Eine Legion war in zehn {{c1::Kohorten}} gegliedert. Die kleinste Gruppe von acht Mann, die ein Zelt teilte, hieß {{c2::contubernium}}.	Aufbau des Heeres	Mehrere Zeltgemeinschaften bildeten zusammen eine Zenturie.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:mk-lager	Brett & Blatt::Latein::Provinz und Kulturkontakt	Im Militärlager kreuzten sich die Hauptstraßen beim Stabsgebäude, den {{c1::principia}}. Geschützt war das Lager durch Wall und {{c2::Graben}}.	Das Lager	Soldaten auf dem Marsch legten abends ein befestigtes Lager an.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:mk-religion	Brett & Blatt::Latein::Provinz und Kulturkontakt	Fremde Götter setzten die Römer oft mit eigenen gleich; das heißt {{c1::interpretatio}} Romana. Weil sie das Opfer für den Kaiser ablehnten, wurden die {{c2::Christen::Anhänger einer neuen Religion}} zeitweise verfolgt.	Umgang mit Religionen	Keltische Götter erhielten in Gallien römische Namen.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:mk-theater	Brett & Blatt::Latein::Provinz und Kulturkontakt	Das römische Theater folgte {{c1::griechischen::Herkunft der Vorbilder}} Vorbildern. Heitere Stücke heißen {{c2::Komödien}}, ernste Tragödien.	Theater	Plautus und Terenz bearbeiteten griechische Stücke.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:mk-philosophie	Brett & Blatt::Latein::Provinz und Kulturkontakt	Die {{c1::Stoa}} sah in der Tugend das höchste Gut, die Schule des {{c2::Epikur}} in der Lust als Freiheit von Schmerz und Unruhe.	Zwei Schulen	Beide wollten zeigen, wie man glücklich lebt.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:mk-kunst	Brett & Blatt::Latein::Provinz und Kulturkontakt	Viele griechische Statuen aus {{c1::Bronze}} sind verloren und nur durch römische Kopien aus {{c2::Marmor}} bekannt.	Griechische Kunst in Rom	Der Diskuswerfer ist ein bekanntes Beispiel.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:mk-kunstbeschreibung	Brett & Blatt::Latein::Provinz und Kulturkontakt	Wer ein Kunstwerk vorstellt, nennt den {{c1::Ort}} der Aufstellung, die {{c2::Größe}} in Metern und das {{c3::Material}}.	Ein Werk vorstellen	So kann man sich eine Statue auch ohne Bild vorstellen.			fach::latein klasse::9 niveau::e

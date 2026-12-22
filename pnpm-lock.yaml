@@ -431,6 +431,9 @@ importers:
       '@brett-und-blatt/game-symbol-match':
         specifier: workspace:*
         version: link:../../packages/games/symbol-match
+      '@brett-und-blatt/game-tafelrunde':
+        specifier: workspace:*
+        version: link:../../packages/games/tafelrunde
       '@brett-und-blatt/game-target-number':
         specifier: workspace:*
         version: link:../../packages/games/target-number
@@ -1708,6 +1711,19 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  packages/games/tafelrunde:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@brett-und-blatt/ui':
+        specifier: workspace:*
+        version: link:../../ui
+    devDependencies:
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   packages/games/target-number:
     dependencies:
       '@brett-und-blatt/engine':
@@ -2350,6 +2366,9 @@ importers:
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
+      '@brett-und-blatt/physik3d':
+        specifier: workspace:*
+        version: link:../../physik3d
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

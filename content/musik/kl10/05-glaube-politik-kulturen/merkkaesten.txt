@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl10-05-merkkaesten","name":"Musik Klasse 10 – Religiöse und politische Musik der Kulturen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-05:mk-juden	Brett & Blatt::Musik::Glaube, Politik und Kulturen	In der Synagoge leitet der {{c1::Kantor}} als Vorsänger das Gebet. Zum Neujahrsfest erklingt der {{c2::Schofar}}.	Musik im Judentum	In vielen orthodoxen Synagogen schweigen am Schabbat alle Instrumente.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:mk-christen	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Der mittelalterliche {{c1::Gregorianische}} Choral ist {{c2::einstimmig::wie viele Stimmen?}} und wird auf Latein gesungen.	Alter Kirchengesang	Später entwickelte sich daraus auch mehrstimmige Kirchenmusik.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:mk-islam	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Im Islam ruft der {{c1::Muezzin}} zum Gebet. Der Vortrag des {{c2::Korans}} gilt Muslimen nicht als Musik.	Stimme im Islam	Über die Erlaubnis von Instrumenten gibt es unter Muslimen verschiedene Ansichten.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:mk-indien	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Die klassische indische Musik verbindet ein Melodiemodell, den {{c1::Raga}}, mit einem Rhythmuszyklus, dem {{c2::Tala}}.	Zwei Ordnungen	Dazu erklingt meist ein liegender Grundton.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:mk-protest	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Ein {{c1::Protestlied}} kritisiert Missstände. Eine eingängige Melodie und ein wiederkehrender {{c2::Refrain}} helfen vielen beim Mitsingen.	Lieder mit Anliegen	„We Shall Overcome“ sangen Menschen der US-Bürgerrechtsbewegung.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:mk-hymne	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Eine {{c1::Hymne}} ist ein feierliches Lied oder Stück, das eine Gemeinschaft vertritt. Die Europahymne nutzt eine Melodie von {{c2::Beethoven}}.	Zeichen der Zusammengehörigkeit	Staaten, Verbände und Vereine haben solche Stücke.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:mk-harmonie	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Wo ein liegender {{c1::Bordun}} den Klang trägt, gibt es kaum wechselnde {{c2::Akkorde}}.	Klang ohne Harmoniewechsel	So klingt ein großer Teil der klassischen indischen Musik.			fach::musik klasse::10 niveau::e

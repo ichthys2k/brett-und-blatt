@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, DoubleSide } from 'three';
-import { KACHEL, baueKachel, stufeFuer, type Stufe } from '../gelaende';
+import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
 import { WELT_R, WELT_SEED } from '../spec';
@@ -14,6 +14,7 @@ import { WELT_R, WELT_SEED } from '../spec';
 interface Eintrag {
   stufe: Stufe;
   mesh: Mesh;
+  version: number;
 }
 
 export interface GelaendeProps {
@@ -53,6 +54,8 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
     const fz = focusRef.current.pos[2] ?? 0;
     if (pruefAb.current <= 0) {
       pruefAb.current = 0.25;
+      // Baut der Editor um, zählt `relief.version`; schon während einer Mal-Bewegung wird öfter geprüft.
+      if (relief.version !== undefined) pruefAb.current = 0.08;
       const rad = weite + KACHEL;
       const lim = WELT_R + 200;
       const gebraucht = new Set<string>();
@@ -66,8 +69,9 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
           if (dist > rad) continue;
           const key = `${cx},${cz}`;
           gebraucht.add(key);
-          const stufe = stufeFuer(dist);
-          if (kacheln.current.get(key)?.stufe !== stufe) queue.push({ cx, cz, stufe, dist });
+          const stufe = kachelStufe(relief, cx, cz, dist);
+          const alt = kacheln.current.get(key);
+          if (alt?.stufe !== stufe || alt.version !== (relief.version ?? 0)) queue.push({ cx, cz, stufe, dist });
         }
       }
       for (const [key, e] of kacheln.current) {
@@ -99,7 +103,7 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
       g.add(mesh);
-      kacheln.current.set(key, { stufe, mesh });
+      kacheln.current.set(key, { stufe, mesh, version: relief.version ?? 0 });
     }
   });
 

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl8-06-paare","name":"Latein Klasse 8 – Kasus und Kongruenz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-06:p-cura	Brett & Blatt::Latein::Kasusfunktionen	mit großer Sorgfalt (mit dem Wort „cura“)	magna cum cura / magna cura / cum magna cura	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-gaudio	Brett & Blatt::Latein::Kasusfunktionen	mit Freude (Präposition und „gaudium“)	cum gaudio	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-nocte	Brett & Blatt::Latein::Kasusfunktionen	nachts, in der Nacht	nocte / noctu	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-aestate	Brett & Blatt::Latein::Kasusfunktionen	im Sommer	aestate	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-diu	Brett & Blatt::Latein::Kasusfunktionen	drei Tage lang	tres dies / per tres dies	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-tertio	Brett & Blatt::Latein::Kasusfunktionen	am dritten Tag	tertio die / die tertio	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-pecunia	Brett & Blatt::Latein::Kasusfunktionen	kein Geld haben (mit dem Verb „carere“)	pecunia carere / carere pecunia	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-metu	Brett & Blatt::Latein::Kasusfunktionen	von der Furcht befreien (mit dem Wort „metus“)	metu liberare / liberare metu	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-gloriae	Brett & Blatt::Latein::Kasusfunktionen	ruhmbegierig (mit dem Adjektiv „cupidus“)	cupidus gloriae / gloriae cupidus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-pugnae	Brett & Blatt::Latein::Kasusfunktionen	kampferfahren (mit dem Wort „pugna“)	peritus pugnae / pugnae peritus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-memor	Brett & Blatt::Latein::Kasusfunktionen	sich an die Wohltat erinnernd (mit dem Wort „beneficium“)	memor beneficii / beneficii memor	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-pars	Brett & Blatt::Latein::Kasusfunktionen	ein Teil der Soldaten	pars militum / militum pars	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-multum	Brett & Blatt::Latein::Kasusfunktionen	viel Geld (mit „multum“)	multum pecuniae / pecuniae multum	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-auxilio	Brett & Blatt::Latein::Kasusfunktionen	zu Hilfe kommen	auxilio venire / venire auxilio	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-curae	Brett & Blatt::Latein::Kasusfunktionen	Sorge bereiten, am Herzen liegen	curae esse / esse curae	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-06:p-vera	Brett & Blatt::Latein::Kasusfunktionen	die Wahrheit sagen (mit „wahr“ im Plural)	vera dicere / dicere vera	fach::latein klasse::8 niveau::e tippen::genau

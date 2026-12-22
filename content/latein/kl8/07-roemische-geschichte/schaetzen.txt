@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"latein-kl8-07-schaetzen","name":"Latein Klasse 8 – Epochen und Personen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-07:s-koenige	Brett & Blatt::Latein::Epochen und Personen	Wie viele Könige soll Rom der Überlieferung nach gehabt haben?	7	Könige	1	20	Die Sage zählt sieben Könige von Romulus bis Tarquinius Superbus.	Übliche Datierung nach antiker Überlieferung (Stand 2026)	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:s-koenigszeit	Brett & Blatt::Latein::Epochen und Personen	Wie viele Jahre dauerte die Königszeit nach der Überlieferung (753 bis um 510 v. Chr.) ungefähr?	243	Jahre	50	600	Von 753 bis 510 v. Chr. sind es 243 Jahre, mit dem ebenfalls üblichen Jahr 509 sind es 244. Sicher belegt ist keines der Daten.	Übliche Datierung nach antiker Überlieferung (Stand 2026)	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:s-republik	Brett & Blatt::Latein::Epochen und Personen	Wie viele Jahre dauerte die Republik (um 510 bis 27 v. Chr.) ungefähr?	480	Jahre	100	1000	Die Republik bestand fast ein halbes Jahrtausend.	Übliche Datierung nach antiker Überlieferung (Stand 2026)	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:s-krieg1	Brett & Blatt::Latein::Epochen und Personen	Wie viele Jahre dauerte der erste Punische Krieg (264 bis 241 v. Chr.)?	23	Jahre	2	60	Von 264 bis 241 v. Chr. waren es 23 Jahre.	Übliche Datierung nach antiker Überlieferung (Stand 2026)	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:s-krieg2	Brett & Blatt::Latein::Epochen und Personen	Wie viele Jahre dauerte der zweite Punische Krieg (218 bis 201 v. Chr.)?	17	Jahre	2	50	Der Krieg endete mit dem Friedensschluss 201 v. Chr., 17 Jahre nach seinem Beginn.	Übliche Datierung nach antiker Überlieferung (Stand 2026)	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:s-gallien	Brett & Blatt::Latein::Epochen und Personen	Wie viele Jahre dauerte Caesars Krieg in Gallien ungefähr?	8	Jahre	1	30	Caesar führte dort von 58 bis 51 v. Chr. in acht aufeinanderfolgenden Jahren Krieg.	Übliche Datierung nach antiker Überlieferung (Stand 2026)	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:s-herrschaft	Brett & Blatt::Latein::Epochen und Personen	Wie viele Jahre lagen ungefähr zwischen der Verleihung des Namens Augustus (27 v. Chr.) und seinem Tod (14 n. Chr.)?	40	Jahre	5	70	Ein Jahr 0 gibt es nicht, deshalb sind es 40 Jahre.	Übliche Datierung nach antiker Überlieferung (Stand 2026)	fach::latein klasse::8 niveau::e

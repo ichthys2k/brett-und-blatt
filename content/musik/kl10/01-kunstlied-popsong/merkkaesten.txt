@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl10-01-merkkaesten","name":"Musik Klasse 10 – Kunstlied und Popsong (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-01:mk-kunstlied	Brett & Blatt::Musik::Kunstlied und Popsong	Ein {{c1::Kunstlied}} ist die genau ausgearbeitete Vertonung eines Gedichts, meist für eine Singstimme mit {{c2::Klavier::Instrument}}.	Lied der Romantik	Schubert und Schumann schufen dafür viele Werke.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:mk-formen	Brett & Blatt::Musik::Kunstlied und Popsong	Beim {{c1::Strophenlied}} bleibt die Musik in jeder Strophe gleich, beim {{c2::durchkomponierten}} Lied folgt sie fortlaufend dem Text.	Zwei Bauarten	Das variierte Lied steht zwischen beiden.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:mk-klavier	Brett & Blatt::Musik::Kunstlied und Popsong	Die Klavierbegleitung kann Bilder und Stimmungen ausmalen: In Schuberts Lied zu Gretchens Versen aus „Faust“ hört man ein sich drehendes {{c1::Spinnrad}}.	Begleitung als Erzählerin	Sie ist mehr als bloße Stütze der Stimme.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:mk-wortton	Brett & Blatt::Musik::Kunstlied und Popsong	Klingt die Musik wie der Text, ist das Verhältnis {{c1::bestätigend}}; widerspricht sie ihm, ist es {{c2::kontrastierend}}.	Wort und Ton	So lässt sich die Wirkung eines Songs beschreiben.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:mk-wortton2	Brett & Blatt::Musik::Kunstlied und Popsong	Deutet die Musik etwas an, bevor es gesungen wird, ist sie {{c1::vorwegnehmend}}; gibt sie danach ihre eigene Sicht, ist sie {{c2::kommentierend}}.	Zeitlich versetzte Deutung	Vorspiele und Nachspiele eignen sich dafür besonders.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:mk-song	Brett & Blatt::Musik::Kunstlied und Popsong	Ein Popsong wechselt oft zwischen {{c1::Strophe::Teil mit neuem Text}} und {{c2::Refrain::wiederkehrender Teil}}; dazwischen kann ein Pre-Chorus stehen.	Songform	Der Refrain trägt meist die Hauptaussage.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:mk-aaba	Brett & Blatt::Musik::Kunstlied und Popsong	Die Form AABA besteht aus zweimal dem Teil A, einem kontrastierenden Teil {{c1::B}} und der Rückkehr des ersten Teils.	Ein klassisches Schema	Viele Jazzstandards sind so gebaut.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:mk-sound	Brett & Blatt::Musik::Kunstlied und Popsong	Den {{c1::Sound::englisches Wort für Klang}} eines Stücks prägen Instrumente, Stimme, Effekte und die Abmischung im Studio.	Klangbild	Deshalb erkennt man manche Stile schon nach wenigen Sekunden.			fach::musik klasse::10 niveau::e

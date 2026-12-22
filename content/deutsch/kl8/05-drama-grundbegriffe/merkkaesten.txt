@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl8-05-merkkaesten","name":"Deutsch Klasse 8 – Bau des Dramas (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-05:mk-gliederung	Brett & Blatt::Deutsch::Bau des Dramas	Ein klassisches Drama ist in {{c1::Akte / Aufzüge::große Abschnitte}} gegliedert, und diese bestehen aus {{c2::Szenen / Auftritten::kleine Abschnitte}}.	Groß und klein im Theaterstück	Schillers „Wilhelm Tell“ hat fünf Aufzüge.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:mk-reden	Brett & Blatt::Deutsch::Bau des Dramas	Sprechen Figuren abwechselnd miteinander, ist das ein {{c1::Dialog / Wechselgespräch}}; spricht eine Figur allein für sich, ist es ein {{c2::Monolog / Selbstgespräch}}.	Wer spricht mit wem?	„Wo warst du?“ – „Zu Hause.“ gehört zur ersten Form.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-05:mk-anfang	Brett & Blatt::Deutsch::Bau des Dramas	Die {{c1::Exposition / Einführung}} stellt am Anfang Ort, Zeit, Figuren und Ausgangslage vor.	Der Start eines Dramas	Zwei Nachbarn reden in der ersten Szene über den alten Familienstreit.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:mk-mitte	Brett & Blatt::Deutsch::Bau des Dramas	Die Spannung ist am {{c1::Höhepunkt}} am größten; schlägt die Handlung um, spricht man vom {{c2::Wendepunkt / Umschwung}}.	Die Mitte des Stücks	Ein siegessicherer Held wird plötzlich verraten.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:mk-ende	Brett & Blatt::Deutsch::Bau des Dramas	Ein unheilvoller Ausgang heißt {{c1::Katastrophe}}, ein guter Ausgang heißt {{c2::Lösung / Auflösung}}.	Zwei Arten von Schluss	Am Ende steht entweder der Untergang oder die Versöhnung.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:mk-kadenz	Brett & Blatt::Deutsch::Bau des Dramas	Endet ein Vers auf einer betonten Silbe, ist die Kadenz {{c1::männlich / stumpf}}; folgt danach noch eine unbetonte Silbe, ist sie {{c2::weiblich / klingend}}.	Versenden	„Wind“ und „Haus“ enden betont, „Sonne“ und „Garten“ unbetont.			fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-05:mk-mehrdeutig	Brett & Blatt::Deutsch::Bau des Dramas	Lässt sich eine Äußerung auf verschiedene Arten verstehen, nennt man sie {{c1::mehrdeutig / doppeldeutig / zweideutig}}.	Mehr als eine Lesart	Erst der Zusammenhang zeigt, welche Bedeutung gemeint ist.			fach::deutsch klasse::8 niveau::e

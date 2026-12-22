@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl10-04-begriffe","name":"Englisch Klasse 10 – If-clauses 3 (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-04:b-type3	Brett & Blatt::Englisch::If-clauses 3	conditional III	A sentence pattern with had plus participle and would have, used for things that did not happen.	if<br>past perfect<br>would have<br>unreal<br>type three	Its number is the highest of the three main patterns		third conditional<br>type III<br>type 3 conditional<br>conditional 3	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:b-hindsight	Brett & Blatt::Englisch::If-clauses 3	hindsight	Understanding something only after it has happened.	afterwards<br>later<br>know<br>look back<br>wise	People often say: with ... it is easy			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-04:b-realise	Brett & Blatt::Englisch::If-clauses 3	to realise	To suddenly understand or notice something.	understand<br>notice<br>suddenly<br>aware<br>know	I did not ... how late it was		to realize<br>realise<br>realize	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:b-regret	Brett & Blatt::Englisch::If-clauses 3	regret	The sad feeling that you wish you had acted differently.	sorry<br>wish<br>mistake<br>feel<br>past	You may say: I wish I had not done it			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:b-chance	Brett & Blatt::Englisch::If-clauses 3	missed chance	An opportunity that you did not use and that will not come back in the same way.	opportunity<br>lost<br>late<br>too<br>use	Two words: the first one means not caught		missed opportunity	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-04:b-narrow	Brett & Blatt::Englisch::If-clauses 3	narrow escape	A situation in which something bad almost happened to you, but did not.	lucky<br>almost<br>danger<br>close<br>avoid	Two words; the first one is the opposite of wide		close call<br>close shave	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-04:b-advmanner	Brett & Blatt::Englisch::If-clauses 3	adverbial of manner	Words in a sentence that answer the question how something is done.	how<br>way<br>quickly<br>adverb<br>carefully	Slowly and with a smile are examples		manner adverbial<br>adverb of manner	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:b-advplace	Brett & Blatt::Englisch::If-clauses 3	adverbial of place	Words in a sentence that answer the question where something happens.	where<br>location<br>here<br>there<br>at	In the garden and upstairs are examples		place adverbial<br>adverb of place	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:b-advtime	Brett & Blatt::Englisch::If-clauses 3	adverbial of time	Words in a sentence that answer the question when something happens.	when<br>yesterday<br>clock<br>date<br>later	Last week and soon are examples		time adverbial<br>adverb of time	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:b-advfreq	Brett & Blatt::Englisch::If-clauses 3	adverbial of frequency	Words in a sentence that answer the question how often something happens.	often<br>always<br>never<br>sometimes<br>how often	Once a week and rarely are examples		frequency adverbial<br>adverb of frequency	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:b-hypothetical	Brett & Blatt::Englisch::If-clauses 3	hypothetical	Only imagined or assumed, not something that is real or really happened.	imagine<br>unreal<br>suppose<br>what if<br>real	The word begins with hypo		imaginary	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-04:b-blame	Brett & Blatt::Englisch::If-clauses 3	to blame	To say that somebody is responsible for something bad.	fault<br>guilty<br>responsible<br>accuse<br>mistake	Do not ... me, it was not my fault		blame	fach::englisch klasse::10 niveau::m niveau::e
