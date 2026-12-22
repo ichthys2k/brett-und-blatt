@@ -103,6 +103,8 @@ export interface MutschelbachWorldViewProps {
   people?: PeopleBandProps;
   /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
   menuExtra?: WorldMenuItem[];
+  /** Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
+  chatSlot?: ReactNode;
   onJoinRoom?: () => void;
   onCreateRoom?: () => void;
   onCopyRoom?: () => void;
@@ -485,7 +487,7 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(stageRef);
@@ -543,8 +545,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const blaseRef = useRef(blasePref);
   blaseRef.current = blasePref;
   const [ruhe, setRuheState] = useState(() => readCalmMode(typeof localStorage === 'undefined' ? null : localStorage));
-  const ruheRef = useRef(ruhe);
-  ruheRef.current = ruhe;
+  // Klassenstadt: „Ruhe bitte“ der Klassenleitung wirkt wie der eigene Ruhemodus (der Server hält die Sätze der anderen ohnehin an).
+  const ruheKlasse = roomState?.room?.klassenstadt?.quiet === true;
+  const ruheRef = useRef(ruhe || ruheKlasse);
+  ruheRef.current = ruhe || ruheKlasse;
   const setRuhe = (on: boolean) => {
     setRuheState(on);
     writeCalmMode(typeof localStorage === 'undefined' ? null : localStorage, on);
@@ -817,6 +821,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
         {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
+        {chatSlot}
       </HudRoot>
       <WorldTouchControls
         manager={manager}

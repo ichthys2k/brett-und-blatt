@@ -1,3 +1,4 @@
+import type { WorldMenuItem } from '@brett-und-blatt/hud';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, DORF_CAPACITY, parseRoomCode } from '@brett-und-blatt/online';
@@ -9,14 +10,15 @@ import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { classVillageTotals } from '../../lib/classVillage';
 import { classAct } from '../../lib/classes';
-import { clearPendingVillage, readPendingVillage, villageTools } from '../../lib/klassendorf';
+import { QUIET_TEXT, clearPendingVillage, readPendingVillage, villageTools } from '../../lib/klassendorf';
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
 import { TischLive } from '../stadt/TischLive';
+import { StadtChat } from './StadtChat';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
-import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
+import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
 import { TISCH_SPIELE, dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
 import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
@@ -528,7 +530,18 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   );
   const klassenDorf = useKlassenDorf(klassenDaten);
   const dorfMenuItems = worldId === 'dorf' ? [...(klassenDaten ? klassenDorf.items : dorfMenu.items)] : [];
-  const dorfNote = klassenDaten ? klassenDorf.note : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
+  // Klassenstadt: „Ruhe bitte“ für alle sichtbar, der Knopf nur für die Klassenleitung (der Server prüft das bei der Klasse).
+  const klassenstadtQuiet = stadt && rawRoomState?.room?.klassenstadt?.quiet === true;
+  const klassenstadtItems: WorldMenuItem[] =
+    stadt && rawRoomState?.room?.klassenstadt
+      ? [
+          ...(klassenstadtQuiet ? [{ id: 'klassenstadt-ruhe', label: 'Ruhe bitte', hint: QUIET_TEXT, value: 'an', attrs: { 'data-testid': 'klassenstadt-ruhe' } }] : []),
+          ...(rawRoomState.classLead === true
+            ? [{ id: 'klassenstadt-ruhe-knopf', label: 'Ruhe bitte', hint: 'Schnellsätze, Emotes, Gesten und Chat der anderen sind aus', checked: klassenstadtQuiet, onToggle: (on: boolean) => connection?.send({ type: 'setQuiet', on }), attrs: { 'data-testid': 'klassenstadt-ruhe-knopf' } }]
+            : []),
+        ]
+      : [];
+  const dorfNote = klassenDaten ? klassenDorf.note : rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
   const people = useWorldPeople({
     roomState: rawRoomState,
     connection,
@@ -667,6 +680,15 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       </ConsoleFrame>
     );
   }
+  if (stadt && rawRoomState?.status === 'kicked' && rawRoomState.error === KLASSENSTADT_FREMD) {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title="Klassenstadt" subtitle="Geschlossen">
+          <KnsEmpty icon="🔒" title="Das ist nicht deine Klassenstadt" text="Diese Stadt gehört einer Klasse. Deine eigene Klassenstadt findest du auf der Startseite oder auf der Seite deiner Klasse. Die öffentliche Stadt steht dir immer offen." />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
   if (klassendorf && rawRoomState?.status === 'kicked') {
     return (
       <ConsoleFrame tab={null}>
@@ -689,8 +711,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         forceFallback={forceFallback}
         onBack={handleBack}
         people={people}
-        {...(weltPlaetze || dorfMenuItems.length > 0
-          ? { menuExtra: [...dorfMenuItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
+        {...(weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
+          ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
           : {})}
         {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
@@ -714,6 +736,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(worldId === LOBBY_WORLD_ID ? { tableLive } : {}) } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
+        {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
         {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
