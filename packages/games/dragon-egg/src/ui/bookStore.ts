@@ -1,10 +1,9 @@
 /**
  * Das Sammelbuch (#2184): wen man getroffen und zum Lachen gebracht hat, welche Karten und Andenken man hatte und mit
- * wem man das Ei erreicht hat. Nur Kennungen, je Pass gespeichert, reist als Pass-Block `drachenei-buch` mit.
+ * wem man das Ei erreicht hat. Nur Kennungen, nur auf diesem Gerät (kein Abgleich mit dem Server).
  * Es schaltet nichts frei und ändert keine Regel.
  */
 import { CARDS, HEROES, KEEPSAKES, OPPONENTS, UPGRADE_MARK, type HeroId, type OpponentId, type RunView } from '@brett-und-blatt/abenteuer';
-import { registerPassBlock, requestPassSync } from '@brett-und-blatt/ui/sync';
 
 export const BOOK_KEY = 'brett-und-blatt:dragon-egg:buch';
 /** So viele gewonnene Läufe werden gezählt; mehr braucht das Buch nicht. */
@@ -80,15 +79,10 @@ function write(book: Book): void {
   }
 }
 
-const same = (a: Book, b: Book) => JSON.stringify(sanitizeBook(a)) === JSON.stringify(sanitizeBook(b));
-
 export function addToBook(found: Book): void {
   const before = readBook();
   const after = mergeBooks(before, found);
-  if (same(before, after)) return;
-  write(after);
-  // Abgleichen erst, wenn etwas Seltenes dazukommt, nicht bei jeder Karte.
-  if (after.cheered.length !== before.cheered.length || after.wins.length !== before.wins.length) requestPassSync();
+  if (JSON.stringify(before) !== JSON.stringify(after)) write(after);
 }
 
 export type BookHero = { hero: HeroId; cards: string[]; found: string[]; wins: number };
@@ -99,5 +93,3 @@ export function bookByHero(book: Book): BookHero[] {
     return { hero, cards, found: cards.filter((id) => book.cards.includes(id)), wins: book.wins.filter((w) => w.startsWith(`${hero}:`)).length };
   });
 }
-
-registerPassBlock<Book>({ name: 'drachenei-buch', read: readBook, write, sanitize: sanitizeBook, merge: mergeBooks, same });

@@ -109,4 +109,4 @@ Gespeicherte Läufe: Regelnummer 2 für neue Läufe (`act`, `acts`). Läufe der 
 
 ## Sammelbuch (22.12.2026)
 
-Zeigt getroffene Gegenüber (lachend, sobald sie mitgezogen sind), je Held die schon besessenen Karten, Andenken und Siege. Es wird nur gesammelt, nichts freigeschaltet. Stand je Pass unter `brett-und-blatt:dragon-egg:buch`, Pass-Block `drachenei-buch` (nur Kennungen), Zusammenführen als Vereinigung. Erreichbar in der Einrichtung, unterwegs („Buch“) und am Ende eines Laufs.
+Zeigt getroffene Gegenüber (lachend, sobald sie mitgezogen sind), je Held die schon besessenen Karten, Andenken und Siege. Es wird nur gesammelt, nichts freigeschaltet. Stand nur auf dem Gerät unter `brett-und-blatt:dragon-egg:buch` (nur Kennungen), kein Abgleich mit dem Server; ein Pass-Block wäre neue Daten auf dem Server und braucht Cornelius' Wort. Erreichbar in der Einrichtung, unterwegs („Buch“) und am Ende eines Laufs.
