@@ -3,9 +3,9 @@
  * `actionProblem` aus dem Regelwerk (die eigene Hand in der Sicht genügt dafür), hier wird keine Regel nachgebaut.
  */
 import { type SeatId } from '@brett-und-blatt/engine';
-import { CardInspectProvider, GridBoard, useElementSize, useInspect, usePointerDrag, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
+import { answerSpeechParts, CardInspectProvider, GridBoard, LearnPicker, math, QuestionMedia, questionSpeechParts, SpeakButton, useElementSize, useInputSource, useInspect, usePointerDrag, useSpokenParts, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { LEARN_MIN, AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
 import { describeMove, spotName } from '../describe';
 import { actionProblem, takeTarget, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
 import type { FightView, Offer, OwnUnit, TafelrundeView } from '../view';
@@ -218,6 +218,63 @@ function CarouselTable({ view, legalMoves, onMove, hint, seatNames, systemDueAt 
 
 // ---------------------------------------------------------------- Planen
 
+/** Die Lernfrage dieser Runde bzw. ihre Auflösung; liegt anstelle der Planung da. */
+function LearnPanel({ view, legalMoves, onMove, countdown, onClose }: Pick<Props, 'view' | 'legalMoves' | 'onMove'> & { countdown: number | null; onClose: () => void }) {
+  const own = view.own!;
+  const answered = own.answer;
+  const question = answered?.question ?? own.question!;
+  const right = answered ? (answered.question.options[answered.question.correct] ?? '') : '';
+  const box = useRef<HTMLDivElement>(null);
+  const { inputSource } = useInputSource();
+  // Steuerkreuz und Tastatur: Die Frage holt sich den Fokus selbst, sonst bleibt er in der Rangfolge darüber.
+  useEffect(() => {
+    if (inputSource === 'pointer') return undefined;
+    const frame = requestAnimationFrame(() => {
+      // Nach der Antwort ist der gedrückte Knopf gesperrt: dann weiter zu „Weiter planen“.
+      const active = document.activeElement;
+      if (box.current?.contains(active) && !active?.matches(':disabled')) return;
+      box.current?.querySelector<HTMLElement>('[data-bub-autofocus]')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inputSource, view.round, !!answered]);
+  const speech = useSpokenParts(answered ? answerSpeechParts(answered.right, right) : questionSpeechParts(question.question, question.options), `${view.round}:${answered ? 'a' : 'q'}`);
+  return (
+    <div className="tr-learn" ref={box}>
+      <h3 className="tr-head">
+        Lernfrage, Runde {view.round}
+        {countdown !== null && <span className="tr-muted"> · {countdown} s</span>}
+      </h3>
+      <p className="tr-learn-prompt">{math(question.question)}</p>
+      <QuestionMedia image={question.image} alt={question.question} compact figureClassName="tr-learn-figure" emojiClassName="tr-learn-emoji" />
+      <div className="tr-learn-answers">
+        {question.options.map((text, option) => (
+          <button
+            key={option}
+            type="button"
+            className="tr-learn-answer bub-game-button"
+            data-state={!answered ? undefined : option === answered.question.correct ? 'right' : option === answered.chosen ? 'wrong' : undefined}
+            disabled={!!answered || !legalMoves.some((m) => m.type === 'answer' && m.option === option)}
+            onClick={() => onMove({ type: 'answer', option })}
+            {...(!answered && option === 0 ? { 'data-bub-autofocus': `tr-learn-${view.round}` } : {})}
+          >
+            <span className="tr-learn-letter">{'ABCD'[option]}</span>
+            <span>{math(text)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="tr-learn-result" role="status">
+        {answered ? answered.right ? '✔ Richtig! 1 Mutschel dazu.' : <>✘ Leider falsch. Richtig ist: {math(right)}</> : 'Richtig bringt 1 Mutschel, falsch kostet nichts.'}
+      </p>
+      <div className="tr-learn-foot">
+        <SpeakButton speak={speech.speak} label="Vorlesen" />
+        <button type="button" className="tr-button bub-game-button bub-game-primary" onClick={onClose} {...(answered ? { 'data-bub-autofocus': `tr-learn-weiter-${view.round}` } : {})}>
+          {answered ? 'Weiter planen' : 'Erst planen'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ShopCard({ view, offer, slot, onBuy, hinted }: { view: TafelrundeView; offer: Offer | undefined; slot: number; onBuy: (offer: Offer) => void; hinted: boolean }) {
   const inspect = useInspect();
   if (!offer) return <span className="tr-card tr-card-empty" aria-hidden="true" />;
@@ -256,6 +313,8 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
   const [picked, setPicked] = useState<Picked>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [report, setReport] = useState(false);
+  /** Die Frage ist vertagt bzw. die Auflösung gelesen. */
+  const [learnClosed, setLearnClosed] = useState<string | null>(null);
   const countdown = useCountdown(view.planMs, `${view.round}`, systemDueAt ?? null);
   useEffect(() => {
     setPicked(null);
@@ -535,11 +594,22 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
     </div>
   );
 
-  const status = (
+  const status = own.question && open && !message && !hint ? (
+    <p className="tr-message" role="status">
+      <button type="button" className="tr-link" onClick={() => setLearnClosed(null)}>
+        Lernfrage beantworten (+1 Mutschel)
+      </button>
+    </p>
+  ) : (
     <p className="tr-message" role="status">
       {message ?? (hint ? `Tipp: ${describeMove(view, hinted ?? hint)}` : open ? (own.autoFill > 0 ? `${own.autoFill} von der Bank ${own.autoFill === 1 ? 'rückt' : 'rücken'} bei „Fertig“ nach.` : '') : 'Die anderen planen noch.')}
     </p>
   );
+
+  const learnKey = own.answer ? `a${view.round}` : `q${view.round}`;
+  if (open && (own.question || own.answer) && learnClosed !== learnKey) {
+    return <LearnPanel view={view} legalMoves={legalMoves} onMove={onMove} countdown={countdown} onClose={() => setLearnClosed(learnKey)} />;
+  }
 
   return (
     <>
@@ -796,6 +866,8 @@ export const gameUi: GameUi<TafelrundeView, TafelrundeMove> = {
     const p = view.players[seat];
     return p ? (p.place !== null ? `Platz ${p.place}` : `Mut ${p.courage} · Stufe ${p.level}`) : null;
   },
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LEARN_MIN} images="files" />,
+  learning: { report: (view, seat) => (view.learn?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })) },
   seatPlace: (view, seat) => (view.phase === 'finished' && view.round >= RANK_MIN_ROUND ? (view.players[seat]?.place ?? null) : null),
   fullBleed: true,
   ownSoundsOnly: true,

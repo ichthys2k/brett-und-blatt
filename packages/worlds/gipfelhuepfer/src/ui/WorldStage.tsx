@@ -12,8 +12,7 @@ import {
   mathToPlain,
   parsePlayerFigure,
   type FigureSpec,
-  type LearnItem,
-} from '@brett-und-blatt/engine';
+  type LearnItem, checkTypedChoice } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
@@ -67,7 +66,7 @@ import {
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { hintFor, legendEntries, teamTotal, type ActionDef, type TeamMember } from '@brett-und-blatt/hud/light';
-import { MathText, QuestionStem, type SoundName } from '@brett-und-blatt/ui';
+import { MathText, QuestionBody, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   GroundMarker,
@@ -2437,6 +2436,8 @@ export function GipfelWorldView({
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [riddlesChoice, setRiddlesEnabled] = useState(true);
   const riddlesEnabled = riddlesChoice || Boolean(course.riddlesRequired);
+  /** Rätsel tippen statt wählen (#2216). */
+  const [typedRiddles, setTypedRiddles] = useState(false);
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [hud, setHud] = useState<GipfelHudSnapshot>({
@@ -2589,6 +2590,15 @@ export function GipfelWorldView({
     [activeGate, currentRiddle, onSound],
   );
 
+  const handleTypedRiddle = useCallback(
+    (text: string) => {
+      if (!currentRiddle) return;
+      const { options, correctIndex, strict, typing, aliases } = currentRiddle;
+      handleAnswerRiddle(checkTypedChoice(text, { options: [...options], correct: correctIndex, strict, typing, aliases }) ? correctIndex : -1);
+    },
+    [currentRiddle, handleAnswerRiddle],
+  );
+
   // Tasten 1–4 im Rätseltor-Fenster
   useEffect(() => {
     if (!activeGate) return;
@@ -2598,14 +2608,14 @@ export function GipfelWorldView({
         return;
       }
       const match = /^Digit([1-4])$/.exec(ev.code);
-      if (match) {
+      if (match && (!typedRiddles || currentRiddle?.choose)) {
         ev.preventDefault();
         handleAnswerRiddle(Number(match[1]) - 1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeGate, handleAnswerRiddle]);
+  }, [activeGate, handleAnswerRiddle, typedRiddles, currentRiddle]);
 
   const nextCourseId = useMemo(() => {
     const idx = GIPFEL_COURSE_ORDER.indexOf(courseId);
@@ -2719,6 +2729,7 @@ export function GipfelWorldView({
       items: [
         ...GIPFEL_COURSE_ORDER.map((id) => ({ id: `kurs-${id}`, label: GIPFEL_COURSES[id].name, pressed: courseId === id, onSelect: () => selectCourse(id), attrs: { 'data-course-btn': id } })),
         { id: 'raetsel', label: 'Rätseltore', hint: course.riddlesRequired ? 'In diesem Kurs Pflicht' : undefined, checked: riddlesEnabled, disabled: Boolean(course.riddlesRequired), onToggle: setRiddlesEnabled },
+        { id: 'tippen', label: 'Rätsel tippen', hint: 'Antwort eingeben statt aus vier wählen', checked: typedRiddles, onToggle: setTypedRiddles, attrs: { 'data-option': 'tippen' } },
         { id: 'geist', label: 'Geist', hint: bestRun ? 'Läuft deine Bestzeit mit' : 'Erst nach einem Lauf mit Zeit', checked: ghostOn, disabled: !bestRun, onToggle: setGhostOn, attrs: { 'data-option': 'geist' } },
         { id: 'bodenkreis', label: 'Bodenkreis', hint: 'Zeigt, wo die Figur landet', checked: groundMarker, onToggle: setGroundMarker, attrs: { 'data-option': 'bodenkreis' } },
       ],
@@ -2858,9 +2869,15 @@ export function GipfelWorldView({
                 {currentRiddle.sourceLabel && <span className="gpf-modal-badge">{currentRiddle.sourceLabel}</span>}
               </div>
               <div className="gpf-modal-question">
-                <QuestionStem question={currentRiddle.question} image={currentRiddle.image} compact enlarge={false} />
+                <QuestionBody
+                  question={currentRiddle.question}
+                  image={currentRiddle.image}
+                  compact
+                  enlarge={false}
+                  typed={typedRiddles && !currentRiddle.choose ? { questionKey: `${currentRiddle.id}:${riddleAttempt}`, tool: currentRiddle.tool, form: currentRiddle.form, hint: currentRiddle.hint, onSubmit: handleTypedRiddle } : null}
+                />
               </div>
-              <div className="gpf-riddle-grid">
+              <div className="gpf-riddle-grid" style={typedRiddles && !currentRiddle.choose ? { display: 'none' } : undefined}>
                 {currentRiddle.options.map((opt, idx) => (
                   <button
                     key={`${currentRiddle.id}-${idx}`}

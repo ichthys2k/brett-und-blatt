@@ -26,9 +26,9 @@ export const learnOption = learnOptionSpec(WORD_SALAD_LEARN_KINDS, WORD_SALAD_LE
 /** Lange Einzelwörter (≥ 7 Buchstaben) aus eigenem Lernstoff als Stammwörter. */
 export function wordSaladStemsFromLearn(
   items: readonly LearnItem[],
-): { display: string; norm: string; hint: string; row: string }[] {
+): { display: string; norm: string; hint: string; row: string; image?: string }[] {
   const seen = new Set<string>();
-  const out: { display: string; norm: string; hint: string; row: string }[] = [];
+  const out: { display: string; norm: string; hint: string; row: string; image?: string }[] = [];
   for (const entry of learnWords(items)) {
     const norm = normalizeSaladWord(entry.word);
     if (norm.length < 7 || seen.has(norm)) continue;
@@ -37,6 +37,7 @@ export function wordSaladStemsFromLearn(
       display: entry.word.trim(),
       norm,
       hint: entry.hint,
+      ...(entry.image ? { image: entry.image } : {}),
       row: entry.id.split('#')[0] ?? entry.id,
     });
   }
@@ -88,6 +89,9 @@ export interface WordSaladState {
   currentDisplay: string;
   /** Hinweis zum aktuellen Stammwort. */
   currentHint: string;
+  /** Bilder zu den Stammwörtern (eigener Stoff) und das der laufenden Runde. */
+  stemImages?: string[];
+  currentImage?: string;
   /** Gesamtanzahl gültiger Teilwörter für das aktuelle Stammwort. */
   totalPossible: number;
   players: SaladPlayerState[];
@@ -151,6 +155,7 @@ export function setup(seats: number, options: Options, seed: string): WordSaladS
   const currentStem = stemWords[0] ?? 'SONNENBLUME';
   const currentDisplay = stemDisplays[0] ?? 'Sonnenblume';
   const currentHint = stemHints[0] ?? '';
+  const stemImages = ownSelected?.some((e) => e.image) ? ownSelected.map((e) => e.image ?? '') : null;
   const validNow = getValidSubwords(currentStem, minLength, allowStem);
 
   const players: SaladPlayerState[] = Array.from({ length: seats }, (_, seat) => ({
@@ -182,6 +187,7 @@ export function setup(seats: number, options: Options, seed: string): WordSaladS
     ...(ownSelected && decoded
       ? { own: decoded.name, stemRows: ownSelected.map((e) => e.row), learned: [] }
       : {}),
+    ...(stemImages ? { stemImages, currentImage: stemImages[0]! } : {}),
   };
 }
 
@@ -325,6 +331,7 @@ function finalizeRound(state: WordSaladState, events: GameEvent[]): WordSaladSta
     currentStem: nextStem,
     currentDisplay: nextDisplay,
     currentHint: nextHint,
+    ...(state.stemImages ? { currentImage: state.stemImages[nextRound] ?? '' } : {}),
     totalPossible: nextValid.length,
     players: resetPlayers,
     lastRoundSummary: summary,
@@ -409,6 +416,8 @@ export function playerView(state: WordSaladState, viewer: SeatId): WordSaladStat
     stemDisplays: [],
     stemHints: [],
     ...(state.stemRows ? { stemRows: [] } : {}),
+    // Bilder künftiger Runden verrieten die nächsten Wörter.
+    ...(state.stemImages ? { stemImages: [] } : {}),
     players: state.players.map((p) =>
       p.seat === viewer || state.done
         ? p

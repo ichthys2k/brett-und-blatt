@@ -14,6 +14,7 @@ import {
   type AnkiCollection,
   type AnkiNote,
   type CustomCardCatalog,
+  quizHullId,
 } from '@brett-und-blatt/engine';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { loadMedia, loadPack } from './ankiStore';
@@ -30,6 +31,8 @@ export const CARD_SET_GAMES: Record<string, keyof Pick<CustomCardCatalog, 'comba
   'color-sorter': 'courtCards',
   quartett: 'quartettCards',
 };
+// Auch die Fassungen „Mit Fragen“ (#2216) spielen mit dem eigenen Kartenset.
+for (const [id, part] of Object.entries(CARD_SET_GAMES)) CARD_SET_GAMES[quizHullId(id)] = part;
 
 function storageKey(): string {
   return `${KEY}-${passBook.activeId() ?? 'standard'}`;

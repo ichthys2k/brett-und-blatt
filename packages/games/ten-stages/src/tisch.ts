@@ -22,16 +22,16 @@ export function table(view: TenStagesView, moves: readonly TenStagesMove[], seat
     { kind: 'pile', id: 'ablage', at: [0.05, 0], count: view.discardCount },
   ];
   const objects: CardObject[] = [];
-  if (view.discardTop !== null) objects.push({ kind: 'card', id: `ablage-${view.discardTop}`, spot: { zone: 'ablage', at: 0 }, face: face(view.discardTop) });
+  if (view.discardTop !== null) objects.push({ kind: 'card', id: `ablage-${view.discardTop}`, spot: { zone: 'ablage', at: 0 }, face: face(view.discardTop), card: String(view.discardTop) });
   const mine = seat === null ? null : view.players[seat]?.hand;
   const hand = mine ?? [];
   if (seat !== null) {
     zones.push({ kind: 'hand', id: 'hand', owner: seat });
-    hand.forEach((c, i) => objects.push({ kind: 'card', id: `karte-${c}`, spot: { zone: 'hand', at: i }, face: face(c) }));
+    hand.forEach((c, i) => objects.push({ kind: 'card', id: `karte-${c}`, spot: { zone: 'hand', at: i }, face: face(c), card: String(c) }));
   }
   view.melds.forEach((m, i) => {
     zones.push({ kind: 'row', id: `auslage-${m.id}`, at: [-0.28, -0.3 + i * 0.1] });
-    m.cards.forEach((c, k) => objects.push({ kind: 'card', id: `auslage-${m.id}-${c}`, spot: { zone: `auslage-${m.id}`, at: k }, face: face(c) }));
+    m.cards.forEach((c, k) => objects.push({ kind: 'card', id: `auslage-${m.id}-${c}`, spot: { zone: `auslage-${m.id}`, at: k }, face: face(c), card: String(c) }));
   });
   const actions: TableAction[] = [];
   const asButton = new Set<number>();

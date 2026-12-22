@@ -1,12 +1,12 @@
 /** Oberfläche der Schatzleiter für viele (#1141): Team auf einer Leiter, Team gegen Team und Klassenmodus (Tafel). */
-import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { AnswerPad, answerPartKind, answerSpeechParts, askConfirm, type BoardProps, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { OPTION_LETTERS } from '../describe';
 import { groupLifelines, helpOf, isDeciding, laneIndexOf, speakerOf, type Ballot, type LadderGroupView, type LadderLane } from '../group';
 import { meta } from '../meta';
 import { LIFELINE_NAMES, PRIZES, STAGES, fallbackPrize, formatTaler, prizeBefore, type LadderMove } from '../rules';
 import { lifelineImage, paintImage } from './bilder';
 import { AudienceBars, LIFELINE_ICONS, Ladder } from './parts';
-import { mathToPlain } from '@brett-und-blatt/engine';
+import { mathToPlain, toolDrawsImage } from '@brett-und-blatt/engine';
 
 const TEAM_NAMES = meta.teams!.names;
 const sameMove = (a: LadderMove, b: LadderMove) => JSON.stringify(a) === JSON.stringify(b);
@@ -22,7 +22,7 @@ function ballotText(ballot: Ballot | null): string {
   if (!ballot) return 'denkt nach …';
   switch (ballot.type) {
     case 'answer':
-      return `Antwort ${OPTION_LETTERS[ballot.option]}`;
+      return ballot.said !== undefined ? `„${mathToPlain(ballot.said)}“` : `Antwort ${OPTION_LETTERS[ballot.option]}`;
     case 'lifeline':
       return `Joker ${LIFELINE_NAMES[ballot.lifeline]}`;
     case 'quit':
@@ -108,7 +108,7 @@ function Standings({ view, seatNames, me }: { view: LadderGroupView; seatNames: 
             {laneStatus(lane, view.stage)}
             {open && lane.outcome === null && lane.locked ? ' ✓' : ''}
             {view.mode === 'duel' && lane.outcome === null ? ` · Joker ${lane.help.lifelines.length}` : ''}
-            {view.phase !== 'question' && view.mode === 'duel' && lane.chosen !== null ? ` · ${OPTION_LETTERS[lane.chosen]}` : ''}
+            {view.phase !== 'question' && view.mode === 'duel' && lane.chosen !== null && lane.chosen >= 0 ? ` · ${OPTION_LETTERS[lane.chosen]}` : ''}
           </span>
         </li>
       ))}
@@ -122,6 +122,9 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
   const q = view.question;
   const open = view.phase === 'question';
   const revealed = !open;
+  const typing = view.typed === true && open;
+  const canType = legalMoves.some((m) => m.type === 'typed');
+  const proposals = legalMoves.filter((m): m is Extract<LadderMove, { type: 'answer' }> => m.type === 'answer' && m.said !== undefined);
   const canMove = (move: LadderMove) => legalMoves.some((legal) => sameMove(legal, move));
   const canNext = legalMoves.some((m) => m.type === 'next');
   const canQuit = canMove({ type: 'quit' });
@@ -139,7 +142,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
   const right = mine ? mine.chosen === q.correct : true;
   const correctText = q.options[q.correct] ?? '';
   const speechParts = !revealed
-    ? questionSpeechParts(q.prompt, q.options.map((text, i) => (help?.removed.includes(i) ? '' : text)))
+    ? questionSpeechParts(q.prompt, typing ? [] : q.options.map((text, i) => (help?.removed.includes(i) ? '' : text)))
     : mine
       ? answerSpeechParts(right, correctText, q.info || undefined)
       : ['Richtig war:', correctText, ...(q.info ? [q.info] : [])];
@@ -229,7 +232,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
             <span className="sl-category">{q.category}</span>
             <p className="sl-prompt bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(q.prompt)}</p>
             <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
-            <QuestionMedia image={q.image} alt={q.prompt} title={q.category} wrapClassName="sl-q-image-wrap" imgClassName="sl-q-image" />
+            {!(typing && toolDrawsImage(q.tool)) && <QuestionMedia image={q.image} alt={q.prompt} title={q.category} wrapClassName="sl-q-image-wrap" imgClassName="sl-q-image" />}
             <QuestionMedia image={q.emojis} alt={q.prompt} title={q.category} figureClassName="sl-figure" emojiClassName="sl-emojis" />
           </div>
 
@@ -290,7 +293,34 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
             </div>
           )}
 
-          <div className="sl-options" role="group" aria-label="Antworten">
+          {typing && mine && mine.outcome === null && (
+            <>
+              {proposals.length > 0 && (
+                <div className="sl-lifelines" role="group" aria-label="Vorschläge des Teams">
+                  {proposals.map((move) => (
+                    <button key={`${move.option}:${move.key ?? ''}`} type="button" className="bub-game-button" onClick={() => onMove(move)}>
+                      {math(move.said!)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {canType && (
+                <AnswerPad
+                  questionKey={`${q.id}:${view.stage}`}
+                  question={q.prompt}
+                  image={q.image}
+                  tool={q.tool}
+                  form={q.form}
+                  hint={q.hint}
+                  signs={q.signs}
+                  numeric={q.numeric} words={q.words}
+                  onSubmit={(text) => onMove({ type: 'typed', text })}
+                />
+              )}
+            </>
+          )}
+
+          <div className="sl-options" role="group" aria-label="Antworten" style={typing ? { display: 'none' } : undefined}>
             {q.options.map((text, index) => {
               const removed = help?.removed.includes(index) ?? false;
               const move: LadderMove = { type: 'answer', option: index };

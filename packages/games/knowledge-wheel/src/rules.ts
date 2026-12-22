@@ -20,6 +20,8 @@ import {
   type RngState,
   type SeatId,
   type TimePresets,
+  fitsAnswerMode,
+  typedQuestionFlags,
 } from '@brett-und-blatt/engine';
 import { BOARD, CATEGORY_COUNT, HUB, reachable } from './board';
 import { CATEGORIES, categoryIndex, questionById, questionCatalog, type Difficulty, type WheelQuestion } from './questions';
@@ -55,6 +57,7 @@ export interface CurrentQuestion {
   signs?: boolean;
   /** Die Antwort ist eine Zahl: beim Tippen Zifferntastatur statt Buchstaben. Nur in der Sicht gesetzt. */
   numeric?: boolean;
+  words?: boolean;
 }
 
 export interface LastAnswer {
@@ -251,7 +254,9 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
 function ownPool(opts: Options): ReturnType<typeof wheelPoolFromLearn> & { name: string } | null {
   const decoded = decodeLearnOption(opts.lern, WHEEL_LEARN_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const pool = wheelPoolFromLearn(decoded.items as ChoiceItem[], decoded.name);
+  const typed = opts.antworten === 'tippen';
+  const fitting = (decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, typed));
+  const pool = (typed ? wheelPoolFromLearn(fitting.filter((item) => !item.long), decoded.name) : null) ?? wheelPoolFromLearn(fitting, decoded.name);
   return pool ? { ...pool, name: decoded.name } : null;
 }
 
@@ -593,7 +598,7 @@ export function playerView(full: KnowledgeWheelState, _viewer: SeatId | 'spectat
     ...state,
     rng: NO_RNG,
     question: state.question
-      ? { ...state.question, correct: -1, ...(state.typed ? { options: state.question.options.map(() => ''), signs: isComparisonOptions(state.question.options), numeric: state.question.numeric ?? isNumberAnswer(state.question.options[state.question.correct] ?? '') } : {}) }
+      ? { ...state.question, correct: -1, ...(state.typed ? { options: state.question.options.map(() => ''), ...typedQuestionFlags(state.question) } : {}) }
       : null,
   };
 }

@@ -1,3 +1,4 @@
+import { baseGameId } from '@brett-und-blatt/engine';
 import { useEffect } from 'react';
 import { categoryOf } from './rubriken';
 import { SCENE_BY_CATEGORY, SCENE_BY_GAME } from './sceneTable';
@@ -50,7 +51,7 @@ function sceneMotionAllowed(): boolean {
 export function useGameScene(gameId: string | undefined, large = false): void {
   useEffect(() => {
     if (!gameId) return undefined;
-    const id = sceneFor(gameId);
+    const id = sceneFor(baseGameId(gameId));
     const root = document.documentElement;
     const darkMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-color-scheme: dark)')

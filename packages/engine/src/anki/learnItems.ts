@@ -1,4 +1,5 @@
 import { findClozes, replaceClozes } from './clozeParse';
+import { mathToPlain } from './math';
 import { fractionToTex } from '../math/rational';
 import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
@@ -28,6 +29,7 @@ import {
 } from './gameNotetypes';
 import { parseOcclusion } from './occlusion';
 import { characterTool } from '../lang/characters';
+import { isFormTableTool } from '../lang/formTableTool';
 import { readWordForms, wordFormQuestions, type WordFormSource } from '../lang/wordForms';
 import { WordFormError } from '../lang/paradigm';
 import { sentenceProblem, sentenceQuestions, type SentenceSource } from '../sentence';
@@ -86,6 +88,8 @@ export interface PairItem extends LearnBase {
   kind: 'pair';
   a: string;
   b: string;
+  /** Bild zur Seite A (Emoji, `figur:…` oder Bilddatei), z. B. aus einer Auswahlfrage abgeleitet. */
+  image?: string;
 }
 
 export interface ChoiceItem extends LearnBase {
@@ -119,6 +123,11 @@ export interface ChoiceItem extends LearnBase {
   typing?: TypingRule;
   /** Alternativen aus „Auch richtig“ des Begriffs: Beim Tippen zählen sie wie die Lösung, als Falschantwort erscheinen sie nie. */
   aliases?: string[];
+  /**
+   * Die Lösung ist ein Satz oder verlangt die Auswahl (`isSentenceAnswer`): Beim Tippen bleibt die Frage weg. Setzt
+   * `encodeLearnOption`; ältere gespeicherte Werte haben das Feld nicht, ihre Partien bleiben nachspielbar.
+   */
+  long?: boolean;
 }
 
 export interface ClozeGap {
@@ -148,6 +157,7 @@ export interface EstimateItem extends LearnBase {
   max?: number;
   info?: string;
   source?: string;
+  image?: string;
 }
 
 export interface EventItem extends LearnBase {
@@ -161,6 +171,7 @@ export interface EventItem extends LearnBase {
   series?: string;
   info?: string;
   source?: string;
+  image?: string;
 }
 
 export interface TermItem extends LearnBase {
@@ -352,6 +363,7 @@ const ROLES = {
     max: ['max', 'maximum'],
     info: ['erklärung', 'info', 'explanation', 'extra'],
     source: ['quelle', 'source'],
+    image: ['bild', 'image', 'picture'],
   },
   event: {
     event: ['ereignis', 'event'],
@@ -360,6 +372,7 @@ const ROLES = {
     series: ['reihe', 'series'],
     info: ['erklärung', 'info', 'explanation'],
     source: ['quelle', 'source'],
+    image: ['bild', 'emoji', 'image', 'picture'],
   },
   term: { term: ['begriff', 'term', 'wort', 'word'], explanation: ['erklärung', 'explanation', 'definition', 'bedeutung'], taboo: ['tabuwörter', 'tabu', 'taboo', 'sperrwörter'], hints: ['hinweise', 'hints', 'tipps'], image: ['bild', 'emoji', 'image'], aliases: ['auch richtig', 'aliases', 'synonyme'] },
   profile: { name: ['name'], group: ['gruppename', 'gruppe', 'group'], image: ['bild', 'image'], info: ['infotext', 'info'] },
@@ -674,14 +687,14 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       const question = text('question');
       const value = num('value');
       if (!question || value === undefined) return null;
-      return { ...base, kind: 'estimate', question, value, unit: text('unit'), ...extra({ min: num('min'), max: num('max'), info: opt('info'), source: opt('source') }) };
+      return { ...base, kind: 'estimate', question, value, unit: text('unit'), ...extra({ min: num('min'), max: num('max'), info: opt('info'), source: opt('source'), image: imageOf(raw('image')) }) };
     }
     case 'event': {
       const event = text('event');
       const year = parseEventYear(text('year')) ?? undefined;
       const rank = num('rank');
       if (!event || (year === undefined && rank === undefined)) return null;
-      return { ...base, kind: 'event', event, ...extra({ year, rank, series: opt('series'), info: opt('info'), source: opt('source') }) };
+      return { ...base, kind: 'event', event, ...extra({ year, rank, series: opt('series'), info: opt('info'), source: opt('source'), image: imageOf(raw('image')) }) };
     }
     case 'term': {
       const term = text('term');
@@ -756,6 +769,20 @@ export function clozeGaps(text: string): ClozeGap[] {
 /** Der Lückentext mit verdeckter Lücke `n` (als „…“ bzw. „[Hinweis]“), alle anderen Lücken aufgedeckt. */
 export function clozeQuestion(text: string, n: number): string {
   return replaceClozes(text, (c) => (c.n === n ? (c.hint?.trim() ? `[${c.hint.trim()}]` : '…') : c.answer));
+}
+
+/** Je Lückennummer eine Frage: gleiche Wörter an mehreren Stellen zählen einmal, verschiedene werden mit „, “ verbunden. */
+const gapGroups = (item: ClozeItem): { n: number; answer: string }[] =>
+  item.gaps
+    .filter((g, i, all) => all.findIndex((x) => x.n === g.n) === i)
+    .map((g) => ({ n: g.n, answer: [...new Set(item.gaps.filter((x) => x.n === g.n).map((x) => x.answer))].join(', ') }));
+
+/** Zeichen für die gefragte Lücke. */
+export const CLOZE_GAP = '_____';
+
+/** Wie `clozeQuestion`, mit deutlich sichtbarer Lücke (mit Hinweis dahinter). */
+export function clozeGapQuestion(text: string, n: number): string {
+  return replaceClozes(text, (c) => (c.n === n ? (c.hint?.trim() ? `${CLOZE_GAP} [${c.hint.trim()}]` : CLOZE_GAP) : c.answer));
 }
 
 /**
@@ -882,6 +909,7 @@ function nearbyNumbers(value: number, rng: Rng, n: number): string[] {
 
 const fmtNumber = (value: number): string => (Number.isInteger(value) ? String(value) : String(value).replace('.', ','));
 const withUnit = (value: number, unit: string): string => (unit ? `${fmtNumber(value)} ${unit}` : fmtNumber(value));
+const imageField = (image: string | undefined): { image?: string } => (image ? { image } : {});
 const baseOf = (item: LearnItem, suffix = ''): LearnBase => {
   const { id, noteId, deck, level, category, media, tags } = item;
   return { id: suffix ? `${id}${suffix}` : id, ...(noteId !== undefined ? { noteId } : {}), ...(deck ? { deck } : {}), ...(level !== undefined ? { level } : {}), ...(category ? { category } : {}), ...(media ? { media } : {}), ...(tags ? { tags } : {}) };
@@ -896,25 +924,27 @@ function toPairs(items: readonly LearnItem[], rng?: Rng): PairItem[] {
         out.push(item);
         break;
       case 'choice': {
-        // Paare haben kein Bildfeld: Emoji gehören in die Vorderseite.
+        // Ganze Formentabellen sind nur als Frage mit Werkzeug sinnvoll, nicht als Paar oder Begriff.
+        if (isFormTableTool(item.tool)) break;
+        // Emoji gehören in die Vorderseite (jedes Spiel zeigt sie); Zeichnungen und Bilddateien bleiben als Bild zur Seite A.
         const { question, image } = withTextImage(item);
-        const a = question || image || '';
-        if (a) out.push({ ...baseOf(item), kind: 'pair', a, b: item.correct });
+        const a = question || (image ? 'Was zeigt das Bild?' : '');
+        if (a) out.push({ ...baseOf(item), kind: 'pair', a, b: item.correct, ...imageField(image) });
         break;
       }
       case 'term': {
         const b = item.explanation ?? item.hints[0];
-        if (b) out.push({ ...baseOf(item), kind: 'pair', a: item.term, b });
+        if (b) out.push({ ...baseOf(item), kind: 'pair', a: item.term, b, ...imageField(item.image) });
         break;
       }
       case 'estimate':
-        out.push({ ...baseOf(item), kind: 'pair', a: item.question, b: withUnit(item.value, item.unit) });
+        out.push({ ...baseOf(item), kind: 'pair', a: item.question, b: withUnit(item.value, item.unit), ...imageField(item.image) });
         break;
       case 'event':
-        if (item.year !== undefined) out.push({ ...baseOf(item), kind: 'pair', a: item.event, b: formatYear(item.year) });
+        if (item.year !== undefined) out.push({ ...baseOf(item), kind: 'pair', a: item.event, b: formatYear(item.year), ...imageField(item.image) });
         break;
       case 'task':
-        if (rng) for (const { base, task } of taskInstances(item, rng)) out.push({ ...base, kind: 'pair', a: task.prompt, b: fractionToTex(task.answer) });
+        if (rng) for (const { base, task } of taskInstances(item, rng)) out.push({ ...base, kind: 'pair', a: task.prompt, b: fractionToTex(task.answer), ...imageField(task.figure) });
         break;
       case 'cloze':
         for (const gap of item.gaps.filter((g, i, all) => all.findIndex((x) => x.n === g.n) === i)) {
@@ -1003,6 +1033,12 @@ export const calmOnly = (item: Pick<LearnItem, 'tags'>): boolean => (item.tags ?
 const IMAGE_FILE = /\.(?:webp|png|jpe?g|gif|svg)$/i;
 
 /** Ist das Bildfeld Text (Emoji) statt einer Zeichnung (`figur:…`) oder Bilddatei? */
+/**
+ * Passt der Eintrag zur Antwortart (#2216)? Die Formentabelle („Fülle die Tabelle aus“) gibt es nur beim Tippen: Zur Wahl
+ * stünden vier lange Kommalisten.
+ */
+export const fitsAnswerMode = (item: { tool?: string }, typed: boolean | undefined): boolean => !!typed || !isFormTableTool(item.tool);
+
 export const isTextImage = (image: string | undefined): boolean => !!image && !image.startsWith('figur:') && !IMAGE_FILE.test(image);
 
 /**
@@ -1031,6 +1067,8 @@ export function fitToDisplay(items: readonly LearnItem[], display: ImageDisplay 
   const { images = false, emojis = false } = display;
   return items.flatMap((item): LearnItem[] => {
     if (!images && (item.kind === 'hotspot' || (item.kind === 'task' && item.figure))) return [];
+    // Schätzfragen und Ereignisse mit Zeichnung oder Bilddatei sind ohne Bild oft nicht zu verstehen.
+    if ((item.kind === 'estimate' || item.kind === 'event') && item.image && !isTextImage(item.image)) return (item.image.startsWith('figur:') ? !!images : images === 'files') ? [item] : [];
     if (item.kind !== 'choice' || !item.image) return [item];
     if (isTextImage(item.image)) return [images || emojis ? item : withTextImage(item)];
     const shown = item.image.startsWith('figur:') ? !!images : images === 'files';
@@ -1062,6 +1100,8 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   /** Fragen mit fester Auswahl (Vergleichszeichen, #1387): Nicht mit Antworten anderer Fragen auffüllen. */
   const closed = new Set<ChoiceItem>();
   const profiles = items.filter((i): i is ProfileItem => i.kind === 'profile');
+  /** Fehlende Wörter anderer Lücken: die besten Falschantworten für eine Lückenfrage. */
+  const gapWords = items.flatMap((i) => (i.kind === 'cloze' ? gapGroups(i).map((g) => ({ note: i.id, category: i.category, text: g.answer })) : []));
   for (const item of items) {
     if (item.kind === 'choice') drafts.push({ ...item, ...typingFields(item) });
     else if (item.kind === 'task') {
@@ -1092,15 +1132,31 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         drafts.push(draft);
         closed.add(draft);
       }
-    } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
-    else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: formatYear(item.year), wrong: nearbyYears(item.year, rng, wrongCount), ...(item.info ? { info: item.info } : {}) });
+    } else if (item.kind === 'cloze') {
+      // Lückenfrage: der Satz mit sichtbarer Lücke, gefragt ist das fehlende Wort – wählen oder tippen.
+      for (const gap of gapGroups(item)) {
+        const others = distractorsFor(gap.answer, gapWords.filter((w) => w.note === item.id && w.text !== gap.answer), rng, wrongCount);
+        const more = distractorsFor(gap.answer, gapWords.filter((w) => w.note !== item.id && !others.includes(w.text)), rng, wrongCount - others.length, item.category);
+        drafts.push({
+          ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''),
+          kind: 'choice',
+          question: clozeLead(item) + clozeGapQuestion(item.text, gap.n),
+          correct: gap.answer,
+          wrong: [...others, ...more],
+          form: /^[-+−]?[\d.,\s/]+$/.test(gap.answer) ? 'die fehlende Zahl' : 'das fehlende Wort',
+          ...(item.info ? { info: item.info } : {}),
+          ...typingFields(item),
+        });
+      }
+    } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...imageField(item.image), ...(item.info ? { info: item.info } : {}) });
+    else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: formatYear(item.year), wrong: nearbyYears(item.year, rng, wrongCount), ...imageField(item.image), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'term') {
       const question = item.explanation ?? item.hints[0];
       if (question) drafts.push({ ...baseOf(item), kind: 'choice', question, correct: item.term, wrong: [], ...(item.image ? { image: item.image } : {}), ...typingFields(item), ...typedAliases(item) });
     } else if (item.kind !== 'profile' && item.kind !== 'poll') {
       // Paare mit gleichen Seiten (Bildpaare wie 🐶 ↔ 🐶) ergeben keine Frage; bei strenger Prüfung zählt auch „essen“ ↔ „Essen“ als verschieden.
       const typing = typingFields(item);
-      for (const pair of toPairs([item], rng)) if (typing.typing ? pair.a !== pair.b : key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [], ...typing });
+      for (const pair of toPairs([item], rng)) if (typing.typing ? pair.a !== pair.b : key(pair.a) !== key(pair.b)) drafts.push({ ...baseOf(pair), kind: 'choice', question: pair.a, correct: pair.b, wrong: [], ...imageField(pair.image), ...typing });
     }
   }
   // Steckbriefe: „Wer hat am meisten …?“ je Wert, aus Gruppen von vier Karten.
@@ -1148,13 +1204,14 @@ function toEstimates(items: readonly LearnItem[], rng?: Rng): EstimateItem[] {
         kind: 'estimate',
         // Vor Christus wird die Jahreszahl selbst geschätzt (753 mit Einheit „v. Chr.“), nicht −753.
         ...(item.year < 0 ? { question: `In welchem Jahr vor Christus: ${item.event}?`, value: -item.year, unit: 'v. Chr.', min: 1 } : { question: `In welchem Jahr: ${item.event}?`, value: item.year, unit: '' }),
+        ...imageField(item.image),
         ...(item.info ? { info: item.info } : {}),
       });
-    else if (item.kind === 'profile') for (const v of item.values) out.push({ ...baseOf(item, `#${key(v.label)}`), kind: 'estimate', question: `${v.label}: ${item.name}?`, value: v.value, unit: v.unit });
+    else if (item.kind === 'profile') for (const v of item.values) out.push({ ...baseOf(item, `#${key(v.label)}`), kind: 'estimate', question: `${v.label}: ${item.name}?`, value: v.value, unit: v.unit, ...imageField(item.image) });
     // Vorlagen mit Dezimal- oder ganzzahliger Lösung als Überschlag (Prozent und Brüche lassen sich schlecht schätzen).
     else if (item.kind === 'task' && rng)
       for (const { base, task } of taskInstances(item, rng))
-        if (task.format === 'dezimal' || task.format === 'geld' || ((task.format === 'auto' || task.format === 'gegliedert') && task.value.d === 1)) out.push({ ...base, kind: 'estimate', question: `${task.prompt} = ?`, value: ratToNumber(task.value), unit: '', ...(item.info ? { info: item.info } : {}) });
+        if (task.format === 'dezimal' || task.format === 'geld' || ((task.format === 'auto' || task.format === 'gegliedert') && task.value.d === 1)) out.push({ ...base, kind: 'estimate', question: `${task.prompt} = ?`, value: ratToNumber(task.value), unit: '', ...imageField(task.figure), ...(item.info ? { info: item.info } : {}) });
   }
   return out;
 }
@@ -1164,8 +1221,8 @@ function toTerms(items: readonly LearnItem[]): TermItem[] {
   const out: TermItem[] = [];
   for (const item of items) {
     if (item.kind === 'term') out.push(item);
-    else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [] });
-    else if (item.kind === 'choice' && item.question) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: withTextImage(item).question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
+    else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [], ...imageField(item.image) });
+    else if (item.kind === 'choice' && item.question && !isFormTableTool(item.tool)) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: withTextImage(item).question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
     // Lückentext: die Lücke ist der Begriff, der Satz mit der Lücke erklärt ihn (Galgenmännchen, #795).
     else if (item.kind === 'cloze') for (const gap of item.gaps) out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'term', term: gap.answer, explanation: clozeLead(item) + clozeQuestion(item.text, gap.n), taboo: [], hints: [] });
   }
@@ -1226,6 +1283,8 @@ export interface LearnWord {
   id: string;
   word: string;
   hint: string;
+  /** Bild zum Hinweis (Emoji stehen bei Auswahlfragen schon im Hinweis). */
+  image?: string;
 }
 
 /** Wörter mit Hinweis (Galgenmännchen): Lücken aus Lückentexten, Begriffe mit Erklärung, Paare (B mit Hinweis A). Nur einzelne Wörter. */
@@ -1234,9 +1293,12 @@ export function learnWords(items: readonly LearnItem[]): LearnWord[] {
   const single = (w: string) => /^[\p{L}-]{2,30}$/u.test(w);
   for (const item of items) {
     if (item.kind === 'cloze') for (const g of item.gaps) single(g.answer) && out.push({ id: `${item.id}#c${g.n}`, word: g.answer, hint: clozeQuestion(item.text, g.n) });
-    else if (item.kind === 'term' && single(item.term) && (item.explanation || item.hints[0])) out.push({ id: item.id, word: item.term, hint: item.explanation ?? item.hints[0]! });
-    else if (item.kind === 'pair' && single(item.b)) out.push({ id: item.id, word: item.b, hint: item.a });
-    else if (item.kind === 'choice' && single(item.correct) && item.question) out.push({ id: item.id, word: item.correct, hint: withTextImage(item).question });
+    else if (item.kind === 'term' && single(item.term) && (item.explanation || item.hints[0])) out.push({ id: item.id, word: item.term, hint: item.explanation ?? item.hints[0]!, ...imageField(item.image) });
+    else if (item.kind === 'pair' && single(item.b)) out.push({ id: item.id, word: item.b, hint: item.a, ...imageField(item.image) });
+    else if (item.kind === 'choice' && single(item.correct) && item.question && !isFormTableTool(item.tool)) {
+      const shown = withTextImage(item);
+      out.push({ id: item.id, word: item.correct, hint: shown.question, ...imageField(shown.image) });
+    }
   }
   return out;
 }
@@ -1255,11 +1317,11 @@ const LEARN_LIST_TEXT_MAX = 200;
 
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
-  pair: ['a', 'b', 'level', 'category'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint', 'typing', 'aliases'],
+  pair: ['a', 'b', 'level', 'category', 'image'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint', 'typing', 'aliases', 'long'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
-  estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
-  event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
+  estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category', 'image'],
+  event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category', 'image'],
   term: ['term', 'explanation', 'taboo', 'hints', 'image', 'aliases', 'level', 'category'],
   profile: ['name', 'group', 'image', 'values', 'info', 'level', 'category'],
   poll: ['question', 'answers', 'level', 'category'],
@@ -1268,7 +1330,7 @@ const OPTION_FIELDS = {
   sentence: ['text', 'task', 'names', 'more', 'given', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
-const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict']);
+const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict', 'long']);
 const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps', 'labels', 'names', 'more']);
 
 export interface LearnOptionValue<K extends LearnKind = LearnKind> {
@@ -1278,11 +1340,30 @@ export interface LearnOptionValue<K extends LearnKind = LearnKind> {
   items: LearnItemOf<K>[];
 }
 
+/** Wörter einer Antwort ohne Klammerzusätze; Zahlen und einzelne Buchstaben zählen nicht. */
+const answerWords = (text: string): number => mathToPlain(text).replace(/\([^)]*\)/g, ' ').split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
+
+/**
+ * Lässt sich diese Auswahlfrage sinnvoll nur durch Wählen beantworten? Ja, wenn die Frage auf die Antworten zeigt („Welches dieser
+ * Wörter …“), nach dem Warum fragt oder die Lösung (samt allen Alternativen) ein Satz bzw. eine lange Wendung ist. Aufgaben mit
+ * eigenem Antwort-Werkzeug zählen nie dazu; bewusst zum Tippen gedachte Einträge (`tippen::genau`) nicht wegen ihrer Länge.
+ */
+export function isSentenceAnswer(item: { question?: string; correct: string; aliases?: readonly string[]; tool?: string; typing?: unknown }): boolean {
+  if (item.tool) return false;
+  const question = mathToPlain(item.question ?? '').trim();
+  if (/welche\p{L}*\s+(\S+\s+)?(dieser|diesen|der folgenden|von diesen)(?!\p{L})|welche aussage/iu.test(question)) return true;
+  const answers = [item.correct, ...(item.aliases ?? [])];
+  if (/^(warum|wieso|weshalb)(?!\p{L})/iu.test(question)) return answers.every((a) => answerWords(a) >= 2);
+  if (item.typing) return false;
+  return answers.every((a) => answerWords(a) >= 4 || (answerWords(a) >= 3 && /[.!?]$/.test(mathToPlain(a).trim())));
+}
+
 function encodeEntry(item: LearnItem): unknown[] {
   const values = OPTION_FIELDS[item.kind].map((f) => {
     const v = (item as unknown as Record<string, unknown>)[f];
     if (f === 'values') return (v as ProfileValue[]).map((p) => [p.label, p.value, p.unit, p.higherWins ? 1 : 0]);
     if (f === 'strict') return v ? 1 : null;
+    if (f === 'long') return item.kind === 'choice' && isSentenceAnswer(item) ? 1 : null;
     return v === undefined ? null : v;
   });
   while (values.length && values[values.length - 1] === null) values.pop();
@@ -1383,6 +1464,8 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     out.wrong ??= [];
     if (out.strict !== undefined) out.strict = out.strict === 1;
     if (out.strict === false) delete out.strict;
+    if (out.long !== undefined) out.long = out.long === 1;
+    if (out.long === false) delete out.long;
     if (out.typing !== undefined && !isTypingRule(out.typing)) delete out.typing;
     // Das Werkzeug ist Beiwerk (#1775): Unbrauchbares fällt weg, die Frage bleibt (mit Eingabefeld).
     if (out.tool !== undefined && answerToolError(out.tool as string) !== null) delete out.tool;

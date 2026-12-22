@@ -56,6 +56,7 @@ const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ defau
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
+const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
 const ConsoleSnow = lazy(() => import('./schneeball/ConsoleSnow').then((m) => ({ default: m.ConsoleSnow })));
 const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
@@ -90,6 +91,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <Gallery />;
     case 'backdrops':
       return later(<ConsoleBackdrops />);
+    case 'backdropBuild':
+      return later(<ConsoleBackdropBuild />);
     case 'learnTools':
       return later(<ConsoleLearnTools />);
     case 'figures':

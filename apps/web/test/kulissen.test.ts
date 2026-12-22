@@ -13,7 +13,7 @@ const tables = import.meta.glob<{ table: TableOf }>('../../../packages/games/*/s
 const EXPECTED: Record<string, TableKind> = {
   checkers: 'brett', chess: 'brett', reversi: 'brett', go: 'brett', gomoku: 'brett', mill: 'brett', 'tic-tac-toe': 'brett',
   'ultimate-tic-tac-toe': 'brett', 'dragon-towers': 'brett', 'mole-tunnels': 'brett', 'four-player-chess': 'brett', 'turnip-patch': 'brett',
-  'chinese-checkers': 'stern', 'four-in-a-row': 'gestell', ludo: 'wuerfel', maexle: 'wuerfel', kniffel: 'wuerfel',
+  'chinese-checkers': 'stern', 'six-player-chess': 'stern', 'four-in-a-row': 'gestell', ludo: 'wuerfel', maexle: 'wuerfel', kniffel: 'wuerfel',
   scrabble: 'lege', dominoes: 'lege', grafschaft: 'lege', 'color-and-shape': 'lege', 'monastery-garden': 'lege',
   battleship: 'plaetze', 'low-flight': 'plaetze', 'mau-mau': 'karten', uno: 'karten', skat: 'karten', poker: 'karten',
   'fruit-bell': 'karten', drachenspiel: 'kampf', 'bible-quiz': 'ohne', 'word-salad': 'ohne',

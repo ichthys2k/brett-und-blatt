@@ -27,6 +27,8 @@ export interface ChainCard {
   answer: string;
   /** Die Frage, die der nächsten Karte gestellt wird; leer bei der letzten Karte. */
   ask: string;
+  /** Bild zu dieser Frage (Zeichnung, Bilddatei oder Emoji). */
+  askImage?: string;
   owner: SeatId;
   /** Karteikarte bei eigenem Lernstoff. */
   row?: string;
@@ -39,6 +41,7 @@ export interface WhoHasState {
   own: boolean;
   /** Erste Frage (steht auf der Tafel). */
   start: string;
+  startImage?: string;
   /** Die Karten in der Reihenfolge der Kette. */
   cards: ChainCard[];
   /** Zahl der schon gelegten Karten = Stelle der gesuchten. */
@@ -62,13 +65,16 @@ export interface WhoHasView {
   name: string;
   own: boolean;
   start: string;
+  startImage?: string;
   total: number;
   /** Die schon gelegten Karten in Kettenreihenfolge. */
-  chain: { id: number; answer: string; ask: string; seat: SeatId }[];
+  chain: { id: number; answer: string; ask: string; askImage?: string; seat: SeatId }[];
   /** Die gesuchte Frage; null, wenn die Kette durch ist. */
   current: string | null;
+  /** Bild zur gesuchten Frage. */
+  currentImage?: string;
   /** Eigene, noch nicht gelegte Karten. */
-  hand: { id: number; answer: string; ask: string }[];
+  hand: { id: number; answer: string; ask: string; askImage?: string }[];
   /** Karten, die je Platz noch nicht gelegt sind. */
   left: number[];
   botSeats: boolean[];
@@ -97,6 +103,8 @@ export interface ChainItem {
   /** Frage; die Antwort steht auf der Karte. */
   q: string;
   a: string;
+  /** Bild zur Frage. */
+  image?: string;
   row?: string;
 }
 
@@ -109,10 +117,12 @@ export function usableItems(items: readonly ChainItem[]): ChainItem[] {
   const out: ChainItem[] = [];
   for (const item of items) {
     const a = norm(item.a);
+    // Gleiche Frage mit anderem Bild ist eine andere Frage („Wie spät ist es?“).
     const q = norm(item.q);
-    if (!a || !q || a === q || answers.has(a) || questions.has(q)) continue;
+    const asked = item.image ? `${q} ${item.image}` : q;
+    if (!a || !q || a === q || answers.has(a) || questions.has(asked)) continue;
     answers.add(a);
-    questions.add(q);
+    questions.add(asked);
     out.push(item);
   }
   return out;
@@ -159,7 +169,7 @@ export function calcItems(topic: CalcTopic, rng: Rng, want: number): ChainItem[]
 }
 
 /** Baut aus den Paaren eine Kette: Karte j trägt die Antwort von Paar j und die Frage von Paar j+1. */
-export function buildChain(items: readonly ChainItem[], seats: number, rng: Rng): { start: string; cards: ChainCard[] } {
+export function buildChain(items: readonly ChainItem[], seats: number, rng: Rng): { start: string; startImage?: string; cards: ChainCard[] } {
   const order = rng.shuffle(items);
   // Ausweis der Karten (unabhängig von der Stelle in der Kette) und Verteilung: möglichst gleich viele je Platz.
   const ids = rng.shuffle(order.map((_, i) => i));
@@ -170,10 +180,11 @@ export function buildChain(items: readonly ChainItem[], seats: number, rng: Rng)
     id: ids[j]!,
     answer: item.a,
     ask: order[j + 1]?.q ?? '',
+    ...(order[j + 1]?.image ? { askImage: order[j + 1]!.image } : {}),
     owner: shuffledOwners[j]!,
     ...(item.row ? { row: item.row } : {}),
   }));
-  return { start: order[0]?.q ?? '', cards };
+  return { start: order[0]?.q ?? '', ...(order[0]?.image ? { startImage: order[0].image } : {}), cards };
 }
 
 // ---------------------------------------------------------------- Optionen
@@ -227,7 +238,7 @@ export function setup(seats: number, opts: Options, seed: string): WhoHasState {
   let name: string;
   if (decoded && decoded.kind === 'pair') {
     name = decoded.name;
-    pool = usableItems(decoded.items.map((item) => ({ id: item.id, q: (item as { a: string }).a, a: (item as { b: string }).b, row: item.id })));
+    pool = usableItems(decoded.items.map((item) => ({ id: item.id, q: (item as { a: string }).a, a: (item as { b: string }).b, image: (item as { image?: string }).image, row: item.id })));
   } else {
     const topic = opts.topic === 'times' || opts.topic === 'mix' ? opts.topic : 'plus100';
     name = topic === 'times' ? 'Einmaleins und Teilen' : topic === 'mix' ? 'Alle vier Rechenarten' : 'Plus und Minus bis 100';
@@ -235,12 +246,13 @@ export function setup(seats: number, opts: Options, seed: string): WhoHasState {
   }
   // Stoff zum Auswählen mischen, damit nicht immer dieselben Paare vorn stehen.
   const chosen = rng.shuffle(pool).slice(0, wanted);
-  const { start, cards } = buildChain(chosen, seats, rng);
+  const { start, startImage, cards } = buildChain(chosen, seats, rng);
   return {
     seats,
     name,
     own: Boolean(decoded && decoded.kind === 'pair'),
     start,
+    ...(startImage ? { startImage } : {}),
     cards,
     next: 0,
     claimers: [],
@@ -332,17 +344,22 @@ export function applyMove(state: WhoHasState, actor: Actor, move: WhoHasMove): M
 
 export const systemDelayMs = (state: WhoHasState): number => (state.over ? 0 : TICK_MS);
 
+const askImageField = (c: { askImage?: string }): { askImage?: string } => (c.askImage ? { askImage: c.askImage } : {});
+
 export function playerView(state: WhoHasState, seat: SeatId | 'spectator'): WhoHasView {
+  const currentImage = state.over === 'done' ? undefined : state.next === 0 ? state.startImage : state.cards[state.next - 1]!.askImage;
   const mine = seat === 'spectator' ? [] : state.cards.filter((c, i) => c.owner === seat && i >= state.next);
   return {
     seats: state.seats,
     name: state.name,
     own: state.own,
     start: state.start,
+    ...(state.startImage ? { startImage: state.startImage } : {}),
+    ...(currentImage ? { currentImage } : {}),
     total: state.cards.length,
-    chain: state.cards.slice(0, state.next).map((c, i) => ({ id: c.id, answer: c.answer, ask: c.ask, seat: state.claimers[i]! })),
+    chain: state.cards.slice(0, state.next).map((c, i) => ({ id: c.id, answer: c.answer, ask: c.ask, ...askImageField(c), seat: state.claimers[i]! })),
     current: state.over === 'done' ? null : state.next === 0 ? state.start : state.cards[state.next - 1]!.ask,
-    hand: mine.map((c) => ({ id: c.id, answer: c.answer, ask: c.ask })).sort((a, b) => a.id - b.id),
+    hand: mine.map((c) => ({ id: c.id, answer: c.answer, ask: c.ask, ...askImageField(c) })).sort((a, b) => a.id - b.id),
     left: Array.from({ length: state.seats }, (_, s) => leftOf(state, s)),
     botSeats: state.botSeats,
     seconds: state.seconds,
@@ -357,14 +374,14 @@ export function playerView(state: WhoHasState, seat: SeatId | 'spectator'): WhoH
 
 /** Füllt Unbekanntes passend zur Sicht: die eigenen Karten an zufälligen Stellen der Restkette, fremde als Platzhalter. */
 export function sampleHidden(view: WhoHasView, seat: SeatId, rng: Rng): WhoHasState {
-  const claimed = view.chain.map((c) => ({ id: c.id, answer: c.answer, ask: c.ask, owner: c.seat }) as ChainCard);
+  const claimed = view.chain.map((c) => ({ id: c.id, answer: c.answer, ask: c.ask, ...askImageField(c), owner: c.seat }) as ChainCard);
   const rest = view.total - claimed.length;
   const used = new Set<number>([...view.chain.map((c) => c.id), ...view.hand.map((c) => c.id)]);
   const freeIds = Array.from({ length: view.total }, (_, i) => i).filter((i) => !used.has(i));
   const slots: (ChainCard | null)[] = new Array(rest).fill(null);
   const places = rng.shuffle(Array.from({ length: rest }, (_, i) => i));
   view.hand.forEach((c, i) => {
-    slots[places[i]!] = { id: c.id, answer: c.answer, ask: c.ask, owner: seat };
+    slots[places[i]!] = { id: c.id, answer: c.answer, ask: c.ask, ...askImageField(c), owner: seat };
   });
   const owners: SeatId[] = [];
   view.left.forEach((n, s) => {
@@ -378,6 +395,7 @@ export function sampleHidden(view: WhoHasView, seat: SeatId, rng: Rng): WhoHasSt
     name: view.name,
     own: view.own,
     start: view.start,
+    ...(view.startImage ? { startImage: view.startImage } : {}),
     cards: [...claimed, ...filled],
     next: claimed.length,
     claimers: view.chain.map((c) => c.seat),

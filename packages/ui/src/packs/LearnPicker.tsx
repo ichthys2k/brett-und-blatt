@@ -16,8 +16,8 @@ import {
   type LearnKind,
   type LearnMappings,
 } from '@brett-und-blatt/engine';
-import { useEffect, useMemo, useState } from 'react';
-import { learnTopics, topicChoiceItems, topicGroup, topicLabel } from './learnTopics';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { displayVariant, learnTopics, topicChoiceItems, topicGroup, topicLabel, type CatalogTopic } from './learnTopics';
 import { LIBRARY_KEY } from './PackPicker';
 
 /*
@@ -79,7 +79,21 @@ function takePendingLearnChoice(): string | null {
   }
 }
 
-/** Die Web-App meldet hier weitere Quellen an: importierte Anki-Pakete (IndexedDB) und die offiziellen Pakete. */
+/** Die offiziellen Pakete: erst nur das vorab gebaute Themenverzeichnis, die Pakete selbst erst für das gewählte Thema. */
+export interface LearnCatalog {
+  /** Wirft, wenn das Verzeichnis nicht zu laden ist. */
+  topics(): Promise<CatalogTopic[]>;
+  /** Die Pakete eines Themas; wirft, wenn eines fehlt – nie still mit einem Teil weiterspielen. */
+  packs(pfade: readonly string[]): Promise<LearnSource[]>;
+}
+
+let catalog: LearnCatalog | null = null;
+
+export function setLearnCatalog(next: LearnCatalog | null): void {
+  catalog = next;
+}
+
+/** Die Web-App meldet hier weitere Quellen an: importierte Anki-Pakete (IndexedDB). */
 export function setLearnSources(source: (() => Promise<LearnSource[]>) | null): void {
   extraSources = source;
 }
@@ -99,8 +113,13 @@ interface Choice {
   label: string;
   /** Name in der Partie („Brüche“). */
   name: string;
+  /** Einträge aus den Quellen auf dem Gerät. */
   items: LearnItem[];
   kind: LearnKind;
+  /** So viele Einträge hat das Thema samt offiziellen Paketen. */
+  count: number;
+  /** Offizielle Pakete, die beim Wählen geladen werden. */
+  packs?: string[];
 }
 
 const lastSegment = (name: string) => name.split(/::| › /).pop()!;
@@ -132,9 +151,29 @@ function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[],
   for (const topic of learnTopics(sources, loadLearnMappings(), null, { counts: false })) {
     // Nimmt das Spiel mehrere Lernarten, gilt die mit den meisten Einträgen.
     const [kind, items] = kinds.map((k) => [k, topicChoiceItems(topic, k, rng, display)] as const).sort((a, b) => b[1].length - a[1].length)[0]!;
-    if (items.length >= min) out.push({ key: topic.key, group: topicGroup(topic), label: topicLabel(topic), name: topic.topic, items, kind });
+    out.push({ key: topic.key, group: topicGroup(topic), label: topicLabel(topic), name: topic.topic, items, kind, count: items.length });
   }
-  return out;
+  return out.filter((c) => c.items.length >= min);
+}
+
+/** Die Themen auf dem Gerät, ergänzt um die offiziellen aus dem Verzeichnis; nur solche mit genug Einträgen, nach Fach, Klasse und Kapitel. */
+export function mergedChoices(sources: readonly LearnSource[], official: readonly CatalogTopic[], kinds: readonly LearnKind[], min: number, display: ImageDisplay): Choice[] {
+  const byKey = new Map(choicesOf(sources, kinds, 0, display).map((c) => [c.key, c]));
+  const variant = displayVariant(display);
+  for (const topic of official) {
+    const counts = topic.counts[variant];
+    const local = byKey.get(topic.key);
+    const total = (k: LearnKind) => (counts[k] ?? 0) + (local && local.kind === k ? local.items.length : 0);
+    const kind = [...kinds].sort((a, b) => total(b) - total(a))[0]!;
+    if (total(kind) === 0) continue;
+    byKey.set(topic.key, { key: topic.key, group: topicGroup(topic), label: topicLabel(topic), name: topic.topic, items: local?.items ?? [], kind, count: total(kind), packs: topic.packs });
+  }
+  const order = [...official.map((t) => t.key)];
+  const rank = (key: string) => {
+    const i = order.indexOf(key);
+    return i < 0 ? order.length : i;
+  };
+  return [...byKey.values()].filter((c) => c.count >= min).sort((a, b) => a.group.localeCompare(b.group, 'de', { numeric: true }) || rank(a.key) - rank(b.key));
 }
 
 /**
@@ -170,7 +209,10 @@ export function LearnPicker({
   min,
   images = false,
   emojis = false,
+  optionId = LEARN_OPTION_ID,
 }: {
+  /** Unter welcher Option der Stoff in die Partie geht (Quiz-Hülle um Spiele mit eigenem `lern`). */
+  optionId?: string;
   options: Record<string, string>;
   setOption: (id: string, value: string) => void;
   kind: LearnKind | readonly LearnKind[];
@@ -196,30 +238,78 @@ export function LearnPicker({
       cancelled = true;
     };
   }, []);
+  const [official, setOfficial] = useState<CatalogTopic[]>([]);
+  const [officialState, setOfficialState] = useState<'loading' | 'ready' | 'failed'>(() => (catalog ? 'loading' : 'ready'));
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    if (!catalog) return;
+    let cancelled = false;
+    setOfficialState('loading');
+    catalog.topics().then(
+      (list) => {
+        if (cancelled) return;
+        setOfficial(list);
+        setOfficialState('ready');
+      },
+      () => !cancelled && setOfficialState('failed'),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [round]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const choices = useMemo(() => choicesOf(sources, kinds, min, { images, emojis }), [sources, kindsKey, min, images, emojis]);
+  const choices = useMemo(() => mergedChoices(sources, official, kinds, min, { images, emojis }), [sources, official, kindsKey, min, images, emojis]);
   const groups = [...new Set(choices.map((c) => c.group))];
-  const summary = learnOptionSummary(options[LEARN_OPTION_ID]);
+  const summary = learnOptionSummary(options[optionId]);
   const label = LEARN_KIND_LABELS[kinds[0]!];
   /** Wie viele Einträge der gewählte Stapel hat (für den Hinweis auf die zufällige Auswahl). */
   const [chosenTotal, setChosenTotal] = useState<{ name: string; total: number } | null>(null);
-  const choose = (choice: Choice) => {
+  const [loadingTopic, setLoadingTopic] = useState<string | null>(null);
+  const [failedTopic, setFailedTopic] = useState<Choice | null>(null);
+  /** Nur die zuletzt angeforderte Wahl zählt. */
+  const request = useRef(0);
+  const use = (choice: Choice, items: LearnItem[]) => {
     const rng = Rng.fromSeed(String(Math.random()), 'mischen');
-    const name = choice.name;
-    setChosenTotal({ name, total: choice.items.length });
-    setOption(LEARN_OPTION_ID, encodeLearnOption({ name, kind: choice.kind, items: rng.shuffle(choice.items) as never }));
+    setChosenTotal({ name: choice.name, total: items.length });
+    setOption(optionId, encodeLearnOption({ name: choice.name, kind: choice.kind, items: rng.shuffle(items) as never }));
+  };
+  const choose = (choice: Choice) => {
+    const mine = ++request.current;
+    setFailedTopic(null);
+    if (!choice.packs || !catalog) {
+      setLoadingTopic(null);
+      use(choice, choice.items);
+      return;
+    }
+    setLoadingTopic(choice.name);
+    catalog.packs(choice.packs).then(
+      (packs) => {
+        if (mine !== request.current) return;
+        const topic = learnTopics([...sources, ...packs], loadLearnMappings(), null, { counts: false }).find((t) => t.key === choice.key);
+        setLoadingTopic(null);
+        if (topic) use(choice, topicChoiceItems(topic, choice.kind, Rng.fromSeed('auswahl', 'lern'), { images, emojis }));
+        else setFailedTopic(choice);
+      },
+      () => {
+        if (mine !== request.current) return;
+        setLoadingTopic(null);
+        setFailedTopic(choice);
+      },
+    );
   };
   const sampleNote = summary ? learnSampleNote(chosenTotal && chosenTotal.name.startsWith(summary.name) ? chosenTotal.total : null, summary.count) : null;
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
     const pending = takePendingLearnChoice();
+    // Ein Thema kann auch offizielle Teile haben: erst wählen, wenn das Verzeichnis da ist.
+    if (pending?.startsWith('thema:') && officialState === 'loading') return;
     const choice = pending ? (pendingChoice(choices, pending) ?? sourceChoice(sources, kinds, min, pending, { images, emojis })) : undefined;
     if (choice) {
       setPendingLearnChoice(null);
       choose(choice);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [choices]);
+  }, [choices, officialState]);
   return (
     <fieldset className="space-y-2 rounded-xl border border-line p-3">
       <legend className="px-1 text-sm">Eigener Lernstoff</legend>
@@ -228,12 +318,30 @@ export function LearnPicker({
           <span>
             Es spielt: <strong>{summary.name}</strong> ({summary.count} {summary.count === 1 ? LEARN_KIND_LABELS[summary.kind].one : LEARN_KIND_LABELS[summary.kind].many})
           </span>
-          <button type="button" className="text-muted underline" onClick={() => setOption(LEARN_OPTION_ID, '')}>
+          <button type="button" className="text-muted underline" onClick={() => setOption(optionId, '')}>
             Nicht verwenden
           </button>
         </p>
       )}
       {sampleNote && <p className="text-sm text-muted">{sampleNote}</p>}
+      {officialState === 'loading' && <p className="text-sm text-muted" role="status">Themen werden geladen …</p>}
+      {officialState === 'failed' && (
+        <p className="text-sm" role="alert">
+          Die offiziellen Themen ließen sich nicht laden.{' '}
+          <button type="button" className="underline" onClick={() => setRound((r) => r + 1)}>
+            Erneut versuchen
+          </button>
+        </p>
+      )}
+      {loadingTopic && <p className="text-sm text-muted" role="status">„{loadingTopic}“ wird geladen …</p>}
+      {failedTopic && (
+        <p className="text-sm" role="alert">
+          „{failedTopic.name}“ ließ sich nicht laden.{' '}
+          <button type="button" className="underline" onClick={() => choose(failedTopic)}>
+            Erneut versuchen
+          </button>
+        </p>
+      )}
       {choices.length > 0 ? (
         <select
           className="min-h-11 w-full rounded-xl border border-line bg-surface px-3"
@@ -251,13 +359,13 @@ export function LearnPicker({
                 .filter((c) => c.group === group)
                 .map((c) => (
                   <option key={c.key} value={c.key}>
-                    {c.label} ({c.items.length} {c.items.length === 1 ? LEARN_KIND_LABELS[c.kind].one : LEARN_KIND_LABELS[c.kind].many})
+                    {c.label} ({c.count} {c.count === 1 ? LEARN_KIND_LABELS[c.kind].one : LEARN_KIND_LABELS[c.kind].many})
                   </option>
                 ))}
             </optgroup>
           ))}
         </select>
-      ) : (
+      ) : officialState !== 'ready' ? null : (
         <p className="text-sm text-muted">
           Noch kein Thema mit mindestens {min} {label.many}. Paare, Lückentexte und Begriffe werden dafür passend umgewandelt.
         </p>

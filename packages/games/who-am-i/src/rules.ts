@@ -1,6 +1,7 @@
 import {
   Rng,
   decodeLearnOption,
+  isTextImage,
   learnOptionSpec,
   type ProfileItem,
   type TermItem,
@@ -70,6 +71,9 @@ export const WHO_LEARN_MIN = 10;
 
 const fmtNumber = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ','));
 
+/** Emoji stehen als Zeichen beim Begriff; Zeichnungen und Bilddateien zeigt die Oberfläche als Bild. */
+const pictureOf = (image: string | undefined): { emoji: string; image?: string } => (!image ? { emoji: '' } : isTextImage(image) ? { emoji: image } : { emoji: '', image });
+
 /**
  * Eigener Stoff als Paket: Bei Begriffen sind ihre Hinweise die Fragen mit der Antwort „Ja“ (wie im mitgelieferten Katalog). Bei
  * Steckbriefen entstehen Ja/Nein-Fragen aus den Werten („Gewicht: mehr als 190 kg?“ an der Mitte aller Werte) und aus der Gruppe.
@@ -97,7 +101,7 @@ export function whoPackFromLearn(items: readonly (TermItem | ProfileItem)[], nam
   const terms: WhoTerm[] = items.flatMap((item): WhoTerm[] => {
     if (item.kind === 'term') {
       const yes = item.hints.map((h) => ask(h.endsWith('?') ? h : `${h}?`));
-      return yes.length ? [{ id: item.id, name: item.term, emoji: item.image ?? '', yes, ...(item.aliases?.length ? { aliases: item.aliases } : {}) }] : [];
+      return yes.length ? [{ id: item.id, name: item.term, ...pictureOf(item.image), yes, ...(item.aliases?.length ? { aliases: item.aliases } : {}) }] : [];
     }
     const yes: string[] = [];
     if (item.group) yes.push(ask(`Gehöre ich zu „${item.group}“?`));
@@ -107,7 +111,7 @@ export function whoPackFromLearn(items: readonly (TermItem | ProfileItem)[], nam
       const id = ask(`${v.label}: mehr als ${fmtNumber(c.at)}${c.unit ? ` ${c.unit}` : ''}?`);
       if (v.value > c.at) yes.push(id);
     }
-    return [{ id: item.id, name: item.name, emoji: item.image && !/\.(?:webp|png|jpe?g|svg)$/i.test(item.image) ? item.image : '', yes }];
+    return [{ id: item.id, name: item.name, ...pictureOf(item.image), yes }];
   });
   // Gruppenfragen auch für Steckbriefe anderer Gruppen (Antwort Nein) – stehen schon in `questions`.
   return terms.length >= WHO_LEARN_MIN && questions.length >= 3 ? { id: 'lern', name, questions, terms } : null;

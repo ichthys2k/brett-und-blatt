@@ -16,10 +16,11 @@ export function table(view: DominoState, moves: readonly DominoMove[], seat: num
   const objects: TableObject[] = [];
   const stone = (id: string, c: ChainStone, at: [number, number]) => {
     points.push(at);
+    const mark = view.lastPlayed?.stone === c.stone ? { mark: 'last' as const } : {};
     objects.push(
       view.learn
-        ? { kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, label: `${learnText(view.learn, c.left)} | ${learnText(view.learn, c.right)}`, background: '#fbf5e6' }
-        : { kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, shape: 'domino', halves: [c.left, c.right], ...(c.left === c.right ? { across: true } : {}), label: `${c.left}|${c.right}`, background: '#fbf5e6' },
+        ? { kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, label: `${learnText(view.learn, c.left)} | ${learnText(view.learn, c.right)}`, background: '#fbf5e6', ...mark }
+        : { kind: 'tile', id, spot: { zone: 'kette', at: points.length - 1 }, shape: 'domino', halves: [c.left, c.right], ...(c.left === c.right ? { across: true } : {}), label: `${c.left}|${c.right}`, background: '#fbf5e6', ...mark },
     );
   };
   // Hauptkette: Schlange in Reihen, abwechselnd von links und von rechts.

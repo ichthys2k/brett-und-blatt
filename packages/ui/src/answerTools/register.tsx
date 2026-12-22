@@ -15,6 +15,7 @@ import type { ZonePickerProps } from './zone/ZonePicker';
 import type { PianoKeysProps } from './taste/PianoKeys';
 import type { SentenceToolProps } from './satz/SentenceTool';
 import type { EquationProps } from './gleichung/Equation';
+import type { FormTableToolProps } from './formen/FormTableTool';
 
 /*
  * Anmeldung der mitgelieferten Werkzeuge (#1776): „Schriftlich rechnen“ wird erst geladen, wenn eine Aufgabe es braucht (das Raster, die
@@ -200,3 +201,16 @@ export function PianoKeysLazy(props: PianoKeysProps) {
 }
 
 registerAnswerTool('taste', (props: AnswerToolProps) => <PianoKeysLazy {...props} />);
+
+const FormTableToolInner = lazy(() => import('./formen/FormTableTool').then((m) => ({ default: m.FormTableTool })));
+
+/** „Formentabelle ausfüllen“ (#2216), nachgeladen. */
+export function FormTableToolLazy(props: FormTableToolProps) {
+  return (
+    <Suspense fallback={<div className="bub-ft-loading" role="status">Tabelle wird geladen …</div>}>
+      <FormTableToolInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('formen', (props: AnswerToolProps) => <FormTableToolLazy {...props} />);

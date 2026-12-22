@@ -1,7 +1,10 @@
-import { type BoardProps, type GameUi, LearnPicker, math, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, RoundWall, SpeakButton, useSpokenParts, QuestionMedia } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { elapsedSeconds, formatTime, learningReport, WHO_HAS_LEARN_MIN, type WhoHasMove, type WhoHasView } from '../rules';
 import './styles.css';
+
+/** Endet der Stoff selbst mit „?“, kommt kein zweites dazu. */
+const bare = (text: string) => text.replace(/\s*\?+$/, '');
 
 const recordKey = (view: WhoHasView) => `bub-who-has-record:${view.name}:${view.total}`;
 
@@ -81,7 +84,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const speech = useSpokenParts(question === null ? null : [question], `q:${view.chain.length}:${question ?? ''}`);
   const wallQuestion = (
     <>
-      <p className="wh-wall-question">{question === null ? 'Geschafft!' : <>Wer hat {math(question)}?</>}</p>
+      <p className="wh-wall-question">{question === null ? 'Geschafft!' : <>Wer hat {math(bare(question))}?</>}</p>
+      {question !== null && <QuestionMedia image={view.currentImage} alt={question} />}
       <Clock view={view} />
       <Progress view={view} />
       {view.over && <Finish view={view} />}
@@ -106,8 +110,9 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
           <>
             <p className="wh-ask-label">{view.chain.length === 0 ? 'Los geht’s! Wer hat …' : 'Wer hat …'}</p>
             <p className="wh-ask bub-speaking-target" data-speaking={speech.part === 0 || undefined}>
-              {math(question)}?
+              {math(bare(question))}?
             </p>
+            <QuestionMedia image={view.currentImage} alt={question} compact />
             <SpeakButton speak={speech.speak} label="Frage vorlesen" />
             {last && (
               <p className="wh-last">
@@ -126,7 +131,9 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
                 <span className="wh-have">Ich habe</span>
                 <span className="wh-answer">{math(card.answer)}</span>
                 <span className="wh-rule" />
-                <span className="wh-next">{card.ask ? <>Wer hat {math(card.ask)}?</> : 'Das ist die letzte Karte!'}</span>
+                <span className="wh-next">{card.ask ? <>Wer hat {math(bare(card.ask))}?</> : 'Das ist die letzte Karte!'}</span>
+                {/* Die Karte ist selbst ein Knopf: Das Bild vergrößert man an der großen Frage. */}
+                {card.askImage && <QuestionMedia image={card.askImage} alt={card.ask} compact enlarge={false} sound={false} />}
               </button>
             );
           })}
@@ -150,7 +157,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 
 export const gameUi: GameUi<WhoHasView, WhoHasMove> = {
   // Eigener Lernstoff: Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="pair" min={WHO_HAS_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="pair" min={WHO_HAS_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   Board,
   SeatSymbol: ({ className = '' }) => <span className={className}>🔗</span>,

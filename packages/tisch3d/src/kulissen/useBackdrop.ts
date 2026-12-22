@@ -2,7 +2,7 @@
  * Kulisse eines laufenden Spiels (#1498): Tischart und Grundfläche bestimmt die erste Tischbeschreibung
  * des Spiels, damit später auftauchende Vorräte (geschlagene Steine) die Umgebung nicht verschieben.
  */
-import type { TableSpec } from '@brett-und-blatt/engine';
+import { baseGameId, type TableSpec } from '@brett-und-blatt/engine';
 import { useMemo, useRef } from 'react';
 import { backdropFor, type BackdropChoice } from './registry';
 import { tableFootprint, tableKindOf } from './tischart';
@@ -22,7 +22,7 @@ export function useBackdrop(gameId: string, spec: TableSpec | null, opts: { vr?:
   const { vr, choice } = opts;
   return useMemo(() => {
     if (!staged) return null;
-    const pick = backdropFor({ gameId, kind: staged.kind, footprint: staged.footprint, vr, choice });
+    const pick = backdropFor({ gameId: baseGameId(gameId), kind: staged.kind, footprint: staged.footprint, vr, choice });
     return { ...pick, kind: staged.kind, footprint: staged.footprint, camera: vr ? undefined : pick.backdrop.camera?.(staged.footprint) };
   }, [gameId, staged, vr, choice]);
 }

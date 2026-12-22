@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, LearnPicker, math } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math , QuestionMedia } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   WORD_SALAD_LEARN_KINDS,
@@ -224,6 +224,7 @@ function Board({
           </span>
           <div className="bb-ws-stem-title">Stammwort: „{view.currentDisplay}“</div>
           {view.currentHint && <div className="bb-ws-stem-hint">💡 {math(view.currentHint)}</div>}
+          <QuestionMedia image={view.currentImage} alt={view.currentHint ?? ''} compact />
         </div>
         <div className="bb-ws-stats-pill">
           <span>
@@ -455,7 +456,7 @@ export const gameUi: GameUi<WordSaladState, WordSaladMove> = {
   Board,
   // Eigener Lernstoff (#1138): lange Fachwörter als Stammwörter, Meldung an den Karteikasten.
   SetupExtra: ({ options, setOption }) => (
-    <LearnPicker options={options} setOption={setOption} kind={WORD_SALAD_LEARN_KINDS} min={WORD_SALAD_LEARN_MIN} />
+    <LearnPicker options={options} setOption={setOption} kind={WORD_SALAD_LEARN_KINDS} min={WORD_SALAD_LEARN_MIN} images="files" />
   ),
   learning: { report: learningReport },
   SeatSymbol: SaladSymbol,

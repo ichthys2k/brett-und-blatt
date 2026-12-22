@@ -1,5 +1,5 @@
-import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionMedia, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { toolDrawsImage, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
+import { AnswerPad, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionMedia, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   CAMP_EVERY,
@@ -223,7 +223,7 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
                   Stufe {m.stage}: {STAGE_INFO[m.stage].name}
                 </span>
                 <span className="tc-stage-gain">
-                  {reward(m.stage)} · {STAGE_INFO[m.stage].stone}
+                  {reward(m.stage)} · {view.typed ? STAGE_INFO[m.stage].stone.split(' · ')[0] : STAGE_INFO[m.stage].stone}
                 </span>
               </span>
             </button>
@@ -234,7 +234,21 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
         <div className="tc-question" data-stage={q.stage}>
           <p className="tc-prompt bub-speaking-target" data-speaking={speech.part === 0 || undefined}>{math(q.prompt)}</p>
           <SpeakButton speak={speech.speak} label="Frage vorlesen" />
-          <QuestionMedia image={q.image} alt={q.prompt} compact figureClassName="tc-figure" emojiClassName="tc-emoji" />
+          {!(view.typed && toolDrawsImage(q.tool)) && <QuestionMedia image={q.image} alt={q.prompt} compact figureClassName="tc-figure" emojiClassName="tc-emoji" />}
+          {view.typed && (
+            <AnswerPad
+              questionKey={q.id}
+              question={q.prompt}
+              image={q.image}
+              tool={q.tool}
+              form={q.form}
+              hint={q.hint}
+              signs={q.signs}
+              numeric={q.numeric} words={q.words}
+              disabled={!moves.some((m) => m.type === 'typed')}
+              onSubmit={(text) => onMove({ type: 'typed', text })}
+            />
+          )}
           <div className="tc-answers" data-count={q.choices.length}>
             {q.choices.map((text, index) => {
               const m = answers.find((a) => a.index === index);
@@ -265,7 +279,7 @@ function HostPanel({ view, moves, onMove }: { view: TowerState; moves: TowerMove
       <button type="button" className="bub-game-button" disabled={!surge} onClick={() => surge && onMove(surge)}>
         🌊 Wasser anheben ({MAX_SURGES - flood.surges})
       </button>
-      <span className="tc-host-info">Wasser steigt {((waterRate(flood) * 30) / FLOOR).toFixed(1).replace('.', ',')} Stockwerke je Minute</span>
+      <span className="tc-host-info">Wasser steigt {((waterRate(flood) * 30) / (view.pace ?? 1) / FLOOR).toFixed(1).replace('.', ',')} Stockwerke je Minute</span>
     </div>
   );
 }

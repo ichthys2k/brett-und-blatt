@@ -62,6 +62,12 @@ Stand: 12.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 - **`wunderland`** – Miniatur-Wunderland nur aus Kenney-Teilen (20.12.2026): Ringstraße mit Autos, Eisenbahn mit Zug, Skyline, Berge, Bauernhof, Hafen mit Schiffen, Zeltplatz. Alle Tischarten außer „Ohne Tisch“; keine VR-Fassung, nicht zugeordnet – einschalten mit `?kulisse=wunderland` oder auf `#/kulissen`. Aufbau und Wege in `kulissen/wunderland/layout.ts` (1 u = 12 cm, Ursprung Tischmitte), Bewegung in `Wunderland.tsx`. Neue Modelle: zuerst ins Kenney-Repo, dann mit `node scripts/3d/kenney-uebernehmen.mjs <kit> <modelle…>` (nur die genannten, das Skript ergänzt das Manifest).
 - **`landschaft`** – Miniatur-Landschaft mit echten Höhen (20.12.2026): Höhenraster aus Nature-Kit-Halbblöcken (Hügel, Täler, Berge mit Schneekappen), Fluss, Straße, Brücke, Wald, Windmühle, Burgturm; keine Fahrzeuge. Beginnt am Spielfeld und passt auf die runde Tischplatte (1 u = 5,5 cm). Nicht zugeordnet – einschalten mit `?kulisse=landschaft` oder auf `#/kulissen`. Daten in `kulissen/landschaft/gelaende.ts` (Berge in `BUMPS`, Fluss und Straße als Bögen `RIVER`/`ROAD_*`), Zeichnen in `Landschaft.tsx`.
 
+## Kulisse als Datei (Probe)
+
+`bauernhof` (22.12.2026) ist die erste Kulisse aus einer Datei: `kulissen/diorama/bauernhof.json` beschreibt Gelände, Flächen, Wege, Teich, Streuung, Reihen, Zäune, Gebäude, Tiere und Stimmung in „Weltmetern“ (1 m = 3 cm am Tisch); `diorama/doc.ts` rechnet daraus Netz und Kenney-Teile, `Diorama.tsx` und `Leben.tsx` zeichnen. Die Welt beginnt direkt am Brett, kippt in der Ferne weg und lässt sich nur im Bogen drehen (`maxAzimuth`, `followGame`). Nicht zugeordnet – einschalten mit `?kulisse=bauernhof` oder auf `#/kulissen`; keine VR-Fassung.
+
 ## Geplant (#1498)
 
 Auswahl durch Spielerinnen und Spieler (K5). Weitere Kulissen (Schreibstube für Lege- und Wortspiele, Hafen für Spiele mit zwei Plätzen, Drachenhöhle für den Kampftisch): ihre Modelle liegen schon unter `figures/modelle/`, sind aber noch nicht im Katalog (`figures/catalog.ts`).
+
+Zum Ausprobieren ohne Code gibt es den Kulissenmodus unter `#/kulissen/bauen` (Vorlagen, Draufsicht, Sichern als Datei). Eine dort gesicherte Datei hat dasselbe Format wie `bauernhof.json`.

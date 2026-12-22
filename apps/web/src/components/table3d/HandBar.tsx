@@ -1,0 +1,85 @@
+/**
+ * Eigene Hand und Knöpfe unter dem 3D-Tisch (Plan Abschnitt 2: „Lesbares bleibt 2D“): ein Fächer mit denselben
+ * Kartenbildern wie auf dem Tisch. Spielbare Karten tippt man an oder zieht sie nach oben auf den Tisch;
+ * Wahlknöpfe (Wunschfarbe, „Weiter“) stehen daneben.
+ */
+import { isCard, spotKey, type CardObject, type Spot, type TableSpec } from '@brett-und-blatt/engine';
+import { cardImage } from '@brett-und-blatt/tisch3d';
+import { dragTilt, math, usePointerDrag } from '@brett-und-blatt/ui';
+import { useState, type CSSProperties } from 'react';
+
+/** Ab so vielen Knöpfen (Reizwerte im Skat) zeigt die Leiste nur die ersten und „weitere“ zum Aufklappen. */
+const MANY_CHOICES = 8;
+/** So weit nach oben (px) muss eine Karte gezogen werden, damit sie als ausgespielt gilt. */
+const PLAY_DISTANCE = 56;
+
+export function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }; onTap: (spot: Spot) => void }) {
+  const [allChoices, setAllChoices] = useState(false);
+  const hand = spec.zones.find((z) => z.kind === 'hand');
+  const lit = new Set(selection.lit.map(spotKey));
+  const picked = new Set(selection.path.map(spotKey));
+  const buttons = spec.zones.flatMap((z) => (z.kind === 'buttons' ? z.buttons.map((b, i) => ({ spot: { zone: z.id, at: i }, label: b.label, at: b.at })) : [])).filter((b) => !b.at && lit.has(spotKey(b.spot)));
+  const cards = hand ? spec.objects.filter(isCard).filter((o) => o.spot.zone === hand.id).sort((a, b) => a.spot.at - b.spot.at) : [];
+  const { dragState, bindDrag } = usePointerDrag<CardObject>({
+    threshold: 8,
+    // Zu kurz gezogen: die Karte federt zurück.
+    onDrop: (card, _target, point) => {
+      if (point.y > startY - PLAY_DISTANCE) return false;
+      onTap(card.spot);
+      return true;
+    },
+  });
+  const startY = dragState.startPoint.y;
+  if (!hand && buttons.length === 0 && !spec.hint) return null;
+  const middle = (cards.length - 1) / 2;
+  const turn = Math.min(3, 30 / Math.max(1, cards.length));
+  return (
+    <div className="bub-3d-hand" aria-label="Deine Hand">
+      {spec.hint && <p className="bub-3d-hint">{spec.hint}</p>}
+      <div className="bub-3d-fan" data-idle={cards.every((o) => !lit.has(spotKey(o.spot)) && !picked.has(spotKey(o.spot))) || undefined}>
+        {cards.map((o, i) => {
+          const key = spotKey(o.spot);
+          const playable = lit.has(key) || picked.has(key);
+          const dragged = dragState.isDragging && dragState.item?.id === o.id;
+          const away = i - middle;
+          const style = {
+            '--fan-turn': `${away * turn}deg`,
+            '--fan-drop': `${Math.min(14, away * away * 0.35)}px`,
+            ...(dragged ? { transform: `translate(${dragState.delta.x}px, ${dragState.delta.y}px) rotate(${dragTilt(dragState.velocity, 18)}deg) scale(1.2)`, transition: dragState.snapping ? undefined : 'none', zIndex: 60 } : {}),
+          } as CSSProperties;
+          return (
+            <span key={o.id} className="bub-3d-slot">
+              <button
+                type="button"
+                className="bub-3d-card"
+                data-playable={playable || undefined}
+                data-picked={picked.has(key) || undefined}
+                data-cursor={(selection.cursor && spotKey(selection.cursor) === key) || undefined}
+                data-dragged={dragged || undefined}
+                disabled={!playable}
+                aria-label={[o.face?.corner, o.face?.center, o.face?.caption, o.face?.text].filter((t, n, all) => t && all.indexOf(t) === n).join(' ')}
+                {...(playable ? bindDrag(o) : {})}
+                style={{ ...style, touchAction: playable ? 'none' : undefined }}
+                onClick={() => onTap(o.spot)}
+              >
+                <img src={cardImage(o.face)} alt="" draggable={false} />
+              </button>
+            </span>
+          );
+        })}
+      </div>
+      <div className="bub-3d-hand-choices">
+        {(allChoices || buttons.length <= MANY_CHOICES ? buttons : buttons.slice(0, MANY_CHOICES - 2)).map((b) => (
+          <button key={spotKey(b.spot)} type="button" className="bub-3d-choice" onClick={() => onTap(b.spot)}>
+            {math(b.label)}
+          </button>
+        ))}
+        {buttons.length > MANY_CHOICES && (
+          <button type="button" className="bub-3d-choice" aria-expanded={allChoices} onClick={() => setAllChoices((a) => !a)}>
+            {allChoices ? 'weniger' : `… weitere (${buttons.length - (MANY_CHOICES - 2)})`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

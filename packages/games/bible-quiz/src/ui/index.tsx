@@ -1,7 +1,8 @@
 import { QUIZ_LEARN_MIN, learningReport } from '../rules';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker, QuestionStem, SpeakButton, answerPartKind, answerSpeechParts, math, optionOfPart, questionSpeechParts, useSpokenParts } from '@brett-und-blatt/ui';
+import { AnswerPad, LearnPicker, QuestionStem, SpeakButton, answerPartKind, answerSpeechParts, math, optionOfPart, questionSpeechParts, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
+import { toolDrawsImage } from '@brett-und-blatt/engine';
 import {
   PRAISES,
   type BibleQuizMove,
@@ -70,7 +71,7 @@ function Board({
 
   const canAnswer =
     view.phase === 'question' &&
-    legalMoves.some((m) => m.type === 'answer') &&
+    legalMoves.some((m) => m.type === 'answer' || m.type === 'typed') &&
     (myAnswer === null || !myAnswer.submitted);
 
   const canAdvance =
@@ -177,7 +178,7 @@ function Board({
       <div className="bq-emoji-card bub-speaking-target" data-speaking={askingPart === 0 || undefined} aria-label={view.currentQuestion.prompt ? 'Frage' : 'Emoji-Rätsel'}>
         {view.currentQuestion.emojis && <span className="bq-emoji-text bq-sys-emoji">{view.currentQuestion.emojis}</span>}
         {/* Eigener Lernstoff (#793): die Frage als Satz. */}
-        {view.currentQuestion.prompt && <QuestionStem question={view.currentQuestion.prompt} image={view.currentQuestion.image} compact textClassName="bq-prompt-text" />}
+        {view.currentQuestion.prompt && <QuestionStem question={view.currentQuestion.prompt} image={view.typed && toolDrawsImage(view.currentQuestion.tool) ? undefined : view.currentQuestion.image} compact textClassName="bq-prompt-text" />}
         <SpeakButton speak={speech.speak} label={view.phase === 'reveal' ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
       </div>
 
@@ -198,6 +199,22 @@ function Board({
             );
           })}
         </div>
+      )}
+
+      {/* Eigener Lernstoff, getippt (#2216) */}
+      {view.typed && view.phase === 'question' && !myAnswer?.submitted && (
+        <AnswerPad
+          questionKey={`${view.currentRound}`}
+          question={view.currentQuestion.prompt ?? 'Frage'}
+          image={view.currentQuestion.image}
+          tool={view.currentQuestion.tool}
+          form={view.currentQuestion.form}
+          hint={view.currentQuestion.hint}
+          signs={view.currentQuestion.signs}
+          numeric={view.currentQuestion.numeric} words={view.currentQuestion.words}
+          disabled={!canAnswer}
+          onSubmit={(text) => onMove({ type: 'typed', text })}
+        />
       )}
 
       {/* 4 Antwortmöglichkeiten */}

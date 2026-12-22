@@ -12,7 +12,7 @@
  * Das Einzelspiel (`rules.ts`) bleibt unverändert; alte Spielstände haben kein Feld `mode`.
  * Konzept: `docs/spiele/schatzleiter.md`.
  */
-import { Rng, alternatingTeams, TEAM_OPTION_ID, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { QUIZ_BOT_KNOWS, Rng, alternatingTeams, checkTyped, isComparisonOptions, isNumberAnswer, isTypedText, textToleranceOf, TEAM_OPTION_ID, type TextTolerance, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId, typedQuestionFlags } from '@brett-und-blatt/engine';
 import {
   HIDDEN_RNG,
   LIFELINE_ORDER,
@@ -105,6 +105,9 @@ export interface LadderGroupState {
   tally: number[] | null;
   custom?: LadderQuestion[];
   own?: string;
+  /** Antworten tippen (#2216): ohne Joker; gleich geprüfte Antworten zählen im Team als dieselbe Stimme. */
+  typed?: boolean;
+  textLevel?: TextTolerance;
   /** Eigener Stoff: je beantwortete Frage, welcher Platz richtig lag (null: nicht beantwortet). */
   results?: { id: string; correct: (boolean | null)[] }[];
   rng: RngState;
@@ -146,7 +149,8 @@ function newLane(team: number, seats: SeatId[], help: LadderHelp): LadderLane {
 
 export function groupSetup(seats: number, gameOptions: Options, seed: string, mode: GroupMode): LadderGroupState {
   const { rng, custom, own, ...start } = prepareStart(gameOptions, seed);
-  const start0 = groupLifelines(mode, start.variant);
+  const typed = gameOptions.antworten === 'tippen' && gameOptions.teamTippen !== 'aus';
+  const start0 = typed ? [] : groupLifelines(mode, start.variant);
   const help = (): LadderHelp => ({ ...emptyHelp(), lifelines: [...start0] });
   let groups: { team: number; seats: SeatId[] }[];
   if (mode === 'team') groups = [{ team: 0, seats: Array.from({ length: seats }, (_, seat) => seat) }];
@@ -166,6 +170,7 @@ export function groupSetup(seats: number, gameOptions: Options, seed: string, mo
     lanes: groups.map((group) => newLane(group.team, group.seats, mode === 'class' ? emptyHelp() : help())),
     shared: mode === 'class' ? help() : null,
     tally: null,
+    ...(typed ? { typed: true, textLevel: textToleranceOf(gameOptions.tippfehler) } : {}),
     rng: rng.state,
   };
 }
@@ -201,7 +206,7 @@ export function isDeciding(state: LadderGroupState, seat: SeatId | null): boolea
   return lane.tie ? seat === speakerOf(lane, state.stage) : isDecisive(state, lane, seat);
 }
 
-const keyOf = (ballot: Ballot): string => (ballot.type === 'answer' ? `a${ballot.option}` : ballot.type === 'lifeline' ? `l:${ballot.lifeline}` : ballot.type);
+const keyOf = (ballot: Ballot): string => (ballot.type === 'answer' ? (ballot.option >= 0 ? `a${ballot.option}` : `t:${ballot.key ?? ''}`) : ballot.type === 'lifeline' ? `l:${ballot.lifeline}` : ballot.type);
 
 function canUse(state: Pick<LadderGroupState, 'mode' | 'spares' | 'question'>, help: LadderHelp, lifeline: Lifeline): boolean {
   if (!help.lifelines.includes(lifeline)) return false;
@@ -227,15 +232,63 @@ export function groupLegalMoves(state: LadderGroupState, seat: Actor): LadderMov
   // In der Klasse löst nur die Leitung die gemeinsamen Joker aus.
   const lifelines = state.mode === 'class' && seat !== 0 ? [] : LIFELINE_ORDER.filter((lifeline) => canUse(state, help, lifeline));
   return [
-    ...visibleOptions(help).map((option): LadderMove => ({ type: 'answer', option })),
+    ...(state.typed ? typedMoves(lane, index, decisive) : visibleOptions(help).map((option): LadderMove => ({ type: 'answer', option }))),
     ...lifelines.map((lifeline): LadderMove => ({ type: 'lifeline', lifeline })),
     { type: 'quit' },
     ...(!decisive && lane.seats.length > 1 ? [{ type: 'pass' } as const] : []),
   ];
 }
 
+/** Beim Tippen: ein Beispielzug (erlaubt ist jeder kurze Text); wer entscheidet, kann auch einen Vorschlag des Teams übernehmen. */
+function typedMoves(lane: LadderLane, index: number, decisive: boolean): LadderMove[] {
+  const proposals = new Map<string, Ballot>();
+  if (decisive) {
+    for (const [i, ballot] of lane.ballots.entries()) if (i !== index && ballot?.type === 'answer' && !proposals.has(keyOf(ballot))) proposals.set(keyOf(ballot), ballot);
+  }
+  return [{ type: 'typed', text: '?' }, ...proposals.values()];
+}
+
+/**
+ * Wie ein getippter Vorschlag den anderen erscheint: nie freier Text (Jugendschutz) – Zahlen und Rechenzeichen wie getippt,
+ * sonst die passende Antwort der Frage, sonst nur „eigene Antwort“.
+ */
+function saidOf(text: string, option: string | undefined, seat: SeatId): string {
+  const clean = text.trim();
+  if (/^[\d\s.,+\-−*/·:=()%<>^√²³]+$/.test(clean)) return clean;
+  return option ?? `eigene Antwort (Platz ${seat + 1})`;
+}
+
+/** Vergleichsschlüssel unerkannter Antworten: eine Prüfsumme, damit kein freier Text in die Sichten gelangt. */
+function textKey(text: string): string {
+  let hash = 2166136261;
+  for (const char of text.trim().toLowerCase().replace(/\s+/g, '')) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619);
+  return (hash >>> 0).toString(36);
+}
+
+/** Macht aus einer getippten (oder gewürfelten) Antwort den Vorschlag. */
+function typedBallot(s: LadderGroupState, move: LadderMove, seat: SeatId): LadderMove {
+  const q = s.question;
+  if (move.type === 'quizBot') {
+    const rng = new Rng(s.rng);
+    const knows = rng.chance(QUIZ_BOT_KNOWS[move.level]);
+    // Auch ein falscher Vorschlag nennt eine Antwort: Sonst wäre jeder Bot-Vorschlag mit Text sicher richtig.
+    const option = knows ? q.correct : rng.pick(q.options.map((_, i) => i).filter((i) => i !== q.correct));
+    s.rng = rng.state;
+    return { type: 'answer', option, said: q.options[option]! };
+  }
+  if (move.type !== 'typed') return move;
+  const own = s.custom?.find((entry) => entry.id === q.id);
+  const { option } = checkTyped(move.text, { options: q.options, correct: q.correct, strict: own?.strict, typing: own?.typing, aliases: own?.aliases }, s.textLevel);
+  const said = saidOf(move.text, q.options[option], seat);
+  return option >= 0 ? { type: 'answer', option, said } : { type: 'answer', option, said, key: textKey(move.text) };
+}
+
 export function groupIsLegal(state: LadderGroupState, actor: Actor, move: LadderMove): boolean {
   if (!move || typeof move !== 'object' || typeof move.type !== 'string') return false;
+  if (move.type === 'typed' || move.type === 'quizBot') {
+    if (!state.typed || !groupLegalMoves(state, actor).some((legal) => legal.type === 'typed')) return false;
+    return move.type === 'typed' ? isTypedText(move.text) : ['easy', 'medium', 'hard'].includes(move.level);
+  }
   const key = JSON.stringify(move);
   return groupLegalMoves(state, actor).some((legal) => JSON.stringify(legal) === key);
 }
@@ -335,7 +388,7 @@ function reveal(s: LadderGroupState, events: GameEvent[]): void {
   for (const lane of s.lanes) {
     if (!lane.locked || lane.outcome !== null) continue;
     const ok = lane.chosen === s.question.correct;
-    tally[lane.chosen!] = (tally[lane.chosen!] ?? 0) + lane.seats.length;
+    if (lane.chosen! >= 0) tally[lane.chosen!] = (tally[lane.chosen!] ?? 0) + lane.seats.length;
     for (const seat of lane.seats) bySeat[seat] = ok;
     if (!ok) {
       wrong += 1;
@@ -394,7 +447,7 @@ export function groupApply(state: LadderGroupState, actor: Actor, move: LadderMo
 
   const index = laneIndexOf(s, actor);
   const lane = s.lanes[index]!;
-  const ballot = move as Ballot;
+  const ballot = typedBallot(s, move, actor) as Ballot;
   if (lane.tie || isDecisive(s, lane, actor)) {
     decide(s, index, ballot, events);
   } else {
@@ -434,7 +487,11 @@ export function groupView(state: LadderGroupState, viewer: SeatId | 'spectator')
     ...rest,
     viewer: me,
     rng: HIDDEN_RNG,
-    question: open ? withoutSolution(state.question) : state.question,
+    question: !open
+      ? state.question
+      : state.typed
+        ? { ...withoutSolution(state.question), options: ['', '', '', ''], ...typedQuestionFlags(state.question) }
+        : withoutSolution(state.question),
     planned: state.planned.slice(0, state.stage),
     spares: state.spares.map((id) => (id === '' ? '' : '?')),
     lanes,

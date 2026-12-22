@@ -19,8 +19,12 @@ export function ConsoleClassOfficialTopic({ code, apply }: { code: string; apply
     setOpen(true);
     setNote(null);
     if (topics) return;
-    const { officialTopics } = await import('../../lib/classOfficial');
-    setTopics(await officialTopics());
+    try {
+      const { officialTopics } = await import('../../lib/classOfficial');
+      setTopics(await officialTopics());
+    } catch {
+      setNote('Die offiziellen Pakete ließen sich nicht laden. Bitte schließen und noch einmal versuchen.');
+    }
   };
   const groups = [...new Set((topics ?? []).map(topicGroup))];
   const currentGroup = group || groups.find((g) => g.startsWith('Mathe')) || groups[0] || '';

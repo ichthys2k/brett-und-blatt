@@ -13,6 +13,8 @@ export interface WhoTerm {
   id: string;
   name: string;
   emoji: string;
+  /** Zeichnung oder Bilddatei (eigener Stoff); Emoji stehen in `emoji`. */
+  image?: string;
   yes: string[];
   aliases?: string[];
 }

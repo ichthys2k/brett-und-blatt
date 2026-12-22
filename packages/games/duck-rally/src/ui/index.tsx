@@ -1,5 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
+import { toolDrawsImage } from '@brett-und-blatt/engine';
+import { AnswerPad, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DISTANCE_PER_TASK,
@@ -277,7 +278,10 @@ function RacerCockpit({
   canPlay,
   enableKeyboard,
   compact,
+  shared,
+  typed,
   onSubmit,
+  onType,
 }: {
   racer: RacerState;
   target: number;
@@ -285,7 +289,12 @@ function RacerCockpit({
   canPlay: boolean;
   enableKeyboard: boolean;
   compact?: boolean;
+  /** Mehrere Cockpits nebeneinander: Die Werkzeug-Schublade öffnet sich nur auf Knopfdruck. */
+  shared?: boolean;
+  /** Fragen aus eigenem Stoff werden getippt (#2216). */
+  typed?: boolean;
   onSubmit: (answer: RallyAnswer) => void;
+  onType: (text: string) => void;
 }) {
   const [input, setInput] = useState('');
   const [flashWrong, setFlashWrong] = useState(false);
@@ -337,9 +346,10 @@ function RacerCockpit({
     if (!enableKeyboard || !canPlay || isFinished || !problem) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (problem.kind === 'quiz' && problem.choices) {
+      if (problem.kind === 'quiz') {
+        // Beim Tippen gehört die Tastatur ganz der Eingabe.
         const n = Number(e.key);
-        if (Number.isInteger(n) && n >= 1 && n <= problem.choices.length) {
+        if (problem.choices && Number.isInteger(n) && n >= 1 && n <= problem.choices.length) {
           e.preventDefault();
           onSubmit({ value: n - 1 });
         }
@@ -407,7 +417,7 @@ function RacerCockpit({
             className={`dr-problem-box ${flashWrong ? 'dr-problem-box-wrong' : ''} ${flashCorrect ? 'dr-problem-box-correct' : ''}`}
           >
             <div className={`text-center font-extrabold tracking-tight ${compact ? 'text-base' : 'text-lg sm:text-xl'}`}>
-              {problem.kind === 'quiz' ? <QuestionStem question={problem.prompt} image={problem.image} compact wrapClassName={compact ? 'dr-quiz-media' : undefined} /> : <ProblemPrompt problem={problem} />}
+              {problem.kind === 'quiz' ? <QuestionStem question={problem.prompt} image={typed && toolDrawsImage(problem.tool) ? undefined : problem.image} compact wrapClassName={compact ? 'dr-quiz-media' : undefined} /> : <ProblemPrompt problem={problem} />}
             </div>
             {isFraction && <div className="dr-frac-hint">vollständig gekürzt</div>}
 
@@ -424,7 +434,21 @@ function RacerCockpit({
           </div>
 
           {/* Eingabebereich: 6er-Primzahl-Auswahl oder 3x4 Touch-Ziffernblock */}
-          {problem.kind === 'quiz' && problem.choices ? (
+          {problem.kind === 'quiz' && typed ? (
+            <AnswerPad
+              compact={compact || shared}
+              questionKey={problem.id}
+              question={problem.prompt}
+              image={problem.image}
+              tool={problem.tool}
+              form={problem.form}
+              hint={problem.hint}
+              signs={problem.signs}
+              numeric={problem.numeric} words={problem.words}
+              disabled={!canPlay}
+              onSubmit={onType}
+            />
+          ) : problem.kind === 'quiz' && problem.choices ? (
             <div className={`dr-quiz-grid ${compact ? 'dr-quiz-grid-compact' : ''}`}>
               {problem.choices.map((text, i) => (
                 <button
@@ -839,7 +863,10 @@ function Board({
                     canPlay={racing && hs.legalMoves.length > 0}
                     enableKeyboard={false}
                     compact={humanSeats.length >= 3}
+                    shared
+                    typed={view.typed}
                     onSubmit={(ans) => hs.onMove({ type: 'answer', ...ans })}
+                    onType={(text) => hs.onMove({ type: 'typed', text })}
                   />
                 );
               })}
@@ -885,7 +912,7 @@ function Board({
 
                     <div
                       className={`dr-duck-wrap ${racer.lastResult === 'correct' && racer.solvedCount > 0 ? 'dr-duck-boosting' : ''} ${surging(racer) ? 'dr-duck-surge' : ''}`}
-                      style={{ left: leftCalc, width: duckSizePx, height: duckSizePx }}
+                      style={{ left: leftCalc, width: duckSizePx, height: duckSizePx, ...(view.pace && !surging(racer) ? { transitionDuration: `${view.pace}s` } : {}) }}
                     >
                       <RubberDuckSVG color={color} size={duckSizePx} />
                     </div>
@@ -928,7 +955,9 @@ function Board({
                   canPlay={racing && activeHs.legalMoves.length > 0}
                   enableKeyboard={true}
                   compact
+                  typed={view.typed}
                   onSubmit={(ans) => activeHs.onMove({ type: 'answer', ...ans })}
+                  onType={(text) => activeHs.onMove({ type: 'typed', text })}
                 />
               );
             })()}
@@ -945,7 +974,9 @@ function Board({
                 name={nameOf(mySeat)}
                 canPlay={racing && legalMoves.length > 0}
                 enableKeyboard={true}
+                typed={view.typed}
                 onSubmit={(ans) => onMove({ type: 'answer', ...ans })}
+                onType={(text) => onMove({ type: 'typed', text })}
               />
             )}
           </div>
@@ -990,7 +1021,7 @@ function Board({
 
                   <div
                     className={`dr-duck-wrap ${racer.lastResult === 'correct' && racer.solvedCount > 0 ? 'dr-duck-boosting' : ''} ${surging(racer) ? 'dr-duck-surge' : ''}`}
-                    style={{ left: leftCalc, width: duckSizePx, height: duckSizePx }}
+                    style={{ left: leftCalc, width: duckSizePx, height: duckSizePx, ...(view.pace && !surging(racer) ? { transitionDuration: `${view.pace}s` } : {}) }}
                   >
                     <RubberDuckSVG color={color} size={duckSizePx} />
                   </div>

@@ -8,8 +8,15 @@
  * Plätzen. Die Fragen kommen wie bei der Teamstaffel aus eigenem Lernstoff (`choice`) oder dem Kompendium.
  */
 import {
+  answerModeOptions,
+  answerTimeFactor,
+  checkTyped,
   decodeLearnOption,
+  isTypedText,
   learnOptionSpec,
+  redactTypedQuestion,
+  typedFieldsOf,
+  typedSettingOf,
   Rng,
   stemFromChoice,
   type Actor,
@@ -23,6 +30,10 @@ import {
   type PrepareContext,
   type Result,
   type SeatId,
+  type BotLevel,
+  type TextTolerance,
+  type TypedFields,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 import { meta } from './meta';
@@ -35,7 +46,7 @@ export const ANSWER_MS = 10_000;
 export const REVEAL_MS = 6_000;
 export const POINTS = 10;
 
-export interface ButtonQuestion {
+export interface ButtonQuestion extends TypedFields {
   id: string;
   text: string;
   /** Vier Antworten. */
@@ -49,6 +60,10 @@ export interface ButtonQuestion {
   row?: string;
   /** Kennung im Fragenkatalog des Wissensrads (für Bots; bei eigenem Stoff leer). */
   catalogId?: number;
+  /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
+  signs?: boolean;
+  numeric?: boolean;
+  words?: boolean;
 }
 
 export type ButtonPhase = 'ask' | 'answer' | 'reveal' | 'finished';
@@ -77,27 +92,44 @@ export interface ButtonState {
   answerMs: number;
   revealMs: number;
   penalty: 'full' | 'half';
+  /** Antworten tippen statt wählen (#2216); die Sicht zeigt die Antworten der offenen Frage nicht. */
+  typed?: boolean;
+  textLevel?: TextTolerance;
+  /** Nur beim Tippen: Schlüssel für den Würfel der Bots (in der Sicht leer). */
+  botSeed?: string;
   /** Eigener Lernstoff: Karteikarte, Platz und ob er richtig lag. */
   learned?: { row: string; seat: SeatId; sure: boolean }[];
 }
 
-export type ButtonMove = { type: 'buzz' } | { type: 'pick'; option: number } | { type: 'close' } | { type: 'next' };
+export type ButtonMove =
+  | { type: 'buzz' }
+  | { type: 'pick'; option: number }
+  | { type: 'typed'; text: string }
+  /** Bots beim Tippen (#2216): Die Regeln würfeln je Stufe, ob sie es wissen. */
+  | { type: 'quizBot'; level: BotLevel }
+  | { type: 'close' }
+  | { type: 'next' };
+
+/** Zeit zum Antworten für die laufende Frage; beim Tippen je nach Werkzeug länger. */
+export const answerMsOf = (state: Pick<ButtonState, 'answerMs' | 'typed' | 'questions' | 'round'>): number =>
+  Math.round(state.answerMs * answerTimeFactor(state.questions[state.round]?.tool, !!state.typed));
 
 // ---------------------------------------------------------------- Fragen
 
-export function buttonQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng): ButtonQuestion[] {
+export function buttonQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng, typed = false): ButtonQuestion[] {
   const out: ButtonQuestion[] = [];
-  for (const item of items) {
+  for (const item of itemsForAnswerMode(items, typed, BUTTON_LEARN_MIN)) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
     const stem = stemFromChoice(item);
-    if ((!stem.question.trim() && !stem.image) || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
-    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, { row: stem.id, ...(stem.image ? { image: stem.image } : {}) }));
+    // Beim Tippen braucht es keine vier Antworten (z. B. „<“, „=“, „>“).
+    if ((!stem.question.trim() && !stem.image) || (!typed && answers.length !== 4) || answers.some((a) => !a) || new Set(answers).size !== answers.length) continue;
+    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, { row: stem.id, ...(stem.image ? { image: stem.image } : {}), ...(typed ? typedFieldsOf(stem) : {}) }));
   }
   return out;
 }
 
-function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, extra: { row?: string; catalogId?: number; image?: string } = {}): ButtonQuestion {
-  const order = rng.shuffle([0, 1, 2, 3]);
+function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, extra: TypedFields & { row?: string; catalogId?: number; image?: string } = {}): ButtonQuestion {
+  const order = rng.shuffle(answers.map((_, i) => i));
   return { id, text, options: order.map((i) => answers[i]!), correct: order.indexOf(0), info, ...extra };
 }
 
@@ -105,7 +137,7 @@ function pickPool(options: Options, rng: Rng): ButtonQuestion[] {
   const count = Math.max(BUTTON_LEARN_MIN, Number(options.count ?? DEFAULT_COUNT) || DEFAULT_COUNT);
   const decoded = decodeLearnOption(options.lern, BUTTON_LEARN_MIN);
   if (decoded?.kind === 'choice') {
-    const own = buttonQuestionsFromLearn(decoded.items as ChoiceItem[], rng);
+    const own = buttonQuestionsFromLearn(decoded.items as ChoiceItem[], rng, !!typedSettingOf(options).typed);
     if (own.length >= BUTTON_LEARN_MIN) return rng.shuffle(own).slice(0, count);
   }
   if (!hasQuestionCatalog()) throw new Error('Button Quiz: Fragenkatalog nicht geladen');
@@ -144,6 +176,7 @@ export const options: OptionSpec[] = [
     default: 'full',
   },
   learnOptionSpec(['choice'], BUTTON_LEARN_MIN),
+  ...answerModeOptions(),
 ];
 
 const loss = (state: Pick<ButtonState, 'penalty'>) => (state.penalty === 'half' ? POINTS / 2 : POINTS);
@@ -166,6 +199,7 @@ function setup(seats: number, opts: Options, seed: string): ButtonState {
     answerMs: ANSWER_MS,
     revealMs: REVEAL_MS,
     penalty: opts.penalty === 'half' ? 'half' : 'full',
+    ...(typedSettingOf(opts).typed ? { ...typedSettingOf(opts), botSeed: seed } : {}),
   };
 }
 
@@ -191,7 +225,10 @@ function legalMoves(state: ButtonState, actor: Actor): ButtonMove[] {
       return state.locked.includes(actor) ? [] : [{ type: 'buzz' }];
     case 'answer':
       if (actor === 'system') return [{ type: 'close' }];
-      return actor === state.buzzer ? [0, 1, 2, 3].filter((o) => !state.ruledOut.includes(o)).map((option) => ({ type: 'pick' as const, option })) : [];
+      if (actor !== state.buzzer) return [];
+      // Getippt: ein Beispielzug, erlaubt ist jeder kurze Text (isLegal); die Antworten stehen nicht in den Zügen.
+      if (state.typed) return [{ type: 'typed', text: '?' }];
+      return [0, 1, 2, 3].filter((o) => !state.ruledOut.includes(o)).map((option) => ({ type: 'pick' as const, option }));
     case 'reveal':
       return actor === 0 || actor === 'system' ? [{ type: 'next' }] : [];
     default:
@@ -201,6 +238,10 @@ function legalMoves(state: ButtonState, actor: Actor): ButtonMove[] {
 
 function isLegal(state: ButtonState, actor: Actor, move: ButtonMove): boolean {
   if (!move || typeof move !== 'object') return false;
+  if (move.type === 'typed' || move.type === 'quizBot') {
+    if (!state.typed || state.phase !== 'answer' || actor !== state.buzzer) return false;
+    return move.type === 'typed' ? isTypedText(move.text) : ['easy', 'medium', 'hard'].includes(move.level);
+  }
   return legalMoves(state, actor).some((m) => m.type === move.type && (m.type !== 'pick' || (move.type === 'pick' && m.option === move.option)));
 }
 
@@ -253,14 +294,25 @@ function applyMove(state: ButtonState, actor: Actor, move: ButtonMove): MoveResu
   }
 
   const seat = state.buzzer!;
-  if (move.option !== question.correct) return miss(state, move.option);
+  let option: number;
+  if (move.type === 'typed') {
+    if (!checkTyped(move.text, question, state.textLevel).right) return miss(state, null);
+    option = question.correct;
+  } else if (move.type === 'quizBot') {
+    const rng = Rng.fromSeed(state.botSeed ?? meta.id, `bot:${state.round}:${seat}:${state.locked.length}`);
+    if (!rng.chance(BOT[move.level].accuracy)) return miss(state, null);
+    option = question.correct;
+  } else {
+    if (move.option !== question.correct) return miss(state, move.option);
+    option = move.option;
+  }
   const scores = [...state.scores];
   const gained = [...state.gained];
   scores[seat]! += POINTS;
   gained[seat]! += POINTS;
   events.push({ type: 'picked', seat, ok: true });
   const learned = question.row ? [...(state.learned ?? []), { row: question.row, seat, sure: true }] : state.learned;
-  const after: ButtonState = { ...state, scores, gained, last: { seat, option: move.option, ok: true }, ...(learned ? { learned } : {}) };
+  const after: ButtonState = { ...state, scores, gained, last: { seat, option, ok: true }, ...(learned ? { learned } : {}) };
   return { state: reveal(after, seat, events), events };
 }
 
@@ -268,7 +320,8 @@ function playerView(state: ButtonState): ButtonState {
   const shown = state.phase === 'reveal' || state.phase === 'finished';
   return {
     ...state,
-    questions: state.questions.map((q, i) => (q && i === state.round && state.phase !== 'finished' ? { ...q, correct: shown ? q.correct : -1 } : null)),
+    questions: state.questions.map((q, i) => (q && i === state.round && state.phase !== 'finished' ? (shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1 }) : null)),
+    ...(state.typed ? { botSeed: '' } : {}),
   };
 }
 
@@ -281,6 +334,8 @@ function result(state: ButtonState): Result | null {
 function describeMove(view: ButtonState, move: ButtonMove): string {
   if (move.type === 'buzz') return 'Buzzer drücken';
   if (move.type === 'next') return 'Weiter zur nächsten Frage';
+  if (move.type === 'typed') return `Antwort „${move.text}“ tippen`;
+  if (move.type === 'quizBot') return 'Bot antwortet';
   if (move.type === 'close') return view.phase === 'answer' ? 'Zeit zum Antworten ist um' : 'Zeit zum Buzzern ist um';
   const text = view.questions[view.round]?.options[move.option];
   return text ? `Antwort „${text}“ geben` : `Antwort ${move.option + 1} geben`;
@@ -303,6 +358,7 @@ export const buttonBot: BotDefinition<ButtonState, ButtonMove> = {
   chooseMove({ view, level, rng }) {
     if (view.phase === 'reveal') return { type: 'next' };
     if (view.phase === 'ask') return { type: 'buzz' };
+    if (view.typed) return { type: 'quizBot', level };
     const question = view.questions[view.round]!;
     const open = [0, 1, 2, 3].filter((o) => !view.ruledOut.includes(o));
     const known = question.catalogId !== undefined && hasQuestionCatalog() ? questionCatalog().find((q) => q.id === question.catalogId) : undefined;
@@ -311,9 +367,9 @@ export const buttonBot: BotDefinition<ButtonState, ButtonMove> = {
     const wrong = open.filter((o) => o !== correct);
     return { type: 'pick', option: rng.pick(wrong.length > 0 ? wrong : open) };
   },
-  delayMs: ({ move, level, rng }) => {
+  delayMs: ({ view, move, level, rng }) => {
     if (move.type === 'next') return 1500;
-    if (move.type === 'pick') return 1200 + rng.next() * 2800;
+    if (move.type === 'pick' || move.type === 'typed' || move.type === 'quizBot') return (1200 + rng.next() * 2800) * answerTimeFactor(view.questions[view.round]?.tool, !!view.typed);
     const [from, to] = BOT[level].buzz;
     return from + rng.next() * (to - from);
   },
@@ -330,7 +386,7 @@ export const gameModule: GameModule<ButtonState, ButtonMove> = {
   isLegal,
   applyMove,
   describeMove,
-  systemDelayMs: (state) => (state.phase === 'ask' ? state.askMs : state.phase === 'answer' ? state.answerMs : state.phase === 'reveal' ? state.revealMs : 0),
+  systemDelayMs: (state) => (state.phase === 'ask' ? state.askMs : state.phase === 'answer' ? answerMsOf(state) : state.phase === 'reveal' ? state.revealMs : 0),
   systemTimerKey: (state) => `${state.phase}:${state.round}:${state.locked.length}`,
   playerView,
   sampleHidden: (view) => structuredClone(view),

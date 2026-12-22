@@ -13,8 +13,18 @@
 import {
   QUIZ_BOT_KNOWS,
   Rng,
+  answerModeOptions,
+  checkTyped,
   decodeLearnOption,
+  isTypedText,
   learnOptionSpec,
+  poolTimeFactor,
+  typedFieldsOf,
+  typedOption,
+  typedQuestionFlags,
+  typedSettingOf,
+  type TextTolerance,
+  type TypedFields,
   type Actor,
   type BotLevel,
   type ChoiceItem,
@@ -24,6 +34,7 @@ import {
   type Options,
   type Result,
   type SeatId,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 
 export type TowerMode = 'flood' | 'climb';
@@ -60,7 +71,7 @@ const WATER_CURVE: Record<Tempo, { base: number; accel: number }> = {
 };
 
 /** Eine Frage auf dem Gerät eines Kindes. `answer` und `traps` stehen nur im Spielstand, nie in der Sicht. */
-export interface TowerQuestion {
+export interface TowerQuestion extends TypedFields {
   id: string;
   prompt: string;
   choices: string[];
@@ -73,6 +84,10 @@ export interface TowerQuestion {
   /** Emoji, Bilddatei oder Mathe-Bild (`figur:…`). */
   image?: string;
   stage: Stage;
+  /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
+  signs?: boolean;
+  numeric?: boolean;
+  words?: boolean;
 }
 
 export interface Climber {
@@ -140,11 +155,16 @@ export interface TowerState {
   seedKey: string;
   /** Antworten für den Karteikasten; in der Sicht nur die eigenen. */
   learned: { row: string; seat: SeatId; ok: boolean; trap?: string }[];
+  /** Antworten tippen statt wählen (#2216); `pace` streckt dann den Takt im Hochwasser. */
+  typed?: boolean;
+  textLevel?: TextTolerance;
+  pace?: number;
 }
 
 export type TowerMove =
   | { type: 'pick'; stage: Stage }
   | { type: 'answer'; index: number }
+  | { type: 'typed'; text: string }
   /** Bots kennen die Lösung nicht; die Regeln würfeln je Stufe, ob sie sie wissen. */
   | { type: 'quizBot'; level: BotLevel }
   /** Nur die Spielleitung, nur Hochwasser. */
@@ -169,8 +189,8 @@ export function itemStage(item: Pick<ChoiceItem, 'difficulty' | 'level'>): Stage
 }
 
 /** Brauchbare Auswahlfragen: Frage, richtige und mindestens eine falsche Antwort. */
-export function usableItems(items: readonly ChoiceItem[]): ChoiceItem[] {
-  return items.filter((i) => (i.question || i.image) && i.correct && i.wrong.some((w) => w && w !== i.correct));
+export function usableItems(items: readonly ChoiceItem[], typed = false): ChoiceItem[] {
+  return itemsForAnswerMode(items, typed, TOWER_LEARN_MIN).filter((i) => (i.question || i.image) && i.correct && (typed || i.wrong.some((w) => w && w !== i.correct)));
 }
 
 /** Auf Stufe 1 zwei Antworten, auf Stufe 2 drei, auf Stufe 3 vier: Raten lohnt oben am wenigsten. */
@@ -187,9 +207,10 @@ function poolFor(pool: readonly ChoiceItem[], stage: Stage): ChoiceItem[] {
   return [...pool];
 }
 
-function fromItem(item: ChoiceItem, stage: Stage, rng: Rng, id: string): TowerQuestion {
+function fromItem(item: ChoiceItem, stage: Stage, rng: Rng, id: string, typed: boolean): TowerQuestion {
   const wrongAll = [...new Set(item.wrong.filter((w) => w && w !== item.correct))];
-  const wrong = rng.shuffle(wrongAll).slice(0, choicesFor(stage) - 1);
+  // Beim Tippen bleiben alle Falschantworten im Spielstand: So wird der typische Fehler erkannt.
+  const wrong = rng.shuffle(wrongAll).slice(0, typed ? wrongAll.length : choicesFor(stage) - 1);
   const choices = rng.shuffle([item.correct, ...wrong]);
   const trapOf = (text: string) => {
     const i = item.wrong.indexOf(text);
@@ -204,6 +225,7 @@ function fromItem(item: ChoiceItem, stage: Stage, rng: Rng, id: string): TowerQu
     ...(item.traps ? { traps: choices.map((c) => (c === item.correct ? '-' : trapOf(c))) } : {}),
     row: stem.id,
     ...(stem.image ? { image: stem.image } : {}),
+    ...(typed ? typedFieldsOf(stem) : {}),
     stage,
   };
 }
@@ -262,7 +284,7 @@ function nextQuestion(state: TowerState, climber: Climber, stage: Stage): TowerQ
     // Je Platz eine eigene, feste Reihenfolge der passenden Fragen; danach beginnt sie von vorn.
     const order = Rng.fromSeed(state.seedKey || 'turmbau', `reihe-${climber.seat}-${stage}`).shuffle(candidates);
     const item = order[climber.asked % order.length]!;
-    return fromItem(item, stage, rng, id);
+    return fromItem(item, stage, rng, id, !!state.typed);
   }
   return mathQuestion(state.topic, stage, rng, id);
 }
@@ -274,7 +296,8 @@ export function setup(seats: number, options: Options, seed: string): TowerState
   const topic = pickOf(options.topic, ['plus20', 'plus100', 'times', 'mix'] as const, 'plus100');
   const hostPlays = seats === 1 || options.host !== 'leads';
   const decoded = decodeLearnOption(options.lern, TOWER_LEARN_MIN);
-  const items = decoded?.kind === 'choice' ? usableItems(decoded.items as ChoiceItem[]) : [];
+  const setting = typedSettingOf(options);
+  const items = decoded?.kind === 'choice' ? usableItems(decoded.items as ChoiceItem[], setting.typed) : [];
   const own = decoded && items.length >= TOWER_LEARN_MIN ? decoded.name : undefined;
   const climbers: Climber[] = Array.from({ length: seats }, (_, seat) => ({
     seat,
@@ -324,6 +347,7 @@ export function setup(seats: number, options: Options, seed: string): TowerState
           }
         : null,
     ...(own !== undefined ? { own } : {}),
+    ...(setting.typed ? { ...setting, pace: own !== undefined ? poolTimeFactor(items.map((i) => stemFromChoice(i).tool), true) : poolTimeFactor([], true) } : {}),
     pool: own !== undefined ? items : [],
     seedKey: seed,
     learned: [],
@@ -384,7 +408,9 @@ export function currentPlayers(state: TowerState): Actor[] {
 
 /** Erster Takt nach dem Countdown, danach im festen Takt. */
 export function systemDelayMs(state: TowerState): number {
-  return state.ticks === 0 ? COUNTDOWN_MS + TICK_MS : TICK_MS;
+  // Beim Tippen steigt das Wasser langsamer; im Wettklettern bleibt die Spielzeit, wie sie eingestellt ist.
+  const tick = state.flood ? TICK_MS * (state.pace ?? 1) : TICK_MS;
+  return state.ticks === 0 ? COUNTDOWN_MS + tick : tick;
 }
 
 export function legalMoves(state: TowerState, actor: Actor): TowerMove[] {
@@ -395,6 +421,8 @@ export function legalMoves(state: TowerState, actor: Actor): TowerMove[] {
   const moves: TowerMove[] = [];
   if (canAct(state, c)) {
     if (c.phase === 'pick') for (const stage of STAGES) moves.push({ type: 'pick', stage });
+    // Getippt: ein Beispielzug, erlaubt ist jeder kurze Text (isLegal).
+    else if (c.question && state.typed) moves.push({ type: 'typed', text: '?' });
     else if (c.question) c.question.choices.forEach((_, index) => moves.push({ type: 'answer', index }));
   }
   return [...moves, ...hostMoves(state, actor)];
@@ -408,8 +436,10 @@ export function isLegal(state: TowerState, actor: Actor, move: TowerMove): boole
   switch (move.type) {
     case 'pick':
       return canAct(state, c) && c.phase === 'pick' && STAGES.includes(move.stage);
+    case 'typed':
+      return !!state.typed && canAct(state, c) && c.phase === 'answer' && c.question !== null && isTypedText(move.text);
     case 'answer':
-      return canAct(state, c) && c.phase === 'answer' && c.question !== null && Number.isInteger(move.index) && move.index >= 0 && move.index < c.question.choices.length;
+      return !state.typed && canAct(state, c) && c.phase === 'answer' && c.question !== null && Number.isInteger(move.index) && move.index >= 0 && move.index < c.question.choices.length;
     case 'quizBot':
       return canAct(state, c) && c.phase === 'answer' && c.question !== null && (['easy', 'medium', 'hard'] as unknown[]).includes(move.level);
     case 'pause':
@@ -439,17 +469,25 @@ export function applyMove(state: TowerState, actor: Actor, move: TowerMove): Mov
     return { state: withClimber(state, { ...c, phase: 'answer', stage: move.stage, question, asked: c.asked + 1 }), events: [{ type: 'picked', seat: actor, stage: move.stage }] };
   }
   const q = c.question!;
+  let ok: boolean;
+  /** Welche der Antworten gemeint war (−1: keine), für den typischen Fehler. */
+  let chosen = -1;
   if (move.type === 'quizBot') {
     // Der Bot kennt die Lösung nicht: je Stufe und Stand wird gewürfelt, ob er sie weiß; schwere Fragen weiß er seltener.
     const rng = Rng.fromSeed(state.seedKey || 'turmbau', `bot-${actor}-${c.asked}`);
     const know = rng.chance(Math.max(0.2, QUIZ_BOT_KNOWS[move.level] - (q.stage - 1) * 0.08));
     const wrong = q.choices.map((_, i) => i).filter((i) => i !== q.answer);
-    return applyMove(state, actor, { type: 'answer', index: know || wrong.length === 0 ? q.answer! : rng.pick(wrong) });
-  }
-  if (move.type !== 'answer') throw new Error('Unerlaubter Zug in Turmbau.');
-  const ok = move.index === q.answer;
+    ok = know || (!state.typed && wrong.length === 0);
+    chosen = ok ? q.answer! : state.typed || wrong.length === 0 ? -1 : rng.pick(wrong);
+  } else if (move.type === 'typed') {
+    ok = checkTyped(move.text, { options: q.choices, correct: q.answer!, strict: q.strict, typing: q.typing, aliases: q.aliases }, state.textLevel).right;
+    chosen = ok ? q.answer! : typedOption({ options: q.choices, typing: q.typing }, move.text, state.textLevel);
+  } else if (move.type === 'answer') {
+    chosen = move.index;
+    ok = chosen === q.answer;
+  } else throw new Error('Unerlaubter Zug in Turmbau.');
   const stage = q.stage;
-  const trap = !ok ? q.traps?.[move.index] : undefined;
+  const trap = !ok ? q.traps?.[chosen] : undefined;
   const learned = q.row ? [...state.learned, { row: q.row, seat: actor, ok, ...(trap && trap !== '-' ? { trap } : {}) }] : state.learned;
   const base: Climber = {
     ...c,
@@ -521,10 +559,13 @@ function tick(state: TowerState): MoveResult<TowerState> {
 
 // ---------------------------------------------------------------- Sichten
 
-function maskQuestion(q: TowerQuestion | null): TowerQuestion | null {
+function maskQuestion(q: TowerQuestion | null, typed: boolean): TowerQuestion | null {
   if (!q) return null;
   const { traps: _traps, ...rest } = q;
-  return { ...rest, answer: null };
+  if (!typed) return { ...rest, answer: null };
+  // Beim Tippen verraten die Antworten die Lösung.
+  const { strict: _strict, typing: _typing, aliases: _aliases, ...shown } = rest;
+  return { ...shown, ...typedQuestionFlags({ options: q.choices, correct: q.answer ?? 0, numeric: q.numeric }), choices: [], answer: null };
 }
 
 /** Eigene Frage ohne Lösung; fremde Fragen, Stoff, Schlüssel und fremde Karteikarten bleiben verborgen. */
@@ -533,7 +574,7 @@ export function playerView(state: TowerState, seat: SeatId | 'spectator'): Tower
     ...state,
     pool: [],
     seedKey: '',
-    climbers: state.climbers.map((c) => (c.seat === seat ? { ...c, question: maskQuestion(c.question) } : { ...c, question: null, last: null })),
+    climbers: state.climbers.map((c) => (c.seat === seat ? { ...c, question: maskQuestion(c.question, !!state.typed) } : { ...c, question: null, last: null })),
     learned: state.learned.filter((l) => l.seat === seat),
   };
 }
@@ -542,7 +583,12 @@ export function playerView(state: TowerState, seat: SeatId | 'spectator'): Tower
 export function sampleHidden(view: TowerState, seat: SeatId, rng: Rng): TowerState {
   return {
     ...view,
-    climbers: view.climbers.map((c) => (c.seat === seat && c.question ? { ...c, question: { ...c.question, answer: rng.int(c.question.choices.length) } } : c)),
+    climbers: view.climbers.map((c) => {
+      if (c.seat !== seat || !c.question) return c;
+      // Beim Tippen fehlen auch die Antworten: Platzhalter, aus denen dieselben Tastatur-Hinweise folgen.
+      const choices = view.typed ? (c.question.signs ? ['<', '=', '>'] : ['?']) : c.question.choices;
+      return { ...c, question: { ...c.question, choices, answer: rng.int(choices.length) } };
+    }),
   };
 }
 

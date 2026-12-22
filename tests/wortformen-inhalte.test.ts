@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   answerToolError,
+  isFormTableTool,
   BUB_WORDFORMS_FIELDS,
   checkExactText,
   contentPackCollection,
@@ -56,7 +57,8 @@ function problems(data: LearnPackData, text: string): string[] {
     if (q.wrong.length < 3) out.push(`${q.id}: weniger als drei Falschantworten`);
     if (q.tool && answerToolError(q.tool)) out.push(`${q.id}: ${answerToolError(q.tool)}`);
     if (q.typing && !checkExactText(q.correct.split(' / ')[0]!, q.correct, q.typing)) out.push(`${q.id}: Die Lösung zählt getippt nicht`);
-    if (q.typing && q.correct.split(' / ')[0]!.length > 40) out.push(`${q.id}: zum Tippen zu lang (höchstens 40 Zeichen)`);
+    // Formentabellen tippt man im Werkzeug; abgegeben wird eine Prüfsumme.
+    if (q.typing && !isFormTableTool(q.tool) && q.correct.split(' / ')[0]!.length > 40) out.push(`${q.id}: zum Tippen zu lang (höchstens 40 Zeichen)`);
   }
   return [...new Set(out)];
 }

@@ -1,6 +1,6 @@
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionStem, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionBody, QuestionStem, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
-import { CLASS_LEARN_MIN, challengerOf, classLearningReport, classSize, type ClassMove, type ClassQuestion, type ClassState } from '../rules';
+import { answerMsOf, CLASS_LEARN_MIN, challengerOf, classLearningReport, classSize, type ClassMove, type ClassQuestion, type ClassState } from '../rules';
 import './styles.css';
 
 const LETTERS = 'ABCD';
@@ -144,7 +144,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   }
 
   const isChallenger = me === challenger;
-  const canAnswer = legalMoves.some((m) => m.type === 'answer');
+  const canAnswer = legalMoves.some((m) => m.type === 'answer' || m.type === 'typed');
   const canNext = legalMoves.some((m) => m.type === 'next');
   const jokerAsk = legalMoves.some((m) => m.type === 'joker' && m.kind === 'ask');
   const jokerFifty = legalMoves.some((m) => m.type === 'joker' && m.kind === 'fifty');
@@ -163,7 +163,9 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       : view.phase === 'challenger'
         ? isChallenger
           ? canAnswer
-            ? 'Du bist dran: Antworte oder nutze einen Joker.'
+            ? view.typed
+              ? 'Du bist dran: Tippe deine Antwort.'
+              : 'Du bist dran: Antworte oder nutze einen Joker.'
             : null
           : `${nameOf(seatNames, challenger)} antwortet …`
         : null;
@@ -183,18 +185,23 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       {timed && (
         <div className="egk-time" aria-hidden="true">
           {/* Neu einhängen je Abschnitt, sonst läuft die Animation nicht von vorn. */}
-          <span key={`${view.phase}-${view.round}`} style={{ animationDuration: `${view.answerMs}ms` }} />
+          <span key={`${view.phase}-${view.round}`} style={{ animationDuration: `${answerMsOf(view)}ms` }} />
         </div>
       )}
       <ScoreBoard view={view} names={seatNames} />
 
-      <QuestionStem
+      <QuestionBody
         question={question.text}
         image={question.image}
         compact
         textClassName="egk-question"
         speaking={!isReveal && speech.part === 0}
         speakButton={speechParts && <SpeakButton speak={speech.speak} label={isReveal ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
+        typed={
+          view.typed && canAnswer && !isReveal
+            ? { questionKey: question.id, tool: question.tool, form: question.form, hint: question.hint, signs: question.signs, numeric: question.numeric, words: question.words, onSubmit: (text) => onMove({ type: 'typed', text }) }
+            : null
+        }
       />
       {me !== null && view.behind[me] && view.phase !== 'reveal' && (
         <p className="egk-catchup" role="status">
@@ -213,7 +220,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         speakingCorrect={revealKind === 'correct'}
       />
 
-      {isChallenger && view.phase === 'challenger' && (
+      {isChallenger && view.phase === 'challenger' && !view.typed && (
         <div className="egk-jokers" role="group" aria-label="Joker">
           <button type="button" className="egk-joker bub-game-button" disabled={!jokerAsk} onClick={() => onMove({ type: 'joker', kind: 'ask' })}>
             <span aria-hidden="true">👥</span> Klasse fragen

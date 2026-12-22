@@ -9,8 +9,15 @@
  * mit den eigenen Antworten.
  */
 import {
+  answerModeOptions,
+  answerTimeFactor,
+  checkTyped,
   decodeLearnOption,
+  isTypedText,
   learnOptionSpec,
+  typedFieldsOf,
+  typedQuestionFlags,
+  typedSettingOf,
   randomGroups,
   Rng,
   stemFromChoice,
@@ -25,6 +32,10 @@ import {
   type PrepareContext,
   type Result,
   type SeatId,
+  type BotLevel,
+  type TextTolerance,
+  type TypedFields,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 import { meta } from './meta';
@@ -35,7 +46,7 @@ export const RELAY_GROUP_MAX = 4;
 const DEFAULT_GOAL = 12;
 const DEFAULT_COUNT = 30;
 
-export interface RelayQuestion {
+export interface RelayQuestion extends TypedFields {
   id: string;
   text: string;
   /** Vier Antworten; in der Sicht nur die eigenen (sonst null), bei der Auflösung alle. */
@@ -47,6 +58,10 @@ export interface RelayQuestion {
   image?: string;
   /** Karteikarte bei eigenem Lernstoff (#793). */
   row?: string;
+  /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
+  signs?: boolean;
+  numeric?: boolean;
+  words?: boolean;
 }
 
 export interface RelayGroup {
@@ -78,36 +93,54 @@ export interface RelayState {
   deal: (number[] | null)[];
   winner: number | null;
   over: boolean;
+  /**
+   * Antworten tippen statt wählen (#2216): Je Frage sieht ein Mitglied (`writerOf`) nur die Eingabe, die anderen sehen die Frage
+   * und lesen sie vor. Antworten zum Verteilen gibt es dann nicht.
+   */
+  typed?: boolean;
+  textLevel?: TextTolerance;
   /** Eigener Lernstoff: je beantwortete Frage die Karteikarte, die Plätze der Gruppe und ob sie saß. */
   learned?: { row: string; seats: SeatId[]; sure: boolean }[];
 }
 
-export type RelayMove = { type: 'pick'; option: number } | { type: 'next' };
+export type RelayMove =
+  | { type: 'pick'; option: number }
+  | { type: 'typed'; text: string }
+  /** Bots beim Tippen (#2216): Sie kennen die Frage nicht; die Regeln würfeln. */
+  | { type: 'quizBot'; level: BotLevel }
+  | { type: 'next' };
+
+/** Wer beim Tippen die Antwort eingibt: reihum durch die Gruppe. */
+export const writerOf = (group: Pick<RelayGroup, 'members' | 'step'>): SeatId => group.members[group.step % group.members.length]!;
+
+/** So oft trifft ein Bot beim Tippen: wie beim Raten einer von vier Antworten. */
+const BOT_TYPED_KNOWS = 0.25;
 
 // ---------------------------------------------------------------- Fragen
 
 /** Wandelt Lernstoff der Art `choice` in Fragen mit vier verschiedenen Antworten um. */
-export function relayQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng): RelayQuestion[] {
+export function relayQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng, typed = false): RelayQuestion[] {
   const out: RelayQuestion[] = [];
-  for (const item of items) {
+  for (const item of itemsForAnswerMode(items, typed, RELAY_LEARN_MIN)) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
     const stem = stemFromChoice(item);
-    if ((!stem.question.trim() && !stem.image) || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
-    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, stem.id, stem.image));
+    // Beim Tippen braucht es keine vier Antworten (z. B. „<“, „=“, „>“).
+    if ((!stem.question.trim() && !stem.image) || (!typed && answers.length !== 4) || answers.some((a) => !a) || new Set(answers).size !== answers.length) continue;
+    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, stem.id, stem.image, typed ? typedFieldsOf(stem) : {}));
   }
   return out;
 }
 
-function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, row?: string, image?: string): RelayQuestion {
-  const order = rng.shuffle([0, 1, 2, 3]);
-  return { id, text, options: order.map((i) => answers[i]!), correct: order.indexOf(0), info, ...(row ? { row } : {}), ...(image ? { image } : {}) };
+function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, row?: string, image?: string, fields: TypedFields = {}): RelayQuestion {
+  const order = rng.shuffle(answers.map((_, i) => i));
+  return { id, text, options: order.map((i) => answers[i]!), correct: order.indexOf(0), info, ...(row ? { row } : {}), ...(image ? { image } : {}), ...fields };
 }
 
 function pickPool(options: Options, rng: Rng): RelayQuestion[] {
   const count = Math.max(RELAY_LEARN_MIN, Number(options.count ?? DEFAULT_COUNT) || DEFAULT_COUNT);
   const decoded = decodeLearnOption(options.lern, RELAY_LEARN_MIN);
   if (decoded?.kind === 'choice') {
-    const own = relayQuestionsFromLearn(decoded.items as ChoiceItem[], rng);
+    const own = relayQuestionsFromLearn(decoded.items as ChoiceItem[], rng, !!typedSettingOf(options).typed);
     if (own.length >= RELAY_LEARN_MIN) return rng.shuffle(own).slice(0, count);
   }
   if (!hasQuestionCatalog()) throw new Error('Teamstaffel: Fragenkatalog nicht geladen');
@@ -152,6 +185,7 @@ export const options: OptionSpec[] = [
     default: String(DEFAULT_COUNT),
   },
   learnOptionSpec(['choice'], RELAY_LEARN_MIN),
+  ...answerModeOptions('Ein Mitglied tippt, die anderen lesen ihm die Frage vor.'),
 ];
 
 const current = (state: RelayState, group: RelayGroup): RelayQuestion | null => (group.phase === 'done' ? null : (state.pool[group.order[group.step]!] ?? null));
@@ -181,8 +215,9 @@ function setup(seats: number, opts: Options, seed: string): RelayState {
     deal: new Array(seats).fill(null),
     winner: null,
     over: false,
+    ...typedSettingOf(opts),
   };
-  base.groups.forEach((group, g) => dealGroup(base, group, g, base.deal));
+  if (!base.typed) base.groups.forEach((group, g) => dealGroup(base, group, g, base.deal));
   return base;
 }
 
@@ -192,12 +227,18 @@ function legalMoves(state: RelayState, actor: Actor): RelayMove[] {
   if (!group) return [];
   if (group.phase === 'feedback') return [{ type: 'next' }];
   if (group.phase !== 'ask') return [];
+  // Getippt: ein Beispielzug, erlaubt ist jeder kurze Text (isLegal).
+  if (state.typed) return actor === writerOf(group) ? [{ type: 'typed', text: '?' }] : [];
   return (state.deal[actor] ?? []).map((option) => ({ type: 'pick' as const, option }));
 }
 
 function isLegal(state: RelayState, actor: Actor, move: RelayMove): boolean {
   if (!move || typeof move !== 'object') return false;
   if (move.type === 'next') return legalMoves(state, actor).some((m) => m.type === 'next');
+  if (move.type === 'typed' || move.type === 'quizBot') {
+    if (!state.typed || !legalMoves(state, actor).some((m) => m.type === 'typed')) return false;
+    return move.type === 'typed' ? isTypedText(move.text) : ['easy', 'medium', 'hard'].includes(move.level);
+  }
   return move.type === 'pick' && legalMoves(state, actor).some((m) => m.type === 'pick' && m.option === move.option);
 }
 
@@ -212,10 +253,14 @@ function applyMove(state: RelayState, actor: Actor, move: RelayMove): MoveResult
   const next: RelayState = { ...state, groups: state.groups.map((g) => ({ ...g })), deal: [...state.deal], ...(state.learned ? { learned: [...state.learned] } : {}) };
   const group = next.groups[index]!;
   const events: GameEvent[] = [];
-  if (move.type === 'pick') {
+  if (move.type !== 'next') {
     const question = current(state, group)!;
-    const ok = move.option === question.correct;
-    group.pick = { seat, option: move.option, ok };
+    let option: number;
+    if (move.type === 'typed') option = checkTyped(move.text, question as RelayQuestion & { options: string[] }, state.textLevel).option;
+    else if (move.type === 'quizBot') option = Rng.fromSeed(state.seed, `bot:${index}:${group.step}`).chance(BOT_TYPED_KNOWS) ? question.correct : -1;
+    else option = move.option;
+    const ok = option === question.correct;
+    group.pick = { seat, option, ok };
     group.phase = 'feedback';
     group.streak = ok ? group.streak + 1 : 0;
     group.best = Math.max(group.best, group.streak);
@@ -244,10 +289,29 @@ function applyMove(state: RelayState, actor: Actor, move: RelayMove): MoveResult
     }
   } else {
     group.phase = 'ask';
-    dealGroup(next, group, index, next.deal);
+    if (!next.typed) dealGroup(next, group, index, next.deal);
     events.push({ type: 'nextQuestion', group: index });
   }
   return { state: next, events };
+}
+
+/**
+ * Offene Frage beim Tippen: Wer tippt, sieht nur die Eingabe (mit Werkzeug), die übrigen Mitglieder nur die Frage. So muss
+ * weiterhin gesprochen werden. Wer allein in der Gruppe ist, sieht beides. Nie dabei: Antworten, Lösung, Erklärung, Alternativen.
+ */
+function typedViewOf(q: RelayQuestion, group: RelayGroup, seat: SeatId): RelayQuestion {
+  const writes = seat === writerOf(group);
+  const reads = !writes || group.members.length === 1;
+  const flags = typedQuestionFlags(q as RelayQuestion & { options: string[] });
+  return {
+    id: q.id,
+    text: reads ? q.text : '',
+    options: [],
+    correct: -1,
+    info: '',
+    ...(reads && q.image ? { image: q.image } : {}),
+    ...(writes ? { ...(q.tool ? { tool: q.tool } : {}), ...(q.form ? { form: q.form } : {}), ...(q.hint ? { hint: q.hint } : {}), ...flags } : {}),
+  };
 }
 
 function playerView(state: RelayState, seat: SeatId | 'spectator'): RelayState {
@@ -260,7 +324,9 @@ function playerView(state: RelayState, seat: SeatId | 'spectator'): RelayState {
     seed: '',
     pool: state.pool.map((q, i) =>
       q && i === cur
-        ? { ...q, correct: feedback ? q.correct : -1, options: q.options.map((option, k) => (feedback || (seat !== 'spectator' && state.deal[seat]?.includes(k)) ? option : null)) }
+        ? state.typed && !feedback
+          ? typedViewOf(q, group!, seat as SeatId)
+          : { ...q, correct: feedback ? q.correct : -1, options: q.options.map((option, k) => (feedback || (seat !== 'spectator' && state.deal[seat]?.includes(k)) ? option : null)) }
         : null,
     ),
     deal: state.deal.map((hand, i) => (i === seat ? hand : null)),
@@ -282,6 +348,8 @@ function result(state: RelayState): Result | null {
 
 function describeMove(view: RelayState, move: RelayMove): string {
   if (move.type === 'next') return 'Weiter zur nächsten Frage';
+  if (move.type === 'typed') return `Antwort „${move.text}“ für die Gruppe geben`;
+  if (move.type === 'quizBot') return 'Bot antwortet';
   const text = view.pool.find((q) => q)?.options[move.option];
   return text ? `Antwort „${text}“ für die Gruppe geben` : `Antwort ${move.option + 1} für die Gruppe geben`;
 }
@@ -291,13 +359,15 @@ const relayBot: BotDefinition<RelayState, RelayMove> = {
   id: 'team-relay-bot',
   name: 'Ratefuchs',
   levels: ['easy', 'medium', 'hard'],
-  chooseMove({ view, seat, rng }) {
+  chooseMove({ view, seat, level, rng }) {
     const group = view.groups[view.groupOf[seat]!];
     if (!group || group.phase === 'feedback') return { type: 'next' };
+    if (view.typed) return { type: 'quizBot', level };
     const hand = view.deal[seat] ?? [0];
     return { type: 'pick', option: hand[rng.int(hand.length)]! };
   },
-  delayMs: ({ move, rng }) => (move.type === 'next' ? 3000 + rng.next() * 4000 : 25_000 + rng.next() * 20_000),
+  delayMs: ({ view, move, rng }) =>
+    move.type === 'next' ? 3000 + rng.next() * 4000 : (25_000 + rng.next() * 20_000) * answerTimeFactor(view.pool.find((q) => q)?.tool, !!view.typed),
 };
 
 export const gameModule: GameModule<RelayState, RelayMove> = {

@@ -4,14 +4,18 @@
  */
 import type { TileObject } from '@brett-und-blatt/engine';
 import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
-import { useMemo, useState } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useMemo, useRef, useState } from 'react';
+import { CanvasTexture, SRGBColorSpace, type Group } from 'three';
 import type { Vec3 } from './layout';
 import { mathToPlain } from '@brett-und-blatt/engine';
 
 const GOLD = '#e6b450';
 export const BENCH_Z = 0.4;
 export const BENCH_STEP = 0.09;
+/** Dauer, in der ein Plättchen an seinen neuen Platz gleitet (s). */
+const GLIDE_S = 0.35;
+const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Plättchen i von n in der Bank (Tischkoordinaten) und seine Neigung. */
 export function benchSlot(i: number, n: number): { position: Vec3; rotation: Vec3 } {
@@ -142,6 +146,44 @@ function ModelTile({ tile, size, glow }: { tile: TileObject; size: number; glow:
   );
 }
 
+/** Ring unter einem Stein oder Plättchen: „Hier war der letzte Zug.“ */
+export function LastMark({ size, y = 0.0008 }: { size: number; y?: number }) {
+  return (
+    <mesh position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[size * 0.5, size * 0.66, 32]} />
+      <meshBasicMaterial color="#7fd1ff" transparent opacity={0.85} toneMapped={false} depthWrite={false} />
+    </mesh>
+  );
+}
+
+/**
+ * Ein Plättchen, dessen Platz sich ändert, gleitet im flachen Bogen dorthin statt zu springen. Die Lage setzt
+ * nur diese Bewegung, damit ein neues Zeichnen sie nicht überschreibt.
+ */
+function useGlide(target: Vec3) {
+  const ref = useRef<Group>(null);
+  const start = useRef<Vec3>(target).current;
+  const from = useRef<Vec3>(target);
+  const to = useRef<Vec3>(target);
+  const k = useRef(1);
+  useFrame((_, delta) => {
+    const g = ref.current;
+    if (!g) return;
+    if (to.current[0] !== target[0] || to.current[1] !== target[1] || to.current[2] !== target[2]) {
+      from.current = [g.position.x, g.position.y, g.position.z];
+      to.current = target;
+      k.current = reducedMotion() ? 1 : 0;
+      if (k.current === 1) g.position.set(...target);
+    }
+    if (k.current >= 1) return;
+    k.current = Math.min(1, k.current + Math.min(delta, 0.1) / GLIDE_S);
+    const ease = 1 - Math.pow(1 - k.current, 3);
+    const [a, b] = [from.current, to.current];
+    g.position.set(a[0] + (b[0] - a[0]) * ease, a[1] + (b[1] - a[1]) * ease + Math.sin(ease * Math.PI) * 0.025, a[2] + (b[2] - a[2]) * ease);
+  });
+  return { ref, start };
+}
+
 /** Ein Plättchen flach in der Ebene; Unterkante bei y = 0. `size`: Kantenlänge bzw. Durchmesser. */
 export function TileMesh({ tile, size, position, rotation, lit = false, selected = false, onPress, hover }: { tile: TileObject; size: number; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
@@ -149,9 +191,11 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
   const domino = tile.shape === 'domino';
   const glow = lit || on || selected || tile.mark === 'win';
   const r = size / 2;
+  const glide = useGlide(position);
   return (
     <group
-      position={position}
+      ref={glide.ref}
+      position={glide.start}
       rotation={rotation}
       scale={on && onPress ? 1.08 : 1}
       onClick={
@@ -171,6 +215,7 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
       onPointerOut={() => setOn(false)}
       userData={{ label: tile.description ?? tile.label }}
     >
+      {tile.mark === 'last' && <LastMark size={size} />}
       {hex && tile.model ? (
         <ModelTile tile={tile} size={size} glow={glow} />
       ) : hex ? (

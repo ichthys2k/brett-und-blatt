@@ -1,4 +1,4 @@
-import type { AnyGameModule, GameInfo } from '@brett-und-blatt/engine';
+import { baseGameId, derivedQuizInfo, quizEligible, withQuiz, type AnyGameModule, type GameInfo } from '@brett-und-blatt/engine';
 import { GAME_SERVER } from './server';
 
 /*
@@ -12,12 +12,21 @@ const ruleFiles = import.meta.glob<AnyGameModule>('../../../../packages/games/*/
 /** Ordner eines Spiels, z. B. „../../../../packages/games/tic-tac-toe“. */
 export const gameFolders = new Map(Object.entries(metaFiles).map(([path, info]) => [info.id, path.replace(/\/src\/meta\.ts$/, '')]));
 
-export const gameInfos: GameInfo[] = Object.values(metaFiles).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+/** Die Spiele selbst und zu jedem passenden die Fassung „Mit Fragen“ (#2216, `quiz-<id>`, ohne eigenes Paket). */
+export const gameInfos: GameInfo[] = [...Object.values(metaFiles), ...Object.values(metaFiles).filter(quizEligible).map(derivedQuizInfo)].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
+/** Ist das eine abgeleitete Quiz-Fassung? Dann gibt es Regeln und Oberfläche nur im Grundspiel. */
+export const isDerivedGame = (gameId: string): boolean => !gameFolders.has(gameId) && gameFolders.has(baseGameId(gameId)) && gameInfos.some((g) => g.id === gameId);
 
 const loaded = new Map<string, Promise<AnyGameModule>>();
 
 export function loadRules(gameId: string): Promise<AnyGameModule> {
   let promise = loaded.get(gameId);
+  if (!promise && isDerivedGame(gameId)) {
+    promise = loadRules(baseGameId(gameId)).then((module) => withQuiz(module) as AnyGameModule);
+    promise.catch(() => loaded.delete(gameId));
+    loaded.set(gameId, promise);
+  }
   if (!promise) {
     const loader = ruleFiles[`${gameFolders.get(gameId)}/src/index.ts`];
     promise = (loader ? loader() : Promise.reject(new Error(`Unbekanntes Spiel: ${gameId}`))).then(
