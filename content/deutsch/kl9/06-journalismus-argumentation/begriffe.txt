@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl9-06-begriffe","name":"Deutsch Klasse 9 – Zeitung und Argument (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-06:b-lead	Brett & Blatt::Deutsch::Zeitung und Argument	Lead	Kurzer, oft hervorgehobener Einstieg eines Zeitungsartikels mit den wichtigsten Angaben.	Anfang<br>Nachricht<br>W-Fragen<br>Zusammenfassung	Er steht zwischen Überschrift und Haupttext		Vorspann	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-reportage	Brett & Blatt::Deutsch::Zeitung und Argument	Reportage	Anschaulicher Erlebnisbericht vom Ort des Geschehens, mit Eindrücken und Stimmen.	vor Ort<br>erleben<br>Reporter<br>Szene	Die Leserschaft soll sich wie dabei fühlen			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-feature	Brett & Blatt::Deutsch::Zeitung und Argument	Feature	Journalistische Form, die ein allgemeines Thema an Einzelfällen anschaulich macht und erklärt.	Beispiel<br>Einzelfall<br>Hintergrund<br>anschaulich	Ein englisches Wort			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:b-leserbrief	Brett & Blatt::Deutsch::Zeitung und Argument	Leserbrief	Zuschrift aus dem Publikum, in der jemand zu einem Beitrag oder Thema Stellung nimmt.	Meinung<br>Redaktion<br>schreiben<br>Zeitung	Er kommt nicht von den Journalisten selbst			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-rezension	Brett & Blatt::Deutsch::Zeitung und Argument	Rezension	Prüfende Besprechung eines Werks, etwa eines Romans oder Konzerts, mit einem Urteil.	Buch<br>Film<br>Kritik<br>Theater	Sie hilft bei der Wahl, was man lesen oder sehen möchte		Kritik<br>Besprechung<br>Buchbesprechung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-essay	Brett & Blatt::Deutsch::Zeitung und Argument	Essay	Freier, geistreicher Text, der ein Thema persönlich und aus mehreren Blickwinkeln bedenkt.	Gedanken<br>subjektiv<br>Nachdenken<br>offen	Das Wort bedeutet ursprünglich „Versuch“			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-06:b-ressort	Brett & Blatt::Deutsch::Zeitung und Argument	Ressort	Fachabteilung einer Redaktion, zuständig für ein bestimmtes Themengebiet.	Politik<br>Sport<br>Zeitung<br>Teil	Das Wort stammt aus dem Französischen			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-impressum	Brett & Blatt::Deutsch::Zeitung und Argument	Impressum	Pflichtangabe in einer Veröffentlichung, die Verlag und Verantwortliche nennt.	Verlag<br>Verantwortung<br>Adresse<br>Zeitung	Man findet es meist klein gedruckt			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-schlagzeile	Brett & Blatt::Deutsch::Zeitung und Argument	Schlagzeile	Große, auffällige Überschrift eines Artikels, die Aufmerksamkeit wecken soll.	Überschrift<br>Titelseite<br>groß<br>fett	Sie fällt am Kiosk zuerst ins Auge		Headline<br>Überschrift	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-layout	Brett & Blatt::Deutsch::Zeitung und Argument	Layout	Gestalterische Anordnung von Texten, Bildern und Überschriften auf einer Seite.	Seite<br>Spalten<br>Gestaltung<br>Bild	Ein englisches Wort		Seitenlayout<br>Seitengestaltung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-these	Brett & Blatt::Deutsch::Zeitung und Argument	These	Strittiger Satz, für den man in einer Debatte Gründe anführt.	Behauptung<br>Argument<br>Meinung<br>beweisen	Sie steht am Anfang der Argumentation		Behauptung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-aufmacher	Brett & Blatt::Deutsch::Zeitung und Argument	Aufmacher	Wichtigster, groß herausgestellter Beitrag auf der ersten Seite.	Titelseite<br>Schlagzeile<br>Foto<br>wichtig	Er soll zum Kauf verlocken		Leitgeschichte	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:b-stuetzung	Brett & Blatt::Deutsch::Zeitung und Argument	Stützung	Zusätzliche Absicherung einer Schlussregel, zum Beispiel durch Zahlen, Forschung oder Gesetze.	Toulmin<br>Regel<br>Beweis<br>absichern	Im Englischen heißt sie „backing“			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-06:b-synthese	Brett & Blatt::Deutsch::Zeitung und Argument	Synthese	Abschließende Verbindung gegensätzlicher Positionen zu einem eigenen Urteil.	These<br>Gegenseite<br>Schluss<br>Erörterung	Aus zwei Seiten wird etwas Drittes			fach::deutsch klasse::9 niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-01-paare","name":"Deutsch Klasse 9 – Komplexe Sätze (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-01:p-falls	Brett & Blatt::Deutsch::Komplexe Sätze	Nebensatz mit „falls“	konditional	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:p-obwohl	Brett & Blatt::Deutsch::Komplexe Sätze	Nebensatz mit „obwohl“	konzessiv	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:p-damit	Brett & Blatt::Deutsch::Komplexe Sätze	Nebensatz mit „damit“	final	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:p-weil	Brett & Blatt::Deutsch::Komplexe Sätze	Nebensatz mit „weil“	kausal	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-nachdem	Brett & Blatt::Deutsch::Komplexe Sätze	Nebensatz mit „nachdem“	temporal	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-indem	Brett & Blatt::Deutsch::Komplexe Sätze	Nebensatz mit „indem“	modal	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-wo	Brett & Blatt::Deutsch::Komplexe Sätze	„wo die Straße endet“ in „Er wartet, wo die Straße endet“	lokal	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-reihe	Brett & Blatt::Deutsch::Komplexe Sätze	„Er kam, er sah, er ging.“	Parataxe	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:p-gefuege	Brett & Blatt::Deutsch::Komplexe Sätze	„Als er kam, sah er, dass niemand da war.“	Hypotaxe	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:p-apposition	Brett & Blatt::Deutsch::Komplexe Sätze	„ein Arzt“ in „Herr Roth, ein Arzt, hilft“	Apposition	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-adverbattr	Brett & Blatt::Deutsch::Komplexe Sätze	„oben“ in „das Zimmer oben“	Adverbattribut	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-inf	Brett & Blatt::Deutsch::Komplexe Sätze	„zu gewinnen“ in „die Chance zu gewinnen“	Infinitivgruppe	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-rel	Brett & Blatt::Deutsch::Komplexe Sätze	„die ich meine“ in „die Stadt, die ich meine“	Relativsatz	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-gen	Brett & Blatt::Deutsch::Komplexe Sätze	„des Sommers“ in „die Hitze des Sommers“	Genitivattribut	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-praepattr	Brett & Blatt::Deutsch::Komplexe Sätze	„aus Holz“ in „die Kiste aus Holz“	Präpositionalattribut	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:p-partizip	Brett & Blatt::Deutsch::Komplexe Sätze	„lachende“ in „das lachende Kind“	Partizip als Attribut	fach::deutsch klasse::9 niveau::m niveau::e

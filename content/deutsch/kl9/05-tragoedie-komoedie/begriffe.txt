@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl9-05-begriffe","name":"Deutsch Klasse 9 – Dramenformen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-05:b-tragoedie	Brett & Blatt::Deutsch::Dramenformen	Tragödie	Ernstes Bühnenstück, in dem die Hauptfigur scheitert und das unglücklich endet.	Ende<br>Unglück<br>Theater<br>ernst<br>Komödie	Das Wort stammt aus dem Griechischen		Trauerspiel	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-komoedie	Brett & Blatt::Deutsch::Dramenformen	Komödie	Heiteres Bühnenstück mit gutem Ausgang, das zum Lachen reizen will.	Lachen<br>Theater<br>lustig<br>Witz<br>Tragödie	Das Gegenstück ist das ernste Drama		Lustspiel	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-tragikomoedie	Brett & Blatt::Deutsch::Dramenformen	Tragikomödie	Bühnenwerk, das Ernstes und Heiteres so eng verbindet, dass Lachen und Mitgefühl zusammenkommen.	Lachen<br>Weinen<br>Mischung<br>ernst<br>heiter	Eine Mischform zweier Gattungen			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:b-katharsis	Brett & Blatt::Deutsch::Dramenformen	Katharsis	Reinigende Wirkung auf das Publikum, die nach Aristoteles durch Mitleid und Furcht entsteht.	Aristoteles<br>Furcht<br>Mitleid<br>Gefühl<br>Reinigung	Griechisches Fremdwort mit th			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:b-dilemma	Brett & Blatt::Deutsch::Dramenformen	Dilemma	Zwangslage, in der jede von zwei Möglichkeiten Nachteile oder Schuld bringt.	Wahl<br>Zwickmühle<br>zwei<br>Entscheidung<br>Pflicht	Man sagt auch, jemand sitzt in der Klemme		Zwickmühle	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-konflikt	Brett & Blatt::Deutsch::Dramenformen	zentraler Konflikt	Wichtigster Widerspruch oder Streit, um den sich das ganze Stück dreht.	Streit<br>Gegner<br>Problem<br>Mitte<br>Drama	Alle anderen Geschehnisse hängen damit zusammen		Hauptkonflikt	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-motiv	Brett & Blatt::Deutsch::Dramenformen	Handlungsmotiv	Beweggrund, der eine Figur zu ihrem Tun treibt, etwa Rache oder Liebe.	Grund<br>warum<br>Rache<br>Figur<br>Ziel	Man fragt danach mit warum		Beweggrund<br>Motiv	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-haupttext	Brett & Blatt::Deutsch::Dramenformen	Haupttext	Alles, was die Figuren eines Dramas laut sprechen.	Figuren<br>Rede<br>sagen<br>Dialog<br>Nebentext	Er wird auf der Bühne gehört			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-nebentext	Brett & Blatt::Deutsch::Dramenformen	Nebentext	Angaben in einem Drama, die nicht gesprochen werden, etwa Sprechernamen und Spielhinweise.	Regie<br>Klammern<br>Verzeichnis<br>nicht gesprochen<br>Haupttext	Er steht oft kursiv gedruckt			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-untertext	Brett & Blatt::Deutsch::Dramenformen	Untertext	Das, was eine Figur meint oder fühlt, aber nicht offen ausspricht.	zwischen den Zeilen<br>verborgen<br>gemeint<br>Gefühl<br>schweigen	Man liest ihn zwischen den Zeilen			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:b-sprechakt	Brett & Blatt::Deutsch::Dramenformen	Sprechakt	Handlung, die man durch eine Äußerung ausführt, etwa drohen, bitten oder versprechen.	sagen<br>tun<br>Versprechen<br>Drohung<br>Satz	Reden ist hier zugleich Tun		Sprechhandlung	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:b-inszenierung	Brett & Blatt::Deutsch::Dramenformen	Inszenierung	Umsetzung eines Stücks auf der Bühne, bei der die Regie ihre Deutung zeigt.	Regie<br>Aufführung<br>Bühne<br>Proben<br>Theater	Ein Regieteam erarbeitet sie in Proben			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-situationskomik	Brett & Blatt::Deutsch::Dramenformen	Situationskomik	Lustige Wirkung, die aus einer verzwickten oder peinlichen Lage entsteht.	Lage<br>Zufall<br>lachen<br>Versteck<br>Verwechslung	Nicht die Worte bringen hier zum Lachen			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:b-charakterkomik	Brett & Blatt::Deutsch::Dramenformen	Charakterkomik	Lustige Wirkung, die aus einer übertriebenen Eigenschaft einer Figur entsteht.	Wesen<br>Geiz<br>Eitelkeit<br>Figur<br>lachen	Ein eingebildeter Kranker ist ein Beispiel			fach::deutsch klasse::9 niveau::g niveau::m niveau::e

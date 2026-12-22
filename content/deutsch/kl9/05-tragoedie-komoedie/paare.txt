@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-05-paare","name":"Deutsch Klasse 9 – Dramenformen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-05:p-krug	Brett & Blatt::Deutsch::Dramenformen	Lustspiel von Kleist um einen Dorfrichter	Der zerbrochne Krug	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:p-antigone	Brett & Blatt::Deutsch::Dramenformen	Tragödie von Sophokles um eine verbotene Bestattung	Antigone	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:p-minna	Brett & Blatt::Deutsch::Dramenformen	Lustspiel von Lessing um Major von Tellheim	Minna von Barnhelm	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:p-stuart	Brett & Blatt::Deutsch::Dramenformen	Trauerspiel von Schiller um zwei Königinnen	Maria Stuart	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:p-sommernacht	Brett & Blatt::Deutsch::Dramenformen	Komödie von Shakespeare mit Elfen im Wald	Ein Sommernachtstraum	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:p-romeo	Brett & Blatt::Deutsch::Dramenformen	Tragödie von Shakespeare um zwei Liebende aus Verona	Romeo und Julia	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-geizige	Brett & Blatt::Deutsch::Dramenformen	Komödie von Molière um den alten Harpagon	Der Geizige	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:p-beispiel-nebentext	Brett & Blatt::Deutsch::Dramenformen	(Er tritt ans Fenster.)	Nebentext	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-beispiel-haupttext	Brett & Blatt::Deutsch::Dramenformen	Der gesprochene Satz „Ich gehe jetzt.“	Haupttext	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-beispiel-untertext	Brett & Blatt::Deutsch::Dramenformen	„Schön für dich“ – gemeint ist Neid	Untertext	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-beispiel-vorwurf	Brett & Blatt::Deutsch::Dramenformen	„Du hast schon wieder alles liegen lassen!“	Vorwurf	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-beispiel-entschuldigung	Brett & Blatt::Deutsch::Dramenformen	„Es tut mir leid, das war mein Fehler.“	Entschuldigung	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-beispiel-warnung	Brett & Blatt::Deutsch::Dramenformen	„Vorsicht, die Stufe ist locker!“	Warnung	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-motiv-ehrgeiz	Brett & Blatt::Deutsch::Dramenformen	Eine Figur will um jeden Preis Königin werden	Ehrgeiz	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-motiv-eifersucht	Brett & Blatt::Deutsch::Dramenformen	Eine Figur fürchtet, die Liebe an jemand anderen zu verlieren	Eifersucht	fach::deutsch klasse::9 niveau::g niveau::m niveau::e

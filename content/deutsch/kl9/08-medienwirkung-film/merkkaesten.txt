@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl9-08-merkkaesten","name":"Deutsch Klasse 9 – Medien kritisch (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-08:mk-funktionen	Brett & Blatt::Deutsch::Medien kritisch	Medien sollen informieren, unterhalten, zur {{c1::Meinungsbildung}} beitragen und die Politik {{c2::kontrollieren::welche Tätigkeit?}}.	Aufgaben der Medien	Eine Reportage über marode Schulen kann eine Debatte im Gemeinderat auslösen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:mk-manipulation	Brett & Blatt::Deutsch::Medien kritisch	Wer {{c1::manipuliert}}, beeinflusst andere, ohne dass sie die {{c2::Absicht}} durchschauen sollen.	Verdeckte Lenkung	Ein passend beschnittenes Foto kann eine kleine Gruppe groß wirken lassen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:mk-einstellung	Brett & Blatt::Deutsch::Medien kritisch	Eine Einstellung reicht von einem {{c1::Schnitt}} zum nächsten; mehrere zusammengehörige Einstellungen bilden eine {{c2::Sequenz}}.	Bausteine eines Films	Eine Verfolgungsjagd besteht oft aus Dutzenden kurzer Einstellungen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:mk-montage	Brett & Blatt::Deutsch::Medien kritisch	Die {{c1::Montage}} ordnet die Aufnahmen an; {{c2::kurze::kurze oder lange?}} Einstellungen wirken meist hektisch.	Wirkung der Anordnung	Lange, ruhige Einstellungen lassen Zeit zum Betrachten.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:mk-protokoll	Brett & Blatt::Deutsch::Medien kritisch	Das Filmprotokoll notiert jede {{c1::Einstellung}} mit Dauer, Bildinhalt und {{c2::Ton}}.	Filmanalyse	So lässt sich belegen, wie eine Szene auf das Publikum wirkt.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:mk-geschichte	Brett & Blatt::Deutsch::Medien kritisch	Mit dem {{c1::Buchdruck}} wurden Flugblätter möglich, mit der {{c2::Digitalisierung}} kann fast jeder weltweit veröffentlichen.	Wandel der Medien	Jede neue Technik beschleunigte die Verbreitung von Nachrichten.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:mk-konstrukt	Brett & Blatt::Deutsch::Medien kritisch	Medien bilden die Wirklichkeit nicht einfach ab: Durch {{c1::Auswahl}} und Gestaltung entsteht eine eigene {{c2::Darstellung::Ergebnis}}.	Medienbilder	Schon der Standort der Kamera entscheidet, was man sieht.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:mk-daten	Brett & Blatt::Deutsch::Medien kritisch	Personalisierte Werbung nutzt gesammelte {{c1::Daten}}; ein langes {{c2::Passwort}} schützt ein Benutzerkonto besser als ein kurzes.	Im Netz aufpassen	Weniger preiszugeben erschwert das Erstellen genauer Profile.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e

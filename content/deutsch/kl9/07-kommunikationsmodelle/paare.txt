@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-07-paare","name":"Deutsch Klasse 9 – Modelle der Kommunikation (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-07:p-buehler	Brett & Blatt::Deutsch::Modelle der Kommunikation	Karl Bühler	Organonmodell	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:p-svt	Brett & Blatt::Deutsch::Modelle der Kommunikation	Friedemann Schulz von Thun	Vier-Seiten-Modell	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:p-watz	Brett & Blatt::Deutsch::Modelle der Kommunikation	Paul Watzlawick	Fünf Axiome	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:p-symbol	Brett & Blatt::Deutsch::Modelle der Kommunikation	Darstellung (Bühler)	Symbol	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:p-symptom	Brett & Blatt::Deutsch::Modelle der Kommunikation	Ausdruck (Bühler)	Symptom	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:p-signal	Brett & Blatt::Deutsch::Modelle der Kommunikation	Appell (Bühler)	Signal	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:p-wetter	Brett & Blatt::Deutsch::Modelle der Kommunikation	Wettervorhersage	Information	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-07:p-werbung	Brett & Blatt::Deutsch::Modelle der Kommunikation	Werbeanzeige	Appell	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-07:p-witz	Brett & Blatt::Deutsch::Modelle der Kommunikation	Witzesammlung	Unterhaltung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-07:p-vertrag	Brett & Blatt::Deutsch::Modelle der Kommunikation	Mietvertrag	Regulierung	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-07:p-gruss	Brett & Blatt::Deutsch::Modelle der Kommunikation	Geburtstagsgruß	Kontaktpflege	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-07:p-lyrik	Brett & Blatt::Deutsch::Modelle der Kommunikation	Gedicht	Ästhetische Wirkung	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-07:p-bewerbung	Brett & Blatt::Deutsch::Modelle der Kommunikation	Bewerbungsschreiben	Selbstdarstellung	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-07:p-sachohr	Brett & Blatt::Deutsch::Modelle der Kommunikation	„Ist das wahr?“	Sachohr	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-07:p-selbstohr	Brett & Blatt::Deutsch::Modelle der Kommunikation	„Was ist das für ein Mensch?“	Selbstkundgabeohr	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-07:p-bezohr	Brett & Blatt::Deutsch::Modelle der Kommunikation	„Was hält der von mir?“	Beziehungsohr	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-07:p-appohr	Brett & Blatt::Deutsch::Modelle der Kommunikation	„Was soll ich jetzt tun?“	Appellohr	fach::deutsch klasse::9 niveau::m niveau::e

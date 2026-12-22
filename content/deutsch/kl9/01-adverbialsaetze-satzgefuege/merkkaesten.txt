@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl9-01-merkkaesten","name":"Deutsch Klasse 9 – Komplexe Sätze (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-01:mk-konditional	Brett & Blatt::Deutsch::Komplexe Sätze	Ein {{c1::Konditionalsatz::Art des Nebensatzes}} nennt eine Bedingung und beginnt oft mit „wenn“ oder „falls“.	Unter welcher Bedingung?	Falls du Zeit hast, kommen wir vorbei.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:mk-konzessiv	Brett & Blatt::Deutsch::Komplexe Sätze	Ein Nebensatz mit „obwohl“ heißt {{c1::Konzessivsatz}}; er nennt einen {{c2::Gegengrund::Grund oder Gegengrund?}}.	Trotzdem!	Obwohl es kalt ist, badet Ole.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:mk-final	Brett & Blatt::Deutsch::Komplexe Sätze	Wer mit „damit“ oder „um … zu“ eine Absicht nennt, bildet eine {{c1::finale::Art der Bestimmung}} Angabe.	Wozu?	Er übt, damit er sicher spielt.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:mk-taxe	Brett & Blatt::Deutsch::Komplexe Sätze	Stehen Hauptsätze gleichrangig nebeneinander, spricht man von {{c1::Parataxe}}.	Nebeneinander	Es regnet, wir bleiben, niemand murrt.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:mk-hypo	Brett & Blatt::Deutsch::Komplexe Sätze	Sind Nebensätze dem Hauptsatz untergeordnet, spricht man von {{c1::Hypotaxe}}.	Über- und Unterordnung	Er ging, weil er müde war.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-01:mk-kern	Brett & Blatt::Deutsch::Komplexe Sätze	Beifügungen bestimmen den {{c1::Kern}} einer Nominalgruppe näher und heißen {{c2::Attribute::Fachwort}}.	Das Nomen und seine Begleiter	In „der rote Ball im Gras“ ist „Ball“ der Kern.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:mk-apposition	Brett & Blatt::Deutsch::Komplexe Sätze	Die Apposition steht im selben {{c1::Kasus::Fachwort}} wie ihr Bezugswort.	Nachgestellte Erklärung	Ich traf Herrn Ott, den Gärtner.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-01:mk-trotz	Brett & Blatt::Deutsch::Komplexe Sätze	Nach „trotz“ und „wegen“ steht in der Standardsprache der {{c1::Genitiv::Fall}}.	Präpositionen und Fälle	trotz des Lärms, wegen des Nebels			fach::deutsch klasse::9 niveau::m niveau::e

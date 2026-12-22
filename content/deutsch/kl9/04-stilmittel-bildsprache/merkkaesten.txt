@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl9-04-merkkaesten","name":"Deutsch Klasse 9 – Stilmittel und Bildsprache (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-04:mk-bild	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Ein {{c1::Symbol::Fachwort}} ist ein anschauliches Ding, das für eine Idee steht; wird ein Begriff als Figur oder Szene ausgestaltet, spricht man von einer {{c2::Allegorie::Fachwort}}.	Zwei Arten von Sinnbildern	Die Waage allein ist ein Zeichen, Justitia mit Binde, Waage und Schwert eine ganze Gestalt.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-04:mk-ironie	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Wer ironisch spricht, meint oft das {{c1::Gegenteil}} dessen, was er sagt.	Nicht wörtlich nehmen	„Schön pünktlich!“ kann ein Tadel für eine halbe Stunde Verspätung sein.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:mk-satzbau	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Beim {{c1::Parallelismus::Fachwort}} sind Sätze gleich gebaut, beim {{c2::Chiasmus::Fachwort}} sind sie über Kreuz angeordnet.	Zwei Baupläne	„Er kommt leise, sie geht laut“ läuft gleich; „Leise kommt er, sie geht laut“ läuft über Kreuz.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:mk-klimax	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Eine stufenweise Steigerung heißt {{c1::Klimax::Fachwort}}, eine stufenweise Abschwächung {{c2::Antiklimax::Fachwort}}.	Hinauf und hinab	„gut, besser, großartig“ führt nach oben.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-04:mk-ellipse	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	In einer {{c1::Ellipse::Fachwort}} sind Satzteile ausgelassen, die man aus dem Zusammenhang ergänzt.	Kurz gesagt	„Noch Fragen?“ meint „Habt ihr noch Fragen?“.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:mk-mass	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Die {{c1::Hyperbel::Fachwort}} übertreibt stark, der {{c2::Euphemismus::Fachwort}} beschönigt etwas Unangenehmes.	Größer oder milder	„Ewig warten“ vergrößert, „kräftig gebaut“ mildert.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:mk-frage	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Auf eine {{c1::rhetorische::Art der Frage}} Frage erwartet man keine Antwort, weil diese schon {{c2::feststeht::Verb}}.	Fragen in Reden	„Wer will das schon?“ bedeutet: Niemand will das.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:mk-antithese	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Die {{c1::Antithese::Fachwort}} stellt {{c2::Gegensätze::Was wird gegenübergestellt?}} einander gegenüber und macht sie dadurch scharf sichtbar.	Schwarz und Weiß	„Klein im Wuchs, groß im Mut“ verbindet zwei Gegenpole.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e

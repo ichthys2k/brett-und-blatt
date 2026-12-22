@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl9-06-merkkaesten","name":"Deutsch Klasse 9 – Zeitung und Argument (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-06:mk-nachricht	Brett & Blatt::Deutsch::Zeitung und Argument	Eine Nachricht beginnt mit dem {{c1::Lead / Vorspann::Fachwort für den Einstieg}}, der die wichtigsten {{c2::W-Fragen}} beantwortet.	Aufbau am Anfang	Wer hat was wann und wo getan? Das erfährt man sofort.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:mk-trennung	Brett & Blatt::Deutsch::Zeitung und Argument	Journalisten sollen {{c1::Information}} und {{c2::Meinung / Wertung}} deutlich voneinander trennen, damit Lesende selbst urteilen können.	Fairness im Journalismus	Der Bericht über eine Abstimmung steht getrennt vom Kommentar dazu.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:mk-meinung	Brett & Blatt::Deutsch::Zeitung und Argument	Zu den meinungsbetonten Formen gehört der {{c1::Kommentar::Beitrag aus der Redaktion}}; die schildernde Form vom Ort des Geschehens heißt {{c2::Reportage}}.	Formen im Vergleich	Nach einem Stadtfest kann beides zum selben Ereignis erscheinen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:mk-seite	Brett & Blatt::Deutsch::Zeitung und Argument	Über der Hauptüberschrift steht die {{c1::Dachzeile}}, der wichtigste Beitrag der Titelseite heißt {{c2::Aufmacher}}.	Orientierung auf der Seite	Ein großes Foto und eine fette Überschrift lenken den Blick.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:mk-einwand	Brett & Blatt::Deutsch::Zeitung und Argument	Ein {{c1::Einwand / Gegenargument}} der Gegenseite wird stärker beantwortet, wenn man ihn nennt und dann {{c2::entkräftet::Verb: als nicht überzeugend zeigen}}.	Widerspruch mitdenken	Manche halten Fahrradwege für zu teuer; die eingesparten Unfallkosten sprechen dagegen.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:mk-toulmin	Brett & Blatt::Deutsch::Zeitung und Argument	Wird die Schlussregel angezweifelt, braucht sie eine {{c1::Stützung::Absicherung der Regel}}; ein Wort wie „vermutlich“ heißt im Modell {{c2::Modaloperator::Fachwort}}.	Modell nach Toulmin	Messungen aus der Forschung können eine angenommene Regel absichern.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-06:mk-dialektisch	Brett & Blatt::Deutsch::Zeitung und Argument	Die dialektische Erörterung wägt {{c1::Pro::dafür}}- und Kontra-Argumente ab und endet mit einer {{c2::Synthese::Fachwort für das verbindende Urteil}}.	Beide Seiten prüfen	Soll die Schule später beginnen? Erst abwägen, dann entscheiden.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:mk-sanduhr	Brett & Blatt::Deutsch::Zeitung und Argument	Beim {{c1::Sanduhrprinzip::Bild für den Aufbau mit zwei Blöcken}} folgt auf den Block der Gegenseite der Block der eigenen Position, der mit dem {{c2::stärksten::schwächsten oder stärksten?}} Argument endet.	Reihenfolge im Hauptteil	So bleibt das beste Argument zuletzt im Gedächtnis.			fach::deutsch klasse::9 niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl9-07-merkkaesten","name":"Deutsch Klasse 9 – Modelle der Kommunikation (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-07:mk-ebenen	Brett & Blatt::Deutsch::Modelle der Kommunikation	Auf der {{c1::Sachebene::welche Ebene?}} geht es um Fakten, auf der {{c2::Beziehungsebene::welche Ebene?}} darum, wie man zueinander steht.	Zwei Ebenen eines Gesprächs	„Du kommst spät“ nennt eine Uhrzeit und kann zugleich Ärger zeigen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-07:mk-vier	Brett & Blatt::Deutsch::Modelle der Kommunikation	Eine Nachricht hat nach Schulz von Thun vier Seiten: Sachinhalt, {{c1::Selbstkundgabe::etwas über mich}}, Beziehungshinweis und {{c2::Appell::etwas erreichen wollen}}.	Vier-Seiten-Modell	„Der Tank ist fast leer“ kann auch heißen: Ich mache mir Sorgen, bitte tanke.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:mk-buehler	Brett & Blatt::Deutsch::Modelle der Kommunikation	Im Organonmodell hat ein sprachliches Zeichen drei Funktionen: Darstellung, {{c1::Ausdruck::bezogen auf den Sender}} und {{c2::Appell::bezogen auf den Empfänger}}.	Bühlers Werkzeug Sprache	Ein Ausruf wie „Feuer!“ benennt etwas, zeigt Schrecken und fordert zum Handeln auf.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:mk-axiom1	Brett & Blatt::Deutsch::Modelle der Kommunikation	Nach Watzlawick kann man nicht nicht {{c1::kommunizieren}}.	Erstes Axiom	Auch wer schweigt oder wegsieht, wird von anderen gedeutet.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:mk-axiom2	Brett & Blatt::Deutsch::Modelle der Kommunikation	Jede Mitteilung hat nach Watzlawick einen Inhalts- und einen {{c1::Beziehungsaspekt}}, wobei der zweite bestimmt, wie der erste zu verstehen ist.	Zweites Axiom	Derselbe Satz klingt mit Lächeln anders als mit genervtem Ton.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:mk-axiom5	Brett & Blatt::Deutsch::Modelle der Kommunikation	Gespräche auf Augenhöhe nennt Watzlawick {{c1::symmetrisch}}, Gespräche mit ungleichen, sich ergänzenden Rollen {{c2::komplementär}}.	Fünftes Axiom	Zwei Freunde planen gemeinsam; eine Trainerin gibt einem Anfänger Hinweise.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-07:mk-stoerung	Brett & Blatt::Deutsch::Modelle der Kommunikation	Ein {{c1::Missverständnis}} entsteht, wenn eine Botschaft anders verstanden wird, als der {{c2::Sender::wer spricht?}} sie gemeint hat.	Wenn es schiefgeht	Eine sachliche Frage wird als Vorwurf gehört.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-07:mk-textfunktion	Brett & Blatt::Deutsch::Modelle der Kommunikation	Ein Text, der Wissen vermitteln will, hat vor allem eine {{c1::informierende}} Funktion, ein Text, der zum Handeln bewegen will, eine {{c2::appellative}} Funktion.	Wozu ein Text da ist	Ein Fahrplan liefert Zeiten, ein Spendenaufruf bittet um Hilfe.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e

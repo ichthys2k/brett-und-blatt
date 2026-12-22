@@ -8,17 +8,17 @@
 #tags column:5
 #bub paket:{"id":"latein-kl8-04-paare","name":"Latein Klasse 8 – Partizipien und Demonstrativpronomen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:latein:kl8-04:p-ppa-mittere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPA zu mittere (schicken)	mittens	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-mittere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu mittere (schicken)	missus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-mittere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu mittere (schicken, Nominativ Singular Maskulinum)	missus	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-04:p-ppa-videre	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPA zu videre (sehen)	videns	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-videre	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu videre (sehen)	visus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-videre	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu videre (sehen, Nominativ Singular Maskulinum)	visus	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-04:p-ppa-dicere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPA zu dicere (sagen)	dicens	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-dicere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu dicere (sagen)	dictus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-dicere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu dicere (sagen, Nominativ Singular Maskulinum)	dictus	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-04:p-ppa-facere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPA zu facere (machen)	faciens	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-facere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu facere (machen)	factus	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-scribere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu scribere (schreiben)	scriptus	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-ducere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu ducere (führen)	ductus	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-ponere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu ponere (stellen)	positus	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-04:p-ppp-capere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu capere (fangen)	captus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-facere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu facere (machen, Nominativ Singular Maskulinum)	factus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-scribere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu scribere (schreiben, Nominativ Singular Maskulinum)	scriptus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-ducere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu ducere (führen, Nominativ Singular Maskulinum)	ductus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-ponere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu ponere (stellen, Nominativ Singular Maskulinum)	positus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-04:p-ppp-capere	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	PPP zu capere (fangen, Nominativ Singular Maskulinum)	captus	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-04:p-dieser	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	dieser hier (Maskulinum, Nominativ Singular)	hic	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-04:p-jener	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	jener dort (Maskulinum, Nominativ Singular)	ille	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-04:p-selbst	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	er selbst (Maskulinum, Nominativ Singular)	ipse	fach::latein klasse::8 niveau::e tippen::genau

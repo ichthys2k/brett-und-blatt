@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl9-05-merkkaesten","name":"Deutsch Klasse 9 – Dramenformen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-05:mk-formen	Brett & Blatt::Deutsch::Dramenformen	Ein ernstes Drama mit unglücklichem Ende heißt {{c1::Tragödie / Trauerspiel}}, ein heiteres mit gutem Ende {{c2::Komödie / Lustspiel}}.	Zwei Grundformen des Dramas	„Antigone“ gehört zur ersten, „Der zerbrochne Krug“ zur zweiten Art.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:mk-texte	Brett & Blatt::Deutsch::Dramenformen	Die gesprochenen Reden der Figuren bilden den {{c1::Haupttext}}; Regieanweisungen und Sprechernamen gehören zum {{c2::Nebentext}}.	Gesprochen und nicht gesprochen	Auch das Personenverzeichnis wird nicht mitgesprochen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:mk-untertext	Brett & Blatt::Deutsch::Dramenformen	Was eine Figur meint, aber nicht sagt, nennt man den {{c1::Untertext}}.	Zwischen den Zeilen	Ein knappes „Schon gut“ kann in Wahrheit tiefe Kränkung bedeuten.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:mk-sprechakt	Brett & Blatt::Deutsch::Dramenformen	Wer etwas verspricht oder droht, vollzieht mit seinen Worten einen {{c1::Sprechakt}}.	Reden heißt auch handeln	Mit „Ich warne dich“ geschieht die Warnung schon beim Sagen.			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:mk-konflikt	Brett & Blatt::Deutsch::Dramenformen	Den wichtigsten Streit eines Stücks nennt man den zentralen {{c1::Konflikt}}; der Beweggrund einer Figur ist ihr Handlungs{{c2::motiv}}.	Was das Drama antreibt	Aus Ehrgeiz oder Liebe handeln Figuren und geraten so aneinander.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:mk-katharsis	Brett & Blatt::Deutsch::Dramenformen	Nach Aristoteles soll die Tragödie durch {{c1::Mitleid}} und Furcht eine reinigende Wirkung erzielen, die {{c2::Katharsis}} heißt.	Wirkung auf das Publikum	Man leidet mit der Figur und fühlt sich danach innerlich geklärt.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-05:mk-inszenierung	Brett & Blatt::Deutsch::Dramenformen	Jede {{c1::Inszenierung::Umsetzung auf der Bühne}} ist zugleich eine {{c2::Deutung::Auslegung}} des Stücks.	Theater legt aus	Die Regie entscheidet etwa über Besetzung, Kürzungen und Tonfall.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e

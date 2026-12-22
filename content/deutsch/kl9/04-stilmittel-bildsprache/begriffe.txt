@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl9-04-begriffe","name":"Deutsch Klasse 9 – Stilmittel und Bildsprache (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-04:b-symbol	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Symbol	Ein sichtbares Ding oder Zeichen, das auf eine Idee wie Frieden oder Treue verweist.	Zeichen<br>Taube<br>stehen für<br>Idee<br>Bild	Ein Ehering kann dafür ein Beispiel sein		Sinnbild	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-allegorie	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Allegorie	Ein abstrakter Gedanke tritt als Figur oder Szene auf, die man Zug um Zug entschlüsselt.	Justitia<br>Person<br>Begriff<br>Bild<br>Gerechtigkeit	Die Frau mit der Waage ist ein bekanntes Beispiel			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-04:b-ironie	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Ironie	Eine Redeweise, bei der man etwas anderes meint, als man sagt, oft sogar das Gegenteil.	Gegenteil<br>Spott<br>Tonfall<br>meinen<br>Lob	„Na, das ist ja großartig gelaufen!“			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-antithese	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Antithese	Zwei gegensätzliche Begriffe oder Gedanken werden bewusst einander gegenübergestellt.	Gegensatz<br>Kontrast<br>gegenüber<br>heiß<br>kalt	„Himmel und Hölle“ in einem Atemzug		Entgegensetzung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-parallelismus	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Parallelismus	Aufeinanderfolgende Sätze oder Satzteile haben denselben Bauplan in derselben Reihenfolge.	gleich<br>Satzbau<br>Reihenfolge<br>Wiederholung<br>Muster	Das Gegenstück dazu ist die Kreuzstellung			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-chiasmus	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Chiasmus	Entsprechende Satzteile stehen in zwei Sätzen spiegelbildlich, also in umgekehrter Folge.	Kreuz<br>spiegeln<br>umgekehrt<br>X<br>Satzbau	Ein griechischer Buchstabe steckt im Namen		Kreuzstellung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-klimax	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Klimax	Eine Reihe von Ausdrücken, die Schritt für Schritt stärker wird.	Steigerung<br>Höhepunkt<br>Reihe<br>stärker<br>Stufe	„Tage, Wochen, Jahre“		Steigerung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-antiklimax	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Antiklimax	Eine Reihe von Ausdrücken, die Schritt für Schritt schwächer wird.	schwächer<br>abwärts<br>Reihe<br>Stufe<br>Gegenteil	„Ein Palast, ein Haus, eine Hütte“			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-04:b-ellipse	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Ellipse	Ein Satz, in dem Wörter fehlen, die man aus dem Zusammenhang ergänzen kann.	fehlen<br>unvollständig<br>Verb<br>kurz<br>Auslassung	„Je eher, desto besser.“		Auslassungssatz	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-hyperbel	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Hyperbel	Eine stark überzogene Ausdrucksweise, die etwas viel größer oder kleiner macht, als es ist.	übertreiben<br>riesig<br>tausend<br>Meer<br>groß	„Ein Meer von Tränen“		Übertreibung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-euphemismus	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Euphemismus	Ein milderes oder schöneres Wort verhüllt etwas Unangenehmes.	beschönigen<br>mild<br>verhüllen<br>freundlich<br>unangenehm	„Entsorgungspark“ statt Mülldeponie		Beschönigung<br>Hüllwort	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-04:b-rhetorische-frage	Brett & Blatt::Deutsch::Stilmittel und Bildsprache	Rhetorische Frage	Ein Satz mit Fragezeichen, bei dem die Antwort schon feststeht und niemand antworten soll.	Antwort<br>Rede<br>Fragezeichen<br>Zustimmung<br>Publikum	„Wer hätte das nicht gern?“		Scheinfrage	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
