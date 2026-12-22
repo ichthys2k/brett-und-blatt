@@ -9,7 +9,7 @@
 #bub paket:{"id":"musik-kl10-05-paare","name":"Musik Klasse 10 – Religiöse und politische Musik der Kulturen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:musik:kl10-05:p-schofar	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Schofar	Widderhorn	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-05:p-chasan	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Chasan	Vorsänger in der Synagoge	fach::musik klasse::10 niveau::m niveau::e
-bub:musik:kl10-05:p-muezzin	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Muezzin	Gebetsruf vom Minarett	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-muezzin	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Muezzin	ruft in der Moschee zum Gebet	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-05:p-tadschwid	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Tadschwid	Regeln für den Vortrag des Korans	fach::musik klasse::10 niveau::e
 bub:musik:kl10-05:p-orgel	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Orgel	Pfeifeninstrument vieler Kirchen	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-05:p-bhajan	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Bhajan	hinduistisches Andachtslied	fach::musik klasse::10 niveau::m niveau::e

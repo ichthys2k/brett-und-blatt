@@ -16,9 +16,9 @@ bub:musik:kl10-02:p-publikum	Brett & Blatt::Musik::Filmmusik und funktionale Mus
 bub:musik:kl10-02:p-tremolo	Brett & Blatt::Musik::Filmmusik und funktionale Musik	zitternde hohe Streicher	Spannung	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-02:p-pauken	Brett & Blatt::Musik::Filmmusik und funktionale Musik	strahlende Fanfare mit Pauken	Triumph	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-02:p-wiege	Brett & Blatt::Musik::Filmmusik und funktionale Musik	leises, sanft schaukelndes Lied	Geborgenheit	fach::musik klasse::10 niveau::g niveau::m niveau::e
-bub:musik:kl10-02:p-puls	Brett & Blatt::Musik::Filmmusik und funktionale Musik	rasender, drängender Puls	Hetze	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-puls	Brett & Blatt::Musik::Filmmusik und funktionale Musik	rasender, drängender Puls	Hektik / Hetze	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-02:p-solo	Brett & Blatt::Musik::Filmmusik und funktionale Musik	einzelne langsame Cellomelodie in Moll	Trauer	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-02:p-huepf	Brett & Blatt::Musik::Filmmusik und funktionale Musik	hüpfende kurze Holzbläsertöne	Komik	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-02:p-marsch	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Marschmusik	Gleichschritt	fach::musik klasse::10 niveau::g niveau::m niveau::e
-bub:musik:kl10-02:p-laden	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Musik im Supermarkt	Kaufanreiz	fach::musik klasse::10 niveau::g niveau::m niveau::e
-bub:musik:kl10-02:p-spot	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Musik in der Werbung	Wiedererkennung	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-laden	Brett & Blatt::Musik::Filmmusik und funktionale Musik	leise Hintergrundmusik im Supermarkt	längeres Verweilen	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-spot	Brett & Blatt::Musik::Filmmusik und funktionale Musik	kurze Erkennungsmelodie einer Marke	Wiedererkennung	fach::musik klasse::10 niveau::g niveau::m niveau::e

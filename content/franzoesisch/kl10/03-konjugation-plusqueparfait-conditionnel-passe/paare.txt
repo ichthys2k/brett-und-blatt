@@ -9,7 +9,7 @@
 #bub paket:{"id":"franzoesisch-kl10-03-paare","name":"Französisch Klasse 10 – Plus-que-parfait und conditionnel passé (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:franzoesisch:kl10-03:p-mange	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	ich hatte gegessen	j’avais mangé	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl10-03:p-vu	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	du hattest gesehen	tu avais vu	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl10-03:p-fini	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	er hatte beendet	il avait fini	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-03:p-fini	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	er hatte beendet	il avait fini / il avait terminé	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl10-03:p-fait	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	wir hatten gemacht	nous avions fait / on avait fait	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl10-03:p-compris	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	ihr hattet verstanden	vous aviez compris	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl10-03:p-pris	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	sie hatten genommen (ils)	ils avaient pris	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
@@ -23,3 +23,7 @@ bub:franzoesisch:kl10-03:p-aime	Brett & Blatt::Französisch::Plus-que-parfait un
 bub:franzoesisch:kl10-03:p-allee	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	sie wäre gegangen (aller, eine Person)	elle serait allée	fach::franzoesisch klasse::10 niveau::e tippen::akzente
 bub:franzoesisch:kl10-03:p-reste	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	ihr wärt geblieben (rester, Gruppe aus Männern)	vous seriez restés	fach::franzoesisch klasse::10 niveau::e tippen::akzente
 bub:franzoesisch:kl10-03:p-savais	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	ich wusste (imparfait)	je savais	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-03:p-connaissais	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	du kanntest (imparfait, connaître)	tu connaissais	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-03:p-ouvrait	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	er öffnete (imparfait)	il ouvrait	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-03:p-vivaient	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	sie lebten (ils, imparfait)	ils vivaient	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-03:p-suiviez	Brett & Blatt::Französisch::Plus-que-parfait und conditionnel passé	ihr folgtet (imparfait, suivre)	vous suiviez	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente

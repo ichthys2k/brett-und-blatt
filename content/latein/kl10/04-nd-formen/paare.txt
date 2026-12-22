@@ -15,9 +15,9 @@ bub:latein:kl10-04:p-videndi-gratia	Brett & Blatt::Latein::Gerundium und Gerundi
 bub:latein:kl10-04:p-docendo	Brett & Blatt::Latein::Gerundium und Gerundivum	durch Lehren (docere)	docendo	fach::latein klasse::10 niveau::e tippen::genau
 bub:latein:kl10-04:p-in-currendo	Brett & Blatt::Latein::Gerundium und Gerundivum	beim Laufen (in, currere)	in currendo	fach::latein klasse::10 niveau::e tippen::genau
 bub:latein:kl10-04:p-tempus-eundi	Brett & Blatt::Latein::Gerundium und Gerundivum	Zeit zu gehen (tempus, ire)	tempus eundi / eundi tempus	fach::latein klasse::10 niveau::e tippen::genau
-bub:latein:kl10-04:p-liber-legendus	Brett & Blatt::Latein::Gerundium und Gerundivum	Das Buch muss gelesen werden. (liber, legere)	Liber legendus est.	fach::latein klasse::10 niveau::e tippen::genau
-bub:latein:kl10-04:p-epistula-scribenda	Brett & Blatt::Latein::Gerundium und Gerundivum	Der Brief muss geschrieben werden. (epistula, scribere)	Epistula scribenda est.	fach::latein klasse::10 niveau::e tippen::genau
-bub:latein:kl10-04:p-mihi-laborandum	Brett & Blatt::Latein::Gerundium und Gerundivum	Ich muss arbeiten. (laborare, unpersönlich)	Mihi laborandum est. / Laborandum mihi est.	fach::latein klasse::10 niveau::e tippen::genau
-bub:latein:kl10-04:p-tacendum	Brett & Blatt::Latein::Gerundium und Gerundivum	Man muss schweigen. (tacere)	Tacendum est.	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-liber-legendus	Brett & Blatt::Latein::Gerundium und Gerundivum	das Buch muss gelesen werden (liber, legere)	liber legendus est / legendus est liber / liber est legendus	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-epistula-scribenda	Brett & Blatt::Latein::Gerundium und Gerundivum	der Brief muss geschrieben werden (epistula, scribere)	epistula scribenda est / scribenda est epistula / epistula est scribenda	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-mihi-laborandum	Brett & Blatt::Latein::Gerundium und Gerundivum	ich muss arbeiten (laborare, unpersönlich)	mihi laborandum est / laborandum mihi est / laborandum est mihi	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-04:p-tacendum	Brett & Blatt::Latein::Gerundium und Gerundivum	man muss schweigen (tacere)	tacendum est	fach::latein klasse::10 niveau::e tippen::genau
 bub:latein:kl10-04:p-pacem-petendam	Brett & Blatt::Latein::Gerundium und Gerundivum	um Frieden zu erbitten (ad, pax, petere)	ad pacem petendam	fach::latein klasse::10 niveau::e tippen::genau
 bub:latein:kl10-04:p-libris-legendis	Brett & Blatt::Latein::Gerundium und Gerundivum	beim Lesen der Bücher (in, libri, legere)	in libris legendis	fach::latein klasse::10 niveau::e tippen::genau

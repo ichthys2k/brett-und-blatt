@@ -21,4 +21,4 @@ bub:franzoesisch:kl10-05:p-malgre	Brett & Blatt::Französisch::Pronomen und Verk
 bub:franzoesisch:kl10-05:p-quand-meme	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	trotzdem (umgangssprachlich, zwei Wörter)	quand même	fach::franzoesisch klasse::10 niveau::e tippen::akzente
 bub:franzoesisch:kl10-05:p-plupart	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	die meisten Leute	la plupart des gens	fach::franzoesisch klasse::10 niveau::e tippen::akzente
 bub:franzoesisch:kl10-05:p-bien-des	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	viele Male (mit bien)	bien des fois	fach::franzoesisch klasse::10 niveau::e tippen::akzente
-bub:franzoesisch:kl10-05:p-sans-mot	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	ohne ein Wort zu sagen	sans dire un mot	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-sans-mot	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	ohne ein Wort zu sagen	sans dire un mot / sans dire mot	fach::franzoesisch klasse::10 niveau::e tippen::akzente

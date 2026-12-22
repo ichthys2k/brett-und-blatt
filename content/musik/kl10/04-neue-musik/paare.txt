@@ -16,7 +16,7 @@ bub:musik:kl10-04:p-sequenza	Brett & Blatt::Musik::Neue Musik	Luciano Berio, Sol
 bub:musik:kl10-04:p-stripsody	Brett & Blatt::Musik::Neue Musik	Cathy Berberian, Stück aus Comic-Lauten	Stripsody	fach::musik klasse::10 niveau::e
 bub:musik:kl10-04:p-cowell	Brett & Blatt::Musik::Neue Musik	Pionier der Tontrauben am Klavier	Henry Cowell / Cowell	fach::musik klasse::10 niveau::m niveau::e
 bub:musik:kl10-04:p-schaeffer	Brett & Blatt::Musik::Neue Musik	Begründer der Musique concrète	Pierre Schaeffer / Schaeffer	fach::musik klasse::10 niveau::m niveau::e
-bub:musik:kl10-04:p-schoenberg	Brett & Blatt::Musik::Neue Musik	Erfinder der Zwölftontechnik	Arnold Schönberg / Schönberg	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:p-schoenberg	Brett & Blatt::Musik::Neue Musik	Begründer der Zwölftontechnik	Arnold Schönberg / Schönberg	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-04:p-cage	Brett & Blatt::Musik::Neue Musik	Erfinder des präparierten Klaviers	John Cage / Cage	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-04:p-boulez	Brett & Blatt::Musik::Neue Musik	französischer Vertreter der seriellen Musik	Pierre Boulez / Boulez	fach::musik klasse::10 niveau::e
 bub:musik:kl10-04:p-glass	Brett & Blatt::Musik::Neue Musik	amerikanischer Minimalist, Oper „Einstein on the Beach“	Philip Glass / Glass	fach::musik klasse::10 niveau::m niveau::e

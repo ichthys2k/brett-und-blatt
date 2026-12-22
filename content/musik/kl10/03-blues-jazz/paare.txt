@@ -12,7 +12,7 @@ bub:musik:kl10-03:p-bessie	Brett & Blatt::Musik::Vom Blues zum Jazz	„Kaiserin 
 bub:musik:kl10-03:p-parker	Brett & Blatt::Musik::Vom Blues zum Jazz	Saxofonist des Bebop mit dem Spitznamen „Bird“	Charlie Parker	fach::musik klasse::10 niveau::m niveau::e
 bub:musik:kl10-03:p-gillespie	Brett & Blatt::Musik::Vom Blues zum Jazz	Bebop-Trompeter mit dem nach oben gebogenen Instrument	Dizzy Gillespie	fach::musik klasse::10 niveau::m niveau::e
 bub:musik:kl10-03:p-goodman	Brett & Blatt::Musik::Vom Blues zum Jazz	Klarinettist, als „King of Swing“ bekannt	Benny Goodman	fach::musik klasse::10 niveau::g niveau::m niveau::e
-bub:musik:kl10-03:p-ellington	Brett & Blatt::Musik::Vom Blues zum Jazz	Bandleader und Komponist im New Yorker Cotton Club	Duke Ellington	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:p-ellington	Brett & Blatt::Musik::Vom Blues zum Jazz	Pianist und Komponist, ab 1927 Bandleader im New Yorker Cotton Club	Duke Ellington	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-03:p-handy	Brett & Blatt::Musik::Vom Blues zum Jazz	Komponist des „St. Louis Blues“, oft „Vater des Blues“ genannt	W. C. Handy	fach::musik klasse::10 niveau::e
 bub:musik:kl10-03:p-no	Brett & Blatt::Musik::Vom Blues zum Jazz	Stil mit gleichzeitigem Improvisieren der Bläser	New-Orleans-Jazz	fach::musik klasse::10 niveau::g niveau::m niveau::e
 bub:musik:kl10-03:p-bigband	Brett & Blatt::Musik::Vom Blues zum Jazz	Stil mit arrangierter Tanzmusik großer Orchester	Swing	fach::musik klasse::10 niveau::g niveau::m niveau::e
