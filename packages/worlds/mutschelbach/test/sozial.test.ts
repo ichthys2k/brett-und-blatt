@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOBBY_PHRASES } from '@brett-und-blatt/online';
 import { BUBBLE_RADIUS } from '@brett-und-blatt/welt3d/sozial/schutzblase';
-import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent } from '../src/sozial';
+import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, NAMEN_MAX, NAMEN_REICHWEITE, namenAuswahl, phraseEvent, readNamenPref } from '../src/sozial';
 
 describe('Ereignisse', () => {
   it('nimmt feste Emotes und Sätze vom richtigen Absender', () => {
@@ -39,5 +39,23 @@ describe('Schutzblase und Ruhemodus', () => {
   });
   it('lässt Ausgeblendete verschwinden', () => {
     expect(fremdeDarstellung({ ...basis, versteckt: true })).toEqual({ opacity: 0, sichtbar: false, emotes: false, saetze: false });
+  });
+});
+
+describe('Namensschilder', () => {
+  const at = (id: string, x: number) => ({ id, pos: [x, 0, 0] });
+
+  it('zeigt nur Figuren in Reichweite, die nächsten zuerst', () => {
+    expect(namenAuswahl([0, 0, 0], [at('fern', NAMEN_REICHWEITE + 1), at('weit', 20), at('nah', 2)])).toEqual(['nah', 'weit']);
+  });
+
+  it('begrenzt die Zahl der Schilder', () => {
+    const viele = Array.from({ length: NAMEN_MAX + 5 }, (_, i) => at(`p${i}`, i * 0.5));
+    expect(namenAuswahl([0, 0, 0], viele)).toHaveLength(NAMEN_MAX);
+  });
+
+  it('ist ohne gespeicherte Einstellung an', () => {
+    expect(readNamenPref(null)).toBe(true);
+    expect(readNamenPref({ getItem: () => '0' })).toBe(false);
   });
 });
