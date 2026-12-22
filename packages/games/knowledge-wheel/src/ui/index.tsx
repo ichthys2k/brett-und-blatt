@@ -429,7 +429,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<KnowledgeWheelState, KnowledgeWheelMove> = {
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={WHEEL_LEARN_MIN} images />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={WHEEL_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   Board,
   SeatSymbol,

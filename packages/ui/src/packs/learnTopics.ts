@@ -1,4 +1,4 @@
-import { derivableCounts, deriveItems, learnItemsOf, LEARN_KINDS, needsImage, calmOnly, rowIdOf, Rng, type LearnItem, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
+import { derivableCounts, deriveItems, learnItemsOf, LEARN_KINDS, fitToDisplay, calmOnly, rowIdOf, Rng, type ImageDisplay, type LearnItem, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
 import type { LearnSource } from './LearnPicker';
 
 /*
@@ -267,7 +267,7 @@ const lastSegment = (name: string) => name.split(/::| › /).pop()!;
  * (daraus bildet das Wissensrad seine Kategorien); aus dem eigenen Karteikasten tragen die Einträge die Kennung der Karteikarte (für den
  * Lernstand). Kennungen bleiben über die Quellen hinweg eindeutig.
  */
-export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kind: LearnKind, rng: Rng, options: { images?: boolean } = {}): LearnItem[] {
+export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kind: LearnKind, rng: Rng, options: ImageDisplay = {}): LearnItem[] {
   const seen = new Map<string, number>();
   const out: LearnItem[] = [];
   for (const { source, items } of topic.parts) {
@@ -277,8 +277,7 @@ export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kin
       const sub = lastSegment(item.deck);
       return sub.toLocaleLowerCase('de').includes(topic.topic.toLocaleLowerCase('de')) ? item : { ...item, category: sub };
     });
-    // Spiele ohne Bildanzeige bekommen keine Fragen, die eine Bildtafel brauchen (Bild-Hotspot, #2012).
-    for (const item of deriveItems(base, kind, rng).filter((i) => options.images || !needsImage(i))) {
+    for (const item of deriveItems(fitToDisplay(base, options), kind, rng)) {
       let id = source.own && item.noteId !== undefined ? rowIdOf(item.noteId) : item.id.replace(/\s+/g, '_').slice(0, 60);
       const n = seen.get(id) ?? 0;
       seen.set(id, n + 1);

@@ -14,7 +14,7 @@ import {
   encodeLearnOption,
   figureSvg,
   learnItemsOf,
-  needsImage,
+  fitToDisplay,
   parseAnswerTool,
   parseFigure,
   renderCardSide,
@@ -172,11 +172,10 @@ describe('Ableiten in Auswahlfragen', () => {
     expect(deriveItems(items, 'hotspot', rng())).toHaveLength(1);
   });
 
-  it('needsImage erkennt Fragen mit Bildtafel', () => {
-    expect(choices.every(needsImage)).toBe(true);
-    expect(needsImage({ kind: 'choice', id: 'a', question: 'q', correct: 'r', wrong: [], image: 'figur:uhr(3; 45)' })).toBe(false);
-    expect(needsImage({ kind: 'choice', id: 'a', question: 'q', correct: 'r', wrong: [], image: '🐶' })).toBe(false);
-    expect(needsImage({ kind: 'choice', id: 'a', question: 'q', correct: 'r', wrong: [] })).toBe(false);
+  it('ohne Bildanzeige fallen Fragen mit Bildtafel weg', () => {
+    expect(fitToDisplay(choices)).toEqual([]);
+    expect(fitToDisplay(items)).toEqual([]);
+    expect(fitToDisplay(choices, { images: true })).toEqual(choices);
   });
 
   it('die Zeichnungen aller Fragen sind gültig', () => {
