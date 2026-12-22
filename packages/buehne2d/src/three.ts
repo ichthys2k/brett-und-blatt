@@ -613,7 +613,151 @@ function yawnDragon(k: Kit, mood: Mood, root: Group): Parts {
   return { head, arm, yaw: -0.15 };
 }
 
-const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon };
+/** Offene Weste als Kugelschale mit Spalt vorn. */
+function vest({ make }: Kit, color: string, position: Vec, radius: number, scale: Vec, parent: Group) {
+  const gap = 0.55;
+  make(new SphereGeometry(radius, 28, 16, Math.PI / 2 + gap, Math.PI * 2 - gap * 2, Math.PI * 0.2, Math.PI * 0.55), color, position, parent, scale);
+}
+
+/** Gesicht der Helden in 3D; `front` ist die Tiefe der Augen, `mouth` die Lage des Mundes. */
+function heroFace3d(k: Kit, mood: Mood, head: Group, fur: string, eyeY: number, front: number, mouth: Vec) {
+  const { bow, laugh, eyes, brows } = k;
+  eyes(mood, head, 0.25, eyeY, front, 0.12, fur);
+  const blush = mood === 'won' ? 0.14 : 0.1;
+  for (const x of [-0.5, 0.5]) k.ball(blush, '#ff8f8a', [x, -0.12, front - 0.1], head, [1, 0.7, 0.35]);
+  const [x, y, z] = mouth;
+  if (mood === 'won') laugh(0.17, [x, y, z + 0.03], head);
+  else bow(0.1, [x, mood === 'down' ? y - 0.12 : y, z], head, mood === 'down', 0.022);
+  if (mood === 'down') brows(head, 0.27, eyeY + 0.19, front + 0.07, 0.24, -0.25);
+}
+
+/** Kopf und Arm bei „müde“ gesenkt, wie beim Bären. */
+function heroDown(mood: Mood, head: Group, arm: Group): Parts {
+  if (mood === 'down') {
+    head.position.y -= 0.14;
+    head.rotation.set(0.2, 0, -0.14);
+    arm.rotation.z = -0.3;
+  }
+  return { head, arm, yaw: 0.45 };
+}
+
+function fox(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball } = k;
+  const fur = '#d0632a';
+  const dark = '#7d3418';
+  const cream = '#fff1dc';
+  chain(k, [[-0.25, 0.45, -0.55], [-0.95, 0.4, -0.45], [-1.3, 0.95, -0.3], [-1.25, 1.5, -0.25]], [0.2, 0.3], fur, root, 14, 0.1);
+  chain(k, [[-1.25, 1.6, -0.25], [-1.17, 1.88, -0.23], [-1.02, 2.05, -0.2]], [0.3, 0.05], cream, root, 10);
+  for (const x of [-0.36, 0.36]) ball(0.27, dark, [x, 0.16, 0.18], root, [1, 0.65, 1.35]);
+  ball(0.66, fur, [0, 0.95, 0], root, [1, 1.1, 0.9]);
+  ball(0.43, cream, [0, 0.9, 0.34], root, [1, 1.2, 0.65]);
+  vest(k, '#24747f', [0, 0.98, 0.02], 0.7, [1.02, 1.08, 0.96], root);
+  for (const y of [0.9, 0.68]) ball(0.055, '#ffc93c', [0.4, y, 0.55], root);
+  const head = sub([0, 2.15, 0], root);
+  ball(0.66, fur, [0, 0, 0], head, [1.1, 0.95, 0.92]);
+  for (const side of [-1, 1]) {
+    make(new ConeGeometry(0.28, 0.66, 16), fur, [0.45 * side, 0.67, -0.05], head, [1, 1, 0.55], -0.36 * side);
+    make(new ConeGeometry(0.14, 0.4, 12), dark, [0.44 * side, 0.64, 0.1], head, [1, 1, 0.3], -0.36 * side);
+    make(new ConeGeometry(0.18, 0.32, 12), cream, [0.63 * side, -0.27, 0.12], head, [1, 1, 0.55], -2.0 * side);
+  }
+  ball(0.6, cream, [0, -0.24, 0.1], head, [1.1, 0.6, 0.97]);
+  ball(0.25, cream, [0, -0.21, 0.65], head, [1.05, 0.75, 1.1]);
+  ball(0.11, INK, [0, -0.09, 0.9], head, [1.2, 0.85, 0.85]);
+  heroFace3d(k, mood, head, fur, 0.15, 0.57, [0, -0.26, 0.92]);
+  const arm = arms(k, root, 0.56, 1.35, 0.1, 0.65, fur, dark, 0.42, 0.14);
+  // Zusammengerollte Karte mit Band.
+  const map = sub([0.46, -0.45, 0.28], arm);
+  map.rotation.z = -0.4;
+  make(new CylinderGeometry(0.13, 0.13, 0.95, 18), '#f6e3b4', [0, 0.14, 0], map);
+  for (const y of [-0.34, 0.62]) make(new TorusGeometry(0.1, 0.03, 8, 18), '#c9a564', [0, y, 0], map, [1, 1, 1], 0, Math.PI / 2);
+  make(new CylinderGeometry(0.142, 0.142, 0.13, 18), '#c4475a', [0, 0.28, 0], map);
+  return heroDown(mood, head, arm);
+}
+
+function hare(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball } = k;
+  const fur = '#c4a57e';
+  const dark = '#8c6c4a';
+  const cream = '#f6ecda';
+  const scarf = '#ffcc33';
+  for (const x of [-0.42, 0.42]) ball(0.27, dark, [x, 0.13, 0.34], root, [0.95, 0.5, 1.7]);
+  ball(0.24, cream, [-0.45, 0.6, -0.55], root);
+  ball(0.6, fur, [0, 0.93, 0], root, [1, 1.15, 0.9]);
+  ball(0.39, cream, [0, 0.86, 0.32], root, [1, 1.2, 0.65]);
+  const head = sub([0, 2.05, 0], root);
+  ball(0.62, fur, [0, 0, 0], head, [1.08, 0.97, 0.95]);
+  for (const side of [-1, 1]) {
+    const ear = sub([0.24 * side, 0.45, -0.05], head);
+    ear.rotation.z = (mood === 'down' ? -2.15 : mood === 'won' ? -0.1 : side < 0 ? -0.2 : -0.3) * side;
+    ball(0.2, fur, [0, 0.42, 0], ear, [0.98, 2.5, 0.55]);
+    ball(0.12, '#eeaaa0', [0, 0.42, 0.09], ear, [0.82, 3, 0.35]);
+    ball(0.11, dark, [0, 0.84, 0], ear, [1, 1.1, 0.7]);
+    ball(0.21, cream, [0.14 * side, -0.24, 0.45], head, [1.1, 0.85, 0.85]);
+    for (const [y, rz] of [
+      [-0.19, 0.12],
+      [-0.29, -0.12],
+    ] as const)
+      make(new CylinderGeometry(0.01, 0.01, 0.42, 6), dark, [0.55 * side, y, 0.52], head, [1, 1, 1], Math.PI / 2 + rz * side);
+  }
+  ball(0.09, '#b8606a', [0, -0.11, 0.66], head, [1.3, 0.85, 0.8]);
+  if (mood !== 'won') for (const x of [-0.055, 0.055]) make(new BoxGeometry(0.09, 0.13, 0.04), '#fff', [x, -0.45, 0.57], head);
+  heroFace3d(k, mood, head, fur, 0.13, 0.55, [0, -0.29, 0.66]);
+  // Halstuch mit Zipfel und Knoten.
+  make(new TorusGeometry(0.4, 0.11, 10, 28), scarf, [0, 1.5, 0.02], root, [1, 1, 1], 0, Math.PI / 2);
+  make(new ConeGeometry(0.28, 0.48, 4), scarf, [0.04, 1.25, 0.56], root, [1, 1, 0.3], Math.PI, -0.15);
+  ball(0.11, '#e8ae12', [0.04, 1.46, 0.53], root);
+  const arm = arms(k, root, 0.52, 1.3, 0.1, 0.65, fur, dark, 0.42, 0.12);
+  // Windrädchen.
+  make(new CylinderGeometry(0.035, 0.035, 1.3, 10), '#a86a38', [0.5, -0.02, 0.2], arm, [1, 1, 1], -0.18);
+  const wheel = sub([0.62, 0.64, 0.26], arm);
+  wheel.rotation.y = -0.4;
+  wheel.scale.setScalar(1.2);
+  ['#e2574c', '#3f8fc4', '#6fbf4a', '#ffcc33'].forEach((color, i) => {
+    const a = (i * Math.PI) / 2 + 0.5;
+    make(new ConeGeometry(0.17, 0.4, 3), color, [Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0], wheel, [1, 1, 0.2], a + Math.PI / 2);
+  });
+  ball(0.07, '#fffaf0', [0, 0, 0.06], wheel);
+  return heroDown(mood, head, arm);
+}
+
+function beaver(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball } = k;
+  const fur = '#744729';
+  const dark = '#4a2a18';
+  const muzzle = '#d3a474';
+  // Flache Kelle, seitlich hinter der Figur.
+  const tail = sub([-1.0, 0.52, -0.1], root);
+  tail.rotation.set(0.3, -0.25, 0.85);
+  ball(0.5, '#75605a', [0, 0, 0], tail, [0.8, 1.3, 0.16]);
+  for (const y of [-0.3, 0, 0.3]) for (const rz of [0.7, -0.7]) make(new BoxGeometry(0.58, 0.025, 0.02), '#3d302c', [0, y, 0.085], tail, [1, 1, 1], rz);
+  for (const x of [-0.4, 0.4]) ball(0.28, dark, [x, 0.16, 0.18], root, [1, 0.65, 1.35]);
+  ball(0.75, fur, [0, 0.95, 0], root, [1.03, 1.03, 0.9]);
+  ball(0.48, muzzle, [0, 0.85, 0.42], root, [1, 1.1, 0.6]);
+  vest(k, '#c23b2e', [0, 0.98, 0.04], 0.8, [1.04, 1.02, 0.95], root);
+  for (const x of [-0.5, 0.5]) make(new BoxGeometry(0.28, 0.2, 0.08), '#8f2a21', [x, 0.72, 0.6], root).rotation.y = x * 1.3;
+  const head = sub([0, 2.1, 0], root);
+  ball(0.7, fur, [0, 0, 0], head, [1.12, 0.94, 0.95]);
+  for (const side of [-1, 1]) {
+    ball(0.19, fur, [0.6 * side, 0.46, -0.05], head, [1, 1, 0.7]);
+    ball(0.1, muzzle, [0.6 * side, 0.47, 0.08], head, [1, 1, 0.5]);
+    ball(0.26, muzzle, [0.18 * side, -0.22, 0.54], head, [1.1, 0.85, 0.8]);
+  }
+  ball(0.15, INK, [0, -0.08, 0.77], head, [1.3, 0.85, 0.8]);
+  heroFace3d(k, mood, head, fur, 0.15, 0.6, [0, -0.3, 0.76]);
+  // Große Nagezähne, vor dem Mund.
+  for (const x of [-0.075, 0.075]) make(new BoxGeometry(0.135, 0.22, 0.05), '#fffdf4', [x, mood === 'down' ? -0.5 : -0.43, 0.75], head);
+  for (const x of [-0.08, 0.04, 0.16]) make(new ConeGeometry(0.07, 0.24, 8), dark, [x, 0.68, 0.14], head, [1, 1, 0.7], -x * 3);
+  const arm = arms(k, root, 0.7, 1.35, 0.1, 0.65, fur, dark, 0.42, 0.16);
+  // Holzhammer.
+  make(new CylinderGeometry(0.065, 0.065, 1.0, 12), '#a86a38', [0.5, -0.18, 0.22], arm, [1, 1, 1], -0.2);
+  const hammer = sub([0.61, 0.38, 0.22], arm);
+  hammer.rotation.z = -0.2;
+  make(new CylinderGeometry(0.22, 0.22, 0.56, 20), '#c98b4b', [0, 0, 0], hammer, [1, 1, 1], Math.PI / 2);
+  for (const x of [-0.18, 0.18]) make(new CylinderGeometry(0.228, 0.228, 0.07, 20), '#8a5a2c', [x, 0, 0], hammer, [1, 1, 1], Math.PI / 2);
+  return heroDown(mood, head, arm);
+}
+
+const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver };
 
 /** Baut eine Figur in der gewünschten Stimmung; `ground` legt die runde Standfläche darunter. */
 export function buildFigure(id: FigureId, mood: Mood = 'normal', { ground = true }: { ground?: boolean } = {}): Figure3d {

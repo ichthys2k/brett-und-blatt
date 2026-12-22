@@ -85,3 +85,16 @@ Das Spiel steht in der Bibliothek (Karten- & Stichspiele) und lässt sich online
 - **Wappen:** aus den eigenen Figuren gezeichnet (Quelle `scripts/grafik/wappen-quellen/dragon-egg.svg`), noch kein gemaltes Bild wie bei den anderen Spielen.
 - **Offen:** Klänge und eigene Musik, gemaltes Wappen, Sammelbuch und freischaltbare Karten, Balance zu viert, 3D-Tisch.
 
+## E5 (Teil 1): Vier Helden (22.12.2026)
+
+Vor dem ersten Schritt wählt jede Person ihren Helden (Phase `heroes`, gleichzeitig; doppelt ist erlaubt). Daten in `heroes.ts`, Karten des Bären in `cards.ts`, die der anderen in `heroCards.ts`, Figuren in `packages/buehne2d`. Der Vorrat heißt im Stand bei allen `honey`; Name und Regel stehen beim Helden.
+
+| Held | Mut | Vorrat (höchstens) | füllt sich durch |
+|---|---|---|---|
+| Bär | 40 | Honig (3) | ungenutzten Tatendrang |
+| Fuchs | 34 | Schläue (4) | Karten, die Gegenübern Kichern, „gerührt“ oder „abgelenkt“ anhängen |
+| Hase | 32 | Anlauf (5) | jede Karte; verfällt am Rundenende |
+| Biber | 40 | Holz (4) | jede Haltung |
+
+Karten, die den Vorrat ausgeben, füllen ihn nicht. **Bot-Messung** (ganzer Akt, gieriger Bot): allein Bär 55 %, Fuchs 63 %, Hase 59 %, Biber 51 %; gemischte Gruppen 48 bis 69 %. Mit Menschen noch nicht erprobt.
+

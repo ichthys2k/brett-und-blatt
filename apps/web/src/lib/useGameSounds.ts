@@ -2,9 +2,9 @@ import type { GameSession, Result, SeatId } from '@brett-und-blatt/engine';
 import {
   eventsOfSeats,
   hapticsForEvents,
-  soundCatalog,
   soundDuration,
   soundsForEvents,
+  soundsToPreload,
   type HapticMap,
   type SoundMap,
   type SoundName,
@@ -36,7 +36,7 @@ export function useGameSounds(
   hapticsRef.current = haptics;
 
   useEffect(() => {
-    sound.preload(Object.keys(soundCatalog) as SoundName[]);
+    sound.preload(soundsToPreload(soundsRef.current));
     const seats = session.config.seats;
     /** Plätze, die an diesem Gerät gespielt werden. */
     const local: SeatId[] = online ? (yourSeat === null ? [] : [yourSeat]) : seats.flatMap((seat, i) => (seat.kind === 'human' ? [i] : []));

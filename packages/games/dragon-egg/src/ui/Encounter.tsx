@@ -3,7 +3,7 @@
  * Regeln und erlaubte Züge kommen allein aus dem Regelwerk; die Wiedergabe der Ereignisse ist nur Anzeige.
  */
 import {
-  cardDef, cardText, type CardDef, foeMove, foeName, HEROES, intentEffects, snackDef, snackText, stageActions, STATUS_NAMES, TYPE_NAMES,
+  cardDef, cardText, type CardDef, foeMove, foeName, HEROES, intentEffects, reserveCap, snackDef, snackText, stageActions, STATUS_NAMES, TYPE_NAMES,
   type EncounterEvent, type EncounterView, type Move, type Statuses,
 } from '@brett-und-blatt/abenteuer';
 import {
@@ -121,7 +121,7 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
     const options = movesFor(key);
     if (options.length === 0) {
       const cost = 'cost' in card ? (card as CardDef).cost : 0;
-      const why = !ready ? 'Du bist gerade nicht am Zug.' : cost > me!.energy ? 'Nicht genug Tatendrang.' : 'honey' in card && card.honey !== undefined ? 'Nicht genug Honig.' : 'Gerade ohne Ziel.';
+      const why = !ready ? 'Du bist gerade nicht am Zug.' : cost > me!.energy ? 'Nicht genug Tatendrang.' : 'honey' in card && card.honey !== undefined ? `Nicht genug ${HEROES[me!.hero].reserve.unit}.` : 'Gerade ohne Ziel.';
       setNotice({ text: `${card.name}: ${why}`, round: view.round, seat });
       return;
     }
@@ -264,7 +264,7 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
                 )}
                 <span className="degg-ally-facts">
                   Mut {player.courage} · {state}
-                  {!player.out && ` · Tatendrang ${player.energy} · Honig ${player.honey}`}
+                  {!player.out && ` · Tatendrang ${player.energy} · ${HEROES[player.hero].reserve.unit} ${player.honey}`}
                 </span>
                 <span className="degg-ally-hand">
                   {player.hand.map(({ uid, card }) => (
@@ -304,9 +304,9 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
             {me.energy}/{HEROES[me.hero].energy}
           </span>
           <span className="degg-stock">
-            <b>{count > 1 ? name(seat!) : `${HEROES[me.hero].reserve.name} ${me.honey}/${HEROES[me.hero].reserve.cap}`}</b>
+            <b>{count > 1 ? name(seat!) : `${HEROES[me.hero].reserve.name} ${me.honey}/${reserveCap(me)}`}</b>
             <span>
-              {count > 1 ? `Honig ${me.honey}/${HEROES[me.hero].reserve.cap} · ` : ''}Nachziehen {me.drawCount} · Ablage {me.discard.length}
+              {count > 1 ? `${HEROES[me.hero].reserve.unit} ${me.honey}/${reserveCap(me)} · ` : ''}Nachziehen {me.drawCount} · Ablage {me.discard.length}
             </span>
           </span>
           <button type="button" className="degg-end bub-game-button" onClick={onDeck}>
