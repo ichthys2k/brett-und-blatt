@@ -168,6 +168,8 @@ export interface GameUi<V = unknown, M = unknown> {
    * (#560); erst das Ergebnis der ganzen Serie oder einer angefangenen Serie wird erfasst.
    */
   seriesRoundsDone?: (view: V) => number;
+  /** Ranglisten: Platz eines Sitzes am Ende einer wertbaren Partie, sonst null (Gegenstück zu `GameModule.rankedPlaces`). */
+  seatPlace?: (view: V, seat: SeatId) => number | null;
   /**
    * Gerade verbergen, wer noch handeln muss? Dann zeigt die Spielerleiste keine Markierung und
    * kein „denkt nach“ – etwa nachts bei geheimen Rollen, wo sich sonst jemand durch Zögern verrät.

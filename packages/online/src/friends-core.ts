@@ -4,6 +4,7 @@
  * Verschlüsselung in `friends-crypto.ts`; Netz und Speicher je App (Web: `apps/web/src/lib/friends.ts`, VR: `apps/xr/src/vr-friends.ts`), Server in `packages/online/src/friends.ts`.
  */
 import { parseRoomCode } from './codes';
+import { sanitizeRank, type RankStats } from './rank';
 
 /** Ein Freund auf diesem Pass. `side`: a = hat den Code gezeigt, b = hat ihn eingegeben (bestimmt die Fächer). */
 export interface Friend {
@@ -85,6 +86,8 @@ export interface Note {
   /** Zeitpunkt des Schreibens (Gerät). */
   at: number;
   presence?: Presence;
+  /** Zahlen der Tafelrunden-Rangliste, nur wenn eingeschaltet (Standard aus). Vom Gerät des Freundes behauptet. */
+  rank?: RankStats;
 }
 
 /** Ohne neuen Zettel gilt die Anwesenheit nach dieser Zeit als vorbei (der Zettel wird jede Minute erneuert). */
@@ -108,6 +111,10 @@ export function sanitizeNote(value: unknown): Note | null {
       ...(p.open === true ? { open: true } : {}),
       ...(p.running === true ? { running: true } : {}),
     };
+  }
+  if (v.rank && typeof v.rank === 'object') {
+    const rank = sanitizeRank(v.rank);
+    if (rank.games > 0) note.rank = rank;
   }
   return note;
 }

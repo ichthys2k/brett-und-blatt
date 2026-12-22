@@ -287,6 +287,15 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
           <GameRunning info={info} />
 
+          {info.ranking && (
+            <button type="button" className="kns-action" data-kns-id="rank" onClick={() => navigate(paths.rank)}>
+              <span className="kns-action-label">
+                <Icon name="pokal" size={22} /> {t('rank.open')}
+              </span>
+              <span className="kns-action-sub">{t('rank.openHint')}</span>
+            </button>
+          )}
+
           <button ref={howtoRef} type="button" className="kns-action" data-kns-id="howto" aria-expanded={panel === 'howto'} onClick={() => open('howto')}>
             <span className="kns-action-label">
               <Icon name="buch" size={22} /> {t('howto.title')}

@@ -118,3 +118,12 @@ Zwei Strategie-Spiele, Team gegen Team, mit privaten und offenen Räumen (Entsch
 - [x] Ratenbegrenzung? **Ja:** höchstens vier Zeichen oder Sätze je Person in zehn Sekunden (`PING_LIMIT`, `PING_WINDOW`), dazu die Bremse des Raums.
 - [x] Gewalt und Druck? **Nein.** Wer getroffen wird, ist nass, läuft heim, trocknet und spielt weiter. Gewertet wird nur das Team; das Ergebnis zeigt den eigenen Beitrag ohne Vergleich, nie eine Rangliste. Keine Käufe, keine Serien, keine Belohnung fürs Wiederkommen.
 - [x] Personenbezogenes gespeichert? **Nein.** Nur Einstellungen und gelesene Hinweise bleiben im Browser des Geräts.
+
+## Geprüft: Rangliste der Tafelrunde (22.12.2026)
+Zahlen (Partien, Siege, Punkte, Plätze) auf dem Gerät, optional im verschlüsselten Freundes-Zettel; Klassen- und öffentliche Liste hinter `tafelrunde-rangliste` und `tafelrunde-rangliste-offen` (Produktion aus).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Nur Zahlen und der selbst gewählte Name (Leitplanke 1); Klassen- und Profilbild nur in Klasse und Freundeskreis.
+- [x] Abschaltbar? **Ja:** Freunde und öffentliche Liste sind je Pass Standard aus; die Klassenliste braucht „Rangliste anzeigen“ der Leitung.
+- [ ] Melden, Ausblenden, Hilfe? **In der öffentlichen Liste noch nicht vorhanden**; vor dem Einschalten nachrüsten.
+- [x] Ratenbegrenzung? Klassen-Route wie bisher; die öffentliche Liste nimmt nur vom Server bestätigte Ergebnisse an (je Partie einmal). Vor dem Einschalten eigene Bremse prüfen.
+- [x] Personenbezogenes gespeichert? **Ja, hinter den Schaltern:** je Mitglied bzw. Eintrag Zahlen (öffentlich dazu Name, unter Prüfwert der Kennung, höchstens 500, ein Jahr). Löschen beim Verlassen der Klasse bzw. Austreten aus der Liste. Offen: Datenschutztext.
+

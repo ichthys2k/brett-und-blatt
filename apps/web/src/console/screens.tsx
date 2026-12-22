@@ -19,6 +19,7 @@ import { HomeFirstGate } from './quests/HomeFirstGate';
 // Service Workers (2 MiB) und startet schneller.
 const ConsoleTournaments = lazy(() => import('./ConsoleTournaments').then((m) => ({ default: m.ConsoleTournaments })));
 const ConsoleTournament = lazy(() => import('./tournament/ConsoleTournament').then((m) => ({ default: m.ConsoleTournament })));
+const ConsoleRank = lazy(() => import('./rank/ConsoleRank').then((m) => ({ default: m.ConsoleRank })));
 const ConsoleSeries = lazy(() => import('./ConsoleSeries').then((m) => ({ default: m.ConsoleSeries })));
 const ConsolePass = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsolePass })));
 const ConsoleClasses = lazy(() => import('./classes/ConsoleClasses').then((m) => ({ default: m.ConsoleClasses })));
@@ -131,6 +132,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleBoard />;
     case 'party':
       return <ConsoleParty />;
+    case 'rank':
+      return later(<ConsoleRank />);
     case 'friends':
       return <ConsoleFriends key={route.code ?? ''} code={route.code} />;
     case 'tournaments':

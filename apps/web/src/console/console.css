@@ -5269,3 +5269,8 @@
 :root[data-shell='console'][data-welt-vollbild] .kns-nav {
   display: none;
 }
+
+/* Rangliste der Tafelrunde: Fließtext in einer Kartengruppe braucht den Innenabstand der Zeilen. */
+:root[data-shell='console'] .kns-rank-text {
+  padding: 0.75rem 1rem;
+}

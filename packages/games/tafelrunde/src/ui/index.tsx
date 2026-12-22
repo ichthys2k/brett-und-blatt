@@ -5,7 +5,7 @@
 import { type SeatId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, GridBoard, useElementSize, useInspect, usePointerDrag, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, SHOP_SIZE, abilityText, type ItemId } from '../data';
+import { BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
 import { describeMove, spotName } from '../describe';
 import { actionProblem, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
 import type { FightView, Offer, OwnUnit, TafelrundeView } from '../view';
@@ -660,6 +660,7 @@ export const gameUi: GameUi<TafelrundeView, TafelrundeMove> = {
     const p = view.players[seat];
     return p ? (p.place !== null ? `Platz ${p.place}` : `Mut ${p.courage} · Stufe ${p.level}`) : null;
   },
+  seatPlace: (view, seat) => (view.phase === 'finished' && view.round >= RANK_MIN_ROUND ? (view.players[seat]?.place ?? null) : null),
   fullBleed: true,
   ownSoundsOnly: true,
   sounds: {

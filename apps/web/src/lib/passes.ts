@@ -80,6 +80,10 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:freunde',
   'brett-und-blatt:anwesenheit',
   'brett-und-blatt:partiebuch',
+  // Rangliste der Tafelrunde: Zahlen und die beiden Zustimmungen gehören zum Pass.
+  'brett-und-blatt:tafelrunde-rang',
+  'brett-und-blatt:tafelrunde-freunde',
+  'brett-und-blatt:tafelrunde-oeffentlich',
   'brett-und-blatt:wappen',
   'brett-und-blatt:spielfigur',
   'brett-und-blatt:reaktionsrad',
@@ -279,6 +283,11 @@ export function createPassBook(store: Store) {
   }
 
   /** Ist der aktive Pass ein Gast? Dann wird nichts aufgezeichnet. */
+  /** Wert eines Passes lesen, ohne etwas zu schreiben (der aktive liegt unter dem Schlüssel selbst, die anderen in ihrer Ablage). */
+  function readStored(id: string, key: string): string | null {
+    return store.get(id === activeId() ? key : `${STASH_PREFIX}${id}:${key}`);
+  }
+
   function activeIsGuest(): boolean {
     const id = activeId();
     return id !== null && list().some((entry) => entry.id === id && entry.guest === true);
@@ -374,7 +383,7 @@ export function createPassBook(store: Store) {
     return out;
   }
 
-  return { list, activeId, activeIsGuest, setLock, touch, switchTo, createNew, remove, updateStored, exportPass, importPass };
+  return { list, activeId, activeIsGuest, setLock, touch, switchTo, createNew, remove, updateStored, readStored, exportPass, importPass };
 }
 
 // ---------------------------------------------------------------- Browser

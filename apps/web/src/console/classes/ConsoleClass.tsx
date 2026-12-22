@@ -32,6 +32,7 @@ import { ConsoleLoading } from '../ConsoleState';
 import { FeatureOffRow } from '../FeatureOff';
 import { useFeature } from '../../lib/features';
 import { AddByCardDialog } from '../AddByCard';
+import { ClassRank } from '../rank/ClassRank';
 import { enrollInClass } from '../../lib/memberCard';
 
 type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
@@ -96,7 +97,12 @@ export function ConsoleClass({ code }: { code: string }) {
             </>
           )}
           {current === 'members' && <ClassMembers code={code} view={view} apply={apply} onVisibility={resendCard} onMessage={setMessage} />}
-          {current === 'wall' && <ClassWall view={view} />}
+          {current === 'wall' && (
+            <>
+              <ClassWall view={view} />
+              {view.leaderboard && <ClassRank code={code} name={view.name} />}
+            </>
+          )}
           {current === 'learning' && (
             <>
               <ConsoleClassPacks code={code} view={view} apply={apply} />
@@ -542,7 +548,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
       <KnsSection title="Einstellungen">
         <KnsToggleRow label="Beitritt ist offen" checked={view.open} onChange={(open) => void apply('configure', { open })} />
         <KnsToggleRow label="Beitritte bestätigen" checked={view.approval} onChange={(approval) => void apply('configure', { approval })} />
-        <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung und Pokale" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
+        <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung, Pokale und Tafelrunde" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
         <KnsToggleRow label="Rahmen und Titel anzeigen" checked={view.frames} onChange={(frames) => void apply('configure', { frames })} />
         <KnsToggleRow
           label="Mutschelland erlauben"

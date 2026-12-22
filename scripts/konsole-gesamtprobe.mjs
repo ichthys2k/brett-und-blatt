@@ -80,6 +80,7 @@ const PAGES = [
   ['Lernen · Klassen', '#/klassen'],
   ['Gemeinsam · Vereine', '#/organisationen'],
   ['Ich · Pass', '#/pass'],
+  ['Ich · Rangliste', '#/rangliste'],
   ['Lernen · Quest-Buch', '#/questbuch'],
   ['Ich · Konto', '#/konto'],
   ['Ich · Pass holen', '#/pass/holen'],
