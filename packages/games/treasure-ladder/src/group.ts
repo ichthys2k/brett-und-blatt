@@ -12,7 +12,7 @@
  * Das Einzelspiel (`rules.ts`) bleibt unverändert; alte Spielstände haben kein Feld `mode`.
  * Konzept: `docs/spiele/schatzleiter.md`.
  */
-import { QUIZ_BOT_KNOWS, Rng, alternatingTeams, checkTyped, isComparisonOptions, isNumberAnswer, isTypedText, textToleranceOf, TEAM_OPTION_ID, type TextTolerance, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { QUIZ_BOT_KNOWS, Rng, alternatingTeams, checkTyped, isComparisonOptions, isNumberAnswer, isTypedText, textToleranceOf, TEAM_OPTION_ID, type TextTolerance, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId, typedQuestionFlags } from '@brett-und-blatt/engine';
 import {
   HIDDEN_RNG,
   LIFELINE_ORDER,
@@ -490,7 +490,7 @@ export function groupView(state: LadderGroupState, viewer: SeatId | 'spectator')
     question: !open
       ? state.question
       : state.typed
-        ? { ...withoutSolution(state.question), options: ['', '', '', ''], signs: isComparisonOptions(state.question.options), numeric: state.question.numeric ?? isNumberAnswer(state.question.options[state.question.correct] ?? '') }
+        ? { ...withoutSolution(state.question), options: ['', '', '', ''], ...typedQuestionFlags(state.question) }
         : withoutSolution(state.question),
     planned: state.planned.slice(0, state.stage),
     spares: state.spares.map((id) => (id === '' ? '' : '?')),

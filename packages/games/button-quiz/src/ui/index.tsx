@@ -77,7 +77,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
         speakButton={speechParts && <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
         typed={
           view.typed && canPick && !revealed
-            ? { questionKey: question.id, tool: question.tool, form: question.form, hint: question.hint, signs: question.signs, numeric: question.numeric, onSubmit: (text) => buzzerControl?.onMove({ type: 'typed', text }) }
+            ? { questionKey: question.id, tool: question.tool, form: question.form, hint: question.hint, signs: question.signs, numeric: question.numeric, words: question.words, onSubmit: (text) => buzzerControl?.onMove({ type: 'typed', text }) }
             : null
         }
       >

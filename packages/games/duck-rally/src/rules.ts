@@ -24,6 +24,7 @@ export interface MathProblem extends TypedFields {
   /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
   signs?: boolean;
   numeric?: boolean;
+  words?: boolean;
 }
 
 /** Eine Frage aus eigenem Stoff, bevor ihre Antworten gemischt sind (liegt nur im Spielstand, nie in der Sicht). */
