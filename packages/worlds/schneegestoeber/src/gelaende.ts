@@ -1,4 +1,4 @@
-import { heightAt, type MapSpec } from './map';
+import { heightAt, treesNear, woodAt, type MapSpec, type Tree } from './map';
 import { nearPath } from './relief';
 import { PATH_HALF } from './tuning';
 
@@ -22,6 +22,16 @@ export const SICHT = {
   sturm: { nebel: [6, 60], wald: 80 },
 } as const;
 
+/** Die Bäume aus den Regeln, die die Darstellung zeigt: alle bis `reach` um den Punkt, die nächsten zuerst, höchstens `max`. */
+export function woodAround(map: MapSpec, x: number, z: number, reach: number, max: number): Tree[] {
+  return [...treesNear(map, x, z, reach)]
+    .map((t) => ({ t, d: Math.hypot(t.x - x, t.z - z) }))
+    .filter((e) => e.d <= reach)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, max)
+    .map((e) => e.t);
+}
+
 export interface TileMesh {
   positions: Float32Array;
   normals: Float32Array;
@@ -43,17 +53,6 @@ const step01 = (a: number, b: number, v: number): number => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-
-/** Weiches Rauschen aus Sinuswellen, 0..1. */
-const patches = (x: number, z: number): number => 0.5 + 0.25 * Math.sin(x * 0.013 + Math.sin(z * 0.011) * 2) + 0.25 * Math.sin(z * 0.017 + Math.sin(x * 0.009) * 2);
-
-/** Wie dicht steht hier Wald (0..1)? An den Hängen, nicht am Fels, an Wegen und in Orten. */
-export function woodAt(map: MapSpec, x: number, z: number, steep: number): number {
-  if (!map.relief) return 0;
-  const w = step01(0.2, 0.32, steep) * (1 - step01(0.6, 0.75, steep)) * step01(0.2, 0.45, patches(x, z));
-  if (w <= 0 || map.places.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + 12) ** 2)) return 0;
-  return w;
-}
 
 function mix(out: number[], to: readonly number[], k: number): void {
   for (let i = 0; i < 3; i += 1) out[i] = out[i]! + (to[i]! - out[i]!) * k;

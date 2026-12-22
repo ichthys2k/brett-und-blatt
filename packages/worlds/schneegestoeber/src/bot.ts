@@ -136,11 +136,16 @@ function leap(view: SquadView, me: Figure, to: Vec2): FigureInput | null {
   return land && dist(land, to) < dist(me, to) - 60 ? { look: yaw, use: slot } : null;
 }
 
+/** So nah am Ziel bleibt ein Bot stehen (kleiner als jede Reichweite zum Aufheben oder Helfen). */
+const ARRIVED = 1.5;
+
 /** Geht zum Ziel; bleibt der Bot an einem Kasten hängen, weicht er eine Weile seitlich aus. */
 function walk(view: SquadView, mind: BotMind, me: Figure, goal: Vec2): Vec2 {
+  // Nah genug: stehen bleiben, statt bei jeder Entscheidung über das Ziel hinaus zu pendeln.
+  if (dist(me, goal) < ARRIVED) return { x: 0, z: 0 };
   const dir = towards(me, via(view, mind, me, goal));
   if (view.tick < mind.detour.until) return { x: -dir.z * mind.detour.side + dir.x * 0.3, z: dir.x * mind.detour.side + dir.z * 0.3 };
-  const ahead = blockedAt(view.map, view.walls, me.x + dir.x * 1.2, me.z + dir.z * 1.2);
+  const ahead = blockedAt(view.map, view.walls, me.x + dir.x * 1.2, me.z + dir.z * 1.2, T.FIGURE_RADIUS, false);
   const stuck = mind.last && mind.held.move && Math.hypot(mind.held.move.x, mind.held.move.z) > 0.5 && dist(mind.last, me) < 0.2;
   if (ahead || stuck) {
     if (stuck) mind.way = null;

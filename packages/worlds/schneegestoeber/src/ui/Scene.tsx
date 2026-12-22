@@ -7,7 +7,7 @@ import * as THREE from 'three';
 
 import { ITEM_TYPES, RARITY_BONUS } from '../items';
 import { SICHT } from '../gelaende';
-import { areaOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, slopeAt, type Area, type MapSpec } from '../map';
+import { areaOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import * as T from '../tuning';
 import { ITEM_COLORS } from '../hud';
@@ -598,11 +598,12 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     flight.vz = -Math.cos(controller.yaw) * flat;
     let n = 0;
     const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: heightAt(map, b.x, b.z) + b.h }));
+    const trees = [...treesNear(map, actor.x, actor.z, 60)].map((t) => ({ ...t, top: heightAt(map, t.x, t.z) + t.h }));
     for (let i = 0; i < 600 && n < AIM_DOTS; i += 1) {
       stepThrow(flight, SNOWBALL, () => []);
       const y = flight.y - lift;
       const ground = heightAt(map, flight.x, flight.z);
-      const down = y <= ground + 0.12 || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top);
+      const down = y <= ground + 0.12 || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
       if (down) {
         place(mesh, n++, flight.x, Math.max(ground + 0.15, y), flight.z, 0.28);
         break;

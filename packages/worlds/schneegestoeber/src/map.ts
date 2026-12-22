@@ -32,6 +32,14 @@ export interface Hill {
   h: number;
 }
 
+/** Baum als Deckung: Stamm mit dichten unteren Ästen als Zylinder (Radius `r`), Höhe `h`. */
+export interface Tree {
+  x: number;
+  z: number;
+  r: number;
+  h: number;
+}
+
 export interface MapSpec {
   id: string;
   /** Anzeigename. */
@@ -47,6 +55,8 @@ export interface MapSpec {
   hills?: readonly Hill[];
   places: readonly Place[];
   obstacles: readonly Box[];
+  /** Feste Bäume (für Prüfkarten); ohne Angabe wächst auf Karten mit Höhenfeld der Wald aus `treesOf`. */
+  trees?: readonly Tree[];
   campfires: readonly { x: number; z: number }[];
 }
 
@@ -139,12 +149,13 @@ export function obstaclesNear(map: MapSpec, x: number, z: number, r: number): Se
 
 export const offMap = (map: MapSpec, x: number, z: number): boolean => Math.abs(x) > map.size / 2 || Math.abs(z) > (map.depth ?? map.size) / 2;
 
-export function blockedAt(map: MapSpec, walls: readonly Box[], x: number, z: number, margin = FIGURE_RADIUS): boolean {
+/** `trees = false` prüft nur Kästen (an Bäumen gleitet man vorbei). */
+export function blockedAt(map: MapSpec, walls: readonly Box[], x: number, z: number, margin = FIGURE_RADIUS, trees = true): boolean {
   if (offMap(map, x, z)) return true;
   // Spielraum bis `GRID_PAD` ist im Raster mitgedacht.
   for (const b of cellsOf(map.obstacles).get(cellKey(cellAxis(x), cellAxis(z))) ?? NONE) if (insideBox(b, x, z, margin)) return true;
   for (const b of walls) if (insideBox(b, x, z, margin)) return true;
-  return false;
+  return trees && treeAt(map, x, z, margin) !== null;
 }
 
 /** Abschnitt der Strecke (Anteile 0..1) über dem Grundriss des Kastens, sonst `null`. (Schnitt je Achse.) */
@@ -189,6 +200,15 @@ export function sightLine(map: MapSpec, walls: readonly Box[], ax: number, az: n
     }
   }
   const grid = cellsOf(map.obstacles);
+  const wood = treeGrid(map);
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len2 = dx * dx + dz * dz || 1;
+  const shades = (t: Tree): boolean => {
+    // Nächster Punkt der Strecke zum Stamm.
+    const k = Math.max(0, Math.min(1, ((t.x - ax) * dx + (t.z - az) * dz) / len2));
+    return (ax + dx * k - t.x) ** 2 + (az + dz * k - t.z) ** 2 <= t.r * t.r && heightAt(map, t.x, t.z) + t.h >= ya + (yb - ya) * k;
+  };
   // Die Strecke in Stücke teilen und je Stück nur die berührten Rasterfelder ansehen.
   const pieces = Math.max(1, Math.ceil(reach / CELL));
   for (let i = 0; i < pieces; i += 1) {
@@ -199,10 +219,122 @@ export function sightLine(map: MapSpec, walls: readonly Box[], ax: number, az: n
     for (let cx = cellAxis(Math.min(x0, x1)); cx <= cellAxis(Math.max(x0, x1)); cx += 1) {
       for (let cz = cellAxis(Math.min(z0, z1)); cz <= cellAxis(Math.max(z0, z1)); cz += 1) {
         for (const b of grid.get(cellKey(cx, cz)) ?? NONE) if (hides(b)) return false;
+        for (const t of wood.get(cellKey(cx, cz)) ?? NO_TREES) if (shades(t)) return false;
       }
     }
   }
   return !walls.some(hides);
+}
+
+/* ---------- Wald ---------- */
+
+/*
+ * Die Bäume gehören zur Karte, nicht zum Spielstand: Sie entstehen aus Kennung und Höhenfeld auf jedem Gerät gleich und
+ * werden je Karte einmal berechnet. Regeln und 3D-Darstellung lesen dieselbe Liste.
+ */
+
+/** Rasterweite der Baumplätze (m) und Versatz darin: Zwischen zwei Stämmen bleibt immer eine Gasse. */
+const TREE_CELL = 16;
+const TREE_JITTER = 0.6;
+export const TREE_MAX_RADIUS = 1.4;
+
+const step01 = (a: number, b: number, v: number): number => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** Weiches Rauschen aus Sinuswellen, 0..1. */
+const patches = (x: number, z: number): number => 0.5 + 0.25 * Math.sin(x * 0.013 + Math.sin(z * 0.011) * 2) + 0.25 * Math.sin(z * 0.017 + Math.sin(x * 0.009) * 2);
+
+/** Wie weit liegt das Land im Umkreis von 60 m tiefer (Kante der Hochfläche)? */
+function dropAround(map: MapSpec, x: number, z: number): number {
+  const y = heightAt(map, x, z);
+  let low = y;
+  for (const [dx, dz] of [[60, 0], [-60, 0], [0, 60], [0, -60], [42, 42], [-42, 42], [42, -42], [-42, -42]] as const) low = Math.min(low, heightAt(map, x + dx, z + dz));
+  return y - low;
+}
+
+/** Wie dicht steht hier Wald (0..1)? An Hängen und Rändern der Hochfläche, nicht am Fels, nicht im Talboden und in Orten. */
+export function woodAt(map: MapSpec, x: number, z: number, steep: number): number {
+  if (!map.relief || steep > 0.75) return 0;
+  const hang = step01(0.16, 0.3, steep);
+  const rim = hang < 1 ? step01(10, 24, dropAround(map, x, z)) : 0;
+  const w = Math.max(hang, rim) * (1 - step01(0.62, 0.75, steep)) * (0.3 + 0.7 * step01(0.2, 0.5, patches(x, z)));
+  if (w <= 0 || map.places.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + 12) ** 2)) return 0;
+  return w;
+}
+
+function growTrees(map: MapSpec): Tree[] {
+  const rng = Rng.fromSeed(map.id, 'wald');
+  const out: Tree[] = [];
+  const hw = map.size / 2;
+  const hd = (map.depth ?? map.size) / 2;
+  const tenth = (v: number): number => Math.round(v * 10) / 10;
+  for (let j = 0; j * TREE_CELL < hd * 2 - TREE_CELL; j += 1) {
+    for (let i = 0; i * TREE_CELL < hw * 2 - TREE_CELL; i += 1) {
+      // Immer gleich viele Würfe je Feld.
+      const [a, b, c, d, e] = [rng.next(), rng.next(), rng.next(), rng.next(), rng.next()];
+      const x = tenth(-hw + (i + 0.5 + (a - 0.5) * TREE_JITTER) * TREE_CELL);
+      const z = tenth(-hd + (j + 0.5 + (b - 0.5) * TREE_JITTER) * TREE_CELL);
+      if (c >= woodAt(map, x, z, slopeAt(map, x, z).steep)) continue;
+      if ((nearPath(map, x, z)?.d ?? 99) < 7) continue;
+      if (map.obstacles.length && [...obstaclesNear(map, x, z, 4)].some((o) => insideBox(o, x, z, 3))) continue;
+      if (map.campfires.some((f) => (f.x - x) ** 2 + (f.z - z) ** 2 < 100)) continue;
+      out.push({ x, z, r: tenth(1 + d * (TREE_MAX_RADIUS - 1)), h: tenth(6 + e * 4) });
+    }
+  }
+  return out;
+}
+
+const NO_TREES: readonly Tree[] = [];
+const grown = new Map<string, readonly Tree[]>();
+
+/** Alle Bäume der Karte (bei Karten mit Höhenfeld muss es geladen sein). */
+export function treesOf(map: MapSpec): readonly Tree[] {
+  if (map.trees) return map.trees;
+  if (!map.relief) return NO_TREES;
+  let list = grown.get(map.id);
+  if (!list) {
+    list = growTrees(map);
+    grown.set(map.id, list);
+  }
+  return list;
+}
+
+const treeGrids = new WeakMap<readonly Tree[], Map<number, Tree[]>>();
+
+function treeGrid(map: MapSpec): Map<number, Tree[]> {
+  const trees = treesOf(map);
+  let grid = treeGrids.get(trees);
+  if (!grid) {
+    grid = new Map();
+    for (const t of trees) {
+      const reach = t.r + GRID_PAD;
+      for (let cx = cellAxis(t.x - reach); cx <= cellAxis(t.x + reach); cx += 1) {
+        for (let cz = cellAxis(t.z - reach); cz <= cellAxis(t.z + reach); cz += 1) {
+          const key = cellKey(cx, cz);
+          const list = grid.get(key);
+          if (list) list.push(t);
+          else grid.set(key, [t]);
+        }
+      }
+    }
+    treeGrids.set(trees, grid);
+  }
+  return grid;
+}
+
+/** Baum, dessen Stamm samt Spielraum `margin` (höchstens `GRID_PAD`) den Punkt bedeckt. */
+export function treeAt(map: MapSpec, x: number, z: number, margin = 0): Tree | null {
+  for (const t of treeGrid(map).get(cellKey(cellAxis(x), cellAxis(z))) ?? NO_TREES) if ((t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + margin) ** 2) return t;
+  return null;
+}
+
+/** Bäume in den Rasterfeldern um einen Punkt. */
+export function treesNear(map: MapSpec, x: number, z: number, r: number): Set<Tree> {
+  const grid = treeGrid(map);
+  const out = new Set<Tree>();
+  for (let cx = cellAxis(x - r); cx <= cellAxis(x + r); cx += 1) for (let cz = cellAxis(z - r); cz <= cellAxis(z + r); cz += 1) for (const t of grid.get(cellKey(cx, cz)) ?? NO_TREES) out.add(t);
+  return out;
 }
 
 const PLACES: readonly Place[] = [
