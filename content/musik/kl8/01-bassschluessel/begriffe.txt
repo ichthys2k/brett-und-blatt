@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl8-01-begriffe","name":"Musik Klasse 8 – Töne im Bassschlüssel (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-01:b-bassschluessel	Brett & Blatt::Musik::Töne im Bassschlüssel	Bassschlüssel	Zeichen am Zeilenanfang mit zwei Punkten, das auf der vierten Linie das kleine f festlegt.	Bass<br>F<br>tief<br>Punkte<br>Zeichen	Er wird für Cello und Fagott benutzt	"<img src=""figur-zeichen-bassschluessel.svg"">"	F-Schlüssel	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:b-kleine-oktave	Brett & Blatt::Musik::Töne im Bassschlüssel	Kleine Oktave	Tonbereich direkt unter dem eingestrichenen c, mit Namen wie c und g ohne Strich.	klein<br>Oktave<br>c<br>tief<br>Bereich	Das f auf der vierten Bass-Linie gehört dazu			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:b-grosse-oktave	Brett & Blatt::Musik::Töne im Bassschlüssel	Große Oktave	Tonbereich, dessen Namen wie C oder G aussehen, unterhalb des Bereichs mit c und g.	groß<br>Oktave<br>Buchstabe<br>tief<br>C	Das G der untersten Bass-Linie gehört dazu			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:b-eingestrichenes-c	Brett & Blatt::Musik::Töne im Bassschlüssel	Eingestrichenes c	Mittlerer Ton der Klaviatur, im Bass auf der ersten Hilfslinie oben und im Violinschlüssel auf der ersten unten.	c<br>Mitte<br>Schlüssel<br>Hilfslinie<br>Klavier	Er verbindet beide Systeme	"<img src=""figur-noten-bass-c1.svg"">"	c'<br>c1	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:b-kontraoktave	Brett & Blatt::Musik::Töne im Bassschlüssel	Kontraoktave	Sehr tiefer Bereich der Klaviatur, der noch unter den Tönen C bis H der Großbuchstaben liegt.	tief<br>Oktave<br>groß<br>Klaviatur<br>unten	Seine Töne braucht man im Bass nur selten			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:b-schluesselton	Brett & Blatt::Musik::Töne im Bassschlüssel	Schlüsselton	Der Anker, den ein Zeichen am Zeilenanfang auf einer Linie setzt und von dem aus man abzählt.	Schlüssel<br>Ton<br>Linie<br>f<br>Ausgangspunkt	Beim Bass ist es das kleine f		Ankerton	fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:b-klaviersystem	Brett & Blatt::Musik::Töne im Bassschlüssel	Klaviersystem	Zwei verbundene Notenzeilen untereinander, oben für die hohen, unten für die tiefen Töne.	Klavier<br>System<br>Hände<br>Akkolade<br>zwei	Beide Hände lesen darin gleichzeitig			fach::musik klasse::8 niveau::e

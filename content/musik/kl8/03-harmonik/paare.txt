@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl8-03-paare","name":"Musik Klasse 8 – Akkorde und Kadenz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-03:p-sym-am	Brett & Blatt::Musik::Akkorde und Kadenz	a-Moll als Akkordsymbol	Am	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:p-sym-dm	Brett & Blatt::Musik::Akkorde und Kadenz	d-Moll als Akkordsymbol	Dm	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:p-sym-em	Brett & Blatt::Musik::Akkorde und Kadenz	e-Moll als Akkordsymbol	Em	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:p-sym-g	Brett & Blatt::Musik::Akkorde und Kadenz	G-Dur als Akkordsymbol	G	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:p-toene-f	Brett & Blatt::Musik::Akkorde und Kadenz	Töne des Akkords F (Töne mit Kommas)	f – a – c	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:p-toene-e	Brett & Blatt::Musik::Akkorde und Kadenz	Töne des Akkords E (Töne mit Kommas)	e – gis – h	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:p-fkt-t	Brett & Blatt::Musik::Akkorde und Kadenz	Tonika, Stufe (römisch)	I	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-fkt-s	Brett & Blatt::Musik::Akkorde und Kadenz	Subdominante, Stufe (römisch)	IV	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-fkt-d	Brett & Blatt::Musik::Akkorde und Kadenz	Dominante, Stufe (römisch)	V	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-g-sub	Brett & Blatt::Musik::Akkorde und Kadenz	Subdominante in G-Dur	C-Dur	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-c-dom	Brett & Blatt::Musik::Akkorde und Kadenz	Dominante in C-Dur	G-Dur	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-f-sub	Brett & Blatt::Musik::Akkorde und Kadenz	Subdominante in F-Dur	B-Dur	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-d-dom	Brett & Blatt::Musik::Akkorde und Kadenz	Dominante in D-Dur	A-Dur	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-d7	Brett & Blatt::Musik::Akkorde und Kadenz	Töne des Akkords D7 (Töne mit Kommas)	d – fis – a – c	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-c7	Brett & Blatt::Musik::Akkorde und Kadenz	Töne des Akkords C7 (Töne mit Kommas)	c – e – g – b	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:p-sextakkord	Brett & Blatt::Musik::Akkorde und Kadenz	Erste Umkehrung eines Dreiklangs, Name	Sextakkord	fach::musik klasse::8 niveau::e zusatz::ausblick

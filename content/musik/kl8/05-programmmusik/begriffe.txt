@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl8-05-begriffe","name":"Musik Klasse 8 – Musik erzählt (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-05:b-programmmusik	Brett & Blatt::Musik::Musik erzählt	Programmmusik	Instrumentalstücke, die eine Handlung, ein Bild oder eine Landschaft hörbar machen wollen.	Geschichte<br>Titel<br>erzählen<br>Bild<br>Orchester	Das Gegenstück will nur durch die Töne selbst wirken			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:b-absolute	Brett & Blatt::Musik::Musik erzählt	Absolute Musik	Instrumentalkunst, die ohne Geschichte oder Bild auskommt und allein durch Töne und Aufbau wirkt.	rein<br>Sinfonie<br>Programm<br>Inhalt<br>abstrakt	Eine Sonate ohne Überschrift ist ein Beispiel			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-tonmalerei	Brett & Blatt::Musik::Musik erzählt	Tonmalerei	Nachahmen von Geräuschen oder Naturvorgängen wie Donner oder Vogelrufen mit Instrumenten.	Bild<br>Natur<br>Donner<br>Vogel<br>nachahmen	Ein Paukenwirbel für Gewitter ist ein Beispiel			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-dichtung	Brett & Blatt::Musik::Musik erzählt	Sinfonische Dichtung	Meist einsätziges Orchesterwerk, das einem Inhalt aus Literatur, Natur oder Geschichte folgt.	Orchester<br>Moldau<br>Liszt<br>Satz<br>erzählen	„Die Moldau“ gehört zu dieser Gattung		Symphonische Dichtung<br>Tondichtung	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-instrumentierung	Brett & Blatt::Musik::Musik erzählt	Instrumentierung	Verteilung der Stimmen eines Stücks auf bestimmte Klangerzeuger, etwa Flöte oder Horn.	Orchester<br>Besetzung<br>Klangfarbe<br>verteilen<br>spielen	Ravel tat dies mit einem Klavierwerk		Orchestrierung	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-promenade	Brett & Blatt::Musik::Musik erzählt	Promenade	Wiederkehrender Abschnitt bei Mussorgski, der den Gang des Besuchers durch die Schau darstellt.	Spaziergang<br>Ausstellung<br>Mussorgski<br>gehen<br>Bild	Das Wort kommt aus dem Französischen			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:b-sonett	Brett & Blatt::Musik::Musik erzählt	Sonett	Gedicht aus vierzehn Versen, wie es die Konzerte Vivaldis zu Frühling, Sommer, Herbst und Winter begleitet.	Gedicht<br>Vivaldi<br>Reim<br>vierzehn<br>Strophe	Es besteht meist aus zwei Vierzeilern und zwei Dreizeilern			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-suite	Brett & Blatt::Musik::Musik erzählt	Suite	Folge mehrerer in sich abgeschlossener Instrumentalstücke, die zusammen aufgeführt werden.	Reihe<br>Sätze<br>Grieg<br>Planeten<br>Folge	Grieg hat zwei davon aus seiner Schauspielmusik zusammengestellt			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-parameter	Brett & Blatt::Musik::Musik erzählt	Parameter	Einzelne Eigenschaft wie Tempo oder Lautstärke, die ein Komponist gezielt gestaltet.	Merkmal<br>Gestaltung<br>Mittel<br>Größe<br>Eigenschaft	Tonhöhe und Tondauer gehören auch dazu			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:b-polka	Brett & Blatt::Musik::Musik erzählt	Polka	Lebhafter Tanz im Zweiertakt aus Böhmen, der bei Smetanas Bauernfest am Ufer erklingt.	Tanz<br>Böhmen<br>Hochzeit<br>Smetana<br>lebhaft	Er ist kein Walzer, denn man zählt nicht bis drei			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-zyklus	Brett & Blatt::Musik::Musik erzählt	Zyklus	Mehrere zusammengehörige Werke, die eine gemeinsame Idee verbindet, wie Smetanas sechs Stücke über seine Heimat.	Reihe<br>Kreis<br>Sammlung<br>Vaterland<br>sechs	Das Wort kommt vom griechischen Wort für Kreis			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:b-bearbeitung	Brett & Blatt::Musik::Musik erzählt	Bearbeitung	Neufassung eines Stücks für eine andere Besetzung, so wie Ravel ein Klavierwerk ins Orchester übertrug.	Ravel<br>neu<br>Orchester<br>Fassung<br>umschreiben	In der Popmusik sagt man oft Arrangement dazu		Arrangement	fach::musik klasse::8 niveau::g niveau::m niveau::e

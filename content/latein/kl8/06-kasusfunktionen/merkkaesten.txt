@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl8-06-merkkaesten","name":"Latein Klasse 8 – Kasus und Kongruenz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-06:mk-gen	Brett & Blatt::Latein::Kasusfunktionen	In „amor matris“ kann die Mutter selbst lieben oder geliebt werden: Im ersten Fall heißt der Genitiv genitivus {{c1::subiectivus::lateinisch}}.	Wer handelt?	Der Zusammenhang entscheidet, welche Lesart passt.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-06:mk-part	Brett & Blatt::Latein::Kasusfunktionen	Nach Mengenangaben wie „satis“ oder „pars“ steht das Ganze im {{c1::Genitiv::Kasus}}.	Ein Stück vom Ganzen	Pars militum, satis temporis.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-06:mk-poss	Brett & Blatt::Latein::Kasusfunktionen	„Puero est equus“ übersetzt man mit „Der Junge {{c1::hat::Verb}} ein Pferd“.	Wem gehört etwas?	Wörtlich: Dem Jungen ist ein Pferd.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-06:mk-akk	Brett & Blatt::Latein::Kasusfunktionen	Die Dauer steht im {{c1::Akkusativ::Kasus}}, der Zeitpunkt dagegen im {{c2::Ablativ::Kasus}}.	Wie lange oder wann?	Tres horas ambulat. Tertia hora venit.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-06:mk-sep	Brett & Blatt::Latein::Kasusfunktionen	Verben wie „liberare“ und „carere“ stehen mit dem Ablativ der {{c1::Trennung::Bedeutung}}.	Wovon?	Servum vinculis liberat.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-06:mk-iubere	Brett & Blatt::Latein::Kasusfunktionen	Bei „iubere“ steht die Person, die etwas tun soll, im {{c1::Akkusativ::Kasus}} und die Tätigkeit im {{c2::Infinitiv::Verbform}}.	Befehlen auf Latein	Pater filium venire iubet.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-06:mk-neutr	Brett & Blatt::Latein::Kasusfunktionen	Ein Adjektiv im Neutrum Plural ohne Substantiv meint oft Sachen: „multa“ heißt {{c1::vieles}}.	Allein stehende Beiwörter	Omnia heißt „alles“.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-06:mk-kng	Brett & Blatt::Latein::Kasusfunktionen	Ein Adjektiv stimmt mit seinem Bezugswort in Kasus, Numerus und {{c1::Genus}} überein.	Drei Merkmale	Auch wenn die Endungen verschieden sind, wie bei „mons altus“.			fach::latein klasse::8 niveau::e

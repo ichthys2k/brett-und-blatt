@@ -7,22 +7,22 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"latein-kl8-01-paare","name":"Latein Klasse 8 – Staat und Recht (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:latein:kl8-01:p-res-publica	Brett & Blatt::Latein::Staat und Recht	der Staat, das Gemeinwesen	res publica (rei publicae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:p-res-publica	Brett & Blatt::Latein::Staat und Recht	der Staat, das Gemeinwesen (zwei Wörter)	res publica (rei publicae, f)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-civis	Brett & Blatt::Latein::Staat und Recht	der Bürger, die Bürgerin	civis (civis, m/f)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-01:p-civitas	Brett & Blatt::Latein::Staat und Recht	die Bürgerschaft, das Bürgerrecht	civitas (civitatis, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:p-civitas	Brett & Blatt::Latein::Staat und Recht	die Bürgerschaft, das Bürgerrecht, der Staat als Bürgergemeinde	civitas (civitatis, f)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-consul	Brett & Blatt::Latein::Staat und Recht	der höchste Jahresbeamte der Republik	consul (consulis, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-senatus	Brett & Blatt::Latein::Staat und Recht	der Senat	senatus (senatus, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-magistratus	Brett & Blatt::Latein::Staat und Recht	das Amt, der Beamte	magistratus (magistratus, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-tribunus	Brett & Blatt::Latein::Staat und Recht	der Vertreter der Plebs, der Offizier der Legion	tribunus (tribuni, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-dictator	Brett & Blatt::Latein::Staat und Recht	der Alleinherrscher auf Zeit in einer Notlage	dictator (dictatoris, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-plebs	Brett & Blatt::Latein::Staat und Recht	das einfache Volk	plebs (plebis, f)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-01:p-patres	Brett & Blatt::Latein::Staat und Recht	die Väter; die Senatoren (nur Mehrzahl)	patres (patrum, m Pl.)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:p-patres	Brett & Blatt::Latein::Staat und Recht	die Väter; die Senatoren (Mehrzahl)	patres (patrum, m Pl.)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-patricius	Brett & Blatt::Latein::Staat und Recht	der Angehörige des alten Geburtsadels	patricius (patricii, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-nobilitas	Brett & Blatt::Latein::Staat und Recht	der Amtsadel, die vornehme Abkunft	nobilitas (nobilitatis, f)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-lex	Brett & Blatt::Latein::Staat und Recht	das Gesetz	lex (legis, f)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-ius	Brett & Blatt::Latein::Staat und Recht	das Recht	ius (iuris, n)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-iudex	Brett & Blatt::Latein::Staat und Recht	der Richter	iudex (iudicis, m)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-01:p-iudicium	Brett & Blatt::Latein::Staat und Recht	das Urteil, das Gerichtsverfahren	iudicium (iudicii, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:p-iudicium	Brett & Blatt::Latein::Staat und Recht	das Urteil, das Gericht, das Gerichtsverfahren	iudicium (iudicii, n)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-libertas	Brett & Blatt::Latein::Staat und Recht	die Freiheit	libertas (libertatis, f)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-servitus	Brett & Blatt::Latein::Staat und Recht	die Sklaverei, die Knechtschaft	servitus (servitutis, f)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-auctoritas	Brett & Blatt::Latein::Staat und Recht	das Ansehen, der Einfluss	auctoritas (auctoritatis, f)	fach::latein klasse::8 niveau::e tippen::genau
@@ -46,7 +46,7 @@ bub:latein:kl8-01:p-decernere	Brett & Blatt::Latein::Staat und Recht	entscheiden
 bub:latein:kl8-01:p-regere	Brett & Blatt::Latein::Staat und Recht	lenken, leiten	regere (rego, rexi, rectum)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-statuere	Brett & Blatt::Latein::Staat und Recht	aufstellen, festlegen (Wort mit s, ohne Vorsilbe)	statuere (statuo, statui, statutum)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-praeesse	Brett & Blatt::Latein::Staat und Recht	an der Spitze stehen, leiten (Kompositum von esse)	praeesse (praesum, praefui)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-01:p-deesse	Brett & Blatt::Latein::Staat und Recht	fehlen, nicht da sein für jemanden	deesse (desum, defui)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:p-deesse	Brett & Blatt::Latein::Staat und Recht	fehlen; (jemanden) im Stich lassen	deesse (desum, defui)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-interesse	Brett & Blatt::Latein::Staat und Recht	dazwischen sein, teilnehmen	interesse (intersum, interfui)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-opprimere	Brett & Blatt::Latein::Staat und Recht	unterdrücken, überwältigen	opprimere (opprimo, oppressi, oppressum)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-deligere	Brett & Blatt::Latein::Staat und Recht	auswählen (Kompositum mit de)	deligere (deligo, delegi, delectum)	fach::latein klasse::8 niveau::e tippen::genau
@@ -59,6 +59,6 @@ bub:latein:kl8-01:p-nobilis	Brett & Blatt::Latein::Staat und Recht	vornehm, ber�
 bub:latein:kl8-01:p-humilis	Brett & Blatt::Latein::Staat und Recht	niedrig, unbedeutend	humilis (humile)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-communis	Brett & Blatt::Latein::Staat und Recht	gemeinsam, allgemein	communis (commune)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-summus	Brett & Blatt::Latein::Staat und Recht	der höchste, der oberste	summus (summa, summum)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-01:p-pro	Brett & Blatt::Latein::Staat und Recht	für, anstelle von (mit Ablativ)	pro	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:p-pro	Brett & Blatt::Latein::Staat und Recht	für, anstelle von; vor (mit Ablativ)	pro	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-de	Brett & Blatt::Latein::Staat und Recht	über; von … herab (mit Ablativ)	de	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-01:p-adversus	Brett & Blatt::Latein::Staat und Recht	gegen (mit Akkusativ; Wort mit a)	adversus	fach::latein klasse::8 niveau::e tippen::genau

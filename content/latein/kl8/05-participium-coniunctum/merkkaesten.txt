@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl8-05-merkkaesten","name":"Latein Klasse 8 – Participium coniunctum (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-05:mk-kongruenz	Brett & Blatt::Latein::Participium coniunctum	Das Partizip stimmt mit seinem {{c1::Bezugswort}} in Kasus, Numerus und {{c2::Genus}} überein.	So findet man, wohin es gehört	In servum vocatum gehören beide Wörter zum Akkusativ Singular Maskulinum.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:mk-zeit	Brett & Blatt::Latein::Participium coniunctum	Das Partizip Präsens drückt {{c1::Gleichzeitigkeit}} aus, das Partizip Perfekt Passiv meist {{c2::Vorzeitigkeit}}.	Zeit im Verhältnis zum Prädikat	Ridens intrat: Er lacht beim Eintreten. Vocatus venit: Erst der Ruf, dann das Kommen.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:mk-genusverbi	Brett & Blatt::Latein::Participium coniunctum	Das PPA hat {{c1::aktive::aktiv oder passiv}} Bedeutung, das PPP {{c2::passive::aktiv oder passiv}}.	Wer tut etwas, wem geschieht etwas?	Puer vocans ruft selbst, puer vocatus wird gerufen.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:mk-wege	Brett & Blatt::Latein::Participium coniunctum	Ein PC lässt sich als Partizip, als {{c1::Nebensatz}}, als Präpositionalausdruck oder durch {{c2::Beiordnung}} übersetzen.	Vier Wege zur Übersetzung	Der gerufene Sklave – als er gerufen wurde – nach dem Ruf – er wurde gerufen und kam.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:mk-sinn	Brett & Blatt::Latein::Participium coniunctum	Ein temporales PC übersetzt man mit „als“ oder „nachdem“, ein kausales mit „{{c1::weil}}“, ein konzessives mit „{{c2::obwohl}}“.	Sinnrichtung und Konjunktion	Welche Sinnrichtung passt, zeigt der Zusammenhang.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:mk-konditional-modal	Brett & Blatt::Latein::Participium coniunctum	Ein konditionales PC übersetzt man mit „wenn“ oder „{{c1::falls}}“, ein modales oft mit „{{c2::indem}}“.	Bedingung und Art und Weise	Die Sinnrichtung entscheidet man aus dem Inhalt des Satzes.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:mk-tamen	Brett & Blatt::Latein::Participium coniunctum	Steht im Hauptsatz das Wort {{c1::tamen}}, ist das PC meist {{c2::konzessiv}}.	Ein nützliches Signalwort	Fessus tamen laborat: Obwohl er müde ist, arbeitet er.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:mk-vorgehen	Brett & Blatt::Latein::Participium coniunctum	Zuerst sucht man das {{c1::Prädikat}}, dann das Partizip und sein {{c2::Bezugswort}}.	Schritt für Schritt	Danach prüft man Zeitverhältnis und Sinnrichtung.			fach::latein klasse::8 niveau::e

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl8-07-begriffe","name":"Latein Klasse 8 – Epochen und Personen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-07:b-epoche	Brett & Blatt::Latein::Epochen und Personen	Epoche	Längerer Abschnitt der Geschichte mit gemeinsamen Merkmalen.	Zeit<br>Geschichte<br>Abschnitt<br>lang<br>Zeitraum	Antike ist ein Beispiel dafür		Zeitalter	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-koenigszeit	Brett & Blatt::Latein::Epochen und Personen	Königszeit	Älteste Phase Roms, in der sieben Herrscher nacheinander regiert haben sollen.	Romulus<br>sieben<br>Sage<br>rex<br>Anfang	Sie endet um 510 v. Chr.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-republik	Brett & Blatt::Latein::Epochen und Personen	Republik	Zeit, in der jährlich gewählte Beamte, Senat und Volksversammlungen Rom lenkten.	Konsul<br>Senat<br>Wahl<br>Volk<br>Staat	Auf Latein bedeutet der Ausdruck „öffentliche Sache“		res publica	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-kaiserzeit	Brett & Blatt::Latein::Epochen und Personen	Kaiserzeit	Abschnitt der römischen Geschichte, in dem seit Augustus ein Einzelner an der Spitze stand.	Augustus<br>Monarch<br>Thron<br>Herrscher<br>Reich	Sie folgt auf die Zeit des Senats und der Konsuln			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-prinzipat	Brett & Blatt::Latein::Epochen und Personen	Prinzipat	Herrschaftsform des Augustus, bei der alte Ämter äußerlich weiterbestanden.	Augustus<br>Erster<br>Macht<br>Senat<br>Schein	Der Name kommt vom lateinischen Wort für „der Erste“			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-punier	Brett & Blatt::Latein::Epochen und Personen	Punier	Römische Bezeichnung für die Menschen aus Karthago.	Karthago<br>Phönizier<br>Krieg<br>Hannibal<br>Afrika	Drei große Kriege sind nach ihnen benannt		Poeni	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-ab-urbe	Brett & Blatt::Latein::Epochen und Personen	ab urbe condita	Lateinische Wendung für die Zählung der Jahre seit Roms Anfang.	Stadt<br>Gründung<br>Jahr<br>753<br>zählen	Abgekürzt mit drei Buchstaben und Punkten		a. u. c.	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-iden	Brett & Blatt::Latein::Epochen und Personen	Iden	Römische Bezeichnung für den Tag in der Monatsmitte, je nach Monat den 13. oder 15.	März<br>Caesar<br>Monat<br>Tag<br>Mitte	Ein berühmtes Datum im März gehört dazu		Idus	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-ehrentitel	Brett & Blatt::Latein::Epochen und Personen	Ehrenname	Zusätzliche Bezeichnung, die jemandem für besondere Verdienste verliehen wird.	Augustus<br>Africanus<br>Senat<br>Titel<br>Ruhm	Scipio erhielt Africanus		Beiname<br>Ehrentitel	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-triumvirat	Brett & Blatt::Latein::Epochen und Personen	Triumvirat	Bündnis von drei mächtigen Männern, die gemeinsam die Politik bestimmten.	drei<br>Männer<br>Caesar<br>Pompeius<br>Crassus	Im Wort steckt das lateinische Zahlwort für drei		Dreimännerbund	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-provinz	Brett & Blatt::Latein::Epochen und Personen	Provinz	Gebiet außerhalb Italiens, das Rom durch einen Statthalter verwalten ließ.	Statthalter<br>Gebiet<br>Rom<br>Sizilien<br>Verwaltung	Sizilien war die erste		provincia	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-adoption	Brett & Blatt::Latein::Epochen und Personen	Adoption	Annahme einer Person als eigenes Kind mit allen Rechten.	Kind<br>Sohn<br>annehmen<br>Familie<br>Erbe	So wurde Octavian zu Caesars Sohn			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:b-paxaugusta	Brett & Blatt::Latein::Epochen und Personen	Pax Augusta	Lange Ruhezeit im Innern des Reiches unter dem ersten Kaiser.	Frieden<br>Kaiser<br>Ruhe<br>Altar<br>Reich	Ein berühmter Altar in Rom ist ihr gewidmet		Augusteischer Friede	fach::latein klasse::8 niveau::e

@@ -13,13 +13,13 @@ bub:franzoesisch:kl8-06:p-veut-savoir	Brett & Blatt::Französisch::Indirekte Red
 bub:franzoesisch:kl8-06:p-elle-dit	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	sie sagen, dass (nur Frauen)	elles disent que	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-ils-demandent	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	sie fragen, ob (mehrere Männer)	ils demandent si	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-pourrait	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	wir könnten (mit on)	on pourrait	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-06:p-faudrait	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	man sollte (unpersönlich, höflich)	il faudrait	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-06:p-personne	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	niemanden (mit ne, Verneinung)	ne … personne	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:p-faudrait	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	man sollte (unpersönlich, von falloir)	il faudrait	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:p-personne	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Ich höre niemanden. (entendre)	Je n’entends personne.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-nonplus	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Ich auch nicht.	Moi non plus.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-aussi	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Ich auch.	Moi aussi.	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-tas	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	du hast (locker gesprochen)	t’as	fach::franzoesisch klasse::8 niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-tes	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	du bist (locker gesprochen)	t’es	fach::franzoesisch klasse::8 niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-ya	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	es gibt (locker gesprochen, zwei Wörter)	y a	fach::franzoesisch klasse::8 niveau::e tippen::akzente
-bub:franzoesisch:kl8-06:p-jaimepas	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Ich mag nicht. (locker gesprochen)	J’aime pas.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:p-jaimepas	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Ich mag das nicht. (locker gesprochen, mit ça)	J’aime pas ça.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-repondre	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	antworten	répondre	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-06:p-expliquer	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	erklären	expliquer	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

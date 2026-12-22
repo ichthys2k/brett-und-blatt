@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl8-07-merkkaesten","name":"Latein Klasse 8 – Epochen und Personen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-07:mk-epochen	Brett & Blatt::Latein::Epochen und Personen	Die römische Geschichte beginnt mit der {{c1::Königszeit}}, darauf folgt die {{c2::Republik}} und schließlich die {{c3::Kaiserzeit}}.	Drei große Epochen	Die Grenzen liegen um 510 und bei 27 v. Chr.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:mk-daten	Brett & Blatt::Latein::Epochen und Personen	Rom soll {{c1::753}} v. Chr. gegründet worden sein. Um {{c2::510}} v. Chr. wurde der letzte König vertrieben.	Anfang und Umbruch	Beide Zahlen stammen aus der Überlieferung und sind nicht sicher belegt.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:mk-punisch	Brett & Blatt::Latein::Epochen und Personen	In den {{c1::Punischen}} Kriegen kämpfte Rom gegen {{c2::Karthago}} um die Macht im westlichen Mittelmeer.	Drei große Kriege	Der erste begann 264 v. Chr., der dritte endete 146 v. Chr.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:mk-hannibal	Brett & Blatt::Latein::Epochen und Personen	{{c1::Hannibal}} zog über die {{c2::Alpen}} nach Italien und siegte bei Cannae.	Der große Gegner	Erst 202 v. Chr. wurde er bei Zama geschlagen.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:mk-cicero	Brett & Blatt::Latein::Epochen und Personen	{{c1::Cicero}} war ein berühmter Redner. Als {{c2::Konsul}} deckte er im Jahr 63 v. Chr. die Verschwörung Catilinas auf.	Macht der Worte	Seine Reden werden bis heute im Lateinunterricht gelesen.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:mk-caesar	Brett & Blatt::Latein::Epochen und Personen	Caesar eroberte {{c1::Gallien}}, überschritt den {{c2::Rubikon}} und wurde 44 v. Chr. ermordet.	Aufstieg und Sturz	Zuletzt war er Diktator auf Lebenszeit.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:mk-augustus	Brett & Blatt::Latein::Epochen und Personen	Im Jahr {{c1::27}} v. Chr. erhielt Octavian den Ehrennamen {{c2::Augustus}}.	Beginn einer neuen Zeit	Er nannte sich princeps und vermied den Königstitel.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:mk-zaehlung	Brett & Blatt::Latein::Epochen und Personen	Die Römer zählten Jahre oft „ab urbe {{c1::condita}}“ oder nannten die beiden {{c2::Konsuln}} des Jahres.	Jahre benennen	So hieß 63 v. Chr. das Jahr, in dem Cicero und Antonius im Amt waren.			fach::latein klasse::8 niveau::e

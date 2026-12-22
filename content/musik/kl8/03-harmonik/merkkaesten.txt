@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl8-03-merkkaesten","name":"Musik Klasse 8 – Akkorde und Kadenz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-03:mk-symbole	Brett & Blatt::Musik::Akkorde und Kadenz	Ein großer Buchstabe allein steht im Akkordsymbol für einen {{c1::Dur}}dreiklang, mit dem Zusatz m für einen {{c2::Moll::Tongeschlecht}}dreiklang.	Kurzschrift für Begleiter	C bedeutet c – e – g, Cm bedeutet c – es – g.			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:mk-haupt	Brett & Blatt::Musik::Akkorde und Kadenz	Die Tonika steht auf der Stufe {{c1::I}}, die Subdominante auf der Stufe {{c2::IV::römische Zahl}} und die Dominante auf der Stufe {{c3::V::römische Zahl}}.	Die drei Funktionen	In C-Dur sind es C, F und G.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:mk-kadenz	Brett & Blatt::Musik::Akkorde und Kadenz	Die Folge Tonika – Subdominante – Dominante – Tonika nennt man {{c1::Kadenz}}.	Ein runder Schluss	In G-Dur: G, C, D, G.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:mk-spannung	Brett & Blatt::Musik::Akkorde und Kadenz	Die Dominante erzeugt {{c1::Spannung::Spannung oder Ruhe?}}, die Tonika bringt {{c2::Ruhe::Spannung oder Ruhe?}}.	Ziehen und Ankommen	G7 klingt offen, erst C-Dur wirkt fertig.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:mk-d7	Brett & Blatt::Musik::Akkorde und Kadenz	Fügt man dem Durdreiklang auf der fünften Stufe eine kleine {{c1::Septime::Intervall}} hinzu, entsteht der Dominantseptakkord.	Aus drei mach vier	Aus g – h – d wird g – h – d – f.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:mk-moll	Brett & Blatt::Musik::Akkorde und Kadenz	In Moll wird die Dominante meist als {{c1::Dur::Tongeschlecht}}akkord gespielt, weil so ein Leitton entsteht.	Schlusswirkung in Moll	In a-Moll steht E-Dur mit gis vor Am.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:mk-umkehrung	Brett & Blatt::Musik::Akkorde und Kadenz	Liegt beim Dreiklang die {{c1::Terz::Intervall}} unten, ist es die erste Umkehrung, liegt die {{c2::Quinte::Intervall}} unten, die zweite.	Vertauschte Lagen	e – g – c ist die erste, g – c – e die zweite Umkehrung von C-Dur.			fach::musik klasse::8 niveau::e zusatz::ausblick

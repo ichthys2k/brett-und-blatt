@@ -7,19 +7,19 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"franzoesisch-kl8-02-paare","name":"Französisch Klasse 8 – Gefühle, Freundschaft, Meinung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:franzoesisch:kl8-02:p-heureux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	glücklich	heureux / heureuse	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-heureux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	glücklich (männliche Form)	heureux	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-02:p-triste	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	traurig	triste	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-furieux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	wütend	furieux / furieuse / en colère / fâché / fâchée	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-surpris	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	überrascht	surpris / surprise / étonné / étonnée	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-amoureux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	verliebt	amoureux / amoureuse	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-nerveux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	nervös	nerveux / nerveuse	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-sympa	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	nett, sympathisch	sympa / sympathique / gentil / gentille	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-mechant	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	gemein, böse	méchant / méchante	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-honnete	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	ehrlich	honnête / franc / franche	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-courageux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	mutig	courageux / courageuse	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-patient	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	geduldig	patient / patiente	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-drole	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	lustig	drôle / marrant / marrante / rigolo / rigolote	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-copain	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	der Kumpel, der Freund	le copain / un copain / l’ami / un ami	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-furieux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	wütend (männliche Form)	furieux / en colère / fâché	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-surpris	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	überrascht (männliche Form)	surpris / étonné	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-amoureux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	verliebt (männliche Form)	amoureux	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-nerveux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	nervös (männliche Form)	nerveux	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-sympa	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	nett, sympathisch (männliche Form)	sympa / sympathique / gentil	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-mechant	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	gemein, böse (männliche Form)	méchant	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-honnete	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	ehrlich (männliche Form)	honnête / franc	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-courageux	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	mutig (männliche Form)	courageux	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-patient	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	geduldig (männliche Form)	patient	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-drole	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	lustig (männliche Form)	drôle / marrant / rigolo / amusant	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-copain	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	der Freund, der Kumpel (mit le oder l’)	le copain / l’ami	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-02:p-excuser	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	sich entschuldigen	s’excuser	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-02:p-je-men-fiche	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Das ist mir egal. (ugs.)	Je m’en fiche. / Ça m’est égal.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:p-egal	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Das ist mir egal. (mit égal)	Ça m’est égal.	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-02:p-a-mon-avis	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	meiner Meinung nach	à mon avis	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl8-07-paare","name":"Latein Klasse 8 – Epochen und Personen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-07:p-romulus	Brett & Blatt::Latein::Epochen und Personen	Romulus	sagenhafter erster König	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-superbus	Brett & Blatt::Latein::Epochen und Personen	Tarquinius Superbus	letzter König Roms	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-hannibal	Brett & Blatt::Latein::Epochen und Personen	Hannibal	Feldherr Karthagos	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-scipio	Brett & Blatt::Latein::Epochen und Personen	Scipio Africanus	Sieger von Zama	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-cato	Brett & Blatt::Latein::Epochen und Personen	der ältere Cato	Mahner gegen Karthago	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-cicero	Brett & Blatt::Latein::Epochen und Personen	Cicero	Redner und Konsul gegen Catilina	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-caesar	Brett & Blatt::Latein::Epochen und Personen	Caesar	Eroberer Galliens	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-augustus	Brett & Blatt::Latein::Epochen und Personen	Augustus	erster princeps	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-pompeius	Brett & Blatt::Latein::Epochen und Personen	Pompeius	Verlierer von Pharsalos	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-kleopatra	Brett & Blatt::Latein::Epochen und Personen	Kleopatra	Königin Ägyptens	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-veni	Brett & Blatt::Latein::Epochen und Personen	veni, vidi, vici	ich kam, sah und siegte	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-alea	Brett & Blatt::Latein::Epochen und Personen	alea iacta est	der Würfel ist geworfen	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-ante-portas	Brett & Blatt::Latein::Epochen und Personen	Hannibal ante portas	Hannibal vor den Toren	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-rex	Brett & Blatt::Latein::Epochen und Personen	rex	König	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-res-publica	Brett & Blatt::Latein::Epochen und Personen	res publica	Gemeinwesen	fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:p-imperium	Brett & Blatt::Latein::Epochen und Personen	imperium Romanum	römisches Reich	fach::latein klasse::8 niveau::e

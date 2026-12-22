@@ -23,7 +23,7 @@ bub:latein:kl8-02:p-flagitium	Brett & Blatt::Latein::Menschen und Werte	die Scha
 bub:latein:kl8-02:p-vitium	Brett & Blatt::Latein::Menschen und Werte	der Fehler, das Laster	vitium (vitii, n)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-ingenium	Brett & Blatt::Latein::Menschen und Werte	die Begabung, der Charakter	ingenium (ingenii, n)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-natura	Brett & Blatt::Latein::Menschen und Werte	die Natur, das Wesen	natura (naturae, f)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-02:p-genus	Brett & Blatt::Latein::Menschen und Werte	die Art, die Abstammung (Neutrum)	genus (generis, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-genus	Brett & Blatt::Latein::Menschen und Werte	das Geschlecht, die Art, die Abstammung (Neutrum)	genus (generis, n)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-gens	Brett & Blatt::Latein::Menschen und Werte	die Sippe, der Volksstamm (Femininum)	gens (gentis, f)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-parentes	Brett & Blatt::Latein::Menschen und Werte	die Eltern	parentes (parentum, m Pl.)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-uxor	Brett & Blatt::Latein::Menschen und Werte	die Ehefrau (nur für die Frau)	uxor (uxoris, f)	fach::latein klasse::8 niveau::e tippen::genau
@@ -37,7 +37,7 @@ bub:latein:kl8-02:p-dives	Brett & Blatt::Latein::Menschen und Werte	reich	dives 
 bub:latein:kl8-02:p-pauper	Brett & Blatt::Latein::Menschen und Werte	arm	pauper (pauperis)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-inimicus	Brett & Blatt::Latein::Menschen und Werte	der persönliche Feind	inimicus (inimici, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-divitiae	Brett & Blatt::Latein::Menschen und Werte	der Reichtum (nur Plural, Wort mit d)	divitiae (divitiarum, f Pl.)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-02:p-opes	Brett & Blatt::Latein::Menschen und Werte	die Mittel, die Macht (nur Plural, Wort mit o)	opes (opum, f Pl.)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-opes	Brett & Blatt::Latein::Menschen und Werte	die Mittel, der Reichtum, die Macht (nur Plural, Wort mit o)	opes (opum, f Pl.)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-labor	Brett & Blatt::Latein::Menschen und Werte	die Arbeit, die Mühe	labor (laboris, m)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-otium	Brett & Blatt::Latein::Menschen und Werte	die freie Zeit, die Muße	otium (otii, n)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-negotium	Brett & Blatt::Latein::Menschen und Werte	die Aufgabe, das Geschäft	negotium (negotii, n)	fach::latein klasse::8 niveau::e tippen::genau
@@ -63,5 +63,5 @@ bub:latein:kl8-02:p-quantus	Brett & Blatt::Latein::Menschen und Werte	wie groß	
 bub:latein:kl8-02:p-contemnere	Brett & Blatt::Latein::Menschen und Werte	verachten	contemnere (contemno, contempsi, contemptum)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-neglegere	Brett & Blatt::Latein::Menschen und Werte	vernachlässigen, nicht beachten	neglegere (neglego, neglexi, neglectum)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-colere	Brett & Blatt::Latein::Menschen und Werte	pflegen, bebauen, verehren	colere (colo, colui, cultum)	fach::latein klasse::8 niveau::e tippen::genau
-bub:latein:kl8-02:p-praestare	Brett & Blatt::Latein::Menschen und Werte	übertreffen, leisten	praestare (praesto, praestiti)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-praestare	Brett & Blatt::Latein::Menschen und Werte	übertreffen; leisten, gewähren	praestare (praesto, praestiti)	fach::latein klasse::8 niveau::e tippen::genau
 bub:latein:kl8-02:p-donare	Brett & Blatt::Latein::Menschen und Werte	schenken	donare (dono, donavi, donatum)	fach::latein klasse::8 niveau::e tippen::genau

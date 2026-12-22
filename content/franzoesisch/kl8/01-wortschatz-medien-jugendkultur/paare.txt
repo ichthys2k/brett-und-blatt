@@ -15,11 +15,11 @@ bub:franzoesisch:kl8-01:p-site	Brett & Blatt::Französisch::Medien, Musik, Comic
 bub:franzoesisch:kl8-01:p-sms	Brett & Blatt::Französisch::Medien, Musik, Comics	die SMS	le SMS / le texto	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-01:p-reseau	Brett & Blatt::Französisch::Medien, Musik, Comics	das soziale Netzwerk	le réseau social	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-01:p-partager	Brett & Blatt::Französisch::Medien, Musik, Comics	(Inhalte mit anderen) teilen	partager	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-01:p-serie	Brett & Blatt::Französisch::Medien, Musik, Comics	die Fernsehserie	la série	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-serie	Brett & Blatt::Französisch::Medien, Musik, Comics	die Fernsehserie	la série / la série télé	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-01:p-dessin-anime	Brett & Blatt::Französisch::Medien, Musik, Comics	der Zeichentrickfilm	le dessin animé	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-01:p-realisateur	Brett & Blatt::Französisch::Medien, Musik, Comics	der Regisseur	le réalisateur	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-realisateur	Brett & Blatt::Französisch::Medien, Musik, Comics	der Filmregisseur	le réalisateur	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-01:p-bulle	Brett & Blatt::Französisch::Medien, Musik, Comics	die Sprechblase	la bulle	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-01:p-pote	Brett & Blatt::Französisch::Medien, Musik, Comics	der Kumpel (umgangssprachlich)	le pote	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-01:p-bouquin	Brett & Blatt::Französisch::Medien, Musik, Comics	der Schmöker, das Buch (umgangssprachlich)	le bouquin	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-01:p-truc	Brett & Blatt::Französisch::Medien, Musik, Comics	das Dings, die Sache (umgangssprachlich)	le truc / le machin	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-01:p-boulot	Brett & Blatt::Französisch::Medien, Musik, Comics	der Job, die Arbeit (umgangssprachlich)	le boulot	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-boulot	Brett & Blatt::Französisch::Medien, Musik, Comics	der Job, die Arbeit (umgangssprachlich)	le boulot / le job / le taf	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente

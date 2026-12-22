@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl8-07-ereignisse","name":"Latein Klasse 8 – Epochen und Personen (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-07:e-gruendung	Brett & Blatt::Latein::Epochen und Personen	Der Sage nach gründet Romulus die Stadt Rom	-753		Epochen Roms	753 v. Chr. ist das von römischen Gelehrten errechnete, sagenhafte Gründungsjahr.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-koenig-weg	Brett & Blatt::Latein::Epochen und Personen	Um diese Zeit wird der letzte König vertrieben, und die Republik beginnt	-510		Epochen Roms	Um 510 v. Chr. (oft auch 509) endete nach der Überlieferung die Königszeit.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-krieg1	Brett & Blatt::Latein::Epochen und Personen	Rom und Karthago beginnen ihren ersten großen Krieg	-264		Epochen Roms	264 v. Chr. brach der erste Punische Krieg um Sizilien aus.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-krieg1-ende	Brett & Blatt::Latein::Epochen und Personen	Der erste Krieg gegen Karthago endet mit Roms Sieg	-241		Epochen Roms	241 v. Chr. musste Karthago Sizilien aufgeben.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-alpen	Brett & Blatt::Latein::Epochen und Personen	Hannibal zieht mit seinem Heer über die Alpen nach Italien	-218		Epochen Roms	218 v. Chr. begann so der zweite Punische Krieg in Italien.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-cannae	Brett & Blatt::Latein::Epochen und Personen	Hannibal besiegt ein römisches Heer bei Cannae	-216		Epochen Roms	216 v. Chr. erlitt Rom eine seiner schwersten Niederlagen.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-zama	Brett & Blatt::Latein::Epochen und Personen	Scipio besiegt Hannibal bei Zama	-202		Epochen Roms	202 v. Chr. entschied diese Schlacht den zweiten Punischen Krieg.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-karthago	Brett & Blatt::Latein::Epochen und Personen	Rom zerstört die Stadt Karthago	-146		Epochen Roms	146 v. Chr. endete der dritte Punische Krieg.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-cicero	Brett & Blatt::Latein::Epochen und Personen	Cicero ist Konsul und deckt die Verschwörung Catilinas auf	-63		Epochen Roms	63 v. Chr. erreichte Cicero den Höhepunkt seiner Laufbahn.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-rubikon	Brett & Blatt::Latein::Epochen und Personen	Caesar überschreitet den Rubikon	-49		Epochen Roms	49 v. Chr. begann damit ein Bürgerkrieg.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-mord	Brett & Blatt::Latein::Epochen und Personen	Caesar wird an den Iden des März ermordet	-44		Epochen Roms	44 v. Chr. wollten die Verschwörer die Republik retten.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-cicero-tod	Brett & Blatt::Latein::Epochen und Personen	Cicero wird auf Befehl seiner politischen Gegner getötet	-43		Epochen Roms	43 v. Chr. ließ ihn das neue Dreimännerbündnis, vor allem auf Betreiben des Antonius, verfolgen.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-actium	Brett & Blatt::Latein::Epochen und Personen	Octavian siegt in der Seeschlacht bei Actium	-31		Epochen Roms	31 v. Chr. unterlagen Antonius und Kleopatra.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-augustus	Brett & Blatt::Latein::Epochen und Personen	Der Senat verleiht Octavian den Ehrennamen Augustus	-27		Epochen Roms	27 v. Chr. gilt als Beginn der Kaiserzeit.		fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:e-tod-augustus	Brett & Blatt::Latein::Epochen und Personen	Augustus stirbt, und Tiberius folgt ihm nach	14		Epochen Roms	Im Jahr 14 n. Chr. ging die Herrschaft an einen Nachfolger aus der Familie über.		fach::latein klasse::8 niveau::e

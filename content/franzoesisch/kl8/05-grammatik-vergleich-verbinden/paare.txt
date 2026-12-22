@@ -14,8 +14,8 @@ bub:franzoesisch:kl8-05:p-la-bas	Brett & Blatt::Französisch::Vergleichen, Adver
 bub:franzoesisch:kl8-05:p-ici	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	hier	ici	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-05:p-bien	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	gut (Umstandswort beim Verb)	bien	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-05:p-mal	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	schlecht (Umstandswort beim Verb)	mal	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-05:p-vraiment	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	wirklich	vraiment	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl8-05:p-parce-que	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	weil	parce que	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-vraiment	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	wirklich (abgeleitet von „vrai“)	vraiment	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-parce-que	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	weil (zwei Wörter)	parce que	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-05:p-cest-pourquoi	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	deshalb (Wendung mit „c’est“)	c’est pourquoi / c’est pour ça que	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-05:p-donc	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	also, folglich (ein Wort mit d)	donc	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl8-05:p-par-contre	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	dagegen, hingegen	par contre / en revanche	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

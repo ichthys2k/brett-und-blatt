@@ -1,0 +1,72 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl8-03-paare","name":"Latein Klasse 8 – Erzählverben und Konnektoren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-03:p-accidere	Brett & Blatt::Latein::Erzählverben und Konnektoren	zustoßen, passieren (Wort mit a)	accidere (accido, accidi)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-evenire	Brett & Blatt::Latein::Erzählverben und Konnektoren	sich ereignen, eintreten (Wort mit e)	evenire (evenio, eveni, eventum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-redire	Brett & Blatt::Latein::Erzählverben und Konnektoren	zurückkommen, heimkehren	redire (redeo, redii, reditum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-transire	Brett & Blatt::Latein::Erzählverben und Konnektoren	hinübergehen, überschreiten	transire (transeo, transii, transitum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-pervenire	Brett & Blatt::Latein::Erzählverben und Konnektoren	ans Ziel gelangen, hinkommen	pervenire (pervenio, perveni, perventum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-recedere	Brett & Blatt::Latein::Erzählverben und Konnektoren	zurückweichen, sich zurückziehen	recedere (recedo, recessi, recessum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-accedere	Brett & Blatt::Latein::Erzählverben und Konnektoren	herantreten, sich nähern	accedere (accedo, accessi, accessum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-procedere	Brett & Blatt::Latein::Erzählverben und Konnektoren	vorrücken, vorwärtsgehen	procedere (procedo, processi, processum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-surgere	Brett & Blatt::Latein::Erzählverben und Konnektoren	aufstehen, sich erheben	surgere (surgo, surrexi, surrectum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-cadere	Brett & Blatt::Latein::Erzählverben und Konnektoren	fallen, stürzen	cadere (cado, cecidi)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-rapere	Brett & Blatt::Latein::Erzählverben und Konnektoren	rauben, wegreißen	rapere (rapio, rapui, raptum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-arripere	Brett & Blatt::Latein::Erzählverben und Konnektoren	an sich reißen, hastig ergreifen	arripere (arripio, arripui, arreptum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-recipere	Brett & Blatt::Latein::Erzählverben und Konnektoren	zurücknehmen, wiederbekommen, aufnehmen	recipere (recipio, recepi, receptum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-conspicere	Brett & Blatt::Latein::Erzählverben und Konnektoren	erblicken	conspicere (conspicio, conspexi, conspectum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-aspicere	Brett & Blatt::Latein::Erzählverben und Konnektoren	anschauen, ansehen	aspicere (aspicio, aspexi, aspectum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-respicere	Brett & Blatt::Latein::Erzählverben und Konnektoren	zurückschauen, berücksichtigen	respicere (respicio, respexi, respectum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-efficere	Brett & Blatt::Latein::Erzählverben und Konnektoren	bewirken, zustande bringen	efficere (efficio, effeci, effectum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-perficere	Brett & Blatt::Latein::Erzählverben und Konnektoren	vollenden, fertigstellen	perficere (perficio, perfeci, perfectum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-deponere	Brett & Blatt::Latein::Erzählverben und Konnektoren	ablegen, niederlegen	deponere (depono, deposui, depositum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-exponere	Brett & Blatt::Latein::Erzählverben und Konnektoren	aussetzen, auseinandersetzen	exponere (expono, exposui, expositum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-committere	Brett & Blatt::Latein::Erzählverben und Konnektoren	anvertrauen, (eine Untat) begehen	committere (committo, commisi, commissum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-dimittere	Brett & Blatt::Latein::Erzählverben und Konnektoren	fortschicken, entlassen	dimittere (dimitto, dimisi, dimissum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-amittere	Brett & Blatt::Latein::Erzählverben und Konnektoren	verlieren, sich entgehen lassen (Wort mit a)	amittere (amitto, amisi, amissum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-dedere	Brett & Blatt::Latein::Erzählverben und Konnektoren	ausliefern, übergeben (mit se: sich ergeben)	dedere (dedo, dedidi, deditum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-perdere	Brett & Blatt::Latein::Erzählverben und Konnektoren	zugrunde richten, verlieren (Wort mit p)	perdere (perdo, perdidi, perditum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-addere	Brett & Blatt::Latein::Erzählverben und Konnektoren	hinzufügen	addere (addo, addidi, additum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-inducere	Brett & Blatt::Latein::Erzählverben und Konnektoren	hineinführen, verleiten	inducere (induco, induxi, inductum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-reducere	Brett & Blatt::Latein::Erzählverben und Konnektoren	zurückführen	reducere (reduco, reduxi, reductum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-augere	Brett & Blatt::Latein::Erzählverben und Konnektoren	vergrößern, vermehren	augere (augeo, auxi, auctum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-carere	Brett & Blatt::Latein::Erzählverben und Konnektoren	etwas nicht haben, frei sein von (Wort mit c)	carere (careo, carui)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-egere	Brett & Blatt::Latein::Erzählverben und Konnektoren	Mangel haben, bedürfen (Wort mit e)	egere (egeo, egui)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-iacere	Brett & Blatt::Latein::Erzählverben und Konnektoren	liegen	iacere (iaceo, iacui)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-latere	Brett & Blatt::Latein::Erzählverben und Konnektoren	verborgen sein	latere (lateo, latui)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-patere	Brett & Blatt::Latein::Erzählverben und Konnektoren	offen stehen	patere (pateo, patui)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-pendere	Brett & Blatt::Latein::Erzählverben und Konnektoren	hängen (ohne Objekt)	pendere (pendeo, pependi)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-fugare	Brett & Blatt::Latein::Erzählverben und Konnektoren	in die Flucht schlagen	fugare (fugo, fugavi, fugatum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-mutare	Brett & Blatt::Latein::Erzählverben und Konnektoren	ändern, verwandeln	mutare (muto, mutavi, mutatum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-temptare	Brett & Blatt::Latein::Erzählverben und Konnektoren	versuchen, auf die Probe stellen	temptare (tempto, temptavi, temptatum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-amare	Brett & Blatt::Latein::Erzählverben und Konnektoren	lieben	amare (amo, amavi, amatum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-comparare	Brett & Blatt::Latein::Erzählverben und Konnektoren	beschaffen, vergleichen	comparare (comparo, comparavi, comparatum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-appellare	Brett & Blatt::Latein::Erzählverben und Konnektoren	nennen, anreden	appellare (appello, appellavi, appellatum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-demonstrare	Brett & Blatt::Latein::Erzählverben und Konnektoren	zeigen, darlegen	demonstrare (demonstro, demonstravi, demonstratum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-repente	Brett & Blatt::Latein::Erzählverben und Konnektoren	plötzlich, unerwartet (Wort mit r)	repente	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-mox	Brett & Blatt::Latein::Erzählverben und Konnektoren	bald	mox	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-interim	Brett & Blatt::Latein::Erzählverben und Konnektoren	inzwischen	interim	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-postremo	Brett & Blatt::Latein::Erzählverben und Konnektoren	zuletzt, am Ende (Wort mit p)	postremo	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-denique	Brett & Blatt::Latein::Erzählverben und Konnektoren	schließlich, kurz gesagt (Wort mit d)	denique	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-primo	Brett & Blatt::Latein::Erzählverben und Konnektoren	anfangs, zuerst	primo	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-iterum	Brett & Blatt::Latein::Erzählverben und Konnektoren	noch einmal, zum zweiten Mal (Wort mit i)	iterum	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-rursus	Brett & Blatt::Latein::Erzählverben und Konnektoren	wieder, zurück (Wort mit r)	rursus	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-praeterea	Brett & Blatt::Latein::Erzählverben und Konnektoren	außerdem	praeterea	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-quidem	Brett & Blatt::Latein::Erzählverben und Konnektoren	zwar, wenigstens	quidem	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-ne-quidem	Brett & Blatt::Latein::Erzählverben und Konnektoren	nicht einmal	ne … quidem / ne ... quidem / ne quidem	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-non-solum	Brett & Blatt::Latein::Erzählverben und Konnektoren	nicht nur …, sondern auch	non solum … sed etiam / non solum ... sed etiam / non solum sed etiam	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-quasi	Brett & Blatt::Latein::Erzählverben und Konnektoren	gleichsam, als ob	quasi	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-simulac	Brett & Blatt::Latein::Erzählverben und Konnektoren	sobald (ein einziges Wort)	simulac / simulatque	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-ubi-primum	Brett & Blatt::Latein::Erzählverben und Konnektoren	sobald (zwei Wörter)	ubi primum	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-quoniam	Brett & Blatt::Latein::Erzählverben und Konnektoren	da ja, weil nun einmal	quoniam	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-etsi	Brett & Blatt::Latein::Erzählverben und Konnektoren	auch wenn, obwohl (Wort mit e)	etsi	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-atque	Brett & Blatt::Latein::Erzählverben und Konnektoren	und auch, und zudem (Wort mit q)	atque / ac	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-vero	Brett & Blatt::Latein::Erzählverben und Konnektoren	in der Tat, aber (Wort mit v)	vero	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-at	Brett & Blatt::Latein::Erzählverben und Konnektoren	aber dagegen, jedoch (zwei Buchstaben, mit t)	at	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-03:p-an	Brett & Blatt::Latein::Erzählverben und Konnektoren	oder (vor dem zweiten Teil einer Doppelfrage)	an	fach::latein klasse::8 niveau::e tippen::genau
