@@ -2,6 +2,7 @@ import { tischSlot, tischSpielAm, type TischRubrik } from '@brett-und-blatt/worl
 import { Bau, platte, satteldach, turm } from './bau';
 import { baueFahnenmasten } from './fahnen';
 import { fachwerkhaus } from './haus';
+import { PORTAL_DEKO, SCHNEEMAENNER } from './portalDeko';
 import { CELL } from './spec';
 import type { Sperre } from './stadt';
 
@@ -103,16 +104,19 @@ function brettgasseTische(): Ort[] {
 }
 
 /* ------------------------------------------------------------------------------------------------ */
-/* Abenteuerviertel (Südosten): Portalplatz, sechs Torbögen in einem Hufeisen, offen nach Norden.                     */
+/* Abenteuerviertel (Südosten): Portalplatz, acht Tore ringsum; im Norden bleibt in der Mitte der Zugang frei.          */
 /* ------------------------------------------------------------------------------------------------ */
 
-const ABENTEUER: readonly { ziel: string; name: string; stil: string; x: number; z: number; drehung: 90 | 180 | 270 }[] = [
+const ABENTEUER: readonly { ziel: string; name: string; stil: string; x: number; z: number; drehung: 0 | 90 | 180 | 270 }[] = [
   { ziel: 'schneeball', name: 'Schneeballwiese', stil: 'schnee', x: 21.6, z: 27, drehung: 90 },
   { ziel: 'minigolf', name: 'Minigolf', stil: 'gruen', x: 21.6, z: 36.6, drehung: 90 },
   { ziel: 'kloetzchenland', name: 'Klötzchenland', stil: 'nether', x: 33.6, z: 45.6, drehung: 180 },
   { ziel: 'rumpelpfad', name: 'Rumpelpfad', stil: 'erde', x: 42, z: 45.6, drehung: 180 },
   { ziel: 'sammelfieber', name: 'Sammelfieber', stil: 'gold', x: 45.6, z: 36.6, drehung: 270 },
   { ziel: 'gipfelhuepfer', name: 'Gipfelhüpfer', stil: 'himmel', x: 45.6, z: 27, drehung: 270 },
+  // Die zwei Strategie-Welten im Norden; die Arena steht bewusst weit von der Schneeballwiese.
+  { ziel: 'farbenland', name: 'Farbenland', stil: 'farbe', x: 26.4, z: 18, drehung: 0 },
+  { ziel: 'schneeball-arena', name: 'Schneeball-Arena', stil: 'arena', x: 40.8, z: 18, drehung: 0 },
 ];
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -314,8 +318,30 @@ function portalKenney(b: Bau, o: Ort & { art: 'portal' }): void {
       put(CASTLE, 'flag', 0, 5.6, 0, 4);
       put('hexagon-kit', 'stone-mountain', 0, 0, -4.5, 6);
       break;
+    case 'farbenland':
+      // Blumen, an denen man im Spiel Farbe sammelt; Tor, Pinsel und Töpfe stehen in `portalDeko.ts`.
+      for (const sg of [-1, 1]) {
+        for (const [da, dd] of [[4.2, 2.2], [4.9, 1.4], [4.6, -0.4], [3.6, 2.9]] as const) put(PLAT, 'flowers', sg * da, 0, dd, 1.9);
+      }
+      break;
+    case 'schneeball-arena':
+      // Zwei Zinnentürme mit Wehrgang als Tor, davor je zwei Schneemänner; Fahnen und Ofen stehen in `portalDeko.ts`.
+      for (const sg of [-1, 1]) {
+        put(CASTLE, 'tower-square-base', sg * 2.9, 0, 0, 1.6, true);
+        put(CASTLE, 'tower-square-mid', sg * 2.9, 1.616, 0, 1.6);
+        put(CASTLE, 'tower-square-top', sg * 2.9, 3.232, 0, 1.6);
+      }
+      put(CASTLE, 'wall', 0, 3.6, 0, [4.2, 0.9, 0.9], false, 0);
+      for (const [a, d] of SCHNEEMAENNER) put('holiday-kit', 'snowman', a, 0.16, d, 1.6, true);
+      break;
     default:
       bogen(b, o.x, o.z, laengsX, 4.2);
+  }
+  // Eigene Aufbauten (die Bühne zeichnet sie): hier nur ihre Hindernisse.
+  for (const [a0, d0, a1, d1] of PORTAL_DEKO[o.ziel]?.blocker ?? []) {
+    const [x0, z0] = at(a0, vor(d0));
+    const [x1, z1] = at(a1, vor(d1));
+    b.block(x0, z0, x1, z1);
   }
 }
 
@@ -377,7 +403,7 @@ function baueBrettgasse(b: Bau): void {
 
 function baueAbenteuer(b: Bau): void {
   b.from = 'portalplatz';
-  pflaster(b, 24, 24, 43.2, 48);
+  pflaster(b, 24, 16.8, 43.2, 48);
   for (const o of ORTE) {
     if (o.art !== 'portal' || o.gruppe !== 'abenteuer') continue;
     b.from = o.id;
@@ -386,7 +412,7 @@ function baueAbenteuer(b: Bau): void {
   }
   b.from = 'portalplatz';
   b.put(TOWN, 'fountain-round', [33.6, 0, 31], 0, CELL * 0.9, true);
-  for (const [x, z] of [[27, 22], [40, 22], [29, 40], [38.5, 40], [24.5, 44]] as const) b.put(TOWN, 'lantern', [x, 0, z], 0, CELL);
+  for (const [x, z] of [[31.9, 17.4], [35.3, 17.4], [29, 40], [38.5, 40], [24.5, 44]] as const) b.put(TOWN, 'lantern', [x, 0, z], 0, CELL);
   // Portalwächterhütte und Kisten in der Südwestecke, Bäume und Hecken an den Rändern.
   b.put(TOWN, 'stall-red', [25.2, 0, 46.2], 0, CELL * 1.3, true);
   b.put(PLAT, 'crate', [27.8, 0, 46.4], 0, CELL * 0.8, true);

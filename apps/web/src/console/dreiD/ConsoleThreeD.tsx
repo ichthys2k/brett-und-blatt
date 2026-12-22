@@ -11,7 +11,7 @@ import { openRoomHref, sortOpenRooms } from '../openRooms';
  * Kachel einer 3D-Welt: Vorschaubild der Welt (die CI nimmt es mit `scripts/welten-bilder.mjs` auf) und beim Überfahren
  * oder Fokussieren der Micro-Trailer wie bei den Spielkacheln (#720). Ohne Bild (Dev-Server) bleibt das Zeichen.
  */
-function WorldTile({ game, autoFocus }: { game: ThreeDGame; autoFocus: boolean }) {
+export function WorldTile({ game, autoFocus, idPrefix = '3d' }: { game: Pick<ThreeDGame, 'id' | 'name' | 'symbol' | 'meta' | 'href' | 'external'>; autoFocus: boolean; idPrefix?: string }) {
   const image = useGameShots(game.id)[0]?.src;
   const { preview, handlers } = useTileClip(game.id);
   return (
@@ -25,7 +25,7 @@ function WorldTile({ game, autoFocus }: { game: ThreeDGame; autoFocus: boolean }
       meta={game.external ? `${game.meta} (externe Seite)` : game.meta}
       preview={preview}
       {...handlers}
-      data-kns-id={`3d:${game.id}`}
+      data-kns-id={`${idPrefix}:${game.id}`}
       data-kns-autofocus={autoFocus ? '' : undefined}
       aria-label={`${game.name}. ${game.meta}${game.external ? '. Öffnet eine externe Seite in einem neuen Tab' : ''}`}
     />

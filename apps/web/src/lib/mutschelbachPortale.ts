@@ -40,6 +40,8 @@ export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: RUMPELPFAD_ID, name: 'Rumpelpfad', symbol: '≋', href: paths.obstacleRace, gruppe: 'abenteuer', hub: RUMPELPFAD_ID, art: '3D-Hindernisrennen' },
   { id: 'sammelfieber', name: 'Sammelfieber', symbol: '◈', href: paths.world('sammelfieber'), gruppe: 'abenteuer', hub: 'sammelfieber', art: 'Sammelspiel in Echtzeit' },
   { id: 'gipfelhuepfer', name: 'Gipfelhüpfer', symbol: '▲', href: paths.world('gipfelhuepfer'), gruppe: 'abenteuer', hub: 'gipfelhuepfer', art: 'Hüpfspiel' },
+  { id: 'farbenland', name: 'Farbenland', symbol: '◐', href: paths.world('farbenland'), gruppe: 'abenteuer', hub: 'farbenland', art: 'Echtzeit-Strategie: Boden einfärben' },
+  { id: 'schneeball-arena', name: 'Schneeball-Arena', symbol: '✦', href: paths.world('schneeball-arena'), gruppe: 'abenteuer', hub: 'schneeball-arena', art: 'Drei gegen drei' },
   { id: 'brezelbach-3d', name: 'Mutschelland 3D', symbol: '⌂', href: paths.world('brezelbach-3d'), gruppe: 'labor', hub: 'brezelbach-3d', art: 'Aufbauspiel', experiment: true },
   { id: 'dorf', name: 'Dorf Mutschelland', symbol: '◈', href: paths.dorf, gruppe: 'labor', hub: 'dorf', art: 'Das alte Dorf als Treffpunkt', experiment: true },
   { id: 'spielwiese', name: 'Spielwiese', symbol: '◆', href: paths.playground, gruppe: 'labor', art: '3D-Spielwiese', experiment: true },
@@ -61,8 +63,8 @@ export function stadtPortalText(portal: StadtPortal, rooms: readonly OpenRoomLis
 }
 
 /** Die Portale in der Form, die die Bühne bekommt (`WorldUiComponentProps.portals`). */
-export function stadtPortale(rooms: readonly OpenRoomListing[] | null): readonly { id: string; name: string; symbol: string; text: string }[] {
-  return STADT_PORTALE.map((p) => ({ id: p.id, name: p.name, symbol: p.symbol, text: stadtPortalText(p, rooms) }));
+export function stadtPortale(rooms: readonly OpenRoomListing[] | null, images: Readonly<Record<string, string>> = {}): readonly { id: string; name: string; symbol: string; text: string; image?: string }[] {
+  return STADT_PORTALE.map((p) => ({ id: p.id, name: p.name, symbol: p.symbol, text: stadtPortalText(p, rooms), ...(images[p.id] ? { image: images[p.id] } : {}) }));
 }
 
 /** Merkzettel für die Ankunft in Mutschelbach (eine Ort-id der Bühne, `portal-<kennung>` oder `tisch-…`). */

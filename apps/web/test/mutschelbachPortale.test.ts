@@ -6,14 +6,14 @@ import { STADT_ORTE, stadtOrtAuskunft } from '../src/lib/stadtOrte';
 import { parseRoute } from '../src/lib/router';
 import { featuredWorlds, isLobbyWorld, worldInfoById } from '../src/lib/worlds';
 
-const KENNUNGEN = ['kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer', 'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek'];
+const KENNUNGEN = ['kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer', 'farbenland', 'schneeball-arena', 'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek'];
 
 function room(hub: string, filledSeats: number): OpenRoomListing {
   return { code: 'X', gameId: 'x', gameName: 'x', gameEmoji: 'x', hostName: 'a', hostAvatar: 'x', totalSeats: 8, filledSeats, createdAt: 1, updatedAt: 1, hub };
 }
 
 describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
-  it('kennt alle zwölf festen Kennungen genau einmal', () => {
+  it('kennt alle vierzehn festen Kennungen genau einmal', () => {
     expect(STADT_PORTALE.map((p) => p.id).sort()).toEqual([...KENNUNGEN].sort());
   });
 
@@ -32,7 +32,7 @@ describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
 
   it('gruppiert in Abenteuerviertel, Forschungslabor und Lernen', () => {
     const gruppe = (g: string) => STADT_PORTALE.filter((p) => p.gruppe === g).map((p) => p.id);
-    expect(gruppe('abenteuer')).toEqual(['kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer']);
+    expect(gruppe('abenteuer')).toEqual(['kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer', 'farbenland', 'schneeball-arena']);
     expect(gruppe('labor')).toEqual(['brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app']);
     expect(gruppe('lernen')).toEqual(['bibliothek']);
   });
@@ -43,7 +43,7 @@ describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
     expect(stadtPortalText(stadtPortal('rumpelpfad')!, [room('rumpelpfad', 3), room('rumpelpfad', 1)])).toContain('4 Personen in offenen Runden');
     expect(stadtPortalText(stadtPortal('gipfelhuepfer')!, [room('gipfelhuepfer', 1)])).toContain('eine Person');
     expect(stadtPortalText(stadtPortal('minigolf')!, [room('minigolf', 5)])).not.toContain('Personen');
-    expect(stadtPortale(null)).toHaveLength(12);
+    expect(stadtPortale(null)).toHaveLength(14);
   });
 
   it('merkt die Ankunft einmal und löscht sie beim Lesen', () => {
