@@ -13,6 +13,7 @@ import {
   type NavAgent, type Vec3, type VoxelBiome, type VoxelWorldGrid,
 } from '@brett-und-blatt/welt3d/light';
 import type { ItemKey } from './hud';
+import { CAVE_DEPTH, depthBelow } from './landschaften';
 import { activeNest } from './nest';
 import { hashText, hashUnit } from './tiere';
 
@@ -245,9 +246,7 @@ export function nightQuota(players: readonly Vec3[], q: Vec3, limit: number): nu
 
 /** Unter der Erde (Etappe 5): so viele Höhlenwesen um eine Person, mit einem dunklen Nest in der Nähe so viele mehr. */
 export const MOB_CAVE_ALONE = 3;
-export const MOB_NEST_MORE = 3;
-/** So tief unter dem gewachsenen Boden zählt jemand als unter der Erde. */
-export const MOB_CAVE_DEPTH = 5;
+export const MOB_NEST_MORE = 2;
 /** So weit schaut der Stollenwühler nach Erz. */
 const ORE_REACH = 7;
 
@@ -717,7 +716,7 @@ export class MobWorld {
 
   /** Ist jemand in einer tiefen Welt unter der Erde? */
   private underground(q: Vec3): boolean {
-    return this.grid.gen === 3 && q[1] < terrainHeightFor(3, Math.floor(q[0]), Math.floor(q[2]), this.seedHash) - MOB_CAVE_DEPTH;
+    return depthBelow(this.grid.gen, q, this.seedHash) > CAVE_DEPTH;
   }
 
   /** Höhlenwesen um eine Person unter der Erde, bei Tag und Nacht; ein dunkles Nest in der Nähe schickt mehr und näher bei sich. */

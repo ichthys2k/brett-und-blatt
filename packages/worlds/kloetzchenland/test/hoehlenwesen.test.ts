@@ -1,9 +1,11 @@
 import { BLOCK_AIR, BLOCK_LANTERN, BLOCK_ORE, BLOCK_STONE, BLOCK_WATER, VoxelWorldGrid, hashVoxelSeed, hoehlenInRegion, voxelBoundsFor, type Vec3 } from '@brett-und-blatt/welt3d/light';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LightProbe } from '../src/dunkel';
+import { CAVE_DEPTH, caveGloom, depthBelow } from '../src/landschaften';
 import { MOBS, MOB_LIMIT_DESKTOP, MobWorld, dicePose, hidePose, type MobNight } from '../src/mobs';
 import { NightRun, type NightInput } from '../src/nacht';
 import { activeNest, nestIsDark, nestLit } from '../src/nest';
+import { startFromSearch, startHeightFromSearch } from '../src/variante';
 import { freshVitals } from '../src/mut';
 
 /* Höhlenwesen und Nester tiefer Welten (#2230, Etappe 5). */
@@ -171,10 +173,21 @@ describe('Höhlenwesen: Eigenarten', () => {
   });
 });
 
+it('unter der Erde zählt nur in tiefen Welten; das Dunkel gleitet mit der Tiefe', () => {
+  expect(depthBelow(2, [floor[0], 1, floor[2]], HASH)).toBe(0);
+  expect(depthBelow(3, floor, HASH)).toBeGreaterThan(CAVE_DEPTH);
+  expect([caveGloom(0), caveGloom(3), caveGloom(30)]).toEqual([0, 0, 1]);
+});
+
+it('Startpunkt aus der Adresse: mit und ohne Höhe', () => {
+  expect([startFromSearch('?start=9,-4'), startHeightFromSearch('?start=9,-4')]).toEqual([[9, -4], null]);
+  expect([startFromSearch('#/w?ueberleben=1&start=9,-4,6&x=1'), startHeightFromSearch('#/w?ueberleben=1&start=9,-4,6&x=1')]).toEqual([[9, -4], 6]);
+});
+
 describe('Nester', () => {
   it('sind überall zuerst dunkel; Laternen rundum machen sie still und geben die Kiste frei', () => {
     let n = 0;
-    for (let rx = 1; rx < 9; rx += 1) {
+    for (let rx = -7; rx < 7; rx += 1) {
       const at = hoehlenInRegion(rx, 2, HASH).halle.nest;
       if (!at) continue;
       n += 1;
@@ -183,10 +196,10 @@ describe('Nester', () => {
       for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) for (let cy = 0; cy <= 1; cy += 1) grid.ensureChunk([cx + dx, cy, cz + dz]);
       expect(nestIsDark(grid, at)).toBe(true);
       expect(activeNest(grid, [at[0], at[1], at[2] + 6], HASH, lampOf(grid))).toEqual(at);
-      // Eine Laterne reicht nicht, zwei schräg gegenüber oder vier rundum schon.
-      grid.setBlock(at[0] + 2, at[1], at[2] + 2, BLOCK_LANTERN);
+      // Eine Laterne reicht nicht, je eine auf jeder Seite schon.
+      grid.setBlock(at[0] + 2, at[1], at[2], BLOCK_LANTERN);
       expect(nestLit(at, lampOf(grid))).toBe(false);
-      grid.setBlock(at[0] - 2, at[1], at[2] - 2, BLOCK_LANTERN);
+      for (const [dx, dz] of [[-2, 0], [0, 2], [0, -2]] as const) grid.setBlock(at[0] + dx, at[1], at[2] + dz, BLOCK_LANTERN);
       expect(nestLit(at, lampOf(grid))).toBe(true);
       expect(nestIsDark(grid, at)).toBe(false);
       expect(activeNest(grid, [at[0], at[1], at[2] + 6], HASH, lampOf(grid))).toBeNull();
@@ -198,7 +211,7 @@ describe('Nester', () => {
   it('ein dunkles Nest schickt mehr Wesen als ein helles', () => {
     const count = (lit: boolean) => {
       const { grid, mobs } = cave();
-      if (lit) for (const d of [-2, 2]) grid.setBlock(nest[0] + d, nest[1], nest[2] + d, BLOCK_LANTERN);
+      if (lit) for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]] as const) grid.setBlock(nest[0] + dx, nest[1], nest[2] + dz, BLOCK_LANTERN);
       const night = nightOf(grid);
       // Weit genug vom Nest, damit dort etwas entstehen darf; auf niemanden wird gerade zugelaufen.
       let most = 0;

@@ -9,7 +9,7 @@ import { nearestPlace, tablesEnabled, type DorfPlaceInfo, type DorfPortal } from
 import { KARTEN_RASTER, himmelsrichtung, imAusschnitt, kartenAusschnitt, naechsterKartenOrt, type KartenOrt } from '../wegpunkt';
 import { clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
-import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
+import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, startHeightFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
 import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
 import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenneyStil';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
@@ -386,7 +386,7 @@ import {
   computeTargetBlockForPlayer,
   lookDirectionFromYawPitch,
 } from '../world';
-import { fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
+import { CAVE_DEPTH, caveGloom, depthBelow, fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -1735,7 +1735,12 @@ function VoxelSceneContent({
     }
   });
   const grey = useMemo(() => new Color('#9aa5b0'), []);
-  useFrame((_, dt) => {
+  // Unter der Erde einer tiefen Welt (#2230) sind Nebel und Hintergrund dunkel statt himmelblau.
+  const gloomRef = useRef(0);
+  const gloomEye = useMemo(() => new Vector3(), []);
+  const caveColor = useMemo(() => new Color('#1b1d24'), []);
+  const gen3Hash = useMemo(() => (gridRef.current.gen === 3 ? hashVoxelSeed(gridRef.current.seed) : null), [chunkMeshes]);
+  useFrame(({ camera }, dt) => {
     teilchen?.update(Math.min(dt, 0.1));
     // Jahreszeiten (3.H): nur Tönung über zwei Uniforms (Gras, Laub, Schnee-Hauch) und ein Hauch Himmelsfarbe, nie dunkler als 0,9.
     const jz = jahreszeiten ? jahreszeitStimmung(Date.now()) : null;
@@ -1743,13 +1748,21 @@ function VoxelSceneContent({
     if (jz) tint.set(jz.gruen[0], jz.gruen[1], jz.gruen[2]);
     else tint.set(1, 1, 1);
     materials.opaque.uniforms.uSeasonSnow!.value = jz ? jz.weiss : 0;
-    if (!dayNight && !wetter && !jz) return;
+    const deep = gen3Hash !== null && chunkGroupRef.current !== null;
+    if (!dayNight && !wetter && !jz && !deep) return;
+    if (deep) {
+      chunkGroupRef.current!.worldToLocal(camera.getWorldPosition(gloomEye));
+      const want = effectiveCamera === 'vrDiorama' ? 0 : caveGloom(depthBelow(3, [gloomEye.x, gloomEye.y, gloomEye.z], gen3Hash));
+      gloomRef.current += (want - gloomRef.current) * (1 - Math.exp(-dt * 4));
+    } else gloomRef.current = 0;
+    const gloom = gloomRef.current;
     const sky = dayNight ? skyAt(daySync.phase(Date.now())) : null;
     // Wetter dämpft nur Licht und Nebel über die vorhandenen Uniforms; nie dunkler als 0,78 des Tageswerts.
     const mood = wetter ? wetterStimmung(wetter.anzeigeRef.current.zustand) : { hell: 1, grau: 0, nebel: 1 };
     skyColor.set(sky ? sky.sky : '#cde9fb');
     if (jz) skyColor.set(himmelMitJahreszeit(`#${skyColor.getHexString()}`, jz));
     if (mood.grau > 0) skyColor.lerp(grey, mood.grau);
+    if (gloom > 0) skyColor.lerp(caveColor, gloom);
     scene.background = skyColor;
     if (scene.fog) scene.fog.color.copy(skyColor);
     (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
@@ -1757,9 +1770,9 @@ function VoxelSceneContent({
     materials.opaque.uniforms.uDaylight!.value = daylight;
     materials.water.uniforms.uDaylight!.value = daylight;
     if (sky) {
-      if (ambientRef.current) ambientRef.current.intensity = sky.ambient * mood.hell;
-      if (hemiRef.current) hemiRef.current.intensity = (0.15 + 0.3 * sky.daylight) * mood.hell;
-      if (sunRef.current) sunRef.current.intensity = sky.sun * mood.hell;
+      if (ambientRef.current) ambientRef.current.intensity = sky.ambient * mood.hell * (1 - gloom * 0.35);
+      if (hemiRef.current) hemiRef.current.intensity = (0.15 + 0.3 * sky.daylight) * mood.hell * (1 - gloom * 0.5);
+      if (sunRef.current) sunRef.current.intensity = sky.sun * mood.hell * (1 - gloom * 0.7);
     }
   });
 
@@ -2256,7 +2269,10 @@ export function KloetzchenStage({
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
   const home = homeProp ?? spawnXZ;
-  const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]), []);
+  const initialSpawn = useMemo<Vec3>(() => {
+    const y = lobby ? null : startHeightFromSearch();
+    return y === null ? gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]) : [spawnXZ[0] + 0.5, y, spawnXZ[1] + 0.5];
+  }, []);
   const incomingPushRef = useRef<PushEvent[]>([]);
   const grabFollowRef = useRef<{ x: number; z: number } | null>(null);
   const charStateRef = useRef<VoxelCharacterState>(
@@ -4723,7 +4739,7 @@ export function KloetzchenWorldView({
   // Ortsanzeige (G4 #1969): ohne eigene Zonen (Klötzchenland) nennt sie den Ort in der Nähe, sonst das Gelände (Wiese, Wald, Wüste …).
   const docGen = genOfDoc(doc);
   const docSeedHash = useMemo(() => hashVoxelSeed(doc.seed), [doc.seed]);
-  const biomeName = !variant.zoneAt && docGen >= 2 ? VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
+  const biomeName = !variant.zoneAt && docGen >= 2 ? depthBelow(docGen, hud.pos, docSeedHash) > CAVE_DEPTH ? 'Höhle' : VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
   // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
   // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
   const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);

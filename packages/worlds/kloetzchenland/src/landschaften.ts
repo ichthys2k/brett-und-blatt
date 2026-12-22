@@ -1,4 +1,4 @@
-import { hashVoxelSeed, hoehlenfundAt, nestAt, terrainShift, type VoxelBiome } from '@brett-und-blatt/welt3d/light';
+import { hashVoxelSeed, hoehlenfundAt, nestAt, terrainHeightFor, terrainShift, type VoxelBiome } from '@brett-und-blatt/welt3d/light';
 import type { ItemKey } from './hud';
 
 /*
@@ -59,6 +59,14 @@ export const NEST_INHALT: readonly { item: ItemKey; count: number }[] = [
   { item: 'leuchtstein', count: 4 },
   { item: 'brezel', count: 2 },
 ];
+
+/** So tief unter dem gewachsenen Boden zählt jemand als unter der Erde. */
+export const CAVE_DEPTH = 5;
+/** Tiefe unter dem gewachsenen Boden einer tiefen Welt (Version 3), sonst 0. */
+export const depthBelow = (gen: number, pos: readonly [number, number, number], seedHash: number): number =>
+  gen === 3 ? Math.max(0, terrainHeightFor(3, Math.floor(pos[0]), Math.floor(pos[2]), seedHash) - pos[1]) : 0;
+/** Wie sehr Nebel und Licht der Figuren in der Höhle abdunkeln (0 oben, 1 tief unten); in der Rampe gleitet es. */
+export const caveGloom = (depth: number): number => Math.min(1, Math.max(0, (depth - 3) / 9));
 
 /** Schlüssel eines Fundorts in der Merkliste: Welt (Seed) und Ort. */
 export const fundKey = (seed: string, pos: readonly [number, number, number]): string => `${seed}|${pos[0]},${pos[1]},${pos[2]}`;
