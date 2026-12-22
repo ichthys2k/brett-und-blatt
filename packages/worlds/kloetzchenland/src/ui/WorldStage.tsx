@@ -4216,6 +4216,7 @@ const OWNED_KEYS = [...TOOL_KEYS, ...GEAR_KEYS];
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
 /** Eintrag im Reaktionsrad, der das Rad „Sagen und Leute“ öffnet (#1868). */
 const SOCIAL_ITEM = 'social:open';
+const HIGHFIVE_ITEM = 'zusammen:highfive';
 /** So schnell folgt, wer an der Hand geht, dem Halter höchstens (Blöcke je Sekunde, etwas über Laufen). */
 const GRAB_FOLLOW_SPEED = 6;
 
@@ -6219,12 +6220,15 @@ export function KloetzchenWorldView({
             <RadialMenu
               title="Reaktionen"
               items={[
-                ...reactionChoices.slice(0, connection ? 7 : 8).map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) })),
+                ...reactionChoices.slice(0, connection ? (survivalActive ? 6 : 7) : 8).map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) })),
+                // Im Überlebensmodus gleich vorn: Ein Highfive macht beiden Mut (Etappe 3).
+                ...(connection && survivalActive ? [{ id: HIGHFIVE_ITEM, label: 'Highfive', note: 'macht beiden Mut, wenn die nächste Person zustimmt' }] : []),
                 ...(connection ? [{ id: SOCIAL_ITEM, label: 'Sagen und Leute' }] : []),
               ]}
               onPick={(id) => {
                 setRadialOpen(false);
                 if (id === SOCIAL_ITEM) setSocial('main');
+                else if (id === HIGHFIVE_ITEM) zusammenActions.highfiveNearest();
                 else onReactionPick?.(id);
               }}
               onClose={() => setRadialOpen(false)}
