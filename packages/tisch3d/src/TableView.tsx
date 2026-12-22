@@ -17,7 +17,7 @@ import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { mergeStaticMeshes } from './merge';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
-import { SignMesh, TileMesh, benchSlot } from './tiles';
+import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
@@ -1133,11 +1133,15 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     };
     const pet = o.owner !== undefined && !extra?.inRack ? seatFigures?.[o.owner] : undefined;
     const body = (
-      <host.Knock id={o.id} impact={impactKindOf(o.shape)}>
+      <>
+        {/* Flache Steine sind bis zu 1,85-mal so breit wie ihre Größe. */}
+        {o.mark === 'last' && !extra?.inRack && <LastMark size={o.shape === 'stone' ? size * 1.9 : size} />}
+        <host.Knock id={o.id} impact={impactKindOf(o.shape)}>
         <Flip token={o.color}>
           {pet ? <PetWithRing spec={pet} size={size} color={PALETTE[o.color]} glow={glow} /> : <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />}
         </Flip>
-      </host.Knock>
+        </host.Knock>
+      </>
     );
     if (extra?.inRack) {
       return (

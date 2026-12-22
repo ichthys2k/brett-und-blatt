@@ -5,7 +5,7 @@
  */
 import { routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { describeMove } from './describe';
-import { tileMask, type MoleMove, type MoleState, type Tile } from './rules';
+import { pushGeometry, tileMask, type MoleMove, type MoleState, type Tile } from './rules';
 
 const GLYPH: Record<number, string> = { 1: '╵', 2: '╶', 4: '╷', 8: '╴', 3: '└', 6: '┌', 12: '┐', 9: '┘', 5: '│', 10: '─', 7: '├', 14: '┬', 13: '┤', 11: '┴', 15: '┼' };
 const SEAT: PieceLook['color'][] = ['red', 'blue', 'yellow', 'green'];
@@ -15,7 +15,10 @@ export function table(view: MoleState, moves: readonly MoleMove[], seat: number 
   const n = view.size;
   const c = Math.min(0.07, 0.46 / n);
   const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell: c, plate: [n * c + 0.03, n * c + 0.03], color: '#3f2a18' }];
-  const objects: TableObject[] = view.cells.map((t, i) => ({ kind: 'tile', id: `gang-${t.id}`, spot: { zone: 'brett', at: i }, label: label(t), background: t.mole ? '#b8a890' : '#efe3c8' }));
+  // Letzter Schub: das eingeschobene Gangteil am Eingang der Reihe.
+  const entry = view.lastPush ? pushGeometry(n, view.lastPush.side, view.lastPush.index).entry : null;
+  const last = entry ? entry[0] * n + entry[1] : null;
+  const objects: TableObject[] = view.cells.map((t, i) => ({ kind: 'tile', id: `gang-${t.id}`, spot: { zone: 'brett', at: i }, label: label(t), background: t.mole ? '#b8a890' : '#efe3c8', ...(last === i ? { mark: 'last' as const } : {}) }));
   view.cells.forEach((t, i) => {
     if (t.mole) objects.push({ id: `maulwurf-${t.id}`, shape: 'peg', model: 'mole-tunnels.maulwurf', color: 'grey', spot: { zone: 'brett', at: i } });
   });
