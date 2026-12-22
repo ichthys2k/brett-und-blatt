@@ -34,7 +34,7 @@ export const EXERCISE_DEFAULT_PROMPTS: Readonly<Record<ExerciseForm, string>> = 
 };
 
 /** Vorgabe für den Platz je Teilaufgabe in mm. */
-export const EXERCISE_DEFAULT_SPACE: Readonly<Record<ExerciseForm, number>> = { task: 20, choice: 0, cloze: 0, match: 0, estimate: 8, term: 18 };
+export const EXERCISE_DEFAULT_SPACE: Readonly<Record<ExerciseForm, number>> = { task: 10, choice: 0, cloze: 0, match: 0, estimate: 8, term: 18 };
 
 export type SpaceStyle = 'lines' | 'grid' | 'primary';
 export const SPACE_STYLE_LABELS: Readonly<Record<SpaceStyle, string>> = { lines: 'Linien', grid: 'Karo', primary: 'Schreiblinien (Häuschen)' };
@@ -510,17 +510,20 @@ function mixedOrder(n: number, rng: Rng, not?: readonly number[]): number[] {
   return order;
 }
 
+/** Die Lücke einer Vorlage („3 km = _ m“) wird auf Papier so breit, dass man hineinschreiben kann. */
+export const paperBlanks = (text: string): string => text.replace(/(^|\s)_(?=\s|[.,;:!?]|$)/g, '$1________');
+
 function renderExercise(sheet: Worksheet, block: ExerciseBlock, label: 'A' | 'B', no: number): RenderedExercise {
   const questions: RenderedQuestion[] = [];
   const pairs: { left: string; figure?: string; right: string }[] = [];
   const stream = (item: LearnItem, part: string) => `${sheet.seed}/${block.id}/${item.id}/${part}`;
   for (const item of block.items) {
-    const add = (q: Omit<RenderedQuestion, 'no' | 'points'>, points = block.points) => questions.push({ no: questions.length + 1, points, ...q });
+    const add = (q: Omit<RenderedQuestion, 'no' | 'points'>, points = block.points) => questions.push({ no: questions.length + 1, points, ...q, prompt: paperBlanks(q.prompt) });
     switch (item.kind) {
       case 'task': {
         const a = instancesFor(item, stream(item, 'A'), block.perItem);
         const instances = label === 'A' ? a : instancesFor(item, stream(item, 'B'), block.perItem, new Set(a.map(keyOf)));
-        if (block.form === 'match') pairs.push(...instances.map((i) => ({ left: i.prompt, ...(i.figure ? { figure: i.figure } : {}), right: i.answer })));
+        if (block.form === 'match') pairs.push(...instances.map((i) => ({ left: paperBlanks(i.prompt), ...(i.figure ? { figure: i.figure } : {}), right: i.answer })));
         else if (block.form === 'choice') {
           for (const instance of instances) {
             const { source: _source, ...task } = instance;

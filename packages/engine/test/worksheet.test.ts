@@ -7,6 +7,7 @@ import {
   exerciseForms,
   fitWorksheets,
   mergeWorksheets,
+  paperBlanks,
   renderWorksheet,
   sanitizeWorksheet,
   sanitizeWorksheets,
@@ -161,5 +162,13 @@ describe('Arbeitsblatt aus Lernstoff (#2247)', () => {
     expect(fit.length).toBeLessThan(20);
     expect(fit[0]!.id).toBe('s19');
     expect(worksheetBytes(fit)).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe('Lücken auf Papier', () => {
+  it('verbreitert einzelne Unterstriche und lässt Formeln in Ruhe', () => {
+    expect(paperBlanks('3 km = _ m')).toBe('3 km = ________ m');
+    expect(paperBlanks('2 + 3 = _')).toBe('2 + 3 = ________');
+    expect(paperBlanks('$x_1 + x_{2}$')).toBe('$x_1 + x_{2}$');
   });
 });
