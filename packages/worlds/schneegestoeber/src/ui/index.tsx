@@ -1,0 +1,200 @@
+import { serializePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
+import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
+import { KnsButton, KnsChoiceRow, KnsPage, KnsSection, type SoundName } from '@brett-und-blatt/ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { meta } from '../meta';
+import { SLOT_CHOICES, SQUAD_CHOICES, type RoundSetup } from '../net';
+import type { BotLevelId, SquadSize } from '../types';
+import type { SquadView } from '../view';
+import { Controller } from './controller';
+import { Play } from './Play';
+import { ClientStore } from './store';
+import { useRound, type RoundConnection, type RoundRoomInfo } from './useRound';
+import './schneegestoeber.css';
+
+/* Schneegestöber in der Web-App: Aufstellung (Squad-Größe, Bots, Plätze, Raum), dann die Runde in 3D. */
+
+export interface SnowViewProps {
+  playerFigure: FigureSpec;
+  code?: string;
+  roomState?: RoundRoomInfo | null;
+  connection?: RoundConnection | null;
+  iceServerUrl?: string | null;
+  forceFallback?: boolean;
+  onBack: () => void;
+  people?: PeopleBandProps;
+  menuExtra?: WorldMenuItem[];
+  onCreateRoom?: () => void;
+  onJoinRoom?: () => void;
+  onCopyRoom?: () => void;
+  onLeaveRoom?: () => void;
+  roomBusy?: boolean;
+  copied?: boolean;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
+  onGameEvent?: (name: string) => void;
+  overlayOpen?: boolean;
+}
+
+const SQUAD_NAMES: Record<SquadSize, string> = { 1: 'Allein', 2: 'Zu zweit', 4: 'Zu viert' };
+const BOT_NAMES: Record<BotLevelId, string> = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
+
+export function SnowView(props: SnowViewProps) {
+  const { connection = null, roomState = null, onBack, playerFigure } = props;
+  const shell = useRef<HTMLDivElement>(null);
+  const store = useMemo(() => new ClientStore(), []);
+  const controller = useMemo(() => new Controller(store), [store]);
+  const figureText = useMemo(() => serializePlayerFigure(playerFigure), [playerFigure]);
+  const onFrame = useCallback((view: SquadView, me: number) => store.apply(view, me), [store]);
+  const round = useRound({
+    connection,
+    roomState,
+    iceServerUrl: props.iceServerUrl ?? null,
+    forceFallback: props.forceFallback ?? false,
+    localName: 'Du',
+    figure: figureText,
+    takeInput: () => controller.take(),
+    onFrame,
+  });
+  const { lobby } = round;
+  const people = useRef(props.people);
+  people.current = props.people;
+  // Die Kennung im Leuteband trägt ein Präfix vor der Mitgliedskennung.
+  store.hidden = (member) => Boolean(people.current?.people.some((p) => p.hidden && p.id.endsWith(member)));
+  const running = lobby.phase === 'run';
+  const me = lobby.roster.find((r) => r.id === round.me);
+
+  // Neue Runde oder zurück in die Aufstellung: Zwischenspeicher und Schalter leeren.
+  useEffect(() => {
+    store.reset();
+    controller.packing = controller.thawing = false;
+    controller.target = null;
+    controller.pitch = 0;
+  }, [lobby.round, lobby.phase, store, controller]);
+
+  const gameEvent = useRef(props.onGameEvent);
+  gameEvent.current = props.onGameEvent;
+  useEffect(() => {
+    if (running) gameEvent.current?.('round');
+  }, [running, lobby.round]);
+
+  // Szenenbaum für Agenten und Proben, dazu Zugriff auf die Runde für Bildschirmfotos.
+  useEffect(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const context = () => {
+      const view = store.view;
+      const own = view?.own.find((f) => f.id === store.me);
+      return {
+        worldId: meta.id,
+        camera: 'third',
+        tick: view?.tick ?? 0,
+        player: own ? { pos: [own.x, own.y, own.z], vel: [0, 0, 0], grounded: own.state === 'up', clip: own.state, score: own.hits } : null,
+        nearbyObjects: (view?.items ?? []).slice(0, 12).map((i) => ({ id: `fund-${i.id}`, kind: 'collectible', pos: [i.x, 0, i.z], dist: own ? Math.hypot(i.x - own.x, i.z - own.z) : 0 })),
+      };
+    };
+    w.__worldContext = context;
+    w.__schneegestoeber = {
+      hostRef: round.hostRef,
+      store,
+      controller,
+      /** Für Vorschaubilder: `seconds` vorspulen, dabei spielen Bots alle Figuren. */
+      demo: (seconds: number) => round.hostRef.current?.fastForward(seconds),
+    };
+    return () => {
+      if (w.__worldContext === context) delete w.__worldContext;
+      delete w.__schneegestoeber;
+    };
+  }, [store, controller, round.hostRef]);
+
+  const roomItems: WorldMenuItem[] = !props.code
+    ? [
+        ...(props.onCreateRoom ? [{ id: 'create-room', label: props.roomBusy ? 'Erstelle …' : 'Online-Raum', disabled: props.roomBusy ?? false, onSelect: props.onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+        ...(props.onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: props.onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+      ]
+    : [
+        { id: 'room-code', label: 'Raumcode', value: props.code },
+        ...(props.onCopyRoom ? [{ id: 'copy-room', label: props.copied ? 'Kopiert!' : 'Link kopieren', onSelect: props.onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' as const } }] : []),
+        ...(props.onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: props.onLeaveRoom, attrs: { 'data-action': 'leave-room' as const } }] : []),
+      ];
+
+  const set = (patch: Partial<RoundSetup>) => round.setSetup({ ...lobby.setup, ...patch });
+  const squads = Math.ceil(lobby.setup.slots / lobby.setup.squadSize);
+
+  return (
+    <div className="sng-shell" ref={shell} data-world-stage={meta.id} data-phase={lobby.phase}>
+      {running ? (
+        <Play
+          key={lobby.round}
+          store={store}
+          controller={controller}
+          shell={shell}
+          roster={lobby.roster}
+          seed={lobby.seed}
+          figure={playerFigure}
+          isHost={round.isHost}
+          onAgain={round.start}
+          onLobby={round.toLobby}
+          onBack={onBack}
+          onPause={round.setPaused}
+          roomItems={roomItems}
+          menuExtra={props.menuExtra ?? []}
+          people={props.people}
+          overlayOpen={props.overlayOpen ?? false}
+          onSound={props.onSound}
+        />
+      ) : (
+        <div className="sng-lobby">
+          <KnsPage
+            title="Schneegestöber"
+            actions={
+              <KnsButton onClick={onBack} data-hud-world-back="">
+                Zurück
+              </KnsButton>
+            }
+          >
+            <KnsSection title="Worum geht es?">
+              <p className="sng-text">Aus dem Luftschiff abspringen, Ausrüstung suchen und als letztes Squad warm bleiben. Getroffene Figuren werden zu Schneemännern und können aufgetaut werden. Niemand wird verletzt.</p>
+              <p className="sng-hint">Übungsinsel mit Bots. Es wird nichts gespeichert und nirgends festgehalten, wer wen getroffen hat.</p>
+            </KnsSection>
+            <KnsSection title="Runde">
+              <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />
+              <KnsChoiceRow label="Bots" mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />
+              <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} value={String(lobby.setup.slots)} choices={SLOT_CHOICES.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as 8 | 16 })} />
+              <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.</p>
+            </KnsSection>
+            <KnsSection title={round.online ? `Im Raum (${lobby.roster.length})` : 'Allein am Gerät'}>
+              <ul className="sng-roster sng-text">
+                {lobby.roster.map((r, i) => (
+                  <li key={r.id}>
+                    {r.name}
+                    {r.id === round.me && r.name !== 'Du' ? ' (du)' : ''}
+                    {lobby.setup.squadSize > 1 ? ` – Squad ${Math.floor(i / lobby.setup.squadSize) + 1}` : ''}
+                  </li>
+                ))}
+              </ul>
+              <div className="sng-row">
+                {!props.code && props.onCreateRoom && <KnsButton data-action="create-room" onClick={props.onCreateRoom} disabled={props.roomBusy ?? false}>Online-Raum</KnsButton>}
+                {!props.code && props.onJoinRoom && <KnsButton data-action="join-room" onClick={props.onJoinRoom}>Beitreten</KnsButton>}
+                {props.code && <span className="sng-code">Raumcode <b>{props.code}</b></span>}
+                {props.code && props.onCopyRoom && <KnsButton data-action="copy-room" onClick={props.onCopyRoom}>{props.copied ? 'Kopiert!' : 'Link kopieren'}</KnsButton>}
+                {props.code && props.onLeaveRoom && <KnsButton data-action="leave-room" onClick={props.onLeaveRoom}>Raum verlassen</KnsButton>}
+              </div>
+            </KnsSection>
+            <div className="sng-row">
+              {round.isHost ? (
+                <KnsButton variant="primary" data-action="start-round" disabled={!round.ready || (round.online && !me)} onClick={round.start}>
+                  Los geht’s
+                </KnsButton>
+              ) : (
+                <p role="status">{round.ready ? 'Die Raumleitung startet die Runde.' : 'Verbinde …'}</p>
+              )}
+            </div>
+          </KnsPage>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Einheitlicher UI-Einstiegspunkt für den Lazy-Weltlader in `apps/web/src/lib/worlds.ts`. */
+export const worldUi = SnowView;
