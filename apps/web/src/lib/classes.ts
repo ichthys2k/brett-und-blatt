@@ -478,7 +478,7 @@ export function updateClassesAfterProfileChange(): void {
  * erst nach dem Öffnen der Klassenseite. Darum fragt das Gerät bei den Klassen, die es vom Login kennt, mit dem eigenen Schlüssel nach
  * und merkt sich nur die, in denen dieser Pass Mitglied ist (`view.me`). Andere Profile am Gerät landen so nie in einer fremden Klasse.
  */
-async function rememberDeviceClassesOfMe(): Promise<void> {
+export async function rememberDeviceClassesOfMe(): Promise<void> {
   let device: unknown;
   try {
     device = JSON.parse(window.localStorage.getItem('brett-und-blatt:geraet-klassen') ?? '[]');
