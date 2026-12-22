@@ -135,7 +135,7 @@ function setup(kind: Kind = 'private', count = 3) {
   const say = (id: string, p: Record<string, unknown> = {}) =>
     send(id, { type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id: 'hallo', by: 'x', ...p } }) });
   const memberId = (id: string) => (inbox.get(id) ?? []).find((m): m is Extract<ServerMessage, { type: 'welcome' }> => m.type === 'welcome')!.you;
-  return { room, send, join, chats, worldEvents, say, memberId, advance: (ms: number) => (time += ms), now: () => time };
+  return { inbox, room, send, join, chats, worldEvents, say, memberId, advance: (ms: number) => (time += ms), now: () => time };
 }
 
 describe('Klassenchat: Server', () => {
@@ -270,5 +270,61 @@ describe('Klassenchat: Server', () => {
     expect(env.chats('late')).toHaveLength(0); // ihre Nachrichten stehen nicht im Verlauf für Neue
     env.say('c1', { by: env.memberId('c1') });
     expect(env.chats('c0')).toHaveLength(before + 1);
+  });
+});
+
+/* „Ruhe bitte“ in der Klassenstadt: nur die Klassenleitung schaltet es, nur sie bleibt hörbar. */
+describe('Klassenstadt: Ruhe bitte der Klassenleitung', () => {
+  function stadt() {
+    const env = setup('private', 3);
+    env.room.makeKlassenstadt();
+    const tokenOf = (id: string) => (env.room as unknown as { members: Map<string, { token: string }> }).members.get(env.memberId(id))!.token;
+    env.room.markClassLead(tokenOf('c0'));
+    return { ...env, tokenOf };
+  }
+  const quiet = (env: ReturnType<typeof stadt>, id: string, on: boolean) => env.send(id, { type: 'setQuiet', on });
+  const roomOf = (env: ReturnType<typeof stadt>, id: string) => [...(env.inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as Extract<ServerMessage, { type: 'room' }>;
+
+  it('schaltet nur die Klassenleitung, nicht ein anderes Mitglied (auch nicht die Raumleitung)', () => {
+    const env = stadt();
+    quiet(env, 'c1', true);
+    expect(roomOf(env, 'c2').klassenstadt?.quiet).toBeUndefined();
+    quiet(env, 'c0', true);
+    expect(roomOf(env, 'c2').klassenstadt?.quiet).toBe(true);
+    quiet(env, 'c0', false);
+    expect(roomOf(env, 'c2').klassenstadt?.quiet).toBeUndefined();
+  });
+
+  it('hält den Chat der anderen an, die Klassenleitung bleibt hörbar', () => {
+    const env = stadt();
+    quiet(env, 'c0', true);
+    env.say('c1', { by: env.memberId('c1') });
+    expect(env.chats('c2')).toHaveLength(0);
+    env.say('c0', { by: env.memberId('c0') });
+    expect(env.chats('c2')).toHaveLength(1);
+    quiet(env, 'c0', false);
+    env.advance(CHAT_MIN_INTERVAL_MS);
+    env.say('c1', { by: env.memberId('c1') });
+    expect(env.chats('c2')).toHaveLength(2);
+  });
+
+  it('sagt der Klassenleitung beim Betreten ihre Rolle, den anderen nicht', () => {
+    const env = setup('private', 0);
+    env.room.makeKlassenstadt();
+    env.room.markClassLead('tok-lead-0123456789abcdef0123');
+    const hello = (id: string, token: string) => (env.room.connect(id), env.send(id, { type: 'hello', protocol: PROTOCOL_VERSION, token, name: id, avatar: '🐶' }));
+    hello('lead', 'tok-lead-0123456789abcdef0123');
+    hello('kid', 'tok-kid-0123456789abcdef01234');
+    expect(env.inbox.get('lead')!.some((m) => m.type === 'classRole')).toBe(true);
+    expect(env.inbox.get('kid')!.some((m) => m.type === 'classRole')).toBe(false);
+  });
+
+  it('bleibt nach dem Speichern und Wiederherstellen erhalten', () => {
+    const env = stadt();
+    quiet(env, 'c0', true);
+    const snapshot = env.room.snapshot();
+    expect(snapshot.klassenstadt).toEqual({ quiet: true });
+    const restored = Room.restore(JSON.parse(JSON.stringify(snapshot)), { now: () => 0, findGame: () => undefined, botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'], randomSeed: () => 'S', send: () => undefined, close: () => undefined });
+    expect(restored.isKlassenstadt()).toBe(true);
   });
 });

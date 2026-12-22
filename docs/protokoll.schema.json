@@ -2662,6 +2662,16 @@
           "const": true,
           "description": "Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
         },
+        "klassenstadt": {
+          "type": "object",
+          "properties": {
+            "quiet": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "description": "Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen)."
+        },
         "dorf": {
           "type": "boolean",
           "const": true,
@@ -3166,6 +3176,23 @@
           "required": [
             "type",
             "entries"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "classRole"
+            },
+            "lead": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "type",
+            "lead"
           ]
         },
         {
