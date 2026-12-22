@@ -10,6 +10,8 @@ import { useReducedMotion } from '@brett-und-blatt/buehne2d/react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
+import { addToBook, bookOf } from './bookStore';
+import { BookButton } from './BookView';
 import { DeckPanel, Panel } from './cards';
 import { Encounter } from './Encounter';
 import { MapLegend, MapView } from './MapView';
@@ -96,6 +98,12 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
     if (playable) keepRun(view);
   }, [playable, view]);
 
+  // Ins Sammelbuch kommt, was die Menschen an diesem Gerät selbst erlebt haben.
+  const mine = !invite && typeof viewer === 'number' && viewer >= 0 ? (humanSeats?.map((h) => h.seat as number) ?? [viewer]).join() : '';
+  useEffect(() => {
+    if (mine) addToBook(bookOf(view, mine.split(',').map(Number)));
+  }, [mine, view]);
+
   const deckPanel = deck !== null && view.players[deck] ? <DeckPanel player={view.players[deck]!} name={name(deck)} onClose={() => setDeck(null)} /> : null;
   const encounter = view.phase.kind === 'encounter' ? view.phase.encounter : scene.outro?.view;
 
@@ -173,6 +181,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
               Deck ({me.deck.length})
             </button>
           )}
+          <BookButton className="" label="Buch" />
         </div>
         )}
         {news && phase.kind !== 'over' && (
