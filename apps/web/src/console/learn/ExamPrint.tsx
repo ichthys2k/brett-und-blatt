@@ -93,7 +93,7 @@ function TaskSheet({ version, title, multi }: { version: ExamVersion; title: str
               <span>
                 <b>{t.no}.</b> {math(t.prompt)}
               </span>
-              {t.figure && <LearnFigure code={t.figure} />}
+              {t.figure && <LearnFigure code={t.figure} sound={false} />}
             </div>
             <span className="bub-ex-punkte">/ {t.points} P</span>
             <div className="bub-ex-platz" />
@@ -119,7 +119,7 @@ function SolutionSheet({ version, title, multi }: { version: ExamVersion; title:
               <span>
                 <b>{t.no}.</b> {math(t.prompt)}
               </span>
-              {t.figure && <LearnFigure code={t.figure} />}
+              {t.figure && <LearnFigure code={t.figure} sound={false} />}
             </div>
             <strong className="bub-ex-ergebnis">{math(t.answer)}</strong>
             <span className="bub-ex-punkte">{t.points} P</span>

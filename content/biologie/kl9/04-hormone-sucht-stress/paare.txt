@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl9-04-paare","name":"Biologie Klasse 9 – Hormone, Sucht und Stress (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-04:p-hypophyse	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Hirnanhangsdrüse	Wachstumshormon	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-04:p-schilddruese	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Schilddrüse	Thyroxin	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-nn-mark	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Nebennierenmark	Adrenalin	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-04:p-nn-rinde	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Nebennierenrinde	Cortisol	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-04:p-eierstock	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Eierstöcke	Östrogen	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-hoden	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Hoden	Testosteron	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-zirbel	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Zirbeldrüse	Melatonin (Schlaf-Wach-Rhythmus)	fach::biologie klasse::9 niveau::e
+bub:biologie:kl9-04:p-insulin	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Wirkung von Insulin	Blutzucker sinkt	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-glucagon	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Wirkung von Glucagon	Blutzucker steigt	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-nerven	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Nervensystem	schnelle Signale über Leitungsbahnen	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-hormonsystem	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Hormonsystem	Botenstoffe im Blut	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-kurzstress	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Kurzzeitstress	Körper wird rasch leistungsbereit	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:p-dauerstress	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Dauerstress	Erholung fehlt, Abwehr wird schwächer	fach::biologie klasse::9 niveau::g niveau::m niveau::e

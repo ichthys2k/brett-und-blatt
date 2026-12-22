@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl10-01-paare","name":"Biologie Klasse 10 – Nervenzelle und Erregung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-01:p-dendrit	Brett & Blatt::Biologie::Nervenzelle und Erregung	Dendrit	nimmt Signale anderer Zellen auf	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-soma	Brett & Blatt::Biologie::Nervenzelle und Erregung	Zellkörper	enthält Zellkern und Zellorganellen	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-axon	Brett & Blatt::Biologie::Nervenzelle und Erregung	Axon	leitet Erregung über weite Strecken fort	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-markscheide	Brett & Blatt::Biologie::Nervenzelle und Erregung	Markscheide	isoliert die Nervenfaser	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-schnuerring	Brett & Blatt::Biologie::Nervenzelle und Erregung	Schnürring	Lücke in der isolierenden Hülle	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-endknoepfchen	Brett & Blatt::Biologie::Nervenzelle und Erregung	Endknöpfchen	Ende einer Axonverzweigung	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-vesikel	Brett & Blatt::Biologie::Nervenzelle und Erregung	Synaptisches Bläschen	Speicher für Botenstoff	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-spalt	Brett & Blatt::Biologie::Nervenzelle und Erregung	Synaptischer Spalt	Raum zwischen sendender und empfangender Zelle	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-rezeptor	Brett & Blatt::Biologie::Nervenzelle und Erregung	Rezeptor in der Synapse	Bindungsstelle für den Transmitter	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-sensorisch	Brett & Blatt::Biologie::Nervenzelle und Erregung	Sensorische Nervenzelle	meldet vom Rezeptor zum Rückenmark	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-motorisch	Brett & Blatt::Biologie::Nervenzelle und Erregung	Motorische Nervenzelle	überbringt Befehle an den Muskel	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-zwischen	Brett & Blatt::Biologie::Nervenzelle und Erregung	Zwischenneuron	vermittelt zwischen Nervenzellen im Rückenmark	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-grosshirn	Brett & Blatt::Biologie::Nervenzelle und Erregung	Großhirn	bewusstes Denken und Wahrnehmen	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-kleinhirn	Brett & Blatt::Biologie::Nervenzelle und Erregung	Kleinhirn	Feinabstimmung von Bewegungen	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:p-hirnstamm	Brett & Blatt::Biologie::Nervenzelle und Erregung	Hirnstamm	Kontrolle von Atmung und Herzschlag	fach::biologie klasse::10 niveau::e

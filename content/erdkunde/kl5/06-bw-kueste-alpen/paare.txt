@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl5-06-paare","name":"Erdkunde Klasse 5 – Landschaften – Baden-Württemberg, Küste und Alpen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-06:p-rheingraben	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Oberrheinebene	abgesunkener Graben mit mildem Klima	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:p-schwarzwald	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Schwarzwald	Mittelgebirge aus Granit, Gneis und Sandstein	fach::erdkunde klasse::5 niveau::e
+bub:erdkunde:kl5-06:p-alb	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Schwäbische Alb	Karstgebirge aus Kalkstein	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:p-kaiserstuhl	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Kaiserstuhl	erloschener Vulkan mit Weinbergen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:p-hegau	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Hegau	Kegelberge aus alten Vulkanschloten	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-06:p-eifel	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Eifel	Mittelgebirge mit Maaren	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-06:p-findling	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Findling	vom Eis verschleppter Felsblock	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:p-blautopf	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Blautopf	tiefe Karstquelle bei Blaubeuren	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-06:p-hallig	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Hallig	kleine, ungeschützte Marschinsel im Wattenmeer	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-06:p-priel	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Priel	Wasserrinne im Watt	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:p-ruegen	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Rügen	Ostseeinsel mit hellen Kreidefelsen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:p-helgoland	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Helgoland	Hochseeinsel aus rotem Sandstein	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-06:p-strandhafer	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Strandhafer	Gras, das Sandhügel an der Küste festigt	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e

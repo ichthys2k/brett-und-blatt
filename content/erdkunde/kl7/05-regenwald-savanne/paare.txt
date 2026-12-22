@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl7-05-paare","name":"Erdkunde Klasse 7 – Regenwald und Savanne (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-05:p-krautschicht	Brett & Blatt::Erdkunde::Regenwald und Savanne	Krautschicht im Regenwald	dämmriger, bodennaher Bereich	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-riesen	Brett & Blatt::Erdkunde::Regenwald und Savanne	Urwaldriesen	Bäume über dem Blätterdach	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-brettwurzel	Brett & Blatt::Erdkunde::Regenwald und Savanne	Brettwurzeln	Halt für hohe Stämme	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-05:p-traeufel	Brett & Blatt::Erdkunde::Regenwald und Savanne	Träufelspitze eines Blattes	lässt Wasser rasch ablaufen	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-05:p-pilze	Brett & Blatt::Erdkunde::Regenwald und Savanne	Wurzelpilze	Helfer bei der Nährstoffaufnahme	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-05:p-asche	Brett & Blatt::Erdkunde::Regenwald und Savanne	Asche nach der Rodung	kurzzeitiger Dünger	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-oelpalme	Brett & Blatt::Erdkunde::Regenwald und Savanne	Ölpalme	Rohstoff für Margarine und Waschmittel	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-kakao	Brett & Blatt::Erdkunde::Regenwald und Savanne	Kakaobaum	Bohnen für Schokolade	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-kautschuk	Brett & Blatt::Erdkunde::Regenwald und Savanne	Kautschukbaum	Milchsaft für Gummi	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-feucht	Brett & Blatt::Erdkunde::Regenwald und Savanne	Feuchtsavanne	hohes Gras und viele Bäume	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-trocken	Brett & Blatt::Erdkunde::Regenwald und Savanne	Trockensavanne	brusthohes Gras, lockerer Baumbestand	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-dorn	Brett & Blatt::Erdkunde::Regenwald und Savanne	Dornsavanne	kurzes, lückiges Gras und kaum Bäume	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-akazie	Brett & Blatt::Erdkunde::Regenwald und Savanne	Schirmakazie	breite, flache Baumkrone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-baobab	Brett & Blatt::Erdkunde::Regenwald und Savanne	Affenbrotbaum	Wasserspeicher im Stamm	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-hirse	Brett & Blatt::Erdkunde::Regenwald und Savanne	Hirse	Getreide, das Trockenheit gut verträgt	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:p-sahel	Brett & Blatt::Erdkunde::Regenwald und Savanne	Sahelzone	Raum am Südrand der Sahara	fach::erdkunde klasse::7 niveau::m niveau::e

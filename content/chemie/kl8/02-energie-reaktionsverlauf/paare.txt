@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl8-02-paare","name":"Chemie Klasse 8 – Energie und Reaktionsverlauf (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-02:p-batterie	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Batterie, die eine Lampe speist	chemisch → elektrisch	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-akku	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Aufladen eines Akkus	elektrisch → chemisch	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-foto	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Fotosynthese im Blatt	Licht → chemisch	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-leucht	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Leuchtstab im Dunkeln	chemisch → Licht	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-ofen	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Holzofen im Winter	chemisch → Wärme	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-tauch	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Tauchsieder im Wasser	elektrisch → Wärme	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-solar	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Solarzelle auf dem Dach	Licht → elektrisch	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-kerze	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Kerze anzünden	Aktivierungsenergie zuführen	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-wasser	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Löschen durch Abkühlen	Wasser auf brennendes Holz	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-ersticken	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Ersticken der Flamme	Deckel auf brennendes Fett	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-brennstoff	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Entfernen des Brennstoffs	Gashahn zudrehen	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-02:p-braunstein	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Katalysator für Wasserstoffperoxid	Braunstein	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-02:p-platin	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Edelmetall im Abgaskatalysator (Symbol Pt)	Platin	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-02:p-amylase	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Enzym im Speichel	Amylase	fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-02:p-rost	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Feine Eisenwolle in der Flamme	große Oberfläche	fach::chemie klasse::8 niveau::g niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl8-03-paare","name":"Biologie Klasse 8 – Schwangerschaft, Verhütung, Vielfalt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-03:p-keimblaeschen	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Keimbläschen	Hohlkugel aus Zellen	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:p-embryonalzeit	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Embryonalzeit	1. bis 8. Woche nach der Befruchtung	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-fetalzeit	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Fetalzeit	9. Woche bis zur Geburt	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-differenzierung	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Differenzierung	Zellen werden zu Spezialisten	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:p-eroeffnung	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Eröffnungsphase	Der Muttermund weitet sich	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-austreibung	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Austreibungsphase	Das Kind wird geboren	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-nachgeburt	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Nachgeburtsphase	Die Plazenta löst sich ab	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:p-nabelvene	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Nabelschnurvene	Blut strömt zum Kind	fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-03:p-nabelarterie	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Nabelschnurarterien	Blut strömt zur Plazenta	fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-03:p-folsaeure	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Folsäure	Vitamin für das Nervensystem	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:p-mutterpass	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Mutterpass	Heft mit Untersuchungsergebnissen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-muttermilch	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Muttermilch	Nahrung mit Abwehrstoffen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-kondom	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Kondom	schützt auch vor vielen Infektionen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-pille	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Kombinationspille	Hormone unterdrücken den Eisprung	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:p-kupferspirale	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Kupferspirale	hemmt Spermien ohne Hormone	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:p-vasektomie	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Sterilisation beim Mann	Die Samenleiter werden durchtrennt	fach::biologie klasse::8 niveau::e

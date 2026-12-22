@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl5-02-paare","name":"Erdkunde Klasse 5 – Karte, Kompass und Orientierung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-02:p-no	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	NO	Nordosten	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-so	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	SO	Südosten	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-sw	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	SW	Südwesten	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-nw	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	NW	Nordwesten	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-gegen-n	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Gegenrichtung von Norden	Süden	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-gegen-o	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Gegenrichtung von Osten	Westen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-m25	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	1 cm bei 1 : 25 000	250 m	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-02:p-m100	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	1 cm bei 1 : 100 000	1 km	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-m500	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	1 cm bei 1 : 500 000	5 km	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-02:p-m10	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	1 cm bei 1 : 10 000	100 m	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-blau	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	blaue Fläche	Gewässer	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-braun	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	braune Farbe auf der physischen Karte	höheres Gelände	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-grenzen	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Karte mit Staaten und Grenzen	politische Karte	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-gebirge	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Karte mit Gebirgen und Flüssen	physische Karte	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-02:p-thema	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	Karte zu nur einem Sachthema, etwa zum Niederschlag	thematische Karte	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-02:p-dicht	Brett & Blatt::Erdkunde::Karte, Kompass und Orientierung	eng liegende Höhenlinien	steiler Hang	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e

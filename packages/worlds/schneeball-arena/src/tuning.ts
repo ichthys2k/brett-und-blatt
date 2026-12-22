@@ -1,0 +1,42 @@
+import type { BotLevel } from '@brett-und-blatt/strategie/light';
+
+/* Alle Stellschrauben der Regeln an einem Ort (Zahlen je Figur stehen in `heroes.ts`). */
+
+export const TUNE = {
+  /** Kürzere Runden: weniger Schnee, schnellere Stufen; längere umgekehrt. */
+  pace: { 5: { snow: 0.68, xp: 1.4 }, 8: { snow: 1, xp: 1 }, 12: { snow: 1.5, xp: 0.8 } },
+  waveEvery: 25,
+  firstWave: 6,
+  helper: { dry: 200, dryUp: 11, arm: 13, armUp: 0.9, every: 1.3, range: 4.8, speed: 2.8, xp: 19, cookies: 21, near: 9 },
+  sledge: { dry: 430, dryUp: 26, arm: 34, armUp: 2, every: 1.9, range: 6.2, speed: 2.5, xp: 45, cookies: 48, near: 20 },
+  /** Schlitten machen Schneemänner so viel nasser. */
+  sledgeVsSnow: 2,
+  maxHelpers: 40,
+  snowman: { dry: [1900, 2500], arm: 78, armUp: 0.09, every: 1.25, range: 7, guard: 20, streak: 0.3, streakMax: 2.2 },
+  /** Ohne Helfer in der Nähe wirken Würfe auf Schneemänner nur zu diesem Anteil. */
+  aloneVsSnow: 0.3,
+  banner: { dry: 3600, guard: 15, regen: 10 },
+  /** Anteil der Spielzeit, ab dem Tauwetter herrscht, und wie viel schneller dann alles Feste taut. */
+  thawFrom: 0.6,
+  thaw: 1.35,
+  thawUp: 1.3,
+  camp: { dry: 420, dryUp: 26, arm: 17, every: 1.5, range: 5.4, first: 30, back: 75, xp: 70, cookies: 62, laune: 40 },
+  boon: { first: 45, back: 75, punsch: 12, kakao: 6 },
+  hero: { cookies: 150, assist: 75, xp: 110, xpUp: 24, start: 350, income: 1.6, xpIncome: 0.9 },
+  snowmanReward: { cookies: 130, xp: 110 },
+  /** Aufholhilfe: mehr Erfahrung je Stufe Rückstand zum Schnitt aller. */
+  catchUp: 0.18,
+  wet: { base: 6, perLevel: 1, perMinute: 0.6, max: 20 },
+  recall: 5,
+  homeDry: 0.16,
+  autoLevelAfter: 6,
+  /** Radius, in dem Erfahrung ankommt. */
+  xpNear: 12,
+} as const;
+
+/** Handicap und Verhalten der Bots je Stufe. */
+export const BOT_TUNE: Readonly<Record<BotLevel, { think: number; arm: number; craft: number; cast: number; miss: number; retreat: number; dodge: number; brave: number }>> = {
+  leicht: { think: 0.95, arm: 0.66, craft: 0.6, cast: 0.22, miss: 2.2, retreat: 0.2, dodge: 0, brave: 1.05 },
+  mittel: { think: 0.45, arm: 0.92, craft: 0.92, cast: 0.6, miss: 0.8, retreat: 0.26, dodge: 0, brave: 1 },
+  schwer: { think: 0.2, arm: 1, craft: 1, cast: 1, miss: 0.15, retreat: 0.27, dodge: 0.7, brave: 0.95 },
+};

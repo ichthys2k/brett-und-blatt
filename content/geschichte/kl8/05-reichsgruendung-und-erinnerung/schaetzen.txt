@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl8-05-schaetzen","name":"Geschichte Klasse 8 – Reichsgründung und Erinnerung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-05:s-bundesstaaten	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Aus wie vielen Bundesstaaten bestand das Deutsche Reich 1871 (ohne das Reichsland)?	25	Staaten	5	40	22 Monarchien und 3 freie Städte bildeten zusammen 25 Bundesstaaten.	Stand 1871	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:s-einwohner	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Wie viele Menschen lebten 1871 ungefähr im Deutschen Reich?	41	Millionen	10	90	Die Volkszählung von 1871 ergab rund 41 Millionen Menschen.	Volkszählung 1871	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:s-wahlalter	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Ab welchem Alter durften Männer den Reichstag wählen?	25	Jahre	16	35	Das Wahlalter für den Reichstag lag bei 25 Jahren.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:s-entschaedigung	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Wie viele Milliarden Francs musste Frankreich nach dem Frieden von 1871 zahlen?	5	Milliarden Francs	1	20	Frankreich musste 5 Milliarden Francs an das Reich zahlen.	Frankfurter Friede 1871	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-05:s-polen-jahre	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	1795 wurde Polen ganz aufgeteilt. Wie viele Jahre dauerte es, bis es wieder einen unabhängigen polnischen Staat gab?	123	Jahre	20	200	Von 1795 bis 1918 sind es 123 Jahre ohne unabhängiges Polen.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:s-kaiserjahre	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Wie viele Jahre regierte Wilhelm II. ungefähr als Deutscher Kaiser?	30	Jahre	5	50	Er regierte von 1888 bis 1918, also rund 30 Jahre.		fach::geschichte klasse::8 niveau::e

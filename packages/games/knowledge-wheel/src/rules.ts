@@ -1,9 +1,11 @@
 import {
   checkTypedAnswer,
+  checkTypedChoice,
   tolerantOption,
   textToleranceOf,
   type TextTolerance,
   isComparisonOptions,
+  isNumberAnswer,
   toolField,
   Rng,
   decodeLearnOption,
@@ -51,6 +53,8 @@ export interface CurrentQuestion {
   finale: boolean;
   /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
   signs?: boolean;
+  /** Die Antwort ist eine Zahl: beim Tippen Zifferntastatur statt Buchstaben. Nur in der Sicht gesetzt. */
+  numeric?: boolean;
 }
 
 export interface LastAnswer {
@@ -234,6 +238,8 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       ...(item.image ? { image: item.image } : {}),
       ...toolField(item.tool, item.correct),
       ...(item.strict ? { strict: true } : {}),
+      ...(item.typing ? { typing: item.typing } : {}),
+      ...(item.aliases?.length ? { aliases: item.aliases } : {}),
       ...(item.form ? { form: item.form } : {}),
       ...(item.hint ? { hint: item.hint } : {}),
     });
@@ -533,9 +539,9 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
       const option =
         move.type === 'answer'
           ? move.option
-          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict, undefined, state.textLevel, question.options.filter((_, i) => i !== question.correct))
+          : checkTypedChoice(move.text, { options: question.options, correct: question.correct, strict: raw?.strict, typing: raw?.typing, aliases: raw?.aliases }, state.textLevel)
             ? question.correct
-            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel, question.options.filter((r) => r !== o)));
+            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o, false, undefined, raw?.typing ?? state.textLevel, question.options.filter((r) => r !== o)));
       const right = option === question.correct;
       const stats = state.stats.map((s, i) =>
         i === seat
@@ -587,7 +593,7 @@ export function playerView(full: KnowledgeWheelState, _viewer: SeatId | 'spectat
     ...state,
     rng: NO_RNG,
     question: state.question
-      ? { ...state.question, correct: -1, ...(state.typed ? { options: state.question.options.map(() => ''), signs: isComparisonOptions(state.question.options) } : {}) }
+      ? { ...state.question, correct: -1, ...(state.typed ? { options: state.question.options.map(() => ''), signs: isComparisonOptions(state.question.options), numeric: state.question.numeric ?? isNumberAnswer(state.question.options[state.question.correct] ?? '') } : {}) }
       : null,
   };
 }

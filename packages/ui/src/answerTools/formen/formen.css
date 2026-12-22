@@ -1,0 +1,98 @@
+/* Wortformen (#2006): Sonderzeichen-Leiste (Präfix bub-zt) und Formentabelle zum Ausfüllen (Präfix bub-ft). */
+.bub-zt-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+.bub-zt-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.bub-zt-key {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding-inline: 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.bub-zt-wide {
+  padding-inline: 0.8rem;
+  font-size: 0.95rem;
+}
+.bub-ft {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+.bub-ft-table {
+  width: 100%;
+  max-width: 40rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+.bub-ft-table caption {
+  padding-bottom: 0.3rem;
+  font-weight: 700;
+  text-align: left;
+}
+.bub-ft-table th {
+  padding: 0.2rem 0.5rem 0.2rem 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.bub-ft-table td {
+  position: relative;
+  padding: 0.15rem;
+}
+.bub-ft-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 5.5rem;
+  min-height: 44px;
+  padding: 0.3rem 1.6rem 0.3rem 0.5rem;
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+.bub-ft-table td[data-state='right'] .bub-ft-input {
+  border-color: #2e7d32;
+}
+.bub-ft-table td[data-state='wrong'] .bub-ft-input {
+  border-color: #c62828;
+  border-style: dashed;
+}
+.bub-ft-table td[data-state='shown'] .bub-ft-input {
+  font-style: italic;
+  opacity: 0.8;
+}
+.bub-ft-mark {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  transform: translateY(-50%);
+  font-weight: 800;
+  pointer-events: none;
+}
+.bub-ft-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 40rem;
+}
+.bub-ft-status {
+  margin: 0;
+}
+.bub-ft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}

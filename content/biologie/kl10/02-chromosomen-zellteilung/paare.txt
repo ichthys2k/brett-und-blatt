@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl10-02-paare","name":"Biologie Klasse 10 – Chromosomen und Zellteilung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-02:p-chromatid	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Chromatid	Längshälfte eines verdoppelten Chromosoms	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-centromer	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Centromer	Verbindungsstelle der Schwesterchromatiden	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-telomer	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Telomer	Schutzkappe am Chromosomenende	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-02:p-prophase	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Prophase	Chromosomen werden kompakt, Spindel entsteht	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-metaphase	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Metaphase	Anordnung in der Zellmitte	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-anaphase	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Anaphase	Chromatiden wandern zu den Polen	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-telophase	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Telophase	Neue Kernhüllen bilden sich	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-g1	Brett & Blatt::Biologie::Chromosomen und Zellteilung	G1-Phase	Wachstum vor der DNA-Verdopplung	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-02:p-s	Brett & Blatt::Biologie::Chromosomen und Zellteilung	S-Phase	Kopieren der DNA	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-02:p-g2	Brett & Blatt::Biologie::Chromosomen und Zellteilung	G2-Phase	Vorbereitung auf die Kernteilung	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-02:p-koerper	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Körperzelle des Menschen	46 Chromosomen	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-keim	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Spermienzelle des Menschen	23 Chromosomen	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-mitose	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Mitose	Zwei erbgleiche Tochterzellen	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-meiose	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Meiose	Vier erblich verschiedene Zellen	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:p-karyogramm	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Karyogramm	Nach Paaren sortiertes Chromosomenbild	fach::biologie klasse::10 niveau::e

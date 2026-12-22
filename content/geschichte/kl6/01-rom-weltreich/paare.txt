@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl6-01-paare","name":"Geschichte Klasse 6 – Vom Stadtstaat zum Imperium (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-01:p-romulus	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Romulus	sagenhafter Gründer Roms	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-01:p-tiber	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Tiber	Fluss, an dem Rom liegt	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-hannibal	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Hannibal	Feldherr Karthagos	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-scipio	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Scipio	römischer Sieger bei Zama	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-01:p-caesar	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Julius Cäsar	Eroberer Galliens	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-augustus	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Augustus	erster römischer Kaiser	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-trajan	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Trajan	Kaiser der größten Ausdehnung	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-01:p-nero	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Nero	Kaiser beim großen Brand Roms	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-01:p-spartacus	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Spartacus	Anführer eines Sklavenaufstands	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-mare	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	mare nostrum	römischer Name des Mittelmeers	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-01:p-veto	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Veto	Einspruch des Volkstribuns	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-01:p-forum	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Forum Romanum	politischer Mittelpunkt Roms	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-circus	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Circus Maximus	Ort der Wagenrennen	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-kolosseum	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Kolosseum	Arena für Gladiatorenkämpfe	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:p-iden	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Iden des März	Tag von Cäsars Ermordung	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-01:p-panem	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	panem et circenses	Brot und Spiele	fach::geschichte klasse::6 niveau::e

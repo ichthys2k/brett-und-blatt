@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl7-08-ereignisse","name":"Geschichte Klasse 7 – Reformation und ihre Folgen (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-08:e-geburt	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Martin Luther wird in Eisleben geboren	1483		Reformation	Er kam 1483 zur Welt und starb 1546 ebenfalls in Eisleben.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-08:e-thesen	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Luther veröffentlicht seine 95 Thesen gegen den Ablasshandel	1517		Reformation	1517 begann mit den Thesen die Reformation.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-08:e-worms	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Luther verweigert vor dem Kaiser auf dem Reichstag zu Worms den Widerruf	1521		Reformation	1521 folgte darauf die Reichsacht.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-08:e-testament	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Luthers deutsches Neues Testament erscheint im Druck	1522		Reformation	Im September 1522 erschien die Übersetzung und machte die Bibel vielen zugänglich.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-08:e-bauern	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Die Bauern stellen in Memmingen ihre Zwölf Artikel auf	1525		Reformation	1525 fassten die Bauern ihre Forderungen zusammen; im selben Jahr wurden sie geschlagen.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-08:e-speyer	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Evangelische Fürsten und Städte protestieren auf dem Reichstag zu Speyer	1529		Reformation	1529 entstand so der Name „Protestanten“.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-08:e-bekenntnis	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Die Lutheraner legen dem Kaiser das Augsburger Bekenntnis vor	1530		Reformation	Die Schrift von 1530 fasst die lutherische Lehre zusammen.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-08:e-wuerttemberg	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Herzog Ulrich führt in Württemberg die Reformation ein	1534		Reformation	1534 gewann der Herzog sein Land zurück und machte es evangelisch.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-08:e-trient	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Das Konzil von Trient beginnt	1545		Reformation	1545 eröffnet, beriet es mit Unterbrechungen bis 1563.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-08:e-tod	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Martin Luther stirbt in Eisleben	1546		Reformation	Er starb 1546 in seiner Geburtsstadt.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-08:e-augsburg	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Der Augsburger Religionsfrieden wird beschlossen	1555		Reformation	1555 erhielten Lutheraner neben den Katholiken Rechtsschutz.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-08:e-krieg	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Der Dreißigjährige Krieg beginnt	1618		Reformation	1618 löste der Aufstand in Prag den Krieg aus.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-08:e-frieden	Brett & Blatt::Geschichte::Reformation und ihre Folgen	Der Westfälische Frieden beendet den Dreißigjährigen Krieg	1648		Reformation	1648 wurden auch die Reformierten anerkannt.		fach::geschichte klasse::7 niveau::m niveau::e

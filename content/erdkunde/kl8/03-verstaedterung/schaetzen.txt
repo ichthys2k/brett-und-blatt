@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl8-03-schaetzen","name":"Erdkunde Klasse 8 – Verstädterung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-03:s-anteil2018	Brett & Blatt::Erdkunde::Verstädterung	Wie viel Prozent der Weltbevölkerung lebten 2018 ungefähr in Städten?	55	%	10	90	2018 lebten rund 55 % aller Menschen in Städten.	UN, World Urbanization Prospects 2018	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:s-anteil1950	Brett & Blatt::Erdkunde::Verstädterung	Wie viel Prozent der Weltbevölkerung lebten 1950 ungefähr in Städten?	30	%	5	80	1950 waren es nur etwa 30 %.	UN, World Urbanization Prospects 2018	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:s-anteil2050	Brett & Blatt::Erdkunde::Verstädterung	Wie viel Prozent der Weltbevölkerung werden 2050 laut Prognose ungefähr in Städten leben?	68	%	20	100	Die Prognose lautet rund 68 % für das Jahr 2050.	UN, World Urbanization Prospects 2018	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:s-mega2018	Brett & Blatt::Erdkunde::Verstädterung	Wie viele Megacities (mindestens 10 Millionen Einwohner) gab es 2018 ungefähr?	33		5	100	2018 zählten die Vereinten Nationen 33 solche Ballungsräume.	UN, World Urbanization Prospects 2018	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:s-tokio	Brett & Blatt::Erdkunde::Verstädterung	Wie viele Millionen Menschen lebten 2018 ungefähr im Ballungsraum Tokio?	37	Mio.	5	60	Tokio war 2018 mit rund 37 Millionen der größte Ballungsraum. Mit der neuen Zählweise der UN von 2025 liegt Jakarta vorn.	UN, World Urbanization Prospects 2018	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:s-latein	Brett & Blatt::Erdkunde::Verstädterung	Wie viel Prozent der Menschen in Lateinamerika und der Karibik lebten 2018 ungefähr in Städten?	81	%	20	100	Mit rund 81 % ist diese Region sehr stark verstädtert.	UN, World Urbanization Prospects 2018	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:s-afrika	Brett & Blatt::Erdkunde::Verstädterung	Wie viel Prozent der Menschen in Afrika lebten 2018 ungefähr in Städten?	43	%	10	90	In Afrika waren es rund 43 %, die Städte wachsen aber besonders schnell.	UN, World Urbanization Prospects 2018	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:s-slums	Brett & Blatt::Erdkunde::Verstädterung	Wie viele Milliarden Stadtbewohner lebten 2022 ungefähr in Armutsvierteln oder ähnlich schlechten Wohnverhältnissen?	1,1	Mrd.	0,1	3	Rund 1,1 Milliarden Stadtbewohner hatten 2022 nur so einen Wohnraum.	UN, Bericht zu den Nachhaltigkeitszielen 2024	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:s-jakarta2025	Brett & Blatt::Erdkunde::Verstädterung	Wie viele Millionen Menschen lebten 2025 ungefähr im Ballungsraum Jakarta, dem damals größten der Erde?	42	Mio.	5	60	Nach der neuen, einheitlichen Zählweise der UN hatte Jakarta fast 42 Millionen Einwohner, vor Dhaka und Tokio.	UN, World Urbanization Prospects 2025	fach::erdkunde klasse::8 niveau::m niveau::e

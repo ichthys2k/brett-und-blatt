@@ -141,6 +141,7 @@ const FUNCTION_NAMES = /sqrt|wurzel|abs|ln|pi/gi;
 export function suggestsFormula(answer: string): boolean {
   const plain = mathToPlain(String(answer ?? '')).trim();
   if (!plain || plain.length > 80) return false;
+  if (/[₀-₉→⇌⁺⁻]/.test(plain)) return false; // chemische Formel oder Reaktionsgleichung (#2006)
   if (/^[-−]?[\d.,]+\s+[A-Za-zµ°%²³/]+$/.test(plain)) return false; // Zahl mit Einheit
   const rest = plain.replace(FUNCTION_NAMES, '');
   if (/[A-Za-zÄÖÜäöüß]{3,}/.test(rest)) return false; // ein Wort

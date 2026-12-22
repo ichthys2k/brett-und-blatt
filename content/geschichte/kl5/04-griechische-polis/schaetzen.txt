@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl5-04-schaetzen","name":"Geschichte Klasse 5 – Leben in der Polis, Demokratie in Athen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-04:s-rat	Brett & Blatt::Geschichte::Leben in der Polis	Wie viele Mitglieder hatte der Rat in Athen nach den Reformen des Kleisthenes?	500	Personen	50	2000	Jeder der zehn Bezirksverbände stellte 50 Ratsmitglieder, zusammen 500.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:s-strategen	Brett & Blatt::Geschichte::Leben in der Polis	Wie viele Strategen wählten die Athener jedes Jahr?	10	Strategen	1	30	Es gab zehn Strategen, die Heer und Flotte führten.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:s-scherben	Brett & Blatt::Geschichte::Leben in der Polis	Wie viele Stimmen waren ungefähr nötig, damit ein Scherbengericht gültig war?	6000	Stimmen	500	20000	Nach der üblichen Darstellung mussten mindestens 6000 Tonscherben abgegeben werden.		fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:s-stadion	Brett & Blatt::Geschichte::Leben in der Polis	Wie lang war ungefähr die Laufbahn im Stadion von Olympia?	192	m	50	500	Die Strecke war gut 192 Meter lang. Nach ihr ist das Wort Stadion benannt.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:s-goetter	Brett & Blatt::Geschichte::Leben in der Polis	Wie viele große Götter zählten die Griechen üblicherweise zu den Bewohnern des Olymps?	12	Götter	3	30	Man spricht von den zwölf olympischen Göttern. Welche dazugehörten, wechselte etwas.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:s-abstand	Brett & Blatt::Geschichte::Leben in der Polis	Wie viele Jahre lagen zwischen zwei Olympischen Spielen der Antike?	4	Jahre	1	15	Die Spiele fanden alle vier Jahre statt. Diesen Zeitraum nannte man Olympiade.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:s-saeulen	Brett & Blatt::Geschichte::Leben in der Polis	Wie viele Säulen standen außen rund um den Parthenon?	46	Säulen	10	120	Außen standen 46 Säulen: acht an den Schmalseiten und 17 an den Längsseiten, die Ecken nur einmal gezählt.		fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:s-verbannung	Brett & Blatt::Geschichte::Leben in der Polis	Wie viele Jahre musste ein durch das Scherbengericht Verbannter fortbleiben?	10	Jahre	1	40	Die Verbannung dauerte zehn Jahre. Danach durfte er zurückkehren.		fach::geschichte klasse::5 niveau::m niveau::e

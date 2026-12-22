@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Biologie 10
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-chromosom","name":"Biologie Klasse 10 – Chromosom (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:biologie:zonen-chromosom	Brett & Blatt::Biologie 10::Chromosomen	{{c1::image-occlusion:polygon:left=.16:top=.127:points=.167,.161 .173,.187 .181,.225 .192,.269 .202,.315 .216,.361 .23,.406 .24,.446 .244,.48 .24,.514 .23,.556 .216,.604 .202,.654 .19,.709 .178,.764 .168,.814 .16,.848 .24,.88 .247,.845 .257,.796 .269,.74 .28,.69 .292,.644 .307,.595 .32,.54 .326,.48 .32,.419 .307,.365 .292,.318 .28,.277 .27,.235 .26,.192 .251,.154 .245,.127:oi=1}}<br>{{c2::image-occlusion:ellipse:left=.2471:top=.432:rx=.0529:ry=.048:oi=1}}<br>{{c3::image-occlusion:ellipse:left=.35:top=.072:rx=.0441:ry=.056:oi=1}}<br>{{c4::image-occlusion:ellipse:left=.5118:top=.752:rx=.0412:ry=.056:oi=1}}<br>{{c5::image-occlusion:polygon:left=.6:top=.176:points=.6,.608 .859,.176 .935,.256 .671,.72:oi=1}}	"<img src=""figur-chromosom.svg"">"	Chromosom	Ein verdoppeltes Chromosom besteht aus zwei gleichen Chromatiden.<br>Am Centromer hängen die beiden Chromatiden zusammen.<br>Die Telomere schützen die Enden des Chromosoms.<br>Um die Histone ist die DNA gewickelt; so passt der lange Faden in den Zellkern.<br>Die DNA-Doppelhelix enthält die Erbinformation.	Chromatid<br>Centromer<br>Telomer (Chromosomenende)<br>Histone (Eiweiße)<br>DNA-Doppelhelix	3	Chromosomen	fach::biologie klasse::10 niveau::m niveau::e

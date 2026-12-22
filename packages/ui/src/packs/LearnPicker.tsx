@@ -7,6 +7,7 @@ import {
   LEARN_KIND_LABELS,
   LEARN_OPTION_ID,
   needsImage,
+  calmOnly,
   rowIdOf,
   Rng,
   type AnkiCollection,
@@ -109,7 +110,9 @@ const lastSegment = (name: string) => name.split(/::| › /).pop()!;
  */
 export function learnChoiceItems(source: LearnSource, deckId: number, kind: LearnKind, rng: Rng, mappings: LearnMappings = loadLearnMappings(), images = false): LearnItem[] {
   const deck = source.col.decks.find((d) => d.id === deckId);
-  const base = learnItemsOf(source.col, [deckId], mappings).map((item) => (item.category || !item.deck || item.deck === deck?.name ? item : { ...item, category: lastSegment(item.deck) }));
+  const base = learnItemsOf(source.col, [deckId], mappings)
+    .filter((item) => !calmOnly(item))
+    .map((item) => (item.category || !item.deck || item.deck === deck?.name ? item : { ...item, category: lastSegment(item.deck) }));
   // Spiele ohne Bildanzeige bekommen keine Fragen, die eine Bildtafel brauchen (Bild-Hotspot, #2012).
   const derived = deriveItems(base, kind, rng).filter((i) => images || !needsImage(i));
   const seen = new Map<string, number>();

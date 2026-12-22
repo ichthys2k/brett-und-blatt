@@ -332,7 +332,8 @@ describe('Formate allgemein (#1387)', () => {
   });
 
   it('jedes Format liefert Falschantworten ohne Lösung und ohne Dubletten', () => {
-    for (const format of NUMBER_FORMATS as readonly NumberFormat[]) {
+    // Formate der Fächer (`musik:…`, `chemie:…`, #2006) nehmen nur eigene Werte und haben eigene Tests.
+    for (const format of (NUMBER_FORMATS as readonly NumberFormat[]).filter((f) => !f.includes(':'))) {
       for (const value of [rat(0), rat(7), rat(-3), rat(3, 4), rat(250000), rat(41, 10)]) {
         const correct = formatRational(value, format);
         const wrong = nearbyAnswers(value, format, rng(`${format}`), 3);

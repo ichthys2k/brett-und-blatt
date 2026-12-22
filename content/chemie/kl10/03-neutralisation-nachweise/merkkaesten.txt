@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl10-03-merkkaesten","name":"Chemie Klasse 10 – Neutralisation und Nachweise (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-03:mk-proton	Brett & Blatt::Chemie::Neutralisation und Nachweise	Bei einer Säure-Base-Reaktion geht ein {{c1::Proton::welches Teilchen?}} vom Donator zum Akzeptor über.	Protonenübergang	Aus HCl und H₂O entstehen H₃O⁺ und Cl⁻.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:mk-neutral	Brett & Blatt::Chemie::Neutralisation und Nachweise	Bei der Neutralisation reagieren Oxonium-Ionen mit {{c1::Hydroxid}}-Ionen zu {{c2::Wasser}}.	Der Kern der Neutralisation	H₃O⁺ + OH⁻ → 2 H₂O			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:mk-salz	Brett & Blatt::Chemie::Neutralisation und Nachweise	Säure und Lauge reagieren zu Wasser und einem {{c1::Salz::welcher Stofftyp?}}.	Was übrig bleibt	Aus Salzsäure und Natronlauge gewinnt man durch Eindampfen Kochsalz.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:mk-titration	Brett & Blatt::Chemie::Neutralisation und Nachweise	Bei der Titration tropft man aus der {{c1::Bürette::welches Gerät?}} eine Lösung bekannter Konzentration zur Probe, bis der Indikator {{c2::umschlägt::was tut seine Farbe?}}.	Ablauf der Titration	Die Probe steht dabei im Erlenmeyerkolben und wird geschwenkt.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:mk-auswertung	Brett & Blatt::Chemie::Neutralisation und Nachweise	Haben Säure und Lauge je ein übertragbares Proton bzw. Hydroxid-Ion, so gilt am Äquivalenzpunkt c₁ · V₁ = c₂ · {{c1::V₂}}.	Auswertung	Aus drei bekannten Größen berechnet man die vierte.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:mk-silber	Brett & Blatt::Chemie::Neutralisation und Nachweise	Chlorid-Ionen bilden mit Silber-Ionen einen {{c1::weißen::welche Farbe?}} Niederschlag, Bromid-Ionen einen {{c2::gelblichen::welche Farbe?}}.	Halogenid-Nachweis	Man tropft Silbernitratlösung zur angesäuerten Probe.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:mk-ansaeuern	Brett & Blatt::Chemie::Neutralisation und Nachweise	Vor dem Halogenid-Nachweis säuert man die Probe mit {{c1::Salpetersäure::welche Säure?}} an.	Störungen vermeiden	So stören Carbonat-Ionen nicht.			fach::chemie klasse::10 niveau::e

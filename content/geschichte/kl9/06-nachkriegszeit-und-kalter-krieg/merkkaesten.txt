@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl9-06-merkkaesten","name":"Geschichte Klasse 9 – Nachkriegszeit und Kalter Krieg (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-06:mk-zonen	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Nach 1945 teilten die Siegermächte Deutschland in {{c1::vier}} Besatzungszonen; die Teile Berlins hießen {{c2::Sektoren}}.	Das besetzte Land	Die USA, die Sowjetunion, Großbritannien und Frankreich verwalteten je ein Gebiet.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:mk-vertreibung	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Millionen Menschen verloren durch Flucht und {{c1::Vertreibung}} ihre Heimat; dort, wo sie ankamen, war {{c2::Wohnraum::Platz zum Leben}} knapp.	Neuanfang in der Fremde	Viele Familien kamen aus Schlesien, Ostpreußen oder dem Sudetenland.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:mk-kalter-krieg	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Im {{c1::Kalten}} Krieg standen sich die USA und die {{c2::Sowjetunion}} als Supermächte gegenüber, ohne sich direkt zu bekämpfen.	Zwei Supermächte	Der Konflikt wurde mit Propaganda, Bündnissen und Waffen ausgetragen.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:mk-buendnisse	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Im Westen entstand 1949 die {{c1::NATO}}, im Osten 1955 der {{c2::Warschauer}} Pakt.	Zwei Militärbündnisse	Beide Seiten banden ihre Partner fest an sich.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:mk-blockade	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Gegen die sowjetische {{c1::Blockade}} West-Berlins richteten die Westmächte eine {{c2::Luftbrücke}} ein.	Berlin 1948/49	Flugzeuge brachten Lebensmittel und Kohle in die Stadt.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:mk-atom	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Weil beide Seiten {{c1::Atomwaffen}} besaßen, beruhte der Frieden auf gegenseitiger {{c2::Abschreckung}}.	Frieden aus Furcht	Ein Angriff hätte auch den Angreifer vernichten können.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:mk-kubakrise	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	In der {{c1::Kubakrise}} von 1962 stand die Welt kurz vor einem {{c2::Atomkrieg}}.	Dreizehn gefährliche Tage	Am Ende zog die Sowjetunion ihre Raketen ab.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:mk-batista	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Batista kam durch einen {{c1::Putsch}} an die Macht und errichtete eine {{c2::Militärdiktatur}}.	Kuba vor der Revolution	Die Unzufriedenheit half später den Revolutionären um Castro.			fach::geschichte klasse::9 niveau::e

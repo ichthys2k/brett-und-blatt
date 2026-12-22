@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl10-01-merkkaesten","name":"Biologie Klasse 10 – Nervenzelle und Erregung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-01:mk-bau	Brett & Blatt::Biologie::Nervenzelle und Erregung	Eine Nervenzelle empfängt Signale mit ihren {{c1::Dendriten}} und leitet sie über das lange {{c2::Axon}} fort.	Aufbau der Nervenzelle	Fasern vom Rückenmark bis in den Fuß können rund einen Meter lang sein.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:mk-markscheide	Brett & Blatt::Biologie::Nervenzelle und Erregung	Die {{c1::Markscheide}} isoliert das Axon. An den {{c2::Schnürringen}} ist sie unterbrochen.	Sprunghafte Weiterleitung	Weil die Erregung von Lücke zu Lücke springt, ist eine umhüllte Faser viel schneller.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:mk-synapse	Brett & Blatt::Biologie::Nervenzelle und Erregung	An einer chemischen Synapse wird aus dem {{c1::elektrischen::Art des Signals}} Signal ein {{c2::chemisches::Art des Signals}}, das an der nächsten Zelle wieder umgewandelt wird.	Signalwechsel	Ein Stoff überbrückt den Spalt zwischen beiden Zellen.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:mk-ablauf	Brett & Blatt::Biologie::Nervenzelle und Erregung	Kommt ein Signal am Endknöpfchen an, geben die {{c1::Bläschen}} den Transmitter in den Spalt ab. Er bindet an {{c2::Rezeptoren}} der nächsten Zelle.	Schritte an der Synapse	Danach wird der Stoff abgebaut oder wieder aufgenommen.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:mk-reflex	Brett & Blatt::Biologie::Nervenzelle und Erregung	Beim Reflex wird die Erregung meist im {{c1::Rückenmark}} umgeschaltet. Die Antwort erfolgt {{c2::unwillkürlich::mit oder ohne Willen?}}.	Schutz durch Tempo	Man zieht die Hand vom heißen Topf, noch bevor der Schmerz bewusst wird.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:mk-bahnen	Brett & Blatt::Biologie::Nervenzelle und Erregung	{{c1::Sensorische}} Nervenzellen leiten zum Zentralnervensystem hin, {{c2::motorische}} Nervenzellen leiten von dort zu den Muskeln.	Zwei Richtungen	Beide Arten verlaufen oft gebündelt in demselben Nerv.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:mk-zns	Brett & Blatt::Biologie::Nervenzelle und Erregung	Gehirn und Rückenmark bilden das {{c1::Zentralnervensystem}}, die übrigen Nervenbahnen das {{c2::periphere}} Nervensystem.	Gliederung	Informationen werden vor allem im zentralen Teil verarbeitet.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:mk-regelung	Brett & Blatt::Biologie::Nervenzelle und Erregung	Bei einer Regelung wird der {{c1::Istwert::gemessener Wert}} mit dem {{c2::Sollwert::vorgegebener Wert}} verglichen. Eine Abweichung löst eine Gegenmaßnahme aus.	Rückkopplung	Steigt die Körpertemperatur, beginnt man zu schwitzen.			fach::biologie klasse::10 niveau::e

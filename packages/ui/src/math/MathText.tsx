@@ -92,6 +92,8 @@ export interface MathTextProps {
 export function MathText({ text, className, as = 'span' }: MathTextProps): ReactNode {
   const math = hasMath(text);
   const ready = useKatex(math);
+  // Hervorgehobene Stelle eines Satzes (#2006): `【Wort】` als Markierung.
+  if (!math && text.includes('【')) return createElement(as, { className }, ...text.split(/(【[^】]*】)/).map((part, i) => (part.startsWith('【') ? createElement('mark', { key: i, className: 'bub-sz-mark' }, part.slice(1, -1)) : part)));
   if (!math) return className || as !== 'span' ? createElement(as, { className }, text) : text;
   const children = splitMath(text).map((part, i) => {
     if ('text' in part) return part.text;

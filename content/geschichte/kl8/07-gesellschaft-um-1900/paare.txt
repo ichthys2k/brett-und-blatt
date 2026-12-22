@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-07-paare","name":"Geschichte Klasse 8 – Moderne Lebenswelten um 1900 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-07:p-roentgen	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Wilhelm Conrad Röntgen	Strahlen zum Durchleuchten	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-koch	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Robert Koch	Erreger der Tuberkulose	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-benz	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Carl Benz	Motorwagen mit Patent	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-siemens	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Werner von Siemens	Elektrische Straßenbahn	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:p-lumiere	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Brüder Lumière	Filmvorführung in Paris	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:p-zeppelin	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Ferdinand von Zeppelin	Lenkbares Luftschiff	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-edison	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Thomas Edison	Alltagstaugliche Glühlampe	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-litfass	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Litfaßsäule	Werbung und Bekanntmachungen	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-telefon	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Telefon	Gespräche über weite Strecken	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-untergrund	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	U-Bahn	Verkehr unter den Straßen	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:p-lange	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Helene Lange	Bessere Bildung für Mädchen	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:p-zetkin	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Clara Zetkin	Sozialistische Frauenbewegung	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:p-voigt	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Wilhelm Voigt	Hauptmann von Köpenick	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:p-wandervogel	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Wandervogel	Jugend auf Fahrt in die Natur	fach::geschichte klasse::8 niveau::e

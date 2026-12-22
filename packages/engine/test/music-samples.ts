@@ -1,0 +1,21 @@
+/** Je Musikfigur ein Beispiel in der Zahlenschreibweise (#2006), für den Katalogtest in `math-figures.test.ts`. */
+export const MUSIC_SAMPLES: Record<string, string> = {
+  noten: 'figur:noten(1; 0; 3.1; 5.9; 14)',
+  wert: 'figur:wert(-4.5)',
+  takt: 'figur:takt(3; 4; 4; 8; 8; 0; 4.5; 8; -4)',
+  tonleiter: 'figur:tonleiter(1; 1; 1; 1)',
+  intervall: 'figur:intervall(0; 4; 1)',
+  akkord: 'figur:akkord(4; 5; 3)',
+  kadenz: 'figur:kadenz(5; 2; 2)',
+  tonart: 'figur:tonart(-3; 2)',
+  klaviatur: 'figur:klaviatur(0; 3.1)',
+  klaviaturnamen: 'figur:klaviaturnamen(2)',
+  quintenzirkel: 'figur:quintenzirkel(-2; 3)',
+  zeichen: 'figur:zeichen(9)',
+  tempo: 'figur:tempo(120)',
+  form: 'figur:form(1; 2; 1; 3; 1)',
+  satz: 'figur:satz(2)',
+  naturton: 'figur:naturton(12)',
+  hoeren: 'figur:hoeren(5; 0; 4)',
+  stumm: 'figur:stumm(6; 0; 2)',
+};

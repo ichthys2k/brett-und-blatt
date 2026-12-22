@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl7-04-begriffe","name":"Biologie Klasse 7 – Verdauung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-04:b-verdauung	Brett & Blatt::Biologie::Verdauung	Verdauung	Zerlegen der Nahrung in kleine Bausteine, die der Körper aufnehmen kann.	Nahrung<br>Magen<br>Darm<br>zerlegen	Sie beginnt schon im Mund			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:b-speichel	Brett & Blatt::Biologie::Verdauung	Speichel	Flüssigkeit aus Drüsen im Mund, die den Bissen gleitfähig macht.	Mund<br>Spucke<br>Drüse<br>feucht	Er wird schon beim Gedanken ans Essen mehr			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:b-enzym	Brett & Blatt::Biologie::Verdauung	Enzym	Eiweißstoff, der eine Umwandlung im Körper beschleunigt, ohne dabei verbraucht zu werden.	spalten<br>Eiweiß<br>Beschleuniger<br>Schloss	Amylase und Lipase gehören dazu		Enzyme	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-peristaltik	Brett & Blatt::Biologie::Verdauung	Peristaltik	Wellenartiges Zusammenziehen von Muskeln, das den Inhalt von Speiseröhre und Darm weiterschiebt.	Muskel<br>Welle<br>schieben<br>Darm	Sie funktioniert auch im Liegen			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-pepsin	Brett & Blatt::Biologie::Verdauung	Pepsin	Stoff im Magensaft, der lange Eiweißketten in kürzere Stücke zerschneidet.	Magen<br>Eiweiß<br>Säure<br>spalten	Er arbeitet nur in saurer Umgebung			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-amylase	Brett & Blatt::Biologie::Verdauung	Amylase	Stoff im Speichel und im Bauchspeichel, der Stärke in Zucker zerlegt.	Stärke<br>Speichel<br>Zucker<br>Brot	Ohne ihn schmeckt lang gekautes Brot nicht süß			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-lipase	Brett & Blatt::Biologie::Verdauung	Lipase	Stoff, der Fette in Glycerin und Fettsäuren trennt.	Fett<br>spalten<br>Bauchspeichel<br>Fettsäure	Er kommt vor allem aus der Bauchspeicheldrüse			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-gallensaft	Brett & Blatt::Biologie::Verdauung	Gallensaft	Gelbgrüne Flüssigkeit, die die Leber bildet und die Fette fein verteilt.	Leber<br>Fett<br>Blase<br>bitter	Er ist kein Spaltstoff, sondern hilft beim Verteilen		Galle	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-speiseroehre	Brett & Blatt::Biologie::Verdauung	Speiseröhre	Muskelschlauch, der den Bissen vom Rachen in den Magen befördert.	schlucken<br>Hals<br>Magen<br>Rachen	Sie liegt hinter der Luftröhre			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:b-speisebrei	Brett & Blatt::Biologie::Verdauung	Speisebrei	Gemisch aus zerkleinerter Nahrung und Verdauungssäften, das sich durch den Körper bewegt.	Magen<br>Nahrung<br>matschig<br>Darm	Er entsteht beim Durchkneten im Magen		Nahrungsbrei<br>Chymus	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-04:b-zotte	Brett & Blatt::Biologie::Verdauung	Darmzotte	Winzige fingerförmige Ausstülpung der Schleimhaut, über die Nährstoffe aufgenommen werden.	Darm<br>Falte<br>Fläche<br>Blut	Millionen davon machen die Oberfläche riesig		Zotte<br>Zotten	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-mikrovilli	Brett & Blatt::Biologie::Verdauung	Mikrovilli	Winzige Fortsätze auf den Zellen der Dünndarmwand.	Darm<br>Zelle<br>Fläche<br>klein	Man sieht sie nur mit sehr starker Vergrößerung		Mikrovillus	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-pfoertner	Brett & Blatt::Biologie::Verdauung	Pförtner	Ringmuskel am Ausgang des Magens, der den Brei in kleinen Portionen weiterlässt.	Magen<br>Muskel<br>Tor<br>Ausgang	Der Name erinnert an jemanden, der eine Tür bewacht		Magenpförtner	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-04:b-zwoelffinger	Brett & Blatt::Biologie::Verdauung	Zwölffingerdarm	Erster Abschnitt nach dem Magen, in den Galle und Bauchspeichel münden.	Dünndarm<br>Galle<br>Anfang<br>Länge	Sein Name stammt von einer alten Längenangabe		Duodenum	fach::biologie klasse::7 niveau::m niveau::e

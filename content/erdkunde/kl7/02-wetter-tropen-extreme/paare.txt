@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl7-02-paare","name":"Erdkunde Klasse 7 – Wetter in Tropen und Mitteleuropa (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-02:p-hurrikan	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Hurrikan	Atlantik und östlicher Pazifik	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-taifun	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Taifun	Nordwestlicher Pazifik	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-zyklon	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Zyklon	Indischer Ozean	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-tornado	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Tornado	schmaler Wirbel unter einer Gewitterwolke	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-blizzard	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Blizzard	Schneesturm	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-duerre	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Dürre	lange Zeit ohne ausreichend Regen	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-starkregen	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Starkregen	sehr viel Regen in kurzer Zeit	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-sturzflut	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Sturzflut	plötzlich anschwellendes Wasser nach heftigem Regen	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-02:p-orkan	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Orkan	Sturm mit der höchsten Windstärke 12	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-auge	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Auge	ruhiges Zentrum des Wirbelsturms	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-aequator	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Klima am Äquator	Tageszeitenklima	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-mitteleuropa	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Klima in Mitteleuropa	Jahreszeitenklima	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-barometer	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Barometer	misst den Luftdruck	fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-02:p-hygrometer	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Hygrometer	misst die Luftfeuchtigkeit	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:p-warmfront	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Warmfront	gleichmäßiger Landregen	fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-02:p-kaltfront	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Kaltfront	kräftige Schauer, danach Abkühlung	fach::erdkunde klasse::7 niveau::e

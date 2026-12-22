@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl9-05-paare","name":"Chemie Klasse 9 – Formeln und Reaktionsgleichungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-05:p-wasser	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Wasser	H₂O	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-co2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Kohlenstoffdioxid	CO₂	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-o2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Sauerstoff (Gas)	O₂	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-h2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Wasserstoff (Gas)	H₂	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-n2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Stickstoff (Gas)	N₂	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-cl2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Chlor (Gas)	Cl₂	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-co	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Kohlenstoffmonooxid	CO	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-nh3	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Ammoniak	NH₃	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-ch4	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Methan	CH₄	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-so2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Schwefeldioxid	SO₂	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-so3	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Schwefeltrioxid	SO₃	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-hcl	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Chlorwasserstoff	HCl	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-h2o2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Wasserstoffperoxid	H₂O₂	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-05:p-o3	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Ozon	O₃	fach::chemie klasse::9 niveau::e tippen::formel
+bub:chemie:kl9-05:p-no2	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Stickstoffdioxid	NO₂	fach::chemie klasse::9 niveau::e tippen::formel
+bub:chemie:kl9-05:p-glucose	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Glucose (Traubenzucker)	C₆H₁₂O₆	fach::chemie klasse::9 niveau::e tippen::formel

@@ -476,6 +476,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "farbenland": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "Eigene Belegung: Stick Kamera, A wählen und schicken, X Kreiswahl, Steuerkreuz für die Knöpfe",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
+  },
   "sammelfieber": {
     "focusLost": 0,
     "grade": "direct",
@@ -491,6 +500,15 @@
     "left": 0,
     "note": "",
     "presses": 53,
+    "textInput": false,
+    "unreachable": 0
+  },
+  "schneeball-arena": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "Eigene Belegung: Stick laufen, rechter Stick zielen, RT werfen, X/Y/B/RB Fähigkeiten",
+    "presses": 0,
     "textInput": false,
     "unreachable": 0
   },

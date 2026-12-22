@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl8-06-paare","name":"Chemie Klasse 8 – Ordnung der Elemente (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-06:p-h	Brett & Blatt::Chemie::Ordnung der Elemente	H	Wasserstoff	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-he	Brett & Blatt::Chemie::Ordnung der Elemente	He	Helium	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-c	Brett & Blatt::Chemie::Ordnung der Elemente	C	Kohlenstoff	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-n	Brett & Blatt::Chemie::Ordnung der Elemente	N	Stickstoff	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-o	Brett & Blatt::Chemie::Ordnung der Elemente	O	Sauerstoff	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-f	Brett & Blatt::Chemie::Ordnung der Elemente	F	Fluor	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-na	Brett & Blatt::Chemie::Ordnung der Elemente	Na	Natrium	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-mg	Brett & Blatt::Chemie::Ordnung der Elemente	Mg	Magnesium	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-al	Brett & Blatt::Chemie::Ordnung der Elemente	Al	Aluminium	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-si	Brett & Blatt::Chemie::Ordnung der Elemente	Si	Silicium	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-p	Brett & Blatt::Chemie::Ordnung der Elemente	P	Phosphor	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-s	Brett & Blatt::Chemie::Ordnung der Elemente	S	Schwefel	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-k	Brett & Blatt::Chemie::Ordnung der Elemente	K	Kalium	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-ca	Brett & Blatt::Chemie::Ordnung der Elemente	Ca	Calcium	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-fe	Brett & Blatt::Chemie::Ordnung der Elemente	Fe	Eisen	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:p-cu	Brett & Blatt::Chemie::Ordnung der Elemente	Cu	Kupfer	fach::chemie klasse::8 niveau::g niveau::m niveau::e

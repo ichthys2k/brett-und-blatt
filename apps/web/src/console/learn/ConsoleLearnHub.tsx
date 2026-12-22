@@ -328,17 +328,24 @@ function TopicDetail({ topic, onAdopt }: { topic: TopicEntry; onAdopt: () => voi
           <KnsListItem key={game.id} leading={<span aria-hidden="true">{game.emoji}</span>} title={game.name} meta={fitText(fit)} onActivate={() => start(game)} label={`${game.name} mit ${topic.topic}: ${fitText(fit)}`} />
         ))}
       </KnsList>
-      {fitting.length === 0 && <KnsEmpty icon="🎲" title="Noch zu wenig Stoff für ein Spiel." />}
+      {fitting.length === 0 &&
+        (topic.calm ? (
+          <KnsEmpty icon="🕯️" title="Nur zum ruhigen Lernen." text="Dieses Thema gibt es im Karteikasten, nicht in Wettspielen mit Punkten." />
+        ) : (
+          <KnsEmpty icon="🎲" title="Noch zu wenig Stoff für ein Spiel." />
+        ))}
       <div className="kns-topic-actions">
-        <KnsButton
-          variant="primary"
-          onClick={() => {
-            rememberDeck(topic.key);
-            navigate(paths.learnHub('spielen'));
-          }}
-        >
-          Runde starten
-        </KnsButton>
+        {!topic.calm && (
+          <KnsButton
+            variant="primary"
+            onClick={() => {
+              rememberDeck(topic.key);
+              navigate(paths.learnHub('spielen'));
+            }}
+          >
+            Runde starten
+          </KnsButton>
+        )}
         {topic.own ? <KnsButton onClick={() => navigate(paths.learn)}>Karteikasten</KnsButton> : official ? <KnsButton onClick={onAdopt}>In den Karteikasten</KnsButton> : null}
       </div>
     </KnsSection>

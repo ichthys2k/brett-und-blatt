@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl5-05-merkkaesten","name":"Deutsch Klasse 5 – Großschreibung und erste Zeichen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-05:mk-anfang	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Das erste Wort eines Satzes schreibt man {{c1::groß::groß oder klein?}}.	Am Beginn	Gestern schien die Sonne.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:mk-proben	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Vor ein Nomen kann man einen {{c1::Artikel}} setzen, zum Beispiel „der“ oder „eine“.	Eine Probe für Nomen	der Mut, eine Idee			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:mk-nachsilben	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Wörter mit den Nachsilben -ung, -heit und -keit sind {{c1::Nomen::Wortart im Plural}} und werden großgeschrieben.	Nachsilben als Signal	Rettung, Gesundheit, Sauberkeit			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:mk-sie	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Die höfliche Anrede „{{c1::Sie::Pronomen}}“ schreibt man immer mit großem Anfangsbuchstaben.	Höflich ansprechen	Darf ich Sie etwas fragen?			fach::deutsch klasse::5 niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-05:mk-liste	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	In einer Aufzählung trennt man die Glieder durch ein {{c1::Komma}}, vor „und“ steht aber keines.	Aufzählen	Ich packe Hemd, Hose und Socken ein.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:mk-anrede	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Eine Anrede wie „Tom“ in „Tom, warte!“ wird durch ein {{c1::Komma}} abgetrennt.	Jemanden rufen	Komm bitte, Mia, wir gehen.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:mk-doppelpunkt	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Steht der Begleitsatz vor der wörtlichen Rede, folgt auf ihn ein {{c1::Doppelpunkt::Satzzeichen}}.	Begleitsatz vorn	Lea sagt: „Ich bin fertig.“			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-05:mk-anfuehrung	Brett & Blatt::Deutsch::Großschreibung und erste Zeichen	Die wörtliche Rede wird in {{c1::Anführungszeichen}} eingeschlossen.	Gesprochenes sichtbar machen	Opa ruft: „Essen ist fertig!“			fach::deutsch klasse::5 niveau::g niveau::m niveau::e

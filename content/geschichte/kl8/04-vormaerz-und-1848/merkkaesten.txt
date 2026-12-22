@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl8-04-merkkaesten","name":"Geschichte Klasse 8 – Vormärz und Revolution 1848/49 (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-04:mk-biedermeier	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Im {{c1::Biedermeier}} zogen sich viele Bürger ins {{c2::Private::Gegenteil von öffentlich}} zurück.	Leben in der Zeit nach 1815	Hausmusik und gemütliche Wohnzimmer waren typisch.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:mk-hambach	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	1832 forderten Tausende auf dem {{c1::Hambacher}} Fest Freiheit und {{c2::Einheit}} für Deutschland.	Ein Fest als Protest	Die Teilnehmer trugen Fahnen und Schleifen in den Farben der Bewegung.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:mk-zensur	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Bei der {{c1::Zensur}} prüft der Staat, was gedruckt werden darf. Die Gegenforderung hieß {{c2::Pressefreiheit}}.	Kontrolle der Meinung	Kritische Texte wurden gestrichen oder ganze Zeitungen verboten.			fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:mk-maerz	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Im {{c1::März}} 1848 kam es in Berlin zu {{c2::Barrikaden}}kämpfen, und der König gab zunächst nach.	Die Revolution erreicht Preußen	Nach den Kämpfen zogen die Truppen aus der Stadt ab.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:mk-nv	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Die Nationalversammlung tagte in der {{c1::Paulskirche}} und erarbeitete eine {{c2::Verfassung}} für Deutschland.	Das erste gesamtdeutsche Parlament	Ab Mai 1848 berieten die Abgeordneten in Frankfurt am Main.			fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:mk-scheitern	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Die Revolution scheiterte, weil die {{c1::Fürsten}} Heer und Verwaltung behielten und sie mit {{c2::Militär}} zurückschlugen.	Warum die Revolution endete	1849 wurden die letzten Aufstände niedergeschlagen.			fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:mk-auswanderung	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Armut, {{c1::Hunger::Folge von Missernten}} und politische Verfolgung führten dazu, dass viele nach {{c2::Amerika}} auswanderten.	Gründe für die Auswanderung	Mit Segelschiffen dauerte die Überfahrt viele Wochen.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:mk-klein	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Die {{c1::kleindeutsche}} Lösung sah ein Reich ohne {{c2::Österreich}} unter Führung Preußens vor.	Wie groß soll Deutschland sein?	Die großdeutsche Lösung hätte Österreich einbezogen.			fach::geschichte klasse::8 niveau::e

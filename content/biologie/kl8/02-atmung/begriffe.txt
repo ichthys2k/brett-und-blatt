@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl8-02-begriffe","name":"Biologie Klasse 8 – Atmung und Lunge (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-02:b-lungenblaeschen	Brett & Blatt::Biologie::Atmung	Lungenbläschen	Winziger Hohlraum am Ende der feinsten Luftwege, in dem Gase zwischen Luft und Blut wechseln.	Lunge<br>Sauerstoff<br>Blut<br>klein<br>Gasaustausch	Es gibt davon einige Hundert Millionen		Alveole<br>Alveolen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-bronchien	Brett & Blatt::Biologie::Atmung	Bronchien	Verzweigte Röhren, in die sich die Luftröhre teilt und die in beide Lungenflügel führen.	Lunge<br>Luftröhre<br>verzweigen<br>Äste<br>Husten	Sie ähneln den Ästen eines Baumes		Bronchie	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-zwerchfell	Brett & Blatt::Biologie::Atmung	Zwerchfell	Muskelplatte, die Brust- und Bauchraum trennt und beim Atmen die wichtigste Arbeit leistet.	Atmen<br>Muskel<br>Bauch<br>senken<br>Schluckauf	Beim Schluckauf zuckt es unwillkürlich			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-kehlkopf	Brett & Blatt::Biologie::Atmung	Kehlkopf	Knorpelgerüst zwischen Rachen und Luftröhre, in dem die Stimme entsteht.	Stimme<br>Hals<br>Adamsapfel<br>Schlucken<br>Knorpel	Man spürt ihn beim Schlucken am Hals		Larynx	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-luftroehre	Brett & Blatt::Biologie::Atmung	Luftröhre	Von Knorpelspangen offen gehaltener Schlauch, der unter dem Kehlkopf beginnt und sich gabelt.	Hals<br>Knorpel<br>Bronchien<br>atmen<br>Schlauch	Sie liegt vor der Speiseröhre		Trachea	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-gasaustausch	Brett & Blatt::Biologie::Atmung	Gasaustausch	Übertritt von Sauerstoff ins Blut und von Kohlenstoffdioxid in die Gegenrichtung in der Lunge.	Sauerstoff<br>Blut<br>Lunge<br>Bläschen<br>Kohlenstoffdioxid	Er geschieht durch sehr dünne Wände			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-atemfrequenz	Brett & Blatt::Biologie::Atmung	Atemfrequenz	Zahl, die angibt, wie oft jemand in einer Minute Luft holt.	Minute<br>Zählen<br>Puls<br>schnell<br>Luft	Beim Sport steigt sie an			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-atemzugvolumen	Brett & Blatt::Biologie::Atmung	Atemzugvolumen	Luftmenge, die bei einem einzelnen ruhigen Luftholen in die Lunge strömt.	Liter<br>Luft<br>Menge<br>messen<br>Ruhe	Beim Erwachsenen etwa ein halber Liter			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:b-vitalkapazitaet	Brett & Blatt::Biologie::Atmung	Vitalkapazität	Größte Luftmenge, die man nach tiefstem Einatmen wieder ausatmen kann.	Lunge<br>Volumen<br>ausatmen<br>Liter<br>messen	Man misst sie mit einem Spirometer			fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-02:b-flimmerhaerchen	Brett & Blatt::Biologie::Atmung	Flimmerhärchen	Winzige bewegliche Fortsätze auf Zellen, die Schleim aus den Atemwegen befördern.	Schleim<br>Zellen<br>Staub<br>bewegen<br>Husten	Sie schlagen gemeinsam im Takt wie viele Ruder		Zilien	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:b-asthma	Brett & Blatt::Biologie::Atmung	Asthma	Chronische Erkrankung, bei der sich die Bronchien anfallsweise verengen und das Atmen schwerfällt.	Spray<br>Husten<br>Anfall<br>Atemnot<br>Allergie	Viele Betroffene haben ein Spray dabei		Asthma bronchiale	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:b-nikotin	Brett & Blatt::Biologie::Atmung	Nikotin	Stoff der Tabakpflanze, der rasch abhängig macht und die Gefäße verengt.	Rauchen<br>Zigarette<br>Sucht<br>Tabak<br>Lunge	Er ist auch in vielen E-Zigaretten enthalten			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:b-teer	Brett & Blatt::Biologie::Atmung	Teer	Klebriger Rückstand aus verbranntem Tabak, der sich in den Atemwegen ablagert.	Rauch<br>schwarz<br>Zigarette<br>Straße<br>Krebs	Er färbt Zigarettenfilter gelbbraun			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:b-blutdruck	Brett & Blatt::Biologie::Atmung	Blutdruck	Kraft, mit der die strömende rote Flüssigkeit gegen die Wände der Schlagadern presst.	messen<br>Manschette<br>Herz<br>hoch<br>Oberarm	Er wird in mmHg angegeben			fach::biologie klasse::8 niveau::m niveau::e

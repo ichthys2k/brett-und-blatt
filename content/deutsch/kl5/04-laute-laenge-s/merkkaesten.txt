@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl5-04-merkkaesten","name":"Deutsch Klasse 5 – Schärfung, Dehnung und s-Laute (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-04:mk-schaerfung	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Nach einem {{c1::kurzen::kurz oder lang?}}, betonten Selbstlaut wird ein einzelner Mitlaut im Wortstamm meist verdoppelt.	Der Klang entscheidet	In „Sonne“ klingt das o knapp, deshalb stehen dort zwei n.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-04:mk-ck-tz	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Statt kk schreibt man in deutschen Wörtern {{c1::ck}}, statt zz schreibt man {{c2::tz}}.	Zwei Sonderfälle	Bäcker und Katze sind Beispiele. Fremdwörter wie Pizza weichen ab.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-04:mk-lnr	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Nach l, n und r, das merke dir, folgt nie ck und nie {{c1::tz}}.	Ein Merkvers	Balken, Tanz und Herz zeigen das.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-04:mk-ie	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Ein lang gesprochenes i wird meistens {{c1::ie}} geschrieben.	Das lange i	Brief, Wiese und Tier folgen der Regel, Igel und Tiger nicht.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-04:mk-dehnung	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Ein Dehnungs-h steht meist vor den Buchstaben l, m, n oder {{c1::r::Denk an „Uhr“}}.	Wo das stumme h steht	Zahl, nehmen, Sohn und Ohr zeigen das.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-04:mk-ss-sz	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Nach kurzem Selbstlaut schreibt man das scharfe s meist als {{c1::ss}}, nach langem Selbstlaut oder Zwielaut als {{c2::ß}}.	Scharfes s	Vergleiche „Kuss“ und „Gruß“.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:mk-verlaengern	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Ob ein Wort am Ende d oder t, g oder k, b oder p hat, hörst du, wenn du es {{c1::verlängerst}}.	Die Hörprobe	Aus „Rad“ wird „Räder“.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-04:mk-ableiten	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Bist du bei ä oder e unsicher, suchst du ein verwandtes Wort mit {{c1::a}}.	Verwandte helfen	„Wälder“ kommt von „Wald“.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e

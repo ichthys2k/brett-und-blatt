@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl5-02-merkkaesten","name":"Biologie Klasse 5 – Heimische Säugetiere (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-02:mk-eichhoernchen	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Das Eichhörnchen steuert beim Springen mit dem {{c1::Schwanz}} und hält sich mit spitzen {{c2::Krallen}} an der Rinde fest.	Leben in den Bäumen	Von Ast zu Ast überwindet es mehrere Meter.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:mk-igel	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Die Stacheln des Igels sind umgebildete {{c1::Haare}}. Bei Gefahr rollt er sich mit einem kräftigen {{c2::Ringmuskel}} ein.	Gut geschützt	Ein Hund stößt dann rundum auf Spitzen.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:mk-maulwurf	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Der Maulwurf gräbt mit breiten {{c1::Vorderbeinen::vorn oder hinten?}} und findet Beute vor allem durch Tasten und {{c2::Riechen::ein weiterer Sinn}}.	Leben unter der Erde	Regenwürmer, die in seine Gänge geraten, sind schnell entdeckt.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:mk-fledermaus	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Fledermäuse fliegen mit einer {{c1::Flughaut}}, die vor allem von sehr langen {{c2::Fingern}} aufgespannt wird.	Säugetiere in der Luft	Die Knochen darin entsprechen denen unserer Hand.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:mk-echoortung	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Die Fledermaus stößt sehr hohe Rufe aus und wertet das {{c1::Echo}} mit ihren {{c2::Ohren::Sinnesorgan}} aus.	Jagen im Dunkeln	So weicht sie auch dünnen Ästen aus.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:mk-kulturfolger	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Tiere, die in der Nähe des Menschen Nahrung und Verstecke finden, heißen {{c1::Kulturfolger}}.	Nachbarn in Dorf und Stadt	Zwergfledermäuse wohnen oft in Spalten an Häusern.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:mk-angepasstheit	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Grabhände, Flughaut und Stacheln sind Beispiele für {{c1::Angepasstheiten}}: Der Körperbau nützt dem Tier bei seiner {{c2::Lebensweise::wie es lebt}}.	Bau und Aufgabe	Schaufelhände zum Graben, Flughaut zum Fliegen.			fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-02:mk-wale	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Wale sind Säugetiere: Sie atmen mit {{c1::Lungen}} und säugen ihre Jungen mit {{c2::Milch}}.	Säugetiere im Meer	Der Schweinswal lebt in Nordsee und Ostsee.			fach::biologie klasse::5 niveau::e

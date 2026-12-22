@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl6-07-paare","name":"Französisch Klasse 6 – Präsens der Grundverben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-07:p-avoir-faim	Brett & Blatt::Französisch::Präsens der Grundverben	Hunger haben	avoir faim	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-avoir-soif	Brett & Blatt::Französisch::Präsens der Grundverben	Durst haben	avoir soif	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-avoir-peur	Brett & Blatt::Französisch::Präsens der Grundverben	Angst haben	avoir peur	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-etre-en-retard	Brett & Blatt::Französisch::Präsens der Grundverben	zu spät dran sein	être en retard	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-etre-en-forme	Brett & Blatt::Französisch::Präsens der Grundverben	fit sein	être en forme	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-aller-a-pied	Brett & Blatt::Französisch::Präsens der Grundverben	zu Fuß gehen	aller à pied	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-aller-a-l-ecole	Brett & Blatt::Französisch::Präsens der Grundverben	zur Schule gehen	aller à l’école	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-faire-du-sport	Brett & Blatt::Französisch::Präsens der Grundverben	Sport treiben	faire du sport	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-faire-ses-devoirs	Brett & Blatt::Französisch::Präsens der Grundverben	seine Hausaufgaben machen	faire ses devoirs	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-faire-la-cuisine	Brett & Blatt::Französisch::Präsens der Grundverben	kochen (in der Küche Essen zubereiten)	faire la cuisine / cuisiner	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-je-suis	Brett & Blatt::Französisch::Präsens der Grundverben	ich bin	je suis	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-tu-as	Brett & Blatt::Französisch::Präsens der Grundverben	du hast	tu as	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-il-va	Brett & Blatt::Französisch::Präsens der Grundverben	er geht	il va	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-nous-faisons	Brett & Blatt::Französisch::Präsens der Grundverben	wir machen	nous faisons	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-vous-etes	Brett & Blatt::Französisch::Präsens der Grundverben	ihr seid	vous êtes	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:p-elles-ont	Brett & Blatt::Französisch::Präsens der Grundverben	sie haben (nur Mädchen)	elles ont	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl8-05-schaetzen","name":"Erdkunde Klasse 8 – Migration und Entwicklungszusammenarbeit (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-05:s-ziele	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Wie viele Ziele für nachhaltige Entwicklung enthält die Agenda 2030?	17	Ziele	3	50	Die Agenda 2030 nennt 17 Hauptziele.	Vereinte Nationen, Agenda 2030 (2015)	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:s-unterziele	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Wie viele Unterziele gehören zu den Nachhaltigkeitszielen der Agenda 2030?	169	Unterziele	20	400	Die 17 Ziele sind in 169 Unterziele aufgeteilt.	Vereinte Nationen, Agenda 2030 (2015)	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-05:s-migranten	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Wie viele Menschen lebten 2024 ungefähr außerhalb ihres Geburtslandes?	304	Millionen	20	1000	2024 waren es weltweit rund 304 Millionen Menschen, die aus ganz verschiedenen Gründen im Ausland lebten.	Vereinte Nationen (UN DESA), International Migrant Stock 2024	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-05:s-anteil	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Welcher Anteil der Weltbevölkerung lebte 2024 ungefähr außerhalb des Geburtslandes?	3,7	Prozent	0	25	Rund 3,7 Prozent waren internationale Migrantinnen und Migranten. Die große Mehrheit lebt also im Geburtsland.	Vereinte Nationen (UN DESA), International Migrant Stock 2024	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:s-artikel	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Wie viele Artikel hat die Allgemeine Erklärung der Menschenrechte?	30	Artikel	5	150	Die Erklärung von 1948 besteht aus 30 Artikeln.	Vereinte Nationen, 1948	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:s-ziel07	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Welchen Anteil ihres Nationaleinkommens sollen reiche Länder laut UN-Zielmarke für Entwicklungshilfe ausgeben?	0,7	Prozent	0	5	Die Zielmarke liegt bei 0,7 Prozent. Viele Länder erreichen sie nicht.	Vereinte Nationen, Beschluss von 1970	fach::erdkunde klasse::8 niveau::m niveau::e

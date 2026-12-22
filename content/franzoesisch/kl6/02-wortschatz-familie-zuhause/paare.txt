@@ -1,0 +1,47 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl6-02-paare","name":"Französisch Klasse 6 – Familie und Zuhause (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-02:p-vater	Brett & Blatt::Französisch::Familie und Zuhause	der Vater	le père	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-mutter	Brett & Blatt::Französisch::Familie und Zuhause	die Mutter	la mère	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-eltern	Brett & Blatt::Französisch::Familie und Zuhause	die Eltern	les parents	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-bruder	Brett & Blatt::Französisch::Familie und Zuhause	der Bruder	le frère	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-schwester	Brett & Blatt::Französisch::Familie und Zuhause	die Schwester	la sœur / la soeur	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-sohn	Brett & Blatt::Französisch::Familie und Zuhause	der Sohn	le fils	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-tochter	Brett & Blatt::Französisch::Familie und Zuhause	die Tochter	la fille	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-grossvater	Brett & Blatt::Französisch::Familie und Zuhause	der Großvater	le grand-père	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-grossmutter	Brett & Blatt::Französisch::Familie und Zuhause	die Großmutter	la grand-mère	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-onkel	Brett & Blatt::Französisch::Familie und Zuhause	der Onkel	l’oncle	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-tante	Brett & Blatt::Französisch::Familie und Zuhause	die Tante	la tante	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-cousin	Brett & Blatt::Französisch::Familie und Zuhause	der Cousin	le cousin	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-haus	Brett & Blatt::Französisch::Familie und Zuhause	das Haus	la maison	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-wohnung	Brett & Blatt::Französisch::Familie und Zuhause	die Wohnung	l’appartement	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-zimmer	Brett & Blatt::Französisch::Familie und Zuhause	das Zimmer (allgemein, jeder Raum)	la pièce	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-kueche	Brett & Blatt::Französisch::Familie und Zuhause	die Küche (der Raum)	la cuisine	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-wohnzimmer	Brett & Blatt::Französisch::Familie und Zuhause	das Wohnzimmer	le salon / la salle de séjour / le séjour	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-bad	Brett & Blatt::Französisch::Familie und Zuhause	das Badezimmer	la salle de bains / la salle de bain	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-garten	Brett & Blatt::Französisch::Familie und Zuhause	der Garten	le jardin	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-treppe	Brett & Blatt::Französisch::Familie und Zuhause	die Treppe	l’escalier	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-bett	Brett & Blatt::Französisch::Familie und Zuhause	das Bett	le lit	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-stuhl	Brett & Blatt::Französisch::Familie und Zuhause	der Stuhl	la chaise	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-schreibtisch	Brett & Blatt::Französisch::Familie und Zuhause	der Schreibtisch	le bureau	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-schrank	Brett & Blatt::Französisch::Familie und Zuhause	der Kleiderschrank	l’armoire	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-regal	Brett & Blatt::Französisch::Familie und Zuhause	das Regal	l’étagère	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-sofa	Brett & Blatt::Französisch::Familie und Zuhause	das Sofa	le canapé	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-teppich	Brett & Blatt::Französisch::Familie und Zuhause	der Teppich	le tapis	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-hund	Brett & Blatt::Französisch::Familie und Zuhause	der Hund	le chien	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-katze	Brett & Blatt::Französisch::Familie und Zuhause	die Katze	le chat	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-kaninchen	Brett & Blatt::Französisch::Familie und Zuhause	das Kaninchen	le lapin	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-vogel	Brett & Blatt::Französisch::Familie und Zuhause	der Vogel	l’oiseau	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-schildkroete	Brett & Blatt::Französisch::Familie und Zuhause	die Schildkröte	la tortue	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-maus	Brett & Blatt::Französisch::Familie und Zuhause	die Maus	la souris	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-nett	Brett & Blatt::Französisch::Familie und Zuhause	nett (zwei Formen)	gentil / gentille	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-lustig	Brett & Blatt::Französisch::Familie und Zuhause	lustig, komisch	drôle	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-alt	Brett & Blatt::Französisch::Familie und Zuhause	alt (zwei Formen)	vieux / vieille	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-gross	Brett & Blatt::Französisch::Familie und Zuhause	groß (zwei Formen)	grand / grande	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-02:p-huebsch	Brett & Blatt::Französisch::Familie und Zuhause	hübsch (zwei Formen)	joli / jolie	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente

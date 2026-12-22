@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl7-02-schaetzen","name":"Erdkunde Klasse 7 – Wetter in Tropen und Mitteleuropa (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-02:s-hurrikanwind	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Ab welcher Windgeschwindigkeit spricht man ungefähr von einem Hurrikan?	119	km/h	50	300	Ab rund 119 km/h wird ein tropischer Sturm im Atlantik zum Hurrikan.	Saffir-Simpson-Skala (NOAA), Stand 2026	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-02:s-kategorien	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	In wie viele Kategorien teilt die Saffir-Simpson-Skala Hurrikane ein?	5	Kategorien	2	12	Die Skala reicht von Kategorie 1 bis Kategorie 5, der stärksten.	Saffir-Simpson-Skala (NOAA), Stand 2026	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-02:s-wassertemperatur	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Wie warm muss das Meerwasser mindestens ungefähr sein, damit ein tropischer Wirbelsturm entstehen kann?	26,5	°C	10	40	Als Richtwert gilt eine Wassertemperatur von etwa 26,5 °C.	NOAA/AOML, Hurricane FAQ, abgerufen Dezember 2026	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-02:s-normaldruck	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Wie hoch ist der mittlere Luftdruck auf Meereshöhe ungefähr?	1013	hPa	500	1400	Im Mittel drückt die Atmosphäre auf Meereshöhe mit rund 1013 Hektopascal.	Internationale Standardatmosphäre	fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-02:s-taifun-tip	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Welchen Luftdruck hatte das Zentrum des Taifuns Tip im Jahr 1979 ungefähr, der bisher niedrigste Wert auf Meereshöhe?	870	hPa	700	1000	Mit rund 870 hPa wurde im Taifun Tip 1979 der tiefste Wert auf Meereshöhe gemessen.	WMO-Rekordtabelle, Stand Juli 2025, Messung vom 12.10.1979	fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-02:s-regenrekord	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Wie viel Regen fiel 1966 auf der Insel La Réunion ungefähr in 24 Stunden? Das ist Weltrekord.	1825	mm	200	4000	Im Ort Foc-Foc fielen 1966 rund 1825 mm in einem Tag, mehr als in Stuttgart in zwei Jahren.	WMO-Rekordtabelle, Stand Juli 2025, Messung vom 7./8.1.1966	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-02:s-saettigung	Brett & Blatt::Erdkunde::Wetter in Tropen und Mitteleuropa	Wie viel Gramm Wasserdampf kann ein Kubikmeter Luft bei 30 °C höchstens ungefähr aufnehmen?	30	g	5	80	Bei 30 °C sind es rund 30 g je Kubikmeter, bei 10 °C nur rund 9 g.	Physikalische Sättigungsfeuchte	fach::erdkunde klasse::7 niveau::m niveau::e

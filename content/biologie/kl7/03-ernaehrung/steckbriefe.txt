@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"biologie-kl7-03-steckbriefe","name":"Biologie Klasse 7 – Ernährung (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-03:st-apfel	Brett & Blatt::Biologie::Ernährung	lebensmittel:apfel	Lebensmittel je 100 g			Apfel		245	230	kJ	true	0,4	0,3	g	true	0,5	0,4	g	true	12	12	g	true	84	85	g	true					Frisches Obst mit viel Wasser. Gerundete Werte je 100 g, Quelle: BLS 4.0, Max Rubner-Institut, 2025.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:st-gurke	Brett & Blatt::Biologie::Ernährung	lebensmittel:gurke	Lebensmittel je 100 g			Salatgurke		70	60	kJ	true	1,1	0,6	g	true	0,2	0,2	g	true	2	2	g	true	97	96	g	true					Wasserreiches Gemüse. Gerundete Werte je 100 g, Quelle: BLS 4.0, Max Rubner-Institut, 2025.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:st-kartoffel	Brett & Blatt::Biologie::Ernährung	lebensmittel:kartoffel	Lebensmittel je 100 g			Kartoffel, geschält und roh		350	300	kJ	true	2	2	g	true	0,1	0,1	g	true	18	15	g	true	80	78	g	true					Die Knolle speichert Stärke. Gerundete Werte je 100 g, Quelle: BLS 4.0, Max Rubner-Institut, 2025.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:st-milch	Brett & Blatt::Biologie::Ernährung	lebensmittel:milch	Lebensmittel je 100 g			Vollmilch		260	270	kJ	true	3,6	3,4	g	true	3,5	3,6	g	true	4	4,8	g	true	87,5	87	g	true					Sie liefert auch Calcium. Gerundete Werte je 100 g, Quelle: BLS 4.0, Max Rubner-Institut, 2025.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:st-hafer	Brett & Blatt::Biologie::Ernährung	lebensmittel:hafer	Lebensmittel je 100 g			Haferflocken		1465	1550	kJ	true	13	13	g	true	7	7	g	true	53	59	g	true	10	10	g	true					Ein Getreideprodukt mit vielen Ballaststoffen. Gerundete Werte je 100 g, Quelle: BLS 4.0, Max Rubner-Institut, 2025.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:st-linsen	Brett & Blatt::Biologie::Ernährung	lebensmittel:linsen	Lebensmittel je 100 g			Linsen, getrocknet		1360	1400	kJ	true	23	23	g	true	1,7	1,6	g	true	45	50	g	true	11	11	g	true					Hülsenfrüchte liefern viel pflanzliches Eiweiß. Gerundete Werte je 100 g, Quelle: BLS 4.0, Max Rubner-Institut, 2025.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:st-walnuss	Brett & Blatt::Biologie::Ernährung	lebensmittel:walnuss	Lebensmittel je 100 g			Walnusskerne		2970	2900	kJ	true	16	15	g	true	71	65	g	true	3	11	g	true	4	4	g	true					Nüsse enthalten viel pflanzliches Fett. Gerundete Werte je 100 g, Quelle: BLS 4.0, Max Rubner-Institut, 2025.			fach::biologie klasse::7 niveau::g niveau::m niveau::e

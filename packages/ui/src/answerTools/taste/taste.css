@@ -1,0 +1,13 @@
+/* Taste antippen (#2006). Klassen mit Präfix bub-kt. Tasten bleiben in jedem Aussehen weiß und schwarz. */
+.bub-kt { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: 100%; min-width: 0; }
+.bub-kt-message { margin: 0; min-height: 1.4em; text-align: center; }
+.bub-kt-board { position: relative; width: 100%; max-width: 30rem; height: clamp(8rem, 26dvh, 12rem); touch-action: manipulation; user-select: none; }
+.bub-kt-key { position: absolute; top: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 0.6rem; border: 1.5px solid #1f2328; border-radius: 0 0 6px 6px; cursor: pointer; }
+.bub-kt-white { width: 12.5%; height: 100%; background: #fff; }
+.bub-kt-black { z-index: 1; width: 8.6%; height: 60%; margin-left: -4.3%; background: #1f2328; }
+.bub-kt-key[aria-pressed='true'] { background: #e8590c; }
+.bub-kt-key:focus-visible { z-index: 2; outline: 3px solid #fff; outline-offset: -4px; box-shadow: 0 0 0 4px var(--color-accent, #e8590c); }
+.bub-kt-white:focus-visible { outline-color: #1f2328; z-index: 0; }
+.bub-kt-key:disabled { cursor: default; opacity: 0.75; }
+.bub-kt-dot { width: 0.9rem; height: 0.9rem; border: 2px solid #1f2328; border-radius: 50%; background: #fff; }
+.bub-kt-loading { padding: 1rem; text-align: center; }

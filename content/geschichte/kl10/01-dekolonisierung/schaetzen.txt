@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl10-01-schaetzen","name":"Geschichte Klasse 10 – Dekolonisierung (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-01:s-un-gruendung	Brett & Blatt::Geschichte::Dekolonisierung	Wie viele Staaten waren 1945 Gründungsmitglieder der Vereinten Nationen?	51	Staaten	20	120	1945 gab es 51 Gründungsmitglieder; viele heutige Staaten waren damals noch Kolonien.	Vereinte Nationen, Mitgliederstand 1945	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:s-un-1960	Brett & Blatt::Geschichte::Dekolonisierung	Wie viele Mitglieder hatten die Vereinten Nationen ungefähr Ende 1960?	99	Staaten	50	180	Ende 1960 waren es 99, vor allem wegen der neuen Staaten in Afrika.	Vereinte Nationen, Mitgliederstand 1960	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:s-un-heute	Brett & Blatt::Geschichte::Dekolonisierung	Wie viele Mitgliedsstaaten haben die Vereinten Nationen im Jahr 2026?	193	Staaten	100	250	Seit 2011 sind es 193 Mitglieder.	Vereinte Nationen, Stand 2026	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:s-afrikajahr	Brett & Blatt::Geschichte::Dekolonisierung	Wie viele afrikanische Staaten wurden im Jahr 1960 unabhängig?	17	Staaten	5	40	1960 wurden 17 Staaten selbstständig.	Übliche Zählung, Stand 1960	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:s-bandung	Brett & Blatt::Geschichte::Dekolonisierung	Wie viele Staaten nahmen 1955 ungefähr an der Konferenz von Bandung teil?	29	Staaten	10	70	29 Staaten aus Asien und Afrika schickten Vertreter.	Schlusserklärung der Konferenz, 1955	fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-01:s-oau-gruender	Brett & Blatt::Geschichte::Dekolonisierung	Wie viele Staaten gründeten 1963 die Organisation für Afrikanische Einheit?	32	Staaten	5	80	32 unabhängige Staaten unterzeichneten im Mai 1963 in Addis Abeba die Charta.	Charta der OAU, 1963	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:s-salzmarsch-km	Brett & Blatt::Geschichte::Dekolonisierung	Wie weit war Gandhi beim Salzmarsch ungefähr unterwegs?	385	km	100	900	Die Strecke vom Ashram bis zur Küste war rund 385 km lang.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:s-ghana-jahr	Brett & Blatt::Geschichte::Dekolonisierung	In welchem Jahr wurde Ghana unabhängig?	1957		1940	1975	Ghana wurde im März 1957 unabhängig.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e

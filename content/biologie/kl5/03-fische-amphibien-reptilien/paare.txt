@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl5-03-paare","name":"Biologie Klasse 5 – Fische, Amphibien und Reptilien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-03:p-forelle	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Forelle	Fisch, der im Kies laicht	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-03:p-erdkroete	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Erdkröte	warzige Haut, wandert zum Laichen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-grasfrosch	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Grasfrosch	Froschlurch, der Laichklumpen bildet	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-03:p-feuersalamander	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Feuersalamander	schwarz mit gelben Flecken	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-teichmolch	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Teichmolch	kleiner Lurch mit Ruderschwanz	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-03:p-zauneidechse	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Zauneidechse	Echse mit vier Beinen an sonnigen Böschungen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-blindschleiche	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Blindschleiche	Echse ohne Beine	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-ringelnatter	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Ringelnatter	Schlange mit hellen Flecken am Hinterkopf	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-kreuzotter	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Kreuzotter	heimische Giftschlange mit Zickzackband	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-sumpfschildkroete	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Sumpfschildkröte	Reptil mit Panzer in ruhigen Gewässern	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-03:p-brustflossen	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Brustflossen	Steuern und Bremsen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-schwanzflosse	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Schwanzflosse	Antrieb nach vorn	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-rueckenflosse	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Rückenflosse	Schutz vor dem Umkippen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-03:p-kiemendeckel	Brett & Blatt::Biologie::Fische, Amphibien und Reptilien	Kiemendeckel	Schutz der Atmungsorgane	fach::biologie klasse::5 niveau::g niveau::m niveau::e

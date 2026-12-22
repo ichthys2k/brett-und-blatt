@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-05-paare","name":"Geschichte Klasse 8 – Reichsgründung und Erinnerung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-05:p-1864	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Krieg von 1864	Gegner Dänemark	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-1866	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Krieg von 1866	Gegner Österreich	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-1870	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Krieg von 1870/71	Gegner Frankreich	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-versailles	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Spiegelsaal	Ort der Kaiserproklamation	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-frankfurt	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Frankfurter Friede 1871	Abtretung von Elsass-Lothringen	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:p-bismarck	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	„Eiserner Kanzler“	Otto von Bismarck	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-wilhelm1	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Wilhelm I.	erster Deutscher Kaiser	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-wilhelm2	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Regierungszeit 1888 bis 1918	Wilhelm II.	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:p-friedrich1	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Großherzog Friedrich I. von Baden	erstes Hoch auf den neuen Kaiser	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-05:p-napoleon3	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Napoleon III.	Gefangennahme bei Sedan	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-sedantag	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	2. September	Sedantag	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-juli14	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	14. Juli	französischer Nationalfeiertag	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:p-germania	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Germania	Frauengestalt als Sinnbild Deutschlands	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:p-marianne	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Marianne	Frauengestalt als Sinnbild Frankreichs	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:p-marseillaise	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Marseillaise	Nationalhymne Frankreichs	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:p-mai3	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	3. Mai 1791	polnische Verfassung	fach::geschichte klasse::8 niveau::e

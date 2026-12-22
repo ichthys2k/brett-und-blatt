@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl7-03-paare","name":"Geschichte Klasse 7 – Die mittelalterliche Stadt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-03:p-rathaus	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Rathaus	Sitz der Stadtregierung	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-marktplatz	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Marktplatz	Ort des Kaufens und Verkaufens	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-stadttor	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Stadttor	bewachter Eingang durch die Mauer	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-meister	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Meister	führt eine eigene Werkstatt	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-zunft	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Zunft	Verband eines Handwerks	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-hoeriger	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Höriger	an den Grundherrn gebunden	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-urkunde	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Urkunde	Schriftstück, das Rechte festhält	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-jahrtag	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Jahr und Tag	Frist bis zur Freiheit	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:p-mikwe	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Mikwe	jüdisches Ritualbad	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:p-schum	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Speyer, Worms und Mainz	berühmte jüdische Gemeinden am Rhein	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:p-kammerknechte	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Kammerknechte	Juden unter dem Schutz des Kaisers	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:p-judenviertel	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Judengasse	Wohngegend der jüdischen Gemeinde	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:p-freiburg	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Freiburg im Breisgau	Marktgründung der Zähringer	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:p-koeln	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Köln	Streit der Bürger mit dem Erzbischof	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:p-witwe	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Meisterwitwe	führte oft den Betrieb weiter	fach::geschichte klasse::7 niveau::e

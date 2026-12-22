@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl7-04-paare","name":"Erdkunde Klasse 7 – Passatkreislauf und Vegetationszonen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-04:p-immerfeucht	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Immerfeuchte Tropen	Regen in allen Monaten	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-wechselfeucht	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Wechselfeuchte Tropen	Regen- und Trockenzeit	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-nord	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Passat der Nordhalbkugel	weht aus Nordosten	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-sued	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Passat der Südhalbkugel	weht aus Südosten	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-arid	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	arid	Verdunstung größer als Niederschlag	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-04:p-humid	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	humid	Niederschlag größer als Verdunstung	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-04:p-itc	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	ITC	Zusammenströmen der Passate	fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-04:p-hoch30	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Subtropisch-randtropisches Hoch	absinkende, trockene Luft	fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-04:p-regenwald	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Tropischer Regenwald	immergrüner Wald am Äquator	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-steppe	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Steppe	trockene gemäßigte Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-taiga	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Borealer Nadelwald	kaltgemäßigte Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-tundra	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Tundra	subpolare Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-hart	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Hartlaubvegetation	winterfeuchte Subtropen	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-04:p-laub	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Sommergrüner Laubwald	kühlgemäßigte Zone	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-savanne	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Savanne	Gräser und lockere Baumbestände der Tropen	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:p-wueste	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Wüste	fast ohne Pflanzen	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

@@ -8,6 +8,8 @@
  */
 import { abs, add, cmp, div, fromDecimal, gcd, isInt, lcm, MathError, mul, neg, ONE, pow, rat, sub, ZERO, type Rational } from './rational';
 import { logRational, powRational, sqrtRational, surdAdd, surdDiv, surdMul, surdNeg, surdOf, surdPowInt, surdSqrt, surdSub, powExact, type Surd } from './surd';
+import { CHEM_FUNCTIONS } from '../chem/formats';
+import { MUSIC_FUNCTIONS } from '../music/functions';
 
 type Token = { t: 'num'; v: string } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
@@ -53,8 +55,16 @@ export type Expr =
 const FUNCTIONS: Record<string, { min: number; max: number; run: (args: Rational[]) => Rational }> = {
   ggt: { min: 2, max: 8, run: (args) => rat(args.map(intOf).reduce((x, y) => gcd(x, y))) },
   kgv: { min: 2, max: 8, run: (args) => rat(args.map(intOf).reduce((x, y) => lcm(x, y))) },
-  min: { min: 1, max: 8, run: (args) => args.reduce((x, y) => (cmp(x, y) <= 0 ? x : y)) },
-  max: { min: 1, max: 8, run: (args) => args.reduce((x, y) => (cmp(x, y) >= 0 ? x : y)) },
+  min: { min: 1, max: 24, run: (args) => args.reduce((x, y) => (cmp(x, y) <= 0 ? x : y)) },
+  max: { min: 1, max: 24, run: (args) => args.reduce((x, y) => (cmp(x, y) >= 0 ? x : y)) },
+  /** Summe und Mittelwert, z. B. Jahresniederschlag und Jahresmitteltemperatur (#2006). */
+  summe: { min: 1, max: 24, run: (args) => args.reduce((x, y) => add(x, y)) },
+  mittel: { min: 1, max: 24, run: (args) => div(args.reduce((x, y) => add(x, y)), rat(args.length)) },
+  /** Stelle (ab 1) des größten bzw. kleinsten Werts, bei Gleichstand die erste – z. B. der wärmste Monat (#2006). */
+  maxstelle: { min: 1, max: 24, run: (args) => rat(1 + args.reduce((best, v, i) => (cmp(v, args[best]!) > 0 ? i : best), 0)) },
+  minstelle: { min: 1, max: 24, run: (args) => rat(1 + args.reduce((best, v, i) => (cmp(v, args[best]!) < 0 ? i : best), 0)) },
+  /** Zahl der trockenen (ariden) Monate aus 12 Temperaturen und 12 Niederschlägen: Niederschlag < 2 · Temperatur (#2006). */
+  aridmonate: { min: 24, max: 24, run: (args) => rat(args.slice(0, 12).filter((t, i) => cmp(args[i + 12]!, mul(t, rat(2))) < 0).length) },
   abs: { min: 1, max: 1, run: ([x]) => abs(x!) },
   /** 1, wenn ganz, sonst 0 – für Bedingungen wie „ganz(a/n) = 1“. */
   ganz: { min: 1, max: 1, run: ([x]) => (isInt(x!) ? ONE : ZERO) },
@@ -74,6 +84,21 @@ const FUNCTIONS: Record<string, { min: number; max: number; run: (args: Rational
   /** Logarithmus `log(basis; wert)`: exakt bei einfachen Ergebnissen, sonst Näherung (#1728). */
   log: { min: 2, max: 2, run: ([b, x]) => logRational(b!, x!) },
 };
+
+// Musik (#2006): Töne, Intervalle und Notenwerte als Zahlen, `music/functions.ts`.
+for (const [name, fn] of Object.entries(MUSIC_FUNCTIONS))
+  FUNCTIONS[name] = {
+    min: fn.min,
+    max: fn.max,
+    run: (args) => {
+      const r = fn.run(args.map((x) => x.n / x.d));
+      if (!r) throw new MathError(`${name}: Mit diesen Werten geht das nicht`);
+      return rat(r[0], r[1]);
+    },
+  };
+
+// Chemie (#2006): molmasse(s), hauptgruppe(z), koeffizient(g; i) …, `chem/formats.ts`.
+Object.assign(FUNCTIONS, CHEM_FUNCTIONS);
 
 /** `a^b`: ganze Hochzahlen wie bisher (bis 12), Brüche über die exakte Potenz bzw. Näherung. */
 const power = (a: Rational, b: Rational): Rational => (isInt(b) ? pow(a, b) : powRational(a, b));

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl10-06-paare","name":"Chemie Klasse 10 – Organische Stoffe (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-06:p-pentan	Brett & Blatt::Chemie::Organische Stoffe	Pentan	C₅H₁₂	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-ethan	Brett & Blatt::Chemie::Organische Stoffe	Ethan	C₂H₆	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-propan	Brett & Blatt::Chemie::Organische Stoffe	Propan	C₃H₈	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-butan	Brett & Blatt::Chemie::Organische Stoffe	Butan	C₄H₁₀	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-heptan	Brett & Blatt::Chemie::Organische Stoffe	Heptan	C₇H₁₆	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-ethen	Brett & Blatt::Chemie::Organische Stoffe	Ethen	C₂H₄	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-ethanol	Brett & Blatt::Chemie::Organische Stoffe	Ethanol	C₂H₅OH	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-ethansaeure	Brett & Blatt::Chemie::Organische Stoffe	Ethansäure	CH₃COOH	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-06:p-erdgas	Brett & Blatt::Chemie::Organische Stoffe	Erdgas	vor allem Methan	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-06:p-benzin	Brett & Blatt::Chemie::Organische Stoffe	Benzin	Gemisch flüssiger Kohlenwasserstoffe aus Erdöl	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-06:p-polyethen	Brett & Blatt::Chemie::Organische Stoffe	Polyethen	Kunststoff aus vielen Ethen-Bausteinen	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-06:p-brennspiritus	Brett & Blatt::Chemie::Organische Stoffe	Brennspiritus	vergällter, ungenießbar gemachter Alkohol	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-06:p-essig	Brett & Blatt::Chemie::Organische Stoffe	Speiseessig	verdünnte Lösung einer organischen Säure	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-06:p-methanol	Brett & Blatt::Chemie::Organische Stoffe	Methanol	CH₃OH	fach::chemie klasse::10 niveau::e tippen::formel
+bub:chemie:kl10-06:p-cooh	Brett & Blatt::Chemie::Organische Stoffe	Carboxygruppe	–COOH	fach::chemie klasse::10 niveau::e

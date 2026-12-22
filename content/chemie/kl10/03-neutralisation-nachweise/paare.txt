@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl10-03-paare","name":"Chemie Klasse 10 – Neutralisation und Nachweise (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-03:p-donator	Brett & Blatt::Chemie::Neutralisation und Nachweise	HCl beim Lösen in Wasser	Protonendonator	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-akzeptor	Brett & Blatt::Chemie::Neutralisation und Nachweise	NH₃ beim Lösen in Wasser	Protonenakzeptor	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-ionen	Brett & Blatt::Chemie::Neutralisation und Nachweise	Gleichung der Neutralisation (Ionen)	H₃O⁺ + OH⁻ → 2 H₂O	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-nacl	Brett & Blatt::Chemie::Neutralisation und Nachweise	Salzsäure und Natronlauge	Natriumchlorid	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-kno3	Brett & Blatt::Chemie::Neutralisation und Nachweise	Salpetersäure und Kalilauge	Kaliumnitrat	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-na2so4	Brett & Blatt::Chemie::Neutralisation und Nachweise	Schwefelsäure und Natronlauge	Natriumsulfat	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-cacl2	Brett & Blatt::Chemie::Neutralisation und Nachweise	Salzsäure und Kalkwasser	Calciumchlorid	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-buerette	Brett & Blatt::Chemie::Neutralisation und Nachweise	Inhalt der Bürette	Maßlösung	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-erlen	Brett & Blatt::Chemie::Neutralisation und Nachweise	Inhalt des Erlenmeyerkolbens	Probe mit Indikator	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-indikator	Brett & Blatt::Chemie::Neutralisation und Nachweise	Aufgabe des Indikators	Ende der Titration anzeigen	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-btb-sauer	Brett & Blatt::Chemie::Neutralisation und Nachweise	Bromthymolblau in saurer Lösung	gelb	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-btb-alk	Brett & Blatt::Chemie::Neutralisation und Nachweise	Bromthymolblau in alkalischer Lösung	blau	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-phenol	Brett & Blatt::Chemie::Neutralisation und Nachweise	Phenolphthalein in alkalischer Lösung	pink	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-agcl	Brett & Blatt::Chemie::Neutralisation und Nachweise	Niederschlag aus Silberchlorid	weiß	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:p-agbr	Brett & Blatt::Chemie::Neutralisation und Nachweise	Niederschlag aus Silberbromid	blassgelb	fach::chemie klasse::10 niveau::e

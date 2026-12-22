@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"biologie-kl9-01-schaetzen","name":"Biologie Klasse 9 – Erreger und Infektion (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-01:s-coli-laenge	Brett & Blatt::Biologie::Erreger und Infektion	Wie lang ist das Darmbakterium E. coli ungefähr?	2	µm	0	20	E. coli ist rund 2 Mikrometer lang, also zwei Tausendstel Millimeter.	Üblicher Lehrbuchwert, gerundet	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:s-grippevirus	Brett & Blatt::Biologie::Erreger und Infektion	Welchen Durchmesser hat ein Grippevirus ungefähr?	100	nm	1	1000	Grippeviren messen rund 100 Nanometer und sind viel kleiner als Bakterien.	Üblicher Lehrbuchwert, gerundet	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-01:s-teilungsdauer	Brett & Blatt::Biologie::Erreger und Infektion	Wie viele Minuten braucht E. coli bei besten Bedingungen ungefähr für eine Teilung?	20	Minuten	1	120	Unter günstigen Bedingungen teilt sich E. coli etwa alle 20 Minuten.	Üblicher Lehrbuchwert, gerundet	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-01:s-haendewaschen	Brett & Blatt::Biologie::Erreger und Infektion	Wie viele Sekunden soll man die Hände mindestens einseifen?	20	Sekunden	5	90	Empfohlen werden mindestens 20 bis 30 Sekunden Einseifen.	infektionsschutz.de (BZgA, heute BIÖG)	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:s-hautflaeche	Brett & Blatt::Biologie::Erreger und Infektion	Wie groß ist die Hautoberfläche eines Erwachsenen ungefähr?	2	m²	0,5	6	Die Haut eines Erwachsenen bedeckt etwa 1,5 bis 2 Quadratmeter und ist damit eine große Schutzfläche.	Üblicher Lehrbuchwert, gerundet	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:s-reihe	Brett & Blatt::Biologie::Erreger und Infektion	Wie viele 2 µm lange Bakterien passen hintereinander in 1 mm?	500	Bakterien	50	2000	1 mm sind 1000 µm. Geteilt durch 2 µm ergibt das 500 Bakterien.		fach::biologie klasse::9 niveau::m niveau::e

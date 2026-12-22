@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl8-04-ereignisse","name":"Geschichte Klasse 8 – Vormärz und Revolution 1848/49 (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-04:e-julirevolution	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	In Paris stürzt eine Revolution den französischen König	1830		Vormärz und Revolution	Die Julirevolution von 1830 ermutigte Freiheitsbewegungen in ganz Europa.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:e-hambach	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Auf dem Hambacher Schloss fordern Tausende Freiheit und Einheit	1832		Vormärz und Revolution	Das Hambacher Fest von 1832 war eine große politische Kundgebung des Vormärz.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:e-goettingen	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Sieben Göttinger Professoren protestieren gegen die Aufhebung der Verfassung	1837		Vormärz und Revolution	Der Protest von 1837 kostete die „Göttinger Sieben“ ihre Stellen.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:e-lied	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Hoffmann von Fallersleben dichtet auf Helgoland das „Lied der Deutschen“	1841		Vormärz und Revolution	Das 1841 geschriebene Lied forderte Einheit; seine dritte Strophe ist heute Nationalhymne.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:e-weber	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	In Schlesien erheben sich die Weber gegen Not und Hungerlöhne	1844		Vormärz und Revolution	Der Weberaufstand von 1844 machte die soziale Not sichtbar.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:e-paris	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	In Paris wird nach einem Aufstand die Republik ausgerufen	1848		Vormärz und Revolution	Die Februarrevolution von 1848 war das Signal für Europa.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:e-berlin	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	In Berlin bauen Aufständische Barrikaden gegen die Truppen des Königs	1848		Vormärz und Revolution	Am 18. März 1848 erreichte die Revolution die Hauptstadt Preußens.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-04:e-nv	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	In der Frankfurter Paulskirche tritt die erste gesamtdeutsche Nationalversammlung zusammen	1848		Vormärz und Revolution	Seit dem 18. Mai 1848 berieten Abgeordnete aus den deutschen Staaten.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-04:e-verfassung	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Das erste gesamtdeutsche Parlament beschließt in Frankfurt eine Verfassung für ein deutsches Reich	1849		Vormärz und Revolution	Die Verfassung von März 1849 sah einen Kaiser und ein gewähltes Parlament vor.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:e-krone	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Friedrich Wilhelm IV. lehnt die Kaiserkrone ab	1849		Vormärz und Revolution	Mit der Ablehnung von 1849 war das Werk des Frankfurter Parlaments kaum noch zu retten.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:e-rastatt	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Mit der Übergabe der Festung Rastatt endet die Revolution in Baden	1849		Vormärz und Revolution	Im Juli 1849 kapitulierten die letzten Aufständischen.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-04:e-schurz	Brett & Blatt::Geschichte::Vormärz und Revolution 1848/49	Carl Schurz wird Innenminister der USA	1877		Vormärz und Revolution	Der ehemalige Revolutionär von 1848/49 stieg 1877 in ein hohes Amt auf.		fach::geschichte klasse::8 niveau::e

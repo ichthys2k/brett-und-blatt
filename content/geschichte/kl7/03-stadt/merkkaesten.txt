@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl7-03-merkkaesten","name":"Geschichte Klasse 7 – Die mittelalterliche Stadt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-03:mk-stadtluft	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Wer {{c1::Jahr und Tag}} unbehelligt in der Stadt lebte, wurde frei: {{c2::Stadtluft}} macht frei.	Frei durch die Stadt	Ein geflohener Bauer konnte so dem Grundherrn entkommen.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:mk-markt	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Viele Städte entstanden an Orten mit {{c1::Markt}}, an denen Händler ihre {{c2::Waren}} anboten.	Handel in der Stadt	Günstige Lagen waren Flussübergänge und Kreuzungen wichtiger Straßen.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:mk-rat	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Die Stadt wurde häufig vom {{c1::Rat}} geleitet, an dessen Spitze ein {{c2::Bürgermeister}} stehen konnte.	Wer regiert?	Sie kümmerten sich etwa um Sicherheit und Finanzen.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:mk-zuenfte	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Handwerker eines Berufs schlossen sich zu {{c1::Zünften}} zusammen. Diese regelten Preise und {{c2::Qualität}} der Waren.	Handwerk in Gemeinschaft	Ein Bäcker durfte nicht einfach beliebige Brote verkaufen.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:mk-ausbildung	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Im Handwerk war man zuerst {{c1::Lehrling}}, dann {{c2::Geselle}} und schließlich Meister.	Der Weg im Handwerk	Zum Meister gehörte oft ein Meisterstück.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-03:mk-buergerrecht	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Nicht alle Einwohner waren {{c1::Bürger}}. Arme Leute, Knechte und {{c2::Mägde}} hatten meist kein volles Recht.	Wer durfte mitreden?	Auch Frauen waren von Ämtern im Rat meist ausgeschlossen.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:mk-juden	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Juden durften meist nicht in die {{c1::Zünfte}} eintreten. Manche arbeiteten als Händler oder Ärzte, andere verliehen {{c2::Geld}} gegen Zinsen.	Jüdisches Leben	Mittelpunkt der jüdischen Gemeinde war die Synagoge.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:mk-schutz	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Herrscher gewährten Juden {{c1::Schutz}} gegen Geld, doch er blieb unsicher und wurde oft {{c2::gebrochen::Verb: nicht eingehalten}}.	Schutz mit Preis	Um 1350 wurden viele jüdische Gemeinden trotz Zusagen zerstört.			fach::geschichte klasse::7 niveau::e

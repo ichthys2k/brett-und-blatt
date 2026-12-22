@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl10-06-paare","name":"Biologie Klasse 10 – Evolution des Menschen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-06:p-habilis	Brett & Blatt::Biologie::Evolution des Menschen	Homo habilis	Geschickter Mensch	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-erectus	Brett & Blatt::Biologie::Evolution des Menschen	Homo erectus	Aufgerichteter Mensch	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-sapiens	Brett & Blatt::Biologie::Evolution des Menschen	Homo sapiens	Verstehender, weiser Mensch	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-lucy	Brett & Blatt::Biologie::Evolution des Menschen	Fundland von Lucy	Äthiopien	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-irhoud	Brett & Blatt::Biologie::Evolution des Menschen	Fundland der Fossilien von Jebel Irhoud	Marokko	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-06:p-laetoli	Brett & Blatt::Biologie::Evolution des Menschen	Fundland der Fußspuren von Laetoli	Tansania	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-java	Brett & Blatt::Biologie::Evolution des Menschen	Fundinsel der ersten Homo-erectus-Fossilien	Java	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-06:p-becken	Brett & Blatt::Biologie::Evolution des Menschen	Becken des Menschen	Kurz und schüsselförmig	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-wirbel	Brett & Blatt::Biologie::Evolution des Menschen	Wirbelsäule des Menschen	Doppelt S-förmig	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-fuss	Brett & Blatt::Biologie::Evolution des Menschen	Fuß des Menschen	Gewölbt, große Zehe anliegend	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-fussschimp	Brett & Blatt::Biologie::Evolution des Menschen	Fuß des Schimpansen	Greiffuß mit abstehender großer Zehe	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-zahnmensch	Brett & Blatt::Biologie::Evolution des Menschen	Zahnbogen des Menschen	Parabelförmig	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-zahnschimp	Brett & Blatt::Biologie::Evolution des Menschen	Zahnbogen des Schimpansen	U-förmig	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-loch	Brett & Blatt::Biologie::Evolution des Menschen	Lage des Hinterhauptslochs beim Menschen	Mittig unter dem Schädel	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:p-lucyart	Brett & Blatt::Biologie::Evolution des Menschen	Lucy	Australopithecus afarensis	fach::biologie klasse::10 niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl6-02-merkkaesten","name":"Erdkunde Klasse 6 – Europas Großräume und Naturraum (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-02:mk-grossraeume	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Norwegen und Schweden liegen in {{c1::Nordeuropa}}, Spanien und Italien in {{c2::Südeuropa}}.	Europa in Großräumen	Die Lage auf der Karte bestimmt, zu welchem Teil ein Staat gehört.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:mk-pyrenaeen	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Die {{c1::Pyrenäen}} liegen als Gebirgsriegel zwischen Spanien und {{c2::Frankreich}}.	Eine natürliche Grenze	Wer von Paris nach Madrid fährt, muss dieses Gebirge überqueren oder umfahren.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:mk-wolga	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Der längste Fluss Europas ist die {{c1::Wolga}}; sie mündet in das {{c2::Kaspische}} Meer.	Ein Strom im Osten	Sie fließt nur durch Russland.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:mk-fjord	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Ein {{c1::Fjord}} entsteht, wenn das {{c2::Meer}} ein von Gletschern ausgeschürftes Tal überflutet.	Küsten in Nordeuropa	Der Sognefjord reicht rund 200 km weit ins Land.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:mk-halbinsel	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Spanien und Portugal bilden die {{c1::Iberische::Name}} Halbinsel, Italien liegt auf der {{c2::Apennin::Name}}-Halbinsel.	Halbinseln im Süden	Beide grenzen an das Mittelmeer.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:mk-vulkane	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Aus einem Vulkan tritt geschmolzenes Gestein aus; an der Oberfläche heißt es {{c1::Lava}}, in der Tiefe {{c2::Magma}}.	Gestein aus der Tiefe	Am Ätna fließen bei Ausbrüchen glühende Ströme die Hänge hinab.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-02:mk-gebirge-alter	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Junge Gebirge wie die Alpen sind meist {{c1::hoch::hoch oder niedrig?}} und schroff, alte wie der Ural eher {{c2::niedrig::hoch oder niedrig?}} und rundlich.	Jung und alt	Abtragung wirkt umso stärker, je länger sie Zeit hat.			fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-02:mk-meere	Brett & Blatt::Erdkunde::Europas Großräume und Naturraum	Das Mittelmeer ist im Westen durch die Straße von {{c1::Gibraltar}} mit dem {{c2::Atlantik}} verbunden.	Ein fast geschlossenes Meer	Schiffe aus Amerika fahren durch diese Enge ein.			fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

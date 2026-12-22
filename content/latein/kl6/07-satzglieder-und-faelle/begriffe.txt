@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl6-07-begriffe","name":"Latein Klasse 6 – Satzglieder und Fälle (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-07:b-praedikat	Brett & Blatt::Latein::Satzglieder und Fälle	Prädikat	Der Satzkern, der meist aus einem Verb besteht und sagt, was geschieht.	Verb<br>Handlung<br>tun<br>Satzende<br>konjugiert	Im Lateinischen steht es oft ganz hinten		Satzaussage	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-subjekt	Brett & Blatt::Latein::Satzglieder und Fälle	Subjekt	Satzglied im Nominativ, nach dem man mit „wer oder was?“ fragt.	Nominativ<br>wer<br>Täter<br>handeln<br>Person	Es kann allein in der Verbendung stecken		Satzgegenstand	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-objekt	Brett & Blatt::Latein::Satzglieder und Fälle	Objekt	Ergänzung zum Verb, meist im Akkusativ oder Dativ, etwa auf „wen?“ oder „wem?“.	Akkusativ<br>wen<br>wem<br>Ergänzung<br>Dativ	In „Puer librum portat“ ist es das Buch		Satzergänzung	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-adverbiale	Brett & Blatt::Latein::Satzglieder und Fälle	Adverbiale	Angabe zu Ort, Zeit, Mittel oder Art eines Geschehens.	wo<br>wann<br>womit<br>Umstand<br>Angabe	Ein einzelnes Wort wie saepe kann es bilden		adverbiale Bestimmung<br>Umstandsbestimmung	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-attribut	Brett & Blatt::Latein::Satzglieder und Fälle	Attribut	Zusatz, der ein Nomen genauer beschreibt, etwa ein Adjektiv oder ein Genitiv.	Nomen<br>Adjektiv<br>Genitiv<br>Beifügung<br>beschreiben	In „villa magna“ ist es das zweite Wort		Beifügung	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-praedikatsnomen	Brett & Blatt::Latein::Satzglieder und Fälle	Prädikatsnomen	Nominativ, der zusammen mit esse sagt, was oder wie jemand ist.	esse<br>Nominativ<br>sein<br>ergänzen<br>Subjekt	In „Marcus servus est“ ist es das mittlere Wort			fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-aussagesatz	Brett & Blatt::Latein::Satzglieder und Fälle	Aussagesatz	Er teilt etwas mit und endet im Deutschen mit einem Punkt.	Punkt<br>mitteilen<br>berichten<br>Frage<br>Befehl	Die häufigste Art in Erzählungen		Aussage	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-fragesatz	Brett & Blatt::Latein::Satzglieder und Fälle	Fragesatz	Mit ihm möchte man etwas wissen; auf Latein hilft dabei ein Wort wie ubi oder das angehängte -ne.	Fragezeichen<br>wissen<br>ubi<br>cur<br>ne	Er verlangt eine Antwort		Frage	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-befehlssatz	Brett & Blatt::Latein::Satzglieder und Fälle	Befehlssatz	Mit ihm fordert man jemanden auf; das Verb steht im Imperativ.	Imperativ<br>auffordern<br>Ausrufezeichen<br>bitten<br>Voca	„Intra!“ ist einer		Aufforderungssatz	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-genpos	Brett & Blatt::Latein::Satzglieder und Fälle	Genitivus possessivus	Wesfall, der den Besitzer angibt.	gehören<br>Besitz<br>wessen<br>Herr<br>Genitiv	„equus domini“ ist ein Beispiel		Genitiv des Besitzers<br>possessiver Genitiv	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-ablinstr	Brett & Blatt::Latein::Satzglieder und Fälle	Ablativus instrumenti	Fall ohne Präposition, der das Mittel oder Werkzeug nennt.	womit<br>Mittel<br>Werkzeug<br>Ablativ<br>benutzen	Deutsch übersetzt man ihn oft mit „mit“ oder „durch“		Ablativ des Mittels	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-ablloci	Brett & Blatt::Latein::Satzglieder und Fälle	Ablativus loci	Fall, der auf die Frage „wo?“ antwortet, meist nach der Präposition in.	wo<br>Ort<br>in<br>Ablativ<br>Stelle	„in foro“ ist ein Beispiel		Ablativ des Ortes	fach::latein klasse::6 niveau::e
+bub:latein:kl6-07:b-akkrichtung	Brett & Blatt::Latein::Satzglieder und Fälle	Akkusativ der Richtung	Vierter Fall, der das Ziel einer Bewegung nennt.	wohin<br>Ziel<br>Bewegung<br>Rom<br>Akkusativ	Bei Städtenamen steht er ohne Präposition		Richtungsakkusativ	fach::latein klasse::6 niveau::e

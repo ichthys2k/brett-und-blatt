@@ -1,0 +1,38 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl5-03-paare","name":"Englisch Klasse 5 – Home and Rooms (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-03:p-flat	Brett & Blatt::Englisch::Home and Rooms	die Wohnung	flat / apartment	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-house	Brett & Blatt::Englisch::Home and Rooms	das Haus	house	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-living-room	Brett & Blatt::Englisch::Home and Rooms	das Wohnzimmer	living room / sitting room / lounge	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-bedroom	Brett & Blatt::Englisch::Home and Rooms	das Schlafzimmer	bedroom	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-bathroom	Brett & Blatt::Englisch::Home and Rooms	das Badezimmer	bathroom	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-dining-room	Brett & Blatt::Englisch::Home and Rooms	das Esszimmer	dining room	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-hall	Brett & Blatt::Englisch::Home and Rooms	der Flur	hall / hallway / corridor	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-floor	Brett & Blatt::Englisch::Home and Rooms	der Fußboden	floor	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-wall	Brett & Blatt::Englisch::Home and Rooms	die Wand	wall	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-window	Brett & Blatt::Englisch::Home and Rooms	das Fenster	window	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-door	Brett & Blatt::Englisch::Home and Rooms	die Tür	door	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-bed	Brett & Blatt::Englisch::Home and Rooms	das Bett	bed	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-chair	Brett & Blatt::Englisch::Home and Rooms	der Stuhl	chair	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-armchair	Brett & Blatt::Englisch::Home and Rooms	der Sessel	armchair	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-desk	Brett & Blatt::Englisch::Home and Rooms	der Schreibtisch	desk	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-lamp	Brett & Blatt::Englisch::Home and Rooms	die Lampe	lamp	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-shelf	Brett & Blatt::Englisch::Home and Rooms	das Regalbrett	shelf	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-cupboard	Brett & Blatt::Englisch::Home and Rooms	der Küchenschrank	(kitchen) cupboard	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-drawer	Brett & Blatt::Englisch::Home and Rooms	die Schublade	drawer	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-carpet	Brett & Blatt::Englisch::Home and Rooms	der Teppich	carpet / rug	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-bath	Brett & Blatt::Englisch::Home and Rooms	die Badewanne	bath / bathtub	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-shower	Brett & Blatt::Englisch::Home and Rooms	die Dusche	shower	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-toilet	Brett & Blatt::Englisch::Home and Rooms	die Toilette	toilet	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-washing-machine	Brett & Blatt::Englisch::Home and Rooms	die Waschmaschine	washing machine	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-tidy	Brett & Blatt::Englisch::Home and Rooms	aufräumen	(to) tidy / (to) tidy up	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-lay-table	Brett & Blatt::Englisch::Home and Rooms	den Tisch decken	(to) lay the table / (to) set the table	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-wash-up	Brett & Blatt::Englisch::Home and Rooms	Geschirr spülen	(to) wash up / (to) do the washing-up / (to) do the dishes / (to) wash the dishes	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-hoover	Brett & Blatt::Englisch::Home and Rooms	staubsaugen	(to) hoover / (to) vacuum	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:p-water-plants	Brett & Blatt::Englisch::Home and Rooms	die Pflanzen gießen	(to) water the plants	fach::englisch klasse::5 niveau::m niveau::e tippen::genau

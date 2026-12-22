@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl10-05-merkkaesten","name":"Biologie Klasse 10 – Evolution (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-05:mk-selektion	Brett & Blatt::Biologie::Evolution	Lebewesen erzeugen mehr {{c1::Nachkommen}}, als überleben können, und diese unterscheiden sich in {{c2::erblichen::können an Nachkommen weitergegeben werden}} Merkmalen.	Ausgangspunkt der Auslese	Ein Froschweibchen legt Hunderte Eier, aber nur wenige Frösche werden erwachsen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:mk-fitness	Brett & Blatt::Biologie::Evolution	Wer besser zur Umwelt passt, hinterlässt im Mittel mehr Nachkommen; diesen Fortpflanzungserfolg nennt man {{c1::Fitness}}.	Was Erfolg bedeutet	Gut getarnte Falter werden seltener gefressen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:mk-quellen	Brett & Blatt::Biologie::Evolution	Neue Varianten von Erbanlagen entstehen durch {{c1::Mutation}}, neue Kombinationen vorhandener Anlagen durch {{c2::Rekombination}}.	Woher die Unterschiede kommen	Geschwister erhalten von denselben Eltern verschieden gemischte Anlagen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:mk-art	Brett & Blatt::Biologie::Evolution	Lebewesen, die miteinander {{c1::fruchtbare}} Nachkommen haben können, gehören zur selben {{c2::Art}}.	Fortpflanzungsgemeinschaft	Alle Hunderassen lassen sich im Prinzip miteinander kreuzen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:mk-artbildung	Brett & Blatt::Biologie::Evolution	Werden Populationen getrennt, verhindert die {{c1::Isolation}} den Genaustausch, und aus ihnen können neue {{c2::Arten}} werden.	Wie Neues entsteht	Tiere auf abgelegenen Inseln entwickeln sich oft eigenständig.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:mk-organe	Brett & Blatt::Biologie::Evolution	Organe mit gleichem Grundbau durch gemeinsame Abstammung sind {{c1::homolog}}, Organe mit gleicher Aufgabe, aber verschiedenem Ursprung sind {{c2::analog}}.	Vergleich von Bauplänen	Menschenarm und Walflosse gehören zur ersten Gruppe.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:mk-rudiment	Brett & Blatt::Biologie::Evolution	Zurückgebildete Organe heißen {{c1::Rudimente}}; treten Ahnenmerkmale ausnahmsweise wieder auf, spricht man von einem {{c2::Atavismus}}.	Spuren der Vorfahren	Das Steißbein erinnert an eine frühere Schwanzwirbelsäule.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:mk-landgang	Brett & Blatt::Biologie::Evolution	Die ersten Landwirbeltiere stammen von Fischen mit kräftigen {{c1::Flossen}} ab, die Vögel von {{c2::Dinosauriern}}.	Große Übergänge	Zwischenformen aus Fossilien machen solche Übergänge nachvollziehbar.			fach::biologie klasse::10 niveau::m niveau::e

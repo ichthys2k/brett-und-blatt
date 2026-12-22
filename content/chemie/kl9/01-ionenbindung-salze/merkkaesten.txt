@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl9-01-merkkaesten","name":"Chemie Klasse 9 – Salze (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-01:mk-bildung	Brett & Blatt::Chemie::Salze	Metallatome geben Elektronen {{c1::ab::ab oder auf?}}, Nichtmetallatome nehmen sie {{c2::auf::ab oder auf?}}.	Elektronen wechseln den Besitzer	Ein Natriumatom gibt ein Elektron an ein Chloratom.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:mk-kation-anion	Brett & Blatt::Chemie::Salze	Positiv geladene Ionen heißen {{c1::Kationen}}, negativ geladene heißen {{c2::Anionen}}.	Zwei Sorten von Ionen	Na⁺ ist positiv, Cl⁻ ist negativ.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:mk-gitter	Brett & Blatt::Chemie::Salze	Im Salzkristall sind die Ionen in einem {{c1::Ionengitter}} angeordnet, in dem sich positive und negative Ladungen {{c2::abwechseln}}.	Ordnung im Kristall	Kochsalzkristalle haben oft Würfelform.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:mk-verhaeltnis	Brett & Blatt::Chemie::Salze	In jeder Verhältnisformel gleichen sich positive und negative Ladungen {{c1::aus}}. Deshalb kommen in Calciumchlorid auf ein Ca²⁺ {{c2::zwei::wie viele?}} Cl⁻.	Ladungen ausgleichen	Die Formel lautet CaCl₂.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:mk-sproede	Brett & Blatt::Chemie::Salze	Beim Verschieben der Schichten stehen sich {{c1::gleich::gleich oder verschieden?}} geladene Ionen gegenüber. Sie {{c2::stoßen sich ab::Kraftwirkung}}, und der Kristall bricht.	Warum Salze spröde sind	Ein Kochsalzkristall zerspringt unter dem Hammer.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:mk-leiten	Brett & Blatt::Chemie::Salze	Salze leiten den Strom gelöst in Wasser oder als {{c1::Schmelze}}, weil dann die Ionen {{c2::beweglich}} sind.	Wann Salze leiten	Ein trockener Kochsalzkristall lässt die Lampe dunkel.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:mk-schmelztemperatur	Brett & Blatt::Chemie::Salze	Wegen der starken {{c1::Anziehung}} zwischen den Ionen haben Salze {{c2::hohe::hoch oder niedrig?}} Schmelztemperaturen.	Fest zusammen	Kochsalz schmilzt erst bei etwa 800 °C.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:mk-edelgas	Brett & Blatt::Chemie::Salze	Ionen haben oft die gleiche Elektronenverteilung wie ein {{c1::Edelgas}}: Na⁺ gleicht dem Atom {{c2::Neon}}.	Stabile Außenschale	Beide haben zehn Elektronen.			fach::chemie klasse::9 niveau::e

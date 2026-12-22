@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl9-07-paare","name":"Geschichte Klasse 9 – BRD und DDR (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-07:p-adenauer	Brett & Blatt::Geschichte::BRD und DDR	Konrad Adenauer	Erster Bundeskanzler	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:p-erhard	Brett & Blatt::Geschichte::BRD und DDR	Ludwig Erhard	Wirtschaftsminister des Aufschwungs	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-grundlagenvertrag	Brett & Blatt::Geschichte::BRD und DDR	Grundlagenvertrag	Regelung zwischen Bundesrepublik und DDR von 1972	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-ulbricht	Brett & Blatt::Geschichte::BRD und DDR	Walter Ulbricht	Führte die SED beim Bau der Mauer	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-jugendweihe	Brett & Blatt::Geschichte::BRD und DDR	Jugendweihe	Weltliches Fest zum Erwachsenwerden in der DDR	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-mielke	Brett & Blatt::Geschichte::BRD und DDR	Erich Mielke	Langjähriger Chef der Staatssicherheit	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-07:p-bonn	Brett & Blatt::Geschichte::BRD und DDR	Bonn	Regierungssitz der Bundesrepublik	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:p-ostberlin	Brett & Blatt::Geschichte::BRD und DDR	Ost-Berlin	Hauptstadt der DDR	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:p-bundestag	Brett & Blatt::Geschichte::BRD und DDR	Bundestag	Parlament der Bundesrepublik	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:p-volkskammer	Brett & Blatt::Geschichte::BRD und DDR	Volkskammer	Parlament der DDR	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:p-fdj	Brett & Blatt::Geschichte::BRD und DDR	FDJ	Staatliche Jugendorganisation der DDR	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-veb	Brett & Blatt::Geschichte::BRD und DDR	VEB	Volkseigener Betrieb	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-lpg	Brett & Blatt::Geschichte::BRD und DDR	LPG	Genossenschaft der Bauern in der DDR	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-schutzwall	Brett & Blatt::Geschichte::BRD und DDR	„Antifaschistischer Schutzwall“	Name der Mauer in der DDR-Propaganda	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:p-apo	Brett & Blatt::Geschichte::BRD und DDR	APO	Protestbewegung außerhalb des Bundestags	fach::geschichte klasse::9 niveau::e

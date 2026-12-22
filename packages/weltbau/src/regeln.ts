@@ -1,4 +1,5 @@
 import { hasKenneyModel, type KenneyRotY, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+import { gelaendeLesen } from './gelaende';
 import { LIMITS, leeresBau, type BasisBlocker, type BauGruppe, type BauTeil, type BewegtTeil, type Skala, type WeltBau } from './types';
 
 /*
@@ -151,6 +152,9 @@ export function lesen(daten: unknown, welt: string, basis: string, hatModell: (k
     const g: BauGruppe = { id, name, teile };
     doc.gruppen.push(g);
   }
+  const g = gelaendeLesen(o.gelaende, LIMITS.radius);
+  if (g.doc) doc.gelaende = g.doc;
+  verworfen += g.verworfen;
   return { doc, verworfen };
 }
 

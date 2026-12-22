@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl5-06-paare","name":"Musik Klasse 5 – Komponisten und ihre Lebenswelt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-06:p-bach	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Johann Sebastian Bach	Thomaskantor in Leipzig	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-haendel	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Georg Friedrich Händel	Von Halle nach London	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-mozart	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Wolfgang Amadeus Mozart	Wunderkind aus Salzburg	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-beethoven	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Ludwig van Beethoven	Von Bonn nach Wien	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-hensel	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Fanny Hensel	Sonntagsmusiken in Berlin	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:p-schumann	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Clara Schumann	Pianistin aus Leipzig	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-price	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Florence Price	Sinfonie in e-Moll, aufgeführt in Chicago	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:p-williams	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	John Williams	Musik zu „Star Wars“	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-zimmer	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Hans Zimmer	Musik zu „Der König der Löwen“	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-franco	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Germaine Franco	Filmmusik zu „Encanto“	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:p-wasser	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	„Wassermusik“	Komponiert von Händel	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-06:p-zauber	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	„Die Zauberflöte“	Komponiert von Mozart	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-weihnacht	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	„Weihnachtsoratorium“	Komponiert von Bach	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-elise	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	„Für Elise“	Komponiert von Beethoven	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-06:p-jahr	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Klavierzyklus „Das Jahr“	Komponiert von Fanny Hensel	fach::musik klasse::5 niveau::e
+bub:musik:kl5-06:p-leopold	Brett & Blatt::Musik::Komponisten und ihre Lebenswelt	Leopold Mozart	Vater und Lehrer von Wolfgang Amadeus	fach::musik klasse::5 niveau::m niveau::e

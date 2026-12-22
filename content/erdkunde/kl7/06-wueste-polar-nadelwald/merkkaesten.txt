@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl7-06-merkkaesten","name":"Erdkunde Klasse 7 – Trocken- und Polarräume, borealer Wald (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-06:mk-wueste	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	In der Wüste fällt sehr wenig {{c1::Niederschlag}}, deshalb wachsen dort nur wenige {{c2::Pflanzen}}.	Leben im Trockenraum	Manche Pflanzen speichern Wasser in dicken Blättern oder Stämmen.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:mk-arten	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Die Sandwüste heißt {{c1::Erg}}, die Felswüste {{c2::Hamada}} und die Kieswüste {{c3::Serir}}.	Drei Wüstenarten	Alle drei Formen kommen in der Sahara vor.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:mk-oase	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Wo in der Wüste {{c1::Wasser}} erreichbar ist, entsteht eine {{c2::Oase}}.	Grüne Insel im Sand	Dort wachsen Dattelpalmen, Obst und Gemüse.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:mk-salz	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Verdunstet Wasser auf dem Feld, bleibt {{c1::Salz}} zurück; diesen Vorgang nennt man {{c2::Versalzung}}.	Gefahr beim Bewässern	Weiße Krusten zeigen an, dass der Boden belastet ist.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:mk-permafrost	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Dauerhaft gefrorenen Untergrund nennt man {{c1::Permafrost}}; im Sommer taut nur die {{c2::oberste::oberste oder unterste?}} Schicht auf.	Boden in der Tundra	Darüber bilden sich viele Tümpel.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:mk-tundra	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	In der {{c1::Tundra}} wachsen wegen der kurzen Sommer keine {{c2::Bäume}}.	Kalte Landschaft	Moose und Flechten bedecken den Boden.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:mk-boreal	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Südlich der Tundra liegt der {{c1::boreale}} Nadelwald, der auch {{c2::Taiga}} heißt.	Waldgürtel im Norden	Er zieht sich durch Skandinavien, Russland und Kanada.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:mk-nutzung	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Aus dem nördlichen Nadelwald kommt viel {{c1::Holz}}. Nachhaltig ist die Nutzung nur, wenn so viel Wald {{c2::nachwächst}}, wie gefällt wird.	Wald nutzen und erhalten	Nach dem Einschlag werden junge Bäume gepflanzt.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

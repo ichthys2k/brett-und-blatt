@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { OcclusionShape, ZoneAnswerTool, ZoneDirection } from '@brett-und-blatt/engine';
 import { useInputIntent } from '../../input/InputContext';
+import { useFigureData } from '../../math/useFigureData';
 import type { AnswerToolProps } from '../types';
 import { nextZone, zoneAtPixel, zoneLabel, zoneLayout, zoneMessage, type ZoneLayout } from './zoneModel';
 
@@ -32,8 +33,10 @@ function ShapeMark({ shape, ...rest }: { shape: OcclusionShape } & Record<string
 }
 
 function Picture({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<ZonePickerProps, 'tool'> & { tool: ZoneAnswerTool }) {
-  const layout = useMemo(() => zoneLayout(tool.task.board), [tool.task.board]);
-  if (!layout) return null;
+  const { version, failed } = useFigureData(`figur:${tool.task.board}()`);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` zählt hoch, sobald nachgeladene Karten da sind
+  const layout = useMemo(() => zoneLayout(tool.task.board), [tool.task.board, version]);
+  if (!layout) return <div className="bub-zp-loading" role="status">{failed ? 'Karte konnte nicht geladen werden.' : 'Karte wird geladen …'}</div>;
   return <Stage layout={layout} onSubmit={onSubmit} disabled={disabled} autoFocus={autoFocus} />;
 }
 
@@ -113,7 +116,7 @@ function Stage({ layout, onSubmit, disabled, autoFocus }: { layout: ZoneLayout; 
       <p className="bub-zp-message" role="status" aria-live="polite" data-kind={selected === null ? 'hint' : 'info'}>
         {zoneMessage(layout, selected)}
       </p>
-      <div ref={stageRef} className="bub-zp-stage" style={{ aspectRatio: String(layout.aspect) }} onClick={onStageClick} data-disabled={disabled || undefined}>
+      <div ref={stageRef} className="bub-zp-stage" style={{ aspectRatio: String(layout.aspect) }} onClick={onStageClick} data-disabled={disabled || undefined} data-dense={layout.dense || undefined}>
         <div className="bub-zp-picture" dangerouslySetInnerHTML={{ __html: layout.svg }} />
         <svg className="bub-zp-marks" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
           <defs>

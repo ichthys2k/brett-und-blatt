@@ -3,8 +3,9 @@ import {
   QUIZ_BOT_KNOWS,
   QUIZ_TYPED_MAX,
   Rng,
-  checkTypedAnswer,
+  checkTypedChoice,
   isComparisonOptions,
+  isNumberAnswer,
   learnOptionSpec,
   questionsFromOption,
   textToleranceOf,
@@ -148,7 +149,7 @@ export function applyLearnMove(state: DrachenspielState, seat: SeatId, move: Dra
     chosen = move.option;
     right = chosen === q.correct;
   } else if (move.type === 'learnTyped') {
-    right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, learn.textLevel, q.options.filter((_, i) => i !== q.correct));
+    right = checkTypedChoice(move.text, q, learn.textLevel);
     chosen = right ? q.correct : typedOption(q, move.text, learn.textLevel);
   } else if (move.type === 'learnBot') {
     const rng = new Rng(learn.rng);
@@ -172,11 +173,11 @@ export function learnView(state: DrachenspielState): LearnView | undefined {
   if (!learn) return undefined;
   const q = learn.earning ? currentQuestion(learn) : null;
   const hide = (item: QuizQuestion): QuizQuestion => {
-    const { info: _info, traps: _traps, ...rest } = item;
+    const { info: _info, traps: _traps, aliases: _aliases, ...rest } = item;
     return { ...rest, correct: -1 };
   };
   // Beim Tippen bleiben die Antworten verborgen, sonst ließen sie sich abschreiben.
-  const current = q ? (learn.typed ? { ...hide(q), options: [], signs: isComparisonOptions(q.options) } : hide(q)) : null;
+  const current = q ? (learn.typed ? { ...hide(q), options: [], signs: isComparisonOptions(q.options), numeric: q.numeric ?? isNumberAnswer(q.options[q.correct] ?? '') } : hide(q)) : null;
   return {
     own: learn.own,
     earning: learn.earning,

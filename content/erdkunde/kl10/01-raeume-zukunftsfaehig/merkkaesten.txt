@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl10-01-merkkaesten","name":"Erdkunde Klasse 10 – Raumentwicklung beurteilen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-01:mk-nachhaltigkeit	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Nachhaltig ist eine Entwicklung, wenn sie Wirtschaft, {{c1::Umwelt}} und Soziales berücksichtigt und auch künftige {{c2::Generationen}} im Blick hat.	Drei Seiten abwägen	Ein neues Baugebiet wird danach auf Arbeitsplätze, Artenschutz und bezahlbares Wohnen geprüft.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:mk-bewertung	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Wer eine Raumnutzung bewertet, legt zuerst {{c1::Kriterien}} fest und vergleicht dann Vor- und {{c2::Nachteile}} für die Beteiligten.	Schritt für Schritt urteilen	Bei einer Umgehungsstraße zählen etwa Lärm, Kosten und Flächenverbrauch.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:mk-nationalpark	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Der Nationalpark in Baden-Württemberg liegt im {{c1::Schwarzwald}}. Ein großer Teil soll sich ohne {{c2::Eingriffe}} des Menschen entwickeln.	Wildnis im Südwesten	Umgestürzte Bäume bleiben dort vielerorts liegen und bieten Lebensraum.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-01:mk-biosphaere	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Ein Biosphärengebiet hat eine Kernzone, eine {{c1::Pflegezone}} und eine {{c2::Entwicklungszone}}, in der die meisten Menschen wohnen.	Die drei Zonen	Die Zonen reichen von fast unberührter Natur bis zu Dörfern und Betrieben.			fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-01:mk-dorf	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Stehen im Ortskern Häuser leer, hilft die {{c1::Innenentwicklung::Fachwort mit I}}: Sie nutzt Baulücken und spart neue {{c2::Flächen}}.	Lebendige Ortsmitte	Eine leere Scheune wird zu Wohnungen umgebaut.			fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-01:mk-mobilitaet	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Eine gute Stadtplanung setzt auf kurze {{c1::Wege}} und stärkt Rad, Fußverkehr sowie den {{c2::Nahverkehr}}.	Mobil in der Stadt	Schule und Einkauf liegen dann in Laufweite, und die Bahn fährt häufig.			fach::erdkunde klasse::10 niveau::g niveau::m
+bub:erdkunde:kl10-01:mk-energie	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Wind- und Solarstrom schwanken mit dem {{c1::Wetter}}. Deshalb braucht es Netze, {{c2::Speicher}} und einen Ausgleich zwischen Regionen.	Energiewirtschaft im Wandel	An einem windstillen Winterabend müssen andere Quellen einspringen.			fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-01:mk-tertiaer	Brett & Blatt::Erdkunde::Raumentwicklung beurteilen	Wenn in einer Volkswirtschaft immer mehr Menschen in den {{c1::Dienstleistungen}} arbeiten und weniger in der {{c2::Industrie}}, spricht man von Tertiärisierung.	Wandel der Arbeitswelt	Wo früher Stahl gekocht wurde, finden sich heute Büros und Forschungsstätten.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e

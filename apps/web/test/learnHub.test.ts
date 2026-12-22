@@ -18,7 +18,19 @@ const PHYSIK = Object.entries(import.meta.glob<string>('../../../content/physik/
   return source(`bub:${pfad}`, text);
 });
 
+/** Ordner der neun weiteren Fächer (#2007) und ihr Name im Hub; ein Paket erscheint dort ohne weitere Code-Änderung. */
+const FAECHER = { geschichte: 'Geschichte', erdkunde: 'Erdkunde', biologie: 'Biologie', chemie: 'Chemie', englisch: 'Englisch', franzoesisch: 'Französisch', latein: 'Latein', deutsch: 'Deutsch', musik: 'Musik' };
+
 describe('Lernen-Hub (#794)', () => {
+  it('zeigt Pakete jedes Fachs unter seinem Namen mit Klasse, Thema und Niveau (#2007)', () => {
+    for (const [ordner, name] of Object.entries(FAECHER)) {
+      const text = ['#separator:tab', '#html:true', '#notetype:Einfach', `#deck:Brett & Blatt::${name}`, '#columns:guid\tStapel\tVorderseite\tRückseite\tTags', '#guid column:1', '#deck column:2', '#tags column:5', `#bub paket:{"id":"${ordner}-kl7-01-paare"}`, `bub:${ordner}:kl7-01:p-a\tBrett & Blatt::${name}::Probe\teins\tzwei\tfach::${ordner} klasse::7 niveau::e`, ''].join('\n');
+      const [entry, ...rest] = topicEntries([source(`bub:${ordner}/kl7/01-probe/paare`, text)], {});
+      expect(rest).toEqual([]);
+      expect(entry, ordner).toMatchObject({ subject: name, grade: '7', topic: 'Probe' });
+    }
+  });
+
   it('zeigt die Physik-Pakete unter Physik mit Klasse (#1862)', () => {
     const entries = topicEntries(PHYSIK, {});
     expect(entries.length).toBeGreaterThan(50);
@@ -57,7 +69,7 @@ describe('Lernen-Hub (#794)', () => {
 
   it('sagt, ob ein Stapel zu einem Spiel passt und was fehlt', () => {
     const ladder: GameLearn = { kinds: ['choice'], min: 15 };
-    const derived = { pair: 8, choice: 8, cloze: 0, estimate: 0, event: 0, term: 0, profile: 0, poll: 0, task: 0, hotspot: 0 };
+    const derived = { pair: 8, choice: 8, cloze: 0, estimate: 0, event: 0, term: 0, profile: 0, poll: 0, task: 0, hotspot: 0, sentence: 0 };
     expect(fitText(gameFit(ladder, derived))).toBe('braucht 15 Auswahlfragen, hat 8');
     expect(gameFit({ kinds: ['choice'], min: 5 }, derived)).toEqual({ fits: true, kind: 'choice', count: 8 });
     expect(fitText(gameFit({ kinds: ['choice'], min: 5 }, derived))).toBe('passt: 8 Auswahlfragen');

@@ -5,6 +5,7 @@ import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
 import { LearnPicker } from './LearnPicker';
 import { AnswerInput } from '../answerTools/AnswerInput';
+import { SentenceReview } from '../answerTools/satz/SentenceReview';
 import { speakUiSequence, speakUiTask, speechMode } from '../speech';
 
 /*
@@ -61,7 +62,7 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
         </div>
         {question.image && !toolDrawsImage(question.tool) && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
-        <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} form={question.form} hint={question.hint} giveUp />
+        <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} numeric={question.numeric} tool={question.tool} form={question.form} hint={question.hint} giveUp />
         {footer}
       </section>
     );
@@ -133,6 +134,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
                 {quizTrapOf(last) ? <> Das sieht nach diesem Fehler aus: {errorRuleLabel(quizTrapOf(last)!)}.</> : null}
               </>
             )}
+            {view.quiz.typed && <SentenceReview spec={last.question.tool} correct={last.question.options[last.question.correct] ?? ''} />}
             {last.question.info ? <> {math(last.question.info)}</> : null}
             {speechMode() !== 'off' && (
               <button

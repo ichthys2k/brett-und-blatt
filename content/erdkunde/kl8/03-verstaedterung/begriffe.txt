@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"erdkunde-kl8-03-begriffe","name":"Erdkunde Klasse 8 – Verstädterung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-03:b-verstaedterung	Brett & Blatt::Erdkunde::Verstädterung	Verstädterung	Vorgang, bei dem ein immer größerer Teil der Bevölkerung in dicht bebauten Siedlungen statt auf dem Land lebt.	Stadt<br>Land<br>wachsen<br>Zuzug<br>Bevölkerung	Seit etwa 2007 ist weltweit die Hälfte überschritten		Urbanisierung	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-grad	Brett & Blatt::Erdkunde::Verstädterung	Verstädterungsgrad	Anteil der Einwohner eines Gebiets, die nicht ländlich wohnen, meist in Prozent angegeben.	Stadt<br>Prozent<br>Anteil<br>Land<br>Bevölkerung	Ein Wert von 80 % heißt: acht von zehn		Urbanisierungsgrad	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:b-megacity	Brett & Blatt::Erdkunde::Verstädterung	Megacity	Riesiger Ballungsraum mit mindestens zehn Millionen Menschen.	Stadt<br>Millionen<br>groß<br>Tokio<br>Einwohner	Die erste Silbe bedeutet „sehr groß“		Megastadt	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-agglo	Brett & Blatt::Erdkunde::Verstädterung	Agglomeration	Dicht bebautes Gebiet aus einer Kernstadt und ihrem eng verflochtenen Umland.	Ballung<br>Umland<br>Vorort<br>dicht<br>Kern	Man sagt auch Ballungsraum		Ballungsraum<br>Verdichtungsraum	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:b-landflucht	Brett & Blatt::Erdkunde::Verstädterung	Landflucht	Starkes Abwandern aus Dörfern in die Zentren, weil dort bessere Chancen erwartet werden.	Dorf<br>Stadt<br>wegziehen<br>Bauern<br>Abwanderung	Besonders junge Leute packen ihre Sachen			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-push	Brett & Blatt::Erdkunde::Verstädterung	Push-Faktor	Grund am Herkunftsort, der Menschen zum Fortgehen drängt, etwa Armut oder Dürre.	drücken<br>Heimat<br>weg<br>Armut<br>Dürre	Englisch für „schieben“		Schubfaktor<br>Abstoßungsfaktor	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-pull	Brett & Blatt::Erdkunde::Verstädterung	Pull-Faktor	Anreiz am Zielort, der Zuwanderer anlockt, etwa Arbeit oder Schulen.	ziehen<br>anlocken<br>Ziel<br>Arbeit<br>Hoffnung	Englisch für „ziehen“		Zugfaktor<br>Anziehungsfaktor	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-slum	Brett & Blatt::Erdkunde::Verstädterung	Armutsviertel	Gebiet mit einfachsten Behausungen und mangelhafter Versorgung, in dem Menschen mit sehr wenig Einkommen wohnen.	Slum<br>Favela<br>Hütten<br>Elend<br>Quartier	In Brasilien heißt so ein Gebiet Favela		Slum<br>Elendsviertel<br>Marginalsiedlung	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-smog	Brett & Blatt::Erdkunde::Verstädterung	Smog	Dunstglocke aus Abgasen und Ruß über einer Großstadt, die das Atmen erschwert.	Luft<br>Abgase<br>Nebel<br>Rauch<br>Auto	Das Wort mischt die englischen Wörter für Rauch und Nebel			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-informell	Brett & Blatt::Erdkunde::Verstädterung	Informeller Sektor	Bereich der Wirtschaft mit nicht angemeldeten Tätigkeiten ohne Vertrag und Absicherung.	Schwarzarbeit<br>Straßenverkauf<br>Vertrag<br>Steuer<br>Gelegenheitsjob	Straßenhändler gehören oft dazu		Schattenwirtschaft	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-03:b-wohnungsnot	Brett & Blatt::Erdkunde::Verstädterung	Wohnungsnot	Lage, in der viel mehr Menschen eine bezahlbare Unterkunft suchen, als angeboten werden.	Miete<br>Haus<br>knapp<br>teuer<br>Unterkunft	Eine Folge von raschem Zuzug		Wohnungsmangel	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:b-flaechenbedarf	Brett & Blatt::Erdkunde::Verstädterung	Flächenbedarf	Menge an Boden, die für Wohnen, Verkehr und Betriebe benötigt wird.	Platz<br>Boden<br>Grundstück<br>Hektar<br>bebauen	Wird oft in Hektar angegeben			fach::erdkunde klasse::8 niveau::e

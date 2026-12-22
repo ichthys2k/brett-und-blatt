@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl6-03-merkkaesten","name":"Biologie Klasse 6 – Pubertät und Fortpflanzung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-03:mk-veraenderung	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	In der {{c1::Pubertät}} wird der Körper fortpflanzungsfähig, und auch die {{c2::Gefühle::Körperteile oder Gefühle?}} verändern sich.	Erwachsenwerden	Manchmal ist man ohne erkennbaren Grund gereizt oder traurig.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:mk-hormone	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Botenstoffe, die man {{c1::Hormone}} nennt, lösen die Veränderungen aus. Sie werden mit dem {{c2::Blut}} im Körper verteilt.	Steuerung der Reifung	Östrogene aus den Eierstöcken lassen zum Beispiel die Brust wachsen.			fach::biologie klasse::6 niveau::e
+bub:biologie:kl6-03:mk-keimzellen	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Die weiblichen Keimzellen heißen {{c1::Eizellen}}, die männlichen heißen {{c2::Spermien}}.	Keimzellen	Beide tragen je die Hälfte der Erbinformation für ein Kind.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:mk-zyklus	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Beim Eisprung verlässt eine reife Eizelle den {{c1::Eierstock}}. Ohne Befruchtung wird später die {{c2::Schleimhaut}} der Gebärmutter abgestoßen.	Der Menstruationszyklus	Ein Zyklus dauert oft etwa vier Wochen, kann aber kürzer oder länger sein.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:mk-befruchtung	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Bei der Befruchtung verschmelzen die {{c1::Zellkerne::welche Teile?}} von Eizelle und Spermium. Beim Menschen geschieht das meist im {{c2::Eileiter}}.	Wie ein Kind entsteht	Aus der befruchteten Eizelle entsteht durch viele Teilungen ein Kind.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:mk-versorgung	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Das Ungeborene erhält über die {{c1::Nabelschnur}} Sauerstoff und Nährstoffe aus der {{c2::Plazenta}}.	Versorgung im Mutterleib	Kohlenstoffdioxid und Abfallstoffe gehen den umgekehrten Weg.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:mk-geburt	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Bei der Geburt zieht sich die Gebärmutter in {{c1::Wehen}} zusammen. Danach wird die {{c2::Nabelschnur}} durchtrennt.	Die Geburt	Kurz darauf wird auch die Plazenta als Nachgeburt ausgestoßen.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-03:mk-hygiene	Brett & Blatt::Biologie::Pubertät und Fortpflanzung	Die äußeren Geschlechtsorgane wäscht man täglich mit {{c1::Wasser}}. Binden und Tampons werden regelmäßig {{c2::gewechselt}}.	Körperpflege	Frische Unterwäsche jeden Tag gehört ebenfalls dazu.			fach::biologie klasse::6 niveau::g niveau::m niveau::e

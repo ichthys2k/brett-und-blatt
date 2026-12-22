@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl9-03-ereignisse","name":"Geschichte Klasse 9 – Ideologie und Machtübernahme (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-03:e-programm	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Die Partei Hitlers gibt sich den Namen NSDAP und verkündet ein Programm mit 25 Punkten	1920		Der Weg in die NS-Diktatur	Das Programm von 1920 forderte unter anderem, Juden das Bürgerrecht zu verweigern.		fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-putsch	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Hitler versucht in München vergeblich, die Regierung mit Gewalt zu stürzen	1923		Der Weg in die NS-Diktatur	Der Putsch im November 1923 scheiterte. Danach setzte Hitler darauf, die Macht über Wahlen zu gewinnen.		fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-buch	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Der erste Band von Hitlers Buch „Mein Kampf“ erscheint	1925		Der Weg in die NS-Diktatur	Schon 1925 standen darin Judenhass und Eroberungspläne offen zu lesen.		fach::geschichte klasse::9 niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-wahl30	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Die NSDAP wird bei der Reichstagswahl überraschend zweitstärkste Partei	1930		Der Weg in die NS-Diktatur	Im September 1930, in der Wirtschaftskrise, stieg ihr Anteil auf rund 18 Prozent.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-wahl32	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Die NSDAP wird erstmals stärkste Partei im Reichstag	1932		Der Weg in die NS-Diktatur	Im Juli 1932 erhielt sie rund 37 Prozent, aber keine Mehrheit.		fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-kanzler	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Hindenburg ernennt Hitler zum Reichskanzler	1933		Der Weg in die NS-Diktatur	Am 30. Januar 1933 begann damit der Weg in die Diktatur.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-brand	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Nach dem Reichstagsbrand werden wichtige Grundrechte außer Kraft gesetzt	1933		Der Weg in die NS-Diktatur	Die Verordnung vom 28. Februar 1933 galt bis zum Ende der Diktatur.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-gesetz	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Der Reichstag beschließt das Ermächtigungsgesetz	1933		Der Weg in die NS-Diktatur	Am 23. März 1933 gab das Parlament seine wichtigste Aufgabe an die Regierung ab.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-parteien	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Die NSDAP wird durch Gesetz zur einzigen erlaubten Partei	1933		Der Weg in die NS-Diktatur	Das Gesetz vom 14. Juli 1933 machte Deutschland zum Einparteienstaat.		fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-roehm	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Hitler lässt die Führung der SA ermorden	1934		Der Weg in die NS-Diktatur	Die Morde begannen am 30. Juni 1934. Die Reichswehr nahm sie hin.		fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-03:e-staatsoberhaupt	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Nach dem Tod Hindenburgs übernimmt Hitler auch die Befugnisse des Reichspräsidenten	1934		Der Weg in die NS-Diktatur	Seit August 1934 nannte er sich „Führer und Reichskanzler“.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl9-04-merkkaesten","name":"Biologie Klasse 9 – Hormone, Sucht und Stress (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-04:mk-hormone	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Hormone sind {{c1::Botenstoffe}}, die von Drüsen abgegeben und mit dem {{c2::Blut}} im Körper verteilt werden.	Signale im Körper	Ein Hormon der Schilddrüse erreicht so auch Zellen in den Füßen.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:mk-rezeptor	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Ein Hormon wirkt nur auf Zellen, die dafür passende {{c1::Rezeptoren}} besitzen.	Gezielte Wirkung	Das Bild von Schlüssel und Schloss beschreibt diese Passung.			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-04:mk-blutzucker	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Insulin {{c1::senkt::Richtung?}} den Blutzuckerspiegel, sein Gegenspieler heißt {{c2::Glucagon}}.	Zwei Hormone, ein Wert	Nach dem Essen überwiegt Insulin, beim Fasten das andere Hormon.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:mk-rueckkopplung	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Bremst das Ergebnis eines Vorgangs diesen Vorgang, spricht man von {{c1::negativer::Vorzeichen}} Rückkopplung.	Regelung im Körper	Sinkt der Blutzucker, lässt die Ausschüttung von Insulin nach.			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-04:mk-diabetes	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Beim Diabetes Typ {{c1::1::Zahl}} fehlt Insulin, weil die Abwehr die bildenden Zellen zerstört hat.	Zwei Formen	Bei der anderen Form sprechen die Körperzellen schlechter auf das Hormon an.			fach::biologie klasse::9 niveau::e
+bub:biologie:kl9-04:mk-sucht	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Sucht ist eine {{c1::Krankheit::keine Charakterschwäche, sondern …}}, bei der die betroffene Person die {{c2::Kontrolle}} über den Konsum oder das Verhalten verliert.	Abhängigkeit verstehen	Beratungsstellen helfen Betroffenen und Angehörigen, auch anonym.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-04:mk-belohnung	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Im {{c1::Belohnungssystem}} des Gehirns ist der Botenstoff {{c2::Dopamin}} wichtig.	Warum wir etwas wiederholen wollen	Auch ein gelungenes Tor oder Lob kann diese Schaltkreise ansprechen.			fach::biologie klasse::9 niveau::e
+bub:biologie:kl9-04:mk-kurzstress	Brett & Blatt::Biologie::Hormone, Sucht und Stress	Bei plötzlichem Stress sorgt das Hormon {{c1::Adrenalin}} dafür, dass der Herzschlag {{c2::schneller::Tempo?}} wird.	Alarm im Körper	So ist man bereit, rasch zu handeln.			fach::biologie klasse::9 niveau::g niveau::m niveau::e

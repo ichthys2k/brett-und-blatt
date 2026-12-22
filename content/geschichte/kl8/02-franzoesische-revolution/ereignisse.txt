@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl8-02-ereignisse","name":"Geschichte Klasse 8 – Französische Revolution (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-02:e-generalstaende	Brett & Blatt::Geschichte::Französische Revolution	Ludwig XVI. eröffnet in Versailles die Versammlung der Generalstände	1789		Französische Revolution	Am 5. Mai 1789 kamen die Vertreter der drei Stände erstmals seit 1614 wieder zusammen.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-02:e-bastille	Brett & Blatt::Geschichte::Französische Revolution	Menschen in Paris stürmen die Bastille	1789		Französische Revolution	Der 14. Juli 1789 wurde zum Zeichen für den Sturz der alten Ordnung.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:e-rechte	Brett & Blatt::Geschichte::Französische Revolution	Die Nationalversammlung verkündet die Erklärung der Menschen- und Bürgerrechte	1789		Französische Revolution	Die Erklärung vom August 1789 nennt Freiheit und Rechtsgleichheit.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:e-verfassung	Brett & Blatt::Geschichte::Französische Revolution	Frankreich erhält seine erste geschriebene Verfassung	1791		Französische Revolution	1791 wurde Frankreich damit zur konstitutionellen Monarchie.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:e-republik	Brett & Blatt::Geschichte::Französische Revolution	Das Königtum wird abgeschafft und Frankreich wird Republik	1792		Französische Revolution	Der Nationalkonvent beschloss dies im September 1792.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-02:e-hinrichtung	Brett & Blatt::Geschichte::Französische Revolution	Ludwig XVI. wird in Paris hingerichtet	1793		Französische Revolution	Im Januar 1793 starb der abgesetzte König, nachdem der Konvent ihn verurteilt hatte.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-02:e-sklaverei	Brett & Blatt::Geschichte::Französische Revolution	Der Nationalkonvent schafft die Sklaverei in den französischen Kolonien ab	1794		Französische Revolution	Der Beschluss von 1794 wurde 1802 unter Napoleon wieder rückgängig gemacht.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-02:e-sturz	Brett & Blatt::Geschichte::Französische Revolution	Robespierre wird gestürzt und die Schreckensherrschaft endet	1794		Französische Revolution	Im Juli 1794 wandte sich der Konvent gegen ihn.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-02:e-direktorium	Brett & Blatt::Geschichte::Französische Revolution	Ein Direktorium aus fünf Männern übernimmt die Regierung	1795		Französische Revolution	Ab 1795 regierte das Direktorium. Gewählt wurde wieder nach Besitz.		fach::geschichte klasse::8 niveau::e

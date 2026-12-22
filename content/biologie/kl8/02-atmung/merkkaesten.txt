@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl8-02-merkkaesten","name":"Biologie Klasse 8 – Atmung und Lunge (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-02:mk-atemweg	Brett & Blatt::Biologie::Atmung	Die Luft strömt durch Nase und Rachen in den {{c1::Kehlkopf}} und weiter durch die {{c2::Luftröhre}} in die Bronchien.	Der Weg der Atemluft	Beim Einatmen an einem kalten Tag wird die Luft schon in der Nase erwärmt.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:mk-gasaustausch	Brett & Blatt::Biologie::Atmung	In den {{c1::Lungenbläschen}} geht Sauerstoff ins Blut über, und {{c2::Kohlenstoffdioxid}} tritt in die Atemluft.	Tausch in der Lunge	Deshalb ist die ausgeatmete Luft anders zusammengesetzt als die eingeatmete.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:mk-oberflaeche	Brett & Blatt::Biologie::Atmung	Viele kleine Bläschen und eine sehr {{c1::dünne::dicke oder dünne?}} Wand ermöglichen einen schnellen Austausch, weil die {{c2::Oberfläche}} riesig ist.	Gute Bedingungen für den Austausch	Auch Darmzotten vergrößern so die Fläche für die Aufnahme.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:mk-zwerchfell	Brett & Blatt::Biologie::Atmung	Beim Einatmen zieht sich das Zwerchfell zusammen und {{c1::senkt::hebt oder senkt?}} sich; der Brustraum wird {{c2::größer::größer oder kleiner?}}.	Atembewegung	Beim ruhigen Ausatmen erschlafft der Muskel wieder.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:mk-flimmer	Brett & Blatt::Biologie::Atmung	Schleim und {{c1::Flimmerhärchen}} halten die Atemwege sauber. Tabakrauch {{c2::lähmt::fördert oder lähmt?}} sie.	Reinigung der Atemwege	Raucherhusten zeigt, dass die Selbstreinigung gestört ist.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:mk-blutdruck	Brett & Blatt::Biologie::Atmung	Beim Blutdruck nennt man zuerst den {{c1::oberen::oberen oder unteren?}} Wert, der beim Zusammenziehen des Herzens entsteht. Die Einheit heißt {{c2::mmHg}}.	Blutdruck lesen	Werte um 120/80 gelten bei Erwachsenen in Ruhe als normal.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:mk-krankheit	Brett & Blatt::Biologie::Atmung	Bei {{c1::Asthma}} verengen sich die Bronchien anfallsweise, bei einer {{c2::Bronchitis}} sind sie entzündet.	Atemwegserkrankungen	Beide erschweren das Atmen, haben aber verschiedene Ursachen.			fach::biologie klasse::8 niveau::g niveau::m niveau::e

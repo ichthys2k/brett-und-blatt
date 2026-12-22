@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl10-03-merkkaesten","name":"Biologie Klasse 10 – DNA, Mutationen und Gentechnik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-03:mk-nukleotid	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Ein Nukleotid besteht aus {{c1::Phosphat}}, dem Zucker {{c2::Desoxyribose}} und einer {{c3::Base}}.	Bausteine der DNA	Viele Millionen solcher Bausteine bilden einen langen Strang.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:mk-paarung	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	In der DNA paart Adenin immer mit {{c1::Thymin}} und Cytosin immer mit {{c2::Guanin}}.	Wer passt zu wem?	Steht auf einem Strang A-G-C, so steht gegenüber T-C-G.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:mk-replikation	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Bei der Verdopplung trennen sich die beiden Stränge, und jeder dient als {{c1::Vorlage}} für einen {{c2::neuen}} Strang.	Aus eins mach zwei	So hat jedes neue Molekül eine alte und eine neue Hälfte.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-03:mk-mutation	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Eine dauerhafte Veränderung des Erbguts heißt {{c1::Mutation}}; an Kinder kann sie nur weitergegeben werden, wenn sie in den {{c2::Keimzellen}} liegt.	Veränderungen im Erbgut	Ein Sonnenbrand kann Hautzellen verändern, die Kinder erben das aber nicht.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:mk-ursachen	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Strahlung und manche chemischen Stoffe können die Häufigkeit von Mutationen {{c1::erhöhen::erhöhen oder senken?}}.	Einflüsse von außen	Sonnenschutz hilft, die Hautzellen vor UV-Strahlen zu schützen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:mk-t21	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Bei der Trisomie 21 ist das Chromosom 21 {{c1::dreimal::wie oft?}} vorhanden, meist hat jede Körperzelle dann {{c2::47::Zahl}} Chromosomen.	Down-Syndrom	Menschen mit Trisomie 21 sind sehr verschieden und entwickeln sich jeweils auf ihre Weise.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:mk-insulin	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Für die Herstellung von Insulin baut man das menschliche Gen in {{c1::Bakterien::welche Lebewesen? (Mehrzahl)}} oder Hefen ein.	Medikamente aus dem Tank	In großen Behältern vermehren sich die Zellen und bilden den Wirkstoff.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:mk-abwaegen	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Gentechnik in der Landwirtschaft hat {{c1::Chancen::C …}} wie widerstandsfähigere Pflanzen, aber auch {{c2::Risiken::R …}} wie die Ausbreitung der neuen Gene.	Beide Seiten abwägen	Wie man beides gewichtet, wird in der Gesellschaft unterschiedlich beurteilt.			fach::biologie klasse::10 niveau::m niveau::e

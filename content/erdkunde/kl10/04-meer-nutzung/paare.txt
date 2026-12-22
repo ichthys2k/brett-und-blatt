@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl10-04-paare","name":"Erdkunde Klasse 10 – Nutzung und Gefährdung der Meere (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-04:p-grundschleppnetz	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Grundschleppnetz	Zerstört Lebensräume am Meeresboden	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-langleine	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Langleine	Viele Haken an einer sehr langen Schnur	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-ringwade	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Ringwadennetz	Umschließt ganze Schwärme im Kreis	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-maschen	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Größere Maschen	Jungfische können entkommen	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-lachs	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Lachszucht	Netzkäfige in kalten Fjorden	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-garnelen	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Garnelenteiche	Rodung von Mangroven an Tropenküsten	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-muschelzucht	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Muschelzucht	Tiere ohne Zufüttern	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-algen	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Algenfarm	Anbau von Seetang an Leinen	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-knollen	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Manganknollen	Metalle vom Grund der Tiefsee	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-sand	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Sandabbau vor der Küste	Baustoff aus dem Meeresboden	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-gezeiten	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Gezeitenkraftwerk	Strom aus Ebbe und Flut	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-plattform	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Bohrplattform	Förderung von Erdöl und Erdgas	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-anker	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Ankern im Seegras	Reißt Lücken in Unterwasserwiesen	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-duenen	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Trampelpfade in Dünen	Wind kann den Sand forttragen	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:p-klaer	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Kläranlagen an Urlaubsorten	Weniger Nährstoffe und Keime im Meer	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e

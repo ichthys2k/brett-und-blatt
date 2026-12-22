@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl5-01-paare","name":"Erdkunde Klasse 5 – Erde im All, Tag und Nacht (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-01:p-sonne	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Sonne	Stern im Zentrum	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-erde	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Erde	Dritter Planet	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-mond	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Mond	Begleiter der Erde	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-rot	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Folge der Erdrotation	Tag und Nacht wechseln sich ab	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-umlauf	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Dauer eines Erdumlaufs	Ein Jahr	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-drehung	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Dauer einer Erddrehung	Rund 24 Stunden	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-mondlauf	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Mond einmal um die Erde	Rund 27 Tage	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-vollzu	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Von Vollmond zu Vollmond	Rund 29,5 Tage	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:p-schalt	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Schaltjahr	366 Tage	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-normal	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Gewöhnliches Jahr	365 Tage	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-voll	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Vollmond	Ganz beleuchtete Scheibe	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-neu	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Neumond	Für uns unsichtbar	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-dreh	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Drehrichtung der Erde	Von Westen nach Osten	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-sichel	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Mondsichel	Nur ein schmaler Rand leuchtet	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-achse	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Erdachse	Linie von Pol zu Pol	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:p-rev	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Erdrevolution	Lauf der Erde um die Sonne	fach::erdkunde klasse::5 niveau::e

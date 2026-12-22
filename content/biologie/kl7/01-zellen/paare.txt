@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl7-01-paare","name":"Biologie Klasse 7 – Zellen und Mikroskop (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-01:p-okular	Brett & Blatt::Biologie::Zellen und Mikroskop	Okular	Linse am Auge	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-objektiv	Brett & Blatt::Biologie::Zellen und Mikroskop	Objektiv	Linse nah am Präparat	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-objekttisch	Brett & Blatt::Biologie::Zellen und Mikroskop	Objekttisch	Ablage für den Objektträger	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-grobtrieb	Brett & Blatt::Biologie::Zellen und Mikroskop	Grobtrieb	Große Höhenverstellung zum Suchen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-feintrieb	Brett & Blatt::Biologie::Zellen und Mikroskop	Feintrieb	Genaues Scharfstellen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-blende	Brett & Blatt::Biologie::Zellen und Mikroskop	Blende	Regelt die Lichtmenge	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-zellkern	Brett & Blatt::Biologie::Zellen und Mikroskop	Zellkern	Steuerung und Erbinformation	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-zellwand	Brett & Blatt::Biologie::Zellen und Mikroskop	Zellwand	Fester Halt bei Pflanzen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-membran	Brett & Blatt::Biologie::Zellen und Mikroskop	Zellmembran	Dünne Grenze für den Stoffaustausch	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-chloroplast	Brett & Blatt::Biologie::Zellen und Mikroskop	Chloroplast	Fotosynthese	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:p-vakuole	Brett & Blatt::Biologie::Zellen und Mikroskop	Vakuole	Zellsaft und Druck	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-01:p-mitochondrium	Brett & Blatt::Biologie::Zellen und Mikroskop	Mitochondrium	Zellatmung	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-01:p-wurzelhaar	Brett & Blatt::Biologie::Zellen und Mikroskop	Wurzelhaarzelle	Aufnahme von Wasser aus dem Boden	fach::biologie klasse::7 niveau::e
+bub:biologie:kl7-01:p-nervenzelle	Brett & Blatt::Biologie::Zellen und Mikroskop	Nervenzelle	Weiterleiten von Signalen	fach::biologie klasse::7 niveau::e
+bub:biologie:kl7-01:p-muskelzelle	Brett & Blatt::Biologie::Zellen und Mikroskop	Muskelzelle	Zusammenziehen und Bewegen	fach::biologie klasse::7 niveau::e
+bub:biologie:kl7-01:p-schliesszelle	Brett & Blatt::Biologie::Zellen und Mikroskop	Schließzellen	Öffnen und Schließen von Poren im Blatt	fach::biologie klasse::7 niveau::e

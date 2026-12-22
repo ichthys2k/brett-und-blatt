@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl8-06-merkkaesten","name":"Geschichte Klasse 8 – Industrialisierung und Soziale Frage (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-06:mk-beginn	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Die Industrialisierung begann ab etwa 1760 in {{c1::England}} und griff später auf den Kontinent über.	Wo alles anfing	Zuerst veränderte die Herstellung von Baumwollstoffen das Leben.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:mk-dampf	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Die {{c1::Dampfmaschine}} machte Fabriken unabhängig von Wind und {{c2::Wasser::Antrieb am Bach}}.	Eine neue Kraftquelle	Statt am Bach konnte man Werke nun auch nahe bei Kohlegruben bauen.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:mk-bahn	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Die erste deutsche Eisenbahn fuhr 1835 zwischen {{c1::Nürnberg}} und {{c2::Fürth}}.	Die erste Fahrt	Die Lokomotive hieß „Adler“.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:mk-frage	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Die Probleme der Arbeiterfamilien wie niedrige Löhne und lange Arbeitszeiten nennt man die {{c1::Soziale Frage}}.	Eine drängende Aufgabe	Staat, Kirchen, Unternehmer und Arbeiter suchten darauf verschiedene Antworten.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:mk-streik	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Arbeiter schlossen sich zu {{c1::Gewerkschaften}} zusammen und setzten den {{c2::Streik}} als Druckmittel ein.	Gemeinsam stärker	Ein einzelner Arbeiter konnte leicht entlassen werden, viele zusammen nicht.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:mk-manifest	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Karl Marx und Friedrich Engels veröffentlichten 1848 das {{c1::Kommunistische Manifest}}.	Eine Schrift von 1848	Darin riefen sie die Arbeiter aller Länder zum Zusammenschluss auf.			fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:mk-versicherung	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Unter Bismarck entstanden 1883 die {{c1::Kranken}}versicherung und 1884 die {{c2::Unfall}}versicherung.	Schutz per Gesetz	1889 folgte die Absicherung für Alter und Invalidität.			fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:mk-liberal	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Der Wirtschaftsliberalismus setzt auf den freien {{c1::Markt}}, in dem {{c2::Angebot::was Verkäufer bereitstellen}} und Nachfrage den Preis bestimmen.	Freies Wirtschaften	Der Staat soll dabei möglichst wenig eingreifen.			fach::geschichte klasse::8 niveau::e

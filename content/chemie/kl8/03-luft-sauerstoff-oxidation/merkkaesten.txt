@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl8-03-merkkaesten","name":"Chemie Klasse 8 – Luft, Verbrennung und Oxide (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-03:mk-luft-anteile	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Trockene Luft besteht zu etwa 78 % aus {{c1::Stickstoff}} und zu etwa 21 % aus {{c2::Sauerstoff}}.	Woraus die Luft besteht	Von 100 Litern Luft sind rund 21 Liter das Gas, das wir zum Atmen brauchen.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:mk-rest	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Knapp 1 % der Luft sind {{c1::Edelgase}}, vor allem Argon. Das Gas {{c2::Kohlenstoffdioxid}} macht nur etwa 0,04 % aus.	Die kleinen Anteile	Auch kleine Anteile können große Wirkung haben.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:mk-oxidation	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Verbindet sich ein Stoff mit Sauerstoff, nennt man das {{c1::Oxidation}}. Der entstandene Stoff heißt {{c2::Oxid}}.	Zwei wichtige Fachwörter	Aus Magnesium und Sauerstoff wird Magnesiumoxid.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:mk-metalle	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Beim Erhitzen an der Luft wird ein Metall durch Bildung eines Metalloxids {{c1::schwerer::leichter oder schwerer?}}, weil {{c2::Sauerstoff}} hinzukommt.	Metalle an der Luft	Ein ausgeglühtes Knäuel Eisenwolle wiegt mehr als vorher.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:mk-nichtmetalle	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Verbrennt Schwefel, entsteht das Gas {{c1::Schwefeldioxid}}. Aus Kohlenstoff entsteht mit genug Luft {{c2::Kohlenstoffdioxid}}.	Nichtmetalle verbrennen	Holzkohle glüht im Grill und bildet dabei ein unsichtbares Gas.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:mk-glimmspan	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Sauerstoff weist man mit der {{c1::Glimmspanprobe}} nach: Der Span {{c2::flammt auf::erlischt oder flammt auf?}}.	Nachweis mit einem Holzstäbchen	Man hält den nur noch glimmenden Span in das Gefäß.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:mk-kalkwasser	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Kohlenstoffdioxid erkennt man daran, dass klares {{c1::Kalkwasser}} {{c2::trüb / milchig}} wird.	Nachweis eines Verbrennungsgases	Auch ausgeatmete Luft zeigt diese Wirkung.			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-03:mk-klima	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Durch das Verbrennen fossiler Brennstoffe steigt der Anteil von {{c1::Kohlenstoffdioxid}} in der Luft. Das verstärkt den {{c2::Treibhauseffekt}}.	Kohlenstoffdioxid und Klima	Seit der Industrialisierung ist der Gehalt um etwa die Hälfte gestiegen.			fach::chemie klasse::8 niveau::g niveau::m niveau::e

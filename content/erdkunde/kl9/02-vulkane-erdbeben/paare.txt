@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl9-02-paare","name":"Erdkunde Klasse 9 – Vulkane, Erdbeben und Tsunami (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-02:p-magma	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Magma	Gesteinsschmelze im Erdinneren	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-glutwolke	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	pyroklastischer Strom	rasende Wolke aus heißem Gas und Asche	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-02:p-schlot	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Schlot	Aufstiegskanal im Vulkan	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-magmakammer	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Magmakammer	Speicher der Schmelze in der Tiefe	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-vesuv	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Vesuv	Vulkan bei Neapel	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-aetna	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Ätna	Vulkan auf Sizilien	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-fuji	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Fuji	höchster Berg Japans	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-kilauea	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Kīlauea	Schildvulkan auf Hawaii	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-02:p-eyja	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Eyjafjallajökull	Vulkan auf Island unter einem Gletscher	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-02:p-seismologie	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Seismologie	Wissenschaft von den Erdbeben	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-02:p-vulkanologie	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	Vulkanologie	Wissenschaft von den Vulkanen	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-02:p-zaeh	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	zähflüssige Lava	steiler Kegel	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-duenn	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	dünnflüssige Lava	flacher Schild	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-02:p-pwelle	Brett & Blatt::Erdkunde::Vulkane, Erdbeben und Tsunami	P-Welle	schnellste Erdbebenwelle	fach::erdkunde klasse::9 niveau::e

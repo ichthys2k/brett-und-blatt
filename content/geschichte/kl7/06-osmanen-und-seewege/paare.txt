@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl7-06-paare","name":"Geschichte Klasse 7 – Osmanisches Reich und Seeweg nach Indien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-06:p-osman	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Osman I.	Gründer der osmanischen Herrscherfamilie	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-mehmed	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Mehmed II.	Eroberer Konstantinopels	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-suleyman	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Süleyman I.	Sultan beim ersten Angriff auf Wien	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-selim	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Selim I.	Eroberer Ägyptens	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:p-sinan	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Sinan	Berühmter Baumeister der Sultane	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-06:p-hagia	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Hagia Sophia	Große Kirche, die zur Moschee wurde	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-heinrich	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Heinrich der Seefahrer	Förderer der Fahrten an Afrikas Küste	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-dias	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Bartolomeu Dias	Erste Umrundung der Südspitze Afrikas	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-gama	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Vasco da Gama	Erste Fahrt um Afrika bis Indien	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-lissabon	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Lissabon	Ausgangshafen der portugiesischen Flotten	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-kalikut	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Kalikut	Landeplatz in Indien 1498	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:p-goa	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Goa	Portugals Hauptstützpunkt in Indien	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:p-pfeffer	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Pfeffer	Begehrte scharfe Körner aus Indien	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-kap	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Kap der Guten Hoffnung	Landspitze im Süden Afrikas	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:p-venedig	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Venedig	Italienische Handelsstadt mit Geschäften im Orient	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:p-tulpe	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Tulpe	Blume, die aus dem Osmanenreich in Europas Gärten kam	fach::geschichte klasse::7 niveau::e

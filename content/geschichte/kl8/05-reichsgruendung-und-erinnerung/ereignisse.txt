@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl8-05-ereignisse","name":"Geschichte Klasse 8 – Reichsgründung und Erinnerung (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-05:e-daenemark	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Preußen und Österreich führen Krieg gegen Dänemark	1864		Weg zur Reichsgründung	1864 begann die Reihe der drei Einigungskriege. Es ging um die Herzogtümer Schleswig und Holstein.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:e-oesterreich	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Preußen besiegt Österreich bei Königgrätz	1866		Weg zur Reichsgründung	1866 entschied diese Schlacht den Machtkampf um die Führung in Deutschland.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:e-nordbund	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Der Norddeutsche Bund erhält seine Verfassung	1867		Weg zur Reichsgründung	1867 schloss Preußen die Staaten nördlich des Mains zu einem Bundesstaat zusammen.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:e-sedan	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Napoleon III. gerät nach der Schlacht bei Sedan in Gefangenschaft	1870		Weg zur Reichsgründung	1870 war dieser Sieg der Wendepunkt im Krieg. Später erinnerte der Sedantag daran.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:e-proklamation	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	In Versailles wird Wilhelm I. zum Deutschen Kaiser ausgerufen	1871		Weg zur Reichsgründung	Am 18. Januar 1871 entstand so sichtbar das Deutsche Kaiserreich.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:e-verfassung-polen	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Polen erhält die Verfassung vom 3. Mai	1791		Kaiserreich und Erinnerung	1791 gab sich Polen eine neue Verfassung. Die Erinnerung daran blieb auch ohne eigenen Staat lebendig.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-05:e-juli14	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Frankreich erklärt den 14. Juli zum Nationalfeiertag	1880		Kaiserreich und Erinnerung	1880 machte die Dritte Republik den Tag zum Zeichen ihrer Verbundenheit mit der Revolution.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:e-wilhelm2	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Wilhelm II. wird Deutscher Kaiser	1888		Kaiserreich und Erinnerung	1888 starben Wilhelm I. und kurz darauf Friedrich III.; man spricht vom Dreikaiserjahr.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:e-bismarck-ende	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Bismarck scheidet aus dem Amt des Reichskanzlers	1890		Kaiserreich und Erinnerung	1890 drängte ihn Wilhelm II. zum Rücktritt, weil er selbst stärker regieren wollte.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:e-koepenick	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Ein falscher Hauptmann nimmt den Bürgermeister von Köpenick fest	1906		Kaiserreich und Erinnerung	1906 zeigte die Geschichte, wie viel Gehorsam eine Uniform erzeugte.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-05:e-voelkerschlacht	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	In Leipzig wird das Völkerschlachtdenkmal eingeweiht	1913		Kaiserreich und Erinnerung	1913, hundert Jahre nach der Schlacht gegen Napoleon, wurde das große Denkmal eröffnet.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:e-ende	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	Der Kaiser dankt ab und das Kaiserreich endet	1918		Kaiserreich und Erinnerung	Im November 1918 endete die Monarchie in Deutschland.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e

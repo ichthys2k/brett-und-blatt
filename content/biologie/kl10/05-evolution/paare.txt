@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl10-05-paare","name":"Biologie Klasse 10 – Evolution (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-05:p-darwin	Brett & Blatt::Biologie::Evolution	Charles Darwin	Theorie der natürlichen Auslese	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-lamarck	Brett & Blatt::Biologie::Evolution	Jean-Baptiste de Lamarck	Vererbung erworbener Eigenschaften	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-wallace	Brett & Blatt::Biologie::Evolution	Alfred Russel Wallace	Gleiche Idee wie Darwin, erdacht in Südostasien	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-archaeopteryx	Brett & Blatt::Biologie::Evolution	Archaeopteryx	Federn und Zähne zugleich	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-tiktaalik	Brett & Blatt::Biologie::Evolution	Tiktaalik	Fisch mit stützenden Flossen, nahe am Landgang	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-05:p-pakicetus	Brett & Blatt::Biologie::Evolution	Pakicetus	Früher Verwandter der Wale mit vier Beinen	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-05:p-quastenflosser	Brett & Blatt::Biologie::Evolution	Quastenflosser	Fisch, der als lebendes Fossil gilt	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-birkenspanner	Brett & Blatt::Biologie::Evolution	Birkenspanner	Tarnung auf rußigen Bäumen	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-galapagos	Brett & Blatt::Biologie::Evolution	Galapagosinseln	Finken mit verschiedenen Schnäbeln	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-giraffe	Brett & Blatt::Biologie::Evolution	Giraffenhals	Beispiel, das Lamarck und Darwin verschieden erklären	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-wurmfortsatz	Brett & Blatt::Biologie::Evolution	Wurmfortsatz	Zurückgebildeter Anhang des Blinddarms	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-maultier	Brett & Blatt::Biologie::Evolution	Maultier	Unfruchtbarer Nachkomme zweier Arten	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-bakterien	Brett & Blatt::Biologie::Evolution	Resistente Bakterien	Auslese durch Antibiotika	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:p-bernstein	Brett & Blatt::Biologie::Evolution	Bernstein	Harz, in dem Insekten erhalten blieben	fach::biologie klasse::10 niveau::m niveau::e

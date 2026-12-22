@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl5-03-paare","name":"Erdkunde Klasse 5 – Kontinente, Ozeane, Gradnetz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-03:p-afrika	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Afrika	Wüste Sahara	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-asien	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Asien	Gebirge Himalaya	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-suedamerika	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Südamerika	Fluss Amazonas	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-nordamerika	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Nordamerika	Schlucht Grand Canyon	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-australien	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Australien	roter Felsen Uluru	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-antarktis	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Antarktis	Eiswüste am Südpol	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-europa	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Europa	westlich des Urals	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-atlantik	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Atlantik	Meer zwischen Europa und Amerika	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-pazifik	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Pazifik	Meer zwischen Asien und Amerika	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-indik	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Indischer Ozean	Meer südlich von Indien	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-aequator	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Äquator	0° Breite	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-nullmeridian	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Nullmeridian	0° Länge	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-nordpol	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Nordpol	90° nördliche Breite	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-suedpol	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Südpol	90° südliche Breite	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-breitenkreis	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Breitenkreise	verlaufen gleichlaufend zum Äquator	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-03:p-laengen	Brett & Blatt::Erdkunde::Kontinente, Ozeane, Gradnetz	Längenhalbkreise	treffen sich an den Polen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e

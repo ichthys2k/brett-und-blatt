@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl9-03-paare","name":"Chemie Klasse 9 – Elektronenpaarbindung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-03:p-h-atom	Brett & Blatt::Chemie::Elektronenpaarbindung	H-Atom in einem Molekül	1 Bindung, kein freies Paar	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-c-atom	Brett & Blatt::Chemie::Elektronenpaarbindung	C-Atom in einem Molekül	4 Bindungen, kein freies Paar	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-n-atom	Brett & Blatt::Chemie::Elektronenpaarbindung	N-Atom im Ammoniak	3 Bindungen, 1 freies Paar	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-o-atom	Brett & Blatt::Chemie::Elektronenpaarbindung	O-Atom im Wasser	2 Bindungen, 2 freie Paare	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-cl-atom	Brett & Blatt::Chemie::Elektronenpaarbindung	Cl-Atom im Chlorwasserstoff	1 Bindung, 3 freie Paare	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-einfach	Brett & Blatt::Chemie::Elektronenpaarbindung	Einfachbindung	2 gemeinsame Elektronen	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-doppel	Brett & Blatt::Chemie::Elektronenpaarbindung	Doppelbindung	4 gemeinsame Elektronen	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-dreifach	Brett & Blatt::Chemie::Elektronenpaarbindung	Dreifachbindung	6 gemeinsame Elektronen	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-duett	Brett & Blatt::Chemie::Elektronenpaarbindung	Duettregel	Schale wie beim Helium	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-oktett	Brett & Blatt::Chemie::Elektronenpaarbindung	Oktettregel	8 Außenelektronen	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-summenformel	Brett & Blatt::Chemie::Elektronenpaarbindung	Summenformel	Art und Zahl der Atome	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-strukturformel	Brett & Blatt::Chemie::Elektronenpaarbindung	Strukturformel	Verknüpfung der Atome	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-03:p-kalotten	Brett & Blatt::Chemie::Elektronenpaarbindung	Kalottenmodell	Sich durchdringende Kugeln	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-03:p-kugelstab	Brett & Blatt::Chemie::Elektronenpaarbindung	Kugel-Stab-Modell	Kugeln mit Verbindungsstäben	fach::chemie klasse::9 niveau::m niveau::e

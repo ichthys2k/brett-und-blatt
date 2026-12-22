@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl8-04-paare","name":"Biologie Klasse 8 – Ökosystem untersuchen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-04:p-flechte	Brett & Blatt::Biologie::Ökosystem untersuchen	Pilz und Alge	Flechte	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:p-mykorrhiza	Brett & Blatt::Biologie::Ökosystem untersuchen	Pilz an Baumwurzeln	Mykorrhiza	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-04:p-ameise	Brett & Blatt::Biologie::Ökosystem untersuchen	Ameisen und Blattläuse	Schutz gegen zuckerhaltigen Saft	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-04:p-knoellchen	Brett & Blatt::Biologie::Ökosystem untersuchen	Klee und Knöllchenbakterien	Bindung von Luftstickstoff	fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-04:p-zecke	Brett & Blatt::Biologie::Ökosystem untersuchen	Zecke am Hund	Blutsauger auf der Haut	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:p-bandwurm	Brett & Blatt::Biologie::Ökosystem untersuchen	Bandwurm	Schmarotzer im Darm	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:p-mistel	Brett & Blatt::Biologie::Ökosystem untersuchen	Mistel auf einem Apfelbaum	Halbschmarotzer	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-04:p-steinfliege	Brett & Blatt::Biologie::Ökosystem untersuchen	Steinfliegenlarve im Bach	sauberes, sauerstoffreiches Wasser	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:p-heidelbeere	Brett & Blatt::Biologie::Ökosystem untersuchen	Heidelbeere	saurer Boden	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-04:p-mauerpfeffer	Brett & Blatt::Biologie::Ökosystem untersuchen	Scharfer Mauerpfeffer	trockener, sonniger Standort	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-04:p-dotterblume	Brett & Blatt::Biologie::Ökosystem untersuchen	Sumpfdotterblume	nasser Boden	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-04:p-roehrenwurm	Brett & Blatt::Biologie::Ökosystem untersuchen	Schlammröhrenwurm	stark verschmutztes, sauerstoffarmes Wasser	fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-04:p-algen	Brett & Blatt::Biologie::Ökosystem untersuchen	Alge im See	Produzent	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:p-wasserfloh	Brett & Blatt::Biologie::Ökosystem untersuchen	Wasserfloh, der Algen frisst	Konsument erster Ordnung	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:p-pilz	Brett & Blatt::Biologie::Ökosystem untersuchen	Schimmelpilz auf totem Laub	Destruent	fach::biologie klasse::8 niveau::g niveau::m niveau::e

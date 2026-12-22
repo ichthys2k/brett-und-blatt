@@ -13,6 +13,7 @@ import {
   zoneBoard,
   zoneBoardOfImage,
   zoneCount,
+  zoneLeaders,
   zoneShapes,
   ZONE_BOARDS,
 } from '../src';
@@ -23,7 +24,7 @@ const names = Object.keys(ZONE_BOARDS);
 
 describe('Bildtafeln', () => {
   it('es gibt die Pflanzenzelle mit sechs und die Tierzelle mit vier Zonen', () => {
-    expect(names).toEqual(['pflanzenzelle', 'tierzelle']);
+    expect(names).toEqual(expect.arrayContaining(['pflanzenzelle', 'tierzelle']));
     expect(zoneCount('pflanzenzelle')).toBe(6);
     expect(zoneCount('tierzelle')).toBe(4);
     expect(zoneCount('gibtsnicht')).toBe(0);
@@ -36,7 +37,8 @@ describe('Bildtafeln', () => {
   it.each(names)('%s: 4 bis 12 Zonen mit lückenlosen Nummern, eine Form je Nummer', (name) => {
     const shapes = zoneShapes(name);
     expect(shapes.length).toBeGreaterThanOrEqual(4);
-    expect(shapes.length).toBeLessThanOrEqual(12);
+    // Das Periodensystem (#2006) hat viele kleine Felder (`dense`).
+    expect(shapes.length).toBeLessThanOrEqual(ZONE_BOARDS[name]!.dense ? 30 : 12);
     expect(shapes.map((s) => s.n)).toEqual(shapes.map((_, i) => i + 1));
     expect(parseOcclusion(ZONE_BOARDS[name]!.occlusion)).toHaveLength(shapes.length);
     expect(ZONE_BOARDS[name]!.occlusion.match(/\{\{c\d+::/g)).toHaveLength(shapes.length);
@@ -49,7 +51,7 @@ describe('Bildtafeln', () => {
     expect(ZONE_BOARDS[name]!.body).not.toMatch(/<script|<image|href=/);
   });
 
-  it.each(names)('%s: Zonen und Anker liegen im Bild und die Anker sind bei 320 px Breite mindestens 44 px auseinander', (name) => {
+  it.each(names)('%s: Zonen und Anker liegen im Bild und die Anker sind bei 320 px Breite mindestens 44 px auseinander (dichte Tafeln 24 px)', (name) => {
     const board = ZONE_BOARDS[name]!;
     const anchors = zoneAnchors(name);
     const pixels = Object.values(anchors).map(([x, y]) => [x * 320, y * ((320 * board.h) / board.w)] as const);
@@ -60,7 +62,7 @@ describe('Bildtafeln', () => {
       expect(y).toBeLessThan(1);
     }
     for (let i = 0; i < pixels.length; i++)
-      for (let j = i + 1; j < pixels.length; j++) expect(Math.hypot(pixels[i]![0] - pixels[j]![0], pixels[i]![1] - pixels[j]![1]), `${i + 1}–${j + 1}`).toBeGreaterThanOrEqual(44);
+      for (let j = i + 1; j < pixels.length; j++) expect(Math.hypot(pixels[i]![0] - pixels[j]![0], pixels[i]![1] - pixels[j]![1]), `${i + 1}–${j + 1}`).toBeGreaterThanOrEqual(board.dense ? 24 : 44);
     for (const s of zoneShapes(name)) {
       const probe = zoneAt([s], ...(anchors[s.n] as [number, number]), 0);
       // der Anker darf außerhalb liegen (dünne Zonen), die Mitte der Form liegt immer in der Zone
@@ -108,7 +110,36 @@ describe('Bildtafeln', () => {
     expect(figureFromFileName(`figur-${name}-99.svg`)).toBeNull();
   });
 
+  it('Führungslinien: jeder Zielpunkt liegt in seiner Zone, und ein Tippen dorthin trifft genau sie', () => {
+    let targets = 0;
+    for (const name of names) {
+      const shapes = zoneShapes(name);
+      for (const [key, [x, y]] of Object.entries(ZONE_BOARDS[name]!.targets ?? {})) {
+        targets++;
+        expect(zoneAt(shapes, x, y), `${name} ${key}`).toBe(Number(key));
+      }
+      const all = figureSvg(`figur:${name}(0)`)!;
+      expect(all.includes(zoneLeaders(name)), name).toBe(true);
+    }
+    expect(targets).toBeGreaterThan(150);
+    expect(zoneLeaders('pflanzenzelle')).toBe('');
+    expect(zoneLeaders('gibtsnicht')).toBe('');
+  });
+
   it('die Hilfe nennt die Tafeln', () => {
     expect(FIGURE_HELP.map((f) => f.name)).toEqual(expect.arrayContaining(names));
+  });
+
+  it.each(names)('%s: der Pfeil auf eine markierte Zone wird nie abgeschnitten', (name) => {
+    const { w, h } = ZONE_BOARDS[name]!;
+    for (let n = 1; n <= zoneCount(name); n++) {
+      const svg = figureSvg(`figur:${name}(${n})`)!;
+      const m = [...svg.matchAll(/<line x1="([-\d.]+)" y1="([-\d.]+)"[^>]*stroke-width="7" stroke-linecap="round"\/>.*?<polygon points="([^"]+)"/g)].at(-1)!;
+      const points = [[Number(m[1]), Number(m[2]), 3.5], ...m[3]!.split(' ').map((p) => [...p.split(',').map(Number), 0.75])] as [number, number, number][];
+      for (const [x, y, r] of points) {
+        expect(Math.min(x, y) - r, `${name}(${n})`).toBeGreaterThanOrEqual(0);
+        expect(Math.max(x + r - w, y + r - h), `${name}(${n})`).toBeLessThanOrEqual(0);
+      }
+    }
   });
 });

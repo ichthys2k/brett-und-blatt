@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl7-02-paare","name":"Biologie Klasse 7 – Stoffwechsel und Laubblatt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-02:p-iod	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Nachweis von Stärke	Iodlösung	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-teststreifen	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Nachweis von Traubenzucker	Glucose-Teststreifen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-span	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Nachweis von Sauerstoff	Glimmspan	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-kalk	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Nachweis von Kohlenstoffdioxid	Kalkwasser	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-chloroplast	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Ort der Fotosynthese	Chloroplast	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-mito	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Hauptort der Zellatmung	Mitochondrium	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-02:p-chlorophyll	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Farbstoff, der Licht einfängt	Chlorophyll	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-licht	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Energiequelle der Fotosynthese	Sonnenlicht	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-wurzel	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Wasseraufnahme der Pflanze	Wurzel	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-kartoffel	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Speicherort für Stärke bei der Kartoffel	Knolle	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-leit	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Wassertransport im Stängel	Leitbahnen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-fotoprodukt	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Gas, das bei der Fotosynthese frei wird	Sauerstoff	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-atemprodukt	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Gas, das bei der Zellatmung frei wird	Kohlenstoffdioxid	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:p-palisaden	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Blattschicht mit den meisten Chloroplasten	Palisadengewebe	fach::biologie klasse::7 niveau::e
+bub:biologie:kl7-02:p-schwamm	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Blattschicht mit großen Lufträumen	Schwammgewebe	fach::biologie klasse::7 niveau::e
+bub:biologie:kl7-02:p-kutikula	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Verdunstungsschutz auf der Blatthaut	Kutikula	fach::biologie klasse::7 niveau::e

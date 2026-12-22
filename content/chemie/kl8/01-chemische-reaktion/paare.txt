@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl8-01-paare","name":"Chemie Klasse 8 – Stoffe werden umgewandelt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-01:p-fes	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Eisen + Schwefel	Eisensulfid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-cus	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Kupfer + Schwefel	Kupfersulfid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-zns	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Zink + Schwefel	Zinksulfid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-mgo	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Magnesium + Sauerstoff	Magnesiumoxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-cao	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Calcium + Sauerstoff	Calciumoxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-co2	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Kohlenstoff + Sauerstoff	Kohlenstoffdioxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-nacl	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Natrium + Chlor	Natriumchlorid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-albr	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Aluminium + Brom	Aluminiumbromid	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-01:p-ag2o	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Silberoxid erhitzen	Silber + Sauerstoff	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-pfeil	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Pfeil im Reaktionsschema	„reagiert zu“	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-plus	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Pluszeichen im Reaktionsschema	„und“	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-schmelzen	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Eis schmilzt	Nur der Zustand ändert sich	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-rosten	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Eisen rostet	Reaktion mit Sauerstoff und Wasser	fach::chemie klasse::8 niveau::g niveau::m niveau::e

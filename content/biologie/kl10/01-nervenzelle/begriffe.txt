@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl10-01-begriffe","name":"Biologie Klasse 10 – Nervenzelle und Erregung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-01:b-dendrit	Brett & Blatt::Biologie::Nervenzelle und Erregung	Dendrit	Kurzer, verzweigter Fortsatz, der Signale empfängt und zum Zellkörper führt.	Fortsatz<br>verzweigt<br>empfangen<br>Zellkörper<br>Axon	Das Wort kommt vom griechischen Wort für Baum		Dendriten	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-axon	Brett & Blatt::Biologie::Nervenzelle und Erregung	Axon	Langer Fortsatz, der die Erregung vom Zellkörper fortleitet.	lang<br>Faser<br>leiten<br>Dendrit<br>Nerv	Kann beim Menschen rund einen Meter lang sein		Neurit	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-soma	Brett & Blatt::Biologie::Nervenzelle und Erregung	Zellkörper	Verdickter Teil eines Neurons, in dem der Kern liegt.	Zelle<br>Kern<br>Körper<br>Soma<br>Plasma	Ein anderes Wort dafür ist griechisch und bedeutet Leib		Soma	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-markscheide	Brett & Blatt::Biologie::Nervenzelle und Erregung	Markscheide	Fetthaltige Hülle um manche Nervenfasern, die wie eine Isolierung wirkt.	Hülle<br>Isolierung<br>Axon<br>Fett<br>Schnürring	Ihr Fachname beginnt mit Myelin		Myelinscheide	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-synapse	Brett & Blatt::Biologie::Nervenzelle und Erregung	Synapse	Kontaktstelle, an der eine Nervenzelle ein Signal an eine andere Zelle übergibt.	Kontakt<br>Spalt<br>Botenstoff<br>Übertragung<br>Endknöpfchen	Sie besteht aus zwei Membranen und dem Raum dazwischen			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-transmitter	Brett & Blatt::Biologie::Nervenzelle und Erregung	Transmitter	Chemischer Stoff, der die Information von einer Zelle zur nächsten trägt.	Botenstoff<br>Synapse<br>Bläschen<br>chemisch<br>Spalt	Acetylcholin ist einer davon		Botenstoff<br>Neurotransmitter	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-rezeptor	Brett & Blatt::Biologie::Nervenzelle und Erregung	Rezeptor	Bindungsstelle oder Fühler, an dem ein passender Stoff oder Reiz eine Antwort auslöst.	binden<br>Schlüssel<br>Schloss<br>Reiz<br>Membran	Funktioniert nach dem Schlüssel-Schloss-Prinzip			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-neuron	Brett & Blatt::Biologie::Nervenzelle und Erregung	Neuron	Zelle, die darauf spezialisiert ist, Erregung aufzunehmen, weiterzuleiten und abzugeben.	Nerv<br>Zelle<br>Gehirn<br>Axon<br>Signal	Das Gehirn enthält viele Milliarden davon		Nervenzelle	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-reflexbogen	Brett & Blatt::Biologie::Nervenzelle und Erregung	Reflexbogen	Weg der Erregung vom Fühler über die Schaltstelle bis zum ausführenden Organ.	Reflex<br>Weg<br>Rückenmark<br>Muskel<br>Rezeptor	Sein Name erinnert an eine gekrümmte Linie			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-rueckenmark	Brett & Blatt::Biologie::Nervenzelle und Erregung	Rückenmark	Strang des zentralen Nervensystems, der im Wirbelkanal verläuft.	Wirbelsäule<br>Gehirn<br>Nerven<br>Rücken<br>Reflex	Von ihm zweigen Nervenpaare zum Rumpf und zu den Gliedmaßen ab			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-zns	Brett & Blatt::Biologie::Nervenzelle und Erregung	Zentralnervensystem	Sammelbezeichnung für Gehirn und den Strang in der Wirbelsäule.	Gehirn<br>Rückenmark<br>Nerven<br>zentral<br>peripher	Abgekürzt mit drei Buchstaben		ZNS	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-effektor	Brett & Blatt::Biologie::Nervenzelle und Erregung	Effektor	Organ, das auf einen Befehl hin die Antwort ausführt, etwa ein Muskel oder eine Drüse.	ausführen<br>Muskel<br>Drüse<br>Befehl<br>Wirkung	Steht am Ende der Kette vom Reiz zur Antwort		Erfolgsorgan	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-01:b-regelung	Brett & Blatt::Biologie::Nervenzelle und Erregung	Regelung	Vorgang, bei dem ein Messwert mit einem Sollwert verglichen und eine Abweichung ausgeglichen wird.	Sollwert<br>Istwert<br>Rückkopplung<br>Steuerung<br>messen	Ein Thermostat arbeitet so			fach::biologie klasse::10 niveau::e

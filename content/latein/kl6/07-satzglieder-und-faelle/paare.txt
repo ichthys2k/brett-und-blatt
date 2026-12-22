@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-07-paare","name":"Latein Klasse 6 – Satzglieder und Fälle (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-07:p-in-urbem	Brett & Blatt::Latein::Satzglieder und Fälle	in die Stadt (Latein, mit urbs)	in urbem	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-in-urbe	Brett & Blatt::Latein::Satzglieder und Fälle	in der Stadt (Latein, mit urbs)	in urbe	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-in-forum	Brett & Blatt::Latein::Satzglieder und Fälle	auf das Forum (Latein)	in forum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-in-foro	Brett & Blatt::Latein::Satzglieder und Fälle	auf dem Forum (Latein)	in foro	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-in-hortum	Brett & Blatt::Latein::Satzglieder und Fälle	in den Garten (Latein)	in hortum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-in-horto	Brett & Blatt::Latein::Satzglieder und Fälle	im Garten (Latein)	in horto	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-romam	Brett & Blatt::Latein::Satzglieder und Fälle	nach Rom (Latein, ein Wort)	Romam	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-villa-domini	Brett & Blatt::Latein::Satzglieder und Fälle	das Landhaus des Herrn (Latein, villa zuerst)	villa domini	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-amica-puellae	Brett & Blatt::Latein::Satzglieder und Fälle	die Freundin des Mädchens (Latein, amica zuerst)	amica puellae	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-nave	Brett & Blatt::Latein::Satzglieder und Fälle	mit dem Schiff, als Mittel (Latein, ein Wort)	nave	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-equo	Brett & Blatt::Latein::Satzglieder und Fälle	mit dem Pferd, als Mittel (Latein, ein Wort)	equo	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-cum-amica	Brett & Blatt::Latein::Satzglieder und Fälle	zusammen mit der Freundin (Latein)	cum amica	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-ad-templum	Brett & Blatt::Latein::Satzglieder und Fälle	zum Tempel (Latein, mit ad)	ad templum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-ex-silva	Brett & Blatt::Latein::Satzglieder und Fälle	aus dem Wald (Latein)	e silva / ex silva	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-sine-pecunia	Brett & Blatt::Latein::Satzglieder und Fälle	ohne Geld (Latein)	sine pecunia	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-07:p-per-silvam	Brett & Blatt::Latein::Satzglieder und Fälle	durch den Wald (Latein)	per silvam	fach::latein klasse::6 niveau::e tippen::genau

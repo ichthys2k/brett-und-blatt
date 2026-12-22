@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl9-02-schaetzen","name":"Geschichte Klasse 9 – Demokratie zwischen den Kriegen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-02:s-punkte-jahr	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	In welchem Jahr verkündete Wilson seine 14 Punkte?	1918		1910	1930	Wilson trug die Punkte im Januar 1918 vor dem US-Kongress vor.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-02:s-amtszeit	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Für wie viele Jahre wurde der Reichspräsident nach der Weimarer Verfassung gewählt?	7	Jahre	1	12	Die Amtszeit betrug sieben Jahre, eine Wiederwahl war möglich.	Weimarer Reichsverfassung von 1919, Artikel 43	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:s-wahlalter	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Ab welchem Alter durfte man in der Weimarer Republik den Reichstag wählen?	20	Jahre	14	30	Wählen durfte, wer mindestens 20 Jahre alt war, Frauen wie Männer.	Weimarer Reichsverfassung von 1919, Artikel 22	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:s-frauen	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Wie viele Frauen wurden im Januar 1919 ungefähr in die Nationalversammlung gewählt?	37	Frauen	0	150	Unter gut 400 Abgeordneten waren zunächst 37 Frauen.	Stand: Wahl vom 19. Januar 1919	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-02:s-heer	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Auf wie viele Soldaten begrenzte der Versailler Vertrag das deutsche Heer?	100000	Soldaten	10000	500000	Das Heer durfte höchstens 100 000 Mann umfassen.	Versailler Vertrag von 1919	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:s-dollar	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Wie viele Billionen Mark kostete ein US-Dollar im November 1923 ungefähr?	4,2	Billionen Mark	1	20	Auf dem Höhepunkt der Inflation entsprach ein Dollar rund 4,2 Billionen Mark.	Amtlicher Kurs Berlin, 20. November 1923	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-02:s-arbeitslose	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Wie viele Arbeitslose waren Anfang 1932 in Deutschland ungefähr gemeldet?	6	Millionen	1	15	Anfang 1932 waren rund 6 Millionen Menschen als arbeitslos gemeldet.	Stand Anfang 1932, amtliche Statistik, gerundet	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-02:s-front-urlaub	Brett & Blatt::Geschichte::Demokratie zwischen den Kriegen	Wie viele Wochen bezahlten Urlaub führte die Front populaire 1936 ein?	2	Wochen	0	8	1936 erhielten Beschäftigte in Frankreich erstmals gesetzlich zwei Wochen bezahlten Urlaub.	Französisches Gesetz von 1936	fach::geschichte klasse::9 niveau::e

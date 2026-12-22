@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl9-01-paare","name":"Erdkunde Klasse 9 – Schalenbau und Platten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-01:p-ozeankruste	Brett & Blatt::Erdkunde::Schalenbau und Platten	ozeanische Kruste	dünn und von hoher Dichte	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-landkruste	Brett & Blatt::Erdkunde::Schalenbau und Platten	kontinentale Kruste	dick und vergleichsweise leicht	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-metalle	Brett & Blatt::Erdkunde::Schalenbau und Platten	Eisen und Nickel	Stoffe, aus denen der Erdkern besteht	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-01:p-aussenkern	Brett & Blatt::Erdkunde::Schalenbau und Platten	äußerer Kern	flüssiges Eisen und Nickel	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-innenkern	Brett & Blatt::Erdkunde::Schalenbau und Platten	innerer Kern	feste Metallkugel in der Mitte	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-auseinander	Brett & Blatt::Erdkunde::Schalenbau und Platten	Platten weichen auseinander	Rücken mit neuem Meeresboden	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-01:p-zusammen	Brett & Blatt::Erdkunde::Schalenbau und Platten	zwei Kontinente stoßen zusammen	Faltengebirge	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-01:p-abtauchen	Brett & Blatt::Erdkunde::Schalenbau und Platten	ozeanische Platte taucht ab	Tiefseegraben und Vulkane	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-01:p-seitlich	Brett & Blatt::Erdkunde::Schalenbau und Platten	Platten gleiten aneinander vorbei	versetzte Flussläufe	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-01:p-himalaya	Brett & Blatt::Erdkunde::Schalenbau und Platten	höchstes Gebirge der Erde	Indien trifft auf Eurasien	fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-01:p-anden	Brett & Blatt::Erdkunde::Schalenbau und Platten	Anden	Nazca-Platte unter Südamerika	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-island	Brett & Blatt::Erdkunde::Schalenbau und Platten	Island	Insel auf dem Mittelatlantischen Rücken	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-ostafrika	Brett & Blatt::Erdkunde::Schalenbau und Platten	Ostafrikanischer Graben	Kontinent reißt langsam auf	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-andreas	Brett & Blatt::Erdkunde::Schalenbau und Platten	San-Andreas-Verwerfung	Verschiebung in Kalifornien	fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-01:p-marianen	Brett & Blatt::Erdkunde::Schalenbau und Platten	Marianengraben	tiefste Stelle der Weltmeere	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-01:p-wegener	Brett & Blatt::Erdkunde::Schalenbau und Platten	Alfred Wegener	Idee der wandernden Kontinente	fach::erdkunde klasse::9 niveau::m niveau::e

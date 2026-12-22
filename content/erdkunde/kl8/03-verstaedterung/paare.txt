@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl8-03-paare","name":"Erdkunde Klasse 8 – Verstädterung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-03:p-lagos	Brett & Blatt::Erdkunde::Verstädterung	Lagos	Nigeria	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-kinshasa	Brett & Blatt::Erdkunde::Verstädterung	Kinshasa	Demokratische Republik Kongo	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:p-kairo	Brett & Blatt::Erdkunde::Verstädterung	Kairo	Ägypten	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-luanda	Brett & Blatt::Erdkunde::Verstädterung	Luanda	Angola	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:p-saopaulo	Brett & Blatt::Erdkunde::Verstädterung	São Paulo	Brasilien	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-lima	Brett & Blatt::Erdkunde::Verstädterung	Lima	Peru	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-bogota	Brett & Blatt::Erdkunde::Verstädterung	Bogotá	Kolumbien	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:p-buenosaires	Brett & Blatt::Erdkunde::Verstädterung	Buenos Aires	Argentinien	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-mumbai	Brett & Blatt::Erdkunde::Verstädterung	Mumbai	Indien	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-dhaka	Brett & Blatt::Erdkunde::Verstädterung	Dhaka	Bangladesch	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-jakarta	Brett & Blatt::Erdkunde::Verstädterung	Jakarta	Indonesien	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-manila	Brett & Blatt::Erdkunde::Verstädterung	Manila	Philippinen	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:p-karachi	Brett & Blatt::Erdkunde::Verstädterung	Karachi	Pakistan	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-03:p-bangkok	Brett & Blatt::Erdkunde::Verstädterung	Bangkok	Thailand	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-03:p-kibera	Brett & Blatt::Erdkunde::Verstädterung	Kibera	Armutsviertel in Nairobi (Kenia)	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-03:p-dharavi	Brett & Blatt::Erdkunde::Verstädterung	Dharavi	Armutsviertel in Mumbai	fach::erdkunde klasse::8 niveau::e

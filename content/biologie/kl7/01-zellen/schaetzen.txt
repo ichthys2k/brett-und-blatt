@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"biologie-kl7-01-schaetzen","name":"Biologie Klasse 7 – Zellen und Mikroskop (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-01:s-hooke	Brett & Blatt::Biologie::Zellen und Mikroskop	In welchem Jahr veröffentlichte Robert Hooke ungefähr seine Zeichnungen von Korkzellen und gab ihnen den Namen „Zelle“?	1665		1500	1900	Hooke beschrieb 1665 in seinem Buch „Micrographia“ die kleinen Kammern im Kork.	Robert Hooke, Micrographia, 1665	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:s-eizelle	Brett & Blatt::Biologie::Zellen und Mikroskop	Wie groß ist ungefähr der Durchmesser einer menschlichen Eizelle?	120	µm	10	500	Mit rund 120 µm, also etwa 0,12 mm, ist die Eizelle gerade noch mit bloßem Auge zu erkennen.	Wikipedia, Artikel „Eizelle“ (0,11 bis 0,14 mm), Stand 2025	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-01:s-koerperzellen	Brett & Blatt::Biologie::Zellen und Mikroskop	Aus ungefähr wie vielen Billionen menschlichen Zellen besteht der Körper eines Erwachsenen?	30	Billionen	1	200	Nach einer Schätzung sind es rund 30 Billionen Zellen, die meisten davon rote Blutzellen.	Sender, Fuchs und Milo, PLoS Biology, 2016	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-01:s-lichtmikroskop	Brett & Blatt::Biologie::Zellen und Mikroskop	Bis zu welcher Gesamtvergrößerung liefert ein gutes Lichtmikroskop ungefähr noch sinnvolle Bilder?	1000	-fach	100	10000	Bei etwa 1000-facher Vergrößerung ist die Grenze erreicht. Stärkeres Vergrößern zeigt keine weiteren Einzelheiten.	Faustregel der Mikroskopie (förderliche Vergrößerung), gerundet	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-01:s-wasser	Brett & Blatt::Biologie::Zellen und Mikroskop	Wie hoch ist ungefähr der Wasseranteil einer lebenden Tierzelle in Prozent?	70	%	20	95	Zellen bestehen zu rund 70 Prozent aus Wasser. Darin sind die meisten Stoffe gelöst.	BioNumbers, Harvard Medical School (70 % der Masse), Abruf 2026	fach::biologie klasse::7 niveau::e

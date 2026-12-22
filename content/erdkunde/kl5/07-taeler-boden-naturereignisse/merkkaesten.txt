@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl5-07-merkkaesten","name":"Erdkunde Klasse 5 – Täler, Boden, Naturgefahren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-07:mk-talformen	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Ein Fluss mit starkem Gefälle schafft ein {{c1::Kerbtal}}, ein Gletscher formt ein {{c2::Trogtal}}.	Wer das Tal geformt hat	Im Querschnitt erkennt man ein V oder ein U.			fach::erdkunde klasse::5 niveau::e thema::tal
+bub:erdkunde:kl5-07:mk-boden	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Boden entsteht, wenn Gestein {{c1::verwittert}} und sich abgestorbene Reste zu {{c2::Humus}} zersetzen.	So entsteht Boden	Bis wenige Zentimeter Boden entstehen, vergehen viele hundert Jahre.			fach::erdkunde klasse::5 niveau::e thema::boden
+bub:erdkunde:kl5-07:mk-leben	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Bodenlebewesen wie der {{c1::Regenwurm}} lockern die Erde, sodass {{c2::Luft}} und Wasser eindringen können.	Leben unter unseren Füßen	In einer Handvoll Erde leben unzählige winzige Lebewesen.			fach::erdkunde klasse::5 niveau::e thema::boden
+bub:erdkunde:kl5-07:mk-katastrophe	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Aus einem Naturereignis wird eine {{c1::Naturkatastrophe}}, wenn {{c2::Menschen}} und ihr Besitz schwer getroffen werden.	Ereignis oder Unglück?	Ein Beben in einer unbewohnten Gegend richtet kaum Schaden an.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::gefahren
+bub:erdkunde:kl5-07:mk-hochwasser	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Hochwasser entsteht oft durch starken {{c1::Regen}} oder durch die {{c2::Schneeschmelze}}.	Wenn Flüsse steigen	Dämme und Überflutungsflächen können Siedlungen schützen.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::hochwasser
+bub:erdkunde:kl5-07:mk-kueste	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	An der Küste schützen {{c1::Deiche}} das flache Land vor {{c2::Sturmfluten}}.	Schutz am Meer	Die Deiche werden regelmäßig geprüft und bei Bedarf erhöht.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::sturmflut
+bub:erdkunde:kl5-07:mk-beben	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Die Erdkruste besteht aus {{c1::Platten}}. Wenn sich Spannungen zwischen ihnen plötzlich lösen, gibt es ein {{c2::Erdbeben}}.	Die Erde in Bewegung	Die Stärke wird mit Messgeräten bestimmt.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::erdbeben
+bub:erdkunde:kl5-07:mk-vulkan	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Geschmolzenes Gestein heißt im Erdinneren {{c1::Magma}} und an der Oberfläche {{c2::Lava}}.	Zwei Namen, ein Stoff	Beim Ausbruch eines Vulkans tritt es durch den Schlot nach oben.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::vulkan

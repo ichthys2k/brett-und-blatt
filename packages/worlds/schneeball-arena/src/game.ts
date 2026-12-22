@@ -1,0 +1,465 @@
+import {
+  BOT_LEVELS, FLAG_ACTING, FLAG_BUILDING, FLAG_MOVING, FLAG_REMEMBERED, FLAG_SHIELD, FLAG_SLOWED, FLAG_WET, PING_KINDS, PING_LIMIT, PING_WINDOW, TEAM_PHRASES, packActors, packGrid,
+  type ActorRow, type RosterEntry, type StratGame,
+} from '@brett-und-blatt/strategie/light';
+import { BOONS, CAMPS, SNOWMEN, budeOf, type Lane } from './arena';
+import { castAbility, castProblem } from './abilities';
+import { atHome, bannerOpen, buff, hasBuff, heroDef, inBrush, isFoe, isThaw, refreshStats, runtimeOf, sees, t10 } from './core';
+import { HERO_IDS, LEVEL_XP, MAX_LEVEL, SLOTS } from './heroes';
+import { ITEMS, itemIndex } from './items';
+import { buyItem, nextBuy, sellItem, spendPoint } from './shop';
+import { applyRoster, createArena, flagsOf, freshKnown, makeHero, snowOf, tickArena } from './sim';
+import { TUNE } from './tuning';
+import { AREA_KINDS, BUFF_KINDS, kindIndex, type ArenaCommand, type ArenaOptions, type ArenaResult, type ArenaState, type Helper, type Hero, type Order } from './types';
+
+/* Vertrag mit der gemeinsamen Runde: Befehle prüfen, Rahmen je Mitglied, Stand sichern und laden. */
+
+/** Alles über die eigene Figur. */
+export interface ArenaOwn {
+  /** Figur-Kennung im Rahmen (`ActorRow.id`). */
+  id: number;
+  /** Nummer in `HERO_IDS`. */
+  hero: number;
+  x: number;
+  z: number;
+  dry: number;
+  max: number;
+  /** Rest des Schirms. */
+  shield: number;
+  puste: number;
+  maxPuste: number;
+  level: number;
+  /** Fortschritt zur nächsten Stufe 0–100 (Stufe 8: 100). */
+  xp: number;
+  cookies: number;
+  /** Nummern in `ITEMS`, −1 = leerer Platz. */
+  items: number[];
+  /** Ränge Q, W, E, R und offene Punkte. */
+  ranks: number[];
+  points: number;
+  /** Abklingzeiten Rest und ganz in Sekunden (0,1). */
+  cd: number[];
+  cdMax: number[];
+  /** Je Fähigkeit jetzt einsetzbar (0/1). */
+  ready: number[];
+  /** m/s mit allen Zuständen (Vorhersage der Bewegung); 0, solange die Figur steht oder springt. */
+  speed: number;
+  range: number;
+  arm: number;
+  craft: number;
+  guard: number;
+  sight: number;
+  /** Am Ofen (Bude offen). */
+  home: 0 | 1;
+  /** Sekunden, bis die nasse Figur wieder mitspielt. */
+  wet: number;
+  /** Heimweg: Rest in Sekunden. */
+  recall: number;
+  /** Zustände [Nummer in `BUFF_KINDS`, Rest in Zehntelsekunden]. */
+  buffs: number[][];
+  /** Befehl: 0 keiner, 1 gehen, 2 vorrücken, 3 Ziel; dazu x, z bzw. Kennung. */
+  order: number[];
+  /** Aktuelles Wurfziel. */
+  target: number;
+  auto: [level: 0 | 1, buy: 0 | 1];
+  /** Nächstes empfohlenes Stück (Nummer in `ITEMS`) oder −1. */
+  next: number;
+  /** Eigener Beitrag: mit nass gemacht, Helfer, Schneemann-Treffer (Prozentpunkte), getrocknet. */
+  made: number[];
+}
+
+/** Rahmen für ein Mitglied: nur, was sein Team sieht. */
+export interface ArenaFrame {
+  n: number;
+  /** Spielzeit und Dauer in Sekunden. */
+  t: number;
+  len: number;
+  team: 1 | 2;
+  /** `packActors`: Figuren in Sicht und feste Dinge (`extra`: Stufe bei Helden, Reihe beim Schneemann). */
+  a: string;
+  own: ArenaOwn | null;
+  /** Alle sechs: [Figur-Kennung, Nummer in `HERO_IDS`, Team, Stufe, Zustand 0 nicht zu sehen 1 dabei 2 nass, Trockenheit in % oder −1, Sekunden bis zurück (nur eigenes Team, sonst 0)]. */
+  heroes: number[][];
+  /** Fahnen je Team. */
+  flags: [number, number];
+  /** Schneestand in % laut Wissen des Teams: 8 Schneemänner (`SNOWMEN`), 2 Teamfahnen. */
+  snow: number[];
+  /** Teamfahne von Brett/Blatt erreichbar? */
+  open: [0 | 1, 0 | 1];
+  /** Boni da? (`BOONS`) */
+  boons: number[];
+  /** Flächen: [Nummer in `AREA_KINDS`, x·10, z·10, r·10, Rest·10, Team, x2·10, z2·10] (die letzten beiden nur bei der Eisrutsche). */
+  areas: number[][];
+  /** Felder mit Schneemauer. */
+  walls: number[];
+  /** Ereignisse der letzten 0,8 s: [n, Art, …], siehe `readFx`. */
+  fx: number[][];
+  /** Meldungen der letzten 3 s: [n, Nummer in `NEWS`, Team, Angabe], siehe `newsText`. */
+  news: number[][];
+  /** Zeichen des eigenen Teams: [n, Nummer in `PING_KINDS`, x·10, z·10, Figur-Kennung]. */
+  pings: number[][];
+  /** Sätze des eigenen Teams: [n, Nummer in `TEAM_PHRASES`, Figur-Kennung]. */
+  says: number[][];
+  thaw: 0 | 1;
+  /** `packGrid` der Sicht (72 × 72), nur in jedem dritten Rahmen. */
+  fog?: string;
+  over: (ArenaResult & { snow: [number, number] }) | null;
+}
+
+const r1 = (v: number): number => Math.round(v * 10) / 10;
+const r2 = (v: number): number => Math.round(v * 100) / 100;
+
+function rows(s: ArenaState, team: 1 | 2): ActorRow[] {
+  const out: ActorRow[] = [];
+  const known = s.known[team - 1]!;
+  for (const h of s.heroes) {
+    if (!sees(team, h)) continue;
+    let flags = 0;
+    if (h.moving || h.leap) flags |= FLAG_MOVING;
+    if (h.wet > 0) flags |= FLAG_WET;
+    if (h.act > 0 || h.recall > 0) flags |= FLAG_ACTING;
+    if (hasBuff(h, 'schild') || hasBuff(h, 'festung')) flags |= FLAG_SHIELD;
+    if (hasBuff(h, 'langsam') || hasBuff(h, 'wirr')) flags |= FLAG_SLOWED;
+    out.push({ id: h.id, kind: h.kind, team: h.team, x: h.x, z: h.z, yaw: h.yaw, dry: h.dry / h.max, flags, extra: h.level });
+  }
+  for (const h of s.helpers) {
+    if (!sees(team, h)) continue;
+    const joker = h.sort === 'doppel' ? s.heroes.find((o) => o.id === h.by) : undefined;
+    out.push({ id: h.id, kind: h.kind, team: h.team, x: h.x, z: h.z, yaw: h.yaw, dry: h.dry / h.max, flags: (h.moving ? FLAG_MOVING : 0) | (h.act > 0 ? FLAG_ACTING : 0) | (hasBuff(h, 'langsam') ? FLAG_SLOWED : 0), extra: joker?.level ?? 0 });
+  }
+  [...s.snowmen, ...s.banners].forEach((f, i) => {
+    const seen = f.team === team || sees(team, f);
+    out.push({ id: f.id, kind: f.kind, team: f.team, x: f.x, z: f.z, yaw: f.yaw, dry: known[i]! / 100, flags: FLAG_BUILDING | (seen ? 0 : FLAG_REMEMBERED) | (seen && f.act > 0 ? FLAG_ACTING : 0), extra: f.sort === 'schneemann' ? SNOWMEN[f.spot]!.row : bannerOpen(s, f.team as 1 | 2) ? 1 : 0 });
+  });
+  s.camps.forEach((c, i) => {
+    const seen = sees(team, c);
+    if (seen ? c.dry > 0 : known[10 + i]) out.push({ id: c.id, kind: c.kind, team: 0, x: c.x, z: c.z, yaw: c.yaw, dry: seen ? c.dry / c.max : 1, flags: FLAG_BUILDING | (seen ? (c.act > 0 ? FLAG_ACTING : 0) : FLAG_REMEMBERED), extra: i });
+  });
+  for (const tm of [1, 2] as const) {
+    const [x, z] = budeOf(tm);
+    out.push({ id: 40 + tm, kind: kindIndex('bude'), team: tm, x, z, yaw: tm === 1 ? Math.PI / 2 : -Math.PI / 2, dry: 1, flags: FLAG_BUILDING, extra: 0 });
+  }
+  return out;
+}
+
+export function ownDetails(s: ArenaState, h: Hero): ArenaOwn {
+  const def = heroDef(h);
+  const from = LEVEL_XP[h.level - 1]!;
+  const to = LEVEL_XP[h.level] ?? from;
+  const o = h.order;
+  return {
+    id: h.id, hero: h.hero, x: r2(h.x), z: r2(h.z), dry: Math.ceil(h.dry), max: Math.round(h.max), shield: Math.round(buff(h, 'schild')), puste: Math.floor(h.puste), maxPuste: Math.round(h.s.maxPuste),
+    level: h.level, xp: h.level >= MAX_LEVEL ? 100 : Math.floor((100 * (h.xp - from)) / (to - from)), cookies: Math.floor(h.cookies), items: [...h.items], ranks: [...h.ranks], points: h.points,
+    cd: h.cds.map(r1), cdMax: SLOTS.map((k, i) => r1(def.abilities[k].cooldown[Math.max(0, h.ranks[i]! - 1)]! * (1 - h.s.haste / 100))), ready: SLOTS.map((_, i) => (castProblem(h, i) ? 0 : 1)),
+    speed: h.wet > 0 ? 7 : h.leap || h.pause > 0 || h.recall > 0 ? 0 : r2(h.s.speed), range: r1(h.s.range), arm: Math.round(h.s.arm), craft: Math.round(h.s.craft), guard: Math.round(h.guard), sight: r1(h.s.sight),
+    home: atHome(h) ? 1 : 0, wet: Math.ceil(h.wet), recall: r1(Math.max(0, h.recall)),
+    buffs: [...h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), Math.min(600, t10(b.t))]), ...(inBrush(h.x, h.z) && h.wet <= 0 && h.reveal <= 0 ? [[BUFF_KINDS.indexOf('versteckt'), 0]] : [])],
+    order: o.k === 'none' ? [0] : o.k === 'target' ? [3, o.id] : [o.k === 'move' ? 1 : 2, r1(o.x), r1(o.z)], target: h.tgt, auto: [h.autoLevel ? 1 : 0, h.autoBuy ? 1 : 0], next: nextBuy(h), made: h.made.map(Math.round),
+  };
+}
+
+const FX_MAX = 40;
+/** Kleine Helferwürfe fallen zuerst weg, wenn zu viel auf einmal passiert. */
+function pickFx(s: ArenaState, team: 1 | 2): number[][] {
+  const seen = s.fx.filter((f) => (f.mask & team) !== 0);
+  let extra = seen.length - FX_MAX;
+  const keep = extra <= 0 ? seen : seen.filter((f) => !(extra > 0 && f.row[0] === 0 && (f.row[8] ?? 0) <= 6 && (extra -= 1) >= 0));
+  return keep.slice(-FX_MAX).map((f) => [f.n, ...f.row]);
+}
+
+export function arenaFrame(s: ArenaState, memberId: string, n: number): ArenaFrame {
+  const own = s.heroes.find((h) => h.by === memberId) ?? null;
+  const team: 1 | 2 = own?.team ?? 1;
+  const rt = runtimeOf(s);
+  const frame: ArenaFrame = {
+    n, t: r1(s.time), len: s.len, team, a: packActors(rows(s, team)), own: own ? ownDetails(s, own) : null,
+    heroes: s.heroes.map((h) => {
+      const mine = h.team === team;
+      const seen = mine || sees(team, h);
+      return [h.id, h.hero, h.team, h.level, h.wet > 0 ? 2 : seen ? 1 : 0, seen ? Math.ceil((100 * h.dry) / h.max) : -1, mine ? Math.ceil(h.wet) : 0];
+    }),
+    flags: [flagsOf(s, 1), flagsOf(s, 2)],
+    snow: s.known[team - 1]!.slice(0, 10),
+    open: [bannerOpen(s, 1) ? 1 : 0, bannerOpen(s, 2) ? 1 : 0],
+    boons: s.known[team - 1]!.slice(16),
+    areas: s.areas
+      .filter((a) => a.team === team || areaSeen(rt.vision[team - 1]!, a.x, a.z) || (a.kind === 'rutsche' && areaSeen(rt.vision[team - 1]!, a.x2, a.z2)))
+      .slice(-24)
+      .map((a) => [AREA_KINDS.indexOf(a.kind), t10(a.x), t10(a.z), t10(a.r), Math.max(0, t10(a.t)), a.team, ...(a.kind === 'rutsche' ? [t10(a.x2), t10(a.z2)] : [])]),
+    walls: s.walls.flatMap((w) => w.cells),
+    fx: pickFx(s, team),
+    news: s.news.filter((f) => (f.mask & team) !== 0).slice(-10).map((f) => [f.n, ...f.row]),
+    pings: s.notes.filter((p) => p.team === team && p.ping).slice(-6).map((p) => [p.n, PING_KINDS.indexOf(p.ping!), t10(p.x), t10(p.z), p.by]),
+    says: s.notes.filter((p) => p.team === team && p.phrase !== undefined).slice(-6).map((p) => [p.n, p.phrase!, p.by]),
+    thaw: isThaw(s) ? 1 : 0,
+    over: s.over ? { ...s.over, snow: [snowOf(s, 1), snowOf(s, 2)] } : null,
+  };
+  if (n % 3 === 0) frame.fog = packGrid(rt.vision[team - 1]!);
+  return frame;
+}
+const areaSeen = (vision: Uint8Array, x: number, z: number): boolean => vision[Math.max(0, Math.min(71, Math.floor(z + 36))) * 72 + Math.max(0, Math.min(71, Math.floor(x + 36)))] === 2;
+
+/* ---------- Befehle ---------- */
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const coord = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 60;
+const idOk = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 65535;
+const slotOk = (v: unknown): boolean => typeof v === 'string' && (SLOTS as readonly string[]).includes(v);
+
+export function validCommand(v: unknown): v is ArenaCommand {
+  if (!isObj(v)) return false;
+  switch (v.c) {
+    case 'move':
+    case 'advance':
+      return coord(v.x) && coord(v.z);
+    case 'stop':
+    case 'recall':
+      return true;
+    case 'target':
+      return idOk(v.id);
+    case 'stick':
+      return coord(v.dx) && coord(v.dz) && Math.hypot(v.dx, v.dz) <= 1.5;
+    case 'cast':
+      return slotOk(v.slot) && (v.x === undefined) === (v.z === undefined) && (v.x === undefined || (coord(v.x) && coord(v.z))) && (v.id === undefined || idOk(v.id));
+    case 'level':
+      return slotOk(v.slot);
+    case 'buy':
+      return typeof v.item === 'string' && itemIndex(v.item) >= 0;
+    case 'sell':
+      return Number.isInteger(v.slot) && (v.slot as number) >= 0 && (v.slot as number) < 6;
+    case 'ping':
+      return (PING_KINDS as readonly unknown[]).includes(v.kind) && coord(v.x) && coord(v.z);
+    case 'phrase':
+      return Number.isInteger(v.i) && (v.i as number) >= 0 && (v.i as number) < TEAM_PHRASES.length;
+    case 'autoLevel':
+    case 'autoBuy':
+      return typeof v.on === 'boolean';
+    default:
+      return false;
+  }
+}
+
+/** Höchstens vier Zeichen oder Sätze in zehn Sekunden je Person. */
+function maySay(s: ArenaState, id: string): boolean {
+  const list = (s.said[id] ?? []).filter((t) => s.time - t < PING_WINDOW);
+  if (list.length >= PING_LIMIT) return false;
+  list.push(s.time);
+  s.said[id] = list;
+  return true;
+}
+
+const inMap = (v: number): number => Math.max(-35.5, Math.min(35.5, v));
+
+export function applyCommand(s: ArenaState, memberId: string, c: ArenaCommand): void {
+  if (s.over || !validCommand(c)) return;
+  const h = memberId ? s.heroes.find((o) => o.by === memberId) : undefined;
+  if (!h) return;
+  const order = (o: Order): void => {
+    if (h.wet > 0) return;
+    h.order = o;
+    h.stick = null;
+    h.recall = 0;
+  };
+  switch (c.c) {
+    case 'move':
+    case 'advance':
+      order({ k: c.c, x: inMap(c.x), z: inMap(c.z) });
+      break;
+    case 'stop':
+      order({ k: 'none' });
+      break;
+    case 'target': {
+      const t = runtimeOf(s).byId.get(c.id);
+      if (!t || !isFoe(s, h.team, t)) return;
+      if (!sees(h.team, t) && t.sort !== 'schneemann' && t.sort !== 'fahne' && t.sort !== 'lager') return;
+      order({ k: 'target', id: t.id });
+      break;
+    }
+    case 'stick': {
+      if (h.wet > 0) return;
+      const l = Math.hypot(c.dx, c.dz);
+      if (l < 0.12) {
+        h.stick = null;
+        return;
+      }
+      h.order = { k: 'none' };
+      h.recall = 0;
+      const k = l > 1 ? 1 / l : 1;
+      h.stick = { dx: c.dx * k, dz: c.dz * k, t: 1 };
+      break;
+    }
+    case 'cast':
+      castAbility(s, h, SLOTS.indexOf(c.slot), { x: c.x, z: c.z, id: c.id });
+      break;
+    case 'level':
+      spendPoint(h, SLOTS.indexOf(c.slot));
+      break;
+    case 'buy':
+      if (buyItem(h, itemIndex(c.item))) h.autoBuy = false;
+      break;
+    case 'sell':
+      if (sellItem(h, c.slot)) h.autoBuy = false;
+      break;
+    case 'recall':
+      if (h.wet > 0 || h.leap || atHome(h) || hasBuff(h, 'festung')) return;
+      h.order = { k: 'none' };
+      h.stick = null;
+      h.recall = TUNE.recall;
+      break;
+    case 'ping':
+    case 'phrase':
+      if (!maySay(s, memberId)) return;
+      s.serial += 1;
+      s.notes.push({ n: s.serial, at: s.time, team: h.team, by: h.id, ...(c.c === 'ping' ? { ping: c.kind, x: inMap(c.x), z: inMap(c.z) } : { phrase: c.i, x: h.x, z: h.z }) });
+      break;
+    case 'autoLevel':
+      h.autoLevel = c.on;
+      h.waited = s.time;
+      break;
+    case 'autoBuy':
+      h.autoBuy = c.on;
+      break;
+  }
+}
+
+/* ---------- Übergabe ---------- */
+
+const saveHero = (h: Hero): unknown[] => [
+  h.hero, h.by, BOT_LEVELS.indexOf(h.bot), r2(h.x), r2(h.z), r1(h.dry), r1(h.puste), h.level, r1(h.xp), r1(h.cookies), h.points, h.ranks, h.cds.map(r1), h.items, r1(h.wet), (h.autoLevel ? 1 : 0) | (h.autoBuy ? 2 : 0) | (h.brain.rest ? 4 : 0), h.brain.lane, h.made.map(Math.round),
+  h.buffs.map((b) => [BUFF_KINDS.indexOf(b.k), r1(b.t), r2(b.v)]), h.order.k === 'move' ? [1, r1(h.order.x), r1(h.order.z)] : h.order.k === 'advance' ? [2, r1(h.order.x), r1(h.order.z)] : h.order.k === 'target' ? [3, h.order.id] : [0], r2(h.yaw), r1(h.cd), r1(s0(h.hurtAt)),
+];
+const s0 = (v: number): number => Math.max(-99, v);
+
+/** Kompakter Stand; Schneebälle in der Luft, Flächen und Mauern entfallen bei der Übergabe. */
+export function saveArena(s: ArenaState): unknown {
+  return {
+    v: 1, k: s.tick, t: r2(s.time), r: s.rng, o: [s.options.minutes, s.options.bots], e: s.over, i: s.nextId, n: s.serial, w: s.waves,
+    h: s.heroes.map(saveHero),
+    b: s.helpers.filter((u) => u.sort === 'helfer' && u.dry > 0).map((u) => [u.id, u.team, u.kind, u.lane, u.wp, r1(u.x), r1(u.z), Math.ceil(u.dry), Math.round(u.max), r1(u.amt), r1(u.cd)]),
+    s: [...s.snowmen, ...s.banners].map((f) => Math.ceil(f.dry)),
+    c: s.camps.map((c) => [Math.ceil(c.dry), Math.round(c.max), Math.ceil(c.back)]),
+    p: s.boons.map(Math.ceil),
+    m: s.known,
+  };
+}
+
+export function loadArena(raw: unknown, roster: readonly RosterEntry[]): ArenaState | null {
+  try {
+    if (!isObj(raw) || raw.v !== 1 || !Array.isArray(raw.h) || raw.h.length !== 6) return null;
+    const num = (v: unknown): number => {
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('Zahl erwartet');
+      return v;
+    };
+    const nums = (v: unknown, count: number): number[] => {
+      if (!Array.isArray(v) || v.length !== count) throw new Error('Liste erwartet');
+      return v.map(num);
+    };
+    const [minutes, bots] = raw.o as [unknown, unknown];
+    const options = { minutes, bots };
+    if (!validOptions(options)) return null;
+    const s = createArena(options, [], 'x');
+    s.tick = num(raw.k);
+    s.time = num(raw.t);
+    s.rng = num(raw.r) | 0;
+    s.nextId = num(raw.i);
+    s.serial = num(raw.n);
+    s.waves = num(raw.w);
+    s.over = isObj(raw.e) ? (raw.e as unknown as ArenaResult) : null;
+    s.heroes = (raw.h as unknown[][]).map((a, slot) => {
+      const id = HERO_IDS[num(a[0])];
+      if (!id) throw new Error('Unbekannte Figur');
+      const h = makeHero(slot, id, typeof a[1] === 'string' ? a[1] : '', options);
+      h.bot = BOT_LEVELS[num(a[2])] ?? options.bots;
+      h.level = Math.max(1, Math.min(MAX_LEVEL, num(a[7])));
+      h.items = nums(a[13], 6).map((i) => (ITEMS[i] ? i : -1));
+      h.buffs = (a[18] as number[][]).map((b) => ({ k: BUFF_KINDS[num(b[0])]!, t: num(b[1]), v: num(b[2]) })).filter((b) => b.k);
+      refreshStats(h);
+      [h.x, h.z, h.dry, h.puste] = [num(a[3]), num(a[4]), Math.min(h.max, num(a[5])), num(a[6])];
+      [h.xp, h.cookies, h.points] = [num(a[8]), num(a[9]), num(a[10])];
+      h.ranks = nums(a[11], 4);
+      h.cds = nums(a[12], 4);
+      h.wet = num(a[14]);
+      const bits = num(a[15]);
+      h.autoLevel = (bits & 1) !== 0;
+      h.autoBuy = (bits & 2) !== 0;
+      h.brain.rest = (bits & 4) !== 0;
+      h.brain.lane = (num(a[16]) ? 1 : 0) as Lane;
+      h.made = nums(a[17], 4);
+      const o = a[19] as number[];
+      h.order = o[0] === 1 || o[0] === 2 ? { k: o[0] === 1 ? 'move' : 'advance', x: num(o[1]), z: num(o[2]) } : o[0] === 3 ? { k: 'target', id: num(o[1]) } : { k: 'none' };
+      [h.yaw, h.cd, h.hurtAt] = [num(a[20]), num(a[21]), num(a[22])];
+      h.waited = s.time;
+      return h;
+    });
+    s.helpers = (raw.b as unknown[]).slice(0, TUNE.maxHelpers).map((row) => {
+      const [id, team, kind, lane, wp, x, z, dry, max, amt, cd] = nums(row, 11) as [number, number, number, number, number, number, number, number, number, number, number];
+      const sled = kind === 1;
+      const h: Helper = {
+        id, team: team === 2 ? 2 : 1, sort: 'helfer', kind: sled ? 1 : 0, x, z, yaw: team === 2 ? -Math.PI / 2 : Math.PI / 2, r: sled ? 0.5 : 0.35, speed: sled ? TUNE.sledge.speed : TUNE.helper.speed, goal: null, arrive: 0.5, moving: false,
+        dry, max, guard: 0, cd, tgt: 0, act: 0, buffs: [], vis: 3, lane: lane ? 1 : 0, wp: Math.max(1, Math.min(5, wp)), life: 0, amt, by: 0,
+      };
+      return h;
+    });
+    nums(raw.s, 10).forEach((v, i) => {
+      const f = i < 8 ? s.snowmen[i]! : s.banners[i - 8]!;
+      f.dry = Math.max(0, Math.min(f.max, v));
+    });
+    (raw.c as unknown[]).slice(0, CAMPS.length).forEach((row, i) => {
+      const [dry, max, back] = nums(row, 3) as [number, number, number];
+      Object.assign(s.camps[i]!, { dry, max, back });
+    });
+    s.boons = nums(raw.p, BOONS.length);
+    const m = raw.m as unknown[];
+    s.known = [nums(m[0], freshKnown().length), nums(m[1], freshKnown().length)];
+    applyRoster(s, roster);
+    // Der Laufzeit-Speicher aus `createArena` kennt noch die alten Figuren.
+    const fresh = { ...s };
+    runtimeOf(fresh);
+    return fresh;
+  } catch {
+    return null;
+  }
+}
+
+export function validOptions(v: unknown): v is ArenaOptions {
+  return isObj(v) && (v.minutes === 5 || v.minutes === 8 || v.minutes === 12) && (BOT_LEVELS as readonly unknown[]).includes(v.bots);
+}
+
+const numbers = (v: unknown, max: number): boolean => Array.isArray(v) && v.length <= max && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+const table = (v: unknown, max: number, width: number): boolean => Array.isArray(v) && v.length <= max && v.every((r) => numbers(r, width));
+const OWN_LISTS: readonly (readonly [keyof ArenaOwn, number])[] = [['items', 6], ['ranks', 4], ['cd', 4], ['cdMax', 4], ['ready', 4], ['order', 3], ['auto', 2], ['made', 4]];
+const OWN_NUMBERS: readonly (keyof ArenaOwn)[] = ['id', 'hero', 'x', 'z', 'dry', 'max', 'shield', 'puste', 'maxPuste', 'level', 'xp', 'cookies', 'points', 'speed', 'range', 'arm', 'craft', 'guard', 'sight', 'home', 'wet', 'recall', 'target', 'next'];
+
+function validOwn(v: unknown): boolean {
+  if (v === null) return true;
+  if (!isObj(v)) return false;
+  return OWN_NUMBERS.every((k) => typeof v[k] === 'number' && Number.isFinite(v[k])) && HERO_IDS[v.hero as number] !== undefined && OWN_LISTS.every(([k, n]) => numbers(v[k], n) && ((v[k] as number[]).length === n || k === 'order')) && table(v.buffs, 20, 2);
+}
+
+export function validFrame(v: unknown): v is ArenaFrame {
+  if (!isObj(v)) return false;
+  return (
+    Number.isInteger(v.n) && typeof v.t === 'number' && typeof v.len === 'number' && (v.team === 1 || v.team === 2) && typeof v.a === 'string' && v.a.length < 8000 && validOwn(v.own) && table(v.heroes, 6, 7) && (v.heroes as number[][]).every((h) => h.length === 7 && HERO_IDS[h[1]!] !== undefined) && numbers(v.flags, 2) && (v.flags as number[]).length === 2 &&
+    numbers(v.snow, 10) && (v.snow as number[]).length === 10 && numbers(v.open, 2) && numbers(v.boons, BOONS.length) && table(v.areas, 24, 8) && numbers(v.walls, 200) && table(v.fx, FX_MAX, 12) && table(v.news, 10, 4) && table(v.pings, 6, 5) && table(v.says, 6, 3) && (v.thaw === 0 || v.thaw === 1) &&
+    (v.fog === undefined || (typeof v.fog === 'string' && v.fog.length < 4000)) && (v.over === null || (isObj(v.over) && [0, 1, 2].includes(v.over.winner as number) && typeof v.over.why === 'string' && numbers(v.over.snow, 2)))
+  );
+}
+
+export const arenaGame: StratGame<ArenaState, ArenaCommand, ArenaFrame, ArenaOptions> = {
+  id: 'schneeball-arena',
+  tickHz: 20,
+  frameHz: 10,
+  perTeam: 3,
+  defaultOptions: { minutes: 8, bots: 'leicht' },
+  validOptions,
+  create: (options, roster, seed) => createArena(options, roster, seed),
+  tick: tickArena,
+  validCommand,
+  command: applyCommand,
+  setRoster: applyRoster,
+  frame: arenaFrame,
+  validFrame,
+  save: saveArena,
+  load: loadArena,
+  isOver: (s) => s.over !== null,
+};

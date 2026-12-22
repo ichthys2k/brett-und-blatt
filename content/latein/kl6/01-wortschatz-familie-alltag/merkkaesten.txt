@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl6-01-merkkaesten","name":"Latein Klasse 6 – Familie, Haus, Schule (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-01:mk-c	Brett & Blatt::Latein::Familie, Haus, Schule	In der klassischen Aussprache klingt das c in „cena“ wie ein {{c1::k}}.	Ein Buchstabe, ein Laut	Auch „cibus“ beginnt mit demselben Laut.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:mk-artikel	Brett & Blatt::Latein::Familie, Haus, Schule	Latein hat keinen {{c1::Artikel::Begleiter wie der, die, das}}.	Ein kleiner Unterschied zum Deutschen	Puella kann „das Mädchen“ oder „ein Mädchen“ heißen.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:mk-ton-zwei	Brett & Blatt::Latein::Familie, Haus, Schule	Bei zweisilbigen Wörtern wie „porta“ liegt der Ton auf der {{c1::ersten::welche von beiden?}} Silbe.	Betonung kurzer Wörter	Man sagt MEN-sa und HOR-tus.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:mk-ton-magister	Brett & Blatt::Latein::Familie, Haus, Schule	In „magister“ folgen auf das i zwei Konsonanten, deshalb liegt der Ton auf der Silbe {{c1::gis}}.	Lange vorletzte Silbe	Die vorletzte Silbe ist dadurch lang.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:mk-lernform	Brett & Blatt::Latein::Familie, Haus, Schule	Zu einem Substantiv lernt man Nominativ, Genitiv und das grammatische Geschlecht, auf Latein {{c1::Genus}} genannt.	Die Lernform	Ein Beispiel ist „mater, matris, f“.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:mk-voco	Brett & Blatt::Latein::Familie, Haus, Schule	„Ich rufe“ heißt auf Latein {{c1::voco}}.	Erste Person	Der Infinitiv dazu ist „vocare“.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:mk-sum	Brett & Blatt::Latein::Familie, Haus, Schule	„Ich bin“ heißt auf Latein {{c1::sum}}.	Ein wichtiges Verb	Der Infinitiv dazu ist „esse“.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:mk-est	Brett & Blatt::Latein::Familie, Haus, Schule	Filia laeta {{c1::est}}.	Die Tochter ist froh	Das Wort in der Lücke verbindet die Tochter mit ihrer Eigenschaft.			fach::latein klasse::6 niveau::e tippen::genau

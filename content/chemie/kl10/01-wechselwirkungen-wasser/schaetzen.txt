@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"chemie-kl10-01-schaetzen","name":"Chemie Klasse 10 – Wechselwirkungen und Wasser (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-01:s-h2s	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Bei ungefähr welcher Temperatur siedet Schwefelwasserstoff?	-60	°C	-200	150	Schwefelwasserstoff siedet bei rund −60 °C, also weit unter Wasser, obwohl seine Moleküle schwerer sind.	CRC Handbook of Chemistry and Physics, 97. Auflage (2016), gerundet	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:s-nh3	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Bei ungefähr welcher Temperatur siedet Ammoniak?	-33	°C	-200	100	Ammoniak siedet bei rund −33 °C, Phosphan (PH₃) mit größeren Molekülen schon bei rund −88 °C. Das liegt an den Wasserstoffbrücken.	CRC Handbook of Chemistry and Physics, 97. Auflage (2016), gerundet	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:s-hf	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Bei ungefähr welcher Temperatur siedet Fluorwasserstoff?	20	°C	-120	180	Fluorwasserstoff siedet bei rund 20 °C, Chlorwasserstoff schon bei rund −85 °C.	CRC Handbook of Chemistry and Physics, 97. Auflage (2016), gerundet	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:s-ether	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Ethanol siedet bei 78 °C. Bei ungefähr welcher Temperatur siedet Dimethylether, der dieselbe Summenformel hat?	-25	°C	-150	150	Dimethylether siedet schon bei rund −25 °C. Ihm fehlt die O–H-Gruppe, daher bilden seine Moleküle untereinander keine Wasserstoffbrücken.	CRC Handbook of Chemistry and Physics, 97. Auflage (2016), gerundet	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:s-dichte-eis	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Welche Dichte hat Eis bei 0 °C ungefähr?	0,92	g/cm³	0,5	1,5	Eis hat rund 0,92 g/cm³ und ist damit leichter als flüssiges Wasser mit rund 1,00 g/cm³.	CRC Handbook of Chemistry and Physics, 97. Auflage (2016), gerundet	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:s-volumen	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Um wie viel Prozent wächst das Volumen von Wasser ungefähr beim Gefrieren?	9	%	0	30	Wasser nimmt als Eis rund 9 % mehr Raum ein, denn seine Dichte sinkt von rund 1,00 auf 0,92 g/cm³.	Berechnet aus den Dichten im CRC Handbook of Chemistry and Physics, 97. Auflage (2016), gerundet	fach::chemie klasse::10 niveau::e

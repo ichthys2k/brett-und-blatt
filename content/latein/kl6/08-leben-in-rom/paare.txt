@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-08-paare","name":"Latein Klasse 6 – Alltag der Römer (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-08:p-grammaticus	Brett & Blatt::Latein::Alltag der Römer	grammaticus	Lehrer für Sprache und Dichter	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-impluvium	Brett & Blatt::Latein::Alltag der Römer	impluvium	Becken für Regenwasser	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-tablinum	Brett & Blatt::Latein::Alltag der Römer	tablinum	Arbeitszimmer des Hausherrn	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-rhetor	Brett & Blatt::Latein::Alltag der Römer	rhetor	Lehrer der Redekunst	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-cubiculum	Brett & Blatt::Latein::Alltag der Römer	cubiculum	Schlafkammer	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-culina	Brett & Blatt::Latein::Alltag der Römer	culina	Küche	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-peristylium	Brett & Blatt::Latein::Alltag der Römer	peristylium	Garten mit Säulengang	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-taberna	Brett & Blatt::Latein::Alltag der Römer	taberna	Laden an der Straße	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-puls	Brett & Blatt::Latein::Alltag der Römer	puls	Brei aus Getreide	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-toga	Brett & Blatt::Latein::Alltag der Römer	toga	Gewand des Bürgers	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-stola	Brett & Blatt::Latein::Alltag der Römer	stola	Kleid der Ehefrau	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-palla	Brett & Blatt::Latein::Alltag der Römer	palla	Umhangtuch der Frau	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-ientaculum	Brett & Blatt::Latein::Alltag der Römer	ientaculum	Frühstück	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-prandium	Brett & Blatt::Latein::Alltag der Römer	prandium	Imbiss um die Mittagszeit	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-garum	Brett & Blatt::Latein::Alltag der Römer	garum	Würzsoße aus Fisch	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:p-lucerna	Brett & Blatt::Latein::Alltag der Römer	lucerna	Lampe mit Öl	fach::latein klasse::6 niveau::e

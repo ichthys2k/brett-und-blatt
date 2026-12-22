@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl7-05-merkkaesten","name":"Geschichte Klasse 7 – Vom Mittelalter zur Neuzeit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-05:mk-neuzeit	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Um das Jahr {{c1::1500}} endet in Europa das Mittelalter und die {{c2::Neuzeit}} beginnt.	Zwei Epochen	Buchdruck, Entdeckungen und neue Ideen veränderten in dieser Zeit das Leben.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:mk-druck	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Johannes {{c1::Gutenberg}} erfand in Europa den Druck mit beweglichen {{c2::Lettern}}.	Eine neue Technik	So konnte man eine Seite viele Male gleich drucken.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:mk-folgen	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Gedruckte Bücher waren {{c1::billiger::billiger oder teurer?}} als abgeschriebene. Darum konnte sich {{c2::Wissen}} schneller verbreiten.	Folgen des Drucks	Auch Flugblätter erreichten viele Menschen.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:mk-weltbild	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Nach Kopernikus kreist die {{c1::Erde}} um die {{c2::Sonne}}.	Ein neues Weltbild	Vorher hielt man unseren Planeten für den ruhenden Mittelpunkt.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:mk-mensch	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Die Menschen fragten mehr nach eigenen Beobachtungen und vertrauten ihrem {{c1::Verstand::Fähigkeit zu denken}}. Forscher machten {{c2::Versuche::Experimente, mit deutschem Wort}}, um die Natur zu verstehen.	Neues Denken	Leonardo da Vinci zeichnete, was er genau beobachtete.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-05:mk-renaissance	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	In der {{c1::Renaissance}} nahm man sich die {{c2::Antike}} zum Vorbild.	Ein Neuanfang in der Kunst	Bauherren in Italien griffen Säulen und Kuppeln nach römischem Vorbild auf.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:mk-bank	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Mit einem {{c1::Wechsel}} konnten Kaufleute bezahlen, ohne viel {{c2::Bargeld}} mitzuführen.	Geschäfte ohne Geldsäcke	Das machte den Handel über weite Strecken sicherer.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:mk-fugger	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Die Familie {{c1::Fugger}} aus Augsburg verlieh viel Geld an Herrscher und gewann dadurch großen {{c2::Einfluss::ähnlich wie Macht}}.	Geld und Macht	1519 half ihr Kredit bei der Wahl Karls V.			fach::geschichte klasse::7 niveau::e

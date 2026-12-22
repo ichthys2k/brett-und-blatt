@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl6-08-merkkaesten","name":"Latein Klasse 6 – Alltag der Römer (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-08:mk-familia	Brett & Blatt::Latein::Alltag der Römer	Zur römischen familia gehörten alle, die unter der Gewalt des {{c1::pater familias::lateinischer Titel}} standen, sogar die {{c2::Sklaven::unfreie Menschen}}.	Die Hausgemeinschaft	Heute meint man mit Familie meist nur die nächsten Verwandten.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:mk-kinder	Brett & Blatt::Latein::Alltag der Römer	Frei geborene Jungen trugen als Schutz die {{c1::bulla}}. Als Erwachsene erhielten sie die toga {{c2::virilis::lateinisch für männlich}}.	Vom Kind zum Mann	Den Wechsel der toga feierte man in der Familie.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:mk-schule	Brett & Blatt::Latein::Alltag der Römer	Eine {{c1::Schulpflicht}} gab es in Rom nicht. Geschrieben wurde oft mit dem Griffel auf Holztafeln mit einer Schicht aus {{c2::Wachs::weiches Material}}.	Lernen in Rom	Mit dem flachen Ende des Griffels strich man die Schrift wieder glatt.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:mk-kleidung	Brett & Blatt::Latein::Alltag der Römer	Im Alltag trug man die {{c1::tunica}}. Die {{c2::toga}} legte ein Bürger zu feierlichen Anlässen an.	Was man anzog	Verheiratete Frauen erkannte man an der stola.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:mk-wohnen	Brett & Blatt::Latein::Alltag der Römer	Wohlhabende lebten in einem eigenen Stadthaus, der {{c1::domus}}. Die meisten Menschen wohnten zur Miete in einer {{c2::insula}}.	Zwei Arten zu wohnen	Auf dem Land gab es außerdem die villa.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:mk-essen	Brett & Blatt::Latein::Alltag der Römer	Die Hauptmahlzeit hieß {{c1::cena}}. Vornehme Gäste aßen dabei im {{c2::Liegen::Körperhaltung}}.	Zu Tisch	Kinder und einfache Leute saßen dagegen oft beim Essen.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:mk-freilassung	Brett & Blatt::Latein::Alltag der Römer	Versklavte Menschen galten rechtlich als {{c1::Eigentum::Fachwort mit „Eigen-“}} ihrer Herren. Wurde ein Sklave freigelassen, nannte man ihn {{c2::libertus::lateinisches Wort}}.	Unfreiheit und Freiheit	Heute ist Sklaverei durch die Menschenrechte verboten.			fach::latein klasse::6 niveau::e

@@ -21,4 +21,13 @@ describe('TypedAnswer', () => {
     expect(html).not.toContain('>7<');
     expect(html).toContain('inputMode="text"');
   });
+
+  it('öffnet die Zifferntastatur nur bei Zahl-Antworten', () => {
+    const words = renderToStaticMarkup(<TypedAnswer onSubmit={() => {}} />);
+    expect(words).toContain('inputMode="text"');
+    expect(words).toMatch(/autoCapitalize="off"/i);
+    expect(words).toMatch(/autoCorrect="off"/i);
+    expect(words).toMatch(/spellCheck="false"/i);
+    expect(renderToStaticMarkup(<TypedAnswer onSubmit={() => {}} numeric />)).toContain('inputMode="decimal"');
+  });
 });

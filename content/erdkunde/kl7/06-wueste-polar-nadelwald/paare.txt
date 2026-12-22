@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl7-06-paare","name":"Erdkunde Klasse 7 – Trocken- und Polarräume, borealer Wald (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-06:p-dromedar	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Dromedar	Lasttier der Wüste mit einem Höcker	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:p-gobi	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Gobi	Wüste mit kalten Wintern, die bis in die Mongolei reicht	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:p-taklamakan	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Taklamakan	von hohen Gebirgen umgebene Sandwüste in Westchina	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:p-arabien	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Arabische Halbinsel	große heiße Wüstengebiete in Südwestasien	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:p-taigabaeume	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Fichte, Kiefer und Lärche	häufige Bäume im borealen Nadelwald	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:p-namib	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Namib	Küstenwüste im Südwesten Afrikas	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:p-artesisch	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Artesischer Brunnen	Wasser steigt durch eigenen Druck nach oben	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:p-nil	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Niltal	lange Flussoase in Ägypten	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:p-dattel	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Dattelpalme	Baum, der in der Oase Schatten und Früchte liefert	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:p-rentier	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Rentierhaltung	Viehwirtschaft indigener Völker im hohen Norden	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:p-kanada	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Kanada	zweitgrößter Staat der Erde mit riesigen Nadelwäldern	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-06:p-sibirien	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Sibirien	riesiger Nadelwald- und Tundraraum in Russland	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:p-alaska	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Alaska	Teil der USA mit Tundra und einer langen Ölleitung	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-06:p-pipeline	Brett & Blatt::Erdkunde::Trocken- und Polarräume, borealer Wald	Pipeline	lange Rohrleitung für Öl oder Gas	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

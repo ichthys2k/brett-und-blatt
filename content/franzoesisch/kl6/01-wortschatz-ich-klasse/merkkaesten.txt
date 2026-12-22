@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl6-01-merkkaesten","name":"Französisch Klasse 6 – Ich und meine Klasse (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-01:mk-appelle	Brett & Blatt::Französisch::Ich und meine Klasse	Bonjour ! Je {{c1::m’appelle::heißen}} Camille.	Der Name	Hallo! Ich heiße Camille.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:mk-age	Brett & Blatt::Französisch::Ich und meine Klasse	J’{{c1::ai::haben oder sein?}} douze ans.	Das Alter	Ich bin zwölf Jahre alt. Im Französischen „hat“ man sein Alter.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:mk-habite	Brett & Blatt::Französisch::Ich und meine Klasse	J’habite {{c1::à::Präposition vor einer Stadt}} Strasbourg.	Der Wohnort	Ich wohne in Straßburg.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:mk-viens	Brett & Blatt::Französisch::Ich und meine Klasse	Moi, je {{c1::viens::kommen}} d’Italie.	Die Herkunft	Ich komme aus Italien.			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:mk-svp	Brett & Blatt::Französisch::Ich und meine Klasse	Une feuille, s’il {{c1::te::du}} plaît, Léa.	Bitten: eine Freundin	Ein Blatt bitte, Léa.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:mk-comprends	Brett & Blatt::Französisch::Ich und meine Klasse	Pardon, je ne {{c1::comprends::verstehen}} pas.	Wenn etwas unklar ist	Entschuldigung, ich verstehe nicht.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:mk-question	Brett & Blatt::Französisch::Ich und meine Klasse	Madame, j’ai une {{c1::question::Frage}}.	Sich melden	Frau Lehrerin, ich habe eine Frage.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-01:mk-toilettes	Brett & Blatt::Französisch::Ich und meine Klasse	Est-ce que je {{c1::peux::können, dürfen}} aller aux toilettes ?	Um Erlaubnis bitten	Darf ich auf die Toilette gehen?			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente

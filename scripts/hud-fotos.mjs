@@ -7,7 +7,7 @@
 //   corepack pnpm --filter @brett-und-blatt/server dev            # optional: Party und Online-Knöpfe
 //   node scripts/hud-fotos.mjs --ziel <Ordner> [--party] [ziel …]
 //
-// Ziele: kloetzchenland gipfelhuepfer brezelbach-3d sammelfieber dorf rumpelpfad bewegungslabor spielwiese party
+// Ziele: kloetzchenland gipfelhuepfer brezelbach-3d sammelfieber dorf farbenland schneeball-arena rumpelpfad bewegungslabor spielwiese party
 // `--party` gründet vor den Fotos eine Party (braucht den lokalen Spieleserver), damit Pille bzw. Leuteband sie zeigen.
 // `--menue` fotografiert zusätzlich das geöffnete Weltmenü (nach G1).
 import { spawn } from 'node:child_process';
@@ -42,6 +42,8 @@ const TARGETS = {
   'brezelbach-3d': '#/welt/brezelbach-3d',
   sammelfieber: '#/welt/sammelfieber',
   dorf: '#/welt/dorf',
+  farbenland: '#/welt/farbenland',
+  'schneeball-arena': '#/welt/schneeball-arena',
   rumpelpfad: '#/rumpelpfad',
   bewegungslabor: '#/bewegungslabor',
   spielwiese: '#/spielwiese',

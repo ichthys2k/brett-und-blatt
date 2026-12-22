@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl8-06-ereignisse","name":"Geschichte Klasse 8 – Industrialisierung und Soziale Frage (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-06:e-watt	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	James Watt erhält ein Patent auf seine verbesserte Dampfmaschine	1769		Industrialisierung	Watts Patent von 1769 betraf den getrennten Kondensator. Er sparte viel Kohle.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:e-fulton	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Robert Fultons Dampfschiff befährt erfolgreich den Hudson River	1807		Industrialisierung	1807 fuhr das Schiff von New York nach Albany. Damit begann die regelmäßige Dampfschifffahrt.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:e-stockton	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	In England wird die Eisenbahnlinie von Stockton nach Darlington eröffnet	1825		Industrialisierung	1825 fuhr dort eine Dampflokomotive auf einer öffentlichen Strecke.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:e-zollverein	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Der Deutsche Zollverein tritt in Kraft	1834		Industrialisierung	1834 fielen die Zollschranken zwischen vielen deutschen Staaten.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:e-nuernberg	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Zwischen Nürnberg und Fürth fährt die erste deutsche Eisenbahn	1835		Industrialisierung	1835 begann in Deutschland das Eisenbahnzeitalter.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:e-kinderschutz	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Preußen beschränkt erstmals die Kinderarbeit in Fabriken	1839		Industrialisierung	Das Regulativ von 1839 verbot die Fabrikarbeit für Kinder unter neun Jahren.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:e-manifest	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Marx und Engels veröffentlichen das Kommunistische Manifest	1848		Industrialisierung	1848 erschien die Schrift in London.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:e-ausstellung	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	In London findet die erste Weltausstellung statt	1851		Industrialisierung	1851 zeigte die Ausstellung im Kristallpalast Erfindungen aus vielen Ländern.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:e-adav	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Ferdinand Lassalle gründet den Allgemeinen Deutschen Arbeiterverein	1863		Industrialisierung	1863 entstand in Leipzig die erste eigenständige Arbeiterpartei in Deutschland.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:e-kabel	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Ein dauerhaft nutzbares Telegrafenkabel verbindet Europa und Nordamerika	1866		Industrialisierung	1866 lag das Kabel durch den Atlantik. Nachrichten brauchten keine Schiffsreise mehr.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:e-eisenach	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	In Eisenach wird die Sozialdemokratische Arbeiterpartei gegründet	1869		Industrialisierung	August Bebel und Wilhelm Liebknecht gründeten 1869 die Partei.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:e-sozialistengesetz	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Der Reichstag beschließt das Sozialistengesetz	1878		Industrialisierung	1878 wurden sozialdemokratische Vereine und Schriften verboten.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:e-kranken	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Im Deutschen Reich wird die gesetzliche Krankenversicherung beschlossen	1883		Industrialisierung	1883 begann die Reihe der Sozialversicherungen.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:e-rente	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Im Deutschen Reich wird die Alters- und Invaliditätsversicherung beschlossen	1889		Industrialisierung	1889 folgte nach Kranken- und Unfallversicherung die Absicherung für Alter und Invalidität.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:e-aufhebung	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Das Sozialistengesetz läuft aus und wird nicht verlängert	1890		Industrialisierung	1890 endete das Verbot. Die Partei nannte sich bald SPD.		fach::geschichte klasse::8 niveau::e

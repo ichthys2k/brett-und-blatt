@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl6-01-begriffe","name":"Latein Klasse 6 – Familie, Haus, Schule (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-01:b-substantiv	Brett & Blatt::Latein::Familie, Haus, Schule	Substantiv	Wortart für Lebewesen, Dinge und Gedanken; im Deutschen schreibt man sie groß.	Wort<br>Ding<br>groß<br>Name<br>Person	Man kann meist einen Artikel davorsetzen		Nomen<br>Namenwort<br>Hauptwort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-verb	Brett & Blatt::Latein::Familie, Haus, Schule	Verb	Wort, das sagt, was jemand tut oder was geschieht.	tun<br>Tätigkeit<br>Wort<br>machen<br>Person	Man kann es nach Personen abwandeln		Tätigkeitswort<br>Zeitwort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-adjektiv	Brett & Blatt::Latein::Familie, Haus, Schule	Adjektiv	Wort, das beschreibt, wie jemand oder etwas ist.	Eigenschaft<br>wie<br>schön<br>groß<br>beschreiben	Froh, klein und neu gehören dazu		Eigenschaftswort<br>Wiewort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-adverb	Brett & Blatt::Latein::Familie, Haus, Schule	Adverb	Unveränderliches Wort, das Ort, Zeit oder Art eines Geschehens näher angibt.	heute<br>hier<br>Umstand<br>Zeit<br>Ort	Hodie und ibi gehören dazu		Umstandswort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-konjunktion	Brett & Blatt::Latein::Familie, Haus, Schule	Konjunktion	Kleines Wort, das Wörter oder ganze Sätze miteinander verknüpft.	und<br>aber<br>Satz<br>verbinden<br>Wort	Et und sed gehören dazu		Bindewort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-artikel	Brett & Blatt::Latein::Familie, Haus, Schule	Artikel	Kleines Wort wie der, die, das oder ein, das es im Lateinischen nicht gibt.	der<br>die<br>das<br>ein<br>Begleiter	Im Deutschen steht er vor dem Namenwort		Begleiter<br>Geschlechtswort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-genus	Brett & Blatt::Latein::Familie, Haus, Schule	Genus	Gibt an, ob ein Namenwort als männlich, weiblich oder sächlich gilt.	männlich<br>weiblich<br>sächlich<br>Geschlecht<br>Artikel	In Wörterlisten steht dafür m, f oder n		grammatisches Geschlecht	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-vokal	Brett & Blatt::Latein::Familie, Haus, Schule	Vokal	Ein Laut wie a, e, i, o oder u, bei dem die Luft ungehindert aus dem Mund strömt.	a<br>e<br>Laut<br>Buchstabe<br>Konsonant	Jede Silbe braucht einen davon		Selbstlaut	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-konsonant	Brett & Blatt::Latein::Familie, Haus, Schule	Konsonant	Ein Laut wie p, t oder k, bei dem die Luft kurz gestoppt oder gebremst wird.	Buchstabe<br>Laut<br>Vokal<br>k<br>t	In magister stehen zwei davon nach dem i nebeneinander		Mitlaut	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-betonung	Brett & Blatt::Latein::Familie, Haus, Schule	Betonung	Hervorhebung einer Silbe, indem man sie beim Sprechen kräftiger sagt.	Silbe<br>Ton<br>laut<br>sprechen<br>Stimme	In porta liegt sie vorn		Wortakzent<br>Akzent	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-silbe	Brett & Blatt::Latein::Familie, Haus, Schule	Silbe	Teil eines Wortes, den man in einem Zug spricht und beim Klatschen einzeln zählt.	Wort<br>Teil<br>klatschen<br>trennen<br>Vokal	Porta hat zwei davon			fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-diphthong	Brett & Blatt::Latein::Familie, Haus, Schule	Diphthong	Zwei Selbstlaute, die in derselben Silbe ineinandergleiten.	zwei<br>Vokal<br>ae<br>au<br>Laut	Das ae in laetus ist ein Beispiel		Doppellaut<br>Zwielaut	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-eigentlich	Brett & Blatt::Latein::Familie, Haus, Schule	eigentliche Bedeutung	Der unmittelbare, ursprüngliche Sinn eines Ausdrucks, ohne Bild oder Vergleich.	wörtlich<br>übertragen<br>Sinn<br>Bild<br>ursprünglich	Ein Stein ist dabei wirklich ein Stein		wörtliche Bedeutung<br>Grundbedeutung	fach::latein klasse::6 niveau::e
+bub:latein:kl6-01:b-uebertragen	Brett & Blatt::Latein::Familie, Haus, Schule	übertragene Bedeutung	Gemeint ist etwas anderes als das Gesagte, etwa wenn jemand „ein Herz aus Stein“ hat.	bildlich<br>wörtlich<br>Sinn<br>Vergleich<br>Metapher	Man darf das Gesagte hier nicht wörtlich nehmen		bildliche Bedeutung	fach::latein klasse::6 niveau::e

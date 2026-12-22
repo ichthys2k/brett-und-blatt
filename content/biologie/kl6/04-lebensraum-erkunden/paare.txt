@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl6-04-paare","name":"Biologie Klasse 6 – Lebensraum vor der Haustür (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026; auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-04:p-schlehe	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Schlehe	blau bereifte, herbe Früchte	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-hasel	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Haselnuss	gelbe Kätzchen im Vorfrühling	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-holunder	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Schwarzer Holunder	flache weiße Blütenschirme im Frühsommer	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-heckenrose	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Heckenrose	Hagebutten im Herbst	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-pfaffenhuetchen	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Pfaffenhütchen	rosarote giftige Kapseln	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-04:p-eiche	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Stieleiche	Eicheln an langen Stielen	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-loewenzahn	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Löwenzahn	gelbe Blüte und weißer Schirmchenball	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-rotklee	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Rot-Klee	dreiteilige Blätter und rötliche Blütenköpfe	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-margerite	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Wiesen-Margerite	weiße Strahlen um eine gelbe Mitte, hoher Stängel	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-04:p-brennnessel	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Brennnessel	Futter der Raupen des Tagpfauenauges	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-eichelhaeher	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Eichelhäher	versteckt Eicheln als Wintervorrat	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-buntspecht	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Buntspecht	meißelt Höhlen in Stämme	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-regenwurm	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Regenwurm	zieht Blätter in seine Gänge im Boden	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-marienkaefer	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Larve des Marienkäfers	frisst viele Blattläuse	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:p-kreuzspinne	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Gartenkreuzspinne	fängt Beute im Radnetz	fach::biologie klasse::6 niveau::g niveau::m niveau::e

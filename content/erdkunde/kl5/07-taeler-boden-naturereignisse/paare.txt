@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl5-07-paare","name":"Erdkunde Klasse 5 – Täler, Boden, Naturgefahren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-07:p-v-tal	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Kerbtal	schmales Tal, das ein Fluss eingeschnitten hat	fach::erdkunde klasse::5 niveau::e thema::tal
+bub:erdkunde:kl5-07:p-u-tal	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Trogtal	breites Tal, das ein Gletscher ausgeschürft hat	fach::erdkunde klasse::5 niveau::e thema::tal
+bub:erdkunde:kl5-07:p-sohle	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Sohlental	breiter, flacher Talgrund	fach::erdkunde klasse::5 niveau::e thema::tal
+bub:erdkunde:kl5-07:p-gleithang	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Gleithang	Innenseite der Flussschlinge mit Ablagerung	fach::erdkunde klasse::5 niveau::e thema::tal
+bub:erdkunde:kl5-07:p-oberboden	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Oberboden	dunkle Schicht mit viel Humus	fach::erdkunde klasse::5 niveau::e thema::boden
+bub:erdkunde:kl5-07:p-unterboden	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Unterboden	mittlere Schicht mit wenig Humus	fach::erdkunde klasse::5 niveau::e thema::boden
+bub:erdkunde:kl5-07:p-zersetzer	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Bakterien und Pilze	zersetzen abgestorbenes Material	fach::erdkunde klasse::5 niveau::e thema::boden
+bub:erdkunde:kl5-07:p-seismograf	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Seismograf	zeichnet Erschütterungen auf	fach::erdkunde klasse::5 niveau::m niveau::e thema::erdbeben
+bub:erdkunde:kl5-07:p-tsunami	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Tsunami	Riesenwelle nach einem Seebeben	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::erdbeben
+bub:erdkunde:kl5-07:p-lava	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Lava	ausgetretenes flüssiges Gestein	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::vulkan
+bub:erdkunde:kl5-07:p-asche	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Vulkanasche	feine Teilchen aus dem Krater	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::vulkan
+bub:erdkunde:kl5-07:p-rueckhalt	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Rückhaltebecken	speichert Wasser bei Starkregen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::hochwasser
+bub:erdkunde:kl5-07:p-verbauung	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Stützzäune am Steilhang	halten die Schneedecke fest	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::lawine
+bub:erdkunde:kl5-07:p-galerie	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Lawinengalerie	Schutzdach über einer gefährdeten Straße	fach::erdkunde klasse::5 niveau::m niveau::e thema::lawine
+bub:erdkunde:kl5-07:p-warnung	Brett & Blatt::Erdkunde::Täler, Boden, Naturgefahren	Unwetterwarnung	meldet Gefahr, bevor der Sturm da ist	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e thema::sturm

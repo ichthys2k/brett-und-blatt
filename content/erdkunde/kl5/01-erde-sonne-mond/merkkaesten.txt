@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl5-01-merkkaesten","name":"Erdkunde Klasse 5 – Erde im All, Tag und Nacht (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-01:mk-himmel	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Die Sonne ist ein {{c1::Stern}}, die Erde ein {{c2::Planet}}.	Wer ist was?	Nur die Sonne leuchtet von selbst.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:mk-tagnacht	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Die Erde dreht sich in etwa {{c1::24::Zahl}} Stunden einmal um ihre Achse. So wechseln sich Tag und {{c2::Nacht}} ab.	Hell und dunkel	Morgens dreht sich unser Ort ins Licht.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:mk-richtung	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Die Erde dreht sich von {{c1::Westen}} nach {{c2::Osten}}.	Drehrichtung	Deshalb begrüßt Japan die Sonne lange vor uns.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:mk-jahr	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Für eine Runde um die Sonne braucht die Erde {{c1::365::ganze Tage}} Tage und knapp {{c2::6::Zahl}} Stunden.	Die Länge eines Jahres	Die Reststunden werden für später gesammelt.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:mk-schalt	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Meist alle {{c1::vier}} Jahre hat der {{c2::Februar}} einen Tag mehr.	Schaltjahr	Das war 2024 so und kommt 2028 wieder.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:mk-mond	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Der Mond kreist um die {{c1::Erde}} und wird dabei von der {{c2::Sonne}} beleuchtet.	Unser Begleiter	Selbst erzeugt er kein Licht.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:mk-fach	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Die Drehung der Erde um sich selbst heißt {{c1::Rotation}}, ihr Lauf um die Sonne {{c2::Revolution}}.	Zwei Fachwörter	Das eine bringt den Tageswechsel, das andere das Jahr.			fach::erdkunde klasse::5 niveau::e

@@ -10,7 +10,10 @@
  */
 import { parseOcclusion, type OcclusionShape } from '../anki/occlusion';
 import { zoneAnchor, zoneCenter } from '../anki/zones';
+import { mapBoard, mapZoneCount } from '../geo/maps';
+import { PSE_BOARDS } from '../chem/pse';
 import { MathError } from './rational';
+import { BIO_ZONE_BOARDS } from './zoneBoardsBio';
 
 export interface ZoneBoard {
   /** Anzeigename (verrät keine Beschriftung einer Zone). */
@@ -24,6 +27,15 @@ export interface ZoneBoard {
   occlusion: string;
   /** Ankerpunkt der Nummer je Zone (Anteile der Bildgröße), ohne Angabe gilt die Mitte der Form. */
   anchors?: Record<number, [number, number]>;
+  /**
+   * Zielpunkt der Führungslinie je Zone (Anteile der Bildgröße) für Tafeln, deren Plaketten neben dem Bild sitzen: In der Ansicht `(0)` und beim
+   * Antippen führt eine Linie von der Plakette zu diesem Punkt, in der Ansicht `(n)` endet dort der Pfeil.
+   */
+  targets?: Record<number, [number, number]>;
+  /** Viele kleine Felder dicht an dicht (Periodensystem, #2006): kleinere Plaketten, beim Antippen zählt das ganze Feld. */
+  dense?: boolean;
+  /** Eigene Fragetexte statt „Was ist markiert?“ und „Wo ist der Teil …?“. */
+  ask?: { what: string; where: (label: string) => string };
 }
 
 const ACCENT = '#e8590c';
@@ -115,12 +127,19 @@ export const ZONE_BOARDS: Readonly<Record<string, ZoneBoard>> = {
       { shape: ellipseZone(205, 150, 32, 16) },
     ]),
   },
+  // Schemata für Biologie (Blüte, Herz, Auge, Skelett …), siehe `docs/spiele/werkzeuge-schemata.md`
+  ...BIO_ZONE_BOARDS,
+  // Periodensystem (#2006), siehe `docs/spiele/werkzeuge-chemie.md`
+  ...PSE_BOARDS,
 };
 
 const hasBoard = (name: string): boolean => Object.prototype.hasOwnProperty.call(ZONE_BOARDS, name);
 
-/** Die Tafel mit diesem Namen; undefined, wenn es sie nicht gibt. */
-export const zoneBoard = (name: string): ZoneBoard | undefined => (hasBoard(name) ? ZONE_BOARDS[name] : undefined);
+/**
+ * Die Tafel mit diesem Namen; undefined, wenn es sie nicht gibt. Karten-Tafeln (`karteeuropa` …, `geo/maps.ts`) liegen nicht in `ZONE_BOARDS`,
+ * weil ihre Daten nachgeladen werden: Sie sind erst nach `prepareFigure` da. Ob es eine Tafel gibt, sagt `zoneCount(name) > 0`.
+ */
+export const zoneBoard = (name: string): ZoneBoard | undefined => (hasBoard(name) ? ZONE_BOARDS[name] : mapBoard(name));
 
 const shapeCache = new Map<string, OcclusionShape[]>();
 /** Die Zonen einer Tafel (aus `occlusion`), nach Nummer sortiert; leer bei unbekannter Tafel. */
@@ -136,7 +155,7 @@ export function zoneShapes(name: string): readonly OcclusionShape[] {
 }
 
 /** Die Zahl der Zonen einer Tafel (0 bei unbekannter Tafel). */
-export const zoneCount = (name: string): number => zoneShapes(name).length;
+export const zoneCount = (name: string): number => mapZoneCount(name) || zoneShapes(name).length;
 
 /** Ankerpunkt je Nummer (Anteile der Bildgröße) für alle Zonen der Tafel; leer bei unbekannter Tafel. */
 export function zoneAnchors(name: string): Record<number, [number, number]> {
@@ -150,7 +169,7 @@ export function zoneAnchors(name: string): Record<number, [number, number]> {
 /** Der Name der Tafel, wenn der Bildwert (`figur:pflanzenzelle(3)`, auch ohne Klammerinhalt) eine Zonen-Tafel zeichnet, sonst null. */
 export function zoneBoardOfImage(image: string | undefined | null): string | null {
   const m = /^figur:([a-z]+)\(/.exec(image ?? '');
-  return m && hasBoard(m[1]!) ? m[1]! : null;
+  return m && (hasBoard(m[1]!) || mapZoneCount(m[1]!) > 0) ? m[1]! : null;
 }
 
 // ---------------------------------------------------------------- Zeichnen
@@ -188,7 +207,7 @@ const ARROW_MIN = 16;
 
 /**
  * Pfeil auf die Zone: Er kommt von der Seite des Ankers (liegt dieser außerhalb der Zone) bzw. von der Seite, die vom Bildmittelpunkt wegzeigt,
- * und endet kurz vor dem Rand der Zone. Ist am Bildrand wenig Platz, wird er kürzer, zeigt aber immer auf die Zone.
+ * und endet kurz vor dem Rand der Zone. Ist am Bildrand wenig Platz, wird er kürzer; passt er dort gar nicht, kommt er von der Gegenseite.
  */
 function arrow(name: string, board: ZoneBoard, shape: OcclusionShape): string {
   const [w, h] = [board.w, board.h];
@@ -198,16 +217,26 @@ function arrow(name: string, board: ZoneBoard, shape: OcclusionShape): string {
   let [dx, dy] = Math.hypot(ax - cx, ay - cy) > 10 ? [ax - cx, ay - cy] : [cx - w / 2, cy - h / 2];
   if (Math.hypot(dx, dy) < 1) [dx, dy] = [0, -1];
   const len = Math.hypot(dx, dy);
-  const u: [number, number] = [dx / len, dy / len];
-  const gap = extentAlong(shape, u, w, h) + 5;
-  const tip: [number, number] = [cx + u[0] * gap, cy + u[1] * gap];
-  // so lang wie möglich bis zum Bildrand (6 Einheiten Abstand)
-  let room = ARROW_LENGTH;
-  for (const [pos, d, max] of [[tip[0], u[0], w], [tip[1], u[1], h]] as const) {
-    if (d > 1e-9) room = Math.min(room, (max - 6 - pos) / d);
-    else if (d < -1e-9) room = Math.min(room, (6 - pos) / d);
-  }
-  const length = Math.max(ARROW_MIN, room);
+  const from = (u: [number, number]) => {
+    const gap = extentAlong(shape, u, w, h) + 5;
+    const tip: [number, number] = [cx + u[0] * gap, cy + u[1] * gap];
+    // so lang wie möglich bis zum Bildrand (6 Einheiten Abstand)
+    let room = ARROW_LENGTH;
+    for (const [pos, d, max] of [[tip[0], u[0], w], [tip[1], u[1], h]] as const) {
+      if (d > 1e-9) room = Math.min(room, (max - 6 - pos) / d);
+      else if (d < -1e-9) room = Math.min(room, (6 - pos) / d);
+    }
+    return { tip, u, room };
+  };
+  const outer = from([dx / len, dy / len]);
+  const inner = from([-dx / len, -dy / len]);
+  // Der Abstand zum Rand darf schrumpfen, abgeschnitten werden darf der Pfeil nicht (Randspalten des Periodensystems).
+  const { tip, u, room } = outer.room < ARROW_MIN - 2 && inner.room > outer.room ? inner : outer;
+  return arrowMark(tip, u, Math.max(ARROW_MIN, room));
+}
+
+/** Der Pfeil selbst: Spitze bei `tip`, Schaft in Richtung `u` (Einheitsvektor), Länge in Zeicheneinheiten. */
+function arrowMark(tip: readonly [number, number], u: readonly [number, number], length: number): string {
   const tail: [number, number] = [tip[0] + u[0] * length, tip[1] + u[1] * length];
   const base: [number, number] = [tip[0] + u[0] * 13, tip[1] + u[1] * 13];
   const head = `${fmt(tip[0])},${fmt(tip[1])} ${fmt(base[0] - u[1] * 7)},${fmt(base[1] + u[0] * 7)} ${fmt(base[0] + u[1] * 7)},${fmt(base[1] - u[0] * 7)}`;
@@ -218,10 +247,35 @@ function arrow(name: string, board: ZoneBoard, shape: OcclusionShape): string {
   );
 }
 
+/** Pfeil auf den Zielpunkt einer Zone, er kommt aus der Richtung der Plakette. */
+function targetArrow(board: ZoneBoard, n: number, [tx, ty]: readonly [number, number]): string {
+  const [ax, ay] = board.anchors![n]!;
+  const [x, y] = [tx * board.w, ty * board.h];
+  const [dx, dy] = [ax * board.w - x, ay * board.h - y];
+  const len = Math.hypot(dx, dy);
+  const u: [number, number] = [dx / len, dy / len];
+  // Die Spitze endet kurz vor dem Zielpunkt, damit kleine Teile (gelber Fleck) sichtbar bleiben.
+  return arrowMark([x + u[0] * 5, y + u[1] * 5], u, Math.max(ARROW_LENGTH, Math.min(len, 60)));
+}
+
+/** Führungslinien von den Plaketten zu ihren Teilen (nur Tafeln mit `targets`), mit hellem Rand und Punkt am Ziel; leer ohne Zielpunkte. */
+export function zoneLeaders(name: string): string {
+  const board = zoneBoard(name);
+  if (!board?.targets) return '';
+  return Object.entries(board.targets)
+    .map(([key, [tx, ty]]) => {
+      const [ax, ay] = board.anchors![Number(key)]!;
+      const ends = `x1="${fmt(ax * board.w)}" y1="${fmt(ay * board.h)}" x2="${fmt(tx * board.w)}" y2="${fmt(ty * board.h)}"`;
+      const dot = (r: number, fill: string): string => `<circle cx="${fmt(tx * board.w)}" cy="${fmt(ty * board.h)}" r="${r}" fill="${fill}"/>`;
+      return `<line ${ends} stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>${dot(4, '#ffffff')}<line ${ends} stroke="#1f2328" stroke-width="1.6" stroke-linecap="round"/>${dot(2.8, '#1f2328')}`;
+    })
+    .join('');
+}
+
 /** Nummernplakette: weißer Grund, orangener Rand, dunkle Ziffer (liest sich in hellem und dunklem Modus). */
-const badge = (n: number, x: number, y: number): string =>
-  `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="11" fill="#ffffff" stroke="${ACCENT}" stroke-width="2.5"/>` +
-  `<text x="${fmt(x)}" y="${fmt(y + 4.6)}" font-size="13" font-weight="700" text-anchor="middle" fill="#1f2328" font-family="system-ui, sans-serif">${n}</text>`;
+const badge = (n: number, x: number, y: number, dense = false): string =>
+  `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${dense ? 8.5 : 11}" fill="#ffffff" stroke="${ACCENT}" stroke-width="2.5"/>` +
+  `<text x="${fmt(x)}" y="${fmt(y + (dense ? 3.6 : 4.6))}" font-size="${dense ? 10.5 : 13}" font-weight="700" text-anchor="middle" fill="#1f2328" font-family="system-ui, sans-serif">${n}</text>`;
 
 interface ZoneFigureDef {
   label: string;
@@ -249,10 +303,12 @@ function figureOf(name: string, board: ZoneBoard): ZoneFigureDef {
       let body = board.body;
       if (n === 0) {
         const anchors = zoneAnchors(name);
-        for (const s of shapes) body += badge(s.n, anchors[s.n]![0] * board.w, anchors[s.n]![1] * board.h);
+        body += zoneLeaders(name);
+        for (const s of shapes) body += badge(s.n, anchors[s.n]![0] * board.w, anchors[s.n]![1] * board.h, board.dense);
       } else if (n !== undefined) {
         const shape = shapes.find((s) => s.n === n)!;
-        body += shapeMarks(shape, board.w, board.h) + arrow(name, board, shape);
+        const target = board.targets?.[n];
+        body += shapeMarks(shape, board.w, board.h) + (target ? targetArrow(board, n, target) : arrow(name, board, shape));
       }
       return { w: board.w, h: board.h, body };
     },

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl7-01-merkkaesten","name":"Chemie Klasse 7 – Labor und Sicherheit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-01:mk-schutz	Brett & Blatt::Chemie::Labor und Sicherheit	Beim Experimentieren trägst du eine {{c1::Schutzbrille}}, und lange Haare werden {{c2::zusammengebunden::Frisur}}.	Vor dem Start	Auch wer nur zuschaut, schützt sich, denn Spritzer fliegen weit.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:mk-flammen	Brett & Blatt::Chemie::Labor und Sicherheit	Bei geschlossener Luftzufuhr brennt der Gasbrenner {{c1::gelb::Farbe}}, bei geöffneter Luftzufuhr {{c2::blau::Farbe}}.	Zwei Flammen	Erhitzt wird mit der heißeren Flamme.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:mk-reagenzglas	Brett & Blatt::Chemie::Labor und Sicherheit	Ein Reagenzglas wird zum Erhitzen höchstens zu einem {{c1::Drittel::Anteil}} gefüllt und {{c2::schräg::Haltung}} in die Flamme gehalten.	Erhitzen kleiner Mengen	So kann der Inhalt nicht so leicht herausschießen.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:mk-signal	Brett & Blatt::Chemie::Labor und Sicherheit	Das Signalwort {{c1::Gefahr}} steht für schwerwiegende Gefahren, das Signalwort {{c2::Achtung}} für weniger schwere.	Etiketten lesen	Beide stehen neben den Piktogrammen auf der Flasche.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:mk-saetze	Brett & Blatt::Chemie::Labor und Sicherheit	Die H-Sätze beschreiben die {{c1::Gefahren}} eines Stoffes, die P-Sätze nennen {{c2::Schutzmaßnahmen::was dagegen hilft}}.	Kurze Sätze auf der Flasche	Ein P-Satz ist zum Beispiel „Schutzhandschuhe tragen“.			fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-01:mk-schritte	Brett & Blatt::Chemie::Labor und Sicherheit	Auf die Forschungsfrage folgt die {{c1::Vermutung::deutsches Wort für Hypothese}}, dann der {{c2::Versuch::deutsches Wort für Experiment}} und danach Beobachtung und Deutung.	Der Weg zur Antwort	Passt das Ergebnis nicht zur Annahme, wird sie geändert.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:mk-beob-deut	Brett & Blatt::Chemie::Labor und Sicherheit	In der {{c1::Beobachtung}} steht, was man wahrnimmt; in der {{c2::Deutung}} steht, wie man es erklärt.	Zwei Teile im Bericht	„Die Lösung wird blau“ ist wahrgenommen, „ein neuer Stoff ist entstanden“ ist erklärt.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:mk-fair	Brett & Blatt::Chemie::Labor und Sicherheit	Bei einem fairen Versuch ändert man nur {{c1::eine::wie viele?}} Größe und hält alle anderen {{c2::gleich}}.	Sauber vergleichen	Nur dann weiß man, woran ein Unterschied liegt.			fach::chemie klasse::7 niveau::m niveau::e

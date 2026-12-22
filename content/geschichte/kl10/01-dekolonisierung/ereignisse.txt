@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl10-01-ereignisse","name":"Geschichte Klasse 10 – Dekolonisierung (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-01:e-salzmarsch	Brett & Blatt::Geschichte::Dekolonisierung	Gandhi führt den Salzmarsch an das Meer an	1930		Unabhängigkeit und Aufbruch	1930 wanderte er mit Anhängern an die Küste, um das britische Salzgesetz zu brechen.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:e-indonesien	Brett & Blatt::Geschichte::Dekolonisierung	Indonesien erklärt seine Unabhängigkeit von den Niederlanden	1945		Unabhängigkeit und Aufbruch	1945 rief Sukarno die Unabhängigkeit aus; die Niederlande erkannten sie erst 1949 an.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:e-indien	Brett & Blatt::Geschichte::Dekolonisierung	Indien und Pakistan werden unabhängig	1947		Unabhängigkeit und Aufbruch	1947 endete die britische Herrschaft auf dem indischen Subkontinent.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:e-dienbienphu	Brett & Blatt::Geschichte::Dekolonisierung	Frankreich unterliegt bei Dien Bien Phu und verliert Indochina	1954		Unabhängigkeit und Aufbruch	Die Niederlage von 1954 führte zur Genfer Konferenz.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:e-bandung	Brett & Blatt::Geschichte::Dekolonisierung	Staaten aus Asien und Afrika treffen sich in Bandung	1955		Unabhängigkeit und Aufbruch	1955 verurteilten sie dort den Kolonialismus und warben für Zusammenarbeit.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:e-ghana	Brett & Blatt::Geschichte::Dekolonisierung	Ghana wird unter Kwame Nkrumah unabhängig	1957		Unabhängigkeit und Aufbruch	1957 wurde das Land zum Vorbild für viele andere Kolonien.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:e-afrikajahr	Brett & Blatt::Geschichte::Dekolonisierung	17 afrikanische Staaten werden in einem einzigen Jahr unabhängig	1960		Unabhängigkeit und Aufbruch	1960 gilt deshalb als Afrikajahr.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:e-belgrad	Brett & Blatt::Geschichte::Dekolonisierung	Die Bewegung der blockfreien Staaten trifft sich erstmals in Belgrad	1961		Unabhängigkeit und Aufbruch	1961 fand dort die erste Gipfelkonferenz der Blockfreien statt.		fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-01:e-algerien	Brett & Blatt::Geschichte::Dekolonisierung	Algerien wird nach langem Krieg unabhängig	1962		Unabhängigkeit und Aufbruch	1962 endete der Algerienkrieg mit den Verträgen von Évian.		fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:e-oau	Brett & Blatt::Geschichte::Dekolonisierung	In Addis Abeba wird die Organisation für Afrikanische Einheit gegründet	1963		Unabhängigkeit und Aufbruch	1963 schlossen sich unabhängige Staaten Afrikas zusammen.		fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-01:e-angola	Brett & Blatt::Geschichte::Dekolonisierung	Angola und Mosambik werden von Portugal unabhängig	1975		Unabhängigkeit und Aufbruch	1975 gaben die neuen Machthaber in Lissabon die Kolonien auf.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:e-simbabwe	Brett & Blatt::Geschichte::Dekolonisierung	Simbabwe wird unabhängig, nachdem die weiße Minderheitsherrschaft endet	1980		Unabhängigkeit und Aufbruch	1980 entstand aus Rhodesien der Staat Simbabwe.		fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:e-namibia	Brett & Blatt::Geschichte::Dekolonisierung	Namibia wird unabhängig von Südafrika	1990		Unabhängigkeit und Aufbruch	1990 wurde das frühere Deutsch-Südwestafrika selbstständig.		fach::geschichte klasse::10 niveau::m niveau::e

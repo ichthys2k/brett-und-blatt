@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl10-05-paare","name":"Chemie Klasse 10 – Kohlenstoffatome im Kreislauf (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-05:p-foto	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Fotosynthese	CO₂ wird in Glucose eingebaut	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-atmung	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Zellatmung	Glucose wird in Zellen zu CO₂ abgebaut	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-verbrennung	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Heizen mit Erdgas	Methan wird zu CO₂ und Wasser	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-gaerung	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Vergärung im Faulbehälter	Ohne Sauerstoff entsteht Biogas	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-loesen	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Kontakt von Luft und Meer	CO₂ löst sich im Wasser	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:p-schalen	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Muschelschale	Kohlenstoff im Calciumcarbonat	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:p-kalkbrennen	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Kalkbrennen im Ofen	Carbonat zerfällt und gibt CO₂ ab	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:p-nahrung	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Fressen und Gefressenwerden	Kohlenstoff wandert in der Nahrungskette	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-kohle	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Steinkohle	Fossiles Lager aus Pflanzen früherer Zeiten	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-erdoel	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Erdöl	Fossiles Lager, vor allem aus Meeresplankton	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-wald	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Aufforstung	Zusätzliche Bäume binden Kohlenstoff	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-rodung	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Brandrodung	Gespeicherter Kohlenstoff wird rasch frei	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-rind	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Rinderhaltung	Methan aus dem Verdauungstrakt	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:p-oxid	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	CO₂	Treibhausgas aus Verbrennungen	fach::chemie klasse::10 niveau::m niveau::e

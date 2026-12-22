@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl6-01-schaetzen","name":"Erdkunde Klasse 6 – Europas Staaten und die EU (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-01:s-euroland	Brett & Blatt::Erdkunde::Europas Staaten und die EU	In wie vielen EU-Staaten ist der Euro die Währung (Stand 2026)?	21	Staaten	1	27	Mit Bulgarien, das Anfang 2026 dazukam, sind es 21 Staaten.	Europäische Zentralbank, Stand 1. Januar 2026	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:s-sterne	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Wie viele Sterne hat die Europaflagge?	12	Sterne	1	40	Es sind immer zwölf Sterne, unabhängig von der Zahl der Mitglieder.	Europäische Union, Stand 2026	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:s-gruender	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Wie viele Staaten gründeten 1957 die Europäische Wirtschaftsgemeinschaft, einen Vorläufer der EU?	6	Staaten	2	20	Belgien, die Bundesrepublik Deutschland, Frankreich, Italien, Luxemburg und die Niederlande unterzeichneten 1957 die Römischen Verträge.	Römische Verträge von 1957	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:s-sprachen	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Wie viele Amtssprachen hat die Europäische Union (Stand 2026)?	24	Sprachen	3	40	Die EU hat 24 Amtssprachen. In all diesen Sprachen erscheinen ihre Gesetze.	Europäische Union, Stand 2026	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:s-einwohner	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Wie viele Menschen leben ungefähr in der Europäischen Union?	450	Millionen	100	1000	In den 27 Staaten leben rund 450 Millionen Menschen.	Eurostat, Stand 1. Januar 2025 (450,4 Millionen)	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:s-vatikan	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Wie groß ist die Vatikanstadt ungefähr?	0,44	km²	0,1	5	Die Vatikanstadt ist knapp einen halben Quadratkilometer groß.	Internetseite des Staats der Vatikanstadt (44 Hektar), Stand 2026	fach::erdkunde klasse::6 niveau::e

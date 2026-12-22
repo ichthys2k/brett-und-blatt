@@ -1,4 +1,4 @@
-import { decodeLearnOption, learnOptionSpec, loadCatalog, makeRoundGame, type BotLevel, type EventItem, type Options, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
+import { decodeLearnOption, formatYear, learnOptionSpec, loadCatalog, makeRoundGame, type BotLevel, type EventItem, type Options, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
 import { BAND_ANCHORS, BAND_STAGES, type BandCard, type BandSource, bandSourcesFromLearn, botGap, centuryHint, dealBand, gapLabel, insertCard, parseYear, scoreBandGap } from './band';
 
@@ -151,7 +151,7 @@ export function timelineSetsFromLearn(items: readonly EventItem[], count: number
     for (const e of rng.shuffle(list)) if (picked.length < TIMELINE_SET_SIZE && !picked.some((p) => keyOf(p) === keyOf(e))) picked.push(e);
     picked.sort((a, b) => keyOf(a) - keyOf(b));
     const label = (e: EventItem) =>
-      e.year !== undefined ? `${e.event} (${e.year < 0 ? `${-e.year} v. Chr.` : e.year})` : numbers ? `${e.event} (${formatScaleValue(e.rank!)})` : e.event;
+      e.year !== undefined ? `${e.event} (${formatYear(e.year)})` : numbers ? `${e.event} (${formatScaleValue(e.rank!)})` : e.event;
     sets.push({ id: `lern:${i}`, title: series || name, items: picked.map(label), ...(numbers ? { scale: 'number' as const } : {}) });
   }
   return sets;

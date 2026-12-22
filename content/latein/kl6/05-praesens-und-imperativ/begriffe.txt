@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl6-05-begriffe","name":"Latein Klasse 6 – Präsens und Imperativ (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-05:b-konjugation	Brett & Blatt::Latein::Präsens und Imperativ	Konjugation	Abwandlung eines Verbs nach Person, Anzahl und Zeit; auch eine Gruppe von Verben mit gleichem Muster.	Verb<br>beugen<br>Formen<br>Endung<br>Gruppe	Bei Substantiven heißt das Gegenstück Deklination			fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-infinitiv	Brett & Blatt::Latein::Präsens und Imperativ	Infinitiv	Form eines Tätigkeitsworts, die noch keine Person angibt, etwa „loben“.	Grundform<br>Verb<br>Person<br>laudare<br>Wörterbuch	Im Lateinischen endet er oft auf -re		Grundform<br>Nennform	fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-imperativ	Brett & Blatt::Latein::Präsens und Imperativ	Imperativ	Verbform, mit der man jemanden zu etwas auffordert.	Befehl<br>Bitte<br>Ausrufezeichen<br>Aufforderung<br>rufen	Es gibt sie für eine und für mehrere Personen		Befehlsform	fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-indikativ	Brett & Blatt::Latein::Präsens und Imperativ	Indikativ	Art, etwas als tatsächlich geschehend auszusagen oder danach zu fragen.	Wirklichkeit<br>Aussage<br>Befehl<br>Konjunktiv<br>normal	Aussagen wie „vocat“ stehen in dieser Form		Wirklichkeitsform	fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-praesens	Brett & Blatt::Latein::Präsens und Imperativ	Präsens	Zeitform für das, was gerade geschieht oder immer gilt.	Gegenwart<br>Zeit<br>jetzt<br>Vergangenheit<br>Verb	voco und vocamus stehen in dieser Zeit		Gegenwart	fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-stamm	Brett & Blatt::Latein::Präsens und Imperativ	Präsensstamm	Der gleichbleibende Teil, an den die Endungen der Gegenwart treten, zum Beispiel lauda-.	Wortteil<br>Endung<br>Gegenwart<br>Verb<br>vorne	Man findet ihn oft, wenn man -re vom Infinitiv abtrennt			fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-personalendung	Brett & Blatt::Latein::Präsens und Imperativ	Personalendung	Schlussteil eines Verbs, der verrät, wer etwas tut.	Person<br>Schluss<br>Stamm<br>ich<br>du	Zum Beispiel -mus für „wir“			fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-bindevokal	Brett & Blatt::Latein::Präsens und Imperativ	Bindevokal	Selbstlaut, der zwischen zwei Wortteile tritt, damit man das Wort gut sprechen kann.	Selbstlaut<br>dazwischen<br>Stamm<br>Endung<br>verbinden	In mittimus ist es das i			fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-person	Brett & Blatt::Latein::Präsens und Imperativ	Person	Merkmal, das zeigt, ob jemand selbst spricht, angesprochen wird oder über ihn geredet wird.	ich<br>du<br>er<br>Sprecher<br>Mensch	Es gibt die erste, zweite und dritte			fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-singular	Brett & Blatt::Latein::Präsens und Imperativ	Singular	Zahlform, die für genau ein Wesen oder Ding steht.	Einzahl<br>eins<br>Plural<br>Numerus<br>allein	voco, vocas und vocat stehen in dieser Zahlform		Einzahl	fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-plural	Brett & Blatt::Latein::Präsens und Imperativ	Plural	Zahlform für zwei oder mehr Wesen oder Dinge.	Mehrzahl<br>viele<br>Singular<br>Numerus<br>Gruppe	vocamus, vocatis und vocant stehen in dieser Zahlform		Mehrzahl	fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-unregelmaessig	Brett & Blatt::Latein::Präsens und Imperativ	unregelmäßiges Verb	Tätigkeitswort, dessen Formen keinem der üblichen Muster folgen, etwa esse.	Ausnahme<br>Muster<br>auswendig<br>esse<br>anders	Man lernt seine Formen einzeln			fach::latein klasse::6 niveau::e
+bub:latein:kl6-05:b-aktiv	Brett & Blatt::Latein::Präsens und Imperativ	Aktiv	Verbform, bei der das Subjekt selbst handelt.	Tätigkeit<br>Passiv<br>handeln<br>Subjekt<br>tun	Das Gegenteil ist die Leideform		Tatform	fach::latein klasse::6 niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl9-04-merkkaesten","name":"Geschichte Klasse 9 – Alltag, Verfolgung und Widerstand (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-04:mk-propaganda	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Mit {{c1::Propaganda}} und {{c2::Zensur::Verbot unerwünschter Inhalte}} lenkte das Regime, was die Menschen hörten und lasen.	Lenkung der Öffentlichkeit	Zeitungen, Radio und Filme standen unter staatlicher Kontrolle.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-jugend	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Jungen kamen in die {{c1::Hitlerjugend}}, Mädchen in den Bund Deutscher {{c2::Mädel}}.	Jugend im NS-Staat	Schon Zehnjährige wurden in Gruppen erfasst.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-terror	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Die {{c1::Gestapo}} überwachte Gegner, die {{c2::SS}} führte die Konzentrationslager.	Instrumente des Terrors	Verhaftungen konnten ohne Gerichtsurteil geschehen.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-pogrom	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Im November {{c1::1938}} brannten in Deutschland viele {{c2::Synagogen::jüdische Gotteshäuser}}.	Der Pogrom	Auch Geschäfte und Wohnungen jüdischer Menschen wurden verwüstet.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-gruppen	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Verfolgt wurden unter anderem Juden, {{c1::Sinti}} und Roma, Menschen mit {{c2::Behinderung}} und politische Gegner.	Wer verfolgt wurde	Die NS-Ideologie erklärte viele Menschen für „minderwertig“.			fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-widerstand	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Die Weiße Rose verteilte {{c1::Flugblätter}}, Stauffenberg versuchte es 1944 mit einem {{c2::Attentat::Anschlag}}.	Formen des Widerstands	Wer sich wehrte, riskierte sein Leben.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-stabil	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Die Herrschaft stützte sich auf {{c1::Zustimmung::viele waren einverstanden}} und auf {{c2::Terror::Gewalt und Einschüchterung}}.	Warum das Regime sich hielt	Viele profitierten, andere schwiegen aus Angst.			fach::geschichte klasse::9 niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-arisierung	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Bei der sogenannten {{c1::Arisierung}} mussten jüdische Menschen ihren Besitz weit unter {{c2::Wert}} abgeben.	Raub am Eigentum	Käufer und Staatskasse bereicherten sich.			fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-04:mk-widerstand-gruppen	Brett & Blatt::Geschichte::Alltag, Verfolgung und Widerstand	Schon ab 1933 arbeiteten Kommunisten und {{c1::Sozialdemokraten::Anhänger der SPD}} heimlich gegen das Regime; Georg {{c2::Elser}} versuchte 1939 allein, Hitler zu töten.	Früher Widerstand	Widerstand kam aus sehr verschiedenen Teilen der Gesellschaft, blieb aber die Sache einer Minderheit.			fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig

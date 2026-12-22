@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"geschichte-kl8-05-steckbriefe","name":"Geschichte Klasse 8 – Reichsgründung und Erinnerung (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-05:st-wilhelm1	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	reichsgruendung:wilhelm1	Menschen rund um die Reichsgründung			Wilhelm I.		Erreichte Lebensjahre	90	Jahre	true	Lebensjahre Ende 1871	74	Jahre	true																	König von Preußen und ab 1871 erster Deutscher Kaiser.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:st-bismarck	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	reichsgruendung:bismarck	Menschen rund um die Reichsgründung			Otto von Bismarck		Erreichte Lebensjahre	83	Jahre	true	Lebensjahre Ende 1871	56	Jahre	true																	Preußischer Ministerpräsident und erster Reichskanzler.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:st-friedrich3	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	reichsgruendung:friedrich3	Menschen rund um die Reichsgründung			Friedrich III.		Erreichte Lebensjahre	56	Jahre	true	Lebensjahre Ende 1871	40	Jahre	true																	Sohn Wilhelms I.; er war 1888 nur 99 Tage lang Kaiser.			fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:st-wilhelm2	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	reichsgruendung:wilhelm2	Menschen rund um die Reichsgründung			Wilhelm II.		Erreichte Lebensjahre	82	Jahre	true	Lebensjahre Ende 1871	12	Jahre	true																	Letzter Deutscher Kaiser; er dankte 1918 ab.			fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-05:st-napoleon3	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	reichsgruendung:napoleon3	Menschen rund um die Reichsgründung			Napoleon III.		Erreichte Lebensjahre	64	Jahre	true	Lebensjahre Ende 1871	63	Jahre	true																	Kaiser der Franzosen, der 1870 bei Sedan gefangen genommen wurde.			fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-05:st-friedrich-baden	Brett & Blatt::Geschichte::Reichsgründung und Erinnerung	reichsgruendung:friedrich-baden	Menschen rund um die Reichsgründung			Friedrich I. von Baden		Erreichte Lebensjahre	81	Jahre	true	Lebensjahre Ende 1871	45	Jahre	true																	Großherzog von Baden; er ließ in Versailles den neuen Kaiser hochleben.			fach::geschichte klasse::8 niveau::e

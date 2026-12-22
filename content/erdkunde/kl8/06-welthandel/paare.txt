@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl8-06-paare","name":"Erdkunde Klasse 8 – Ein Welthandelsgut (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-06:p-arabica	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Arabica	Mild schmeckende Kaffeeart aus Höhenlagen	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:p-robusta	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Robusta	Widerstandsfähige Kaffeeart mit viel Koffein	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:p-kaffeekirsche	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Kaffeekirsche	Rote Frucht mit meist zwei Bohnen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-kakaofrucht	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Kakaofrucht	Wächst direkt am Stamm und birgt viele Samen	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-bananenstaude	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Bananenstaude	Krautige Pflanze, deren Scheinstamm nur einmal Früchte trägt	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:p-baumwollkapsel	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Baumwollkapsel	Hülle mit weißen Samenhaaren	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-aralsee	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Aralsee	Gewässer, das durch Bewässerung schrumpfte	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-kobalt	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Kobalt	Akkumetall, das meist aus der DR Kongo stammt	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-coltan	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Coltan	Erz, aus dem Tantal gewonnen wird	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:p-kupfer	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Kupfer	Metall für Leiterbahnen und Kabel	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-lithium	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Lithium	Sehr leichtes Metall, nach dem eine Akkuart benannt ist	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:p-elfenbeinkueste	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Elfenbeinküste	Führender Erzeuger von Kakao	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-brasilien	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Brasilien	Führender Erzeuger von Kaffee	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-06:p-ecuador	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Ecuador	Führender Exporteur von Bananen	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:p-indien	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Indien	Führender Erzeuger von Bananen	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-06:p-bangladesch	Brett & Blatt::Erdkunde::Ein Welthandelsgut	Bangladesch	Wichtiges Land für das Nähen von Kleidung	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

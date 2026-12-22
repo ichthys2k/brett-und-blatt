@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl5-04-merkkaesten","name":"Biologie Klasse 5 – Vögel und Jahreszeiten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-04:mk-leichtbau	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Viele Knochen der Vögel sind {{c1::hohl}}. Statt eines schweren Gebisses haben sie einen Schnabel aus {{c2::Horn}}.	Gebaut für den Flug	Ein großer Vogel wiegt deshalb weniger, als man bei seiner Größe erwarten würde.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:mk-federn	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Die weichen {{c1::Daunenfedern}} wärmen den Körper. Die langen {{c2::Schwungfedern}} sitzen an den Flügeln.	Federn und ihre Aufgaben	Junge Küken tragen zuerst ein flauschiges Kleid.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:mk-temperatur	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Vögel und Säugetiere sind {{c1::gleichwarm}}. Fische, Amphibien und Reptilien sind {{c2::wechselwarm}}.	Körpertemperatur der Wirbeltiere	Eine Amsel ist auch bei Frost warm, eine Eidechse kühlt dagegen aus.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:mk-winter	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Der Igel hält {{c1::Winterschlaf}}, das Eichhörnchen hält {{c2::Winterruhe}} und der Frosch fällt in {{c3::Kältestarre}}.	Tiere in der kalten Jahreszeit	Jede Art spart auf ihre Weise Energie.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:mk-zug	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Vögel, die im Herbst in wärmere Gebiete fliegen, heißen {{c1::Zugvögel}}. Vögel, die das ganze Jahr bleiben, heißen {{c2::Standvögel}}.	Bleiben oder fortfliegen	Der Kuckuck verbringt den Winter in Afrika, der Haussperling bleibt hier.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:mk-nest	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Junge Amseln sind {{c1::Nesthocker}}: Sie schlüpfen nackt und blind. Entenküken sind {{c2::Nestflüchter}}: Sie laufen schon bald selbst.	Zwei Arten von Küken	Amseleltern füttern ihre Jungen viele Male am Tag.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:mk-gruppen	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Zu den Wirbeltieren gehören Fische, {{c1::Amphibien::Frösche und Molche}}, {{c2::Reptilien::Eidechsen und Schlangen}}, Vögel und Säugetiere.	Fünf Gruppen	Alle haben eine Wirbelsäule.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-04:mk-passung	Brett & Blatt::Biologie::Vögel und Jahreszeiten	Beim Fliegen liefern die kräftigen Muskeln an der {{c1::Brust}} die Kraft. Die gewölbten Flügel erzeugen den {{c2::Auftrieb}}.	Warum ein Vogel oben bleibt	Eine Taube schlägt beim Start besonders kräftig mit den Flügeln.			fach::biologie klasse::5 niveau::m niveau::e

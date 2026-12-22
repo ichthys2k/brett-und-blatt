@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl7-03-ereignisse","name":"Geschichte Klasse 7 – Die mittelalterliche Stadt (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-03:e-koeln-aufstand	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Bürger von Köln erheben sich gegen ihren Erzbischof	1074		Stadt und Juden im Mittelalter	Der Aufstand von 1074 zeigte früh, dass Stadtbewohner gegen ihren Herrn auftraten; er wurde niedergeschlagen.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:e-speyer	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Der Bischof von Speyer gewährt Juden ein Schutzprivileg	1084		Stadt und Juden im Mittelalter	1084 holte Bischof Rüdiger Juden nach Speyer und sicherte ihnen Rechte zu.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:e-verfolgung-1096	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Am Rhein werden beim Aufbruch zum Kreuzzug jüdische Gemeinden angegriffen	1096		Stadt und Juden im Mittelalter	1096 ermordeten Kreuzfahrer in Worms und Mainz viele Juden. In Speyer konnte der Bischof die meisten schützen, anderswo half der zugesagte Schutz nicht.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:e-freiburg	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Freiburg im Breisgau erhält Marktrecht	1120		Stadt und Juden im Mittelalter	1120 begründeten die Zähringer den Marktort Freiburg, der rasch zur Stadt wuchs.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:e-luebeck	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Lübeck wird als neue Siedlung an der Ostsee gegründet	1143		Stadt und Juden im Mittelalter	1143 gründete Graf Adolf von Holstein Lübeck; der Ort wurde später eine wichtige Handelsstadt.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:e-laterankonzil	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Ein Konzil in Rom verlangt von Juden eine besondere Kleidung	1215		Stadt und Juden im Mittelalter	1215 beschloss das Vierte Laterankonzil, Juden äußerlich zu kennzeichnen. Das grenzte sie aus.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:e-kammerknechte	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Kaiser Friedrich II. stellt die Juden im Reich unter seinen besonderen Schutz	1236		Stadt und Juden im Mittelalter	Seit 1236 galten sie als „Kammerknechte“ des Kaisers: geschützt, aber von ihm abhängig und zu Abgaben verpflichtet.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:e-worringen	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Nach der Schlacht bei Worringen löst sich Köln weitgehend vom Erzbischof	1288		Stadt und Juden im Mittelalter	Nach 1288 hatte der Erzbischof in Köln kaum noch Macht; die Bürger regierten sich weitgehend selbst.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-03:e-pestverfolgung	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Um diese Zeit werden Juden für die Pest beschuldigt und vielerorts verfolgt	1349		Stadt und Juden im Mittelalter	Um 1348 bis 1350 wurden zahlreiche Gemeinden vernichtet, obwohl die Vorwürfe erfunden waren.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-03:e-verbundbrief	Brett & Blatt::Geschichte::Die mittelalterliche Stadt	Ein neuer Vertrag gibt den Zunftverbänden in Köln Einfluss im Rat	1396		Stadt und Juden im Mittelalter	Der Verbundbrief von 1396 regelte, dass Gaffeln aus Kaufleuten und Handwerkern den Rat wählten.		fach::geschichte klasse::7 niveau::m niveau::e

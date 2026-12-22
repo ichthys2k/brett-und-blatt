@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl7-04-merkkaesten","name":"Erdkunde Klasse 7 – Passatkreislauf und Vegetationszonen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-04:mk-passat	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Die {{c1::Passate}} wehen am Boden beständig in Richtung {{c2::Äquator}}.	Beständige Tropenwinde	Christoph Kolumbus nutzte sie bei der Fahrt nach Westen.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:mk-zenit	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Zenitalregen entsteht, weil stark erwärmte Luft {{c1::aufsteigt::aufsteigt oder absinkt?}}, sich dabei {{c2::abkühlt::erwärmt oder abkühlt?}} und Wolken bildet.	Regen nach hohem Sonnenstand	Am Nachmittag türmen sich in Äquatornähe mächtige Gewitterwolken auf.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:mk-zeiten	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Am Rand der Tropen wechseln sich eine {{c1::Regenzeit}} bei hohem Sonnenstand und eine {{c2::Trockenzeit}} bei niedrigem Sonnenstand ab.	Zwei Jahreszeiten anderer Art	Die Menschen richten Aussaat und Ernte danach aus.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-04:mk-arid	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	In einem {{c1::ariden::Fremdwort für trocken}} Gebiet ist die mögliche Verdunstung größer als der Niederschlag.	Trockene Räume	In Wüsten trifft das in allen Monaten zu.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-04:mk-humid	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	In einem {{c1::humiden::Fremdwort für feucht}} Gebiet fällt mehr Niederschlag, als {{c2::verdunsten}} kann.	Feuchte Räume	Der Überschuss fließt in Flüssen ab.			fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-04:mk-itc	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Die innertropische Konvergenzzone folgt dem Stand der {{c1::Sonne}} und liegt im Juli eher {{c2::nördlich::nördlich oder südlich?}} des Äquators.	Wandernder Regengürtel	Damit verschieben sich die Regenzeiten in den Tropen.			fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-04:mk-hoch	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Bei etwa 30° Breite {{c1::sinkt::steigt oder sinkt?}} die Luft ab. Dort herrscht {{c2::hoher::hoher oder tiefer?}} Luftdruck, und viele Wüsten liegen hier.	Der Trockengürtel	Die Sahara liegt in diesem Bereich.			fach::erdkunde klasse::7 niveau::e
+bub:erdkunde:kl7-04:mk-zonen	Brett & Blatt::Erdkunde::Passatkreislauf und Vegetationszonen	Welche Pflanzen natürlich wachsen, hängt vor allem von der {{c1::Temperatur}} und dem {{c2::Niederschlag}} ab. So entstehen Vegetationszonen.	Klima und Pflanzen	Am Äquator steht Regenwald, weit im Norden wächst Nadelwald.			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

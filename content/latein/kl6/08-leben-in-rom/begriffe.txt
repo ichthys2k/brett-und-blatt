@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl6-08-begriffe","name":"Latein Klasse 6 – Alltag der Römer (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-08:b-pater-familias	Brett & Blatt::Latein::Alltag der Römer	pater familias	Ältester Mann eines römischen Hauses, der die Gewalt über alle Angehörigen hatte.	Vater<br>Oberhaupt<br>Gewalt<br>Haus<br>Mann	Auch erwachsene Söhne mussten ihm gehorchen		Hausvater	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-matrona	Brett & Blatt::Latein::Alltag der Römer	matrona	Angesehene verheiratete Römerin, die den Haushalt leitete.	Frau<br>Ehe<br>Mutter<br>Haushalt<br>Stola	Zu erkennen war sie an ihrem langen Gewand		Matrone	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-bulla	Brett & Blatt::Latein::Alltag der Römer	bulla	Kleine Kapsel am Hals eines Kindes, die vor Unheil schützen sollte.	Amulett<br>Hals<br>Kind<br>Schutz<br>Gold	Jungen legten sie ab, wenn sie erwachsen wurden			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-toga	Brett & Blatt::Latein::Alltag der Römer	toga	Großes Tuch aus Wolle, das ein männlicher Bürger bei feierlichen Anlässen um den Körper legte.	Gewand<br>weiß<br>Bürger<br>Stoff<br>Senator	Zur Arbeit war es viel zu unpraktisch			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-tunica	Brett & Blatt::Latein::Alltag der Römer	tunica	Einfaches, hemdartiges Gewand, das man im Alltag trug, oft mit Gürtel.	Hemd<br>Kleid<br>Alltag<br>Gürtel<br>Arbeit	Man zog es auch unter das feierliche Obergewand		Tunika	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-stola	Brett & Blatt::Latein::Alltag der Römer	stola	Langes Obergewand, an dem man eine verheiratete Römerin erkennen konnte.	Frau<br>Kleid<br>Ehe<br>lang<br>matrona	Es reichte bis zu den Füßen			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-domus	Brett & Blatt::Latein::Alltag der Römer	domus	Stadthaus, das eine wohlhabende Familie für sich allein bewohnte.	Haus<br>Stadt<br>reich<br>atrium<br>Familie	Sein Gegenstück war der Mietblock			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-insula	Brett & Blatt::Latein::Alltag der Römer	insula	Mehrstöckiger Mietblock, in dem viele Menschen eng zusammen wohnten.	Miete<br>Stockwerk<br>Wohnung<br>Insel<br>Block	Das lateinische Wort bedeutet auch ein Stück Land im Meer		Mietshaus	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-villa	Brett & Blatt::Latein::Alltag der Römer	villa	Haus auf dem Land, als Gutshof oder als bequemer Sommersitz.	Land<br>Hof<br>Haus<br>Felder<br>Erholung	Man unterscheidet eine bäuerliche und eine vornehme Form			fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-atrium	Brett & Blatt::Latein::Alltag der Römer	atrium	Zentrale Halle eines Stadthauses mit einer Öffnung im Dach.	Halle<br>Dach<br>Becken<br>Eingang<br>Haus	Hier empfing man Besucher		Atrium	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-triclinium	Brett & Blatt::Latein::Alltag der Römer	triclinium	Raum eines Hauses, in dem man liegend speiste.	Essen<br>Liege<br>Zimmer<br>Gäste<br>drei	Sein Name weist auf die Zahl der Möbelstücke hin		Speisezimmer	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-stilus	Brett & Blatt::Latein::Alltag der Römer	stilus	Spitzer Griffel, mit dem man Buchstaben in Wachs ritzte.	schreiben<br>Wachs<br>Tafel<br>Stift<br>Schule	Sein anderes Ende war flach und löschte Fehler		Griffel	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-garum	Brett & Blatt::Latein::Alltag der Römer	garum	Salzige, würzige Soße aus vergorenen Fischen.	Fisch<br>Salz<br>Soße<br>würzen<br>Essen	Die Römer würzten damit sehr viele Speisen		Liquamen	fach::latein klasse::6 niveau::e
+bub:latein:kl6-08:b-lararium	Brett & Blatt::Latein::Alltag der Römer	lararium	Kleiner Hausaltar, an dem man die Schutzgötter verehrte.	Altar<br>Götter<br>Opfer<br>Haus<br>Laren	Dort standen kleine Figuren und Opfergaben		Hausaltar	fach::latein klasse::6 niveau::e

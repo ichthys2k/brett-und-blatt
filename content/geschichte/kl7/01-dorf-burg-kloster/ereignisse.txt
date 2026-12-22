@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl7-01-ereignisse","name":"Geschichte Klasse 7 – Lebenswelten im Mittelalter (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-01:e-cassino	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Um diese Zeit gründet Benedikt von Nursia das Kloster Monte Cassino	529		Klöster und Kirche	Um 529 entsteht Monte Cassino. Die Regel Benedikts wurde später zum Vorbild für viele Klöster.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-01:e-lateran	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Ein Konzil in Rom verpflichtet die Gläubigen, mindestens einmal im Jahr zu beichten	1215		Klöster und Kirche	1215 wurde diese Pflicht beschlossen. Die Kirche wollte so das religiöse Leben aller Menschen regeln.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:e-lorsch	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Das Kloster Lorsch an der Bergstraße wird gegründet	764		Klöster und Kirche	764 wurde Lorsch gegründet. Es besaß viel Land und eine berühmte Bibliothek.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:e-aachen	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Eine Versammlung in Aachen macht die Regel Benedikts für die Klöster im Frankenreich verbindlich	817		Klöster und Kirche	817 sollten die Mönche im Frankenreich nach derselben Regel leben. Kaiser Ludwig der Fromme förderte diese Vereinheitlichung.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-01:e-cluny	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Das Reformkloster Cluny wird in Burgund gegründet	910		Klöster und Kirche	910 entstand Cluny. Von dort ging eine Erneuerung vieler Klöster aus.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:e-citeaux	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	In Cîteaux entsteht das Mutterkloster der Zisterzienser	1098		Klöster und Kirche	1098 gründeten Mönche Cîteaux, um wieder streng nach der Regel und von eigener Arbeit zu leben.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-01:e-maulbronn	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Die Zisterzienser beginnen mit dem Kloster Maulbronn	1147		Klöster und Kirche	1147 ließen sich die Mönche in Maulbronn nieder. Die Anlage ist heute Welterbe.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:e-franz	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Um diese Zeit erlaubt der Papst Franz von Assisi und seinen Gefährten, in Armut zu predigen	1209		Klöster und Kirche	Um 1209 begann so der Orden der Franziskaner, der vor allem in den Städten wirkte.		fach::geschichte klasse::7 niveau::e

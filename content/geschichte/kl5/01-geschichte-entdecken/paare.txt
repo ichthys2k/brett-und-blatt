@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl5-01-paare","name":"Geschichte Klasse 5 – Erste Begegnung, Zeit und Quellen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-01:p-urkunde	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Altes Tagebuch	Schriftliche Quelle	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-muenze	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Münze aus alter Zeit	Sachquelle	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-interview	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Erzählung eines Zeitzeugen	Mündliche Quelle	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-gemaelde	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Altes Gemälde	Bildquelle	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-lexikon	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Heutiger Lexikonartikel	Darstellung	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:p-vitrine	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Vitrine	Schaukasten für Ausstellungsstücke	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:p-denkmal	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Denkmal	Bauwerk zur Erinnerung	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:p-archaeologe	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Archäologin	Sie gräbt Funde aus	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:p-stammbaum	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Stammbaum	Übersicht über Vorfahren	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:p-jahrzehnt	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Jahrzehnt	10 Jahre	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-jahrhundert	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	10 Jahrzehnte	100 Jahre	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-jahrtausend	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	10 Jahrhunderte	1000 Jahre	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-vchr	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	v. Chr.	vor Christi Geburt	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-nchr	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	n. Chr.	nach Christi Geburt	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:p-altertum	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Altertum	Zeit der Griechen und Römer	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:p-chronik	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Chronik	Bericht nach Jahren geordnet	fach::geschichte klasse::5 niveau::g niveau::m niveau::e

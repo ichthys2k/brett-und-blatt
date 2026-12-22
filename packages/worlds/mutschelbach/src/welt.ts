@@ -74,6 +74,11 @@ function baueGehe(kollision: Kollision, relief: Relief): Welt['gehe'] {
   };
 }
 
+/** Dieselbe Welt mit anderem Relief (Terraforming im Welt-Editor): Gehen und Steigungsgrenze folgen dem neuen Boden. */
+export function mitRelief(welt: Welt, relief: Relief): Welt {
+  return { ...welt, relief, gehe: baueGehe(welt.kollision, relief) };
+}
+
 /** Dieselbe Welt mit anderen Blockern (etwa nach Änderungen im Welt-Editor): Kollision und Gehen neu gebaut. */
 export function mitBlockern(welt: Welt, blocker: Blocker[]): Welt {
   const kollision = new Kollision(blocker);

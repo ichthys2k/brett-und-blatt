@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl10-02-paare","name":"Chemie Klasse 10 – Saure und alkalische Lösungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-02:p-oxonium	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Oxonium-Ion	H₃O⁺	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-02:p-hydroxid	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Hydroxid-Ion	OH⁻	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-02:p-naoh	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Natriumhydroxid	NaOH	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-02:p-h2co3	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Kohlensäure	H₂CO₃	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-02:p-essig	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Essigsäure	CH₃COOH	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-02:p-ammonium	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Ammonium-Ion	NH₄⁺	fach::chemie klasse::10 niveau::m niveau::e tippen::formel
+bub:chemie:kl10-02:p-salzsaeure	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Salzsäure	Lösung von Chlorwasserstoff in Wasser	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-sprudel	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Sprudelwasser	enthält gelöstes Kohlenstoffdioxid	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-zitrone	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Zitronensaft	pH etwa 2	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-blut	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Blut	pH etwa 7,4	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-seife	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Seifenlösung	pH etwa 9	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-rohr	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Verdünnte Natronlauge im Labor	pH etwa 13	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-rk-rot	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Rotkohlsaft in saurer Lösung	rot	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-rk-violett	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Rotkohlsaft in neutraler Lösung	violett	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:p-ui-gruen	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Universalindikator in reinem Wasser	grün	fach::chemie klasse::10 niveau::m niveau::e

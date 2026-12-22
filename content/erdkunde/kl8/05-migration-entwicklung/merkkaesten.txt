@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl8-05-merkkaesten","name":"Erdkunde Klasse 8 – Migration und Entwicklungszusammenarbeit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-05:mk-ursachen	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Müssen Menschen gehen, weil es keine Arbeit gibt, ist die Ursache {{c1::wirtschaftlich}}. Vertreibt sie eine lange Dürre, ist die Ursache {{c2::ökologisch}}.	Gründe für Migration	Daneben gibt es politische und religiöse Ursachen.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:mk-richtung	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Bleibt ein Umzug innerhalb eines Staates, spricht man von {{c1::Binnenmigration}}. Ein Beispiel dafür ist die Wanderung vom Land in die {{c2::Stadt}}.	Wohin die Wege führen	Viele Menschen ziehen aus Dörfern in die Hauptstadt ihres Landes.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:mk-fluechtling	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Die {{c1::Genfer}} Flüchtlingskonvention schützt Menschen, die aus begründeter Furcht vor {{c2::Verfolgung}} ihr Land verlassen haben.	Schutz für Flüchtlinge	Gründe sind zum Beispiel die Religion oder die politische Überzeugung.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:mk-folgen	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Geldsendungen von Ausgewanderten helfen den Familien im {{c1::Herkunftsland::Herkunfts- oder Zielland?}}. Ziehen viele Fachkräfte fort, spricht man von {{c2::Brain Drain::englischer Ausdruck}}.	Zwei Seiten der Abwanderung	Ein Krankenhaus kann Stellen für Ärztinnen dann schwer besetzen.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-05:mk-selbsthilfe	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Gute Entwicklungszusammenarbeit ist Hilfe zur {{c1::Selbsthilfe}}. Dazu wird die Bevölkerung vor Ort an der Planung {{c2::beteiligt}}.	Worauf es bei Projekten ankommt	Ein Dorf wählt selbst den Platz für den Brunnen und lernt, die Pumpe zu reparieren.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:mk-sdg	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Die Vereinten Nationen haben {{c1::17::Anzahl}} Ziele für nachhaltige Entwicklung beschlossen. Sie sollen bis zum Jahr {{c2::2030}} erreicht werden.	Die Agenda	Die Ziele reichen von der Armutsbekämpfung bis zum Schutz der Meere.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-05:mk-umwelt	Brett & Blatt::Erdkunde::Migration und Entwicklungszusammenarbeit	Verlassen Menschen wegen Dürre oder steigendem Meeresspiegel ihre Heimat, spricht man von {{c1::Umweltflucht}}. Die meisten von ihnen ziehen innerhalb des eigenen {{c2::Landes}} um.	Wenn die Umwelt vertreibt	Rechtlich gelten sie meist nicht als Flüchtlinge.			fach::erdkunde klasse::8 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl8-01-schaetzen","name":"Erdkunde Klasse 8 – Treibhauseffekt und Folgen (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-01:s-natur	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Um wie viel Grad Celsius wäre die Erde ohne den natürlichen Treibhauseffekt im Mittel ungefähr kälter?	33	°C	0	60	Ohne Treibhausgase läge das Mittel bei etwa −18 statt +15 Grad, also rund 33 Grad niedriger.		fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:s-co2-2024	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Wie hoch war der CO₂-Gehalt der Luft im Jahresmittel 2024 ungefähr, in Teilen pro Million (ppm)?	425	ppm	150	800	2024 lag der Gehalt auf Hawaii bei rund 425 ppm, vor der Industrialisierung bei etwa 280 ppm.	NOAA, Messreihe Mauna Loa, Jahresmittel 2024: 424,6 ppm	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:s-co2-alt	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Wie hoch war der CO₂-Gehalt der Luft vor der Industrialisierung ungefähr, in ppm?	280	ppm	100	500	Vor etwa 1750 lag der Gehalt über viele Jahrhunderte bei rund 280 ppm.	Eisbohrkern-Daten, IPCC 2021	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:s-warm-2024	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Um wie viel Grad Celsius war das Jahr 2024 weltweit ungefähr wärmer als der Durchschnitt von 1850 bis 1900?	1,55	°C	0	5	2024 war laut Weltorganisation für Meteorologie das bis dahin wärmste gemessene Jahr, rund 1,55 Grad über der vorindustriellen Zeit.	Weltorganisation für Meteorologie (WMO), Januar 2025	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:s-spiegel	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Um wie viele Zentimeter ist der Meeresspiegel weltweit von 1901 bis 2018 ungefähr gestiegen?	20	cm	0	100	Von 1901 bis 2018 stieg der Meeresspiegel im Mittel um rund 20 cm, zuletzt immer schneller.	IPCC, Sechster Sachstandsbericht (2021)	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:s-groenland	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Um wie viele Meter würde der Meeresspiegel steigen, wenn das gesamte Eis Grönlands schmelzen würde?	7	m	0	40	Grönlands Eisschild enthält genug Wasser für gut 7 m Anstieg. Das würde sehr lange dauern.	IPCC, Sechster Sachstandsbericht (2021)	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-01:s-antarktis	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Um wie viele Meter würde der Meeresspiegel steigen, wenn das gesamte Eis der Antarktis schmelzen würde?	58	m	0	100	Die Antarktis speichert das meiste Eis der Erde, genug für rund 58 m. Ein solches Abschmelzen würde Jahrtausende brauchen.	Fretwell und andere, Bedmap2 (2013)	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-01:s-deutschland	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Wie viele Millionen Tonnen Treibhausgase (als CO₂ gerechnet) stieß Deutschland 2024 ungefähr aus?	650	Millionen Tonnen	100	1500	2024 waren es rund 650 Millionen Tonnen, deutlich weniger als 1990.	Umweltbundesamt, finale Daten für 2024	fach::erdkunde klasse::8 niveau::m niveau::e

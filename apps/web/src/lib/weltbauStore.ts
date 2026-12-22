@@ -1,5 +1,5 @@
-import { WELT_ID, WELT_SEED, mitBlockern, type Welt } from '@brett-und-blatt/world-mutschelbach';
-import { anwenden, lesenAusText, schreiben, leeresBau, type Vorlage, type WeltBau } from '@brett-und-blatt/weltbau';
+import { WELT_ID, WELT_SEED, mitBlockern, mitRelief, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { GelaendeFeld, anwenden, folgeGelaende, reliefMitFeld, lesenAusText, schreiben, leeresBau, type Vorlage, type WeltBau } from '@brett-und-blatt/weltbau';
 
 /*
  * Speicher des Welt-Editors (#2116) je Gerät: das Änderungsdokument der Welt und die eigenen Vorlagen. Nichts davon
@@ -61,8 +61,11 @@ export function speichereVorlagen(liste: readonly Vorlage[]): void {
 }
 
 /** Die Welt mit den gespeicherten Änderungen (Teile, Blocker und Kollision neu gerechnet). */
-export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
-  if (doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0) return welt;
+export function bearbeiteteWelt(welt: Welt, doc: WeltBau, feld: GelaendeFeld = GelaendeFeld.ausDoc(doc.gelaende)): Welt {
+  if (doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0 && feld.leer()) return welt;
   const r = anwenden(welt.teile, welt.blocker, doc);
-  return { ...mitBlockern(welt, r.blocker), teile: r.teile };
+  // Bäume wachsen mit dem Gelände; Stadt, Bauten und eigene Teile bleiben, wo sie sind.
+  const teile = folgeGelaende(r.teile, feld, (t) => t.from === 'wald');
+  const mitB = mitBlockern(welt, r.blocker);
+  return { ...(feld.leer() ? mitB : mitRelief(mitB, reliefMitFeld(welt.relief, feld))), teile };
 }

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl7-01-paare","name":"Chemie Klasse 7 – Labor und Sicherheit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-01:p-bombe	Brett & Blatt::Chemie::Labor und Sicherheit	Explodierende Bombe	explosiv	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-flamme	Brett & Blatt::Chemie::Labor und Sicherheit	Flamme	entzündbar	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-flamme-kreis	Brett & Blatt::Chemie::Labor und Sicherheit	Flamme über einem Kreis	brandfördernd	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-gasflasche	Brett & Blatt::Chemie::Labor und Sicherheit	Gasflasche	Gas unter Druck	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-aetz	Brett & Blatt::Chemie::Labor und Sicherheit	Ätzwirkung	verätzt Haut und Augen, greift Metalle an	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-totenkopf	Brett & Blatt::Chemie::Labor und Sicherheit	Totenkopf mit gekreuzten Knochen	giftig schon in kleiner Menge	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-ausrufezeichen	Brett & Blatt::Chemie::Labor und Sicherheit	Ausrufezeichen	reizend oder gesundheitsschädlich	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-gesundheit	Brett & Blatt::Chemie::Labor und Sicherheit	Zeichen Gesundheitsgefahr	kann Organe schwer schädigen	fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-01:p-umwelt	Brett & Blatt::Chemie::Labor und Sicherheit	Zeichen Umwelt	gefährlich für Gewässer	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-spatel	Brett & Blatt::Chemie::Labor und Sicherheit	Spatel	Pulver entnehmen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-moerser	Brett & Blatt::Chemie::Labor und Sicherheit	Mörser mit Pistill	Feststoffe zerreiben	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-pipette	Brett & Blatt::Chemie::Labor und Sicherheit	Tropfpipette	Flüssigkeit tropfenweise zugeben	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-dreifuss	Brett & Blatt::Chemie::Labor und Sicherheit	Dreifuß mit Drahtnetz	Gefäß über der Flamme abstellen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-stativ	Brett & Blatt::Chemie::Labor und Sicherheit	Stativ mit Klemme	Geräte in der Höhe festhalten	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-abdampfschale	Brett & Blatt::Chemie::Labor und Sicherheit	Abdampfschale	eine Lösung eindampfen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-waage	Brett & Blatt::Chemie::Labor und Sicherheit	Laborwaage	Masse bestimmen	fach::chemie klasse::7 niveau::g niveau::m niveau::e

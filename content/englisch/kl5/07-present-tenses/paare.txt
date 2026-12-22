@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl5-07-paare","name":"Englisch Klasse 5 – Present Tenses (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-07:p-always	Brett & Blatt::Englisch::Present Tenses	immer	always	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-usually	Brett & Blatt::Englisch::Present Tenses	meistens	usually / mostly	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-often	Brett & Blatt::Englisch::Present Tenses	oft	often	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-sometimes	Brett & Blatt::Englisch::Present Tenses	manchmal	sometimes	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-rarely	Brett & Blatt::Englisch::Present Tenses	selten	rarely / seldom	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-never	Brett & Blatt::Englisch::Present Tenses	nie	never	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-now	Brett & Blatt::Englisch::Present Tenses	jetzt	now	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-at-the-moment	Brett & Blatt::Englisch::Present Tenses	im Moment	at the moment	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-every-day	Brett & Blatt::Englisch::Present Tenses	jeden Tag	every day	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-on-mondays	Brett & Blatt::Englisch::Present Tenses	montags	on Mondays / every Monday	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-after-school	Brett & Blatt::Englisch::Present Tenses	nach der Schule	after school	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-in-the-evening	Brett & Blatt::Englisch::Present Tenses	abends	in the evening / in the evenings	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-today	Brett & Blatt::Englisch::Present Tenses	heute	today	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-here	Brett & Blatt::Englisch::Present Tenses	hier	here	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-there	Brett & Blatt::Englisch::Present Tenses	dort	there / over there	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-at-home	Brett & Blatt::Englisch::Present Tenses	zu Hause	at home	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-outside	Brett & Blatt::Englisch::Present Tenses	draußen	outside / outdoors	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:p-downstairs	Brett & Blatt::Englisch::Present Tenses	unten (im Haus)	downstairs	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau

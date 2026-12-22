@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl10-02-paare","name":"Erdkunde Klasse 10 – Meeresboden und Meer in Bewegung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-02:p-fundy	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Bay of Fundy	Sehr großer Tidenhub	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-echolot	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Echolot	Misst die Wassertiefe mit Schall	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-hawaii	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Hawaii	Inselkette über einem Hotspot	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-gb	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Großbritannien	Insel auf dem Schelf	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-atoll	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Korallenriff um eine Lagune	Atoll	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:p-benguela	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Benguelastrom	Kalte Strömung vor Südwestafrika	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-humboldt	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Humboldtstrom	Kalte Strömung vor Südamerika	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-labrador	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Labradorstrom	Kalte Strömung vor Ostkanada	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-kuroshio	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Kuroshio	Warme Strömung vor Japan	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-spring	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Neu- oder Vollmond	Springflut	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:p-nipp	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Halbmond am Himmel	Nippflut	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:p-ostsee	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Ostsee	Sehr salzarmes Nebenmeer	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:p-rotesmeer	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Rotes Meer	Sehr salzreiches Nebenmeer	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:p-absinken	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Kaltes, salziges Wasser	Sinkt in die Tiefe	fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-02:p-plankton	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Pflanzliches Plankton	Bindet CO₂ durch Fotosynthese	fach::erdkunde klasse::10 niveau::e

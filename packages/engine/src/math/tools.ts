@@ -29,6 +29,11 @@
  *   kasse(preis; bezahlt)          Wechselgeld herausgeben (#1769): beide Beträge in Cent, das Kind legt Münzen und Scheine hin; Antwort der Betrag mit Komma („1,55“, Format geld)
  *   zone(tafel)                    Bildzonen antippen (#2012): Die Zone einer Bildtafel (`zone(pflanzenzelle)`) wählen; Antwort ihre Nummer „3“. Das Werkzeug
  *                                 enthält die Lösung nicht und entsteht nur aus Bildzonen (`learnItems.ts`), nie aus einer Aufgabenvorlage; kein festes Ergebnis.
+ *   satz(modus; zusatz; Wörter)    im Satz antippen, Kommas setzen, Bausteine ordnen (#2006, `sentence/tool.ts`); entsteht nur aus Satz-Notizen.
+ *   gleichung(g)                   Reaktionsgleichung ausgleichen (#2006, `chem/`): Koeffizienten je Stoff einstellen; g ist die Nummer aus `EQUATIONS`,
+ *                                 in Vorlagen die Variable `g: gleichung(leicht)` mit Format `chemie:gleichung`; Antwort „2 H₂ + O₂ → 2 H₂O“
+ *   taste(ton)                     Klaviertaste antippen (#2006, `music/keyTool.ts`): ton wie in `music/theory.ts` (`taste(t)`, `taste(fis1)`); Antwort
+ *                                 der Tonname, Format `musik:ton`. Die Oktave zählt nicht.
  * (Einzelheiten und Grenzen in `numberTools.ts`.)
  * Die fertige Aufgabe trägt den Aufruf mit eingesetzten Zahlen, z. B. `schriftlich(minus; 532; 278)` (`parseAnswerTool` liest ihn).
  * Die Lösung steht nie darin – sie bestimmt `answerToolResult` aus den Zahlen, nur auf dem Gerät.
@@ -53,12 +58,17 @@ import {
   type StellenwertMode,
   type ZahlenstrahlMode,
 } from './numberTools';
+import { equationOf, equationText, type ChemEquation } from '../chem/equations';
+import { characterToolLanguage } from '../lang/characters';
 import { MathError } from './rational';
-import { ZONE_BOARDS, zoneBoard } from './zoneBoards';
+import { buildKeyTask, keyResult, type KeyTask } from '../music/keyTool';
+import { MAP_BOARDS } from '../geo/catalog';
+import { ZONE_BOARDS, zoneCount } from './zoneBoards';
+import { buildSentenceTask, SENTENCE_MODES, SENTENCE_TOOL_MAX, type SentenceTask } from '../sentence/tool';
 import { MAX_DECIMALS, validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
 
 /** Namen der bekannten Werkzeuge. */
-export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse', 'kacheln', 'umformen', 'zone'] as const;
+export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse', 'kacheln', 'umformen', 'zone', 'satz', 'gleichung', 'taste'] as const;
 export type AnswerToolName = (typeof ANSWER_TOOLS)[number];
 
 export type WrittenAnswerTool = { kind: 'schriftlich'; task: WrittenTask };
@@ -72,10 +82,13 @@ export type CashierAnswerTool = { kind: 'kasse'; task: CashTask };
 export type TilesAnswerTool = { kind: 'kacheln'; task: TileTask };
 export type RewriteAnswerTool = { kind: 'umformen'; task: RewriteTask };
 export type ZoneAnswerTool = { kind: 'zone'; task: { board: string } };
-export type AnswerTool = ZoneAnswerTool | TilesAnswerTool | RewriteAnswerTool | WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool | ParabolaAnswerTool | CashierAnswerTool;
+export type SentenceAnswerTool = { kind: 'satz'; task: SentenceTask };
+export type EquationAnswerTool = { kind: 'gleichung'; task: ChemEquation };
+export type KeyAnswerTool = { kind: 'taste'; task: KeyTask };
+export type AnswerTool = KeyAnswerTool | EquationAnswerTool | SentenceAnswerTool | ZoneAnswerTool | TilesAnswerTool | RewriteAnswerTool | WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool | ParabolaAnswerTool | CashierAnswerTool;
 
 /** Werkzeuge ohne Wort vor den Zahlen: `malkreuz(a; b)`, `waage(a; b; c; d)`, `gerade(m; b)`. */
-const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse'];
+const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse', 'gleichung', 'taste'];
 /** Werkzeuge, deren Zahlen auch negativ sein dürfen. */
 export const SIGNED_TOOLS: readonly AnswerToolName[] = ['waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kacheln', 'umformen'];
 
@@ -101,6 +114,9 @@ const EXAMPLES: Readonly<Record<AnswerToolName, string>> = {
   kacheln: 'kacheln(zusammenfassen; 2; 3; -1; 1; 1)',
   umformen: 'umformen(gleichung; 3; 1; 0; 7)',
   zone: 'zone(pflanzenzelle)',
+  satz: 'satz(wort; -; Der|Hund|bellt.)',
+  gleichung: 'gleichung(1)',
+  taste: 'taste(fis1)',
 };
 
 const CALL = /^([a-zäöü]+)\s*\(([\s\S]*)\)$/i;
@@ -143,12 +159,16 @@ const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
   kasse: [],
   kacheln: TILE_WORDS,
   umformen: REWRITE_WORDS,
-  zone: Object.keys(ZONE_BOARDS),
+  zone: [...Object.keys(ZONE_BOARDS), ...Object.keys(MAP_BOARDS)],
+  satz: SENTENCE_MODES,
+  gleichung: [],
+  taste: [],
 };
 
 /** Wie viele Zahlen nach dem Wort folgen müssen: [kleinste, größte]. */
 function arity(name: AnswerToolName, word: string): [number, number] {
-  if (name === 'zone') return [0, 0];
+  if (name === 'zone' || name === 'satz') return [0, 0];
+  if (name === 'gleichung' || name === 'taste') return [1, 1];
   if (name === 'malkreuz' || name === 'gerade' || name === 'kasse') return [2, 2];
   if (name === 'parabel' || name === 'betrag' || name === 'wurzel') return [3, 3];
   if (name === 'waage') return [4, 4];
@@ -164,6 +184,7 @@ export function checkToolShape(name: string, args: readonly string[]): { name: A
   if (!(ANSWER_TOOLS as readonly string[]).includes(name)) throw new MathError(`Werkzeug „${name}“ gibt es nicht (${ANSWER_TOOLS.join(', ')})`);
   const tool = name as AnswerToolName;
   if (tool === 'zone') throw new MathError('zone entsteht nur aus Bildzonen, nicht in Vorlagen');
+  if (tool === 'satz') throw new MathError('satz entsteht nur aus Satz-Notizen, nicht in Vorlagen');
   if (tool === 'waage' && args[0]?.toLowerCase() === SCALE_PAREN_WORD) {
     const numbers = args.slice(1);
     if (numbers.length < 3 || numbers.length > 4) throw new MathError(`Werkzeug waage(klammer; …): 3 oder 4 Zahlen erwartet (a(x + b) = c bzw. a(x + b) = c(x + d)), nicht ${numbers.length}`);
@@ -194,15 +215,24 @@ export function answerToolCode(name: AnswerToolName, word: string, numbers: read
 /** Wie `answerToolCode` für schriftliches Rechnen mit der Rechenart. */
 export const writtenToolCode = (op: WrittenOp, numbers: readonly (number | string)[], exact = false): string => answerToolCode('schriftlich', op === 'div' && exact ? EXACT_DIVISION_WORD : OP_WORD[op], numbers);
 
+/** Ist das ein Aufruf des Werkzeugs „satz“? Er trägt den ganzen Satz und darf deshalb länger sein als andere. */
+export const isSentenceTool = (spec: string | undefined): boolean => /^satz\(/.test((spec ?? '').trim());
+const toolMax = (spec: string): number => (isSentenceTool(spec) ? SENTENCE_TOOL_MAX : 200);
+
 /** Baut die Aufgabe aus einem fertig eingesetzten Aufruf; eine Meldung, wenn sie nicht taugt (Zahlen nur ganz, ab 0, höchstens neun Stellen). */
 function buildTool(spec: string): AnswerTool | string {
   if (typeof spec !== 'string' || !spec.trim()) return 'Werkzeug fehlt.';
+  // Satz (#2006): eigener Leser, denn im Satz dürfen Semikolon und Klammern stehen.
+  if (isSentenceTool(spec)) {
+    const task = buildSentenceTask(spec);
+    return typeof task === 'string' ? task : { kind: 'satz', task };
+  }
   const call = splitToolCall(spec);
   if (!call) return `Werkzeug „${spec}“: erwartet z. B. ${EXAMPLES.schriftlich}.`;
   // Bildzonen (#2012): `zone(<tafel>)` ohne Zahlen, die Tafel muss eingebaut sein.
   if (call.name === 'zone') {
     const board = call.args[0]?.toLowerCase();
-    if (call.args.length !== 1 || !board || !zoneBoard(board)) return `Werkzeug zone: erwartet eine Bildtafel (${Object.keys(ZONE_BOARDS).join(', ')}), z. B. ${EXAMPLES.zone}.`;
+    if (call.args.length !== 1 || !board || zoneCount(board) === 0) return `Werkzeug zone: erwartet eine Bildtafel (${[...Object.keys(ZONE_BOARDS), ...Object.keys(MAP_BOARDS)].join(', ')}), z. B. ${EXAMPLES.zone}.`;
     return { kind: 'zone', task: { board } };
   }
   let shape: ReturnType<typeof checkToolShape>;
@@ -211,6 +241,10 @@ function buildTool(spec: string): AnswerTool | string {
   } catch (e) {
     if (e instanceof MathError) return e.message;
     throw e;
+  }
+  if (shape.name === 'taste') {
+    const task = buildKeyTask(shape.numbers[0]!);
+    return typeof task === 'string' ? task : { kind: 'taste', task };
   }
   const signed = SIGNED_TOOLS.includes(shape.name);
   const written = shape.name === 'schriftlich';
@@ -226,6 +260,10 @@ function buildTool(spec: string): AnswerTool | string {
     if (!shape.numbers.every((n) => WRITTEN_NUMBER.test(n))) return `Werkzeug schriftlich: nur Zahlen ab 0 mit höchstens neun Ziffern und höchstens ${MAX_DECIMALS} Nachkommastellen (Komma).`;
   } else if (!shape.numbers.every((n) => (signed ? /^-?\d{1,9}$/ : /^\d{1,9}$/).test(n))) return `Werkzeug ${shape.name}: nur ganze Zahlen ${signed ? '' : 'ab 0 '}mit höchstens neun Stellen.`;
   const numbers = shape.numbers.map((n) => Number(n.replace(',', '')));
+  if (shape.name === 'gleichung') {
+    const task = equationOf(numbers[0]!);
+    return task ? { kind: 'gleichung', task } : `Werkzeug gleichung: Die Gleichung Nr. ${numbers[0]} gibt es nicht.`;
+  }
   if (shape.name === 'malkreuz') {
     const task = buildCross(numbers);
     return typeof task === 'string' ? task : { kind: 'malkreuz', task };
@@ -275,20 +313,21 @@ function buildTool(spec: string): AnswerTool | string {
 /**
  * Formeleditor (#1893): `formel()` ist kein Antwort-Werkzeug mit Aufgabe (es bestimmt kein Ergebnis), sondern nur eine Eingabeform für
  * Terme und Formeln. Spiele setzen es aus der Lösung (`formulaToolFor`); `answerToolError` lässt es durch, `parseAnswerTool` kennt es nicht.
+ * Ebenso `zeichen(fr)` (#2006, `lang/characters.ts`): Textfeld mit Sonderzeichen-Leiste.
  */
 export const isFormulaTool = (spec: string | undefined): boolean => /^formel\(\s*\)$/i.test((spec ?? '').trim());
 
 /** Liest einen fertig eingesetzten Aufruf; null bei Unbekanntem oder Ungültigem. */
 export function parseAnswerTool(spec: string): AnswerTool | null {
-  if (typeof spec !== 'string' || spec.length > 200) return null;
+  if (typeof spec !== 'string' || spec.length > toolMax(spec)) return null;
   const built = buildTool(spec);
   return typeof built === 'string' ? null : built;
 }
 
 /** Deutsche Meldung, warum ein fertiger Aufruf nicht taugt; null, wenn er gültig ist (für Inhaltsprüfungen). */
 export function answerToolError(spec: string): string | null {
-  if (isFormulaTool(spec)) return null;
-  if (typeof spec === 'string' && spec.length > 200) return 'Werkzeug: Aufruf zu lang.';
+  if (isFormulaTool(spec) || characterToolLanguage(spec)) return null;
+  if (typeof spec === 'string' && spec.length > toolMax(spec)) return 'Werkzeug: Aufruf zu lang.';
   const built = buildTool(spec);
   return typeof built === 'string' ? built : null;
 }
@@ -300,7 +339,7 @@ export function answerToolError(spec: string): string | null {
  */
 export function answerToolResult(tool: AnswerTool): string {
   // Bildzonen (#2012): kein festes Ergebnis, die Antwort ist die gewählte Zonennummer.
-  if (tool.kind === 'zone') return '';
+  if (tool.kind === 'zone' || tool.kind === 'satz') return '';
   if (tool.kind === 'stellenwert') return placeValueResult(tool.task);
   if (tool.kind === 'zahlenstrahl') return numberLineResult(tool.task);
   if (tool.kind === 'malkreuz') return crossResult(tool.task);
@@ -308,6 +347,8 @@ export function answerToolResult(tool: AnswerTool): string {
   if (tool.kind === 'gerade') return lineResult(tool.task);
   if (tool.kind === 'parabel' || tool.kind === 'betrag' || tool.kind === 'wurzel') return parabolaResult(tool.task);
   if (tool.kind === 'kasse') return cashierResult(tool.task);
+  if (tool.kind === 'gleichung') return equationText(tool.task);
+  if (tool.kind === 'taste') return keyResult(tool.task);
   if (tool.kind === 'kacheln') return tileResult(tool.task);
   if (tool.kind === 'umformen') return rewriteResult(tool.task);
   return writtenLayout(tool.task).result;

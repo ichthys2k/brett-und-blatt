@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl9-08-paare","name":"Geschichte Klasse 9 – Wende und Deutsche Einheit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-08:p-gorbatschow	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Michail Gorbatschow	Reformer an der Spitze der Sowjetunion	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:p-kohl	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Helmut Kohl	Bundeskanzler zur Zeit der Einheit	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:p-genscher	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Hans-Dietrich Genscher	Westdeutscher Außenminister 1989/90	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-honecker	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Erich Honecker	SED-Chef bis Oktober 1989	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:p-krenz	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Egon Krenz	Honeckers Nachfolger im Herbst 1989	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-08:p-maiziere	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Lothar de Maizière	Letzter Ministerpräsident der DDR	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-schabowski	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Günter Schabowski	Verlas die neue Reiseregelung	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:p-walesa	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Lech Wałęsa	Anführer der polnischen Gewerkschaft	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-havel	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Václav Havel	Dramatiker und neuer Präsident in Prag	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-bohley	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Bärbel Bohley	Mitgründerin des Neuen Forums	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-08:p-ungarn	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Ungarn	Baute 1989 Grenzanlagen zu Österreich ab	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:p-rumaenien	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Rumänien	Sturz des Diktators Ceaușescu	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-tschechoslowakei	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Tschechoslowakei	Samtene Revolution	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-polen	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Polen	Verhandlungen am Runden Tisch und halbfreie Wahlen	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:p-dmark	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	1. Juli 1990	D-Mark kommt in die DDR	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:p-einheit	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	3. Oktober 1990	Tag der Deutschen Einheit	fach::geschichte klasse::9 niveau::g niveau::m niveau::e

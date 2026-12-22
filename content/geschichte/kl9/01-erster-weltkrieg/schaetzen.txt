@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl9-01-schaetzen","name":"Geschichte Klasse 9 – Erster Weltkrieg (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-01:s-monate	Brett & Blatt::Geschichte::Erster Weltkrieg	Wie viele Monate dauerte der Erste Weltkrieg ungefähr?	51	Monate	6	120	Vom Juli 1914 bis zum November 1918 waren es gut vier Jahre, also rund 51 Monate.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:s-tage	Brett & Blatt::Geschichte::Erster Weltkrieg	Wie viele Tage lagen zwischen dem Attentat von Sarajevo und der Kriegserklärung an Serbien?	30	Tage	1	100	Das Attentat war am 28. Juni 1914, die Kriegserklärung am 28. Juli 1914.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:s-westfront	Brett & Blatt::Geschichte::Erster Weltkrieg	Wie lang war die Westfront von der Nordsee bis zur Schweiz ungefähr?	700	km	100	2000	Die Gräben zogen sich rund 700 Kilometer durch Belgien und Frankreich.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:s-verdun	Brett & Blatt::Geschichte::Erster Weltkrieg	Wie viele Monate dauerte die Schlacht um Verdun 1916 ungefähr?	10	Monate	1	24	Sie begann im Februar und endete im Dezember 1916.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:s-fuersten	Brett & Blatt::Geschichte::Erster Weltkrieg	Wie viele der 25 Bundesstaaten des Deutschen Reiches waren bis zur Revolution 1918 Monarchien?	22	Staaten	2	25	22 Staaten hatten einen König, Großherzog, Herzog oder Fürsten. Nur Hamburg, Bremen und Lübeck waren Stadtrepubliken.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:s-romanow	Brett & Blatt::Geschichte::Erster Weltkrieg	Wie viele Jahre hatte die Familie Romanow ungefähr in Russland geherrscht, als der Zar 1917 abdankte?	300	Jahre	50	800	Die Romanows regierten seit 1613, also rund 300 Jahre.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-01:s-wilhelm	Brett & Blatt::Geschichte::Erster Weltkrieg	Wie viele Jahre war Wilhelm II. ungefähr deutscher Kaiser?	30	Jahre	5	60	Er regierte von 1888 bis 1918.		fach::geschichte klasse::9 niveau::m niveau::e

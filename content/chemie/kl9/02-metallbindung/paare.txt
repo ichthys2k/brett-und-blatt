@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl9-02-paare","name":"Chemie Klasse 9 – Metalle (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-02:p-duralumin	Brett & Blatt::Chemie::Metalle	Duraluminium	leichte Legierung für den Flugzeugbau	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-02:p-gediegen	Brett & Blatt::Chemie::Metalle	gediegenes Metall	kommt rein in der Natur vor	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-02:p-stahl	Brett & Blatt::Chemie::Metalle	Stahl	Eisen mit wenig Kohlenstoff	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-neusilber	Brett & Blatt::Chemie::Metalle	Neusilber	Kupfer, Nickel und Zink	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-02:p-amalgam	Brett & Blatt::Chemie::Metalle	Amalgam	Legierung mit Quecksilber	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-patina	Brett & Blatt::Chemie::Metalle	Patina	grünliche Schicht auf Kupfer	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-wolfram	Brett & Blatt::Chemie::Metalle	Wolfram	sehr hohe Schmelztemperatur	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-haematit	Brett & Blatt::Chemie::Metalle	Hämatit	ein Eisenerz	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-kupferkies	Brett & Blatt::Chemie::Metalle	Kupferkies	ein Kupfererz	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-kalk	Brett & Blatt::Chemie::Metalle	Kalkstein im Hochofen	bildet mit dem Gestein Schlacke	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-02:p-frischen	Brett & Blatt::Chemie::Metalle	Sauerstoff in Roheisen blasen	Kohlenstoffgehalt sinkt	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-zink	Brett & Blatt::Chemie::Metalle	Verzinken	Schutz vor Rost	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:p-kupferdraht	Brett & Blatt::Chemie::Metalle	Kupferdraht	Stromleitung im Haus	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:p-gold585	Brett & Blatt::Chemie::Metalle	585er Gold	58,5 % Gold in der Legierung	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:p-edelstahl	Brett & Blatt::Chemie::Metalle	Edelstahl	Besteck und Spülbecken	fach::chemie klasse::9 niveau::g niveau::m niveau::e

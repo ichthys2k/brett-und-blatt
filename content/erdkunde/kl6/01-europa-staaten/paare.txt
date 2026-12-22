@@ -1,0 +1,31 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl6-01-paare","name":"Erdkunde Klasse 6 – Europas Staaten und die EU (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-01:p-fr	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Frankreich	Paris	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-es	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Spanien	Madrid	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-pt	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Portugal	Lissabon	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-it	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Italien	Rom	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-at	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Österreich	Wien	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-pl	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Polen	Warschau	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-gr	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Griechenland	Athen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-se	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Schweden	Stockholm	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-no	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Norwegen	Oslo	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-fi	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Finnland	Helsinki	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-gb	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Vereinigtes Königreich	London	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-bg	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Bulgarien	Sofia	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:p-cz	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Tschechien	Prag	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-dk	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Dänemark	Kopenhagen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-nl	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Niederlande	Amsterdam	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-be	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Belgien	Brüssel	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-hu	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Ungarn	Budapest	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-01:p-ro	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Rumänien	Bukarest	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:p-ua	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Ukraine	Kiew	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:p-lv	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Lettland	Riga	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-01:p-li	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Liechtenstein	Vaduz	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-01:p-mt	Brett & Blatt::Erdkunde::Europas Staaten und die EU	Malta	Valletta	fach::erdkunde klasse::6 niveau::e

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"chemie-kl10-05-schaetzen","name":"Chemie Klasse 10 – Kohlenstoffatome im Kreislauf (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-05:s-co2-heute	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Wie hoch war der mittlere CO₂-Gehalt der Luft im Jahr 2024 ungefähr, gemessen auf dem Mauna Loa?	425	ppm	200	800	2024 lag das Jahresmittel bei rund 425 ppm.	NOAA Global Monitoring Laboratory, Jahresmittel 2024	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:s-co2-vorher	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Wie hoch war der CO₂-Gehalt der Luft vor der Industrialisierung ungefähr?	280	ppm	50	600	Aus Lufteinschlüssen im Eis ergeben sich rund 280 ppm.	IPCC, 6. Sachstandsbericht (2021)	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:s-treibhaus-grad	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Um ungefähr wie viel Grad Celsius erwärmt der natürliche Treibhauseffekt die Erdoberfläche?	33	°C	5	80	Statt etwa −18 °C herrschen im Mittel rund 15 °C.	Gebräuchlicher Richtwert der Klimaphysik	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:s-fossile-emission	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Ungefähr wie viele Milliarden Tonnen CO₂ wurden 2023 weltweit aus fossilen Quellen und der Zementherstellung ausgestoßen?	37	Mrd. t	5	100	2023 waren es rund 37 Milliarden Tonnen.	Global Carbon Project, Global Carbon Budget 2023	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:s-ozean-anteil	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Ungefähr wie viel Prozent des vom Menschen ausgestoßenen CO₂ nimmt der Ozean auf?	26	%	5	90	Etwa ein Viertel löst sich im Meer.	Global Carbon Project, Global Carbon Budget 2023, Mittel 2013–2022	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:s-methan	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Wie hoch war der Methangehalt der Luft im Jahr 2023 ungefähr, in ppb (Teilchen je Milliarde)?	1920	ppb	200	5000	Das sind nur knapp 2 ppm, aber mehr als doppelt so viel wie vor der Industrialisierung.	NOAA Global Monitoring Laboratory, Jahresmittel 2023	fach::chemie klasse::10 niveau::e

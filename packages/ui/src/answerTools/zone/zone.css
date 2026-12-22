@@ -86,6 +86,17 @@
   font-size: 0.95rem;
   line-height: 1;
 }
+/* Periodensystem (#2006): kleine Felder, getroffen wird beim Tippen das ganze Feld darunter. */
+.bub-zp-stage[data-dense] .bub-zp-pin {
+  width: 24px;
+  height: 24px;
+}
+.bub-zp-stage[data-dense] .bub-zp-badge {
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+  font-size: 0.75rem;
+}
 .bub-zp-pin:focus-visible .bub-zp-badge {
   box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--color-accent);
 }

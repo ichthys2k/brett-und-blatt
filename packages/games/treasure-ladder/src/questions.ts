@@ -6,7 +6,7 @@
  * Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
 
-import { COMPENDIUM_CATEGORIES, COMPENDIUM_SPECIAL_CATEGORIES, compendiumGradeOf, toolField, type ChoiceItem } from '@brett-und-blatt/engine';
+import { COMPENDIUM_CATEGORIES, COMPENDIUM_SPECIAL_CATEGORIES, compendiumGradeOf, toolField, type ChoiceItem, type TypingRule } from '@brett-und-blatt/engine';
 
 /** Schwierigkeitsklasse: 1 sehr leicht … 5 sehr schwer. Je Klasse drei Stufen der Leiter. */
 export type LadderLevel = 1 | 2 | 3 | 4 | 5;
@@ -43,6 +43,10 @@ export interface LadderQuestion {
   traps?: readonly string[];
   /** Getippte Antworten müssen wie die Lösung geschrieben sein (#1129). */
   strict?: boolean;
+  /** Strenge Prüfung getippter Antworten dieser Karte (Schlagwort `tippen::…`), nur bei eigenem Stoff. */
+  typing?: TypingRule;
+  /** Alternativen aus „Auch richtig“, die getippt auch zählen; nur bei eigenem Stoff und nur im Spielstand. */
+  aliases?: readonly string[];
 }
 
 export const PACKS = [
@@ -85,6 +89,8 @@ export function ladderQuestionsFromLearn(items: readonly ChoiceItem[]): LadderQu
       category: item.category ?? 'Eigener Stoff',
       ...(item.traps?.some((t) => t !== '-') ? { traps: ['-', ...item.traps.slice(0, 3)] } : {}),
       ...(item.strict ? { strict: true } : {}),
+      ...(item.typing ? { typing: item.typing } : {}),
+      ...(item.aliases?.length ? { aliases: item.aliases } : {}),
     };
   });
 }

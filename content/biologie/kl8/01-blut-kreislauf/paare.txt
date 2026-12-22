@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl8-01-paare","name":"Biologie Klasse 8 – Blut und Herz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-01:p-rote	Brett & Blatt::Biologie::Blut und Herz	Rote Blutzellen	Sauerstofftransport	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-weisse	Brett & Blatt::Biologie::Blut und Herz	Weiße Blutzellen	Abwehr von Erregern	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-plaettchen	Brett & Blatt::Biologie::Blut und Herz	Blutplättchen	Verschluss von Wunden	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-plasma	Brett & Blatt::Biologie::Blut und Herz	Blutplasma	Flüssigkeit mit gelösten Stoffen	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:p-haemo	Brett & Blatt::Biologie::Blut und Herz	Hämoglobin	Roter Blutfarbstoff	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-fibrin	Brett & Blatt::Biologie::Blut und Herz	Fibrin	Fadennetz im Gerinnsel	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:p-mark	Brett & Blatt::Biologie::Blut und Herz	Rotes Knochenmark	Bildung neuer Blutzellen	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:p-klappen	Brett & Blatt::Biologie::Blut und Herz	Herzklappen	Ventile gegen Rückfluss	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-scheidewand	Brett & Blatt::Biologie::Blut und Herz	Herzscheidewand	Trennung der Herzhälften	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-lungenkreis	Brett & Blatt::Biologie::Blut und Herz	Lungenkreislauf	Von der rechten Kammer zum linken Vorhof	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-koerperkreis	Brett & Blatt::Biologie::Blut und Herz	Körperkreislauf	Von der linken Kammer zum rechten Vorhof	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-aorta	Brett & Blatt::Biologie::Blut und Herz	Aorta	Größte Schlagader	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:p-arterie	Brett & Blatt::Biologie::Blut und Herz	Arterie	Leitet Blut vom Herzen weg	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-vene	Brett & Blatt::Biologie::Blut und Herz	Vene	Leitet Blut zum Herzen hin	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:p-kapillare	Brett & Blatt::Biologie::Blut und Herz	Kapillare	Stoffaustausch mit dem Gewebe	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:p-puls	Brett & Blatt::Biologie::Blut und Herz	Puls	Druckwelle in den Schlagadern	fach::biologie klasse::8 niveau::g niveau::m niveau::e

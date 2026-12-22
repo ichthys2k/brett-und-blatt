@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"musik-kl5-03-steckbriefe","name":"Musik Klasse 5 – Instrumentenfamilien (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-03:st-geige	Brett & Blatt::Musik::Instrumentenfamilien	saiteninstrumente:geige	Saiteninstrumente			Geige		Anzahl der Saiten	4		true																					Das höchste Streichinstrument im Orchester, gehalten zwischen Kinn und Schulter.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:st-gitarre	Brett & Blatt::Musik::Instrumentenfamilien	saiteninstrumente:gitarre	Saiteninstrumente			Konzertgitarre		Anzahl der Saiten	6		true																					Ein Zupfinstrument mit Bünden auf dem Griffbrett.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:st-mandoline	Brett & Blatt::Musik::Instrumentenfamilien	saiteninstrumente:mandoline	Saiteninstrumente			Mandoline		Anzahl der Saiten	8		true																					Ein Zupfinstrument, dessen Saiten paarweise gleich gestimmt sind.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:st-gitarre12	Brett & Blatt::Musik::Instrumentenfamilien	saiteninstrumente:gitarre12	Saiteninstrumente			Zwölfsaitige Gitarre		Anzahl der Saiten	12		true																					Eine Gitarre, bei der immer zwei Saiten nebeneinander zusammen gespielt werden.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-03:st-harfe	Brett & Blatt::Musik::Instrumentenfamilien	saiteninstrumente:harfe	Saiteninstrumente			Konzertharfe		Anzahl der Saiten	47		true																					Ein großes Zupfinstrument, dessen Stimmung man mit Pedalen umstellt.			fach::musik klasse::5 niveau::g niveau::m niveau::e

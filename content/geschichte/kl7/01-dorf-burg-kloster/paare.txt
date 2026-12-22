@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl7-01-paare","name":"Geschichte Klasse 7 – Lebenswelten im Mittelalter (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-01:p-bergfried	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Bergfried	Hoher Turm und letzte Zuflucht	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-01:p-palas	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Palas	Wohnbau mit großem Saal auf der Burg	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:p-kemenate	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Kemenate	Beheizbare Stube auf der Burg	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:p-zugbruecke	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Zugbrücke	Hochziehbarer Übergang über den Graben	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-01:p-page	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Page	Junge im ersten Abschnitt der Ritterausbildung	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:p-knappe	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Knappe	Helfer und Lehrling eines Ritters	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:p-skriptorium	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Skriptorium	Schreibstube im Kloster	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:p-refektorium	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Refektorium	Speisesaal im Kloster	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-01:p-dormitorium	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Dormitorium	Schlafsaal im Kloster	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-01:p-abtissin	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Äbtissin	Leiterin eines Frauenklosters	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-01:p-nonne	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Nonne	Frau, die im Kloster lebt	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-01:p-meier	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Meier	Verwalter eines Fronhofs	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-01:p-pfarrer	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Pfarrer	Geistlicher der Dorfgemeinde	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-01:p-kapitelsaal	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Kapitelsaal	Versammlungsraum der Mönche	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-01:p-hoelle	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Hölle	Ort ewiger Strafe nach christlichem Glauben	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-01:p-himmel	Brett & Blatt::Geschichte::Lebenswelten im Mittelalter	Himmel	Ort der Erlösten nach christlichem Glauben	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
