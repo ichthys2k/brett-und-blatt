@@ -2076,6 +2076,10 @@
         "serverNow": {
           "type": "number"
         },
+        "systemDue": {
+          "type": "number",
+          "description": "Bis wann die Spielleitung wartet (Serverzeit), z. B. Planungszeit; nur bei Spielen, die das nicht geheim halten."
+        },
         "events": {
           "type": "array",
           "items": {

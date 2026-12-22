@@ -85,6 +85,7 @@ In der Partie schickt der Server nach jeder Änderung eine `game`-Nachricht (`Ga
 | `view` | die eigene Sicht, je Spiel verschieden (siehe unten) |
 | `legalMoves` | die Züge, die der eigene Platz **jetzt** machen darf; leer, wenn er nicht dran ist |
 | `moveLabels` | kurze deutsche Texte zu `legalMoves` in derselben Reihenfolge, etwa „Kreuz auf Mitte“; nur bei Spielen mit Zugtexten und nur, wenn es Züge gibt |
+| `systemDue` | bis wann die Spielleitung wartet (Serverzeit, wie `serverNow`), etwa die Planungszeit der Tafelrunde; nur bei Spielen, die diese Frist nicht geheim halten |
 | `current` | wer gerade am Zug ist |
 | `clocks`, `serverNow` | Uhrenstände; der Client zählt zur Anzeige selbst weiter, der Server entscheidet |
 | `events` | was seit der letzten Nachricht passiert ist, schon für diesen Platz gefiltert (für Klänge und Animationen) |
@@ -257,6 +258,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 19.12.2026 | 2 | Tauschfenster (Item-System C, #2041): optionale Nachrichten `worldTrade` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen)
 | 19.12.2026 | 2 | Kreiskiste (Item-System B, #2040): optionale Nachrichten `worldChest` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 19.12.2026 | 2 | Weltgegenstände (Item-System A1, #2038): optionale Nachrichten `worldItemSpawn`, `worldItemPickup` und `worldItems` (neue Nachrichten, keine Versionsänderung; ältere Clients dürfen `worldItems` übergehen) |
+| 22.12.2026 | 1 | Neues Feld `GameMessage.systemDue` mit der Frist der Spielleitung (Tafelrunde) |
 
 ## Lizenz
 

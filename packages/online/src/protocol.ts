@@ -503,6 +503,8 @@ export interface GameMessage {
   /** Uhrenstände zum Zeitpunkt `serverNow`; der Browser zählt selbst weiter. */
   clocks: ClockReading[];
   serverNow: number;
+  /** Bis wann die Spielleitung wartet (Serverzeit), z. B. Planungszeit; nur bei Spielen, die das nicht geheim halten. */
+  systemDue?: number;
   /** Was seit der letzten Nachricht passiert ist – schon für diesen Platz gefiltert. */
   events: GameEvent[];
   /**

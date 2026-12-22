@@ -116,6 +116,7 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'dominoes': 'steinleger',
   'bingo': 'kugelrufer',
   'solitaire': 'geduldsschnecke',
+  tafelrunde: 'weitblick',
   'tic-tac-toe': 'kreidekaetzchen',
   'ultimate-tic-tac-toe': 'kreidekaetzchen',
   'gomoku': 'fuenferpanda',

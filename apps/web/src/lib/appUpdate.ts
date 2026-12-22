@@ -16,6 +16,8 @@ export const APP_TIME = typeof __BUILD_TIME__ === 'number' ? __BUILD_TIME__ : 0;
 /** Veröffentlichungszeitpunkt in deutscher Zeit, z. B. „05.12.2026, 10:39 Uhr“ (leer in der Entwicklung). */
 export const APP_STAMP = formatBuildTime(APP_TIME);
 
+const PRELOAD_RELOAD_KEY = 'brett-und-blatt:nachladefehler';
+
 /** So oft fragt eine offene App nach einer neuen Version. */
 export const UPDATE_CHECK_MS = 15 * 60 * 1000;
 
@@ -149,6 +151,16 @@ export function startAppUpdates(): void {
       registration = reg;
       if (reg) window.setInterval(() => void checkForUpdate(), UPDATE_CHECK_MS);
     },
+  });
+  // Nachgeladene Stücke liegen nicht mehr alle vorab im Speicher: Nach einer Veröffentlichung kann ein altes, noch
+  // nie geholtes Stück fehlen. Dann einmal neu laden (höchstens alle zehn Minuten, damit keine Schleife entsteht).
+  window.addEventListener('vite:preloadError', (event) => {
+    if (!navigator.onLine || !quietReloadAllowed()) return;
+    const last = Number(window.sessionStorage.getItem(PRELOAD_RELOAD_KEY) ?? 0);
+    if (Date.now() - last < 10 * 60 * 1000) return;
+    window.sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(Date.now()));
+    event.preventDefault();
+    void checkForUpdate().then(reloadForUpdate);
   });
   // Wer die App wieder öffnet oder online geht, bekommt gleich die neue Version.
   document.addEventListener('visibilitychange', () => {

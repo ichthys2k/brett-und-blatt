@@ -200,6 +200,11 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
     return extrapolateClock(reading, this.control, this.now() - this.receivedAt);
   }
 
+  systemDueAt(): number | null {
+    const { systemDue, serverNow } = this.message;
+    return systemDue === undefined ? null : Date.now() + (systemDue - serverNow) - (this.now() - this.receivedAt);
+  }
+
   subscribe(listener: (change: SessionChange) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
