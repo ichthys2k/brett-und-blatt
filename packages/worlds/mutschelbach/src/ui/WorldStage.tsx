@@ -129,13 +129,13 @@ function seedOf(id: string): number {
 
 const WEITE = 800;
 /**
- * Jede Klötzchen-Figur kostet rund 40–50 Zeichenaufrufe (Begleiter 5–18 weitere), die Stadt braucht schon etwa 85.
- * Darum zeichnen wir fremde Figuren nur in der Nähe: höchstens `FREMDE_FIGUREN_MAX` im Umkreis `FREMDE_REICHWEITE`,
+ * Sicherheitsgrenze für volle Instanzen (64 Plätze): eine Klötzchen-Figur ist dank Haut-Netz nur noch etwa 4 (mit Begleiter
+ * etwa 8) Zeichenaufrufe; gezeichnet werden trotzdem höchstens die nächsten `FREMDE_FIGUREN_MAX` im Umkreis `FREMDE_REICHWEITE`,
  * Begleiter nur bei den nächsten `FREMDE_BEGLEITER_MAX`. Die Auswahl wird zweimal je Sekunde neu getroffen.
  */
-const FREMDE_FIGUREN_MAX = 10;
-const FREMDE_BEGLEITER_MAX = 4;
-const FREMDE_REICHWEITE = 60;
+const FREMDE_FIGUREN_MAX = 40;
+const FREMDE_BEGLEITER_MAX = 24;
+const FREMDE_REICHWEITE = 120;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
