@@ -1,3 +1,4 @@
+import type { Stimmung, Wirkung } from '@brett-und-blatt/weltbau';
 import { Bau } from './bau';
 import { Kollision } from './kollision';
 import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
@@ -18,6 +19,10 @@ export interface Welt {
   gehe(x: number, z: number, dx: number, dz: number, radius: number): [number, number];
   haeuser: number;
   baeume: number;
+  /** Tageszeit und Wetter der Stadt aus dem Welt-Editor. */
+  stimmung?: Stimmung;
+  /** Gesetzte Wirkungen aus dem Welt-Editor (Wetter am Ort, Teilchen, Licht, Klänge). */
+  wirkungen?: readonly Wirkung[];
 }
 
 /** Baut die ganze Welt: Stadt, Wahrzeichen, Umland und Burg. Deterministisch je Seed. */

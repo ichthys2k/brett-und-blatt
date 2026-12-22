@@ -64,6 +64,7 @@ const P: Readonly<Record<string, string>> = {
   herz: '<path d="M12 20C5 15.5 3 12 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.8c0 3.2-2 6.7-9 11.2z"/>',
   konfetti: '<path d="M4 20l5-11 6 6z"/><path d="M13 5l1 2M18 4l-1.5 3M20 11l-3 .5M19 17h2M11 3h.01M21 7h.01M7 4h.01"/>',
   wuerfel: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
+  wetter: '<circle cx="9" cy="8" r="3"/><path d="M9 2v1.5M3 8h1.5M4.8 3.8l1 1M13.2 3.8l-1 1"/><path d="M8 20h9a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-9.5 1.5A2.8 2.8 0 0 0 8 20z"/>',
   welle: '<path d="M2 9c2.5-3 5-3 7.5 0s5 3 7.5 0c1.5-1.8 3-2.3 5-1.5M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0c1.5-1.8 3-2.3 5-1.5"/>',
   rutsche: '<path d="M4 4c3 0 4 2 6 6s4 8 10 8M4 4v17M4 10h6M4 15h8M3 21h18"/>',
   tarnung: '<circle cx="12" cy="7" r="3.5" stroke-dasharray="2.2 2.8"/><path d="M5 21c0-5 3-8 7-8s7 3 7 8" stroke-dasharray="2.8 2.8"/>',
