@@ -269,7 +269,7 @@ export function PrivacyText() {
         <strong>Mutschelland in der Klasse:</strong> Die Leitung kann Mutschelland für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen;
         der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Mutschelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt.
         Beim Klassen-Maibaum merkt sich der Spieleserver je Klasse, welche der sechs Zunftschilder hängen und welches Mitglied sie angehängt hat; die Namen sehen nur die Mitglieder derselben Klasse, und wer die Klasse verlässt, dessen Schild bleibt ohne Namen hängen.
-        Schaltet die Leitung den Karten-Abschnitt „Mutschelland“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
+        Schaltet die Leitung den Karten-Abschnitt „Mutschelland“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs, die Zahl deiner Bewohner und Stempel und die Gesamtzahl der Mutscheln, die du je gebacken hast (daran ordnet die Klasse die Dörfer, wenn die Leitung die Rangliste zeigt); du kannst diesen Teil abwählen.
       </p>
       <p>
         <strong>Backzeit-Gutscheine:</strong> Wer einen Gutschein für Mutschelland einlöst (Link <code>#/einloesen/…</code>), schickt den Gutschein-Code und einen zufälligen
