@@ -23,7 +23,7 @@ describe('Minikarte', () => {
     expect(KARTE_GEBIETE.length).toBe(STADTTEILE.length);
     expect(KARTE_GEBIETE.at(-1)?.name).toBe('Markt');
     expect(KARTE_ORTE.filter((p) => p.kind === 'item').length).toBe(12);
-    expect(KARTE_ORTE.filter((p) => p.kind === 'goal').length).toBe(12);
+    expect(KARTE_ORTE.filter((p) => p.kind === 'goal').length).toBe(14);
     for (const p of KARTE_ORTE) expect(p.x >= KARTE_GRENZEN.minX && p.x <= KARTE_GRENZEN.maxX && p.z >= KARTE_GRENZEN.minZ && p.z <= KARTE_GRENZEN.maxZ).toBe(true);
   });
   it('hängt Mitspieler und die eigene Figur (zuletzt) an', () => {

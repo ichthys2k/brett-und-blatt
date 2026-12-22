@@ -38,6 +38,10 @@ export function RadialMenu({ title, items, onPick, onClose }: RadialMenuProps) {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+  // Das Rad wird mit der Maus gewählt: eine gefangene Maus wird dafür freigegeben.
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
+  }, []);
 
   return (
     <div className="hud-radial-layer">

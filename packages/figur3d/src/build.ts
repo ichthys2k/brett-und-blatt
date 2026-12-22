@@ -18,7 +18,7 @@ import {
   type FigureHead,
   type FigureSpec,
 } from '@brett-und-blatt/engine';
-import { BackSide, Box3, BoxGeometry, Color, DataTexture, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, Quaternion, RedFormat, RGBAFormat, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
+import { BackSide, Bone, Box3, BoxGeometry, BufferAttribute, Color, DataTexture, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, Object3D, Quaternion, RedFormat, RGBAFormat, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildKenneyFigure } from './kenney';
@@ -55,8 +55,9 @@ export interface Figure3dOptions {
    */
   style?: FigureStyle;
   /**
-   * Feste Klötzchen je Gelenk und Farbe zu einem Netz zusammenfassen (#2111, weniger Zeichenaufrufe in VR-Welten). Wirkt nur
-   * ohne Umriss; Gesicht, Effekte und Gegenstände bleiben einzeln. Vorgabe aus.
+   * Feste Klötzchen zusammenfassen (#2111, weniger Zeichenaufrufe in VR-Welten). Wirkt nur ohne Umriss: alle einfarbigen,
+   * festen Klötzchen eines Teils werden ein einziges Haut-Netz (Vertexfarben, jedes Klötzchen hängt zu 100 % an seinem Gelenk);
+   * Gesicht, Muster, Glühendes, Durchsichtiges, Effekte und Gegenstände bleiben einzeln. Vorgabe aus.
    */
   merge?: boolean;
 }
@@ -65,7 +66,7 @@ interface Part3d {
   who: 'person' | 'pet';
   model: FigureBlockModel;
   group: Group;
-  bones: Map<string, Group>;
+  bones: Map<string, Object3D>;
   base: Map<string, Vector3>;
   shows: { mesh: Mesh; block: FigureBlock; home: Vector3 }[];
   face: { material: MeshToonMaterial; textures: Map<FigureFace | 'normal', Texture>; current: FigureFace | 'normal'; make: (face: FigureFace | null) => FacePixels } | null;
@@ -133,6 +134,16 @@ class Resources {
     return material;
   }
 
+  /** Ein gemeinsames Toon-Material für das Haut-Netz; die Farbe steckt in den Vertexfarben. */
+  skinMaterial(): Material {
+    let material = this.materials.get('haut');
+    if (!material) {
+      material = new MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: this.gradient });
+      this.materials.set('haut', material);
+    }
+    return material;
+  }
+
   texture(data: Uint8ClampedArray, size: number): DataTexture {
     const texture = pixelTexture(data, size);
     this.textures.push(texture);
@@ -158,11 +169,12 @@ class Resources {
 function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureSpec, res: Resources, quality: Figure3dQuality, outline: boolean, head?: FigureHead, merge = false): Part3d {
   const group = new Group();
   group.name = who;
-  const bones = new Map<string, Group>();
+  const bones = new Map<string, Object3D>();
+  const skinned = merge && !outline;
   const base = new Map<string, Vector3>();
   const pivots = new Map(model.rig.map((bone) => [bone.name, bone.pivot]));
   for (const bone of model.rig) {
-    const node = new Group();
+    const node: Object3D = skinned ? new Bone() : new Group();
     node.name = bone.name;
     const parent = bone.parent ? pivots.get(bone.parent)! : [0, 0, 0];
     node.position.set(bone.pivot[0] - parent[0], bone.pivot[1] - parent[1], bone.pivot[2] - parent[2]);
@@ -179,8 +191,34 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
   const toMatrix = new Matrix4();
   const toQuat = new Quaternion();
   const toEuler = new Euler();
+  // Haut-Netz: einfarbige feste Klötzchen, Vertexfarbe statt Material, absolute Lage (Drehpunkte sind die Bindepose).
+  const rigNames = model.rig.map((bone) => bone.name);
+  const skinGeos: BufferGeometry[] = [];
+  const paintColor = new Color();
   for (const block of model.blocks) {
     const geometry = res.geometry(block.size, quality);
+    if (skinned && !block.shows && !block.paint.face && !block.paint.pattern && block.paint.alpha === undefined && !block.paint.glow) {
+      toEuler.set((block.rot?.[0] ?? 0) * DEG, (block.rot?.[1] ?? 0) * DEG, (block.rot?.[2] ?? 0) * DEG);
+      toMatrix.compose(new Vector3(block.at[0], block.at[1], block.at[2]), toQuat.setFromEuler(toEuler), new Vector3(1, 1, 1));
+      const baked = geometry.clone().applyMatrix4(toMatrix);
+      res.geometries.push(baked);
+      const count = baked.attributes.position!.count;
+      paintColor.set(block.paint.color);
+      const colors = new Float32Array(count * 3);
+      const indices = new Uint16Array(count * 4);
+      const weights = new Float32Array(count * 4);
+      const boneIndex = rigNames.indexOf(block.bone);
+      for (let i = 0; i < count; i++) {
+        colors.set([paintColor.r, paintColor.g, paintColor.b], i * 3);
+        indices[i * 4] = boneIndex;
+        weights[i * 4] = 1;
+      }
+      baked.setAttribute('color', new BufferAttribute(colors, 3));
+      baked.setAttribute('skinIndex', new BufferAttribute(indices, 4));
+      baked.setAttribute('skinWeight', new BufferAttribute(weights, 4));
+      skinGeos.push(baked);
+      continue;
+    }
     if (merge && !outline && !block.shows && !block.paint.face) {
       const pivot = pivots.get(block.bone)!;
       toEuler.set((block.rot?.[0] ?? 0) * DEG, (block.rot?.[1] ?? 0) * DEG, (block.rot?.[2] ?? 0) * DEG);
@@ -223,6 +261,20 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
       shows.push({ mesh, block, home: mesh.position.clone() });
     }
     bones.get(block.bone)!.add(mesh);
+  }
+  if (skinGeos.length > 0) {
+    const geo = skinGeos.length === 1 ? skinGeos[0]! : mergeGeometries(skinGeos, false);
+    if (geo) {
+      if (skinGeos.length > 1) res.geometries.push(geo);
+      const material = res.skinMaterial();
+      const mesh = new SkinnedMesh(geo, material);
+      mesh.name = `${who}.haut`;
+      mesh.frustumCulled = false;
+      const boneList = model.rig.map((bone) => bones.get(bone.name) as Bone);
+      const inverses = model.rig.map((bone) => new Matrix4().makeTranslation(-bone.pivot[0], -bone.pivot[1], -bone.pivot[2]));
+      group.add(mesh);
+      mesh.bind(new Skeleton(boneList, inverses), new Matrix4());
+    }
   }
   for (const lump of lumps.values()) {
     const geo = lump.geos.length === 1 ? lump.geos[0]! : mergeGeometries(lump.geos, false);

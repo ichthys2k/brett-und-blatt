@@ -1,4 +1,4 @@
-import { useInputIntent, type InputIntent } from '@brett-und-blatt/ui';
+import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { useEffect, useRef } from 'react';
 import { PAD_INPUTS, bindingsFor, type ActionId, type HudSpec } from './light';
 
@@ -24,14 +24,11 @@ export function modalOpen(): boolean {
   return [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].some((el) => el.getClientRects().length > 0);
 }
 
-/** Absichten, die in der Welt nichts auf der Seite auslösen dürfen. */
-const GUARDED: ReadonlySet<InputIntent> = new Set(['up', 'down', 'left', 'right', 'confirm', 'cancel', 'secondary', 'inspect', 'zonePrev', 'zoneNext', 'scrollUp', 'scrollDown']);
-
 export function useHudPad({ spec, mode, onAction, enabled = true }: HudPadOptions): void {
   const latest = useRef({ spec, mode, onAction, enabled });
   latest.current = { spec, mode, onAction, enabled };
 
-  useInputIntent((intent) => GUARDED.has(intent) && !modalOpen(), 20);
+  useWorldIntentGuard();
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return undefined;
