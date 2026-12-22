@@ -4,6 +4,9 @@
  * Je Spiel liest ein kleiner Übersetzer nur aus der Sicht; ohne eigenen Übersetzer zeigt die
  * Tafel, was sich allgemein finden lässt (Runde, Punkte). Ohne three.js, damit Tests es prüfen.
  */
+import {
+  cardDef, EVENTS, foeName, intentText, NODE_NAMES, nodeById, type RunView,
+} from '@brett-und-blatt/abenteuer';
 import { mathToPlain } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
 import bibelText from '../../../../content/quartett/bibel.txt';
@@ -40,10 +43,42 @@ export function tafelLines(game: GameMessage): string[] {
   return rawTafelLines(game).map(mathToPlain);
 }
 
+/** Der Weg zum Drachenei: Begegnung bzw. Station; die Züge stehen als Knöpfe im Fenster darüber. */
+function dragonEggLines(game: GameMessage, view: RunView): string[] {
+  const me = game.yourSeat;
+  const { phase } = view;
+  const row = view.position === null ? 0 : nodeById(view.map, view.position).row + 1;
+  if (phase.kind === 'encounter') {
+    const { encounter } = phase;
+    const hand = me === null ? [] : (encounter.players[me]?.hand ?? []);
+    return [
+      `Reihe ${row} von ${view.map.length} · Runde ${encounter.round}`,
+      ...encounter.foes.map((foe, i) =>
+        foe.grummel <= 0 ? `${foeName(encounter.foes, i)} lacht mit` : `${foeName(encounter.foes, i)}: Grummel ${foe.grummel} · ${intentText(foe)}`,
+      ),
+      ...encounter.players.map(
+        (p, i) => `${name(game, i)}: Mut ${p.courage}/${p.maxCourage} · Tatendrang ${p.energy} · Honig ${p.honey}${p.out ? ' · setzt aus' : p.ready ? ' · fertig' : ''}`,
+      ),
+      hand.length > 0 ? `Deine Hand: ${hand.map((c) => `${cardDef(c.card).name} (${cardDef(c.card).cost})`).join(', ')}` : '',
+    ].filter(Boolean);
+  }
+  const party = view.players.map((p, i) => `${name(game, i)}: Mut ${p.courage}/${p.maxCourage} · ${p.coins} Knappen`);
+  const title =
+    phase.kind === 'over'
+      ? view.outcome === 'won' ? 'Das Drachenei ist erreicht!' : 'Der Mut ist aufgebraucht.'
+      : phase.kind === 'event'
+        ? EVENTS[phase.event]!.text
+        : { map: 'Wohin? Die Mehrheit entscheidet.', reward: 'Eine neue Karte?', treasure: 'Ein Schatz', campfire: 'Lagerfeuer', merchant: 'Die Händlerin' }[phase.kind];
+  const here = view.position === null ? 'Am Anfang des Weges' : `Reihe ${row} von ${view.map.length}: ${NODE_NAMES[nodeById(view.map, view.position).type]}`;
+  return [here, title, ...party];
+}
+
 function rawTafelLines(game: GameMessage): string[] {
   const view = (game.view ?? {}) as Record<string, unknown>;
   const me = game.yourSeat;
   switch (game.gameId) {
+    case 'dragon-egg':
+      return dragonEggLines(game, view as unknown as RunView);
     case 'tafelrunde': {
       const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number } | null };
       const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : 'Entschieden';

@@ -95,6 +95,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:farbensortierer',
   'brett-und-blatt:farbensortierer:sicherung',
   'brett-und-blatt:drachenspiel:decks',
+  // Gespeicherter Lauf im Karten-Abenteuer (#2184, reist als Pass-Block `drachenei`).
+  'brett-und-blatt:dragon-egg:lauf',
   'brett-und-blatt:teilen',
   'brett-und-blatt:klassen',
   // Eigene Kiste der Welten (Item-System A2, #2039): gehört zum Pass, verfällt nie.

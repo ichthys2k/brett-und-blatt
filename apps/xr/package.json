@@ -12,6 +12,7 @@
     "deploy": "wrangler pages deploy dist --project-name brett-und-blatt-vr --branch main"
   },
   "dependencies": {
+    "@brett-und-blatt/abenteuer": "workspace:*",
     "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/figur3d": "workspace:*",
     "@brett-und-blatt/hud": "workspace:*",
