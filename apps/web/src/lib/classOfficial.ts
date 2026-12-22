@@ -4,7 +4,7 @@ import type { ClassView } from '@brett-und-blatt/online';
 import { importApkg } from './ankiPackage';
 import { savePack } from './ankiStore';
 import { addPackToClass } from './classLearning';
-import { loadOfficialPack, officialPackIndex } from './learnSources';
+import { loadAllOfficial } from './learnSources';
 
 /*
  * Ein offizielles Thema direkt in die Klasse legen, ohne Herunterladen und Einlesen: Die App holt die `.apkg` der Dateien, in denen das
@@ -14,10 +14,10 @@ import { loadOfficialPack, officialPackIndex } from './learnSources';
 
 /** Themen der offiziellen Pakete, nach Fach, Klasse und Kapitel. */
 export async function officialTopics(): Promise<LearnTopic[]> {
-  const index = (await officialPackIndex()).filter((e) => !/^(quartett|wortspiele\/(kategorien|wer-bin-ich)|klassenspiele\/mehrheit)/.test(e.pfad));
-  const loaded = [];
-  for (let i = 0; i < index.length; i += 16) loaded.push(...(await Promise.all(index.slice(i, i + 16).map((e) => loadOfficialPack(e.pfad)))));
-  return learnTopics(loaded.flatMap((p) => (p ? [p.source] : [])), loadLearnMappings(), null, { counts: false }).filter((t) => !t.calm);
+  const { sources, missing } = await loadAllOfficial();
+  // Lieber eine Fehlermeldung als eine Liste, in der still Themen fehlen.
+  if (missing !== 0) throw new Error('Pakete fehlen');
+  return learnTopics(sources, loadLearnMappings(), null, { counts: false }).filter((t) => !t.calm);
 }
 
 /** Die Kennungen (guid) der Notizen des Themas, auf Wunsch nur eines Niveaus. */
