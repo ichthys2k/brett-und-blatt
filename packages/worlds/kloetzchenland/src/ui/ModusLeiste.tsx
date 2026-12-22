@@ -14,8 +14,8 @@ export function ModusLeiste({ info, own, nameOf, voted, onVote }: { info: WorldM
         <span>
           {question} <span aria-live="polite">Ja {b.yes}, Nein {b.no}, von {b.of}</span>
         </span>
-        <KnsButton variant={voted === true ? 'primary' : 'quiet'} aria-pressed={voted === true} data-action="modus-ja" onClick={() => onVote(true)}>Ja</KnsButton>
-        <KnsButton variant={voted === false ? 'primary' : 'quiet'} aria-pressed={voted === false} data-action="modus-nein" onClick={() => onVote(false)}>Nein</KnsButton>
+        <KnsButton variant={voted === true ? 'primary' : 'secondary'} aria-pressed={voted === true} data-action="modus-ja" onClick={() => onVote(true)}>Ja</KnsButton>
+        <KnsButton variant={voted === false ? 'primary' : 'secondary'} aria-pressed={voted === false} data-action="modus-nein" onClick={() => onVote(false)}>Nein</KnsButton>
       </div>
     </div>
   );
