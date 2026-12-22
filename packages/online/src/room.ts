@@ -2795,6 +2795,7 @@ export class Room {
       // Während der Abstimmung stehen die Uhren; der Browser soll sie nicht weiterzählen.
       clocks: voting ? clocks.map((clock) => ({ ...clock, running: false })) : clocks,
       serverNow: now,
+      ...(session.systemDueAt() !== null ? { systemDue: session.systemDueAt()! } : {}),
       events: filtered,
       replay: this.replayFor(session),
     };

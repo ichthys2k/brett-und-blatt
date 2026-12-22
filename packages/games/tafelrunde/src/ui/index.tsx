@@ -43,8 +43,11 @@ function unitInfo(unit: { figure: OwnUnit['figure']; stars: OwnUnit['stars']; it
   };
 }
 
-/** Restzeit der Planung; läuft ab dem Moment, in dem diese Runde zuerst zu sehen war. */
-function useCountdown(ms: number | null, id: string): number | null {
+/**
+ * Restzeit der Planung bis zur Frist der Spielleitung. Ohne Frist (älterer Server) zählt sie ab dem Moment, in dem
+ * diese Runde zuerst zu sehen war.
+ */
+function useCountdown(ms: number | null, id: string, dueAt: number | null): number | null {
   const [now, setNow] = useState(() => Date.now());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const start = useMemo(() => Date.now(), [id]);
@@ -53,7 +56,7 @@ function useCountdown(ms: number | null, id: string): number | null {
     const timer = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(timer);
   }, [ms, id]);
-  return ms === null ? null : Math.max(0, Math.ceil((ms - (now - start)) / 1000));
+  return ms === null ? null : Math.max(0, Math.ceil(Math.min(ms, dueAt !== null ? dueAt - Date.now() : ms - (now - start)) / 1000));
 }
 
 // ---------------------------------------------------------------- Spielleiter
@@ -120,14 +123,14 @@ function ShopCard({ view, offer, slot, onBuy, hinted }: { view: TafelrundeView; 
   );
 }
 
-function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout }: Props & { size: { width: number; height: number }; onScout: (seat: SeatId) => void }) {
+function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout, systemDueAt }: Props & { size: { width: number; height: number }; onScout: (seat: SeatId) => void }) {
   const own = view.own!;
   const inspect = useInspect();
   const open = legalMoves.length > 0;
   const [picked, setPicked] = useState<Picked>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [report, setReport] = useState(false);
-  const countdown = useCountdown(view.planMs, `${view.round}`);
+  const countdown = useCountdown(view.planMs, `${view.round}`, systemDueAt ?? null);
   useEffect(() => {
     setPicked(null);
     setMessage(null);

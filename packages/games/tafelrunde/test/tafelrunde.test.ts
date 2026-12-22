@@ -1,4 +1,4 @@
-import { canonicalJson, computeBotMove, isLegalMove, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
+import { canonicalJson, computeBotMove, isLegalMove, LocalSession, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -179,6 +179,18 @@ describe('Wettstreit', () => {
 });
 
 describe('Regeln', () => {
+  it('die Planungsfrist ist öffentlich, damit die Uhr nach dem Neuladen stimmt', () => {
+    const session = new LocalSession(
+      gameModule,
+      { gameId: 'tafelrunde', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: resolveOptions(gameModule, { planTime: '60' }), time: { kind: 'none' }, seed: 'uhr' },
+      { botRunner: { requestMove: async () => null }, now: () => 1_000 },
+    );
+    session.submit(0, { type: 'coach', coach: 'bruno' });
+    session.submit(1, { type: 'coach', coach: 'bruno' });
+    expect(session.systemDueAt()).toBe(61_000);
+    session.dispose();
+  });
+
   it('prüft Züge an der eigenen Sicht wie am Stand (so fragt der Browser online vor dem Senden)', () => {
     let s = started(2);
     s = patch(s, 0, { gold: 20 });

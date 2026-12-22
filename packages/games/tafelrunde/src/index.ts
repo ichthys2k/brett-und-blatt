@@ -43,6 +43,7 @@ export const gameModule: GameModule<TafelrundeState, TafelrundeMove, TafelrundeV
   timeoutMove,
   systemDelayMs,
   systemTimerKey,
+  publicSystemTimer: true,
   eventView,
   describeMove,
   // Kein allgemeiner Suchbot: Bei acht gleichzeitigen Plätzen und langen Partien findet er nichts.

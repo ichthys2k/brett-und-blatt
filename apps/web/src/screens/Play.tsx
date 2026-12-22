@@ -1167,6 +1167,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           }}
           events={eventsRef.current}
           clock={session.timed && current[0] !== undefined ? session.clock(current[0]) : null}
+          systemDueAt={session.systemDueAt?.() ?? null}
           activeSeat={current[0] ?? null}
           hint={hint}
           viewer={viewer}
