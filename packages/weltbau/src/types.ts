@@ -64,6 +64,8 @@ export interface WeltBau {
   gruppen: BauGruppe[];
   /** Terraforming: Änderungen am Gelände (optional, ältere Dokumente haben es nicht). */
   gelaende?: GelaendeDoc;
+  /** Nur beim gemeinsamen Bauen (nie gespeichert): Vorsilbe neuer Kennungen, damit sich zwei Personen nicht in die Quere kommen. */
+  praefix?: string;
 }
 
 /** Teil ohne Kennung, wie es Werkzeuge erzeugen (Hausbau, Vorlagen, Stempel). */

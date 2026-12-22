@@ -237,7 +237,10 @@ import { kompendiumKatalog, kompendiumSonderKataloge } from './kompendium';
 import './schatzleiter';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
+import { BuildSite } from './baustelle';
 import { isOperator } from './operator';
+
+export { BuildSite };
 import { allowLocalPush, makePushSender, pushConfigured } from './push';
 import {
   answerOffer,
@@ -364,6 +367,8 @@ interface Env {
   MS_CLIENT_SECRET?: string;
   /** Geheimer Pfeffer für die Schlösser der Ausweise (`wrangler secret put PASS_PEPPER`, lokal in `.dev.vars`). Fehlt er, melden die Schloss-Endpunkte 503. */
   PASS_PEPPER?: string;
+  /** Gemeinsame Baustelle in Mutschelbach (#2116), Schalter `stadtbau`. */
+  BUILD_SITE: DurableObjectNamespace<BuildSite>;
   /** Betreiber-Schlüssel (`wrangler secret put OPERATOR_KEY`): löscht per `DELETE /betreiber/…` Turniere und Klassen. Fehlt er, gibt es die Endpunkte nicht. */
   OPERATOR_KEY?: string;
   /** Web Push (#242): privater Schlüssel als Secret (`wrangler secret put VAPID_PRIVATE_KEY`), öffentlicher Schlüssel und Absender als Variablen. Fehlt einer, ignoriert der Server Abos. */
@@ -787,6 +792,11 @@ function publicLibraryStub(env: Env): DurableObjectStub<PublicLibrary> {
 /** Ablageschlüssel und Höchstgröße der Standardstadt von Mutschelbach (#2116). */
 const WELT_STANDARD_KEY = 'welt-standard/mutschelbach.json';
 const WELT_STANDARD_MAX_CHARS = 600_000;
+
+function buildSiteStub(env: Env): DurableObjectStub<BuildSite> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.BUILD_SITE : env.BUILD_SITE.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('mutschelbach'));
+}
 
 const publicFile = (id: string): string => `bibliothek/${id}.apkg`;
 
@@ -1348,6 +1358,30 @@ export default {
       await env.PACKAGES.put(WELT_STANDARD_KEY, text, { httpMetadata: { contentType: 'application/json' } });
       console.log(JSON.stringify({ betreiber: 'welt-standard', aktion: 'veroeffentlicht', zeichen: text.length, am: new Date().toISOString() }));
       return json({ ok: true }, 200, noStore);
+    }
+
+    // Gemeinsame Baustelle (#2116): WebSocket zum Zusehen und (mit Einladung) Bauen, Verwaltung nur mit Betreiber-Schlüssel.
+    if (url.pathname === '/baustelle') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (!featureOn(env, 'stadtbau')) return featureOff('stadtbau', { ...cors, 'Cache-Control': 'no-store' });
+      return buildSiteStub(env).fetch(request);
+    }
+    if (url.pathname === '/betreiber/baustelle') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+      if (!env.OPERATOR_KEY || !featureOn(env, 'stadtbau')) return json({ error: 'aus' }, 404, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      if (!(await isOperator(request, env.OPERATOR_KEY))) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const body = await readJson(request, 2048);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const result = await buildSiteStub(env).leitung(JSON.stringify(body));
+      if (body.action !== 'personen' && body.action !== 'sicherungen') console.log(JSON.stringify({ betreiber: 'baustelle', aktion: body.action, am: new Date().toISOString() }));
+      return new Response(result.body, { status: result.status, headers: { ...noStore, 'Content-Type': 'application/json' } });
     }
 
     if (url.pathname === '/turniere' && request.method === 'POST') {

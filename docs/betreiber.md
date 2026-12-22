@@ -41,6 +41,10 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 - **Bewusst ohne Schalter:** die freiwillige Anmeldung mit Google oder Microsoft (#154, Entscheidung Cornelius 5.12.2026).
 - **Neue Funktion, die eine Freigabe braucht:** Schalter in `features.ts` ergänzen, Server-Route mit `featureOn` prüfen, Oberfläche mit `useFeature`.
 
+## Gemeinsame Baustelle in Mutschelbach (#2116)
+
+Schalter `stadtbau` in `FREIGABEN` (`apps/server/wrangler.jsonc`); solange er fehlt, sehen alle den veröffentlichten Stand wie bisher. Ist er an, beginnt die Baustelle mit der veröffentlichten Standardstadt und ist ab dann die Stadt, die alle sehen. Geleitet wird sie im Welt-Editor unter Menü → „Baustelle leiten“ mit dem Betreiber-Schlüssel (`OPERATOR_KEY`): Person einladen (Link wird nur einmal angezeigt), Link sperren, Baustopp, alles einer Person aus einem Zeitraum zurücknehmen (mit Vorschau, widerrufbar) und Sicherungen wiederherstellen. Sicherungen entstehen höchstens alle 10 Minuten vor einer Änderung und vor jedem Eingriff, bleiben 14 Tage; der Verlauf je Einladung bleibt 30 Tage.
+
 ## Anmeldung mit Google und Microsoft (#154)
 
 Secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` (Einrichtung: [`spiele/konto-anmeldung-einrichtung.md`](spiele/konto-anmeldung-einrichtung.md)). **Das Client-Geheimnis von Microsoft läuft spätestens nach 24 Monaten ab:** Ablauftermin notieren und vorher ein neues Secret setzen, sonst scheitert die Anmeldung mit Microsoft (Meldung „Die Anmeldung ist bei Brett & Blatt gerade falsch eingerichtet“, Code `invalid_client AADSTS7000222`). In `MS_CLIENT_SECRET` gehört der **Wert** des Geheimnisses, nicht die Geheimnis-ID (sonst `AADSTS7000215`, so am 23.11.2026 geschehen). Meldet ein Schülerkonto „Deine Schule muss Brett & Blatt erst freigeben“ (`consent_required`, `AADSTS65001`/`AADSTS90094`), im Schul-Mandanten die Administratorzustimmung erteilen: Entra → Unternehmensanwendungen → Brett & Blatt → Berechtigungen. Ohne die Secrets eines Anbieters ist er im Spiel nicht sichtbar.

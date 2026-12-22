@@ -30,7 +30,9 @@
       // Partys (#1875): dauerhafte Kreise mit Sprachvermittlung.
       { "name": "PARTIES", "class_name": "PartyRoom" },
       // Welt-Plätze eines Passes (#1850): nur mit Schalter `welten-speichern` (FREIGABEN), sonst bleibt er leer.
-      { "name": "WORLD_VAULTS", "class_name": "WorldVault" }
+      { "name": "WORLD_VAULTS", "class_name": "WorldVault" },
+      // Gemeinsame Baustelle in Mutschelbach (#2116): Schalter `stadtbau`.
+      { "name": "BUILD_SITE", "class_name": "BuildSite" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -63,7 +65,8 @@
     // Backzeit-Gutscheine aus den Hausaufträgen: eingelöste Kennungen (docs/spiele/hausauftraege-backzeit.md).
     { "tag": "v17", "new_sqlite_classes": ["RedeemLedger"] },
     { "tag": "v18", "new_sqlite_classes": ["PartyRoom"] },
-    { "tag": "v19", "new_sqlite_classes": ["WorldVault"] }
+    { "tag": "v19", "new_sqlite_classes": ["WorldVault"] },
+    { "tag": "v20", "new_sqlite_classes": ["BuildSite"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).

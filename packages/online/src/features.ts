@@ -84,6 +84,11 @@ export const FEATURES = {
     detail: 'Der Server merkt sich je Mitglied das Passtier (Art, Fell, Muster) und den Zeitpunkt der letzten Anmeldung in der Klasse und gibt beides nur der Klassenleitung; die Wiese zeigt damit die Tiere der zuletzt angemeldeten Kinder, ohne Namen. Löschen beim Verlassen und Auflösen. Datenschutztext: Freigabe ausstehend.',
     issues: [1771],
   },
+  stadtbau: {
+    label: 'Gemeinsame Baustelle in Mutschelbach',
+    detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext: Freigabe ausstehend.',
+    issues: [2116],
+  },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
 export type Feature = keyof typeof FEATURES;

@@ -86,7 +86,9 @@
     "@brett-und-blatt/game-who-has": "workspace:*",
     "@brett-und-blatt/game-wolves-sheep": "workspace:*",
     "@brett-und-blatt/game-word-salad": "workspace:*",
-    "@brett-und-blatt/online": "workspace:*"
+    "@brett-und-blatt/online": "workspace:*",
+    "@brett-und-blatt/weltbau": "workspace:*",
+    "@brett-und-blatt/world-mutschelbach": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261214.1",

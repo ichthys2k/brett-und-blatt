@@ -60,12 +60,23 @@ export function speichereVorlagen(liste: readonly Vorlage[]): void {
   }
 }
 
+/** Gelände und Relief bleiben dieselben Objekte, solange sich am Gelände nichts ändert (die Bühne baut dann nichts neu). */
+let merk: { gelaende: WeltBau['gelaende']; basis: Welt['relief']; feld: GelaendeFeld; relief: Welt['relief'] } | null = null;
+
+function gelaendeVon(welt: Welt, doc: WeltBau): { feld: GelaendeFeld; relief: Welt['relief'] } {
+  if (merk && merk.gelaende === doc.gelaende && merk.basis === welt.relief) return merk;
+  const feld = GelaendeFeld.ausDoc(doc.gelaende);
+  merk = { gelaende: doc.gelaende, basis: welt.relief, feld, relief: feld.leer() ? welt.relief : reliefMitFeld(welt.relief, feld) };
+  return merk;
+}
+
 /** Die Welt mit den gespeicherten Änderungen (Teile, Blocker und Kollision neu gerechnet). */
-export function bearbeiteteWelt(welt: Welt, doc: WeltBau, feld: GelaendeFeld = GelaendeFeld.ausDoc(doc.gelaende)): Welt {
-  if (istLeer(doc) && feld.leer()) return welt;
+export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
+  if (istLeer(doc)) return welt;
+  const { feld, relief } = gelaendeVon(welt, doc);
   const r = anwenden(welt.teile, welt.blocker, doc);
   // Bäume wachsen mit dem Gelände; Stadt, Bauten und eigene Teile bleiben, wo sie sind.
   const teile = folgeGelaende(r.teile, feld, folgtDemGelaende(doc.bewegt));
   const mitB = mitBlockern(welt, r.blocker);
-  return { ...(feld.leer() ? mitB : mitRelief(mitB, reliefMitFeld(welt.relief, feld))), teile };
+  return { ...(feld.leer() ? mitB : mitRelief(mitB, relief)), teile };
 }
