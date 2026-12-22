@@ -4,8 +4,9 @@
  * Bild und Rückseite wie in der VR-App (Weinrot mit Goldrahmen).
  */
 import type { CardFace, TableSpec, Zone } from '@brett-und-blatt/engine';
-import { useState } from 'react';
-import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector2, type Texture } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useRef, useState } from 'react';
+import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector2, type Group, type Texture } from 'three';
 import { useSurfaceMaps } from './kulissen/bausteine/platten';
 import type { Vec3 } from './layout';
 import { benchSlot } from './tiles';
@@ -18,10 +19,11 @@ const GOLD = '#e6b450';
 const faceCache = new Map<string, CanvasTexture>();
 
 /** Gemalte Kartenseite (Vorder- oder Rückseite); gleiche Bilder teilen sich eine Textur. */
-export function cardTexture(face: CardFace | null): CanvasTexture {
-  const key = face ? JSON.stringify(face) : 'rücken';
-  const hit = faceCache.get(key);
-  if (hit) return hit;
+const keyOf = (face: CardFace | null) => (face ? JSON.stringify(face) : 'rücken');
+const imageCache = new Map<string, string>();
+
+/** Das Bild einer Karte bzw. ihres Rückens als Canvas. */
+function cardCanvas(face: CardFace | null): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 384;
@@ -61,6 +63,14 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
     ctx.textBaseline = 'top';
     ctx.font = '700 54px system-ui, "Noto Color Emoji", sans-serif';
     ctx.fillText(mathToPlain(face.corner), 18, 16);
+    // Unten rechts dasselbe auf dem Kopf, wie bei echten Karten (nicht, wenn dort Text steht).
+    if (!face.caption && !face.text) {
+      ctx.save();
+      ctx.translate(256, 384);
+      ctx.rotate(Math.PI);
+      ctx.fillText(mathToPlain(face.corner), 18, 16);
+      ctx.restore();
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     let size = 120;
@@ -106,7 +116,26 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
       }
     }
   }
-  const texture = new CanvasTexture(canvas);
+  return canvas;
+}
+
+/** Dasselbe Bild für Flächen außerhalb der 3D-Szene (2D-Hand unter dem Tisch). */
+export function cardImage(face: CardFace | null): string {
+  const key = keyOf(face);
+  let url = imageCache.get(key);
+  if (!url) {
+    if (imageCache.size > 200) imageCache.clear();
+    url = cardCanvas(face).toDataURL();
+    imageCache.set(key, url);
+  }
+  return url;
+}
+
+export function cardTexture(face: CardFace | null): CanvasTexture {
+  const key = keyOf(face);
+  const hit = faceCache.get(key);
+  if (hit) return hit;
+  const texture = new CanvasTexture(cardCanvas(face));
   texture.colorSpace = SRGBColorSpace;
   if (faceCache.size > 200) {
     // Grafikspeicher freigeben; eine noch sichtbare Textur lädt three.js beim nächsten Bild neu hoch.
@@ -130,12 +159,28 @@ export function cardBackMaps(): { normalMap: Texture; normalScale: Vector2 } | n
   return backMaps;
 }
 
+const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** Eine Karte: Vorderseite oben (bzw. zum Betrachter), Rückseite auf der anderen Seite. */
 export function CardMesh({ face, position, rotation, lit = false, selected = false, onPress, hover }: { face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
   const lift = selected ? 0.012 : on && onPress ? 0.006 : 0;
+  const group = useRef<Group>(null);
+  const size = selected ? 1.12 : on && onPress ? 1.08 : 1;
+  const target: Vec3 = [position[0], position[1] + lift, position[2]];
+  // Die Karte federt ihrem Platz hinterher; beim ersten Bild liegt sie schon dort.
+  const [start] = useState(target);
+  useFrame((_, delta) => {
+    const g = group.current;
+    if (!g) return;
+    const k = reducedMotion() ? 1 : 1 - Math.exp(-18 * Math.min(delta, 0.1));
+    g.position.x += (target[0] - g.position.x) * k;
+    g.position.y += (target[1] - g.position.y) * k;
+    g.position.z += (target[2] - g.position.z) * k;
+    g.scale.setScalar(g.scale.x + (size - g.scale.x) * k);
+  });
   return (
-    <group position={[position[0], position[1] + lift, position[2]]} rotation={rotation}>
+    <group ref={group} position={start} rotation={rotation}>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         onClick={

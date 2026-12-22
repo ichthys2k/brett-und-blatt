@@ -18,6 +18,7 @@ import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } fro
 import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
+import { HandBar } from './HandBar';
 
 /** Physik-Welt (Rapier/WASM) erst bei Bedarf im 3D-Modus nachladen (#1455). */
 const LazyPhysicsTable = lazy(() => import('@brett-und-blatt/physik3d'));
@@ -571,7 +572,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
-  const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[] }>({ path: [], lit: [] });
+  const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[]; cursor: Spot | null }>({ path: [], lit: [], cursor: null });
   useInputIntent((intent) => {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
     if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves, .bub-3d-question')) return false;
@@ -580,7 +581,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} events={events} labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
+      <TableView spec={spec} events={events} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
     </TableHostProvider>
   ) : null;
   return (
@@ -955,55 +956,3 @@ function TextsEntry({ zone, send }: EntryProps) {
   );
 }
 
-/**
- * Eigene Hand und Knöpfe als 2D-Leiste unter dem Tisch (Plan Abschnitt 2: „Lesbares bleibt 2D“):
- * Karten in voller Schrift, spielbare hervorgehoben; Wahlknöpfe (Wunschfarbe, „Weiter“) daneben.
- */
-/** Ab so vielen Knöpfen (Reizwerte im Skat) zeigt die Leiste nur die ersten und „weitere“ zum Aufklappen. */
-const MANY_CHOICES = 8;
-
-function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[] }; onTap: (spot: Spot) => void }) {
-  const [allChoices, setAllChoices] = useState(false);
-  const hand = spec.zones.find((z) => z.kind === 'hand');
-  const lit = new Set(selection.lit.map(spotKey));
-  const picked = new Set(selection.path.map(spotKey));
-  const buttons = spec.zones.flatMap((z) => (z.kind === 'buttons' ? z.buttons.map((b, i) => ({ spot: { zone: z.id, at: i }, label: b.label, at: b.at })) : [])).filter((b) => !b.at && lit.has(spotKey(b.spot)));
-  if (!hand && buttons.length === 0 && !spec.hint) return null;
-  const cards = hand ? spec.objects.filter(isCard).filter((o) => o.spot.zone === hand.id).sort((a, b) => a.spot.at - b.spot.at) : [];
-  return (
-    <div className="bub-3d-hand" aria-label="Deine Hand">
-      {spec.hint && <p className="bub-3d-hint">{spec.hint}</p>}
-      <div className="bub-3d-hand-cards">
-        {cards.map((o) => {
-          const key = spotKey(o.spot);
-          const playable = lit.has(key) || picked.has(key);
-          return (
-            <button
-              key={o.id}
-              type="button"
-              className="bub-3d-card"
-              data-playable={playable || undefined}
-              data-picked={picked.has(key) || undefined}
-              disabled={!playable}
-              style={o.face ? { background: o.face.background, color: o.face.color } : undefined}
-              onClick={() => onTap(o.spot)}
-            >
-              <span className="bub-3d-card-corner">{math(o.face?.corner)}</span>
-              <span className="bub-3d-card-center">{math(o.face?.center)}</span>
-            </button>
-          );
-        })}
-        {(allChoices || buttons.length <= MANY_CHOICES ? buttons : buttons.slice(0, MANY_CHOICES - 2)).map((b) => (
-          <button key={spotKey(b.spot)} type="button" className="bub-3d-choice" onClick={() => onTap(b.spot)}>
-            {math(b.label)}
-          </button>
-        ))}
-        {buttons.length > MANY_CHOICES && (
-          <button type="button" className="bub-3d-choice" aria-expanded={allChoices} onClick={() => setAllChoices((a) => !a)}>
-            {allChoices ? 'weniger' : `… weitere (${buttons.length - (MANY_CHOICES - 2)})`}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
