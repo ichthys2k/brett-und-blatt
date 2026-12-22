@@ -1,0 +1,1 @@
+**22.12.2026 – Drachenei: drei neue Helden (Refs #2184).** Fuchs, Hase und Biber mit eigenen Karten und eigenem Vorrat (`packages/abenteuer/src/heroes.ts`, `heroCards.ts`), Figuren als Papiertheater und in 3D (`packages/buehne2d`), Heldenwahl vor dem ersten Schritt (`packages/games/dragon-egg`, Regelstand 4).

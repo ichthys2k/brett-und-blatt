@@ -3,7 +3,8 @@
 // - Umwandlungsmenü: in jedem Jahrgang der Zeitmaschine, in 3D und im 3D-Vollbild, für Weiß und Schwarz, Desktop und Handy;
 //   jede Wahl muss an ihrer Stelle wirklich obenauf liegen, Esc bricht ab, ein Klick wandelt um.
 // - 3D-Klick: Bauer antippen und das Feld davor antippen muss ziehen.
-//   node scripts/schach-probe.mjs [flach|3d|klick] [Teil der Bezeichnung, z. B. Schwarz]
+// - Vier-Personen-Schach: dasselbe Menü mit Bildern aller vier Figuren.
+//   node scripts/schach-probe.mjs [flach|3d|klick|vierer] [Teil der Bezeichnung, z. B. Schwarz]
 // Browser wie beim Rauchtest über RAUCHTEST_CHROMIUM.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -142,6 +143,40 @@ async function pawnClick(figures, file) {
   }
 }
 
+/** Vier-Personen-Schach: Rot steht in Spielart „Jeder gegen jeden“ ein Feld vor der achten Reihe. */
+async function fourPlayer(name, view) {
+  const pieces = { '7,5': 'rP', '13,7': 'rK', '7,0': 'bK', '0,6': 'yK', '6,13': 'gK' };
+  let position = 'r';
+  for (let r = 0; r < 14; r++) for (let c = 0; c < 14; c++) if ((r > 2 && r < 11) || (c > 2 && c < 11)) position += pieces[`${r},${c}`] ?? '..';
+  const label = `Vier-Personen-Schach ${name}`;
+  const browser = await launch();
+  const page = await (await browser.newContext(view)).newPage();
+  page.setDefaultTimeout(20_000);
+  try {
+    checked++;
+    await page.addInitScript(() => localStorage.setItem('brett-und-blatt:brett-3d:four-player-chess', '0'));
+    await page.goto(`${base}#/neu/four-player-chess?autostart=1&position=${encodeURIComponent(position)}`);
+    await page.waitForURL(/#\/partie/);
+    const tap = async (r, c) => {
+      const box = await page.locator('.fc-board').boundingBox();
+      await page.mouse.click(box.x + ((c + 0.5) / 14) * box.width, box.y + ((r + 0.5) / 14) * box.height);
+      await page.waitForTimeout(400);
+    };
+    await tap(7, 5);
+    await tap(6, 5);
+    const choices = page.locator('.fc-promotion-choices button');
+    if ((await choices.count()) !== 4) problems.push(`${label}: Menü zeigt ${await choices.count()} statt 4 Figuren`);
+    if (process.env.SCHACH_PROBE_BILDER) await page.screenshot({ path: `${process.env.SCHACH_PROBE_BILDER}/${label.replace(/[^\wäöüß]+/g, '-')}.png` });
+    const blank = await choices.evaluateAll((all) => all.flatMap((b) => [...b.querySelectorAll('img')].filter((i) => !i.naturalWidth).map(() => b.ariaLabel)));
+    if (blank.length) problems.push(`${label}: ohne Bild: ${blank.join(', ')}`);
+    await page.locator('.fc-promotion-choices button[aria-label="Springer"]').click();
+    await page.waitForTimeout(400);
+    if (await page.locator('.fc-promotion').count()) problems.push(`${label}: Wahl schließt das Menü nicht`);
+  } finally {
+    await browser.close();
+  }
+}
+
 const jobs = [];
 if (!only || only === 'flach') {
   for (const [name, view] of Object.entries(VIEWS)) for (const era of ERAS) jobs.push(() => promotion(name, view, { era }));
@@ -151,6 +186,7 @@ if (!only || only === '3d') {
   for (const [name, view] of Object.entries(VIEWS)) jobs.push(() => promotion(name, view, { mode: '3D' }));
   jobs.push(() => promotion('Desktop', DESKTOP, { mode: '3D-Vollbild' }), () => promotion('Desktop', DESKTOP, { mode: '3D', black: true }));
 }
+if (!only || only === 'vierer') for (const [name, view] of Object.entries(VIEWS)) jobs.push(() => fourPlayer(name, view));
 if (!only || only === 'klick') for (const figures of ['monster', 'fabel']) for (const file of ['a', 'e', 'h']) jobs.push(() => pawnClick(figures, file));
 
 await Promise.all(

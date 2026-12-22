@@ -106,6 +106,7 @@ export {
   soundDuration,
   soundFiles,
   soundsForEvents,
+  soundsToPreload,
   hapticsForEvents,
   type HapticMap,
   type HapticPattern,

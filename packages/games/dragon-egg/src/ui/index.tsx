@@ -87,6 +87,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
   const switchable = (i: number) => active.some((h) => h.seat === i);
 
   // Allein heißt man wie die Figur.
+  const choosing = view.phase.kind === 'heroes' ? view.phase.done : null;
   const name = (i: number) => (count === 1 ? HEROES[view.players[i]!.hero].name : (seatNames[i] ?? `Platz ${i + 1}`));
 
   // Speichern nur, wenn hier wirklich gespielt wird (nicht beim Zuschauen oder Nachspielen) oder der Lauf vorbei ist.
@@ -136,6 +137,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
   return (
     <CardInspectProvider>
       <div className="degg-root degg-run">
+        {(!choosing || count > 1) && (
         <ul className="degg-party" aria-label="Eure Gruppe">
           {view.players.map((player, i) => (
             <li key={i} data-mine={(count > 1 && i === seat) || undefined}>
@@ -147,11 +149,15 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
                 <b>{name(i)}</b>
               )}
               <span>
-                Mut {player.courage}/{player.maxCourage} · {player.coins} Knappen
+                {choosing && !choosing[i]
+                  ? 'wählt noch'
+                  : `${choosing ? `${HEROES[player.hero].name} · ` : ''}Mut ${player.courage}/${player.maxCourage} · ${player.coins} Knappen`}
               </span>
             </li>
           ))}
         </ul>
+        )}
+        {!choosing && (
         <div className="degg-tools">
           <span className="degg-where">{here ? `Reihe ${here.row + 1} von ${view.map.length}: ${NODE_NAMES[here.type]}` : 'Am Anfang des Weges'}</span>
           {phase.kind !== 'map' && phase.kind !== 'over' && (
@@ -165,6 +171,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
             </button>
           )}
         </div>
+        )}
         {news && phase.kind !== 'over' && (
           <p className="degg-news" role="status">
             {news}
@@ -222,11 +229,26 @@ export const gameUi: GameUi<RunView, RunMove> = {
   keys: [{ keys: 'Esc', label: 'Fenster schließen oder Zielwahl abbrechen' }],
   Board,
   SeatSymbol,
+  // Vorhandene Klänge aus dem Katalog; je Zug erklingt jeder höchstens einmal.
+  sounds: {
+    card: 'kenney-karte-legen',
+    snack: 'punkte-sammeln',
+    loss: (event) => ((event as { amount?: number }).amount ? 'kenney-aufprall-weich' : 'kenney-aufprall-holz'),
+    calm: 'kenney-aufprall-holz',
+    courage: 'punkte-sammeln',
+    cheered: 'nh-lachen-leise',
+    out: 'runde-verloren',
+    round: 'karten-austeilen',
+    coins: 'poker-chips-call',
+    gained: 'kenney-jingle-stern',
+    upgraded: 'basteln-fertig',
+  },
   SetupExtra: RunSetup,
   prepareOptions: resumeOptions,
   fullBleed: true,
-  seatLabel: (seat) => `Bär ${seat + 1}`,
+  seatLabel: (seat) => `Platz ${seat + 1}`,
   seatDetail: (view, seat) => {
+    if (view.phase.kind === 'heroes' && !view.phase.done[seat]) return null;
     const player = view.phase.kind === 'encounter' ? view.phase.encounter.players[seat] : view.players[seat];
     return player ? `Mut ${player.courage}` : null;
   },
