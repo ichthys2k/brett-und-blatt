@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./layout": "./src/layout.ts",
     "./catalog": "./src/figures/catalog.ts",
-    "./figures": "./src/figures/FigureModel.tsx"
+    "./figures": "./src/figures/FigureModel.tsx",
+    "./spectator": "./src/SpectatorTable.tsx"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

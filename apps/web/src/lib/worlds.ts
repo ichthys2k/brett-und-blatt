@@ -77,10 +77,16 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   /** Ob am Dorf-Tisch auch „Online mit Freunden“ angeboten wird. */
   canOnline?: boolean;
   /** Dorf, Tische als Räume (D2 #1896): Zustand des Tischs zu einem Spiel und „Platz nehmen“ (betritt oder legt den Raum an). */
-  tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
-  onSitAtTable?: (gameId: string) => void;
-  /** Mutschelbach, Spieltische: Live-Brett der laufenden Partie an einem Tisch (die Bühne zeigt es nahe am Tisch; noch ohne Nutzer). */
-  tableLive?: (gameId: string) => ReactNode;
+  tableStatus?: (gameId: string, ortId?: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
+  onSitAtTable?: (gameId: string, ortId?: string) => void;
+  /** Mutschelbach, Spieltische (#2161): Runden an den Tischen, Sitzende und die Partie in 3D am nächsten Tisch. */
+  tables?: {
+    game: (ortId: string) => string | null;
+    counts: Readonly<Record<string, number>>;
+    watched: { ortId: string; seats: readonly ({ name: string; figure?: string; bot: boolean; turn: boolean } | null)[]; scene: ReactNode } | null;
+    onNear: (ortId: string | null) => void;
+    elsewhere?: (gameId: string, ortId: string) => { label: string; run: () => void } | null;
+  };
   /** Mutschelbach, Ankunft: Ort-id, an der die Figur erscheint (`portal-<kennung>` nach einem Portal, `tisch-…` nach einer Partie). */
   arrival?: string | null;
   /** Dorf, Portale (D3 #1897): Ziele der Torbögen und „Hindurchgehen“ (die Web-App navigiert und merkt den Rückweg). */

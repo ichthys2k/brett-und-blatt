@@ -4,7 +4,7 @@ import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, DORF_CAPACITY, parseRoomCode } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askConfirm, askText, loadLearnMappings } from '@brett-und-blatt/ui';
 import { BUILDINGS, owned, stageNow } from '@brett-und-blatt/brezelbach';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
@@ -14,11 +14,11 @@ import { QUIET_TEXT, clearPendingVillage, readPendingVillage, villageTools } fro
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
-import { TischLive } from '../stadt/TischLive';
+import { useStadtTische } from '../stadt/useStadtTische';
 import { StadtChat } from './StadtChat';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
-import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
+import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, roomExists, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
 import { TISCH_SPIELE, dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
 import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
@@ -297,9 +297,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     [connection, worldId, lobby],
   );
 
+  const stadtTische = useRef(null as unknown as ReturnType<typeof useStadtTische>);
   /** Am Tisch Platz nehmen (D2 #1896): offene Runde dieses Spiels betreten, laufende nur zuschauen, sonst einen neuen öffentlichen Raum anlegen. */
   const handleSitAtTable = useCallback(
-    async (gameId: string) => {
+    async (gameId: string, ortId?: string) => {
       if (!GAME_SERVER) return;
       if (lobby) for (const w of tischZaehlWelten(worldId)) countWorldEvent(w, 'tisch');
       const inStadt = worldId === LOBBY_WORLD_ID;
@@ -316,10 +317,22 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
           return;
         }
       }
-      let target = (openRooms && (pickOpenRoom(openRooms, gameId) ?? pickRunningRoom(openRooms, gameId))?.code) || null;
+      const amTisch = inStadt && ortId ? ortId : null;
+      // In der Stadt gehört die Runde zum Tisch; im Dorf genügt das Spiel.
+      let target = amTisch
+        ? (stadtTische.current.roundFor(amTisch)?.code ?? null)
+        : (openRooms && (pickOpenRoom(openRooms, gameId) ?? pickRunningRoom(openRooms, gameId))?.code) || null;
+      // Die Klassenstadt merkt sich ihre Runden selbst: eine, die es nicht mehr gibt, wird ersetzt.
+      if (target && amTisch && stadtTische.current.isClass && !(await roomExists(target).catch(() => true))) target = null;
       if (!target) {
         try {
-          target = await createRoom({ isPublic: true, table: true });
+          const at = amTisch ? stadtTische.current.seatOf(amTisch) : null;
+          if (amTisch && stadtTische.current.isClass) {
+            target = await createRoom({ isPublic: false, classTable: true });
+            stadtTische.current.announce(amTisch, target, gameId);
+          } else {
+            target = await createRoom({ isPublic: true, table: true, ...(at ? { tableAt: at } : {}) });
+          }
           setPendingRoomGame(target, gameId);
         } catch (e) {
           await askAlert({ title: 'Tisch nicht erreichbar', text: t(onlineErrorKey(e)) });
@@ -338,18 +351,33 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     [connection, openRooms, lobby, worldId],
   );
   const tableStatusFor = useCallback(
-    (gameId: string) => {
+    (gameId: string, ortId?: string) => {
+      if (ortId && worldId === LOBBY_WORLD_ID && GAME_SERVER) return stadtTische.current.status(gameId, ortId);
       if (!tableRooms) return null;
       // Platzzahl des Spiels mitgeben: sonst stünde an jedem leeren Tisch „Frei, 2 Plätze“ (Skat, Vierer-Schach, Mäxle …).
       const spiel = TISCH_SPIELE.find((s) => s.id === gameId);
       const { text, action } = tableStatus(openRooms, gameId, spiel?.min, spiel?.max);
       return { text, action };
     },
-    [openRooms, tableRooms],
+    [openRooms, tableRooms, worldId],
   );
-  const sitAtTable = useCallback((gameId: string) => void handleSitAtTable(gameId), [handleSitAtTable]);
-  /** Zuschauen am Tisch in der Stadt: die laufende öffentliche Runde als Tisch-Bildschirm (`stadt/TischLive.tsx`). */
-  const tableLive = useCallback((gameId: string) => <TischLive key={gameId} gameId={gameId} rooms={openRooms} />, [openRooms]);
+  /** Einer offenen Runde anderswo beitreten, mit Rückweg an diesen Tisch. */
+  const joinElsewhere = useCallback(
+    (ortId: string, target: string) => {
+      try {
+        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+      } catch {
+        /* ohne Speicher kein Rückweg */
+      }
+      ankunftMerken(ortId);
+      connection?.leave();
+      navigate(paths.room(target));
+    },
+    [connection],
+  );
+  const stadtTischeJetzt = useStadtTische({ enabled: worldId === LOBBY_WORLD_ID && Boolean(GAME_SERVER), code, room: rawRoomState?.room ?? null, openRooms, connection, onJoin: joinElsewhere });
+  stadtTische.current = stadtTischeJetzt;
+  const sitAtTable = useCallback((gameId: string, ortId?: string) => void handleSitAtTable(gameId, ortId), [handleSitAtTable]);
 
   /** Portale im Dorf (D3 #1897): Ziele wechseln täglich; der Rückweg ins Dorf bleibt gemerkt (`WORLD_RETURN_KEY`). */
   const portalGames = useMemo(() => (worldId === 'dorf' ? portalZuordnung(portalZiele(threeDGames()), portalSlot(Date.now())) : []), [worldId]);
@@ -733,7 +761,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         classVillage={code ? classTotals : undefined}
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
-        {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(worldId === LOBBY_WORLD_ID ? { tableLive } : {}) } : {})}
+        {...(tableRooms || stadtTischeJetzt.isClass ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(stadtTischeJetzt.tables ? { tables: stadtTischeJetzt.tables } : {}) } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(stadt && typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}

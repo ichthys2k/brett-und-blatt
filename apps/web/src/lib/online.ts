@@ -1,5 +1,5 @@
 import { withHubNames } from './dreiD';
-import { CHAT_HISTORY_MAX, OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClassChatEntry, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
+import { CHAT_HISTORY_MAX, OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClassChatEntry, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage, type TableSeat } from '@brett-und-blatt/online';
 import { ENCOUNTER_TTL_MS, encounterKind } from '@brett-und-blatt/engine';
 import { figureReduced, type SoundName } from '@brett-und-blatt/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -31,12 +31,12 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
   return error instanceof TooManyAttemptsError ? 'online.tooMany' : 'online.serverError';
 }
 
-/** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. `table`: Tisch-Raum am Dorf (öffentlich, Fantasienamen, D2 #1896). */
-export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; klassendorf?: boolean; partyName?: string; party?: string }): Promise<string> {
+/** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. `table`: Tisch-Raum am Dorf (öffentlich, Fantasienamen, D2 #1896). `tableAt`: Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. */
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; classTable?: boolean; klassendorf?: boolean; partyName?: string; party?: string; tableAt?: TableSeat }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.klassendorf ? { klassendorf: true } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}) }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}), ...(options?.table ? { table: true } : {}), ...(options?.classTable ? { classTable: true } : {}), ...(options?.tableAt ? { tableAt: options.tableAt } : {}), ...(options?.klassendorf ? { klassendorf: true } : {}), ...(options?.partyName ? { partyName: options.partyName } : {}), ...(options?.party ? { party: options.party } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);

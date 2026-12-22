@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { OpenRoomListing } from '@brett-und-blatt/online';
 import { useRoomConnection, type RoomConnection, type RoomState } from './online';
-import { pickRunningRoom } from './dorfTische';
 
 /*
- * Zuschauen am Tisch in Mutschelbach: Die Stadt zeigt eine laufende öffentliche Tischrunde über einen Tisch-Bildschirm
+ * Zuschauen am Tisch in Mutschelbach: Die Stadt zeigt die Runde eines Tisches über einen Tisch-Bildschirm
  * (`{ type: 'display' }`, #100) – kein Mitglied, kein Name, nur die Zuschauersicht. Nichts wird gespeichert; Spielende sehen
  * wie bisher nur die Zahl der Tisch-Bildschirme.
  */
@@ -23,32 +21,9 @@ export function releaseTischLive(token: symbol): void {
   if (holder === token) holder = null;
 }
 
-/** Der Server lehnt den neunten Bildschirm einer Tischrunde mit dieser Meldung ab. */
+/** Mit dieser Meldung lehnt der Server einen Bildschirm über der Grenze des Raums ab. */
 export function isCrowdedError(error: string | null): boolean {
   return error !== null && /genug Tisch-Bildschirme/.test(error);
-}
-
-/** Der Raum, den man am Tisch zu sehen bekommt: laufende Runde des Spiels mit den meisten Spielenden. */
-export function liveRoomCode(rooms: readonly OpenRoomListing[] | null, gameId: string): string | null {
-  return rooms ? (pickRunningRoom(rooms, gameId)?.code ?? null) : null;
-}
-
-export interface LiveSummary {
-  /** Namen der Plätze in Sitzreihenfolge. */
-  names: string[];
-  /** Namen der Spielenden, die am Zug sind. */
-  turn: string[];
-  finished: boolean;
-  /** Kurzzeile für den schmalen Bildschirm: „Anna gegen Ben, Ben am Zug“. */
-  line: string;
-}
-
-export function summarizeLive(seats: readonly { name: string }[], current: readonly number[], finished: boolean): LiveSummary {
-  const names = seats.map((s) => s.name);
-  const turn = finished ? [] : current.map((i) => names[i]).filter((n): n is string => Boolean(n));
-  const versus = names.length <= 3 ? names.join(' gegen ') : `${names.slice(0, 3).join(', ')} und ${names.length - 3} weitere`;
-  const tail = finished ? 'Partie beendet' : turn.length > 0 ? `${turn.join(' und ')} am Zug` : '';
-  return { names, turn, finished, line: tail ? `${versus}, ${tail}` : versus };
 }
 
 export interface TischLive {
@@ -61,9 +36,8 @@ export interface TischLive {
   code: string | null;
 }
 
-/** Verbindet sich als Tisch-Bildschirm mit der laufenden Runde und trennt beim Verschwinden der Komponente wieder. */
-export function useTischLive(rooms: readonly OpenRoomListing[] | null, gameId: string): TischLive {
-  const code = liveRoomCode(rooms, gameId);
+/** Verbindet sich als Tisch-Bildschirm mit der Runde unter `code` und trennt beim Verschwinden der Komponente wieder. */
+export function useTischLive(code: string | null): TischLive {
   const [token] = useState(() => Symbol('tisch-live'));
   const [held, setHeld] = useState(false);
   const [crowdedFor, setCrowdedFor] = useState<string | null>(null);

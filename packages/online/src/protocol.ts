@@ -1,3 +1,5 @@
+import { parseRoomCode } from './codes';
+import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
 import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
@@ -71,6 +73,29 @@ export const JOIN_DENIED_MS = 2 * 60 * 1000;
 /** Höchstens so viele Anfragen und Vorgemerkte zugleich (Anfragende plus Warteliste). */
 export const MAX_JOIN_QUEUE = 30;
 
+/** Tisch in Mutschelbach, zu dem eine Runde gehört: Nummer der Stadt (Instanz) und Ort-Kennung wie `tisch-brett-1`. */
+export interface TableSeat {
+  stadt: number;
+  ort: string;
+}
+
+/** Form der Ort-Kennung eines Spieltischs. */
+export const TABLE_ORT_PATTERN = /^tisch-[a-z]+-\d$/;
+/** Höchstlänge einer Ort-Kennung. */
+export const TABLE_ORT_MAX = 40;
+/** So viele Tischrunden merkt sich eine Klassenstadt höchstens. */
+export const MAX_TABLE_ROUNDS = 16;
+
+/** Ist `raw` eine Ort-Kennung eines Spieltischs? */
+export const isTableOrt = (raw: unknown): raw is string => typeof raw === 'string' && raw.length <= TABLE_ORT_MAX && TABLE_ORT_PATTERN.test(raw);
+
+/** Tisch aus einer Anfrage: nur eine vorhandene Stadt und eine gültige Ort-Kennung, sonst null. */
+export function parseTableSeat(raw: unknown): TableSeat | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { stadt, ort } = raw as Record<string, unknown>;
+  return typeof stadt === 'number' && Number.isInteger(stadt) && stadt >= 1 && stadt <= MUTSCHELBACH_COUNT && isTableOrt(ort) ? { stadt, ort } : null;
+}
+
 /** Kompakte Übersicht für offene Spiele auf dem Startbildschirm. */
 export interface OpenRoomListing {
   code: string;
@@ -91,6 +116,8 @@ export interface OpenRoomListing {
   hub?: string;
   /** Prüfsumme eines aktiven Anki-Kartensets (falls Raum benutzerdefinierte Karten nutzt) */
   cardCatalogChecksum?: string;
+  /** Tischrunde in Mutschelbach: an welchem Tisch welcher Stadt sie sitzt. */
+  table?: TableSeat;
 }
 
 /** Form einer Rahmen-Kennung (#572): Kleinbuchstaben, Ziffern, Bindestrich, 1 bis 20 Zeichen. */
@@ -300,6 +327,13 @@ export type ClientMessage =
   | { type: 'setQuiet'; on: boolean }
   /** Klassendorf (D5 #1906), nur die Raumleitung: Dorf schließen – alle anderen verlassen es, Neue kommen nicht mehr herein. */
   | { type: 'closeVillage' }
+  /**
+   * Klassenstadt, jedes angemeldete Mitglied: An diesem Tisch läuft die private Runde mit diesem Raumcode (sie steht nie in
+   * der offenen Liste). Höchstens `MAX_TABLE_ROUNDS` Tische; alle sehen `RoomMessage.tables`. Anderswo abgelehnt.
+   */
+  | { type: 'tableRound'; ort: string; code: string; gameId: string }
+  /** Klassenstadt: Der Tisch ist wieder frei. */
+  | { type: 'tableRound'; ort: string; code: null }
   // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
   | { type: 'world'; on: boolean }
   | { type: 'worldPose'; packet: string }
@@ -434,6 +468,8 @@ export interface RoomMessage {
   freitext?: true;
   /** Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen). */
   klassenstadt?: { quiet?: true };
+  /** Nur Klassenstadt: laufende Runden je Tisch (Ort-Kennung → Raumcode und Spiel); fehlt, wenn keine gemeldet ist. */
+  tables?: Record<string, { code: string; gameId: string }>;
   /** Öffentliches Dorf (#1837): gewählte Namen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */
   dorf?: true;
   /** Name der Party, aus der der Raum gestartet wurde (#1971): bisher der Name der Party-Leitung (Spitzname, höchstens 16 Zeichen); nur in privaten Räumen, fehlt sonst. */
@@ -741,6 +777,12 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return typeof m.on === 'boolean' ? { type: 'setQuiet', on: m.on } : null;
     case 'closeVillage':
       return { type: 'closeVillage' };
+    case 'tableRound': {
+      if (!isTableOrt(m.ort)) return null;
+      if (m.code === null) return { type: 'tableRound', ort: m.ort, code: null };
+      const code = isString(m.code, 100) ? parseRoomCode(m.code) : null;
+      return code && isString(m.gameId, 60) ? { type: 'tableRound', ort: m.ort, code, gameId: m.gameId } : null;
+    }
     case 'gather':
       return { type: 'gather' };
     case 'reportMember':

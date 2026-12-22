@@ -75,6 +75,9 @@ import {
   type RoomPhase,
   type ServerMessage,
   type TakeBackInfo,
+  MAX_TABLE_ROUNDS,
+  parseTableSeat,
+  type TableSeat,
 } from './protocol';
 
 /** Höchstens so oft „alle an die Plätze“ (#916). */
@@ -93,7 +96,7 @@ export const MAX_WORLD_MEMBERS = 64;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
 export const MAX_DISPLAYS = 3;
 /** Öffentliche Tischrunden (Mutschelbach) dürfen mehr zuschauende Bildschirme haben. */
-export const MAX_TABLE_DISPLAYS = 8;
+export const MAX_TABLE_DISPLAYS = 64;
 /**
  * Höchstens so viele Verbindungen je Mitglied (SRV-B-14): Handy, Brille, Beamer-Fenster und ein paar
  * vergessene Tabs haben Platz; ein Skript vervielfacht mit einer Kennung nicht Rundsendungen und Grenzen.
@@ -517,6 +520,12 @@ export interface RoomSnapshot {
   dorf?: true;
   /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum. */
   table?: true;
+  /** Tischrunde einer Klassenstadt. */
+  classTable?: true;
+  /** Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. */
+  tableAt?: TableSeat;
+  /** Klassenstadt: gemeldete Tischrunden je Ort-Kennung. */
+  tables?: Record<string, { code: string; gameId: string }>;
   /** Party, aus der der Raum angelegt wurde (#1971). */
   party?: string;
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Leitung behält die Raumleitung, Ruhe und Schließen. */
@@ -644,6 +653,11 @@ export class Room {
   private villageClosed = false;
   /** Tisch-Raum am Dorf (D2 #1896): ein gewöhnlicher öffentlicher Spielraum (Raumleitung, Spiel, Bots), aber mit Fantasienamen wie im Dorf. */
   private tableRoom = false;
+  private classTable = false;
+  /** Tisch in Mutschelbach, an dem der Tisch-Raum sitzt. */
+  private tableSeat: TableSeat | null = null;
+  /** Klassenstadt: gemeldete private Tischrunden je Ort-Kennung. */
+  private tables = new Map<string, { code: string; gameId: string }>();
   /** Name der Party, aus der der Raum gestartet wurde (#1971); nur in privaten Räumen, gesäubert. */
   private partyName: string | null = null;
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
@@ -763,9 +777,15 @@ export class Room {
   }
 
   /** Macht den Raum zum Tisch-Raum am Dorf (D2 #1896): nur öffentliche Räume, Fantasienamen, keine Sprache. Bleibt beim Speichern erhalten. */
-  makeTable(): void {
+  /** Tischrunde einer Klassenstadt: privat, darf aber von der ganzen Klasse betrachtet werden. */
+  makeClassTable(): void {
+    if (!this.lobby.isPublic) this.classTable = true;
+  }
+
+  makeTable(at?: TableSeat): void {
     if (!this.lobby.isPublic) return;
     this.tableRoom = true;
+    this.tableSeat = parseTableSeat(at);
   }
 
   isDorf(): boolean {
@@ -1186,6 +1206,7 @@ export class Room {
       createdAt: this.createdAt,
       updatedAt: this.lastActivity,
       ...(cardCatalogChecksum ? { cardCatalogChecksum } : {}),
+      ...(this.tableSeat ? { table: { ...this.tableSeat } } : {}),
     };
   }
 
@@ -1240,6 +1261,9 @@ export class Room {
       ...(this.dorf ? { dorf: true as const } : {}),
       ...(this.partyCode ? { party: this.partyCode } : {}),
       ...(this.tableRoom ? { table: true as const } : {}),
+      ...(this.classTable ? { classTable: true as const } : {}),
+      ...(this.tableSeat ? { tableAt: { ...this.tableSeat } } : {}),
+      ...(this.tables.size > 0 ? { tables: structuredClone(Object.fromEntries(this.tables)) } : {}),
       ...(this.partyName !== null ? { partyName: this.partyName } : {}),
       ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
       ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}),
@@ -1284,13 +1308,18 @@ export class Room {
     room.tavern = snapshot.tavern === true;
     room.dorf = snapshot.dorf === true;
     room.tableRoom = snapshot.table === true;
+    room.classTable = snapshot.classTable === true && !isPublic;
+    room.tableSeat = room.tableRoom ? parseTableSeat(snapshot.tableAt) : null;
     room.partyName = !isPublic && typeof snapshot.partyName === 'string' ? cleanPersonName(snapshot.partyName) : null;
     room.partyCode = !isPublic && typeof snapshot.party === 'string' ? parseRoomCode(snapshot.party) : null;
     room.klassendorf = snapshot.klassendorf !== undefined && !isPublic;
     room.quiet = room.klassendorf && snapshot.klassendorf?.quiet === true;
     room.villageClosed = room.klassendorf && snapshot.klassendorf?.closed === true;
     room.klassenstadt = snapshot.klassenstadt !== undefined && !isPublic;
-    if (room.klassenstadt) room.quiet = snapshot.klassenstadt?.quiet === true;
+    if (room.klassenstadt) {
+      room.quiet = snapshot.klassenstadt?.quiet === true;
+      room.tables = new Map(Object.entries(snapshot.tables ?? {}));
+    }
     room.worldRoom = snapshot.world === true;
     room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
@@ -1332,9 +1361,9 @@ export class Room {
   // -------------------------------------------------------------------------
   // Nachrichten
 
-  /** Grenze der Tisch-Bildschirme: bei öffentlichen Tischrunden 8, sonst 3. */
+  /** Grenze der Tisch-Bildschirme: bei Tischrunden der Stadt und der Klassenstadt 64, sonst 3. */
   private maxDisplays(): number {
-    return this.tableRoom && this.lobby.isPublic ? MAX_TABLE_DISPLAYS : MAX_DISPLAYS;
+    return this.classTable || (this.tableRoom && this.lobby.isPublic) ? MAX_TABLE_DISPLAYS : MAX_DISPLAYS;
   }
 
   /** Ein Tisch-Bildschirm meldet sich an: kein Mitglied, keine Raumleitung, nur Zuschauen. */
@@ -1534,6 +1563,19 @@ export class Room {
       this.broadcastRoom();
       this.deps.changed?.();
       return;
+    }
+    if (message.type === 'tableRound') {
+      if (!this.klassenstadt) return deny();
+      const current = this.tables.get(message.ort);
+      if (message.code === null) {
+        if (!current) return;
+        this.tables.delete(message.ort);
+      } else {
+        if (!this.deps.findGame(message.gameId) || (!current && this.tables.size >= MAX_TABLE_ROUNDS)) return deny();
+        if (current?.code === message.code && current.gameId === message.gameId) return;
+        this.tables.set(message.ort, { code: message.code, gameId: message.gameId });
+      }
+      return this.broadcastRoom();
     }
     if (message.type === 'gather') {
       // Nur in privaten Räumen und nur die Raumleitung (Lehrkraft, Gastgeber).
@@ -2647,7 +2689,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
