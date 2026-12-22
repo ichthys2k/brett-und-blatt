@@ -1,6 +1,7 @@
 import type { WeltBau } from '@brett-und-blatt/weltbau';
 import { setzeAuftragMelder, setzeWeltBearbeiter, setzeWeltQuelle } from '@brett-und-blatt/world-mutschelbach';
 import { BaustellenVerbindung } from './baustelle';
+import './questSources';
 import { countWorldEvent } from './questStore';
 import { holeStandardBau } from './weltbauStandard';
 import { bearbeiteteWelt, ladeBau } from './weltbauStore';

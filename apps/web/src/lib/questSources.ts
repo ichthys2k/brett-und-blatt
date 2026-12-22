@@ -161,6 +161,18 @@ function entriesNow(now: number, state: BrezelbachState, season: SeasonEvent | n
 
 const defsOf = (entries: QuestEntry[]): QuestDef[] => entries.map((e) => e.def);
 
+/** Zählt die Aufträge, die Bauende in Mutschelbach aufstellen (#2116). Wie diese selbst belohnt sie nur mit einem Stempel. */
+export const STADT_QUEST: QuestDef = {
+  id: 'stadt:auftraege',
+  title: 'Unterwegs in Mutschelbach',
+  text: 'Wer in Mutschelbach baut, stellt auch Aufträge auf: Rundgänge, Verstecke, Botengänge und ein Huhn, das gern wegläuft. Erledige ein paar davon, wann du magst.',
+  giver: 'Der Ausrufer',
+  source: 'builtin',
+  goals: [{ id: 'auftrag', text: 'Schaffe 3 Aufträge in Mutschelbach', match: { kind: 'worldEvent', worldId: 'mutschelbach', name: 'auftrag' }, target: 3 }],
+  rewards: [{ kind: 'stamp', name: 'Stadthelfer' }],
+};
+registerQuestSource(() => [STADT_QUEST]);
+
 registerQuestSource((now) => {
   const herald = heraldEntry(currentHerald(now), now);
   return herald ? [herald.def] : [];
