@@ -28,6 +28,7 @@ import {
   appendDeltasToDoc,
   createStarterKloetzchenDoc,
   genField,
+  modusField,
   type KloetzchenDocument,
 } from './storage';
 
@@ -374,5 +375,7 @@ export function mergeKloetzchenSnapshot(
     ...tiereField(incoming.tiere !== undefined ? parseTameState(incoming.tiere) : current.tiere),
     // Die Welt der Raumleitung bestimmt das Gelände; ohne Feld ist es Version 1.
     ...genField(incoming),
+    // Den Spielmodus führt im Raum der Server (#2230); das eigene Dokument behält seinen.
+    ...modusField(current),
   };
 }

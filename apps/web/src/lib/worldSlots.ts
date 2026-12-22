@@ -117,7 +117,7 @@ export function slotDataFromDocText(raw: string | null): Omit<WorldSlotData, 'wo
   const out: Record<string, number[]> = {};
   for (const [key, cells] of chunks) if (cells.size > 0) out[key] = encodeWorldChunk(cells);
   const kisten = doc.kisten && typeof doc.kisten === 'object' && !Array.isArray(doc.kisten) ? (doc.kisten as WorldSlotData['kisten']) : undefined;
-  return { seed: doc.seed, gen: doc.gen === 2 ? 2 : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}) };
+  return { seed: doc.seed, gen: doc.gen === 2 ? 2 : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}), ...(doc.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
 }
 
 /** Text fürs localStorage aus einem geladenen Platz (Dokument v3: alles als Chunk-Abbilder, keine Liste). */
@@ -129,6 +129,7 @@ export function docTextFromSlotData(data: WorldSlotData, allowGuestsBuild = true
     allowGuestsBuild,
     ...(data.kisten ? { kisten: data.kisten } : {}),
     ...(data.gen === 2 ? { gen: 2 } : {}),
+    ...(data.modus === 'ueberleben' ? { modus: 'ueberleben' } : {}),
     chunks: data.chunks,
     deltas: [],
   });

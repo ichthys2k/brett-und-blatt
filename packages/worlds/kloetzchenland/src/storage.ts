@@ -1,3 +1,4 @@
+import type { WorldMode } from '@brett-und-blatt/online';
 import { parseKisten, withKiste, type KistenInhalt, type KisteSlots } from './kisten';
 import { parseTameState, tiereField, type TameState } from './zaehmen';
 import {
@@ -65,6 +66,20 @@ export interface KloetzchenDocument {
    * Welt behält ihre Version für immer, damit gespeicherte Änderungen auf dem Gelände bleiben, auf dem sie gebaut wurden.
    */
   gen?: 2;
+  /** Spielmodus (#2230): nur „ueberleben“ steht im Dokument; fehlt = friedlich (alle älteren Welten). Im Raum gilt der Stand des Servers. */
+  modus?: 'ueberleben';
+}
+
+/** Spielmodus eines Dokuments (fehlt oder unbekannt = friedlich). */
+export const modeOfDoc = (doc: Pick<KloetzchenDocument, 'modus'>): WorldMode => (doc.modus === 'ueberleben' ? 'ueberleben' : 'friedlich');
+/** Feld `modus` übernehmen (fehlt bei friedlich, damit alte Dokumente zeichengleich bleiben). */
+export const modusField = (doc: Pick<KloetzchenDocument, 'modus'>): { modus?: 'ueberleben' } => (doc.modus === 'ueberleben' ? { modus: 'ueberleben' } : {});
+/** Dokument mit anderem Modus; Blöcke, Kisten und Tiere bleiben unberührt. Unverändert dasselbe Objekt. */
+export function withModeInDoc(doc: KloetzchenDocument, mode: WorldMode): KloetzchenDocument {
+  if (modeOfDoc(doc) === mode) return doc;
+  const { modus: _old, ...rest } = doc;
+  void _old;
+  return { ...rest, rev: doc.rev + 1, ...(mode === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
 }
 
 /** Generator-Version eines Dokuments (fehlt = 1). */
@@ -113,6 +128,7 @@ export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument 
     ...guestToolsField(doc),
     ...tiereField(doc.tiere ? structuredClone(doc.tiere) : undefined),
     ...genField(doc),
+    ...modusField(doc),
     deltas: doc.deltas.map((d) => (d[5] ? ([d[0], d[1], d[2], d[3], d[4], d[5]] as const) : ([d[0], d[1], d[2], d[3], d[4]] as const))),
   };
 }
@@ -139,6 +155,7 @@ export function appendDeltaToDoc(
     ...guestToolsField(doc),
     ...tiereField(doc.tiere),
     ...genField(doc),
+    ...modusField(doc),
     deltas: filtered,
   };
 }
@@ -147,7 +164,7 @@ export function appendDeltaToDoc(
 export function appendDeltasToDoc(doc: KloetzchenDocument, deltas: readonly VoxelDeltaTuple[]): KloetzchenDocument {
   if (deltas.length === 0) return doc;
   if (deltas.length === 1) return appendDeltaToDoc(doc, deltas[0]!);
-  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), ...genField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
+  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
 }
 
 /** Ältere und neuere Änderungen zusammenführen; je Zelle gilt die neuere, die Reihenfolge bleibt „älteste zuerst“. */
@@ -194,7 +211,7 @@ function unfoldChunks(raw: unknown): VoxelDeltaTuple[] {
  * zusammengefasst als Chunk-Abbilder (`chunks`, dann `v: 3`). Früher fielen die ältesten hier still weg.
  */
 export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
-  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere), ...genField(doc) };
+  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc) };
   // Kisten und Tiere gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
   const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0) + (head.tiere ? JSON.stringify(head.tiere).length : 0);
   let start = Math.max(0, doc.deltas.length - MAX_KLOETZCHEN_DELTAS);
@@ -242,6 +259,7 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
       allowGuestsBuild,
       ...tiereField(tiere),
       ...(parsed.gen === 2 ? { gen: 2 as const } : {}),
+      ...(parsed.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}),
       deltas,
     };
   } catch {

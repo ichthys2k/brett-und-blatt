@@ -8,6 +8,7 @@ import {
   classWorldDenied,
   isWorldSlotAction,
   listWorldSlots,
+  loadWorldSlot,
   memoryWorldSlotStorage,
   parseWorldSlotData,
   worldSlotAct,
@@ -163,5 +164,15 @@ describe('Welt-Plätze: Klassenwelt', () => {
     expect(classRoom).toMatch(/case 'dissolve':[\s\S]{0,200}this\.ctx\.storage\.deleteAll\(\)/);
     // Ohne Schalter lehnt der Pass-Weg alles außer Löschen ab, bevor er die Welt-Kiste anfasst.
     expect(server).toContain("if (!deleting && !featureOn(env, 'welten-speichern')) return featureOff('welten-speichern', noStore);");
+  });
+});
+
+describe('Welt-Plätze: Spielmodus (#2230)', () => {
+  it('nimmt „ueberleben“ mit, alles andere bleibt friedlich, alte Plätze unverändert', async () => {
+    const storage = memoryWorldSlotStorage();
+    await worldSlotAct(storage, save(0, { modus: 'ueberleben' }), WORLD_SLOTS_PER_PASS, 1);
+    await worldSlotAct(storage, save(1, { modus: 'quatsch' }), WORLD_SLOTS_PER_PASS, 1);
+    expect((await loadWorldSlot(storage, 0))?.modus).toBe('ueberleben');
+    expect('modus' in (await loadWorldSlot(storage, 1))!).toBe(false);
   });
 });

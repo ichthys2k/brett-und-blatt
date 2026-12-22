@@ -8,9 +8,9 @@
 export const DAY_LENGTH_MS = 6 * 60 * 1000;
 
 /** Tageszeit 0..1: 0 = Mitternacht, 0,25 = Sonnenaufgang, 0,5 = Mittag, 0,75 = Sonnenuntergang. */
-export function dayPhase(nowMs: number, offsetMs = 0): number {
-  const t = (nowMs + offsetMs) % DAY_LENGTH_MS;
-  return (t < 0 ? t + DAY_LENGTH_MS : t) / DAY_LENGTH_MS;
+export function dayPhase(nowMs: number, offsetMs = 0, lengthMs = DAY_LENGTH_MS): number {
+  const t = (nowMs + offsetMs) % lengthMs;
+  return (t < 0 ? t + lengthMs : t) / lengthMs;
 }
 
 export interface SkyState {
@@ -92,17 +92,26 @@ export const DAY_SYNC_INTERVAL_MS = 15_000;
  */
 export class DaySync {
   private offsetMs = 0;
+  private lengthMs = DAY_LENGTH_MS;
   /** Hat dieses Gerät schon eine Zeit von der Raumleitung bekommen? */
   synced = false;
 
   phase(nowMs: number): number {
-    return dayPhase(nowMs, this.offsetMs);
+    return dayPhase(nowMs, this.offsetMs, this.lengthMs);
+  }
+
+  /** Andere Tageslänge (Überlebensmodus, #2230) ohne Sprung am Himmel: die Phase bleibt, nur ihr Tempo ändert sich. */
+  setLength(lengthMs: number, nowMs: number): void {
+    if (lengthMs === this.lengthMs || !(lengthMs > 0)) return;
+    const phase = this.phase(nowMs);
+    this.lengthMs = lengthMs;
+    this.offsetMs = phase * lengthMs - (nowMs % lengthMs);
   }
 
   /** Nimmt die Phase der Raumleitung (0..1) an; ungültige Werte werden ignoriert. */
   receive(phase: unknown, nowMs: number): boolean {
     if (!isDayPhase(phase)) return false;
-    this.offsetMs = phase * DAY_LENGTH_MS - (nowMs % DAY_LENGTH_MS);
+    this.offsetMs = phase * this.lengthMs - (nowMs % this.lengthMs);
     this.synced = true;
     return true;
   }
