@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { ankiText } from '../web/ankitext';
+import { kompendiumBilderPlugin } from '../web/kompendiumBilder';
 import { klaenge } from './klaenge';
 
 /**
@@ -24,7 +25,7 @@ function withoutEmulator(): Plugin {
 
 // WebXR-Probelauf (#339). Eigener Port, damit er neben der Web-App (5173) laufen kann.
 export default defineConfig({
-  plugins: [ankiText(), react(), withoutEmulator(), klaenge()],
+  plugins: [ankiText(), react(), withoutEmulator(), klaenge(), kompendiumBilderPlugin()],
   server: { port: 5175, strictPort: true },
   preview: { port: 4175, strictPort: true },
   // Rapier (#907) bringt sein WASM eingebettet mit (~2,3 MB); der Teil wird nur in der Brille bzw. mit ?physik=1 nachgeladen.

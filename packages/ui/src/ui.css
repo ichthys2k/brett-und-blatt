@@ -2666,7 +2666,7 @@ body:has(.bub-dragging) .bub-inspect-float {
 }
 
 
-/* Quiz-Hülle (Lernen-Hub #796): Frage vor dem Zug über dem Spielfeld. */
+/* Quiz-Hülle (Lernen-Hub #796, #2216): oben das Spielfeld, darunter die einklappbare Frage (quer ab 900 px daneben). */
 .bub-quiz-root {
   display: flex;
   flex-direction: column;
@@ -2674,6 +2674,116 @@ body:has(.bub-dragging) .bub-inspect-float {
   width: 100%;
   height: 100%;
   min-height: 0;
+}
+.bub-quiz-board {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: min(17rem, 45dvh);
+  min-width: 0;
+}
+.bub-quiz-board > * {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.bub-quiz-dock {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  gap: 0.35rem;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  max-height: 55dvh;
+  min-height: 0;
+  padding: 0.35rem 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
+}
+.bub-quiz-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bub-quiz-toggle {
+  flex: 0 1 auto;
+  min-height: 44px;
+}
+.bub-quiz-badge {
+  font-weight: 700;
+  color: #1a7f37;
+}
+.bub-quiz-ready {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+.bub-quiz-ready li {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.bub-quiz-ready-name {
+  max-width: 6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bub-quiz-ready-yes {
+  background: color-mix(in srgb, #1a7f37 22%, var(--color-surface));
+}
+.bub-quiz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bub-quiz-body > * {
+  flex: none;
+}
+.bub-quiz-stored {
+  margin: 0;
+  text-align: center;
+}
+@media (orientation: landscape) and (min-width: 900px) {
+  .bub-quiz-root {
+    flex-direction: row;
+  }
+  .bub-quiz-board {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .bub-quiz-dock {
+    position: static;
+    flex: 0 0 22rem;
+    max-height: 100%;
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+    padding-left: 0.5rem;
+  }
+  .bub-quiz-dock:not([data-open]) {
+    flex-basis: auto;
+  }
+  .bub-quiz-dock:not([data-open]) .bub-quiz-ready {
+    display: none;
+  }
+}
+.bub-quiz-picker-label {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
 }
 .bub-quiz-own {
   margin: 0;
@@ -2901,3 +3011,9 @@ body:has(.bub-dragging) .bub-inspect-float {
 .bub-stem-compact img { max-height: min(9rem, 20dvh); }
 .bub-stem-big > svg,
 .bub-stem-big.bub-figure > svg { width: min(36rem, 82vw); height: auto; max-width: 100%; max-height: 70dvh; }
+
+/* Frage beantworten in Quizspielen (#2216): Eingabe unter der Frage bzw. Schublade für Werkzeuge. */
+.bub-answer-pad { display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; min-width: 0; }
+.bub-answer-open { align-self: center; min-height: 44px; min-width: 12rem; justify-content: center; }
+.bub-answer-sheet .kns-dialog-body { display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; }
+.bub-answer-sheet-question { margin: 0; font-weight: 700; text-align: center; }

@@ -537,6 +537,11 @@ export interface GameMessage {
    * Nur bei Spielen mit Zugtexten und nur, wenn es Züge gibt; aus der eigenen Sicht erzeugt.
    */
   moveLabels?: string[];
+  /**
+   * Beschreibung je Zeichnung der Sicht (`figur:…` → „Uhr …“, #2216), für Clients, die nicht zeichnen können (Text-Client,
+   * Bildschirmleser). Verrät nichts, was das Bild nicht auch zeigt.
+   */
+  figureTexts?: Record<string, string>;
   /** Darf der eigene Platz aufgeben? (Nicht mehr, wenn er schon ausgeschieden ist.) */
   canResign: boolean;
   /** Darf der eigene Platz gerade bitten, seinen letzten Zug zurückzunehmen? Fehlt bei älteren Servern. */

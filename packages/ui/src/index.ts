@@ -8,6 +8,7 @@ export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequ
 export { SpeakButton, answerPartKind, answerSpeechParts, optionOfPart, questionSpeechParts, useSpokenParts } from './SpeakButton';
 export { isMathFigure, LearnFigure, type LearnFigureProps } from './math/LearnFigure';
 export { QuestionMedia, QuestionStem, type QuestionMediaProps, type QuestionStemProps } from './QuestionStem';
+export * from './QuestionAnswer';
 export { GridBoard, type GridBoardProps } from './GridBoard';
 export {
   AVATAR_FRAMES,
@@ -227,7 +228,7 @@ export { SoftCursor } from './input/SoftCursor';
 export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarouselBar';
 
 export * from './konsole';
-export { withQuizUi, QuizPanel, feedbackTexts } from './packs/withQuizUi';
+export { withQuizUi, QuizDock, QuizPanel, feedbackTexts } from './packs/withQuizUi';
 export * from './icons';
 export { figureReduced, setFigureCalm } from './figure/calm';
 export { PlayerFigure, clampFigureRate, clipKeyframes, mountedClip, playedClip, playFigureClip, scheduleFigureEvents, settleFigure, settleTracks, showKeyframes, type PlayerFigureProps } from './figure/PlayerFigure';

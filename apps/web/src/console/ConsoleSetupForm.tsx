@@ -1,4 +1,4 @@
-import { BOT_LEVELS, resolveOptions, teamsFor, timePresetsOf, type TimePresetId } from '@brett-und-blatt/engine';
+import { BOT_LEVELS, resolveOptions, teamsFor, timePresetsOf, type TimePresetId, baseGameId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, KnsTextRow, figureName } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
@@ -8,10 +8,11 @@ import { describeTime, levelLabel } from '../lib/format';
 import { passBook } from '../lib/passes';
 import { PIECE_GAMES } from '../lib/pieceGames';
 import { navigate, paths } from '../lib/router';
-import { RANDOM_FIGURE, TIME_PRESETS, figureBotsOf, ownSeatIndex, selectableBotsOf, visibleOptionsOf } from '../lib/setupDraftCore';
+import { RANDOM_FIGURE, TIME_PRESETS, figureBotsOf, ownSeatIndex, selectableBotsOf, visibleOptionsOf, withoutHidden } from '../lib/setupDraftCore';
 import { storage } from '../lib/storage';
 import type { ReadySetupState } from '../lib/useSetupDraft';
 import { PieceSetChoice } from './ConsolePieceSets';
+import { QuizToggle } from './QuizToggle';
 
 type MessageKey = Parameters<typeof t>[0];
 const TEAM_ICONS = ['☀️', '🌙', '🌿', '🔥'];
@@ -24,13 +25,24 @@ const TEAM_ICONS = ['☀️', '🌙', '🌿', '🔥'];
 export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; gameId: string }) {
   const { game, draft, update, setOption, updateSeat, setCount } = state;
   const { info, module, ui } = game;
-  const pieceGame = PIECE_GAMES.find((g) => g.id === info.id);
+  const pieceGame = PIECE_GAMES.find((g) => g.id === baseGameId(info.id));
   const teamsInfo = teamsFor(info, draft.options, draft.seats.length);
   const visibleOptions = visibleOptionsOf(game, draft).filter((spec) => !spec.customUi);
   const passes = passBook.list();
   return (
     <>
       <ConsoleCardSetNote gameId={info.id} />
+      <QuizToggle
+        gameId={info.id}
+        onSwitch={(target) => {
+          // Plätze und Zeit ziehen mit in die andere Fassung.
+          storage.saveSetup(target, withoutHidden(module, draft));
+          navigate(paths.setup(target, { einrichten: '1' }));
+        }}
+      />
+      {info.learn?.hull && !resolveOptions(module, draft.options)[module.options.some((o) => o.id === 'fragen') ? 'fragen' : 'lern'] && (
+        <KnsBanner>Wähle unten bei „Eigener Lernstoff“ ein Thema – ohne Thema läuft die Partie ohne Fragen.</KnsBanner>
+      )}
       <KnsSection title={t('setup.players')} hint={teamsInfo ? t('setup.teamsAlternate') : undefined}>
         {info.players.min < info.players.max && <KnsStepperRow label={t('setup.playerCount')} value={draft.seats.length} min={info.players.min} max={info.players.max} onChange={setCount} />}
         {draft.seats.length === 2 && <KnsActionRow label={t('setup.swap')} action="⇅" onAction={() => update({ seats: [...draft.seats].reverse() })} />}

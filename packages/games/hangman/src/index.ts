@@ -36,6 +36,7 @@ export {
   HANGMAN_LEARN_MIN,
   hangmanWordsFromLearn,
   hintOf,
+  imageOf,
   learningReport,
 } from './rules';
 export {

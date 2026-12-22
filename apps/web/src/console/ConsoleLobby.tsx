@@ -1,4 +1,4 @@
-import { resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId } from '@brett-und-blatt/engine';
+import { baseGameId, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId } from '@brett-und-blatt/engine';
 import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import {
   KnsActionRow,
@@ -17,6 +17,7 @@ import {
 } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { countdownLeft } from '../lib/partyLobby';
+import { QuizToggle } from './QuizToggle';
 
 /**
  * Die Optionen für `SetupExtra` in der Lobby: wie `resolveOptions`, aber geheime Optionen (#793) behalten ihre Kurzform vom Server
@@ -180,8 +181,9 @@ export function ConsoleLobby({
           </KnsSection>
         )}
 
-        {game && (visibleOptions.length > 0 || (isHost && game.ui.SetupExtra)) && (
+        {game && (visibleOptions.length > 0 || isHost) && (
           <KnsSection title={t('setup.rules')}>
+            {isHost && lobby.gameId && <QuizToggle gameId={lobby.gameId} onSwitch={(gameId) => send({ type: 'setGame', gameId })} />}
             {visibleOptions.map((spec) => {
               const value = String(lobby.options[spec.id] ?? spec.default);
               return isHost ? (
@@ -196,7 +198,7 @@ export function ConsoleLobby({
                 <KnsInfoRow key={spec.id} label={spec.label} value={spec.choices.find((choice) => String(choice.value) === value)?.label ?? value} />
               );
             })}
-            {isHost && game.ui.SetupExtra && game.module.options.some((spec) => ((spec.id === 'pack' || spec.id === 'lern') && spec.hidden) || spec.customUi) && (
+            {isHost && game.ui.SetupExtra && game.module.options.some((spec) => ((spec.id === 'pack' || spec.id === 'lern' || spec.id === 'fragen') && spec.hidden) || spec.customUi) && (
               <div className="kns-lobby-embed">
                 <game.ui.SetupExtra options={withRedacted(game.module, lobby.options)} seats={lobby.seats.length} setOption={(id, value) => send({ type: 'setOption', id, value })} />
               </div>
@@ -304,10 +306,10 @@ export function ConsoleLobby({
                   art={tavern && crestUrl(info.id) ? <img src={crestUrl(info.id)} alt="" loading="lazy" decoding="async" /> : info.emoji}
                   title={info.name}
                   meta={playerCountText(info)}
-                  mark={info.id === lobby.gameId ? '✓' : undefined}
-                  aria-pressed={info.id === lobby.gameId}
+                  mark={info.id === baseGameId(lobby.gameId ?? '') ? '✓' : undefined}
+                  aria-pressed={info.id === baseGameId(lobby.gameId ?? '')}
                   aria-label={`${info.name}, ${playerCountText(info)}`}
-                  data-bub-autofocus={info.id === lobby.gameId ? '' : undefined}
+                  data-bub-autofocus={info.id === baseGameId(lobby.gameId ?? '') ? '' : undefined}
                 />
               </li>
             ))}

@@ -16,7 +16,7 @@ import {
   type LadderAny,
   type LadderView,
 } from './module';
-import { options, timePresets, type LadderMove } from './rules';
+import { options, timePresets, timePresetsFor, type LadderMove } from './rules';
 
 export { meta } from './meta';
 export * from './questions';
@@ -92,7 +92,10 @@ export async function prepare(context: PrepareContext): Promise<void> {
 export const gameModule: GameModule<LadderAny, LadderMove, LadderView> = {
   info: meta,
   options,
+  // Partien, die vor dem Tippen im Team begonnen wurden, behalten die Auswahlfragen.
+  savedOptions: { teamTippen: 'aus' },
   timePresets,
+  timePresetsFor,
   prepare,
   setup: ladderSetup,
   currentPlayers: ladderCurrentPlayers,

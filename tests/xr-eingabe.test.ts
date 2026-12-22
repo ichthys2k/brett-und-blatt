@@ -31,6 +31,10 @@ function rebuild(plan: NonNullable<ReturnType<typeof inputPlan>>, sample: Record
       return [spec.make(sample.answer as number[])];
     case 'calc':
       return [spec.make(sample.steps as { a: number; op: string; b: number }[], sample.finalIndex as number)];
+    // Nur Lernfragen mit Werkzeug (#2216); diese Spiele haben sie nicht.
+    case 'pick':
+    case 'cells':
+      return [];
   }
 }
 

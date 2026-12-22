@@ -27,6 +27,7 @@ import {
   type SessionConfig,
   type SessionSnapshot,
   timePresetsOf,
+  figureAlt,
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { parseRoomCode } from './codes';
@@ -575,6 +576,21 @@ export interface RoomSnapshot {
  * WebSockets oder Cloudflare – ein dünner Adapter reicht Nachrichten herein und
  * stellt einen Wecker auf `nextWakeup()`.
  */
+/** Beschreibungen aller Zeichnungen in der Sicht (#2216, `GameMessage.figureTexts`). */
+function figureTextsOf(view: unknown): { figureTexts?: Record<string, string> } {
+  const texts: Record<string, string> = {};
+  const walk = (value: unknown): void => {
+    if (typeof value === 'string') {
+      if (value.startsWith('figur:') && !(value in texts)) {
+        const alt = figureAlt(value);
+        if (alt) texts[value] = alt;
+      }
+    } else if (value && typeof value === 'object') for (const entry of Object.values(value)) walk(entry);
+  };
+  walk(view);
+  return Object.keys(texts).length ? { figureTexts: texts } : {};
+}
+
 /** Wie lange jemand anklopfen darf (#1120), bevor er ohne Antwort weggeschickt wird. */
 export const KNOCK_TTL_MS = 2 * 60 * 1000;
 /** So viele dürfen gleichzeitig anklopfen. */
@@ -1416,8 +1432,14 @@ export class Room {
     }
     const saved = snapshot.game;
     const module = saved ? deps.findGame(saved.session.config.gameId) : undefined;
-    if (saved && module) {
-      const session = LocalSession.restore(module, saved.session, room.sessionDeps(), { resumeClocks: true });
+    let session: LocalSession | null = null;
+    try {
+      if (saved && module) session = LocalSession.restore(module, saved.session, room.sessionDeps(), { resumeClocks: true });
+    } catch (error) {
+      // Die Zugliste passt nicht mehr zu den Regeln (nach einem Update): zurück in die Lobby statt eines Raums, der nie wieder aufgeht.
+      console.error(`Partie ${saved?.session.config.gameId} ließ sich nicht wiederherstellen`, error);
+    }
+    if (saved && module && session) {
       // Während einer Abstimmung ruht die Partie; die Uhren stehen schon im Schnappschuss.
       if (saved.takeBack?.pending) session.pause();
       const versionOffset = saved.version - session.version;
@@ -2933,6 +2955,7 @@ export class Room {
       view,
       legalMoves,
       ...(labels ? { moveLabels: labels } : {}),
+      ...figureTextsOf(view),
       canResign: seat !== null && session.canResign(seat),
       canTakeBack: seat !== null && this.canTakeBack(seat),
       takeBack: this.takeBackInfo(),

@@ -170,7 +170,10 @@ export function LearnPicker({
   min,
   images = false,
   emojis = false,
+  optionId = LEARN_OPTION_ID,
 }: {
+  /** Unter welcher Option der Stoff in die Partie geht (Quiz-Hülle um Spiele mit eigenem `lern`). */
+  optionId?: string;
   options: Record<string, string>;
   setOption: (id: string, value: string) => void;
   kind: LearnKind | readonly LearnKind[];
@@ -199,7 +202,7 @@ export function LearnPicker({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const choices = useMemo(() => choicesOf(sources, kinds, min, { images, emojis }), [sources, kindsKey, min, images, emojis]);
   const groups = [...new Set(choices.map((c) => c.group))];
-  const summary = learnOptionSummary(options[LEARN_OPTION_ID]);
+  const summary = learnOptionSummary(options[optionId]);
   const label = LEARN_KIND_LABELS[kinds[0]!];
   /** Wie viele Einträge der gewählte Stapel hat (für den Hinweis auf die zufällige Auswahl). */
   const [chosenTotal, setChosenTotal] = useState<{ name: string; total: number } | null>(null);
@@ -207,7 +210,7 @@ export function LearnPicker({
     const rng = Rng.fromSeed(String(Math.random()), 'mischen');
     const name = choice.name;
     setChosenTotal({ name, total: choice.items.length });
-    setOption(LEARN_OPTION_ID, encodeLearnOption({ name, kind: choice.kind, items: rng.shuffle(choice.items) as never }));
+    setOption(optionId, encodeLearnOption({ name, kind: choice.kind, items: rng.shuffle(choice.items) as never }));
   };
   const sampleNote = summary ? learnSampleNote(chosenTotal && chosenTotal.name.startsWith(summary.name) ? chosenTotal.total : null, summary.count) : null;
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
@@ -228,7 +231,7 @@ export function LearnPicker({
           <span>
             Es spielt: <strong>{summary.name}</strong> ({summary.count} {summary.count === 1 ? LEARN_KIND_LABELS[summary.kind].one : LEARN_KIND_LABELS[summary.kind].many})
           </span>
-          <button type="button" className="text-muted underline" onClick={() => setOption(LEARN_OPTION_ID, '')}>
+          <button type="button" className="text-muted underline" onClick={() => setOption(optionId, '')}>
             Nicht verwenden
           </button>
         </p>

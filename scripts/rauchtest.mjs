@@ -32,7 +32,9 @@ const all = readdirSync(gamesDir)
       return false;
     }
   })
-  .sort();
+  .sort()
+  // Stellvertretend eine abgeleitete Fassung „Mit Fragen“ (#2216, ohne eigenes Paket).
+  .concat('quiz-tic-tac-toe');
 const ids = process.argv.slice(2).length > 0 ? process.argv.slice(2) : all;
 
 const vite = new URL('apps/web/node_modules/vite/bin/vite.js', root).pathname;

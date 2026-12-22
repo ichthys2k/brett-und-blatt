@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { GameInfo } from '@brett-und-blatt/engine';
+import { derivedQuizInfo, quizEligible, type GameInfo } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
 import { onlineGames } from '../../server/src/games';
 import { fitsPlayers, groupGames, parseFilter, searchGames, supportsOnline, visibleGroups } from '../src/lib/gameCatalog';
@@ -101,7 +101,8 @@ describe('Online-Knopf (#1108)', () => {
   it('gilt für genau die Spiele, die der Server anbietet', () => {
     const offered = new Set(onlineGames.map((module) => module.info.id));
     // Entwürfe stehen nicht auf dem Server.
-    const finished = Object.values(metas).filter((info) => !info.draft);
+    // Dazu die abgeleiteten Fassungen „Mit Fragen“ (#2216).
+    const finished = [...Object.values(metas), ...Object.values(metas).filter(quizEligible).map(derivedQuizInfo)].filter((info) => !info.draft);
     expect(finished.filter(supportsOnline).map((info) => info.id).sort()).toEqual([...offered].sort());
     expect(finished.find((info) => info.id === 'record-year')).toBeDefined();
     expect(offered.has('record-year')).toBe(false);

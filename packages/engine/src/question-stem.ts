@@ -51,9 +51,9 @@ export function stemFromChoice(item: ChoiceItem): QuestionStem {
 
 /**
  * Zeile zum Bild für reine Textflächen (3D-Schild, VR-Tafel): Emoji stehen selbst da, Zeichnungen und Bilddateien
- * lassen sich dort nicht zeigen, ein Hinweis sagt, wo sie zu sehen sind.
+ * zeigt die Fläche daneben (`TableSpec.question`).
  */
 export function signImageLines(image: string | undefined): string[] {
   if (!image) return [];
-  return [isTextImage(image) ? image : '🖼️ Frage mit Bild – zu sehen in der flachen Ansicht'];
+  return [isTextImage(image) ? image : '🖼️ Frage mit Bild'];
 }

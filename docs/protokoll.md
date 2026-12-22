@@ -85,6 +85,7 @@ In der Partie schickt der Server nach jeder Änderung eine `game`-Nachricht (`Ga
 | `view` | die eigene Sicht, je Spiel verschieden (siehe unten) |
 | `legalMoves` | die Züge, die der eigene Platz **jetzt** machen darf; leer, wenn er nicht dran ist |
 | `moveLabels` | kurze deutsche Texte zu `legalMoves` in derselben Reihenfolge, etwa „Kreuz auf Mitte“; nur bei Spielen mit Zugtexten und nur, wenn es Züge gibt |
+| `figureTexts` | Beschreibung je Zeichnung der Sicht (`figur:…` → Text), für Clients, die nicht zeichnen; nur wenn die Sicht Zeichnungen enthält (#2216) |
 | `systemDue` | bis wann die Spielleitung wartet (Serverzeit, wie `serverNow`), etwa die Planungszeit der Tafelrunde; nur bei Spielen, die diese Frist nicht geheim halten |
 | `current` | wer gerade am Zug ist |
 | `clocks`, `serverNow` | Uhrenstände; der Client zählt zur Anzeige selbst weiter, der Server entscheidet |
@@ -99,6 +100,8 @@ Ein Zug:
 ```
 
 `move` ist **ein Eintrag aus `legalMoves`, unverändert** und als JSON höchstens 2 000 Zeichen lang (sonst `badMessage`). Ist die Version veraltet, antwortet der Server mit `error`/`staleMove`, bei einem unerlaubten Zug mit `illegalMove`. Danach auf die nächste `game`-Nachricht warten. Weitere Nachrichten: `resign` (aufgeben), `takeBack` und `answerTakeBack` (Zurücknehmen mit Zustimmung, nur bei offenen Spielen), `react` und `say` (Emoji und Schnellnachrichten; `react` darf ein optionales `clip` tragen, die Kennung einer Figuren-Reaktion wie `winken` – nur Kleinbuchstaben, Ziffern und `-`, höchstens 24 Zeichen, sonst wird es verworfen; der Server reicht es im `signal` mit weiter, das Emoji bleibt Pflicht), `encounter` (Begegnung zweier Figuren mit Zustimmung, siehe unten), `toLobby` (Raumleitung) und `ping` (der Server antwortet mit `pong` und seiner Uhrzeit).
+
+**Getippte Antworten (#2216):** Steht in `legalMoves` ein Zug `{"type":"typed"|"quizTyped","text":"?"}`, schickt der Client ihn mit der eigenen Antwort als `text` (höchstens 40 Zeichen, `?` gibt auf). Bei „Mit Fragen“ (`quiz-…`) darf auch außer der Reihe geantwortet werden: Die offene Frage steht in `view.quiz.current[yourSeat]`, der Zug ist `{"type":"quizAnswer","option":0}` bzw. `quizTyped`.
 
 **Zugtexte:** Bei Tic-Tac-Toe, Vier in einer Reihe, Schach, Vierer-Schach, Dame, Mühle, Reversi, Gomoku, Go, Mau-Mau, Eins! und Skat steht neben `legalMoves` die Liste `moveLabels` (#335). Ein Client kann sie einfach als Auswahl zeigen, etwa „Springer g1–f3“, „Weiß setzt auf d6, Mühle, nimmt b2“ oder „Herz Bube spielen, Pik wünschen“. Die Texte sind je Liste eindeutig und entstehen nur aus der eigenen Sicht, verraten also nichts Verdecktes. Zurück an den Server geht immer der Eintrag aus `legalMoves`, nie der Text.
 
@@ -272,6 +275,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 19.12.2026 | 2 | Kreiskiste (Item-System B, #2040): optionale Nachrichten `worldChest` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 | 19.12.2026 | 2 | Weltgegenstände (Item-System A1, #2038): optionale Nachrichten `worldItemSpawn`, `worldItemPickup` und `worldItems` (neue Nachrichten, keine Versionsänderung; ältere Clients dürfen `worldItems` übergehen) |
 | 22.12.2026 | 1 | Neues Feld `GameMessage.systemDue` mit der Frist der Spielleitung (Tafelrunde) |
+| 22.12.2026 | 1 | Neues Feld `GameMessage.figureTexts` mit Beschreibungen der Zeichnungen (#2216) |
 
 ## Lizenz
 

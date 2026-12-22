@@ -6,7 +6,7 @@
 import type { GameMessage } from '@brett-und-blatt/online';
 import { useState } from 'react';
 import { inputPlan, type InputSpec } from './input-spec';
-import { MATH_PAD_ROWS, pressMathKey, pressSignKey, SIGN_PAD_ROW, wrapText } from './math-pad';
+import { MATH_PAD_ROWS, pressMathKey, pressSignKey, SIGN_PAD_ROW, SYMBOL_PAD_ROW, wrapText } from './math-pad';
 import { TABLE_CENTER } from './Tavern';
 import { WOOD_DARK } from './text';
 import { Button3D, Sign } from './ui3d';
@@ -57,7 +57,7 @@ function NumberPad({ prompt, onOk, decimals }: { prompt: string; onOk: (value: n
 
 const ROWS = ['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNMß'];
 
-function Keyboard({ prompt, fields, pad, onOk }: { prompt: string; fields?: string[]; pad?: 'math' | 'sign'; onOk: (text: string, field: number) => void }) {
+function Keyboard({ prompt, fields, pad, extra, onOk }: { prompt: string; fields?: string[]; pad?: 'math' | 'sign'; extra?: string[]; onOk: (text: string, field: number) => void }) {
   const [text, setText] = useState('');
   const [field, setField] = useState(0);
   const [letters, setLetters] = useState(pad !== 'math' && pad !== 'sign');
@@ -80,6 +80,8 @@ function Keyboard({ prompt, fields, pad, onOk }: { prompt: string; fields?: stri
     else if (k === 'OK') submit();
     else setText((t) => (t.length < 40 ? t + k.toLowerCase() : t));
   };
+  // Unter den Buchstaben: Sonderzeichen der Sprache, sonst Satz- und Rechenzeichen.
+  const symbols = letters && !fields ? (extra?.length ? [...extra, ...SYMBOL_PAD_ROW.slice(0, 4)] : SYMBOL_PAD_ROW) : [];
   const shown = text === '' ? '…' : text.charAt(0).toUpperCase() + text.slice(1);
   return (
     <>
@@ -92,13 +94,13 @@ function Keyboard({ prompt, fields, pad, onOk }: { prompt: string; fields?: stri
       {pad === 'sign' ? (
         <Keys labels={SIGN_PAD_ROW} y={0.03} onKey={key} />
       ) : letters ? (
-        ROWS.map((row, r) => <Keys key={row} labels={[...row]} y={0.03 - r * 0.051} width={0.042} onKey={key} />)
+        [...ROWS.map((row) => [...row]), ...(symbols.length ? [symbols] : [])].map((row, r) => <Keys key={row.join('')} labels={row} y={0.03 - r * 0.051} width={0.042} onKey={key} />)
       ) : (
         MATH_PAD_ROWS.map((row, r) => <Keys key={row.join('')} labels={row} y={0.03 - r * 0.051} onKey={key} />)
       )}
       <Keys
         labels={pad === 'sign' ? ['OK'] : letters ? (pad === 'math' ? ['123', '⌫', 'Leer', 'OK'] : ['⌫', 'Leer', 'OK']) : ['ABC', 'OK']}
-        y={0.03 - (pad === 'sign' ? 1 : letters ? 3 : 4) * 0.051}
+        y={0.03 - (pad === 'sign' ? 1 : letters ? (symbols.length ? 4 : 3) : 4) * 0.051}
         width={0.12}
         onKey={key}
         active={(k) => k === 'OK'}
@@ -201,6 +203,49 @@ function CalcInput({ spec, onMove }: { spec: Extract<InputSpec, { kind: 'calc' }
 }
 
 
+/** Stellen antippen (Werkzeug `satz`): Die Reihenfolge des Antippens zählt beim Ordnen. */
+function PickInput({ spec, onMove }: { spec: Extract<InputSpec, { kind: 'pick' }>; onMove: (move: unknown) => void }) {
+  const [chosen, setChosen] = useState<number[]>([]);
+  const toggle = (i: number) => setChosen((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]));
+  const rows = Math.ceil(spec.items.length / 4);
+  return (
+    <>
+      <Display lines={[...wrapText(spec.prompt), chosen.map((i) => spec.items[i]).join(' · ') || '…']} />
+      {spec.items.map((item, i) => (
+        <Button3D key={`${item}-${i}`} label={item} position={[((i % 4) - 1.5) * 0.15, 0.03 - Math.floor(i / 4) * 0.05, 0]} width={0.14} height={0.044} active={chosen.includes(i)} onPress={() => toggle(i)} />
+      ))}
+      <Keys labels={['Neu', 'Abgeben']} y={0.03 - rows * 0.05} width={0.16} active={(k) => k === 'Abgeben'} onKey={(k) => (k === 'Neu' ? setChosen([]) : chosen.length > 0 && onMove(spec.make(chosen)))} />
+    </>
+  );
+}
+
+/** Formentabelle (Werkzeug `formen`): Zelle für Zelle tippen. */
+function CellsInput({ spec, onMove }: { spec: Extract<InputSpec, { kind: 'cells' }>; onMove: (move: unknown) => void }) {
+  const [texts, setTexts] = useState<string[]>([]);
+  const at = texts.length;
+  const done = (text: string) => {
+    const next = [...texts, text];
+    if (next.length < spec.cells.length) return setTexts(next);
+    setTexts([]);
+    onMove(spec.make(next));
+  };
+  return <Keyboard key={at} prompt={`${spec.prompt}, Feld ${at + 1} von ${spec.cells.length}: ${spec.cells[at] ?? ''}`} extra={spec.extra} onOk={done} />;
+}
+
+/** Antworten zur Wahl; lange Antworten untereinander über die ganze Breite. */
+function ChoiceInput({ spec, onMove }: { spec: Extract<InputSpec, { kind: 'choice' }>; onMove: (move: unknown) => void }) {
+  const columns = spec.options.some((o) => o.label.length > 12) ? 1 : spec.options.length > 9 ? 4 : 3;
+  const width = columns === 1 ? 0.56 : columns === 3 ? 0.18 : 0.13;
+  return (
+    <>
+      <Display lines={wrapText(spec.prompt)} />
+      {spec.options.map((o, i) => (
+        <Button3D key={`${i}-${o.label}`} label={o.label} position={[((i % columns) - (columns - 1) / 2) * (width + GAP), 0.03 - Math.floor(i / columns) * 0.056, 0]} width={width} height={0.05} onPress={() => onMove(o.move)} />
+      ))}
+    </>
+  );
+}
+
 /** Die Eingabe für das laufende Spiel, falls es eine braucht. */
 export function InputDesk({ game, onMove }: { game: GameMessage; onMove: (move: unknown) => void }) {
   const plan = inputPlan(game);
@@ -210,18 +255,14 @@ export function InputDesk({ game, onMove }: { game: GameMessage; onMove: (move: 
     // Neue Aufgabe, neue Eingabe: der Schlüssel setzt angefangene Eingaben zurück.
     <group key={`${spec.kind}:${spec.prompt}`} position={[TABLE_CENTER[0], TABLE_CENTER[1] + 0.3, TABLE_CENTER[2] + 0.2]} rotation={[-0.45, 0, 0]}>
       {spec.kind === 'number' && <NumberPad prompt={spec.prompt} onOk={(value) => onMove(spec.make(value))} />}
-      {spec.kind === 'text' && <Keyboard prompt={spec.prompt} fields={spec.fields} pad={spec.pad} onOk={(text, field) => onMove(spec.make(text, field))} />}
-      {spec.kind === 'choice' && (
-        <>
-          <Display lines={[spec.prompt]} />
-          {spec.options.map((o, i) => (
-            <Button3D key={o.label} label={o.label} position={[((i % 3) - 1) * 0.15, 0.03 - Math.floor(i / 3) * 0.06, 0]} width={0.13} height={0.05} onPress={() => onMove(o.move)} />
-          ))}
-        </>
-      )}
+      {spec.kind === 'text' && <Keyboard prompt={spec.prompt} fields={spec.fields} pad={spec.pad} extra={spec.extra} onOk={(text, field) => onMove(spec.make(text, field))} />}
+      {spec.kind === 'pick' && <PickInput spec={spec} onMove={onMove} />}
+      {spec.kind === 'cells' && <CellsInput spec={spec} onMove={onMove} />}
+      {spec.kind === 'choice' && <ChoiceInput spec={spec} onMove={onMove} />}
       {spec.kind === 'numbers' && <NumbersInput spec={spec} onMove={onMove} />}
       {spec.kind === 'order' && <OrderInput spec={spec} onMove={onMove} />}
       {spec.kind === 'calc' && <CalcInput spec={spec} onMove={onMove} />}
+      {spec.giveUp !== undefined && <Button3D label="Aufgeben" position={[0.37, 0.03, 0]} width={0.11} height={0.045} onPress={() => onMove(spec.giveUp)} />}
     </group>
   );
 }

@@ -12,7 +12,9 @@ import type { Signal } from '../net';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
 import { Tafel } from './boards5';
+import { isQuizHullId } from '@brett-und-blatt/engine';
 import { InputDesk } from './input';
+import { QuestionFigure } from './QuestionFigure';
 import { CAPTURED_GAMES, CapturedTray } from './Captured';
 import { hiddenMoveIndexes, inputPlan } from './input-spec';
 import { CardTable, isCardGame } from './cards';
@@ -759,7 +761,8 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !hasTable(shown.gameId) && !(playing && inputPlan(playing)) && <Tafel game={shown} />}
+        {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !hasTable(shown.gameId) && !(playing && !isQuizHullId(playing.gameId) && inputPlan(playing)) && <Tafel game={shown} />}
+        {playing && <QuestionFigure game={playing} />}
         {playing && <InputDesk game={playing} onMove={(move) => {
           pulse('move');
           send({ type: 'move', version: playing.version, move });

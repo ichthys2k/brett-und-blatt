@@ -1,4 +1,4 @@
-import type { GameModule } from '@brett-und-blatt/engine';
+import { answerModeOptions, type GameModule } from '@brett-und-blatt/engine';
 import { towerBot } from './bots';
 import { describeMove } from './describe';
 import { meta } from './meta';
@@ -102,6 +102,7 @@ export const gameModule: GameModule<TowerState, TowerMove> = {
       default: 'plays',
     },
     learnOption,
+    ...answerModeOptions(),
   ],
   // Alle spielen gleichzeitig im eigenen Tempo; die Zeit läuft über den Takt der Spielleitung.
   timePresets: {
@@ -118,6 +119,7 @@ export const gameModule: GameModule<TowerState, TowerMove> = {
   playerView,
   sampleHidden,
   describeMove,
+  redactMove: (move) => (move.type === 'typed' ? { type: 'typed', text: '?' } : move),
   eventView,
   result,
   bots: [towerBot],

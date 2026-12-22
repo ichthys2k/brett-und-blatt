@@ -181,3 +181,12 @@
   font-weight: 800;
   text-align: center;
 }
+
+/* Bild zur nächsten Frage auf der Karte: klein, damit die Hand auf den Schirm passt (groß steht es oben). */
+.wh-card .bub-figure > svg {
+  max-height: 4.5rem;
+}
+
+.wh-card img {
+  max-height: 4.5rem;
+}
