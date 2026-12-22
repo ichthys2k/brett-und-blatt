@@ -309,6 +309,20 @@ function worldDeltaValid(d: unknown): boolean {
   );
 }
 
+/** Generator-Version eines Raums merken; Version 1 und Unbekanntes sind `null`. */
+const worldGenOf = (raw: unknown): 2 | 3 | null => (raw === 2 || raw === 3 ? raw : null);
+
+/** Bauen oder Zurücksetzen mit einem Blockformat vor 5 (`KLOETZCHEN_BLOCK_FORMAT`): kennt die tiefen Welten nicht. */
+export function worldEventOutdated(payload: string): boolean {
+  if (!/"type":\s*"(delta|bau|reset)"/.test(payload)) return false;
+  try {
+    const p = (JSON.parse(payload) as { p?: { type?: unknown; v?: unknown } } | null)?.p;
+    return (p?.type === 'delta' || p?.type === 'bau' || p?.type === 'reset') && !(typeof p.v === 'number' && p.v >= 5);
+  } catch {
+    return false;
+  }
+}
+
 /** Wie viele Bau-Änderungen ein Welt-Ereignis trägt (0 für alle anderen Ereignisse); für die Rate in Blöcken. */
 function worldBauCost(payload: string): number {
   if (!payload.includes('"bau"')) return 0;
@@ -553,7 +567,7 @@ export interface RoomSnapshot {
    * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
    * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
    */
-  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']>; trade?: ReturnType<TradeBook['toJSON']> };
+  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2 | 3; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']>; trade?: ReturnType<TradeBook['toJSON']> };
 }
 
 /**
@@ -597,7 +611,7 @@ export class Room {
   private worldAllowGuests = true;
   private worldSeed: string | null = null;
   /** Generator-Version der Welt (3.F, #1847) aus dem letzten `reset`; `null` = Version 1. */
-  private worldGen: 2 | null = null;
+  private worldGen: 2 | 3 | null = null;
   /** Block-Änderungen je Chunk (WA-I1, #1844). */
   private worldChunks = new WorldChunkStore();
   /** Weltgegenstände (#2038): nur im Speicher des Raums, nie im Schnappschuss. */
@@ -1330,7 +1344,7 @@ export class Room {
             worldState: {
               seed: this.worldSeed,
               allowGuests: this.worldAllowGuests,
-              ...(this.worldGen === 2 ? { gen: 2 as const } : {}),
+              ...(this.worldGen ? { gen: this.worldGen } : {}),
               ...(this.worldChunks.size > 0 && !this.deps.worldChunksApart ? { chunks: this.worldChunks.toRecord() } : {}),
               ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
               ...(this.worldChest.used ? { chest: this.worldChest.toJSON() } : {}),
@@ -1381,7 +1395,7 @@ export class Room {
     if (snapshot.worldMode) room.worldMode = restoreWorldMode(snapshot.worldMode);
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
-      room.worldGen = snapshot.worldState.gen === 2 ? 2 : null;
+      room.worldGen = worldGenOf(snapshot.worldState.gen);
       room.worldAllowGuests = snapshot.worldState.allowGuests;
       room.restoreWorldState(snapshot.worldState);
       if (snapshot.worldState.chest) room.worldChest = CircleChest.restore(snapshot.worldState.chest);
@@ -2776,7 +2790,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...this.worldModeField(), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -3196,6 +3210,8 @@ export class Room {
     }
     if (this.worldRoom && this.deps.worldChecks !== false) {
       if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+      // Tiefe Welt (#2230): Wer sie nicht kennt, würde an falschen Stellen bauen oder sie zurücksetzen.
+      if (this.worldGen === 3 && worldEventOutdated(message.payload)) return;
       // „Ruhe bitte“ (Klassendorf D5 #1906): Schnellsätze, Emotes und Gesten der anderen entfallen, nur die Leitung bleibt hörbar.
       if (this.quiet && !this.quietExempt(member) && (/"type":"(phrase|emote)"/.test(message.payload) || socialKindOf(message.payload))) return;
       if (message.payload.includes('"push"') && /"t":"push"/.test(message.payload)) {
@@ -3633,7 +3649,9 @@ export class Room {
     if (!p) return;
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
-      this.worldGen = p.gen === 2 ? 2 : null;
+      const deepBefore = this.worldGen === 3;
+      this.worldGen = worldGenOf(p.gen);
+      if (deepBefore !== (this.worldGen === 3)) this.broadcastRoom();
       // Jede neue Welt startet friedlich (#2230).
       this.applyWorldMode(this.worldMode && freshWorldMode());
       // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
@@ -3678,7 +3696,7 @@ export class Room {
     const send = (p: Record<string, unknown>) =>
       this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
     // Landschaften (3.F): mit Generator-Version und Blockformat 3, damit ältere Stände neu laden statt abzuweichen.
-    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId, ...(this.worldGen === 2 ? { gen: 2, v: 3 } : {}) });
+    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId, ...(this.worldGen === 3 ? { gen: 3, v: 5 } : this.worldGen === 2 ? { gen: 2, v: 3 } : {}) });
     if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
     // Alte Stapel für Clients ohne Chunk-Anfrage, die nächsten Änderungen zuerst; neue Clients fragen je Chunk (WA-I1).
     const all = this.worldChunks.nearestDeltas(this.worldPositions.get(member.id) ?? null, WORLD_STATE_MAX_DELTAS);

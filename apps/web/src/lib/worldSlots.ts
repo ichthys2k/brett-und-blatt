@@ -22,6 +22,18 @@ import { storage } from './storage';
 export const WORLD_SECRET_KEY = 'brett-und-blatt:welten-plaetze';
 /** Lokaler Speicher der Klötzchenland-Welt (wie `KLOETZCHEN_STORAGE_KEY` im Weltpaket). */
 export const KLOETZCHEN_LOCAL_KEY = 'brett-und-blatt:welt:kloetzchenland:v1';
+/** Tiefe Welten liegen daneben (wie `deepStorageKey` im Weltpaket); es gibt immer nur eine von beiden. */
+export const KLOETZCHEN_DEEP_KEY = `${KLOETZCHEN_LOCAL_KEY}:tief`;
+
+/** Text der Klötzchenland-Welt auf diesem Gerät. */
+export const readLocalWorldText = (): string | null => window.localStorage.getItem(KLOETZCHEN_DEEP_KEY) ?? window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY);
+
+/** Ersetzt die Klötzchenland-Welt auf diesem Gerät; wirft, wenn der Speicher voll ist (dann bleibt die alte). */
+export function writeLocalWorldText(text: string, gen: WorldSlotData['gen']): void {
+  const [own, other] = gen === 3 ? [KLOETZCHEN_DEEP_KEY, KLOETZCHEN_LOCAL_KEY] : [KLOETZCHEN_LOCAL_KEY, KLOETZCHEN_DEEP_KEY];
+  window.localStorage.setItem(own, text);
+  window.localStorage.removeItem(other);
+}
 
 export type WorldSlotTarget = { kind: 'pass' } | { kind: 'class'; code: string };
 export interface WorldSlotReply {
@@ -117,7 +129,7 @@ export function slotDataFromDocText(raw: string | null): Omit<WorldSlotData, 'wo
   const out: Record<string, number[]> = {};
   for (const [key, cells] of chunks) if (cells.size > 0) out[key] = encodeWorldChunk(cells);
   const kisten = doc.kisten && typeof doc.kisten === 'object' && !Array.isArray(doc.kisten) ? (doc.kisten as WorldSlotData['kisten']) : undefined;
-  return { seed: doc.seed, gen: doc.gen === 2 ? 2 : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}), ...(doc.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
+  return { seed: doc.seed, gen: doc.gen === 2 || doc.gen === 3 ? doc.gen : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}), ...(doc.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
 }
 
 /** Text fürs localStorage aus einem geladenen Platz (Dokument v3: alles als Chunk-Abbilder, keine Liste). */
@@ -128,7 +140,7 @@ export function docTextFromSlotData(data: WorldSlotData, allowGuestsBuild = true
     seed: data.seed,
     allowGuestsBuild,
     ...(data.kisten ? { kisten: data.kisten } : {}),
-    ...(data.gen === 2 ? { gen: 2 } : {}),
+    ...(data.gen === 2 || data.gen === 3 ? { gen: data.gen } : {}),
     ...(data.modus === 'ueberleben' ? { modus: 'ueberleben' } : {}),
     chunks: data.chunks,
     deltas: [],

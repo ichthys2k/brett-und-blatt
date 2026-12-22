@@ -8,7 +8,7 @@
  * zu, holen sichtbar aus und schubsen; ins Licht gehen sie nicht. Getroffen verlieren sie Mut und zerfallen zu Klötzchen.
  */
 import {
-  LazyVoxelNavGrid, VOXEL_WATER_LEVEL, createNavAgent, gen2Column, getVoxelBlockDef, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor,
+  LazyVoxelNavGrid, createNavAgent, gen2Column, getVoxelBlockDef, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor, waterLevelFor,
   type NavAgent, type Vec3, type VoxelBiome, type VoxelWorldGrid,
 } from '@brett-und-blatt/welt3d/light';
 import type { ItemKey } from './hud';
@@ -596,7 +596,7 @@ export class MobWorld {
     const r = MOB_SPAWN_MIN + this.rand() * ((cave ? MOB_SPAWN_MIN + 8 : MOB_SPAWN_MAX) - MOB_SPAWN_MIN);
     const x = Math.floor(q[0] + Math.cos(a) * r);
     const z = Math.floor(q[2] + Math.sin(a) * r);
-    const biome = this.grid.gen === 2 ? gen2Column(x, z, this.seedHash).surface : 'wiese';
+    const biome = this.grid.gen >= 2 ? gen2Column(x, z, this.seedHash).surface : 'wiese';
     const fits = MOBS.map((d, i) => [d, i] as const).filter(([d]) => d.biomes.includes(biome));
     if (fits.length === 0) return;
     const [def, kind] = fits[Math.min(fits.length - 1, Math.floor(this.rand() * fits.length))]!;
@@ -644,7 +644,7 @@ export class MobWorld {
     const r = MOB_SPAWN_MIN + this.rand() * (MOB_SPAWN_MAX - MOB_SPAWN_MIN);
     const x = Math.floor(q[0] + Math.cos(a) * r);
     const z = Math.floor(q[2] + Math.sin(a) * r);
-    const biome = this.grid.gen === 2 ? gen2Column(x, z, this.seedHash).surface : 'wiese';
+    const biome = this.grid.gen >= 2 ? gen2Column(x, z, this.seedHash).surface : 'wiese';
     const fits = MOBS.map((d, i) => [d, i] as const).filter(([d]) => d.biomes.includes(biome));
     if (fits.length === 0) return;
     const [def, kind] = fits[Math.min(fits.length - 1, Math.floor(this.rand() * fits.length))]!;
@@ -662,7 +662,7 @@ export class MobWorld {
     const home = this.options.home ?? [8, 8];
     if (Math.hypot(x - home[0], z - home[1]) < MOB_SAFE_RADIUS) return null;
     const ground = terrainHeightFor(this.grid.gen, x, z, this.seedHash);
-    if (ground < VOXEL_WATER_LEVEL) return null;
+    if (ground < waterLevelFor(this.grid.gen)) return null;
     const nav = this.nav(def);
     const y = [ground + 1, ground].find((level) => nav.isWalkable(x, level, z));
     if (y === undefined) return null;

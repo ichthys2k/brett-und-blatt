@@ -43,7 +43,7 @@ export type WorldKiste = ({ item: string; count: number } | null)[];
 export interface WorldSlotData {
   world: WorldSlotWorld;
   seed: string;
-  gen: 1 | 2;
+  gen: 1 | 2 | 3;
   /** Chunk-Abbilder, Schlüssel „cx,cy,cz“. */
   chunks: Record<string, number[]>;
   kisten?: Record<string, WorldKiste>;
@@ -56,7 +56,7 @@ export interface WorldSlotMeta {
   slot: number;
   world: WorldSlotWorld;
   seed: string;
-  gen: 1 | 2;
+  gen: 1 | 2 | 3;
   /** Zuletzt gesichert (ms). */
   at: number;
   /** Anzahl geänderter Chunks. */
@@ -89,7 +89,7 @@ export function parseWorldSlot(raw: unknown, max: number): number | null {
 export function parseWorldSlotData(body: Record<string, unknown>): WorldSlotData | { error: string } {
   if (!isWorld(body.world)) return { error: 'Diese Welt lässt sich nicht sichern.' };
   if (typeof body.seed !== 'string' || !SEED.test(body.seed)) return { error: 'Der Startwert der Welt stimmt nicht.' };
-  const gen = body.gen === 2 ? 2 : body.gen === 1 || body.gen === undefined ? 1 : null;
+  const gen = body.gen === 2 || body.gen === 3 ? body.gen : body.gen === 1 || body.gen === undefined ? 1 : null;
   if (gen === null) return { error: 'Die Version der Welt stimmt nicht.' };
   const raw = body.chunks;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'Die Blöcke der Welt fehlen.' };
@@ -195,6 +195,8 @@ export async function worldSlotAct(storage: WorldSlotStorage, body: Record<strin
   switch (body.action) {
     case 'worldLoad': {
       const data = await loadWorldSlot(storage, slot);
+      // Ein älterer Stand kann tiefe Welten (Version 3, #2230) nicht lesen und würde sie beim nächsten Sichern überschreiben.
+      if (data?.gen === 3 && !(int(body.maxGen) && body.maxGen >= 3)) return { status: 409, value: { error: 'Bitte neu laden, diese Welt ist neuer.' } };
       return data ? { status: 200, value: { slot, world: data } } : { status: 404, value: { error: 'Auf diesem Platz liegt keine Welt.' } };
     }
     case 'worldSave': {

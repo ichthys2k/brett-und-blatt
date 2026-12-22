@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, VOXEL_MAX_Y, chunkKey, lightEmission, lightPassCost, worldToChunkCoord, type ChunkData, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
+import { CHUNK_SIZE, chunkKey, lightEmission, lightPassCost, worldToChunkCoord, type ChunkData, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
 
 /*
  * Wie hell ist es an einer Zelle (0–15)? Für die Klötzchen-Wesen im Überlebensmodus (#2230, Etappe 2): sie meiden Licht.
@@ -8,7 +8,7 @@ import { CHUNK_SIZE, VOXEL_MAX_Y, chunkKey, lightEmission, lightPassCost, worldT
  */
 
 type Emitter = readonly [x: number, y: number, z: number, level: number];
-type Reader = Pick<VoxelWorldGrid, 'getChunk'>;
+type Reader = Pick<VoxelWorldGrid, 'getChunk' | 'bounds'>;
 
 /** So lange (Sekunden) gelten gemerkte Werte; danach zählen neue Fackeln und Mauern. */
 const TTL = 2;
@@ -24,7 +24,12 @@ export class LightProbe {
   private skies = new Map<string, number>();
   private age = 0;
 
-  constructor(private readonly grid: Reader) {}
+  /** Oberkante der Welt (tiefe Welten sind höher). */
+  private readonly top: number;
+
+  constructor(private readonly grid: Reader) {
+    this.top = (grid.bounds.maxCy + 1) * CHUNK_SIZE;
+  }
 
   tick(dt: number): void {
     this.age += dt;
@@ -113,7 +118,7 @@ export class LightProbe {
   }
 
   private open(x: number, y: number, z: number): boolean {
-    for (let up = y; up < VOXEL_MAX_Y; up += 1) if (lightPassCost(this.id(x, up, z)) !== 1) return false;
+    for (let up = y; up < this.top; up += 1) if (lightPassCost(this.id(x, up, z)) !== 1) return false;
     return true;
   }
 

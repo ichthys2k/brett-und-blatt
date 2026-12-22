@@ -2816,6 +2816,11 @@
           "$ref": "#/definitions/WorldModeInfo",
           "description": "Spielmodus der Welt (#2230) und offene Abstimmung (nur Zahlen, nie wer wie stimmt); fehlt = friedlich ohne Abstimmung."
         },
+        "worldGen": {
+          "type": "number",
+          "const": 3,
+          "description": "Generator-Version der Welt, nur bei tiefen Welten (#2230): Wer in den Raum kommt, baut damit gleich das richtige Gelände auf."
+        },
         "party": {
           "type": "string",
           "description": "Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen."

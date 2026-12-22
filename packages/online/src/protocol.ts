@@ -488,6 +488,8 @@ export interface RoomMessage {
   world?: true;
   /** Spielmodus der Welt (#2230) und offene Abstimmung (nur Zahlen, nie wer wie stimmt); fehlt = friedlich ohne Abstimmung. */
   worldMode?: WorldModeInfo;
+  /** Generator-Version der Welt, nur bei tiefen Welten (#2230): Wer in den Raum kommt, baut damit gleich das richtige Gelände auf. */
+  worldGen?: 3;
   /** Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen. */
   party?: string;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */

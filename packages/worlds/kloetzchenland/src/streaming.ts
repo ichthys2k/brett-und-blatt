@@ -34,11 +34,11 @@ export function chunkOfPoint(wx: number, wz: number): readonly [cx: number, cz: 
 }
 
 /** Gewünschte Chunks um `(cx, cz)`, nächste zuerst. */
-export function streamWanted(cx: number, cz: number, radius = STREAM_RADIUS): ChunkCoord[] {
+export function streamWanted(cx: number, cz: number, radius = STREAM_RADIUS, maxCy = VOXEL_MAX_CY): ChunkCoord[] {
   const out: { c: ChunkCoord; d: number }[] = [];
   for (let dz = -radius; dz <= radius; dz += 1) {
     for (let dx = -radius; dx <= radius; dx += 1) {
-      for (let cy = VOXEL_MIN_CY; cy <= VOXEL_MAX_CY; cy += 1) {
+      for (let cy = VOXEL_MIN_CY; cy <= maxCy; cy += 1) {
         out.push({ c: [cx + dx, cy, cz + dz], d: dx * dx + dz * dz + cy * 0.01 });
       }
     }

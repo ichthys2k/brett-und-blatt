@@ -112,7 +112,7 @@ describe('Welt-Plätze: Speicher', () => {
   it('lehnt Freitext im Startwert, falsche Blöcke, Kisten und zu große Welten ab', () => {
     expect(parseWorldSlotData(save(0, { seed: 'Hallo Welt!' }))).toHaveProperty('error');
     expect(parseWorldSlotData(save(0, { world: 'gipfelhuepfer' }))).toHaveProperty('error');
-    expect(parseWorldSlotData(save(0, { gen: 3 }))).toHaveProperty('error');
+    expect(parseWorldSlotData(save(0, { gen: 4 }))).toHaveProperty('error');
     expect(parseWorldSlotData(save(0, { chunks: { '0,0,0': [4097, 1] } }))).toHaveProperty('error');
     expect(parseWorldSlotData(save(0, { chunks: { '0,9,0': [1, 1] } }))).toHaveProperty('error');
     expect(parseWorldSlotData(save(0, { chunks: { '99,0,0': [1, 1] } }))).toHaveProperty('error');

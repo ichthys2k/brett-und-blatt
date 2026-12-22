@@ -7,7 +7,7 @@
  * Seit 3.G (#1846, Schalter `?zaehmen=1`): Nachts schlafen Tiere an ihrem Platz, gezähmte Tiere folgen ihrem Besitzer
  * oder bleiben an ihrem Platz (`zaehmen.ts`), Zäune und geschlossene Tore halten alle Tiere auf (Weiden).
  */
-import { META_OPEN, VOXEL_MAX_Y, getVoxelBlockDef, shapeOf, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
+import { META_OPEN, CHUNK_SIZE, getVoxelBlockDef, shapeOf, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
 
 /** Passtier-Kennungen (aus `PASS_PETS` der Engine), die als zahme Landtiere auftreten. */
 export const ANIMAL_KINDS: readonly string[] = [
@@ -232,7 +232,7 @@ export function surfaceFromGrid(grid: VoxelWorldGrid): SurfaceAt {
       const shape = shapeOf(id);
       return (shape === 'gate' || shape === 'door') && (grid.getMeta(wx, y, wz) & META_OPEN) !== 0;
     };
-    for (let y = VOXEL_MAX_Y - 2; y >= 1; y -= 1) {
+    for (let y = (grid.bounds.maxCy + 1) * CHUNK_SIZE - 2; y >= 1; y -= 1) {
       const id = grid.getBlock(wx, y, wz);
       const def = getVoxelBlockDef(id);
       if (def.liquid) return null;

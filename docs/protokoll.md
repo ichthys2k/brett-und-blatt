@@ -192,6 +192,7 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 | `{ "type": "worldMode", "want": "friedlich" \| "ueberleben" }` | Spielmodus vorschlagen (#2230), nur in geschlossenen Räumen und nur, wer in der Welt ist. Allein gilt er sofort, sonst beginnt eine Abstimmung (45 s, eigene Stimme = Ja). Gewechselt wird bei mehr als der Hälfte der Anwesenden; bei Gleichstand oder Ablauf bleibt der Modus, danach 30 s Pause. Die Leitung einer Klasse stellt mit `friedlich` jederzeit sofort zurück. |
 | `{ "type": "worldModeVote", "yes": true \| false }` | Stimme zur offenen Abstimmung (änderbar, solange sie läuft). |
 | `room.worldMode` `{ mode, ballot?: { want, by, yes, no, of, until } }` | Stand für alle: fehlt = friedlich. `ballot` enthält nur Zahlen, nie wer wie gestimmt hat; `until` in Serverzeit. Das Ereignis `reset` (neue Welt) stellt auf friedlich. |
+| `room.worldGen` `3` | Nur bei tiefen Welten (64 Blöcke hoch, Generator-Version 3): Der Server verwirft dort `delta`, `bau` und `reset` ohne `v` ≥ 5, damit ein älterer Client nicht auf falschem Gelände baut. |
 | Welt-Ereignis `{ "type": "mobs", "l": [[nr, art, x, y, z, gier, zustand], …], "by" }` | Lage der Klötzchen-Wesen, nur von dem Gerät, das die Welt rechnet (Raumleitung, sonst kleinste Kennung in der Welt), höchstens 32 Einträge und 6 Nachrichten je Sekunde (eigenes Kontingent), nie in öffentlichen Welten, nie mit `to`. |
 | `{ "type": "worldItemSpawn", "items": [{ "item", "count", "pos": [x,y,z], "src": "mine"\|"find"\|"drop" }] }` | Weltgegenstände (Item-System A1, #2038): Beute melden, die der Absender gerade abgebaut oder gefunden hat (höchstens 8 je Nachricht, `item` kurze Kennung, `count` 1–99, Lage höchstens 12 Blöcke von der letzten Pose, höchstens 2 je Sekunde, Spitze 12). Erbeuter und Kreis setzt der Server. `drop` (selbst abgelegt) nur in privaten Räumen. |
 | `{ "type": "worldItemPickup", "id": "<id>", "op": "<4–32 Zeichen>" }` | Einen Gegenstand aufheben (höchstens 5 Blöcke entfernt). Dieselbe `op` bucht nichts doppelt; ein neuer Versuch braucht eine neue `op`. |
@@ -249,6 +250,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
+| 22.12.2026 | 1 | Tiefe Welten (#2230): Feld `RoomMessage.worldGen` (`3`), Welt-Ereignis `reset` mit `gen: 3`; Bau-Ereignisse brauchen dort `v` ≥ 5 |
 | 22.12.2026 | 1 | Spielmodus der Welten (#2230): Nachrichten `worldMode` und `worldModeVote`, Feld `RoomMessage.worldMode`, Welt-Ereignis `mobs` |
 | 13.11.2026 | 1 | Protokoll offengelegt: Zugang ohne `Origin` mit `?client=…`, Ratenbegrenzung, Fehlercode `tooFast` |
 | 13.11.2026 | 1 | Neues Feld `GameMessage.moveLabels` mit Zugtexten für elf Spiele (#335) |

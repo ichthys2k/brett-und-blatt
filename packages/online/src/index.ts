@@ -44,6 +44,7 @@ export {
   WORLD_STATE_MAX_DELTAS,
   WORLD_FAR_POSE_INTERVAL_MS,
   worldEventAllowed,
+  worldEventOutdated,
   worldKisteContainer,
   WORLD_KISTE_SLOTS,
   WORLD_KISTE_STACK_MAX,

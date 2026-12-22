@@ -85,7 +85,8 @@ import {
   type BauZelle,
   DEFAULT_VOXEL_WORLD_BOUNDS,
   MeshHostTransport,
-  STREAMING_VOXEL_WORLD_BOUNDS,
+  voxelBoundsFor,
+  type VoxelGeneratorVersion,
   WorldPushGuard,
   terrainForSeed,
   applyVoxelPush,
@@ -142,7 +143,7 @@ import {
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ChunkSight, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -330,6 +331,7 @@ import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
   STREAM_RADIUS,
+  STREAM_RADIUS_MAX,
   STREAM_RADIUS_VR,
   STREAMING_SWITCH_KEY,
   chunkOfPoint,
@@ -347,7 +349,8 @@ import {
 import { meta } from '../meta';
 import {
   KLOETZCHEN_BAU_MAX,
-  KLOETZCHEN_BLOCK_FORMAT,
+  blockFormatOf,
+  isOutdatedForDoc,
   KLOETZCHEN_NEWER_WORLD_NOTICE,
   KLOETZCHEN_WORLD_BOUNDS,
   applyKloetzchenEvent,
@@ -675,6 +678,8 @@ export interface KloetzchenActions {
   life?: (action: KloetzchenLifeAction) => void;
   snapTurn: (dir: 1 | -1) => void;
   rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
+  /** Anderes Gelände übernehmen (tiefe Welt eines Raums) und die Änderungen neu beim Server holen. */
+  adoptWorld: (nextDoc: KloetzchenDocument) => void;
   /** Festes Emote senden (nur im Raum, #1714). */
   emote: (id: string) => void;
   /** Festen Schnellsatz senden (nur im Raum, #1868). */
@@ -1655,6 +1660,32 @@ function VoxelSceneContent({
   const effectiveCamera: WorldCameraMode =
     cameraMode === 'vrDiorama' && vrEgoComfort ? 'first' : cameraMode;
 
+  // Tiefe Welt (#2230): Chunks, die durch keinen Hohlraum zu sehen sind, kosten keinen Zeichenaufruf (`voxel/sicht.ts`).
+  const chunkGroupRef = useRef<Group>(null);
+  const decorGroupRef = useRef<Group>(null);
+  const sightRef = useRef<{ grid: VoxelWorldGrid; sight: ChunkSight; at: string; meshes: readonly ChunkMeshData[]; age: number } | null>(null);
+  const sightEye = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }, dt) => {
+    const grid = gridRef.current;
+    const group = chunkGroupRef.current;
+    if (!group || grid.gen !== 3) return;
+    let st = sightRef.current;
+    if (!st || st.grid !== grid) sightRef.current = st = { grid, sight: new ChunkSight((c) => grid.getChunk(c), grid.bounds), at: '', meshes: [], age: 1 };
+    st.age += dt;
+    group.worldToLocal(camera.getWorldPosition(sightEye));
+    const at = effectiveCamera === 'vrDiorama' ? 'alle' : [sightEye.x, sightEye.y, sightEye.z].map((v) => Math.floor(v / CHUNK_SIZE)).join();
+    // Neue Netze (Laden, Bauen) warten kurz, damit beim Laden nicht jedes Bild neu gerechnet wird; bis dahin sind sie sichtbar.
+    if (at === st.at && (st.meshes === chunkMeshes || st.age < 0.15)) return;
+    st.at = at;
+    st.meshes = chunkMeshes;
+    st.age = 0;
+    const seen = at === 'alle' ? null : st.sight.visibleFrom([sightEye.x, sightEye.y, sightEye.z], STREAM_RADIUS_MAX + 1);
+    let above = seen === null;
+    if (seen) for (const key of seen) above ||= key.split(',')[1] !== '0';
+    for (const child of group.children) child.visible = seen === null || seen.has(child.name.slice('voxel-chunk-'.length));
+    if (decorGroupRef.current) decorGroupRef.current.visible = above;
+  });
+
   // Tag und Nacht (#1689): nur mit Schalter; Himmel, Nebel, Licht und Blockhelligkeit folgen der gemeinsamen Uhr.
   const scene = useThree((st) => st.scene);
   const ambientRef = useRef<AmbientLight>(null);
@@ -1765,16 +1796,20 @@ function VoxelSceneContent({
       <GroupBandLayer {...bandLayer} />
 
       <group ref={dioramaGroupRef}>
-        {chunkMeshes.map((mesh) => (
-          <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
-        ))}
+        <group ref={chunkGroupRef}>
+          {chunkMeshes.map((mesh) => (
+            <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
+          ))}
+        </group>
         {decor && (
-          <KenneyMerged
-            placements={decor.placements}
-            cellSize={decor.cellSize ?? 32}
-            focusRef={playerPoseRef}
-            maxDistance={() => (streaming ? fogNow.current[1] : 200)}
-          />
+          <group ref={decorGroupRef}>
+            <KenneyMerged
+              placements={decor.placements}
+              cellSize={decor.cellSize ?? 32}
+              focusRef={playerPoseRef}
+              maxDistance={() => (streaming ? fogNow.current[1] : 200)}
+            />
+          </group>
         )}
 
         <primitive object={highlightObj} />
@@ -2198,8 +2233,8 @@ export function KloetzchenStage({
   const showEmote = useCallback((text: string) => onNoticeRef.current(text, 'info'), []);
   const gridRef = useRef<VoxelWorldGrid>(
     streaming
-      ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true, gen: genOfDoc(doc) })
-      : new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas, { gen: genOfDoc(doc) }),
+      ? new VoxelWorldGrid(doc.seed, voxelBoundsFor(genOfDoc(doc), true), doc.deltas, { streaming: true, gen: genOfDoc(doc) })
+      : new VoxelWorldGrid(doc.seed, voxelBoundsFor(genOfDoc(doc), false), doc.deltas, { gen: genOfDoc(doc) }),
   );
   const viewRadiusRef = useRef(STREAM_RADIUS);
   const onViewRadius = useCallback((radius: number) => {
@@ -2450,7 +2485,7 @@ export function KloetzchenStage({
   const gelaende = useMemo(
     () =>
       kenneyStil
-        ? new GelaendeDekor(doc.seed, genOfDoc(doc), streaming ? STREAMING_VOXEL_WORLD_BOUNDS : DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas)
+        ? new GelaendeDekor(doc.seed, genOfDoc(doc), voxelBoundsFor(genOfDoc(doc), streaming), doc.deltas)
         : null,
     // Die Änderungen des Dokuments kennt `gelaende` über `noteChanges`; nur Seed, Version und Modus bauen es neu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2603,7 +2638,7 @@ export function KloetzchenStage({
         setGelaendeRev((r) => r + 1);
       }
       if (streaming) {
-        gridRef.current = new VoxelWorldGrid(nextDoc.seed, STREAMING_VOXEL_WORLD_BOUNDS, nextDoc.deltas, {
+        gridRef.current = new VoxelWorldGrid(nextDoc.seed, voxelBoundsFor(genOfDoc(nextDoc), true), nextDoc.deltas, {
           streaming: true,
           gen: genOfDoc(nextDoc),
         });
@@ -2618,11 +2653,11 @@ export function KloetzchenStage({
         setChunkMeshes({});
         return;
       }
-      gridRef.current = new VoxelWorldGrid(nextDoc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, nextDoc.deltas, { gen: genOfDoc(nextDoc) });
+      gridRef.current = new VoxelWorldGrid(nextDoc.seed, voxelBoundsFor(genOfDoc(nextDoc), false), nextDoc.deltas, { gen: genOfDoc(nextDoc) });
       lightHashRef.current.clear();
       fluidHashRef.current.clear();
       fluidQueueRef.current.clear();
-      meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
+      meshChunkList(enumerateChunkCoords(gridRef.current.bounds));
     },
     [meshChunkList, streaming],
   );
@@ -2640,11 +2675,11 @@ export function KloetzchenStage({
       const farMoved = far.length !== st.far.length || far.some((c, i) => c[0] !== st.far[i]![0] || c[1] !== st.far[i]![1]);
       if (cx !== st.cx || cz !== st.cz || farMoved) {
         st.far = far;
-        st.farQueue = far.flatMap((c) => streamWanted(c[0], c[1], FAR_RADIUS));
+        st.farQueue = far.flatMap((c) => streamWanted(c[0], c[1], FAR_RADIUS, grid.bounds.maxCy));
         st.cx = cx;
         st.cz = cz;
         if (gelaendeRef.current) setGelaendeMitte({ cx, cz, r: viewRadiusRef.current });
-        st.queue = streamWanted(cx, cz, viewRadiusRef.current).filter((c) => !st.meshed.has(chunkKey(c)));
+        st.queue = streamWanted(cx, cz, viewRadiusRef.current, grid.bounds.maxCy).filter((c) => !st.meshed.has(chunkKey(c)));
         const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current) || far.some((f) => streamKeeps(c, f[0], f[1], FAR_RADIUS)));
         if (removed.length > 0) {
           for (const c of removed) {
@@ -2700,7 +2735,7 @@ export function KloetzchenStage({
   useEffect(() => {
     const pool = new VoxelMesherPool({ workerCount: 2 });
     poolRef.current = pool;
-    if (!streaming) meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
+    if (!streaming) meshChunkList(enumerateChunkCoords(gridRef.current.bounds));
     return () => {
       pool.dispose();
       poolRef.current = null;
@@ -2802,8 +2837,8 @@ export function KloetzchenStage({
       const actor = youIdRef.current;
       const ev: KloetzchenNetEvent =
         deltas.length === 1
-          ? { type: 'delta', delta: deltas[0]!, by: actor, requiresBuildRight: true, v: KLOETZCHEN_BLOCK_FORMAT }
-          : { type: 'bau', deltas, by: actor, v: KLOETZCHEN_BLOCK_FORMAT };
+          ? { type: 'delta', delta: deltas[0]!, by: actor, requiresBuildRight: true, v: blockFormatOf(docRef.current) }
+          : { type: 'bau', deltas, by: actor, v: blockFormatOf(docRef.current) };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
       return deltas;
@@ -3486,6 +3521,10 @@ export function KloetzchenStage({
         onYawBumpRef.current?.(dir * (Math.PI / 6));
       },
       rebuildFromDoc,
+      adoptWorld: (nextDoc) => {
+        rebuildFromDoc(nextDoc);
+        chunkFetchRef.current?.reset();
+      },
     };
     return () => {
       actionTriggerRef.current = null;
@@ -3522,7 +3561,7 @@ export function KloetzchenStage({
       stempelLastBauRef.current = now;
       meshAfterDeltas(dirtyAll, batch);
       chunkFetchRef.current?.noteLocal(batch);
-      const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: KLOETZCHEN_BLOCK_FORMAT };
+      const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: blockFormatOf(docRef.current) };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
     }
@@ -3615,6 +3654,7 @@ export function KloetzchenStage({
             onNoticeRef.current(KLOETZCHEN_NEWER_WORLD_NOTICE, 'warning');
             return false;
           }
+          if (isOutdatedForDoc(ev, docRef.current)) return false;
           return isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild);
         },
         snapshotProvider: () => snapshotFromKloetzchenDoc(docRef.current, kisteRef.current?.snapshotState()),
@@ -3752,6 +3792,8 @@ export function KloetzchenStage({
 
       const offSnapshot = transport.onSnapshot((_from, snap) => {
         if (!isValidKloetzchenSnapshot(snap)) return;
+        // Führt gerade ein älterer Stand den Raum, kennt er die tiefe Welt nicht (#2230): dann gilt der Stand des Servers.
+        if (latestRoomRef.current?.worldGen === 3 && snap.gen !== 3) return;
         const nextDoc = mergeKloetzchenSnapshot(docRef.current, snap);
         transport.setAllowBuild(nextDoc.allowGuestsBuild);
         onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
@@ -4212,6 +4254,12 @@ export interface KloetzchenWorldViewProps {
 
 /** Landschaften (3.F, #1847): neue Welten der Version 2 nur mit Schalter und nie auf einer festen Karte (Dorf). */
 const freshGenOf = (variant: KloetzchenVariant): 1 | 2 => (!terrainForSeed(variant.seed) && landschaftenEnabled() ? 2 : 1);
+/**
+ * Tiefe Welten (Version 3, #2230) entstehen nur neu, nur im Überlebensmodus-Schalter und nur mit Streaming. In einem Raum beginnt
+ * sie erst mit „Zurücksetzen“ der Raumleitung: vorher weiß niemand sicher, ob dort schon etwas gebaut steht.
+ */
+const newWorldGenOf = (variant: KloetzchenVariant): VoxelGeneratorVersion =>
+  freshGenOf(variant) === 2 && !variant.lobby && readSwitchValue(SURVIVAL_SWITCH_KEY, survivalEnabled) && readStoredSwitch(STREAMING_SWITCH_KEY, streamingEnabled) ? 3 : freshGenOf(variant);
 
 /** Form und Farbe des Werkzeugs in der Hand. */
 function toolHandSpec(key: ToolKey | GearKey): HeldToolSpec {
@@ -4296,7 +4344,7 @@ export function KloetzchenWorldView({
   // Im Überlebensmodus (#2230) kommen Mut und Hunger dazu (`KLOETZCHEN_HUD_UEBERLEBEN`, dieselben Tasten).
   const ignoreKeys = useMemo(() => ((variant.hud ?? KLOETZCHEN_HUD).bindings.some((b) => b.action === 'bag' && b.input === 'key:KeyE') ? ['KeyE'] : []), [variant]);
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
-    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, freshGenOf(variant)) : loadStoredKloetzchenDoc(variant, freshGenOf(variant)),
+    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, roomState?.room?.worldGen === 3 ? 3 : freshGenOf(variant)) : loadStoredKloetzchenDoc(variant, newWorldGenOf(variant)),
   );
   const kreislaufOn = useMemo(() => {
     // In der Lobby (Dorf) wird nicht geschürft oder gebastelt
@@ -4323,9 +4371,19 @@ export function KloetzchenWorldView({
   // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
   const bubblePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
   const bubble = variant.schutzblase === true && roomState?.room?.dorf === true && bubblePref;
-  const freshGen: 1 | 2 = useMemo(() => freshGenOf(variant), [variant]);
+  const freshGen = useMemo(() => newWorldGenOf(variant), [variant]);
   const docRef = useRef(doc);
   docRef.current = doc;
+
+  // Tiefe Welt im Raum (#2230): Der Server nennt sie im Raumstand; wer mit flachem Gelände angefangen hat, baut einmal um.
+  const roomDeep = Boolean(code) && roomState?.room?.worldGen === 3;
+  useEffect(() => {
+    if (!roomDeep || genOfDoc(docRef.current) === 3) return;
+    const next = { ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, 3), rev: docRef.current.rev };
+    actionTriggerRef.current?.adoptWorld(next);
+    docRef.current = next;
+    setDoc(next);
+  }, [roomDeep]);
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
   const shellRef = useRef<HTMLDivElement>(null);
@@ -4659,7 +4717,7 @@ export function KloetzchenWorldView({
   // Ortsanzeige (G4 #1969): ohne eigene Zonen (Klötzchenland) nennt sie den Ort in der Nähe, sonst das Gelände (Wiese, Wald, Wüste …).
   const docGen = genOfDoc(doc);
   const docSeedHash = useMemo(() => hashVoxelSeed(doc.seed), [doc.seed]);
-  const biomeName = !variant.zoneAt && docGen === 2 ? VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
+  const biomeName = !variant.zoneAt && docGen >= 2 ? VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
   // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
   // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
   const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);
@@ -4904,8 +4962,8 @@ export function KloetzchenWorldView({
     });
     if (!ok) return;
     const fresh = {
-      // Eine Welt behält beim Zurücksetzen ihre Version; mit Schalter wird sie zur Landschaft.
-      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, freshGen === 2 ? 2 : genOfDoc(docRef.current)),
+      // Eine Welt behält beim Zurücksetzen ihre Version; mit Schalter wird sie zur Landschaft bzw. zur tiefen Welt, nie wieder flacher.
+      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, Math.max(freshGen, genOfDoc(docRef.current)) as VoxelGeneratorVersion),
       rev: docRef.current.rev + 1,
       allowGuestsBuild: docRef.current.allowGuestsBuild,
     };
