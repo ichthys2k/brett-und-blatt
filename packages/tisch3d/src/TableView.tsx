@@ -8,12 +8,13 @@
  */
 import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureSpec, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Group } from 'three';
 import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
 import { FigureModel } from './figures/FigureModel';
 import { PetPiece, PieceWalkContext, type PieceWalkState } from './figures/PetPiece';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
+import { mergeStaticMeshes } from './merge';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot } from './tiles';
@@ -749,9 +750,21 @@ export interface TableViewProps {
   onReady?: () => void;
   /** „Begleiter am Tisch“ (#1583): Spielfigur je Platz; Steine mit `owner` zeigen dann das Passtier in 3D. */
   seatFigures?: readonly (FigureSpec | null | undefined)[];
+  /** Nur zuschauen (`SpectatorTable`): kein Hebel; Brettteile und Karten je Material zusammengefasst. */
+  passive?: boolean;
 }
 
-export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures }: TableViewProps) {
+/** Zusammengefasste unbewegte Teile; `version` ändert sich mit ihrem Inhalt. */
+function Merged({ version, children }: { version: string; children: ReactNode }) {
+  const group = useRef<Group>(null);
+  useLayoutEffect(() => (group.current ? mergeStaticMeshes(group.current) : undefined), [version]);
+  return <group ref={group}>{children}</group>;
+}
+
+/** Zonen, deren Netze sich nie von selbst bewegen. */
+const CARD_KINDS = new Set<Zone['kind']>(['hand', 'pile', 'stock', 'row', 'trick', 'seat-hand', 'chips']);
+
+export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false }: TableViewProps) {
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
   const [leverPulled, setLeverPulled] = useState(false);
@@ -1112,7 +1125,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     const active = litKeys.has(k) || pathKeys.has(k);
     return <CardMesh key={key} face={face} position={position} rotation={rotation} lit={litKeys.has(k)} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
   };
-  const cardZones = zones.flatMap((z) => {
+  const zoneNodes = (list: readonly Zone[]) => list.flatMap((z) => {
     switch (z.kind) {
       case 'hand': {
         const cards = spec.objects.filter(isCard).filter((o) => o.spot.zone === z.id).sort((a, b) => a.spot.at - b.spot.at);
@@ -1164,7 +1177,9 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
             {Array.from({ length: z.count }, (_, i) => {
               const open = cardsAt.get(spotKey({ zone: z.id, at: i }));
               const slot = seatHandSlot(i, z.count);
-              return renderCard({ zone: z.id, at: i }, open?.face ?? null, slot.position, slot.rotation, open?.id ?? `${z.id}-${i}`);
+              // Zuschauende sehen von allen Seiten auf den Tisch: fremde Hände liegen dort flach statt aufgestellt.
+              const position: Vec3 = passive ? [slot.position[0], 0.002 + i * 0.0006, slot.position[2]] : slot.position;
+              return renderCard({ zone: z.id, at: i }, open?.face ?? null, position, passive ? [0, 0, 0] : slot.rotation, open?.id ?? `${z.id}-${i}`);
             })}
           </group>,
         ];
@@ -1259,13 +1274,19 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         return [];
     }
   });
+  const frames = zones.map((z) => <ZoneFrame key={z.id} zone={z} />);
   return (
     <group>
-      {zones.map((z) => (
-        <ZoneFrame key={z.id} zone={z} />
-      ))}
+      {passive ? <Merged version={JSON.stringify(zones.filter((z) => z.kind === 'grid' || z.kind === 'points'))}>{frames}</Merged> : frames}
       {/* Karten (S4) */}
-      {cardZones}
+      {passive ? (
+        <>
+          <Merged version={JSON.stringify([zones.filter((z) => CARD_KINDS.has(z.kind)), spec.objects.filter(isCard), spec.seating])}>{zoneNodes(zones.filter((z) => CARD_KINDS.has(z.kind)))}</Merged>
+          {zoneNodes(zones.filter((z) => !CARD_KINDS.has(z.kind)))}
+        </>
+      ) : (
+        zoneNodes(zones)
+      )}
       {/* Steine auf Brett und Gestell */}
       {spec.objects.filter(isTile).map(renderTile)}
       {boardObjects.map((o, idx) => {
@@ -1294,7 +1315,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         />
       ))}
       {/* Vier in einer Reihe: Auslöse-Hebel am Partieende zum Leeren des Gestells (#1460) */}
-      {rack?.kind === 'rack' && spec.actions.length === 0 && rackDiscIds.length > 0 && (
+      {!passive && rack?.kind === 'rack' && spec.actions.length === 0 && rackDiscIds.length > 0 && (
         <RackLever
           x={(rack.cols * rack.cell) / 2 + 0.018}
           y={RACK_BASE + 0.025}

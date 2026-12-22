@@ -70,7 +70,9 @@ import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, readN
 import { HilfeFenster, NamenBehaelter, NamenSchicht, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
 import { panelLage } from './panelLage';
 import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
-import { ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
+import { ORTE, ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
+import { TISCH_HOEHE } from '../tischSitze';
+import { TischGaeste, type TischRunde } from './TischGaeste';
 import { stadtteilAt } from '../stadtteile';
 import { OrteZeichnung } from './Orte';
 import { WASSER_Y } from '../relief';
@@ -125,10 +127,20 @@ export interface MutschelbachWorldViewProps {
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
   /** Zustand eines Tischs zu einem Spiel (Platz nehmen, Runde eröffnen, Zuschauen) und die Aktion dazu. */
-  tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
-  onSitAtTable?: (gameId: string) => void;
-  /** Live-Ansicht einer laufenden Partie; sie erscheint im Panel, wenn der Status `watch` ist. */
-  tableLive?: (gameId: string) => ReactNode;
+  tableStatus?: (gameId: string, ortId?: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
+  onSitAtTable?: (gameId: string, ortId?: string) => void;
+  /** Zuschauen am Tisch (#2161): welche Runde an welchem Tisch liegt und wie der nächste Tisch aussieht. */
+  tables?: {
+    /** Spiel der Runde an diesem Tisch (sie behält ihr Spiel, auch wenn der Tisch täglich wechselt). */
+    game: (ortId: string) => string | null;
+    /** Besetzte Plätze je Tisch mit Runde. */
+    counts: Readonly<Record<string, number>>;
+    watched: TischRunde | null;
+    /** Der nächste Tisch in Sichtweite (null: keiner); nur ihn verbindet die Web-App. */
+    onNear: (ortId: string | null) => void;
+    /** Offene Runde desselben Spiels in einer anderen Stadt, wenn dieser Tisch frei ist. */
+    elsewhere?: (gameId: string, ortId: string) => { label: string; run: () => void } | null;
+  };
   /** Auskunft und Knöpfe zu Rathaus, Turniertafel, Schwarzem Brett, Spiegel und Laden. */
   placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
   onPlaceAction?: (placeId: string, actionId: string) => void;
@@ -176,6 +188,13 @@ function seedOf(id: string): number {
  * etwa 8) Zeichenaufrufe; gezeichnet werden trotzdem höchstens die nächsten `FREMDE_FIGUREN_MAX` im Umkreis `FREMDE_REICHWEITE`,
  * Begleiter nur bei den nächsten `FREMDE_BEGLEITER_MAX`. Die Auswahl wird zweimal je Sekunde neu getroffen.
  */
+/** Bis hierher (Meter) wird der nächste Tisch verbunden und in 3D gezeigt; erst weiter weg wieder getrennt. */
+const TISCH_NAH = 8;
+const TISCH_NAH_WEG = 10;
+/** Bis hierher sieht man an anderen Tischen Sitzende und eine flache Spielfläche (höchstens `TISCH_FERN_MAX` Tische). */
+const TISCH_FERN = 25;
+const TISCH_FERN_MAX = 3;
+const TISCHE: readonly Ort[] = ORTE.filter((o) => o.art === 'tisch');
 const FREMDE_FIGUREN_MAX = 40;
 const FREMDE_BEGLEITER_MAX = 24;
 const FREMDE_REICHWEITE = 120;
@@ -206,6 +225,10 @@ interface SceneProps {
   onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => void;
   /** VR-Sitzung (#2161): läuft sie, mit den Bausteinen zum Laufen aller Welten. */
   vr: VrSzene;
+  tables?: MutschelbachWorldViewProps['tables'];
+  /** Blick auf den Tisch: die Kamera kreist über diesem Tisch statt hinter der Figur. */
+  blickRef: RefObject<string | null>;
+  onBlickEnde: () => void;
 }
 
 interface VrSzene {
@@ -244,7 +267,13 @@ interface SozialLaufzeit {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde }: SceneProps) {
+  const tischNah = useRef<string | null>(null);
+  const tischAt = useRef(0);
+  const [fern, setFern] = useState<Readonly<Record<string, number>>>({});
+  const fernKennung = useRef('');
+  const tablesRef = useRef(tables);
+  tablesRef.current = tables;
   const nearId = useRef<string | null>(null);
   const districtId = useRef('');
   const tag = Math.floor(Date.now() / 86_400_000);
@@ -430,6 +459,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     }
     // Sitzen: Die Physikfigur bleibt neben der Bank stehen, gezeigt wird die Figur auf dem Platz. Loslaufen oder Springen steht auf.
     if (sitzRef.current && (len > 0.2 || sprungLatch.current)) onAufstehen();
+    if (blickRef.current && (len > 0.2 || sprungLatch.current)) onBlickEnde();
     const sitz = sitzRef.current;
     if (sitz) {
       s.pos = [sitz.x, welt.relief.y(sitz.x, sitz.z) + SITZ_HOEHE, sitz.z];
@@ -456,6 +486,26 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if ((near?.id ?? null) !== nearId.current) {
       nearId.current = near?.id ?? null;
       onNear(near);
+    }
+    if (tablesRef.current && performance.now() - tischAt.current > 400) {
+      tischAt.current = performance.now();
+      const nach = TISCHE.map((o) => ({ id: o.id, d: Math.hypot(o.x - s.pos[0], o.z - s.pos[2]) })).sort((a, b) => a.d - b.d);
+      const bisher = nach.find((t) => t.id === tischNah.current);
+      const erster = nach[0];
+      const nahId = xrSession !== null ? null : bisher && bisher.d < TISCH_NAH_WEG && !(erster && erster.d < bisher.d - 1.5) ? bisher.id : erster && erster.d < TISCH_NAH ? erster.id : null;
+      if (nahId !== tischNah.current) {
+        tischNah.current = nahId;
+        tablesRef.current.onNear(nahId);
+      }
+      const weit: Record<string, number> = {};
+      if (xrSession === null) {
+        for (const t of nach.filter((e) => e.d < TISCH_FERN && (tablesRef.current?.counts[e.id] ?? 0) > 0).slice(0, TISCH_FERN_MAX)) weit[t.id] = tablesRef.current.counts[t.id]!;
+      }
+      const kennung = JSON.stringify(weit);
+      if (kennung !== fernKennung.current) {
+        fernKennung.current = kennung;
+        setFern(weit);
+      }
     }
     if (performance.now() - bankAt.current > 200) {
       bankAt.current = performance.now();
@@ -495,7 +545,18 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       });
       camera.position.set(...kamera.position);
       camera.lookAt(...kamera.target);
-      if (kamera.hideFigure !== ichAnsicht) setIchAnsicht(kamera.hideFigure);
+      const tisch = blickRef.current ? ortMitId(blickRef.current) : null;
+      if (tisch) {
+        // Blick auf den Tisch: Umsehen dreht um das Brett, das Mausrad holt näher heran.
+        const hoch = Math.min(1.45, Math.max(0.55, s.pitch + 0.75));
+        const weg = 1.3 + Math.min(8, zoomRef.current) * 0.16;
+        const oben = welt.relief.y(tisch.x, tisch.z) + TISCH_HOEHE;
+        camera.position.set(tisch.x + Math.sin(s.yaw) * Math.cos(hoch) * weg, oben + Math.sin(hoch) * weg, tisch.z + Math.cos(s.yaw) * Math.cos(hoch) * weg);
+        camera.lookAt(tisch.x, oben, tisch.z);
+      }
+      // Die eigene Figur steht dann nicht im Bild.
+      const verdeckt = kamera.hideFigure || Boolean(tisch);
+      if (verdeckt !== ichAnsicht) setIchAnsicht(verdeckt);
       // In der Ich-Ansicht blickt die Figur dorthin, wohin man schaut.
       if (zoomRef.current === 0) pose.current.yaw = s.yaw + Math.PI;
     }
@@ -577,6 +638,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           }
           return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
+        {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} />}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
         <NamenSchicht namesRef={sozial.namesRef} poseOf={sozial.poseOf} ownPos={sozial.ownPos} partyRef={sozial.partyRef} show={sozial.namen} overlayRef={sozial.namenOverlay} />
@@ -590,7 +652,8 @@ interface PanelRueckrufe {
   onUsePortal?: MutschelbachWorldViewProps['onUsePortal'];
   tableStatus?: MutschelbachWorldViewProps['tableStatus'];
   onSitAtTable?: MutschelbachWorldViewProps['onSitAtTable'];
-  tableLive?: MutschelbachWorldViewProps['tableLive'];
+  tables?: MutschelbachWorldViewProps['tables'];
+  onBlick?: (ortId: string) => void;
   placeInfo?: MutschelbachWorldViewProps['placeInfo'];
   onPlaceAction?: MutschelbachWorldViewProps['onPlaceAction'];
   onOpenGame?: MutschelbachWorldViewProps['onOpenGame'];
@@ -600,8 +663,8 @@ interface PanelModell {
   titel: string;
   untertitel?: string;
   text?: string;
-  live?: ReactNode;
-  buttons: { label: string; run: () => void }[];
+  /** `bleibt`: die Aktion bleibt in der Welt. */
+  buttons: { label: string; run: () => void; bleibt?: boolean }[];
 }
 
 const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Runde eröffnen', watch: 'Zuschauen' } as const;
@@ -609,20 +672,23 @@ const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Runde eröffnen', watch: 'Zusc
 /** Was das Panel in der Nähe eines Ortes zeigt: Name, Text und Knöpfe; der erste Knopf gehört zu E und Controller A. */
 export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
   if (o.art === 'tisch') {
-    const gameId = tischSpiel(o);
+    const gameId = r.tables?.game(o.id) ?? tischSpiel(o);
     const spiel = TISCH_SPIELE.find((s) => s.id === gameId);
     const titel = spiel?.name ?? o.name;
     const untertitel = `${o.name}${spiel ? ` (${spiel.min === spiel.max ? `${spiel.min} Spieler` : `${spiel.min}–${spiel.max} Spieler`})` : ''}`;
-    const status = r.tableStatus?.(gameId) ?? null;
+    const status = r.tableStatus?.(gameId, o.id) ?? null;
     if (!r.tableStatus || !status) {
       return { titel, untertitel, buttons: r.onOpenGame ? [{ label: 'Spielen', run: () => r.onOpenGame?.(gameId, 'local') }] : [] };
     }
+    const sitzen = { label: TISCH_KNOPF[status.action], run: () => r.onSitAtTable?.(gameId, o.id) };
+    const schauen = r.tables?.watched?.ortId === o.id ? [{ label: 'Auf den Tisch schauen', run: () => r.onBlick?.(o.id), bleibt: true }] : [];
+    const anderswo = status.action === 'new' ? r.tables?.elsewhere?.(gameId, o.id) : null;
     return {
       titel,
       untertitel,
       text: status.text,
-      live: status.action === 'watch' ? r.tableLive?.(gameId) : undefined,
-      buttons: [{ label: TISCH_KNOPF[status.action], run: () => r.onSitAtTable?.(gameId) }],
+      // Läuft eine Partie, kommt zuerst der Blick aufs Brett (E, Controller A), dann der Weg zur Partie.
+      buttons: status.action === 'watch' ? [...schauen, { ...sitzen, label: schauen.length > 0 ? 'Zur Partie' : sitzen.label }] : [sitzen, ...schauen, ...(anderswo ? [anderswo] : [])],
     };
   }
   if (o.art === 'portal') {
@@ -638,7 +704,7 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(stageRef);
@@ -667,13 +733,25 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     setSitzt(true);
     setBank(null);
   };
+  const [blick, setBlick] = useState<string | null>(null);
+  const blickRef = useRef<string | null>(null);
+  blickRef.current = blick;
+  const blickEnde = useCallback(() => setBlick(null), []);
+  // Trennt die Web-App die Runde (weggegangen, Partie weg), endet auch der Blick.
+  const gezeigt = tables?.watched?.ortId ?? null;
+  useEffect(() => {
+    setBlick((b) => (b && b !== gezeigt ? null : b));
+  }, [gezeigt]);
   // Bank geht vor nichts: Orte (Tische, Portale) haben Vorrang, sitzend gibt es nur „Aufstehen“.
   const bankPanel: PanelModell | null = sitzt
     ? { titel: 'Bank', buttons: [{ label: 'Aufstehen', run: aufstehen }] }
     : !near && bank
       ? { titel: 'Bank', buttons: [{ label: 'Hinsetzen', run: () => hinsetzen(bank) }] }
       : null;
-  const panel = bankPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, onOpenGame }) : null);
+  const blickPanel: PanelModell | null = blick
+    ? { titel: 'Blick auf den Tisch', text: 'Umsehen dreht um das Brett, das Mausrad holt näher heran.', buttons: [{ label: 'Zurück', run: blickEnde, bleibt: true }] }
+    : null;
+  const panel = blickPanel ?? bankPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : null);
   // --- VR (#2161): Knopf im Weltmenü, Laufen wie in den anderen Welten, HUD-Tafeln nur in der Sitzung. ---
   const vrStore = useMemo<WorldVrStore>(() => createWorldVrStore(), []);
   const vrSupported = useWorldVrSupported();
@@ -705,7 +783,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (overlayRef.current) return;
     const knopf = panel?.buttons[0];
     // Hinsetzen und Aufstehen bleiben in der Welt, alles andere öffnet Seiten und beendet darum die VR-Sitzung.
-    if (knopf) (bankPanel ? knopf.run : () => nachVr(knopf.run))();
+    if (knopf) (bankPanel || knopf.bleibt ? knopf.run : () => nachVr(knopf.run))();
   };
   useKey.current = act;
   // Öffnet die Web-App von sich aus ein Fenster, wäre es in der Brille unsichtbar.
@@ -1132,6 +1210,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           warpRef={warpRef}
           onMap={onMap}
           sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, namen, partyRef, namesRef, namenOverlay, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
+          {...(tables ? { tables } : {})}
+          blickRef={blickRef}
+          onBlickEnde={blickEnde}
           vr={{ presenting: vrPresenting, walk: vrWalk, turn: vrLoco.turn, vignette: vrLoco.vignette, comfort: vrComfort, triggerSperre }}
         />
         {vrSupported && (
@@ -1205,7 +1286,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           <div style={{ font: '700 17px system-ui' }}>{panel.titel}</div>
           {panel.untertitel && <div style={{ opacity: 0.75, fontSize: 13 }}>{panel.untertitel}</div>}
           {panel.text && <div style={{ marginTop: 6 }}>{panel.text}</div>}
-          {panel.live && <div className="mutschelbach-live" style={{ marginTop: 8 }}>{panel.live}</div>}
           {panel.buttons.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
               {panel.buttons.map((bt, i) => (

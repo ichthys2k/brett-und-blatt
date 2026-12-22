@@ -20,3 +20,9 @@ export function loadTable(gameId: string): Promise<TableOf | null> {
   const load = BY_ID.get(gameId);
   return load ? load() : Promise.resolve(null);
 }
+
+/** Für Zuschauertische in Welten: jedes Spiel mit `tisch.ts`, auch Schach. */
+export function loadSpectatorTable(gameId: string): Promise<TableOf | null> {
+  const path = Object.keys(LOADERS).find((p) => idOf(p) === gameId);
+  return path ? LOADERS[path]!() : Promise.resolve(null);
+}

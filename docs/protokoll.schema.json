@@ -1552,6 +1552,50 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "tableRound"
+            },
+            "ort": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "gameId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "ort",
+            "code",
+            "gameId"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "tableRound"
+            },
+            "ort": {
+              "type": "string"
+            },
+            "code": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "type",
+            "ort",
+            "code"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "world"
             },
             "on": {
@@ -2684,6 +2728,25 @@
             }
           },
           "description": "Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen)."
+        },
+        "tables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "gameId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "gameId"
+            ]
+          },
+          "description": "Nur Klassenstadt: laufende Runden je Tisch (Ort-Kennung → Raumcode und Spiel); fehlt, wenn keine gemeldet ist."
         },
         "dorf": {
           "type": "boolean",

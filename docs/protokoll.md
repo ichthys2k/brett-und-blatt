@@ -203,6 +203,12 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 - Bricht die Verbindung ab, bleibt der Platz frei. Nach 20 Sekunden gilt er als abwesend; bei Zeitablauf zieht ein Bot. Mit demselben `token` neu verbinden und `hello` schicken.
 - Räume ohne Verbindung werden nach 24 Stunden gelöscht, Fernpartien nach 30 Tagen.
 
+## Runde am Tisch (Mutschelbach)
+
+- **Öffentliche Stadt:** `POST /rooms` mit `{ "table": true, "tableAt": { "stadt": 2, "ort": "tisch-brett-1" } }` legt eine Tischrunde an, die zu diesem Tisch gehört. `stadt` ist die Nummer der Instanz (1 bis 7), `ort` passt auf `^tisch-[a-z]+-\d$`. Ohne `table: true` oder mit ungültigen Werten wird `tableAt` übergangen. Der Eintrag in der offenen Liste (`/rooms/open`) trägt dann `table`.
+- **Klassenstadt:** Tischrunden sind private Räume und stehen nie in der offenen Liste. Ein angemeldetes Mitglied meldet sie im Raum der Klassenstadt mit `{ "type": "tableRound", "ort": "tisch-brett-1", "code": "…", "gameId": "chess" }` und räumt den Tisch mit `"code": null` (ohne `gameId`). Alle bekommen `RoomMessage.tables` (`ort` → `{ code, gameId }`), höchstens 16 Tische. In anderen Räumen und von Tisch-Bildschirmen wird die Nachricht abgelehnt.
+- **Zuschauen:** als Tisch-Bildschirm (`display`). Öffentliche Tischrunden lassen 64 zu, alle anderen Räume 3.
+
 ## Vorlage: der Text-Client
 
 [`apps/cli`](../apps/cli/src) ist ein vollständiger Client in gut 500 Zeilen Node ohne Abhängigkeiten und ohne Code aus den Spielmodulen (#336). Er kennt keine einzige Spielregel und spielt trotzdem jedes Spiel: Er zeigt die Sicht als gekürztes JSON, die erlaubten Züge als nummerierte Liste mit den Zugtexten und schickt den gewählten Eintrag zurück.
@@ -264,3 +270,4 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 
 Der Server-Code steht unter AGPL-3.0. Ein eigener Client, der nur über dieses Protokoll mit dem Server spricht und keinen Code aus diesem Repo übernimmt, ist davon nicht betroffen und kann unter jeder Lizenz stehen. Wer Code aus dem Repo übernimmt, etwa `packages/online` oder die Spielmodule, muss die AGPL-3.0 einhalten.
 | 5.12.2026 | 1 | Bremse je Anschluss (#321): `GET /rooms/<Code>` braucht `Origin` oder `?client=`; vertippte Raumcodes und neue Räume zählen, darüber `429` mit `Retry-After` |
+| 22.12.2026 | 2 | Runde am Tisch: `POST /rooms` mit `tableAt`, Feld `table` im Eintrag der offenen Liste, Nachricht `tableRound` und Feld `RoomMessage.tables` (Klassenstadt); öffentliche Tischrunden lassen 64 statt 8 Tisch-Bildschirme zu |

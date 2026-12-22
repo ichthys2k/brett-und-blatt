@@ -18,5 +18,5 @@ export function table(view: WhoState, moves: readonly WhoMove[], seat: number | 
   });
   const { zone, actions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m));
   if (zone) zones.push(zone);
-  return { zones, objects, actions, seating: { count: view.seats, me: seat }, hint: seat !== null && !view.solved[seat] ? 'Dein Begriff ist verdeckt – frag dich heran' : 'Du hast deinen Begriff erraten' };
+  return { zones, objects, actions, seating: { count: view.seats, me: seat }, ...(seat === null ? {} : { hint: view.solved[seat] ? 'Du hast deinen Begriff erraten' : 'Dein Begriff ist verdeckt – frag dich heran' }) };
 }

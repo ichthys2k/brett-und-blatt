@@ -1,6 +1,6 @@
 import type { OpenRoomListing } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
-import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../src/lib/dorfTische';
+import { boardEntries, pickOpenRoom, pickRunningRoom, pickTableRoom, roomsAtTable, tableStatus } from '../src/lib/dorfTische';
 
 let n = 0;
 function room(over: Partial<OpenRoomListing>): OpenRoomListing {
@@ -31,6 +31,26 @@ describe('Dorftische als Räume (D2 #1896)', () => {
     expect(tableStatus([open], 'chess')).toMatchObject({ action: 'join', code: open.code, text: '1 von 2 Plätzen belegt, ein Platz frei' });
     const run = room({ running: true, filledSeats: 2 });
     expect(tableStatus([run], 'chess')).toMatchObject({ action: 'watch', code: run.code });
+  });
+
+  it('ordnet Runden genau ihrem Tisch zu', () => {
+    const at = { stadt: 2, ort: 'tisch-brett-1' };
+    const elsewhere = room({ table: { stadt: 3, ort: 'tisch-brett-1' } });
+    const neighbour = room({ table: { stadt: 2, ort: 'tisch-brett-2' } });
+    const loose = room({});
+    const running = room({ table: at, running: true, filledSeats: 2 });
+    const thin = room({ table: at, filledSeats: 1, totalSeats: 4 });
+    const fuller = room({ table: at, filledSeats: 2, totalSeats: 4 });
+    const all = [elsewhere, neighbour, loose, running, thin, fuller];
+    expect(roomsAtTable(all, at).map((r) => r.code)).toEqual([running.code, thin.code, fuller.code]);
+    expect(pickTableRoom(all, at)?.code).toBe(fuller.code);
+    expect(pickTableRoom([running, elsewhere], at)?.code).toBe(running.code);
+    expect(pickTableRoom([elsewhere, neighbour, loose], at)).toBeNull();
+    expect(tableStatus(all, 'chess', 2, 2, at)).toMatchObject({ action: 'join', code: fuller.code });
+    expect(tableStatus([elsewhere, loose], 'chess', 2, 2, at)).toMatchObject({ action: 'new', code: null });
+    expect(tableStatus([running, loose], 'chess', 2, 2, at)).toMatchObject({ action: 'watch', code: running.code });
+    // Ohne Tisch (Dorf) zählt weiter jede Runde des Spiels.
+    expect(tableStatus([elsewhere], 'chess')).toMatchObject({ action: 'join', code: elsewhere.code });
   });
 
   it('listet das Schwarze Brett: wartende vor laufenden, nur Tischspiele, begrenzt', () => {

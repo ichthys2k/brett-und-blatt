@@ -1,4 +1,4 @@
-import type { OpenRoomListing } from '@brett-und-blatt/online';
+import type { OpenRoomListing, TableSeat } from '@brett-und-blatt/online';
 // Reine Dateien ohne Abhängigkeiten: die Web-App führt die Welten nicht als Paket, sondern findet sie über eine Glob-Suche.
 import { TISCH_SPIELE, type TischSpiel } from '../../../../packages/worlds/dorf/src/tische';
 
@@ -27,6 +27,18 @@ export function pickRunningRoom(rooms: readonly OpenRoomListing[], gameId: strin
   return running[0] ?? null;
 }
 
+/** Alle Runden genau dieses Tisches (Stadt und Ort) laut Verzeichnis. */
+export function roomsAtTable(rooms: readonly OpenRoomListing[], at: TableSeat): OpenRoomListing[] {
+  return rooms.filter((r) => isTableRoom(r) && r.table?.stadt === at.stadt && r.table.ort === at.ort);
+}
+
+/** Die Runde dieses Tisches: eine offene vor einer laufenden, die vollste zuerst (dann die älteste). */
+export function pickTableRoom(rooms: readonly OpenRoomListing[], at: TableSeat): OpenRoomListing | null {
+  const here = roomsAtTable(rooms, at).filter((r) => r.running || r.filledSeats < r.totalSeats);
+  here.sort((a, b) => Number(a.running === true) - Number(b.running === true) || b.filledSeats - a.filledSeats || a.createdAt - b.createdAt);
+  return here[0] ?? null;
+}
+
 export interface TableStatus {
   /** Kurzzeile für die Anzeige am Tisch, z. B. „1 von 2 Plätzen belegt, wartet auf Mitspielende“. */
   text: string;
@@ -35,8 +47,12 @@ export interface TableStatus {
   code: string | null;
 }
 
-/** Zustand eines Tischs aus dem Verzeichnis. Ohne Verzeichnis (offline) bleibt nur „neue Runde“. */
-export function tableStatus(rooms: readonly OpenRoomListing[] | null, gameId: string, min = 2, max = min): TableStatus {
+/**
+ * Zustand eines Tischs aus dem Verzeichnis. Ohne Verzeichnis (offline) bleibt nur „neue Runde“. Mit `at` zählt nur die
+ * Runde genau dieses Tisches (Mutschelbach), ohne jede Runde des Spiels (Dorf).
+ */
+export function tableStatus(all: readonly OpenRoomListing[] | null, gameId: string, min = 2, max = min, at?: TableSeat): TableStatus {
+  const rooms = all && at ? roomsAtTable(all, at) : all;
   const open = rooms ? pickOpenRoom(rooms, gameId) : null;
   if (open) {
     const free = open.totalSeats - open.filledSeats;
