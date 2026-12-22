@@ -69,6 +69,11 @@ export const FEATURES = {
     detail: 'In privaten Räumen mit Raumcode (Klötzchenland, Rumpelpfad u. a.) kann die Raumleitung Sprache erlauben: Stimmen laufen direkt zwischen den Geräten, nur im Nahbereich der Figuren, per Tastendruck zum Sprechen, ohne Aufzeichnung. Unter 14 nur mit Elternschalter am Gerät. Nie in öffentlichen Welten und im Dorf. Datenschutztext: Freigabe ausstehend.',
     issues: [1873, 1865],
   },
+  'klassenstadt-freitext': {
+    label: 'Freitext im Klassenchat der Klassenstadt',
+    detail: 'Mitglieder einer Klasse schreiben in ihrer geschlossenen Klassenstadt kurze Texte (höchstens 140 Zeichen, geprüft auf Links, Kontaktdaten und grobe Schimpfwörter, ohne Direktnachrichten). Der Verlauf liegt nur im Speicher des Raums und verschwindet nach 24 Stunden; Melden und Ausblenden wie im Klassenchat. Datenschutz-Folgenabschätzung: Freigabe ausstehend (#1874).',
+    issues: [1874],
+  },
   'stillarbeit-mikrofon': {
     label: 'Mikrofon für die Stillarbeits-Tiere',
     detail: 'Der Browser misst im Klassenraum die Lautstärke (nur den Pegel, nichts wird aufgenommen, gespeichert oder gesendet); Tiere kommen auf die Wiese, solange es leise ist. Ohne Schalter gibt es nur den Handmodus (Lehrkraft tippt „leise“ oder „laut“). Datenschutztext: Freigabe ausstehend.',

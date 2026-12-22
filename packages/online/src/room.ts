@@ -31,6 +31,7 @@ import {
 import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { parseRoomCode } from './codes';
 import { DORF_CAPACITY } from './dorf';
+import { CHAT_TEXT_KEEP_MS, checkChatText } from './chatFilter';
 import { CHAT_HISTORY_MAX, chatEventValid, chatTake, pushChatEntry, type ClassChatEntry } from './chatBlocks';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
@@ -395,6 +396,11 @@ export interface RoomDeps {
    * `false`: aus (lieber zu wenig als zu viel). Räume ohne Welt (Partien) sind davon nicht betroffen.
    */
   worldVoice?: boolean;
+  /**
+   * Freitext im Klassenchat (Schalter `klassenstadt-freitext`): nur bei `true` und nur in der Klassenstadt. Fehlt oder `false`: aus,
+   * nur die festen Bausteine.
+   */
+  chatFreitext?: boolean;
 
   /**
    * Welt-Räume (WA-I1): Der Adapter speichert die Chunk-Abbilder selbst, getrennt vom Schnappschuss
@@ -2597,7 +2603,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -3330,15 +3336,26 @@ export class Room {
   private handleClassChat(member: Member, message: Extract<ClientMessage, { type: 'worldEvent' }>, limits: { chat?: number[] }, now: number): void {
     if (this.quiet && member.id !== this.hostId) return;
     if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
-    let ev: { id?: unknown; sym?: unknown } | undefined;
+    let ev: { id?: unknown; sym?: unknown; txt?: unknown } | undefined;
     try {
       ev = (JSON.parse(message.payload) as { p?: typeof ev }).p;
     } catch {
       return;
     }
-    if (!ev || typeof ev.id !== 'string') return;
-    if (!chatTake((limits.chat ??= []), now)) return;
-    const entry: ClassChatEntry = { from: member.id, name: member.name, id: ev.id, ...(typeof ev.sym === 'string' ? { sym: ev.sym } : {}), at: now };
+    if (!ev) return;
+    let entry: ClassChatEntry;
+    if (ev.txt !== undefined) {
+      // Freitext: nur mit Schalter und nur in der Klassenstadt; Prüfung (Länge, Links, Kontaktdaten, Schimpfwörter) hier, nicht beim Absender.
+      if (this.deps.chatFreitext !== true) return;
+      const checked = checkChatText(ev.txt);
+      if (!checked.ok) return;
+      if (!chatTake((limits.chat ??= []), now)) return;
+      entry = { from: member.id, name: member.name, id: '', txt: checked.text, at: now };
+    } else {
+      if (typeof ev.id !== 'string') return;
+      if (!chatTake((limits.chat ??= []), now)) return;
+      entry = { from: member.id, name: member.name, id: ev.id, ...(typeof ev.sym === 'string' ? { sym: ev.sym } : {}), at: now };
+    }
     pushChatEntry(this.classChatLog, entry);
     for (const other of this.members.values()) {
       for (const connection of other.connections) {
@@ -3351,7 +3368,7 @@ export class Room {
   private sendClassChatHistory(connectionId: string): void {
     if (!this.classChatAllowed || this.classChatLog.length === 0) return;
     const now = this.deps.now();
-    const entries = this.classChatLog.filter((e) => this.tavernReports.hiddenUntil(e.from, now) === null).slice(-CHAT_HISTORY_MAX);
+    const entries = this.classChatLog.filter((e) => this.tavernReports.hiddenUntil(e.from, now) === null && (e.txt === undefined || now - e.at < CHAT_TEXT_KEEP_MS)).slice(-CHAT_HISTORY_MAX);
     if (entries.length > 0) this.deps.send(connectionId, { type: 'classChat', entries, history: true });
   }
 

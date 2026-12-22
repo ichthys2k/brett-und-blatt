@@ -2151,10 +2151,12 @@ export class GameRoom extends DurableObject<Env> {
    */
   async openKlassenstadt(code: string, classCode: string): Promise<'ok' | 'taken'> {
     if (this.room) return this.klassenCode === classCode ? 'ok' : 'taken';
+    this.klassenCode = classCode;
     const room = new Room(code, this.deps(), false);
     room.makeWorld();
+    // Sprache von Anfang an erlaubt (private Gruppe); wirksam nur mit Schalter `weltsprache`, unter 14 mit Elternschalter am Gerät.
+    room.allowVoice();
     this.room = room;
-    this.klassenCode = classCode;
     await this.ctx.storage.put('klasse', classCode);
     await this.persist();
     return 'ok';
@@ -2389,7 +2391,10 @@ export class GameRoom extends DurableObject<Env> {
       // Tauschfenster unter Freunden (#2041) nur mit Freigabe; Produktion: aus.
       worldTrade: featureOn(this.env, 'welten-tausch'),
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
-      worldVoice: featureOn(this.env, 'weltsprache'),
+      // In der Klassenstadt gilt der Schalter auch über die Testliste der Klasse.
+      worldVoice: featureOn(this.env, 'weltsprache', this.klassenCode ?? undefined),
+      // Freitext im Klassenchat der Klassenstadt (#1874): nur dort, nur mit Freigabe; Produktion: aus.
+      chatFreitext: this.klassenCode !== null && featureOn(this.env, 'klassenstadt-freitext', this.klassenCode),
       worldChunksApart: true,
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {

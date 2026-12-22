@@ -572,10 +572,25 @@
   font-size: 0.72rem;
 }
 .kzl-chat-leer,
+.kzl-chat-hinweis,
 .kzl-chat-ruhe {
   margin: 0;
   color: #5a6670;
   font-size: 0.85rem;
+}
+.kzl-chat-eingabe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.kzl-chat-feld {
+  flex: 1 1 10rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  font: inherit;
+}
+.kzl-chat-eingabe > p {
+  flex-basis: 100%;
 }
 .kzl-chat-symbole,
 .kzl-chat-gruppen,
