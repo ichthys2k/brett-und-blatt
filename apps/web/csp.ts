@@ -50,6 +50,8 @@ export function csp(): Plugin {
       const lines = [
         '/*',
         `  Content-Security-Policy: ${buildPolicy()}`,
+        // Wie bei GitHub Pages: Erweiterung, Widget und VR-App dürfen Dateien holen.
+        '  Access-Control-Allow-Origin: *',
         '  X-Content-Type-Options: nosniff',
         '  Referrer-Policy: strict-origin-when-cross-origin',
         '  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',

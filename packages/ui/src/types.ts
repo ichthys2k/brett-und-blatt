@@ -15,6 +15,8 @@ export interface BoardProps<V, M> {
   hint: M | null;
   /** Uhr des Platzes am Zug, wenn die Partie eine Zeitvorgabe hat. */
   clock?: ClockReading | null;
+  /** Bis wann die Spielleitung wartet (`Date.now()`-Zeit), bei Spielen mit `publicSystemTimer`; sonst null. */
+  systemDueAt?: number | null;
   /** Aus wessen Sicht gezeigt wird (bei Handkarten: wessen Hand offen liegt). */
   viewer: SeatId | 'spectator';
   /** Namen der Plätze, z. B. für Spielfelder mit mehreren Mitspielern. */

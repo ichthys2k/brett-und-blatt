@@ -70,6 +70,7 @@
     "@brett-und-blatt/game-skat": "workspace:*",
     "@brett-und-blatt/game-speed": "workspace:*",
     "@brett-und-blatt/game-symbol-match": "workspace:*",
+    "@brett-und-blatt/game-tafelrunde": "workspace:*",
     "@brett-und-blatt/game-target-number": "workspace:*",
     "@brett-und-blatt/game-team-relay": "workspace:*",
     "@brett-und-blatt/game-ten-stages": "workspace:*",

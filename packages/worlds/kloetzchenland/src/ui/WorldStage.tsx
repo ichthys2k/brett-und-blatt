@@ -460,6 +460,8 @@ export interface KloetzchenRoomInfo {
   room: RoomMessage | null;
   /** Klassenchat (#1865): Verlauf vom Server, nur in geschlossenen Welt-Räumen. */
   classChat?: readonly ClassChatEntry[];
+  /** Klassenstadt: dieses Gerät gehört einer Klassenleitung (vom Server geprüft); sie darf auch bei „Ruhe bitte“ schreiben. */
+  classLead?: boolean;
 }
 
 export interface KloetzchenRoomConnection {
@@ -4009,7 +4011,7 @@ export function KloetzchenWorldView({
   const [social, setSocial] = useState<SocialView>(null);
   const [calmOwn, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
   // „Ruhe bitte“ der Leitung im Klassendorf (D5 #1906): wirkt wie der Ruhemodus, solange der Raum es meldet; der eigene Wert bleibt unberührt.
-  const calm = calmOwn || roomState?.room?.klassendorf?.quiet === true;
+  const calm = calmOwn || roomState?.room?.klassendorf?.quiet === true || roomState?.room?.klassenstadt?.quiet === true;
   // Klassenchat (#1865): nur in geschlossenen Räumen mit Raumcode, nie in öffentlichen Räumen, Taverne oder Dorf.
   const classChatOn = !!code && roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true;
   // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
@@ -5858,10 +5860,12 @@ export function KloetzchenWorldView({
             <KlassenChat
               entries={roomState?.classChat ?? []}
               own={roomState?.you ?? null}
-              isHost={roomState?.room?.hostId === roomState?.you}
-              quiet={roomState?.room?.klassendorf?.quiet === true}
+              isHost={roomState?.room?.hostId === roomState?.you || roomState?.classLead === true}
+              quiet={roomState?.room?.klassendorf?.quiet === true || roomState?.room?.klassenstadt?.quiet === true}
               hidden={hiddenPeople}
               onSend={(id, sym) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id, ...(sym ? { sym } : {}), by: roomState?.you ?? '' } }) })}
+              freitext={roomState?.room?.freitext === true}
+              onSendText={(txt) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', txt, by: roomState?.you ?? '' } }) })}
             />
           )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} grab={grabOn ? grab : undefined} own={roomState?.you ?? null} />}

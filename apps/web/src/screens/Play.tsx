@@ -443,6 +443,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     if (seat === undefined) status = '';
     // Geteilter Bildschirm (z. B. Kartenblitz): mehrere Menschen am Gerät handeln zugleich.
     else if (!online && current.filter((s) => humans.includes(s)).length > 1) status = t('play.together');
+    // Gleichzeitige Züge (z. B. Tafelrunde): Wer selbst noch handeln darf, ist dran, auch wenn ein anderer Platz vorn steht.
+    else if (online && online.yourSeat !== null && current.includes(online.yourSeat)) status = t('play.yourTurn');
     else if (session.isThinking(seat)) status = t('play.thinking', { name });
     else if (online ? seat === online.yourSeat : humans.length === 1 && seat === humans[0]) status = t('play.yourTurn');
     else status = t('play.turnOf', { name });
@@ -1167,6 +1169,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           }}
           events={eventsRef.current}
           clock={session.timed && current[0] !== undefined ? session.clock(current[0]) : null}
+          systemDueAt={session.systemDueAt?.() ?? null}
           activeSeat={current[0] ?? null}
           hint={hint}
           viewer={viewer}

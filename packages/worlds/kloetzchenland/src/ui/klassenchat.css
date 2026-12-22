@@ -1,0 +1,129 @@
+/* Knöpfe des Klassenchats (gleich wie `.kzl-btn` in Klötzchenland; hier eigen, damit der Chat auch in anderen Welten ohne dieses Stylesheet aussieht) */
+.kzl-chat .kzl-btn,
+.kzl-chat-auf.kzl-btn {
+  appearance: none;
+  border: 1px solid #b8ab94;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #26313a;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 9px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.kzl-chat .kzl-btn:hover,
+.kzl-chat-auf.kzl-btn:hover {
+  background: #f3ecdd;
+}
+.kzl-chat .kzl-btn[aria-pressed='true'] {
+  background: #2f6c3d;
+  border-color: #214e2c;
+  color: #ffffff;
+}
+
+/* Klassenchat aus festen Bausteinen (#1865): kleines, einklappbares Fenster am linken Rand */
+.kzl-chat-auf {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 5.5rem;
+  z-index: 7;
+  min-height: 44px;
+}
+.kzl-chat {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 5.5rem;
+  z-index: 9; /* über den HUD-Knöpfen (z-index 8), sonst liegt „Sagen …“ über dem offenen Chat */
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: min(92vw, 22rem);
+  max-height: min(60vh, 28rem);
+  overflow-y: auto;
+  padding: 0.5rem;
+  border: 2px solid #1b2631;
+  border-radius: 0.9rem;
+  background: #fffdf5;
+  color: #1b2631;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.kzl-chat-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.kzl-chat-titel {
+  margin: 0;
+  font-size: 1rem;
+}
+.kzl-chat-knopf {
+  min-height: 44px;
+  min-width: 44px;
+}
+.kzl-chat-knopf[aria-pressed='true'] {
+  background: #1b2631;
+  color: #fffdf5;
+}
+.kzl-chat-verlauf {
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem;
+  min-height: 6rem;
+  max-height: 11rem;
+  overflow-y: auto;
+  border: 1px solid #b8ab94;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+.kzl-chat-zeile {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0;
+  font-size: 0.85rem;
+}
+.kzl-chat-name {
+  font-weight: 700;
+}
+.kzl-chat-eigen .kzl-chat-name {
+  color: #2b6a3d;
+}
+.kzl-chat-symbol {
+  vertical-align: middle;
+}
+.kzl-chat-zeit {
+  color: #5a6670;
+  font-size: 0.72rem;
+}
+.kzl-chat-leer,
+.kzl-chat-hinweis,
+.kzl-chat-ruhe {
+  margin: 0;
+  color: #5a6670;
+  font-size: 0.85rem;
+}
+.kzl-chat-eingabe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.kzl-chat-feld {
+  flex: 1 1 10rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  font: inherit;
+}
+.kzl-chat-eingabe > p {
+  flex-basis: 100%;
+}
+.kzl-chat-symbole,
+.kzl-chat-gruppen,
+.kzl-chat-bausteine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+

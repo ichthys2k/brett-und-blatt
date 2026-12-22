@@ -87,6 +87,23 @@ const P: Readonly<Record<string, string>> = {
   laterne: '<path d="M9 7h6l2 10H7zM8 20h8M9 17l-1 3M15 17l1 3M10 7a2 3 0 0 1 4 0M12 4V2.5"/><path d="M12 10c1.5 1.8 1.5 4 0 4s-1.5-2.2 0-4z"/>',
   schlitten: '<path d="M4 10h13v3H4zM6 13v4M15 13v4"/><path d="M3 18h14c3 0 4-2 4-4s-2-3-3-1.5"/>',
   karo: '<path d="M12 3l8 9-8 9-8-9z"/><path d="M12 8l3.5 4-3.5 4-3.5-4z"/>',
+  /** Welt-Editor (22.12.2026): Auswahl bearbeiten, Menü, Teilen. */
+  hoeher: '<path d="M12 20V6M6 12l6-6 6 6"/><path d="M5 21h14"/>',
+  tiefer: '<path d="M12 4v14M6 12l6 6 6-6"/><path d="M5 3h14"/>',
+  groesser: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8v6M8 11h6"/>',
+  kleiner: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8 11h6"/>',
+  dach: '<path d="M2.5 15L12 6l9.5 9"/><path d="M5.5 12.500L12 6.500l6.500 6"/>',
+  entgruppieren: '<circle cx="7" cy="9" r="2.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 2-5 4-5M17 14c2 0 4 2 4 5M10 20l4-4"/>',
+  original: '<path d="M4 12a8 8 0 1 0 2.5-5.800"/><path d="M4 4v4h4"/><circle cx="12" cy="12" r="1.500"/>',
+  vollbild: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  menue: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  teilen: '<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.200 10.800l7.600-3.600M8.200 13.200l7.600 3.600"/>',
+  laden: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+  speichern: '<path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
+  hilfe: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 1-1 1.700M12 17h.01"/>',
+  teile: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>',
+  stadt: '<path d="M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7M3 20h18"/>',
+  ausprobieren: '<path d="M7 4l13 8-13 8z"/>',
   blatt: '<path d="M5 19C3.5 10 9 4 20 4c.5 10-5 16-15 15z"/><path d="M4 20c3-5 7-8.5 11-11"/>',
 };
 

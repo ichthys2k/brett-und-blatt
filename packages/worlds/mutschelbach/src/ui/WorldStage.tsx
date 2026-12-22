@@ -50,6 +50,8 @@ import {
 } from '@brett-und-blatt/welt3d';
 import { vrArmLook, vrLocomotionToggles, type WorldCameraTarget } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, ORBIT_EYE, ORBIT_EYE_CROUCHED, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
+import { isDucking } from '@brett-und-blatt/physik3d/light';
 import { WorldPhysics, type CharacterMotionState, type CharacterMoveInput, type WorldPhysicsOptions } from '@brett-und-blatt/physik3d';
 import { emoteById, emoteDuration, emoteReady, emoteText, RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
 import { BUBBLE_MAX, PhraseBubbles, phraseReady, readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
@@ -136,6 +138,10 @@ export interface MutschelbachWorldViewProps {
   people?: PeopleBandProps;
   /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
   menuExtra?: WorldMenuItem[];
+  /** Öffnet den Stadt-Editor an der Stelle (Stadt-Koordinaten); nur auf dem Desktop gesetzt. */
+  onEditCity?: (x: number, z: number) => void;
+  /** Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
+  chatSlot?: ReactNode;
   onJoinRoom?: () => void;
   onCreateRoom?: () => void;
   onCopyRoom?: () => void;
@@ -184,6 +190,8 @@ interface SceneProps {
   overlayRef: RefObject<boolean>;
   start: { x: number; z: number; yaw: number };
   useKey: RefObject<(() => void) | null>;
+  /** Gewünschter Kameraabstand (0 = Ich-Ansicht), von Rad, Fingern und Modus-Taste gesetzt. */
+  zoomRef: RefObject<number>;
   onSound?: MutschelbachWorldViewProps['onSound'];
   manager: WorldInputManager;
   sozial: SozialLaufzeit;
@@ -223,7 +231,7 @@ interface SozialLaufzeit {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, onSound, manager, sozial, warpRef, onMap, vr }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr }: SceneProps) {
   const nearId = useRef<string | null>(null);
   const districtId = useRef('');
   const tag = Math.floor(Date.now() / 86_400_000);
@@ -233,7 +241,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
     [welt],
   );
-  const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: 0.25 });
+  const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
+  const abstand = useRef(zoomRef.current);
+  const [ichAnsicht, setIchAnsicht] = useState(false);
   const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
   const mapAt = useRef(0);
   const lastSent = useRef(0);
@@ -312,6 +322,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
     const smp = manager.sample(dt, xrSession as never);
     const offen = overlayRef.current;
+    // Sprung- und Hecht-Flanken gelten, bis die Physik einen neuen Stand liefert: über 60 Bildern pro Sekunde
+    // hat nicht jedes Bild einen festen Physikschritt.
     const neu = physikRef.current;
     if (neu !== vorigesPhys.current) {
       vorigesPhys.current = neu;
@@ -325,7 +337,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if (vr.triggerSperre.current) vr.triggerSperre.current = abzug;
     else if (!offen && smp.input.primaryPressed && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
     s.yaw += smp.input.lookDelta[0];
-    s.pitch = Math.max(0, Math.min(1.1, s.pitch - smp.input.lookDelta[1]));
+    s.pitch = clampElevation(s.pitch - smp.input.lookDelta[1]);
     // VR: „vorwärts“ folgt dem Kopf; die Lage des Kopfes über den Füßen setzt `vr.walk.end` nach der Bewegung.
     const gang = vr.walk.begin({
       active: true,
@@ -357,12 +369,6 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       actionPressed: aktionLatch.current,
       climbAxis: offen ? 0 : smp.input.move[1],
     };
-    // Die Flanken gelten, bis die Physik sie in einem festen Schritt aufgenommen hat (Bildrate und 60-Hz-Schritt sind getrennt).
-    // In VR (72–90 Hz) hat nicht jedes Bild einen Physikschritt: dort bleibt die Flanke stehen, bis oben ein neuer Stand ankommt.
-    if (xrSession === null) {
-      sprungLatch.current = false;
-      aktionLatch.current = false;
-    }
     const phys = physikRef.current;
     let clip = 'stehen';
     let vx = 0;
@@ -419,20 +425,23 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         camera.fov = KAMERA_FOV;
         camera.updateProjectionMatrix();
       }
-      // Kamera hinter der Figur; Wände und Häuser schieben sie näher heran (Strahl in 0,5-m-Schritten gegen die Kollision).
-      let camDist = 9;
-      for (let d = 1; d <= 9; d += 0.5) {
-        if (welt.kollision.blocked(s.pos[0] + Math.sin(s.yaw) * d, s.pos[2] + Math.cos(s.yaw) * d, 0.2)) {
-          camDist = Math.max(1.5, d - 0.8);
-          break;
-        }
-      }
-      // Kamera nie unter das Gelände: mindestens 1,2 m über dem Boden an ihrer Stelle.
-      const camX = s.pos[0] + Math.sin(s.yaw) * camDist;
-      const camZ = s.pos[2] + Math.cos(s.yaw) * camDist;
-      const camY = Math.max(s.pos[1] + 2.5 + (camDist / 9) * 3.5 + s.pitch * camDist * 1.2, welt.relief.y(camX, camZ) + 1.2);
-      camera.position.set(camX, camY, camZ);
-      camera.lookAt(s.pos[0] - Math.sin(s.yaw) * 6, s.pos[1] + 2, s.pos[2] - Math.cos(s.yaw) * 6);
+      // Kamera wie bei Roblox: Abstand gleitet zum Ziel, ganz nah ist die Ich-Ansicht; Wände schieben sie heran.
+      abstand.current += (zoomRef.current - abstand.current) * (1 - Math.exp(-dt * 14));
+      if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
+      const kamera = orbitCamera({
+        feet: s.pos,
+        yaw: s.yaw,
+        elevation: s.pitch,
+        distance: abstand.current,
+        eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
+        blocked: (x, z, y) => welt.kollision.blockedAt(x, z, 0.2, y),
+        ground: (x, z) => welt.relief.y(x, z),
+      });
+      camera.position.set(...kamera.position);
+      camera.lookAt(...kamera.target);
+      if (kamera.hideFigure !== ichAnsicht) setIchAnsicht(kamera.hideFigure);
+      // In der Ich-Ansicht blickt die Figur dorthin, wohin man schaut.
+      if (zoomRef.current === 0) pose.current.yaw = s.yaw + Math.PI;
     }
     warInVr.current = xrSession !== null;
 
@@ -502,7 +511,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={state} maxDistance={sicht.fern} />
         <KenneyMerged placements={vrNah} cellSize={sicht.zelleNah} focusRef={state} maxDistance={sicht.nah} />
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet outline={false} />}
+        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet hidePerson={ichAnsicht} outline={false} />}
         {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
           let ref = poseRefs.current.get(r.id);
           if (!ref) {
@@ -571,11 +580,12 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(stageRef);
   const useKey = useRef<(() => void) | null>(null);
+  const zoomRef = useRef(ORBIT_DEFAULT);
   const [district, setDistrict] = useState('Markt');
   const overlayRef = useRef(false);
   overlayRef.current = Boolean(overlayOpen);
@@ -650,7 +660,19 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [hilfeOffen, setHilfeOffen] = useState(false);
   const [menuOffen, setMenuOffen] = useState(false);
   const fensterOffen = ansicht !== null || karteOffen || hilfeOffen || menuOffen;
-  const manager = useMemo(() => new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => nearIdRef.current !== null }), []);
+  const manager = useMemo(
+    () =>
+      new WorldInputManager({
+        padLayout: { hud: true, dpad: 'hud' },
+        padContext: () => nearIdRef.current !== null,
+        // `C` schaltet hier die Ansicht (Modus-Taste), der Hecht bleibt auf `X`.
+        hechtKeys: ['KeyX'],
+        onZoom: (steps) => {
+          zoomRef.current = zoomOrbit(zoomRef.current, steps);
+        },
+      }),
+    [],
+  );
   const nearIdRef = useRef<string | null>(null);
   nearIdRef.current = near?.id ?? null;
   useEffect(() => {
@@ -669,8 +691,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const blaseRef = useRef(blasePref);
   blaseRef.current = blasePref;
   const [ruhe, setRuheState] = useState(() => readCalmMode(typeof localStorage === 'undefined' ? null : localStorage));
-  const ruheRef = useRef(ruhe);
-  ruheRef.current = ruhe;
+  // Klassenstadt: „Ruhe bitte“ der Klassenleitung wirkt wie der eigene Ruhemodus (der Server hält die Sätze der anderen ohnehin an).
+  const ruheKlasse = roomState?.room?.klassenstadt?.quiet === true;
+  const ruheRef = useRef(ruhe || ruheKlasse);
+  ruheRef.current = ruhe || ruheKlasse;
   const setRuhe = (on: boolean) => {
     setRuheState(on);
     writeCalmMode(typeof localStorage === 'undefined' ? null : localStorage, on);
@@ -836,6 +860,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const onHudAction = useCallback(
     (id: string) => {
       if (id === 'benutzen') useKey.current?.();
+      else if (id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
       else if (id === 'radial') setAnsicht((a) => (a === null ? 'main' : null));
       else if (id === 'map') setKarteOffen((o) => !o);
     },
@@ -852,6 +877,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     (action: ActionDef, down: boolean) => {
       if (action.worldInput) manager.setTouchButton(action.worldInput, down);
       else if (down && action.id === 'benutzen') useKey.current?.();
+      else if (down && action.id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
     },
     [manager],
   );
@@ -864,7 +890,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     {
       id: 'view',
       items: [
-        ...immersionMenuItems(vm, 'Blick mit der Maus, Klick benutzt'),
+        ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
+        { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
         { id: 'karte', label: 'Stadtplan', hint: 'Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
         { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
@@ -914,7 +941,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     {
       id: 'world',
-      items: [...(menuExtra ?? []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
+      items: [...(menuExtra ?? []), ...(onEditCity ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
     },
   ];
 
@@ -971,7 +998,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       onOpen: (next) => {
         if (next === 'radial') setVrTafel(vrTafel === null || vrTafel === 'ort' ? 'main' : null);
       },
-      onAction: onHudAction,
+      // X links wäre „Ansicht“: in der Brille gibt es nur die Ich-Ansicht, die Bildschirm-Kamera bleibt, wie sie war.
+      onAction: (id) => {
+        if (id !== 'mode') onHudAction(id);
+      },
       tafel:
         vrTafel === null
           ? null
@@ -997,6 +1027,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           overlayRef={overlayRef}
           start={start}
           useKey={useKey}
+          zoomRef={zoomRef}
           onSound={onSound}
           manager={manager}
           warpRef={warpRef}
@@ -1045,6 +1076,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
         {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
+        {chatSlot}
       </HudRoot>
       <WorldTouchControls
         manager={manager}

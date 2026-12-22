@@ -349,6 +349,10 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     }
   }
 
+  systemDueAt(): number | null {
+    return this.module.publicSystemTimer ? this.systemDue : null;
+  }
+
   /**
    * Wann läuft die nächste Uhr eines Menschen ab (einschließlich Kulanz)? Ein Server
    * stellt danach seinen Wecker, statt ständig nachzusehen. null: keine Uhr läuft.
