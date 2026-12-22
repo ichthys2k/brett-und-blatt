@@ -13,7 +13,7 @@ Für den Betreiber (Cornelius) gibt es kein Konto, sondern einen **Schlüssel**:
 
 ## Freigabepflichtige Schulfunktionen (#1359)
 
-Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850) und `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
+Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850), `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771) und `mitleitung` (Freigabe am 22.12.2026, #743). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
 
 | Schalter | Funktion |
 |---|---|
@@ -21,7 +21,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `ki-lehrkraefte` | KI über den Plattform-Schlüssel für Lehrkräfte (#1055); `AI_ALLOWED_ORGS` grenzt danach weiter ein |
 | `ki-schueler` | KI über den Plattform-Schlüssel für Schüler (#1057) |
 | `fotos` | Foto als KI-Vorlage, mit eigenem und mit Plattform-Schlüssel (#1054) |
-| `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743) |
+| `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743); **in Produktion an** |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
 | `briefkasten-pass` | Passbild, Dorfstand und Lob über den Backzeit-Briefkasten (#1575–#1578); **in Produktion an** |
 | `bibliothek` | Einreichen in die öffentliche Paketbibliothek; Ansehen und Herunterladen gehen immer (#1144) |
