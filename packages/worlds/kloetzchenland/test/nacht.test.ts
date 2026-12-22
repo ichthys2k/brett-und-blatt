@@ -256,6 +256,129 @@ describe('Wesen in der Nacht', () => {
   });
 });
 
+describe('Eigenarten der Wesen (Etappe 4)', () => {
+  const [TEIG, MEHL, FROST, IGEL, BLUBB] = [1, 2, 3, 4, 5];
+  const day: MobNight = { light: () => 15, lamp: () => 0 };
+  const dark: MobNight = { light: () => 0, lamp: () => 0 };
+  /** Spielt, bis `done` gilt; meldet die Zeit oder `null`. */
+  const play = (mobs: MobWorld, n: NightRun, night: MobNight, over: Partial<NightInput>, seconds: number, seen: (r: ReturnType<NightRun['step']>) => boolean) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      mobs.step(0.05, [over.feet ?? AT], true, night);
+      if (seen(n.step(input({ mobs: mobs.list(), ...over })))) return t;
+    }
+    return null;
+  };
+
+  it('Teigling klebt: kurz langsamer; Mehlwolke pustet weiter weg', () => {
+    const bump = (kind: number) => {
+      const { mobs } = arena();
+      mobAt(mobs, -1, kind).bump = 0.4;
+      const n = new NightRun(freshVitals());
+      return { r: n.step(input({ mobs: mobs.list() })), n };
+    };
+    const teig = bump(TEIG!);
+    expect(teig.r.bumped).not.toBeNull();
+    expect(teig.n.pace).toBeLessThan(1);
+    for (let i = 0; i < 60; i += 1) teig.n.step(input({}));
+    expect(teig.n.pace).toBe(1);
+    expect(bump(0).n.pace).toBe(1);
+    expect(bump(MEHL!).r.bumpForce).toBeGreaterThan(bump(0).r.bumpForce);
+  });
+
+  it('Kaktusigel steht still, bis jemand nah kommt, und rollt dann geradeaus – auch bei Tag', () => {
+    const { mobs } = arena();
+    const mob = mobAt(mobs, -10, IGEL);
+    mob.agent.timer = 99;
+    const n = new NightRun(freshVitals());
+    expect(play(mobs, n, day, {}, 5, () => mob.hunting || mob.bump > 0)).toBeNull();
+    mob.agent.pos = [AT[0], AT[1], AT[2] - 5];
+    let far = 0;
+    const from = mob.agent.pos[2];
+    expect(play(mobs, n, day, {}, 6, (r) => {
+      if (mob.bump > 0) far = Math.max(far, mob.agent.pos[2] - from);
+      return r.bumped !== null;
+    })).not.toBeNull();
+    expect(far).toBeGreaterThan(2);
+    // Wer zur Seite geht, wird verfehlt.
+    const two = arena();
+    const other = mobAt(two.mobs, -5, IGEL);
+    const m = new NightRun(freshVitals());
+    let rolled = false;
+    for (let t = 0; t < 1.6; t += 0.05) {
+      rolled ||= other.bump > 0;
+      const feet: Vec3 = rolled || other.wind > 0 ? [AT[0] + 3, AT[1], AT[2]] : AT;
+      two.mobs.step(0.05, [feet], true, day);
+      expect(m.step(input({ mobs: two.mobs.list(), feet })).bumped).toBeNull();
+    }
+    expect(rolled).toBe(true);
+  });
+
+  it('eine Wand hält das Rollen auf, und niemand rollt oder wirft durch sie hindurch', () => {
+    const { grid, mobs } = arena();
+    for (let x = 24; x <= 56; x += 1) for (let y = 12; y < 16; y += 1) grid.setBlock(x, y, 37, BLOCK_STONE);
+    for (const kind of [IGEL, FROST, BLUBB]) mobAt(mobs, -5, kind);
+    const n = new NightRun(freshVitals());
+    expect(play(mobs, n, dark, { solid: (x, y, z) => grid.getBlock(x, y, z) !== BLOCK_AIR }, 6, (r) => r.bumped !== null || mobs.list().some((m) => m.wind > 0))).toBeNull();
+  });
+
+  it('Lampen halten auch die fern, die bei Tag wach sind; sie entstehen bei Tag, die anderen nicht', () => {
+    const { mobs } = arena();
+    const mob = mobAt(mobs, -5, IGEL);
+    const lit: MobNight = { light: () => 15, lamp: (_x, _y, z) => (z > 38 ? 12 : 0) };
+    for (let t = 0; t < 10; t += 0.05) {
+      mobs.step(0.05, [AT], true, lit);
+      expect(mob.wind + mob.bump).toBe(0);
+    }
+    expect(MOBS.filter((d) => d.maxLight === 15).map((d) => d.id)).toEqual(['kaktusigel', 'moorblubb']);
+  });
+
+  it('Frostling und Moorblubb werfen aus der Ferne; Ausweichen und der Schild helfen, Schlamm bremst', () => {
+    for (const kind of [FROST!, BLUBB!]) {
+      const { mobs } = arena();
+      const mob = mobAt(mobs, -5, kind);
+      const n = new NightRun(freshVitals());
+      expect(play(mobs, n, dark, {}, 8, (r) => r.bumped !== null)).not.toBeNull();
+      expect(Math.abs(mob.agent.pos[2] - AT[2])).toBeGreaterThan(3);
+      expect(n.vitals.mut).toBe(MUT_MAX - 1);
+      expect(n.pace < 1).toBe(kind === BLUBB);
+      const shield = new NightRun(freshVitals());
+      const again = arena();
+      mobAt(again.mobs, -5, kind);
+      expect(play(again.mobs, shield, dark, { item: 'schutzschild-holz', beutel: { 'schutzschild-holz': 1 }, shield: true }, 8, (r) => r.blocked)).not.toBeNull();
+      expect(shield.vitals.mut).toBe(MUT_MAX);
+      const side = new NightRun(freshVitals());
+      const third = arena();
+      const thrower = mobAt(third.mobs, -5, kind);
+      let balls = 0;
+      for (let t = 0; t < 1.6; t += 0.05) {
+        third.mobs.step(0.05, [AT], true, dark);
+        const r = side.step(input({ mobs: third.mobs.list(), feet: thrower.bump > 0 || side.throws.list.length > 0 ? [AT[0] + 1.5, AT[1], AT[2]] : AT }));
+        balls = Math.max(balls, side.throws.list.length);
+        expect(r.bumped).toBeNull();
+      }
+      expect(balls).toBe(1);
+    }
+  });
+
+  it('Gäste sehen Wurf und Rollen aus dem gemeldeten Stand, je Wurf einen Ball', () => {
+    const { grid, mobs } = arena();
+    mobAt(mobs, -5, FROST);
+    const guest = new MobWorld(grid, { limit: 24, rand: lcg(3) });
+    const n = new NightRun(freshVitals());
+    let balls = 0;
+    let before = 0;
+    for (let i = 0; i < 40; i += 1) {
+      mobs.step(0.05, [AT], true, dark);
+      if (i % 5 === 0) guest.receive(JSON.parse(JSON.stringify(mobs.pack())));
+      guest.step(0.05, [AT], false, dark);
+      n.step(input({ mobs: guest.list(), feet: [AT[0] + 5, AT[1], AT[2]] }));
+      if (n.throws.list.length > before) balls += 1;
+      before = n.throws.list.length;
+    }
+    expect(balls).toBe(1);
+  });
+});
+
 describe('Ablauf der Nacht', () => {
   it('schlägt nur Wesen vor sich, in Reichweite und nicht durch Wände', () => {
     const { mobs } = arena();
@@ -285,6 +408,22 @@ describe('Ablauf der Nacht', () => {
       }
     }
     expect(spins).toBe(1);
+  });
+
+  it('Bogen: kleine, nahe Wesen trifft man mit waagrechtem Blick, aber nicht seitlich, durch Wände oder beim Blick nach oben', () => {
+    const shoot = (dz: number, over: Partial<NightInput> = {}, kind = 0) => {
+      const { mobs } = arena();
+      mobAt(mobs, dz, kind);
+      const n = new NightRun(freshVitals());
+      const bow = { item: 'bogen-holz', beutel: { 'bogen-holz': 1, pfeil: 3 }, mobs: mobs.list(), ...over };
+      for (let i = 0; i < 24; i += 1) n.step(input({ ...bow, held: true }));
+      // Der Schuss selbst zählt mit: Ganz nah trifft er noch im selben Bild.
+      return Array.from({ length: 41 }, () => n.step(input(bow)).strikes).flat().length;
+    };
+    for (const kind of MOBS.keys()) for (const dz of [-1.2, -2, -3.5, -5, -6.5, -9]) expect([kind, dz, shoot(dz, {}, kind)]).toEqual([kind, dz, 1]);
+    expect(shoot(-3, { look: [Math.sin(0.5), 0, -Math.cos(0.5)] })).toBe(0);
+    expect(shoot(-3, { look: [0, Math.sin(0.6), -Math.cos(0.6)] })).toBe(0);
+    expect(shoot(-4, { solid: (_x, _y, z) => z === Math.floor(AT[2]) - 2 })).toBe(0);
   });
 
   it('Bogen: spannen, loslassen, Pfeil verbraucht, Wesen getroffen; ohne Pfeil ein Hinweis', () => {
@@ -329,7 +468,6 @@ describe('Ablauf der Nacht', () => {
     expect(n.step(input({ mobs: mobs.list() })).drops).toEqual([{ item: 'broesel', count: 1 }]);
     expect(n.step(input({ mobs: mobs.list() })).drops).toEqual([]);
     expect(other.step(input({ mobs: mobs.list() })).drops).toEqual([]);
-    expect(MOBS).toHaveLength(4);
   });
 
   it('Essen aus der Hand', () => {

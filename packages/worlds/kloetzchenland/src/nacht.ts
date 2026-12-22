@@ -2,9 +2,11 @@ import type { Vec3 } from '@brett-und-blatt/welt3d/light';
 import {
   BOW_COOLDOWN, BOW_DRAW, BOW_MIN, FOOD, SPIN_COOLDOWN, SPIN_HOLD, SPIN_PUSH, STRIKE_CONE, arrowPower, arrowSpeed, bestShield, bestStriker, isFood, shieldBlocks, strikeStats, type Held,
 } from './ausruestung';
-import { MOBS, MOB_BUMP_REACH, type Mob } from './mobs';
+import type { ItemKey } from './hud';
+import { MOBS, MOB_BUMP_REACH, clearLine, isThrower, type Mob } from './mobs';
 import { HIGHFIVE_PAUSE, bumpVitals, cheerVitals, eatVitals, stepVitals, wakeVitals, type Vitals } from './mut';
 import { Arrows, aimArrow, mobCenter } from './pfeile';
+import { Throws, type BallKind } from './wuerfe';
 import { gearParts, isGearKey, type GearKey, type WearKey } from './werkzeug';
 
 /*
@@ -56,9 +58,11 @@ export interface NightResult {
   /** Was sich dabei abnutzt (nur Anzeige). */
   worn: WearKey | null;
   /** Fundstücke aufgelöster Wesen, an denen man beteiligt war. */
-  drops: { item: 'broesel' | 'schnee'; count: number }[];
+  drops: { item: ItemKey; count: number }[];
   /** Die eigene Figur wird geschubst (Richtung weg vom Wesen). */
   bumped: readonly [number, number] | null;
+  /** Wie weit der Schubser trägt (1 = gewöhnlich). */
+  bumpForce: number;
   blocked: boolean;
   down: boolean;
   ate: string | null;
@@ -72,19 +76,25 @@ const CREDIT = 6;
 /** Gemeinsame Beute: So nah am aufgelösten Wesen bekommt jede Person denselben Fund, auch ohne eigenen Treffer (Blöcke). */
 export const SHARE_RADIUS = 10;
 
-export function dropsOfMob(kind: number): NightResult['drops'] {
-  const id = MOBS[kind]?.id;
-  if (id === 'frostling') return [{ item: 'schnee', count: 2 }, { item: 'broesel', count: 1 }];
-  return [{ item: 'broesel', count: id === 'teigling' ? 2 : 1 }];
-}
+export const dropsOfMob = (kind: number): NightResult['drops'] => (MOBS[kind]?.drops ?? []).map((d) => ({ ...d }));
+
+/** So lange klebt es an den Füßen (Sekunden) und so schnell geht man dann noch. */
+export const STICKY_SECONDS = 2.5;
+export const MUD_SECONDS = 1.5;
+export const STICKY_PACE = 0.55;
+/** Die Mehlwolke pustet weiter als ein gewöhnlicher Schubser. */
+export const GUST_FORCE = 2;
 
 export class NightRun {
   readonly arrows = new Arrows();
+  /** Schneebälle und Schlammspritzer der Wesen, wie sie dieses Gerät sieht. */
+  readonly throws = new Throws();
   vitals: Vitals;
   /** Schild gerade oben (für Haltung und Anzeige). */
   shieldUp: GearKey | null = null;
   /** Spannung des Bogens 0–1 (0 = nicht gespannt). */
   drawn = 0;
+  private sticky = 0;
   private cooldown = 0;
   private charge = 0;
   private spun = false;
@@ -95,6 +105,11 @@ export class NightRun {
 
   constructor(vitals: Vitals) {
     this.vitals = vitals;
+  }
+
+  /** Tempo der eigenen Figur: kleiner als 1, solange Teig oder Schlamm an den Füßen klebt. */
+  get pace(): number {
+    return this.sticky > 0 ? STICKY_PACE : 1;
   }
 
   /** Wesen, das ein Schlag jetzt treffen würde: in Reichweite, in Blickrichtung und nicht hinter einer Wand. */
@@ -122,7 +137,8 @@ export class NightRun {
     const dt = Math.min(0.1, Math.max(0, input.dt));
     this.clock += dt;
     this.cooldown = Math.max(0, this.cooldown - dt);
-    const out: NightResult = { act: null, strikes: [], used: [], worn: null, drops: [], bumped: null, blocked: false, down: false, ate: null, notice: null, consumed: false };
+    this.sticky = Math.max(0, this.sticky - dt);
+    const out: NightResult = { act: null, strikes: [], used: [], worn: null, drops: [], bumped: null, bumpForce: 1, blocked: false, down: false, ate: null, notice: null, consumed: false };
     const gear = isGearKey(input.item) ? input.item : null;
     // Gewählt, aber nicht (mehr) im Beutel: wie die bloße Hand.
     const inHand = gear && (input.beutel[gear] ?? 0) > 0 ? gear : null;
@@ -147,6 +163,7 @@ export class NightRun {
 
     for (const h of this.arrows.step(dt, input.mobs, input.solid)) this.land(out, h.nr, h.power, h.dir, 0.8);
     this.bumps(input, out);
+    this.balls(input, dt, out);
     this.collect(input, out);
     this.vitals = stepVitals(this.vitals, dt, input.nearFire);
     return out;
@@ -223,7 +240,7 @@ export class NightRun {
     this.cooldown = BOW_COOLDOWN;
     const speed = arrowSpeed(draw);
     const from: Vec3 = [input.eye[0] + input.look[0] * 0.4, input.eye[1] - 0.12 + input.look[1] * 0.4, input.eye[2] + input.look[2] * 0.4];
-    this.arrows.shoot(from, aimArrow(from, input.look, speed, input.mobs), speed, arrowPower(tier, draw));
+    this.arrows.shoot(from, aimArrow(from, input.look, speed, input.mobs, input.solid), speed, arrowPower(tier, draw));
     out.act = 'schuss';
     out.used.push('pfeil');
     out.worn = key;
@@ -233,7 +250,8 @@ export class NightRun {
   private bumps(input: NightInput, out: NightResult): void {
     if (input.resting) return;
     for (const m of input.mobs) {
-      if (m.bump <= 0 || m.gone > 0) continue;
+      const def = MOBS[m.kind]!;
+      if (m.bump <= 0 || m.gone > 0 || isThrower(def)) continue;
       const p = m.agent.pos;
       const from = [p[0] - input.feet[0], p[2] - input.feet[2]] as const;
       if (Math.hypot(...from) > MOB_BUMP_REACH || Math.abs(p[1] - input.feet[1]) > 1.4) continue;
@@ -244,17 +262,38 @@ export class NightRun {
         this.land(out, m.nr, 0, from, 1.8);
         continue;
       }
-      const hit = bumpVitals(this.vitals);
-      if (!hit) continue;
+      if (!this.knock(out, [-from[0], -from[1]], def.trick === 'pusten' ? GUST_FORCE : 1, def.trick === 'kleben' ? STICKY_SECONDS : 0)) continue;
       m.bump = 0;
-      this.vitals = hit.vitals;
-      out.bumped = [-from[0], -from[1]];
-      if (hit.down) {
-        out.down = true;
-        this.vitals = wakeVitals(this.vitals);
-        this.arrows.list.length = 0;
-      }
       return;
+    }
+  }
+
+  /** Die eigene Figur wird geschubst; `false` in der Schonzeit. */
+  private knock(out: NightResult, dir: readonly [number, number], force: number, sticky: number): boolean {
+    const hit = bumpVitals(this.vitals);
+    if (!hit) return false;
+    this.vitals = hit.vitals;
+    out.bumped = dir;
+    out.bumpForce = force;
+    this.sticky = Math.max(this.sticky, sticky);
+    if (hit.down) {
+      out.down = true;
+      this.vitals = wakeVitals(this.vitals);
+      this.arrows.list.length = 0;
+      this.throws.list.length = 0;
+      this.sticky = 0;
+    }
+    return true;
+  }
+
+  /** Würfe: Jedes Gerät lässt sie selbst fliegen und prüft nur die eigene Figur; ausweichen und der Schild helfen. */
+  private balls(input: NightInput, dt: number, out: NightResult): void {
+    const mud = (kind: BallKind) => kind === 'schlamm';
+    for (const b of this.throws.step(dt, input.mobs, input.resting ? null : input.feet, input.solid)) {
+      if (this.shieldUp && shieldBlocks(gearParts(this.shieldUp).tier, [input.look[0], input.look[2]], [-b.dir[0], -b.dir[1]])) {
+        out.blocked = true;
+        out.worn ??= this.shieldUp;
+      } else this.knock(out, b.dir, mud(b.kind) ? 0.3 : 0.6, mud(b.kind) ? MUD_SECONDS : 0);
     }
   }
 
@@ -280,16 +319,6 @@ export class NightRun {
     }
     if (this.paid.size > 200) this.paid.clear();
   }
-}
-
-/** Keine Wand zwischen zwei Punkten (grob abgetastet). */
-export function clearLine(a: Vec3, b: Vec3, solid: (x: number, y: number, z: number) => boolean): boolean {
-  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.25));
-  for (let i = 1; i < n; i += 1) {
-    const k = i / n;
-    if (solid(Math.floor(a[0] + (b[0] - a[0]) * k), Math.floor(a[1] + (b[1] - a[1]) * k), Math.floor(a[2] + (b[2] - a[2]) * k))) return false;
-  }
-  return true;
 }
 
 /*

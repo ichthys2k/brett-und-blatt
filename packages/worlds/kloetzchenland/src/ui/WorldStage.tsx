@@ -1065,6 +1065,12 @@ function KloetzchenSceneController({
       sitRef.current = null;
       onStand();
     }
+    // Überlebensmodus (#2230, Etappe 4): Teig oder Schlamm an den Füßen macht kurz langsamer, Springen bleibt gleich.
+    const pace = night?.run.pace ?? 1;
+    if (pace < 1) {
+      const k = pace / Math.max(1, Math.hypot(motionInput.move[0], motionInput.move[1]));
+      motionInput = { ...motionInput, move: [motionInput.move[0] * k, motionInput.move[1] * k] };
+    }
     const sitting = sitRef.current;
     let glideVel: [number, number, number] | null = null;
     if (sitting) {
@@ -1209,7 +1215,7 @@ function KloetzchenSceneController({
         // In der Brille bewegt ein Schubser die Kamera nie; dort zeigt nur kurz der Rand des Blickfelds, dass etwas war.
         const l = Math.hypot(res.bumped[0], res.bumped[1]);
         if (inVrEgo) vignettePulseRef.current = 0.6;
-        else if (l > 1e-6) charStateRef.current = applyVoxelPush(charStateRef.current, { dir: [res.bumped[0] / l, res.bumped[1] / l], strength: 3 }).state;
+        else if (l > 1e-6) charStateRef.current = applyVoxelPush(charStateRef.current, { dir: [res.bumped[0] / l, res.bumped[1] / l], strength: 3 * res.bumpForce }).state;
       }
       if (res.down) night.onDown();
       const now = night.run.vitals;
@@ -2320,14 +2326,17 @@ export function KloetzchenStage({
       return probeRef.current.probe;
     };
     let daylight = 1;
+    // Das Lagerfeuer am Startplatz ist kein Block, leuchtet hier aber wie eine Laterne.
+    const fire = (x: number, z: number) => (platzOn ? 15 - Math.hypot(x + 0.5 - FEUER.x, z + 0.5 - FEUER.z) : 0);
     mobLink.night = {
       arrows: nightRun.arrows.list,
+      balls: nightRun.throws.list,
       tick: (dt) => {
         daylight = skyAt(daySync.phase(Date.now())).daylight;
         probe().tick(dt);
       },
-      // Das Lagerfeuer am Startplatz ist kein Block, leuchtet hier aber wie eine Laterne.
-      light: (x, y, z) => Math.max(probe().at(x, y, z, daylight), platzOn ? 15 - Math.hypot(x + 0.5 - FEUER.x, z + 0.5 - FEUER.z) : 0),
+      light: (x, y, z) => Math.max(probe().at(x, y, z, daylight), fire(x, z)),
+      lamp: (x, y, z) => Math.max(probe().block(x, y, z), fire(x, z)),
     };
     return () => {
       mobLink.night = null;

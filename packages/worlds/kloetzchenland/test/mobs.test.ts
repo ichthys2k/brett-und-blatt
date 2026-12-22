@@ -2,7 +2,8 @@ import { STREAMING_VOXEL_WORLD_BOUNDS, VoxelWorldGrid, type Vec3 } from '@brett-
 import { HUD_VIOLENCE_WORDS } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
 import { applyKloetzchenEvent, createStarterKloetzchenDoc, isValidKloetzchenEvent } from '../src';
-import { MOBS, MOB_DESPAWN, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_PARTS_MAX, MOB_SAFE_RADIUS, MobWorld, isValidMobList, mobPartPose, type MobPartPose } from '../src/mobs';
+import { KLOETZCHEN_ITEMS } from '../src/hud';
+import { MOBS, MOB_DESPAWN, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_PARTS_MAX, MOB_SAFE_RADIUS, MobWorld, hidePose, isValidMobList, mobPartPose, type MobPartPose } from '../src/mobs';
 
 /* Klötzchen-Wesen, Etappe 1 (#2230). */
 function lcg(seed: number): () => number {
@@ -21,8 +22,8 @@ const run = (m: MobWorld, players: Vec3[], seconds: number, dt = 0.05) => {
 };
 
 describe('Wesen: Tabelle', () => {
-  it('hat vier Wesen mit eigenen Namen, wenigen Quadern und passenden Körpern', () => {
-    expect(MOBS.map((m) => m.id)).toEqual(['kruemling', 'teigling', 'mehlwolke', 'frostling']);
+  it('hat sechs Wesen mit eigenen Namen, wenigen Quadern und passenden Körpern', () => {
+    expect(MOBS.map((m) => m.id)).toEqual(['kruemling', 'teigling', 'mehlwolke', 'frostling', 'kaktusigel', 'moorblubb']);
     for (const m of MOBS) {
       expect(m.parts.length).toBeLessThanOrEqual(MOB_PARTS_MAX);
       expect(m.biomes.length).toBeGreaterThan(0);
@@ -45,6 +46,27 @@ describe('Wesen: Tabelle', () => {
       expect(at(0.3, true)).toEqual(at(0.6, true));
       for (const q of at(0.37, false)) for (const v of Object.values(q)) expect(Number.isFinite(v)).toBe(true);
     }
+  });
+});
+
+describe('Wesen: Landschaften (Etappe 4)', () => {
+  it('jede Landschaft hat ihr eigenes Wesen, jeder Fund ist fest und bekannt', () => {
+    const only = (b: string) => MOBS.filter((m) => (m.biomes as readonly string[]).includes(b)).map((m) => m.id);
+    expect(['wueste', 'schnee', 'sumpf'].map(only)).toEqual([['kaktusigel'], ['frostling'], ['moorblubb']]);
+    expect(only('wiese')).toContain('kruemling');
+    expect(only('wald')).toContain('teigling');
+    for (const m of MOBS) for (const d of m.drops) expect(KLOETZCHEN_ITEMS.some((i) => i.id === d.item) && d.count > 0).toBe(true);
+  });
+
+  it('Tarnung: Kaktusigel mit geschlossenen Augen, Moorblubb bis zu den Augen im Boden', () => {
+    const [igel, blubb] = [MOBS[4]!, MOBS[5]!];
+    const pose = (def: (typeof MOBS)[number], i: number, awake: number) => hidePose(def, def.parts[i]!, awake, mobPartPose(def, def.parts[i]!, i, 0, false, true, { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 }));
+    expect(pose(igel, 10, 0).sy).toBeLessThan(pose(igel, 10, 1).sy / 3);
+    expect(pose(igel, 0, 0)).toEqual(pose(igel, 0, 1));
+    const body = pose(blubb, 0, 0);
+    expect(body.y + body.sy / 2).toBeLessThan(0.05);
+    const eye = pose(blubb, 6, 0);
+    expect(eye.y).toBeGreaterThan(0.1);
   });
 });
 

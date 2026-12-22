@@ -3,16 +3,17 @@ import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
+import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, hidePose, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
 import { ARROW_MAX, type Arrow } from '../pfeile';
+import { BALL_MAX, type Ball } from '../wuerfe';
 
 /*
  * Zeichnet alle Klötzchen-Wesen (#2230) in einem einzigen instanzierten Netz aus Einheitswürfeln: ein Zeichenaufruf und
  * keine Lichter, gleich wie viele da sind. Wo sie sind und wie sie sich bewegen, steht in `mobs.ts`. Im Überlebensmodus
- * liegen auch die eigenen Pfeile in diesem Netz.
+ * liegen auch die eigenen Pfeile, Schneebälle und Schlammspritzer in diesem Netz.
  */
 
-const MAX_PARTS = MOB_LIMIT_DESKTOP * MOB_PARTS_MAX + ARROW_MAX * 3;
+const MAX_PARTS = MOB_LIMIT_DESKTOP * MOB_PARTS_MAX + ARROW_MAX * 3 + BALL_MAX;
 const FLASH = new Color('#ffffff');
 /** Pfeil aus drei Quadern entlang der Flugrichtung: Schaft, Spitze, Federn. */
 const ARROW_PARTS = [
@@ -20,9 +21,11 @@ const ARROW_PARTS = [
   { z: 0.34, s: [0.1, 0.1, 0.12], color: new Color('#8e949b') },
   { z: -0.27, s: [0.14, 0.14, 0.12], color: new Color('#f3f0e6') },
 ] as const;
+const BALL_COLORS = { schneeball: new Color('#ffffff'), schlamm: new Color('#6d5a34') } as const;
 const COLORS = MOBS.map((m) => m.parts.map((p) => new Color(p.color)));
 const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
+const SIDE = new Vector3(1, 0, 0);
 
 /** Verbindung zwischen Zeichnen (jedes Bild) und Netz (viermal je Sekunde), außerhalb von React. */
 export interface MobLink {
@@ -34,7 +37,7 @@ export interface MobLink {
   /** Übergabe der vorigen Führung, bis die Wesen-Welt steht. */
   handover: unknown;
   /** Überlebensmodus: Helligkeit und eigene Pfeile; `null` = alle friedlich. */
-  night: (MobNight & { tick: (dt: number) => void; arrows: readonly Arrow[] }) | null;
+  night: (MobNight & { tick: (dt: number) => void; arrows: readonly Arrow[]; balls: readonly Ball[] }) | null;
 }
 export const createMobLink = (): MobLink => ({ world: null, authority: () => true, others: () => [], handover: null, night: null });
 
@@ -64,7 +67,7 @@ export function WorldMobs({
     return m;
   }, []);
   const calm = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
-  const tmp = useMemo(() => ({ m: new Matrix4(), pos: new Vector3(), scale: new Vector3(), q: new Quaternion(), color: new Color(), dir: new Vector3(), part: { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 } as MobPartPose }), []);
+  const tmp = useMemo(() => ({ m: new Matrix4(), pos: new Vector3(), scale: new Vector3(), q: new Quaternion(), tilt: new Quaternion(), color: new Color(), dir: new Vector3(), part: { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 } as MobPartPose }), []);
 
   useEffect(
     () => () => {
@@ -110,14 +113,24 @@ export function WorldMobs({
       const sin = Math.sin(yaw);
       const cos = Math.cos(yaw);
       tmp.q.setFromAxisAngle(UP, yaw);
+      // Der Kaktusigel rollt als Ganzes um seine Mitte; bei reduzierter Bewegung gleitet er nur.
+      const rolling = def.trick === 'rollen' && mob.bump > 0 && mob.gone <= 0;
+      const turn = rolling && !calm ? mob.t * 13 : 0;
+      const [ts, tc, mid] = [Math.sin(turn), Math.cos(turn), def.height * 0.45];
+      if (turn !== 0) tmp.q.multiply(tmp.tilt.setFromAxisAngle(SIDE, turn));
       for (let i = 0; i < def.parts.length; i += 1) {
         const o = mobPartPose(def, def.parts[i]!, i, mob.t, mob.moving, calm, tmp.part);
+        hidePose(def, def.parts[i]!, mob.awake, o);
         if (mob.gone > 0) crumblePose(i, 1 - mob.gone / MOB_CRUMBLE, calm, o);
         else if (mob.wind > 0) {
           // Ausholen ist deutlich zu sehen: zusammengeduckt und etwas zurück.
           o.y *= 0.72;
           o.sy *= 0.72;
           o.z -= 0.12;
+        } else if (rolling) {
+          const [py, pz] = [o.y - mid, o.z];
+          o.y = mid + py * tc - pz * ts;
+          o.z = py * ts + pz * tc;
         } else if (mob.bump > 0) o.z += 0.22;
         tmp.pos.set(x + o.x * cos + o.z * sin, y + o.y, z - o.x * sin + o.z * cos);
         tmp.scale.set(o.sx, o.sy, o.sz);
@@ -138,6 +151,14 @@ export function WorldMobs({
         mesh.setColorAt(n, p.color);
         n += 1;
       }
+    }
+    tmp.q.identity();
+    for (const b of link.night?.balls ?? []) {
+      if (n >= MAX_PARTS) break;
+      tmp.pos.set(b.pos[0], b.pos[1], b.pos[2]);
+      mesh.setMatrixAt(n, tmp.m.compose(tmp.pos, tmp.q, tmp.scale.setScalar(0.22)));
+      mesh.setColorAt(n, BALL_COLORS[b.kind]);
+      n += 1;
     }
     mesh.count = n;
     mesh.visible = n > 0;

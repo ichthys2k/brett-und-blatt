@@ -1,5 +1,5 @@
 import type { Vec3 } from '@brett-und-blatt/welt3d/light';
-import { MOBS, type Mob } from './mobs';
+import { MOBS, clearLine, type Mob } from './mobs';
 
 /*
  * Pfeile des Überlebensmodus (#2230, Etappe 2): Flugbahn und Treffer in festen kleinen Schritten – ohne three, React und DOM.
@@ -25,30 +25,46 @@ export const ARROW_STUCK = 2.5;
 export const ARROW_MAX = 8;
 /** Freundliche Zielhilfe: so weit (Grad) dreht ein Schuss zum nächsten Wesen in Blickrichtung. */
 export const AIM_ASSIST = 10;
+/** So nah (Blöcke) reicht die richtige Richtung am Boden: kleine Wesen vor den Füßen trifft man auch ohne Blick nach unten. */
+export const AIM_NEAR = 7;
 const STEP = 0.2;
 
 /** Mitte des Körpers eines Wesens. */
 export const mobCenter = (m: Mob): Vec3 => [m.agent.pos[0], m.agent.pos[1] + MOBS[m.kind]!.height * 0.5, m.agent.pos[2]];
 
-/** Richtung des Schusses: auf das Wesen, das der Blickrichtung am nächsten ist (mit Ausgleich für den Fall des Pfeils), sonst der Blick. */
-export function aimArrow(from: Vec3, look: Vec3, speed: number, mobs: Iterable<Mob>): Vec3 {
-  let best = Math.cos((AIM_ASSIST * Math.PI) / 180);
+/** Richtung des Schusses: auf das Wesen, das der Blickrichtung am nächsten ist (mit Ausgleich für den Fall des Pfeils), sonst der Blick.
+ * Ist dort keines, zählt ein nahes Wesen unterhalb des Blicks, wenn die Richtung am Boden stimmt und keine Wand dazwischen ist. */
+export function aimArrow(from: Vec3, look: Vec3, speed: number, mobs: Iterable<Mob>, solid: (x: number, y: number, z: number) => boolean = () => false): Vec3 {
+  const near = Math.cos((AIM_ASSIST * Math.PI) / 180);
+  let best = near;
   let out = look;
+  let nearest = AIM_NEAR;
+  let close: Vec3 | null = null;
+  const level = Math.hypot(look[0], look[2]);
   for (const m of mobs) {
     if (m.gone > 0) continue;
     const c = mobCenter(m);
     const d = Math.hypot(c[0] - from[0], c[1] - from[1], c[2] - from[2]);
-    if (d < 0.5 || d > 28) continue;
+    if (d < 0.3 || d > 28) continue;
     const t = d / speed;
     const to: Vec3 = [c[0] - from[0], c[1] - from[1], c[2] - from[2]];
     const dot = (to[0] * look[0] + to[1] * look[1] + to[2] * look[2]) / d;
-    if (dot <= best) continue;
-    best = dot;
+    const ground = Math.hypot(to[0], to[2]);
+    // Wer deutlich nach oben schaut, meint nicht das Wesen am Boden.
+    const below = ground < nearest && look[1] < 0.35 && to[1] / d < look[1] && (to[0] * look[0] + to[2] * look[2]) >= near * ground * level && clearLine(from, c, solid);
+    if (dot <= best && !below) continue;
     const y = to[1] + 0.5 * ARROW_GRAVITY * t * t;
     const l = Math.hypot(to[0], y, to[2]);
-    out = [to[0] / l, y / l, to[2] / l];
+    const dir: Vec3 = [to[0] / l, y / l, to[2] / l];
+    if (dot > best) {
+      best = dot;
+      out = dir;
+    } else {
+      nearest = ground;
+      close = dir;
+    }
   }
-  return out;
+  return out === look && close ? close : out;
 }
 
 export class Arrows {

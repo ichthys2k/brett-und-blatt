@@ -8,9 +8,10 @@
  * zu, holen sichtbar aus und schubsen; ins Licht gehen sie nicht. Getroffen verlieren sie Mut und zerfallen zu Klötzchen.
  */
 import {
-  LazyVoxelNavGrid, VOXEL_WATER_LEVEL, createNavAgent, gen2Column, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor,
+  LazyVoxelNavGrid, VOXEL_WATER_LEVEL, createNavAgent, gen2Column, getVoxelBlockDef, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor,
   type NavAgent, type Vec3, type VoxelBiome, type VoxelWorldGrid,
 } from '@brett-und-blatt/welt3d/light';
+import type { ItemKey } from './hud';
 import { hashText, hashUnit } from './tiere';
 
 /** Ein Quader: Mitte (Füße des Wesens = 0, vorn = +Z), Größe in Blöcken, Farbe. */
@@ -21,7 +22,19 @@ export interface MobPart {
 }
 
 /** Gangart: eine Funktion bewegt alle Quader eines Wesens (`mobPartPose`). */
-export type MobGait = 'huepfen' | 'dehnen' | 'schweben' | 'wippen';
+export type MobGait = 'huepfen' | 'dehnen' | 'schweben' | 'wippen' | 'watscheln' | 'blubbern';
+
+/** Eigenart im Überlebensmodus (Etappe 4): ohne Angabe rempelt ein Wesen nur an. */
+export type MobTrick =
+  /** Bleibt kleben: wer angerempelt wird, geht kurz langsamer. */
+  | 'kleben'
+  /** Pustet weiter weg als ein gewöhnlicher Schubser. */
+  | 'pusten'
+  /** Steht getarnt und rollt aus einigen Blöcken Abstand geradeaus los. */
+  | 'rollen'
+  /** Wirft aus der Ferne (`wuerfe.ts`): Schneeball oder Schlamm. */
+  | 'schneeball'
+  | 'schlamm';
 
 export interface MobDef {
   id: string;
@@ -40,8 +53,13 @@ export interface MobDef {
   pause: readonly [number, number];
   /** Mut des Wesens in Punkten; bei 0 zerfällt es zu Bröseln. */
   courage: number;
-  /** Bis zu dieser Helligkeit (0–15) erscheint es im Überlebensmodus; 15 = auch bei Tag. */
+  /** Bis zu dieser Helligkeit (0–15) erscheint es im Überlebensmodus; 15 = auch bei Tag, Lampen und Feuer halten es trotzdem fern. */
   maxLight: number;
+  trick?: MobTrick;
+  /** So weit bemerkt es jemanden (sonst `MOB_HUNT_RANGE`). */
+  notice?: number;
+  /** Fund beim Auflösen: immer derselbe, kein Zufall. */
+  drops: readonly { item: ItemKey; count: number }[];
   parts: readonly MobPart[];
 }
 
@@ -59,32 +77,53 @@ const face = (y: number, z: number, gap: number, s: number, ink = '#2e2622'): Mo
  */
 export const MOBS: readonly MobDef[] = [
   {
-    id: 'kruemling', name: 'Krümling', biomes: ['wiese'], gait: 'huepfen', speed: 1.5, radius: 0.3, height: 0.8, group: [2, 4], wanderRadius: 7, pause: [0.8, 3], courage: 4, maxLight: 7,
+    id: 'kruemling', name: 'Krümling', biomes: ['wiese'], gait: 'huepfen', speed: 1.5, radius: 0.3, height: 0.8, group: [2, 4], wanderRadius: 7, pause: [0.8, 3], courage: 4, maxLight: 7, drops: [{ item: 'broesel', count: 1 }],
     parts: [
       p(0, 0.3, 0, 0.5, 0.44, 0.44, '#e8bd78'), p(-0.27, 0.42, -0.04, 0.2, 0.22, 0.24, '#d9a55b'), p(0.27, 0.22, 0.04, 0.22, 0.2, 0.26, '#f0cd92'),
       p(0.15, 0.58, -0.08, 0.2, 0.16, 0.2, '#f3d7a4'), p(-0.12, 0.6, 0.06, 0.12, 0.12, 0.12, '#cf9648'), p(-0.14, 0.05, 0, 0.14, 0.1, 0.18, '#cf9648'), p(0.13, 0.05, 0, 0.14, 0.1, 0.18, '#cf9648'), ...face(0.38, 0.23, 0.1, 0.06),
     ],
   },
   {
-    id: 'teigling', name: 'Teigling', biomes: ['wald', 'wiese'], gait: 'dehnen', speed: 0.9, radius: 0.35, height: 0.95, group: [1, 2], wanderRadius: 6, pause: [1.5, 5], courage: 8, maxLight: 7,
+    id: 'teigling', name: 'Teigling', biomes: ['wald', 'wiese'], gait: 'dehnen', speed: 0.9, radius: 0.35, height: 0.95, group: [1, 2], wanderRadius: 6, pause: [1.5, 5], courage: 8, maxLight: 7, trick: 'kleben', drops: [{ item: 'broesel', count: 2 }],
     parts: [
       p(0, 0.36, 0, 0.7, 0.72, 0.62, '#f0dfc0'), p(0, 0.79, 0, 0.5, 0.14, 0.44, '#f7ead2'), p(-0.4, 0.34, 0.04, 0.14, 0.26, 0.2, '#e6d0a9'),
       p(0.4, 0.34, 0.04, 0.14, 0.26, 0.2, '#e6d0a9'), p(-0.23, 0.36, 0.315, 0.1, 0.07, 0.02, '#eba99a'), p(0.23, 0.36, 0.315, 0.1, 0.07, 0.02, '#eba99a'), ...face(0.5, 0.32, 0.14, 0.08),
     ],
   },
   {
-    id: 'mehlwolke', name: 'Mehlwolke', biomes: ['wiese', 'wald', 'wueste', 'sumpf'], gait: 'schweben', speed: 1.2, radius: 0.35, height: 1.3, group: [1, 1], wanderRadius: 9, pause: [0.5, 2.5], courage: 5, maxLight: 7,
+    id: 'mehlwolke', name: 'Mehlwolke', biomes: ['wiese', 'wald'], gait: 'schweben', speed: 1.2, radius: 0.35, height: 1.3, group: [1, 1], wanderRadius: 9, pause: [0.5, 2.5], courage: 5, maxLight: 7, trick: 'pusten', drops: [{ item: 'broesel', count: 1 }],
     parts: [
       p(0, 0.85, 0, 0.44, 0.38, 0.4, '#fbf8f1'), p(-0.3, 0.8, 0.02, 0.26, 0.24, 0.26, '#efe9dc'), p(0.3, 0.83, -0.02, 0.28, 0.26, 0.28, '#f4efe4'),
       p(0.08, 1.12, -0.04, 0.26, 0.2, 0.26, '#ffffff'), p(-0.14, 0.58, -0.06, 0.18, 0.14, 0.18, '#e8e1d2'), p(0.16, 0.5, 0, 0.12, 0.1, 0.12, '#efe9dc'), ...face(0.9, 0.21, 0.1, 0.06),
     ],
   },
   {
-    id: 'frostling', name: 'Frostling', biomes: ['schnee'], gait: 'wippen', speed: 1.1, radius: 0.35, height: 1.25, group: [1, 3], wanderRadius: 7, pause: [1, 4], courage: 8, maxLight: 7,
+    id: 'frostling', name: 'Frostling', biomes: ['schnee'], gait: 'wippen', speed: 1.1, radius: 0.35, height: 1.25, group: [1, 3], wanderRadius: 7, pause: [1, 4], courage: 8, maxLight: 5, trick: 'schneeball', drops: [{ item: 'schnee', count: 2 }, { item: 'broesel', count: 1 }],
     parts: [
       p(0, 0.24, 0, 0.62, 0.48, 0.58, '#e9f4fb'), p(0, 0.65, 0, 0.48, 0.36, 0.46, '#d8ecf8'), p(0, 0.99, 0, 0.38, 0.32, 0.36, '#f3fafe'),
       p(0, 0.95, 0.27, 0.08, 0.08, 0.2, '#8fd0ee'), p(-0.12, 1.2, 0, 0.07, 0.14, 0.07, '#a9dcf3'), p(0.1, 1.21, -0.03, 0.08, 0.16, 0.08, '#8fd0ee'),
       p(-0.09, 1.05, 0.19, 0.05, 0.07, 0.03, '#27405a'), p(0.09, 1.05, 0.19, 0.05, 0.07, 0.03, '#27405a'), p(0, 0.86, 0.19, 0.13, 0.03, 0.03, '#27405a'),
+    ],
+  },
+  {
+    // Steht zwischen den Kakteen und fällt nicht auf, bis jemand nah kommt; dann rollt es los.
+    id: 'kaktusigel', name: 'Kaktusigel', biomes: ['wueste'], gait: 'watscheln', speed: 1.1, radius: 0.35, height: 0.95, group: [1, 2], wanderRadius: 5, pause: [4, 10], courage: 7, maxLight: 15, trick: 'rollen', notice: 7,
+    drops: [{ item: 'kaktus', count: 1 }, { item: 'broesel', count: 1 }],
+    parts: [
+      p(0, 0.42, 0, 0.6, 0.6, 0.6, '#5f9e4a'), p(0, 0.42, 0, 0.7, 0.34, 0.44, '#6fb257'), p(0, 0.42, -0.02, 0.44, 0.74, 0.44, '#4f8a3d'),
+      p(0, 0.86, -0.02, 0.18, 0.14, 0.18, '#e88bb0'), p(-0.38, 0.5, 0.06, 0.1, 0.07, 0.07, '#f3e7c4'), p(0.38, 0.5, 0.06, 0.1, 0.07, 0.07, '#f3e7c4'),
+      p(-0.18, 0.62, -0.33, 0.07, 0.07, 0.1, '#f3e7c4'), p(0.18, 0.32, -0.33, 0.07, 0.07, 0.1, '#f3e7c4'), p(-0.2, 0.75, 0.1, 0.07, 0.1, 0.07, '#f3e7c4'), p(0.2, 0.75, 0.1, 0.07, 0.1, 0.07, '#f3e7c4'),
+      ...face(0.5, 0.31, 0.12, 0.07),
+    ],
+  },
+  {
+    // Liegt bis zu den Augen im Morast und taucht auf, wenn jemand kommt.
+    id: 'moorblubb', name: 'Moorblubb', biomes: ['sumpf'], gait: 'blubbern', speed: 0.8, radius: 0.4, height: 0.75, group: [1, 2], wanderRadius: 5, pause: [3, 8], courage: 9, maxLight: 15, trick: 'schlamm', notice: 9,
+    drops: [{ item: 'gluehpilz', count: 1 }, { item: 'broesel', count: 1 }],
+    parts: [
+      p(0, 0.19, 0, 0.84, 0.38, 0.7, '#6d6a3a'), p(0, 0.4, -0.04, 0.6, 0.12, 0.5, '#7f8045'), p(-0.44, 0.1, 0.12, 0.18, 0.14, 0.3, '#5a582f'), p(0.44, 0.1, 0.12, 0.18, 0.14, 0.3, '#5a582f'),
+      p(-0.2, 0.54, 0.16, 0.24, 0.24, 0.22, '#f4f1dc'), p(0.2, 0.54, 0.16, 0.24, 0.24, 0.22, '#f4f1dc'), p(-0.18, 0.54, 0.28, 0.11, 0.14, 0.03, '#2e2622'), p(0.18, 0.54, 0.28, 0.11, 0.14, 0.03, '#2e2622'),
+      p(0, 0.2, 0.36, 0.36, 0.05, 0.03, '#2e2622'), p(-0.24, 0.24, 0.355, 0.1, 0.06, 0.02, '#a8a05a'), p(0.24, 0.24, 0.355, 0.1, 0.06, 0.02, '#a8a05a'), p(0.12, 0.48, -0.2, 0.14, 0.1, 0.14, '#8fd3f4'),
     ],
   },
 ];
@@ -121,6 +160,18 @@ export const MOB_BUMP_REACH = 1.5;
 export const MOB_WIND = 0.5;
 export const MOB_BUMP = 0.4;
 export const MOB_REST = 1.6;
+/** Heller als das durch Lampen oder Feuer: dorthin geht auch kein Wesen, das bei Tag wach ist. */
+export const MOB_LAMP_MAX = 7;
+/** Kaktusigel: ab so viel Abstand rollt er los, so schnell und so weit. */
+export const MOB_ROLL_RANGE = 5.5;
+export const MOB_ROLL_SPEED = 6.5;
+export const MOB_ROLL_LENGTH = 7;
+/** Werfer: aus so viel Abstand, und so lange warten sie danach mindestens. */
+export const MOB_THROW_RANGE = 6;
+export const MOB_THROW_REST = 2.8;
+export const isThrower = (def: MobDef): boolean => def.trick === 'schneeball' || def.trick === 'schlamm';
+/** Ab diesem Abstand holt ein Wesen aus. */
+export const reachOf = (def: MobDef): number => (def.trick === 'rollen' ? MOB_ROLL_RANGE : isThrower(def) ? MOB_THROW_RANGE : MOB_REACH);
 /** So lange dauert das Zerfallen. */
 export const MOB_CRUMBLE = 0.6;
 /** Nachts um eine einzelne Person höchstens so viele; für jede weitere in der Nähe kommen einige dazu (Etappe 3). */
@@ -142,6 +193,21 @@ export const MOB_GRACE = 15;
 export interface MobNight {
   /** Helligkeit 0–15 an einer Zelle. */
   light: (x: number, y: number, z: number) => number;
+  /** Nur Lampen und Feuer, ohne Himmel: für Wesen, die auch bei Tag wach sind. */
+  lamp?: (x: number, y: number, z: number) => number;
+}
+/** Helligkeit, die für diese Art zählt, und wie viel sie davon aushält: Wer bei Tag wach ist, scheut nur Lampen und Feuer. */
+const glareFor = (def: MobDef, night: MobNight, x: number, y: number, z: number): number => (def.maxLight >= 15 ? (night.lamp?.(x, y, z) ?? 0) : night.light(x, y, z));
+const glareMax = (def: MobDef): number => (def.maxLight >= 15 ? MOB_LAMP_MAX : def.maxLight);
+
+/** Keine Wand zwischen zwei Punkten (grob abgetastet). */
+export function clearLine(a: Vec3, b: Vec3, solid: (x: number, y: number, z: number) => boolean): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.25));
+  for (let i = 1; i < n; i += 1) {
+    const k = i / n;
+    if (solid(Math.floor(a[0] + (b[0] - a[0]) * k), Math.floor(a[1] + (b[1] - a[1]) * k), Math.floor(a[2] + (b[2] - a[2]) * k))) return false;
+  }
+  return true;
 }
 
 export interface Mob {
@@ -166,8 +232,10 @@ export interface Mob {
   gone: number;
   /** Gerade übernommen: verschwindet noch nicht, auch wenn das Gebiet hier erst lädt (Sekunden). */
   grace: number;
-  /** Rutscht nach einem Treffer noch so weit in diese Richtung. */
-  slide: { x: number; z: number; left: number } | null;
+  /** Rutscht nach einem Treffer noch so weit in diese Richtung; `roll`: rollt von selbst (Kaktusigel). */
+  slide: { x: number; z: number; left: number; roll?: boolean } | null;
+  /** 0 getarnt bzw. abgetaucht, 1 aufgetaucht; nur fürs Bild, jedes Gerät rechnet es selbst. */
+  awake: number;
 }
 
 /** Ab diesem Bit steht der übrige Mut in Zehnteln, damit ein Wechsel der Führung niemandes Mühe verliert (0 = unbekannt). */
@@ -178,7 +246,7 @@ const courageOf = (state: number, kind: number): number => {
 };
 /** Zustand im Netz: 1 geht, 2 jagt, 4 zerfällt, 8 getroffen, 16 holt aus, 32 schubst, darüber der Mut. Ältere Stände lesen nur ihre Bits. */
 const stateOf = (m: Mob): number => (Math.max(0, Math.ceil(m.courage * 10)) << COURAGE_SHIFT) | (m.moving ? 1 : 0) | (m.hunting ? 2 : 0) | (m.gone > 0 ? 4 : 0) | (m.flash > 0 ? 8 : 0) | (m.wind > 0 ? 16 : 0) | (m.bump > 0 ? 32 : 0);
-const newMob = (nr: number, kind: number, agent: NavAgent, t: number): Mob => ({ nr, kind, agent, moving: false, t, goal: null, courage: MOBS[kind]!.courage, hunting: false, flash: 0, wind: 0, bump: 0, rest: 0, gone: 0, grace: 0, slide: null });
+const newMob = (nr: number, kind: number, agent: NavAgent, t: number): Mob => ({ nr, kind, agent, moving: false, t, goal: null, courage: MOBS[kind]!.courage, hunting: false, flash: 0, wind: 0, bump: 0, rest: 0, gone: 0, grace: 0, slide: null, awake: 0 });
 
 /** Ein Wesen im Netz: Nummer, Art, Lage und Blick in Hundertsteln, Zustand (`stateOf`). */
 export type MobTuple = readonly [nr: number, kind: number, x: number, y: number, z: number, yaw: number, state: number];
@@ -365,13 +433,15 @@ export class MobWorld {
     mob.flash = Math.max(0, mob.flash - dt);
     mob.bump = Math.max(0, mob.bump - dt);
     mob.rest = Math.max(0, mob.rest - dt);
+    const up = mob.moving || mob.hunting || mob.wind > 0 || mob.bump > 0 || mob.flash > 0;
+    mob.awake = Math.min(1, Math.max(0, mob.awake + (up ? dt * 4 : -dt * 1.5)));
   }
 
   /** Nach einem Treffer rutschen: über begehbare Felder, höchstens zwei hinunter, nie durch Wände. */
   private slideStep(mob: Mob, nav: LazyVoxelNavGrid, dt: number): void {
     const s = mob.slide!;
     const { agent } = mob;
-    const step = Math.min(s.left, dt * 9);
+    const step = Math.min(s.left, dt * (s.roll ? MOB_ROLL_SPEED : 9));
     const x = agent.pos[0] + s.x * step;
     const z = agent.pos[2] + s.z * step;
     const base = Math.round(agent.pos[1]);
@@ -387,28 +457,47 @@ export class MobWorld {
   /** Ein Wesen im Überlebensmodus: im Dunkeln auf die nächste Person im Dunkeln zu, ausholen, schubsen, zurückweichen; im Hellen wandert es friedlich. */
   private stepHunter(mob: Mob, def: MobDef, nav: LazyVoxelNavGrid, dt: number, players: readonly Vec3[], all: readonly Mob[], night: MobNight): void {
     const { agent } = mob;
-    const lightAt = (p: Vec3) => night.light(Math.floor(p[0]), Math.round(p[1]), Math.floor(p[2]));
+    const max = glareMax(def);
+    const lightAt = (p: Vec3) => glareFor(def, night, Math.floor(p[0]), Math.round(p[1]), Math.floor(p[2]));
     const here = lightAt(agent.pos);
+    if (mob.slide?.roll) {
+      // Rollt geradeaus, bis die Strecke um ist; eine Wand, Licht, ein Treffer oder der Zusammenstoß halten auf.
+      mob.hunting = false;
+      mob.moving = false;
+      if (here > max || mob.bump <= 0) mob.slide = null;
+      if (!mob.slide) mob.bump = 0;
+      return;
+    }
+    if (def.trick === 'rollen') mob.bump = 0;
     let target: Vec3 | null = null;
-    if (here <= def.maxLight && !mob.slide) {
-      let best = MOB_HUNT_RANGE;
+    if (here <= max && !mob.slide) {
+      let best = def.notice ?? MOB_HUNT_RANGE;
       for (const q of players) {
         const d = flat(q, agent.pos);
-        if (d < best && Math.abs(q[1] - agent.pos[1]) < 6 && lightAt(q) <= def.maxLight) {
+        if (d < best && Math.abs(q[1] - agent.pos[1]) < 6 && lightAt(q) <= max) {
           best = d;
           target = q;
         }
       }
     }
     mob.hunting = target !== null;
-    const near = target !== null && flat(target, agent.pos) <= MOB_REACH && Math.abs(target[1] - agent.pos[1]) < 1.4;
+    const reach = reachOf(def);
+    const near =
+      target !== null && flat(target, agent.pos) <= reach && Math.abs(target[1] - agent.pos[1]) < 1.4 &&
+      (reach <= MOB_REACH || clearLine([agent.pos[0], agent.pos[1] + 0.6, agent.pos[2]], [target[0], target[1] + 0.6, target[2]], (x, y, z) => getVoxelBlockDef(this.grid.getBlock(x, y, z)).solid));
     if (mob.wind > 0) {
       mob.wind = Math.max(0, mob.wind - dt);
       mob.moving = false;
       if (mob.wind > 0) return;
       // Ausgeholt: schubst nach vorn (ob es trifft, rechnet jedes Gerät für die eigene Figur) und weicht dann zurück.
+      if (def.trick === 'rollen') {
+        mob.bump = MOB_ROLL_LENGTH / MOB_ROLL_SPEED + 0.2;
+        mob.rest = mob.bump + MOB_REST;
+        mob.slide = { x: Math.sin(agent.yaw), z: Math.cos(agent.yaw), left: MOB_ROLL_LENGTH, roll: true };
+        return;
+      }
       mob.bump = MOB_BUMP;
-      mob.rest = MOB_REST;
+      mob.rest = isThrower(def) ? MOB_THROW_REST : MOB_REST;
       const away: Vec3 = [agent.pos[0] - Math.sin(agent.yaw) * 3, agent.pos[1], agent.pos[2] - Math.cos(agent.yaw) * 3];
       const free = nav.nearestWalkable(away, 1);
       setNavMode(agent, 'goto', free ? nav.centerOf(...free) : null);
@@ -432,13 +521,13 @@ export class MobWorld {
     mob.moving = stepNavAgent(agent, {
       grid: nav, dt, rand: this.rand, others, followTarget: target,
       config: {
-        speed: def.speed * (target && mob.rest <= 0 ? 1.4 : 1), followStop: MOB_REACH - 0.15, repathDistance: 0.8, repathInterval: 0.5,
+        speed: def.speed * (target && mob.rest <= 0 ? 1.4 : 1), followStop: reach - (reach > MOB_REACH ? 0.8 : 0.15), repathDistance: 0.8, repathInterval: 0.5,
         wanderRadius: def.wanderRadius, wanderPauseMin: def.pause[0], wanderPauseMax: def.pause[1], avoidRadius: 0.9, maxNodes: MAX_NODES,
       },
     });
     // Licht schützt: kein Schritt vom Dunkeln ins Helle und keiner in noch helleres Licht.
     const now = lightAt(agent.pos);
-    if (now > def.maxLight && now > here) {
+    if (now > max && now > here) {
       agent.pos = before;
       mob.moving = false;
       mob.rest = Math.max(mob.rest, 0.8);
@@ -517,7 +606,7 @@ export class MobWorld {
       const sz = z + Math.floor(this.rand() * 5) - 2;
       const pos = cave ? this.caveGround(def, sx, sz, q) : this.freeGround(def, sx, sz, players);
       // Auch in der Höhle entsteht nichts direkt neben jemand anderem aus der Gruppe.
-      if (pos && players.every((o) => flat(o, pos) >= MOB_SPAWN_MIN - 3 || Math.abs(o[1] - pos[1]) > 8) && night.light(sx, Math.round(pos[1]), sz) <= def.maxLight) this.add(kind, pos);
+      if (pos && players.every((o) => flat(o, pos) >= MOB_SPAWN_MIN - 3 || Math.abs(o[1] - pos[1]) > 8) && glareFor(def, night, sx, Math.round(pos[1]), sz) <= glareMax(def)) this.add(kind, pos);
     }
   }
 
@@ -632,6 +721,16 @@ export class MobWorld {
   }
 }
 
+/** Tarnung fürs Bild, nach `mobPartPose`: der Kaktusigel hat die Augen zu, der Moorblubb liegt bis zu den Augen im Boden. */
+export function hidePose(def: MobDef, part: MobPart, awake: number, out: MobPartPose): MobPartPose {
+  const k = 1 - Math.min(1, Math.max(0, awake));
+  if (k <= 0) return out;
+  if (def.trick === 'schlamm') out.y -= k * 0.36;
+  // Alles, was dünn auf der Vorderseite liegt, ist das Gesicht.
+  else if (def.trick === 'rollen' && part.size[2] <= 0.03) out.sy *= 1 - k * 0.85;
+  return out;
+}
+
 /** Lage eines Quaders relativ zum Wesen; `calm` = reduzierte Bewegung. Füllt `out` (kein Müll je Bild). */
 export interface MobPartPose {
   x: number;
@@ -701,6 +800,28 @@ export function mobPartPose(def: MobDef, part: MobPart, index: number, t: number
       // Je höher der Würfel, desto weiter schwankt er.
       out.x += Math.sin(t * (moving ? 6 : 1.6)) * (moving ? 0.09 : 0.03) * y;
       out.y += moving ? Math.abs(Math.sin(t * 6)) * 0.06 : 0;
+      return out;
+    }
+    case 'watscheln': {
+      // Von einer Seite auf die andere; im Stehen fast ganz still, wie ein Kaktus.
+      out.x += Math.sin(t * (moving ? 8 : 1.2)) * (moving ? 0.07 : 0.01) * (0.4 + y);
+      out.y += moving ? Math.abs(Math.sin(t * 8)) * 0.05 : 0;
+      return out;
+    }
+    case 'blubbern': {
+      const s = 1 + Math.sin(t * (moving ? 5 : 2)) * (moving ? 0.1 : 0.05);
+      out.y = y * s;
+      out.sy *= s;
+      out.sx *= 2 - s;
+      // Die letzte Blase steigt auf und platzt.
+      if (index === def.parts.length - 1) {
+        const b = (t * 0.6) % 1;
+        out.y += b * 0.3;
+        const size = Math.min(1, b * 3) * (b > 0.92 ? 0 : 1);
+        out.sx *= size;
+        out.sy *= size;
+        out.sz *= size;
+      }
       return out;
     }
   }
