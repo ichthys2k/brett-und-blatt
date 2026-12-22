@@ -31,3 +31,112 @@
   .degg-energy { width: 34px; height: 34px; font-size: 13px; }
   .degg-end { min-height: 34px; }
 }
+
+/* Stationen am Weg: Gruppe, Werkzeugzeile, darunter Karte oder Angebot. */
+.degg-run { min-height: 0; overflow: hidden; }
+.degg-party { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.degg-party li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 8px; border: 2px solid transparent; border-radius: 10px; }
+.degg-party li[data-mine] { border-color: currentcolor; }
+:root .degg-root .degg-party .degg-switch { min-width: 0; min-height: 28px; padding: 0 8px; font-size: 12px; }
+.degg-tools { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
+.degg-where { font-weight: 700; }
+.degg-news { flex: none; margin: 0; font-size: 13px; text-align: center; }
+
+/* Wegkarte */
+.degg-map { position: relative; flex: 1 1 0; width: 100%; max-width: 560px; min-height: 0; margin: 0 auto; overflow-y: auto; border-radius: 14px; background: linear-gradient(#e8d9b0, #f3e6c4 55%, #d9c48e); color: #2b2233; }
+.degg-map-field { position: relative; height: 100%; min-height: 528px; }
+.degg-paths { position: absolute; inset: 0; width: 100%; height: 100%; }
+.degg-paths line { stroke: #8f6640; stroke-width: 2; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; }
+.degg-paths line[data-open] { stroke: #a8362f; stroke-width: 4; stroke-dasharray: none; }
+.degg-node { position: absolute; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; translate: -50% -50%; border: 2px solid #2b2233; border-radius: 50%; background: #fffaf0; color: #2b2233; }
+.degg-node svg, .degg-legend svg { width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.degg-node[data-state='past'] { opacity: 0.45; }
+.degg-node[data-state='here'] { background: #2b2233; color: #fffaf0; box-shadow: 0 0 0 4px #ffc93c; }
+.degg-node[data-type='guardian'] { width: 46px; height: 46px; background: #cfe3c6; }
+.degg-node[data-type='trial'] { background: #f6d0c4; }
+button.degg-node { width: 44px; height: 44px; cursor: pointer; box-shadow: 0 0 0 4px #ffc93c; }
+button.degg-node:is(:hover, :focus-visible) { z-index: 2; scale: 1.15; box-shadow: 0 0 0 5px #a8362f; }
+button.degg-node[data-hint] { box-shadow: 0 0 0 5px #3b8fe0; }
+.degg-node-name { position: absolute; top: 50%; left: calc(100% + 6px); translate: 0 -50%; padding: 0 5px; border-radius: 6px; background: #2b2233; color: #fffaf0; font-size: 10px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; }
+button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
+.degg-votes { position: absolute; top: -8px; right: -10px; padding: 0 5px; border-radius: 99px; background: #a8362f; color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.degg-legend { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin: 0; padding: 0; list-style: none; font-size: 11px; }
+.degg-legend li { display: flex; align-items: center; gap: 3px; }
+.degg-legend svg { width: 16px; height: 16px; }
+
+/* Stationen und Angebote */
+.degg-station { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 8px; min-height: 0; padding: 6px 4px 10px; overflow-y: auto; text-align: center; }
+.degg-station > :first-child { margin-top: auto; }
+.degg-station > :last-child { margin-bottom: auto; }
+.degg-station h2 { margin: 0; font: 800 22px Georgia, serif; }
+.degg-station p { max-width: 34em; margin: 0; }
+.degg-tale { font-size: 17px; font-style: italic; }
+:root .degg-root .degg-choice { flex: none; width: min(100%, 320px); min-height: 44px; padding: 6px 12px; font-weight: 700; }
+.degg-choice[aria-disabled='true'] { opacity: 0.5; }
+.degg-choice[data-hint], .degg-snack[data-hint] { outline: 4px solid #3b8fe0; }
+.degg-offers { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 12px 8px; width: 100%; padding-top: 8px; }
+.degg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; padding: 10px 6px; }
+.degg-tile { position: relative; display: flex; flex: 0 1 132px; flex-direction: column; align-items: center; gap: 3px; min-width: 100px; min-height: 140px; margin: 0; padding: 14px 4px 6px; border: 3px solid #2b2233; border-radius: 12px; background: #fffaf0; color: #2b2233; font: 12px/1.25 system-ui, sans-serif; text-align: center; cursor: pointer; }
+.degg-tile:is(:hover, :focus-visible) { box-shadow: 0 0 0 4px #ffc93c; }
+.degg-tile[data-hint] { box-shadow: 0 0 0 4px #3b8fe0; }
+.degg-tile[aria-disabled='true'] { filter: grayscale(0.7) brightness(0.85); }
+.degg-tile-cost, .degg-tile-badge { position: absolute; top: -8px; left: -5px; display: grid; min-width: 26px; height: 26px; place-items: center; border: 2px solid #2b2233; border-radius: 99px; background: #f2a62d; font: 900 14px Georgia, serif; }
+.degg-tile-badge { right: -5px; left: auto; background: #fffaf0; font-size: 12px; }
+.degg-tile-kind { font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.degg-tile-title { width: 100%; padding: 2px; border-radius: 6px; background: #e9a27a; font-weight: 800; overflow-wrap: anywhere; hyphens: auto; }
+.degg-tile[data-tone='stance'] .degg-tile-title { background: #9fd0e8; }
+.degg-tile[data-tone='habit'] .degg-tile-title { background: #b7dc9a; }
+.degg-tile[data-tone='keepsake'] .degg-tile-title { background: #e8c96a; }
+.degg-tile[data-tone='snack'] .degg-tile-title { background: #d8b9e6; }
+.degg-tile-text { flex: 1; }
+.degg-tile-price { font-weight: 800; }
+.degg-wait { font-weight: 700; }
+
+/* Fenster: Deck, Weg, Kartenwahl */
+.degg-panel { position: fixed; z-index: 45; inset: max(8px, env(safe-area-inset-top)) max(8px, calc(50vw - 360px)) max(8px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; padding: 8px; border: 3px solid #2b2233; border-radius: 16px; background: #f3e6c4; color: #2b2233; box-shadow: 0 0 0 100vmax rgba(20, 12, 25, 0.55); }
+.degg-panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.degg-panel h2 { margin: 0; font: 800 17px Georgia, serif; }
+.degg-panel-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
+
+.degg-fire { display: flex; flex: none; align-items: flex-end; gap: 0; height: 60px; }
+.degg-fire i { width: 26px; height: 44px; margin: 0 -5px; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: #f2a62d; animation: degg-flicker 1.1s ease-in-out infinite alternate; }
+.degg-fire i:nth-child(2) { height: 60px; background: #e2582c; animation-delay: 0.3s; }
+@keyframes degg-flicker { to { transform: scaleY(0.86) skewX(4deg); } }
+
+.degg-cast { display: flex; flex: none; align-items: flex-end; justify-content: center; width: 100%; height: 150px; }
+.degg-cast-one { display: flex; flex: 0 1 110px; height: 110px; min-width: 0; }
+.degg-cast-one[data-boss] { flex-basis: 170px; height: 150px; }
+
+.degg-snacks { display: flex; flex: none; justify-content: center; gap: 4px; }
+:root .degg-root .degg-snack { min-height: 30px; padding: 0 10px; font-size: 12px; }
+.degg-snack[aria-pressed='true'] { box-shadow: 0 0 0 3px #ffc93c; }
+.degg-snack[aria-disabled='true'] { opacity: 0.5; }
+
+/* Einrichtung */
+.degg-saved { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; }
+.degg-saved p { margin: 0; }
+.degg-saved-choice { display: flex; gap: 8px; }
+.degg-saved-choice button { flex: 1; min-height: 44px; font-weight: 700; }
+:root .degg-saved .degg-saved-choice button[aria-pressed='true'] { background: #2b2233; color: #fffaf0; }
+
+/* Schmale Handys im Koop: Mitspielende als Kacheln, ihre Karten sieht man nach dem Wechseln. */
+@media (max-width: 560px) {
+  .degg-allies { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); max-height: none; overflow: visible; }
+  .degg-allies:has(.degg-ally:only-child) { grid-template-columns: 1fr; }
+  .degg-ally { flex-direction: column; gap: 0; white-space: normal; text-align: center; line-height: 1.2; font-size: 11px; }
+  .degg-ally-hand { display: none; }
+  .degg-ally-name, .degg-switch { max-width: 100%; }
+  .degg-party li { flex-direction: column; gap: 0; }
+  .degg-run .degg-party { flex-wrap: nowrap; font-size: 11px; }
+  .degg-run .degg-party li { padding: 1px 3px; text-align: center; }
+  .degg-end { padding: 0 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .degg-fire i { animation: none; }
+}
+
+/* Auf schmalen Bildschirmen liegt unten links der Party-Knopf der Plattform: ihm Platz lassen, damit er keine Karte verdeckt. */
+@media (max-width: 700px) {
+  :root:has(.bub-party-pill) .degg-root { padding-bottom: 60px; }
+}

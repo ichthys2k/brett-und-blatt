@@ -129,6 +129,8 @@ export interface OptionSpec {
    * statt der Lösungen). Nur der Server kennt den ganzen Wert; die Sichten des Spiels verbergen den Rest wie gewohnt.
    */
   redact?: (value: string) => string;
+  /** Gilt nur für diesen einen Start: Neustart und Revanche auf diesem Gerät lassen den Wert weg (z. B. ein fortgesetzter Stand). */
+  once?: boolean;
 }
 
 export type Options = Record<string, string>;

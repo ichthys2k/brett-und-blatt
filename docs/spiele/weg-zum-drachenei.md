@@ -62,3 +62,15 @@ Reine Regeln in `packages/abenteuer` (`run.ts`, `map.ts`, `events.ts`, `items.ts
 - **Inhalt:** 41 Bärenkarten, 11 Andenken, 6 Vorräte (höchstens 3, kosten keinen Tatendrang), 6 Märchen; Gegenüber Grummelpilz, Nörgelkrähe, Brummigel, Meckerfrosch, Zickige Ziege, Morgenmuffel-Dachs, Knauserhörnchen, Prüfung Besserwisser-Uhu, Wächter Gähndrache. Neuer Status **müde** (ein Tatendrang weniger in der nächsten Runde). Das Aussehen steht je Gegenüber in `opponents.ts` (`look`) als Vorlage zum Zeichnen.
 - **Scheitern:** Sind in einer Begegnung alle ohne Mut, ist der Lauf verloren; sonst kommen Ausgeschiedene mit 8 Mut zurück.
 - **Bot-Messung** (2500 ganze Akte je Spielerzahl, gieriger Bot): allein 54 %, zu zweit 54 %, zu dritt 49 %, zu viert 55 % gewonnen. Menschen, die planen und sich absprechen, sollten besser abschneiden. Viele verlorene Läufe enden beim Wächter oder spät im Akt.
+
+## E3 (Teil 2): Der Lauf am Bildschirm
+
+Unter `#/neu/dragon-egg` ist ein ganzer Akt spielbar (weiter Entwurf, nicht online).
+
+- **Stationen:** Wegkarte (unten der Anfang, oben der Wächter; „Weg“ zeigt sie auch unterwegs), Begegnung mit Vorräten, Beute, Schatz, Lagerfeuer mit Kartenwahl, Händlerin, Märchen, Ende. „Deck“ zeigt Karten, Andenken und Vorräte; jede Karte lässt sich groß ansehen (lange drücken, Rechtsklick, Taste `i`).
+- **Ende einer Begegnung:** Die Wiedergabe läuft zu Ende, erst dann erscheint die Beute.
+- **Koop an einem Gerät:** Alle wählen nacheinander; nach einer Entscheidung springt die Ansicht zur nächsten Person, über den Namen wechselt man selbst. Die Wegkarte zeigt die Stimmen.
+- **Figuren:** alle Gegenüber in beiden Bauarten und drei Stimmungen; der Gähndrache füllt die Bühne.
+- **Speichern:** Ein Lauf allein liegt je Pass unter `brett-und-blatt:dragon-egg:lauf` und reist als Pass-Block `drachenei` mit. „Spiel starten“ setzt ihn fort; unter „Lokale Partie einstellen“ kann man „Neu beginnen“ wählen (ersetzt wird erst nach dem ersten Schritt). Ein beendeter Lauf wird gelöscht. Gespeichert wird aus der Sicht: Beim Fortsetzen über den Speicher wird die Ziehfolge neu gemischt. Läufe zu mehreren bleiben nur in der „laufenden Partie“ der Plattform.
+- **Offen:** Online und VR, Klänge, Wappen, Sammelbuch und freischaltbare Karten.
+

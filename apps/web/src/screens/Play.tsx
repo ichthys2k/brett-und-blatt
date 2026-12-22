@@ -101,7 +101,10 @@ function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (gam
   const restart = async (rotate: boolean) => {
     const config = active.session.config;
     const nextSeats = rotate ? [...config.seats.slice(1), config.seats[0]!] : config.seats;
-    onRestart(await startGame({ ...config, seats: nextSeats, seed: randomSeed() }));
+    // Einmal-Optionen (`OptionSpec.once`, etwa ein fortgesetzter Lauf) gelten nicht noch einmal.
+    const once = new Set(active.game.module.options.filter((o) => o.once).map((o) => o.id));
+    const options = Object.fromEntries(Object.entries(config.options).filter(([id]) => !once.has(id)));
+    onRestart(await startGame({ ...config, options, seats: nextSeats, seed: randomSeed() }));
   };
   return <GameTable session={active.session} game={active.game} local={{ onChange: () => { if (!active.demo) saveProgress(active.session); }, onRestart: restart, ...(active.demo ? { demo: true } : {}) }} />;
 }

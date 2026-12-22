@@ -1,5 +1,5 @@
 /** Die Hand als Fächer. Gewählt wird mit Tipp oder A; das Ziel wählt man auf der Bühne. */
-import type { CSSProperties } from 'react';
+import type { CSSProperties, HTMLAttributes } from 'react';
 import './stage.css';
 
 export interface HandCard {
@@ -15,7 +15,15 @@ export interface HandCard {
   hinted?: boolean;
 }
 
-export function Hand({ cards, onPick, label }: { cards: HandCard[]; onPick: (key: string) => void; label: string }) {
+export interface HandProps {
+  cards: HandCard[];
+  onPick: (key: string) => void;
+  label: string;
+  /** Ergänzt die Eigenschaften eines Kartenknopfs, z. B. um eine Großansicht. */
+  extend?: (key: string, props: HTMLAttributes<HTMLElement>) => HTMLAttributes<HTMLElement>;
+}
+
+export function Hand({ cards, onPick, label, extend = (_key, props) => props }: HandProps) {
   const middle = (cards.length - 1) / 2;
   return (
     <div className="bn2-hand" role="group" aria-label={label}>
@@ -31,7 +39,7 @@ export function Hand({ cards, onPick, label }: { cards: HandCard[]; onPick: (key
           aria-disabled={card.blocked || undefined}
           aria-label={`${card.title}, ${card.cost} Tatendrang. ${card.text}`}
           style={{ '--bn2-i': i - middle } as CSSProperties}
-          onClick={() => onPick(card.key)}
+          {...extend(card.key, { onClick: () => onPick(card.key) })}
         >
           <span className="bn2-cost">{card.cost}</span>
           <span className="bn2-kind">{card.kind}</span>

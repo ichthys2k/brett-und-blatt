@@ -43,6 +43,24 @@ button.bn2-unit:is(:hover, :focus-visible) { background: rgba(255, 250, 240, 0.7
   .bn2-side[data-crowded] .bn2-name { font-size: 9.5px; line-height: 1.1; white-space: normal; }
 }
 
+/* Der Wächter ist sichtbar größer als alle anderen. */
+.bn2-unit[data-figure='yawn-dragon'] { max-width: 420px; }
+.bn2-unit[data-figure='yawn-dragon'] .bn2-name { position: relative; z-index: 1; margin-top: 7px; }
+.bn2-unit[data-figure='yawn-dragon'] .bn2-figure { flex-basis: 440px; }
+.bn2-scene:has(.bn2-unit[data-figure='yawn-dragon']) .bn2-side[data-side='party'] .bn2-figure { flex-basis: 160px; }
+@container (max-aspect-ratio: 1/1) {
+  .bn2-scene:has(.bn2-unit[data-figure='yawn-dragon']) { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+/* Volle Runde am Handy: auch in einer breiten, niedrigen Bühne stehen die Gegenüber über der Gruppe. */
+@container (max-width: 560px) and (min-height: 290px) {
+  .bn2-scene:has([data-crowded]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; }
+  .bn2-scene:has([data-crowded]) > .bn2-side { justify-content: center; }
+  .bn2-scene:has([data-crowded]) > .bn2-side[data-side='foe'] { grid-row: 1; }
+  .bn2-scene:has([data-crowded]) > .bn2-side[data-side='party'] { grid-row: 2; }
+  .bn2-scene:has([data-crowded]) .bn2-tags { min-height: 1.2em; }
+}
+
 /* Effekte */
 .bn2-bursts { position: absolute; left: 50%; top: 40%; pointer-events: none; }
 .bn2-burst { position: absolute; }

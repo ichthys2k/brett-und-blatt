@@ -82,7 +82,7 @@ function Unit({ unit, dimension, still, onUnavailable }: { unit: StageUnit; dime
       </span>
     </>
   );
-  const props = { className: 'bn2-unit', 'data-side': unit.side, 'data-mine': unit.mine || undefined, 'data-faded': unit.faded || undefined, 'data-unit': unit.id };
+  const props = { className: 'bn2-unit', 'data-side': unit.side, 'data-mine': unit.mine || undefined, 'data-faded': unit.faded || undefined, 'data-unit': unit.id, 'data-figure': unit.figure };
   return unit.onTarget ? (
     <button type="button" {...props} data-target="" aria-label={unit.targetLabel ?? unit.name} onClick={unit.onTarget}>
       {body}

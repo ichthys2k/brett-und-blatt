@@ -25,6 +25,8 @@ export function eventDuration(event: EncounterEvent): number {
     case 'end':
       return 1800;
     case 'ready':
+    // Ereignisse des Laufs (Wege, Beute) spielt die Bühne nicht ab.
+    default:
       return 0;
   }
 }

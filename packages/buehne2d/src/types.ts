@@ -1,6 +1,6 @@
 /** Gemeinsame Begriffe der Bühne: 2D und 3D benutzen dieselben Namen. */
 
-export const FIGURE_IDS = ['bear', 'mushroom', 'crow'] as const;
+export const FIGURE_IDS = ['bear', 'mushroom', 'crow', 'hedgehog', 'frog', 'goat', 'badger', 'squirrel', 'owl', 'yawn-dragon'] as const;
 export type FigureId = (typeof FIGURE_IDS)[number];
 
 /**
@@ -18,6 +18,13 @@ export const FIGURE_NAMES: Record<FigureId, string> = {
   bear: 'Bär',
   mushroom: 'Grummelpilz',
   crow: 'Nörgelkrähe',
+  hedgehog: 'Brummigel',
+  frog: 'Meckerfrosch',
+  goat: 'Zickige Ziege',
+  badger: 'Morgenmuffel-Dachs',
+  squirrel: 'Knauserhörnchen',
+  owl: 'Besserwisser-Uhu',
+  'yawn-dragon': 'Gähndrache',
 };
 
 export const MOOD_NAMES: Record<Mood, string> = {

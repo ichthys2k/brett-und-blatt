@@ -1,37 +1,91 @@
-import { botMove } from '@brett-und-blatt/abenteuer';
+import { runBotMove, type RunState } from '@brett-und-blatt/abenteuer';
 import { Rng } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule } from '../src';
+import { mergeRunSlots, sanitizeRunSlot } from '../src/ui/runStore';
+
+/** Alle wählen dasselbe erste Feld: Die erste Reihe ist immer eine Begegnung. */
+function firstFight(seats: number, seed: string): RunState {
+  let state = gameModule.setup(seats, {}, seed);
+  const node = state.map[0]![0]!.id;
+  for (let seat = 0; seat < seats; seat++) state = gameModule.applyMove(state, seat, { type: 'vote', node }).state;
+  return state;
+}
+
+function finish(state: RunState): RunState {
+  for (let step = 0; !gameModule.result(state); step++) {
+    const seat = gameModule.currentPlayers(state)[0] as number;
+    state = gameModule.applyMove(state, seat, runBotMove(gameModule.playerView(state, seat))).state;
+    expect(step).toBeLessThan(6000);
+  }
+  return state;
+}
 
 describe('Koop', () => {
-  it('lässt alle gleichzeitig ziehen und wartet, bis alle fertig sind', () => {
-    let state = gameModule.setup(3, {}, 'koop');
+  it('lässt in der Begegnung alle gleichzeitig ziehen und wartet, bis alle fertig sind', () => {
+    let state = firstFight(3, 'koop');
+    expect(state.phase.kind).toBe('encounter');
     expect(gameModule.currentPlayers(state)).toEqual([0, 1, 2]);
     state = gameModule.applyMove(state, 1, { type: 'ready' }).state;
     expect(gameModule.currentPlayers(state)).toEqual([0, 2]);
-    expect(state.round).toBe(1);
   });
 
-  it('gewinnt oder verliert gemeinsam', () => {
-    let state = gameModule.setup(2, {}, 'ende');
-    for (let step = 0; !gameModule.result(state); step++) {
-      const seat = gameModule.currentPlayers(state)[0] as number;
-      state = gameModule.applyMove(state, seat, botMove(gameModule.playerView(state, seat))).state;
-      expect(step).toBeLessThan(2000);
-    }
-    const end = gameModule.result(state)!;
+  it('gewinnt oder verliert den Lauf gemeinsam', () => {
+    const end = gameModule.result(finish(gameModule.setup(2, {}, 'ende')))!;
     if (end.kind === 'win') expect(end.winners).toEqual([0, 1]);
     else expect(end.kind).toBe('loss');
   });
 
   it('füllt Verdecktes mit denselben Karten auf, nur in anderer Reihenfolge', () => {
-    const state = gameModule.setup(2, {}, 'sicht');
+    const state = firstFight(2, 'sicht');
     const sample = gameModule.sampleHidden!(gameModule.playerView(state, 0), 0, Rng.fromSeed('x'));
+    if (state.phase.kind !== 'encounter' || sample.phase.kind !== 'encounter') throw new Error('keine Begegnung');
     for (const seat of [0, 1]) {
       const cards = (list: { uid: number; card: string }[]) => list.map((c) => `${c.uid}:${c.card}`).sort();
-      expect(cards(sample.players[seat]!.draw)).toEqual(cards(state.players[seat]!.draw));
+      expect(cards(sample.phase.encounter.players[seat]!.draw)).toEqual(cards(state.phase.encounter.players[seat]!.draw));
     }
+  });
+
+  it('hat für jede Station einen Zug bei Zeitablauf', () => {
+    for (const seats of [1, 3]) {
+      let state = gameModule.setup(seats, {}, `uhr-${seats}`);
+      for (let step = 0; !gameModule.result(state) && step < 3000; step++) {
+        const seat = gameModule.currentPlayers(state)[0] as number;
+        const move = gameModule.timeoutMove!(state, seat);
+        expect(gameModule.legalMoves(state, seat)).toContainEqual(move);
+        // Weiter mit dem Bot, damit der Lauf viele Stationen sieht.
+        state = gameModule.applyMove(state, seat, runBotMove(gameModule.playerView(state, seat))).state;
+      }
+    }
+  });
+});
+
+describe('Gespeicherter Lauf', () => {
+  const saved = () => JSON.stringify(firstFight(1, 'merken'));
+
+  it('setzt über die Option `resume` genau dort fort', () => {
+    const state = gameModule.setup(1, { resume: saved() }, 'anderer-startwert');
+    expect(JSON.stringify(state)).toBe(saved());
+  });
+
+  it('beginnt neu bei Unbrauchbarem, beendeten Läufen oder anderer Spielerzahl', () => {
+    const fresh = gameModule.setup(1, {}, 'neu');
+    const over = { ...firstFight(1, 'merken'), outcome: 'lost' };
+    for (const resume of ['{}', '{"version":99}', JSON.stringify(over)]) expect(gameModule.setup(1, { resume }, 'neu')).toEqual(fresh);
+    expect(gameModule.setup(2, { resume: saved() }, 'neu').players).toHaveLength(2);
+    expect(gameModule.setup(2, { resume: saved() }, 'neu').position).toBeNull();
+  });
+
+  it('führt zwei Geräte zusammen: Der jüngere Stand gewinnt, auch ein beendeter', () => {
+    const run = firstFight(1, 'merken');
+    const old = sanitizeRunSlot({ at: 1, run });
+    expect(old.run).toEqual(run);
+    expect(mergeRunSlots(old, sanitizeRunSlot({ at: 2, run: null })).run).toBeNull();
+    expect(mergeRunSlots(sanitizeRunSlot({ at: 2, run }), sanitizeRunSlot({ at: 1, run: null })).run).toEqual(run);
+    expect(sanitizeRunSlot('Unfug')).toEqual({ at: 0, run: null });
+    // Ein Stand einer anderen Regelfassung bleibt beim Abgleich liegen.
+    expect(sanitizeRunSlot({ at: 3, run: { version: 99 } }).run).toEqual({ version: 99 });
   });
 });
 

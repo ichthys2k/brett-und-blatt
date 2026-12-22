@@ -6,6 +6,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   CapsuleGeometry,
+  CatmullRomCurve3,
   CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
@@ -17,6 +18,7 @@ import {
   PerspectiveCamera,
   SphereGeometry,
   TorusGeometry,
+  Vector3,
 } from 'three';
 import type { Pose } from './pose';
 import { FIGURE_IDS, MOODS, type FigureId, type Mood } from './types';
@@ -25,6 +27,7 @@ export * from './types';
 export { ACTION_MS, figurePose, type Pose } from './pose';
 
 const INK = '#2b2233';
+const UP = new Vector3(0, 1, 0);
 
 export interface Figure3d {
   id: FigureId;
@@ -204,7 +207,413 @@ function crow({ make, sub, ball, bow, eyes, brows }: Kit, mood: Mood, root: Grou
   return { head, arm, yaw: -0.4 };
 }
 
-const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow };
+/** Ein weicher „Schlauch“ aus Kugeln entlang von Stützpunkten; Schwänze, Hälse, Hörner. */
+function chain({ ball }: Kit, points: readonly Vec[], radii: readonly [number, number], color: string, parent: Group, steps = 6, belly = 0) {
+  const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)));
+  const count = (points.length - 1) * steps;
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const at = curve.getPoint(t);
+    ball(radii[0] + (radii[1] - radii[0]) * t + belly * Math.sin(t * Math.PI), color, [at.x, at.y, at.z], parent);
+  }
+}
+
+/** Beide Arme als Kapseln; `lift` in Radiant ab „hängt herunter“. Gibt den rechten zurück (bewegt sich). */
+function arms({ make, sub, ball }: Kit, root: Group, x: number, y: number, z: number, lift: number, color: string, paw: string, length = 0.4, radius = 0.13): Group {
+  let arm = root;
+  for (const side of [-1, 1]) {
+    const limb = sub([x * side, y, z], root);
+    const dx = Math.sin(lift) * side;
+    const dy = -Math.cos(lift);
+    const reach = length / 2 + radius;
+    make(new CapsuleGeometry(radius, length, 6, 12), color, [dx * reach, dy * reach, 0.05], limb, [1, 1, 1], lift * side);
+    ball(radius * 1.15, paw, [dx * reach * 1.9, dy * reach * 1.9, 0.12], limb);
+    arm = limb;
+  }
+  return arm;
+}
+
+const blushes = ({ ball }: Kit, parent: Group, dx: number, y: number, z: number) => {
+  for (const x of [-dx, dx]) ball(0.11, '#ff8f8a', [x, y, z], parent, [1, 0.7, 0.4]);
+};
+
+function hedgehog(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball, bow, laugh, eyes, brows } = k;
+  const spine = '#6b4a34';
+  const skin = '#f0d2a4';
+  for (const x of [-0.4, 0.4]) ball(0.24, '#d9ae7c', [x, 0.14, 0.45], root, [1, 0.6, 1.3]);
+  ball(0.86, '#8d6648', [0, 1.12, -0.12], root, [1.05, 1, 0.85]);
+  // Stacheln: Kegel rundum, außer vorn, gleichmäßig über die Kugel verteilt.
+  const reach = mood === 'down' ? 0.95 : 1.1;
+  for (let i = 0; i < 150; i++) {
+    const y = 1 - (2 * (i + 0.5)) / 150;
+    const r = Math.sqrt(1 - y * y);
+    const a = i * 2.39996;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    if (z > 0.3 || y < -0.65) continue;
+    const spike = make(new ConeGeometry(0.09, 0.42, 7), i % 3 ? spine : '#4f3424', [x * reach * 0.95, 1.12 + y * reach * 0.92, -0.12 + z * reach * 0.8], root);
+    spike.quaternion.setFromUnitVectors(UP, new Vector3(x, y, z).normalize());
+  }
+  ball(0.6, skin, [0, 0.82, 0.3], root, [1, 0.95, 0.75]);
+  const head = sub([0, 1.6, 0.42], root);
+  ball(0.56, skin, [0, 0, 0], head, [1.05, 1, 0.85]);
+  make(new ConeGeometry(0.24, 0.55, 18), skin, [0, -0.14, 0.64], head, [1, 1, 1], 0, Math.PI / 2);
+  ball(0.11, INK, [0, -0.14, 0.93], head);
+  eyes(mood, head, 0.23, 0.12, 0.46, 0.13, skin);
+  if (mood === 'won') {
+    laugh(0.13, [0, -0.3, 0.52], head);
+    blushes(k, head, 0.38, -0.12, 0.42);
+  } else bow(0.08, [0, -0.4, 0.47], head, true, 0.022);
+  brows(head, 0.25, mood === 'won' ? 0.36 : 0.3, 0.55, 0.3, mood === 'down' ? -0.3 : mood === 'won' ? -0.08 : 0.38);
+  // Nachtmütze mit Streifen und Bommel, kippt zur Seite.
+  const cap = sub([0.02, 0.4, -0.02], head);
+  cap.rotation.z = mood === 'down' ? -0.75 : -0.35;
+  make(new CylinderGeometry(0.28, 0.46, 0.22, 22), '#fffaf0', [0, 0.06, 0], cap);
+  make(new CylinderGeometry(0.17, 0.3, 0.28, 22), '#3f6fb0', [0, 0.3, 0], cap);
+  make(new CylinderGeometry(0.11, 0.17, 0.14, 22), '#fffaf0', [0, 0.5, 0], cap);
+  make(new ConeGeometry(0.11, 0.36, 18), '#3f6fb0', [0.08, 0.72, 0], cap, [1, 1, 1], -0.5);
+  ball(0.12, '#fffaf0', [0.2, 0.86, 0], cap);
+  const arm = arms(k, root, 0.5, 1.0, 0.6, mood === 'won' ? 2.3 : 0.25, skin, skin, 0.22, 0.1);
+  if (mood === 'down') {
+    head.position.y -= 0.12;
+    head.rotation.set(0.18, 0, 0.1);
+  }
+  return { head, arm, yaw: -0.4 };
+}
+
+function frog(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball, bow, laugh, eyes, brows } = k;
+  const green = '#69a83c';
+  const dark = '#4a7f2a';
+  for (const side of [-1, 1]) {
+    ball(0.44, dark, [0.75 * side, 0.45, -0.05], root, [0.8, 1, 1.1]);
+    ball(0.26, green, [0.9 * side, 0.09, 0.42], root, [1.3, 0.35, 1.3]);
+  }
+  ball(0.74, green, [0, 0.82, 0], root, [1.05, 0.95, 0.85]);
+  ball(0.54, '#d6e8a0', [0, 0.72, 0.32], root, [1, 0.95, 0.75]);
+  const head = sub([0, 1.72, 0.08], root);
+  ball(0.82, green, [0, 0, 0], head, [1.18, 0.68, 0.9]);
+  for (const x of [-0.48, 0.48]) ball(0.35, green, [x, 0.46, 0.12], head);
+  eyes(mood, head, 0.48, 0.52, 0.42, 0.21, green);
+  for (const x of [-0.09, 0.09]) ball(0.03, dark, [x, 0.14, 0.73], head);
+  // Kehlsack.
+  ball(mood === 'down' ? 0.26 : 0.46, '#f2d04e', [0, mood === 'down' ? -0.46 : -0.45, 0.36], head, mood === 'down' ? [1.2, 0.5, 0.8] : [1.15, 0.7, 0.85]);
+  if (mood === 'won') {
+    laugh(0.42, [0, -0.02, 0.83], head);
+    blushes(k, head, 0.72, -0.02, 0.58);
+  } else {
+    bow(0.36, [0, mood === 'down' ? -0.34 : -0.42, 0.78], head, true, 0.038);
+    brows(head, 0.46, 0.8, 0.5, 0.38, mood === 'down' ? -0.3 : 0.35);
+  }
+  // Seerosenblatt mit Blüte.
+  const pad = sub([0, mood === 'down' ? 0.74 : 0.88, -0.05], head);
+  pad.rotation.z = mood === 'down' ? -0.35 : 0.08;
+  make(new CylinderGeometry(0.55, 0.55, 0.06, 28, 1, false, 0.3, Math.PI * 1.85), '#2f8a5a', [0, 0, 0], pad);
+  for (let i = 0; i < 5; i++) ball(0.085, '#ff9fc0', [-0.24 + Math.cos(i * 1.26) * 0.1, 0.1, 0.16 + Math.sin(i * 1.26) * 0.1], pad, [1, 0.6, 1]);
+  ball(0.07, '#ffd84a', [-0.24, 0.14, 0.16], pad);
+  const arm = arms(k, root, 0.55, 0.98, 0.5, mood === 'won' ? 2.35 : 0.15, green, green, 0.42, 0.11);
+  if (mood === 'down') {
+    head.position.y -= 0.14;
+    head.rotation.set(0.1, 0, -0.08);
+  }
+  return { head, arm, yaw: -0.4 };
+}
+
+function goat(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball, bow, laugh, eyes, brows } = k;
+  const wool = '#f7f4ee';
+  const shade = '#ded7cc';
+  const hoof = '#5a4a42';
+  for (const x of [-0.36, 0.36]) {
+    make(new CylinderGeometry(0.14, 0.13, 0.55, 14), wool, [x, 0.42, 0.1], root);
+    make(new CylinderGeometry(0.14, 0.19, 0.2, 14), hoof, [x, 0.1, 0.1], root);
+  }
+  ball(0.68, wool, [0, 1.05, -0.05], root, [1.05, 0.95, 0.9]);
+  for (const [x, y, z] of [
+    [-0.55, 1.25, 0.1],
+    [0.55, 1.25, 0.1],
+    [-0.6, 0.85, 0.15],
+    [0.6, 0.85, 0.15],
+    [-0.28, 0.6, 0.35],
+    [0.28, 0.6, 0.35],
+    [0, 0.95, 0.52],
+  ] as const)
+    ball(0.24, wool, [x, y, z], root);
+  const head = sub([0, 2.05, 0.18], root);
+  ball(0.48, wool, [0, 0, 0], head, [1, 1.2, 0.95]);
+  ball(0.33, '#efe3d6', [0, -0.3, 0.3], head, [1, 0.85, 1]);
+  for (const x of [-0.12, 0.12]) ball(0.045, INK, [x, -0.22, 0.62], head, [0.8, 1.2, 0.6]);
+  make(new ConeGeometry(0.15, 0.45, 14), shade, [0, -0.72, 0.36], head, [1, 1, 0.7], Math.PI);
+  ball(0.16, shade, [0, 0.55, 0.22], head, [1.5, 0.8, 1]);
+  const droop = mood === 'down' ? -0.7 : mood === 'won' ? 0.45 : 0.1;
+  for (const side of [-1, 1]) {
+    chain(k, [[0.2 * side, 0.48, 0], [0.4 * side, 0.88, -0.1], [0.72 * side, 0.9, -0.15], [0.86 * side, 0.62, -0.05]], [0.12, 0.05], '#b98a52', head, 7);
+    const ear = ball(0.24, wool, [0.64 * side, 0.12 + droop * 0.25, 0], head, [1.35, 0.55, 0.45]);
+    ear.rotation.z = droop * side;
+    ball(0.14, '#e8b7a8', [0.66 * side, 0.12 + droop * 0.26, 0.1], head, [1.2, 0.45, 0.35]).rotation.z = droop * side;
+  }
+  eyes(mood, head, 0.2, 0.13, 0.42, 0.13, wool);
+  if (mood === 'won') {
+    laugh(0.15, [0, -0.36, 0.64], head);
+    blushes(k, head, 0.36, -0.08, 0.4);
+  } else {
+    bow(0.11, [0, -0.46, 0.57], head, true, 0.022);
+    if (mood === 'down') brows(head, 0.21, 0.34, 0.5, 0.24, -0.3);
+    else {
+      // Eine Braue hochgezogen.
+      make(new BoxGeometry(0.26, 0.07, 0.08), INK, [-0.22, 0.4, 0.5], head, [1, 1, 1], 0.22);
+      make(new BoxGeometry(0.26, 0.07, 0.08), INK, [0.22, 0.28, 0.52], head, [1, 1, 1], -0.06);
+    }
+  }
+  // Angeknabbertes Gänseblümchen: im Maul, bei „müde“ am Boden.
+  const flower = sub(mood === 'down' ? [-0.75, 0.1, 0.75] : [-0.44, -0.36, 0.66], mood === 'down' ? root : head);
+  if (mood !== 'down') make(new CylinderGeometry(0.025, 0.025, 0.42, 8), '#4f8a3a', [0.2, -0.04, 0], flower, [1, 1, 1], -1.35);
+  for (let i = 0; i < 5; i++) ball(0.09, '#fff', [Math.cos(i * 1.05) * 0.13, Math.sin(i * 1.05) * 0.13, 0], flower, [1, 1, 0.35]);
+  ball(0.08, '#ffc93c', [0, 0, 0.04], flower);
+  const arm = arms(k, root, 0.55, 1.35, 0.2, mood === 'won' ? 2.3 : 0.3, wool, hoof, 0.36, 0.13);
+  if (mood === 'down') {
+    head.position.y -= 0.2;
+    head.rotation.set(0.25, 0, 0.12);
+  }
+  return { head, arm, yaw: -0.4 };
+}
+
+function badger(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball, bow, laugh, eyes, brows } = k;
+  const black = '#35303f';
+  const white = '#f6f3ee';
+  const robe = '#8a3f6b';
+  const stripe = '#f0c36a';
+  for (const x of [-0.32, 0.32]) ball(0.25, '#5b86a8', [x, 0.13, 0.42], root, [1, 0.55, 1.4]);
+  make(new CylinderGeometry(0.5, 0.8, 1.35, 28), robe, [0, 0.82, 0], root);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const bar = make(new CylinderGeometry(0.035, 0.035, 1.34, 8), stripe, [Math.sin(a) * 0.65, 0.82, Math.cos(a) * 0.65], root);
+    bar.rotation.set(-Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22);
+  }
+  make(new TorusGeometry(0.67, 0.07, 8, 32), stripe, [0, 0.82, 0], root, [1, 1, 1], 0, Math.PI / 2);
+  for (const side of [-1, 1]) make(new BoxGeometry(0.13, 0.66, 0.1), '#b86a94', [0.15 * side, 1.3, 0.56], root, [1, 1, 1], -0.48 * side, -0.2);
+  const head = sub([0, 2.05, 0.05], root);
+  ball(0.64, white, [0, 0, 0], head, [1.08, 0.98, 0.92]);
+  for (const side of [-1, 1]) {
+    ball(0.2, black, [0.52 * side, 0.46, -0.05], head, [1, 1, 0.6]);
+    ball(0.09, white, [0.52 * side, 0.47, 0.08], head, [1, 1, 0.5]);
+    // Schwarzer Streifen über das Auge.
+    ball(0.3, black, [0.28 * side, 0.1, 0.36], head, [0.85, 1.55, 0.75]).rotation.z = 0.28 * side;
+  }
+  ball(0.3, white, [0, -0.22, 0.47], head, [1, 0.85, 0.9]);
+  ball(0.13, INK, [0, -0.1, 0.77], head, [1.2, 0.85, 0.8]);
+  // Halb geschlossene Augen auch wie immer: Morgenmuffel.
+  eyes(mood === 'won' ? 'normal' : 'down', head, 0.27, 0.13, 0.57, 0.13, black);
+  if (mood === 'won') {
+    laugh(0.15, [0, -0.26, 0.76], head);
+    blushes(k, head, 0.46, -0.18, 0.48);
+  } else if (mood === 'down') ball(0.08, '#7a3b52', [0, -0.34, 0.69], head, [1, 1.3, 0.5]);
+  else {
+    bow(0.1, [0, -0.38, 0.69], head, true, 0.022);
+    brows(head, 0.28, 0.34, 0.62, 0.3, 0.25);
+  }
+  for (const [x, rz, len] of [
+    [-0.24, 0.55, 0.36],
+    [-0.05, 0.12, 0.48],
+    [0.15, -0.3, 0.4],
+    [0.3, -0.75, 0.32],
+  ] as const)
+    make(new ConeGeometry(0.11, len, 10), '#77747f', [x, 0.66, 0.02], head, [1, 1, 0.8], rz);
+  const arm = arms(k, root, 0.56, 1.35, 0.15, mood === 'won' ? 2.2 : 0.7, robe, black, 0.36, 0.16);
+  // Teetasse in der rechten Pfote (bewegt sich mit dem Arm).
+  const cup = sub(mood === 'won' ? [0.62, 0.5, 0.2] : [0.56, -0.38, 0.28], arm);
+  make(new CylinderGeometry(0.19, 0.15, 0.3, 20), '#4fa3b8', [0, 0, 0], cup);
+  make(new TorusGeometry(0.09, 0.028, 8, 16), '#4fa3b8', [0.21, 0, 0], cup);
+  make(new CircleGeometry(0.17, 20), '#c98b4b', [0, 0.152, 0], cup, [1, 1, 1], 0, -Math.PI / 2);
+  if (mood !== 'down')
+    for (const [x, y] of [
+      [-0.05, 0.3],
+      [0.04, 0.43],
+      [-0.03, 0.56],
+    ] as const)
+      ball(0.04, '#fffaf0', [x, y, 0], cup, [1, 1.4, 1]);
+  if (mood === 'down') {
+    head.position.y -= 0.16;
+    head.rotation.set(0.2, 0, 0.18);
+  }
+  return { head, arm, yaw: -0.4 };
+}
+
+function squirrel(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball, bow, laugh, eyes, brows } = k;
+  const red = '#c2602c';
+  const light = '#f2c590';
+  const dark = '#8f4420';
+  // Buschiger Schwanz hinter der Figur.
+  chain(
+    k,
+    mood === 'down'
+      ? [[0.2, 0.4, -0.5], [1.0, 0.28, -0.3], [1.3, 0.3, 0.2]]
+      : [[0.2, 0.45, -0.55], [1.05, 0.75, -0.55], [1.25, 1.6, -0.55], [0.9, 2.35, -0.55], [1.0, 2.85, -0.5], [1.4, 2.9, -0.4]],
+    mood === 'down' ? [0.26, 0.3] : [0.24, 0.3],
+    dark,
+    root,
+    18,
+    mood === 'down' ? 0.08 : 0.16,
+  );
+  chain(k, mood === 'down' ? [[0.4, 0.55, -0.12], [1.0, 0.45, 0.06]] : [[0.75, 0.8, -0.14], [1.14, 1.55, -0.1], [0.9, 2.3, -0.1], [1.04, 2.74, -0.08]], [0.09, 0.12], light, root, 18, 0.04);
+  for (const x of [-0.32, 0.32]) ball(0.24, dark, [x, 0.14, 0.25], root, [1, 0.6, 1.5]);
+  ball(0.56, red, [0, 0.88, 0], root, [1, 1.1, 0.9]);
+  ball(0.4, light, [0, 0.82, 0.29], root, [1, 1.15, 0.7]);
+  const head = sub([0, 1.85, 0.08], root);
+  ball(0.58, red, [0, 0, 0], head, [1.1, 0.98, 0.95]);
+  const cheekSize = mood === 'down' ? 0.24 : 0.34;
+  for (const side of [-1, 1]) {
+    ball(cheekSize, light, [0.4 * side, -0.24, 0.26], head, [1, 0.95, 0.9]);
+    make(new ConeGeometry(0.2, 0.5, 14), red, [0.38 * side, 0.62, -0.05], head, [1, 1, 0.6], -0.3 * side);
+    make(new ConeGeometry(0.09, 0.3, 10), light, [0.37 * side, 0.6, 0.06], head, [1, 1, 0.4], -0.3 * side);
+    make(new ConeGeometry(0.05, 0.3, 8), dark, [0.48 * side, 0.94, -0.05], head, [1, 1, 1], -0.35 * side);
+  }
+  ball(0.22, light, [0, -0.22, 0.46], head, [1.1, 0.85, 0.7]);
+  ball(0.09, INK, [0, -0.13, 0.63], head, [1.2, 0.85, 0.8]);
+  eyes(mood, head, 0.23, 0.14, 0.51, 0.14, red);
+  if (mood === 'won') {
+    laugh(0.14, [0, -0.25, 0.64], head);
+    blushes(k, head, 0.55, -0.2, 0.52);
+  } else {
+    for (const x of [-0.045, 0.045]) make(new BoxGeometry(0.075, 0.11, 0.04), '#fff', [x, -0.36, 0.58], head);
+    brows(head, 0.23, 0.36, 0.56, 0.26, mood === 'down' ? -0.28 : 0.38);
+  }
+  const arm = arms(k, root, 0.46, 1.18, 0.3, mood === 'won' ? 2.25 : mood === 'down' ? 0.15 : -0.45, red, dark, 0.26, 0.12);
+  // Haselnuss: umklammert, hochgehalten oder heruntergekullert.
+  const nut = sub(mood === 'won' ? [0.34, 0.45, 0.2] : mood === 'down' ? [-0.62, 0.22, 0.7] : [0, 0.9, 0.72], mood === 'won' ? arm : root);
+  ball(0.24, '#b7793a', [0, 0, 0], nut, [1, 1.05, 0.95]);
+  make(new SphereGeometry(0.26, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), '#6f4a22', [0, 0.03, 0], nut);
+  make(new CylinderGeometry(0.035, 0.035, 0.14, 8), '#6f4a22', [0, 0.32, 0], nut);
+  if (mood === 'down') {
+    head.position.y -= 0.14;
+    head.rotation.set(0.2, 0, 0.14);
+  }
+  return { head, arm, yaw: -0.4 };
+}
+
+function owl(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball, eyes, brows } = k;
+  const brown = '#8a7562';
+  const dark = '#5d4c40';
+  const light = '#e8dac2';
+  const gold = '#d9a62e';
+  const beak = '#e0a03c';
+  for (const x of [-0.35, 0.35]) ball(0.2, beak, [x, 0.08, 0.4], root, [1.2, 0.45, 1.4]);
+  ball(0.86, brown, [0, 1.02, 0], root, [1, 1.08, 0.88]);
+  ball(0.6, light, [0, 0.9, 0.34], root, [1, 1.15, 0.75]);
+  for (const [x, y] of [
+    [-0.2, 1.2],
+    [0.2, 1.2],
+    [0, 0.95],
+    [-0.24, 0.68],
+    [0.24, 0.68],
+  ] as const)
+    for (const side of [-1, 1]) make(new BoxGeometry(0.14, 0.045, 0.04), brown, [x + side * 0.05, y, 0.8 - Math.abs(x) * 0.3 - (y < 0.8 ? 0.06 : 0)], root, [1, 1, 1], 0.6 * side);
+  const head = sub([0, 2.2, 0.05], root);
+  ball(0.72, brown, [0, 0, 0], head, [1.18, 0.9, 0.85]);
+  for (const side of [-1, 1]) {
+    ball(0.36, light, [0.33 * side, 0, 0.36], head, [1, 1, 0.65]);
+    make(new ConeGeometry(0.2, 0.75, 12), dark, [0.66 * side, mood === 'down' ? 0.34 : 0.66, -0.05], head, [1, 1, 0.55], (mood === 'down' ? -1.35 : -0.55) * side);
+  }
+  eyes(mood, head, 0.34, 0.02, 0.58, 0.16, light);
+  const glassesY = mood === 'down' ? -0.13 : 0.02;
+  for (const x of [-0.34, 0.34]) make(new TorusGeometry(0.26, 0.032, 8, 28), gold, [x, glassesY, 0.78], head);
+  make(new TorusGeometry(0.09, 0.028, 8, 14, Math.PI), gold, [0, glassesY + 0.04, 0.79], head);
+  make(new ConeGeometry(0.11, 0.26, 12), beak, [0, -0.3, 0.7], head, [1, 1, 0.8], Math.PI);
+  if (mood === 'won') {
+    ball(0.1, '#7a3b52', [0, -0.46, 0.62], head, [1.1, 0.8, 0.5]);
+    blushes(k, head, 0.55, -0.24, 0.56);
+  } else brows(head, 0.34, 0.31, 0.72, 0.42, mood === 'down' ? -0.25 : 0.36);
+  const lift = mood === 'won' ? 2.3 : mood === 'down' ? 0.15 : 0.45;
+  let arm = root;
+  for (const side of [-1, 1]) {
+    const wing = sub([0.74 * side, 1.35, 0], root);
+    ball(0.5, dark, [0.42 * side * Math.sin(lift), -0.42 * Math.cos(lift), 0.05], wing, [0.5, 1.25, 0.35]).rotation.z = lift * side;
+    arm = wing;
+  }
+  // Dickes Buch unterm rechten Flügel.
+  const book = sub(mood === 'down' ? [0.95, 0.3, 0.55] : [0.68, 0.82, 0.68], root);
+  book.rotation.z = mood === 'down' ? 0.5 : -0.12;
+  make(new BoxGeometry(0.56, 0.72, 0.22), '#c04a40', [0, 0, 0], book);
+  make(new BoxGeometry(0.52, 0.66, 0.16), '#fffaf0', [0.05, 0, 0], book);
+  make(new BoxGeometry(0.28, 0.1, 0.02), gold, [-0.03, 0.16, 0.12], book);
+  if (mood === 'down') {
+    head.position.y -= 0.18;
+    head.rotation.set(0.2, 0, 0.12);
+  }
+  return { head, arm, yaw: -0.4 };
+}
+
+function yawnDragon(k: Kit, mood: Mood, root: Group): Parts {
+  const { make, sub, ball, bow, eyes } = k;
+  const sage = '#8fb48a';
+  const dark = '#5f8663';
+  const belly = '#e9e3b4';
+  const cap = '#b8455a';
+  for (const x of [-0.05, 0.95]) ball(0.34, dark, [x, 0.17, 0.25], root, [1, 0.55, 1.4]);
+  ball(0.86, sage, [0.45, 0.95, -0.2], root, [1.05, 1, 0.95]);
+  ball(0.56, belly, [0.28, 0.85, 0.36], root, [0.95, 1.15, 0.7]);
+  for (const [x, y] of [
+    [0.75, 1.82],
+    [1.15, 1.56],
+    [1.34, 1.16],
+    [1.4, 0.7],
+  ] as const)
+    make(new ConeGeometry(0.16, 0.4, 8), dark, [x, y, -0.2], root, [1, 1, 0.6], -(x - 0.45) * 1.1);
+  chain(k, [[0.25, 1.4, 0], [-0.05, 1.9, 0.1], [-0.2, mood === 'down' ? 1.85 : 2.3, 0.15]], [0.42, 0.32], sage, root, 14);
+  // Flügel.
+  for (const side of [-1, 1]) {
+    const lift = mood === 'won' ? 0.85 : 0.35;
+    const wing = make(new ConeGeometry(0.42, 1.0, 3), dark, [0.45 + side * 0.98, 1.55 + lift * 0.35, -0.6], root, [1, 1, 0.14]);
+    wing.rotation.z = -side * (1.5 - lift);
+  }
+  const head = sub([-0.3, 2.55, 0.25], root);
+  ball(0.58, sage, [0, 0, 0], head, [1.05, 0.95, 0.9]);
+  ball(0.42, sage, [-0.08, -0.22, 0.45], head, [1.1, 0.85, 1]);
+  for (const x of [-0.28, 0.1]) ball(0.06, dark, [x, 0.02, 0.83], head);
+  eyes(mood, head, 0.25, 0.2, 0.47, 0.14, sage);
+  if (mood === 'won') {
+    make(new CircleGeometry(0.28, 24, Math.PI, Math.PI), '#5a2440', [-0.08, -0.25, 0.89], head);
+    blushes(k, head, 0.45, -0.1, 0.55);
+  } else if (mood === 'down') bow(0.14, [-0.08, -0.36, 0.85], head, false, 0.025);
+  else {
+    // Riesiges Gähnmaul.
+    ball(0.27, '#5a2440', [-0.08, -0.35, 0.74], head, [1, 1, 0.55]);
+    ball(0.15, '#ff8f8a', [-0.08, -0.48, 0.84], head, [1.3, 0.6, 0.5]);
+    for (const x of [-0.22, 0.06]) make(new ConeGeometry(0.055, 0.14, 8), '#fff', [x, -0.14, 0.9], head, [1, 1, 1], Math.PI);
+  }
+  const nightcap = sub([0.05, 0.45, -0.05], head);
+  nightcap.rotation.z = mood === 'down' ? -0.55 : -0.2;
+  make(new TorusGeometry(0.42, 0.1, 10, 28), '#fffaf0', [0, 0, 0], nightcap, [1, 1, 1], 0, Math.PI / 2);
+  make(new CylinderGeometry(0.2, 0.42, 0.42, 22), cap, [0, 0.2, 0], nightcap);
+  chain(k, [[0, 0.4, 0], [0.35, 0.58, 0], [0.75, 0.42, 0], [0.92, 0.08, 0]], [0.2, 0.07], cap, nightcap, 14);
+  ball(0.16, '#fffaf0', [0.95, -0.06, 0], nightcap);
+  // Das gesprenkelte Ei, vom Schwanz umschlungen.
+  const egg = sub([-0.95, 0.62, 0.75], root);
+  ball(0.42, '#fbf0d4', [0, 0, 0], egg, [1, 1.3, 1]);
+  for (const [x, y, z, c, r] of [
+    [-0.15, 0.22, 0.36, '#d98c4a', 0.09],
+    [0.22, 0.05, 0.35, '#d98c4a', 0.07],
+    [-0.1, -0.15, 0.4, '#7fb0c4', 0.06],
+    [0.12, 0.36, 0.26, '#7fb0c4', 0.05],
+  ] as const)
+    ball(r, c, [x, y, z], egg, [1, 1, 0.4]);
+  chain(k, [[1.1, 0.55, -0.3], [1.35, 0.2, 0.55], [0.4, 0.17, 1.15], [-0.7, 0.18, 1.3], [-1.4, 0.3, 0.9], [-1.5, 0.75, 0.55]], [0.3, 0.1], sage, root, 18);
+  make(new ConeGeometry(0.2, 0.35, 4), dark, [-1.52, 0.98, 0.52], root, [1, 1, 0.4]);
+  const arm = sub([0.1, 1.25, 0.55], root);
+  make(new CapsuleGeometry(0.15, 0.45, 6, 12), sage, mood === 'won' ? [0.3, 0.22, 0.1] : [-0.3, -0.18, 0.15], arm, [1, 1, 1], mood === 'won' ? -0.9 : -1.05);
+  ball(0.19, dark, mood === 'won' ? [0.56, 0.42, 0.14] : [-0.6, -0.35, 0.22], arm);
+  if (mood === 'down') {
+    head.position.y -= 0.45;
+    head.rotation.set(0.15, 0, 0.14);
+  }
+  return { head, arm, yaw: -0.15 };
+}
+
+const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon };
 
 /** Baut eine Figur in der gewünschten Stimmung; `ground` legt die runde Standfläche darunter. */
 export function buildFigure(id: FigureId, mood: Mood = 'normal', { ground = true }: { ground?: boolean } = {}): Figure3d {
@@ -215,7 +624,7 @@ export function buildFigure(id: FigureId, mood: Mood = 'normal', { ground = true
   const model = tools.sub([0, 0, 0], rig);
   const { head, arm, yaw } = BUILDERS[id](tools, mood, model);
   model.rotation.y = yaw;
-  if (ground) tools.make(new CircleGeometry(1.1, 32), '#4d5d3a', [0, 0, 0], group, [1, 1, 1], 0, -Math.PI / 2);
+  if (ground) tools.make(new CircleGeometry(id === 'yawn-dragon' ? 1.7 : 1.1, 32), '#4d5d3a', [0, 0, 0], group, [1, 1, 1], 0, -Math.PI / 2);
 
   const rest = { headY: head.position.y, headRoll: head.rotation.z, arm: arm.rotation.z };
   return {
