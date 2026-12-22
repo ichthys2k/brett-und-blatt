@@ -46,7 +46,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 
 ## Gemeinsame Baustelle in Mutschelbach (#2116)
 
-Schalter `stadtbau` in `FREIGABEN` (`apps/server/wrangler.jsonc`, seit 22.12.2026 an; der Datenschutztext steht noch aus); solange er fehlt, sehen alle den veröffentlichten Stand wie bisher. Ist er an, beginnt die Baustelle mit der veröffentlichten Standardstadt und ist ab dann die Stadt, die alle sehen. Geleitet wird sie im Welt-Editor unter Menü → „Baustelle leiten“ mit dem Betreiber-Schlüssel (`OPERATOR_KEY`): Person einladen (Link wird nur einmal angezeigt), Link sperren, Baustopp, alles einer Person aus einem Zeitraum zurücknehmen (mit Vorschau, widerrufbar) und Sicherungen wiederherstellen. Sicherungen entstehen höchstens alle 10 Minuten vor einer Änderung und vor jedem Eingriff, bleiben 14 Tage; der Verlauf je Einladung bleibt 30 Tage.
+Schalter `stadtbau` in `FREIGABEN` (`apps/server/wrangler.jsonc`, seit 22.12.2026 an; der Datenschutztext steht noch aus); solange er fehlt, sehen alle den veröffentlichten Stand wie bisher. Ist er an, beginnt die Baustelle mit der veröffentlichten Standardstadt und ist ab dann die Stadt, die alle sehen. Geleitet wird sie im Welt-Editor unter Menü → „Baustelle leiten“ mit dem Betreiber-Schlüssel (`OPERATOR_KEY`): Person einladen (Link wird nur einmal angezeigt), Link sperren oder die Einladung löschen, Baustopp, alles einer Person aus einem Zeitraum zurücknehmen (mit Vorschau, widerrufbar) und Sicherungen wiederherstellen. Sicherungen entstehen höchstens alle 10 Minuten vor einer Änderung und vor jedem Eingriff, bleiben 14 Tage; der Verlauf je Einladung bleibt 30 Tage.
 
 ## Anmeldung mit Google und Microsoft (#154)
 

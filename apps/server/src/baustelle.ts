@@ -63,6 +63,17 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
     return r;
   }
 
+  /** Verlauf und Sicherungen laufen auch ab, wenn niemand baut. */
+  private async plane(): Promise<void> {
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 86_400_000);
+  }
+
+  override async alarm(): Promise<void> {
+    await this.nacheinander(async () => {
+      if (await this.site.raeume()) await this.plane();
+    });
+  }
+
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Nur WebSocket.', { status: 426 });
     if (this.ctx.getWebSockets().length >= ZUSCHAUER_MAX) return new Response('Zu viele Verbindungen.', { status: 503, headers: { 'Retry-After': '30' } });
@@ -141,6 +152,7 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
       this.alle({ t: 'zeiger', von: a.id, zeiger }, true);
     } else if (m.t === 'schritte' && Number.isSafeInteger(m.nr)) {
       const r = await this.site.baue(a.person, m.schritte);
+      await this.plane();
       const meldung: AnBauer = { t: 'schritte', von: a.id, nr: m.nr, werte: r.werte };
       this.an(ws, r.abgelehnt ? { ...meldung, abgelehnt: r.abgelehnt } : meldung);
       const fuerAndere = r.werte.filter(([k]) => r.geaendert.includes(k));
@@ -177,6 +189,7 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
         if (keys.length > 0) this.alle({ t: 'schritte', von: 'leitung', nr: 0, werte: this.site.werte(keys) });
       };
       await this.site.laden();
+      await this.plane();
       switch (b.action) {
         case 'personen':
           return ok({ personen: await this.site.personen(), stopp: this.site.baustopp });
@@ -187,6 +200,11 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
         case 'sperren': {
           if (!(await this.site.sperre(b.id, b.gesperrt !== false))) return ok({ error: 'missing' }, 404);
           for (const ws of this.ctx.getWebSockets()) if (this.anhang(ws).person === b.id && b.gesperrt !== false) ws.close(1008, 'Einladung gesperrt');
+          return ok({ ok: true });
+        }
+        case 'loeschen': {
+          if (!(await this.site.loesche(b.id))) return ok({ error: 'missing' }, 404);
+          for (const ws of this.ctx.getWebSockets()) if (this.anhang(ws).person === b.id) ws.close(1008, 'Einladung gelöscht');
           return ok({ ok: true });
         }
         case 'stopp':

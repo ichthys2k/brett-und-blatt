@@ -101,11 +101,24 @@ export function Leitung({ onSchliessen }: { onSchliessen: () => void }) {
             <div key={p.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <span style={{ flex: 1 }}>
                 <strong>{p.kuerzel}</strong> · {p.schritte} Schritte{p.bis ? `, zuletzt ${zeit(p.bis)}` : ''}
-                {p.gesperrt ? ' · gesperrt' : ''}
+                {p.geloescht ? ' · gelöscht' : p.gesperrt ? ' · gesperrt' : ''}
               </span>
-              <button type="button" style={knopf} onClick={() => void ruf(schluessel, { action: 'sperren', id: p.id, gesperrt: !p.gesperrt }).then(() => lade(schluessel))}>
+              {!p.geloescht && <button type="button" style={knopf} onClick={() => void ruf(schluessel, { action: 'sperren', id: p.id, gesperrt: !p.gesperrt }).then(() => lade(schluessel))}>
                 {p.gesperrt ? 'Entsperren' : 'Link sperren'}
-              </button>
+              </button>}
+              {!p.geloescht && (
+                <button
+                  type="button"
+                  style={knopf}
+                  onClick={() =>
+                    void askConfirm({ title: `Einladung von ${p.kuerzel} löschen?`, text: 'Der Link gilt nicht mehr, und das Kürzel wird gelöscht. Das Gebaute bleibt.', action: 'Löschen', danger: true }).then(
+                      (ok) => ok && ruf(schluessel, { action: 'loeschen', id: p.id }).then((r) => r && lade(schluessel)),
+                    )
+                  }
+                >
+                  Löschen
+                </button>
+              )}
             </div>
           ))}
           <fieldset style={{ display: 'grid', gap: 6, borderRadius: 8 }}>
