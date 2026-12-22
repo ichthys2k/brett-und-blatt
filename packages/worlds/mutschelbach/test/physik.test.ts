@@ -1,7 +1,8 @@
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { describe, expect, it } from 'vitest';
-import { weltColliders } from '../src/physik';
-import { SPAWN } from '../src/spec';
+import { brueckenColliders, wasserSensoren } from '../src/bruecke';
+import { RAND, randColliders, weltColliders } from '../src/physik';
+import { SPAWN, WELT_R } from '../src/spec';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
@@ -13,8 +14,22 @@ describe('Physik von Mutschelbach', () => {
     const c = weltColliders(welt);
     console.log('colliders', c.length, Date.now() - t, 'ms');
     expect(c[0]!.kind).toBe('heightfield');
-    expect(c.length).toBe(welt.blocker.length + 1);
+    expect(c.length).toBe(welt.blocker.length + 1 + brueckenColliders().length + randColliders().length);
   });
+  it('hält am Rand der Welt auf: niemand schwimmt hinaus und fällt', async () => {
+    const colliders = weltColliders(welt);
+    const sensors = wasserSensoren();
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const sim = await WorldPhysicsSimulation.create({ spawn: [dx * (WELT_R - 30), welt.relief.y(dx * (WELT_R - 30), dz * (WELT_R - 30)) + 0.5, dz * (WELT_R - 30)], colliders, sensors });
+      let s = sim.getState();
+      for (let i = 0; i < 60 * 15; i += 1) s = sim.step({ ...ruhe, moveX: dx, moveZ: dz, sprintHeld: true, jumpPressed: i % 40 === 0, jumpHeld: i % 40 < 10 }, 1 / 60).state;
+      const weit = s.pos[0] * dx + s.pos[2] * dz;
+      expect(weit).toBeGreaterThan(WELT_R - 24);
+      expect(weit).toBeLessThan(RAND);
+      expect(s.pos[1]).toBeGreaterThan(-20);
+      sim.dispose();
+    }
+  }, 60_000);
   it('trägt die Figur am Start und lässt sie springen', async () => {
     const sim = await WorldPhysicsSimulation.create({ spawn: [SPAWN[0], 0.5, SPAWN[1]], colliders: weltColliders(welt) });
     let s = sim.step(ruhe, 1 / 60).state;

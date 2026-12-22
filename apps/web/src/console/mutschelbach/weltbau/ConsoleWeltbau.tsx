@@ -33,6 +33,7 @@ import {
   ersetzenModell,
   entfernen,
   gruppeVon,
+  istGesperrt,
   gruppieren,
   folgeGelaende,
   folgtDemGelaende,
@@ -327,13 +328,17 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       if (id === null) return setAuswahl([]);
       const { doc: d, angew: a } = neuste.current;
       const teil = a.teile.find((x) => x.id === id);
+      // Gesperrte Teile lassen sich nicht wählen.
+      if (teil && istGesperrt(teil)) return additiv ? undefined : setAuswahl([]);
       const ids = gruppe && teil ? gruppeVon(d, a.teile, teil).map((x) => x.id) : [id];
       setAuswahl((alt) => {
         if (!additiv) return alt.includes(id) && alt.length > 0 && ids.every((i) => alt.includes(i)) ? alt : ids;
         return ids.every((i) => alt.includes(i)) ? alt.filter((i) => !ids.includes(i)) : [...new Set([...alt, ...ids])];
       });
     },
-    auswaehlenViele(ids, additiv) {
+    auswaehlenViele(alle, additiv) {
+      const gesperrt = new Set(neuste.current.angew.teile.filter(istGesperrt).map((t) => t.id));
+      const ids = alle.filter((id) => !gesperrt.has(id));
       setAuswahl((alt) => (additiv ? [...new Set([...alt, ...ids])] : [...ids]));
     },
     verschieben(dx, dz) {

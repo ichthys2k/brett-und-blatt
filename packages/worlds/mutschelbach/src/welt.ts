@@ -1,4 +1,5 @@
 import { Bau } from './bau';
+import { brueckenHoehe, standHoehe } from './bruecke';
 import { Kollision } from './kollision';
 import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
@@ -54,14 +55,23 @@ export function hangTempo(relief: Relief, x: number, z: number, dx: number, dz: 
   return [dx * faktor, dz * faktor];
 }
 
+/** Höchste Stufe, die man beim einfachen Gehen an der Brücke nimmt. */
+const STUFE_MAX = 0.35;
+
 /** Gehen auf dem Relief: gleitet an Hindernissen entlang und bleibt vor zu steilen Hängen stehen. */
 function baueGehe(kollision: Kollision, relief: Relief): Welt['gehe'] {
+  // Auf der Brücke zählt der Steg, nicht das Flussbett darunter.
+  const boden: Relief = { ...relief, y: (x, z) => standHoehe(relief, x, z) };
   return (x, z, dx0, dz0, radius) => {
-    const y0 = relief.y(x, z);
-    const [dx, dz] = hangTempo(relief, x, z, dx0, dz0);
+    const y0 = boden.y(x, z);
+    // Die Stufen der Brücke sind kein Hang: kein Tempo-Abzug, und eine Stufe darf steil ansteigen.
+    const stufig = brueckenHoehe(x + dx0, z + dz0) !== null;
+    const [dx, dz] = stufig ? [dx0, dz0] : hangTempo(boden, x, z, dx0, dz0);
     const zuSteil = (nx: number, nz: number): boolean => {
       const weg = Math.hypot(nx - x, nz - z);
-      return weg > 1e-6 && (relief.y(nx, nz) - y0) / weg > MAX_STEIGUNG;
+      const hoch = boden.y(nx, nz) - y0;
+      if (brueckenHoehe(nx, nz) !== null && hoch <= STUFE_MAX) return false;
+      return weg > 1e-6 && hoch / weg > MAX_STEIGUNG;
     };
     const voll = kollision.move(x, z, dx, dz, radius);
     if (!zuSteil(voll[0], voll[1])) return voll;

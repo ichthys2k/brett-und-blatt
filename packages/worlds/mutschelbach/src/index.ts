@@ -8,6 +8,7 @@ export { Bau } from './bau';
 export * from './orte';
 export * from './geografie';
 export * from './relief';
+export * from './bruecke';
 export * from './gelaende';
 export * from './untergrund';
 export * from './stadtteile';

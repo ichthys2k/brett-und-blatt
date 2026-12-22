@@ -28,7 +28,7 @@ describe('Umland (Bäume und Brücke auf dem Gelände)', () => {
     const baeume = u.teile.filter((p) => p.from === 'wald');
     expect(baeume.length).toBeGreaterThan(200);
     for (const t of baeume) expect(t.pos[1]).toBeCloseTo(relief.y(t.pos[0], t.pos[2]), 6);
-    const bruecke = u.teile.filter((p) => p.model === 'bridge');
+    const bruecke = u.teile.filter((p) => p.model === 'planks');
     expect(bruecke.length).toBeGreaterThan(0);
     for (const b of bruecke) expect(b.pos[2]).toBeGreaterThan(200);
   });

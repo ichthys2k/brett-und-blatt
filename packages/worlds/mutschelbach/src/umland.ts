@@ -1,4 +1,5 @@
-import { aufLandstrasse, burgwegDistance, ACHALM, echazDistance } from './geografie';
+import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
+import { aufLandstrasse, burgwegDistance, ACHALM } from './geografie';
 import { buildRelief, type Relief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -6,17 +7,11 @@ import { hash2, seedNumber, valueNoise } from './rng';
 export { ACHALM, ACHALM_TOP, ECHAZ, echazDistance, traufZ } from './geografie';
 
 /*
- * Umland: Bäume (Fantasy-Town-Kit) und die Brücke über die Echaz (Hexagon-Kit) auf dem Gelände von `relief.ts`. Wiesen, Hügel,
+ * Umland: Bäume (Fantasy-Town-Kit) und die Brücke über die Echaz auf dem Gelände von `relief.ts`. Wiesen, Hügel,
  * Berge und Wasser sind seit dem Gelände-Umbau keine Kacheln mehr, sondern das glatte Gelände-Netz der Bühne. Rein, ohne three.
  */
 
-const HEX = 'hexagon-kit';
 const TOWN = 'fantasy-town-kit';
-
-/** Modellhöhe der Brückenkachel (Manifest, docs/spiele/mutschelbach-kenney-masse.md). */
-const BRUECKE_H = 0.54;
-/** Die Brücke ist auf 2 m Höhe gestaucht; ihre Oberseite liegt auf dem Damm bei Höhe 0. */
-const BRUECKE_UNTER = 2;
 
 /** Boden-Art an einem Punkt, für Färbung und Baumwuchs. */
 export type Boden = 'wiese' | 'acker' | 'sand' | 'fels' | 'weg';
@@ -64,14 +59,8 @@ export function buildUmland(seedText: string, radius = WELT_R, relief: Relief = 
   const rowMax = Math.ceil(radius / (HEX_W * 0.866)) + 1;
   const colMax = Math.ceil(radius / HEX_W) + 1;
   const frei = STADT_R + HEX_W * 0.9;
-  // Brücke: eine Kachel quer über die Echaz bei x = 0 (das Relief legt dort einen ebenen Damm auf Höhe 0).
-  for (let row = -rowMax; row <= rowMax; row += 1) {
-    const [x, z] = hexCenter(0, row);
-    if (Math.abs(z) > radius || z < STADT_R) continue;
-    if (echazDistance(x, z) < HEX_W * 0.55) {
-      teile.push({ kit: HEX, model: 'bridge', pos: [x, -BRUECKE_UNTER, z], scale: [HEX_W, BRUECKE_UNTER / BRUECKE_H, HEX_W], from: 'umland', solid: false });
-    }
-  }
+  // Brücke über die Echaz bei x = 0 (`bruecke.ts`).
+  if (radius >= BRUECKE_Z + BRUECKE_LANG) teile.push(...brueckenTeile());
   for (let row = -rowMax; row <= rowMax; row += 1) {
     for (let col = -colMax; col <= colMax; col += 1) {
       const [x, z] = hexCenter(col, row);

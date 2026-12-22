@@ -8,7 +8,8 @@ import { STADT_R, WELT_R, WELT_SEED } from './spec';
  * Sie hängt nur vom Seed ab und ist auf allen Geräten gleich; übertragen wird nichts.
  *
  * Aufbau: sanfte Hügel im Umland, Planierung unter der Stadt (Höhe 0), Achalm als Kegel mit ebener Kuppe für die Burg,
- * Albtrauf als Bergkette im Süden, die Echaz als Einschnitt mit einer Furt-Brücke bei x = 0, abfallender Rand der Welt.
+ * Albtrauf als Bergkette im Süden, die Echaz als schwimmbar tiefes Flussbett (bei x = 0 überspannt sie die Brücke aus `bruecke.ts`),
+ * abfallender Rand der Welt.
  */
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
@@ -20,8 +21,10 @@ const KEGEL_R = 170;
 export const MAX_STEIGUNG = 1;
 /** Wasserspiegel der Echaz. */
 export const WASSER_Y = -0.45;
-/** Tiefe des Echaz-Betts. */
-const BETT_Y = -1.2;
+/** Höhe, von der aus die Ufer weich ansteigen (3 bis 15 m neben der Flusslinie). */
+const UFER_Y = -1.2;
+/** Sohle der Echaz: gut 2 m unter dem Spiegel, zum Schwimmen und Tauchen (#2249). */
+export const BETT_Y = -2.6;
 
 function smooth(a: number, b: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -57,11 +60,15 @@ export function buildRelief(seedText: string = WELT_SEED): Relief {
     const dA = Math.hypot(x - ACHALM.x, z - ACHALM.z);
     const aw = 1 - smooth(KUPPE_R, KEGEL_R, dA);
     h = h * (1 - aw) + ACHALM_KUPPE * aw;
-    // Echaz: Einschnitt; bei x = 0 liegt die Brücke auf Höhe 0.
+    // An der Brücke bei x = 0 liegen die Zufahrten eben auf Höhe 0.
     const d = echazDistance(x, z);
-    h = BETT_Y + (h - BETT_Y) * smooth(3, 15, d);
-    const bruecke = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
-    h *= 1 - bruecke;
+    const zufahrt = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
+    h *= 1 - zufahrt;
+    // Echaz: weiche Ufer und darin die tiefe Rinne. Die Rinne wirkt nur bis 8,5 m neben der Flusslinie.
+    h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
+    h -= (UFER_Y - BETT_Y) * (1 - smooth(3.5, 8.5, d));
+    // Wo Hügel an den Fluss stoßen, bleibt ein begehbarer Hang (rund 35°), damit man überall wieder an Land kommt.
+    h = Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
     // Stadt: Planierung auf Höhe 0 innerhalb der Mauer, weicher Rand.
     const rStadt = Math.max(Math.abs(x), Math.abs(z));
     h *= smooth(STADT_R + 8, STADT_R + 90, rStadt);

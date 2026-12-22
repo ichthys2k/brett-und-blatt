@@ -6,6 +6,14 @@ import type { AufgeloestesTeil, Angewendet, BasisBlocker, BasisTeil, BauTeil, Be
 
 const EPS = 0.05;
 
+/**
+ * Erzeugte Teile, deren feste Körper nicht aus den Blockern kommen (Brücke in Mutschelbach, `bruecke.ts`): Würde man sie
+ * löschen oder verschieben, stünden die Körper unsichtbar weiter. Das Dokument bleibt unverändert, der Eintrag wirkt nur nicht.
+ */
+export function istGesperrt(teil: Pick<BasisTeil, 'from'>): boolean {
+  return teil.from === 'bruecke';
+}
+
 /** Box eines Teils im Grundriss; unbekannte Modelle haben keine Box. */
 function grundriss(t: KenneyPlacement): BasisBlocker | null {
   if (!hasKenneyModel(t)) return null;
@@ -76,8 +84,10 @@ export function anwenden(basis: readonly BasisTeil[], blocker: readonly BasisBlo
 
   basis.forEach((t, i) => {
     const id = ids[i]!;
-    const aus = weg.has(id);
-    const a = bewegt.get(id);
+    // Gesperrte Teile (Brücke) bleiben, wie sie erzeugt wurden, egal was im Dokument steht.
+    const zu = istGesperrt(t);
+    const aus = !zu && weg.has(id);
+    const a = zu ? undefined : bewegt.get(id);
     if (!aus && !a) {
       const g = gruppeVon.get(id);
       const base: AufgeloestesTeil = { ...t, id, neuImDokument: false };
