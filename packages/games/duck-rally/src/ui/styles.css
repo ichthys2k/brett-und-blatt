@@ -445,6 +445,10 @@
 }
 
 /* Auswahlfragen aus eigenem Stoff (#1139): Antworten untereinander, groß genug für den Finger. */
+.dr-problem-box .dr-quiz-media .bub-figure > svg,
+.dr-problem-box .dr-quiz-media img {
+  max-height: min(5.5rem, 13dvh);
+}
 .dr-quiz-grid {
   display: grid;
   grid-template-columns: 1fr;

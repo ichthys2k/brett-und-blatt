@@ -57,7 +57,7 @@ import {
 import { GuestsLayer } from './GuestsLayer';
 import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
 import { FigureModel } from '@brett-und-blatt/tisch3d/figures';
-import { MathText, askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import { MathText, QuestionStem, askConfirm, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -258,6 +258,7 @@ export interface Brezel3dWorldViewProps {
 interface VillageTaskQuestion {
   id: string;
   question: string;
+  image?: string;
   options: readonly [string, string, string, string];
   correctIndex: number;
 }
@@ -304,7 +305,7 @@ function buildTaskQuestion(items: readonly LearnItem[], attempt: number): Villag
       const q = c.question.trim();
       const ok = c.correct.trim();
       const wrong = c.wrong.map((w) => w.trim()).filter((w) => w && w !== ok);
-      if (q && ok && wrong.length >= 3) {
+      if ((q || c.image) && ok && wrong.length >= 3) {
         const shuffled = rng.shuffle([
           { text: ok, isOk: true },
           { text: wrong[0]!, isOk: false },
@@ -314,6 +315,7 @@ function buildTaskQuestion(items: readonly LearnItem[], attempt: number): Villag
         return {
           id: `learn-${attempt}`,
           question: q,
+          ...(c.image ? { image: c.image } : {}),
           options: [shuffled[0]!.text, shuffled[1]!.text, shuffled[2]!.text, shuffled[3]!.text],
           correctIndex: shuffled.findIndex((o) => o.isOk),
         };
@@ -2236,7 +2238,7 @@ export function Brezel3dWorldView({
                 <h2 className="b3d-modal-title">Dorfaufgabe (+6 Sterne)</h2>
               </div>
               <div className="b3d-modal-question">
-                <MathText text={currentTask.question} />
+                <QuestionStem question={currentTask.question} image={currentTask.image} compact enlarge={false} />
               </div>
               <div className="b3d-task-grid">
                 {currentTask.options.map((opt, idx) => (

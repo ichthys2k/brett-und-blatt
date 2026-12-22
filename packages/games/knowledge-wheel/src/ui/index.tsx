@@ -9,7 +9,7 @@ import { WHEEL_LEARN_MIN, learningReport } from '../rules';
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { type BoardProps, Die3D, FitBox, type GameUi, math, useInspect, useInspectProps, useRollCounter } from '@brett-und-blatt/ui';
-import { answerPartKind, answerSpeechParts, isMathFigure, LearnFigure, LearnPicker, optionOfPart, questionSpeechParts, SpeakButton, AnswerInput, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, LearnPicker, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, AnswerInput, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
@@ -142,45 +142,6 @@ function Wheel({ view, targets, hint, onMove }: { view: KnowledgeWheelState; tar
   );
 }
 
-/** Bild zu einer Frage mit Großansicht über `CardInspect` (Klick, Hover, Rechtsklick, langes Drücken, „i“). */
-function QuestionImage({ file, alt, title }: { file: string; alt: string; title: string }) {
-  const src = `${import.meta.env?.BASE_URL ?? '/'}kompendium/bilder/${file}`;
-  const [aspect, setAspect] = useState(4 / 3);
-  const inspectApi = useInspect();
-  const content = () => ({
-    title,
-    image: { src, aspect },
-    lines: [alt],
-  });
-  const inspect = useInspectProps(content, {
-    tabIndex: 0,
-    role: 'button',
-    'aria-label': `Bild vergrößern: ${alt}`,
-    onClick: (e) => inspectApi.open(content(), e.currentTarget),
-    onKeyDown: (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        inspectApi.open(content(), e.currentTarget);
-      }
-    },
-  });
-  return (
-    <div className="wr-q-image-wrap" {...inspect}>
-      <img
-        src={src}
-        alt={alt}
-        className="wr-q-image"
-        loading="lazy"
-        draggable={false}
-        onLoad={(e) => {
-          const { naturalWidth, naturalHeight } = e.currentTarget;
-          if (naturalWidth > 0 && naturalHeight > 0) setAspect(naturalWidth / naturalHeight);
-        }}
-      />
-    </div>
-  );
-}
-
 /** Die Fragekarte – während der Frage mit Antwortknöpfen, danach als Auflösung. */
 function QuestionCard({
   view,
@@ -235,16 +196,17 @@ function QuestionCard({
       )}
       <p className="wr-question bub-speaking-target" data-speaking={(question && speech.part === 0) || undefined}>{math(shown.text)}</p>
       {speechParts && <SpeakButton speak={speech.speak} label={last ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
-      {shown.image && !(question && view.typed && toolDrawsImage(question.tool)) &&
-        (isMathFigure(shown.image) ? (
-          <LearnFigure code={shown.image} className="wr-figure" />
-        ) : isFileName(shown.image) ? (
-          <QuestionImage file={shown.image} alt={mathToPlain(shown.text)} title={categoryName(shown.category, view.ownCategories)} />
-        ) : (
-          <p className="wr-q-emojis" aria-label={`Emojis: ${shown.image}`}>
-            {shown.image}
-          </p>
-        ))}
+      {!(question && view.typed && toolDrawsImage(question.tool)) && (
+        <QuestionMedia
+          image={shown.image}
+          alt={shown.text}
+          title={categoryName(shown.category, view.ownCategories)}
+          wrapClassName="wr-q-image-wrap"
+          imgClassName="wr-q-image"
+          figureClassName="wr-figure"
+          emojiClassName="wr-q-emojis"
+        />
+      )}
       {question && view.typed ? (
         <AnswerInput key={question.text} disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} signs={question.signs} numeric={question.numeric} tool={question.tool} form={question.form} hint={question.hint} giveUp />
       ) : question ? (

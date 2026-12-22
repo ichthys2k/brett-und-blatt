@@ -214,7 +214,7 @@ export const OWN_ID_BASE = 1_000_000;
  * sechs Teile verteilt. Jede Kategorie braucht mindestens eine Frage.
  */
 export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): { questions: WheelQuestion[]; labels: string[]; rows: string[] } | null {
-  const usable = items.filter((item) => item.question && item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4);
+  const usable = items.filter((item) => (item.question || item.image) && item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4);
   const counts = new Map<string, number>();
   for (const item of usable) if (item.category) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, CATEGORY_COUNT).map(([c]) => c);
@@ -231,7 +231,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       id: OWN_ID_BASE + rows.length - 1,
       category: CATEGORIES[slot]!.id,
       difficulty,
-      question: item.question,
+      question: item.question || 'Was zeigt das Bild?',
       options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!],
       info: item.info ?? '',
       ...(item.source ? { source: item.source } : {}),

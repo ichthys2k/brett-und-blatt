@@ -3,7 +3,7 @@
  * oder Antworten – und für die Spielleitung im Hochwasser „anhalten“ und „anheben“. Die Lösung steht nie in der Sicht.
  */
 import type { TableAction, TableSpec, Zone } from '@brett-und-blatt/engine';
-import { isTextImage, mathToPlain } from '@brett-und-blatt/engine';
+import { mathToPlain, signImageLines } from '@brett-und-blatt/engine';
 import { towerFloors, type TowerMove, type TowerState } from './rules';
 
 const LABELS = { 1: '🪨 Stufe 1', 2: '🧱 Stufe 2', 3: '✨ Stufe 3' } as const;
@@ -28,7 +28,7 @@ export function table(view: TowerState, moves: readonly TowerMove[], seat: numbe
   const lines: string[] = [];
   if (view.flood) lines.push(`Turm: ${towerFloors(view.flood)} Stockwerke`);
   else if (me) lines.push(`Höhe: ${me.height} · Lager: ${me.camp}`);
-  if (me?.question) lines.push(mathToPlain(me.question.prompt), ...(isTextImage(me.question.image) ? [me.question.image!] : []));
+  if (me?.question) lines.push(mathToPlain(me.question.prompt), ...signImageLines(me.question.image));
   const zones: Zone[] = [{ kind: 'sign', id: 'schild', lines, at: [0, -0.12] }];
   const actions: TableAction[] = [];
   if (moves.length > 0) {

@@ -67,7 +67,7 @@ import {
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { hintFor, legendEntries, teamTotal, type ActionDef, type TeamMember } from '@brett-und-blatt/hud/light';
-import { MathText, type SoundName } from '@brett-und-blatt/ui';
+import { MathText, QuestionStem, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   GroundMarker,
@@ -2854,7 +2854,7 @@ export function GipfelWorldView({
                 {currentRiddle.sourceLabel && <span className="gpf-modal-badge">{currentRiddle.sourceLabel}</span>}
               </div>
               <div className="gpf-modal-question">
-                <MathText text={currentRiddle.question} />
+                <QuestionStem question={currentRiddle.question} image={currentRiddle.image} compact enlarge={false} />
               </div>
               <div className="gpf-riddle-grid">
                 {currentRiddle.options.map((opt, idx) => (

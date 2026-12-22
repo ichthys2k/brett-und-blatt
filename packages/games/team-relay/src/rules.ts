@@ -13,6 +13,7 @@ import {
   learnOptionSpec,
   randomGroups,
   Rng,
+  stemFromChoice,
   type Actor,
   type BotDefinition,
   type ChoiceItem,
@@ -42,6 +43,8 @@ export interface RelayQuestion {
   /** Index der richtigen Antwort; in der Sicht -1, bis die Gruppe geantwortet hat. */
   correct: number;
   info: string;
+  /** Emoji, Bilddatei oder Zeichnung (`figur:…`) zur Frage (#2216). */
+  image?: string;
   /** Karteikarte bei eigenem Lernstoff (#793). */
   row?: string;
 }
@@ -88,15 +91,16 @@ export function relayQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng):
   const out: RelayQuestion[] = [];
   for (const item of items) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
-    if (!item.question.trim() || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
-    out.push(makeQuestion(item.id, item.question.trim(), answers, item.info ?? '', rng, item.id));
+    const stem = stemFromChoice(item);
+    if ((!stem.question.trim() && !stem.image) || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
+    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, stem.id, stem.image));
   }
   return out;
 }
 
-function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, row?: string): RelayQuestion {
+function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, row?: string, image?: string): RelayQuestion {
   const order = rng.shuffle([0, 1, 2, 3]);
-  return { id, text, options: order.map((i) => answers[i]!), correct: order.indexOf(0), info, ...(row ? { row } : {}) };
+  return { id, text, options: order.map((i) => answers[i]!), correct: order.indexOf(0), info, ...(row ? { row } : {}), ...(image ? { image } : {}) };
 }
 
 function pickPool(options: Options, rng: Rng): RelayQuestion[] {
@@ -109,7 +113,7 @@ function pickPool(options: Options, rng: Rng): RelayQuestion[] {
   if (!hasQuestionCatalog()) throw new Error('Teamstaffel: Fragenkatalog nicht geladen');
   const fromCatalog = questionCatalog().flatMap((q) => {
     const answers = q.options.map((a) => a.trim());
-    return new Set(answers).size === 4 ? [makeQuestion(`k${q.id}`, q.question, answers, q.info, rng)] : [];
+    return new Set(answers).size === 4 ? [makeQuestion(`k${q.id}`, q.question, answers, q.info, rng, undefined, q.image)] : [];
   });
   return rng.shuffle(fromCatalog).slice(0, count);
 }
