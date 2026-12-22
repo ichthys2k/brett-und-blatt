@@ -44,6 +44,18 @@ function rawTafelLines(game: GameMessage): string[] {
   const view = (game.view ?? {}) as Record<string, unknown>;
   const me = game.yourSeat;
   switch (game.gameId) {
+    case 'tafelrunde': {
+      const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number } | null };
+      const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : 'Entschieden';
+      return [
+        phase,
+        ...(v.own ? [`Mutscheln ${v.own.gold} · Stufe ${v.own.level} · Feld ${v.own.fieldCount}/${v.own.fieldMax}`] : []),
+        ...v.ranking.map((seat, i) => {
+          const p = v.players[seat]!;
+          return `${i + 1}. ${name(game, seat)}: ${p.place === null ? `Mut ${p.courage}` : `Platz ${p.place}`}`;
+        }),
+      ];
+    }
     case 'quartett': {
       const v = view as { set: string; mode: string; stacks: { card: string | null }[][]; hands: (string | null)[][]; middle: string[] };
       const set = QUARTETT_SETS[v.set];

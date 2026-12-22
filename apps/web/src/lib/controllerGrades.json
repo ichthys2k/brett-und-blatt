@@ -736,5 +736,14 @@
     "presses": 0,
     "textInput": false,
     "unreachable": 0
+  },
+  "tafelrunde": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 6,
+    "textInput": false,
+    "unreachable": 0
   }
 }
