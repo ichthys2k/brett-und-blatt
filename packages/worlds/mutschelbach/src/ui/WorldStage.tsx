@@ -1,5 +1,4 @@
 import { DEFAULT_FIGURE, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import { figureStyle, setFigureStyle } from '@brett-und-blatt/figur3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
@@ -129,6 +128,8 @@ function seedOf(id: string): number {
 }
 
 const WEITE = 800;
+/** Begleiter fremder Figuren nur für die ersten Mitspieler: spart Zeichenaufrufe in vollen Instanzen (Stadt ist schon knapp). */
+const FREMDE_BEGLEITER_MAX = 8;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
@@ -371,14 +372,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <OrteZeichnung relief={welt.relief} tag={tag} />
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={WEITE} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={380} />
-        <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={false} outline={false} />
-        {remotes.map((r) => {
+        <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet outline={false} />
+        {remotes.map((r, i) => {
           let ref = poseRefs.current.get(r.id);
           if (!ref) {
             ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
             poseRefs.current.set(r.id, ref);
           }
-          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={false} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
+          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={i < FREMDE_BEGLEITER_MAX && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} />
@@ -566,13 +567,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     [bubbles, ownId, push, you],
   );
-
-  // Kenney-Figuren in dieser Welt; beim Verlassen wieder der Stil davor.
-  useEffect(() => {
-    const before = figureStyle();
-    setFigureStyle('kenney');
-    return () => setFigureStyle(before);
-  }, []);
 
   useEffect(() => {
     if (!connection || !you) {
