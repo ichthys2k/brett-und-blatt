@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl5-09-merkkaesten","name":"Englisch Klasse 5 – Classroom Phrases (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-09:mk-how-are-you	Brett & Blatt::Englisch::Classroom Phrases	{{c1::How::Fragewort}} are you? – I’m fine, thanks.	Nach dem Befinden fragen	Auf Deutsch: Wie geht es dir?			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:mk-introduce	Brett & Blatt::Englisch::Classroom Phrases	Hi, my {{c1::name}} is Mia. {{c2::This::Das}} is my brother Paul.	Sich und andere vorstellen	Mit dem zweiten Satz stellt man eine weitere Person vor.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:mk-repeat	Brett & Blatt::Englisch::Classroom Phrases	Sorry, can you {{c1::repeat::wiederholen}} that, please?	Nachfragen	So bittest du höflich darum, etwas noch einmal zu hören.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:mk-spell	Brett & Blatt::Englisch::Classroom Phrases	How do you {{c1::spell::buchstabieren}} „library“? – L-I-B-R-A-R-Y.	Nach der Schreibweise fragen	Die Antwort nennt die Buchstaben einzeln.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:mk-because	Brett & Blatt::Englisch::Classroom Phrases	I can’t come {{c1::because::weil}} I am ill.	Einen Grund nennen	Der Teil nach der Lücke erklärt, warum.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:mk-thank	Brett & Blatt::Englisch::Classroom Phrases	{{c1::Thank}} you for your help! – You’re {{c2::welcome}}.	Danken und antworten	Die zweite Zeile heißt auf Deutsch: Gern geschehen.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:mk-email	Brett & Blatt::Englisch::Classroom Phrases	{{c1::Dear::Anrede}} Emma, thank you for your e-mail. I hope you are fine. {{c2::Yours::Schlussgruß: Dein(e)}}, Lea	Eine E-Mail schreiben	Am Anfang steht die Anrede, am Ende der Gruß vor dem Namen.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:mk-may	Brett & Blatt::Englisch::Classroom Phrases	{{c1::May::sehr höflich: Darf ich, drei Buchstaben}} I borrow your ruler, please?	Höflich um Erlaubnis fragen	To borrow heißt ausleihen.			fach::englisch klasse::5 niveau::e

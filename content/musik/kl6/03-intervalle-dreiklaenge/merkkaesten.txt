@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl6-03-merkkaesten","name":"Musik Klasse 6 – Intervalle und Dreiklänge (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-03:mk-zaehlen	Brett & Blatt::Musik::Intervalle und Dreiklänge	Den Abstand zweier Töne nennt man {{c1::Intervall}}. Beim Abzählen der Stufen wird der untere Ton {{c2::mitgezählt::mit- oder nicht mitgezählt?}}.	Abstände benennen	Von c bis e zählt man c, d, e und erhält eine Terz.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:mk-grob-fein	Brett & Blatt::Musik::Intervalle und Dreiklänge	Die Stufenzahl gibt die grobe Bestimmung an. Für die feine Bestimmung zählt man zusätzlich die {{c1::Halbtonschritte}}.	Grob und fein	Die Terz c–e hat vier, die Terz d–f nur drei.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:mk-rein	Brett & Blatt::Musik::Intervalle und Dreiklänge	Prime, Quarte, Quinte und Oktave können {{c1::rein}} sein, während Terzen und Sexten {{c2::groß::groß oder rein?}} oder klein sind.	Zwei Gruppen	c–g ist eine reine Quinte, c–e eine große Terz.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:mk-konsonanz	Brett & Blatt::Musik::Intervalle und Dreiklänge	Ruhige Zusammenklänge heißen {{c1::Konsonanzen::Fachwort}}, reibende heißen {{c2::Dissonanzen::Fachwort}}.	Entspannt oder gespannt	Die Oktave klingt ruhig, die kleine Sekunde reibt.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:mk-dreiklang	Brett & Blatt::Musik::Intervalle und Dreiklänge	Ein Dreiklang besteht aus Grundton, {{c1::Terz}} und {{c2::Quinte}}, gezählt vom Grundton aus.	Drei Töne übereinander	Beim C-Dur-Dreiklang sind es c, e und g.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:mk-dur	Brett & Blatt::Musik::Intervalle und Dreiklänge	Beim Durdreiklang liegt unten eine {{c1::große::groß oder klein?}} Terz und darüber eine {{c2::kleine::groß oder klein?}} Terz.	Bauplan in Dur	c–e und e–g.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:mk-moll	Brett & Blatt::Musik::Intervalle und Dreiklänge	Beim Molldreiklang ist die Terz über dem Grundton um einen {{c1::Halbtonschritt}} kleiner als beim Durdreiklang, die {{c2::Quinte}} bleibt gleich.	Von Dur zu Moll	Aus c–e–g wird c–es–g.			fach::musik klasse::6 niveau::m niveau::e

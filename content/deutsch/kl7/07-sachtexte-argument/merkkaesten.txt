@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl7-07-merkkaesten","name":"Deutsch Klasse 7 – Textfunktionen und Argument (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-07:mk-funktion	Brett & Blatt::Deutsch::Textfunktionen und Argument	Ein Text, der zu etwas auffordert, ist {{c1::appellativ::Fachwort für die Textfunktion}}; ein Text, der Regeln festlegt, ist {{c2::regulierend::Fachwort für die Textfunktion}}.	Wozu Texte dienen	„Macht mit!“ fordert auf, eine Hausordnung legt Regeln fest.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:mk-analyse	Brett & Blatt::Deutsch::Textfunktionen und Argument	Bei einem Sachtext fragst du nach dem Gegenstand, also dem {{c1::Thema}}, und nach den Lesenden, die angesprochen werden, also dem {{c2::Adressaten::Fachwort für die angesprochene Person}}.	Sachtexte untersuchen	Ein Flyer zum Sportfest richtet sich an Eltern und Kinder.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:mk-zitieren	Brett & Blatt::Deutsch::Textfunktionen und Argument	Wörtlich Übernommenes steht in {{c1::Anführungszeichen}}, und dahinter folgt die {{c2::Quelle / Quellenangabe::woher die Stelle stammt}}.	Richtig zitieren	So kann jeder die Stelle nachschlagen.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:mk-argument	Brett & Blatt::Deutsch::Textfunktionen und Argument	Ein Argument besteht aus einer {{c1::Behauptung / These}}, einer Begründung und einem {{c2::Beleg::Beispiel oder Zahl als Stütze}}.	Bausteine eines Arguments	„Sport ist gesund, denn er stärkt das Herz. Ärzte raten dazu.“			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:mk-aufbau	Brett & Blatt::Deutsch::Textfunktionen und Argument	Eine Erörterung besteht aus {{c1::Einleitung}}, Hauptteil und {{c2::Schluss / Schlussteil}}.	Gliederung der Erörterung	Am Ende zieht man ein Fazit.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:mk-linear	Brett & Blatt::Deutsch::Textfunktionen und Argument	In der linearen Erörterung werden die Argumente so geordnet, dass das {{c1::stärkste::schwächste oder stärkste?}} am Ende steht.	Steigernder Aufbau	So bleibt es im Gedächtnis.			fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-07:mk-diagramm	Brett & Blatt::Deutsch::Textfunktionen und Argument	Die Entwicklung über die Zeit zeigt man am besten im {{c1::Liniendiagramm / Kurvendiagramm}}, Anteile eines Ganzen im {{c2::Kreisdiagramm / Tortendiagramm}}.	Die passende Grafik	Temperaturen im Jahr oder die Verteilung von Schulwegen.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:mk-intern	Brett & Blatt::Deutsch::Textfunktionen und Argument	Merkmale, die im Wortlaut selbst stehen, heißen {{c1::textintern}}; Angaben zum Umfeld, etwa die Entstehungszeit, heißen {{c2::textextern}}.	Zwei Blickwinkel	Wortwahl gehört zum ersten, der Erscheinungsort zum zweiten.			fach::deutsch klasse::7 niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl6-04-merkkaesten","name":"Deutsch Klasse 6 – Satzbau und Nebensatz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-04:mk-v-stellung	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Im Aussagesatz steht das gebeugte Verb an {{c1::zweiter::Zahlwort}} Stelle.	Wo das Verb steht	„Morgen beginnt das Fest.“			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:mk-klammer	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Die beiden Teile des Prädikats bilden die {{c1::Satzklammer}}.	Der Rahmen um die Mitte	„Ich habe den Hund gefüttert.“			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:mk-felder	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Vor dem gebeugten Verb liegt das {{c1::Vorfeld}}, zwischen den Verbteilen das {{c2::Mittelfeld}}.	Die Bereiche eines Satzes	„Heute | will | ich im Garten | arbeiten.“			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:mk-nebensatz	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Ein Nebensatz wird durch ein {{c1::Komma}} vom Hauptsatz getrennt, und sein gebeugtes Verb steht am {{c2::Ende}}.	Kennzeichen des Nebensatzes	„Ich bleibe, weil es regnet.“			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:mk-reihe	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Zwei Hauptsätze bilden eine {{c1::Satzreihe}}, Haupt- und Nebensatz ein {{c2::Satzgefüge}}.	Zwei Arten der Verbindung	„Er singt, und sie tanzt.“ – „Er singt, weil er froh ist.“			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:mk-dass	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Nach „Ich hoffe,“ leitet die Konjunktion {{c1::dass::das oder dass?}} den Nebensatz ein, denn „welches“ passt an dieser Stelle nicht.	Zwei s oder eins	„Ich hoffe, dass sie kommt.“			fach::deutsch klasse::6 niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-04:mk-das	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Lässt sich das Wort durch „dieses“ oder „welches“ ersetzen, schreibt man {{c1::das::das oder dass?}}.	Die Ersatzprobe	„Das Kind, das lacht, ist meine Schwester.“			fach::deutsch klasse::6 niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-04:mk-apposition	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Eine {{c1::Apposition}} erklärt ein Nomen näher und wird durch {{c2::Kommas}} abgetrennt.	Der eingeschobene Zusatz	„Lina, meine Nachbarin, spielt Flöte.“			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-04:mk-ausruf	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Nach Ausrufen wie „Ach“ oder „Oh“ steht ein {{c1::Komma}}.	Kurze Ausrufe am Anfang	„Oh, wie schön!“			fach::deutsch klasse::6 niveau::g niveau::m niveau::e

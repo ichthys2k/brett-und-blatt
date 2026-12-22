@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-08-paare","name":"Englisch Klasse 10 – Talking about texts and films (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-08:p-short-story	Brett & Blatt::Englisch::Talking about texts and films	die Kurzgeschichte (zwei Wörter)	short story	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-main-character	Brett & Blatt::Englisch::Talking about texts and films	die Hauptfigur (zwei Wörter, mit „character“)	main character	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-author	Brett & Blatt::Englisch::Talking about texts and films	der Autor, die Autorin (nicht der Erzähler)	author / writer	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-scene	Brett & Blatt::Englisch::Talking about texts and films	die Szene	scene	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-rhyme	Brett & Blatt::Englisch::Talking about texts and films	der Reim	rhyme	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-audience	Brett & Blatt::Englisch::Talking about texts and films	das Publikum, die Zuschauer (ein Wort mit a)	audience	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-director	Brett & Blatt::Englisch::Talking about texts and films	der Regisseur, die Regisseurin	director / film director	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-08:p-script	Brett & Blatt::Englisch::Talking about texts and films	das Drehbuch (ein Wort mit s)	screenplay / script	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-08:p-special-effects	Brett & Blatt::Englisch::Talking about texts and films	die Spezialeffekte (zwei Wörter)	special effects	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-atmosphere	Brett & Blatt::Englisch::Talking about texts and films	die Stimmung, Atmosphäre (ein Wort mit a)	atmosphere	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:p-stylistic-device	Brett & Blatt::Englisch::Talking about texts and films	das Stilmittel (zwei Wörter, mit „device“)	stylistic device	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:p-metaphor	Brett & Blatt::Englisch::Talking about texts and films	die Metapher	metaphor	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:p-camera-angle	Brett & Blatt::Englisch::Talking about texts and films	die Kameraperspektive (zwei Wörter, mit „angle“)	camera angle	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:p-table	Brett & Blatt::Englisch::Talking about texts and films	die Tabelle	table	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:p-percentage	Brett & Blatt::Englisch::Talking about texts and films	der Prozentsatz, prozentuale Anteil	percentage	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-08:p-axis	Brett & Blatt::Englisch::Talking about texts and films	die Achse (eines Diagramms)	axis	fach::englisch klasse::10 niveau::m niveau::e

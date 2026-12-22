@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl9-03-merkkaesten","name":"Deutsch Klasse 9 – Erzählen genau beschreiben (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-03:mk-gattungen	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Der {{c1::Roman}} erzählt breit und verzweigt, während sich die {{c2::Novelle}} auf ein außergewöhnliches Ereignis zuspitzt.	Zwei Formen der Epik	„Effi Briest“ begleitet die Heldin über viele Jahre, „Die Judenbuche“ kreist um ein Verbrechen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:mk-verhalten	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Weiß die Erzählstimme alles, ist ihr Verhalten {{c1::auktorial}}; sieht sie durch eine Figur, ist es {{c2::personal}}; zeigt sie nur Äußeres, ist es {{c3::neutral}}.	Wer sieht was?	„Er ahnte nichts“ verrät mehr Wissen, als die Figur selbst hat.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:mk-zeit	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Die {{c1::Erzählzeit}} misst, wie lange das Lesen dauert, die {{c2::erzählte Zeit}}, wie lange das Geschehen dauert.	Zwei Uhren	Zehn Seiten können zehn Jahre umfassen.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:mk-rede	Brett & Blatt::Deutsch::Erzählen genau beschreiben	In der {{c1::erlebten}} Rede stehen Gedanken in der dritten Person, im {{c2::inneren}} Monolog in der ersten Person.	Gedanken sichtbar machen	„Was sollte er tun?“ gegenüber „Was soll ich tun?“			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-03:mk-char	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Nennt die Erzählstimme eine Eigenschaft, ist die Charakterisierung {{c1::direkt}}; zeigt das Verhalten sie, ist sie {{c2::indirekt}}.	Figuren erschließen	„Er war mutig“ gegenüber „Er sprang ins Wasser“.			fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:mk-motive	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Ein {{c1::Leitmotiv}} kehrt immer wieder, ein {{c2::Symbol}} weist als Zeichen über sich hinaus.	Verknüpfen und bedeuten	Ein Ring kann für Treue stehen.			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-03:mk-haltung	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Die {{c1::Erzählhaltung}} zeigt, wie die Stimme das Geschehen bewertet, und eine {{c2::Leerstelle}} lässt Raum zum Selberdenken.	Zwischen den Zeilen	Spott verrät Abstand, ein Verschweigen fordert zum Ergänzen heraus.			fach::deutsch klasse::9 niveau::e

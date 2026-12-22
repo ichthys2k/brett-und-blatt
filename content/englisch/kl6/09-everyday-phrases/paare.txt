@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl6-09-paare","name":"Englisch Klasse 6 – Plans and Opinions (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-09:p-lets	Brett & Blatt::Englisch::Plans and Opinions	Lass uns … (Kurzform, ein Wort)	Let’s	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-why-dont	Brett & Blatt::Englisch::Plans and Opinions	Warum … wir nicht …? (Vorschlag, drei Wörter)	Why don’t we	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-id-like	Brett & Blatt::Englisch::Plans and Opinions	Ich würde gern … (mit like und to)	I’d like to / I would like to	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-good-idea	Brett & Blatt::Englisch::Plans and Opinions	Gute Idee!	Good idea! / That’s a good idea! / That is a good idea! / Great idea! / That’s a great idea!	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-agree	Brett & Blatt::Englisch::Plans and Opinions	Ich stimme zu.	I agree. / I agree with you.	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-disagree	Brett & Blatt::Englisch::Plans and Opinions	Ich stimme nicht zu.	I don’t agree. / I do not agree. / I disagree.	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-true	Brett & Blatt::Englisch::Plans and Opinions	Das ist wahr.	That’s true. / That is true. / It’s true. / It is true.	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-i-think	Brett & Blatt::Englisch::Plans and Opinions	Ich denke, dass …	I think that / I think	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-opinion	Brett & Blatt::Englisch::Plans and Opinions	meiner Meinung nach	in my opinion / in my view	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-09:p-before	Brett & Blatt::Englisch::Plans and Opinions	bevor	before	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-until	Brett & Blatt::Englisch::Plans and Opinions	bis (zeitlich, „bis ich komme“)	until / till	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-after-that	Brett & Blatt::Englisch::Plans and Opinions	danach (zwei Wörter)	after that / after this	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-beginning	Brett & Blatt::Englisch::Plans and Opinions	am Anfang	at the beginning / at the start / in the beginning	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-finally	Brett & Blatt::Englisch::Plans and Opinions	schließlich (als letzter Schritt, ein Wort)	finally / lastly	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:p-deal	Brett & Blatt::Englisch::Plans and Opinions	Abgemacht!	That’s a deal! / It’s a deal! / Deal! / That is a deal!	fach::englisch klasse::6 niveau::e
+bub:englisch:kl6-09:p-crazy	Brett & Blatt::Englisch::Plans and Opinions	verrückt nach (begeistert)	crazy about / mad about	fach::englisch klasse::6 niveau::e

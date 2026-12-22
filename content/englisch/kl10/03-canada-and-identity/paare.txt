@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-03-paare","name":"Englisch Klasse 10 – Canada and identity (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-03:p-zugehoerigkeit	Brett & Blatt::Englisch::Canada and identity	Zugehörigkeitsgefühl (drei Wörter: … of …)	sense of belonging / feeling of belonging	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-wurzeln	Brett & Blatt::Englisch::Canada and identity	Wurzeln (Herkunft)	roots	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-amtssprache	Brett & Blatt::Englisch::Canada and identity	Amtssprache	official language	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-herkunftsland	Brett & Blatt::Englisch::Canada and identity	Herkunftsland	country of origin / home country	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:p-mehrheit	Brett & Blatt::Englisch::Canada and identity	Mehrheit	majority	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-unabhaengigkeit	Brett & Blatt::Englisch::Canada and identity	Unabhängigkeit	independence	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-selbstverwaltung	Brett & Blatt::Englisch::Canada and identity	Selbstverwaltung	self-government / self-rule / autonomy	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-03:p-einwanderung	Brett & Blatt::Englisch::Canada and identity	Einwanderung	immigration	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-vielfalt	Brett & Blatt::Englisch::Canada and identity	Vielfalt	diversity / variety	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-braeuche	Brett & Blatt::Englisch::Canada and identity	Bräuche (mit c)	customs	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:p-unrecht	Brett & Blatt::Englisch::Canada and identity	Unrecht	injustice / wrong	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:p-entschuldigung	Brett & Blatt::Englisch::Canada and identity	(offizielle) Entschuldigung	apology	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:p-landschaft	Brett & Blatt::Englisch::Canada and identity	Landschaft	landscape / scenery	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-grenze	Brett & Blatt::Englisch::Canada and identity	Staatsgrenze	(national) border	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-ahorn	Brett & Blatt::Englisch::Canada and identity	Ahornsirup	maple syrup	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:p-kueste	Brett & Blatt::Englisch::Canada and identity	Küste	coast / coastline	fach::englisch klasse::10 niveau::g niveau::m niveau::e

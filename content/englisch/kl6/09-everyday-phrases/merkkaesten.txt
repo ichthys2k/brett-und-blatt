@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl6-09-merkkaesten","name":"Englisch Klasse 6 – Plans and Opinions (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-09:mk-lets	Brett & Blatt::Englisch::Plans and Opinions	{{c1::Let’s::Lass uns}} go swimming! – Good idea!	Etwas vorschlagen	Mit diesem Satzanfang lädt man andere zum Mitmachen ein.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:mk-why-dont	Brett & Blatt::Englisch::Plans and Opinions	Why {{c1::don’t::Verneinung}} we {{c2::play::spielen}} cards?	Eine Frage als Vorschlag	Gemeint ist kein Grund, sondern eine Idee für alle.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:mk-like-to	Brett & Blatt::Englisch::Plans and Opinions	I’d like {{c1::to}} see the sea one day.	Einen Wunsch äußern	Nach der Lücke steht die Grundform des Verbs.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:mk-how-about	Brett & Blatt::Englisch::Plans and Opinions	How about {{c1::going::gehen, mit der Endung für die Verlaufsform}} to the park?	Noch eine Art vorzuschlagen	Das Verb bekommt hier eine Endung.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-09:mk-think	Brett & Blatt::Englisch::Plans and Opinions	I {{c1::think::denke}} that this game is fun, but my sister doesn’t {{c2::agree::zustimmen}}.	Meinungen austauschen	Zwei Personen sehen dasselbe Spiel verschieden.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:mk-order	Brett & Blatt::Englisch::Plans and Opinions	Do your homework {{c1::before::bevor}} you watch TV. Then wait {{c2::until::bis, fünf Buchstaben}} dinner is ready.	Zeitliche Abfolge	Kleine Wörter zeigen, was wann geschieht.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:mk-story	Brett & Blatt::Englisch::Plans and Opinions	At the {{c1::beginning::Anfang}} of the story the dog is lost. At the {{c2::end::Ende}} it is home again.	Eine Geschichte wiedergeben	So fasst man den Rahmen einer Handlung zusammen.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:mk-crazy	Brett & Blatt::Englisch::Plans and Opinions	My cousin is {{c1::crazy::verrückt, fünf Buchstaben}} about drawing.	Große Begeisterung	Sie zeichnet in jeder freien Minute.			fach::englisch klasse::6 niveau::e

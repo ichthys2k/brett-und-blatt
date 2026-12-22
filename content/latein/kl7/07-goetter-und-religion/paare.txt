@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-07-paare","name":"Latein Klasse 7 – Götter, Religion und Mythen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-07:p-iuppiter	Brett & Blatt::Latein::Götter, Religion und Mythen	Iuppiter	Zeus	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-iuno	Brett & Blatt::Latein::Götter, Religion und Mythen	Iuno	Hera	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-minerva	Brett & Blatt::Latein::Götter, Religion und Mythen	Minerva	Athene / Athena	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-mars	Brett & Blatt::Latein::Götter, Religion und Mythen	Mars	Ares	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-venus	Brett & Blatt::Latein::Götter, Religion und Mythen	Venus	Aphrodite	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-apollo	Brett & Blatt::Latein::Götter, Religion und Mythen	Apollo	Apollon / Apoll	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-diana	Brett & Blatt::Latein::Götter, Religion und Mythen	Diana	Artemis	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-mercurius	Brett & Blatt::Latein::Götter, Religion und Mythen	Mercurius	Hermes	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-neptunus	Brett & Blatt::Latein::Götter, Religion und Mythen	Neptunus	Poseidon	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-vesta	Brett & Blatt::Latein::Götter, Religion und Mythen	Vesta	Hestia	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-ceres	Brett & Blatt::Latein::Götter, Religion und Mythen	Ceres	Demeter	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-bacchus	Brett & Blatt::Latein::Götter, Religion und Mythen	Bacchus	Dionysos / Dionysus	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-pluto	Brett & Blatt::Latein::Götter, Religion und Mythen	Pluto	Hades	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-vulcanus	Brett & Blatt::Latein::Götter, Religion und Mythen	Vulcanus	Hephaistos / Hephaestus	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-ulixes	Brett & Blatt::Latein::Götter, Religion und Mythen	Ulixes	Odysseus	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:p-hercules	Brett & Blatt::Latein::Götter, Religion und Mythen	Hercules	Herakles	fach::latein klasse::7 niveau::e

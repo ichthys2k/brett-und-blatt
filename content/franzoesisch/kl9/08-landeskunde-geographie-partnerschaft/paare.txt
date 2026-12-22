@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl9-08-paare","name":"Französisch Klasse 9 – Geografie und Partnerschaft (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-08:p-alpes	Brett & Blatt::Französisch::Geografie und Partnerschaft	die Alpen (französisch, mit Artikel)	les Alpes	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-pyrenees	Brett & Blatt::Französisch::Geografie und Partnerschaft	die Pyrenäen (französisch, mit Artikel)	les Pyrénées	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-vosges	Brett & Blatt::Französisch::Geografie und Partnerschaft	die Vogesen (französisch, mit Artikel)	les Vosges	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-massif	Brett & Blatt::Französisch::Geografie und Partnerschaft	das Zentralmassiv (französisch, mit Artikel)	le Massif central	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-mediterranee	Brett & Blatt::Französisch::Geografie und Partnerschaft	das Mittelmeer (französisch, mit Artikel)	la mer Méditerranée / la Méditerranée	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-atlantique	Brett & Blatt::Französisch::Geografie und Partnerschaft	der Atlantik (französisch, mit Artikel)	l’océan Atlantique / l’Atlantique	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-manche	Brett & Blatt::Französisch::Geografie und Partnerschaft	der Ärmelkanal (französisch, mit Artikel)	la Manche	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-mernord	Brett & Blatt::Französisch::Geografie und Partnerschaft	die Nordsee (französisch, mit Artikel)	la mer du Nord	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-rhin	Brett & Blatt::Französisch::Geografie und Partnerschaft	der Rhein (französisch, mit Artikel)	le Rhin	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-allemagne	Brett & Blatt::Französisch::Geografie und Partnerschaft	Deutschland (französisch, mit Artikel)	l’Allemagne	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-espagne	Brett & Blatt::Französisch::Geografie und Partnerschaft	Spanien (französisch, mit Artikel)	l’Espagne	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-italie	Brett & Blatt::Französisch::Geografie und Partnerschaft	Italien (französisch, mit Artikel)	l’Italie	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-suisse	Brett & Blatt::Französisch::Geografie und Partnerschaft	die Schweiz (französisch, mit Artikel)	la Suisse	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-belgique	Brett & Blatt::Französisch::Geografie und Partnerschaft	Belgien (französisch, mit Artikel)	la Belgique	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:p-amitie	Brett & Blatt::Französisch::Geografie und Partnerschaft	die deutsch-französische Freundschaft (französisch, mit Artikel)	l’amitié franco-allemande	fach::franzoesisch klasse::9 niveau::e tippen::akzente

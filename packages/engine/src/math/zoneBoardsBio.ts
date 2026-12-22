@@ -3,6 +3,7 @@
  * `zoneBoardsBioMensch.ts`. Selbst gezeichnete Schemata ohne Schrift. Zonenlisten und Aufruf: `docs/spiele/werkzeuge-schemata.md`.
  */
 import { blob, boardOf, box, core, EDGE, INK, line, mirror, oval, paint, pipes, poly, rim, ringPart, smooth, TONE, tube, zone, type Pt, type Shape } from './zoneBoardsDraw';
+import { BODY_ZONE_BOARDS } from './zoneBoardsBioKoerper';
 import { HUMAN_ZONE_BOARDS } from './zoneBoardsBioMensch';
 import type { ZoneBoard } from './zoneBoards';
 
@@ -347,6 +348,7 @@ export const BIO_ZONE_BOARDS: Readonly<Record<string, ZoneBoard>> = {
   bluete: FLOWER.simple,
   bluetenteile: FLOWER.detail,
   ...HUMAN_ZONE_BOARDS,
+  ...BODY_ZONE_BOARDS,
   neuron: neuron(),
   insekt: insect(),
   synapse: synapse(),

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl10-06-begriffe","name":"Musik Klasse 10 – Fuge und Sonatenhauptsatz (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-06:b-fuge	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Fuge	Streng gebautes mehrstimmiges Stück, in dem ein Grundgedanke abwechselnd auf Grundton und Quinte durch alle Stimmen wandert.	Bach<br>Thema<br>Stimmen<br>Orgel<br>Kanon	Der Name kommt vom lateinischen Wort für Flucht			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-dux	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Dux	Erste Gestalt des Grundgedankens in der Grundtonart, mit der das polyfone Stück beginnt.	Thema<br>Führer<br>Fuge<br>Anfang<br>Comes	Lateinisch für Führer			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-comes	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Comes	Antwort der zweiten Stimme, meist eine Quinte höher als der Anfangsgedanke.	Antwort<br>Gefährte<br>Fuge<br>Quinte<br>Dux	Lateinisch für Gefährte			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-engfuehrung	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Engführung	Dichtes Übereinanderschieben der Themeneinsätze, sodass sie sich überlappen.	Thema<br>Einsatz<br>Fuge<br>überlappen<br>dicht	Die nächste Stimme wartet nicht ab			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-kontrapunkt	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Kontrapunkt	Kunst, selbstständige Melodielinien so zu verbinden, dass sie zusammenpassen.	Stimmen<br>Melodie<br>Gegenstimme<br>Fuge<br>polyfon	Wörtlich geht es um Note gegen Note			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-orgelpunkt	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Orgelpunkt	Lang ausgehaltener oder wiederholter Basston, über dem sich die Harmonien ändern.	Bass<br>Ton<br>lang<br>halten<br>Kirche	Oft kurz vor dem Schluss eines Werks		Liegeton	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-exposition	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Exposition	Eröffnender Teil eines Werks, in dem das musikalische Material vorgestellt wird.	Anfang<br>Themen<br>Sonate<br>vorstellen<br>Reprise	Sie wird bei klassischen Sätzen oft wiederholt			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-durchfuehrung	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Durchführung	Mittelteil, der die Gedanken zerlegt, abwandelt und durch viele Tonarten schickt.	Mitte<br>Verarbeitung<br>Sonate<br>Motiv<br>Tonart	Hier ist die Spannung meist am größten			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-reprise	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Reprise	Wiederkehr des Anfangsteils, bei der nun alle Themen in der Grundtonart stehen.	Wiederholung<br>zurück<br>Sonate<br>Exposition<br>Schluss	Vom französischen Wort für Wiederaufnahme			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-coda	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Coda	Angehängter Schlussabschnitt, der ein Musikstück abrundet.	Ende<br>Schluss<br>Anhang<br>Schwanz<br>Finale	Italienisch für Schwanz		Koda	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-sinfonie	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Sinfonie	Großes mehrsätziges Werk für Orchester.	Orchester<br>Sätze<br>Beethoven<br>Haydn<br>Konzert	Das griechische Wort bedeutet Zusammenklang		Symphonie	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-motivarbeit	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Motivische Arbeit	Verfahren, kleine Tonbausteine zu zerlegen, zu versetzen und neu zu verbinden.	Motiv<br>Durchführung<br>Beethoven<br>Thema<br>verändern	Typisch für den Mittelteil eines Sonatensatzes		Motivarbeit<br>motivisch-thematische Arbeit	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:b-scherzo	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Scherzo	Lebhafter, oft witziger Satz im Dreiertakt, der das Menuett ablöste.	Menuett<br>Beethoven<br>schnell<br>Spaß<br>Sinfonie	Italienisch für Spaß			fach::musik klasse::10 niveau::e zusatz::ausblick

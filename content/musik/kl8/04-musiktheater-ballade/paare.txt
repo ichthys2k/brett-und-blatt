@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl8-04-paare","name":"Musik Klasse 8 – Musiktheater und Ballade (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-04:p-ouverture	Brett & Blatt::Musik::Musiktheater und Ballade	Instrumentales Eröffnungsstück einer Oper	Ouvertüre	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:p-finale	Brett & Blatt::Musik::Musiktheater und Ballade	Abschließender Teil eines Opernaktes	Finale	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:p-arie	Brett & Blatt::Musik::Musiktheater und Ballade	Gefühlvoller Sologesang in der Oper	Arie	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:p-rezitativ	Brett & Blatt::Musik::Musiktheater und Ballade	Sprechgesang in der Oper	Rezitativ	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:p-libretto	Brett & Blatt::Musik::Musiktheater und Ballade	Textbuch einer Oper	Libretto	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:p-zauberfloete	Brett & Blatt::Musik::Musiktheater und Ballade	Komponist der „Zauberflöte“	Mozart	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:p-carmen	Brett & Blatt::Musik::Musiktheater und Ballade	Komponist von „Carmen“	Bizet	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:p-freischuetz	Brett & Blatt::Musik::Musiktheater und Ballade	Komponist des „Freischütz“	Weber	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:p-aida	Brett & Blatt::Musik::Musiktheater und Ballade	Komponist von „Aida“	Verdi	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:p-barbier	Brett & Blatt::Musik::Musiktheater und Ballade	Komponist des „Barbiers von Sevilla“	Rossini	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:p-hollaender	Brett & Blatt::Musik::Musiktheater und Ballade	Komponist des „Fliegenden Holländers“	Wagner	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:p-westside	Brett & Blatt::Musik::Musiktheater und Ballade	Komponist der „West Side Story“	Bernstein	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:p-erlkoenig-dichter	Brett & Blatt::Musik::Musiktheater und Ballade	Dichter des „Erlkönigs“	Goethe	fach::musik klasse::8 niveau::e
+bub:musik:kl8-04:p-erlkoenig-lied	Brett & Blatt::Musik::Musiktheater und Ballade	Bekannteste Vertonung des „Erlkönigs“	Schubert	fach::musik klasse::8 niveau::e
+bub:musik:kl8-04:p-loewe	Brett & Blatt::Musik::Musiktheater und Ballade	Bekannt für viele Balladen mit Klavier	Loewe	fach::musik klasse::8 niveau::e

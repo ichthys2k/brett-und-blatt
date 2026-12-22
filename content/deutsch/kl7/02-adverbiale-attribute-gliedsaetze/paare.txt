@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl7-02-paare","name":"Deutsch Klasse 7 – Gliedsätze und Attribute (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-02:p-frage-modal	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Wie? Auf welche Weise?	modal	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-gern	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Form von „oft“ in „Er liest oft“	Adverb	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-pg	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Form von „mit großer Mühe“	Präpositionalgruppe	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-gen	Brett & Blatt::Deutsch::Gliedsätze und Attribute	„des Nachbarn“ in „der Hund des Nachbarn“	Genitivattribut	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-pron	Brett & Blatt::Deutsch::Gliedsätze und Attribute	„meine“ in „meine Tasche“	Pronominalattribut	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-rel	Brett & Blatt::Deutsch::Gliedsätze und Attribute	„der laut bellt“ in „ein Hund, der laut bellt“	Relativsatz	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-praep	Brett & Blatt::Deutsch::Gliedsätze und Attribute	„mit dem Henkel“ in „die Tasse mit dem Henkel“	Präpositionalattribut	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-kaus	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Nebensatz „weil er krank ist“	Kausalsatz	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-temp	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Nebensatz „nachdem wir gegessen hatten“	Temporalsatz	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-mod	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Nebensatz „indem man täglich übt“	Modalsatz	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-lok	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Nebensatz „wo der Bach entspringt“ in „Wir rasten, wo der Bach entspringt“	Lokalsatz	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:p-subj	Brett & Blatt::Deutsch::Gliedsätze und Attribute	„Wer wagt“ in „Wer wagt, gewinnt“	Subjektsatz	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-02:p-obj	Brett & Blatt::Deutsch::Gliedsätze und Attribute	„dass du kommst“ in „Ich weiß, dass du kommst“	Objektsatz	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-02:p-ws-n	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Stellung in „Ida wirft den Ball.“	unmarkiert	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-02:p-ws-m	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Stellung in „Den Ball wirft Ida.“	markiert	fach::deutsch klasse::7 niveau::e

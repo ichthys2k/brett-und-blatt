@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl9-02-merkkaesten","name":"Latein Klasse 9 – Krise, Heer, Provinz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-02:mk-ferre	Brett & Blatt::Latein::Krise, Heer, Provinz	Die Stammformen von „tragen“ sind fero, ferre, {{c1::tuli::Perfekt}}, {{c2::latum::PPP}}.	Ein Verb mit drei Stämmen	Ebenso gehen afferre, referre und conferre.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:mk-praesens	Brett & Blatt::Latein::Krise, Heer, Provinz	Im Präsens Aktiv heißt es: fero, {{c1::fers::du}}, {{c2::fert::er, sie, es}}, ferimus, {{c3::fertis::ihr}}, ferunt.	Ohne Bindevokal	Nur in einigen Formen tritt die Endung direkt an den Stamm.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:mk-assimilation	Brett & Blatt::Latein::Krise, Heer, Provinz	Vor t wird ad- zu at-: Das Perfekt von afferre lautet {{c1::attuli}}; aus con- und latum wird {{c2::collatum}}.	Laute passen sich an	So spricht man die Wörter leichter aus.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:mk-prodesse	Brett & Blatt::Latein::Krise, Heer, Provinz	Vor einem Vokal steht bei „nützen“ prod-, sonst pro-: „du nützt“ heißt {{c1::prodes}}, „wir nützen“ heißt {{c2::prosumus}}.	Ein Kompositum von esse	Prodest heißt „er nützt“.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:mk-dativ	Brett & Blatt::Latein::Krise, Heer, Provinz	Die Verben parcere und persuadere stehen mit dem {{c1::Dativ::Kasus}}: „Ich überzeuge den Vater“ heißt {{c2::patri::Form von „pater“}} persuadeo.	Anders als im Deutschen	Hostibus parcere heißt „die Feinde schonen“.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:mk-potiri	Brett & Blatt::Latein::Krise, Heer, Provinz	Das Deponens potiri steht meist mit dem {{c1::Ablativ::Kasus}} und heißt „sich {{c2::bemächtigen::deutsches Verb}}“.	Ein besonderer Fall	Oppido potiri heißt, eine Stadt in seine Gewalt zu bringen.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:mk-quo-eo	Brett & Blatt::Latein::Krise, Heer, Provinz	Vor zwei Komparativen heißt quo … eo auf Deutsch „{{c1::je}} …, {{c2::desto}} …“.	Ein Paar aus zwei Wörtern	Quo altius vallum, eo tutiora castra.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-02:mk-ne	Brett & Blatt::Latein::Krise, Heer, Provinz	Ein verneinter Wunschsatz oder Finalsatz beginnt mit {{c1::ne::lateinisch}}; ein zweiter wird mit {{c2::neve / neu::lateinisch, „und nicht“}} angeschlossen.	Verneint und verbunden	Imperat, ne fugiant neve cedant.			fach::latein klasse::9 niveau::e

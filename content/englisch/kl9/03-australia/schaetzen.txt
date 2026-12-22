@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"englisch-kl9-03-schaetzen","name":"Englisch Klasse 9 – Australia (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-03:s-area	Brett & Blatt::Englisch::Australia	About how large is Australia?	7690000	km²	1000000	12000000	Australien ist rund 7,7 Millionen km² groß, mehr als zwanzigmal so groß wie Deutschland.	Geoscience Australia, Stand 2021	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:s-population	Brett & Blatt::Englisch::Australia	About how many million people lived in Australia at the 2021 census?	25,4	Mio.	5	90	Bei der Volkszählung 2021 waren es rund 25,4 Millionen Menschen.	Australian Bureau of Statistics, Census 2021	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:s-reef	Brett & Blatt::Englisch::Australia	About how long is the Great Barrier Reef?	2300	km	200	5000	Das Riff zieht sich rund 2300 km vor der Küste von Queensland entlang.	Great Barrier Reef Marine Park Authority, Stand 2021	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:s-uluru	Brett & Blatt::Englisch::Australia	About how high does Uluru rise above the flat land around it?	348	m	50	1000	Uluru ragt etwa 348 m über die Ebene, ein großer Teil liegt unter der Erde.	Parks Australia, Stand 2021	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:s-kosciuszko	Brett & Blatt::Englisch::Australia	How high is Mount Kosciuszko, the highest mountain on the Australian mainland?	2228	m	800	5000	Mount Kosciuszko in den Snowy Mountains ist 2228 m hoch.	Geoscience Australia, Stand 2021	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:s-fleet	Brett & Blatt::Englisch::Australia	How many ships made up the First Fleet?	11	ships	2	50	Die erste Flotte bestand aus elf Schiffen.	State Library of New South Wales, Stand 2021	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:s-languages	Brett & Blatt::Englisch::Australia	About how many Aboriginal and Torres Strait Islander languages were spoken before 1788 (at least)?	250	languages	10	600	Es waren mehr als 250 Sprachen; viele werden heute wiederbelebt.	AIATSIS, Stand 2021	fach::englisch klasse::9 niveau::e

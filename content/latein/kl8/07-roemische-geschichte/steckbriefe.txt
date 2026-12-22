@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"latein-kl8-07-steckbriefe","name":"Latein Klasse 8 – Epochen und Personen (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-07:st-scipio	Brett & Blatt::Latein::Epochen und Personen	roemer:scipio	Männer der römischen Geschichte			Scipio Africanus		Konsulate	2		true	Erreichte Lebensjahre (ungefähr)	52	Jahre	true																	Feldherr, der Hannibal bei Zama besiegte.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:st-cicero	Brett & Blatt::Latein::Epochen und Personen	roemer:cicero	Männer der römischen Geschichte			Cicero		Konsulate	1		true	Erreichte Lebensjahre (ungefähr)	63	Jahre	true																	Redner, Anwalt, Schriftsteller und Konsul des Jahres 63 v. Chr.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:st-pompeius	Brett & Blatt::Latein::Epochen und Personen	roemer:pompeius	Männer der römischen Geschichte			Pompeius		Konsulate	3		true	Erreichte Lebensjahre (ungefähr)	57	Jahre	true																	Erfolgreicher Feldherr und später Caesars Gegner.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:st-caesar	Brett & Blatt::Latein::Epochen und Personen	roemer:caesar	Männer der römischen Geschichte			Caesar		Konsulate	5		true	Erreichte Lebensjahre (ungefähr)	55	Jahre	true																	Feldherr, Eroberer Galliens und Diktator.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-07:st-augustus	Brett & Blatt::Latein::Epochen und Personen	roemer:augustus	Männer der römischen Geschichte			Augustus		Konsulate	13		true	Erreichte Lebensjahre (ungefähr)	75	Jahre	true																	Erster princeps und Begründer der Kaiserzeit.			fach::latein klasse::8 niveau::e

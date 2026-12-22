@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-04-paare","name":"Englisch Klasse 10 – If-clauses 3 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-04:p-had-seen	Brett & Blatt::Englisch::If-clauses 3	ich hatte gesehen	I had seen / I'd seen	fach::englisch klasse::10 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl10-04:p-would-gone	Brett & Blatt::Englisch::If-clauses 3	ich wäre gegangen (mit „go“)	I would have gone / I'd have gone / I would've gone	fach::englisch klasse::10 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl10-04:p-had-gone-if	Brett & Blatt::Englisch::If-clauses 3	wenn ich gegangen wäre (mit „go“)	if I had gone / if I'd gone	fach::englisch klasse::10 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl10-04:p-might-come	Brett & Blatt::Englisch::If-clauses 3	er wäre vielleicht gekommen (mit „might“)	he might have come / he might've come	fach::englisch klasse::10 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl10-04:p-could-done	Brett & Blatt::Englisch::If-clauses 3	wir hätten es tun können (mit „could“)	we could have done it / we could've done it	fach::englisch klasse::10 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl10-04:p-should-asked	Brett & Blatt::Englisch::If-clauses 3	du hättest fragen sollen (mit „should“)	you should have asked / you should've asked	fach::englisch klasse::10 niveau::m niveau::e tippen::genau
+bub:englisch:kl10-04:p-wish	Brett & Blatt::Englisch::If-clauses 3	Ich wünschte, ich hätte es gewusst.	I wish I had known / I wish I'd known / I wish I had known it / I wish I'd known it	fach::englisch klasse::10 niveau::m niveau::e tippen::genau
+bub:englisch:kl10-04:p-otherwise	Brett & Blatt::Englisch::If-clauses 3	andernfalls (beginnt mit „o“)	otherwise	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-04:p-asresult	Brett & Blatt::Englisch::If-clauses 3	infolgedessen (drei Wörter, mit „result“)	as a result	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:p-weekbefore	Brett & Blatt::Englisch::If-clauses 3	vorletzte Woche (vier Wörter, mit „before“)	the week before last	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-04:p-upstairs	Brett & Blatt::Englisch::If-clauses 3	oben im Haus (ein Wort)	upstairs	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:p-bychance	Brett & Blatt::Englisch::If-clauses 3	zufällig (zwei Wörter, mit „chance“)	by chance	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:p-ontime	Brett & Blatt::Englisch::If-clauses 3	pünktlich (zwei Wörter)	on time	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:p-lastnight	Brett & Blatt::Englisch::If-clauses 3	gestern Abend (zwei Wörter, mit „night“)	last night / yesterday evening	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-04:p-hurry	Brett & Blatt::Englisch::If-clauses 3	in Eile (drei Wörter, mit „hurry“)	in a hurry	fach::englisch klasse::10 niveau::g niveau::m niveau::e

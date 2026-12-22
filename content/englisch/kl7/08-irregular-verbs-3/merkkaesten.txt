@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl7-08-merkkaesten","name":"Englisch Klasse 7 – Irregular verbs 3 (Lückensätze)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-08:mk-bent	Brett & Blatt::Englisch::Irregular verbs 3	The strong wind {{c1::bent::bend}} the young tree last night.	simple past	Der starke Wind hat gestern Nacht den jungen Baum gebogen.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-bitten	Brett & Blatt::Englisch::Irregular verbs 3	Look! Something has {{c1::bitten::bite}} into my apple.	present perfect	Etwas hat in meinen Apfel gebissen.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-dug	Brett & Blatt::Englisch::Irregular verbs 3	Our dog {{c1::dug::dig}} a big hole in the garden yesterday.	simple past	Unser Hund hat gestern ein großes Loch gegraben.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-frozen	Brett & Blatt::Englisch::Irregular verbs 3	It was very cold last night, and now the pond has {{c1::frozen::freeze}}.	present perfect	Jetzt ist der Teich zugefroren.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-hung	Brett & Blatt::Englisch::Irregular verbs 3	Mum {{c1::hung::hang}} the new picture over the sofa an hour ago.	simple past	Mama hat vor einer Stunde das Bild aufgehängt.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-laid	Brett & Blatt::Englisch::Irregular verbs 3	Dad has already {{c1::laid::lay}} the table for dinner.	present perfect	„lay the table“ bedeutet den Tisch decken.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-led	Brett & Blatt::Englisch::Irregular verbs 3	The guide {{c1::led::lead}} us through the old castle last Sunday.	simple past	Der Führer führte uns durch die Burg.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-lent	Brett & Blatt::Englisch::Irregular verbs 3	My sister {{c1::lent::lend}} me her bike yesterday.	simple past	Meine Schwester hat mir ihr Fahrrad geliehen.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-lain	Brett & Blatt::Englisch::Irregular verbs 3	Your jacket has {{c1::lain::lie}} on the floor since Monday.	present perfect	Deine Jacke liegt seit Montag auf dem Boden.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-shaken	Brett & Blatt::Englisch::Irregular verbs 3	You must not open the bottle now because you have just {{c1::shaken::shake}} it.	present perfect	Die Flasche wurde gerade geschüttelt.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-shone	Brett & Blatt::Englisch::Irregular verbs 3	The sun {{c1::shone::shine}} all day yesterday.	simple past	Gestern schien den ganzen Tag die Sonne.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-shot	Brett & Blatt::Englisch::Irregular verbs 3	Our striker {{c1::shot::shoot}} the ball over the goal in the last minute.	simple past	Unser Stürmer schoss den Ball über das Tor.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-stuck	Brett & Blatt::Englisch::Irregular verbs 3	I have {{c1::stuck::stick}} the photo into my album.	present perfect	Ich habe das Foto ins Album geklebt.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-stung	Brett & Blatt::Englisch::Irregular verbs 3	A wasp {{c1::stung::sting}} me on the arm two days ago.	simple past	Eine Wespe hat mich in den Arm gestochen.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-sworn	Brett & Blatt::Englisch::Irregular verbs 3	The witness has {{c1::sworn::swear}} to tell the truth.	present perfect	Die Zeugin hat geschworen, die Wahrheit zu sagen.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-swept	Brett & Blatt::Englisch::Irregular verbs 3	We {{c1::swept::sweep}} the classroom floor after the party yesterday.	simple past	Wir haben den Boden gefegt.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-swung	Brett & Blatt::Englisch::Irregular verbs 3	The children {{c1::swung::swing}} on the rope for hours last summer.	simple past	Die Kinder schaukelten stundenlang am Seil.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-08:mk-torn	Brett & Blatt::Englisch::Irregular verbs 3	Oh no, I have {{c1::torn::tear}} my new jeans!	present perfect	Ich habe meine neue Jeans zerrissen.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau

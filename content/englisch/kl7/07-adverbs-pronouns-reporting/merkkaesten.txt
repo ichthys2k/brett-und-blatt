@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl7-07-merkkaesten","name":"Englisch Klasse 7 – Adverbs, pronouns, simple reporting (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-07:mk-adverb-ly	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Ein Adjektiv beschreibt ein Nomen, ein {{c1::Adverb}} beschreibt, wie etwas getan wird; meist hängt man dafür -{{c2::ly::Endung}} an.	Was oder wie?	She is a careful driver. She drives carefully.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:mk-irregular	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Das Adverb zu good heißt {{c1::well}}; das Wort fast bekommt als Adverb {{c2::keine::welche?}} Endung.	Irregular adverbs	He plays well and runs fast.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:mk-comparison	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Adverbien auf -ly steigert man mit {{c1::more::Komparativ}} und {{c2::most::Superlativ}}.	Comparing adverbs	Please speak more slowly.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:mk-sentence	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Ein Satzadverb wie {{c1::unfortunately::leider}} bewertet den ganzen Satz und steht oft am {{c2::Anfang::Position}}.	Commenting on a sentence	Unfortunately, the match was cancelled.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:mk-possessive	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Vor einem Nomen steht my; ohne Nomen steht {{c1::mine}}.	Whose is it?	It is my bag. The bag is mine.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:mk-reflexive	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Die Reflexivpronomen enden in der Einzahl auf -{{c1::self}} und in der Mehrzahl auf -{{c2::selves}}.	Pronouns that point back	He hurt himself. They hurt themselves.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:mk-man	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Für das deutsche „man“ nimmt man im Alltag meist {{c1::you::du/ihr auf Englisch}}, in förmlicher Sprache auch {{c2::one::Zahlwort}}.	"Saying ""man"""	You never know. One never knows.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:mk-report	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Steht das einleitende Verb in der Gegenwart (He says), bleibt die Zeit im berichteten Satz {{c1::gleich::gleich oder anders?}}, aber die {{c2::Pronomen::Wortart}} werden angepasst.	Simple reporting	"""I am hungry."" → He says that he is hungry."			fach::englisch klasse::7 niveau::g niveau::m niveau::e

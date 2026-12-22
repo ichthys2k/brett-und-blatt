@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl7-07-begriffe","name":"Französisch Klasse 7 – Passé composé (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-07:b-passe-compose	Brett & Blatt::Französisch::Passé composé	passé composé	Französische Vergangenheit, die man mit avoir oder être und einer zweiten Verbform bildet.	Vergangenheit<br>avoir<br>être<br>Perfekt	Im Deutschen entspricht ihr meist das Perfekt			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-participe	Brett & Blatt::Französisch::Passé composé	participe passé	Verbform wie mangé, fini oder vu, die nach avoir oder être steht.	mangé<br>Endung<br>Verb<br>avoir	Im Deutschen etwa „gegessen“		Partizip Perfekt<br>Partizip<br>participe	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-angleichung	Brett & Blatt::Französisch::Passé composé	Angleichung	Ein Wort erhält ein -e oder -s, damit es in Geschlecht und Zahl zu einem anderen passt.	être<br>Endung<br>weiblich<br>Mehrzahl	Französisch heißt es accord		accord	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-verneinung	Brett & Blatt::Französisch::Passé composé	Verneinungsklammer	Zwei Wörtchen wie ne und pas, die die gebeugte Verbform umschließen.	ne<br>pas<br>nicht<br>umschließen	Sie macht aus Ja ein Nein			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-infinitiv	Brett & Blatt::Französisch::Passé composé	Infinitiv	Ungebeugte Grundform eines Verbs, wie sie im Wörterbuch steht.	Grundform<br>Wörterbuch<br>-er<br>Verb	Parler, finir und vendre stehen in dieser Form		Grundform	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-signalwort	Brett & Blatt::Französisch::Passé composé	Signalwort	Ausdruck wie hier oder la semaine dernière, der auf eine bestimmte Zeit hinweist.	gestern<br>Zeit<br>Hinweis<br>letzte Woche	Er hilft dir, die Zeitform zu wählen		Signalwörter	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-zusammengesetzt	Brett & Blatt::Französisch::Passé composé	zusammengesetzte Zeit	Verbform aus zwei Teilen statt aus einem einzigen Wort.	zwei<br>Teile<br>Hilfsverb<br>Partizip	Das Gegenstück ist eine einfache Form wie das Präsens		zusammengesetzte Zeitform<br>temps composé	fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-vergangenheit	Brett & Blatt::Französisch::Passé composé	Vergangenheit	Zeit, die schon vorbei ist, etwa gestern oder letztes Jahr.	früher<br>gestern<br>Zeit<br>vorbei	Das Gegenteil ist die Zukunft			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-wortstellung	Brett & Blatt::Französisch::Passé composé	Wortstellung	Reihenfolge, in der die Teile eines Satzes hintereinander stehen.	Satz<br>Reihenfolge<br>Platz<br>ne pas	Sie entscheidet, wo pas seinen Platz hat		Satzstellung	fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-07:b-stamm	Brett & Blatt::Französisch::Passé composé	Wortstamm	Teil eines Verbs, der übrig bleibt, wenn man die Endung wegnimmt.	Endung<br>Verb<br>Rest<br>Anfang	Bei parler ist es parl-		Stamm	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e

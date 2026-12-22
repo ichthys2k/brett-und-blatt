@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl9-03-merkkaesten","name":"Musik Klasse 9 – Zeiten der Musik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-03:mk-epochen	Brett & Blatt::Musik::Zeiten der Musik	Auf das Barock folgt die {{c1::Klassik}} und danach die {{c2::Romantik}}.	Die Epochenfolge	Die Grenzen sind fließend; die Jahreszahlen sind nur Richtwerte.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:mk-barock	Brett & Blatt::Musik::Zeiten der Musik	Im Barock arbeiteten viele Musiker für {{c1::Fürsten::weltliche Herren}} oder die {{c2::Kirche::geistliche Einrichtung}}. Zur Begleitung diente der {{c3::Generalbass}}.	Umfeld im Barock	Bach und Vivaldi waren fest angestellt.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:mk-klassik	Brett & Blatt::Musik::Zeiten der Musik	Ein Zentrum der Klassik war die Stadt {{c1::Wien}}, wo {{c2::Haydn::Vorname Joseph}}, Mozart und Beethoven wirkten.	Zentrum der Klassik	Die Werke dieser Zeit gelten als klar und ausgewogen.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:mk-publikum	Brett & Blatt::Musik::Zeiten der Musik	In der Zeit der Klassik gab es immer mehr öffentliche {{c1::Konzerte}}, die auch das {{c2::Bürgertum}} besuchte.	Neues Publikum	Die Musik war nicht mehr nur Sache von Hof und Kirche.			fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:mk-romantik	Brett & Blatt::Musik::Zeiten der Musik	Die Romantik stellt {{c1::Gefühle}} in den Mittelpunkt und lässt das Orchester deutlich {{c2::größer::größer oder kleiner?}} werden.	Ausdruck und Klang	Natur, Nacht und Märchen sind beliebte Stoffe.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:mk-impressionismus	Brett & Blatt::Musik::Zeiten der Musik	Debussy gilt als Hauptvertreter des {{c1::Impressionismus}}, bei dem es vor allem auf {{c2::Klangfarben::nicht auf klare Themen, sondern auf …}} ankommt.	Stimmungen malen	Seine Stücke erinnern an Licht und Wasser.			fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:mk-atonal	Brett & Blatt::Musik::Zeiten der Musik	Schönberg löste sich um 1910 von Dur und Moll und schrieb {{c1::atonale::ohne Grundton}} Musik. Später ordnete er die Töne in Reihen aus {{c2::zwölf}} Tönen.	Bruch mit der Tonart	Das war ein neuer Weg, Stücke zu ordnen.			fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:mk-heute	Brett & Blatt::Musik::Zeiten der Musik	Seit dem 20. Jahrhundert kann man Musik durch {{c1::Aufnahmen}} jederzeit hören. Es bestehen viele {{c2::Stile}} nebeneinander.	Musik der Gegenwart	Jazz, Pop und neue Kunstmusik gehören dazu.			fach::musik klasse::9 niveau::g niveau::m niveau::e

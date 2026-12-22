@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl8-05-paare","name":"Musik Klasse 8 – Musik erzählt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-05:p-fruehling	Brett & Blatt::Musik::Musik erzählt	Vivaldi	Die vier Jahreszeiten	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-moldau	Brett & Blatt::Musik::Musik erzählt	Smetana	Die Moldau	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-karneval	Brett & Blatt::Musik::Musik erzählt	Saint-Saëns	Der Karneval der Tiere	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-bilder	Brett & Blatt::Musik::Musik erzählt	Mussorgski	Bilder einer Ausstellung	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-peter	Brett & Blatt::Musik::Musik erzählt	Prokofjew	Peter und der Wolf	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-hummel	Brett & Blatt::Musik::Musik erzählt	Rimski-Korsakow	Hummelflug	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:p-pastorale	Brett & Blatt::Musik::Musik erzählt	Beethoven	Sinfonie „Pastorale“	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:p-ente	Brett & Blatt::Musik::Musik erzählt	Ente (Peter und der Wolf)	Oboe	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:p-katze	Brett & Blatt::Musik::Musik erzählt	Katze (Peter und der Wolf)	Klarinette	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:p-grossvater	Brett & Blatt::Musik::Musik erzählt	Großvater (Peter und der Wolf)	Fagott	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:p-peterfig	Brett & Blatt::Musik::Musik erzählt	Peter (Peter und der Wolf)	Streicher	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-schwan	Brett & Blatt::Musik::Musik erzählt	Schwan (Karneval der Tiere)	Cello	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-elefant	Brett & Blatt::Musik::Musik erzählt	Elefant (Karneval der Tiere)	Kontrabass	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:p-voliere	Brett & Blatt::Musik::Musik erzählt	Vogelhaus (Karneval der Tiere)	Flöte	fach::musik klasse::8 niveau::m niveau::e

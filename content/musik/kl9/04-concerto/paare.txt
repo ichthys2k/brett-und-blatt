@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl9-04-paare","name":"Musik Klasse 9 – Barockes Concerto (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-04:p-tutti	Brett & Blatt::Musik::Barockes Concerto	alle spielen gemeinsam	tutti	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-solo	Brett & Blatt::Musik::Barockes Concerto	eine Person tritt hervor	solo	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-concertino	Brett & Blatt::Musik::Barockes Concerto	kleine Solistengruppe	Concertino	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-ripieno	Brett & Blatt::Musik::Barockes Concerto	volles Orchester (italienisch: gefüllt)	Ripieno	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-ritornell	Brett & Blatt::Musik::Barockes Concerto	wiederkehrendes Orchesterthema	Ritornell	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-sequenz	Brett & Blatt::Musik::Barockes Concerto	Motiv auf neuer Tonstufe	Sequenz	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-variation	Brett & Blatt::Musik::Barockes Concerto	verändertes Thema	Variation	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-continuo	Brett & Blatt::Musik::Barockes Concerto	durchlaufende Bassstimme	Generalbass / Basso continuo	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-tr	Brett & Blatt::Musik::Barockes Concerto	Abkürzung „tr“ in den Noten	Triller	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-mordent	Brett & Blatt::Musik::Barockes Concerto	kurzer Wechsel zur unteren Nebennote	Mordent	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-jahreszeiten	Brett & Blatt::Musik::Barockes Concerto	„Die vier Jahreszeiten“	Vivaldi	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-brandenburg	Brett & Blatt::Musik::Barockes Concerto	„Brandenburgische Konzerte“	Bach	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-op6-corelli	Brett & Blatt::Musik::Barockes Concerto	Concerti grossi, gedruckt 1714 in Amsterdam	Corelli	fach::musik klasse::9 niveau::e
+bub:musik:kl9-04:p-terrassen	Brett & Blatt::Musik::Barockes Concerto	Stufen von laut und leise	Terrassendynamik	fach::musik klasse::9 niveau::e

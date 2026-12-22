@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-02-paare","name":"Englisch Klasse 7 – Sport, music, role models (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-02:p-schiedsrichter	Brett & Blatt::Englisch::Sport, music, role models	Schiedsrichter (beim Fußball)	referee / ref	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-gegner	Brett & Blatt::Englisch::Sport, music, role models	Gegner (im Spiel)	opponent / rival	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-mannschaftskamerad	Brett & Blatt::Englisch::Sport, music, role models	Mannschaftskamerad	teammate / team-mate / team mate	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-pokal	Brett & Blatt::Englisch::Sport, music, role models	Pokal (Siegespreis)	cup / trophy	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-meisterschaft	Brett & Blatt::Englisch::Sport, music, role models	Meisterschaft (Wettbewerb)	championship / championships	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-halbzeit	Brett & Blatt::Englisch::Sport, music, role models	Halbzeitpause	half-time / half time / halftime	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-leichtathletik	Brett & Blatt::Englisch::Sport, music, role models	Leichtathletik	athletics / track and field	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-turnen	Brett & Blatt::Englisch::Sport, music, role models	Turnen (Sportart)	gymnastics	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-anfeuern	Brett & Blatt::Englisch::Sport, music, role models	anfeuern, zujubeln (Verb)	(to) cheer / (to) cheer on	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-buehne	Brett & Blatt::Englisch::Sport, music, role models	Bühne	stage	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-liedtext	Brett & Blatt::Englisch::Sport, music, role models	Liedtext	lyrics / words	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-saenger	Brett & Blatt::Englisch::Sport, music, role models	Sängerin, Sänger	singer	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-zuverlaessig	Brett & Blatt::Englisch::Sport, music, role models	zuverlässig	reliable	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-bescheiden	Brett & Blatt::Englisch::Sport, music, role models	bescheiden (nicht angeberisch)	modest / humble	fach::englisch klasse::7 niveau::e tippen::genau
+bub:englisch:kl7-02:p-fleissig	Brett & Blatt::Englisch::Sport, music, role models	fleißig, hart arbeitend	hard-working / hardworking	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:p-selbstbewusst	Brett & Blatt::Englisch::Sport, music, role models	selbstbewusst, selbstsicher	confident / self-confident	fach::englisch klasse::7 niveau::m niveau::e tippen::genau

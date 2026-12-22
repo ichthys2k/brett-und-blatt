@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl7-06-begriffe","name":"Latein Klasse 7 – AcI und Gliedsätze (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-06:b-aci	Brett & Blatt::Latein::AcI und Gliedsätze	Accusativus cum infinitivo	Satzwertige Konstruktion aus einem Wen-Fall und einer Verb-Grundform, oft als dass-Satz übersetzt.	Satz<br>dass<br>Latein<br>Verb	Seine Abkürzung besteht aus drei Buchstaben		AcI<br>Akkusativ mit Infinitiv	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-subjektsakkusativ	Brett & Blatt::Latein::AcI und Gliedsätze	Subjektsakkusativ	Wort im Wen-Fall, das im AcI den Täter der Grundform nennt.	Fall<br>Täter<br>Infinitiv<br>AcI	Im Deutschen wird daraus der Wer-Fall			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-infinitiv	Brett & Blatt::Latein::AcI und Gliedsätze	Infinitiv	Verbform ohne Person, zum Beispiel venire oder venisse.	Verb<br>Grundform<br>Form<br>venire	Im Deutschen endet er meist auf -en		Grundform<br>Nennform	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-ausloeser	Brett & Blatt::Latein::AcI und Gliedsätze	Auslöser	Wort des Sagens, Meinens oder Wahrnehmens, von dem ein AcI abhängt.	Verb<br>Konstruktion<br>sagen<br>hängt	Ohne ihn gäbe es die Konstruktion nicht		Auslöserverb<br>Kopfverb	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-gleichzeitigkeit	Brett & Blatt::Latein::AcI und Gliedsätze	Gleichzeitigkeit	Zeitverhältnis, bei dem beide Handlungen nebeneinander ablaufen.	Zeit<br>während<br>Präsens<br>parallel	Der Infinitiv Präsens drückt es aus			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-vorzeitigkeit	Brett & Blatt::Latein::AcI und Gliedsätze	Vorzeitigkeit	Zeitverhältnis, bei dem eine Handlung schon vor der anderen abgeschlossen ist.	Zeit<br>früher<br>Perfekt<br>davor	Der Infinitiv Perfekt drückt sie aus			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-gliedsatz	Brett & Blatt::Latein::AcI und Gliedsätze	Gliedsatz	Untergeordneter Teil eines Satzgefüges, der für ein Satzglied steht.	Nebensatz<br>Hauptsatz<br>Komma<br>Subjunktion	Er kann nicht allein stehen		Nebensatz	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-subjunktion	Brett & Blatt::Latein::AcI und Gliedsätze	Subjunktion	Einleitendes Wort wie quia oder quamquam, das einen untergeordneten Satz anschließt.	Bindewort<br>Nebensatz<br>weil<br>Konjunktion	Im Deutschen etwa „weil“ oder „obwohl“		unterordnende Konjunktion	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-relativsatz	Brett & Blatt::Latein::AcI und Gliedsätze	Relativsatz	Untergeordneter Satz, der ein Nomen näher erklärt und mit qui, quae oder quod beginnt.	Pronomen<br>der<br>die<br>Bezugswort	Er ist eine Art Attribut		Attributsatz	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-bezugswort	Brett & Blatt::Latein::AcI und Gliedsätze	Bezugswort	Nomen oder Pronomen, das durch einen folgenden qui-Satz näher erklärt wird.	Nomen<br>Relativpronomen<br>davor<br>Genus	Von ihm übernimmt das Pronomen Genus und Numerus		Beziehungswort<br>Antezedens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-temporalsatz	Brett & Blatt::Latein::AcI und Gliedsätze	Temporalsatz	Untergeordneter Satz, der auf die Frage „wann?“ antwortet.	Zeit<br>als<br>nachdem<br>während	Postquam leitet ihn ein			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-kausalsatz	Brett & Blatt::Latein::AcI und Gliedsätze	Kausalsatz	Untergeordneter Satz, der auf die Frage „warum?“ antwortet.	Grund<br>weil<br>quia<br>Ursache	Quia leitet ihn ein		Begründungssatz	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-konzessivsatz	Brett & Blatt::Latein::AcI und Gliedsätze	Konzessivsatz	Untergeordneter Satz, der einen Gegengrund einräumt.	obwohl<br>quamquam<br>Gegensatz<br>trotzdem	Er wird im Deutschen oft mit „obgleich“ eingeleitet		Einräumungssatz	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:b-konditionalsatz	Brett & Blatt::Latein::AcI und Gliedsätze	Konditionalsatz	Untergeordneter Satz, der eine Bedingung nennt.	Bedingung<br>si<br>wenn<br>falls	Si leitet ihn ein		Bedingungssatz	fach::latein klasse::7 niveau::e

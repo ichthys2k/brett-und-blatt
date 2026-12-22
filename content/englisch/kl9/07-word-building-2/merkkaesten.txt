@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl9-07-merkkaesten","name":"Englisch Klasse 9 – Word families 2 (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-07:mk-ion-ment	Brett & Blatt::Englisch::Word families 2	Aus dem Verb „invent“ wird mit der Nachsilbe -{{c1::ion}} das Nomen für „Erfindung“, aus „move“ mit der Nachsilbe -{{c2::ment}} das Nomen für „Bewegung“.	Verben werden Nomen	invention ist eine Erfindung, movement eine Bewegung.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:mk-al	Brett & Blatt::Englisch::Word families 2	Die Nachsilbe -{{c1::al}} macht aus „culture“ ein Adjektiv und aus „approve“ ein Nomen.	Eine Endung, zwei Wortarten	cultural heißt kulturell, approval heißt Zustimmung.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-07:mk-mis	Brett & Blatt::Englisch::Word families 2	Die Vorsilbe {{c1::mis}}- bedeutet „falsch“ oder „schlecht“, zum Beispiel bei „read“ im Sinne von „falsch lesen“.	Etwas geht schief	misread the question heißt die Frage falsch lesen.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:mk-im-il	Brett & Blatt::Englisch::Word families 2	Vor Adjektiven mit p wie „perfect“ steht oft {{c1::im}}-, vor Adjektiven mit l wie „legal“ steht {{c2::il}}-.	Der Anfangsbuchstabe entscheidet	imperfect heißt unvollkommen.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:mk-de	Brett & Blatt::Englisch::Word families 2	Die Vorsilbe {{c1::de}}- zeigt, dass etwas entfernt wird, zum Beispiel bei „code“, wenn man eine geheime Nachricht entschlüsselt.	Weg damit	Auch defrost gehört dazu: den Frost entfernen.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-07:mk-compound	Brett & Blatt::Englisch::Word families 2	Wenn zwei Wörter zu einem neuen Wort zusammengesetzt werden, spricht man von einem {{c1::compound::englischer Fachbegriff}}.	Aus zwei mach eins	snow und man ergeben snowman.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-07:mk-conversion	Brett & Blatt::Englisch::Word families 2	Wechselt ein Wort ohne neue Endung die Wortart, heißt das {{c1::conversion::englischer Fachbegriff}}.	Gleiche Form, neue Aufgabe	Zu „a bottle“ gibt es auch das Verb „to bottle“.			fach::englisch klasse::9 niveau::m niveau::e

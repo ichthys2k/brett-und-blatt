@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl6-05-paare","name":"Deutsch Klasse 6 – Klang, Bild, Erzählweise (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-05:p-lyrich	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Sprechende Stimme im Gedicht	lyrisches Ich	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:p-vergleich	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	„leicht wie eine Feder“	Vergleich	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:p-metapher	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	„ein Meer aus Blumen“	Metapher	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:p-laut	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	„Die Biene macht summ.“	Lautmalerei	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:p-ich	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	„Ich schlich zur Tür.“	Ich-Erzählung	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:p-er	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	„Er schlich zur Tür.“	Er-Erzählung	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:p-dialog	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	„Kommst du mit?“ – „Na klar!“	Dialog	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:p-regie	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	(seufzt und setzt sich) im Theatertext	Regieanweisung	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-05:p-hebung	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	betonte Silbe im Vers	Hebung	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-05:p-senkung	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	unbetonte Silbe im Vers	Senkung	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-05:p-jambus	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Silbenfolge unbetont – betont	Jambus	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-05:p-trochaeus	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Silbenfolge betont – unbetont	Trochäus	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-05:p-daktylus	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Silbenfolge betont – unbetont – unbetont	Daktylus	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-05:p-anapaest	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Silbenfolge unbetont – unbetont – betont	Anapäst	fach::deutsch klasse::6 niveau::e

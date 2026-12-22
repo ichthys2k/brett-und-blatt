@@ -5,7 +5,9 @@ import { MAP_VIEWS } from '../packages/engine/src/geo/catalog';
 
 /* Karten-Bildzonen (#2006): Die von `scripts/karten/erzeugen.mjs` geschriebenen Pakete passen zu den eingebauten Karten-Tafeln. */
 
-const TEXTS = Object.entries(import.meta.glob<string>('../content/erdkunde/bildzonen/*.txt', { eager: true, import: 'default' }));
+const TEXTS = Object.entries(import.meta.glob<string>('../content/erdkunde/bildzonen/*.txt', { eager: true, import: 'default' })).filter(
+  ([path]) => /\/(deutschland|europa|welt-[a-z]+)\.txt$/.test(path), // Schemata (Vulkan, Klimazonen …) prüft bildzonen-schemata.test.ts
+);
 
 describe('Karten-Bildzonen', () => {
   beforeAll(loadAllMaps);

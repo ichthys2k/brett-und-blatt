@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-08-paare","name":"Latein Klasse 9 – Provinz und Kulturkontakt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-08:p-principia	Brett & Blatt::Latein::Provinz und Kulturkontakt	principia	Stabsgebäude im Lager	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-praetorium	Brett & Blatt::Latein::Provinz und Kulturkontakt	praetorium	Wohnhaus des Kommandanten	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-contubernium	Brett & Blatt::Latein::Provinz und Kulturkontakt	contubernium	Zeltgemeinschaft von acht Mann	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-vallum	Brett & Blatt::Latein::Provinz und Kulturkontakt	vallum	Schutzwall	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-aquila	Brett & Blatt::Latein::Provinz und Kulturkontakt	aquila	Adler als Feldzeichen	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-stipendium	Brett & Blatt::Latein::Provinz und Kulturkontakt	stipendium	Sold des Soldaten	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-procurator	Brett & Blatt::Latein::Provinz und Kulturkontakt	procurator	Finanzverwalter des Kaisers	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-auxilia	Brett & Blatt::Latein::Provinz und Kulturkontakt	auxilia	Hilfstruppen	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-cavea	Brett & Blatt::Latein::Provinz und Kulturkontakt	cavea	Zuschauerraum des Theaters	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-scaena	Brett & Blatt::Latein::Provinz und Kulturkontakt	scaena	Bühne	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-persona	Brett & Blatt::Latein::Provinz und Kulturkontakt	persona	Theatermaske	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-terenz	Brett & Blatt::Latein::Provinz und Kulturkontakt	Terenz	Komödie „Adelphoe“ (Die Brüder)	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-zenon	Brett & Blatt::Latein::Provinz und Kulturkontakt	Zenon von Kition	Gründer der Stoa	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-polyklet	Brett & Blatt::Latein::Provinz und Kulturkontakt	Polyklet	Statue des Speerträgers	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-myron	Brett & Blatt::Latein::Provinz und Kulturkontakt	Myron	Statue des Diskuswerfers	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:p-livius	Brett & Blatt::Latein::Provinz und Kulturkontakt	Livius Andronicus	lateinische Fassung der „Odyssee“	fach::latein klasse::9 niveau::e

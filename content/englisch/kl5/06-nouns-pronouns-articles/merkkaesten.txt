@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl5-06-merkkaesten","name":"Englisch Klasse 5 – Nouns and Pronouns (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-06:mk-plural-es	Brett & Blatt::Englisch::Nouns and pronouns	I have got two {{c1::watches::watch, Mehrzahl}}.	Mehrzahl mit -es	Nach Zischlauten wie ch, sh, s und x hängt man -es an.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:mk-plural-ies	Brett & Blatt::Englisch::Nouns and pronouns	There are many big {{c1::cities::city, Mehrzahl}} in England.	Mehrzahl bei y	Nach einem Konsonanten wird aus y ein ies.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:mk-a-an	Brett & Blatt::Englisch::Nouns and pronouns	My dad eats {{c1::an::a oder an?}} egg every morning.	a oder an	Vor einem Vokallaut steht an, sonst a.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:mk-genitive	Brett & Blatt::Englisch::Nouns and pronouns	This is my {{c1::sister's::sister}} room. She sleeps here.	Der s-Genitiv	Bei einer Person steht 's: my sister's room, die Schwester ist eine einzige.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:mk-object	Brett & Blatt::Englisch::Nouns and pronouns	Where are my keys? I can’t see {{c1::them::Ersatzwort für die Schlüssel}}.	Objektformen	Nach dem Verb steht die Objektform, hier für eine Mehrzahl.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:mk-possessive	Brett & Blatt::Englisch::Nouns and pronouns	We love {{c1::our::Begleiter zu we}} new house.	Besitz angeben	Zu we gehört our, zu they gehört their.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:mk-these	Brett & Blatt::Englisch::Nouns and pronouns	Look! {{c1::These::this oder these? nah, Mehrzahl}} flowers in my hand are for you.	Nah und fern	this und these für Nahes, that und those für Fernes.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:mk-one	Brett & Blatt::Englisch::Nouns and pronouns	Which bag do you want? The black {{c1::one::Ersatzwort für bag}}, please.	one und ones	one ersetzt ein Nomen in der Einzahl, ones eines in der Mehrzahl.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Wortformen
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Wort	Sprache	Paradigma	Stammformen	Bedeutung	Reihen	Feste Formen	Fragen	Erklärung	Stufe	Thema	Tabelle	Tags
+#guid column:1
+#deck column:2
+#tags column:15
+#bub paket:{"id":"englisch-kl7-04-wortformen","name":"Englisch Klasse 7 – Past Tenses (Wortformen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-04:form-begin	Brett & Blatt::Englisch::Past tenses	begin	en	verb-irr		anfangen	ing			Vor -ing wird das n verdoppelt: beginning.	3	-ing für das past progressive	<div><b>Verbformen</b></div><table><tr><th>-ing form</th><td>beginning</td></tr></table>	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:form-tie	Brett & Blatt::Englisch::Past tenses	tie	en	verb-reg		binden	ing			Aus ie wird y: tying.	3	-ing für das past progressive	<div><b>Verbformen</b></div><table><tr><th>-ing form</th><td>tying</td></tr></table>	fach::englisch klasse::7 niveau::e tippen::genau
+bub:englisch:kl7-04:form-travel	Brett & Blatt::Englisch::Past tenses	travel	en	verb-reg		reisen	ing			Britisch travelling, amerikanisch traveling.	3	-ing für das past progressive	<div><b>Verbformen</b></div><table><tr><th>-ing form</th><td>travelling / traveling</td></tr></table>	fach::englisch klasse::7 niveau::e tippen::genau
+bub:englisch:kl7-04:form-visit	Brett & Blatt::Englisch::Past tenses	visit	en	verb-reg		besuchen	ing			Die Endsilbe ist unbetont, darum kein doppeltes t.	2	-ing für das past progressive	<div><b>Verbformen</b></div><table><tr><th>-ing form</th><td>visiting</td></tr></table>	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:form-plan	Brett & Blatt::Englisch::Past tenses	plan	en	verb-reg		planen	ing			Kurzer Vokal und ein Konsonant: n verdoppeln.	2	-ing für das past progressive	<div><b>Verbformen</b></div><table><tr><th>-ing form</th><td>planning</td></tr></table>	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:form-come	Brett & Blatt::Englisch::Past tenses	come	en	verb-irr		kommen	ing			Das stumme e fällt vor -ing weg.	1	-ing für das past progressive	<div><b>Verbformen</b></div><table><tr><th>-ing form</th><td>coming</td></tr></table>	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:form-lie	Brett & Blatt::Englisch::Past tenses	lie	en	verb-irr		liegen	ing			Aus ie wird y: lying.	3	-ing für das past progressive	<div><b>Verbformen</b></div><table><tr><th>-ing form</th><td>lying</td></tr></table>	fach::englisch klasse::7 niveau::m niveau::e tippen::genau

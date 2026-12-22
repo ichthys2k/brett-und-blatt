@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl8-02-merkkaesten","name":"Deutsch Klasse 8 – Infinitiv- und Partizipgruppen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-02:mk-einleiter	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Infinitivgruppen mit {{c1::um::nennt den Zweck}}, ohne, statt oder außer werden durch ein {{c2::Komma}} abgetrennt.	Kleine Einleiter, große Wirkung	Er bleibt zu Hause, anstatt mitzukommen.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:mk-nomen	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Hängt eine erweiterte Infinitivgruppe von einem {{c1::Nomen::Wortart}} wie „Idee“ oder „Plan“ ab, wird sie durch Komma abgetrennt.	Bezug nach vorn	Die Idee, Eis zu kaufen, kam von Ole.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:mk-partizip	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Eine nachgestellte Partizipgruppe wird mit {{c1::Kommas}} eingeschlossen.	Nachgestelltes	Der Junge, vom Lärm geweckt, rieb sich die Augen.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:mk-parenthese	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Eine Parenthese kann durch Kommas, Klammern oder {{c1::Gedankenstriche::Satzzeichen}} abgetrennt werden.	Einschübe	Mein Rad – es ist noch neu – hat einen Platten.			fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-02:mk-doppelpunkt	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Kündigt der Begleitsatz ein Zitat an, folgt ein {{c1::Doppelpunkt}}; das Zitat steht in {{c2::Anführungszeichen}}.	Zitat ankündigen	Der Erzähler sagt: „Es war still.“			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:mk-punkt	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Ist ein Zitat in den eigenen Satz eingebaut, steht der Punkt {{c1::nach::davor oder danach?}} dem schließenden Anführungszeichen.	Eingebautes Zitat	Er beschreibt den Wald als „dunkel“.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:mk-beleg	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Zu einem Zitat gehört eine Angabe der {{c1::Zeile::Abkürzung Z.}} oder Seite, damit man die Stelle wiederfinden kann.	Nachweis	Die Figur ist „furchtlos“ (Z. 7).			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:mk-erweitert	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Ist ein Infinitiv mit „zu“ um weitere Wörter erweitert, steht seit 2024 {{c1::immer::immer oder manchmal?}} ein Komma; steht er allein, ist es {{c2::freiwillig::Pflicht oder freiwillig?}}.	Erweitert oder allein	„Sie versucht, den Brief zu lesen“, aber „Sie versucht(,) zu lesen“. Kein Komma steht bei „scheint zu schlafen“.			fach::deutsch klasse::8 niveau::m niveau::e

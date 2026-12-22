@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl10-01-paare","name":"Deutsch Klasse 10 – Modalität, Tempus und Stil (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-01:p-loesbar	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Das Rätsel ist lösbar.	Es kann gelöst werden.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-schliessen	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Die Tür lässt sich schließen.	Sie kann geschlossen werden.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-zahlen	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Der Beitrag ist zu zahlen.	Er muss gezahlt werden.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-schweigen	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Du hast zu schweigen.	Du musst schweigen.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-brauchen	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Ihr braucht nicht zu kommen.	Ihr müsst nicht kommen.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-vermag	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Sie vermag zu überzeugen.	Sie kann überzeugen.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-gehoert	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Das gehört bestraft.	Man sollte es bestrafen.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-pflegt	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Er pflegt früh aufzustehen.	Er steht gewöhnlich früh auf.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-scheint	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Sie scheint zu schlafen.	Anscheinend schläft sie.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-wird-krank	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Paul wird krank sein.	Paul ist vermutlich krank.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-wird-gegangen	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Paul wird gegangen sein.	Paul ist vermutlich gegangen.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-unhoerbar	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Der Ton ist unüberhörbar.	Man kann ihn nicht überhören.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-erklaert	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Er bekommt den Weg erklärt.	Man erklärt ihm den Weg.	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:p-beruehren	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Die Exponate sind nicht zu berühren.	Man darf sie nicht anfassen.	fach::deutsch klasse::10 niveau::e

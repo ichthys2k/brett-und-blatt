@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl10-05-merkkaesten","name":"Englisch Klasse 10 – Infinitive and participle constructions (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-05:mk-active	Brett & Blatt::Englisch::Infinitive and participle constructions	Die -ing-Form nach einem Nomen hat {{c1::aktive::aktiv oder passiv?}} Bedeutung.	Partizip nach dem Nomen	the boy playing the guitar = the boy who is playing the guitar			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-05:mk-passive	Brett & Blatt::Englisch::Infinitive and participle constructions	Die dritte Verbform nach einem Nomen hat meist {{c1::passive::aktiv oder passiv?}} Bedeutung.	Dritte Form nach dem Nomen	a song written by a student = a song which was written by a student			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-05:mk-having	Brett & Blatt::Englisch::Infinitive and participle constructions	Mit {{c1::having}} und der dritten Verbform zeigt man, dass eine Handlung zuerst passiert ist.	Zuerst und danach	Having packed her bag, she left.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:mk-subject	Brett & Blatt::Englisch::Infinitive and participle constructions	Steht am Satzanfang nur eine -ing-Form, so handelt dort das {{c1::Subjekt::Satzglied}} des Hauptsatzes.	Wer handelt?	Opening the door, Ken saw a parcel. Ken opens the door.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:mk-not	Brett & Blatt::Englisch::Infinitive and participle constructions	Verneint wird ein Partizipsatz, indem {{c1::not}} vor die -ing-Form gestellt wird.	Verneinung	Not having a ticket, he could not get in.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:mk-purpose	Brett & Blatt::Englisch::Infinitive and participle constructions	Mit dem Infinitiv mit {{c1::to}} kann man sagen, wozu jemand etwas tut.	Zweck	I went to the library to borrow a book.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-05:mk-toofor	Brett & Blatt::Englisch::Infinitive and participle constructions	too + Adjektiv + to bedeutet, dass etwas {{c1::nicht::nicht oder doch?}} möglich ist.	Zu viel des Guten	The box is too heavy to lift.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-05:mk-question-word	Brett & Blatt::Englisch::Infinitive and participle constructions	Nach Fragewörtern wie what oder how kann ein Infinitiv mit to stehen und so einen {{c1::Nebensatz::Haupt- oder Nebensatz?}} verkürzen.	Kürzer sagen	Can you show me how to use it?			fach::englisch klasse::10 niveau::m niveau::e

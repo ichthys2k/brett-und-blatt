@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl6-04-ereignisse","name":"Englisch Klasse 6 – Weather and celebrations (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-04:e-plot	Brett & Blatt::Englisch::Weather and celebrations	Guy Fawkes wird unter dem Parlament in London mit Schießpulver entdeckt	1605		British celebrations	Der Anschlag scheiterte 1605. Daran erinnert bis heute die Bonfire Night.		fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-04:e-ban	Brett & Blatt::Englisch::Weather and celebrations	Das englische Parlament verbietet das Feiern von Weihnachten	1647		British celebrations	1647 untersagten die strengen Puritaner im Parlament die Feier. Ab 1660 war sie wieder erlaubt.		fach::englisch klasse::6 niveau::e
+bub:englisch:kl6-04:e-return	Brett & Blatt::Englisch::Weather and celebrations	Mit der Rückkehr des Königs darf in England wieder Weihnachten gefeiert werden	1660		British celebrations	1660 wurde Karl II. König, und die alten Verbote galten nicht mehr.		fach::englisch klasse::6 niveau::e
+bub:englisch:kl6-04:e-penny-post	Brett & Blatt::Englisch::Weather and celebrations	In Großbritannien wird die erste Briefmarke eingeführt, die Penny Black	1840		British celebrations	Seit 1840 war das Verschicken von Briefen billig. Das half später auch den Glückwunschkarten.		fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-04:e-card	Brett & Blatt::Englisch::Weather and celebrations	In London wird die erste gedruckte Weihnachtskarte zum Verkaufen hergestellt	1843		British celebrations	Henry Cole ließ 1843 eine Karte entwerfen. Daraus entstand ein beliebter Brauch.		fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-04:e-tree	Brett & Blatt::Englisch::Weather and celebrations	Ein Zeitschriftenbild zeigt Königin Victoria und Prinz Albert am Weihnachtsbaum	1848		British celebrations	Das Bild von 1848 machte den Weihnachtsbaum in vielen britischen Familien beliebt.		fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-04:e-radio	Brett & Blatt::Englisch::Weather and celebrations	Ein britischer König hält erstmals eine Weihnachtsansprache im Radio	1932		British celebrations	1932 sprach König Georg V. im Radio. Die Ansprache ist seither zur Tradition geworden.		fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-04:e-tv	Brett & Blatt::Englisch::Weather and celebrations	Königin Elisabeth II. hält ihre Weihnachtsansprache erstmals im Fernsehen	1957		British celebrations	1957 konnte man die Königin an Weihnachten zum ersten Mal auch sehen.		fach::englisch klasse::6 niveau::e

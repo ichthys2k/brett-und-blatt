@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-06-paare","name":"Deutsch Klasse 8 – Filmsprache und Bühne (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-06:p-halbtotale	Brett & Blatt::Deutsch::Filmsprache und Bühne	Menschen von Kopf bis Fuß	Halbtotale	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-halbnah	Brett & Blatt::Deutsch::Filmsprache und Bühne	Figur etwa ab der Hüfte aufwärts	Halbnah	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-detail	Brett & Blatt::Deutsch::Filmsprache und Bühne	Nur ein Auge füllt das Bild	Detail / Detailaufnahme	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-schwenk	Brett & Blatt::Deutsch::Filmsprache und Bühne	Kamera dreht sich am festen Ort	Schwenk	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-fahrt	Brett & Blatt::Deutsch::Filmsprache und Bühne	Kamera wechselt ihren Standort	Kamerafahrt / Fahrt	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-zoom	Brett & Blatt::Deutsch::Filmsprache und Bühne	Ausschnitt wird mit dem Objektiv verändert	Zoom	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-06:p-establishing	Brett & Blatt::Deutsch::Filmsprache und Bühne	Stellt den Schauplatz einer Szene vor (englisches Fachwort)	Establishing Shot	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-06:p-frame	Brett & Blatt::Deutsch::Filmsprache und Bühne	Einzelnes Bild eines Films (englisches Fachwort)	Frame	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-06:p-storyboard	Brett & Blatt::Deutsch::Filmsprache und Bühne	Gezeichneter Plan der Einstellungen	Storyboard	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-drehbuch	Brett & Blatt::Deutsch::Filmsprache und Bühne	Text mit Dialogen und Angaben für den Film	Drehbuch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-voiceover	Brett & Blatt::Deutsch::Filmsprache und Bühne	Erzählstimme über den Bildern (englisches Fachwort)	Voice-over	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-06:p-gegenlicht	Brett & Blatt::Deutsch::Filmsprache und Bühne	Lichtquelle hinter der Figur	Gegenlicht	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-06:p-buehnenbild	Brett & Blatt::Deutsch::Filmsprache und Bühne	Gestaltung des Schauplatzes im Theater	Bühnenbild	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-kostuem	Brett & Blatt::Deutsch::Filmsprache und Bühne	Kleidung einer Rolle	Kostüm	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-requisit	Brett & Blatt::Deutsch::Filmsprache und Bühne	Gegenstand zum Spielen	Requisit / Requisite	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:p-regie	Brett & Blatt::Deutsch::Filmsprache und Bühne	Leitet die Proben und die Umsetzung	Regie / Regisseur / Regisseurin	fach::deutsch klasse::8 niveau::g niveau::m niveau::e

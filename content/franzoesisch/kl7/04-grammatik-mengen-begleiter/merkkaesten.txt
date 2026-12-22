@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl7-04-merkkaesten","name":"Französisch Klasse 7 – Mengen und Begleiter (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-04:mk-teilung	Brett & Blatt::Französisch::Mengen und Begleiter	Beginnt ein Nomen mit einem Konsonanten, heißt der Teilungsartikel im Maskulinum {{c1::du}} und im Femininum {{c2::de la}}.	Eine unbestimmte Menge	du fromage, de la confiture			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:mk-teilung-vokal	Brett & Blatt::Französisch::Mengen und Begleiter	Beginnt das Nomen mit Vokal oder stummem h, heißt der Teilungsartikel {{c1::de l’}}.	Sonderfall am Wortanfang	de l’eau, de l’huile			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:mk-menge	Brett & Blatt::Französisch::Mengen und Begleiter	Nach Mengenangaben wie beaucoup, trop oder un kilo steht nur {{c1::de}} ohne Artikel.	Nach Mengen	beaucoup de fruits, un litre de lait			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:mk-verneinung	Brett & Blatt::Französisch::Mengen und Begleiter	In verneinten Sätzen werden du, de la, un, une und des meist zu {{c1::de}}.	Teilungsartikel und pas	Je ne bois pas de café.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:mk-ce-cet	Brett & Blatt::Französisch::Mengen und Begleiter	Vor einem männlichen Nomen im Singular steht {{c1::ce}}, wenn es mit einem Konsonanten beginnt, und {{c2::cet}}, wenn es mit Vokal oder stummem h beginnt.	Zeigen auf Männliches	ce garçon, cet arbre			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:mk-cette-ces	Brett & Blatt::Französisch::Mengen und Begleiter	Vor weiblichen Nomen im Singular steht {{c1::cette}}, vor allen Nomen im Plural {{c2::ces}}.	Zeigen auf Weibliches und Mehrzahl	cette ville, ces villes			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:mk-quel	Brett & Blatt::Französisch::Mengen und Begleiter	Der Begleiter quel hat im Femininum Singular die Form {{c1::quelle}} und im Maskulinum Plural die Form {{c2::quels}}.	Formen beim Fragen	Quelle musique ? Quels films ?			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:mk-ordnung	Brett & Blatt::Französisch::Mengen und Begleiter	Die meisten Ordnungszahlen bildet man mit der Endung -{{c1::ième}}; „der erste“ heißt aber le {{c2::premier}}.	Reihenfolge	deux wird zu deuxième.			fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

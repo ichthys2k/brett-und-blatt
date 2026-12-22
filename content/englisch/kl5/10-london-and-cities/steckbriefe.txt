@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"englisch-kl5-10-steckbriefe","name":"Englisch Klasse 5 – Britain: two cities (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-10:st-shard	Brett & Blatt::Englisch::Britain and its cities	london-sights:shard	London landmarks			The Shard		Höhe	310	m	true																					Ein spitzer Wolkenkratzer mit Glasfassade in der Nähe der London Bridge.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:st-eye	Brett & Blatt::Englisch::Britain and its cities	london-sights:eye	London landmarks			London Eye		Höhe	135	m	true																					Das große Riesenrad am Südufer der Themse.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:st-stpauls	Brett & Blatt::Englisch::Britain and its cities	london-sights:stpauls	London landmarks			St Paul's Cathedral		Höhe	111	m	true																					Eine große Kirche mit berühmter Kuppel.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:st-elizabeth	Brett & Blatt::Englisch::Britain and its cities	london-sights:elizabeth	London landmarks			Elizabeth Tower		Höhe	96	m	true																					Der Uhrturm am Parlament mit der Glocke Big Ben.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:st-towerbridge	Brett & Blatt::Englisch::Britain and its cities	london-sights:towerbridge	London landmarks			Tower Bridge		Höhe	65	m	true																					Eine Klappbrücke mit zwei Türmen über die Themse.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:st-monument	Brett & Blatt::Englisch::Britain and its cities	london-sights:monument	London landmarks			The Monument		Höhe	62	m	true																					Eine Säule, die an das große Feuer von 1666 erinnert.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:st-nelson	Brett & Blatt::Englisch::Britain and its cities	london-sights:nelson	London landmarks			Nelson's Column		Höhe	52	m	true																					Die Säule mit der Figur von Admiral Nelson auf dem Trafalgar Square.			fach::englisch klasse::5 niveau::g niveau::m niveau::e

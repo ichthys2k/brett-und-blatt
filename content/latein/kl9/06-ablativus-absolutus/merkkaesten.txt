@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl9-06-merkkaesten","name":"Latein Klasse 9 – Ablativus absolutus (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-06:mk-bau	Brett & Blatt::Latein::Ablativus absolutus	Beim Ablativus absolutus stehen Nomen und Partizip im {{c1::Ablativ::Kasus}}, und das Nomen ist kein {{c2::Satzglied}} des Hauptsatzes.	Losgelöst vom Rest	In „sole oriente nautae discedunt“ ist sole weder Subjekt noch Objekt.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:mk-zeit	Brett & Blatt::Latein::Ablativus absolutus	Das PPP zeigt im Ablativus absolutus meist {{c1::Vorzeitigkeit}}, das Partizip Präsens dagegen {{c2::Gleichzeitigkeit}}.	Wann geschieht es?	Signo dato: erst das Zeichen, dann die Handlung.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:mk-nominal	Brett & Blatt::Latein::Ablativus absolutus	Im nominalen Ablativus absolutus fehlt das {{c1::Partizip::Verbform}}; man ergänzt beim Übersetzen eine Form von „{{c2::sein}}“.	Ohne Verbform	Cicerone consule: als Cicero Konsul war.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:mk-ppa	Brett & Blatt::Latein::Ablativus absolutus	Das Partizip Präsens endet im Ablativus absolutus auf -{{c1::e::ein Buchstabe}}, etwa Tarquinio regnant{{c1::e}}.	Endung beim Partizip Präsens	Attributiv gebraucht hat das Partizip oft die Endung -i.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:mk-uebersetzen	Brett & Blatt::Latein::Ablativus absolutus	Einen Ablativus absolutus kann man als {{c1::Nebensatz / Gliedsatz::mit Subjunktion}}, als {{c2::Präpositionalausdruck::Wortgruppe wie „nach …“}} oder als beigeordneten Hauptsatz wiedergeben.	Drei Wege ins Deutsche	Urbe capta: nachdem die Stadt erobert war oder nach der Eroberung der Stadt.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:mk-pc	Brett & Blatt::Latein::Ablativus absolutus	Beim Participium coniunctum ist das Bezugswort ein {{c1::Satzglied}} des Hauptsatzes; beim {{c2::Ablativus absolutus / Abl. abs.::andere Konstruktion}} ist es das nicht.	Zwei Konstruktionen unterscheiden	Urbem captam incendunt ist PC, urbe capta discedunt nicht.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:mk-dat	Brett & Blatt::Latein::Ablativus absolutus	Beim dativus auctoris nennt der Dativ die {{c1::handelnde::wer etwas tut}} Person bei einem {{c2::passiven / passivischen::Verbform im …}} Verb.	Wer tut es?	Mihi consilium captum est: Ich habe den Entschluss gefasst.			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:mk-ausruf	Brett & Blatt::Latein::Ablativus absolutus	Für einen Ausruf des Staunens oder der Klage steht der {{c1::Akkusativ::Kasus}} oft ganz ohne {{c2::Verb::Wortart}}.	Ausruf ohne Verb	O tempora, o mores!			fach::latein klasse::9 niveau::e

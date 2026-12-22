@@ -48,7 +48,8 @@ export interface XrHudProps {
   } | null;
   info: XrInfo;
   bag?: { title: string; hint?: string; tiles: readonly XrTile[]; onPick: (id: string) => void } | null;
-  reactions?: { tiles: readonly XrTile[]; onPick: (id: string) => void } | null;
+  /** `label` benennt Knopf und Fenster (Standard „Reaktionen“). */
+  reactions?: { tiles: readonly XrTile[]; onPick: (id: string) => void; label?: string } | null;
   /** Offenes Fenster (gemeinsam mit der Bildschirm-Oberfläche: Beutel, Reaktionen). */
   open: XrWindow;
   onOpen: (next: XrWindow) => void;
@@ -222,7 +223,7 @@ export function XrHud(props: XrHudProps) {
   const buttons: HandBarButton[] = [];
   if (bag && has('bag')) buttons.push({ id: 'bag', label: 'Beutel', active: open === 'bag' });
   if (has('mode')) buttons.push({ id: 'mode', label: 'Modus' });
-  if (reactions && has('radial')) buttons.push({ id: 'radial', label: 'Reaktionen', active: open === 'radial' });
+  if (reactions && has('radial')) buttons.push({ id: 'radial', label: reactions.label ?? 'Reaktionen', active: open === 'radial' });
 
   return (
     <XrHudContext.Provider value={hub}>
@@ -250,13 +251,13 @@ export function XrHud(props: XrHudProps) {
               info={{
                 ...info,
                 // Ohne Leiste trägt die Anzeige-Tafel die Knöpfe (Reaktionen) selbst.
-                feed: !hotbar && reactions && has('radial') ? [...(info.feed ?? []), { id: 'xr-reaktionen', text: 'Reaktionen', actions: [{ label: open === 'radial' ? 'Schließen' : 'Reaktionen', onPress: () => handleRef.current('radial') }] }] : info.feed,
+                feed: !hotbar && reactions && has('radial') ? [...(info.feed ?? []), { id: 'xr-reaktionen', text: reactions.label ?? 'Reaktionen', actions: [{ label: open === 'radial' ? 'Schließen' : (reactions.label ?? 'Reaktionen'), onPress: () => handleRef.current('radial') }] }] : info.feed,
               }}
             />
           )}
           {windowPanel && open === 'bag' && bag && <WindowPanel3D panel={windowPanel} title={bag.title} {...(bag.hint ? { hint: bag.hint } : {})} tiles={bag.tiles} onPick={bag.onPick} onClose={() => onOpen(null)} />}
           {tafel && <OrtTafel3D {...tafel} />}
-          {windowPanel && open === 'radial' && reactions && <WindowPanel3D panel={windowPanel} title="Reaktionen" tiles={reactions.tiles} onPick={reactions.onPick} onClose={() => onOpen(null)} />}
+          {windowPanel && open === 'radial' && reactions && <WindowPanel3D panel={windowPanel} title={reactions.label ?? 'Reaktionen'} tiles={reactions.tiles} onPick={reactions.onPick} onClose={() => onOpen(null)} />}
         </group>
       )}
       {marker?.parent && createPortal(<TargetMarker ref={marker.ref} label={marker.label} size={marker.size ?? 1} />, marker.parent)}

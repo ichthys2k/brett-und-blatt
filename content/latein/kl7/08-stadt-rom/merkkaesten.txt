@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl7-08-merkkaesten","name":"Latein Klasse 7 – Topographie und Freizeit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-08:mk-huegel	Brett & Blatt::Latein::Topographie und Freizeit	Zu den sieben Hügeln Roms gehören der {{c1::Palatin::Hügel der Paläste}} mit den Kaiserhäusern und das {{c2::Kapitol::Hügel des Iuppiter}} mit dem wichtigsten Tempel der Stadt.	Zwei berühmte Hügel	Zwischen diesen beiden Hügeln liegt das Tal des Forum Romanum.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:mk-forum	Brett & Blatt::Latein::Topographie und Freizeit	Auf dem Forum Romanum berieten die Senatoren in der {{c1::Curia::Gebäude des Senats}}, und in den {{c2::Basiliken::große Hallen}} wurde Recht gesprochen.	Gebäude am Forum	Von der Rednerbühne aus konnte man zum versammelten Volk sprechen.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:mk-spielorte	Brett & Blatt::Latein::Topographie und Freizeit	Gladiatorenkämpfe sah man im {{c1::Colosseum::Bauwerk}}, Wagenrennen dagegen im {{c2::Circus Maximus::Bauwerk}}.	Wo man was sah	Der Eintritt zu diesen Veranstaltungen war meist frei.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:mk-baderunde	Brett & Blatt::Latein::Topographie und Freizeit	Im Bad lag das kalte Becken im {{c1::Frigidarium}} und das heiße im {{c2::Caldarium}}.	Räume der Thermen	Dazwischen lag das lauwarme Tepidarium, damit sich der Körper umgewöhnen konnte.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:mk-wasser	Brett & Blatt::Latein::Topographie und Freizeit	Wasser gelangte über {{c1::Aquädukte::Bauwerke}} nach Rom, weil es durch ein leichtes {{c2::Gefälle}} ganz von selbst floss.	Wasser für die Stadt	Es speiste Brunnen, Bäder und die Häuser reicher Leute.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:mk-pantheon	Brett & Blatt::Latein::Topographie und Freizeit	Das Pantheon hat eine gewaltige {{c1::Kuppel::Dachform}}; ihre runde Öffnung in der Mitte heißt {{c2::Opaion::griechisches Fachwort}}.	Ein besonderer Bau	Durch sie fällt Licht und auch Regen in den Raum.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:mk-rennen	Brett & Blatt::Latein::Topographie und Freizeit	Bei den Wagenrennen fuhren die Gespanne um die {{c1::Spina::Mittelmauer, lateinisch}} herum, gewöhnlich {{c2::sieben::Zahl}} Runden lang.	Ablauf eines Rennens	Besonders gefährlich waren die engen Wenden an den Enden.			fach::latein klasse::7 niveau::e

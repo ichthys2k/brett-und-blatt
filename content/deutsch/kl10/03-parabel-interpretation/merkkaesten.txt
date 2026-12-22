@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl10-03-merkkaesten","name":"Deutsch Klasse 10 – Parabel und Textdeutung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-03:mk-ebenen	Brett & Blatt::Deutsch::Parabel und Textdeutung	Eine Parabel erzählt auf der {{c1::Bildebene::Ebene des wörtlich Erzählten}} ein Geschehen; gemeint ist etwas auf der {{c2::Sachebene::Ebene des Gemeinten}}.	Zwei Ebenen	In Nathans Erzählung stehen Ringe für Religionen.			fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:mk-schritte	Brett & Blatt::Deutsch::Parabel und Textdeutung	Beim Deuten einer Parabel beschreibst du zuerst das Erzählte, suchst dann den {{c1::Vergleichspunkt::Gemeinsames beider Ebenen}} und {{c2::überträgst::Verb}} das Geschehen auf einen allgemeinen Zusammenhang.	Vom Erzählten zum Gemeinten	Aus einem wartenden Mann vor einem Tor kann eine Frage nach Mut und Macht werden.			fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:mk-hypothese	Brett & Blatt::Deutsch::Parabel und Textdeutung	Am Anfang steht eine {{c1::Deutungshypothese}}; sie wird an {{c2::Textstellen::Orte im Wortlaut}} geprüft und notfalls geändert.	Der Weg zur Deutung	Widerspricht eine Stelle, wird die Vermutung angepasst.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:mk-analyse	Brett & Blatt::Deutsch::Parabel und Textdeutung	Die {{c1::Textanalyse::Untersuchen}} fragt, wie ein Werk gebaut ist; die {{c2::Interpretation::Auslegen}} fragt, was es bedeutet.	Untersuchen und Auslegen	Erzählweise und Satzbau stützen die Aussage über den Sinn.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:mk-intern	Brett & Blatt::Deutsch::Parabel und Textdeutung	Angaben aus dem Wortlaut sind {{c1::textintern}}, Wissen über Zeit und Autor ist {{c2::textextern}}.	Woher das Wissen stammt	Ein Erscheinungsjahr steht nicht in der Handlung.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:mk-fiktion	Brett & Blatt::Deutsch::Parabel und Textdeutung	Literarische Texte sind meist {{c1::fiktional::erfunden oder berichtend?}}; deshalb darf man die Erzählstimme nicht mit dem {{c2::Autor::Person, die schreibt}} gleichsetzen.	Erfundene Welt	Ein Ich im Roman ist nicht automatisch die schreibende Person.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:mk-urteil	Brett & Blatt::Deutsch::Parabel und Textdeutung	Ein ästhetisches Urteil nennt {{c1::Kriterien::Maßstäbe}} und stützt sie mit {{c2::Belegen::Nachweisen}} aus dem Werk.	Begründet werten	Ein Kriterium kann sein, ob Form und Aussage zusammenpassen.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:mk-vergleich	Brett & Blatt::Deutsch::Parabel und Textdeutung	Ein Textvergleich braucht gemeinsame {{c1::Aspekte::Gesichtspunkte}} und zeigt sowohl Gemeinsamkeiten als auch {{c2::Unterschiede}}.	Zwei Werke nebeneinander	Verglichen werden etwa Figuren, Ausgang und Erzählweise.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e

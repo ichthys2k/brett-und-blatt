@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl9-04-merkkaesten","name":"Französisch Klasse 9 – Subjonctif présent (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-04:mk-stamm	Brett & Blatt::Französisch::Subjonctif présent	Für den subjonctif streichst du bei der {{c1::ils::Person}}-Form im Präsens die Endung -{{c2::ent}}.	So findest du den Stamm	ils mettent, also mett-: que je mette.			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:mk-endungen	Brett & Blatt::Französisch::Subjonctif présent	Im Singular lauten die Endungen des subjonctif bei je und il -{{c1::e}}, bei tu -{{c2::es}}.	Endungen in der Einzahl	que je parle, que tu parles, qu’il parle			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:mk-nous-vous	Brett & Blatt::Französisch::Subjonctif présent	Regelmäßige Verben enden im subjonctif bei nous auf -{{c1::ions}} und bei vous auf -{{c2::iez}}.	Die Mehrzahl	que nous finissions, que vous finissiez			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:mk-etre	Brett & Blatt::Französisch::Subjonctif présent	être: que je {{c1::sois}}, que nous {{c2::soyons}}.	Ganz eigene Formen: sein	Il faut que je sois prudent.			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:mk-avoir	Brett & Blatt::Französisch::Subjonctif présent	avoir: que j’{{c1::aie}}, qu’il {{c2::ait}}.	Ganz eigene Formen: haben	Je suis content qu’il ait une place.			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:mk-aller-faire	Brett & Blatt::Französisch::Subjonctif présent	Im Singular heißt es bei aller que j’{{c1::aille}} und bei faire que je {{c2::fasse}}.	Zwei Sonderstämme	Il faut que j’aille faire les courses.			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:mk-infinitiv	Brett & Blatt::Französisch::Subjonctif présent	Handelt im ganzen Satz dieselbe Person, steht statt que und subjonctif der {{c1::Infinitiv}}.	Wer handelt?	Je veux dormir. Aber: Je veux que tu dormes.			fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-04:mk-gefuehl	Brett & Blatt::Französisch::Subjonctif présent	Nach einem Wunsch, einem Gefühl oder einer Notwendigkeit folgt im que-Satz der {{c1::subjonctif::Modus}}.	Wann der besondere Modus steht	Je suis heureux que tu viennes.			fach::franzoesisch klasse::9 niveau::e tippen::akzente

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl8-08-paare","name":"Latein Klasse 8 – Kunst, Spuren, Sprache (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-08:p-carpe	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Nutze den Tag (Spruch des Dichters Horaz)	carpe diem	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-veni	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Kurze Siegesmeldung Caesars in drei Verben	veni, vidi, vici	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-errare	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Irren ist menschlich	errare humanum est	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-adacta	Brett & Blatt::Latein::Kunst, Spuren, Sprache	zu den Akten, als erledigt (Wendung mit ad)	ad acta	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-statusquo	Brett & Blatt::Latein::Kunst, Spuren, Sprache	der jetzige Zustand (Wendung mit status)	status quo	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-adhoc	Brett & Blatt::Latein::Kunst, Spuren, Sprache	eigens für diesen Zweck, sofort (Wendung mit ad)	ad hoc	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-viceversa	Brett & Blatt::Latein::Kunst, Spuren, Sprache	umgekehrt (Wendung mit vice)	vice versa	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-tabularasa	Brett & Blatt::Latein::Kunst, Spuren, Sprache	leere Schreibtafel, in Redensarten: reiner Tisch	tabula rasa	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-nb	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Abkürzung für „merke wohl“	NB / nota bene	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-etc	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Abkürzung für „und das Übrige“	etc. / et cetera	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-sportus	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Pforzheim (römischer Name)	Portus	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-sumelocenna	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Rottenburg am Neckar (römischer Name)	Sumelocenna	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-badenweiler	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Ort im Schwarzwald mit gut erhaltener römischer Badruine	Badenweiler	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-limesmuseum	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Stadt mit dem Limesmuseum über einem Reiterkastell	Aalen	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-viaappia	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Berühmte alte Fernstraße von Rom nach Süditalien	Via Appia	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:p-januar	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Gott mit zwei Gesichtern, nach dem der erste Monat heißt	Ianus / Janus	fach::latein klasse::8 niveau::e

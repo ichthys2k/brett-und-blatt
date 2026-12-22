@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-09-merkkaesten","name":"Englisch Klasse 8 – Discuss and agree (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-09:mk-suggest	Brett & Blatt::Englisch::Discuss and agree	How {{c1::about::über, Präposition}} going to the park? – I suggest {{c2::taking::-ing-Form von take}} a ball.	Vorschläge machen	Beide Wege führen zu einem Verb mit -ing.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:mk-compromise	Brett & Blatt::Englisch::Discuss and agree	We both have to {{c1::give::geben}} a little. Let’s {{c2::meet::sich treffen}} halfway.	Aufeinander zugehen	So klingt es, wenn niemand allein gewinnen will.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-09:mk-check	Brett & Blatt::Englisch::Discuss and agree	Sorry, what do you {{c1::mean::meinen}}? Did I get that {{c2::right::richtig}}?	Nachfragen	Nachfragen ist in Gesprächen höflich und hilft allen.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:mk-enjoy	Brett & Blatt::Englisch::Discuss and agree	I enjoy {{c1::reading::-ing-Form von read}}, but I avoid {{c2::watching::-ing-Form von watch}} horror films.	Verben mit -ing	Nach manchen Verben steht nie „to“ mit Grundform.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:mk-prep	Brett & Blatt::Englisch::Discuss and agree	She is good {{c1::at::Präposition}} singing and interested {{c2::in::Präposition}} acting.	Präpositionen und -ing	Nach einer Präposition bekommt das Verb die Endung -ing.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:mk-letter	Brett & Blatt::Englisch::Discuss and agree	Dear {{c1::Sir::Herr}} or Madam, I am {{c2::writing::-ing-Form von write}} to ask about your summer course.	Anfang eines förmlichen Briefs	Der erste Satz nennt den Grund des Schreibens.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:mk-ending	Brett & Blatt::Englisch::Discuss and agree	I look {{c1::forward::Teil der Wendung „sich freuen auf“}} to your reply. Yours {{c2::faithfully::Schlussformel ohne bekannten Namen}}, Alex Miller	Schluss eines förmlichen Briefs	Unter die Schlussformel kommt der volle Name.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:mk-assembly	Brett & Blatt::Englisch::Discuss and agree	At a school {{c1::assembly::Versammlung}}, pupils meet in the {{c2::hall::Aula}} to hear news.	Eine britische Schultradition erklären	Auch Ehrungen und kurze Vorträge sind dort üblich.			fach::englisch klasse::8 niveau::g niveau::m niveau::e

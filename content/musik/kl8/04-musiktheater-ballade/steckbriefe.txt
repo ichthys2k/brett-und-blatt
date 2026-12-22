@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"musik-kl8-04-steckbriefe","name":"Musik Klasse 8 – Musiktheater und Ballade (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-04:st-barbier	Brett & Blatt::Musik::Musiktheater und Ballade	opern:barbier	Berühmte Opern			Der Barbier von Sevilla		Alter des Komponisten bei der Uraufführung	23	Jahre	true																					Komische Oper von Rossini, uraufgeführt 1816 in Rom.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:st-hollaender	Brett & Blatt::Musik::Musiktheater und Ballade	opern:hollaender	Berühmte Opern			Der fliegende Holländer		Alter des Komponisten bei der Uraufführung	29	Jahre	true																					Oper von Wagner über einen verfluchten Seefahrer, uraufgeführt 1843 in Dresden.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:st-giovanni	Brett & Blatt::Musik::Musiktheater und Ballade	opern:giovanni	Berühmte Opern			Don Giovanni		Alter des Komponisten bei der Uraufführung	31	Jahre	true																					Oper von Mozart, uraufgeführt 1787 in Prag.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:st-freischuetz	Brett & Blatt::Musik::Musiktheater und Ballade	opern:freischuetz	Berühmte Opern			Der Freischütz		Alter des Komponisten bei der Uraufführung	34	Jahre	true																					Oper von Weber, uraufgeführt 1821 in Berlin.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:st-zauberfloete	Brett & Blatt::Musik::Musiktheater und Ballade	opern:zauberfloete	Berühmte Opern			Die Zauberflöte		Alter des Komponisten bei der Uraufführung	35	Jahre	true																					Singspiel von Mozart, uraufgeführt 1791 in Wien.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:st-carmen	Brett & Blatt::Musik::Musiktheater und Ballade	opern:carmen	Berühmte Opern			Carmen		Alter des Komponisten bei der Uraufführung	36	Jahre	true																					Oper von Bizet, uraufgeführt 1875 in Paris.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:st-traviata	Brett & Blatt::Musik::Musiktheater und Ballade	opern:traviata	Berühmte Opern			La traviata		Alter des Komponisten bei der Uraufführung	39	Jahre	true																					Oper von Verdi, uraufgeführt 1853 in Venedig.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:st-aida	Brett & Blatt::Musik::Musiktheater und Ballade	opern:aida	Berühmte Opern			Aida		Alter des Komponisten bei der Uraufführung	58	Jahre	true																					Oper von Verdi, uraufgeführt 1871 in Kairo.			fach::musik klasse::8 niveau::g niveau::m niveau::e

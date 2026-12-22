@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl9-07-merkkaesten","name":"Französisch Klasse 9 – Einschränken, Adverbien und en (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-07:mk-en-menge	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Eine Menge von etwas Genanntem ersetzt man durch {{c1::en::Pronomen}}: J’en achète {{c2::trois::deutsch: drei}}.	Menge ohne Nomen	Des œufs ? J’en prends six.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:mk-en-stellung	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Das Pronomen en steht {{c1::vor::vor oder nach?}} dem gebeugten Verb und {{c2::nach::vor oder nach?}} dem Wörtchen y.	Der Platz von en	Des places ? Il n’y en a pas.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:mk-que	Brett & Blatt::Französisch::Einschränken, Adverbien und en	„Nur“ kann man mit {{c1::ne}} … {{c2::que}} ausdrücken; das zweite Wort steht direkt vor dem, was man einschränkt.	Weniger ist mehr	Elle ne mange que des fruits.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:mk-personne	Brett & Blatt::Französisch::Einschränken, Adverbien und en	„Niemand“ heißt {{c1::personne}}, „nichts“ heißt {{c2::rien}}. Als Subjekt braucht man dazu noch ne.	Menschen und Sachen	Personne ne rit, rien ne bouge.			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:mk-amment	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Aus der Adjektivendung -ant wird beim Adverb -{{c1::amment}}, aus -ent wird -{{c2::emment}}.	Zwei Endungen mit Doppel-m	constant → constamment, prudent → prudemment			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:mk-adv-regel	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Meist hängt man -{{c1::ment}} an die {{c2::weibliche::männliche oder weibliche?}} Form des Adjektivs.	So entsteht ein Adverb	active → activement			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:mk-steigerung	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Die erste Steigerungsstufe eines Adverbs bildet man meist mit {{c1::plus}} … que. Bei bien heißt sie dagegen {{c2::mieux}}.	Vergleichen von Tätigkeiten	Il joue mieux que moi.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:mk-ilya	Brett & Blatt::Französisch::Einschränken, Adverbien und en	„Vor drei Jahren“ heißt {{c1::il y a::drei Wörter}} trois ans. Die Angabe blickt in die {{c2::Vergangenheit::oder in die Zukunft?}} zurück.	Rückblick	J’ai déménagé il y a un mois.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente

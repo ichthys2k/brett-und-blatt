@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-08-paare","name":"Latein Klasse 7 – Topographie und Freizeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-08:p-palatin	Brett & Blatt::Latein::Topographie und Freizeit	Hügel der Kaiserpaläste	Palatin	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-kapitol	Brett & Blatt::Latein::Topographie und Freizeit	Hügel mit dem Tempel des Iuppiter	Kapitol	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-aventin	Brett & Blatt::Latein::Topographie und Freizeit	Hügel südlich des Circus Maximus	Aventin	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-tiber	Brett & Blatt::Latein::Topographie und Freizeit	Fluss durch Rom	Tiber	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-ostia	Brett & Blatt::Latein::Topographie und Freizeit	Hafen Roms an der Flussmündung	Ostia	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-rostra	Brett & Blatt::Latein::Topographie und Freizeit	Rednerbühne auf dem Forum	Rostra	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-tabularium	Brett & Blatt::Latein::Topographie und Freizeit	Staatsarchiv am Forum	Tabularium	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-viasacra	Brett & Blatt::Latein::Topographie und Freizeit	Heilige Straße über das Forum	Via Sacra	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-cloaca	Brett & Blatt::Latein::Topographie und Freizeit	Großer Abwasserkanal Roms	Cloaca Maxima	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-circus	Brett & Blatt::Latein::Topographie und Freizeit	Rennbahn für Wagenrennen	Circus Maximus	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-colosseum	Brett & Blatt::Latein::Topographie und Freizeit	Größtes Amphitheater der Stadt	Colosseum / Kolosseum	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-pantheon	Brett & Blatt::Latein::Topographie und Freizeit	Rundbau mit riesiger Kuppel	Pantheon	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-caracalla	Brett & Blatt::Latein::Topographie und Freizeit	Berühmte Badeanlage eines Kaisers um 216 n. Chr.	Caracalla-Thermen / Thermen des Caracalla	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-lanista	Brett & Blatt::Latein::Topographie und Freizeit	Leiter einer Gladiatorenschule	Lanista	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-retiarius	Brett & Blatt::Latein::Topographie und Freizeit	Gladiator mit Netz und Dreizack	Retiarius	fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:p-carceres	Brett & Blatt::Latein::Topographie und Freizeit	Startboxen der Rennwagen im Circus	Carceres	fach::latein klasse::7 niveau::e

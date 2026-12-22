@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl10-06-paare","name":"Musik Klasse 10 – Fuge und Sonatenhauptsatz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-06:p-dux	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Lateinisch „Führer“	Dux	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-comes	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Lateinisch „Gefährte“	Comes	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-engf	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Themeneinsätze überlappen sich	Engführung	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-zwisch	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Fugenabschnitt ohne vollständiges Thema	Zwischenspiel / Episode	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-krebs	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Thema rückwärts gespielt	Krebs	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-dim	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Thema in kürzeren Notenwerten	Verkleinerung / Diminution	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-expo	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Sonatensatz: Themen werden vorgestellt	Exposition	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-durchf	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Sonatensatz: Themen werden verarbeitet	Durchführung	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-repr	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Sonatensatz: Themen kehren wieder	Reprise	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-coda	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Sonatensatz: angehängter Schluss	Coda	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-seiten	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Zweites, oft gesangliches Thema	Seitenthema	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-haupt	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Erstes Thema in der Grundtonart	Hauptthema	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-menuett	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Höfischer Tanz als dritter Sinfoniesatz	Menuett	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-finale	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Letzter Satz einer Sinfonie	Finale	fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:p-trio	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Mittelteil eines Menuetts	Trio	fach::musik klasse::10 niveau::e zusatz::ausblick

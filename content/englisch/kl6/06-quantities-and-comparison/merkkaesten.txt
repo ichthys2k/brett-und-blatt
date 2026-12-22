@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl6-06-merkkaesten","name":"Englisch Klasse 6 – Quantities and comparison (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-06:mk-much-many	Brett & Blatt::Englisch::Quantities and comparison	Bei zählbaren Wörtern fragt man How {{c1::many::much oder many?}}, bei nicht zählbaren How {{c2::much::much oder many?}}.	much and many	Zuerst prüfen: Kann man das Wort mit one, two, three zählen?			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:mk-some-any	Brett & Blatt::Englisch::Quantities and comparison	In bejahten Aussagesätzen steht meist {{c1::some::some oder any?}}, in verneinten Sätzen {{c2::any::some oder any?}}.	some and any	Schau zuerst nach, ob der Satz ein not oder n’t enthält.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:mk-few-little	Brett & Blatt::Englisch::Quantities and comparison	„Ein paar“ heißt bei zählbaren Wörtern a {{c1::few}}, „ein bisschen“ heißt bei nicht zählbaren a {{c2::little}}.	Kleine Mengen	Eier kann man zählen, Butter nicht.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:mk-er-est	Brett & Blatt::Englisch::Quantities and comparison	Kurze Adjektive steigert man mit den Endungen {{c1::-er / er::erste Stufe}} und {{c2::-est / est::höchste Stufe}}.	Steigern kurzer Adjektive	So steigert man zum Beispiel small und old.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:mk-more-most	Brett & Blatt::Englisch::Quantities and comparison	Lange Adjektive wie beautiful steigert man mit {{c1::more::erste Stufe}} und {{c2::most::höchste Stufe}}.	Steigern langer Adjektive	Das Adjektiv selbst bleibt dabei unverändert.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:mk-good-bad	Brett & Blatt::Englisch::Quantities and comparison	Unregelmäßig: good, {{c1::better}}, best und bad, {{c2::worse}}, worst.	Sonderformen	Diese Formen muss man auswendig lernen.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:mk-than-as	Brett & Blatt::Englisch::Quantities and comparison	Ungleiches vergleicht man mit „bigger {{c1::than}}“, Gleiches mit „as big {{c2::as}}“.	Vergleichen	Die beiden Wörtchen darf man nicht verwechseln.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:mk-y-doppel	Brett & Blatt::Englisch::Quantities and comparison	Aus happy wird {{c1::happier::erste Steigerungsform}}, aus hot wird {{c2::hotter::erste Steigerungsform}}.	Schreibweise beim Steigern	Aus y wird i; nach kurzem Vokal wird der Konsonant verdoppelt.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau

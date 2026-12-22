@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl7-02-begriffe","name":"Latein Klasse 7 – Krieg und Frieden (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-02:b-pluraletantum	Brett & Blatt::Latein::Krieg und Frieden	Pluraletantum	Ein Nomen, das nur in der Mehrzahl vorkommt, auch wenn eine einzige Sache gemeint ist, etwa castra.	Mehrzahl<br>nur<br>castra<br>Einzahl<br>Wort	Auch „Ferien“ ist im Deutschen so ein Wort		Pluralwort	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-endig1	Brett & Blatt::Latein::Krieg und Frieden	einendiges Adjektiv	Eigenschaftswort, das im Nominativ Singular für alle drei Geschlechter dieselbe Form hat, etwa audax.	eins<br>Form<br>Geschlecht<br>audax<br>ingens	Man lernt dazu den Genitiv mit		einendig	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-endig3	Brett & Blatt::Latein::Krieg und Frieden	dreiendiges Adjektiv	Eigenschaftswort, das im Nominativ Singular für jedes der drei Geschlechter eine eigene Form hat, wie acer, acris, acre.	drei<br>Form<br>Geschlecht<br>acer<br>männlich	Celer gehört auch dazu		dreiendig	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-endig2	Brett & Blatt::Latein::Krieg und Frieden	zweiendiges Adjektiv	Eigenschaftswort mit einer gemeinsamen Form für männlich und weiblich und einer anderen für sächlich, wie gravis, grave.	zwei<br>Form<br>Neutrum<br>gravis<br>männlich	Die 3. Deklination ist hier im Spiel		zweiendig	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-udekl	Brett & Blatt::Latein::Krieg und Frieden	u-Deklination	Die Beugungsklasse von exercitus und impetus, bei der der Genitiv Singular wie der Nominativ geschrieben wird.	u<br>Genitiv<br>Heer<br>Angriff<br>vierte	Man zählt sie als vierte Klasse der Nomen		4. Deklination<br>vierte Deklination	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-legion	Brett & Blatt::Latein::Krieg und Frieden	Legion	Große Einheit des römischen Heeres mit mehreren tausend Mann, meist schweren Fußsoldaten.	Soldaten<br>Einheit<br>Kohorte<br>Rom<br>Tausende	Sie führte einen Adler als Feldzeichen			fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-kohorte	Brett & Blatt::Latein::Krieg und Frieden	Kohorte	Untereinheit des römischen Heeres; zehn davon bildeten zur Zeit Caesars die größte Truppe der Fußsoldaten.	zehn<br>Legion<br>Einheit<br>Soldaten<br>Teil	Sie umfasste einige hundert Mann		cohors	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-centurio	Brett & Blatt::Latein::Krieg und Frieden	Centurio	Offizier, der eine Abteilung von ungefähr achtzig Mann anführte.	hundert<br>Offizier<br>Anführer<br>Rebstock<br>Legion	Sein Name klingt nach der Zahl hundert		Zenturio	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-paxromana	Brett & Blatt::Latein::Krieg und Frieden	Pax Romana	Die lange Zeit der inneren Ruhe im Reich der Römer, die unter Augustus begann.	Friede<br>Augustus<br>Ruhe<br>Kaiser<br>Rom	Lateinischer Ausdruck aus zwei Wörtern		römischer Friede	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-feldzeichen	Brett & Blatt::Latein::Krieg und Frieden	Feldzeichen	Stange mit einem Abzeichen, etwa einem Adler, um die sich die Soldaten sammelten.	Adler<br>Stange<br>Legion<br>Fahne<br>tragen	Den Verlust empfand man als große Schande		Standarte	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-triumphzug	Brett & Blatt::Latein::Krieg und Frieden	Triumphzug	Feierlicher Einzug eines siegreichen Befehlshabers durch die Stadt Rom mit Heer und Beute.	Sieg<br>Feier<br>Wagen<br>Feldherr<br>Beute	Der Geehrte fuhr in einem Wagen zum Kapitol		Triumph	fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:b-veteran	Brett & Blatt::Latein::Krieg und Frieden	Veteran	Ehemaliger Soldat, der seine Dienstzeit hinter sich hat.	alt<br>Soldat<br>Dienst<br>Land<br>Ruhestand	Oft bekam er ein Stück Acker oder Geld		ausgedienter Soldat	fach::latein klasse::7 niveau::e

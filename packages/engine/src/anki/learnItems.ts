@@ -1016,6 +1016,12 @@ function typedAliases(item: TermItem): Pick<ChoiceItem, 'aliases'> {
   return aliases.length ? { aliases } : {};
 }
 
+/** Die Schreibvarianten einer Lösung („a / b“); Formeln und Brüche bleiben ganz. */
+function variantsOf(text: string): string[] {
+  const parts = text.split(' / ');
+  return parts.length > 1 && !text.includes('\\(') && parts.some((p) => /\p{L}/u.test(p)) ? parts : [text];
+}
+
 /** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
 function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): ChoiceItem[] {
   const drafts: ChoiceItem[] = [];
@@ -1082,6 +1088,12 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   }
   // Französische Wörter mit strenger Prüfung bekommen die Sonderzeichen-Leiste (#2006).
   for (const d of drafts) if (!d.tool && d.typing && d.typing !== 'formel' && d.tags?.some((t) => /^fach::franz(?:oe|ö)sisch$/i.test(t)) && /^[\p{L}\s'’.,;:!?()/-]+$/u.test(d.correct)) Object.assign(d, { tool: characterTool('fr') });
+  // „auktorial / allwissend“ sind gleichwertige Lösungen (#2006): Angezeigt wird die erste, die übrigen zählen beim Tippen; sonst verrät der Schrägstrich die richtige Auswahl.
+  for (const d of drafts) {
+    const [first, ...others] = variantsOf(d.correct);
+    if (others.length) Object.assign(d, { correct: first, aliases: [...new Set([...(d.aliases ?? []), ...others])] });
+    if (d.wrong.length) d.wrong = d.wrong.map((w) => variantsOf(w)[0]!);
+  }
   const pool: (DistractorCandidate & { aliases?: string[] })[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}), ...(d.aliases ? { aliases: d.aliases } : {}) }));
   // „Auch richtig“ gilt in beide Richtungen: Ein Begriff, der Alternative des anderen ist, wäre keine falsche Antwort.
   const synonym = (d: ChoiceItem, p: { text: string; aliases?: string[] }): boolean => !!d.aliases?.some((a) => key(a) === key(p.text)) || !!p.aliases?.some((a) => key(a) === key(d.correct));

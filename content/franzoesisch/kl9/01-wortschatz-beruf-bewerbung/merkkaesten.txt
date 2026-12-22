@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl9-01-merkkaesten","name":"Französisch Klasse 9 – Berufswelt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-01:mk-beruf	Brett & Blatt::Französisch::Berufswelt	Nach „être“ und „devenir“ steht ein Beruf ohne {{c1::Artikel::Wortart}}: „Elle veut devenir {{c2::avocate::Anwältin}}.“	Berufe angeben	Man sagt: „Mon père est facteur.“			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:mk-cest	Brett & Blatt::Französisch::Berufswelt	Folgt auf den Beruf noch eine Bewertung mit „un“ oder „une“, beginnt der Satz mit „{{c1::C’est::er ist, sie ist}}“ statt mit „Il est“.	Jemanden beurteilen	„C’est un très bon médecin“, aber: „Il est médecin.“			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:mk-wunsch	Brett & Blatt::Französisch::Berufswelt	Einen Berufswunsch äußert man höflich mit „je {{c1::voudrais::vouloir: ich möchte}}“ und einem {{c2::Infinitiv::Verbform}}.	Pläne und Wünsche	„Plus tard, je voudrais travailler avec des enfants.“			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:mk-anrede	Brett & Blatt::Französisch::Berufswelt	Ein förmlicher Brief an unbekannte Empfänger beginnt mit „{{c1::Madame}}, Monsieur,“.	Die Anrede	Danach folgt der eigentliche Brief in der Sie-Form (vous).			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:mk-schluss	Brett & Blatt::Französisch::Berufswelt	Förmliche Schlussformel: „Je vous prie d’{{c1::agréer}}, Madame, Monsieur, mes {{c2::salutations}} distinguées.“	Die Schlussformel	In E-Mails genügt oft „Cordialement“.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:mk-bewerbung	Brett & Blatt::Französisch::Berufswelt	Zu einer Bewerbung gehören meist der {{c1::CV::Abkürzung}} und die lettre de {{c2::motivation}}.	Die Unterlagen	Beides schickt man oft per E-Mail als Anhang.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:mk-stage	Brett & Blatt::Französisch::Berufswelt	Man sagt „faire un {{c1::stage}}“, wenn man ein Praktikum macht, und „passer un {{c2::entretien}}“, wenn man ein Gespräch mit dem Betrieb führt.	Praktikum und Gespräch	„J’ai fait un stage dans une boulangerie.“			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:mk-wendung	Brett & Blatt::Französisch::Berufswelt	Vor einem Infinitiv steht nach „avoir l’intention“ das Wörtchen {{c1::de}}, nach „réussir“ dagegen {{c2::à}}.	Absichten und Erfolge	„J’ai réussi à trouver une place.“			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

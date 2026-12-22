@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl6-07-paare","name":"Englisch Klasse 6 – Talking about the future (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-07:p-tomorrow-morning	Brett & Blatt::Englisch::Talking about the future	morgen früh	tomorrow morning	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-day-after	Brett & Blatt::Englisch::Talking about the future	übermorgen	the day after tomorrow	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-next-week	Brett & Blatt::Englisch::Talking about the future	nächste Woche	next week	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-next-year	Brett & Blatt::Englisch::Talking about the future	nächstes Jahr	next year	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-soon	Brett & Blatt::Englisch::Talking about the future	bald	soon	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-later	Brett & Blatt::Englisch::Talking about the future	später	later	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-one-day	Brett & Blatt::Englisch::Talking about the future	eines Tages (irgendwann in der Zukunft)	one day / some day / someday	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-two-weeks	Brett & Blatt::Englisch::Talking about the future	in zwei Wochen (von jetzt an)	in two weeks / in two weeks’ time / in a fortnight	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-maybe	Brett & Blatt::Englisch::Talking about the future	vielleicht	maybe / perhaps	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-probably	Brett & Blatt::Englisch::Talking about the future	wahrscheinlich	probably	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-to-promise	Brett & Blatt::Englisch::Talking about the future	etwas versprechen (Grundform)	(to) promise	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-to-hope	Brett & Blatt::Englisch::Talking about the future	hoffen (Grundform)	(to) hope	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-ill	Brett & Blatt::Englisch::Talking about the future	Kurzform von I will	I’ll	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:p-wont	Brett & Blatt::Englisch::Talking about the future	Kurzform von will not	won’t	fach::englisch klasse::6 niveau::m niveau::e tippen::genau

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl8-05-begriffe","name":"Deutsch Klasse 8 – Bau des Dramas (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-05:b-figurenverzeichnis	Brett & Blatt::Deutsch::Bau des Dramas	Figurenverzeichnis	Liste vor dem ersten Akt, die alle auftretenden Personen mit Namen nennt.	Liste<br>Personen<br>Namen<br>Anfang<br>Rollen	Steht noch vor dem ersten gesprochenen Satz		Personenverzeichnis<br>Dramatis Personae	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-akt	Brett & Blatt::Deutsch::Bau des Dramas	Akt	Großer Abschnitt eines Theaterstücks, der aus mehreren Auftritten besteht und oft mit dem Vorhang endet.	Szene<br>Aufzug<br>Teil<br>Vorhang<br>Pause	Klassische Stücke haben oft fünf davon		Aufzug	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-szene	Brett & Blatt::Deutsch::Bau des Dramas	Szene	Kleiner Abschnitt eines Theaterstücks, der oft endet, wenn Figuren kommen oder gehen.	Akt<br>Auftritt<br>Bühne<br>Film<br>Abschnitt	Mehrere davon ergeben einen Aufzug		Auftritt	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-monolog	Brett & Blatt::Deutsch::Bau des Dramas	Monolog	Längere Rede einer Figur, die dabei keinen Gesprächspartner hat.	allein<br>Selbstgespräch<br>Rede<br>Gedanken<br>Dialog	Das Gegenstück ist das Wechselgespräch		Selbstgespräch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-05:b-exposition	Brett & Blatt::Deutsch::Bau des Dramas	Exposition	Einleitender Teil eines Dramas, der Ort, Zeit, Figuren und die Ausgangslage vorstellt.	Anfang<br>Einleitung<br>Einführung<br>erster<br>Vorgeschichte	Meist im ersten Aufzug zu finden		Einführung	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-hoehepunkt	Brett & Blatt::Deutsch::Bau des Dramas	Höhepunkt	Stelle der Handlung, an der die Spannung am stärksten ist.	Spannung<br>Spitze<br>Mitte<br>Gipfel<br>Berg	Im klassischen Aufbau meist im dritten Aufzug		Klimax	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-wendepunkt	Brett & Blatt::Deutsch::Bau des Dramas	Wendepunkt	Augenblick, in dem die Handlung umschlägt und eine neue Richtung nimmt.	drehen<br>Umschwung<br>Richtung<br>Peripetie<br>ändern	Aus Glück kann hier Unglück werden		Peripetie<br>Umschwung	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-loesung	Brett & Blatt::Deutsch::Bau des Dramas	Lösung	Guter Ausgang, bei dem der Streit des Stücks beigelegt wird.	Ende<br>Konflikt<br>glücklich<br>Schluss<br>Versöhnung	Gegenstück zum Untergang der Hauptfigur		Auflösung<br>glückliches Ende	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-katastrophe	Brett & Blatt::Deutsch::Bau des Dramas	Katastrophe	Unheilvoller Ausgang eines Dramas, oft mit dem Untergang der Hauptfigur.	Unglück<br>Ende<br>Untergang<br>Tod<br>Schluss	Steht am Schluss vieler trauriger Stücke			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:b-kadenz	Brett & Blatt::Deutsch::Bau des Dramas	Kadenz	Art, wie ein Vers endet, je nachdem, ob die letzten Silben betont sind.	Vers<br>Ende<br>Betonung<br>männlich<br>weiblich	Es gibt sie in einer männlichen und einer weiblichen Form		Versausgang<br>Versschluss	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-05:b-maennlich	Brett & Blatt::Deutsch::Bau des Dramas	männliche Kadenz	Versende, bei dem die letzte Silbe betont ist.	Vers<br>betont<br>Silbe<br>weiblich<br>stumpf	Beispiel: ein Vers, der auf „Wind“ endet		männlich<br>stumpfe Kadenz<br>stumpf	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-05:b-weiblich	Brett & Blatt::Deutsch::Bau des Dramas	weibliche Kadenz	Versende, bei dem auf eine betonte Silbe noch eine unbetonte folgt.	Vers<br>unbetont<br>Silbe<br>männlich<br>klingend	Beispiel: ein Vers, der auf „Sonne“ endet		weiblich<br>klingende Kadenz<br>klingend	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-05:b-mehrdeutigkeit	Brett & Blatt::Deutsch::Bau des Dramas	Mehrdeutigkeit	Eigenschaft eines Wortes oder Satzes, mehr als eine sinnvolle Lesart zuzulassen.	Sinn<br>zwei<br>verstehen<br>Bedeutung<br>doppelt	Man kann die Äußerung auf verschiedene Arten auffassen		Ambiguität<br>Doppeldeutigkeit<br>Zweideutigkeit	fach::deutsch klasse::8 niveau::e

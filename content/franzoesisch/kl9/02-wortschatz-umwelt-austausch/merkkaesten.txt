@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl9-02-merkkaesten","name":"Französisch Klasse 9 – Umwelt, Austausch, Alltagskultur (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-02:mk-ilfaut	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Nach „il faut“ steht das Verb im Infinitiv: Il faut {{c1::protéger::schützen}} la nature.	Was man tun muss	Il faut trier les déchets.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:mk-moins	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Weniger Plastik heißt auf Französisch {{c1::moins de::zwei Wörter}} plastique.	Mengen verringern	Nach Mengenwörtern steht kein Artikel: moins de voitures.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:mk-apied	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Man geht {{c1::à::Präposition}} pied zur Schule, fährt aber in einem Fahrzeug {{c2::en::Präposition}} train.	Unterwegs	Ebenso: à vélo, en voiture.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:mk-chez	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Wohnt man bei einer Person oder Familie, steht die Präposition {{c1::chez::bei}} vor dem Namen.	Beim Austausch	Zum Beispiel: J’habite chez mon correspondant.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:mk-manquer	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Wer vermisst wird, ist bei „manquer“ das Subjekt: Ma famille me {{c1::manque::Form von manquer}}.	Vermissen	Wörtlich: Meine Familie fehlt mir.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:mk-classes	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Am collège zählt man rückwärts: Auf die sixième folgt die {{c1::cinquième}}.	Klassenstufen	Die erste Klasse des collège ist die sixième.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:mk-faux	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Ein Wort, das einem deutschen ähnelt, aber etwas anderes bedeutet, heißt auf Französisch „un faux {{c1::ami}}“.	Vorsicht, Falle	„Le car“ ist ein Reisebus und kein Auto.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

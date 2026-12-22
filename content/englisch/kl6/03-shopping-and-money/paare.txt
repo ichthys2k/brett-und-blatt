@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl6-03-paare","name":"Englisch Klasse 6 – Shopping (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-03:p-newsagent	Brett & Blatt::Englisch::Shopping	Zeitschriftenladen	newsagent's / newsagent	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-bookshop	Brett & Blatt::Englisch::Shopping	Buchhandlung	bookshop / bookstore	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-toyshop	Brett & Blatt::Englisch::Shopping	Spielwarenladen	toy shop / toyshop / toy store	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-jumper	Brett & Blatt::Englisch::Shopping	Pullover	jumper / sweater / pullover	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-trousers	Brett & Blatt::Englisch::Shopping	Hose (britisches Englisch)	trousers	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-skirt	Brett & Blatt::Englisch::Shopping	Rock	skirt	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-dress	Brett & Blatt::Englisch::Shopping	Kleid	dress	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-coat	Brett & Blatt::Englisch::Shopping	Mantel	coat	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-scarf	Brett & Blatt::Englisch::Shopping	Schal	scarf	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-gloves	Brett & Blatt::Englisch::Shopping	Handschuhe	gloves	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-trainers	Brett & Blatt::Englisch::Shopping	Turnschuhe (Sneaker)	trainers / sneakers	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-cheap	Brett & Blatt::Englisch::Shopping	billig	cheap	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-pay	Brett & Blatt::Englisch::Shopping	bezahlen	(to) pay	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-save	Brett & Blatt::Englisch::Shopping	(Geld) sparen	(to) save	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-spend	Brett & Blatt::Englisch::Shopping	(Geld) ausgeben	(to) spend	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:p-borrow	Brett & Blatt::Englisch::Shopping	sich etwas (von jemandem) leihen	(to) borrow	fach::englisch klasse::6 niveau::m niveau::e tippen::genau

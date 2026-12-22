@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl7-06-merkkaesten","name":"Latein Klasse 7 – AcI und Gliedsätze (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-06:mk-aci	Brett & Blatt::Latein::AcI und Gliedsätze	Im AcI steht der Täter im {{c1::Akkusativ::Kasus}}, die Handlung steht im {{c2::Infinitiv::Verbform}}.	Aufbau des AcI	Video puerum ridere: Ich sehe, dass der Junge lacht.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:mk-zeit	Brett & Blatt::Latein::AcI und Gliedsätze	Der Infinitiv Präsens bezeichnet {{c1::Gleichzeitigkeit::Zeitverhältnis}}. Der Infinitiv Perfekt bezeichnet {{c2::Vorzeitigkeit::Zeitverhältnis}}.	Zeiten im AcI	Dicit amicum adesse – dicit amicum adfuisse.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:mk-reflexiv	Brett & Blatt::Latein::AcI und Gliedsätze	Meint das Pronomen im AcI das Subjekt des übergeordneten Satzes, steht das {{c1::Reflexivpronomen::Art des Pronomens}} se. Meint es eine andere Person, steht eum oder {{c2::eam::weibliche Form}}.	Wer ist gemeint?	Marcus dicit se venire: Marcus sagt, dass er selbst kommt.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:mk-relativ	Brett & Blatt::Latein::AcI und Gliedsätze	Das Relativpronomen richtet sich in Genus und {{c1::Numerus}} nach dem Bezugswort, sein {{c2::Kasus}} hängt von der Aufgabe im Nebensatz ab.	Relativpronomen	Puella, cui librum do, gaudet: Das Mädchen, dem ich ein Buch gebe, freut sich.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:mk-anschluss	Brett & Blatt::Latein::AcI und Gliedsätze	Steht ein Relativpronomen am Anfang eines neuen Satzes, liegt ein relativer {{c1::Satzanschluss}} vor. Man übersetzt es mit einem {{c2::Demonstrativpronomen::Wortart wie „dieser“}} oder Personalpronomen.	Anschluss an den Vorsatz	Quae postquam audivit, risit: Nachdem er dies gehört hatte, lachte er.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:mk-gruende	Brett & Blatt::Latein::AcI und Gliedsätze	Quia leitet einen {{c1::Kausalsatz}} ein, quamquam einen {{c2::Konzessivsatz}} und si einen {{c3::Konditionalsatz}}.	Drei Arten von Gliedsätzen	Quamquam fessus sum, laboro: Obwohl ich müde bin, arbeite ich.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:mk-postquam	Brett & Blatt::Latein::AcI und Gliedsätze	Nach postquam steht im Lateinischen das {{c1::Perfekt::Zeitform}}, im Deutschen übersetzt man mit dem {{c2::Plusquamperfekt::Zeitform}}.	Zeitform nach „nachdem“	Postquam venit, ridebamus: Nachdem er gekommen war, lachten wir.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:mk-quod	Brett & Blatt::Latein::AcI und Gliedsätze	Die Subjunktion quod bedeutet oft „{{c1::weil::Grund}}“, nach Verben der Gefühle auch „{{c2::dass::Inhalt}}“.	Zwei Gesichter eines Wortes	Gaudeo, quod ades: Ich freue mich, dass du da bist.			fach::latein klasse::7 niveau::e

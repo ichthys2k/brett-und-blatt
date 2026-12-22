@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-05-paare","name":"Deutsch Klasse 8 – Bau des Dramas (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-05:p-aufzug	Brett & Blatt::Deutsch::Bau des Dramas	Anderes Wort für „Akt“	Aufzug	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:p-auftritt	Brett & Blatt::Deutsch::Bau des Dramas	Anderes Wort für „Szene“ im Theaterstück	Auftritt	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:p-selbstgespraech	Brett & Blatt::Deutsch::Bau des Dramas	Deutsches Wort für „Monolog“	Selbstgespräch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-05:p-peripetie	Brett & Blatt::Deutsch::Bau des Dramas	Fremdwort für den Umschwung der Handlung	Peripetie	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:p-expo	Brett & Blatt::Deutsch::Bau des Dramas	Teil des Dramas (erste Szene): „Wir sind in Bern, seit Jahren streiten die zwei Familien.“	Exposition	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:p-mono	Brett & Blatt::Deutsch::Bau des Dramas	Redeform, allein im Zimmer: „Soll ich gehen? Soll ich bleiben?“	Monolog	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-05:p-dialog	Brett & Blatt::Deutsch::Bau des Dramas	Redeform: „Wo warst du?“ – „Bei Ole.“	Dialog	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-05:p-gutesende	Brett & Blatt::Deutsch::Bau des Dramas	Schluss eines Dramas: Die verfeindeten Brüder reichen sich die Hand.	Lösung	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:p-schlimmesende	Brett & Blatt::Deutsch::Bau des Dramas	Schluss eines Dramas: Die Hauptfigur verliert alles und stirbt.	Katastrophe	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:p-liste	Brett & Blatt::Deutsch::Bau des Dramas	Teil des Textbuchs: „RITTER KUNO, Burgherr; ELSE, seine Schwester“	Figurenverzeichnis	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-05:p-kad-m	Brett & Blatt::Deutsch::Bau des Dramas	Kadenz eines Verses, der auf „Haus“ endet	männlich / stumpf	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-05:p-kad-w	Brett & Blatt::Deutsch::Bau des Dramas	Kadenz eines Verses, der auf „Garten“ endet	weiblich / klingend	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-05:p-bank	Brett & Blatt::Deutsch::Bau des Dramas	Eigenschaft (Nomen) des Satzes „Wir treffen uns an der Bank“: Sitzbank oder Geldhaus?	Mehrdeutigkeit	fach::deutsch klasse::8 niveau::e

@@ -1,0 +1,78 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-03-paare","name":"Latein Klasse 9 – Funktionswörter und häufige Verben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-03:p-iste	Brett & Blatt::Latein::Funktionswörter und häufige Verben	dieser da, der da (oft abschätzig)	iste (ista, istud)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-idem	Brett & Blatt::Latein::Funktionswörter und häufige Verben	derselbe, der gleiche	idem (eadem, idem)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-qui	Brett & Blatt::Latein::Funktionswörter und häufige Verben	welcher? welches? (Fragepronomen, das bei einem Substantiv steht)	qui (quae, quod)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-quisque	Brett & Blatt::Latein::Funktionswörter und häufige Verben	jeder einzelne (Wort auf -que mit qu am Anfang)	quisque (quaeque, quidque)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-uterque	Brett & Blatt::Latein::Funktionswörter und häufige Verben	jeder von beiden, beide (Wort auf -que mit u am Anfang)	uterque (utraque, utrumque)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-neuter	Brett & Blatt::Latein::Funktionswörter und häufige Verben	keiner von beiden	neuter (neutra, neutrum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-singuli	Brett & Blatt::Latein::Funktionswörter und häufige Verben	je einer, einzelne	singuli (singulae, singula)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-plerique	Brett & Blatt::Latein::Funktionswörter und häufige Verben	die meisten	plerique (pleraeque, pleraque)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-pauci	Brett & Blatt::Latein::Funktionswörter und häufige Verben	wenige	pauci (paucae, pauca)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-reliqui	Brett & Blatt::Latein::Funktionswörter und häufige Verben	die übrigen, die restlichen (Wort mit r)	reliqui (reliquae, reliqua)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-quot	Brett & Blatt::Latein::Funktionswörter und häufige Verben	wie viele? (unveränderlich)	quot	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-tot	Brett & Blatt::Latein::Funktionswörter und häufige Verben	so viele (unveränderlich)	tot	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-adeo	Brett & Blatt::Latein::Funktionswörter und häufige Verben	so sehr, in solchem Maße (Wort mit a)	adeo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-tantum	Brett & Blatt::Latein::Funktionswörter und häufige Verben	nur so viel, lediglich (Wort mit t)	tantum	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-modo	Brett & Blatt::Latein::Funktionswörter und häufige Verben	nur; eben erst (Wort mit m)	modo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-solum	Brett & Blatt::Latein::Funktionswörter und häufige Verben	nur, bloß (Wort mit s)	solum	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-vel	Brett & Blatt::Latein::Funktionswörter und häufige Verben	oder (beliebig, drei Buchstaben mit v)	vel	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-sive	Brett & Blatt::Latein::Funktionswörter und häufige Verben	oder wenn, oder auch (vier Buchstaben mit s)	sive	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-seu	Brett & Blatt::Latein::Funktionswörter und häufige Verben	oder wenn (Kurzform, drei Buchstaben mit s)	seu	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-neque-neque	Brett & Blatt::Latein::Funktionswörter und häufige Verben	weder … noch	neque … neque / neque ... neque / neque neque / nec … nec / nec ... nec / nec nec	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-et-et	Brett & Blatt::Latein::Funktionswörter und häufige Verben	sowohl … als auch (zweimal dasselbe Wort)	et … et / et ... et / et et	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-ergo	Brett & Blatt::Latein::Funktionswörter und häufige Verben	also, folglich (vier Buchstaben mit e)	ergo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-quare	Brett & Blatt::Latein::Funktionswörter und häufige Verben	weshalb?; und deshalb (fünf Buchstaben mit q)	quare	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-quamobrem	Brett & Blatt::Latein::Funktionswörter und häufige Verben	weshalb?, aus welchem Grund? (langes Wort mit q)	quamobrem / quam ob rem	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-idcirco	Brett & Blatt::Latein::Funktionswörter und häufige Verben	deswegen, eben darum (Wort auf -circo)	idcirco	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-ideo	Brett & Blatt::Latein::Funktionswörter und häufige Verben	deshalb (vier Buchstaben mit i)	ideo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-proinde	Brett & Blatt::Latein::Funktionswörter und häufige Verben	also, demnach (vor einer Aufforderung, Wort mit p)	proinde	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-antea	Brett & Blatt::Latein::Funktionswörter und häufige Verben	früher, vorher	antea	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-adhuc	Brett & Blatt::Latein::Funktionswörter und häufige Verben	bis jetzt, immer noch	adhuc	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-umquam	Brett & Blatt::Latein::Funktionswörter und häufige Verben	jemals	umquam	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-usque	Brett & Blatt::Latein::Funktionswörter und häufige Verben	ununterbrochen, in einem fort; bis hin (Wort mit u)	usque	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-praesertim	Brett & Blatt::Latein::Funktionswörter und häufige Verben	besonders, zumal	praesertim	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-valde	Brett & Blatt::Latein::Funktionswörter und häufige Verben	sehr, heftig (Wort mit v)	valde	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-libenter	Brett & Blatt::Latein::Funktionswörter und häufige Verben	gern	libenter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-bene	Brett & Blatt::Latein::Funktionswörter und häufige Verben	gut (Adverb)	bene	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-male	Brett & Blatt::Latein::Funktionswörter und häufige Verben	schlecht (Adverb)	male	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-facile	Brett & Blatt::Latein::Funktionswörter und häufige Verben	leicht, mühelos (Adverb)	facile	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-celeriter	Brett & Blatt::Latein::Funktionswörter und häufige Verben	schnell (Adverb zu celer)	celeriter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-audacter	Brett & Blatt::Latein::Funktionswörter und häufige Verben	kühn, wagemutig (Adverb)	audacter / audaciter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-fortiter	Brett & Blatt::Latein::Funktionswörter und häufige Verben	tapfer (Adverb)	fortiter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-diligenter	Brett & Blatt::Latein::Funktionswörter und häufige Verben	sorgfältig (Adverb)	diligenter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-praeter	Brett & Blatt::Latein::Funktionswörter und häufige Verben	an … vorbei; außer (mit Akkusativ, Wort mit p)	praeter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-super	Brett & Blatt::Latein::Funktionswörter und häufige Verben	über, oben auf (fünf Buchstaben)	super	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-supra	Brett & Blatt::Latein::Funktionswörter und häufige Verben	oberhalb (von)	supra	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-infra	Brett & Blatt::Latein::Funktionswörter und häufige Verben	unterhalb (von)	infra	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-intra	Brett & Blatt::Latein::Funktionswörter und häufige Verben	innerhalb (von)	intra	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-extra	Brett & Blatt::Latein::Funktionswörter und häufige Verben	außerhalb (von)	extra	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-iuxta	Brett & Blatt::Latein::Funktionswörter und häufige Verben	dicht neben	iuxta	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-coram	Brett & Blatt::Latein::Funktionswörter und häufige Verben	in Gegenwart von, vor den Augen von	coram	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-causa	Brett & Blatt::Latein::Funktionswörter und häufige Verben	um … willen, wegen (nachgestellt, mit c)	causa	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-gratia	Brett & Blatt::Latein::Funktionswörter und häufige Verben	um … willen, zuliebe (nachgestellt, mit g)	gratia	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-quamvis	Brett & Blatt::Latein::Funktionswörter und häufige Verben	wie sehr auch, wenn auch noch so	quamvis	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-dummodo	Brett & Blatt::Latein::Funktionswörter und häufige Verben	wenn nur, sofern nur	dummodo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-quippe	Brett & Blatt::Latein::Funktionswörter und häufige Verben	ja, freilich, nämlich (Wort mit qu)	quippe	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-velut	Brett & Blatt::Latein::Funktionswörter und häufige Verben	wie zum Beispiel; gleichsam (Wort mit v)	velut	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-tamquam	Brett & Blatt::Latein::Funktionswörter und häufige Verben	so wie, als ob (Wort mit t)	tamquam	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-consistere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	stehen bleiben, Halt machen	consistere (consisto, constiti)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-contingere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	zuteil werden, gelingen; berühren (Wort mit c)	contingere (contingo, contigi, contactum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-tangere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	berühren, anfassen (Wort mit t)	tangere (tango, tetigi, tactum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-reperire	Brett & Blatt::Latein::Funktionswörter und häufige Verben	wiederfinden, ausfindig machen	reperire (reperio, repperi, repertum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-comperire	Brett & Blatt::Latein::Funktionswörter und häufige Verben	in Erfahrung bringen	comperire (comperio, comperi, compertum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-vetare	Brett & Blatt::Latein::Funktionswörter und häufige Verben	verbieten	vetare (veto, vetui, vetitum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-sinere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	zulassen, geschehen lassen	sinere (sino, sivi, situm)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-studere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	sich eifrig bemühen um	studere (studeo, studui)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-favere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	begünstigen, gewogen sein	favere (faveo, favi, fautum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-nocere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	schaden	nocere (noceo, nocui)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-invidere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	beneiden	invidere (invideo, invidi, invisum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-maledicere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	schmähen, beschimpfen	maledicere (maledico, maledixi, maledictum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-03:p-occurrere	Brett & Blatt::Latein::Funktionswörter und häufige Verben	begegnen, entgegenlaufen	occurrere (occurro, occurri, occursum)	fach::latein klasse::9 niveau::e tippen::genau

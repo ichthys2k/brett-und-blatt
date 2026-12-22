@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-05-paare","name":"Latein Klasse 10 – Stilmittel und Textarbeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-05:p-allit	Brett & Blatt::Latein::Stilmittel und Textarbeit	„saevus serpens silet“	Alliteration	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-anapher	Brett & Blatt::Latein::Stilmittel und Textarbeit	„nihil … nihil … nihil“ am Beginn	Anapher	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-antithese	Brett & Blatt::Latein::Stilmittel und Textarbeit	„pax“ steht gegen „bellum“	Antithese	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-asyndeton	Brett & Blatt::Latein::Stilmittel und Textarbeit	Aufzählung ganz ohne „et“	Asyndeton	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-polys	Brett & Blatt::Latein::Stilmittel und Textarbeit	„et … et … et“ gehäuft	Polysyndeton	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-chiasmus	Brett & Blatt::Latein::Stilmittel und Textarbeit	Wortstellung a b – b a	Chiasmus	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-parall	Brett & Blatt::Latein::Stilmittel und Textarbeit	Wortstellung a b – a b	Parallelismus	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-hendia	Brett & Blatt::Latein::Stilmittel und Textarbeit	„clamor et strepitus“ als „lärmendes Geschrei“	Hendiadyoin	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-hyperb	Brett & Blatt::Latein::Stilmittel und Textarbeit	„magna cum laude“	Hyperbaton	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-klimax	Brett & Blatt::Latein::Stilmittel und Textarbeit	Jedes Glied stärker als das vorige	Klimax	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-metaph	Brett & Blatt::Latein::Stilmittel und Textarbeit	„flamma amoris“	Metapher	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-trikolon	Brett & Blatt::Latein::Stilmittel und Textarbeit	drei gleich gebaute Glieder	Trikolon	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-rhet	Brett & Blatt::Latein::Stilmittel und Textarbeit	„Quis dubitet?“	rhetorische Frage	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-imperf	Brett & Blatt::Latein::Stilmittel und Textarbeit	Hintergrund der Erzählung	Imperfekt	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:p-perf	Brett & Blatt::Latein::Stilmittel und Textarbeit	Haupthandlung der Erzählung	Perfekt	fach::latein klasse::10 niveau::e

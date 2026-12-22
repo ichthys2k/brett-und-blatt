@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-06-paare","name":"Latein Klasse 10 – Autoren, Werke, Rezeption (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-06:p-caesar	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Der Feldherr, der über den Gallischen Krieg schrieb	Caesar	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-cicero	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Der berühmteste Redner Roms, Konsul 63 v. Chr.	Cicero	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-nepos	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Verfasser der Biografien „De viris illustribus“	Nepos	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-plinius	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Briefschreiber, Neffe eines berühmten Naturforschers	Plinius	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-catull	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Dichter der Lesbia-Gedichte	Catull	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-ovid	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Dichter der „Metamorphosen“	Ovid	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-phaedrus	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Lateinischer Fabeldichter, ein Freigelassener	Phaedrus	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-martial	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Meister des spöttischen Kurzgedichts	Martial	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-verres	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ciceros Reden gegen einen ausbeuterischen Statthalter Siziliens	In Verrem	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-archia	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ciceros Rede für einen Dichter, mit Lob der Literatur	Pro Archia	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-officiis	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ciceros Schrift über die Pflichten	De officiis	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-republica	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ciceros Schrift über den Staat	De re publica	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-amores	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ovids frühe Liebesgedichte	Amores	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-ars	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ovids Lehrgedicht über die Liebeskunst	Ars amatoria	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-fasti	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ovids Gedicht über den römischen Festkalender	Fasti	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:p-tristia	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Ovids Klagegedichte aus der Verbannung	Tristia	fach::latein klasse::10 niveau::e

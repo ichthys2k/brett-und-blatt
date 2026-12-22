@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl6-04-merkkaesten","name":"Französisch Klasse 6 – Hobbys, Sport und Musik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-04:mk-jouer-a	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Bei Spielen und Ballsport steht jouer mit {{c1::à::Präposition}}: je joue {{c2::au::à + le}} handball.	Spiele und Ballsport	Nous jouons aux cartes.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:mk-jouer-de	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Bei Instrumenten steht jouer mit {{c1::de::Präposition}}: elle joue {{c2::du::de + le}} saxophone.	Instrumente	Il joue de la trompette.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:mk-faire-de	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Für viele Sportarten nimmt man das Verb {{c1::faire::Grundform}}: männlich {{c2::du::de + le}} judo, weiblich de la danse.	Sport treiben	Je fais de la voile en été.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:mk-vokal	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Beginnt die Sportart mit einem Vokal, sagt man faire {{c1::de l’::de + Artikel}} athlétisme.	Vor Vokal	Elle fait de l’escrime.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:mk-artikel	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Nach aimer, adorer und détester steht der {{c1::bestimmte::bestimmte oder unbestimmte?}} Artikel.	Sagen, was man mag	J’aime le cinéma, mais je déteste la pluie.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-04:mk-infinitiv	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Sagst du, was du gern tust, folgt nach j’aime das Verb im {{c1::Infinitiv::lateinisches Wort für die Grundform}}.	Gern etwas tun	J’aime chanter.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-04:mk-verneinung	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Wer etwas nicht mag, sagt: Je {{c1::n’::Verneinung, Teil 1}}aime {{c2::pas::Verneinung, Teil 2}} le ski.	Ablehnen	Il n’aime pas la danse.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

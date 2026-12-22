@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl10-07-merkkaesten","name":"Englisch Klasse 10 – Formal letters and mediating (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-07:mk-whom	Brett & Blatt::Englisch::Formal letters and mediating	To {{c1::whom::wen oder wem, mit w}} it may {{c2::concern::betreffen, mit c}}	Anrede ohne Namen	Damit beginnt zum Beispiel eine Bescheinigung, die verschiedene Stellen lesen sollen.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:mk-opening	Brett & Blatt::Englisch::Formal letters and mediating	With {{c1::reference::Bezug}} to your email of 2 June, I am writing to {{c2::enquire::sich erkundigen, mit e}} about the course fees.	Der erste Satz	Der Leser weiß sofort, worum es geht.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:mk-closing	Brett & Blatt::Englisch::Formal letters and mediating	Please do not {{c1::hesitate::zögern}} to contact me. I look forward to your {{c2::reply::Antwort, mit r}}.	Am Ende der E-Mail	Danach folgen Grußformel und Name.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:mk-register	Brett & Blatt::Englisch::Formal letters and mediating	In formal writing, use {{c1::long::kurz oder lang?}} forms like „do not“ and avoid {{c2::slang::sehr lockere Umgangssprache, mit s}}.	Der richtige Ton	„I would like to“ passt besser als „I wanna“.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:mk-soft	Brett & Blatt::Englisch::Formal letters and mediating	To sound polite, you can write „I am {{c1::afraid::leider, mit a}} there has been a mistake“ instead of „You made a mistake“.	Kritik freundlich verpacken	Auch „could“, „might“ und „a little“ machen einen Satz milder.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:mk-mediate	Brett & Blatt::Englisch::Formal letters and mediating	When you mediate, you pass on only what the other person {{c1::needs::braucht}}, and you {{c2::explain::erklären}} words that are special to one culture.	Zwischen zwei Sprachen vermitteln	Aus einem langen Aushang werden vielleicht drei Sätze mit Zeit, Ort und Preis.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:mk-culture	Brett & Blatt::Englisch::Formal letters and mediating	A „Wertstoffhof“ can be called a {{c1::recycling::Wiederverwertung}} centre, and „Pfand“ is a {{c2::deposit::Geld, das man zurückbekommt}}.	Deutsche Kulturwörter	Eine kurze Erklärung hilft oft mehr als ein einzelnes Wort.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:mk-passive	Brett & Blatt::Englisch::Formal letters and mediating	Formal letters often use the passive: „Your order {{c1::has been::Form von be, present perfect}} sent.“	Unpersönlich formulieren	So muss niemand sagen, wer die Sache verschickt hat.			fach::englisch klasse::10 niveau::m niveau::e

@@ -1,0 +1,70 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-03-paare","name":"Latein Klasse 10 – Häufige Lektürewörter (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-03:p-aequus	Brett & Blatt::Latein::Häufige Lektürewörter	eben, gleich; gerecht	aequus (aequa, aequum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-iniquus	Brett & Blatt::Latein::Häufige Lektürewörter	uneben, ungünstig; ungerecht	iniquus (iniqua, iniquum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-aliquando	Brett & Blatt::Latein::Häufige Lektürewörter	irgendwann, einst (Wort mit al)	aliquando	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-interdum	Brett & Blatt::Latein::Häufige Lektürewörter	bisweilen, mitunter (Wort mit int)	interdum	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-plerumque	Brett & Blatt::Latein::Häufige Lektürewörter	meistens	plerumque	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-nonnumquam	Brett & Blatt::Latein::Häufige Lektürewörter	manchmal (wörtlich „nicht niemals“)	nonnumquam	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-semel	Brett & Blatt::Latein::Häufige Lektürewörter	ein einziges Mal	semel	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-bis	Brett & Blatt::Latein::Häufige Lektürewörter	zweimal	bis	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-quotiens	Brett & Blatt::Latein::Häufige Lektürewörter	wie oft?	quotiens	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-totiens	Brett & Blatt::Latein::Häufige Lektürewörter	so oft	totiens	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-mundus	Brett & Blatt::Latein::Häufige Lektürewörter	die Welt, das Weltall	mundus (mundi, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-orbis	Brett & Blatt::Latein::Häufige Lektürewörter	der Kreis, die Scheibe	orbis (orbis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-regio	Brett & Blatt::Latein::Häufige Lektürewörter	die Gegend, das Gebiet	regio (regionis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-pars	Brett & Blatt::Latein::Häufige Lektürewörter	der Teil; die Seite	pars (partis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-numerus	Brett & Blatt::Latein::Häufige Lektürewörter	die Zahl, die Anzahl	numerus (numeri, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-modus	Brett & Blatt::Latein::Häufige Lektürewörter	das Maß; die Art und Weise	modus (modi, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-ordo	Brett & Blatt::Latein::Häufige Lektürewörter	die Reihe, die Ordnung; der Stand	ordo (ordinis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-vis	Brett & Blatt::Latein::Häufige Lektürewörter	die Gewalt, die Kraft (Einzahl)	vis (Akk. vim, Abl. vi, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-vires	Brett & Blatt::Latein::Häufige Lektürewörter	die Kräfte; die Streitkräfte (nur Mehrzahlform)	vires (virium, f Plural)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-sors	Brett & Blatt::Latein::Häufige Lektürewörter	das Los; das Schicksal (Wort mit so)	sors (sortis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-mora	Brett & Blatt::Latein::Häufige Lektürewörter	die Verzögerung, der Aufschub	mora (morae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-occasio	Brett & Blatt::Latein::Häufige Lektürewörter	die günstige Gelegenheit	occasio (occasionis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-facultas	Brett & Blatt::Latein::Häufige Lektürewörter	die Möglichkeit, die Fähigkeit	facultas (facultatis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-difficultas	Brett & Blatt::Latein::Häufige Lektürewörter	die Schwierigkeit	difficultas (difficultatis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-libido	Brett & Blatt::Latein::Häufige Lektürewörter	die Lust, die Willkür	libido (libidinis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-cupiditas	Brett & Blatt::Latein::Häufige Lektürewörter	die Begierde, das Verlangen (Substantiv)	cupiditas (cupiditatis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-metus	Brett & Blatt::Latein::Häufige Lektürewörter	die Furcht (Wort mit m)	metus (metus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-vultus	Brett & Blatt::Latein::Häufige Lektürewörter	der Gesichtsausdruck, die Miene	vultus (vultus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-cursus	Brett & Blatt::Latein::Häufige Lektürewörter	der Lauf, die Fahrt	cursus (cursus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-adventus	Brett & Blatt::Latein::Häufige Lektürewörter	die Ankunft	adventus (adventus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-conspectus	Brett & Blatt::Latein::Häufige Lektürewörter	der Anblick, das Blickfeld	conspectus (conspectus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-exitus	Brett & Blatt::Latein::Häufige Lektürewörter	der Ausgang, das Ende	exitus (exitus, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-meridies	Brett & Blatt::Latein::Häufige Lektürewörter	der Mittag; der Süden	meridies (meridiei, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-facies	Brett & Blatt::Latein::Häufige Lektürewörter	die äußere Gestalt, das Gesicht (Wort mit fa)	facies (faciei, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-efficax	Brett & Blatt::Latein::Häufige Lektürewörter	wirksam, erfolgreich	efficax (Genitiv efficacis)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-idoneus	Brett & Blatt::Latein::Häufige Lektürewörter	geeignet, passend	idoneus (idonea, idoneum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-proprius	Brett & Blatt::Latein::Häufige Lektürewörter	eigen, eigentümlich	proprius (propria, proprium)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-medius	Brett & Blatt::Latein::Häufige Lektürewörter	der mittlere, mitten in	medius (media, medium)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-extremus	Brett & Blatt::Latein::Häufige Lektürewörter	der äußerste (Wort mit ex)	extremus (extrema, extremum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-proximus	Brett & Blatt::Latein::Häufige Lektürewörter	der nächste, der nächstgelegene	proximus (proxima, proximum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-ultimus	Brett & Blatt::Latein::Häufige Lektürewörter	der letzte, der entfernteste (Wort mit ul)	ultimus (ultima, ultimum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-posterus	Brett & Blatt::Latein::Häufige Lektürewörter	der folgende (z. B. Tag)	posterus (postera, posterum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-superior	Brett & Blatt::Latein::Häufige Lektürewörter	der höhere, weiter oben gelegene; der frühere	superior (superius)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-inferus	Brett & Blatt::Latein::Häufige Lektürewörter	unten befindlich; unterirdisch	inferus (infera, inferum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-frequens	Brett & Blatt::Latein::Häufige Lektürewörter	zahlreich; häufig	frequens (Genitiv frequentis)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-par	Brett & Blatt::Latein::Häufige Lektürewörter	gleich stark, ebenbürtig	par (Genitiv paris)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-impar	Brett & Blatt::Latein::Häufige Lektürewörter	ungleich, nicht gewachsen	impar (Genitiv imparis)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-memor	Brett & Blatt::Latein::Häufige Lektürewörter	sich erinnernd, eingedenk	memor (Genitiv memoris)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-immemor	Brett & Blatt::Latein::Häufige Lektürewörter	ohne sich zu erinnern, vergesslich	immemor (Genitiv immemoris)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-cupidus	Brett & Blatt::Latein::Häufige Lektürewörter	begierig (Adjektiv)	cupidus (cupida, cupidum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-peritus	Brett & Blatt::Latein::Häufige Lektürewörter	erfahren, kundig	peritus (perita, peritum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-plenus	Brett & Blatt::Latein::Häufige Lektürewörter	voll	plenus (plena, plenum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-agitare	Brett & Blatt::Latein::Häufige Lektürewörter	heftig treiben, verfolgen; überdenken	agitare (agito, agitavi, agitatum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-apparare	Brett & Blatt::Latein::Häufige Lektürewörter	vorbereiten, rüsten (Wort mit app)	apparare (apparo, apparavi, apparatum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-vacare	Brett & Blatt::Latein::Häufige Lektürewörter	frei sein, leer sein	vacare (vaco, vacavi)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-versari	Brett & Blatt::Latein::Häufige Lektürewörter	sich aufhalten, sich beschäftigen (Wort mit v)	versari (versor, versatus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-opinari	Brett & Blatt::Latein::Häufige Lektürewörter	meinen, vermuten (Wort mit o)	opinari (opinor, opinatus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-contemplari	Brett & Blatt::Latein::Häufige Lektürewörter	betrachten (Wort mit c)	contemplari (contemplor, contemplatus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-intueri	Brett & Blatt::Latein::Häufige Lektürewörter	anschauen, hinsehen (Wort mit int)	intueri (intueor, intuitus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-imitari	Brett & Blatt::Latein::Häufige Lektürewörter	nachahmen	imitari (imitor, imitatus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-03:p-morari	Brett & Blatt::Latein::Häufige Lektürewörter	zögern, sich aufhalten (Wort mit mo)	morari (moror, moratus sum)	fach::latein klasse::10 niveau::e tippen::genau

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-07-begriffe","name":"Latein Klasse 10 – Krise der Republik und große Gestalten (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-07:b-popularen	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Popularen	Politiker, die ihre Ziele vor allem mit Hilfe der Volksversammlung durchsetzten.	Volk<br>Tribun<br>Gracchus<br>Senat<br>Reform	Die Gracchen werden dazu gezählt		populares	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-optimaten	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Optimaten	Politiker, die sich auf den Senat und den Einfluss der führenden Familien stützten.	Senat<br>Adel<br>Sulla<br>Cicero<br>Volk	Sie nannten sich selbst die Besten		optimates	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-veto	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Veto	Einspruch, mit dem ein Volkstribun einen Beschluss stoppen konnte.	Tribun<br>verbieten<br>Einspruch<br>stoppen<br>Gesetz	Lateinisch bedeutet das Wort: ich verbiete		Interzession<br>intercessio	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-homonovus	Brett & Blatt::Latein::Krise der Republik und große Gestalten	homo novus	Jemand, der als Erster seiner Familie das höchste Jahresamt erreichte.	Familie<br>Konsul<br>Cicero<br>Marius<br>Erster	Marius und Cicero waren solche Männer			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-veteranen	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Veteranen	Ausgediente Soldaten, die nach langem Dienst oft ein Stück Land erwarteten.	Soldat<br>Dienst<br>Land<br>Heer<br>alt	Das lateinische Wort dafür hängt mit „alt“ zusammen		veterani	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-diktator	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Diktator	Beamter mit außerordentlicher Vollmacht, ursprünglich nur für kurze Zeit in einer Notlage ernannt.	Sulla<br>Caesar<br>Notfall<br>allein<br>Macht	Ursprünglich endete das Amt nach höchstens sechs Monaten		dictator	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-triumph	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Triumph	Feierlicher Einzug eines siegreichen Feldherrn in Rom.	Sieg<br>Feldherr<br>Zug<br>Wagen<br>Lorbeer	Der Gefeierte fuhr auf einem Wagen zum Kapitol		Triumphzug<br>triumphus	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-verschwoerung	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Verschwörung	Geheime Absprache mehrerer Personen, um gewaltsam einen Umsturz zu erreichen.	geheim<br>Plan<br>Catilina<br>Umsturz<br>Bund	Cicero deckte 63 v. Chr. eine auf		coniuratio<br>Konspiration	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-amnestie	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Amnestie	Straferlass, mit dem der Senat nach Caesars Tod zunächst den Frieden sichern wollte.	Strafe<br>verzeihen<br>vergessen<br>Frieden<br>Senat	Das Wort stammt aus dem Griechischen und hat mit Vergessen zu tun			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-diadochen	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Diadochen	Feldherren, die nach Alexanders Tod um sein Reich kämpften und es unter sich aufteilten.	Nachfolger<br>Alexander<br>Reich<br>Ptolemaios<br>Teilung	Das griechische Wort bedeutet Nachfolger			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-tatenbericht	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Res gestae	Lateinischer Name des Berichts, in dem Augustus selbst seine Leistungen aufzählte.	Augustus<br>Taten<br>Inschrift<br>Bericht<br>Leistungen	Zu Deutsch: die vollbrachten Taten		Tatenbericht	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:b-pfalz	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Pfalz	Mittelalterlicher Wohn- und Regierungssitz, den ein Herrscher auf seinen Reisen nutzte.	Aachen<br>Burg<br>König<br>Reise<br>Palast	Das Wort kommt vom lateinischen palatium		Königspfalz<br>Kaiserpfalz	fach::latein klasse::10 niveau::e

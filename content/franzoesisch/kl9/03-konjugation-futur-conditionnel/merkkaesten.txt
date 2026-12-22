@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl9-03-merkkaesten","name":"Französisch Klasse 9 – Futur simple und conditionnel présent (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-03:mk-futur-bildung	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Beim futur simple regelmäßiger Verben auf -er hängt man die Endungen an den {{c1::Infinitiv::welche Verbform?}}.	Aus einem Wort	Demain, je parlerai avec mon prof.			fach::franzoesisch klasse::9 niveau::m niveau::e
+bub:franzoesisch:kl9-03:mk-futur-endungen	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Im futur simple endet die Form bei je auf -{{c1::ai}} und bei nous auf -{{c2::ons}}.	Personen im futur	Je finirai, nous finirons.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:mk-cond-bildung	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Das conditionnel hat denselben Stamm wie das futur simple und die Endungen des {{c1::imparfait}}.	Zwei Teile, eine Form	Je parlerais, nous parlerions.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:mk-re-verben	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Bei Verben auf -re fällt vor den Endungen das letzte {{c1::e}} weg.	Verben auf -re	Vendre ergibt je vendrai.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:mk-etre-avoir	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Im futur simple hat être den Stamm {{c1::ser}}- und avoir den Stamm {{c2::aur}}-.	Zwei wichtige Stämme	Je serai en vacances et j’aurai du temps.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:mk-hoeflich	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Höflich bestellen: Je {{c1::voudrais::vouloir, conditionnel}} une crêpe, s’il vous plaît.	Höflich im Café	So klingt die Bitte freundlicher als mit je veux.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:mk-vorschlag	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Vorschlag: On {{c1::pourrait::pouvoir, conditionnel}} jouer au tennis samedi.	Wir könnten	Die Form klingt wie eine Einladung.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:mk-rat	Brett & Blatt::Französisch::Futur simple und conditionnel présent	Rat: Tu {{c1::devrais::devoir, conditionnel}} boire plus d’eau.	Du solltest	Mit dieser Form wirkt der Rat nicht wie ein Befehl.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

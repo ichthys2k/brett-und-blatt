@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl8-01-merkkaesten","name":"Musik Klasse 8 – Töne im Bassschlüssel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-01:mk-punkte	Brett & Blatt::Musik::Töne im Bassschlüssel	Die beiden Punkte des Bassschlüssels umschließen die {{c1::vierte::wievielte?}} Linie. Dort liegt das kleine {{c2::f::Ton}}.	Der Ankerton am Zeilenanfang	Von diesem Ton aus zählt man alle anderen Linien und Zwischenräume ab.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:mk-linien	Brett & Blatt::Musik::Töne im Bassschlüssel	Von unten nach oben heißen die fünf Linien im Bassschlüssel G, H, {{c1::d}}, f und a.	Die Linientöne	Von Linie zu Linie wird immer ein Stammton übersprungen.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:mk-zwischen	Brett & Blatt::Musik::Töne im Bassschlüssel	Die vier Zwischenräume tragen von unten nach oben die Töne A, c, {{c1::e}} und g.	Die Töne dazwischen	Der unterste liegt direkt über der ersten Linie.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:mk-anschluss	Brett & Blatt::Musik::Töne im Bassschlüssel	Auf der ersten Hilfslinie {{c1::über::über oder unter?}} dem Bass-System steht das eingestrichene {{c2::c::Ton}}.	Brücke zum oberen System	Im Violinschlüssel liegt derselbe Ton auf der ersten Hilfslinie unter dem System.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:mk-oktaven	Brett & Blatt::Musik::Töne im Bassschlüssel	Töne wie C, D und E gehören zur {{c1::großen::Lage}} Oktave, Töne wie c, d und e zur {{c2::kleinen::Lage}} Oktave.	Schreibweise der Lagen	Ein G und ein g sind also zwei verschieden hohe Töne.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:mk-zeichen	Brett & Blatt::Musik::Töne im Bassschlüssel	Ein Kreuz {{c1::erhöht::Verb}} einen Ton um einen Halbton, ein Be erniedrigt ihn. Das Auflösungszeichen nimmt beides wieder {{c2::zurück::Verbzusatz}}.	Zeichen vor der Note	Im Bass gelten dieselben Regeln wie im Violinschlüssel.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-01:mk-takt	Brett & Blatt::Musik::Töne im Bassschlüssel	Ein Versetzungszeichen im Takt gilt bis zum nächsten {{c1::Taktstrich::Zeichen in der Zeile}}.	Wie lange es wirkt	Danach klingt wieder der Stammton, wenn nichts anderes am Zeilenanfang steht.			fach::musik klasse::8 niveau::e

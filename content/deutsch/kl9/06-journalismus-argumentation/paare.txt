@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-06-paare","name":"Deutsch Klasse 9 – Zeitung und Argument (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-06:p-reportage	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: „Um fünf Uhr steht die Gärtnerin knöcheltief im Nebel.“	Reportage	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-leserbrief	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: „Zu Ihrem Artikel vom Montag möchte ich widersprechen.“	Leserbrief	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-rezension	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: „Der neue Roman überzeugt, nur das Ende wirkt gehetzt.“	Rezension / Kritik	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-rede	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: „Liebe Abschlussklasse, liebe Gäste, heute feiern wir euch!“	Rede / Ansprache	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-essay	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: persönliches, gedankenreiches Nachsinnen über das Warten	Essay	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-06:p-feature	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: Am Alltag einer Pflegerin wird der Fachkräftemangel erklärt	Feature	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:p-wirtschaft	Brett & Blatt::Deutsch::Zeitung und Argument	Ressort für Börsenkurse und Firmenübernahmen	Wirtschaft / Wirtschaftsressort	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-feuilleton	Brett & Blatt::Deutsch::Zeitung und Argument	Ressort für Theater, Bücher und Ausstellungen	Feuilleton / Kultur	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-lokales	Brett & Blatt::Deutsch::Zeitung und Argument	Ressort für die Sanierung des städtischen Freibads	Lokales / Lokalteil	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-bildunter	Brett & Blatt::Deutsch::Zeitung und Argument	Kurzer Text direkt unter einem Foto	Bildunterschrift	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-unterzeile	Brett & Blatt::Deutsch::Zeitung und Argument	Ergänzende Zeile direkt unter der Hauptüberschrift	Unterzeile	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:p-spalte	Brett & Blatt::Deutsch::Zeitung und Argument	Senkrechter Textstreifen auf einer Zeitungsseite	Spalte	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-06:p-datum	Brett & Blatt::Deutsch::Zeitung und Argument	Toulmin: die Tatsache, auf die sich die Folgerung beruft	Datum / Argument / Grund	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-06:p-konklusion	Brett & Blatt::Deutsch::Zeitung und Argument	Toulmin: die Behauptung, die gefolgert wird	Konklusion / Schlussfolgerung	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-06:p-ausnahme	Brett & Blatt::Deutsch::Zeitung und Argument	Toulmin: „… außer wenn die Bahn ausfällt“	Ausnahmebedingung / Ausnahme	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-06:p-gegenthese	Brett & Blatt::Deutsch::Zeitung und Argument	Behauptung, die der eigenen These entgegensteht	Gegenthese	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:p-interview	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: „Wann haben Sie mit dem Singen begonnen?“ – „Mit sechs Jahren, im Schulchor.“	Interview	fach::deutsch klasse::9 niveau::g niveau::m niveau::e

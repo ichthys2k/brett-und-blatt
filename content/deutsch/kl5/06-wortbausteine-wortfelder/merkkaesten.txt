@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl5-06-merkkaesten","name":"Deutsch Klasse 5 – Wortbau und Bedeutung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-06:mk-wortbau	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Vor dem Wortstamm steht die {{c1::Vorsilbe::Vorsilbe oder Nachsilbe?}}, etwa „un“ in „unfair“.	Bausteine eines Wortes	„Unfair“ besteht aus „un“ und „fair“.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:mk-nachsilbe	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Wörter mit den Nachsilben „heit“, „keit“ und „ung“ sind {{c1::Nomen::Wortart mit N}} und werden großgeschrieben.	Nachsilben, die verraten	Freiheit, Heiterkeit und Zeichnung bekommen einen Artikel.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:mk-grundwort	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Bei einem zusammengesetzten Nomen richtet sich der Artikel nach dem {{c1::Grundwort}}, das immer {{c2::hinten::vorn oder hinten?}} steht.	Der letzte Teil entscheidet	Die Tür, also die Haustür.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:mk-bestimmungswort	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Das {{c1::Bestimmungswort}} steht vorn und beschreibt das Grundwort genauer.	Der vordere Teil	In „Kirschbaum“ sagt „Kirsch“, welcher Baum gemeint ist.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:mk-wortfamilie	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Wörter einer {{c1::Wortfamilie::Familie oder Feld?}} haben denselben {{c2::Wortstamm::Wort…}}.	Verwandte Wörter	Fahren, Fahrrad, Abfahrt und Fahrer enthalten „fahr“.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:mk-wortfeld	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Wörter mit ähnlicher Bedeutung wie „sagen, rufen, flüstern“ bilden ein {{c1::Wortfeld::Familie oder Feld?}}.	Ähnliche Bedeutung	Ein Wortfeld macht Texte abwechslungsreich.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:mk-gegensatz	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Wörter mit gegensätzlicher Bedeutung heißen {{c1::Antonyme::Synonyme oder Antonyme?}}.	Gegensätze	Kalt und heiß sind ein Gegensatzpaar.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:mk-nachschlagen	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Im Wörterbuch stehen Verben in der {{c1::Grundform::deutsches Wort für Infinitiv}}, Nomen in der {{c2::Einzahl::Einzahl oder Mehrzahl?}}.	So schlägst du nach	Zu „lief“ suchst du „laufen“, zu „Kinder“ „Kind“.			fach::deutsch klasse::5 niveau::g niveau::m niveau::e

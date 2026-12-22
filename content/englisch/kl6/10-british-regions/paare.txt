@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl6-10-paare","name":"Englisch Klasse 6 – British regions (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-10:p-halbinsel	Brett & Blatt::Englisch::British regions	die Halbinsel	peninsula	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:p-berg	Brett & Blatt::Englisch::British regions	der Berg	mountain	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-huegel	Brett & Blatt::Englisch::British regions	der Hügel	hill	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-see	Brett & Blatt::Englisch::British regions	der See (Gewässer im Binnenland)	lake / loch	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-strand	Brett & Blatt::Englisch::British regions	der Strand	beach	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-welle	Brett & Blatt::Englisch::British regions	die Welle	wave	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-fels	Brett & Blatt::Englisch::British regions	der Fels, der Felsen	rock	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-wasserfall	Brett & Blatt::Englisch::British regions	der Wasserfall	waterfall	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-dorf	Brett & Blatt::Englisch::British regions	das Dorf	village	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-grenze	Brett & Blatt::Englisch::British regions	die Grenze (zwischen zwei Ländern)	border	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:p-landschaft	Brett & Blatt::Englisch::British regions	die Landschaft	landscape / scenery / countryside	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:p-brauch	Brett & Blatt::Englisch::British regions	der Brauch	custom / tradition	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:p-sprache	Brett & Blatt::Englisch::British regions	die Sprache	language	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:p-ebbe	Brett & Blatt::Englisch::British regions	die Ebbe (niedriger Wasserstand am Meer)	low tide	fach::englisch klasse::6 niveau::e
+bub:englisch:kl6-10:p-distel	Brett & Blatt::Englisch::British regions	die Distel	thistle	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:p-mauer	Brett & Blatt::Englisch::British regions	die Mauer	wall	fach::englisch klasse::6 niveau::g niveau::m niveau::e

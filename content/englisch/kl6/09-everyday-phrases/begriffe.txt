@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl6-09-begriffe","name":"Englisch Klasse 6 – Plans and Opinions (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-09:b-suggestion	Brett & Blatt::Englisch::Plans and Opinions	Vorschlag	Eine Idee, was man gemeinsam tun könnte, die man anderen zum Überlegen anbietet.	Idee<br>Let’s<br>Plan<br>machen<br>Why don’t we	Kann mit Let’s beginnen		suggestion	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-wish	Brett & Blatt::Englisch::Plans and Opinions	Wunsch	Etwas, das man gern hätte oder tun möchte, auf Englisch oft mit I’d like to.	gern<br>möchte<br>haben<br>Geburtstag<br>Traum	An Geburtstagen hat man oft mehrere davon		wish	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-agreement	Brett & Blatt::Englisch::Plans and Opinions	Zustimmung	Man zeigt, dass man etwas genauso sieht wie die andere Person.	ja<br>agree<br>einverstanden<br>recht<br>Meinung	Ein Kopfnicken drückt sie ohne Worte aus		Einverständnis<br>agreement	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-refusal	Brett & Blatt::Englisch::Plans and Opinions	Ablehnung	Man sagt freundlich oder deutlich Nein zu einem Angebot.	nein<br>absagen<br>sorry<br>nicht<br>Einladung	Ein Kopfschütteln drückt sie ohne Worte aus		Absage<br>refusal	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-opinion	Brett & Blatt::Englisch::Plans and Opinions	Meinung	Das, was jemand persönlich über eine Sache denkt und was andere anders sehen können.	denken<br>think<br>finden<br>Ansicht<br>sagen	Im Englischen heißt sie opinion		Ansicht<br>opinion	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-reason	Brett & Blatt::Englisch::Plans and Opinions	Begründung	Der Teil einer Aussage, der erklärt, warum man etwas denkt oder tut.	warum<br>weil<br>because<br>Grund<br>erklären	Sie beginnt oft mit because		Grund<br>reason	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-09:b-invitation	Brett & Blatt::Englisch::Plans and Opinions	Einladung	Man bittet jemanden, zu einem Fest oder Treffen dazuzukommen.	Party<br>Geburtstag<br>kommen<br>Karte<br>Fest	Kann mit Would you like to come beginnen		invitation	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-deal	Brett & Blatt::Englisch::Plans and Opinions	Abmachung	Etwas, worauf sich zwei oder mehr Leute geeinigt haben und an das sie sich halten wollen.	deal<br>einigen<br>versprechen<br>Vertrag<br>abgemacht	Man besiegelt sie manchmal mit einem Handschlag		Vereinbarung<br>deal	fach::englisch klasse::6 niveau::e
+bub:englisch:kl6-09:b-retelling	Brett & Blatt::Englisch::Plans and Opinions	Nacherzählung	Man gibt eine gehörte oder gelesene Geschichte mit eigenen Worten wieder.	Geschichte<br>erzählen<br>lesen<br>Inhalt<br>wiedergeben	Man achtet dabei auf die richtige Reihenfolge		retelling	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-picture-description	Brett & Blatt::Englisch::Plans and Opinions	Bildbeschreibung	Man sagt genau, was auf einem Foto oder einer Zeichnung zu sehen ist.	Bild<br>Foto<br>sehen<br>beschreiben<br>Zeichnung	Ein typischer Satz beginnt mit In the picture		picture description	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-order	Brett & Blatt::Englisch::Plans and Opinions	Reihenfolge	Die Ordnung, die festlegt, was zuerst, was danach und was zuletzt kommt.	zuerst<br>danach<br>Ablauf<br>Schritte<br>ordnen	first, then, after that und finally zeigen sie an		Abfolge<br>order	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-09:b-story-end	Brett & Blatt::Englisch::Plans and Opinions	Schluss	Der letzte Teil einer Geschichte, in dem man erfährt, wie alles ausgeht.	Ende<br>letzte<br>Geschichte<br>Anfang<br>finally	Das Gegenstück ist der Anfang		Ende<br>ending	fach::englisch klasse::6 niveau::g niveau::m niveau::e

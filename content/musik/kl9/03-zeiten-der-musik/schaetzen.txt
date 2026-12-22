@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"musik-kl9-03-schaetzen","name":"Musik Klasse 9 – Zeiten der Musik (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-03:s-haydn-sinfonien	Brett & Blatt::Musik::Zeiten der Musik	Wie viele Sinfonien Haydns zählt die übliche Nummerierung?	104	Sinfonien	20	200	Die Zählung geht bis 104; dazu kommen noch zwei Werke außerhalb der Nummern.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:s-mozart-nummer	Brett & Blatt::Musik::Zeiten der Musik	Welche Nummer trägt Mozarts letzte Sinfonie, die „Jupiter-Sinfonie“?	41		10	90	Die „Jupiter-Sinfonie“ ist nach üblicher Zählung die Nummer 41.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:s-beethoven-sonaten	Brett & Blatt::Musik::Zeiten der Musik	Wie viele nummerierte Klaviersonaten hat Beethoven geschrieben?	32	Sonaten	5	80	Die 32 nummerierten Sonaten reichen vom frühen bis zum späten Stil.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:s-schubert-lieder	Brett & Blatt::Musik::Zeiten der Musik	Ungefähr wie viele Lieder hat Franz Schubert komponiert?	600	Lieder	50	1500	Schubert schrieb rund 600 Lieder in nur etwa 31 Lebensjahren.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:s-vivaldi-konzerte	Brett & Blatt::Musik::Zeiten der Musik	Ungefähr wie viele Konzerte sind von Antonio Vivaldi erhalten?	500	Konzerte	20	1200	Rund 500 Konzerte sind bekannt, viele davon für Violine.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:s-bach-kantaten	Brett & Blatt::Musik::Zeiten der Musik	Ungefähr wie viele Kirchenkantaten Bachs sind erhalten?	200	Kantaten	20	500	Erhalten sind rund 200 Kirchenkantaten; einige weitere gelten als verloren.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:s-ring-dauer	Brett & Blatt::Musik::Zeiten der Musik	Ungefähr wie viele Stunden Musik umfasst Wagners „Ring des Nibelungen“?	15	Stunden	2	40	Die vier Opern dauern zusammen etwa 15 Stunden und werden an mehreren Abenden gespielt.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:s-debussy-lamer	Brett & Blatt::Musik::Zeiten der Musik	Aus wie vielen Sätzen besteht Debussys „La Mer“?	3	Sätze	1	10	„La Mer“ hat drei Sätze, die er „sinfonische Skizzen“ nannte.	Übliche Zählung in Werkverzeichnissen und Lexika, Stand 2026	fach::musik klasse::9 niveau::e

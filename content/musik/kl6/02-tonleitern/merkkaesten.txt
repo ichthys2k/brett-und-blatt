@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl6-02-merkkaesten","name":"Musik Klasse 6 – Tonleitern und Tongeschlecht (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-02:mk-schritte	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Ein {{c1::Ganztonschritt}} besteht aus zwei {{c2::Halbtonschritten}}.	Große und kleine Schritte	Von C nach D geht es über die schwarze Taste dazwischen.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:mk-dur	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Bei der Durtonleiter liegen die Halbtonschritte zwischen den Stufen 3 und {{c1::4::Zahl}} sowie 7 und {{c2::8::Zahl}}.	Bauplan in Dur	In C-Dur sind das E–F und H–C.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:mk-moll	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Beim natürlichen Moll liegen die Halbtonschritte zwischen den Stufen 2 und {{c1::3::Zahl}} sowie 5 und {{c2::6::Zahl}}.	Bauplan in Moll	In a-Moll sind das H–C und E–F.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:mk-grund	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Der erste Ton einer Tonleiter heißt {{c1::Grundton}}. Er gibt ihr den {{c2::Namen}}.	Wo alles beginnt	Eine Reihe in G-Dur startet auf G.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:mk-geschlecht	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Dur und {{c1::Moll}} nennt man die beiden {{c2::Tongeschlechter::Fachwort}}.	Zwei Klangwelten	Viele Menschen empfinden Dur als heller, doch das ist nur eine grobe Faustregel.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:mk-penta	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Die Pentatonik hat {{c1::5::Zahl}} verschiedene Töne und in ihrer üblichen Form keine {{c2::Halbtonschritte}}.	Die kurze Reihe	Auf den schwarzen Tasten lässt sich damit gefahrlos improvisieren.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-02:mk-harm	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Im harmonischen Moll ist die {{c1::7.::Zahl}} Stufe erhöht.	Eine Variante mit Zug zum Ziel	In a-Moll wird dabei aus G ein Gis.			fach::musik klasse::6 niveau::e zusatz::ausblick
+bub:musik:kl6-02:mk-melod	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Melodisches Moll erhöht aufwärts die 6. und 7. Stufe, abwärts klingt es wie {{c1::natürliches}} Moll.	Hinauf anders als hinunter	Auf A geht es mit Fis und Gis nach oben, mit G und F zurück.			fach::musik klasse::6 niveau::e zusatz::ausblick

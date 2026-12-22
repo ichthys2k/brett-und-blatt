@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl7-07-paare","name":"Deutsch Klasse 7 – Textfunktionen und Argument (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-07:p-inf	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textfunktion: „Die Bücherei öffnet ab Mai samstags.“	informierend	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-ins	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textfunktion: „Schütteln Sie die Flasche vor dem Öffnen.“	instruierend	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-app	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textfunktion: „Rettet den Schulgarten, macht alle mit!“	appellativ	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-reg	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textfunktion: „Fahrräder dürfen hier nicht abgestellt werden.“	regulierend	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-arg	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textfunktion: „Ein Schulhund lohnt sich, denn er beruhigt viele Kinder.“	argumentativ / argumentierend	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-07:p-komm	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textsorte aus der Redaktion: „Ich halte die neue Regel für einen Fehler.“	Kommentar	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-int	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textsorte: „Frau Kaya, wie begann Ihr Arbeitstag?“	Interview	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-ges	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textsorte: „§ 1: Niemand darf …“	Gesetzestext / Gesetz	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-anl	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textsorte: „Vor dem ersten Gebrauch den Akku laden.“	Gebrauchsanweisung / Bedienungsanleitung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-wer	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textsorte: „Nur heute: unwiderstehlich knusprig!“	Werbetext / Werbung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-nach	Brett & Blatt::Deutsch::Textfunktionen und Argument	Textsorte: „Gestern Abend brannte in der Altstadt eine Scheune.“	Nachricht / Meldung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-lin	Brett & Blatt::Deutsch::Textfunktionen und Argument	Diagramm, das die Entwicklung eines Werts über die Zeit zeigt	Liniendiagramm / Kurvendiagramm	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-kre	Brett & Blatt::Deutsch::Textfunktionen und Argument	Diagramm, das Anteile an einem Ganzen zeigt	Kreisdiagramm / Tortendiagramm	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-bal	Brett & Blatt::Deutsch::Textfunktionen und Argument	Diagramm, das Werte mit liegenden Rechtecken vergleicht	Balkendiagramm	fach::deutsch klasse::7 niveau::g niveau::m niveau::e

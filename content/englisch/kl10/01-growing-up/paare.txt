@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-01-paare","name":"Englisch Klasse 10 – Growing up (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-01:p-obligation	Brett & Blatt::Englisch::Growing up	die Verpflichtung (Nomen mit o)	obligation	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:p-allow	Brett & Blatt::Englisch::Growing up	erlauben (mit a)	(to) allow	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-forbid	Brett & Blatt::Englisch::Growing up	verbieten (mit f)	(to) forbid	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-decide	Brett & Blatt::Englisch::Growing up	entscheiden (mit d)	(to) decide	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-grow-up	Brett & Blatt::Englisch::Growing up	erwachsen werden (zwei Wörter)	(to) grow up	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-move-out	Brett & Blatt::Englisch::Growing up	von zu Hause ausziehen (Verb mit „move“)	(to) move out	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-look-after	Brett & Blatt::Englisch::Growing up	sich um jemanden kümmern (mit „after“)	(to) look after	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-earn	Brett & Blatt::Englisch::Growing up	Geld verdienen: das Verb	(to) earn	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-age-limit	Brett & Blatt::Englisch::Growing up	die Altersgrenze (zwei Wörter)	age limit	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:p-voting-age	Brett & Blatt::Englisch::Growing up	das Wahlalter (zwei Wörter)	voting age	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:p-mature	Brett & Blatt::Englisch::Growing up	reif, vernünftig wie ein Erwachsener (mit m)	mature	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:p-minor	Brett & Blatt::Englisch::Growing up	die oder der Minderjährige (Nomen mit mi)	minor	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:p-treat	Brett & Blatt::Englisch::Growing up	jemanden behandeln (mit t)	(to) treat	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:p-rely	Brett & Blatt::Englisch::Growing up	sich verlassen auf (zwei Wörter, mit r)	(to) rely on	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:p-commit	Brett & Blatt::Englisch::Growing up	sich verpflichten (Verb mit c, reflexiv: … oneself)	(to) commit / (to) commit oneself	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-01:p-settle	Brett & Blatt::Englisch::Growing up	sich an einem Ort niederlassen (zwei Wörter, mit s)	(to) settle down	fach::englisch klasse::10 niveau::e

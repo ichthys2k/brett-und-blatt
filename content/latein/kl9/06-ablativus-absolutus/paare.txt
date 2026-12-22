@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-06-paare","name":"Latein Klasse 9 – Ablativus absolutus (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-06:p-urbe-capta	Brett & Blatt::Latein::Ablativus absolutus	nach der Eroberung der Stadt (urbs, capere)	urbe capta / capta urbe	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-regibus	Brett & Blatt::Latein::Ablativus absolutus	nach der Vertreibung der Könige (reges, expellere)	regibus expulsis / expulsis regibus	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-signo	Brett & Blatt::Latein::Ablativus absolutus	nachdem das Zeichen gegeben war (signum, dare)	signo dato / dato signo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-pace	Brett & Blatt::Latein::Ablativus absolutus	nach dem Friedensschluss (pax, facere)	pace facta / facta pace	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-condita	Brett & Blatt::Latein::Ablativus absolutus	nach der Gründung der Stadt (urbs, condere)	urbe condita / condita urbe	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-sole	Brett & Blatt::Latein::Ablativus absolutus	bei Sonnenaufgang (sol, oriri)	sole oriente / oriente sole	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-regnante	Brett & Blatt::Latein::Ablativus absolutus	während der Herrschaft des Tarquinius (regnare)	Tarquinio regnante / regnante Tarquinio	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-consule	Brett & Blatt::Latein::Ablativus absolutus	als Cicero Konsul war (consul)	Cicerone consule / consule Cicerone	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-rege	Brett & Blatt::Latein::Ablativus absolutus	unter der Königsherrschaft des Romulus (rex)	Romulo rege / rege Romulo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-duce	Brett & Blatt::Latein::Ablativus absolutus	unter der Führung der Natur (dux)	natura duce / duce natura	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-auctore	Brett & Blatt::Latein::Ablativus absolutus	auf deinen Rat hin (auctor)	te auctore / auctore te	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-invito	Brett & Blatt::Latein::Ablativus absolutus	gegen meinen Willen (invitus)	me invito / invito me	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-vivo	Brett & Blatt::Latein::Ablativus absolutus	zu Lebzeiten des Vaters (vivus)	patre vivo / vivo patre	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-inscio	Brett & Blatt::Latein::Ablativus absolutus	ohne Wissen des Herrn (inscius)	domino inscio / inscio domino	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-infecta	Brett & Blatt::Latein::Ablativus absolutus	unverrichteter Dinge (res, infectus)	re infecta / infecta re	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-06:p-miserum	Brett & Blatt::Latein::Ablativus absolutus	Ach, ich Armer! (me, miser)	Me miserum! / O me miserum!	fach::latein klasse::9 niveau::e tippen::genau

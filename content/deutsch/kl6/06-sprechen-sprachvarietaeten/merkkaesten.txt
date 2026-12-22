@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl6-06-merkkaesten","name":"Deutsch Klasse 6 – Kommunikation und Varietäten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-06:mk-gespraech	Brett & Blatt::Deutsch::Kommunikation und Varietäten	In einem guten Gespräch lässt man andere {{c1::ausreden::nicht unterbrechen}} und fragt nach, wenn etwas {{c2::unklar::Gegenteil von „klar“}} ist.	Gesprächsregeln	So entstehen weniger Missverständnisse.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:mk-koerper	Brett & Blatt::Deutsch::Kommunikation und Varietäten	Die Bewegungen der Hände und Arme nennt man {{c1::Gestik}}, den Ausdruck des Gesichts {{c2::Mimik}}.	Ohne Worte	Ein Winken oder ein Lächeln sagt oft mehr als ein Satz.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:mk-medien	Brett & Blatt::Deutsch::Kommunikation und Varietäten	Beim Sprechen helfen Stimme und Gesicht beim Verstehen. In einem {{c1::geschriebenen::gesprochen oder geschrieben?}} Text fehlen sie, dafür kann man ihn {{c2::überarbeiten::noch einmal verbessern}}.	Reden und Schreiben	Ein Brief kann zweimal gelesen und verbessert werden, bevor er ankommt.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:mk-varianten	Brett & Blatt::Deutsch::Kommunikation und Varietäten	Eine an eine Region gebundene Sprechweise heißt {{c1::Dialekt::Fachwort mit D}}. Die überall gültige Form heißt {{c2::Standardsprache::Fachwort mit S}}.	Varianten des Deutschen	Viele Menschen wechseln je nach Situation zwischen beiden.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:mk-situation	Brett & Blatt::Deutsch::Kommunikation und Varietäten	In der Familie spricht man eher {{c1::privat::privat oder öffentlich?}}, bei einer Rede vor vielen Fremden {{c2::öffentlich::privat oder öffentlich?}}. Danach richtet sich der Ton.	Wo man spricht	Am Küchentisch darf es lockerer zugehen als bei einer Schulfeier.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:mk-absichten	Brett & Blatt::Deutsch::Kommunikation und Varietäten	Wer Gefühle zeigt, spricht {{c1::expressiv}}. Wer andere zu etwas auffordert, spricht {{c2::appellativ}}.	Sprechabsichten	„Wie schön!“ und „Komm her!“ verfolgen verschiedene Ziele.			fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-06:mk-ueberzeugen	Brett & Blatt::Deutsch::Kommunikation und Varietäten	Wer mit Gründen überzeugen will, spricht {{c1::argumentativ}}. Wer andere vor allem überreden will, spricht {{c2::persuasiv}}.	Überzeugen und Überreden	Gründe kann man prüfen, Schmeicheleien nicht.			fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-06:mk-feedback	Brett & Blatt::Deutsch::Kommunikation und Varietäten	Eine faire Rückmeldung beginnt mit etwas {{c1::Gelungenem::Gegenteil von „Misslungenem“}} und nennt dann genau, was man {{c2::verbessern::besser machen}} kann.	Feedbackregeln	„Dein Anfang war klar. Sprich am Ende noch etwas lauter.“			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
