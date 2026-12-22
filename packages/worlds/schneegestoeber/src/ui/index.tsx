@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MAPS, URACHER_KESSEL, URACH_SOURCE, mapById, type MapId } from '../karten';
 import { meta } from '../meta';
 import { SLOT_CHOICES, SQUAD_CHOICES, type RoundSetup } from '../net';
+import { sectionFor } from '../tuning';
 import type { BotLevelId, SquadSize } from '../types';
 import type { SquadView } from '../view';
 import { Controller } from './controller';
@@ -23,6 +24,7 @@ export interface SnowViewProps {
   roomState?: RoundRoomInfo | null;
   connection?: RoundConnection | null;
   iceServerUrl?: string | null;
+  iceProof?: { room: string; token: string } | undefined;
   forceFallback?: boolean;
   onBack: () => void;
   people?: PeopleBandProps;
@@ -52,6 +54,7 @@ export function SnowView(props: SnowViewProps) {
     connection,
     roomState,
     iceServerUrl: props.iceServerUrl ?? null,
+    iceProof: props.iceProof,
     forceFallback: props.forceFallback ?? false,
     localName: 'Du',
     figure: figureText,
@@ -166,9 +169,9 @@ export function SnowView(props: SnowViewProps) {
               <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId })} />
               <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />
               <KnsChoiceRow label="Bots" mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />
-              <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} value={String(lobby.setup.slots)} choices={SLOT_CHOICES.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as 8 | 16 })} />
-              <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.</p>
-              {map === URACHER_KESSEL && <p className="sng-hint">Echte Landschaft rund um Bad Urach im Winter; jede Runde spielt in einem anderen Ausschnitt von 2 × 2 km. {URACH_SOURCE}.</p>}
+              <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} value={String(lobby.setup.slots)} choices={SLOT_CHOICES.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as RoundSetup['slots'] })} />
+              <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.{lobby.roster.length > lobby.setup.slots ? ` Im Raum sind ${lobby.roster.length}: Wer keinen Platz mehr hat, schaut zu.` : ''}</p>
+              {map === URACHER_KESSEL && <p className="sng-hint">Echte Landschaft rund um Bad Urach im Winter; jede Runde spielt in einem anderen Ausschnitt von {(sectionFor(lobby.setup.slots).size / 1000).toLocaleString('de-DE')} km Kantenlänge. {URACH_SOURCE}.</p>}
             </KnsSection>
             <KnsSection title={round.online ? `Im Raum (${lobby.roster.length})` : 'Allein am Gerät'}>
               <ul className="sng-roster sng-text">

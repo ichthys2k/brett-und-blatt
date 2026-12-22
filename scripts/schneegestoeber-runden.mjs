@@ -1,7 +1,7 @@
 /*
  * Viele reine Bot-Runden von „Schneegestöber“ mit Kennzahlen (docs/spiele/schneegestoeber.md).
  * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze]
- * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen 2-km-Ausschnitt, mit 32 auf der ganzen Karte).
+ * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge).
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
