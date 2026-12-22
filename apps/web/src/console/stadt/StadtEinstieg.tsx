@@ -2,6 +2,7 @@ import { KnsButton } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { enterKlassenstadt, klassenFuerStadt } from '../../lib/klassenstadt';
 import { navigate, paths } from '../../lib/router';
+import { useGameShots } from '../../lib/gameShots';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 
 /**
@@ -38,10 +39,11 @@ export function KlassenstadtKnoepfe({ idPrefix, onError }: { idPrefix: string; o
 }
 
 export function StadtEinstieg({ idPrefix, autoFocus = false }: { idPrefix: string; autoFocus?: boolean }) {
+  const image = useGameShots(LOBBY_WORLD_ID)[0]?.src;
   return (
     <section className="kns-resume kns-stadt-einstieg" data-stadt="" aria-label="Mutschelbach: Stadt und Treffpunkt">
       <span className="kns-resume-art" aria-hidden="true">
-        ◈
+        {image ? <img src={image} alt="" loading="lazy" decoding="async" style={{ borderRadius: 8 }} /> : '◈'}
       </span>
       <div className="kns-resume-text">
         <p className="kns-resume-kicker">Neu: Hier geht alles los</p>

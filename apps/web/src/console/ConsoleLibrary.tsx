@@ -8,6 +8,7 @@ import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter,
 import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
+import { useGameShots } from '../lib/gameShots';
 import { filterWorlds, featuredWorlds } from '../lib/worlds';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConsoleFrame } from './ConsoleFrame';
@@ -51,6 +52,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
   }, 5);
 
   const list = filter === 'worlds' && !query.trim() ? [] : libraryGames({ all: games, favorites, filter, players, query });
+  const threeDImage = useGameShots('mutschelbach')[0]?.src;
   const showWorlds = filter === 'worlds' || filter === 'all' || filter === 'newest' || query.trim().length > 0;
   const worldsList = showWorlds ? filterWorlds(featuredWorlds, players, query) : [];
   const totalCount = list.length + worldsList.length;
@@ -183,7 +185,8 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                 <KnsTile
                   href={paths.threeD}
                   variant="link"
-                  art="◈"
+                  image={threeDImage}
+                  art={threeDImage ? '' : '◈'}
                   title="3D-Welten"
                   meta="Stadt, Abenteuer und Experimente · online mitspielen"
                   data-kns-id="threeD"
