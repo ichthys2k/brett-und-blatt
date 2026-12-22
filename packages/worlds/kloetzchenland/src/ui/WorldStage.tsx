@@ -234,10 +234,11 @@ import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlac
 import { WorldAnimals } from './WorldAnimals';
 import { WorldMobs, createMobLink, type MobLink } from './WorldMobs';
 import { ModusLeiste } from './ModusLeiste';
-import { HitBudget, MOB_HIT_MAX_DISTANCE, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
+import { HitBudget, MOB_HANDOVER_MS, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
 import { WorldHaende } from './WorldHaende';
 import { NightHandReader, NightMouse, type NightBridge } from './nachtSteuerung';
 import { NightRun } from '../nacht';
+import { MUT_HIGHFIVE } from '../mut';
 import { bestShield, isFood, isHandGear } from '../ausruestung';
 import { LightProbe } from '../dunkel';
 import { MUT_MAX, SATT_MAX } from '../mut';
@@ -317,7 +318,7 @@ import {
 } from '../tageszeit';
 import { EMOTES, RemoteEmotes, emoteById, emoteDuration, emoteReady, emoteText, emotesAvailable } from '../emotes';
 import { POINT_MAX, PointMarks, pointTarget } from '../zeigen';
-import { GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } from '../zusammen';
+import { HIGHFIVE_ACTION, GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } from '../zusammen';
 import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
 import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
@@ -335,6 +336,10 @@ import {
   createViewDistance,
   easeFog,
   fogForRadius,
+  FAR_CENTERS_DESKTOP,
+  FAR_CENTERS_SMALL,
+  FAR_RADIUS,
+  farCenters,
   streamKeeps,
   streamWanted,
   streamingEnabled,
@@ -620,7 +625,8 @@ export interface KloetzchenStageProps {
   /** Klötzchen-Wesen (#2230), nur mit `?ueberleben=1` und nie in öffentlichen Welten. */
   mobsOn?: boolean;
   /** Überlebensmodus läuft (#2230, Etappe 2): Ablauf der Nacht und Rückruf bei neuem Mut oder Hunger; `null` = friedlich. */
-  night?: { run: NightRun; onVitals: () => void } | null;
+  /** `morning`: der Modus begann gerade hier (nicht nur dazugekommen), der Tag fängt am Morgen an. */
+  night?: { run: NightRun; onVitals: () => void; morning: boolean } | null;
   /** Schritte und Weltklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?weltklaenge=0`. */
   weltklaengeOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
@@ -1171,6 +1177,7 @@ function KloetzchenSceneController({
         solid: (x, y, z) => getVoxelBlockDef(grid.getBlock(x, y, z)).solid,
         nearFire: night.nearFire(nextChar.pos),
         resting: Boolean(sitting || riding || hand || stillRef.current),
+        together: mobLink.others().length > 0,
       });
       night.swing += dt;
       if (res.consumed && nightMouse.held) nightMouse.swallow = true;
@@ -2193,7 +2200,7 @@ export function KloetzchenStage({
     viewRadiusRef.current = radius;
     streamRef.current.cx = Number.NaN; // Planung beim nächsten Schritt neu
   }, []);
-  const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>() });
+  const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>(), far: [] as (readonly [number, number])[], farQueue: [] as ChunkCoord[] });
   const poolRef = useRef<VoxelMesherPool | null>(null);
   const [chunkMeshes, setChunkMeshes] = useState<Record<string, ChunkMeshData>>({});
   const dioramaGroupRef = useRef<Group | null>(null);
@@ -2265,13 +2272,16 @@ export function KloetzchenStage({
   mobLink.authority = () => (connection ? transportRef.current?.isHost === true : true);
   mobLink.others = () => [...remotePoseRefs.current.values()].map((r) => r.current.pos);
   const [homeX, homeZ] = homeProp ?? spawnXZ;
-  const mobs = useMemo(() => (mobsOn ? { link: mobLink, limit: coarsePointer() || /OculusBrowser/.test(navigator.userAgent) ? MOB_LIMIT_SMALL : MOB_LIMIT_DESKTOP, home: [homeX, homeZ] as const } : null), [mobsOn, mobLink, homeX, homeZ]);
+  const mobLimit = useMemo(() => (coarsePointer() || /OculusBrowser/.test(navigator.userAgent) ? MOB_LIMIT_SMALL : MOB_LIMIT_DESKTOP), []);
+  const mobs = useMemo(() => (mobsOn ? { link: mobLink, limit: mobLimit, home: [homeX, homeZ] as const } : null), [mobsOn, mobLimit, mobLink, homeX, homeZ]);
   // Die Nacht (#2230, Etappe 2): Licht für die Wesen, Treffer an die Führung, Aufwachen am Lagerfeuer.
   const onNightNotice = useRef(onNotice);
   onNightNotice.current = onNotice;
   const onVitalsRef = useRef(nightProp?.onVitals);
   onVitalsRef.current = nightProp?.onVitals;
   const nightRun = nightProp?.run ?? null;
+  const nightRunRef = useRef(nightRun);
+  nightRunRef.current = nightRun;
   const night = useMemo<NightBridge | null>(() => {
     if (!nightRun) return null;
     const fireDistance = (x: number, z: number) => (platzOn ? Math.hypot(x - FEUER.x, z - FEUER.z) : Infinity);
@@ -2328,10 +2338,13 @@ export function KloetzchenStage({
   const leadsDay = !connection || (you !== null && roomState?.room?.hostId === you);
   const leadsDayRef = useRef(leadsDay);
   leadsDayRef.current = leadsDay;
+  const morningRef = useRef(true);
+  morningRef.current = nightProp?.morning ?? true;
   useEffect(() => {
     if (!survival) return undefined;
     daySync.setLength(SURVIVAL_DAY_MS, Date.now());
-    if (leadsDayRef.current) {
+    // Wer in eine laufende Nacht (zurück-)kommt, dreht die Uhr nicht zurück; er bekommt sie mit der Übergabe.
+    if (morningRef.current && (transportRef.current?.isHost ?? leadsDayRef.current)) {
       daySync.receive(0.3, Date.now());
       sendDayRef.current();
     }
@@ -2612,12 +2625,18 @@ export function KloetzchenStage({
       const st = streamRef.current;
       const grid = gridRef.current;
       const [cx, cz] = chunkOfPoint(px, pz);
-      if (cx !== st.cx || cz !== st.cz) {
+      // Wer die Wesen rechnet, hält auch das Gelände um entfernte Mitspieler bereit (nur Daten, nichts gezeichnet).
+      const others = mobsOnRef.current && transportRef.current?.isHost ? mobLink.others() : [];
+      const far = others.length > 0 ? farCenters([cx, cz], others, mobLimit === MOB_LIMIT_SMALL ? FAR_CENTERS_SMALL : FAR_CENTERS_DESKTOP, viewRadiusRef.current) : [];
+      const farMoved = far.length !== st.far.length || far.some((c, i) => c[0] !== st.far[i]![0] || c[1] !== st.far[i]![1]);
+      if (cx !== st.cx || cz !== st.cz || farMoved) {
+        st.far = far;
+        st.farQueue = far.flatMap((c) => streamWanted(c[0], c[1], FAR_RADIUS));
         st.cx = cx;
         st.cz = cz;
         if (gelaendeRef.current) setGelaendeMitte({ cx, cz, r: viewRadiusRef.current });
         st.queue = streamWanted(cx, cz, viewRadiusRef.current).filter((c) => !st.meshed.has(chunkKey(c)));
-        const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current));
+        const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current) || far.some((f) => streamKeeps(c, f[0], f[1], FAR_RADIUS)));
         if (removed.length > 0) {
           for (const c of removed) {
             st.meshed.delete(chunkKey(c));
@@ -2657,8 +2676,15 @@ export function KloetzchenStage({
         meshChunkList([c]);
         budget -= 1;
       }
+      while (budget > 0 && st.farQueue.length > 0) {
+        const c = st.farQueue.shift()!;
+        if (grid.getChunk(c)) continue;
+        grid.ensureChunk(c);
+        chunkFetchRef.current?.want([c]);
+        budget -= 1;
+      }
     },
-    [meshChunkList, streaming, needsRegion],
+    [meshChunkList, streaming, needsRegion, mobLimit, mobLink],
   );
 
   // Mesher-Pool aufbauen und alle 18 Start-Chunks meshen
@@ -2981,7 +3007,14 @@ export function KloetzchenStage({
   const runSocial = useCallback((effects: readonly Effect[]) => {
     for (const e of effects) {
       if (e.kind === 'send') transportRef.current?.sendEventTo(e.event.to, e.event);
-      else if (e.kind === 'gesture') ownEmoteRef.current = { action: e.action, until: Date.now() + e.ms };
+      else if (e.kind === 'gesture') {
+        ownEmoteRef.current = { action: e.action, until: Date.now() + e.ms };
+        // Überleben (Etappe 3): Ein Highfive, dem beide zugestimmt haben, macht beiden Mut – jedes Gerät nur für sich.
+        if (e.action === HIGHFIVE_ACTION && nightRunRef.current?.cheer()) {
+          onVitalsRef.current?.();
+          onNoticeRef.current(`Zusammen seid ihr mutiger: +${MUT_HIGHFIVE} Mut!`, 'success');
+        }
+      }
       else onNoticeRef.current(e.text, 'info');
     }
     onSocialChangeRef.current?.();
@@ -3581,6 +3614,26 @@ export function KloetzchenStage({
       const kisteNet = kisteRef.current;
       const kistenNet = kistenRef.current?.net ?? null;
 
+      // Führung der Wesen (Etappe 3): Wer sie neu bekommt und noch keinen Stand kennt, wartet kurz auf die Übergabe.
+      let mobsKnown = false;
+      let wasMobHost = false;
+      let handoverUntil = 0;
+      const endHandover = () => {
+        handoverUntil = 0;
+        mobsKnown = true;
+        sendDayRef.current();
+      };
+      const mobHostChanged = (hostId: string | null, isHost: boolean) => {
+        const before = wasMobHost;
+        wasMobHost = isHost;
+        if (!mobsOnRef.current) return;
+        if (isHost) handoverUntil = !mobsKnown && transport.getPeerStatuses().length > 0 ? Date.now() + MOB_HANDOVER_MS : 0;
+        else if (before && hostId && mobLink.world) {
+          mobsKnown = true;
+          transport.sendEventTo(hostId, { type: 'mobstand', l: mobLink.world.pack(), ...(survivalRef.current ? { p: Math.floor(daySync.phase(Date.now()) * 10_000) } : {}), by: you });
+        }
+      };
+
       const offEvent = transport.onEvent((from, ev) => {
         if (isPushPayload(ev)) {
           // Der Absender kommt vom Transport (nicht fälschbar); das Opfer wendet den Stoß selbst an.
@@ -3623,7 +3676,7 @@ export function KloetzchenStage({
         }
         if (ev.type === 'tag') {
           // Nur die Raumleitung darf die Tageszeit setzen (prüft schon der Filter); ohne Schalter ignorieren.
-          if (dayNightRef.current) daySync.receive(ev.phase, Date.now());
+          if (dayNightRef.current || mobsOnRef.current) daySync.receive(ev.phase, Date.now());
           return;
         }
         if (ev.type === 'wetter') {
@@ -3633,15 +3686,22 @@ export function KloetzchenStage({
         }
         if (ev.type === 'mobs') {
           // Lagen der Wesen (#2230): nur von der Führung (prüft schon der Filter); ohne Schalter ignorieren.
-          if (mobsOnRef.current && !transport.isHost) mobLink.world?.receive(ev.l);
+          if (mobsOnRef.current && !transport.isHost && mobLink.world?.receive(ev.l)) mobsKnown = true;
+          return;
+        }
+        if (ev.type === 'mobstand') {
+          // Übergabe der vorigen Führung: nur, solange dieses Gerät gerade darauf wartet, und nur einmal.
+          if (!transport.isHost || !mobsOnRef.current || handoverUntil === 0) return;
+          mobLink.handover = ev.l;
+          if (ev.p !== undefined && dayNightRef.current) daySync.receive(ev.p / 10_000, Date.now());
+          endHandover();
           return;
         }
         if (ev.type === 'mobtreffer') {
           // Treffer eines Gasts auf ein Wesen: nur die Führung rechnet, mit Bremse und nur in glaubhafter Nähe.
           const mob = transport.isHost && survivalRef.current ? mobLink.world?.mobs.get(ev.n) : undefined;
           const at = remotePoseRefs.current.get(from)?.current.pos;
-          if (!mob || !at || !hitBudget.take(from, Date.now())) return;
-          if (Math.hypot(at[0] - mob.agent.pos[0], at[2] - mob.agent.pos[2]) <= MOB_HIT_MAX_DISTANCE) mobLink.world?.hit(ev.n, ev.k / 10, [ev.x / 100, ev.z / 100], ev.s / 10);
+          if (mob && at && hitBudget.take(from, Date.now())) mobLink.world?.hitFrom(ev, at);
           return;
         }
         if (ev.type === 'kiste-zug' || ev.type === 'kiste') {
@@ -3697,7 +3757,7 @@ export function KloetzchenStage({
 
       // Tageszeit (#1714): Die Raumleitung schickt ihre Phase regelmäßig, bei jedem Neuen und beim Wechsel.
       const sendDay = (to?: string) => {
-        if (!dayNightRef.current || !transport.isHost) return;
+        if (!dayNightRef.current || !transport.isHost || handoverUntil > 0) return;
         const ev: KloetzchenNetEvent = { type: 'tag', phase: daySync.phase(Date.now()), by: you };
         if (to) transport.sendEventTo(to, ev);
         else transport.sendEvent(ev);
@@ -3709,7 +3769,8 @@ export function KloetzchenStage({
         if (to) transport.sendEventTo(to, ev);
         else transport.sendEvent(ev);
       };
-      const offHost = transport.onHostChange(() => {
+      const offHost = transport.onHostChange((hostId, isHost) => {
+        mobHostChanged(hostId, isHost);
         sendDay();
         sendWetter();
         kisteNet?.hostChanged();
@@ -3723,6 +3784,10 @@ export function KloetzchenStage({
       });
       // Wesen (#2230): die Führung schickt ihre Lagen, sobald noch jemand in der Welt ist; ein leerer Stand räumt bei den anderen auf.
       const mobTimer = window.setInterval(() => {
+        if (handoverUntil > 0) {
+          if (Date.now() < handoverUntil) return;
+          endHandover();
+        }
         if (mobsOnRef.current && transport.isHost && mobLink.world && remotePoseRefs.current.size > 0) transport.sendEvent({ type: 'mobs', l: mobLink.world.pack(), by: you });
       }, MOB_SYNC_MS);
       const wetterTimer = window.setInterval(() => sendWetter(), WETTER_SYNC_INTERVAL_MS);
@@ -4791,11 +4856,11 @@ export function KloetzchenWorldView({
   // Spielmodus (#2230): allein steht er im Dokument, im Raum führt ihn der Server (Abstimmung). Alles hinter `?ueberleben=1`.
   const ballotKey = modeInfo?.ballot ? `${modeInfo.ballot.by}:${modeInfo.ballot.until}` : null;
   const [modeVote, setModeVote] = useState<{ key: string; yes: boolean } | null>(null);
-  const lastModeRef = useRef<{ mode: WorldMode; ballot: boolean } | null>(null);
+  const lastModeRef = useRef<{ mode: WorldMode; ballot: boolean; code: string | null } | null>(null);
   useEffect(() => {
     if (!survivalOn || (code && !roomState?.room)) return;
     const before = lastModeRef.current;
-    lastModeRef.current = { mode: worldMode, ballot: ballotKey !== null };
+    lastModeRef.current = { mode: worldMode, ballot: ballotKey !== null, code: code ?? null };
     if (!before) return;
     if (before.mode !== worldMode) {
       showNotice(`Modus: ${WORLD_MODE_NAMES[worldMode]}`, 'info');
@@ -5467,7 +5532,7 @@ export function KloetzchenWorldView({
     lastSattRef.current = satt;
     setVitals({ mut, satt });
   }, [nightRun]);
-  const nightProps = useMemo(() => (nightRun ? { run: nightRun, onVitals } : null), [nightRun, onVitals]);
+  const nightProps = useMemo(() => (nightRun ? { run: nightRun, onVitals, morning: !code || (lastModeRef.current?.mode === 'friedlich' && lastModeRef.current.code === code) } : null), [code, nightRun, onVitals]);
   const touchActions = useMemo(() => {
     let ids: readonly string[] = hudSpec.modes.find((m) => m.id === hudMode)?.touchActions ?? [];
     if (survivalActive && isHandGear(placeItem)) {
@@ -5918,7 +5983,7 @@ export function KloetzchenWorldView({
       ];
   const worldItems: WorldMenuItem[] = [
     ...(survivalOn && closedRoom
-      ? [{ id: 'spielmodus', label: 'Spielmodus', value: WORLD_MODE_NAMES[worldMode], hint: 'Friedlich: Die Klötzchen-Wesen hüpfen nur herum. Überleben: Im Dunkeln schubsen sie und kosten Mut; Licht hält sie fern. Verloren geht nie etwas.', disabled: ballotKey !== null, onSelect: () => void askMode(), attrs: { 'data-action': 'spielmodus' } }]
+      ? [{ id: 'spielmodus', label: 'Spielmodus', value: WORLD_MODE_NAMES[worldMode], hint: 'Friedlich: Die Klötzchen-Wesen hüpfen nur herum. Überleben: Im Dunkeln schubsen sie und kosten Mut; Licht hält sie fern. Verloren geht nie etwas. Zusammen teilt ihr die Funde, und ein Highfive macht beiden Mut.', disabled: ballotKey !== null, onSelect: () => void askMode(), attrs: { 'data-action': 'spielmodus' } }]
       : []),
     ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund im Raum tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
     ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),

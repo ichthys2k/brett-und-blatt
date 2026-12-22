@@ -1,4 +1,4 @@
-import { isValidMobHit, isValidMobList, type MobNetEvent } from './mobs';
+import { isValidMobHandover, isValidMobHit, isValidMobList, type MobNetEvent } from './mobs';
 import {
   CHUNK_SIZE,
   STREAMING_VOXEL_WORLD_BOUNDS,
@@ -224,6 +224,8 @@ export function isValidKloetzchenEvent(
   }
   // Treffer auf ein Wesen (Etappe 2): nur die Form; die Führung prüft Modus, Abstand und Takt.
   if (ev.type === 'mobtreffer') return isValidMobHit(ev);
+  // Übergabe an eine neue Führung (Etappe 3): kommt nie von der Führung selbst; wann sie zählt, entscheidet die Bühne.
+  if (ev.type === 'mobstand') return senderId !== hostMemberId && isValidMobHandover(ev);
 
   // Tiere (3.G): Wunsch und Lage prüfen nur die Form; den Stand schickt nur die Raumleitung.
   if (ev.type === 'tier') return isValidTierEvent(ev, senderId);
@@ -342,6 +344,7 @@ export function applyKloetzchenEvent(
     case 'tierlage':
     case 'mobs':
     case 'mobtreffer':
+    case 'mobstand':
       return doc;
     case 'tiere': {
       // Neuer Stand der Raumleitung übernimmt die Tiere ganz (sie hat entschieden).

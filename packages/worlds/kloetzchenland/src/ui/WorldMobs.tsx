@@ -3,7 +3,7 @@ import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, mobPartPose, type MobNight, type MobPartPose } from '../mobs';
+import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
 import { ARROW_MAX, type Arrow } from '../pfeile';
 
 /*
@@ -31,10 +31,12 @@ export interface MobLink {
   authority: () => boolean;
   /** Lagen der anderen in der Welt. */
   others: () => readonly Vec3[];
+  /** Übergabe der vorigen Führung, bis die Wesen-Welt steht. */
+  handover: unknown;
   /** Überlebensmodus: Helligkeit und eigene Pfeile; `null` = alle friedlich. */
   night: (MobNight & { tick: (dt: number) => void; arrows: readonly Arrow[] }) | null;
 }
-export const createMobLink = (): MobLink => ({ world: null, authority: () => true, others: () => [], night: null });
+export const createMobLink = (): MobLink => ({ world: null, authority: () => true, others: () => [], handover: null, night: null });
 
 export function WorldMobs({
   gridRef,
@@ -79,13 +81,28 @@ export function WorldMobs({
   useFrame(({ scene }, dt) => {
     const grid = gridRef.current;
     if (!grid) return;
-    if (!link.world || link.world.grid !== grid) link.world = new MobWorld(grid, { limit, home });
+    if (!link.world || link.world.grid !== grid) {
+      // Gleiche Welt, nur neu aufgebaut (Schnappschuss): die Wesen ziehen mit.
+      const old = link.world?.grid.seed === grid.seed ? link.world.pack() : null;
+      link.world = new MobWorld(grid, { limit, home });
+      if (old) link.world.adopt(old);
+    }
+    if (link.handover) {
+      link.world.adopt(link.handover);
+      link.handover = null;
+    }
     const own = playerPoseRef.current.pos;
     link.night?.tick(dt);
     link.world.step(dt, [own, ...link.others()], link.authority(), link.night);
     const far = scene.fog && 'far' in scene.fog ? (scene.fog.far as number) + 2 : Infinity;
     let n = 0;
-    for (const mob of link.world.mobs.values()) {
+    // Die Führung hat vielleicht ein stärkeres Gerät: gezeichnet werden nur so viele, wie dieses hier darf, die nächsten zuerst.
+    let shown: Iterable<Mob> = link.world.mobs.values();
+    if (link.world.mobs.size > limit) {
+      const d = (m: Mob) => Math.hypot(m.agent.pos[0] - own[0], m.agent.pos[2] - own[2]);
+      shown = link.world.list().sort((a, b) => d(a) - d(b)).slice(0, limit);
+    }
+    for (const mob of shown) {
       const def = MOBS[mob.kind]!;
       const [x, y, z] = mob.agent.pos;
       if (Math.hypot(x - own[0], z - own[2]) > far || n + def.parts.length > MAX_PARTS) continue;

@@ -3,7 +3,7 @@ import {
   BOW_COOLDOWN, BOW_DRAW, BOW_MIN, FOOD, SPIN_COOLDOWN, SPIN_HOLD, SPIN_PUSH, STRIKE_CONE, arrowPower, arrowSpeed, bestShield, bestStriker, isFood, shieldBlocks, strikeStats, type Held,
 } from './ausruestung';
 import { MOBS, MOB_BUMP_REACH, type Mob } from './mobs';
-import { bumpVitals, eatVitals, stepVitals, wakeVitals, type Vitals } from './mut';
+import { HIGHFIVE_PAUSE, bumpVitals, cheerVitals, eatVitals, stepVitals, wakeVitals, type Vitals } from './mut';
 import { Arrows, aimArrow, mobCenter } from './pfeile';
 import { gearParts, isGearKey, type GearKey, type WearKey } from './werkzeug';
 
@@ -36,6 +36,8 @@ export interface NightInput {
   nearFire: boolean;
   /** Sitzen, Reiten, offenes Fenster: nicht angreifbar und keine Schläge. */
   resting: boolean;
+  /** Noch jemand in der Welt: dann bekommen alle in der Nähe den Fund (Etappe 3). */
+  together?: boolean;
 }
 
 export interface MobStrike {
@@ -67,6 +69,8 @@ export interface NightResult {
 
 /** Wer in den letzten Sekunden getroffen hat, bekommt den Fund. */
 const CREDIT = 6;
+/** Gemeinsame Beute: So nah am aufgelösten Wesen bekommt jede Person denselben Fund, auch ohne eigenen Treffer (Blöcke). */
+export const SHARE_RADIUS = 10;
 
 export function dropsOfMob(kind: number): NightResult['drops'] {
   const id = MOBS[kind]?.id;
@@ -85,6 +89,7 @@ export class NightRun {
   private charge = 0;
   private spun = false;
   private clock = 0;
+  private cheeredAt = -Infinity;
   private readonly credit = new Map<number, number>();
   private readonly paid = new Set<number>();
 
@@ -142,7 +147,7 @@ export class NightRun {
 
     for (const h of this.arrows.step(dt, input.mobs, input.solid)) this.land(out, h.nr, h.power, h.dir, 0.8);
     this.bumps(input, out);
-    this.collect(input.mobs, out);
+    this.collect(input, out);
     this.vitals = stepVitals(this.vitals, dt, input.nearFire);
     return out;
   }
@@ -253,12 +258,24 @@ export class NightRun {
     }
   }
 
-  private collect(mobs: readonly Mob[], out: NightResult): void {
-    for (const m of mobs) {
+  /** Ein Highfive macht Mut (beide haben zugestimmt; jede Seite rechnet nur für sich). `true`, wenn er gestiegen ist. */
+  cheer(): boolean {
+    if (this.clock - this.cheeredAt < HIGHFIVE_PAUSE) return false;
+    const next = cheerVitals(this.vitals);
+    if (!next) return false;
+    this.vitals = next;
+    this.cheeredAt = this.clock;
+    return true;
+  }
+
+  private collect(input: NightInput, out: NightResult): void {
+    for (const m of input.mobs) {
       if (m.gone <= 0 || this.paid.has(m.nr)) continue;
       this.paid.add(m.nr);
       const at = this.credit.get(m.nr);
-      if (at !== undefined && this.clock - at <= CREDIT) out.drops.push(...dropsOfMob(m.kind));
+      const p = m.agent.pos;
+      const near = input.together === true && Math.hypot(p[0] - input.feet[0], p[2] - input.feet[2]) <= SHARE_RADIUS && Math.abs(p[1] - input.feet[1]) <= SHARE_RADIUS;
+      if (near || (at !== undefined && this.clock - at <= CREDIT)) out.drops.push(...dropsOfMob(m.kind));
       this.credit.delete(m.nr);
     }
     if (this.paid.size > 200) this.paid.clear();

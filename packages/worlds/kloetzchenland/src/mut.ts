@@ -58,6 +58,13 @@ export const wakeVitals = (v: Vitals): Vitals => ({ ...freshVitals(), satt: Math
 /** Essen; `null`, wenn man schon satt ist (nichts wird verschwendet). */
 export const eatVitals = (v: Vitals, food: number): Vitals | null => (v.satt >= SATT_MAX || !(food > 0) ? null : { ...v, satt: Math.min(SATT_MAX, v.satt + food), hungerZeit: 0 });
 
+/** Highfive im Überlebensmodus (Etappe 3): so viel Mut bekommt jede der beiden Personen, höchstens einmal je Zeitspanne (Sekunden). */
+export const MUT_HIGHFIVE = 3;
+export const HIGHFIVE_PAUSE = 30;
+
+/** Aufgemuntert; `null`, wenn der Mut schon voll ist. Jedes Gerät rechnet nur für die eigene Person. */
+export const cheerVitals = (v: Vitals): Vitals | null => (v.mut >= MUT_MAX ? null : { ...v, mut: Math.min(MUT_MAX, v.mut + MUT_HIGHFIVE) });
+
 export const VITALS_KEY = 'brett-und-blatt:kloetzchenland:mut';
 
 export function parseVitals(raw: string | null | undefined): Vitals {

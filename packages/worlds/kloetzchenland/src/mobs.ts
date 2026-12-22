@@ -110,7 +110,7 @@ const MAX_NODES = 220;
 /** So oft schickt die Raumleitung den Stand (Millisekunden, vier je Sekunde). */
 export const MOB_SYNC_MS = 250;
 /** Ohne neuen Stand räumen Gäste nach so vielen Sekunden auf. */
-const MIRROR_TIMEOUT = 8;
+const MIRROR_TIMEOUT = 20;
 
 /** Überlebensmodus: so weit bemerkt ein Wesen jemanden (Blöcke). */
 export const MOB_HUNT_RANGE = 14;
@@ -123,8 +123,20 @@ export const MOB_BUMP = 0.4;
 export const MOB_REST = 1.6;
 /** So lange dauert das Zerfallen. */
 export const MOB_CRUMBLE = 0.6;
-/** Nachts höchstens so viele je Person. */
-const PER_PLAYER_NIGHT = 5;
+/** Nachts um eine einzelne Person höchstens so viele; für jede weitere in der Nähe kommen einige dazu (Etappe 3). */
+export const MOB_NIGHT_ALONE = 5;
+export const MOB_NIGHT_MORE = 3;
+/** So nah gilt jemand als dabei (Blöcke). */
+export const MOB_COMPANY_RADIUS = 24;
+
+/** Wie viele Wesen nachts um `q` herum sein dürfen: wächst mit der Gruppe, nie über das Budget des rechnenden Geräts. */
+export function nightQuota(players: readonly Vec3[], q: Vec3, limit: number): number {
+  const near = players.filter((p) => flat(p, q) <= MOB_COMPANY_RADIUS).length;
+  return Math.min(limit, MOB_NIGHT_ALONE + MOB_NIGHT_MORE * Math.max(0, near - 1));
+}
+
+/** Nach einem Wechsel der Führung bleiben Wesen so lange (Sekunden), bis Lagen und Chunks beim neuen Gerät da sind. */
+export const MOB_GRACE = 15;
 
 /** Was die Wesen im Überlebensmodus wissen müssen; fehlt es, sind sie friedlich. */
 export interface MobNight {
@@ -152,27 +164,46 @@ export interface Mob {
   bump: number;
   rest: number;
   gone: number;
+  /** Gerade übernommen: verschwindet noch nicht, auch wenn das Gebiet hier erst lädt (Sekunden). */
+  grace: number;
   /** Rutscht nach einem Treffer noch so weit in diese Richtung. */
   slide: { x: number; z: number; left: number } | null;
 }
 
-/** Zustand im Netz: 1 geht, 2 jagt, 4 zerfällt, 8 getroffen, 16 holt aus, 32 schubst. Ältere Stände lesen nur Bit 0. */
-const stateOf = (m: Mob): number => (m.moving ? 1 : 0) | (m.hunting ? 2 : 0) | (m.gone > 0 ? 4 : 0) | (m.flash > 0 ? 8 : 0) | (m.wind > 0 ? 16 : 0) | (m.bump > 0 ? 32 : 0);
-const newMob = (nr: number, kind: number, agent: NavAgent, t: number): Mob => ({ nr, kind, agent, moving: false, t, goal: null, courage: MOBS[kind]!.courage, hunting: false, flash: 0, wind: 0, bump: 0, rest: 0, gone: 0, slide: null });
+/** Ab diesem Bit steht der übrige Mut in Zehnteln, damit ein Wechsel der Führung niemandes Mühe verliert (0 = unbekannt). */
+const COURAGE_SHIFT = 6;
+const courageOf = (state: number, kind: number): number => {
+  const tenths = state >> COURAGE_SHIFT;
+  return tenths > 0 ? Math.min(MOBS[kind]!.courage, tenths / 10) : MOBS[kind]!.courage;
+};
+/** Zustand im Netz: 1 geht, 2 jagt, 4 zerfällt, 8 getroffen, 16 holt aus, 32 schubst, darüber der Mut. Ältere Stände lesen nur ihre Bits. */
+const stateOf = (m: Mob): number => (Math.max(0, Math.ceil(m.courage * 10)) << COURAGE_SHIFT) | (m.moving ? 1 : 0) | (m.hunting ? 2 : 0) | (m.gone > 0 ? 4 : 0) | (m.flash > 0 ? 8 : 0) | (m.wind > 0 ? 16 : 0) | (m.bump > 0 ? 32 : 0);
+const newMob = (nr: number, kind: number, agent: NavAgent, t: number): Mob => ({ nr, kind, agent, moving: false, t, goal: null, courage: MOBS[kind]!.courage, hunting: false, flash: 0, wind: 0, bump: 0, rest: 0, gone: 0, grace: 0, slide: null });
 
 /** Ein Wesen im Netz: Nummer, Art, Lage und Blick in Hundertsteln, Zustand (`stateOf`). */
 export type MobTuple = readonly [nr: number, kind: number, x: number, y: number, z: number, yaw: number, state: number];
 export type MobNetEvent =
   | { type: 'mobs'; l: MobTuple[]; by: string }
   /** Treffer eines Gasts an die Führung der Welt (Etappe 2): Nummer, Kraft in Zehnteln, Richtung in Hundertsteln, Schub in Zehnteln. */
-  | { type: 'mobtreffer'; n: number; k: number; x: number; z: number; s: number; by: string };
+  | { type: 'mobtreffer'; n: number; k: number; x: number; z: number; s: number; by: string }
+  /** Übergabe (Etappe 3): Wer die Führung abgibt, schickt der neuen Führung den letzten Stand und die Tageszeit (Zehntausendstel). */
+  | { type: 'mobstand'; l: MobTuple[]; p?: number; by: string };
+
+/** So lange wartet eine neue Führung ohne eigenen Stand auf die Übergabe (Millisekunden) und schickt solange keinen leeren. */
+export const MOB_HANDOVER_MS = 2500;
+
+export const isValidMobHandover = (ev: Record<string, unknown>): boolean =>
+  isValidMobList(ev.l) && (ev.p === undefined || (Number.isInteger(ev.p) && (ev.p as number) >= 0 && (ev.p as number) < 10_000));
 
 /** Mehr Kraft, Schub und Abstand glaubt die Führung niemandem. */
 export const MOB_HIT_MAX_POWER = 90;
 export const MOB_HIT_MAX_PUSH = 40;
 export const MOB_HIT_MAX_DISTANCE = 40;
+/** Weiter weg als das trifft nur noch ein Pfeil, und der hat höchstens diese Kraft (Zehntel). */
+export const MOB_HIT_NEAR = 9;
+export const MOB_HIT_FAR_POWER = 60;
 
-export function isValidMobHit(ev: Record<string, unknown>): boolean {
+export function isValidMobHit(ev: { n?: unknown; k?: unknown; x?: unknown; z?: unknown; s?: unknown }): boolean {
   const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
   return int(ev.n, 1, 1_000_000_000) && int(ev.k, 0, MOB_HIT_MAX_POWER) && int(ev.x, -100, 100) && int(ev.z, -100, 100) && int(ev.s, 0, MOB_HIT_MAX_PUSH);
 }
@@ -221,6 +252,7 @@ export class MobWorld {
   private sinceSpawn = 0;
   private sinceForget = 0;
   private sinceNews = 0;
+  private mirrored = false;
 
   constructor(
     readonly grid: VoxelWorldGrid,
@@ -248,8 +280,17 @@ export class MobWorld {
   /** Ein Bild weiter. `authority`: dieses Gerät rechnet; sonst gleiten alle zu den gemeldeten Lagen. */
   step(dtRaw: number, players: readonly Vec3[], authority: boolean, night: MobNight | null = null): void {
     const dt = Number.isFinite(dtRaw) ? Math.min(0.1, Math.max(0, dtRaw)) : 0;
-    if (authority) this.stepHost(dt, players, night);
-    else this.stepMirror(dt);
+    if (!authority) {
+      this.mirrored = true;
+      this.stepMirror(dt);
+      return;
+    }
+    if (this.mirrored) {
+      // Führung gerade übernommen: genau mit den gemeldeten Lagen weiter.
+      this.mirrored = false;
+      for (const mob of this.mobs.values()) mob.grace = MOB_GRACE;
+    }
+    this.stepHost(dt, players, night);
   }
 
   private stepHost(dt: number, players: readonly Vec3[], night: MobNight | null): void {
@@ -261,7 +302,7 @@ export class MobWorld {
       for (const nav of this.navs.values()) nav.forget();
     }
     this.sinceSpawn += dt;
-    if (this.sinceSpawn >= SPAWN_INTERVAL) {
+    if (this.sinceSpawn >= SPAWN_INTERVAL / (night ? Math.min(3, Math.max(1, players.length)) : 1)) {
       this.sinceSpawn = 0;
       if (night) this.spawnDark(players, night);
       else this.spawnNear(players);
@@ -282,7 +323,14 @@ export class MobWorld {
       this.cool(mob, dt);
       if (mob.slide) this.slideStep(mob, nav, dt);
       const [cx, cy, cz] = nav.cellOf(agent.pos);
-      if (players.every((q) => flat(q, agent.pos) > MOB_DESPAWN) || !nav.loadedAt(cx, cy, cz)) {
+      const loaded = nav.loadedAt(cx, cy, cz);
+      if (mob.grace > 0) {
+        mob.grace -= dt;
+        if (!loaded) {
+          mob.moving = false;
+          continue;
+        }
+      } else if (players.every((q) => flat(q, agent.pos) > MOB_DESPAWN) || !loaded) {
         this.mobs.delete(mob.nr);
         continue;
       }
@@ -417,11 +465,43 @@ export class MobWorld {
     return true;
   }
 
+  /**
+   * Treffer eines Gasts (`mobtreffer`): Die Führung rechnet nur, was in Form ist und aus glaubhafter Nähe kommt; auf weite
+   * Strecken reicht nur ein Pfeil. Er ändert ausschließlich dieses Wesen, nie Mut oder Beutel einer Person.
+   */
+  hitFrom(ev: { n: number; k: number; x: number; z: number; s: number }, from: Vec3): boolean {
+    const mob = this.mobs.get(ev.n);
+    if (!mob || !isValidMobHit(ev)) return false;
+    const d = flat(from, mob.agent.pos);
+    if (d > MOB_HIT_MAX_DISTANCE || (d > MOB_HIT_NEAR && ev.k > MOB_HIT_FAR_POWER)) return false;
+    return this.hit(ev.n, ev.k / 10, [ev.x / 100, ev.z / 100], ev.s / 10);
+  }
+
+  /** Übergabe der vorigen Führung: fehlende Wesen mit Lage und Mut übernehmen; eigene bleiben. */
+  adopt(list: unknown): boolean {
+    if (!isValidMobList(list)) return false;
+    for (const t of list) {
+      if (!MOBS[t[1]] || this.mobs.has(t[0]) || (t[6] & 4) !== 0) continue;
+      const mob = this.fromTuple(t);
+      mob.grace = MOB_GRACE;
+      mob.moving = false;
+    }
+    return true;
+  }
+
+  private fromTuple([nr, kind, x, y, z, yaw, state]: MobTuple): Mob {
+    const mob = newMob(nr, kind, createNavAgent(String(nr), [x / 100, y / 100, z / 100]), hashUnit(nr, 7) * 10);
+    mob.agent.yaw = yaw / 100;
+    mob.courage = courageOf(state, kind);
+    this.mobs.set(nr, mob);
+    return mob;
+  }
+
   /** Überlebensmodus: Gruppen entstehen nur, wo es dunkel genug ist – unter freiem Himmel oder in der Höhle um eine Person. */
   private spawnDark(players: readonly Vec3[], night: MobNight): void {
     if (players.length === 0 || this.mobs.size >= this.options.limit) return;
     const q = players[Math.min(players.length - 1, Math.floor(this.rand() * players.length))]!;
-    if (this.list().filter((m) => flat(m.agent.pos, q) < MOB_SPAWN_MAX + 4).length >= PER_PLAYER_NIGHT) return;
+    if (this.list().filter((m) => flat(m.agent.pos, q) < MOB_SPAWN_MAX + 4).length >= nightQuota(players, q, this.options.limit)) return;
     const cave = this.rand() < 0.5;
     const a = this.rand() * Math.PI * 2;
     const r = MOB_SPAWN_MIN + this.rand() * ((cave ? MOB_SPAWN_MIN + 8 : MOB_SPAWN_MAX) - MOB_SPAWN_MIN);
@@ -436,7 +516,8 @@ export class MobWorld {
       const sx = x + Math.floor(this.rand() * 5) - 2;
       const sz = z + Math.floor(this.rand() * 5) - 2;
       const pos = cave ? this.caveGround(def, sx, sz, q) : this.freeGround(def, sx, sz, players);
-      if (pos && night.light(sx, Math.round(pos[1]), sz) <= def.maxLight) this.add(kind, pos);
+      // Auch in der Höhle entsteht nichts direkt neben jemand anderem aus der Gruppe.
+      if (pos && players.every((o) => flat(o, pos) >= MOB_SPAWN_MIN - 3 || Math.abs(o[1] - pos[1]) > 8) && night.light(sx, Math.round(pos[1]), sz) <= def.maxLight) this.add(kind, pos);
     }
   }
 
@@ -507,6 +588,7 @@ export class MobWorld {
   }
 
   add(kind: number, pos: Vec3): Mob {
+    while (this.mobs.has(this.nextNr)) this.nextNr += 1;
     const nr = this.nextNr;
     this.nextNr += 1;
     const agent = createNavAgent(String(nr), pos, 'wander');
@@ -528,16 +610,15 @@ export class MobWorld {
     if (!isValidMobList(list)) return false;
     this.sinceNews = 0;
     const live = new Set<number>();
-    for (const [nr, kind, x, y, z, yaw, state] of list) {
+    for (const t of list) {
+      const [nr, kind, x, y, z, yaw, state] = t;
       if (!MOBS[kind]) continue;
       live.add(nr);
       const pos: Vec3 = [x / 100, y / 100, z / 100];
       let mob = this.mobs.get(nr);
-      if (!mob || mob.kind !== kind) {
-        mob = newMob(nr, kind, createNavAgent(String(nr), pos), hashUnit(nr, 7) * 10);
-        mob.agent.yaw = yaw / 100;
-        this.mobs.set(nr, mob);
-      } else if (flat(mob.agent.pos, pos) > 6) mob.agent.pos = pos;
+      if (!mob || mob.kind !== kind) mob = this.fromTuple(t);
+      else if (flat(mob.agent.pos, pos) > 6) mob.agent.pos = pos;
+      mob.courage = courageOf(state, kind);
       mob.goal = { pos, yaw: yaw / 100 };
       mob.moving = (state & 1) === 1;
       mob.hunting = (state & 2) !== 0;

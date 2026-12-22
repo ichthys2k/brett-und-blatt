@@ -108,7 +108,7 @@ describe('Wesen: Welt', () => {
     expect([...guest.mobs.keys()].filter((n) => numbers.includes(n)).length).toBe(numbers.length);
     // Ohne Nachricht räumt ein Gast auf, statt Wesen einfrieren zu lassen.
     guest.receive(host.pack());
-    for (let i = 0; i < 200; i += 1) guest.step(0.05, [at], false);
+    for (let i = 0; i < 450; i += 1) guest.step(0.05, [at], false);
     expect(guest.mobs.size).toBe(0);
   });
 
