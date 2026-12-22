@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl8-06-merkkaesten","name":"Französisch Klasse 8 – Indirekte Rede, Vorschläge, Register (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-06:mk-aussage	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Eine Aussage gibt man mit „il dit {{c1::que::welches Bindewort?}}“ weiter.	Aussagen weitergeben	Il dit que le film commence.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:mk-frage	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Eine Ja-Nein-Frage wird nach „il demande“ mit {{c1::si::französisches Wort für „ob“}} angeschlossen; est-ce que entfällt dabei.	Fragen weitergeben	Il demande si tu as faim.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:mk-sil	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Vor il und ils verkürzt sich si zu {{c1::s’}}, vor elle bleibt es unverändert.	si vor Pronomen	Je demande s’ils sont là, et si elle vient.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:mk-pronom	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Sagt Nina „Je pars“, so berichtet man: Nina dit qu’{{c1::elle}} part.	Pronomen anpassen	Auch mon, ma, mes werden angepasst.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:mk-vorschlag	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Höflich vorschlagen: On {{c1::pourrait::von pouvoir}} jouer. Höflich raten: Il {{c2::faudrait::von falloir}} partir.	Vorsichtige Wendungen	Nach beiden Wendungen steht der Infinitiv.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:mk-personne	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	„Ich kenne niemanden“ heißt: Je {{c1::ne}} connais {{c2::personne}}.	Niemand als Objekt	Das Wort pas entfällt dabei.			fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:mk-nonplus	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Stimmt man einer verneinten Aussage zu, sagt man: Moi {{c1::non plus}}.	Zustimmen bei Verneinung	Je n’ai pas faim. – Moi non plus.			fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-06:mk-oral	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Gesprochen fällt oft das {{c1::ne}} weg, und aus „tu as“ wird {{c2::t’as}}.	Locker gesprochen	In förmlichen Texten schreibt man die vollen Formen.			fach::franzoesisch klasse::8 niveau::e tippen::akzente

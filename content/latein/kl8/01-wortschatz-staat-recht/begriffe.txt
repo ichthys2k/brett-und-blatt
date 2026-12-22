@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl8-01-begriffe","name":"Latein Klasse 8 – Staat und Recht (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-01:b-annuitaet	Brett & Blatt::Latein::Staat und Recht	Annuität	Grundsatz, nach dem ein römisches Amt nur zwölf Monate lang ausgeübt wurde.	Jahr<br>Amt<br>Dauer<br>Wahl<br>Zeit	Das Wort kommt von annus		Jährlichkeit	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-kollegialitaet	Brett & Blatt::Latein::Staat und Recht	Kollegialität	Grundsatz, dass jedes Amt mit mindestens zwei gleichberechtigten Personen besetzt war.	zwei<br>Amt<br>gemeinsam<br>Veto<br>teilen	So konnte einer den anderen bremsen			fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-veto	Brett & Blatt::Latein::Staat und Recht	Veto	Einspruch, mit dem ein Beschluss oder eine Amtshandlung gestoppt werden konnte.	verbieten<br>Tribun<br>stoppen<br>Nein<br>Einspruch	Lateinisch für „ich verbiete“		Vetorecht	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-cursus-honorum	Brett & Blatt::Latein::Staat und Recht	cursus honorum	Feste Reihenfolge, in der ein Römer nacheinander die staatlichen Ämter durchlief.	Ämter<br>Laufbahn<br>Reihenfolge<br>Ehre<br>Karriere	Wörtlich „Lauf der Ehren“		Ämterlaufbahn	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-quaestor	Brett & Blatt::Latein::Staat und Recht	Quästor	Beamter der Republik, der vor allem für die Staatskasse zuständig war.	Geld<br>Kasse<br>Finanzen<br>Amt<br>erste Stufe	Mit diesem Amt begann die Laufbahn meist		Quaestor	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-praetor	Brett & Blatt::Latein::Staat und Recht	Prätor	Hoher Beamter der Republik, der vor allem die Rechtsprechung leitete.	Gericht<br>Richter<br>Recht<br>Konsul<br>Amt	Im Rang direkt unter den Konsuln		Praetor	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-aedil	Brett & Blatt::Latein::Staat und Recht	Ädil	Beamter, der für Märkte, Straßen, Gebäude und öffentliche Spiele sorgte.	Spiele<br>Markt<br>Straßen<br>Aufsicht<br>Tempel	Sein Name hängt mit dem lateinischen Wort für Haus oder Tempel zusammen		Aedil	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-censor	Brett & Blatt::Latein::Staat und Recht	Zensor	Beamter, der die Bürger und ihr Vermögen erfasste und die Senatsliste prüfte.	Zählung<br>Vermögen<br>Sitten<br>Liste<br>Amt	Er wurde nur alle paar Jahre gewählt		Censor	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-liktor	Brett & Blatt::Latein::Staat und Recht	Liktor	Amtsdiener, der hohen Beamten voranschritt und für sie Platz schaffte.	Rutenbündel<br>Diener<br>Konsul<br>Beil<br>Begleiter	Er trug die Fasces		Lictor	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-senatus-consultum	Brett & Blatt::Latein::Staat und Recht	senatus consultum	Gutachten des höchsten römischen Ratsgremiums, das die Beamten in der Regel befolgten.	Beschluss<br>Senat<br>Rat<br>Konsul<br>Gesetz	Formal nur ein Rat, praktisch sehr gewichtig		Senatsbeschluss	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-zwoelftafel	Brett & Blatt::Latein::Staat und Recht	Zwölftafelgesetz	Die älteste schriftliche Sammlung römischen Rechts, auf dem Forum öffentlich aufgestellt.	Tafeln<br>Gesetz<br>Recht<br>schriftlich<br>zwölf	Entstanden um die Mitte des 5. Jahrhunderts v. Chr.		Zwölftafelgesetze<br>Zwölf Tafeln	fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-homo-novus	Brett & Blatt::Latein::Staat und Recht	homo novus	Jemand, der als Erster seiner Familie das Konsulat erreichte.	neu<br>Konsul<br>Familie<br>erster<br>Cicero	Wörtlich „neuer Mensch“; Cicero war so einer			fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:b-fasces	Brett & Blatt::Latein::Staat und Recht	Fasces	Rutenbündel, das Amtsdiener den höchsten Beamten als Zeichen ihrer Macht vorantrugen.	Bündel<br>Ruten<br>Beil<br>Liktoren<br>Zeichen	Oft steckte außerhalb der Stadt ein Beil darin		Rutenbündel	fach::latein klasse::8 niveau::e

@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl8-05-begriffe","name":"Französisch Klasse 8 – Vergleichen, Adverbien, Begründen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-05:b-komparativ	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Komparativ	Die Stufe, mit der man ausdrückt, dass etwas in höherem oder geringerem Maß zutrifft als bei etwas anderem.	größer<br>als<br>mehr<br>vergleichen<br>steigern	Im Französischen steht dabei meist plus oder moins		Vergleichsform<br>erste Steigerungsstufe	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-superlativ	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Superlativ	Die höchste Stufe: Etwas übertrifft alle anderen einer Gruppe.	am meisten<br>größte<br>beste<br>Steigerung<br>Gruppe	Im Französischen steht ein Artikel vor plus		Höchststufe	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-steigerung	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Steigerung	Das Verändern eines Eigenschaftsworts, um Unterschiede im Maß auszudrücken.	größer<br>am größten<br>Adjektiv<br>mehr<br>Vergleich	Groß, größer, am größten		Komparation	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-adverb	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Adverb	Wort, das ein Verb, eine Eigenschaft oder einen ganzen Satz näher bestimmt und sich nicht verändert.	Verb<br>schnell<br>-ment<br>wie<br>unveränderlich	Viele enden im Französischen auf -ment		Umstandswort	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-konnektor	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Konnektor	Wort oder Wendung, die Sätze oder Satzteile verknüpft und ihren Zusammenhang zeigt.	verbinden<br>Satz<br>weil<br>aber<br>also	donc und par contre gehören dazu		Verknüpfungswort<br>Verbindungswort	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-nebensatz	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Nebensatz	Teil eines Gefüges, der nicht allein stehen kann und von einem anderen Teil abhängt.	Hauptsatz<br>weil<br>abhängig<br>Komma<br>wenn	Er beginnt oft mit quand oder parce que		Gliedsatz	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-hauptsatz	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Hauptsatz	Teil eines Gefüges, der für sich allein stehen und verstanden werden kann.	Nebensatz<br>allein<br>Subjekt<br>Verb<br>selbstständig	Von ihm können andere Teile abhängen			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-begruendung	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Begründung	Die Antwort auf die Frage „Warum?“.	weil<br>Grund<br>Ursache<br>warum<br>parce que	Sie steht oft nach parce que		Grund	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-folge	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Folge	Das, was sich aus einer Ursache ergibt.	also<br>deshalb<br>Ergebnis<br>Ursache<br>donc	donc leitet sie ein		Konsequenz<br>Auswirkung	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-gegensatz	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Gegensatz	Verhältnis zweier Aussagen, die einander entgegenstehen.	aber<br>dagegen<br>anders<br>Kontrast<br>jedoch	Im Französischen hilft par contre		Kontrast	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-05:b-zweck	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Zweck	Das Ziel, das man mit einer Handlung erreichen will.	Ziel<br>um zu<br>Absicht<br>pour<br>damit	pour mit Grundform drückt ihn aus		Ziel<br>Absicht	fach::franzoesisch klasse::8 niveau::e

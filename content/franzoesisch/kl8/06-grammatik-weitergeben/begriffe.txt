@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl8-06-begriffe","name":"Französisch Klasse 8 – Indirekte Rede, Vorschläge, Register (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-06:b-indirekte-rede	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	indirekte Rede	Form, in der man mit „il dit que“ berichtet, was jemand geäußert hat.	sagen<br>berichten<br>que<br>weitergeben	Keine Anführungszeichen nötig			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-direkte-rede	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	direkte Rede	Wortlaut einer Äußerung, genau so wiedergegeben und in Anführungszeichen gesetzt.	Zitat<br>Anführungszeichen<br>wörtlich<br>sagen	Meist steht ein Doppelpunkt davor		wörtliche Rede	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-indirekte-frage	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	indirekte Frage	Nebensatz nach „il demande“ oder „il veut savoir“, der berichtet, was jemand wissen möchte.	si<br>ob<br>demander<br>wissen	Am Ende steht ein Punkt			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-satzfrage	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Entscheidungsfrage	Worauf man nur mit Ja oder Nein antworten muss.	ja<br>nein<br>si<br>ob	Ohne Fragewort wie wo oder wann		Ja-Nein-Frage<br>Satzfrage	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-redeverb	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Redeverb	Tätigkeitswort wie dire oder demander, das eine Äußerung ankündigt.	dire<br>sagen<br>sprechen<br>Verb	Es steht vor que oder si		Verb des Sagens	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-personenwechsel	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Personenwechsel	Anpassung, bei der beim Berichten aus „ich“ zum Beispiel „er“ wird.	je<br>il<br>Pronomen<br>ändern	Auch mon wird davon erfasst		Pronomenwechsel<br>Perspektivwechsel	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-vorschlag	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Vorschlag	Äußerung mit „on pourrait“, die eine Idee anbietet, ohne etwas zu verlangen.	Idee<br>Kino<br>pourrait<br>anbieten	Man kann ihn annehmen oder ablehnen			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-register	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Sprachregister	Ebene des Ausdrucks, etwa locker oder förmlich, je nach Gegenüber.	förmlich<br>locker<br>Stil<br>Sprache	Französisch spricht man von „registre“		Register<br>Stilebene	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-06:b-code-oral	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	code oral	Französische Bezeichnung für die Besonderheiten des gesprochenen Französisch.	sprechen<br>t’as<br>mündlich<br>Umgangssprache	Gegenstück zum code écrit			fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-06:b-zustimmung	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Zustimmung	Reaktion wie „moi aussi“ oder „moi non plus“, mit der man sich einer Meinung anschließt.	aussi<br>einverstanden<br>ja<br>Meinung	Das Gegenteil ist die Ablehnung			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-06:b-standardsprache	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Standardsprache	Die allgemein anerkannte Form, die man in der Schule und in offiziellen Texten schreibt.	korrekt<br>Schule<br>förmlich<br>schreiben	„tu as“ gehört dazu, „t’as“ nicht		Standard<br>Hochsprache	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-06:b-infinitiv	Brett & Blatt::Französisch::Indirekte Rede, Vorschläge, Register	Infinitiv	Grundform eines Verbs, die etwa nach „on pourrait“ steht.	Grundform<br>Verb<br>-er<br>konjugieren	So steht es im Wörterbuch		Grundform	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e

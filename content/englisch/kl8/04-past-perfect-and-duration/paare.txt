@@ -7,18 +7,18 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"englisch-kl8-04-paare","name":"Englisch Klasse 8 – Past Perfect and Duration (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:kl8-04:p-all-morning	Brett & Blatt::Englisch::Past perfect and duration	den ganzen Morgen	all morning	fach::englisch klasse::8 niveau::m niveau::e
-bub:englisch:kl8-04:p-all-day	Brett & Blatt::Englisch::Past perfect and duration	den ganzen Tag	all day	fach::englisch klasse::8 niveau::m niveau::e
-bub:englisch:kl8-04:p-all-night	Brett & Blatt::Englisch::Past perfect and duration	die ganze Nacht	all night	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:p-all-morning	Brett & Blatt::Englisch::Past perfect and duration	den ganzen Morgen	all morning / the whole morning	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:p-all-day	Brett & Blatt::Englisch::Past perfect and duration	den ganzen Tag	all day / the whole day	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:p-all-night	Brett & Blatt::Englisch::Past perfect and duration	die ganze Nacht	all night / the whole night	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-for-hours	Brett & Blatt::Englisch::Past perfect and duration	seit Stunden (schon stundenlang)	for hours	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-for-ages	Brett & Blatt::Englisch::Past perfect and duration	seit Ewigkeiten	for ages	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-since-breakfast	Brett & Blatt::Englisch::Past perfect and duration	seit dem Frühstück	since breakfast	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-since-summer	Brett & Blatt::Englisch::Past perfect and duration	seit letztem Sommer	since last summer	fach::englisch klasse::8 niveau::m niveau::e
-bub:englisch:kl8-04:p-half-hour	Brett & Blatt::Englisch::Past perfect and duration	eine halbe Stunde lang	for half an hour	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:p-half-hour	Brett & Blatt::Englisch::Past perfect and duration	eine halbe Stunde lang	for half an hour / for a half hour	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-lately	Brett & Blatt::Englisch::Past perfect and duration	in letzter Zeit	lately / recently	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-how-long	Brett & Blatt::Englisch::Past perfect and duration	Wie lange? (Frage nach der Dauer)	How long?	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-by-then	Brett & Blatt::Englisch::Past perfect and duration	bis dahin (war es schon geschehen)	by then	fach::englisch klasse::8 niveau::m niveau::e
-bub:englisch:kl8-04:p-by-nine	Brett & Blatt::Englisch::Past perfect and duration	spätestens um neun Uhr	by nine o’clock	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-04:p-by-nine	Brett & Blatt::Englisch::Past perfect and duration	spätestens um neun Uhr	by nine o’clock / by nine / by 9 o’clock	fach::englisch klasse::8 niveau::m niveau::e
 bub:englisch:kl8-04:p-never-before	Brett & Blatt::Englisch::Past perfect and duration	noch nie zuvor	never before	fach::englisch klasse::8 niveau::g niveau::m niveau::e
 bub:englisch:kl8-04:p-first-time	Brett & Blatt::Englisch::Past perfect and duration	zum ersten Mal	for the first time	fach::englisch klasse::8 niveau::g niveau::m niveau::e
 bub:englisch:kl8-04:p-earlier-day	Brett & Blatt::Englisch::Past perfect and duration	am Tag davor	the day before / the previous day	fach::englisch klasse::8 niveau::m niveau::e

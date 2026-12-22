@@ -7,8 +7,8 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"englisch-kl8-07-paare","name":"Englisch Klasse 8 – Reported speech (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:kl8-07:p-today	Brett & Blatt::Englisch::Reported speech	direct „today“ → reported	that day	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
-bub:englisch:kl8-07:p-tonight	Brett & Blatt::Englisch::Reported speech	direct „tonight“ → reported	that night	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-today	Brett & Blatt::Englisch::Reported speech	direct „today“ → reported	that day / the same day	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-tonight	Brett & Blatt::Englisch::Reported speech	direct „tonight“ → reported	that night / that evening	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
 bub:englisch:kl8-07:p-tomorrow	Brett & Blatt::Englisch::Reported speech	direct „tomorrow“ → reported	the next day / the following day / the day after	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
 bub:englisch:kl8-07:p-yesterday	Brett & Blatt::Englisch::Reported speech	direct „yesterday“ → reported	the day before / the previous day	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
 bub:englisch:kl8-07:p-next-week	Brett & Blatt::Englisch::Reported speech	direct „next week“ → reported	the following week / the next week / the week after	fach::englisch klasse::8 niveau::m niveau::e tippen::genau

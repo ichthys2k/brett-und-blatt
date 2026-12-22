@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl8-01-paare","name":"Französisch Klasse 8 – Medien, Musik, Comics (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-01:p-portable	Brett & Blatt::Französisch::Medien, Musik, Comics	das Handy	le portable / le téléphone portable / le smartphone	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-ecran	Brett & Blatt::Französisch::Medien, Musik, Comics	der Bildschirm	l’écran	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-appli	Brett & Blatt::Französisch::Medien, Musik, Comics	die App	l’appli / l’application	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-mdp	Brett & Blatt::Französisch::Medien, Musik, Comics	das Passwort	le mot de passe	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-site	Brett & Blatt::Französisch::Medien, Musik, Comics	die Website	le site / le site Internet / le site internet / le site web	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-sms	Brett & Blatt::Französisch::Medien, Musik, Comics	die SMS	le SMS / le texto	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-reseau	Brett & Blatt::Französisch::Medien, Musik, Comics	das soziale Netzwerk	le réseau social	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-partager	Brett & Blatt::Französisch::Medien, Musik, Comics	(Inhalte mit anderen) teilen	partager	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-serie	Brett & Blatt::Französisch::Medien, Musik, Comics	die Fernsehserie	la série	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-dessin-anime	Brett & Blatt::Französisch::Medien, Musik, Comics	der Zeichentrickfilm	le dessin animé	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-realisateur	Brett & Blatt::Französisch::Medien, Musik, Comics	der Regisseur	le réalisateur	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-bulle	Brett & Blatt::Französisch::Medien, Musik, Comics	die Sprechblase	la bulle	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-pote	Brett & Blatt::Französisch::Medien, Musik, Comics	der Kumpel (umgangssprachlich)	le pote	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-bouquin	Brett & Blatt::Französisch::Medien, Musik, Comics	der Schmöker, das Buch (umgangssprachlich)	le bouquin	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-truc	Brett & Blatt::Französisch::Medien, Musik, Comics	das Dings, die Sache (umgangssprachlich)	le truc / le machin	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-01:p-boulot	Brett & Blatt::Französisch::Medien, Musik, Comics	der Job, die Arbeit (umgangssprachlich)	le boulot	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente

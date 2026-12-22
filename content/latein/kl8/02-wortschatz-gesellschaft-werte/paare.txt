@@ -1,0 +1,67 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl8-02-paare","name":"Latein Klasse 8 – Menschen und Werte (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-02:p-fides	Brett & Blatt::Latein::Menschen und Werte	die Treue, das Vertrauen	fides (fidei, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-pietas	Brett & Blatt::Latein::Menschen und Werte	das Pflichtgefühl gegenüber Göttern und Familie	pietas (pietatis, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-iustitia	Brett & Blatt::Latein::Menschen und Werte	die Gerechtigkeit	iustitia (iustitiae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-constantia	Brett & Blatt::Latein::Menschen und Werte	die Beständigkeit, die Standhaftigkeit	constantia (constantiae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-clementia	Brett & Blatt::Latein::Menschen und Werte	die Milde, die Nachsicht	clementia (clementiae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-modestia	Brett & Blatt::Latein::Menschen und Werte	die Bescheidenheit, das Maßhalten	modestia (modestiae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-superbia	Brett & Blatt::Latein::Menschen und Werte	der Hochmut (Nomen)	superbia (superbiae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-avaritia	Brett & Blatt::Latein::Menschen und Werte	die Habgier, der Geiz	avaritia (avaritiae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-luxuria	Brett & Blatt::Latein::Menschen und Werte	die Verschwendungssucht	luxuria (luxuriae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-invidia	Brett & Blatt::Latein::Menschen und Werte	der Neid	invidia (invidiae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-scelus	Brett & Blatt::Latein::Menschen und Werte	das Verbrechen (Wort mit s)	scelus (sceleris, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-facinus	Brett & Blatt::Latein::Menschen und Werte	die Tat, die Untat (Wort mit f)	facinus (facinoris, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-flagitium	Brett & Blatt::Latein::Menschen und Werte	die Schandtat (Wort mit fl)	flagitium (flagitii, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-vitium	Brett & Blatt::Latein::Menschen und Werte	der Fehler, das Laster	vitium (vitii, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-ingenium	Brett & Blatt::Latein::Menschen und Werte	die Begabung, der Charakter	ingenium (ingenii, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-natura	Brett & Blatt::Latein::Menschen und Werte	die Natur, das Wesen	natura (naturae, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-genus	Brett & Blatt::Latein::Menschen und Werte	die Art, die Abstammung (Neutrum)	genus (generis, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-gens	Brett & Blatt::Latein::Menschen und Werte	die Sippe, der Volksstamm (Femininum)	gens (gentis, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-parentes	Brett & Blatt::Latein::Menschen und Werte	die Eltern	parentes (parentum, m Pl.)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-uxor	Brett & Blatt::Latein::Menschen und Werte	die Ehefrau (nur für die Frau)	uxor (uxoris, f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-coniunx	Brett & Blatt::Latein::Menschen und Werte	der Gatte oder die Gattin (ein Wort für beide)	coniunx (coniugis, m/f)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-maiores	Brett & Blatt::Latein::Menschen und Werte	die Vorfahren	maiores (maiorum, m Pl.)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-adulescens	Brett & Blatt::Latein::Menschen und Werte	der Jugendliche, der junge Mann (Wort mit a)	adulescens (adulescentis, m)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-iuvenis	Brett & Blatt::Latein::Menschen und Werte	der junge Mann (Wort mit i)	iuvenis (iuvenis, m)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-senex	Brett & Blatt::Latein::Menschen und Werte	der alte Mann, der Greis	senex (senis, m)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-hospes	Brett & Blatt::Latein::Menschen und Werte	der Gast, der Gastgeber	hospes (hospitis, m)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-dives	Brett & Blatt::Latein::Menschen und Werte	reich	dives (divitis)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-pauper	Brett & Blatt::Latein::Menschen und Werte	arm	pauper (pauperis)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-inimicus	Brett & Blatt::Latein::Menschen und Werte	der persönliche Feind	inimicus (inimici, m)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-divitiae	Brett & Blatt::Latein::Menschen und Werte	der Reichtum (nur Plural, Wort mit d)	divitiae (divitiarum, f Pl.)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-opes	Brett & Blatt::Latein::Menschen und Werte	die Mittel, die Macht (nur Plural, Wort mit o)	opes (opum, f Pl.)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-labor	Brett & Blatt::Latein::Menschen und Werte	die Arbeit, die Mühe	labor (laboris, m)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-otium	Brett & Blatt::Latein::Menschen und Werte	die freie Zeit, die Muße	otium (otii, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-negotium	Brett & Blatt::Latein::Menschen und Werte	die Aufgabe, das Geschäft	negotium (negotii, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-exemplum	Brett & Blatt::Latein::Menschen und Werte	das Beispiel, das Vorbild	exemplum (exempli, n)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-honestus	Brett & Blatt::Latein::Menschen und Werte	ehrenhaft, angesehen	honestus (honesta, honestum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-turpis	Brett & Blatt::Latein::Menschen und Werte	schändlich, hässlich	turpis (turpe)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-superbus	Brett & Blatt::Latein::Menschen und Werte	hochmütig, stolz (Adjektiv)	superbus (superba, superbum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-severus	Brett & Blatt::Latein::Menschen und Werte	streng	severus (severa, severum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-prudens	Brett & Blatt::Latein::Menschen und Werte	klug, umsichtig	prudens (prudentis)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-diligens	Brett & Blatt::Latein::Menschen und Werte	sorgfältig, gewissenhaft	diligens (diligentis)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-pius	Brett & Blatt::Latein::Menschen und Werte	pflichtbewusst, fromm	pius (pia, pium)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-impius	Brett & Blatt::Latein::Menschen und Werte	gottlos, pflichtvergessen	impius (impia, impium)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-ceteri	Brett & Blatt::Latein::Menschen und Werte	die übrigen	ceteri (ceterae, cetera)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-alius	Brett & Blatt::Latein::Menschen und Werte	ein anderer (von mehreren)	alius (alia, aliud)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-alter	Brett & Blatt::Latein::Menschen und Werte	der andere (von zweien)	alter (altera, alterum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-nullus	Brett & Blatt::Latein::Menschen und Werte	kein	nullus (nulla, nullum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-ullus	Brett & Blatt::Latein::Menschen und Werte	irgendein (in verneinten Sätzen)	ullus (ulla, ullum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-totus	Brett & Blatt::Latein::Menschen und Werte	ganz, gesamt	totus (tota, totum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-solus	Brett & Blatt::Latein::Menschen und Werte	allein, einzig	solus (sola, solum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-talis	Brett & Blatt::Latein::Menschen und Werte	so beschaffen, solch	talis (tale)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-tantus	Brett & Blatt::Latein::Menschen und Werte	so groß	tantus (tanta, tantum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-quantus	Brett & Blatt::Latein::Menschen und Werte	wie groß	quantus (quanta, quantum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-contemnere	Brett & Blatt::Latein::Menschen und Werte	verachten	contemnere (contemno, contempsi, contemptum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-neglegere	Brett & Blatt::Latein::Menschen und Werte	vernachlässigen, nicht beachten	neglegere (neglego, neglexi, neglectum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-colere	Brett & Blatt::Latein::Menschen und Werte	pflegen, bebauen, verehren	colere (colo, colui, cultum)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-praestare	Brett & Blatt::Latein::Menschen und Werte	übertreffen, leisten	praestare (praesto, praestiti)	fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:p-donare	Brett & Blatt::Latein::Menschen und Werte	schenken	donare (dono, donavi, donatum)	fach::latein klasse::8 niveau::e tippen::genau

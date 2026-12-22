@@ -7,16 +7,16 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"englisch-kl8-06-paare","name":"Englisch Klasse 8 – Passive 1 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:kl8-06:p-it-made	Brett & Blatt::Englisch::Passive 1	es wird gemacht (simple present)	it is made / it’s made	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-it-was-made	Brett & Blatt::Englisch::Passive 1	es wurde gemacht (simple past)	it was made	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-it-has-been	Brett & Blatt::Englisch::Passive 1	es ist gemacht worden (present perfect)	it has been made / it’s been made	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-they-asked	Brett & Blatt::Englisch::Passive 1	sie (Mehrzahl) werden gefragt	they are asked / they’re asked	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-i-was-asked	Brett & Blatt::Englisch::Passive 1	ich wurde gefragt	I was asked	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-we-invited	Brett & Blatt::Englisch::Passive 1	wir sind eingeladen worden	we have been invited / we’ve been invited	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-she-helped	Brett & Blatt::Englisch::Passive 1	ihr (einem Mädchen) wird geholfen	she is helped / she’s helped	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-he-told	Brett & Blatt::Englisch::Passive 1	ihm wurde gesagt (mit „tell“)	he was told	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-it-made	Brett & Blatt::Englisch::Passive 1	es wird gemacht (simple present, mit „make“)	it is made / it’s made	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-it-was-made	Brett & Blatt::Englisch::Passive 1	es wurde gemacht (simple past, mit „make“)	it was made	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-it-has-been	Brett & Blatt::Englisch::Passive 1	es ist gemacht worden (present perfect, mit „make“)	it has been made / it’s been made	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-they-asked	Brett & Blatt::Englisch::Passive 1	sie (Mehrzahl) werden gefragt (simple present)	they are asked / they’re asked	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-i-was-asked	Brett & Blatt::Englisch::Passive 1	ich wurde gefragt	I was asked	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-we-invited	Brett & Blatt::Englisch::Passive 1	wir sind eingeladen worden (present perfect)	we have been invited / we’ve been invited	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-she-helped	Brett & Blatt::Englisch::Passive 1	ihr (einem Mädchen) wird geholfen (simple present)	she is helped / she’s helped	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
 bub:englisch:kl8-06:p-window-broken	Brett & Blatt::Englisch::Passive 1	das Fenster wurde zerbrochen (mit „break“)	the window was broken	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-not-opened	Brett & Blatt::Englisch::Passive 1	die Tür wird nicht geöffnet	the door is not opened / the door isn’t opened	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-done-by	Brett & Blatt::Englisch::Passive 1	von wem wurde es gemacht?	who was it made by? / by whom was it made?	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-born	Brett & Blatt::Englisch::Passive 1	ich wurde geboren	I was born	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl8-06:p-called	Brett & Blatt::Englisch::Passive 1	er wird Sam genannt (mit „call“)	he is called Sam / he’s called Sam	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-not-opened	Brett & Blatt::Englisch::Passive 1	die Tür wird nicht geöffnet (simple present)	the door is not opened / the door isn’t opened / the door’s not opened	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-done-by	Brett & Blatt::Englisch::Passive 1	von wem wurde es gemacht? (mit „make“)	who was it made by? / by whom was it made?	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-06:p-born	Brett & Blatt::Englisch::Passive 1	ich wurde geboren	I was born	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-called	Brett & Blatt::Englisch::Passive 1	er wird Sam genannt (mit „call“)	he is called Sam / he’s called Sam	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-06:p-thief	Brett & Blatt::Englisch::Passive 1	der Dieb wurde gefasst (mit „catch“)	the thief was caught	fach::englisch klasse::8 niveau::m niveau::e tippen::genau

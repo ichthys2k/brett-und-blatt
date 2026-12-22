@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl8-04-merkkaesten","name":"Französisch Klasse 8 – Pronomen und Indefinita (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-04:mk-lui-leur	Brett & Blatt::Französisch::Pronomen und Indefinita	Als indirektes Objekt steht für eine Person {{c1::lui}}, für mehrere Personen {{c2::leur}}.	Ihm, ihr, ihnen	Je lui parle. – Je leur parle.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:mk-stellung	Brett & Blatt::Französisch::Pronomen und Indefinita	Das indirekte Objektpronomen steht {{c1::vor::vor oder nach?}} dem gebeugten Verb.	Platz im Satz	Tu me donnes ton numéro ?			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:mk-infinitiv	Brett & Blatt::Französisch::Pronomen und Indefinita	Gehört das Pronomen zu einem Infinitiv, steht es direkt {{c1::vor::vor oder nach?}} diesem.	Mit Grundform	Je veux lui offrir un livre.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:mk-a-verben	Brett & Blatt::Französisch::Pronomen und Indefinita	Verben wie téléphoner, répondre und parler schließen die Person mit der Präposition {{c1::à}} an.	Person anschließen	Je réponds à ma tante. – Je lui réponds.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:mk-wendungen	Brett & Blatt::Französisch::Pronomen und Indefinita	Feste Wendungen: „J’{{c1::y}} vais“ heißt „ich gehe schon“, „J’{{c2::en}} ai marre“ heißt „mir reicht es“.	Zwei kleine Wörter	Allez, on y va !			fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:mk-chaque	Brett & Blatt::Französisch::Pronomen und Indefinita	Nach chaque steht das Nomen im {{c1::Singular::Einzahl oder Mehrzahl, Fachwort}}.	Jeder einzelne	chaque semaine, chaque jour			fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:mk-tout	Brett & Blatt::Französisch::Pronomen und Indefinita	Vor „les filles“ (alle Mädchen) heißt der Begleiter {{c1::toutes::Form von tout}}.	Angleichung	Vor les garçons heißt er dagegen tous.			fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:mk-quelqu	Brett & Blatt::Französisch::Pronomen und Indefinita	Für eine unbestimmte Person sagt man {{c1::quelqu’un}}, für eine unbestimmte Sache {{c2::quelque chose}}.	Jemand und etwas	Quelqu’un a oublié quelque chose.			fach::franzoesisch klasse::8 niveau::e tippen::akzente

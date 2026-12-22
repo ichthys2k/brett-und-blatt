@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl8-07-merkkaesten","name":"Französisch Klasse 8 – Imparfait (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-07:mk-stamm	Brett & Blatt::Französisch::Imparfait	Den Stamm des imparfait bekommst du aus der {{c1::nous}}-Form im Präsens: Du streichst die Endung -{{c2::ons}}.	So findest du den Stamm	nous prenons, also pren-: je prenais.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:mk-endungen	Brett & Blatt::Französisch::Imparfait	Die Endungen im Singular heißen für je und tu -{{c1::ais}} und für il, elle, on -{{c2::ait}}.	Endungen im Singular	je chantais, tu chantais, elle chantait.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:mk-plural	Brett & Blatt::Französisch::Imparfait	Im Plural enden die Formen auf -{{c1::ions::bei nous}}, -{{c2::iez::bei vous}} und -{{c3::aient::bei ils und elles}}.	Endungen im Plural	nous jouions, vous jouiez, ils jouaient.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:mk-etre	Brett & Blatt::Französisch::Imparfait	Nur {{c1::être}} hat einen eigenen Stamm, nämlich {{c2::ét}}-.	Ein Sonderfall	j’étais, nous étions.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:mk-cedille	Brett & Blatt::Französisch::Imparfait	Bei commencer schreibt man vor a ein {{c1::ç::Buchstabe mit Häkchen}}, bei manger bleibt vor a ein {{c2::e::Buchstabe}} stehen.	Aussprache erhalten	je commençais, je mangeais, aber nous commencions, nous mangions.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:mk-gebrauch	Brett & Blatt::Französisch::Imparfait	Das imparfait beschreibt, wie etwas {{c1::war::sein, Vergangenheit}}, und erzählt, was man früher {{c2::regelmäßig::einmal oder regelmäßig?}} tat.	Wann benutzt man es?	Il faisait chaud. Nous allions souvent à la piscine.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-07:mk-signal	Brett & Blatt::Französisch::Imparfait	Signalwörter wie {{c1::autrefois::französisch für früher}} oder {{c2::d’habitude::französisch für normalerweise}} weisen oft auf das imparfait hin.	Kleine Helfer	Autrefois, il n’y avait pas de portables.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

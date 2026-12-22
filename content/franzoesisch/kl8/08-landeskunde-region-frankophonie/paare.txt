@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl8-08-paare","name":"Französisch Klasse 8 – Region und frankophones Land (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-08:p-milou	Brett & Blatt::Französisch::Region und frankophones Land	Hund von Tintin (französischer Name)	Milou	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-idefix	Brett & Blatt::Französisch::Region und frankophones Land	Hund von Obélix	Idéfix	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-panoramix	Brett & Blatt::Französisch::Region und frankophones Land	Druide im Dorf von Astérix (französischer Name)	Panoramix	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-haddock	Brett & Blatt::Französisch::Region und frankophones Land	bärtiger Kapitän, Freund von Tintin	Haddock	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-lucky	Brett & Blatt::Französisch::Region und frankophones Land	Comic-Cowboy, der schneller zieht als sein Schatten	Lucky Luke	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-herge	Brett & Blatt::Französisch::Region und frankophones Land	Zeichner von Tintin	Hergé	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-uderzo	Brett & Blatt::Französisch::Region und frankophones Land	erster Zeichner von Astérix	Uderzo	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-peyo	Brett & Blatt::Französisch::Region und frankophones Land	Erfinder der Schlümpfe	Peyo	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-rennes	Brett & Blatt::Französisch::Region und frankophones Land	Hauptstadt der Bretagne	Rennes	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-marseille	Brett & Blatt::Französisch::Region und frankophones Land	größte Stadt der Provence, Hafen am Mittelmeer	Marseille	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-colmar	Brett & Blatt::Französisch::Region und frankophones Land	Elsässer Stadt mit dem Viertel „Klein-Venedig“	Colmar	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-08:p-bruxelles	Brett & Blatt::Französisch::Region und frankophones Land	Hauptstadt Belgiens (auf Französisch)	Bruxelles	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-berne	Brett & Blatt::Französisch::Region und frankophones Land	Stadt, in der die Schweizer Regierung sitzt (auf Französisch)	Berne	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-geneve	Brett & Blatt::Französisch::Region und frankophones Land	Schweizer Stadt am Genfersee mit vielen UNO-Büros (auf Französisch)	Genève	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-nonante	Brett & Blatt::Französisch::Region und frankophones Land	neunzig in Belgien und der Schweiz	nonante	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-08:p-zidane	Brett & Blatt::Französisch::Region und frankophones Land	Fußballer aus Marseille, Weltmeister 1998, später Trainer von Real Madrid	Zinédine Zidane	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-08:p-piaf	Brett & Blatt::Französisch::Region und frankophones Land	Sängerin von „La Vie en rose“	Édith Piaf	fach::franzoesisch klasse::8 niveau::e

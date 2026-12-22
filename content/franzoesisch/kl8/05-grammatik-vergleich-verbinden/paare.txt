@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl8-05-paare","name":"Französisch Klasse 8 – Vergleichen, Adverbien, Begründen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-05:p-toujours	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	immer	toujours	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-encore	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	noch, noch einmal	encore	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-deja	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	schon, bereits	déjà	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-la-bas	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	dort drüben	là-bas	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-ici	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	hier	ici	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-bien	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	gut (Umstandswort beim Verb)	bien	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-mal	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	schlecht (Umstandswort beim Verb)	mal	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-vraiment	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	wirklich	vraiment	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-parce-que	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	weil	parce que	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-cest-pourquoi	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	deshalb (Wendung mit „c’est“)	c’est pourquoi / c’est pour ça que	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-donc	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	also, folglich (ein Wort mit d)	donc	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-par-contre	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	dagegen, hingegen	par contre / en revanche	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-pour	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	um … zu (vor der Grundform)	pour / afin de	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-depuis-que	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	seitdem (vor einem ganzen Satz)	depuis que	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-pendant-que	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	während (vor einem ganzen Satz)	pendant que	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-05:p-meilleur	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	besser (männliches Eigenschaftswort)	meilleur	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl8-01-merkkaesten","name":"Latein Klasse 8 – Staat und Recht (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-01:mk-respublica	Brett & Blatt::Latein::Staat und Recht	Bei „res publica“ werden beide Wörter gebeugt: Der Genitiv Singular lautet {{c1::rei publicae::lateinisch, zwei Wörter}}.	Ein Ausdruck aus zwei Wörtern	Wörtlich ist es die „öffentliche Sache“.			fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:mk-praeesse	Brett & Blatt::Latein::Staat und Recht	Die Komposita „praeesse“, „deesse“ und „interesse“ werden wie {{c1::esse::Simplex}} gebeugt und stehen oft mit dem {{c2::Dativ::Kasus}}.	Zusammengesetzt und doch vertraut	Ludis interesse heißt „bei den Spielen dabei sein“.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:mk-praep	Brett & Blatt::Latein::Staat und Recht	Die Präpositionen „pro“ und „de“ stehen mit dem {{c1::Ablativ::Kasus}}, „adversus“ dagegen mit dem {{c2::Akkusativ::Kasus}}.	Fälle nach Präpositionen	Pro libertate, de lege, adversus tyrannum.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:mk-plural	Brett & Blatt::Latein::Staat und Recht	Das Wort „comitia“ kommt nur im {{c1::Plural::Numerus}} vor und gehört zum Geschlecht {{c2::Neutrum::Genus}}.	Versammlung in der Mehrzahl	Comitia habentur heißt „die Volksversammlung wird abgehalten“.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:mk-abstrakt	Brett & Blatt::Latein::Staat und Recht	Die Endung -tas bildet aus „liber“ das Nomen {{c1::libertas::lateinisch}}; solche Nomen sind im Geschlecht {{c2::feminin::Genus}}.	Vom Wort zum Begriff	Ebenso entsteht dignitas aus dignus.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-01:mk-vokal	Brett & Blatt::Latein::Staat und Recht	Nach einer Vorsilbe wird aus „premere“ die Form „op{{c1::pri::drei Buchstaben}}mere“.	Lautwechsel im Wortinneren	Ebenso wird aus legere das Kompositum deligere.			fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:mk-iuslex	Brett & Blatt::Latein::Staat und Recht	Das Recht als Ganzes heißt lateinisch {{c1::ius}}, ein einzelnes beschlossenes Gesetz heißt {{c2::lex}}.	Zwei Wörter für Regeln	Iudex ist der, der das Recht spricht.			fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-01:mk-patres	Brett & Blatt::Latein::Staat und Recht	Die Anrede „patres conscripti“ richtete sich an die Mitglieder des {{c1::Senats::politisches Gremium}}.	Eine ehrende Anrede	Das Wort pater heißt sonst „Vater“.			fach::latein klasse::8 niveau::e
