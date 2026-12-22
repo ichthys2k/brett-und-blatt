@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { XMAS_FEASTS, canCelebrate, canOpenDoor, celebrate, doorIsOpen, doorsOpen, doorsTaken, eventYear, feastIsDone, feastsOpen, formatPretzels, openDoor, tick, type XmasReward, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { XMAS_FEASTS, canCelebrate, canOpenDoor, celebrate, doorIsOpen, doorsOpen, doorsTaken, eventYear, feastIsDone, feastsOpen, formatPretzels, openDoor, tick, type XmasReward, type BrezelbachState, activePastry, pastryText, type Pastry } from '@brett-und-blatt/brezelbach';
 import { KnsBanner, KnsButton, KnsSection } from '@brett-und-blatt/ui';
-import { updateBrezelbach } from '../../lib/brezelbachStore';
+import { updateBrezelbach, usePastry } from '../../lib/brezelbachStore';
 import { passSyncSoon } from '../../lib/playerPass';
 import { announceReward } from '../../lib/rewardFx';
 import { sound } from '../../lib/sound';
@@ -11,8 +11,8 @@ import { sound } from '../../lib/sound';
  * Nur sichtbar, solange die Saison läuft. Verpasste Türchen lassen sich bis Dreikönig nachholen, ohne Druck.
  */
 
-function message(reward: XmasReward): string {
-  const got = reward.pretzels > 0 ? ` Dazu ${formatPretzels(reward.pretzels)} Festmutscheln im Vorrat.` : '';
+function message(reward: XmasReward, pastry: Pastry): string {
+  const got = reward.pretzels > 0 ? pastryText(` Dazu ${formatPretzels(reward.pretzels)} Festmutscheln im Vorrat.`, pastry) : '';
   if (reward.kind === 'door') return reward.door === 24 ? `Heiligabend! Das letzte Türchen ist offen, und alle Zünfte feiern.${got}` : `Türchen ${reward.door} ist offen.${got}`;
   return `${XMAS_FEASTS.find((f) => f.id === reward.kind)!.text}${got}`;
 }
@@ -29,6 +29,7 @@ function fxFor(reward: XmasReward) {
 
 export function AdventCalendar({ state, now, device }: { state: BrezelbachState; now: number; device: string }) {
   const [notice, setNotice] = useState<string | null>(null);
+  const pastry = usePastry();
   const date = new Date(now);
   const year = eventYear(date);
   if (year === null) return null;
@@ -48,7 +49,7 @@ export function AdventCalendar({ state, now, device }: { state: BrezelbachState;
     });
     const got = reward as XmasReward | null;
     if (!got) return;
-    setNotice(message(got));
+    setNotice(message(got, pastry));
     sound.play(got.kind === 'door' ? 'nh-schellen-kurz' : 'nh-schellen-lang');
     passSyncSoon(2000);
   };

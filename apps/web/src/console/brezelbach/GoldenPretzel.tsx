@@ -1,7 +1,7 @@
-import { GOLDEN_SHOW_MS, GOLDEN_SLOTS, canClaimGolden, goldenDelay, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { GOLDEN_SHOW_MS, GOLDEN_SLOTS, canClaimGolden, goldenDelay, type BrezelbachState, pastryText } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../../lib/sound';
-import { goldenSoundEnabled } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, usePastry } from '../../lib/brezelbachStore';
 import { BrezelbachArt } from './art';
 
 /** Nur im Dev-Server: `?goldbrezel=sofort` lässt sie nach 3 Sekunden erscheinen. */
@@ -62,13 +62,14 @@ export function useGoldenPretzel(state: BrezelbachState, enabled: boolean): { sl
 
 /** Die goldene Brezel an einer von fünf festen Stellen um die große Brezel; `label` nennt ihre Wirkung. */
 export function GoldenPretzel({ slot, onTake, label }: { slot: number | null; onTake: () => void; label: string }) {
+  const pastry = usePastry();
   return (
     <>
       <p className="bzb-sr" aria-live="polite">
-        {slot !== null ? 'Eine goldene Mutschel liegt in der Backstube.' : ''}
+        {slot !== null ? pastryText('Eine goldene Mutschel liegt in der Backstube.', pastry) : ''}
       </p>
       {slot !== null && (
-        <button type="button" className={`bzb-golden bzb-golden-slot-${slot}`} data-kns-id="golden" aria-label={`Goldene Mutschel: ${label}`} onClick={onTake}>
+        <button type="button" className={`bzb-golden bzb-golden-slot-${slot}`} data-kns-id="golden" aria-label={`${pastryText('Goldene Mutschel', pastry)}: ${pastryText(label, pastry)}`} onClick={onTake}>
           <BrezelbachArt kind="golden-pretzel" />
         </button>
       )}

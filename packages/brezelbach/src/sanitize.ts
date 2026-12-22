@@ -9,6 +9,7 @@ import { GOLDEN_BOOSTS, type GoldenBoost } from './boosts';
 import { FED_DAYS_KEPT, LEVEL_MAX } from './sourdough';
 import { clampStaff } from './away';
 import { cleanBakeryName } from './bakery';
+import { isPastryId } from './pastry';
 import { FEST_IDS, type FestId } from './calendar';
 import { FESTIVALS } from './festivals';
 import { REPEAT_MAX, discoveryById, isDiscoveryId } from './tree';
@@ -91,6 +92,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     const name = cleanBakeryName(raw.bakery.name);
     if (name !== null) ledger.bakery = { name, at: amount(raw.bakery.at) };
   }
+  if (isRecord(raw.pastry) && isPastryId(raw.pastry.id) && amount(raw.pastry.at) > 0) ledger.pastry = { id: raw.pastry.id, at: amount(raw.pastry.at) };
   if (count(raw.bookStamps) > 0) ledger.bookStamps = Math.min(100_000, count(raw.bookStamps));
   if (isRecord(raw.festYears)) {
     const years: Record<string, number> = {};
