@@ -55,6 +55,29 @@ export function inputPlan(game: GameMessage): InputPlan | null {
     return question ? typedAnswer(question.question, 'quizTyped', question.signs) : null;
   }
   switch (game.gameId) {
+    // Lernspiele mit „Antworten: Tippen“ (#2216): Die Antworten stehen nicht in der Sicht.
+    case 'button-quiz':
+    case 'einer-gegen-alle': {
+      if (!types.has('typed')) return null;
+      const v = view as { questions: ({ text: string; signs?: boolean } | null)[]; round: number };
+      const q = v.questions[v.round];
+      return q ? typedAnswer(q.text, 'typed', q.signs) : null;
+    }
+    case 'team-relay': {
+      if (!types.has('typed')) return null;
+      const q = (view as { pool: ({ text: string; signs?: boolean } | null)[] }).pool.find((entry) => entry !== null);
+      return q ? typedAnswer(q.text || 'Deine Gruppe liest dir die Frage vor', 'typed', q.signs) : null;
+    }
+    case 'bible-quiz': {
+      if (!types.has('typed')) return null;
+      const q = (view as { currentQuestion: { prompt?: string; signs?: boolean } }).currentQuestion;
+      return typedAnswer(q.prompt ?? 'Antwort', 'typed', q.signs);
+    }
+    case 'tower-climb': {
+      if (!types.has('typed')) return null;
+      const q = (view as { climbers: ({ question: { prompt: string; signs?: boolean } | null } | null)[] }).climbers[me]?.question;
+      return q ? typedAnswer(q.prompt, 'typed', q.signs) : null;
+    }
     case 'treasure-ladder': {
       if (!types.has('typed')) return null;
       const q = (view as { question: { prompt: string; emojis?: string; signs?: boolean } }).question;
@@ -66,6 +89,10 @@ export function inputPlan(game: GameMessage): InputPlan | null {
       return question ? typedAnswer(question.text, 'typed', question.signs) : null;
     }
     case 'duck-rally': {
+      if (types.has('typed')) {
+        const current = (view as { racers: { currentProblem: { prompt: string; signs?: boolean } | null }[] }).racers[me]?.currentProblem;
+        return current ? typedAnswer(current.prompt, 'typed', current.signs) : null;
+      }
       if (!types.has('answer')) return null;
       const problem = (view as { racers: { currentProblem: { kind?: string; prompt: string; options: number[] | null } | null }[] }).racers[me]?.currentProblem;
       if (!problem) return null;

@@ -72,6 +72,15 @@ function groupMove(ctx: { view: LadderGroupView; seat: number; level: BotLevel; 
   const lane = view.lanes[laneIndexOf(view, seat)];
   if (!lane || moves.length === 0) return { type: 'quit' };
   const help = helpOf(view, lane);
+  if (view.typed) {
+    // Sie sieht keine Antworten: Als Sprecherin folgt sie dem häufigsten Vorschlag, sonst würfeln die Regeln.
+    const proposals = lane.ballots.flatMap((b) => (b?.type === 'answer' ? [b] : []));
+    const common = [...proposals].sort((a, b) => proposals.filter((p) => p.option === b.option).length - proposals.filter((p) => p.option === a.option).length)[0];
+    const adopt = common && moves.find((m) => JSON.stringify(m) === JSON.stringify(common));
+    if (adopt) return adopt;
+    if (moves.some((m) => m.type === 'typed')) return { type: 'quizBot', level: ctx.level };
+    return moves.find((m) => m.type === 'answer') ?? moves[0]!;
+  }
   const move = think(
     ctx,
     { question: view.question, stage: view.stage, variant: view.variant, removed: help.removed, audience: help.audience, advice: help.advice, moves },

@@ -16,7 +16,7 @@ import {
   type LadderAny,
   type LadderView,
 } from './module';
-import { options, timePresets, type LadderMove } from './rules';
+import { options, timePresets, timePresetsFor, type LadderMove } from './rules';
 
 export { meta } from './meta';
 export * from './questions';
@@ -93,6 +93,7 @@ export const gameModule: GameModule<LadderAny, LadderMove, LadderView> = {
   info: meta,
   options,
   timePresets,
+  timePresetsFor,
   prepare,
   setup: ladderSetup,
   currentPlayers: ladderCurrentPlayers,

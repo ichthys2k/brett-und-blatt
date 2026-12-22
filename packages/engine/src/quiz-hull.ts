@@ -1,8 +1,7 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
-import { checkTypedAnswer, checkTypedChoice, isNumberAnswer } from './math/answer';
-import { TEXT_TOLERANCE_OPTION, textToleranceOf, type TextTolerance } from './math/textAnswer';
+import type { TextTolerance } from './math/textAnswer';
 import { stemFromChoice, type QuestionStem } from './question-stem';
-import { isComparisonOptions } from './math/rational';
+import { QUIZ_BOT_KNOWS, TYPED_MAX, checkTyped, isTypedText, redactTypedQuestion, typedOption, typedSettingOf, answerModeOptions } from './typed-answers';
 import { isLegalMove } from './module-helpers';
 import { Rng, type RngState } from './random';
 import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, SeatId } from './types';
@@ -18,9 +17,6 @@ import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, M
 
 /** So viele Auswahlfragen braucht eine gehüllte Partie mindestens. */
 export const QUIZ_HULL_MIN = 4;
-
-/** Wie oft ein Bot je Stufe die Antwort weiß. */
-export const QUIZ_BOT_KNOWS: Readonly<Record<BotLevel, number>> = { easy: 0.5, medium: 0.7, hard: 0.9 };
 
 /** Der gemeinsame Fragenkopf (`QuestionStem`) plus gemischte Antworten; `traps` steht je Antwort und nie in der Sicht, `aliases` nie in der offenen Frage. */
 export interface QuizQuestion extends QuestionStem {
@@ -77,29 +73,9 @@ export interface QuizView<V> {
 export type QuizMove<M> = { type: 'play'; move: M } | { type: 'quizAnswer'; option: number } | { type: 'quizTyped'; text: string } | { type: 'quizBot'; level: BotLevel };
 
 /** Höchstlänge einer getippten Antwort (#1129). */
-export const QUIZ_TYPED_MAX = 40;
+export const QUIZ_TYPED_MAX = TYPED_MAX;
 
-/** Die Option „Antworten“ (#1129): wählen oder tippen. */
-export const ANSWER_MODE_OPTION = {
-  id: 'antworten',
-  label: 'Antworten',
-  description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt; gleichwertige Schreibweisen zählen (0,75 = 3/4).',
-  choices: [
-    { value: 'waehlen', label: 'Wählen (A–D)' },
-    { value: 'tippen', label: 'Tippen' },
-  ],
-  default: 'waehlen',
-} as const;
-
-/** Option „Tippfehler“, nur sichtbar, wenn getippt wird (#2010). */
-export function tolerantOption() {
-  return { ...TEXT_TOLERANCE_OPTION, choices: [...TEXT_TOLERANCE_OPTION.choices], when: { antworten: ['tippen'] } };
-}
-
-/** Welche der Antworten meint ein getippter Text (gleichwertig)? −1: keine. */
-export function typedOption(question: Pick<QuizQuestion, 'options' | 'typing'>, text: string, textLevel?: TextTolerance): number {
-  return question.options.findIndex((o) => checkTypedAnswer(text, o, false, undefined, question.typing ?? textLevel, question.options.filter((r) => r !== o)));
-}
+export { typedOption };
 
 const HIDDEN_RNG: RngState = [0, 0, 0, 0];
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
@@ -210,7 +186,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
 
   const hullModule: GameModule<State, Move, View> = {
     info: quizHullInfo(module.info, hull),
-    options: [...module.options, learnOptionSpec(['choice'], QUIZ_HULL_MIN), { ...ANSWER_MODE_OPTION, choices: [...ANSWER_MODE_OPTION.choices] }, tolerantOption()],
+    options: [...module.options, learnOptionSpec(['choice'], QUIZ_HULL_MIN), ...answerModeOptions()],
     timePresets: module.timePresets,
     ...(module.prepare ? { prepare: module.prepare.bind(module) } : {}),
     ...(module.timePresetsFor ? { timePresetsFor: module.timePresetsFor.bind(module) } : {}),
@@ -227,7 +203,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
           cleared: Array.from({ length: seats }, () => false),
           last: null,
           results: [],
-          ...(options.antworten === 'tippen' ? { typed: true, textLevel: textToleranceOf(options.tippfehler) } : {}),
+          ...typedSettingOf(options),
           rng: rng.state,
         },
       };
@@ -249,7 +225,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       if (!needsQuestion(state.quiz, actor) || !module.currentPlayers(state.inner).includes(actor)) return false;
       const q = questionFor(state.quiz, actor as SeatId);
       if (move.type === 'quizAnswer') return Number.isInteger(move.option) && move.option >= -1 && (state.quiz.typed ? move.option === -1 : move.option < (q?.options.length ?? 0));
-      if (move.type === 'quizTyped') return !!state.quiz.typed && typeof move.text === 'string' && move.text.trim().length > 0 && move.text.length <= QUIZ_TYPED_MAX;
+      if (move.type === 'quizTyped') return !!state.quiz.typed && isTypedText(move.text);
       if (move.type === 'quizBot') return LEVELS.includes(move.level);
       return false;
     },
@@ -264,8 +240,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const q = state.quiz.questions[state.quiz.asked[seat]! % state.quiz.questions.length]!;
       if (move.type === 'quizAnswer') return answer(state, seat, move.option === q.correct, move.option);
       if (move.type === 'quizTyped') {
-        const right = checkTypedChoice(move.text, q, state.quiz.textLevel);
-        return answer(state, seat, right, right ? q.correct : typedOption(q, move.text, state.quiz.textLevel));
+        const { right, option } = checkTyped(move.text, q, state.quiz.textLevel);
+        return answer(state, seat, right, option);
       }
       const rng = new Rng(state.quiz.rng);
       const right = rng.chance(QUIZ_BOT_KNOWS[move.level]);
@@ -280,7 +256,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const current = quiz.asked.map((_, s) => {
         const q = needsQuestion(quiz, s) ? quiz.questions[quiz.asked[s]! % quiz.questions.length] : undefined;
         // Beim Tippen bleiben die Antworten verborgen, sonst ließen sie sich abschreiben; ob es Vergleichszeichen sind, verrät nichts.
-        return q ? (quiz.typed ? { ...hide(q), options: [], signs: isComparisonOptions(q.options), numeric: q.numeric ?? isNumberAnswer(q.options[q.correct] ?? '') } : hide(q)) : null;
+        return q ? (quiz.typed ? redactTypedQuestion(q) : hide(q)) : null;
       });
       return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, current, rng: HIDDEN_RNG } };
     },

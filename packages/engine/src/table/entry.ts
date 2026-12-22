@@ -56,3 +56,16 @@ export function parseFractionEntry(text: string): { value: number; den?: number 
   const den = Number(m[2]);
   return den === 0 ? null : { value, den };
 }
+
+/**
+ * Getippte Antwort am Tisch (#2216): eine Texteingabe statt des Beispielzugs. Werkzeuge gibt es am 3D-Tisch nicht; ihre Antwort
+ * lässt sich dort als Text eingeben. `null`/leer, wenn kein Zug der Art `type` erlaubt ist.
+ */
+export function typedEntry<M extends { type: string }>(moves: readonly M[], type: string, prompt: string): { zone: Zone | null; actions: TableAction[] } {
+  const index = moves.findIndex((m) => m.type === type);
+  if (index < 0) return { zone: null, actions: [] };
+  return {
+    zone: { kind: 'entry', id: 'getippt', mode: 'text', prompt },
+    actions: [{ kind: 'enter', path: [{ zone: 'getippt', at: 0 }], move: index, set: { field: 'text', value: '' } }],
+  };
+}

@@ -8,7 +8,11 @@ export const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 export function describeMove(view: LadderView, move: LadderMove): string {
   switch (move.type) {
     case 'answer':
+      // Beim Tippen im Team: der Vorschlag selbst, die Antworten der Frage stehen nicht in der Sicht.
+      if (move.said !== undefined) return `${ballotPrefix(view)}${move.said}`;
       return `${ballotPrefix(view)}${OPTION_LETTERS[move.option] ?? '?'}: ${view.question.options[move.option] ?? `Antwort ${move.option + 1}`}`;
+    case 'quizBot':
+      return 'Bot antwortet';
     case 'typed':
       return `Antwort „${move.text}“ tippen`;
     case 'lifeline':

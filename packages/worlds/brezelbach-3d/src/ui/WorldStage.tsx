@@ -4,16 +4,7 @@
  * WorldPhysics (Rapier auf der 32×32 m-Insel), AvatarRig3D (Figur + Passtier), tisch3d-GLB-Gebäude,
  * W5-Voxel-Module, lokale Persistenz und WorldNet mit Live-Baurechten.
  */
-import {
-  DEFAULT_FIGURE,
-  Rng,
-  deriveItems,
-  figureFromSeed,
-  mathToPlain,
-  parsePlayerFigure,
-  type FigureSpec,
-  type LearnItem,
-} from '@brett-und-blatt/engine';
+import { DEFAULT_FIGURE, Rng, deriveItems, figureFromSeed, mathToPlain, parsePlayerFigure, type FigureSpec, type LearnItem, checkTypedChoice, stemFromChoice, typedFieldsOf, type TypedFields } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   CommandCard,
@@ -57,7 +48,7 @@ import {
 import { GuestsLayer } from './GuestsLayer';
 import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
 import { FigureModel } from '@brett-und-blatt/tisch3d/figures';
-import { MathText, QuestionStem, askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import { MathText, QuestionBody, askConfirm, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -255,7 +246,7 @@ export interface Brezel3dWorldViewProps {
   onRunFinish?: WorldRunHooks['onRunFinish'];
 }
 
-interface VillageTaskQuestion {
+interface VillageTaskQuestion extends TypedFields {
   id: string;
   question: string;
   image?: string;
@@ -296,7 +287,7 @@ const BUILTIN_VILLAGE_TASKS: readonly { q: string; ok: string; wrong: [string, s
   },
 ];
 
-function buildTaskQuestion(items: readonly LearnItem[], attempt: number): VillageTaskQuestion {
+function buildTaskQuestion(items: readonly LearnItem[], attempt: number, typed: boolean): VillageTaskQuestion {
   const rng = Rng.fromSeed(`brezelbach-3d-task/${attempt}`, 'q');
   if (items.length >= 4) {
     const derived = deriveItems(items, 'choice', rng, { wrongCount: 3 });
@@ -305,18 +296,15 @@ function buildTaskQuestion(items: readonly LearnItem[], attempt: number): Villag
       const q = c.question.trim();
       const ok = c.correct.trim();
       const wrong = c.wrong.map((w) => w.trim()).filter((w) => w && w !== ok);
-      if ((q || c.image) && ok && wrong.length >= 3) {
-        const shuffled = rng.shuffle([
-          { text: ok, isOk: true },
-          { text: wrong[0]!, isOk: false },
-          { text: wrong[1]!, isOk: false },
-          { text: wrong[2]!, isOk: false },
-        ]);
+      // Beim Tippen braucht es keine drei Falschantworten.
+      if ((q || c.image) && ok && (typed || wrong.length >= 3)) {
+        const shuffled = rng.shuffle([{ text: ok, isOk: true }, ...wrong.slice(0, 3).map((text) => ({ text, isOk: false }))]);
         return {
           id: `learn-${attempt}`,
           question: q,
           ...(c.image ? { image: c.image } : {}),
-          options: [shuffled[0]!.text, shuffled[1]!.text, shuffled[2]!.text, shuffled[3]!.text],
+          ...typedFieldsOf(stemFromChoice(c)),
+          options: shuffled.map((o) => o.text) as unknown as VillageTaskQuestion['options'],
           correctIndex: shuffled.findIndex((o) => o.isOk),
         };
       }
@@ -1603,6 +1591,8 @@ export function Brezel3dWorldView({
   const [learnItems, setLearnItems] = useState<LearnItem[]>([]);
   const [taskAttempt, setTaskAttempt] = useState(0);
   const [taskOpen, setTaskOpen] = useState(false);
+  /** Dorfaufgaben tippen statt wählen (#2216). */
+  const [typedTasks, setTypedTasks] = useState(false);
   // Sammelbuch (G5 #1970): Bauwerke, die stehen oder einmal gebaut wurden.
   const [bookOpen, setBookOpen] = useState(false);
   const builtBefore = useCollected(SAMMELBUCH_WORLD, SAMMELBUCH_BAUWERKE);
@@ -1812,8 +1802,8 @@ export function Brezel3dWorldView({
   }, [code, isHost, commitDoc, showNotice]);
 
   const currentTask = useMemo(
-    () => (taskOpen ? buildTaskQuestion(learnItems, taskAttempt) : null),
-    [taskOpen, learnItems, taskAttempt],
+    () => (taskOpen ? buildTaskQuestion(learnItems, taskAttempt, typedTasks) : null),
+    [taskOpen, learnItems, taskAttempt, typedTasks],
   );
 
   const handleAnswerTask = useCallback(
@@ -1833,6 +1823,15 @@ export function Brezel3dWorldView({
       }
     },
     [currentTask, commitDoc, onSound, showNotice],
+  );
+
+  const handleTypedTask = useCallback(
+    (text: string) => {
+      if (!currentTask) return;
+      const { options, correctIndex, strict, typing, aliases } = currentTask;
+      handleAnswerTask(checkTypedChoice(text, { options: [...options], correct: correctIndex, strict, typing, aliases }) ? correctIndex : -1);
+    },
+    [currentTask, handleAnswerTask],
   );
 
   const hudMode = cameraMode === 'third' ? 'spazieren' : 'bauen';
@@ -2058,6 +2057,7 @@ export function Brezel3dWorldView({
       id: 'world',
       title: 'Bauen und Lieferlauf',
       items: [
+        { id: 'aufgaben-tippen', label: 'Aufgaben tippen', hint: 'Antwort eingeben statt aus vier wählen', checked: typedTasks, onToggle: setTypedTasks, attrs: { 'data-option': 'tippen' } },
         { id: 'sammelbuch', label: 'Sammelbuch', hint: 'Welche Bauwerke du schon kennst', onSelect: () => setBookOpen(true), attrs: { 'data-action': 'sammelbuch' } },
         // Lieferlauf (G3 #1968): Start und Abbruch im Menü, Zeit in der Laufleiste, Ende als Ergebniskarte.
         laufStatus === 'idle'
@@ -2238,9 +2238,15 @@ export function Brezel3dWorldView({
                 <h2 className="b3d-modal-title">Dorfaufgabe (+6 Sterne)</h2>
               </div>
               <div className="b3d-modal-question">
-                <QuestionStem question={currentTask.question} image={currentTask.image} compact enlarge={false} />
+                <QuestionBody
+                  question={currentTask.question}
+                  image={currentTask.image}
+                  compact
+                  enlarge={false}
+                  typed={typedTasks ? { questionKey: `${currentTask.id}:${taskAttempt}`, tool: currentTask.tool, form: currentTask.form, hint: currentTask.hint, onSubmit: handleTypedTask } : null}
+                />
               </div>
-              <div className="b3d-task-grid">
+              <div className="b3d-task-grid" style={typedTasks ? { display: 'none' } : undefined}>
                 {currentTask.options.map((opt, idx) => (
                   <button
                     key={`${currentTask.id}-${idx}`}

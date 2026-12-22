@@ -1,4 +1,4 @@
-import type { GameModule } from '@brett-und-blatt/engine';
+import { answerModeOptions, type GameModule } from '@brett-und-blatt/engine';
 import { duckRallyBot } from './bots';
 import { meta } from './meta';
 import {
@@ -113,6 +113,7 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
       default: '15',
     },
     learnOption,
+    ...answerModeOptions('Nur bei eigenem Lernstoff.'),
   ],
   // Da alle Enten im Wettrennen gleichzeitig um die Wette schwimmen, braucht es keine Zug-Uhr.
   timePresets: {
@@ -128,7 +129,7 @@ export const gameModule: GameModule<DuckRallyState, DuckRallyMove> = {
   systemDelayMs,
   playerView,
   describeMove,
-  redactMove: (move) => (move.type === 'answer' ? { type: 'answer', value: 0 } : move),
+  redactMove: (move) => (move.type === 'answer' ? { type: 'answer', value: 0 } : move.type === 'typed' ? { type: 'typed', text: '?' } : move),
   result,
   bots: [duckRallyBot],
 };

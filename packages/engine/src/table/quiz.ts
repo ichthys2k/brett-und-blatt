@@ -6,6 +6,7 @@ import { isTextImage } from '../anki/learnItems';
  */
 import type { QuizMove, QuizView } from '../quiz-hull';
 import { moveButtons } from './buttons';
+import { typedEntry } from './entry';
 import type { TableOf, TableSpec } from './types';
 
 export function quizTable<V, M>(inner: TableOf<V, M>): TableOf<QuizView<V>, QuizMove<M>> {
@@ -21,7 +22,10 @@ export function quizTable<V, M>(inner: TableOf<V, M>): TableOf<QuizView<V>, Quiz
       zones.push({ kind: 'sign', id: 'quiz-frage', lines: [question.question, ...(question.image ? [isTextImage(question.image) ? question.image : '(Bild)'] : [])], at: [0, -0.38] });
       const answers = moveButtons(moves, (m) => `${String.fromCharCode(65 + (m.type === 'quizAnswer' ? m.option : 0))}: ${m.type === 'quizAnswer' ? (question.options[m.option] ?? '') : ''}`, { skip: (m) => m.type !== 'quizAnswer', id: 'quiz-antwort' });
       if (answers.zone) zones.push(answers.zone);
-      all = [...actions, ...answers.actions];
+      // Getippt (#1129): Eingabefeld statt Antwortknöpfen; der Zug steckt in `move.text`.
+      const typed = typedEntry(moves, 'quizTyped', question.question || 'Antwort');
+      if (typed.zone) zones.push(typed.zone);
+      all = [...actions, ...answers.actions, ...typed.actions];
     }
     return { ...spec, zones, actions: all, ...(question ? { hint: 'Erst die Frage beantworten' } : {}) } satisfies TableSpec;
   };

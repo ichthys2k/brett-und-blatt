@@ -8,6 +8,7 @@ export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequ
 export { SpeakButton, answerPartKind, answerSpeechParts, optionOfPart, questionSpeechParts, useSpokenParts } from './SpeakButton';
 export { isMathFigure, LearnFigure, type LearnFigureProps } from './math/LearnFigure';
 export { QuestionMedia, QuestionStem, type QuestionMediaProps, type QuestionStemProps } from './QuestionStem';
+export * from './QuestionAnswer';
 export { GridBoard, type GridBoardProps } from './GridBoard';
 export {
   AVATAR_FRAMES,

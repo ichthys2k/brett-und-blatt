@@ -1,4 +1,4 @@
-import { isTextImage, stemFromChoice, type ChoiceItem } from '@brett-und-blatt/engine';
+import { isTextImage, stemFromChoice, typedFieldsOf, type ChoiceItem, type TypedFields } from '@brett-und-blatt/engine';
 
 /*
  * Der Fragenkatalog selbst liegt nicht hier, sondern in `content/bibelquiz/fragen.txt` (Anki-Text, #792).
@@ -21,7 +21,7 @@ export type QuestionCategory = (typeof QUESTION_CATEGORIES)[number];
 
 export type QuestionDifficulty = 1 | 2 | 3;
 
-export interface BibleQuestion {
+export interface BibleQuestion extends TypedFields {
   id: number;
   category: QuestionCategory;
   difficulty: QuestionDifficulty;
@@ -35,14 +35,21 @@ export interface BibleQuestion {
   image?: string;
 }
 
+/** Taugt ein Eintrag eigenen Stoffs? Beim Wählen braucht er drei verschiedene Falschantworten. */
+export function usableForQuiz(item: ChoiceItem, typed: boolean): boolean {
+  const options = [item.correct, ...item.wrong.slice(0, 3)];
+  return new Set(options).size === options.length && (typed ? item.correct !== '' : options.length === 4);
+}
+
 /**
  * Auswahlfragen aus eigenem Stoff (Option `lern`, #793) als Fragen des Bibel-Quiz: Nummer = Platz im Stoff, Schwierigkeit aus dem Feld
  * „Schwierigkeit“ (1–3), sonst aus der Stufe (1–2 leicht, 3 mittel, 4–5 schwer), sonst mittel. Ohne drei Falschantworten fällt eine
  * Frage weg. Die Kategorie ist frei (die Oberfläche zeigt unbekannte Kategorien neutral).
  */
-export function questionsFromLearn(items: readonly ChoiceItem[]): BibleQuestion[] {
+export function questionsFromLearn(items: readonly ChoiceItem[], typed = false): BibleQuestion[] {
   return items
-    .filter((item) => item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4)
+    // Beim Tippen braucht es keine drei Falschantworten.
+    .filter((item) => usableForQuiz(item, typed))
     .map((item, index) => {
       const difficulty = (item.difficulty !== undefined ? Math.min(3, Math.max(1, Math.round(item.difficulty))) : item.level !== undefined ? (item.level <= 2 ? 1 : item.level === 3 ? 2 : 3) : 2) as QuestionDifficulty;
       const stem = stemFromChoice(item);
@@ -52,7 +59,8 @@ export function questionsFromLearn(items: readonly ChoiceItem[]): BibleQuestion[
         difficulty,
         emojis: isTextImage(stem.image) ? stem.image! : '',
         ...(stem.image && !isTextImage(stem.image) ? { image: stem.image } : {}),
-        options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
+        options: [item.correct, ...item.wrong.slice(0, 3)] as unknown as BibleQuestion['options'],
+        ...(typed ? typedFieldsOf(stem) : {}),
         info: item.info ?? '',
         ...(item.source ? { bibleLink: item.source } : {}),
         prompt: stem.question || 'Was zeigt das Bild?',

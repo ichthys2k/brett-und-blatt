@@ -4,7 +4,7 @@ import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { QuestionStem } from '../QuestionStem';
 import { LearnPicker } from './LearnPicker';
-import { AnswerInput } from '../answerTools/AnswerInput';
+import { AnswerPad } from '../QuestionAnswer';
 import { SentenceReview } from '../answerTools/satz/SentenceReview';
 import { speakUiSequence, speakUiTask, speechMode } from '../speech';
 
@@ -63,7 +63,7 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
           textClassName="bub-quiz-question"
           speaking={asking}
         />
-        <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} numeric={question.numeric} tool={question.tool} form={question.form} hint={question.hint} giveUp />
+        <AnswerPad questionKey={question.id} tool={question.tool} form={question.form} hint={question.hint} signs={question.signs} numeric={question.numeric} image={question.image} question={question.question} disabled={disabled} onSubmit={onType} />
         {footer}
       </section>
     );
