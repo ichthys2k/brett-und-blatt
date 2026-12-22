@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-07-begriffe","name":"Englisch Klasse 8 – Reported speech (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-07:b-backshift	Brett & Blatt::Englisch::Reported speech	backshift	Das Verrücken der Zeitform um eine Stufe in die Vergangenheit, wenn man Äußerungen später weitergibt.	Zeit<br>Vergangenheit<br>Verb<br>indirekt	Aus is wird dabei was		tense shift	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-reporting-clause	Brett & Blatt::Englisch::Reported speech	reporting clause	Der Satzteil wie „She said“ oder „He asked“, der die weitergegebenen Worte einleitet.	said<br>asked<br>Einleitung<br>Satz	Er nennt, wer spricht			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-reported-question	Brett & Blatt::Englisch::Reported speech	reported question	Eine weitergegebene Erkundigung, die ohne Fragezeichen und mit der Wortfolge eines Aussagesatzes steht.	ask<br>if<br>whether<br>Fragewort	Beginnt oft mit He asked		indirect question	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-reported-command	Brett & Blatt::Englisch::Reported speech	reported command	Ein weitergegebener Befehl, meist mit told, Person und to.	told<br>Befehl<br>to<br>Anweisung	Aus „Sit down!“ wird told me to sit down		reported order<br>indirect command	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-reported-request	Brett & Blatt::Englisch::Reported speech	reported request	Eine weitergegebene höfliche Bitte, meist mit asked, Person und to.	bitten<br>please<br>asked<br>höflich	Im Original steht oft please		indirect request	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-reported-statement	Brett & Blatt::Englisch::Reported speech	reported statement	Ein weitergegebener Aussagesatz, oft nach He said that.	said<br>that<br>Aussage<br>Satz	Weder Frage noch Befehl		indirect statement	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-whether	Brett & Blatt::Englisch::Reported speech	whether	Englisches Wort für „ob“, das mit w beginnt.	ob<br>if<br>Frage<br>Ja Nein	Sein Gleichklang-Partner bedeutet Wetter		if	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-yes-no	Brett & Blatt::Englisch::Reported speech	yes/no question	Eine Erkundigung, auf die man nur mit Zustimmung oder Verneinung antworten kann, etwa „Are you ready?“.	if<br>whether<br>ja<br>nein	Sie beginnt mit einem Hilfsverb		yes-no question<br>closed question	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-question-word	Brett & Blatt::Englisch::Reported speech	question word	Wörter wie where, why oder when, die am Anfang einer Erkundigung stehen.	where<br>why<br>what<br>who	Meist beginnen sie mit wh		wh-word<br>wh-question word<br>interrogative	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-time-expression	Brett & Blatt::Englisch::Reported speech	time expression	Angabe wie yesterday, now oder next week, die beim Weitergeben oft angepasst wird.	yesterday<br>now<br>Zeit<br>wann	Sie antwortet auf „wann?“		time phrase<br>adverb of time	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-quotation-marks	Brett & Blatt::Englisch::Reported speech	quotation marks	Die Zeichen am Anfang und Ende wörtlich zitierter Worte.	direkt<br>Zeichen<br>zitieren<br>Rede	In der indirekten Rede fallen sie weg		inverted commas<br>speech marks	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-negative-infinitive	Brett & Blatt::Englisch::Reported speech	negative infinitive	Die Form aus not, to und Grundform, die man beim Weitergeben eines Verbots braucht, etwa „not to run“.	not<br>to<br>Verbot<br>Grundform	Sie steht in „He told me not to go“		negated infinitive	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-07:b-word-order	Brett & Blatt::Englisch::Reported speech	word order	Die Reihenfolge von Subjekt, Verb und weiteren Teilen in einem Satz.	Satz<br>Subjekt<br>Verb<br>Stellung	In indirekten Fragen wie im Aussagesatz			fach::englisch klasse::8 niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl8-07-paare","name":"Englisch Klasse 8 – Reported speech (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-07:p-today	Brett & Blatt::Englisch::Reported speech	direct „today“ → reported	that day	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-tonight	Brett & Blatt::Englisch::Reported speech	direct „tonight“ → reported	that night	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-tomorrow	Brett & Blatt::Englisch::Reported speech	direct „tomorrow“ → reported	the next day / the following day / the day after	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-yesterday	Brett & Blatt::Englisch::Reported speech	direct „yesterday“ → reported	the day before / the previous day	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-next-week	Brett & Blatt::Englisch::Reported speech	direct „next week“ → reported	the following week / the next week / the week after	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-last-month	Brett & Blatt::Englisch::Reported speech	direct „last month“ → reported	the month before / the previous month	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-this-year	Brett & Blatt::Englisch::Reported speech	direct „this year“ → reported	that year	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-these	Brett & Blatt::Englisch::Reported speech	direct „these“ → reported	those	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-here	Brett & Blatt::Englisch::Reported speech	direct „here“ → reported	there	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-now	Brett & Blatt::Englisch::Reported speech	direct „now“ → reported	then / at that time / at that moment	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-will	Brett & Blatt::Englisch::Reported speech	backshift: will →	would	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-can	Brett & Blatt::Englisch::Reported speech	backshift: can →	could	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-may	Brett & Blatt::Englisch::Reported speech	backshift: may (Möglichkeit) →	might	fach::englisch klasse::8 niveau::e tippen::genau
+bub:englisch:kl8-07:p-must	Brett & Blatt::Englisch::Reported speech	backshift: must (Pflicht) →	had to	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-perfect	Brett & Blatt::Englisch::Reported speech	backshift: present perfect →	past perfect	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-07:p-progressive	Brett & Blatt::Englisch::Reported speech	backshift: present progressive →	past progressive / past continuous	fach::englisch klasse::8 niveau::m niveau::e tippen::genau

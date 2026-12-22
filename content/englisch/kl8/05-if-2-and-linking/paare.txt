@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl8-05-paare","name":"Englisch Klasse 8 – If-clauses 2, adverbial clauses (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-05:p-if-i-were	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	an deiner Stelle … (Rat, vier Wörter)	if I were you	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-i-would	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	ich würde helfen	I would help / I’d help	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-might	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	wir könnten vielleicht gewinnen (mit „might“)	we might win	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-if-i-had	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	wenn ich Zeit hätte	if I had time / if I had the time	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-would-you	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	Was würdest du tun?	What would you do?	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-although	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	obwohl (beginnt mit „al“)	although	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-whereas	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	während dagegen (Gegensatz, beginnt mit „wh“)	whereas	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-so-that	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	damit (Zweck, zwei Wörter)	so that	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-because	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	weil (beginnt mit „b“)	because	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-until	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	bis (zeitlich, beginnt mit „un“)	until / till	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-unless	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	es sei denn; wenn nicht (ein Wort)	unless	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-as-soon	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	sobald (drei Wörter)	as soon as	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-before	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	bevor	before	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-even-though	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	obwohl (zwei Wörter, mit „even“)	even though	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-05:p-that-is-why	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	deshalb (drei Wörter, beginnt mit „that“)	that’s why / that is why	fach::englisch klasse::8 niveau::m niveau::e tippen::genau

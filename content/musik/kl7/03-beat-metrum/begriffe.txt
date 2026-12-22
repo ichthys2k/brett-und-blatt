@@ -7,7 +7,7 @@
 #deck column:2
 #tags column:9
 #bub paket:{"id":"musik-kl7-03-begriffe","name":"Musik Klasse 7 – Beat, Offbeat und Taktarten (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:musik:kl7-03:b-beat	Brett & Blatt::Musik::Beat und Metrum	Beat	Gleichmäßig durchlaufender Grundschlag in Rock und Pop, zu dem man wippt oder klatscht.	Schlag<br>Puls<br>Tempo<br>klatschen	Er ist oft am Schlagzeug zu hören		Grundschlag	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-beat	Brett & Blatt::Musik::Beat und Metrum	Beat	Gleichmäßig durchlaufender Grundschlag in Rock und Pop, zu dem man wippt oder klatscht.	Schlag<br>Puls<br>Tempo<br>klatschen	Er ist oft am Schlagzeug zu hören		Puls	fach::musik klasse::7 niveau::g niveau::m niveau::e
 bub:musik:kl7-03:b-offbeat	Brett & Blatt::Musik::Beat und Metrum	Offbeat	Stelle zwischen zwei Grundschlägen, die man beim Zählen mit „und“ anspricht.	Schlag<br>zwischen<br>und<br>Reggae	Typisch für Reggae			fach::musik klasse::7 niveau::g niveau::m niveau::e
 bub:musik:kl7-03:b-gerade	Brett & Blatt::Musik::Beat und Metrum	Gerade Taktart	Metrische Ordnung, bei der sich die Zahl der Zählzeiten durch zwei teilen lässt, etwa bei vier.	zwei<br>vier<br>Marsch<br>Zahl	Ein Marsch steht in einer solchen Ordnung		Gerader Takt	fach::musik klasse::7 niveau::g niveau::m niveau::e
 bub:musik:kl7-03:b-ungerade	Brett & Blatt::Musik::Beat und Metrum	Ungerade Taktart	Metrische Ordnung mit zum Beispiel drei, fünf oder sieben Zählzeiten.	drei<br>fünf<br>Walzer<br>Zahl	Der Walzer ist ein bekanntes Beispiel		Ungerader Takt	fach::musik klasse::7 niveau::g niveau::m niveau::e

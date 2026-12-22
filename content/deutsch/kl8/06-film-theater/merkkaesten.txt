@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl8-06-merkkaesten","name":"Deutsch Klasse 8 – Filmsprache und Bühne (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-06:mk-einstellungen	Brett & Blatt::Deutsch::Filmsprache und Bühne	Die {{c1::Halbtotale}} zeigt Menschen von Kopf bis Fuß, beim {{c2::Detail}} füllt dagegen nur ein kleiner Ausschnitt das Bild.	Wie nah ist die Kamera?	Erst sieht man ein Mädchen im Zimmer stehen, dann nur noch ihre Finger am Fenstergriff.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:mk-bewegung	Brett & Blatt::Deutsch::Filmsprache und Bühne	Beim {{c1::Schwenk}} dreht sich die Kamera an ihrem Platz, bei der {{c2::Fahrt}} wechselt sie ihren Standort.	Bewegte Kamera	Die Kamera folgt einem Radfahrer auf einem Wagen neben der Straße.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:mk-erzaehlen	Brett & Blatt::Deutsch::Filmsprache und Bühne	Die {{c1::Rahmenhandlung}} umschließt die {{c2::Binnenhandlung}}.	Geschichte in der Geschichte	Eine Frau öffnet eine alte Kiste, dann wird erzählt, was früher geschah.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:mk-planung	Brett & Blatt::Deutsch::Filmsprache und Bühne	Vor dem Dreh hält man die geplanten Einstellungen als Zeichnungen in einem {{c1::Storyboard}} fest.	Vom Plan zum Film	So weiß die Gruppe, was sie nacheinander aufnehmen muss.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:mk-buehne	Brett & Blatt::Deutsch::Filmsprache und Bühne	Zu den szenischen Mitteln gehören Bühnenbild, {{c1::Kostüm::Kleidung}} und {{c2::Licht::Beleuchtung}}.	Mittel im Theater	Ein blauer Schein und ein dicker Schal lassen an eine Winternacht denken.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:mk-recht	Brett & Blatt::Deutsch::Filmsprache und Bühne	Erkennbare Fotos von anderen darf man in der Regel nur mit ihrer {{c1::Einwilligung::Zustimmung, Fachwort}} verbreiten, denn jeder hat das Recht am eigenen {{c2::Bild}}.	Fotos im Netz	Vor dem Hochladen eines Klassenfotos fragt man alle Abgebildeten, bei Kindern auch die Eltern.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:mk-mobbing	Brett & Blatt::Deutsch::Filmsprache und Bühne	Bei Cybermobbing sollte man Beweise {{c1::sichern::was tun mit ihnen?}} und sich Hilfe holen.	Nicht allein bleiben	Screenshots zeigt man den Eltern, einer Lehrkraft oder der Schulsozialarbeit.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-06:mk-verfilmung	Brett & Blatt::Deutsch::Filmsprache und Bühne	Eine Literaturverfilmung muss die Vorlage oft {{c1::kürzen}} und Gedanken der Figuren durch Bilder oder eine {{c2::Stimme}} aus dem Off hörbar machen.	Vom Buch zum Film	Was im Roman eine ganze Seite Grübeln ist, zeigt der Film vielleicht mit einem langen Blick.			fach::deutsch klasse::8 niveau::m niveau::e

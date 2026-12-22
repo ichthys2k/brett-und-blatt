@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"englisch-kl8-03-schaetzen","name":"Englisch Klasse 8 – Ireland, India and more (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-03:s-counties	Brett & Blatt::Englisch::Ireland, India and more	Into how many counties is the Republic of Ireland traditionally divided?	26	counties	5	60	Die Republik hat traditionell 26 Grafschaften, die ganze Insel 32.		fach::englisch klasse::8 niveau::e
+bub:englisch:kl8-03:s-shannon	Brett & Blatt::Englisch::Ireland, India and more	Ungefähr wie lang ist der Shannon, der längste Fluss Irlands?	360	km	100	1000	Der Shannon ist rund 360 km lang.		fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:s-states	Brett & Blatt::Englisch::Ireland, India and more	How many states does India have? (without the union territories)	28	states	5	60	Indien hat 28 Bundesstaaten und dazu mehrere Unionsterritorien.	Stand 2025	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:s-ganges	Brett & Blatt::Englisch::Ireland, India and more	Ungefähr wie lang ist der Ganges?	2500	km	500	6000	Der Ganges fließt rund 2500 km vom Himalaja bis in den Golf von Bengalen.		fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:s-provinces	Brett & Blatt::Englisch::Ireland, India and more	How many provinces does South Africa have?	9	provinces	2	30	Seit 1994 ist Südafrika in neun Provinzen gegliedert.	Stand 2025	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:s-za-langs	Brett & Blatt::Englisch::Ireland, India and more	How many official languages does South Africa have, sign language included?	12	languages	1	30	Seit 2023 sind es zwölf Amtssprachen.	Verfassung Südafrikas, Stand 2023	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:s-table	Brett & Blatt::Englisch::Ireland, India and more	Ungefähr wie hoch ist der Tafelberg bei Kapstadt?	1086	m	200	4000	Der höchste Punkt des Tafelbergs liegt rund 1086 m über dem Meer.		fach::englisch klasse::8 niveau::g niveau::m niveau::e

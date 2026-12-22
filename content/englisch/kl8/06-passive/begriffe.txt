@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-06-begriffe","name":"Englisch Klasse 8 – Passive 1 (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-06:b-passive	Brett & Blatt::Englisch::Passive 1	passive	The verb form used when the subject does not act but receives the action.	active<br>be<br>participle<br>verb<br>action	German: Leideform		passive voice<br>the passive<br>Passiv	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-active	Brett & Blatt::Englisch::Passive 1	active	The verb form used when the subject is the one who does something.	passive<br>subject<br>does<br>verb<br>doer	It is the opposite of the form with “be” + past participle		active voice<br>the active<br>Aktiv	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-participle	Brett & Blatt::Englisch::Passive 1	past participle	The third form of a verb, such as “gone”, “seen” or “made”.	third<br>form<br>gone<br>verb<br>-ed	For regular verbs it ends in -ed		Partizip Perfekt	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-agent	Brett & Blatt::Englisch::Passive 1	by-agent	The phrase in a sentence that names the doer after a short preposition.	who<br>doer<br>preposition<br>phrase<br>person	It often looks like “by my sister”		by agent<br>by-phrase	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-06:b-object	Brett & Blatt::Englisch::Passive 1	object	The part of an active sentence that receives the action, for example “the ball” in “Tom kicks the ball”.	subject<br>ball<br>receive<br>verb<br>noun	It moves to the front when you change the voice		Objekt	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-subject	Brett & Blatt::Englisch::Passive 1	subject	The person or thing that usually stands before the verb and tells us who or what the sentence is about.	object<br>before<br>verb<br>noun<br>who	Its form of “be” has to agree with it		Subjekt	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-invent	Brett & Blatt::Englisch::Passive 1	invent	To think of and make something completely new that did not exist before.	new<br>idea<br>machine<br>first<br>create	German: erfinden			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-discover	Brett & Blatt::Englisch::Passive 1	discover	To find something for the first time that was already there.	find<br>new<br>first<br>island<br>explore	German: entdecken			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-produce	Brett & Blatt::Englisch::Passive 1	produce	To make or grow goods, often in large amounts, for example in a factory or on a farm.	make<br>factory<br>goods<br>farm<br>grow	German: herstellen		manufacture	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-06:b-deliver	Brett & Blatt::Englisch::Passive 1	deliver	To take letters, parcels or food to the place where someone wants them.	letter<br>parcel<br>bring<br>post<br>food	German: liefern, zustellen			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-repair	Brett & Blatt::Englisch::Passive 1	repair	To make something that is broken work again.	broken<br>fix<br>work<br>bike<br>again	German: reparieren		fix<br>mend	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:b-decorate	Brett & Blatt::Englisch::Passive 1	decorate	To make a room or a tree look nicer by adding things or colour.	nice<br>colour<br>tree<br>party<br>room	German: schmücken, dekorieren			fach::englisch klasse::8 niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl8-10-paare","name":"Englisch Klasse 8 – Word families (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-10:p-helpful	Brett & Blatt::Englisch::Word families	hilfsbereit	helpful	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-harmless	Brett & Blatt::Englisch::Word families	harmlos	harmless	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-powerful	Brett & Blatt::Englisch::Word families	mächtig	powerful / mighty	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-endless	Brett & Blatt::Englisch::Word families	endlos	endless	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-readable	Brett & Blatt::Englisch::Word families	lesbar	readable / legible	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-breakable	Brett & Blatt::Englisch::Word families	zerbrechlich	breakable / fragile	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-dislike	Brett & Blatt::Englisch::Word families	nicht mögen (Verb mit Vorsilbe)	dislike	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-disconnect	Brett & Blatt::Englisch::Word families	vom Netz trennen (Verb mit Vorsilbe)	disconnect	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-overcrowded	Brett & Blatt::Englisch::Word families	überfüllt	overcrowded / crowded	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-underwater	Brett & Blatt::Englisch::Word families	unter Wasser (Wort mit under-)	underwater	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-relationship	Brett & Blatt::Englisch::Word families	die Beziehung (Wort mit -ship)	relationship	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-pianist	Brett & Blatt::Englisch::Word families	der Pianist / die Pianistin	pianist	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-get	Brett & Blatt::Englisch::Word families	bekommen (nicht „werden“)	get / receive	fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-poison	Brett & Blatt::Englisch::Word families	das Gift, das krank machen oder töten kann	poison	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-brave	Brett & Blatt::Englisch::Word families	mutig, tapfer (nicht „brav“)	brave / courageous	fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-10:p-well-behaved	Brett & Blatt::Englisch::Word families	brav (bei einem Kind)	well-behaved / good	fach::englisch klasse::8 niveau::m niveau::e tippen::genau

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"englisch-kl8-03-steckbriefe","name":"Englisch Klasse 8 – Ireland, India and more (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-03:st-ireland	Brett & Blatt::Englisch::Ireland, India and more	english-countries:ireland	English around the world			Ireland		Fläche	70300	km²	true	Einwohner um 2022	5,1	Mio.	true																	Ireland takes up most of an island west of Great Britain.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:st-india	Brett & Blatt::Englisch::Ireland, India and more	english-countries:india	English around the world			India		Fläche	3287000	km²	true	Einwohner um 2022	1417	Mio.	true																	India is the biggest country in South Asia.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:st-south-africa	Brett & Blatt::Englisch::Ireland, India and more	english-countries:south-africa	English around the world			South Africa		Fläche	1221000	km²	true	Einwohner um 2022	62	Mio.	true																	South Africa lies at the southern tip of Africa.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:st-new-zealand	Brett & Blatt::Englisch::Ireland, India and more	english-countries:new-zealand	English around the world			New Zealand		Fläche	268000	km²	true	Einwohner um 2022	5,0	Mio.	true																	New Zealand has two main islands in the South Pacific.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:st-nigeria	Brett & Blatt::Englisch::Ireland, India and more	english-countries:nigeria	English around the world			Nigeria		Fläche	924000	km²	true	Einwohner um 2022	220	Mio.	true																	Nigeria is the African country with the most people.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:st-jamaica	Brett & Blatt::Englisch::Ireland, India and more	english-countries:jamaica	English around the world			Jamaica		Fläche	11000	km²	true	Einwohner um 2022	2,8	Mio.	true																	Jamaica is an island in the Caribbean Sea.			fach::englisch klasse::8 niveau::g niveau::m niveau::e

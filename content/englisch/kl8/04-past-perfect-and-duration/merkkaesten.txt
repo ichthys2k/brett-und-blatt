@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-04-merkkaesten","name":"Englisch Klasse 8 – Past Perfect and Duration (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-04:mk-ppp-form	Brett & Blatt::Englisch::Past perfect and duration	She {{c1::has::Hilfsverb}} {{c2::been::Form von be}} practising for an hour.	Bauplan: bis jetzt	Present perfect progressive: Hilfsverb, dann be in der 3. Form, dann die -ing-Form.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-04:mk-since-point	Brett & Blatt::Englisch::Past perfect and duration	Vor einem Startpunkt wie 9 o’clock steht {{c1::since::since oder for?}}.	Wann fing es an?	We have been sitting here since 9 o’clock.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-04:mk-for-span	Brett & Blatt::Englisch::Past perfect and duration	Vor einer Zeitspanne wie ten days steht {{c1::for::since oder for?}}.	Wie lange?	He has been training for ten days.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-04:mk-pp-form	Brett & Blatt::Englisch::Past perfect and duration	Das past perfect besteht aus {{c1::had::Hilfsverb}} und der {{c2::3.::die wievielte?}} Form des Verbs.	Bauplan der Vorvergangenheit	I had seen the film before.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-04:mk-pp-first	Brett & Blatt::Englisch::Past perfect and duration	Von zwei vergangenen Handlungen steht die {{c1::frühere::frühere oder spätere?}} im past perfect.	Reihenfolge	When I phoned, she had gone out.			fach::englisch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl8-04:mk-state	Brett & Blatt::Englisch::Past perfect and duration	Verben wie know, like und belong stehen meist im present perfect {{c1::simple::simple oder progressive?}}.	Zustände	I have liked this song for years.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-04:mk-ppr-form	Brett & Blatt::Englisch::Past perfect and duration	He was tired because he {{c1::had been working::work, past perfect progressive}} all night.	Dauer davor	Die Müdigkeit ist die Folge einer längeren Tätigkeit davor.			fach::englisch klasse::8 niveau::e tippen::genau

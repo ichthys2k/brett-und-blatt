@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-08-merkkaesten","name":"Englisch Klasse 8 – Irregular verbs 4 (Lückensätze)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-08:mk-arose	Brett & Blatt::Englisch::Irregular verbs 4	A new problem {{c1::arose::arise}} during the meeting yesterday.	simple past	Gestern trat während der Besprechung ein neues Problem auf.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-bet	Brett & Blatt::Englisch::Irregular verbs 4	I have {{c1::bet::bet}} my friend an ice cream that it will snow.	present perfect	Ich habe um ein Eis gewettet, dass es schneit.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-bred	Brett & Blatt::Englisch::Irregular verbs 4	My aunt has {{c1::bred::breed}} rabbits for many years.	present perfect	Meine Tante züchtet seit vielen Jahren Kaninchen.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-cast	Brett & Blatt::Englisch::Irregular verbs 4	The director {{c1::cast::cast}} her as the queen last spring.	simple past	Der Regisseur gab ihr die Rolle der Königin.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-clung	Brett & Blatt::Englisch::Irregular verbs 4	The frightened child {{c1::clung::cling}} to its father all evening yesterday.	simple past	Das verängstigte Kind klammerte sich an seinen Vater.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-crept	Brett & Blatt::Englisch::Irregular verbs 4	The cat {{c1::crept::creep}} slowly towards the bird a few minutes ago.	simple past	Die Katze schlich sich langsam an den Vogel heran.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-forgiven	Brett & Blatt::Englisch::Irregular verbs 4	I am so glad that you have {{c1::forgiven::forgive}} me.	present perfect	Ich bin froh, dass du mir verziehen hast.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-risen	Brett & Blatt::Englisch::Irregular verbs 4	The river has {{c1::risen::rise}} by two metres since Monday.	present perfect	Der Fluss ist seit Montag um zwei Meter gestiegen.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-sought	Brett & Blatt::Englisch::Irregular verbs 4	The hikers {{c1::sought::seek}} shelter from the storm last night.	simple past	Die Wanderer suchten Schutz vor dem Sturm.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-slid	Brett & Blatt::Englisch::Irregular verbs 4	The car {{c1::slid::slide}} off the icy road last winter.	simple past	Das Auto rutschte von der vereisten Straße.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-split	Brett & Blatt::Englisch::Irregular verbs 4	Yesterday we {{c1::split::split}} the bill between the three of us.	simple past	Gestern haben wir die Rechnung durch drei geteilt.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-sunk	Brett & Blatt::Englisch::Irregular verbs 4	Look, the little boat has {{c1::sunk::sink}} to the bottom of the pond.	present perfect	Das kleine Boot ist auf den Grund gesunken.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-upset	Brett & Blatt::Englisch::Irregular verbs 4	What he said really {{c1::upset::upset}} her yesterday.	simple past	Was er sagte, hat sie gestern sehr getroffen.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-woven	Brett & Blatt::Englisch::Irregular verbs 4	This basket has been {{c1::woven::weave}} by hand.	passive	Dieser Korb ist von Hand geflochten worden.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau
+bub:englisch:kl8-08:mk-wrung	Brett & Blatt::Englisch::Irregular verbs 4	He {{c1::wrung::wring}} out his wet T-shirt after the storm.	simple past	Er wrang sein nasses T-Shirt aus.			fach::englisch klasse::8 niveau::m niveau::e tippen::genau

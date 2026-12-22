@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-01-begriffe","name":"Englisch Klasse 8 – Where we live (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-01:b-neighbourhood	Brett & Blatt::Englisch::Where we live	neighbourhood	The part of a town around your home, with its streets and the people who live there.	area<br>home<br>street<br>near<br>people	Americans spell it without the u		neighborhood<br>neighbourhoods	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-cottage	Brett & Blatt::Englisch::Where we live	cottage	A small old house in the countryside, often with a pretty garden.	small<br>house<br>country<br>old<br>garden	Some have roofs made of straw			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-farm	Brett & Blatt::Englisch::Where we live	farm	Land with buildings where people grow crops or keep animals for food.	animals<br>cow<br>field<br>tractor<br>crops	You often see barns there			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-blockofflats	Brett & Blatt::Englisch::Where we live	block of flats	A tall building with many separate homes on several floors.	building<br>tall<br>apartment<br>floor<br>lift	Americans say apartment building		tower block<br>apartment building	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-facilities	Brett & Blatt::Englisch::Where we live	facilities	Places and services such as sports halls, shops or libraries that a town offers to its people.	services<br>sports<br>shops<br>offer<br>town	This word is usually used in the plural		amenities	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-01:b-traffic-jam	Brett & Blatt::Englisch::Where we live	traffic jam	A long line of cars that can hardly move forward.	cars<br>road<br>slow<br>queue<br>rush hour	It often happens in the rush hour		congestion	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-exhaust	Brett & Blatt::Englisch::Where we live	exhaust fumes	Dirty gases that come out of the back of a car.	car<br>gas<br>smoke<br>pipe<br>dirty	They come out of a pipe		exhaust gases	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-01:b-wildlife	Brett & Blatt::Englisch::Where we live	wildlife	All the animals and plants that live freely in nature.	animals<br>plants<br>nature<br>forest<br>free	Pets and farm animals do not belong to it			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-hedge	Brett & Blatt::Englisch::Where we live	hedge	A row of bushes that grows along the edge of a field or garden.	bush<br>row<br>garden<br>field<br>green	Birds like to build nests in it		hedgerow	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-waste	Brett & Blatt::Englisch::Where we live	waste	Things that are thrown away because nobody needs them any more.	rubbish<br>bin<br>throw<br>garbage<br>trash	Food ... is a big problem in many countries		refuse<br>rubbish<br>garbage<br>trash	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-farmers-market	Brett & Blatt::Englisch::Where we live	farmers' market	A place where growers sell their own fruit, vegetables and cheese directly to customers.	stall<br>vegetables<br>sell<br>fresh<br>local	It often takes place once a week in a town square		farmers market<br>farmer's market	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-charity-shop	Brett & Blatt::Englisch::Where we live	charity shop	A store that sells used things and gives the money to a good cause.	used<br>money<br>help<br>clothes<br>donate	In the USA it is often called a thrift store		thrift shop<br>thrift store	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:b-settlement	Brett & Blatt::Englisch::Where we live	settlement	A place where people have built homes and started to live, often in an area that was new to them.	place<br>live<br>build<br>village<br>people	Early ones often grew up near rivers			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-01:b-industrial	Brett & Blatt::Englisch::Where we live	Industrial Revolution	The time when machines and factories began to change the way people worked and lived, starting in Britain.	machine<br>factory<br>steam<br>Britain<br>change	The steam engine played a big part			fach::englisch klasse::8 niveau::m niveau::e

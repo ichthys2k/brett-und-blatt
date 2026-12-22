@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-10-begriffe","name":"Englisch Klasse 8 – Word families (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-10:b-synonym	Brett & Blatt::Englisch::Word families	synonym	A word that means the same, or nearly the same, as another word.	word<br>same<br>meaning<br>opposite<br>big	"""Happy"" and ""glad"" are an example."			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-antonym	Brett & Blatt::Englisch::Word families	antonym	A word that means the opposite of another word.	opposite<br>word<br>hot<br>cold<br>meaning	"""Early"" and ""late"" are an example."		opposite	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-prefix	Brett & Blatt::Englisch::Word families	prefix	Letters that you put in front of a word to change its meaning.	front<br>beginning<br>letters<br>un<br>dis	"""dis-"" in ""disagree"" is one."			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-suffix	Brett & Blatt::Englisch::Word families	suffix	Letters that you add to the end of a word to make a new one.	end<br>letters<br>ful<br>less<br>after	"""-ship"" in ""friendship"" is one."			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-false-friend	Brett & Blatt::Englisch::Word families	false friend	A word that looks like a word in your own language but has another meaning.	gift<br>German<br>mistake<br>meaning<br>look	"""become"" is a famous example for Germans."			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-cognate	Brett & Blatt::Englisch::Word families	cognate	A word that looks alike in two languages and has the same meaning.	German<br>similar<br>house<br>languages<br>same	"English ""house"" and German ""Haus"" are a pair of these."			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-10:b-word-family	Brett & Blatt::Englisch::Word families	word family	A group that is built from one root, such as help, helpful and helper.	root<br>group<br>words<br>related<br>help	"""care, careful, careless"" belong together like this."			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-10:b-tourist	Brett & Blatt::Englisch::Word families	tourist	It's a person who travels to places for fun and looks at the sights.	travel<br>holiday<br>camera<br>visit<br>sights	You often see these people taking photos.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-artist	Brett & Blatt::Englisch::Word families	artist	It's a person who paints pictures or makes other works of creativity.	paint<br>picture<br>museum<br>draw<br>create	Painters are one kind.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-scientist	Brett & Blatt::Englisch::Word families	scientist	It's a person who studies nature and tries to find out how things work, often in a lab.	lab<br>experiment<br>research<br>physics<br>biology	Einstein is a famous example.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-leadership	Brett & Blatt::Englisch::Word families	leadership	The ability to guide a group and to show others the way.	leader<br>boss<br>guide<br>team<br>head	A good captain shows this.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-10:b-partnership	Brett & Blatt::Englisch::Word families	partnership	A relationship in which two people or groups work together as equals.	partner<br>together<br>two<br>team<br>business	Two companies can form one.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-10:b-homeless	Brett & Blatt::Englisch::Word families	homeless	Without a house or flat to live in.	house<br>street<br>sleep<br>flat<br>poor	"The word ends like ""careless""."			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:b-underpaid	Brett & Blatt::Englisch::Word families	underpaid	Getting too little money for your work.	money<br>pay<br>low<br>job<br>wage	"It begins like ""underground""."			fach::englisch klasse::8 niveau::m niveau::e

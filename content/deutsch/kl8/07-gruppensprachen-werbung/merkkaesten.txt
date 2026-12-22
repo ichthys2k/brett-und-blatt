@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl8-07-merkkaesten","name":"Deutsch Klasse 8 – Jugendsprache, Fachsprache, Werbung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-07:mk-varietaeten	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Die überall verständliche Form mit festen Regeln heißt {{c1::Standardsprache}}, eine nur in einer Gegend übliche Form heißt {{c2::Dialekt}}.	Formen des Deutschen	In Nachrichten hört man die erste, beim Plausch im Heimatort oft die zweite.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:mk-funktion	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Jugendsprache zeigt, wer {{c1::dazugehört::Zugehörigkeit}}, und hilft, sich von Erwachsenen {{c2::abzugrenzen}}.	Wozu eigene Wörter?	Wer die Wörter der Clique kennt, ist mittendrin.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:mk-fach	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Fachwörter machen Aussagen kurz und {{c1::genau}}; für Laien können sie aber {{c2::unverständlich::schwer oder leicht zu verstehen?}} sein.	Fachwörter im Gespräch	Gute Fachleute erklären ihre Wörter, wenn jemand Neues zuhört.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:mk-ironie	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Bei der {{c1::Ironie}} meint man das {{c2::Gegenteil}} dessen, was man sagt.	Nicht wörtlich gemeint	„Super, mein Heft liegt zu Hause!“			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:mk-ueberreden	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Wer {{c1::überzeugt}}, liefert prüfbare Gründe; wer {{c2::überredet}}, nutzt Druck oder Schmeichelei.	Zwei Wege zum Ja	Werbung mischt oft beides.			fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-07:mk-toulmin	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Im vereinfachten Toulmin-Schema stützt die {{c1::Begründung}} die {{c2::Behauptung}}; die Schlussregel verbindet beides.	Bau eines Arguments	„Es ist glatt, denn es hat gefroren.“ – Regel: Bei Frost werden nasse Wege glatt.			fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-07:mk-brief	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Ein sachlicher Brief hat oben Absender und Empfänger, dann Datum, {{c1::Betreff}}, {{c2::Anrede}}, Text und Grußformel.	Aufbau eines Briefs	Der Ton bleibt durchgehend höflich und sachlich.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e

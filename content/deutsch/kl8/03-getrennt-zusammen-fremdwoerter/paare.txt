@@ -8,9 +8,9 @@
 #tags column:5
 #bub paket:{"id":"deutsch-kl8-03-paare","name":"Deutsch Klasse 8 – Getrennt, zusammen, fremd (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:deutsch:kl8-03:p-blaumachen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	ohne Grund nicht zur Schule gehen (umgangssprachlich, ein Wort mit „blau“)	blaumachen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
-bub:deutsch:kl8-03:p-blau-machen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	eine Wand mit Farbe wie den Himmel anstreichen (blau + machen)	blau machen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-auswendig	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	einen Text so üben, dass man ihn ohne Vorlage aufsagen kann (auswendig + lernen)	auswendig lernen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl8-03:p-richtigstellen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	eine falsche Behauptung berichtigen (richtig + stellen)	richtigstellen	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
-bub:deutsch:kl8-03:p-richtig-stellen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	einen Stuhl an den passenden Platz rücken (richtig + stellen)	richtig stellen	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-gut-schreiben	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	so schreiben, dass man es leicht lesen kann (gut + schreiben)	gut schreiben	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
 bub:deutsch:kl8-03:p-schwarzarbeiten	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	ohne Anmeldung und Steuern Geld verdienen (schwarz + arbeiten)	schwarzarbeiten	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl8-03:p-kopfstehen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	völlig durcheinander sein: Die ganze Stadt wird … (Kopf + stehen)	kopfstehen	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
 bub:deutsch:kl8-03:p-schlange	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	in einer langen Reihe warten (Schlange + stehen)	Schlange stehen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau

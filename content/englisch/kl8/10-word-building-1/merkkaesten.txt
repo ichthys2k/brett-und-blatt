@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-10-merkkaesten","name":"Englisch Klasse 8 – Word families (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-10:mk-ful-less	Brett & Blatt::Englisch::Word families	Die Nachsilbe {{c1::-ful}} bedeutet „voll von“, die Nachsilbe {{c2::-less}} bedeutet „ohne“.	Voll oder ohne	painful tut weh, painless tut nicht weh.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:mk-able	Brett & Blatt::Englisch::Word families	An ein Verb gehängt, zeigt die Nachsilbe {{c1::-able}}, dass man etwas damit tun kann.	Das geht!	drinkable water kann man trinken.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:mk-ist	Brett & Blatt::Englisch::Word families	Die Nachsilbe {{c1::-ist}} macht aus „art“ oder „tour“ eine Person.	Wer macht das?	art wird zu artist.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:mk-ship	Brett & Blatt::Englisch::Word families	Mit {{c1::-ship}} wird aus „friend“ ein Wort für das Verhältnis zwischen Freunden.	Wie im Deutschen „-schaft“	champion wird zu championship.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:mk-under-over	Brett & Blatt::Englisch::Word families	Die Vorsilbe {{c1::under-}} kann „zu wenig“ bedeuten, die Vorsilbe {{c2::over-}} „zu viel“.	Zwei Vorsilben mit Maß	undercooked ist nicht gar, overcooked ist verkocht.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-10:mk-dis	Brett & Blatt::Englisch::Word families	Die Vorsilbe {{c1::dis-}} macht aus „obey“ (gehorchen) das Gegenteil.	Aus Ja wird Nein	disobey heißt „nicht gehorchen“.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-10:mk-false-friend	Brett & Blatt::Englisch::Word families	Wörter, die ähnlich aussehen wie deutsche, aber etwas anderes bedeuten, heißen false {{c1::friends}}.	Vorsicht, Falle	map ist eine Landkarte, keine Mappe.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-10:mk-paraphrase	Brett & Blatt::Englisch::Word families	Fehlt dir ein Wort, umschreibe es: Bei Personen „It's a person {{c1::who::Wort mit w}} …“, bei Orten „It's a place {{c2::where}} …“.	Wörter umschreiben	It's a person who repairs cars.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
