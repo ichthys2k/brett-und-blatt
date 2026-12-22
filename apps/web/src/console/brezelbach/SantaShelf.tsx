@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SANTA_MAX, SANTA_STEPS, buySanta, canBuySanta, eventFor, formatPretzels, santaCost, santaOf, santaPercent, tick, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { SANTA_MAX, SANTA_STEPS, buySanta, canBuySanta, eventFor, formatPretzels, santaCost, santaOf, santaPercent, tick, type BrezelbachState, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
 import { passSyncSoon } from '../../lib/playerPass';
@@ -41,7 +41,7 @@ export function SantaShelf({ state, now, device }: { state: BrezelbachState; now
         <div className="bzb-santa-text">
           <p>{last ?? current?.text ?? 'Noch ist er nicht da. Wer ihm die Bischofsmütze schenkt, bekommt Besuch.'}</p>
           {next && cost !== null ? (
-            <KnsButton disabled={!canBuySanta(state, now)} onClick={buy} aria-label={`${next.name} für ${formatPretzels(cost)} Mutscheln`}>
+            <KnsButton disabled={!canBuySanta(state, now)} onClick={buy} aria-label={`${next.name} für ${pastryText(`${formatPretzels(cost)} Mutscheln`, activePastry(state))}`}>
               {inSeason ? `${next.name}: ${formatPretzels(cost)} ✴` : 'Nur in der Saison'}
             </KnsButton>
           ) : (

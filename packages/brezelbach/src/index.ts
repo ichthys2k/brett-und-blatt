@@ -13,6 +13,7 @@ export * from './upgrades';
 export * from './residents';
 export * from './achievements';
 export * from './state';
+export * from './pastry';
 export * from './reward';
 export * from './sanitize';
 export * from './merge';

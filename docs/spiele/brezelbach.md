@@ -241,3 +241,12 @@ Die Fest-Listen mit den gemalten Bildern zeigen sich nur, wenn das Fest läuft. 
 | Martin | 2026-11-01 bis 2026-11-11 |
 
 Erntedank liegt um den ersten Sonntag im Oktober, der Dorfgeburtstag um den Jahrestag der ersten Brezel (nur mit Datum im Stand).
+
+## Gebäckwahl (#2215)
+
+Auf der Seite lässt sich unter „Dein Gebäck“ wählen, was man antippt und sammelt: Mutschel (Standard) und Brezel von Anfang an, Keks ab 100, Lebkuchen ab 500, Hefezopf ab 1.000 und Berliner ab 2.500 Klicks von Hand. Reine Darstellung, ohne Einfluss auf Preise, Gebäude, Stadtrecht oder Produktion.
+
+- Sorten, Satzformen, Bilder und Bedingungen: `packages/brezelbach/src/pastry.ts` (`PASTRIES`). Eine neue Sorte ist ein Eintrag dort plus ein Bild `apps/web/src/assets/brezelbach/klick-<id>.webp`.
+- Sätze werden für die Mutschel geschrieben und mit `pastryText` grammatisch angepasst. Neue Texte zum Klickgebäck damit ausgeben und auf Keks prüfen.
+- Die Wahl steht je Gerät im Kassenbuch (`pastry`), beim Abgleich gilt die jüngste.
+- Orts- und Festnamen, Festtexte, Widget, Erweiterung, VR und 3D-Welten bleiben bei der Mutschel.

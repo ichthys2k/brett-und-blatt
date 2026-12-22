@@ -1,9 +1,10 @@
-import { seasonFor, type Building, type BuildingId, type SeasonEvent } from '@brett-und-blatt/brezelbach';
+import { seasonFor, type Building, type BuildingId, type Pastry, type SeasonEvent } from '@brett-und-blatt/brezelbach';
 import type { ReactNode } from 'react';
+import { usePastry } from '../../lib/brezelbachStore';
 
 /*
- * Bilder von Brezelbach (#827, Manifest `scripts/grafik/manifeste/brezelbach.json`): Kulisse Backstube, Brezel,
- * Laugenbrezel und 14 Gebäude unter `apps/web/src/assets/brezelbach/<motiv>.webp`. Was dort liegt, wird genommen;
+ * Bilder von Brezelbach (#827, Manifest `scripts/grafik/manifeste/brezelbach.json`): Kulisse Backstube, Klickgebäck
+ * und 14 Gebäude unter `apps/web/src/assets/brezelbach/<motiv>.webp`. Was dort liegt, wird genommen;
  * fehlt ein Bild, steht das Emoji da.
  */
 
@@ -18,6 +19,14 @@ const MUTSCHEL_FILES = import.meta.glob<string>('../../assets/mutschel/*.webp', 
 export const mutschelUrl = (name: string): string | undefined => MUTSCHEL_FILES[`../../assets/mutschel/${name}.webp`];
 
 const byName = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]));
+
+/**
+ * Bild des gewählten Klickgebäcks (#2215, Tabelle `PASTRIES`); in der Weihnachtssaison das eigene Bild, falls es eines gibt.
+ */
+export function pastryUrl(pastry: Pastry, festive = false): string | undefined {
+  const url = (name: string) => (pastry.id === 'mutschel' ? mutschelUrl(name) : byName.get(name));
+  return (festive && pastry.festiveImage ? url(pastry.festiveImage) : undefined) ?? url(pastry.image);
+}
 
 /** Motiv-Kennung im Manifest je Gebäude. */
 const BUILDING_MOTIF: Record<BuildingId, string> = {
@@ -39,23 +48,20 @@ const BUILDING_MOTIF: Record<BuildingId, string> = {
   'star-tower': 'sternenturm',
 };
 
-type ArtKind = 'backdrop' | 'pretzel' | 'lye-pretzel' | 'golden-pretzel';
-const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'brezel', 'lye-pretzel': 'laugenmutschel', 'golden-pretzel': 'goldmutschel' };
+type ArtKind = 'backdrop' | 'pretzel' | 'golden-pretzel';
 
-/** Kulisse, Brezel oder Laugenbrezel. */
+/** Kulisse, Klickgebäck oder goldenes Gebäck (dasselbe Bild mit goldenem Filter). */
 export function BrezelbachArt({ kind, event }: { kind: ArtKind; event?: SeasonEvent | null }) {
-  // Die Kulisse folgt der Jahreszeit (#846); fehlt ihr Bild, steht die Backstube ohne Jahreszeit da.
-  // In der Weihnachtssaison (#887): Weihnachtsbäckerei statt Backstube, Brezel mit Zipfelmütze.
-  const festive = event === 'weihnacht' ? byName.get(kind === 'backdrop' ? 'backstube-weihnacht' : kind === 'pretzel' ? 'brezel-weihnacht' : '') : undefined;
-  const src = festive ?? (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
-  // Das Klickobjekt ist die Reutlinger Mutschel (#2081); in der Weihnachtssaison bleibt das Zipfelmützen-Bild.
-  // In der Weihnachtssaison zeigt die Mutschel ihre Zipfelmütze, sobald es ein Bild dafür gibt (`mutschel-weihnacht`); bis dahin die normale Mutschel, nie die Brezel.
-  const mutschel = kind === 'pretzel' ? ((festive && mutschelUrl('mutschel-weihnacht')) || mutschelUrl('mutschel')) : kind === 'lye-pretzel' ? mutschelUrl('mutschel-b') : kind === 'golden-pretzel' ? mutschelUrl('mutschel') : undefined;
-  if (mutschel) return <img className={kind === 'golden-pretzel' ? 'bzb-art-img bzb-art-golden' : 'bzb-art-img'} src={mutschel} alt="" decoding="async" draggable={false} />;
-  if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
-  // Fehlt das Bild der goldenen Brezel (#883), steht die Brezel mit goldenem Filter da.
-  if (!src && kind === 'golden-pretzel') return <span className="bzb-art-emoji bzb-art-golden">✴</span>;
-  return src ? <img className="bzb-art-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">✴</span>;
+  const pastry = usePastry();
+  if (kind === 'backdrop') {
+    // Die Kulisse folgt der Jahreszeit (#846); in der Weihnachtssaison (#887) die Weihnachtsbäckerei.
+    const src = (event === 'weihnacht' ? byName.get('backstube-weihnacht') : undefined) ?? byName.get(`backstube-${seasonFor(new Date())}`) ?? byName.get('backstube');
+    return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
+  }
+  const golden = kind === 'golden-pretzel';
+  const src = pastryUrl(pastry, !golden && event === 'weihnacht');
+  if (!src) return <span className={golden ? 'bzb-art-emoji bzb-art-golden' : 'bzb-art-emoji'}>✴</span>;
+  return <img className={golden ? 'bzb-art-img bzb-art-golden' : 'bzb-art-img'} src={src} alt="" decoding="async" draggable={false} />;
 }
 
 /** Adresse des freigestellten Bilds eines Gebäudes (für die Dorfszene, #864); `undefined`, wenn es keins gibt. */

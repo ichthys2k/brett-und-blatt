@@ -1560,3 +1560,21 @@
 :root[data-shell='console'] .bzb-stern-icon-dim {
   filter: grayscale(1) opacity(0.45);
 }
+
+/* Gebäckwahl (#2215) */
+:root[data-shell='console'] .bzb-pastry-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root[data-shell='console'] .bzb-pastry-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .kns-choice:disabled .bzb-pastry-img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}

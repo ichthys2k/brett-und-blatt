@@ -1,4 +1,4 @@
-import { STAR_FLIGHT_MS, canClaimStar, claimStar, starDelay, starsTotal, type BrezelbachState, type StarReward } from '@brett-und-blatt/brezelbach';
+import { STAR_FLIGHT_MS, canClaimStar, claimStar, starDelay, starsTotal, type BrezelbachState, type StarReward, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import { updateBrezelbach } from '../lib/brezelbachStore';
@@ -93,10 +93,10 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
   return (
     <>
       <p className="kns-star-sr" aria-live="polite">
-        {shown ? 'Ein Stern zieht über die Kopfzeile. Antippen bringt Festmutscheln.' : ''}
+        {shown ? pastryText('Ein Stern zieht über die Kopfzeile. Antippen bringt Festmutscheln.', activePastry(state)) : ''}
       </p>
       {shown && (
-        <button type="button" className="kns-star" data-kns-id="star" aria-label="Stern von Bethlehem: Festmutscheln holen" onClick={take}>
+        <button type="button" className="kns-star" data-kns-id="star" aria-label={pastryText('Stern von Bethlehem: Festmutscheln holen', activePastry(state))} onClick={take}>
           <img src={starUrl} alt="" decoding="async" draggable={false} />
         </button>
       )}

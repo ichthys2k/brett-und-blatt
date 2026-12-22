@@ -1,4 +1,4 @@
-import { KNOWLEDGE_PER_SEAL, QUEUE_MAX, REPEAT_MAX, discover, discoveryById, discoveryStatus, knowledgeBalance, processResearch, queueProgress, researchQueue, scriptoriumRate, setResearchQueue, toggleQueued, type BrezelbachState, type Discovery } from '@brett-und-blatt/brezelbach';
+import { KNOWLEDGE_PER_SEAL, QUEUE_MAX, REPEAT_MAX, discover, discoveryById, discoveryStatus, knowledgeBalance, processResearch, queueProgress, researchQueue, scriptoriumRate, setResearchQueue, toggleQueued, type BrezelbachState, type Discovery, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
 import { DiscoveryMap } from './DiscoveryMap';
 import { passSyncSoon } from '../../lib/playerPass';
@@ -8,7 +8,8 @@ import { updateBrezelbach } from '../../lib/brezelbachStore';
 /** Wissen als Zahl ohne Nachkommastellen („1.234“), unter 10 mit einer. */
 const formatKnowledge = (value: number): string => (value < 10 ? String(Math.floor(value * 10) / 10).replace('.', ',') : Math.floor(value).toLocaleString('de-DE'));
 
-function describe(state: BrezelbachState, d: Discovery, queued: number): { trailing: string; meta: string; ready: boolean; done: boolean; label: string } {
+function describe(state: BrezelbachState, raw: Discovery, queued: number): { trailing: string; meta: string; ready: boolean; done: boolean; label: string } {
+  const d = { ...raw, text: pastryText(raw.text, activePastry(state)) };
   const st = discoveryStatus(state, d.id)!;
   const stufe = d.repeatable && st.level > 0 ? ` · Stufe ${st.level}` : '';
   if (st.done) return { trailing: '✅', meta: d.text, ready: false, done: true, label: `${d.name}${stufe}: ${d.text} – ${d.repeatable ? 'höchste Stufe' : 'entdeckt'}` };

@@ -98,6 +98,8 @@ import {
   revealedBuildings,
   unlockedFeatures,
   type BrezelbachFeature,
+  activePastry,
+  pastryText,
 } from '@brett-und-blatt/brezelbach';
 import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
@@ -134,6 +136,7 @@ import { ExtensionSection } from './ExtensionSection';
 import { PlasmaSection } from './PlasmaSection';
 import { AdventCalendar } from './AdventCalendar';
 import { TreatShelf } from './TreatShelf';
+import { PastrySection } from './PastrySection';
 import { SantaShelf } from './SantaShelf';
 import { StoryShelf } from './StoryShelf';
 import { onSeasonSetting, setSeasonEventsEnabled, seasonEventsEnabled, setStoryEnabled, storyEnabled, setSnowEnabled, snowEnabled, seasonMusicEnabled, setSeasonMusicEnabled } from '../../lib/seasonEvent';
@@ -236,6 +239,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Lieblingsstücke vom Märchenstammtisch (#1069, F6) stehen im Dorf.
   const keepsakes = useMemo(() => foundTreasures(), []);
   const state = useBrezelbach();
+  // Gewähltes Klickgebäck (#2215): `say` passt die für die Mutschel geschriebenen Sätze an.
+  const pastry = activePastry(state);
+  const say = (text: string) => pastryText(text, pastry);
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
   const [floats, setFloats] = useState<{ id: number; text: string; dx: number; at?: { x: number; y: number } }[]>([]);
@@ -402,7 +408,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const startOver = async () => {
     const first = await askConfirm({
       title: 'Mutschelland von vorn beginnen?',
-      text: 'Alles in Mutschelland wird gelöscht: Mutscheln, Gebäude, Siegel, Entdeckungen, Sauerteig, Bewohner und Stempel. Das gilt auch für deine anderen Geräte, sobald sie sich abgleichen. Das lässt sich nicht rückgängig machen. Quests, Lernstände und der Rest deines Passes bleiben.',
+      text: 'Alles in Mutschelland wird gelöscht: ' + pastry.many + ', Gebäude, Siegel, Entdeckungen, Sauerteig, Bewohner und Stempel. Das gilt auch für deine anderen Geräte, sobald sie sich abgleichen. Das lässt sich nicht rückgängig machen. Quests, Lernstände und der Rest deines Passes bleiben.',
       action: 'Weiter',
     });
     if (!first) return;
@@ -531,7 +537,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       return;
     }
     const ok = await askConfirm({
-      title: `${formatPretzels(parsed.amount)} Mutscheln übernehmen?`,
+      title: say(`${formatPretzels(parsed.amount)} Mutscheln übernehmen?`),
       text: `Aus deiner Lebensleistung (${formatPretzels(parsed.lifetime)} Emojis) wird ein einmaliges Startguthaben. Gebäude und Verbesserungen des alten Spiels werden nicht übernommen. Das geht nur einmal je Spielstand.`,
       action: 'Übernehmen',
     });
@@ -550,11 +556,11 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   // Schübe der goldenen Brezel (#925): Ofenglut und Flinke Hände mit Restzeit.
   const boosts = runningBoosts(state, now).map(({ kind, until }) => ({
     id: kind,
-    name: GOLDEN_EFFECT_INFO[kind].name,
+    name: say(GOLDEN_EFFECT_INFO[kind].name),
     factor: BOOST_FACTOR[kind],
     left: until - now,
     total: BOOST_MS[kind],
-    text: `${GOLDEN_EFFECT_INFO[kind].name}: ${kind === 'glow' ? 'alle Gebäude backen' : 'jede Mutschel zählt'} ${BOOST_FACTOR[kind]}-fach, noch ${formatDuration((until - now) / 1000)}`,
+    text: say(`${GOLDEN_EFFECT_INFO[kind].name}: ${kind === 'glow' ? 'alle Gebäude backen' : 'jede Mutschel zählt'} ${BOOST_FACTOR[kind]}-fach, noch ${formatDuration((until - now) / 1000)}`),
   }));
   // Verbesserungen (#835): freigeschaltete, noch nicht gekaufte, die günstigsten zuerst.
   const upgrades = UPGRADES.filter((u) => upgradeAvailable(state, u)).sort((a, b) => upgradeCost(state, a) - upgradeCost(state, b));
@@ -716,7 +722,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 <p>
                   {mayRise
                     ? `Mutschelland darf aufsteigen: ${sealGain} ${sealGain === 1 ? 'neues Siegel' : 'neue Siegel'} (dann ${seals + sealGain}). Das Backen beginnt neu, jedes Siegel macht alle Gebäude dauerhaft 1 % stärker.`
-                    : `Wächst Mutschelland in diesem Abschnitt weiter, bringt der nächste Aufstieg bald ein neues Siegel – bisher ${formatPretzels(eraEarned(state))} Mutscheln gebacken. Es eilt nicht.`}
+                    : `Wächst Mutschelland in diesem Abschnitt weiter, bringt der nächste Aufstieg bald ein neues Siegel – bisher ${say(`${formatPretzels(eraEarned(state))} Mutscheln gebacken`)}. Es eilt nicht.`}
                   {nextCity ? ` Nächste Stufe: ${nextCity.name} bei ${nextCity.seals.toLocaleString('de-DE')} Siegeln.` : ''}
                 </p>
                 <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
@@ -798,9 +804,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </p>
             </div>
             <KnsList className="bzb-bookstats">
-              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} ✴`} label={`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Mutscheln`} />
-              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} ✴`} label={`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Mutscheln`} />}
-              <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Mutscheln`} />
+              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} ✴`} label={say(`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Mutscheln`)} />
+              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} ✴`} label={say(`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Mutscheln`)} />}
+              <KnsListItem title={say('Von Hand geschlungen')} trailing={formatPretzels(book.clicks)} label={say(`Von Hand geschlungen: ${formatPretzels(book.clicks)} Mutscheln`)} />
               <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
               <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
               <KnsListItem
@@ -828,16 +834,16 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 <h3 className="bzb-stamp-heading">{g.name}</h3>
                 <ul className="bzb-stamps">
                   {g.earned.map((a) => (
-                    <li key={a.id} className="bzb-stamp bzb-stamp-got" title={`${a.name}: ${a.text}`}>
+                    <li key={a.id} className="bzb-stamp bzb-stamp-got" title={say(`${a.name}: ${a.text}`)}>
                       <span aria-hidden="true">{a.icon}</span>
-                      <span className="bzb-stamp-name">{a.name}</span>
+                      <span className="bzb-stamp-name">{say(a.name)}</span>
                     </li>
                   ))}
                   {g.open.slice(0, STAMPS_AHEAD).map((a) => (
-                    <li key={a.id} className="bzb-stamp" title={`${a.name}: ${a.text}`}>
+                    <li key={a.id} className="bzb-stamp" title={say(`${a.name}: ${a.text}`)}>
                       <span aria-hidden="true">?</span>
                       <span className="bzb-stamp-name">Noch offen</span>
-                      <span className="bzb-sr">{`${a.name}: ${a.text}`}</span>
+                      <span className="bzb-sr">{say(`${a.name}: ${a.text}`)}</span>
                     </li>
                   ))}
                 </ul>
@@ -848,10 +854,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         )}
 
         {has('golden') && (
-          <KnsSection data-bzb-anchor="golden" title="Goldene Mutschel" hint="Ab und zu liegt eine goldene Mutschel in der Backstube – höchstens sechs am Tag. Welche Wirkung sie hat, ist eine Überraschung. Wer eine verpasst, verliert nichts.">
+          <KnsSection data-bzb-anchor="golden" title={say('Goldene Mutschel')} hint={say('Ab und zu liegt eine goldene Mutschel in der Backstube – höchstens sechs am Tag. Welche Wirkung sie hat, ist eine Überraschung. Wer eine verpasst, verliert nichts.')}>
             <KnsList>
               {GOLDEN_EFFECTS.map((effect) => (
-                <KnsListItem key={effect} title={GOLDEN_EFFECT_INFO[effect].name} meta={GOLDEN_EFFECT_INFO[effect].text} />
+                <KnsListItem key={effect} title={say(GOLDEN_EFFECT_INFO[effect].name)} meta={say(GOLDEN_EFFECT_INFO[effect].text)} />
               ))}
             </KnsList>
           </KnsSection>
@@ -888,7 +894,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                   }
                   onActivate={() => purchase(building, n)}
                   disabled={!affordable}
-                  label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${formatPretzels(price)} Mutscheln${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ` – noch zu wenig im Vorrat: ${Math.floor((progress?.fraction ?? 0) * 100)} Prozent vorhanden${progress?.secondsLeft != null ? `, in etwa ${formatDuration(progress.secondsLeft)} soweit` : ''}`}`}
+                  label={`${n > 1 ? `${n} × ` : ''}${building.name} kaufen für ${say(`${formatPretzels(price)} Mutscheln`)}${count > 0 ? `, du hast ${count}` : ''}${affordable ? '' : ` – noch zu wenig im Vorrat: ${Math.floor((progress?.fraction ?? 0) * 100)} Prozent vorhanden${progress?.secondsLeft != null ? `, in etwa ${formatDuration(progress.secondsLeft)} soweit` : ''}`}`}
                 />
               );
             })}
@@ -922,12 +928,12 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                         key={u.id}
                         focusId={`upgrade:${u.id}`}
                         leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
-                        title={u.name}
-                        meta={u.text}
+                        title={say(u.name)}
+                        meta={say(u.text)}
                         trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(upgradeCost(state, u))} ✴</span>}
                         onActivate={() => purchaseUpgrade(u.id)}
                         disabled={!affordable}
-                        label={`${u.name} kaufen für ${formatPretzels(upgradeCost(state, u))} Mutscheln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
+                        label={`${say(u.name)} kaufen für ${say(`${formatPretzels(upgradeCost(state, u))} Mutscheln`)}: ${say(u.text)}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
                       />
                     );
                   })}
@@ -935,7 +941,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               )}
               {upgrades.length > UPGRADES_SHOWN && <p className="bzb-hidden">… und {upgrades.length - UPGRADES_SHOWN} weitere.</p>}
               {boughtUpgrades.length > 0 && (
-                <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => u.name).join(', ')}.`}</p>
+                <p className="bzb-hidden">{boughtUpgrades.length > 10 ? `Gekauft: ${boughtUpgrades.length} Verbesserungen.` : `Gekauft: ${boughtUpgrades.map((u) => say(u.name)).join(', ')}.`}</p>
               )}
             </KnsSection>
         )}
@@ -958,15 +964,15 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                         key={u.id}
                         focusId={`slot:${u.id}`}
                         leading={building ? buildingArt(building) : <BrezelbachArt kind="pretzel" />}
-                        title={u.name}
-                        meta={u.text}
+                        title={say(u.name)}
+                        meta={say(u.text)}
                         trailing={<span className={on ? 'bzb-price' : 'bzb-price bzb-price-short'}>{on ? '📌 liegt hier' : full ? 'Plätze voll' : 'auf einen Platz legen'}</span>}
                         onActivate={() => {
                           updateBrezelbach((s) => toggleSlot(s, device, u.id, Date.now()));
                           passSyncSoon(3000);
                         }}
                         disabled={full}
-                        label={on ? `${u.name} vom Ehrenplatz nehmen: ${u.text}` : full ? `${u.name}: alle Ehrenplätze sind belegt` : `${u.name} auf einen Ehrenplatz legen, damit sie jeden Aufstieg überdauert: ${u.text}`}
+                        label={on ? say(`${u.name} vom Ehrenplatz nehmen: ${u.text}`) : full ? `${say(u.name)}: alle Ehrenplätze sind belegt` : say(`${u.name} auf einen Ehrenplatz legen, damit sie jeden Aufstieg überdauert: ${u.text}`)}
                       />
                     );
                   })}
@@ -985,7 +991,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 <p>„{order.text}“</p>
                 <p className="bzb-herald-task">
                   {order.task}{' '}
-                  <strong>{orderPaid ? 'Erledigt – die Festmutscheln liegen im Vorrat. ✅' : `${orderState.done} von ${orderState.need}`}</strong>
+                  <strong>{orderPaid ? say('Erledigt – die Festmutscheln liegen im Vorrat. ✅') : `${orderState.done} von ${orderState.need}`}</strong>
                 </p>
               </div>
             </div>
@@ -1078,10 +1084,10 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <KnsBanner
               className="bzb-away"
               tone="success"
-              title={goldenGot.effect === 'gift' ? `Goldsegen! +${formatPretzels(goldenGot.pretzels)} ✴` : `Goldene Mutschel: ${GOLDEN_EFFECT_INFO[goldenGot.effect].name}!`}
+              title={goldenGot.effect === 'gift' ? `Goldsegen! +${formatPretzels(goldenGot.pretzels)} ✴` : say(`Goldene Mutschel: ${GOLDEN_EFFECT_INFO[goldenGot.effect].name}!`)}
               onClose={() => setGoldenGot(null)}
             >
-              {goldenGot.effect === 'guild' ? `Die ${goldenGot.guild} feiern einen Zunfttag: Ihre Gebäude backen doppelt.` : GOLDEN_EFFECT_INFO[goldenGot.effect].text}
+              {goldenGot.effect === 'guild' ? `Die ${goldenGot.guild} feiern einen Zunfttag: Ihre Gebäude backen doppelt.` : say(GOLDEN_EFFECT_INFO[goldenGot.effect].text)}
             </KnsBanner>
           )}
 
@@ -1135,7 +1141,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <KnsBanner
               className="bzb-away bzb-news"
               tone="success"
-              title={`Neu in Mutschelland: ${news.map((f) => FEATURE_INFO[f].name).join(', ')}`}
+              title={`Neu in Mutschelland: ${news.map((f) => say(FEATURE_INFO[f].name)).join(', ')}`}
               onClose={() => setNews([])}
               action={
                 <KnsButton data-kns-id="news-show" onClick={() => showFeature(news[0]!)}>
@@ -1143,7 +1149,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 </KnsButton>
               }
             >
-              {FEATURE_INFO[news[0]!].text}
+              {say(FEATURE_INFO[news[0]!].text)}
             </KnsBanner>
           )}
 
@@ -1154,20 +1160,20 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <BonusBar days={guildDays} boosts={boosts} />
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
-              <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Mutscheln`}>
+              <p className="bzb-stock-value" aria-label={say(`${formatPretzels(stock)} Mutscheln`)}>
                 <LiveStockText state={state} device={device} /> <span aria-hidden="true">✴</span>
               </p>
               <p className="bzb-stock-oven">
                 <span aria-hidden="true">🔥</span> {ovenText}
               </p>
-              <p className="bzb-stock-rate">{rate > 0 ? `${formatRate(rate)} aus deinen Öfen` : 'Noch backt kein Ofen – schling Mutscheln und kauf eine Teigschüssel.'}</p>
+              <p className="bzb-stock-rate">{rate > 0 ? `${formatRate(rate)} aus deinen Öfen` : say('Noch backt kein Ofen – schling Mutscheln und kauf eine Teigschüssel.')}</p>
             </div>
             <button
               type="button"
               className="bzb-knead"
               data-kns-autofocus
               data-kns-id="knead"
-              aria-label={perClick > 1 ? `Mutschel schlingen: +${formatPretzels(perClick, true)} Mutscheln` : 'Mutschel schlingen: eine Mutschel mehr'}
+              aria-label={say(perClick > 1 ? `Mutschel schlingen: +${formatPretzels(perClick, true)} Mutscheln` : 'Mutschel schlingen: eine Mutschel mehr')}
               onClick={knead}
             >
               <span key={pulse} className={`bzb-knead-art${pulse > 0 ? ' bzb-knead-pop' : ''}`} aria-hidden="true">
@@ -1180,17 +1186,19 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               ))}
               {/* Der Klickwert steht immer da, auch bei 1 und bei „Bewegung reduzieren“ (#2209). */}
               <span className="bzb-knead-value" aria-hidden="true">
-                Ein Klick: +{formatPretzels(perClick, true)} {perClick === 1 ? 'Mutschel' : 'Mutscheln'}
+                Ein Klick: +{formatPretzels(perClick, true)} {perClick === 1 ? pastry.one : pastry.many}
               </span>
               <span className="bzb-knead-hint" aria-hidden="true">
-                Antippen: Mutschel schlingen
+                {say('Antippen: Mutschel schlingen')}
               </span>
             </button>
             <GoldenPretzel slot={golden.slot} onTake={takeGolden} label="Goldene Mutschel – nimm sie mit, es wartet eine Überraschung" />
             <p className="bzb-clicks">
-              {clicks === 1 ? '1 Mutschel geschlungen' : `${formatPretzels(clicks)} Mutscheln geschlungen`}
+              {say(clicks === 1 ? '1 Mutschel geschlungen' : `${formatPretzels(clicks)} Mutscheln geschlungen`)}
             </p>
           </section>
+
+          <PastrySection state={state} device={device} />
 
           {tabs.length > 1 ? (
             <KnsSplit
