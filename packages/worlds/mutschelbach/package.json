@@ -10,7 +10,8 @@
     "./meta": "./src/meta.ts",
     "./ui": "./src/ui/index.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
-    "./bausperren": "./src/bausperren.ts"
+    "./bausperren": "./src/bausperren.ts",
+    "./grund": "./src/grund.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

@@ -1,6 +1,6 @@
 import { BRUECKE_LANG, BRUECKE_Z, brueckenTeile } from './bruecke';
 import { aufLandstrasse, burgwegDistance, ACHALM } from './geografie';
-import { buildRelief, type Relief } from './relief';
+import { altesRelief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
 
@@ -50,8 +50,12 @@ export interface Umland {
   baeume: number;
 }
 
-/** Baut Bäume und Brücke innerhalb `radius`. Die Stadtfläche bleibt frei. */
-export function buildUmland(seedText: string, radius = WELT_R, relief: Relief = buildRelief(seedText)): Umland {
+/**
+ * Baut Bäume und Brücke innerhalb `radius`. Die Stadtfläche bleibt frei. Wo Bäume stehen, bestimmt der alte Boden
+ * (`altesRelief`), damit der Welt-Editor sie wiedererkennt; `grund.ts` setzt sie auf den heutigen.
+ */
+export function buildUmland(seedText: string, radius = WELT_R): Umland {
+  const relief = altesRelief(seedText);
   const seed = seedNumber(seedText);
   const teile: WeltTeil[] = [];
   const blocker: Blocker[] = [];

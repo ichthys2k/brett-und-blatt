@@ -72,7 +72,7 @@ export class BaustellenVerbindung {
     const ws = new WebSocket(`${GAME_SERVER.replace(/^http/, 'ws')}/baustelle`);
     this.ws = ws;
     // Wer nur zusieht, nennt keinen Namen.
-    ws.onopen = () => this.schicke({ t: 'hallo', ...(this.einladung ? { einladung: this.einladung } : {}), name: this.einladung ? (storage.loadProfile()?.name ?? '') : '' });
+    ws.onopen = () => this.schicke({ t: 'hallo', grund: 2, ...(this.einladung ? { einladung: this.einladung } : {}), name: this.einladung ? (storage.loadProfile()?.name ?? '') : '' });
     ws.onmessage = (e) => {
       try {
         this.empfange(JSON.parse(String(e.data)) as AnBauer);

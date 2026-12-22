@@ -63,5 +63,5 @@ export function randColliders(): WorldStaticColliderSpec[] {
 
 /** Alle statischen Collider der Welt: erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */
 export function weltColliders(welt: Pick<Welt, 'relief' | 'blocker'>): WorldStaticColliderSpec[] {
-  return [bodenHoehenfeld(welt), ...blockColliders(welt), ...brueckenColliders(), ...randColliders()];
+  return [bodenHoehenfeld(welt), ...blockColliders(welt), ...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...randColliders()];
 }

@@ -8,7 +8,7 @@ import type { Flaeche } from './flaechen';
 import { blockAusPunkten, blockPunkte, type GelaendeBlockDoc } from './gelaende';
 import { leeresBau, type BauGruppe, type BauTeil, type BewegtTeil, type WeltBau } from './types';
 
-/** `t:` neues Teil, `w:` entferntes erzeugtes Teil, `b:` verändertes erzeugtes Teil, `g:` Gruppe, `c:` Geländeblock, `f:` Gebietszelle. */
+/** `t:` neues Teil, `w:` entferntes erzeugtes Teil, `b:` verändertes erzeugtes Teil, `g:` Gruppe, `c:` Geländeblock, `f:` Gebietszelle, `a:` Zelle mit Bestandsschutz. */
 export type Eintrag = BauTeil | true | BewegtTeil | BauGruppe | GelaendeBlockDoc | Flaeche;
 export type Stand = ReadonlyMap<string, Eintrag>;
 
@@ -27,6 +27,7 @@ export function zerlegen(doc: WeltBau): Map<string, Eintrag> {
   for (const g of doc.gruppen) m.set(`g:${g.id}`, g);
   for (const c of doc.gelaende?.bloecke ?? []) m.set(`c:${c.c[0]},${c.c[1]}`, c);
   for (const f of doc.flaechen ?? []) m.set(`f:${f.c[0]},${f.c[1]}`, f);
+  for (const c of doc.alt ?? []) m.set(`a:${c[0]},${c[1]}`, true);
   return m;
 }
 
@@ -34,6 +35,7 @@ export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltB
   const doc = leeresBau(welt, basis);
   const bloecke: GelaendeBlockDoc[] = [];
   const flaechen: Flaeche[] = [];
+  const alt: [number, number][] = [];
   for (const [k, v] of stand) {
     if (k.startsWith('t:')) doc.neu.push(v as BauTeil);
     else if (k.startsWith('w:')) doc.weg.push(k.slice(2));
@@ -41,9 +43,11 @@ export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltB
     else if (k.startsWith('g:')) doc.gruppen.push(v as BauGruppe);
     else if (k.startsWith('c:')) bloecke.push(v as GelaendeBlockDoc);
     else if (k.startsWith('f:')) flaechen.push(v as Flaeche);
+    else if (k.startsWith('a:')) alt.push(k.slice(2).split(',').map(Number) as [number, number]);
   }
   if (bloecke.length > 0) doc.gelaende = { k: 1, bloecke };
   if (flaechen.length > 0) doc.flaechen = flaechen;
+  if (alt.length > 0) doc.alt = alt;
   return doc;
 }
 

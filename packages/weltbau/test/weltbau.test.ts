@@ -208,7 +208,7 @@ describe('Lesen fremder Daten', () => {
     expect(lesen({ v: 2, welt: 'mutschelbach' }, 'mutschelbach', 'x').doc.neu).toEqual([]);
     expect(lesen({ v: 1, welt: 'dorf', neu: [{ id: 'n1', ...ok }] }, 'mutschelbach', 'x').doc.neu).toEqual([]);
     expect(lesenAusText('{kaputt', 'mutschelbach', 'x').doc.neu).toEqual([]);
-    expect(lesenAusText('x'.repeat(LIMITS.zeichen + 1), 'mutschelbach', 'x').doc.neu).toEqual([]);
+    expect(lesenAusText('x'.repeat(LIMITS.zeichen + LIMITS.altZeichen + 1), 'mutschelbach', 'x').doc.neu).toEqual([]);
   });
 
   it('Schreiben und Lesen sind umkehrbar', () => {

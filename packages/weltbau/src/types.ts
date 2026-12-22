@@ -11,6 +11,10 @@ import type { KenneyPlacement, KenneyRotY, KenneyVec3 } from '@brett-und-blatt/k
 export interface BasisTeil extends KenneyPlacement {
   from: string;
   solid?: boolean;
+  /** Höhe für die Kennung, falls sie nicht `pos[1]` ist. */
+  kennungY?: number;
+  /** Unter Wasser: nur zeichnen, wenn das Dokument das Teil verändert. */
+  versunken?: boolean;
 }
 
 /** Achsparalleler Blocker im Grundriss (strukturell wie `Blocker` der Welten). */
@@ -67,6 +71,13 @@ export interface WeltBau {
   gelaende?: GelaendeDoc;
   /** Gemalte Gebiete (Pflanzen, Felder, Steine); daraus werden die Teile gerechnet. */
   flaechen?: Flaeche[];
+  /**
+   * Stand des Bodens, für den `alt` berechnet ist (2 = schwimmbare Echaz, #2249). Fehlt er beim Lesen, ist das
+   * Dokument älter, und `lesen` berechnet `alt` einmal (`grund.ts`).
+   */
+  grund?: 2;
+  /** Zellen mit Bestandsschutz: Dort bleibt der alte Boden. */
+  alt?: [number, number][];
   /** Nur beim gemeinsamen Bauen (nie gespeichert): Vorsilbe neuer Kennungen, damit sich zwei Personen nicht in die Quere kommen. */
   praefix?: string;
 }
@@ -99,6 +110,8 @@ export const LIMITS = {
   gruppeTeile: 400,
   radius: 1400,
   zeichen: 600_000,
+  /** Zusätzlich für den Bestandsschutz (`ALT_MAX` Zellen zu je höchstens 12 Zeichen). */
+  altZeichen: 150_000,
   scaleMin: 0.05,
   scaleMax: 60,
   yMin: -25,
@@ -106,7 +119,7 @@ export const LIMITS = {
 } as const;
 
 export function leeresBau(welt: string, basis: string): WeltBau {
-  return { v: 1, welt, basis, neu: [], weg: [], bewegt: [], gruppen: [] };
+  return { v: 1, welt, basis, grund: 2, neu: [], weg: [], bewegt: [], gruppen: [] };
 }
 
 export function istLeer(doc: WeltBau): boolean {

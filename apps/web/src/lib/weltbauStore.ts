@@ -1,4 +1,4 @@
-import { WELT_ID, WELT_SEED, mitBlockern, mitRelief, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { WELT_ID, WELT_SEED, mitBlockern, mitRelief, weltAufGrund, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { GelaendeFeld, anwenden, istLeer, folgeGelaende, folgtDemGelaende, reliefMitFeld, lesenAusText, schreiben, leeresBau, type Vorlage, type WeltBau } from '@brett-und-blatt/weltbau';
 
 /*
@@ -72,11 +72,13 @@ function gelaendeVon(welt: Welt, doc: WeltBau): { feld: GelaendeFeld; relief: We
 
 /** Die Welt mit den gespeicherten Änderungen (Teile, Blocker und Kollision neu gerechnet). */
 export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
-  if (istLeer(doc)) return welt;
-  const { feld, relief } = gelaendeVon(welt, doc);
-  const r = anwenden(welt.teile, welt.blocker, doc, relief.y);
+  if (istLeer(doc) && !doc.alt?.length) return welt;
+  // Zuerst der Boden mit Bestandsschutz (#2249), darauf Gelände und Teile des Dokuments.
+  const auf = weltAufGrund(welt, doc.alt);
+  const { feld, relief } = gelaendeVon(auf, doc);
+  const r = anwenden(auf.teile, auf.blocker, doc, relief.y);
   // Bäume wachsen mit dem Gelände; Stadt, Bauten und eigene Teile bleiben, wo sie sind.
   const teile = folgeGelaende(r.teile, feld, folgtDemGelaende(doc.bewegt));
-  const mitB = mitBlockern(welt, r.blocker);
+  const mitB = mitBlockern(auf, r.blocker);
   return { ...(feld.leer() ? mitB : mitRelief(mitB, relief)), teile };
 }

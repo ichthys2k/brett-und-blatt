@@ -45,9 +45,9 @@ export function brueckenHoehe(x: number, z: number): number | null {
 }
 
 /** Höhe, auf der man beim einfachen Gehen (ohne Physik) steht: Gelände oder Brücke. */
-export function standHoehe(relief: Pick<Relief, 'y'>, x: number, z: number): number {
+export function standHoehe(relief: Pick<Relief, 'y' | 'ohneBruecke'>, x: number, z: number): number {
   const boden = relief.y(x, z);
-  const oben = brueckenHoehe(x, z);
+  const oben = relief.ohneBruecke ? null : brueckenHoehe(x, z);
   return oben === null ? boden : Math.max(boden, oben);
 }
 

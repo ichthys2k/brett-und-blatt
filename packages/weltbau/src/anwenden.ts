@@ -88,6 +88,7 @@ export function anwenden(basis: readonly BasisTeil[], blocker: readonly BasisBlo
     const zu = istGesperrt(t);
     const aus = !zu && weg.has(id);
     const a = zu ? undefined : bewegt.get(id);
+    if (t.versunken && !a) return;
     if (!aus && !a) {
       const g = gruppeVon.get(id);
       const base: AufgeloestesTeil = { ...t, id, neuImDokument: false };

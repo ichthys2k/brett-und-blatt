@@ -16,7 +16,7 @@ const SEED = seedNumber(WELT_SEED);
 
 export function schrittKlangAt(relief: Relief, x: number, z: number): SchrittKlangName | null {
   const h = relief.y(x, z);
-  if (brueckenHoehe(x, z) !== null) return 'schritt-stein';
+  if (!relief.ohneBruecke && brueckenHoehe(x, z) !== null) return 'schritt-stein';
   if (h < WASSER_Y - 0.05) return null;
   if (Math.abs(x) <= STADT_R && Math.abs(z) <= STADT_R) return 'schritt-stein';
   const boden = bodenAt(SEED, x, z, h, relief.steigung(x, z));

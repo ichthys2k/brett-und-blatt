@@ -29,10 +29,10 @@ describe('Baustellen-Verbindung', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('nennt beim Zusehen keinen Namen', () => {
-    expect(hallo(null)).toEqual({ t: 'hallo', name: '' });
+    expect(hallo(null)).toEqual({ t: 'hallo', grund: 2, name: '' });
   });
 
   it('nennt mit Einladung den Passnamen', () => {
-    expect(hallo('abc')).toEqual({ t: 'hallo', einladung: 'abc', name: 'Alex' });
+    expect(hallo('abc')).toEqual({ t: 'hallo', grund: 2, einladung: 'abc', name: 'Alex' });
   });
 });
