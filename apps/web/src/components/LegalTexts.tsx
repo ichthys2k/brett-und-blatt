@@ -451,6 +451,37 @@ export function PrivacyText() {
         die Taverne besteht; einen Grund oder Inhalte speichert er nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
+      <h2>Gemeinsame Baustelle in Mutschelbach</h2>
+      <p>
+        Wer einen persönlichen Einladungslink bekommt, baut live an der öffentlichen Stadt Mutschelbach mit, mit festen Bauteilen und Gelände. Einen Chat oder freie Texte gibt es dabei nicht. <strong>Alle Besucher sehen das Gebaute sofort.</strong> Deshalb gehören keine
+        Namen, Zahlen oder Zeichen in die Stadt, an denen man jemanden erkennt. Ohne Einladung kann niemand bauen. Wer die Stadt nur besucht, schickt keinen Namen an die Baustelle.
+      </p>
+      <p>Beim Bauen wird übertragen:</p>
+      <ul>
+        <li>
+          <strong>Deine Bauschritte.</strong> Sie werden gespeichert, sie sind die Stadt.
+        </li>
+        <li>
+          <strong>Der Name deines Spielerpasses</strong> und die Stelle, auf die du zeigst. Beides sehen nur die anderen Bauenden, solange du verbunden bist. Es wird nicht gespeichert.
+        </li>
+      </ul>
+      <p>Gespeichert wird:</p>
+      <ul>
+        <li>das Gebaute in der Stadt, bis es entfernt wird,</li>
+        <li>je Einladung ein Kürzel, das der Betreiber vergibt, ein Prüfwert des Links und das Datum, bis der Betreiber die Einladung löscht,</li>
+        <li>welche Einladung wann was geändert hat, 30 Tage lang,</li>
+        <li>Sicherungen der Stadt ohne Angaben zu Personen, 14 Tage lang,</li>
+        <li>der Einladungslink auf deinem Gerät, bis du „Baustelle verlassen“ wählst oder die Browserdaten löschst.</li>
+      </ul>
+      <p>
+        Abgelaufenes wird einmal am Tag gelöscht. Gespeichert wird beim Spieleserver von Brett &amp; Blatt bei Cloudflare, im Rechtsraum EU. Damit sich Unfug zurücknehmen lässt, kann der Betreiber alles rückgängig machen, was eine Einladung in einem Zeitraum gebaut
+        hat, einen Link sperren, das Bauen anhalten oder einen früheren Stand wiederherstellen.
+      </p>
+      <p>
+        Mitbauen ist freiwillig. Kinder brauchen die Zustimmung ihrer Eltern. Wer nicht mehr mitmachen möchte, wählt „Baustelle verlassen“ und kann verlangen, dass seine Einladung gelöscht und sein Gebautes aus den letzten 30 Tagen entfernt wird. Verantwortlich ist die im
+        Impressum genannte Person.
+      </p>
+
       <h2>Speicherung auf deinem Gerät</h2>
       <p>Damit du eine Partie fortsetzen kannst, speichert die App im Speicher deines Browsers (Local Storage):</p>
       <ul>
@@ -515,7 +546,7 @@ export function PrivacyText() {
 
       <h2>Änderungen</h2>
       <p>
-        Wenn neue Funktionen hinzukommen, wird diese Erklärung vorher ergänzt. Stand: November 2026.
+        Wenn neue Funktionen hinzukommen, wird diese Erklärung vorher ergänzt. Stand: Dezember 2026.
       </p>
     </>
   );
