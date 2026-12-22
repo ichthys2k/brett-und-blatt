@@ -18,6 +18,7 @@ import {
   type Actor,
   type BotLevel,
   type ChoiceItem,
+  stemFromChoice,
   type GameEvent,
   type MoveResult,
   type Options,
@@ -169,7 +170,7 @@ export function itemStage(item: Pick<ChoiceItem, 'difficulty' | 'level'>): Stage
 
 /** Brauchbare Auswahlfragen: Frage, richtige und mindestens eine falsche Antwort. */
 export function usableItems(items: readonly ChoiceItem[]): ChoiceItem[] {
-  return items.filter((i) => i.question && i.correct && i.wrong.some((w) => w && w !== i.correct));
+  return items.filter((i) => (i.question || i.image) && i.correct && i.wrong.some((w) => w && w !== i.correct));
 }
 
 /** Auf Stufe 1 zwei Antworten, auf Stufe 2 drei, auf Stufe 3 vier: Raten lohnt oben am wenigsten. */
@@ -194,14 +195,15 @@ function fromItem(item: ChoiceItem, stage: Stage, rng: Rng, id: string): TowerQu
     const i = item.wrong.indexOf(text);
     return i >= 0 ? item.traps?.[i] ?? '-' : '-';
   };
+  const stem = stemFromChoice(item);
   return {
     id,
-    prompt: item.question,
+    prompt: stem.question,
     choices,
     answer: choices.indexOf(item.correct),
     ...(item.traps ? { traps: choices.map((c) => (c === item.correct ? '-' : trapOf(c))) } : {}),
-    row: item.id,
-    ...(item.image ? { image: item.image } : {}),
+    row: stem.id,
+    ...(stem.image ? { image: stem.image } : {}),
     stage,
   };
 }

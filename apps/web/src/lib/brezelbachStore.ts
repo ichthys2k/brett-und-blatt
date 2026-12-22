@@ -1,4 +1,4 @@
-import { CITY_RANKS, balance, createBrezelbach, formatPretzels, resetBrezelbach, formatRate, production, sanitizeBrezelbach, stageNow, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { CITY_RANKS, activePastry, balance, createBrezelbach, formatPretzels, resetBrezelbach, formatRate, production, sanitizeBrezelbach, stageNow, type BrezelbachState, type Pastry } from '@brett-und-blatt/brezelbach';
 import { useSyncExternalStore } from 'react';
 
 /*
@@ -90,6 +90,11 @@ function subscribe(listener: Listener): () => void {
 /** Der aktuelle Dorfstand, neu bei jeder Änderung. */
 export function useBrezelbach(): BrezelbachState {
   return useSyncExternalStore(subscribe, loadBrezelbach, createBrezelbach);
+}
+
+/** Das gewählte Klickgebäck (#2215), neu bei jeder Änderung. */
+export function usePastry(): Pastry {
+  return activePastry(useBrezelbach());
 }
 
 /** Kurzer Text zum Dorfstand für die Kachel auf der Startseite. */

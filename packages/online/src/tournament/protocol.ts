@@ -4,6 +4,7 @@ import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData
 import { parseOrgCode } from '../org';
 import { DISCIPLINES_MAX, DISCIPLINES_MIN } from './disciplines';
 import { isBestOf } from './best-of';
+import { supportsLateJoin } from './late-join';
 import { TABLE_ROUND_CHOICES, TABLE_SIZE_MAX, TABLE_SIZE_MIN } from './table-rounds';
 import { EVENING_END_CHOICES, EVENING_EXTEND_CHOICES, EVENING_MINUTE_CHOICES } from './evening';
 import { DYP_ROUND_CHOICES } from './dyp';
@@ -51,6 +52,8 @@ export type TournamentClientMessage =
   | { type: 'present'; player?: string; on: boolean }
   /** Längere Aufbewahrung. */
   | { type: 'keepLong'; on: boolean }
+  /** Späteinstieg ein- oder ausschalten (Leitung). */
+  | { type: 'lateJoin'; on: boolean }
   /** Übergabecode für die Hauptleitung erzeugen (nur Hauptleitung). */
   | { type: 'leaderCode' }
   /** Turnier einer Serie zuordnen (`CODE-SCHLÜSSEL`) oder lösen (#205); prüft der Server. */
@@ -162,6 +165,8 @@ export function parseTournamentMessage(raw: string, push: ParsePushOptions = {})
       return { type: 'pushUnsubscribe' };
     case 'keepLong':
       return typeof m.on === 'boolean' ? { type: 'keepLong', on: m.on } : null;
+    case 'lateJoin':
+      return typeof m.on === 'boolean' ? { type: 'lateJoin', on: m.on } : null;
     case 'setReferees':
       return typeof m.on === 'boolean' ? { type: 'setReferees', on: m.on } : null;
     case 'setSpectators':
@@ -247,7 +252,8 @@ function parseSettingsBase(body: unknown, findGame: (id: string) => { info: Game
   // Anmeldung mit Freigabe und Check-in (Stufe 5).
   const entry = { ...(body.approval === true ? { approval: true } : {}), ...(body.checkin === true ? { checkin: true } : {}) };
   const multi = disciplines ? { disciplines, ...(body.pairChoice === true ? { pairChoice: true } : body.wishes === true ? { wishes: true } : {}) } : {};
-  return { ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), ...(teamSize === undefined ? parseBestOfGames(body, disciplines ?? null) : {}), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
+  const late = body.lateJoin === true && teamSize === undefined && supportsLateJoin({ format }) ? { lateJoin: true } : {};
+  return { ...late, ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), ...(teamSize === undefined ? parseBestOfGames(body, disciplines ?? null) : {}), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
 }
 
 /** Vor Ort: Sportart statt Spiel, keine Zeitvorgabe, nie in „Offene Runden“. */
@@ -287,6 +293,7 @@ function parseLocalSettings(body: Record<string, unknown>, name: string, format:
     spectators: body.spectators === true,
     ...returnRound,
     ...(body.checkin === true ? { checkin: true } : {}),
+    ...(body.lateJoin === true && format === 'league' ? { lateJoin: true } : {}),
     ...seeded,
     ...(bestThirds ? { bestThirds: true } : {}),
     ...groupCount,

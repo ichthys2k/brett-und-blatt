@@ -156,6 +156,8 @@ export interface DeviceLedger {
   festCounts?: Record<string, number>;
   /** Name der Backstube (#942); die jüngste Änderung über alle Geräte gilt; bleibt beim Aufstieg; fehlt, solange keiner vergeben wurde. */
   bakery?: BakeryName;
+  /** Gewähltes Klickgebäck (#2215), reine Darstellung; die jüngste Wahl über alle Geräte gilt; fehlt, solange keins gewählt wurde. */
+  pastry?: { id: string; at: number };
   /** Wurde die Backstube auf diesem Gerät je benannt (für den Stempel, auch nach dem Zurücksetzen); wächst nur. */
   namedEver?: true;
   /** Stufe der Angestellten, die die Öfen heiß halten (#943): höchste erreichte 0–8, wächst nur und bleibt beim Aufstieg; fehlt bei 0. */
@@ -218,7 +220,7 @@ function emptyLedger(): DeviceLedger {
 }
 
 /** Kopie des Stands mit (neu angelegtem) Kassenbuch des Geräts, das sich gefahrlos ändern lässt. */
-function withLedger(state: BrezelbachState, deviceId: string): { next: BrezelbachState; ledger: DeviceLedger } {
+export function withLedger(state: BrezelbachState, deviceId: string): { next: BrezelbachState; ledger: DeviceLedger } {
   const old = state.devices[deviceId] ?? emptyLedger();
   const ledger: DeviceLedger = {
     ...old,

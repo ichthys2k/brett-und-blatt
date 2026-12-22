@@ -1,0 +1,19 @@
+{
+  "beschreibung": "Gebäckwahl (#2215): freispielbare Klickgebäcke neben Mutschel und Brezel. Freigestellt (Grün #00B140). Erzeugt mit Cloudflare (flux-2-klein-9b), ohne Referenzbilder.",
+  "stil": "Painterly storybook oil illustration of a single baked good from a cosy medieval fairy-tale bakery, warm golden light from the upper left, rich glossy crust texture, visible brushwork, friendly and appetising. The baked good is large, centred and fully inside the image with a small margin, seen from above at a slight angle, on a completely flat pure chroma green background (#00B140) for cutting out, only a very soft contact shadow. Readable as a small icon. Nothing else in the picture.",
+  "ohne": "text, letters, numbers, watermark, border, frame, logos, alcohol, beer, wine, spirits, beer mugs, wine glasses, liquor bottles, drunkenness, tobacco, smoking, cigarettes, drugs, people, animals, faces, hands, plate, table, green on the object itself, background gradient",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/brezelbach",
+  "groesse": [384, 384],
+  "qualitaet": 80,
+  "freistellen": true,
+  "trimmen": true,
+  "grund": "gemessen",
+  "praefix": "klick-",
+  "motive": [
+    { "id": "keks", "titel": "Keks", "prompt": "One single large round golden-brown butter cookie with a wavy scalloped edge, a few chocolate chunks and tiny sugar crystals on top." },
+    { "id": "lebkuchen", "titel": "Lebkuchen", "prompt": "One single large round dark brown German Lebkuchen gingerbread with shiny sugar glaze, decorated with three whole blanched pale almonds. Even flat studio lighting on a uniform solid green backdrop without any light beams or gradient." },
+    { "id": "hefezopf", "titel": "Hefezopf", "prompt": "One single whole braided sweet yeast bread loaf, three plaited strands, golden shiny egg-washed crust, sprinkled with white pearl sugar." },
+    { "id": "berliner", "titel": "Berliner", "prompt": "One single plump puffy round yeast bun, a closed solid dome shape like a fat ball slightly flattened, German carnival Krapfen: golden-brown deep-fried top and bottom with a pale cream-coloured horizontal band around its middle, the top completely closed and covered with a generous dusting of fine white powdered sugar, a small dot of red raspberry jam squeezing out of one side." }
+  ]
+}

@@ -311,6 +311,26 @@
   opacity: 0.85;
 }
 
+/* Taste am kleinen Knopf (nur Tastatur und Maus, #2211) */
+.hud-action,
+.hud-world-menu-btn {
+  position: relative;
+}
+
+.hud-key-corner {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  background: var(--hud-panel, #fff8e8);
+  font-size: 0.7em;
+  pointer-events: none;
+}
+
+.hud-world-menu-btn .hud-key:not(.hud-key-corner) {
+  min-width: 0;
+  font-size: 0.7em;
+}
+
 /* Ereignisband */
 .hud-feed {
   display: flex;

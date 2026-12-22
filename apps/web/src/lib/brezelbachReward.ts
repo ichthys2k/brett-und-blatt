@@ -1,5 +1,5 @@
 import { currentSeasonEvent } from './seasonEvent';
-import { FESTIVALS, FEST_GUILDS, GUILDS, activeFests, bornOf, awardBirthdayWishes, hasFestItem, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput } from '@brett-und-blatt/brezelbach';
+import { FESTIVALS, FEST_GUILDS, GUILDS, activeFests, bornOf, awardBirthdayWishes, hasFestItem, processResearch, festGame, type FestFind, applyReward, claimHerald, createBrezelbach, dayKey, formatDuration, formatPretzels, sanitizeBrezelbach, startGuildDay, type GuildId, type HeraldReward, type Opponent, type Reward, type RewardInput, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { guildForGame } from './brezelbachGuilds';
 import { announceReward } from './rewardFx';
 import { addClassContribution, addClassMaibaumSign, brezelbachAllowed } from './classFlags';
@@ -15,6 +15,7 @@ import { applyFestSettings } from './festSettings';
 import { birthdayContext } from './brezelbachBirthday';
 import { loadBook } from './chronikStore';
 import type { RecordRow } from './passRecorder';
+import { loadBrezelbach } from './brezelbachStore';
 
 /*
  * Spielen bringt Backzeit (#825, Plan `docs/spiele/brezelbach.md` Abschnitt 5): Für jede Zeile, die der Rekorder
@@ -80,7 +81,7 @@ export function bakeNoteFor(reward: BakeResult | null): string | null {
   const withGuild = guild ? `${text} · Zunfttag der ${guild.name}${reward.evening ? ' und Spielabend der Wirtsleute' : ''}` : text;
   const finds = festFindNames(reward.fests);
   const withFest = finds.length > 0 ? `${withGuild} · Neu im Fest: ${finds.join(', ')}` : withGuild;
-  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withFest} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} ✴ Festmutscheln` : withFest;
+  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withFest} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} ✴ ${pastryText('Festmutscheln', activePastry(loadBrezelbach()))}` : withFest;
   return reward.capped ? `${withHerald} – damit sind die Öfen für heute voll.` : withHerald;
 }
 

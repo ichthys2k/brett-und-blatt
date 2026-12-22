@@ -59,6 +59,7 @@ import { navigate, paths } from '../../../lib/router';
 import { ladeVorlagen, speichereBau, speichereVorlagen } from '../../../lib/weltbauStore';
 import { ladeEinladung, merkeEinladung } from '../../../lib/baustelle';
 import { ConsoleFrame } from '../../ConsoleFrame';
+import { openPartyDialog } from '../../PartyBar';
 import { useBauDoc } from './useBauDoc';
 import { Leitung } from './Leitung';
 import { IconKnopf, PaletteKachel, Schwebe, SCHWEBE, TeilBild } from './Bausteine';
@@ -678,6 +679,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
           {menuePunkt('loeschen', 'Alle Änderungen verwerfen', () => void alleZurueck(), { disabled: istLeer(doc) })}
             </>
           )}
+          {menuePunkt('ruf', 'Party', openPartyDialog)}
           {menuePunkt('gruppe', 'Baustelle leiten', () => setLeitungOffen(true), { title: 'Nur für den Betreiber' })}
           <div style={{ borderTop: '1px solid rgba(60,40,20,.2)', margin: '6px 0' }} />
           <div style={{ padding: '2px 8px', fontSize: 12, lineHeight: 1.5 }}>

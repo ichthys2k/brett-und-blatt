@@ -1,6 +1,6 @@
 import { QUIZ_LEARN_MIN, learningReport } from '../rules';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker, SpeakButton, answerPartKind, answerSpeechParts, math, optionOfPart, questionSpeechParts, useSpokenParts } from '@brett-und-blatt/ui';
+import { LearnPicker, QuestionStem, SpeakButton, answerPartKind, answerSpeechParts, math, optionOfPart, questionSpeechParts, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import {
   PRAISES,
@@ -177,7 +177,7 @@ function Board({
       <div className="bq-emoji-card bub-speaking-target" data-speaking={askingPart === 0 || undefined} aria-label={view.currentQuestion.prompt ? 'Frage' : 'Emoji-Rätsel'}>
         {view.currentQuestion.emojis && <span className="bq-emoji-text bq-sys-emoji">{view.currentQuestion.emojis}</span>}
         {/* Eigener Lernstoff (#793): die Frage als Satz. */}
-        {view.currentQuestion.prompt && <span className="bq-prompt-text">{math(view.currentQuestion.prompt)}</span>}
+        {view.currentQuestion.prompt && <QuestionStem question={view.currentQuestion.prompt} image={view.currentQuestion.image} compact textClassName="bq-prompt-text" />}
         <SpeakButton speak={speech.speak} label={view.phase === 'reveal' ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
       </div>
 
@@ -309,7 +309,7 @@ function Board({
 
 export const gameUi: GameUi<BibleQuizState, BibleQuizMove> = {
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={QUIZ_LEARN_MIN} emojis />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={QUIZ_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   Board,
   album: albumSpec,

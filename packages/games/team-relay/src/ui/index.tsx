@@ -1,4 +1,4 @@
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, QuestionStem, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { RELAY_LEARN_MIN, relayLearningReport, type RelayGroup, type RelayMove, type RelayState } from '../rules';
 import './styles.css';
@@ -84,8 +84,14 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         </p>
       ) : question ? (
         <>
-          <p className="trl-question bub-speaking-target" data-speaking={(asking && speech.part === 0) || undefined}>{math(question.text)}</p>
-          {speechParts && <SpeakButton speak={speech.speak} label={asking ? 'Frage vorlesen' : 'Auflösung vorlesen'} />}
+          <QuestionStem
+            question={question.text}
+            image={question.image}
+            compact
+            textClassName="trl-question"
+            speaking={asking && speech.part === 0}
+            speakButton={speechParts && <SpeakButton speak={speech.speak} label={asking ? 'Frage vorlesen' : 'Auflösung vorlesen'} />}
+          />
           {group?.phase === 'ask' ? (
             <>
               <p className="trl-hint">
@@ -146,7 +152,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 
 export const gameUi: GameUi<RelayState, RelayMove> = {
   Board,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={RELAY_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={RELAY_LEARN_MIN} images="files" />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🏃</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatScore: (view, seat) => view.groups[view.groupOf[seat]!]?.streak ?? 0,

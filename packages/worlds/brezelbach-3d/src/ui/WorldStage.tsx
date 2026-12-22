@@ -57,7 +57,7 @@ import {
 import { GuestsLayer } from './GuestsLayer';
 import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
 import { FigureModel } from '@brett-und-blatt/tisch3d/figures';
-import { MathText, askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import { MathText, QuestionStem, askConfirm, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   MeshHostTransport,
@@ -95,6 +95,7 @@ import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type Wor
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, type Group, type Object3D } from 'three';
 import {
@@ -258,6 +259,7 @@ export interface Brezel3dWorldViewProps {
 interface VillageTaskQuestion {
   id: string;
   question: string;
+  image?: string;
   options: readonly [string, string, string, string];
   correctIndex: number;
 }
@@ -304,7 +306,7 @@ function buildTaskQuestion(items: readonly LearnItem[], attempt: number): Villag
       const q = c.question.trim();
       const ok = c.correct.trim();
       const wrong = c.wrong.map((w) => w.trim()).filter((w) => w && w !== ok);
-      if (q && ok && wrong.length >= 3) {
+      if ((q || c.image) && ok && wrong.length >= 3) {
         const shuffled = rng.shuffle([
           { text: ok, isOk: true },
           { text: wrong[0]!, isOk: false },
@@ -314,6 +316,7 @@ function buildTaskQuestion(items: readonly LearnItem[], attempt: number): Villag
         return {
           id: `learn-${attempt}`,
           question: q,
+          ...(c.image ? { image: c.image } : {}),
           options: [shuffled[0]!.text, shuffled[1]!.text, shuffled[2]!.text, shuffled[3]!.text],
           correctIndex: shuffled.findIndex((o) => o.isOk),
         };
@@ -1468,6 +1471,7 @@ export function Brezel3dStage({
               seed={doc.name}
             />
             <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
+            <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
           </group>
         </group>
         <WorldVrBridge store={vr} />
@@ -2017,12 +2021,13 @@ export function Brezel3dWorldView({
   // Weltmenü (G1 #1966): Ansichten, Modus, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
+  const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
-      items: [
+      items: [namenItem, 
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
         ...(cameraMode === 'topdown'
           ? [
@@ -2236,7 +2241,7 @@ export function Brezel3dWorldView({
                 <h2 className="b3d-modal-title">Dorfaufgabe (+6 Sterne)</h2>
               </div>
               <div className="b3d-modal-question">
-                <MathText text={currentTask.question} />
+                <QuestionStem question={currentTask.question} image={currentTask.image} compact enlarge={false} />
               </div>
               <div className="b3d-task-grid">
                 {currentTask.options.map((opt, idx) => (

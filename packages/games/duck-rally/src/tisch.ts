@@ -3,7 +3,7 @@
  * das Zahlenfeld, bei Fragen aus eigenem Stoff und Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) haben ein
  * eigenes Feld (`fraction`). Die Lösung steht nie in der Sicht.
  */
-import type { TableAction, TableSpec, Zone } from '@brett-und-blatt/engine';
+import { signImageLines, type TableAction, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import type { DuckRallyMove, DuckRallyState } from './rules';
 
 export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], seat: number | null): TableSpec {
@@ -12,7 +12,7 @@ export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], sea
   const zones: Zone[] = [];
   const actions: TableAction[] = [];
   const answer = moves.findIndex((m) => m.type === 'answer');
-  if (problem) zones.push({ kind: 'sign', id: 'aufgabe', lines: [problem.prompt], at: [0, -0.12] });
+  if (problem) zones.push({ kind: 'sign', id: 'aufgabe', lines: [problem.prompt, ...signImageLines(problem.image)], at: [0, -0.12] });
   if (problem && answer >= 0) {
     if (problem.choices) {
       // Eigener Lernstoff (#1139): Auswahl statt Zahl – die Antworten als Knöpfe, gesetzt wird der Index.

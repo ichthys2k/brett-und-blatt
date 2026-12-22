@@ -115,4 +115,50 @@ describe('MausFang', () => {
     expect(t.fang.klickAufsFeld()).toBe(true);
     expect(t.fang.zustand).toBe('angefragt');
   });
+
+  it('ein Fenster gibt die Maus frei, danach kommt sie ohne Klick zurück (#2211)', () => {
+    const t = aufbau();
+    t.fang.fangen();
+    t.fang.lockGeaendert();
+    t.doc.exitPointerLock(); // Fenster geht auf
+    t.fang.lockGeaendert(true);
+    expect(t.fang.zustand).toBe('bereit');
+    expect(t.fang.kehrtZurueck).toBe(true);
+    t.fang.zurueckholen();
+    t.fang.lockGeaendert();
+    expect(t.fang.zustand).toBe('gefangen');
+    expect(t.fang.kehrtZurueck).toBe(false);
+  });
+
+  it('nach Esc oder „Maus freigeben“ kommt sie nicht von selbst zurück', () => {
+    const t = aufbau();
+    t.fang.fangen();
+    t.fang.lockGeaendert();
+    t.doc.pointerLockElement = null;
+    t.fang.lockGeaendert(false);
+    t.fang.zurueckholen();
+    expect(t.anfragen()).toBe(1);
+    t.fang.fangen();
+    t.fang.lockGeaendert();
+    t.doc.exitPointerLock();
+    t.fang.lockGeaendert(true);
+    t.fang.freigeben(); // im Weltmenü abgewählt
+    t.fang.zurueckholen();
+    expect(t.anfragen()).toBe(2);
+    expect(t.fang.zustand).toBe('frei');
+  });
+
+  it('lehnt der Browser die Rückkehr ab, bleibt es ohne Meldung beim Klick ins Spiel', async () => {
+    const t = aufbau();
+    t.fang.fangen();
+    t.fang.lockGeaendert();
+    t.doc.exitPointerLock();
+    t.fang.lockGeaendert(true);
+    t.setVerhalten('ablehnen');
+    t.fang.zurueckholen();
+    await mikro();
+    expect(t.fang.zustand).toBe('bereit');
+    expect(t.fang.meldung).toBe('');
+    expect(t.timers).toHaveLength(0);
+  });
 });
