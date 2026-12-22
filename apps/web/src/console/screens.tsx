@@ -96,7 +96,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'mutschelbachKenney':
       return later(<ConsoleMutschelbach />);
     case 'mutschelbachBau':
-      return later(<ConsoleWeltbau geteilt={route.geteilt} />);
+      return later(<ConsoleWeltbau geteilt={route.geteilt} {...(route.x !== undefined && route.z !== undefined ? { start: { x: route.x, z: route.z } } : {})} />);
     case 'dorf':
       return later(<ConsoleDorf />);
     case 'demo':

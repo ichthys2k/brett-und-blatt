@@ -25,3 +25,12 @@ Werkzeuge 1 bis 7 (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße w
 ## Standardstadt für alle (21.12.2026)
 
 Der Betreiber kann einen Bau im Editor „Für alle veröffentlichen“ (Betreiber-Schlüssel, siehe `docs/betreiber.md`); `loadWorldUi` holt ihn vor dem Laden der Mehrspieler-Welt (`apps/web/src/lib/weltbauAnbindung.ts`, `weltbauStandard.ts`), damit alle dieselbe Stadt sehen. Ohne veröffentlichten Stand gelten die lokalen Änderungen des Geräts. „Stand aller laden“ holt den veröffentlichten Bau zum Weiterbauen. Die Entwurfsbegehung `#/mutschelbach` zeigt weiter nur die eigenen Änderungen. Ändert sich der Generator, bleibt der Bau an die Basis `mutschelbach-1` gebunden.
+
+## Immersive Oberfläche (22.12.2026)
+
+Die Welt füllt das ganze Fenster (`position: fixed`, kein Rahmen). Alles andere schwebt darüber:
+- **Unten:** Werkzeugleiste nur mit Symbolen (Taste als Hinweis), darüber die Aktionsleiste zur Auswahl bzw. zum Setzen (Drehen, Kopieren, Löschen, Höher, Tiefer, Größer, Kleiner, Dach, Gruppe, Ersetzen, Original, fest, Raster).
+- **Links:** vier Schubladen (Teile, Haus, Gelände, Vorlagen) legen sich über die Welt; Teile erscheinen als 3D-Vorschaubilder (`vorschau.ts`) ohne Beschriftung, der Name steht im Tooltip. Ein Werkzeugwechsel öffnet die passende Schublade.
+- **Oben:** Menü (Text: Lobby, Ausprobieren, Teilen, Export, Veröffentlichen …), Rückgängig/Wiederholen, Karte, Vollbild. Meldungen erscheinen als schwebender Hinweis.
+- **Einstieg:** Weltmenü der Lobby „Stadt bearbeiten“ (nur Desktop) öffnet `#/mutschelbach/bauen?x=&z=` an der eigenen Position; im Editor führt „Zurück in die Lobby“ zurück.
+- **Gelände-Werkzeuge:** Platz ist `data-testid="weltbau-gelaende-slot"` in der Gelände-Schublade (Pinselgröße, Stärke).
