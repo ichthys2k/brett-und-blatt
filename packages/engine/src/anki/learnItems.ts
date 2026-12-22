@@ -896,7 +896,9 @@ function toPairs(items: readonly LearnItem[], rng?: Rng): PairItem[] {
         out.push(item);
         break;
       case 'choice': {
-        const a = item.question || item.image || '';
+        // Paare haben kein Bildfeld: Emoji gehören in die Vorderseite.
+        const { question, image } = withTextImage(item);
+        const a = question || image || '';
         if (a) out.push({ ...baseOf(item), kind: 'pair', a, b: item.correct });
         break;
       }
@@ -992,17 +994,49 @@ function hotspotChoices(item: HotspotItem, rng: Rng, wrongCount: number): Choice
   return out;
 }
 
-/**
- * Zeichnet diese Auswahlfrage ein Bild, das nur die Oberfläche mit Bildern zeigen kann (eine Bildtafel, #2012)? Spiele ohne Bildanzeige filtern
- * solche Fragen heraus (`LearnPicker` ohne `images`). Notenbilder, Hörfragen und Karten (#2006) zählen ebenso.
- */
 /** Schlagwort für ernste Themen (NS-Zeit, Shoah, Nahost): Stoff nur für ruhige Lernformen wie den Karteikasten, nie für Wettspiele. */
 export const CALM_ONLY_TAG = 'spielform::ruhig';
 
 /** Ob ein Eintrag nur in ruhigen Lernformen vorkommen darf (Entscheidung Cornelius 22.12.2026). */
 export const calmOnly = (item: Pick<LearnItem, 'tags'>): boolean => (item.tags ?? []).some((t) => t.toLowerCase() === CALM_ONLY_TAG);
 
-export const needsImage = (item: LearnItem): boolean => item.kind === 'choice' && (zoneBoardOfImage(item.image) !== null || isMusicFigure(item.image) || /^figur:karte\(/.test(item.image ?? ''));
+const IMAGE_FILE = /\.(?:webp|png|jpe?g|gif|svg)$/i;
+
+/** Ist das Bildfeld Text (Emoji) statt einer Zeichnung (`figur:…`) oder Bilddatei? */
+export const isTextImage = (image: string | undefined): boolean => !!image && !image.startsWith('figur:') && !IMAGE_FILE.test(image);
+
+/**
+ * Emoji aus dem Bildfeld gehören zur Frage („Was zeigen die Emojis?“): Wo das Bild nicht eigens gezeigt wird, kommen sie in den
+ * Fragetext. Alle anderen Einträge bleiben, wie sie sind.
+ */
+export function withTextImage<T extends LearnItem>(item: T): T {
+  if (item.kind !== 'choice' || !isTextImage(item.image)) return item;
+  const { image, ...rest } = item as T & ChoiceItem;
+  return { ...rest, question: `${rest.question} ${image}`.trim() } as unknown as T;
+}
+
+/** Was ein Spiel vom Bildfeld zeigt. */
+export interface ImageDisplay {
+  /** Zeichnet erzeugte Bilder (`figur:…`) und Emoji; `'files'` zeigt auch Bilddateien. */
+  images?: boolean | 'files';
+  /** Zeigt nur Emoji (Bibel-Quiz). */
+  emojis?: boolean;
+}
+
+/**
+ * Der Stoff passend zur Anzeige eines Spiels, vor dem Ableiten: Fragen, deren Bild es nicht zeigen kann, fallen weg (sonst wären sie
+ * unlösbar); Emoji wandern in den Fragetext, wenn es kein Bild zeigt.
+ */
+export function fitToDisplay(items: readonly LearnItem[], display: ImageDisplay = {}): LearnItem[] {
+  const { images = false, emojis = false } = display;
+  return items.flatMap((item): LearnItem[] => {
+    if (!images && (item.kind === 'hotspot' || (item.kind === 'task' && item.figure))) return [];
+    if (item.kind !== 'choice' || !item.image) return [item];
+    if (isTextImage(item.image)) return [images || emojis ? item : withTextImage(item)];
+    const shown = item.image.startsWith('figur:') ? !!images : images === 'files';
+    return shown ? [item] : [];
+  });
+}
 
 /** Strenge Tipp-Prüfung einer Notiz (Schlagwort `tippen::…`) als Felder der Auswahlfrage, samt Hinweis zur Schreibweise. */
 function typingFields(item: LearnItem): Pick<ChoiceItem, 'typing' | 'form'> {
@@ -1131,7 +1165,7 @@ function toTerms(items: readonly LearnItem[]): TermItem[] {
   for (const item of items) {
     if (item.kind === 'term') out.push(item);
     else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [] });
-    else if (item.kind === 'choice' && item.question) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: item.question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
+    else if (item.kind === 'choice' && item.question) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: withTextImage(item).question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
     // Lückentext: die Lücke ist der Begriff, der Satz mit der Lücke erklärt ihn (Galgenmännchen, #795).
     else if (item.kind === 'cloze') for (const gap of item.gaps) out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'term', term: gap.answer, explanation: clozeLead(item) + clozeQuestion(item.text, gap.n), taboo: [], hints: [] });
   }
@@ -1202,7 +1236,7 @@ export function learnWords(items: readonly LearnItem[]): LearnWord[] {
     if (item.kind === 'cloze') for (const g of item.gaps) single(g.answer) && out.push({ id: `${item.id}#c${g.n}`, word: g.answer, hint: clozeQuestion(item.text, g.n) });
     else if (item.kind === 'term' && single(item.term) && (item.explanation || item.hints[0])) out.push({ id: item.id, word: item.term, hint: item.explanation ?? item.hints[0]! });
     else if (item.kind === 'pair' && single(item.b)) out.push({ id: item.id, word: item.b, hint: item.a });
-    else if (item.kind === 'choice' && single(item.correct) && item.question) out.push({ id: item.id, word: item.correct, hint: item.question });
+    else if (item.kind === 'choice' && single(item.correct) && item.question) out.push({ id: item.id, word: item.correct, hint: withTextImage(item).question });
   }
   return out;
 }

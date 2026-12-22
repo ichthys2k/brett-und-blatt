@@ -1,5 +1,5 @@
 import { Rng } from '../random';
-import { deriveItems, fieldText, type LearnItem, type LearnItemOf } from './learnItems';
+import { deriveItems, fieldText, withTextImage, type LearnItem, type LearnItemOf } from './learnItems';
 
 /*
  * Druckvorlagen aus Lernstoff (#1173, H8a): Bingo-Bögen, Domino-Steine, Fragekarten und Quartett.
@@ -92,7 +92,7 @@ export interface PrintCard {
 /** Fragekarten aus Auswahlfragen: Frage, vier Antworten (gemischt), Lösung klein darunter. `null`, wenn es keine gibt. */
 export function questionCards(items: readonly LearnItem[], options: { max?: number; seed?: string } = {}): PrintCard[] | null {
   const rng = Rng.fromSeed(options.seed ?? 'fragen', 'druck');
-  const choices = deriveItems(items, 'choice', rng) as LearnItemOf<'choice'>[];
+  const choices = deriveItems(items.map(withTextImage), 'choice', rng) as LearnItemOf<'choice'>[];
   if (choices.length === 0) return null;
   const letters = 'ABCDEF';
   const cards = rng.shuffle(choices).slice(0, Math.min(120, Math.max(1, options.max ?? 60))).map((q) => {

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  answerToolError, answerToolResult, checkTypedAnswer, compileTemplate, deriveItems, figureAlt, figureFileName, figureFromFileName, figureMediaSvg, figureSvg, instantiate, isMusicFigure, keyName, MUSIC_FIGURES, needsImage, parseAnswerTool, parseFigure, Rng, soundOf, templateProblem, trapAnswers,
+  answerToolError, answerToolResult, checkTypedAnswer, compileTemplate, deriveItems, figureAlt, figureFileName, figureFromFileName, figureMediaSvg, figureSvg, instantiate, isMusicFigure, keyName, MUSIC_FIGURES, fitToDisplay, parseAnswerTool, parseFigure, Rng, soundOf, templateProblem, trapAnswers,
   type ChoiceItem, type TaskItem, type TaskTemplateSource,
 } from '../src';
 import { MUSIC_FORMATS, musicText } from '../src/music/formats';
@@ -126,7 +126,7 @@ describe('Musik in Aufgabenvorlagen', () => {
       for (const c of choices) {
         expect(figureSvg(c.image!), c.image).not.toBeNull();
         expect(isMusicFigure(c.image)).toBe(true);
-        expect(needsImage(c)).toBe(true);
+        expect(fitToDisplay([c])).toEqual([]);
         expect(c.wrong, c.correct).toHaveLength(3);
         expect(new Set([c.correct, ...c.wrong]).size).toBe(4);
         expect(checkTypedAnswer(c.correct, c.correct, c.strict)).toBe(true);
