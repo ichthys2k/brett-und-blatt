@@ -100,7 +100,7 @@ import {
   type BrezelbachFeature,
 } from '@brett-und-blatt/brezelbach';
 import { askAlert, askConfirm, askText, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { foundTreasures } from '../../lib/stammtischAlbum';
 import { deviceCounterId } from '../../lib/deviceCounter';
 import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
@@ -220,6 +220,8 @@ function readTab(): VillageTab {
 /** Schwebende „+n“-Zahlen (#879): seitlicher Versatz in Pixeln aus fester Folge, höchstens so viele gleichzeitig. */
 const FLOAT_DX = [-12, 8, -4, 14, -10, 4];
 const FLOATS_MAX = 6;
+/** Abstand der schwebenden Zahl über der Klickstelle, etwa eine Fingerkuppe (#2209). */
+const FLOAT_ABOVE_PX = 56;
 
 /** So viele Verbesserungen zeigt die Liste höchstens, der Rest steht als Zahl dahinter. */
 const UPGRADES_SHOWN = 8;
@@ -236,7 +238,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const state = useBrezelbach();
   const [away, setAway] = useState<AwayNotice | null>(null);
   const [pulse, setPulse] = useState(0);
-  const [floats, setFloats] = useState<{ id: number; text: string; dx: number }[]>([]);
+  const [floats, setFloats] = useState<{ id: number; text: string; dx: number; at?: { x: number; y: number } }[]>([]);
   const floatId = useRef(0);
   const [bulk, setBulk] = useState<BulkChoice>(loadBulk);
   const [newcomers, setNewcomers] = useState<string[]>([]);
@@ -362,13 +364,17 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const ovenText = `Ohne dich glühen die Öfen ${formatDuration(staff.fullMs / 1000)} voll, dann kühlen sie ab${staff.level > 0 ? ` (${staff.name})` : ''}.`;
   const shareOf = new Map(book.perBuilding.map((r) => [r.id, r.share]));
 
-  const knead = () => {
+  const knead = (event: MouseEvent<HTMLButtonElement>) => {
     const value = clickValue(loadBrezelbach(), Date.now());
     updateBrezelbach((s) => click(s, device, Date.now()));
     setPulse((n) => n + 1);
     // Schwebende Zahl (#879): höchstens FLOATS_MAX gleichzeitig, jede verschwindet nach spätestens einer Sekunde.
     const id = (floatId.current += 1);
-    setFloats((list) => [...list, { id, text: `+${formatPretzels(value, true)}`, dx: FLOAT_DX[id % FLOAT_DX.length]! }].slice(-FLOATS_MAX));
+    // Die Zahl steigt an der Klickstelle auf, ein Stück darüber, damit der Finger sie nicht verdeckt (#2209).
+    // Tastatur und Controller lösen den Klick ohne Stelle aus (`detail` 0): dann steht sie wie bisher in der Mitte.
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = event.detail > 0 ? { x: event.clientX - box.left, y: event.clientY - box.top - FLOAT_ABOVE_PX } : undefined;
+    setFloats((list) => [...list, { id, text: `+${formatPretzels(value, true)}`, dx: FLOAT_DX[id % FLOAT_DX.length]!, ...(at ? { at } : {}) }].slice(-FLOATS_MAX));
     window.setTimeout(() => setFloats((list) => list.filter((f) => f.id !== id)), 1000);
     // Bei schnellem Tippen nicht jeden Klick vertonen.
     const t = performance.now();
@@ -1168,10 +1174,14 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                 <BrezelbachArt kind="pretzel" event={seasonEvent} />
               </span>
               {floats.map((f) => (
-                <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px` } as CSSProperties}>
+                <span key={f.id} className="bzb-float" aria-hidden="true" style={{ '--bzb-dx': `${f.dx}px`, ...(f.at ? { left: f.at.x, top: f.at.y } : {}) } as CSSProperties}>
                   {f.text}
                 </span>
               ))}
+              {/* Der Klickwert steht immer da, auch bei 1 und bei „Bewegung reduzieren“ (#2209). */}
+              <span className="bzb-knead-value" aria-hidden="true">
+                Ein Klick: +{formatPretzels(perClick, true)} {perClick === 1 ? 'Mutschel' : 'Mutscheln'}
+              </span>
               <span className="bzb-knead-hint" aria-hidden="true">
                 Antippen: Mutschel schlingen
               </span>
@@ -1179,7 +1189,6 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <GoldenPretzel slot={golden.slot} onTake={takeGolden} label="Goldene Mutschel – nimm sie mit, es wartet eine Überraschung" />
             <p className="bzb-clicks">
               {clicks === 1 ? '1 Mutschel geschlungen' : `${formatPretzels(clicks)} Mutscheln geschlungen`}
-              {perClick > 1 ? ` · +${formatPretzels(perClick, true)} je Mutschel` : ''}
             </p>
           </section>
 
