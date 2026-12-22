@@ -344,7 +344,11 @@ interface Framing {
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   // Eigener Blick der Kulisse (#1498), z. B. Tabletop-Perspektive des Marktplatzes (#1482).
-  if (camera) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
+  if (camera && !camera.followGame) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
+  if (camera) {
+    const own = framingFor(spec);
+    return { azimuth: 0, polar: Math.max(own.polar, camera.polar), radius: Math.max(own.radius, camera.radius), lookY: own.lookY, lookZ: own.lookZ ?? camera.lookZ };
+  }
   // Kartenspiele: Hände rundum, etwas höher und weiter weg, damit alle Plätze im Bild sind.
   if (spec.zones.some((z) => z.kind === 'hand' || z.kind === 'seat-hand')) return { azimuth: 0, polar: 0.85, radius: 1.15, lookY: 0.02, lookZ: 0.2 };
   const rack = spec.zones.find((z) => z.kind === 'rack');
@@ -364,7 +368,7 @@ export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
 /** Grenzen für Neigen und Zoomen ohne eigene Kamera der Kulisse. */
 const FREE_LIMITS = { minPolar: 0.25, maxPolar: 1.35, minRadius: 0.35, maxRadius: 1.6 };
 
-function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: number; home: Framing; limits?: Pick<BackdropCamera, 'minPolar' | 'maxPolar' | 'minRadius' | 'maxRadius'> }) {
+function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: number; home: Framing; limits?: Pick<BackdropCamera, 'minPolar' | 'maxPolar' | 'minRadius' | 'maxRadius' | 'maxAzimuth'> }) {
   const { camera, gl, size } = useThree();
   const orbit = useRef({ ...home });
   useEffect(() => {
@@ -450,6 +454,9 @@ function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: numbe
   useFrame(() => {
     const o = orbit.current;
     const lz = o.lookZ ?? 0;
+    // Kulissen mit Landschaft erlauben das Drehen nur im Bogen.
+    const bogen = limitsRef.current.maxAzimuth;
+    if (bogen !== undefined) o.azimuth = Math.min(bogen, Math.max(-bogen, o.azimuth));
     // Im Hochformat auf Mobilgeräten schrumpft der waagerechte Bildwinkel; etwas weiter herauszoomen,
     // damit Brett und seitliche Ablagebretter komplett im Bild bleiben.
     const portraitScale =
