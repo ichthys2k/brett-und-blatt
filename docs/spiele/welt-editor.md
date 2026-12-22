@@ -34,3 +34,6 @@ Die Welt füllt das ganze Fenster (`position: fixed`, kein Rahmen). Alles andere
 - **Oben:** Menü (Text: Lobby, Ausprobieren, Teilen, Export, Veröffentlichen …), Rückgängig/Wiederholen, Karte, Vollbild. Meldungen erscheinen als schwebender Hinweis.
 - **Einstieg:** Weltmenü der Lobby „Stadt bearbeiten“ (nur Desktop) öffnet `#/mutschelbach/bauen?x=&z=` an der eigenen Position; im Editor führt „Zurück in die Lobby“ zurück.
 - **Gelände-Werkzeuge:** Platz ist `data-testid="weltbau-gelaende-slot"` in der Gelände-Schublade (Pinselgröße, Stärke).
+## Terraforming (22.12.2026, Kern)
+
+`packages/weltbau/src/gelaende.ts`: Änderungen am Gelände liegen als optionales Feld `gelaende` im Dokument (nur Unterschiede zur Höhenfunktion `relief.ts`, Meterraster, Blöcke zu 32 × 32 Punkten, höchstens 1800 Blöcke, Höhe 5-cm-Stufen, Gesamthöhe −20 bis 160 m). Werkzeuge der Pinsel-API: Heben, Senken, Glätten, Einebnen (auf die Höhe unter dem Zeiger), Boden malen/löschen, Rampe zwischen zwei Punkten; Größe, Stärke und weicher Rand sind Parameter, Rückgängig über `Strich`. Die Welt bekommt das Feld über `reliefMitFeld` + `mitRelief`; Bäume (`from: 'wald'`) wachsen mit, Stadt und Bauten bleiben auf ihrer Höhe. Noch offen: Bedienelemente und Gelände-Anzeige im Editor, Rampen/Bauten auf geändertem Boden (Stadt liegt auf Höhe 0).
