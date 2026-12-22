@@ -8,8 +8,9 @@ import { QrCode } from '../../components/OnlineParts';
 import { LEARNING_NOTICE } from '../../lib/classLearning';
 import { syncClassPasses } from '../../lib/classPassesShare';
 import { createClassPasses, exportAliases, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
+import type { ChildPass } from '../../lib/classPassesCore';
 import { askConfirm } from '@brett-und-blatt/ui';
-import { classLoginLink } from '../../lib/classLogin';
+import { classLoginLink, rescueLink } from '../../lib/classLogin';
 import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
@@ -520,6 +521,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
   const [name, setName] = useState(view.name);
   const [invite, setInvite] = useState(false);
   const [deviceLink, setDeviceLink] = useState(false);
+  const [directLink, setDirectLink] = useState<ChildPass | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [board, setBoard] = useState(false);
   const [dissolving, setDissolving] = useState(false);
@@ -685,11 +687,14 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
                       >
                         🙂
                       </KnsButton>
+                      <KnsButton variant="quiet" aria-label={`Direktlink: ${child.name}`} title="Direktlink zum Pass (wie der QR-Code der Karte)" onClick={() => setDirectLink(child)}>
+                        🔗
+                      </KnsButton>
                       <KnsButton
                         variant="quiet"
                         aria-label={`Neue Karte: ${child.name}`}
                         onClick={async () => {
-                          if (!(await askConfirm({ title: `Neue Karte für ${child.name}?`, text: 'Die alte Karte gilt danach nicht mehr. Drucke die neue gleich aus.', action: 'Neue Karte' }))) return;
+                          if (!(await askConfirm({ title: `Neue Karte für ${child.name}?`, text: 'Die alte Karte und ihr Direktlink gelten danach nicht mehr. Drucke die neue gleich aus.', action: 'Neue Karte' }))) return;
                           void newChildCard(child)
                             .then((next) => {
                               setChildren(loadChildPasses().filter((c) => c.classCode === code));
@@ -716,7 +721,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
             onAction={() => printChildCards(children.filter((c) => selected.includes(c.token)), view.name)}
           />
         )}
-        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Scheckkartenformat, zehn je Seite. Jede Karte ist zugleich die Rettungskarte des Kindes. 🙂 vergibt neue Bilder, 🔁 stellt eine neue Karte aus (die alte gilt dann nicht mehr)." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
+        {children.length > 0 && <KnsActionRow label="Alle Karten drucken" hint="Scheckkartenformat, zehn je Seite. Jede Karte ist zugleich die Rettungskarte des Kindes. 🙂 vergibt neue Bilder, 🔗 zeigt den Link hinter dem QR-Code zum Kopieren, 🔁 stellt eine neue Karte aus (die alte gilt dann nicht mehr)." action="🖨️" onAction={() => printChildCards(children, view.name)} />}
         {children.length > 0 && (
           <KnsActionRow
             label="Pseudonyme für Noten exportieren"
@@ -738,6 +743,16 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         <KnsActionRow label="Klasse auflösen" hint="Alle Mitglieder verlieren sie." action="🗑️" variant="danger" onAction={() => setDissolving(true)} />
       </KnsSection>
       {invite && <LinkDialog title={`Klasse „${view.name}“`} link={link} onClose={() => setInvite(false)} />}
+      {directLink && (
+        <LinkDialog title={`Direktlink für ${directLink.name}`} link={rescueLink(directLink.syncCode)} onClose={() => setDirectLink(null)}>
+          <p className="kns-row-hint">
+            Dieser Link öffnet den ganzen Pass von {directLink.name}, genau wie die Rettungskarte. Gib ihn nur diesem Kind oder den Eltern, nie in einen Gruppen-Chat.
+          </p>
+          <p className="kns-row-hint">
+            Mit 🔁 „Neue Karte“ werden dieser Link und die alte Karte ungültig. Wer den Pass schon geöffnet hat, behält, was auf seinem Gerät liegt.
+          </p>
+        </LinkDialog>
+      )}
       {deviceLink && <LinkDialog title={`Anmelden in „${view.name}“`} link={classLoginLink(code)} onClose={() => setDeviceLink(false)} />}
       {board && (
         <KnsDialog title={view.name} size="l" onClose={() => setBoard(false)}>
