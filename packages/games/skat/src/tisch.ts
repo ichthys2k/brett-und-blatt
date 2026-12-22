@@ -4,7 +4,7 @@ import { describeMove } from './describe';
 import type { SkatMove, SkatState } from './rules';
 
 export function table(state: SkatState, moves: readonly SkatMove[], seat: number | null): TableSpec {
-  const v = state as unknown as { hands: Record<string, string[]>; currentTrick?: { player: number; card: string }[]; deckStyle?: string; activeSeats?: number[] };
+  const v = state as unknown as { hands: Record<string, string[]>; currentTrick?: { player: number; card: string }[]; completedTricks?: { cards: { player: number; card: string }[] }[]; deckStyle?: string; activeSeats?: number[] };
   const deck = v.deckStyle ?? 'four-color';
   const card = (id: string): CardInfo => ({ id, face: frenchFace(id, deck) });
   const handSeats = Object.keys(v.hands).map(Number);
@@ -14,6 +14,7 @@ export function table(state: SkatState, moves: readonly SkatMove[], seat: number
     count: Math.max(...seats, ...handSeats) + 1,
     hand: seat === null ? [] : (v.hands[seat] ?? []).map(card),
     trick: (v.currentTrick ?? []).map((t) => ({ seat: t.player, card: card(t.card) })),
+    lastTrick: (v.completedTricks?.at(-1)?.cards ?? []).map((t) => ({ seat: t.player, card: card(t.card) })),
     others: seats.map((s) => ({ seat: s, count: v.hands[s]?.length ?? 0 })),
     moves,
     cardsOf: standardCardsOf,

@@ -27,6 +27,8 @@ export interface CardGameInput<M> {
   /** Nachziehstapel (Kartenzahl); fehlt, wenn es keinen gibt. */
   stock?: number;
   trick?: readonly { seat: number; card: CardInfo }[];
+  /** Zuletzt eingezogener Stich (öffentlich). */
+  lastTrick?: readonly { seat: number; card: CardInfo }[];
   rows?: readonly (readonly CardInfo[])[];
   /** Die anderen Plätze, die mitspielen: Kartenzahl, offen gezeigte Karten (Poker beim Aufdecken). */
   others: readonly { seat: number; count: number; open?: readonly CardInfo[] }[];
@@ -54,17 +56,17 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
   piles.forEach((pile, i) => {
     const id = piles.length === 1 ? 'ablage' : `ablage-${i}`;
     zones.push({ kind: 'pile', id, at: [0.05 + (i - (piles.length - 1) / 2) * 0.09, PILES_Z], count: pile.count });
-    if (pile.top) objects.push({ kind: 'card', id: `${id}-${pile.top.id}`, spot: { zone: id, at: 0 }, face: pile.top.face });
+    if (pile.top) objects.push({ kind: 'card', id: `${id}-${pile.top.id}`, card: pile.top.id, spot: { zone: id, at: 0 }, face: pile.top.face });
   });
   if (input.stock !== undefined) zones.push({ kind: 'stock', id: 'stapel', at: [piles.length ? -0.1 - (piles.length - 1) * 0.045 : -0.05, PILES_Z], count: input.stock });
   if (input.trick?.length) {
     zones.push({ kind: 'trick', id: 'stich' });
-    input.trick.forEach((t, i) => objects.push({ kind: 'card', id: `stich-${t.card.id}`, spot: { zone: 'stich', at: i }, face: t.card.face, from: t.seat }));
+    input.trick.forEach((t, i) => objects.push({ kind: 'card', id: `stich-${t.card.id}`, card: t.card.id, spot: { zone: 'stich', at: i }, face: t.card.face, from: t.seat }));
   }
   (input.rows ?? []).forEach((row, r) => {
     const id = `reihe-${r}`;
     zones.push({ kind: 'row', id, at: [-((row.length - 1) * 0.072) / 2, -0.2 + r * 0.105] });
-    row.forEach((c, i) => objects.push({ kind: 'card', id: `${id}-${c.id}`, spot: { zone: id, at: i }, face: c.face }));
+    row.forEach((c, i) => objects.push({ kind: 'card', id: `${id}-${c.id}`, card: c.id, spot: { zone: id, at: i }, face: c.face }));
   });
   for (const c of input.chips ?? []) zones.push({ kind: 'chips', id: c.seat === null ? 'pot' : `marken-${c.seat}`, seat: c.seat, amount: c.amount });
   const handIndex = new Map<string, number>();
@@ -72,7 +74,7 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
     zones.push({ kind: 'hand', id: 'hand', owner: seat });
     input.hand.forEach((c, i) => {
       handIndex.set(c.id, i);
-      objects.push({ kind: 'card', id: c.id, spot: { zone: 'hand', at: i }, face: c.face });
+      objects.push({ kind: 'card', id: c.id, card: c.id, spot: { zone: 'hand', at: i }, face: c.face });
     });
   }
   for (const o of input.others) {
@@ -80,7 +82,7 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
     const id = `hand-${o.seat}`;
     const open = o.open ?? [];
     zones.push({ kind: 'seat-hand', id, seat: o.seat, count: Math.max(o.count, open.length) });
-    open.forEach((c, i) => objects.push({ kind: 'card', id: `${id}-${c.id}`, spot: { zone: id, at: i }, face: c.face }));
+    open.forEach((c, i) => objects.push({ kind: 'card', id: `${id}-${c.id}`, card: c.id, spot: { zone: id, at: i }, face: c.face }));
   }
 
   // Handlungen
@@ -139,7 +141,7 @@ export function cardGameTable<M>(input: CardGameInput<M>): TableSpec {
       buttonMoves.forEach((m, k) => actions.push({ kind: 'choose', path: [{ zone: 'aktionen', at: k }], move: m }));
     }
   }
-  return { zones, objects, actions, seating: { count: input.count, me: seat }, unordered: ['hand'], ...(input.hint ? { hint: input.hint } : {}) };
+  return { zones, objects, actions, seating: { count: input.count, me: seat }, unordered: ['hand'], ...(input.lastTrick ? { lastTrick: input.lastTrick.map((t) => ({ seat: t.seat, card: t.card.id, face: t.card.face })) } : {}), ...(input.hint ? { hint: input.hint } : {}) };
 }
 
 /** Handkarten der üblichen Kartenzüge (`play`, `discard`, `give`, `jumpIn` mit `card`, `cardId` oder `cards`). */

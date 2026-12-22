@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
+import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type Spot, type TableOf, type TableSpec, type GameEvent } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
@@ -49,6 +49,8 @@ export interface Table3DProps {
   onStats?: (stats: SceneStats) => void;
   /** „Begleiter am Tisch“ (#1583): Spielfigur je Platz; Spiele mit Besitzer-Steinen zeigen dort das Passtier in 3D. */
   seatFigures?: readonly (FigureSpec | null | undefined)[];
+  /** Ereignisse des letzten Zugs für den Bewegungsplan der Karten. */
+  events?: readonly GameEvent[];
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -515,7 +517,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, events }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -563,7 +565,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
+      <TableView spec={spec} events={events} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
     </TableHostProvider>
   ) : null;
   return (
