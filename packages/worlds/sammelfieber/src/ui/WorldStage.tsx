@@ -107,6 +107,7 @@ import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/imm
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   Light,
@@ -1315,6 +1316,7 @@ export function SammelStage({
             />
           ))}
           <VoiceMarks selfPoseRef={localPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
+          <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={localPoseRef} />
         </group>
         <WorldVrBridge store={vr} />
         {vrPresenting && xrHud && (
@@ -1755,10 +1757,11 @@ export function SammelWorldView({
   // Weltmenü (G1 #1966): Kamera, Bots, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
+  const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
-    { id: 'view', items: meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })) },
+    { id: 'view', items: [...meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })), namenItem] },
     { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
