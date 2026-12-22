@@ -9,11 +9,11 @@ import type { CardDef, Effect, FoeState, Move, StatusId } from './types';
 export const STATUS_NAMES: Record<StatusId, string> = { touched: 'gerührt', distracted: 'abgelenkt', giggle: 'Kichern', momentum: 'Schwung', sleepy: 'müde' };
 export const TYPE_NAMES: Record<CardDef['type'], string> = { deed: 'Tat', stance: 'Haltung', habit: 'Gewohnheit' };
 
-function effectText(effect: Effect): string {
+function effectText(effect: Effect, unit: string): string {
   switch (effect.kind) {
     case 'soothe': {
       const times = effect.times ? `${effect.times}-mal ` : '';
-      const honey = effect.perHoney ? ` und ${effect.perHoney} mehr je Honig` : '';
+      const honey = effect.perHoney ? ` und ${effect.perHoney} mehr je ${unit}` : '';
       return `${times}−${effect.amount} Grummel${honey}${effect.to === 'foes' ? ' bei allen' : ''}`;
     }
     case 'calm':
@@ -27,7 +27,7 @@ function effectText(effect: Effect): string {
     case 'energy':
       return `+${effect.amount} Tatendrang${effect.to === 'target' ? ' für die gewählte Person' : ''}`;
     case 'honey':
-      return `+${effect.amount} Honig`;
+      return `+${effect.amount} ${unit}`;
     case 'courage':
       return `+${effect.amount} Mut${effect.to === 'target' ? ' für die gewählte Person' : effect.to === 'party' ? ' für alle' : ''}`;
   }
@@ -35,15 +35,18 @@ function effectText(effect: Effect): string {
 
 /** Regeltext eines Vorrats. */
 export function snackText(id: string): string {
-  return `${snackDef(id).effects.map(effectText).join('. ')}.`;
+  return `${snackDef(id).effects.map((e) => effectText(e, 'Vorrat')).join('. ')}.`;
 }
 
 /** Regeltext einer Karte, ohne Kosten an Tatendrang. */
 export function cardText(card: CardDef): string {
   const parts: string[] = [];
-  if (card.honey !== undefined) parts.push(card.honey === 'all' ? 'Gib allen Honig aus' : `Gib ${card.honey} Honig aus`);
-  parts.push(...card.effects.map(effectText));
-  if (card.habit) parts.push(`${card.habit.on === 'roundStart' ? 'Zu Beginn' : 'Am Ende'} jeder Runde: ${card.habit.effects.map(effectText).join(', ')}`);
+  const { unit } = HEROES[card.hero].reserve;
+  const say = (e: Effect) => effectText(e, unit);
+  // „den ganzen Vorrat“ passt zu jeder Einheit (Honig, Schläue, Anlauf, Holz).
+  if (card.honey !== undefined) parts.push(card.honey === 'all' ? `Gib alles an ${unit} aus` : `Gib ${card.honey} ${unit} aus`);
+  parts.push(...card.effects.map(say));
+  if (card.habit) parts.push(`${card.habit.on === 'roundStart' ? 'Zu Beginn' : 'Am Ende'} jeder Runde: ${card.habit.effects.map(say).join(', ')}`);
   if (card.exhaust) parts.push('Einmal je Begegnung');
   return `${parts.join('. ')}.`;
 }

@@ -1,7 +1,7 @@
 import { Clocks, type ClockReading, type ClocksState } from './clock';
 import type { GameSession } from './game-session';
 import type { ReplayData } from './replay-frames';
-import { describeMoves, isBotOnlyMove, isLegalMove, isSelfCallMove, replay, resolveOptions, seatActors } from './module-helpers';
+import { describeMoves, isBotOnlyMove, isLegalMove, isSelfCallMove, optionsForLog, replay, seatActors } from './module-helpers';
 import { Rng } from './random';
 import type { Actor, BotLevel, GameEvent, GameModule, Options, Result, SeatId, TimeControl } from './types';
 
@@ -187,7 +187,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     if (config.seats.length < module.info.players.min || config.seats.length > module.info.players.max) {
       throw new Error(`${module.info.name} braucht ${module.info.players.min}–${module.info.players.max} Spieler.`);
     }
-    this.config = { ...config, options: resolveOptions(module, config.options) };
+    this.config = { ...config, options: optionsForLog(module, config.options, log.length) };
     this.now = deps.now ?? (() => Date.now());
     this.graceMs = deps.graceMs ?? 0;
     this.botBudgets = { ...BOT_BUDGET_MS, ...deps.botBudgetMs };

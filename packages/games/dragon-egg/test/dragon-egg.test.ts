@@ -5,9 +5,16 @@ import { describe, expect, it, test } from 'vitest';
 import { gameModule } from '../src';
 import { mergeRunSlots, sanitizeRunSlot } from '../src/ui/runStore';
 
+/** Ein neuer Lauf nach der Heldenwahl: alle gehen als Bär. */
+function started(seats: number, seed: string): RunState {
+  let state = gameModule.setup(seats, {}, seed);
+  for (let seat = 0; seat < seats; seat++) state = gameModule.applyMove(state, seat, { type: 'hero', hero: 'bear' }).state;
+  return state;
+}
+
 /** Alle wählen dasselbe erste Feld: Die erste Reihe ist immer eine Begegnung. */
 function firstFight(seats: number, seed: string): RunState {
-  let state = gameModule.setup(seats, {}, seed);
+  let state = started(seats, seed);
   const node = state.map[0]![0]!.id;
   for (let seat = 0; seat < seats; seat++) state = gameModule.applyMove(state, seat, { type: 'vote', node }).state;
   return state;
@@ -21,6 +28,19 @@ function finish(state: RunState): RunState {
   }
   return state;
 }
+
+describe('Heldenwahl', () => {
+  it('lässt alle gleichzeitig wählen und beginnt erst dann den Weg', () => {
+    let state = gameModule.setup(2, {}, 'wahl');
+    expect(state.phase.kind).toBe('heroes');
+    expect(gameModule.currentPlayers(state)).toEqual([0, 1]);
+    state = gameModule.applyMove(state, 1, { type: 'hero', hero: 'beaver' }).state;
+    expect(gameModule.currentPlayers(state)).toEqual([0]);
+    state = gameModule.applyMove(state, 0, { type: 'hero', hero: 'hare' }).state;
+    expect(state.phase.kind).toBe('map');
+    expect(state.players.map((p) => [p.hero, p.courage, p.deck.length])).toEqual([['hare', 32, 10], ['beaver', 40, 10]]);
+  });
+});
 
 describe('Koop', () => {
   it('lässt in der Begegnung alle gleichzeitig ziehen und wartet, bis alle fertig sind', () => {

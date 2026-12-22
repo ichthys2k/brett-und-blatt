@@ -186,6 +186,7 @@ export class WorldInputManager {
       ...(options.padLayout !== undefined ? { padLayout: options.padLayout } : {}),
       ...(options.padContext !== undefined ? { padContext: options.padContext } : {}),
       ...(options.hechtKeys !== undefined ? { hechtKeys: options.hechtKeys } : {}),
+      ...(options.ignoreKeys !== undefined ? { ignoreKeys: options.ignoreKeys } : {}),
     };
   }
 

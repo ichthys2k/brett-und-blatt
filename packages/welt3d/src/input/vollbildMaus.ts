@@ -55,6 +55,17 @@ export function mausfangStandard(search: string = typeof location !== 'undefined
   return lies(KEY_MAUSFANG) !== '0';
 }
 
+/** Bedient man das Gerät vor allem mit der Maus (oder einem anderen feinen Zeiger)? */
+const feinerZeiger = (): boolean => typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches;
+
+/**
+ * Darf dieser Zeiger die Maus fangen? Nie der Finger: Manche Browser (Android) gewähren den Fang auch dann, und danach landet
+ * jede Berührung auf dem Spielfeld statt auf Sticks und Knöpfen, der Blick läuft weg und Springen geht nicht (22.12.2026).
+ */
+export function zeigerDarfFangen(pointerType: string | undefined, fein: boolean): boolean {
+  return fein && pointerType !== 'touch';
+}
+
 interface WebkitEl extends HTMLElement {
   webkitRequestFullscreen?: () => Promise<void> | void;
 }
@@ -198,9 +209,9 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     };
     // Standard (Cornelius 19.12.2026): Die erste Geste in der Welt schaltet Vollbild ein und fängt die Maus.
     // Nur Geräte mit feinem Zeiger; der erste Klick aufs Spielfeld zählt dann nicht als Abbauen/Setzen.
-    const feinerZeiger = typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches;
-    const autoMaus = feinerZeiger && vollbildMausEnabled() && mausfangStandard();
-    const autoVollbild = feinerZeiger && vollbildMausEnabled() && vollbildStandard();
+    const fein = feinerZeiger();
+    const autoMaus = fein && vollbildMausEnabled() && mausfangStandard();
+    const autoVollbild = fein && vollbildMausEnabled() && vollbildStandard();
     if (autoMaus && erlaubtRef.current) fang.bereitStellen();
     // Fang und Vollbild in derselben Geste: erst fangen, dann Vollbild (umgekehrt lehnt Chrome den Fang ab, weil die Geste verbraucht ist).
     const ersteGeste = (): Promise<void> | null => {
@@ -216,7 +227,10 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     // Klick aufs Spielfeld nach Verlust fängt neu und zählt nicht als Abbauen/Setzen.
     const onDown = (e: Event) => {
       const c = canvas();
-      if (c && e.target === c && erlaubtRef.current && fang.klickAufsFeld()) e.stopPropagation();
+      const zeiger = (e as PointerEvent).pointerType;
+      // Wer am Gerät mit Maus und Touchscreen zum Finger wechselt, bekommt die Maus zurück.
+      if (zeiger === 'touch') fang.unterbrechen();
+      else if (c && e.target === c && erlaubtRef.current && zeigerDarfFangen(zeiger, feinerZeiger()) && fang.klickAufsFeld()) e.stopPropagation();
       void ersteGeste();
     };
     // Der angeklickte Knopf behält den Fokus: Leertaste (Springen) würde ihn sonst „drücken“ und die Maus wieder freigeben.
@@ -255,7 +269,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
   // Wechselt die Welt in eine Zeiger-Ansicht, wird die Maus freigegeben; kehrt sie zurück, fängt der nächste Klick wieder.
   useEffect(() => {
     if (!fangErlaubt) fang.freigeben();
-    else if (vollbildMausEnabled() && mausfangStandard()) fang.bereitStellen();
+    else if (feinerZeiger() && vollbildMausEnabled() && mausfangStandard()) fang.bereitStellen();
   }, [fang, fangErlaubt]);
 
   useEffect(() => {
@@ -359,7 +373,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     typeof document !== 'undefined' &&
     'pointerLockElement' in document &&
     fangErlaubt &&
-    (typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches);
+    feinerZeiger();
   return { vollbild: nativ || rueckfall, rueckfall, maus: fang.zustand === 'gefangen', mausZustand: fang.zustand, mausMeldung: fang.meldung, mausKehrtZurueck: fang.kehrtZurueck, mausMoeglich, toggleVollbild, toggleMaus };
 }
 

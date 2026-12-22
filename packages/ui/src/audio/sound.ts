@@ -46,6 +46,18 @@ export function soundsForEvents(events: GameEvent[], map: SoundMap | undefined, 
   return names;
 }
 
+/** Klänge, die jede Partie braucht: Ende, Zugbeginn und Zeit. */
+const TABLE_SOUNDS: readonly SoundName[] = ['sieg', 'niederlage', 'unentschieden', 'dein-zug', 'zeit-knapp', 'zeit-um'];
+
+/**
+ * Was eine Partie vorab lädt: die Klänge jedes Tischs und die fest zugeordneten des Spiels. Was eine Funktion erst zum Ereignis
+ * auswählt, kommt beim ersten Mal. Der ganze Katalog (rund 240 Dateien) verstopfte langsame Leitungen, sodass Bilder ausblieben.
+ */
+export function soundsToPreload(map: SoundMap | undefined): SoundName[] {
+  const own = Object.values(map ?? {}).filter((entry) => typeof entry === 'string');
+  return [...new Set([...TABLE_SOUNDS, ...own])];
+}
+
 /** Vibrationsmuster in Millisekunden (Vibrieren, Pause, …), z. B. `[75, 35, 110]`. */
 export type HapticPattern = readonly number[];
 
@@ -124,6 +136,8 @@ export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unkn
 }
 
 const FADE_S = 0.03;
+/** Lädt ein Klang länger als das, gehört er nicht mehr zum Ereignis und bleibt aus. */
+const MAX_LATE_S = 1.5;
 
 /** Spielt Klänge über Web Audio ab. Eine Instanz für die ganze App. */
 export class SoundPlayer {
@@ -172,8 +186,9 @@ export class SoundPlayer {
     // Vor der ersten Berührung nichts aufstauen, sonst kommt später alles auf einmal.
     if (!context || context.state !== 'running') return;
     const spec = soundCatalog[name];
+    const asked = context.currentTime;
     void this.buffer(spec.file).then((buffer) => {
-      if (!buffer || !this.output) return;
+      if (!buffer || !this.output || context.currentTime - asked > MAX_LATE_S) return;
       const source = context.createBufferSource();
       source.buffer = buffer;
       // Etwas Abwechslung, damit zehn Steine hintereinander nicht mechanisch klingen.
