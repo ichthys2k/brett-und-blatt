@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl9-03-paare","name":"Französisch Klasse 9 – Futur simple und conditionnel présent (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-03:p-je-serai	Brett & Blatt::Französisch::Futur simple und conditionnel présent	ich werde sein (être)	je serai	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-tu-auras	Brett & Blatt::Französisch::Futur simple und conditionnel présent	du wirst haben (avoir)	tu auras	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-il-ira	Brett & Blatt::Französisch::Futur simple und conditionnel présent	er wird gehen (aller)	il ira	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-nous-ferons	Brett & Blatt::Französisch::Futur simple und conditionnel présent	wir werden machen (faire)	nous ferons	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-vous-verrez	Brett & Blatt::Französisch::Futur simple und conditionnel présent	ihr werdet sehen (voir)	vous verrez	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-ils-viendront	Brett & Blatt::Französisch::Futur simple und conditionnel présent	sie werden kommen (venir, männlich)	ils viendront	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-je-pourrais	Brett & Blatt::Französisch::Futur simple und conditionnel présent	ich könnte (pouvoir)	je pourrais	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-tu-devrais	Brett & Blatt::Französisch::Futur simple und conditionnel présent	du solltest (devoir)	tu devrais	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-nous-aimerions	Brett & Blatt::Französisch::Futur simple und conditionnel présent	wir würden gern (aimer)	nous aimerions	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-elle-saurait	Brett & Blatt::Französisch::Futur simple und conditionnel présent	sie würde wissen (savoir)	elle saurait	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-on-pourrait	Brett & Blatt::Französisch::Futur simple und conditionnel présent	man könnte (pouvoir, mit on)	on pourrait	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-apres-demain	Brett & Blatt::Französisch::Futur simple und conditionnel présent	übermorgen	après-demain	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-annee-prochaine	Brett & Blatt::Französisch::Futur simple und conditionnel présent	nächstes Jahr	l’année prochaine / l’an prochain	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-dans-deux-jours	Brett & Blatt::Französisch::Futur simple und conditionnel présent	in zwei Tagen	dans deux jours	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-plus-tard	Brett & Blatt::Französisch::Futur simple und conditionnel présent	später	plus tard	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-03:p-un-jour	Brett & Blatt::Französisch::Futur simple und conditionnel présent	eines Tages	un jour	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente

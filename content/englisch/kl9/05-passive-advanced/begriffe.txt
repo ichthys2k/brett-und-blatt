@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl9-05-begriffe","name":"Englisch Klasse 9 – Passive 2 (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-05:b-indirect	Brett & Blatt::Englisch::Passive 2	indirect object	In “Mum sent me a card”, the word “me” is this part: it names who receives something.	person<br>receive<br>direct<br>give<br>me	Often it can also follow “to” or “for”		Dativobjekt	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-direct	Brett & Blatt::Englisch::Passive 2	direct object	In “Mum sent me a card”, “a card” is this part: the thing that the action affects first.	thing<br>card<br>indirect<br>action<br>verb	German: Akkusativobjekt		Akkusativobjekt	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-prepverb	Brett & Blatt::Englisch::Passive 2	prepositional verb	A verb that needs a small linking word such as “at” or “after” to take an object.	laugh<br>after<br>phrase<br>look<br>word	“look after” is one example			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-passinf	Brett & Blatt::Englisch::Passive 2	passive infinitive	The form “to be” followed by the third verb form, as in “I hate to be interrupted.”	to<br>be<br>participle<br>form<br>verb	It often follows “need” or “have”		Infinitiv Passiv	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-05:b-modal	Brett & Blatt::Englisch::Passive 2	modal verb	A helping word such as “can”, “must” or “should” that expresses ability, duty or advice.	can<br>must<br>should<br>helper<br>ability	It has no -s in the third person		modal<br>Modalverb	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-05:b-hand	Brett & Blatt::Englisch::Passive 2	hand	To pass something to another person so that they can take hold of it.	give<br>pass<br>arm<br>take<br>fingers	German: reichen, aushändigen		pass	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-progressive	Brett & Blatt::Englisch::Passive 2	progressive form	The verb form with “be” + -ing that shows an action is going on.	-ing<br>now<br>going<br>action<br>be	Another name starts with “con”		continuous form<br>progressive<br>continuous<br>Verlaufsform	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-05:b-lend	Brett & Blatt::Englisch::Passive 2	lend	To give something to someone for a time, expecting to get it back.	borrow<br>give<br>money<br>back<br>bike	German: verleihen			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-reward	Brett & Blatt::Englisch::Passive 2	reward	To give someone something nice because they helped or did well.	prize<br>thank<br>money<br>help<br>good	German: belohnen			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-offer	Brett & Blatt::Englisch::Passive 2	offer	To ask someone whether they would like to have something or get help.	give<br>help<br>job<br>would<br>accept	German: anbieten			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-award	Brett & Blatt::Englisch::Passive 2	award	To give somebody a prize or an official honour for something good.	prize<br>winner<br>medal<br>give<br>honour	German: verleihen (einen Preis)			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-05:b-ignore	Brett & Blatt::Englisch::Passive 2	ignore	To pay no attention to someone or something on purpose.	attention<br>listen<br>look<br>notice<br>rude	German: nicht beachten			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-05:b-postpone	Brett & Blatt::Englisch::Passive 2	postpone	To move an event to a later time or date.	later<br>cancel<br>date<br>delay<br>move	German: verschieben		put off	fach::englisch klasse::9 niveau::m niveau::e

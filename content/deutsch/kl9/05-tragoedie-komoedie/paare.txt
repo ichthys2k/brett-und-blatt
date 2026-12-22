@@ -14,11 +14,11 @@ bub:deutsch:kl9-05:p-stuart	Brett & Blatt::Deutsch::Dramenformen	Trauerspiel von
 bub:deutsch:kl9-05:p-sommernacht	Brett & Blatt::Deutsch::Dramenformen	Komödie von Shakespeare mit Elfen im Wald	Ein Sommernachtstraum	fach::deutsch klasse::9 niveau::m niveau::e
 bub:deutsch:kl9-05:p-romeo	Brett & Blatt::Deutsch::Dramenformen	Tragödie von Shakespeare um zwei Liebende aus Verona	Romeo und Julia	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
 bub:deutsch:kl9-05:p-geizige	Brett & Blatt::Deutsch::Dramenformen	Komödie von Molière um den alten Harpagon	Der Geizige	fach::deutsch klasse::9 niveau::m niveau::e
-bub:deutsch:kl9-05:p-beispiel-nebentext	Brett & Blatt::Deutsch::Dramenformen	(Er tritt ans Fenster.)	Nebentext	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
-bub:deutsch:kl9-05:p-beispiel-haupttext	Brett & Blatt::Deutsch::Dramenformen	Der gesprochene Satz „Ich gehe jetzt.“	Haupttext	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
-bub:deutsch:kl9-05:p-beispiel-untertext	Brett & Blatt::Deutsch::Dramenformen	„Schön für dich“ – gemeint ist Neid	Untertext	fach::deutsch klasse::9 niveau::e
-bub:deutsch:kl9-05:p-beispiel-vorwurf	Brett & Blatt::Deutsch::Dramenformen	„Du hast schon wieder alles liegen lassen!“	Vorwurf	fach::deutsch klasse::9 niveau::e
-bub:deutsch:kl9-05:p-beispiel-entschuldigung	Brett & Blatt::Deutsch::Dramenformen	„Es tut mir leid, das war mein Fehler.“	Entschuldigung	fach::deutsch klasse::9 niveau::e
-bub:deutsch:kl9-05:p-beispiel-warnung	Brett & Blatt::Deutsch::Dramenformen	„Vorsicht, die Stufe ist locker!“	Warnung	fach::deutsch klasse::9 niveau::e
-bub:deutsch:kl9-05:p-motiv-ehrgeiz	Brett & Blatt::Deutsch::Dramenformen	Eine Figur will um jeden Preis Königin werden	Ehrgeiz	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
-bub:deutsch:kl9-05:p-motiv-eifersucht	Brett & Blatt::Deutsch::Dramenformen	Eine Figur fürchtet, die Liebe an jemand anderen zu verlieren	Eifersucht	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-beispiel-nebentext	Brett & Blatt::Deutsch::Dramenformen	Textart im Drama: „(Er tritt ans Fenster.)“	Nebentext	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-beispiel-haupttext	Brett & Blatt::Deutsch::Dramenformen	Textart im Drama: der gesprochene Satz „Ich gehe jetzt.“	Haupttext	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-beispiel-untertext	Brett & Blatt::Deutsch::Dramenformen	Textart im Drama: „Schön für dich“ – gemeint ist Neid	Untertext	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-beispiel-vorwurf	Brett & Blatt::Deutsch::Dramenformen	Sprechakt: „Du hast schon wieder alles liegen lassen!“	Vorwurf	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-beispiel-entschuldigung	Brett & Blatt::Deutsch::Dramenformen	Sprechakt: „Es tut mir leid, das war mein Fehler.“	Entschuldigung	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-beispiel-warnung	Brett & Blatt::Deutsch::Dramenformen	Sprechakt: „Vorsicht, die Stufe ist locker!“	Warnung	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-05:p-motiv-ehrgeiz	Brett & Blatt::Deutsch::Dramenformen	Handlungsmotiv: Eine Figur will um jeden Preis Königin werden	Ehrgeiz / Machtstreben / Machtgier	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-05:p-motiv-eifersucht	Brett & Blatt::Deutsch::Dramenformen	Handlungsmotiv: Eine Figur fürchtet, die Liebe an jemand anderen zu verlieren	Eifersucht	fach::deutsch klasse::9 niveau::g niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl9-01-paare","name":"Englisch Klasse 9 – Jobs and applications (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-01:p-nurse	Brett & Blatt::Englisch::Jobs and applications	Krankenpfleger, Krankenschwester	nurse	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-carpenter	Brett & Blatt::Englisch::Jobs and applications	Schreiner, Tischler	carpenter / joiner	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-plumber	Brett & Blatt::Englisch::Jobs and applications	Klempner, Installateur	plumber	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-mechanic	Brett & Blatt::Englisch::Jobs and applications	Mechaniker	mechanic	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-hairdresser	Brett & Blatt::Englisch::Jobs and applications	Friseurin, Friseur	hairdresser / barber	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-accountant	Brett & Blatt::Englisch::Jobs and applications	Buchhalterin, Buchhalter	accountant / bookkeeper	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:p-lawyer	Brett & Blatt::Englisch::Jobs and applications	Rechtsanwältin, Rechtsanwalt	lawyer / solicitor / attorney	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:p-engineer	Brett & Blatt::Englisch::Jobs and applications	Ingenieurin, Ingenieur	engineer	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-shop-assistant	Brett & Blatt::Englisch::Jobs and applications	Verkäuferin im Laden	shop assistant / sales assistant	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-skill	Brett & Blatt::Englisch::Jobs and applications	Fertigkeit, erlernte Fähigkeit	skill	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-weakness	Brett & Blatt::Englisch::Jobs and applications	Schwäche (einer Person)	weakness	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-hardworking	Brett & Blatt::Englisch::Jobs and applications	fleißig	hard-working / hardworking / diligent	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-apply	Brett & Blatt::Englisch::Jobs and applications	sich bewerben (Verb, ohne Präposition)	apply	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-01:p-hire	Brett & Blatt::Englisch::Jobs and applications	jemanden einstellen (in eine Firma; beginnt mit h)	hire	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:p-overtime	Brett & Blatt::Englisch::Jobs and applications	Überstunden	overtime	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-01:p-career	Brett & Blatt::Englisch::Jobs and applications	Berufslaufbahn	career	fach::englisch klasse::9 niveau::g niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl9-02-paare","name":"Französisch Klasse 9 – Umwelt, Austausch, Alltagskultur (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-02:p-dechet	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	der Abfall, ein Stück Müll (Einzahl, mit Artikel)	le déchet	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-environnement	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	die Umwelt (mit Artikel)	l’environnement	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-proteger	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	schützen (Verb)	protéger	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-recycler	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	wiederverwerten, recyceln (Verb)	recycler	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-economiser	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	sparen (Verb, z. B. Energie)	économiser	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-verre	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	das Glas als Material (mit Artikel)	le verre	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-circulation	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	der Straßenverkehr (mit Artikel)	la circulation / le trafic	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-consommation	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	der Verbrauch, der Konsum (mit Artikel)	la consommation	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-jetable	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Einweg-, zum Wegwerfen (Adjektiv, Einzahl)	jetable	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-echange	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	der Austausch (mit Artikel)	l’échange	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-accueillir	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	(Gäste) aufnehmen, empfangen (Infinitiv)	accueillir	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-maldupays	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	Heimweh haben (mit „avoir“, Infinitiv)	avoir le mal du pays	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-cadeau	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	das Geschenk (mit Artikel)	le cadeau	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-habitude	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	die Gewohnheit (mit Artikel)	l’habitude	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-emploi	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	der Stundenplan (mit Artikel)	l’emploi du temps	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-rentree	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	der Schuljahresbeginn nach den Sommerferien (mit Artikel)	la rentrée	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

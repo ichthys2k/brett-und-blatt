@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl9-03-paare","name":"Englisch Klasse 9 – Australia (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-03:p-nsw	Brett & Blatt::Englisch::Australia	Capital of New South Wales	Sydney	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-vic	Brett & Blatt::Englisch::Australia	Capital of Victoria (Australia)	Melbourne	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-qld	Brett & Blatt::Englisch::Australia	Capital of Queensland	Brisbane	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:p-wa	Brett & Blatt::Englisch::Australia	Capital of Western Australia	Perth	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:p-sa	Brett & Blatt::Englisch::Australia	Capital of South Australia	Adelaide	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:p-tas	Brett & Blatt::Englisch::Australia	Capital of Tasmania	Hobart	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:p-nt	Brett & Blatt::Englisch::Australia	Capital of the Northern Territory	Darwin	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:p-arvo	Brett & Blatt::Englisch::Australia	AusE: arvo	afternoon	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-barbie	Brett & Blatt::Englisch::Australia	AusE: barbie	barbecue / barbeque / BBQ	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-mate	Brett & Blatt::Englisch::Australia	AusE: mate	friend	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-mozzie	Brett & Blatt::Englisch::Australia	AusE: mozzie	mosquito	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:p-sunnies	Brett & Blatt::Englisch::Australia	AusE: sunnies	sunglasses	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:p-servo	Brett & Blatt::Englisch::Australia	AusE: servo	petrol station / service station	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:p-footy	Brett & Blatt::Englisch::Australia	AusE: footy	football	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-ute	Brett & Blatt::Englisch::Australia	AusE: ute	pick-up truck / pickup / pickup truck / pick-up	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:p-esky	Brett & Blatt::Englisch::Australia	AusE: esky	cool box / cooler	fach::englisch klasse::9 niveau::e

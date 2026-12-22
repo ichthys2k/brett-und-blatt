@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl9-04-merkkaesten","name":"Englisch Klasse 9 – Resources, technology and consuming (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-04:mk-renewable	Brett & Blatt::Englisch::Resources, technology and consuming	Energy from the sun or wind is {{c1::renewable::erneuerbar}}, but oil and coal are fossil fuels.	Kinds of energy	Germany gets part of its electricity from renewable sources.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:mk-threer	Brett & Blatt::Englisch::Resources, technology and consuming	The three Rs of dealing with waste are: reduce, {{c1::reuse::noch einmal benutzen}} and recycle.	The three Rs	A cloth bag helps you to reduce plastic waste.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:mk-increase	Brett & Blatt::Englisch::Resources, technology and consuming	To describe a sudden, large rise on a graph we say: there was a {{c1::sharp::Adjektiv mit s}} increase.	Describing graphs	The opposite in size is a slight increase.			fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:mk-adverb	Brett & Blatt::Englisch::Resources, technology and consuming	After a verb we use an adverb: prices rose {{c1::sharply::Adverb von „sharp“}}.	Adjective or adverb?	A sharp rise, but: the figure rose sharply.			fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:mk-byto	Brett & Blatt::Englisch::Resources, technology and consuming	Prices went up {{c1::from::Präposition}} 10 euros to 12 euros.	Start and end of a change	The number of users grew from two million to three million.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:mk-byamount	Brett & Blatt::Englisch::Resources, technology and consuming	If a figure goes from 20% to 25%, it has risen {{c1::by::Präposition}} five percentage points.	The size of a change	"Use ""to"" for the new level and another word for the difference."			fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:mk-noun	Brett & Blatt::Englisch::Resources, technology and consuming	"The verb is ""to consume"", the person who does it is a {{c1::consumer}}."	Word family	Consumers can choose fair trade products.			fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:mk-stay	Brett & Blatt::Englisch::Resources, technology and consuming	If there is no change, we say that the figure {{c1::remained::simple past von „remain“}} stable.	No change	Between 2010 and 2012 sales stayed at about the same level.			fach::englisch klasse::9 niveau::e

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl9-04-paare","name":"Französisch Klasse 9 – Subjonctif présent (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-04:p-veux	Brett & Blatt::Französisch::Subjonctif présent	ich will, dass … (vouloir)	je veux que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-aimerais	Brett & Blatt::Französisch::Subjonctif présent	ich hätte gern, dass … (aimer, conditionnel)	j’aimerais que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-trouve-bien	Brett & Blatt::Französisch::Subjonctif présent	ich finde es gut, dass … (trouver)	je trouve bien que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-aime-pas	Brett & Blatt::Französisch::Subjonctif présent	ich mag es nicht, dass … (aimer)	je n’aime pas que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-formidable	Brett & Blatt::Französisch::Subjonctif présent	es ist großartig, dass … (formidable)	c’est formidable que / il est formidable que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-faut	Brett & Blatt::Französisch::Subjonctif présent	es muss sein, dass … (falloir)	il faut que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-faut-pas	Brett & Blatt::Französisch::Subjonctif présent	es darf nicht sein, dass … (falloir)	il ne faut pas que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-important	Brett & Blatt::Französisch::Subjonctif présent	es ist wichtig, dass … (il est)	il est important que / c’est important que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-necessaire	Brett & Blatt::Französisch::Subjonctif présent	es ist notwendig, dass … (il est)	il est nécessaire que / c’est nécessaire que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-heureux	Brett & Blatt::Französisch::Subjonctif présent	ich bin glücklich, dass … (heureux)	je suis heureux que / je suis heureuse que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-content	Brett & Blatt::Französisch::Subjonctif présent	ich bin zufrieden, dass … (content)	je suis content que / je suis contente que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-triste	Brett & Blatt::Französisch::Subjonctif présent	es ist traurig, dass … (il est)	il est triste que / c’est triste que	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-04:p-possible	Brett & Blatt::Französisch::Subjonctif présent	es ist möglich, dass … (il est)	il est possible que / c’est possible que	fach::franzoesisch klasse::9 niveau::e tippen::akzente

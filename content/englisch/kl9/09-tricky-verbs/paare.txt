@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl9-09-paare","name":"Englisch Klasse 9 – Tricky verbs (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-09:p-lie-liegen	Brett & Blatt::Englisch::Tricky verbs	liegen (lie: Grundform – past – participle)	lie – lay – lain	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-lie-luegen	Brett & Blatt::Englisch::Tricky verbs	lügen (Grundform – past – participle)	lie – lied – lied	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-lay	Brett & Blatt::Englisch::Tricky verbs	etwas hinlegen (Grundform – past – participle)	lay – laid – laid	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-rise	Brett & Blatt::Englisch::Tricky verbs	von selbst steigen (Grundform – past – participle)	rise – rose – risen	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-raise	Brett & Blatt::Englisch::Tricky verbs	etwas anheben (Grundform – past – participle)	raise – raised – raised	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-fall	Brett & Blatt::Englisch::Tricky verbs	hinfallen (Grundform – past – participle)	fall – fell – fallen	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-fell	Brett & Blatt::Englisch::Tricky verbs	einen Baum fällen (Grundform – past – participle)	fell – felled – felled	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-find	Brett & Blatt::Englisch::Tricky verbs	finden (Grundform – past – participle)	find – found – found	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-found	Brett & Blatt::Englisch::Tricky verbs	gründen (Grundform – past – participle)	found – founded – founded	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-overcome	Brett & Blatt::Englisch::Tricky verbs	überwinden (Grundform – past – participle)	overcome – overcame – overcome	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-undergo	Brett & Blatt::Englisch::Tricky verbs	durchmachen, sich unterziehen (Grundform – past – participle)	undergo – underwent – undergone	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-withdraw	Brett & Blatt::Englisch::Tricky verbs	abheben, zurückziehen (Grundform – past – participle)	withdraw – withdrew – withdrawn	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-foresee	Brett & Blatt::Englisch::Tricky verbs	vorhersehen (Grundform – past – participle)	foresee – foresaw – foreseen	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-wound	Brett & Blatt::Englisch::Tricky verbs	verwunden (Grundform – past – participle)	wound – wounded – wounded	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-fly	Brett & Blatt::Englisch::Tricky verbs	fliegen (Grundform – past – participle)	fly – flew – flown	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:p-flow	Brett & Blatt::Englisch::Tricky verbs	fließen, strömen (Grundform – past – participle)	flow – flowed – flowed	fach::englisch klasse::9 niveau::m niveau::e tippen::genau

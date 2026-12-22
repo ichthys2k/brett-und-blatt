@@ -23,3 +23,4 @@ bub:deutsch:kl9-06:p-datum	Brett & Blatt::Deutsch::Zeitung und Argument	Toulmin:
 bub:deutsch:kl9-06:p-konklusion	Brett & Blatt::Deutsch::Zeitung und Argument	Toulmin: die Behauptung, die gefolgert wird	Konklusion / Schlussfolgerung	fach::deutsch klasse::9 niveau::e
 bub:deutsch:kl9-06:p-ausnahme	Brett & Blatt::Deutsch::Zeitung und Argument	Toulmin: „… außer wenn die Bahn ausfällt“	Ausnahmebedingung / Ausnahme	fach::deutsch klasse::9 niveau::e
 bub:deutsch:kl9-06:p-gegenthese	Brett & Blatt::Deutsch::Zeitung und Argument	Behauptung, die der eigenen These entgegensteht	Gegenthese	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-06:p-interview	Brett & Blatt::Deutsch::Zeitung und Argument	Textsorte: „Wann haben Sie mit dem Singen begonnen?“ – „Mit sechs Jahren, im Schulchor.“	Interview	fach::deutsch klasse::9 niveau::g niveau::m niveau::e

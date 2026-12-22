@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl9-06-paare","name":"Englisch Klasse 9 – Relative clauses and verb patterns (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-06:p-used-to	Brett & Blatt::Englisch::Relatives and verb patterns	früher regelmäßig (etwas) getan haben (zwei Wörter, vor dem Verb)	used to	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-06:p-supposed	Brett & Blatt::Englisch::Relatives and verb patterns	(etwas) tun sollen, laut Regel oder Erwartung (mit be)	be supposed to	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-06:p-make	Brett & Blatt::Englisch::Relatives and verb patterns	jemanden etwas tun lassen: ihn dazu zwingen (Verb + sb + Grundform)	make	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-06:p-let	Brett & Blatt::Englisch::Relatives and verb patterns	jemandem etwas erlauben (Verb + sb + Grundform)	let	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-06:p-make-laugh	Brett & Blatt::Englisch::Relatives and verb patterns	jemanden zum Lachen bringen	make somebody laugh / make sb laugh / make someone laugh	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-06:p-let-know	Brett & Blatt::Englisch::Relatives and verb patterns	jemandem Bescheid sagen (mit let)	let somebody know / let sb know / let someone know	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-06:p-freedom	Brett & Blatt::Englisch::Relatives and verb patterns	die Freiheit (ganz allgemein, ohne Artikel)	freedom	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-06:p-happiness	Brett & Blatt::Englisch::Relatives and verb patterns	das Glück (Zufriedenheit, ohne Artikel)	happiness	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-06:p-society	Brett & Blatt::Englisch::Relatives and verb patterns	die Gesellschaft (alle Menschen eines Landes, ohne Artikel)	society	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-06:p-education	Brett & Blatt::Englisch::Relatives and verb patterns	die Bildung (ganz allgemein, ohne Artikel)	education	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-06:p-poverty	Brett & Blatt::Englisch::Relatives and verb patterns	die Armut (ohne Artikel)	poverty	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-06:p-friendship	Brett & Blatt::Englisch::Relatives and verb patterns	die Freundschaft (ganz allgemein, ohne Artikel)	friendship	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-06:p-which-comment	Brett & Blatt::Englisch::Relatives and verb patterns	…, was mich freute. (englisch, Beginn mit which, Verb: please, Vergangenheit)	which pleased me	fach::englisch klasse::9 niveau::e tippen::genau
+bub:englisch:kl9-06:p-whose-family	Brett & Blatt::Englisch::Relatives and verb patterns	die Frau, deren Auto … (englisch, ohne Verb)	the woman whose car	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-06:p-of-whom	Brett & Blatt::Englisch::Relatives and verb patterns	zwei von ihnen (nach einem Komma, Personen)	two of whom	fach::englisch klasse::9 niveau::e tippen::genau
+bub:englisch:kl9-06:p-supposed-go	Brett & Blatt::Englisch::Relatives and verb patterns	Ich soll um zehn zu Hause sein. (beginnt mit „I am“)	I am supposed to be home at ten. / I’m supposed to be home at ten. / I am supposed to be at home at ten. / I’m supposed to be at home at ten.	fach::englisch klasse::9 niveau::m niveau::e

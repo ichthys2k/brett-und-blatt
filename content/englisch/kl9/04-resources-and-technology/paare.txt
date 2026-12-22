@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl9-04-paare","name":"Englisch Klasse 9 – Resources, technology and consuming (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-04:p-resources	Brett & Blatt::Englisch::Resources, technology and consuming	die Bodenschätze, natürlichen Ressourcen (zwei Wörter, mit „natural“)	natural resources	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-rawmaterial	Brett & Blatt::Englisch::Resources, technology and consuming	der Rohstoff (Ausgangsmaterial, zwei Wörter)	raw material	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-waste	Brett & Blatt::Englisch::Resources, technology and consuming	der Abfall, die Verschwendung (ein Wort mit w)	waste	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-electricity	Brett & Blatt::Englisch::Resources, technology and consuming	der (elektrische) Strom	electricity / power	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-nuclear	Brett & Blatt::Englisch::Resources, technology and consuming	die Kernenergie, Atomenergie	nuclear power / nuclear energy	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:p-pollution	Brett & Blatt::Englisch::Resources, technology and consuming	die (Umwelt-)Verschmutzung	pollution	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-repair	Brett & Blatt::Englisch::Resources, technology and consuming	reparieren	repair / to repair / mend / to mend	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-throwaway	Brett & Blatt::Englisch::Resources, technology and consuming	wegwerfen (zwei Wörter, mit „throw“)	throw away / to throw away	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-goods	Brett & Blatt::Englisch::Resources, technology and consuming	die Waren, Güter	goods	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:p-purchase	Brett & Blatt::Englisch::Resources, technology and consuming	der Kauf, Einkauf (gehobenes Wort mit p)	purchase	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:p-brand	Brett & Blatt::Englisch::Resources, technology and consuming	die Marke (eines Herstellers)	brand	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-workcond	Brett & Blatt::Englisch::Resources, technology and consuming	die Arbeitsbedingungen	working conditions	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:p-progress	Brett & Blatt::Englisch::Resources, technology and consuming	der Fortschritt	progress	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-research	Brett & Blatt::Englisch::Resources, technology and consuming	die Forschung	research	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-04:p-improve	Brett & Blatt::Englisch::Resources, technology and consuming	verbessern	improve / to improve	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-04:p-decrease	Brett & Blatt::Englisch::Resources, technology and consuming	der Rückgang, die Abnahme (beginnt mit de)	decrease / decline	fach::englisch klasse::9 niveau::e

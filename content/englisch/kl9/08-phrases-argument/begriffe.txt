@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl9-08-begriffe","name":"Englisch Klasse 9 – Höflich argumentieren (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-08:b-counter-argument	Brett & Blatt::Englisch::Argue politely	counter-argument	A reason that speaks against what somebody else has just said.	against<br>reason<br>reply<br>opposite<br>debate	It begins with a word that means „against“		counterargument<br>counter argument	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-objection	Brett & Blatt::Englisch::Argue politely	objection	What you express when you say why you do not like or accept a plan.	against<br>no<br>complain<br>disagree<br>plan	In court, a lawyer may shout it			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-08:b-evidence	Brett & Blatt::Englisch::Argue politely	evidence	Facts or signs that show that something is really true.	court<br>facts<br>true<br>show<br>police	Detectives look for it		proof	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-claim	Brett & Blatt::Englisch::Argue politely	claim	A statement that something is true, although it has not been proved yet.	say<br>true<br>prove<br>statement<br>opinion	Good speakers support it with facts			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-08:b-consequence	Brett & Blatt::Englisch::Argue politely	consequence	Something that happens because of an action or an event, often something unpleasant.	result<br>effect<br>because<br>after<br>happen	Think about it before you act			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-viewpoint	Brett & Blatt::Englisch::Argue politely	viewpoint	The way a person looks at a question or problem.	opinion<br>think<br>side<br>see<br>view	It can also mean a place with a good panorama		point of view<br>standpoint	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-advantage	Brett & Blatt::Englisch::Argue politely	advantage	Something that makes a thing more useful or better than other things.	good<br>plus<br>positive<br>better<br>pro	Its opposite begins with „dis“		benefit	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-drawback	Brett & Blatt::Englisch::Argue politely	drawback	A problem or weak side of an otherwise good idea.	bad<br>problem<br>negative<br>minus<br>con	It begins like the verb for making pictures with a pencil		disadvantage<br>downside	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-08:b-conclusion	Brett & Blatt::Englisch::Argue politely	conclusion	The last part of a talk or essay, where you say what you have decided.	end<br>last<br>summary<br>finally<br>essay	It often starts with „all in all“			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-interruption	Brett & Blatt::Englisch::Argue politely	interruption	Something that stops a person in the middle of speaking.	stop<br>speak<br>break<br>middle<br>rude	In a polite talk you say sorry before causing one			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-linking-word	Brett & Blatt::Englisch::Argue politely	linking word	A term such as „although“ or „moreover“ that shows how two ideas are connected.	connect<br>sentence<br>and<br>but<br>join	Essays become clearer with it		connective<br>connector	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-example	Brett & Blatt::Englisch::Argue politely	example	One case that you mention to make a general statement clear.	instance<br>show<br>case<br>such as<br>explain	Teachers often ask you to give one		instance	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-respect	Brett & Blatt::Englisch::Argue politely	respect	The attitude of treating other people and their opinions as important.	polite<br>listen<br>value<br>kind<br>others	Good debates need it on both sides			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:b-understatement	Brett & Blatt::Englisch::Argue politely	understatement	A way of speaking that makes something sound smaller or weaker than it is.	less<br>weak<br>British<br>polite<br>small	„Not too bad“ for „excellent“ is one			fach::englisch klasse::9 niveau::e

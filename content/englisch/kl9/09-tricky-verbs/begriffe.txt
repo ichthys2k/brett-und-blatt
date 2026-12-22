@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl9-09-begriffe","name":"Englisch Klasse 9 – Tricky verbs (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-09:b-raise	Brett & Blatt::Englisch::Tricky verbs	raise	Partnerverb zu „rise“: Man bewegt damit etwas anderes nach oben oder macht es höher.	up<br>higher<br>price<br>hand<br>money	Regelmäßig und immer mit Objekt		to raise	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-rise	Brett & Blatt::Englisch::Tricky verbs	rise	Partnerverb zu „raise“: Etwas geht von selbst nach oben, ganz ohne Objekt.	up<br>sun<br>higher<br>go<br>morning	Die Sonne macht es jeden Tag		to rise	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-fell	Brett & Blatt::Englisch::Tricky verbs	fell	Partnerverb zu „fall“: einen Baum mit Axt oder Säge zu Boden bringen.	tree<br>cut<br>axe<br>down<br>forest	Regelmäßig, mit Objekt		to fell	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-found	Brett & Blatt::Englisch::Tricky verbs	found	Eine Firma, eine Stadt oder einen Verein neu ins Leben rufen.	start<br>company<br>city<br>club<br>establish	Sieht aus wie das simple past eines anderen Verbs		to found	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-lay	Brett & Blatt::Englisch::Tricky verbs	lay	Etwas vorsichtig irgendwohin tun, so dass es flach ruht; auch: den Tisch decken.	put<br>table<br>egg<br>down<br>flat	Die Vergangenheit endet auf -id		to lay	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-overcome	Brett & Blatt::Englisch::Tricky verbs	overcome	Mit einer Angst oder einer Schwierigkeit erfolgreich fertigwerden.	fear<br>problem<br>beat<br>win<br>difficulty	Ein Verb mit „come“ darin		to overcome	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-undergo	Brett & Blatt::Englisch::Tricky verbs	undergo	Eine Operation, eine Prüfung oder eine Veränderung durchmachen.	operation<br>change<br>go through<br>test<br>treatment	Ein Verb mit „go“ darin		to undergo	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-withdraw	Brett & Blatt::Englisch::Tricky verbs	withdraw	Geld vom Konto abheben; auch: Truppen oder ein Angebot zurückziehen.	money<br>account<br>bank<br>back<br>take	Ein Verb mit „draw“ darin		to withdraw	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-foresee	Brett & Blatt::Englisch::Tricky verbs	foresee	Schon im Voraus ahnen, was geschehen wird.	future<br>predict<br>expect<br>before<br>guess	Ein Verb mit „see“ darin		to foresee	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-flee	Brett & Blatt::Englisch::Tricky verbs	flee	Vor einer Gefahr davonlaufen und sich in Sicherheit bringen.	run away<br>escape<br>danger<br>safety<br>fly	Vergangenheit: fled		to flee	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-seek	Brett & Blatt::Englisch::Tricky verbs	seek	Ein gehobenes Wort für „suchen“, etwa bei Rat, Hilfe oder Schutz; Vergangenheit: sought.	look for<br>search<br>advice<br>help<br>find	Man braucht danach kein „for“		to seek	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-09:b-wind	Brett & Blatt::Englisch::Tricky verbs	wind	Sich in vielen Kurven dahinschlängeln, wie ein Weg oder ein Fluss; Vergangenheit: wound.	path<br>river<br>curve<br>turn<br>snake	Schreibt sich wie das englische Wort für bewegte Luft		to wind	fach::englisch klasse::9 niveau::m niveau::e

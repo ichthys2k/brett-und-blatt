@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl9-08-merkkaesten","name":"Englisch Klasse 9 – Höflich argumentieren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-08:mk-concede	Brett & Blatt::Englisch::Argue politely	I see your {{c1::point::Argument, mit p}}, {{c2::but::aber}} I don’t think it is the whole story.	Erst anerkennen, dann widersprechen	Mit diesem Aufbau bleibt ein Widerspruch freundlich.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:mk-add-ideas	Brett & Blatt::Englisch::Argue politely	Cycling saves money. {{c1::Furthermore::außerdem, mit F}}, it keeps you fit. {{c2::However::jedoch, mit H}}, it can be dangerous in heavy traffic.	Argumente verbinden	Ein Wort verstärkt, das andere schränkt ein.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:mk-contrast	Brett & Blatt::Englisch::Argue politely	{{c1::Despite::Präposition mit D}} the cold, we went out. {{c2::Although::Konjunktion mit A}} it was cold, we went out.	Zweimal „trotz“	Vor einem Nomen und vor einem ganzen Satz stehen verschiedene Wörter.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-08:mk-consequence	Brett & Blatt::Englisch::Argue politely	The shop closed. {{c1::As::wie, als}} a {{c2::consequence::Folge, mit c}}, people now have to drive into town.	Folgen nennen	Die Wendung zeigt, was aus einem Ereignis folgt.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:mk-steer	Brett & Blatt::Englisch::Argue politely	Let’s get {{c1::back::zurück}} to the question. Then we can move {{c2::on::weiter}} to the next one.	Das Gespräch lenken	So bleibt eine Diskussion geordnet.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:mk-interrupt	Brett & Blatt::Englisch::Argue politely	Sorry to {{c1::interrupt::unterbrechen}}, but may I {{c2::add::ergänzen}} something?	Höflich einhaken	Eine kurze Entschuldigung macht den Einwurf freundlicher.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:mk-both-sides	Brett & Blatt::Englisch::Argue politely	There are arguments {{c1::for::dafür}} and {{c2::against::dagegen}} homework.	Zwei Seiten einer Frage	Wer beide Seiten nennt, wirkt überzeugender.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-08:mk-indirect	Brett & Blatt::Englisch::Argue politely	I was {{c1::wondering::Form von wonder}} whether we {{c2::could::Modalverb, könnten}} look at it from another side.	Vorsichtig vorschlagen	Indirekte Formen klingen zurückhaltender als ein direktes „Let’s“.			fach::englisch klasse::9 niveau::e

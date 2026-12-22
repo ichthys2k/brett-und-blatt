@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl9-09-merkkaesten","name":"Englisch Klasse 9 – Tricky verbs (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-09:mk-lie-lay	Brett & Blatt::Englisch::Tricky verbs	Wer etwas hinlegt, benutzt das Verb {{c1::lay::lie oder lay?}} und braucht dazu ein {{c2::Objekt}}.	Legen oder liegen	She lays the keys on the table. The keys lie there all day.			fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:mk-lie-forms	Brett & Blatt::Englisch::Tricky verbs	„Liegen“ heißt lie, im simple past {{c1::lay}} und als past participle {{c2::lain}}.	Die Formen von „liegen“	Yesterday I lay in bed; I have never lain in a hammock.			fach::englisch klasse::9 niveau::e tippen::genau
+bub:englisch:kl9-09:mk-rise-raise	Brett & Blatt::Englisch::Tricky verbs	Steigt etwas von selbst, sagt man {{c1::rise::rise oder raise?}}; hebt jemand etwas an, ist es {{c2::raise::rise oder raise?}}.	Steigen und heben	Smoke rises. Please raise your hand.			fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:mk-fall-fell	Brett & Blatt::Englisch::Tricky verbs	Selbst umfallen heißt to {{c1::fall}}, einen Baum umsägen heißt to {{c2::fell}}.	Zwei Verben rund um Bäume	Leaves fall in autumn; foresters fell sick trees.			fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:mk-hang	Brett & Blatt::Englisch::Tricky verbs	Ein Bild wurde aufgehängt: The picture was {{c1::hung::Form von hang}}. Wurde früher ein Mensch hingerichtet, heißt die Form {{c2::hanged::Form von hang}}.	Zwei Vergangenheitsformen	The coats are hung in the hall.			fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:mk-found-find	Brett & Blatt::Englisch::Tricky verbs	Die Vergangenheit von find ist {{c1::found}}, die Vergangenheit von „gründen“ heißt {{c2::founded}}.	Finden und gründen	He found an old map. They founded a chess club.			fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-09:mk-families	Brett & Blatt::Englisch::Tricky verbs	overcome beugt man wie come, also simple past {{c1::overcame}}; undergo folgt go, also simple past {{c2::underwent}}.	Verben mit bekanntem Kern	withdraw – withdrew – withdrawn funktioniert wie draw.			fach::englisch klasse::9 niveau::m niveau::e tippen::genau
