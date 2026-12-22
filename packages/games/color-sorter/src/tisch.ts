@@ -24,7 +24,7 @@ export function table(view: SorterState, moves: readonly SorterMove[], seat: num
   const objects: (CardObject | TableObject)[] = [];
   if (run) {
     zones.push({ kind: 'hand', id: 'hand', owner: seat! });
-    run.hand.forEach((c, i) => objects.push({ kind: 'card', id: `karte-${c.id}`, spot: { zone: 'hand', at: i }, face: face(c) }));
+    run.hand.forEach((c, i) => objects.push({ kind: 'card', id: `karte-${c.id}`, spot: { zone: 'hand', at: i }, face: face(c), card: String(c.id) }));
     // Narren auf einem Brett vor der Mitte, links nach rechts in Reihenfolge.
     if (run.mods.length) {
       const step = 0.07;
