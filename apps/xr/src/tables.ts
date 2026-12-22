@@ -59,6 +59,7 @@ import { table as ludo } from '@brett-und-blatt/game-ludo/tisch';
 import { table as chess } from '@brett-und-blatt/game-chess/tisch';
 import { table as checkers } from '@brett-und-blatt/game-checkers/tisch';
 import { table as fourPlayerChess } from '@brett-und-blatt/game-four-player-chess/tisch';
+import { table as sixPlayerChess } from '@brett-und-blatt/game-six-player-chess/tisch';
 import { table as chineseCheckers } from '@brett-und-blatt/game-chinese-checkers/tisch';
 import { table as gomoku } from '@brett-und-blatt/game-gomoku/tisch';
 import { table as reversi } from '@brett-und-blatt/game-reversi/tisch';
@@ -78,6 +79,7 @@ export const TABLES: Record<string, TableOf> = {
   chess: chess as TableOf,
   checkers: checkers as TableOf,
   'four-player-chess': fourPlayerChess as TableOf,
+  'six-player-chess': sixPlayerChess as TableOf,
   'chinese-checkers': chineseCheckers as TableOf,
   // Würfel (S3c, #966)
   kniffel: kniffel as TableOf,
