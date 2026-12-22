@@ -16,7 +16,8 @@
     "./sozial/zeigen": "./src/sozial/zeigen.ts",
     "./sozial/personen": "./src/sozial/personen.ts",
     "./sozial/namen": "./src/sozial/namen.ts",
-    "./sozial/namensschilder": "./src/sozial/namensschilder.tsx"
+    "./sozial/namensschilder": "./src/sozial/namensschilder.tsx",
+    "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
@@ -24,6 +25,7 @@
     "@brett-und-blatt/online": "workspace:*",
     "@brett-und-blatt/physik3d": "workspace:*",
     "@brett-und-blatt/rtc": "workspace:*",
+    "@brett-und-blatt/weltbau": "workspace:*",
     "@react-three/fiber": "9.8.2",
     "three": "0.187.0"
   },
