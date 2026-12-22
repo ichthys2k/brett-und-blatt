@@ -11,6 +11,8 @@ import {
   entferneWesen,
   neueStation,
   neuerAuftrag,
+  pruefeStadt,
+  type Befund,
   AUFTRAEGE_MAX,
   entferneWirkung,
   setzeWesen,
@@ -89,6 +91,7 @@ import { farbeFuer, Szene, useZellen } from './Szene';
 import { StimmungLade } from './StimmungLade';
 import { LebenLade } from './LebenLade';
 import { AuftragLade } from './AuftragLade';
+import { PruefFenster } from './PruefFenster';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
 import { WERKZEUGE, type Aktionen, type EditorZustand, type GebietWahl, type PinselModus, type PinselWahl, type Werkzeug, type WirkWahl, type LebenWahl, type AuftragWahl } from './typen';
@@ -263,6 +266,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   const [leben, setLeben] = useState<LebenWahl>({ art: 'bewohner', radius: 6, anzahl: 1, satz: 0, entfernen: false });
   const [auftrag, setAuftrag] = useState<AuftragWahl>({ art: 'rundgang', titel: 0, ding: 0, dann: '', aktiv: null, entfernen: false });
   const [menue, setMenue] = useState(false);
+  const [befunde, setBefunde] = useState<Befund[] | null>(null);
   const [karteOffen, setKarteOffen] = useState(true);
   const [paletteWahl, setPaletteWahl] = useState<PaletteEintrag | null>(null);
   const [fest, setFest] = useState(true);
@@ -759,11 +763,20 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
           style={{ width: 12, height: 12, borderRadius: 6, background: gespeichert === 'ja' ? '#3fbf6a' : gespeichert === 'nein' ? '#e8a13a' : '#e0443b', boxShadow: '0 0 0 2px rgba(255,255,255,.8)' }}
         />
       </div>
+      {befunde && (
+        <PruefFenster
+          befunde={befunde}
+          onSpring={([x, z]) => setKameraZiel({ x, z, dist: 30, nonce: Date.now() })}
+          onNochmal={() => setBefunde(pruefeStadt(doc, umgebung.frei, SPAWN))}
+          onZu={() => setBefunde(null)}
+        />
+      )}
       {menue && (
         <Schwebe data-testid="weltbau-menue" style={{ position: 'absolute', zIndex: 5, left: 10, top: 62, width: 290, padding: 8, maxHeight: 'calc(100% - 200px)', overflowY: 'auto' }}>
           {menuePunkt('stadt', 'Zurück in die Lobby', () => navigate(paths.world('mutschelbach')))}
           {/* Auf der gemeinsamen Baustelle ist die Lobby selbst der Rundgang: nur sie zeigt, was alle gebaut haben. */}
           {!bau.gemeinsam && menuePunkt('ausprobieren', 'Ausprobieren (durch die Stadt gehen)', () => navigate(paths.mutschelbachKenney))}
+          {menuePunkt('lupe', 'Stadt prüfen', () => setBefunde(pruefeStadt(doc, umgebung.frei, SPAWN)))}
           {bau.gemeinsam ? (
             menuePunkt('kreuz', 'Baustelle verlassen', () => void verlassen())
           ) : (

@@ -19,3 +19,4 @@ export * from './schilder';
 export * from './fahnen';
 export * from './atlas';
 export * from './physik';
+export { SPAWN } from './spec';

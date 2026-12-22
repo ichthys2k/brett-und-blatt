@@ -27,6 +27,7 @@ const P: Readonly<Record<string, string>> = {
   /** Allgemein */
   loeschen: '<path d="M4 20l7-7M9 6l9 9-3 3H9L5 14z"/>',
   kreuz: '<path d="M6 6l12 12M18 6L6 18"/>',
+  lupe: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/>',
   zurueck: '<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 8"/>',
   vor: '<path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 8"/>',
   drehen: '<path d="M19 12a7 7 0 1 1-2.5-5.4"/><path d="M19 4v4h-4"/>',

@@ -94,3 +94,9 @@ Werkzeug „Aufträge“ (Taste `j`, Stern). Art, Titel, Gegenstand und „wenn 
 - **Quest-Buch:** Jeder erstmals geschaffte Auftrag meldet `worldEvent` `auftrag`; die Quest „Unterwegs in Mutschelbach“ gibt nach dreien den Stempel „Stadthelfer“.
 
 Offen: Ketten über mehrere Aufträge, eigene Auslöser außer „geschafft“, VR.
+
+## Prüflauf (Etappe 5 des Ausbaus)
+
+Im Menü des Editors: **Stadt prüfen** (`packages/weltbau/src/pruefen.ts`). Gemeldet werden Aufträge mit zu wenigen Stationen, Stationen, die vom Startplatz zu Fuß nicht erreichbar sind (Wegsuche im Meterraster, Springen und Klettern zählen nicht), Reviere ohne freien Platz und volle Zonen. Ein Klick auf eine Meldung fliegt dorthin. Es wird nichts geändert.
+
+Offen: Leistungskarte je Zone, Notizen vor Ort.
