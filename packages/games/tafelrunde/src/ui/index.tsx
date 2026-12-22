@@ -3,8 +3,8 @@
  * `actionProblem` aus dem Regelwerk (die eigene Hand in der Sicht genügt dafür), hier wird keine Regel nachgebaut.
  */
 import { type SeatId } from '@brett-und-blatt/engine';
-import { answerSpeechParts, CardInspectProvider, GridBoard, LearnPicker, math, QuestionMedia, questionSpeechParts, SpeakButton, useElementSize, useInspect, usePointerDrag, useSpokenParts, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { answerSpeechParts, CardInspectProvider, GridBoard, LearnPicker, math, QuestionMedia, questionSpeechParts, SpeakButton, useElementSize, useInputSource, useInspect, usePointerDrag, useSpokenParts, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LEARN_MIN, AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
 import { describeMove, spotName } from '../describe';
 import { actionProblem, takeTarget, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
@@ -224,9 +224,22 @@ function LearnPanel({ view, legalMoves, onMove, countdown, onClose }: Pick<Props
   const answered = own.answer;
   const question = answered?.question ?? own.question!;
   const right = answered ? (answered.question.options[answered.question.correct] ?? '') : '';
+  const box = useRef<HTMLDivElement>(null);
+  const { inputSource } = useInputSource();
+  // Steuerkreuz und Tastatur: Die Frage holt sich den Fokus selbst, sonst bleibt er in der Rangfolge darüber.
+  useEffect(() => {
+    if (inputSource === 'pointer') return undefined;
+    const frame = requestAnimationFrame(() => {
+      // Nach der Antwort ist der gedrückte Knopf gesperrt: dann weiter zu „Weiter planen“.
+      const active = document.activeElement;
+      if (box.current?.contains(active) && !active?.matches(':disabled')) return;
+      box.current?.querySelector<HTMLElement>('[data-bub-autofocus]')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inputSource, view.round, !!answered]);
   const speech = useSpokenParts(answered ? answerSpeechParts(answered.right, right) : questionSpeechParts(question.question, question.options), `${view.round}:${answered ? 'a' : 'q'}`);
   return (
-    <div className="tr-learn">
+    <div className="tr-learn" ref={box}>
       <h3 className="tr-head">
         Lernfrage, Runde {view.round}
         {countdown !== null && <span className="tr-muted"> · {countdown} s</span>}
