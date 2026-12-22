@@ -28,6 +28,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassTasks } from './ClassTasks';
 import { ConsoleClassLesson } from './ClassLesson';
+import { ConsoleClassOfficialTopic } from './ClassOfficialTopic';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass, ConsoleSubtractionClass, ConsoleClassTools } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
 import { FeatureOffRow } from '../FeatureOff';
@@ -121,6 +122,7 @@ export function ConsoleClass({ code }: { code: string }) {
           {current === 'lesson' && view.lead && (
             <>
               <ConsoleClassLesson code={code} view={view} apply={apply} />
+              <ConsoleClassOfficialTopic code={code} apply={apply} />
               <ConsoleClassTasks code={code} view={view} apply={apply} />
             </>
           )}

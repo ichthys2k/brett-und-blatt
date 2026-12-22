@@ -1,0 +1,1 @@
+**22.12.2026 – Offizielle Themen direkt in die Klasse (Refs #1890).** Im Reiter „Unterricht“ wählt die Leitung Fach, Klasse, Thema und auf Wunsch ein Niveau; die App holt die offiziellen `.apkg`, behält die Notizen des Themas und legt das Paket in die Klasse, ohne Herunterladen und Einlesen (`apps/web/src/lib/classOfficial.ts`, `console/classes/ClassOfficialTopic.tsx`).

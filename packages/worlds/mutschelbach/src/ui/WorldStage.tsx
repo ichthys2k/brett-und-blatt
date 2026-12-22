@@ -78,7 +78,7 @@ import { weltColliders } from '../physik';
 import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
 import { Gelaende } from './Gelaende';
-import { holeSpielWelt, type Welt } from '../welt';
+import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { SICHT, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 
@@ -282,13 +282,19 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
 
   // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader.
   const physikOptions = useMemo<WorldPhysicsOptions>(
-    () => ({
-      spawn: [start.x, welt.relief.y(start.x, start.z) + 0.05, start.z],
+    () => {
+      // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
+      const [sx, sz] = freierPlatz(welt, state.current.pos[0], state.current.pos[2]);
+      const sy = welt.relief.y(sx, sz);
+      state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
+      return {
+      spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
       colliders: weltColliders(welt),
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
-    }),
+      };
+    },
     // Start und Welt gelten für die ganze Sitzung; ein Teleport läuft über `warp`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [welt],
@@ -714,7 +720,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   useEffect(() => {
     setVrTafelState((t) => (t === 'ort' ? null : t));
   }, [near?.id]);
-  const welt = useMemo(() => holeSpielWelt(), []);
+  // Die Stadt ändert sich, während man in ihr ist (gemeinsame Baustelle, #2116).
+  const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const welt = useMemo(() => holeSpielWelt(), [stadtStand]);
+  const weltRef = useRef(welt);
+  weltRef.current = welt;
   const transportRef = useRef<MeshHostTransport<MutschelEvent, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remotes, setRemotes] = useState<readonly Remote[]>([]);
@@ -888,7 +899,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           if (emoteById(ev.id)?.marker) {
             const x = pose.current.pos[0] + Math.sin(pose.current.yaw) * POINT_DISTANCE;
             const z = pose.current.pos[2] + Math.cos(pose.current.yaw) * POINT_DISTANCE;
-            marks.add({ memberId: from, x, y: welt.relief.y(x, z), z, at: Date.now() });
+            marks.add({ memberId: from, x, y: weltRef.current.relief.y(x, z), z, at: Date.now() });
           }
           return;
         }
@@ -938,7 +949,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       window.clearTimeout(timer);
       cleanup?.();
     };
-  }, [connection, you, iceServerUrl, forceFallback, push, remoteEmotes, bubbles, marks, welt, ownPos]);
+  }, [connection, you, iceServerUrl, forceFallback, push, remoteEmotes, bubbles, marks, ownPos]);
 
   // --- Tasten und Controller des HUD ---
   const onHudAction = useCallback(

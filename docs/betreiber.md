@@ -13,7 +13,7 @@ Für den Betreiber (Cornelius) gibt es kein Konto, sondern einen **Schlüssel**:
 
 ## Freigabepflichtige Schulfunktionen (#1359)
 
-Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850), `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771) und `mitleitung` (Freigabe am 22.12.2026, #743). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
+Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850), `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771) `mitleitung` (Freigabe am 22.12.2026, #743) und `stadtbau` (Freigabe am 22.12.2026, #2116). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
 
 | Schalter | Funktion |
 |---|---|
@@ -22,6 +22,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `ki-schueler` | KI über den Plattform-Schlüssel für Schüler (#1057) |
 | `fotos` | Foto als KI-Vorlage, mit eigenem und mit Plattform-Schlüssel (#1054) |
 | `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743); **in Produktion an** |
+| `stadtbau` | Gemeinsame Baustelle in Mutschelbach (#2116); **in Produktion an** |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
 | `briefkasten-pass` | Passbild, Dorfstand und Lob über den Backzeit-Briefkasten (#1575–#1578); **in Produktion an** |
 | `bibliothek` | Einreichen in die öffentliche Paketbibliothek; Ansehen und Herunterladen gehen immer (#1144) |
@@ -42,6 +43,10 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 - **Lokal:** `corepack pnpm --filter @brett-und-blatt/server dev` setzt `FREIGABEN=alle`. Zum Ausprobieren des Produktionszustands `wrangler dev` mit `--var FREIGABEN:` starten.
 - **Bewusst ohne Schalter:** die freiwillige Anmeldung mit Google oder Microsoft (#154, Entscheidung Cornelius 5.12.2026).
 - **Neue Funktion, die eine Freigabe braucht:** Schalter in `features.ts` ergänzen, Server-Route mit `featureOn` prüfen, Oberfläche mit `useFeature`.
+
+## Gemeinsame Baustelle in Mutschelbach (#2116)
+
+Schalter `stadtbau` in `FREIGABEN` (`apps/server/wrangler.jsonc`, seit 22.12.2026 an; der Datenschutztext steht noch aus); solange er fehlt, sehen alle den veröffentlichten Stand wie bisher. Ist er an, beginnt die Baustelle mit der veröffentlichten Standardstadt und ist ab dann die Stadt, die alle sehen. Geleitet wird sie im Welt-Editor unter Menü → „Baustelle leiten“ mit dem Betreiber-Schlüssel (`OPERATOR_KEY`): Person einladen (Link wird nur einmal angezeigt), Link sperren, Baustopp, alles einer Person aus einem Zeitraum zurücknehmen (mit Vorschau, widerrufbar) und Sicherungen wiederherstellen. Sicherungen entstehen höchstens alle 10 Minuten vor einer Änderung und vor jedem Eingriff, bleiben 14 Tage; der Verlauf je Einladung bleibt 30 Tage.
 
 ## Anmeldung mit Google und Microsoft (#154)
 

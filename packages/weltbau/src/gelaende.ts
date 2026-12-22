@@ -165,6 +165,19 @@ function bodenLesen(s: string): Uint8Array | null {
   return Uint8Array.from(bytes);
 }
 
+/** Ein Block als Punktfelder (`h` in Einheiten, `b` Bodenart); fehlt der Block, sind alle Werte 0. */
+export function blockPunkte(e: GelaendeBlockDoc | null): { h: Int16Array; b: Uint8Array } {
+  return { h: (e?.h ? hoehenLesen(e.h) : null) ?? new Int16Array(N), b: (e?.b ? bodenLesen(e.b) : null) ?? new Uint8Array(N) };
+}
+
+/** Umkehrung von `blockPunkte`; ohne jede Änderung gibt es keinen Block (`null`). */
+export function blockAusPunkten(c: [number, number], h: Int16Array, b: Uint8Array): GelaendeBlockDoc | null {
+  const e: GelaendeBlockDoc = { c: [c[0], c[1]] };
+  if (h.some((v) => v !== 0)) e.h = hoehenCodieren(h);
+  if (b.some((v) => v !== 0)) e.b = bodenCodieren(b);
+  return e.h === undefined && e.b === undefined ? null : e;
+}
+
 // ---------- Das Feld ----------
 
 /** Rückgängig-Aufzeichnung eines Strichs: der Zustand der berührten Blöcke vor der Änderung (`null` = Block gab es nicht). */

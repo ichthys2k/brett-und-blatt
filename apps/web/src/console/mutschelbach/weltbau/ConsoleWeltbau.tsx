@@ -5,6 +5,10 @@ import {
   HAUS_STANDARD,
   BODEN_ARTEN,
   GelaendeFeld,
+  ZONE_BUDGET,
+  budgetJeZone,
+  zoneVon,
+  type Ablehnung,
   G_MAX_BLOECKE,
   PINSEL_RADIUS_MAX,
   LIMITS,
@@ -20,7 +24,6 @@ import {
   duplizieren,
   ersetzenModell,
   entfernen,
-  festhalten,
   gruppeVon,
   gruppieren,
   folgeGelaende,
@@ -29,9 +32,7 @@ import {
   istLeer,
   leeresBau,
   lesenAusText,
-  neuerVerlauf,
   palette,
-  rueckgaengig,
   schreiben,
   setzen,
   skalieren,
@@ -40,7 +41,6 @@ import {
   strasseWeg,
   verschieben,
   vorlageAus,
-  wiederholen,
   zuruecksetzen,
   type AufgeloestesTeil,
   type BodenArt,
@@ -56,14 +56,17 @@ import { initialLayers, symbolIcon, toggleLayer, type LayerState, type MinimapPo
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate, paths } from '../../../lib/router';
-import { ladeBau, ladeVorlagen, speichereBau, speichereVorlagen } from '../../../lib/weltbauStore';
+import { ladeVorlagen, speichereBau, speichereVorlagen } from '../../../lib/weltbauStore';
+import { ladeEinladung, merkeEinladung } from '../../../lib/baustelle';
 import { ConsoleFrame } from '../../ConsoleFrame';
+import { useBauDoc } from './useBauDoc';
+import { Leitung } from './Leitung';
 import { IconKnopf, PaletteKachel, Schwebe, SCHWEBE, TeilBild } from './Bausteine';
-import { Szene, useZellen } from './Szene';
+import { farbeFuer, Szene, useZellen } from './Szene';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
 import { WERKZEUGE, type Aktionen, type EditorZustand, type PinselModus, type PinselWahl, type Werkzeug } from './typen';
-import { specsFuer, vorschauFuer } from './werkzeuge';
+import { grundHoehe, specsFuer, vorschauFuer } from './werkzeuge';
 
 /*
  * Welt-Editor für Mutschelbach (#2116, E1–E3): Deko setzen und verschieben, Häuser aus Teilen bauen, Stadt umbauen
@@ -131,8 +134,19 @@ const EBENEN = [
   { id: 'auswahl', label: 'Auswahl', color: '#d2562f', icon: symbolIcon('stern') },
 ] as const;
 
+const ABLEHNUNG: Record<Ablehnung, string> = {
+  stopp: 'Gerade ist Baustopp: deine Änderung wurde nicht übernommen.',
+  budget: `Diese Zone ist voll (${ZONE_BUDGET} Punkte). Baue daneben weiter oder räume etwas weg.`,
+  voll: 'Die Baustelle ist voll. Räume etwas weg.',
+  sperre: 'Hier ist frei zu halten (Startplatz, Tor oder Portal).',
+  ungueltig: 'Diese Änderung konnte nicht übernommen werden.',
+};
+
+/** Maus ab 1024 px, oder Finger ab iPad-Breite (#2116). */
+const GERAET = '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)';
+
 function istDesktop(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(pointer: fine) and (min-width: 1024px)').matches;
+  return typeof window !== 'undefined' && window.matchMedia(GERAET).matches;
 }
 
 const knopf = (aktiv = false): React.CSSProperties => ({
@@ -146,11 +160,11 @@ const knopf = (aktiv = false): React.CSSProperties => ({
 });
 const feld: React.CSSProperties = { padding: '4px 6px', borderRadius: 6, border: '1px solid rgba(128,128,128,.45)', background: 'transparent', color: 'inherit', font: '13px system-ui' };
 
-export function ConsoleWeltbau({ geteilt, start }: { geteilt?: string; start?: { x: number; z: number } } = {}) {
+export function ConsoleWeltbau({ geteilt, start, einladung }: { geteilt?: string; start?: { x: number; z: number }; einladung?: string } = {}) {
   useWorldIntentGuard();
   const [desktop, setDesktop] = useState(istDesktop);
   useEffect(() => {
-    const mq = window.matchMedia('(pointer: fine) and (min-width: 1024px)');
+    const mq = window.matchMedia(GERAET);
     const f = () => setDesktop(mq.matches);
     mq.addEventListener('change', f);
     return () => mq.removeEventListener('change', f);
@@ -158,23 +172,40 @@ export function ConsoleWeltbau({ geteilt, start }: { geteilt?: string; start?: {
   if (!desktop) {
     return (
       <ConsoleFrame tab={null}>
-        <p style={{ padding: 24, font: '16px/1.5 system-ui' }}>Der Welt-Editor ist für den Desktop gedacht: mit Maus, Tastatur und einem Fenster ab 1024 Pixel Breite. Die Stadt selbst kannst du auch auf dem Handy ansehen und begehen.</p>
+        <p style={{ padding: 24, font: '16px/1.5 system-ui' }}>Der Welt-Editor braucht einen größeren Bildschirm: einen Computer mit Maus oder ein Tablet wie das iPad. Die Stadt selbst kannst du auch auf dem Handy ansehen und begehen.</p>
         <button type="button" style={knopf()} onClick={() => navigate(paths.mutschelbachKenney)}>
           Zur Stadt
         </button>
       </ConsoleFrame>
     );
   }
-  return <Editor geteilt={geteilt} {...(start ? { start } : {})} />;
+  return <Baustellenwahl geteilt={geteilt} {...(start ? { start } : {})} {...(einladung ? { einladung } : {})} />;
 }
 
-function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: number } }) {
+/** Mit Einladung baut man an der gemeinsamen Stadt, sonst für sich auf diesem Gerät. */
+function Baustellenwahl({ geteilt, start, einladung }: { geteilt?: string; start?: { x: number; z: number }; einladung?: string }) {
+  const [token, setToken] = useState(() => einladung ?? ladeEinladung());
+  useEffect(() => {
+    if (!einladung) return;
+    merkeEinladung(einladung);
+    setToken(einladung);
+    // Der Link verschwindet aus der Adresszeile, damit er nicht versehentlich weitergegeben wird.
+    navigate(paths.mutschelbachBau);
+  }, [einladung]);
+  const verlasse = () => {
+    merkeEinladung(null);
+    setToken(null);
+  };
+  return <Editor key={token ?? 'allein'} geteilt={geteilt} {...(start ? { start } : {})} einladung={geteilt ? null : token} onVerlassen={verlasse} />;
+}
+
+function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; start?: { x: number; z: number }; einladung: string | null; onVerlassen: () => void }) {
   const welt = useMemo(() => buildWelt(WELT_SEED), []);
-  const [verlauf, setVerlauf] = useState(() => neuerVerlauf(ladeBau()));
-  const doc = verlauf.jetzt;
+  const bau = useBauDoc(einladung);
+  const { doc, live } = bau;
   // Ein lebendes Höhenfeld: die Fläche malt hinein; Rückgängig, Import und Laden bringen es auf den Stand des Dokuments.
-  const [hoehenFeld] = useState(() => GelaendeFeld.ausDoc(verlauf.jetzt.gelaende));
-  const feldStand = useRef(verlauf.jetzt.gelaende);
+  const [hoehenFeld] = useState(() => GelaendeFeld.ausDoc(doc.gelaende));
+  const feldStand = useRef(doc.gelaende);
   const relief = useMemo(() => reliefMitFeld(welt.relief, hoehenFeld), [welt, hoehenFeld]);
   const angew = useMemo(() => {
     if (doc.gelaende !== feldStand.current) {
@@ -229,6 +260,12 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   const [meldung, setMeldung] = useState<string | null>(null);
   const [kameraZiel, setKameraZiel] = useState<{ x: number; z: number; dist: number; nonce: number } | null>(start ? { x: start.x, z: start.z, dist: 40, nonce: 1 } : null);
   const koordRef = useRef<HTMLSpanElement>(null);
+  const [zeigerZone, setZeigerZone] = useState('0,0');
+  const [leitungOffen, setLeitungOffen] = useState(false);
+  const budget = useMemo(() => (bau.gemeinsam ? budgetJeZone(doc.neu) : null), [bau.gemeinsam, doc.neu]);
+  useEffect(() => {
+    if (live?.abgelehnt) setMeldung(ABLEHNUNG[live.abgelehnt.grund]);
+  }, [live?.abgelehnt]);
   const dateiRef = useRef<HTMLInputElement>(null);
 
   const vorlage = vorlagen.find((v) => v.id === vorlageId) ?? null;
@@ -256,6 +293,8 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
 
   // Speichern (verzögert) und Hinweis bei zu großem Dokument.
   useEffect(() => {
+    // Die gemeinsame Stadt liegt auf dem Server; der eigene Bau dieses Geräts bleibt unberührt.
+    if (bau.gemeinsam) return;
     const id = window.setTimeout(() => {
       if (schreiben(doc) === null) setGespeichert('zugross');
       else setGespeichert(speichereBau(doc) ? 'ja' : 'nein');
@@ -265,10 +304,12 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   }, [doc]);
   useEffect(() => speichereVorlagen(vorlagen), [vorlagen]);
 
-  const wende = (f: (d: WeltBau) => WeltBau) => {
-    const next = f(neuste.current.doc);
-    setVerlauf((v) => festhalten(v, next));
+  const uebernimm = (next: WeltBau) => {
+    if (next === neuste.current.doc) return;
+    neuste.current.doc = next;
+    bau.setze(next);
   };
+  const wende = (f: (d: WeltBau) => WeltBau) => uebernimm(f(neuste.current.doc));
 
   const aktionen = useRef<Aktionen>(null as unknown as Aktionen);
   aktionen.current = {
@@ -297,7 +338,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
       const r = setzen(neuste.current.doc, specsFuer(z, x, zz), gruppe);
       if (r.ids.length === 0) return setMeldung(`Obergrenze erreicht: höchstens ${LIMITS.neu} neue Teile.`);
       if (r.voll) setMeldung(`Obergrenze erreicht: höchstens ${LIMITS.neu} neue Teile; nicht alles wurde gesetzt.`);
-      setVerlauf((vl) => festhalten(vl, r.doc));
+      uebernimm(r.doc);
     },
     malen(zs, weg) {
       const teile = neuste.current.angew.teile;
@@ -309,7 +350,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
         if (specs.length > 0) {
           const r = setzen(neuste.current.doc, specs);
           if (r.voll) setMeldung(`Obergrenze erreicht: höchstens ${LIMITS.neu} neue Teile.`);
-          setVerlauf((vl) => festhalten(vl, r.doc));
+          uebernimm(r.doc);
         }
       }
     },
@@ -335,6 +376,8 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
       setHinweis(text ? { text, weich } : null);
     },
     ort(x, zz) {
+      bau.zeiger(x, grundHoehe(zustand.current, x, zz), zz);
+      if (bau.gemeinsam) setZeigerZone(zoneVon(x, zz));
       if (koordRef.current) koordRef.current.textContent = `x ${x.toFixed(1)} · z ${zz.toFixed(1)}`;
     },
   };
@@ -350,7 +393,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
     if (s.length === 0) return;
     const r = duplizieren(neuste.current.doc, s, ZELLE, ZELLE);
     if (r.voll) setMeldung(`Obergrenze erreicht: höchstens ${LIMITS.neu} neue Teile.`);
-    setVerlauf((v) => festhalten(v, r.doc));
+    uebernimm(r.doc);
     setAuswahl(r.ids);
   };
   const drehenAktion = () => {
@@ -381,10 +424,11 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === 'z') {
         e.preventDefault();
-        setVerlauf((v) => (e.shiftKey ? wiederholen(v) : rueckgaengig(v)));
+        if (e.shiftKey) bau.vor();
+        else bau.zurueck();
       } else if ((e.ctrlKey || e.metaKey) && k === 'y') {
         e.preventDefault();
-        setVerlauf(wiederholen);
+        bau.vor();
       } else if ((e.ctrlKey || e.metaKey) && k === 'd') {
         e.preventDefault();
         kopieren();
@@ -451,7 +495,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
     const r = lesenAusText(text, WELT_ID, WELT_SEED);
     if (istLeer(r.doc) && r.doc.gruppen.length === 0) return setMeldung('Die Datei enthält keinen Mutschelbach-Bau (oder ist leer).');
     if (!(await askConfirm({ title: 'Bau aus Datei laden?', text: `Der aktuelle Bau wird ersetzt (Rückgängig bringt ihn zurück). ${r.doc.neu.length} neue Teile, ${r.doc.weg.length} entfernte${r.verworfen ? `; ${r.verworfen} Einträge konnten nicht gelesen werden` : ''}.`, action: 'Laden' }))) return;
-    setVerlauf((v) => festhalten(v, r.doc));
+    uebernimm(r.doc);
     setAuswahl([]);
   };
   const [teilLink, setTeilLink] = useState<string | null>(() => aktuellerWeltbauLink());
@@ -494,7 +538,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
       if (r === 'missing') return setMeldung('Diesen geteilten Bau gibt es nicht (mehr).');
       if (r === 'error' || (istLeer(r.doc) && r.doc.gruppen.length === 0)) return setMeldung('Der geteilte Bau konnte nicht gelesen werden.');
       if (!(await askConfirm({ title: 'Geteilten Bau laden?', text: `Jemand hat dir einen Bau geschickt: ${r.doc.neu.length} neue Teile, ${r.doc.weg.length} entfernte. Er ersetzt deinen aktuellen Bau (Rückgängig bringt ihn zurück).`, action: 'Laden' }))) return;
-      setVerlauf((v) => festhalten(v, r.doc));
+      uebernimm(r.doc);
       setAuswahl([]);
       navigate(paths.mutschelbachBau);
     });
@@ -516,7 +560,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
     const r = await holeStandardBau();
     if (!r) return setMeldung('Es ist noch nichts für alle veröffentlicht.');
     if (!(await askConfirm({ title: 'Veröffentlichten Stand laden?', text: `Du holst die Stadt, wie alle sie sehen (${r.doc.neu.length} neue Teile, ${r.doc.weg.length} entfernte), als deinen Bau. Dein aktueller Bau wird ersetzt (Rückgängig bringt ihn zurück).`, action: 'Laden' }))) return;
-    setVerlauf((v) => festhalten(v, r.doc));
+    uebernimm(r.doc);
     setAuswahl([]);
   };
   const zurueckziehen = async () => {
@@ -528,8 +572,11 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   const alleZurueck = async () => {
     if (istLeer(doc)) return;
     if (!(await askConfirm({ title: 'Alle Änderungen verwerfen?', text: 'Die Stadt kehrt zum Stand ohne deine Änderungen zurück. Mit Rückgängig (Strg+Z) holst du sie wieder.', action: 'Verwerfen' }))) return;
-    setVerlauf((v) => festhalten(v, leeresBau(WELT_ID, WELT_SEED)));
+    uebernimm(leeresBau(WELT_ID, WELT_SEED));
     setAuswahl([]);
+  };
+  const verlassen = async () => {
+    if (await askConfirm({ title: 'Baustelle verlassen?', text: 'Dieses Gerät vergisst den Einladungslink. Was du gebaut hast, bleibt in der Stadt. Zum Mitbauen brauchst du den Link wieder.', action: 'Verlassen' })) onVerlassen();
   };
   const alsVorlage = () => {
     const v = vorlageAus(sel, `Vorlage ${vorlagen.length + 1}`, `v${Date.now().toString(36)}`);
@@ -571,7 +618,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   const setzend = werkzeug === 'setzen' || werkzeug === 'haus' || werkzeug === 'vorlage';
   const zeigeAktionen = (werkzeug === 'wahlen' && sel.length > 0) || setzend;
   const kopfBild = werkzeug === 'wahlen' ? einzel : werkzeug === 'setzen' ? paletteWahl : null;
-  const textStatus = meldung ?? hinweis?.text ?? null;
+  const textStatus = meldung ?? hinweis?.text ?? (bau.gemeinsam && live?.status === 'getrennt' ? 'Keine Verbindung zur Baustelle. Ich versuche es weiter.' : null);
   const menuePunkt = (symbol: string, text: string, onClick: () => void, extra?: { disabled?: boolean; title?: string }) => (
     <button
       type="button"
@@ -595,7 +642,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
     <div data-testid="weltbau" style={{ position: 'fixed', inset: 0, zIndex: 40, background: '#bfe3f2', font: '13px/1.4 system-ui', color: '#2a2118', userSelect: 'none' }}>
       <div style={{ position: 'absolute', inset: 0 }} tabIndex={-1}>
         <Canvas camera={{ fov: 50, near: 0.5, far: 5000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-          <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} relief={relief} />
+          <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} relief={relief} mitbauer={live?.leute} />
         </Canvas>
       </div>
 
@@ -604,6 +651,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
         <IconKnopf symbol="menue" label="Menü" aktiv={menue} onClick={() => setMenue((m) => !m)} />
         <IconKnopf symbol="stadt" label="Zur Stadtmitte" onClick={() => setKameraZiel({ x: 0, z: 20, dist: 110, nonce: Date.now() })} />
         <span
+          hidden={bau.gemeinsam}
           aria-label={gespeichert === 'ja' ? 'Gespeichert' : gespeichert === 'nein' ? 'Speichert' : 'Zu groß zum Speichern'}
           title={gespeichert === 'ja' ? 'Auf diesem Gerät gespeichert' : gespeichert === 'nein' ? 'Speichert …' : 'Zu groß zum Speichern! Exportiere die Datei oder räume auf.'}
           style={{ width: 12, height: 12, borderRadius: 6, background: gespeichert === 'ja' ? '#3fbf6a' : gespeichert === 'nein' ? '#e8a13a' : '#e0443b', boxShadow: '0 0 0 2px rgba(255,255,255,.8)' }}
@@ -613,6 +661,10 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
         <Schwebe data-testid="weltbau-menue" style={{ position: 'absolute', zIndex: 5, left: 10, top: 62, width: 290, padding: 8, maxHeight: 'calc(100% - 200px)', overflowY: 'auto' }}>
           {menuePunkt('stadt', 'Zurück in die Lobby', () => navigate(paths.world('mutschelbach')))}
           {menuePunkt('ausprobieren', 'Ausprobieren (durch die Stadt gehen)', () => navigate(paths.mutschelbachKenney))}
+          {bau.gemeinsam ? (
+            menuePunkt('kreuz', 'Baustelle verlassen', () => void verlassen())
+          ) : (
+            <>
           {menuePunkt('teilen', teilLink ? 'Teilen aktualisieren' : 'Per Link teilen', () => void teilen(), { disabled: teilt })}
           {teilLink && menuePunkt('kreuz', 'Teilen beenden', () => void teilenBeenden())}
           {menuePunkt('speichern', 'Als Datei exportieren', exportieren)}
@@ -624,6 +676,9 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
           {menuePunkt('zurueck', 'Veröffentlichung zurückziehen', () => void zurueckziehen(), { title: 'Nur für den Betreiber' })}
           <div style={{ borderTop: '1px solid rgba(60,40,20,.2)', margin: '6px 0' }} />
           {menuePunkt('loeschen', 'Alle Änderungen verwerfen', () => void alleZurueck(), { disabled: istLeer(doc) })}
+            </>
+          )}
+          {menuePunkt('gruppe', 'Baustelle leiten', () => setLeitungOffen(true), { title: 'Nur für den Betreiber' })}
           <div style={{ borderTop: '1px solid rgba(60,40,20,.2)', margin: '6px 0' }} />
           <div style={{ padding: '2px 8px', fontSize: 12, lineHeight: 1.5 }}>
             Neue Teile: {neuTeile} von {LIMITS.neu}
@@ -652,8 +707,8 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
 
       {/* Oben rechts: Rückgängig, Wiederholen, Karte, Vollbild, Hilfe */}
       <div style={{ position: 'absolute', right: 10, top: 10, display: 'flex', gap: 6 }}>
-        <IconKnopf symbol="zurueck" label="Rückgängig" taste="Strg+Z" disabled={verlauf.zurueck.length === 0} onClick={() => setVerlauf(rueckgaengig)} />
-        <IconKnopf symbol="vor" label="Wiederholen" taste="Strg+Y" disabled={verlauf.vor.length === 0} onClick={() => setVerlauf(wiederholen)} />
+        <IconKnopf symbol="zurueck" label="Rückgängig" taste="Strg+Z" disabled={!bau.kannZurueck} onClick={bau.zurueck} />
+        <IconKnopf symbol="vor" label="Wiederholen" taste="Strg+Y" disabled={!bau.kannVor} onClick={bau.vor} />
         <IconKnopf symbol="karte" label="Karte ein oder aus" aktiv={karteOffen} onClick={() => setKarteOffen((k) => !k)} />
         <IconKnopf symbol="vollbild" label={vollbild ? 'Vollbild verlassen' : 'Vollbild'} aktiv={vollbild} onClick={vollbildUmschalten} />
       </div>
@@ -674,6 +729,27 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
           )}
         </div>
       )}
+
+      {bau.gemeinsam && (
+        <Schwebe data-testid="weltbau-baustelle" style={{ position: 'absolute', right: 10, top: 62, padding: '6px 10px', display: 'grid', gap: 4, minWidth: 150 }}>
+          <strong style={{ color: live?.status !== 'live' ? '#a8650b' : live.stopp ? '#c0332a' : '#2a7a44' }}>
+            {live?.status !== 'live' ? 'Verbinde …' : live.stopp ? 'Baustopp' : live.person ? 'Gemeinsam bauen' : 'Einladung ungültig'}
+          </strong>
+          {live?.leute.map((l) => (
+            <span key={l.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <span style={{ width: 9, height: 9, borderRadius: 5, background: farbeFuer(l.id) }} />
+              {l.name}
+            </span>
+          ))}
+          {budget && (
+            <label style={{ display: 'grid', gap: 2 }}>
+              Zone: {budget.get(zeigerZone) ?? 0} / {ZONE_BUDGET}
+              <meter min={0} max={ZONE_BUDGET} high={ZONE_BUDGET * 0.8} optimum={0} value={budget.get(zeigerZone) ?? 0} style={{ width: '100%' }} />
+            </label>
+          )}
+        </Schwebe>
+      )}
+      {leitungOffen && <Leitung onSchliessen={() => setLeitungOffen(false)} />}
 
       {/* Links: Schubladen-Leiste und aufgeklappte Schublade */}
       <div style={{ position: 'absolute', left: 10, top: 74, display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="weltbau-links">
@@ -904,7 +980,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
                   const specs = dachFuer(sel);
                   if (specs.length === 0) return;
                   const r = setzen(neuste.current.doc, specs, 'Dach');
-                  setVerlauf((v) => festhalten(v, r.doc));
+                  uebernimm(r.doc);
                 }} />
                 <IconKnopf symbol="gruppe" label="Gruppieren" disabled={sel.length < 2} onClick={() => wende((d) => gruppieren(d, sel, 'Gruppe'))} />
                 <IconKnopf symbol="entgruppieren" label="Gruppe lösen" disabled={!sel.some((t) => t.gruppe)} onClick={() => {

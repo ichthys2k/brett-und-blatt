@@ -1,7 +1,7 @@
 import { Bau } from './bau';
 import { Kollision } from './kollision';
 import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
-import { WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
+import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { baueOrte } from './orte';
 import { baueSchmuck } from './schmuck';
 import { baueFuellung } from './fuellung';
@@ -95,8 +95,59 @@ export function setzeWeltBearbeiter(fn: ((welt: Welt) => Welt) | null): void {
   bearbeiter = fn;
 }
 
+/*
+ * Änderungen während des Spielens (gemeinsame Baustelle, #2116): Die Web-App meldet eine Quelle an, die bei jeder Änderung
+ * ruft; die Bühne holt sich die Welt dann neu. Die Quelle läuft nur, solange jemand zuschaut.
+ */
+type Quelle = (melde: () => void) => () => void;
+let quelle: Quelle | null = null;
+let stand = 0;
+let beende: (() => void) | null = null;
+const zuschauer = new Set<() => void>();
+
+export function setzeWeltQuelle(q: Quelle | null): void {
+  quelle = q;
+}
+
+export function abonniereWelt(fn: () => void): () => void {
+  zuschauer.add(fn);
+  if (zuschauer.size === 1 && quelle) {
+    beende = quelle(() => {
+      stand += 1;
+      for (const z of zuschauer) z();
+    });
+  }
+  return () => {
+    zuschauer.delete(fn);
+    if (zuschauer.size === 0) {
+      beende?.();
+      beende = null;
+    }
+  };
+}
+
+export const weltStand = (): number => stand;
+
+/** Ein freier Platz nahe `(x, z)`, falls dort inzwischen etwas Festes steht; sonst `(x, z)`. */
+export function freierPlatz(welt: Pick<Welt, 'kollision' | 'relief'>, x: number, z: number): [number, number] {
+  const frei = (px: number, pz: number) => !welt.kollision.blockedAt(px, pz, 0.35, welt.relief.y(px, pz));
+  if (frei(x, z)) return [x, z];
+  for (let r = 1; r <= 40; r += 1) {
+    for (let i = 0; i < 16; i += 1) {
+      const w = (i / 16) * Math.PI * 2;
+      const [px, pz] = [x + Math.cos(w) * r, z + Math.sin(w) * r];
+      if (frei(px, pz)) return [px, pz];
+    }
+  }
+  return [SPAWN[0], SPAWN[1]];
+}
+
 /** Die Welt, die gespielt wird: erzeugt und, falls ein Bearbeiter gesetzt ist, mit den Änderungen des Editors. */
+/** Die erzeugte Welt bleibt gemerkt: beim gemeinsamen Bauen wird sie oft neu bearbeitet, aber nie neu erzeugt. */
+let erzeugt: { seed: number | string; radius: number; welt: Welt } | null = null;
+
 export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
-  const w = buildWelt(seed, radius);
+  if (erzeugt?.seed !== seed || erzeugt.radius !== radius) erzeugt = { seed, radius, welt: buildWelt(seed, radius) };
+  const w = erzeugt.welt;
   return bearbeiter ? bearbeiter(w) : w;
 }

@@ -1,0 +1,267 @@
+/*
+ * Die gemeinsame Baustelle (#2116) ohne Anbieterbindung: Nachrichten, Prüfung und Grenzen. Der Server ist nur ein dünner
+ * Adapter darum. Es gibt keinen Freitext: Namen an den Zeigern sind die selbst gewählten Passnamen und werden nie
+ * gespeichert.
+ */
+import { blockAusPunkten, blockPunkte, G_BLOCK, G_MAX_BLOECKE, type GelaendeBlockDoc } from './gelaende';
+import { ergebnis, gleich, ruecknahme, type Eintrag, type Schritt, type Stand } from './live';
+import { lesen } from './regeln';
+import { LIMITS, type BasisBlocker, type BauTeil, type BewegtTeil } from './types';
+import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
+import { teilKosten, ZONE_BUDGET, zoneVon } from './zonen';
+
+export const BAUSTELLE_WELT = 'mutschelbach';
+export const BAUSTELLE_PROTOKOLL = 1;
+/** Höchstens so viele Schritte je Nachricht (größere Änderungen werden geteilt). */
+export const SCHRITTE_JE_NACHRICHT = 500;
+/** Höchstens so viele Verbindungen gleichzeitig. */
+export const BAUSTELLE_PLAETZE = 24;
+
+export interface Zeiger {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface Mitbauer {
+  id: string;
+  name: string;
+  zeiger?: Zeiger;
+}
+
+export type VomBauer =
+  /** Erste Nachricht; ohne gültige Einladung darf man nur zusehen. */
+  | { t: 'hallo'; einladung?: string; name?: string }
+  | { t: 'schritte'; nr: number; schritte: Schritt[] }
+  | { t: 'zeiger'; zeiger: Zeiger | null };
+
+export type AnBauer =
+  /** `person` ist die Nummer der Einladung (`null` = nur zusehen), `praefix` die Vorsilbe für neue Kennungen. */
+  | { t: 'hallo'; ich: string; person: string | null; praefix: string; stand: [string, Eintrag][]; leute: Mitbauer[]; stopp: boolean }
+  /** `von` und `nr` nennen den Absender und seine Nachricht; `abgelehnt` sieht nur der Absender. */
+  | { t: 'schritte'; von: string; nr: number; werte: [string, Eintrag | null][]; abgelehnt?: Ablehnung }
+  | { t: 'leute'; leute: Mitbauer[] }
+  | { t: 'zeiger'; von: string; zeiger: Zeiger | null }
+  | { t: 'stopp'; stopp: boolean }
+  /** Der ganze Stand wurde ersetzt (Leeren oder Zurücksetzen durch den Betreiber). */
+  | { t: 'neu'; stand: [string, Eintrag][] };
+
+export type Ablehnung = 'stopp' | 'budget' | 'voll' | 'ungueltig' | 'sperre';
+
+/** Geschützte Flächen (Startplatz, Portale, Tore): keine festen Teile, kein Geländebau, damit niemand eingesperrt wird. */
+export type Sperre = Pick<BasisBlocker, 'x0' | 'z0' | 'x1' | 'z1'>;
+
+const SCHLUESSEL = /^(?:[twbg]:[A-Za-z0-9:#_-]{1,40}|c:-?\d{1,3},-?\d{1,3})$/;
+
+/** Prüft einen Wert mit denselben Regeln wie ein ganzes Dokument; Unbekanntes wird nie gespeichert. `undefined` = ungültig. */
+export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
+  if (typeof k !== 'string' || !SCHLUESSEL.test(k)) return undefined;
+  if (v === null) return null;
+  const art = k[0]!;
+  const id = k.slice(2);
+  const roh: Record<string, unknown> = { v: 1, welt: BAUSTELLE_WELT, neu: [], weg: [], bewegt: [], gruppen: [] };
+  if (art === 'w') return v === true ? true : undefined;
+  if (typeof v !== 'object') return undefined;
+  if (art === 't') roh.neu = [v];
+  else if (art === 'b') roh.bewegt = [v];
+  else if (art === 'g') roh.gruppen = [v];
+  else roh.gelaende = { k: 1, bloecke: [v] };
+  const { doc, verworfen } = lesen(roh, BAUSTELLE_WELT, '');
+  if (verworfen > 0) return undefined;
+  if (art === 't') return doc.neu[0]?.id === id ? doc.neu[0] : undefined;
+  if (art === 'b') return doc.bewegt[0]?.id === id ? doc.bewegt[0] : undefined;
+  if (art === 'g') return doc.gruppen[0]?.id === id ? doc.gruppen[0] : undefined;
+  const c = doc.gelaende?.bloecke[0];
+  return c && `${c.c[0]},${c.c[1]}` === id ? c : undefined;
+}
+
+const GRENZE: Record<string, number> = { t: LIMITS.neu, w: LIMITS.weg, b: LIMITS.bewegt, g: LIMITS.gruppen, c: G_MAX_BLOECKE };
+
+export interface Angenommen {
+  stand: Map<string, Eintrag>;
+  /** Neue Werte der berührten Einträge, so wie sie jetzt gelten (auch für abgelehnte: der alte Wert, zum Zurückdrehen). */
+  werte: [string, Eintrag | null][];
+  /** Tatsächlich geänderte Schlüssel (zum Speichern). */
+  geaendert: string[];
+  /** Was wirklich geschah (vorher, nachher), für den Verlauf je Person. */
+  gemacht: Schritt[];
+  abgelehnt?: Ablehnung;
+}
+
+/** Wendet die Schritte einer Nachricht auf den Stand an, soweit Regeln, Obergrenzen und Zonenbudget es erlauben. */
+export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperren: readonly Sperre[] = []): Angenommen {
+  const neu = new Map(stand);
+  const werte = new Map<string, Eintrag | null>();
+  const geaendert = new Set<string>();
+  const gemacht: Schritt[] = [];
+  let abgelehnt: Ablehnung | undefined;
+  const liste = Array.isArray(schritte) ? schritte.slice(0, SCHRITTE_JE_NACHRICHT) : [];
+  const anzahl: Record<string, number> = { t: 0, w: 0, b: 0, g: 0, c: 0 };
+  const zonen = new Map<string, number>();
+  const buche = (t: BauTeil, vorzeichen: 1 | -1) => {
+    const z = zoneVon(t.pos[0], t.pos[2]);
+    zonen.set(z, (zonen.get(z) ?? 0) + vorzeichen * teilKosten(t));
+  };
+  for (const [k, v] of neu) {
+    anzahl[k[0]!]! += 1;
+    if (k.startsWith('t:')) buche(v as BauTeil, 1);
+  }
+  // Erst alles Wegfallende: so passt ein Umbau innerhalb einer vollen Zone auch in einer Nachricht.
+  const sortiert = [...liste].sort((a, b) => Number((a as Schritt | null)?.v !== null) - Number((b as Schritt | null)?.v !== null));
+  for (const roh of sortiert) {
+    const s = (roh ?? {}) as { k?: unknown; v?: unknown; alt?: unknown };
+    const v = pruefeWert(s.k, s.v);
+    const alt = pruefeWert(s.k, s.alt);
+    if (v === undefined || alt === undefined) {
+      abgelehnt ??= 'ungueltig';
+      if (typeof s.k === 'string' && SCHLUESSEL.test(s.k)) werte.set(s.k, neu.get(s.k) ?? null);
+      continue;
+    }
+    const k = s.k as string;
+    const jetzt = neu.get(k) ?? null;
+    let wert = ergebnis(jetzt, { k, v, alt });
+    werte.set(k, jetzt);
+    if (stopp) {
+      abgelehnt = 'stopp';
+      continue;
+    }
+    const art = k[0]!;
+    if (art === 'c' && sperren.length > 0) {
+      const frei = ohneSperrpunkte(k, jetzt, wert, sperren);
+      if (!gleich(frei, wert)) abgelehnt ??= 'sperre';
+      wert = frei;
+    }
+    if (gleich(jetzt, wert)) continue;
+    if (wert !== null && versperrt(art, wert, sperren)) {
+      abgelehnt ??= 'sperre';
+      continue;
+    }
+    if (jetzt === null && anzahl[art]! >= GRENZE[art]!) {
+      abgelehnt ??= 'voll';
+      continue;
+    }
+    if (art === 't') {
+      const vorher = jetzt as BauTeil | null;
+      const nachher = wert as BauTeil | null;
+      if (vorher) buche(vorher, -1);
+      if (nachher) {
+        const z = zoneVon(nachher.pos[0], nachher.pos[2]);
+        const bisher = (zonen.get(z) ?? 0) + (vorher && zoneVon(vorher.pos[0], vorher.pos[2]) === z ? teilKosten(vorher) : 0);
+        const dann = (zonen.get(z) ?? 0) + teilKosten(nachher);
+        if (dann > ZONE_BUDGET && dann > bisher) {
+          if (vorher) buche(vorher, 1);
+          abgelehnt ??= 'budget';
+          continue;
+        }
+        buche(nachher, 1);
+      }
+    }
+    if (jetzt === null) anzahl[art]! += 1;
+    if (wert === null) {
+      anzahl[art]! -= 1;
+      neu.delete(k);
+    } else neu.set(k, wert);
+    werte.set(k, wert);
+    geaendert.add(k);
+    gemacht.push({ k, v: wert, alt: jetzt });
+  }
+  return { stand: neu, werte: [...werte], geaendert: [...geaendert], gemacht, abgelehnt };
+}
+
+/** Ein festes oder verschobenes Teil in einer geschützten Fläche? */
+function versperrt(art: string, wert: Eintrag, sperren: readonly Sperre[]): boolean {
+  const trifft = (x0: number, z0: number, x1: number, z1: number) => sperren.some((r) => x0 < r.x1 && x1 > r.x0 && z0 < r.z1 && z1 > r.z0);
+  if (art === 't') {
+    const t = wert as BauTeil;
+    if (!t.solid || !hasKenneyModel(t)) return false;
+    const b = placementBox(t);
+    return trifft(b.min[0], b.min[2], b.max[0], b.max[2]);
+  }
+  if (art === 'b') {
+    // Ob ein erzeugtes Teil fest ist, weiß der Server nicht: in die Fläche hinein darf keines verschoben werden.
+    const p = (wert as BewegtTeil).pos;
+    return !!p && trifft(p[0] - 0.5, p[2] - 0.5, p[0] + 0.5, p[2] + 0.5);
+  }
+  return false;
+}
+
+/** Geländepunkte in geschützten Flächen behalten ihren Wert. */
+function ohneSperrpunkte(k: string, jetzt: Eintrag | null, wert: Eintrag | null, sperren: readonly Sperre[]): Eintrag | null {
+  const c = k.slice(2).split(',').map(Number) as [number, number];
+  const [x0, z0] = [c[0] * G_BLOCK, c[1] * G_BLOCK];
+  const hier = sperren.filter((r) => r.x0 < x0 + G_BLOCK && r.x1 >= x0 && r.z0 < z0 + G_BLOCK && r.z1 >= z0);
+  if (hier.length === 0) return wert;
+  const alt = blockPunkte(jetzt as GelaendeBlockDoc | null);
+  const neu = blockPunkte(wert as GelaendeBlockDoc | null);
+  for (let i = 0; i < neu.h.length; i += 1) {
+    const x = x0 + (i % G_BLOCK);
+    const z = z0 + Math.floor(i / G_BLOCK);
+    if (!hier.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1)) continue;
+    neu.h[i] = alt.h[i]!;
+    neu.b[i] = alt.b[i]!;
+  }
+  return blockAusPunkten(c, neu.h, neu.b);
+}
+
+// ---------- Verlauf je Person ----------
+
+/** Der Verlauf wird so lange aufbewahrt (nur Nummer der Einladung, Zeit und Änderung). */
+export const VERLAUF_TAGE = 30;
+export const VERLAUF_EINTRAEGE_MAX = 40_000;
+
+export interface Verlaufseintrag extends Schritt {
+  /** Zeitpunkt in Millisekunden. */
+  z: number;
+  /** Nummer der Einladung (`e3`) oder `leitung`. */
+  p: string;
+}
+
+export interface Ruecknahme {
+  /** Schritte vom jetzigen Stand aus. */
+  schritte: Schritt[];
+  /** Vorschau: neu Gebautes, das verschwindet; Gelöschtes oder Geändertes, das zurückkommt; von anderen Weiterbearbeitetes, das bleibt. */
+  entfernt: number;
+  wiederhergestellt: number;
+  behalten: number;
+}
+
+/**
+ * Alles zurücknehmen, was eine Person zwischen `von` und `bis` getan hat. `verlauf` ist zeitlich sortiert.
+ * Von ihr neu Gebautes verschwindet ganz, auch wenn andere es seither verschoben haben. Bestehendes, das andere nach ihr
+ * geändert haben, bleibt in deren Fassung (beim Gelände punktweise).
+ */
+export function ruecknahmePerson(stand: Stand, verlauf: readonly Verlaufseintrag[], p: string, von: number, bis: number): Ruecknahme {
+  const eigene = verlauf.filter((e) => e.p === p && e.z >= von && e.z <= bis);
+  const neuGebaut = new Set<string>();
+  const gesehen = new Set<string>();
+  for (const e of eigene) {
+    if (!gesehen.has(e.k) && e.alt === null && (e.k.startsWith('t:') || e.k.startsWith('g:'))) neuGebaut.add(e.k);
+    gesehen.add(e.k);
+  }
+  const schritte = ruecknahme(stand, eigene.filter((e) => !neuGebaut.has(e.k)));
+  for (const k of neuGebaut) {
+    const alt = stand.get(k);
+    if (alt !== undefined) schritte.push({ k, v: null, alt });
+  }
+  const beruehrt = new Set(schritte.map((s) => s.k));
+  let behalten = 0;
+  for (const k of gesehen) {
+    const zuletzt = [...verlauf].reverse().find((e) => e.k === k);
+    if (!beruehrt.has(k) && zuletzt && zuletzt.p !== p && stand.has(k)) behalten += 1;
+  }
+  const entfernt = schritte.filter((s) => neuGebaut.has(s.k)).length;
+  return { schritte, entfernt, wiederhergestellt: schritte.length - entfernt, behalten };
+}
+
+/** Name am Zeiger: kurz und ohne Steuerzeichen. */
+export function sichererName(v: unknown): string {
+  const s = typeof v === 'string' ? v.replace(/[\p{C}<>]/gu, '').trim().slice(0, 24) : '';
+  return s || 'Gast';
+}
+
+export function sichererZeiger(v: unknown): Zeiger | null {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const n = [o.x, o.y, o.z];
+  if (!n.every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= LIMITS.radius)) return null;
+  return { x: n[0] as number, y: n[1] as number, z: n[2] as number };
+}

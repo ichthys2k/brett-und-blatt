@@ -69,7 +69,7 @@ export function setzen(doc: WeltBau, specs: readonly TeilSpec[], gruppeName?: st
   const neu = [...doc.neu];
   const ids: string[] = [];
   for (const s of nehmen) {
-    const id = neueKennung({ neu, gruppen: doc.gruppen });
+    const id = neueKennung({ neu, gruppen: doc.gruppen, praefix: doc.praefix });
     const t: BauTeil = { id, kit: s.kit, model: s.model, pos: y3(s.pos), rotY: s.rotY };
     if (s.scale !== undefined) t.scale = s.scale;
     if (s.solid) t.solid = true;

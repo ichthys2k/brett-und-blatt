@@ -6,7 +6,7 @@
  * Für bewegte oder wenige Teile bleibt `KenneyParts` (instanziert) der richtige Weg.
  */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useState, type RefObject, useRef } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -180,6 +180,15 @@ export interface KenneyMergedProps {
 export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), []);
+  // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.
+  const netze = useRef(new Map<string, { sig: string; geo: NonNullable<ReturnType<typeof mergeCell>> }>());
+  useEffect(
+    () => () => {
+      netze.current.forEach((n) => n.geo.dispose());
+      netze.current.clear();
+    },
+    [],
+  );
   useEffect(() => () => material.dispose(), [material]);
 
   useEffect(() => {
@@ -202,9 +211,13 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       const g = new Group();
       g.name = 'kenney-merged';
       let triangles = 0;
+      const neu: typeof netze.current = new Map();
       for (const cell of groupPlacementsByCell(placements, cellSize)) {
-        const geo = mergeCell(cell.list, baked);
+        const sig = `${cellSize}|${JSON.stringify(cell.list)}`;
+        const alt = netze.current.get(cell.key);
+        const geo = alt?.sig === sig ? alt.geo : mergeCell(cell.list, baked);
         if (!geo) continue;
+        neu.set(cell.key, { sig, geo });
         triangles += (geo.getIndex()?.count ?? 0) / 3;
         const mesh = new Mesh(geo, material);
         mesh.name = `kenney-zelle-${cell.key}`;
@@ -214,6 +227,8 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
         mesh.userData.cellCenter = [(cell.cx + 0.5) * cellSize, (cell.cz + 0.5) * cellSize];
         g.add(mesh);
       }
+      for (const [key, n] of netze.current) if (neu.get(key)?.geo !== n.geo) n.geo.dispose();
+      netze.current = neu;
       setGroup(g);
       onReady?.({ cells: g.children.length, triangles });
     });
@@ -222,13 +237,6 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
     };
     // `onReady` ist nur eine Meldung; neu gebaut wird bei anderen Platzierungen oder Zellen.
   }, [placements, cellSize, material, castShadow, receiveShadow]);
-
-  useEffect(
-    () => () => {
-      group?.children.forEach((c) => (c as Mesh).geometry.dispose());
-    },
-    [group],
-  );
 
   useFrame(() => {
     if (!group || !focusRef?.current || maxDistance === undefined) return;
