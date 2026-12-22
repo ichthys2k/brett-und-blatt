@@ -12,12 +12,12 @@ Stand 20.12.2026. Plan als Artefakt: https://claude.ai/artifact/HQzeHXBC8WFvqNRE
 - **Speicher je Gerät:** `apps/web/src/lib/weltbauStore.ts` (`brett-und-blatt:weltbau:mutschelbach`, Vorlagen unter `…:vorlagen`), Export und Import als JSON-Datei. `bearbeiteteWelt` rechnet Teile, Blocker und Kollision; die Begehung `#/mutschelbach` nutzt sie.
 
 ## Bedienung
-Werkzeuge 1 bis 9 (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße weg, Gelände formen, Vorlage, Fläche, Pipette); rechte Maustaste dreht die Kamera, mittlere schiebt, Rad zoomt, WASD/Pfeile schieben, Q/E drehen; R dreht, Bild ↑/↓ hebt und senkt um eine halbe Zelle, +/− skaliert, Entf löscht, Strg+D kopiert, Strg+Z/Y rückgängig/wiederholen, Esc zurück.
+Werkzeuge 0 bis 9, Z und U (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße weg, Gelände formen, Vorlage, Fläche, Pipette); rechte Maustaste dreht die Kamera, mittlere schiebt, Rad zoomt, WASD/Pfeile schieben, Q/E drehen; R dreht, Bild ↑/↓ hebt und senkt um eine halbe Zelle, +/− skaliert, Entf löscht, Strg+D kopiert, Strg+Z/Y rückgängig/wiederholen, Esc zurück.
 
 ## Grenzen und Offenes
 - **Teilen per Link (E4, erste Stufe):** „Teilen“ legt den Bau im Browser verschlüsselt unter `/pakete/<Kennung>` ab (dieselbe Ablage wie geteilte Lernpakete, der Server sieht nur Datensalat; Schlüssel nur im Link `#/mutschelbach/bauen?k=…`, Schreibgeheimnis nur auf dem Gerät, ein Jahr ohne Abruf, dann weg; `apps/web/src/lib/weltbauTeilen.ts`). Der Empfänger bekommt eine Rückfrage „Geteilten Bau laden?“, der eigene Bau ist mit Rückgängig zurückholbar. Ohne eigenen `FREIGABEN`-Schalter, weil nichts Lesbares und nichts je Kind auf dem Server liegt. Noch nicht: gemeinsames Bauen, Live-Ansicht fremder Städte in der Mehrspieler-Welt.
 - Die Spielbühne `WorldStage` (Mehrspieler, `#/welt/mutschelbach`) zeigt die Änderungen seit #2116 über den Haken `setzeWeltBearbeiter`/`holeSpielWelt` (`packages/worlds/mutschelbach/src/welt.ts`, Anbindung `apps/web/src/lib/weltbauAnbindung.ts`, geladen von `loadWorldUi`); es sind aber nur die Änderungen dieses Geräts: jeder Mitspieler sieht seine eigene Stadt, bis es einen Server-Speicher gibt (E4).
-- Nature Kit und Mini Characters fehlen in der Palette (Knoten-Transform in `KenneyMerged`, Meshopt).
+- Mini Characters fehlen in der Palette (Meshopt).
 - Kollision bleibt Boxen im Grundriss; Teile auf Höhe (Stockwerke) sind für Figuren nicht begehbar.
 - Lasso: Ziehen auf freier Fläche (Werkzeug „Auswählen“) wählt alle Teile, deren Mitte im Rahmen liegt (ohne Hexkacheln), Umschalt fügt hinzu. Keine Feinjustage der Höhe außer Stufen.
 - Handy, Controller und VR-Bearbeiten sind ausdrücklich nicht vorgesehen.
@@ -47,3 +47,11 @@ Schüler bauen mit persönlichem Einladungslink live an der öffentlichen Stadt 
 - **Schutz:** Zonen 32 × 32 m mit 400 Punkten Baubudget (klein 1, mittel 2, groß 4), geschützte Flächen um Startplatz, Tore, Portale und Tische (`world-mutschelbach/bausperren`), wer in einem neuen Teil steht, wird daneben gesetzt.
 - **Spielansicht:** Die Bühne holt die Welt bei Änderungen neu (höchstens alle 1,5 s); `KenneyMerged` baut nur geänderte Zellen.
 - **Offen:** Bauen als Figur im Spiel (Etappe 2, nutzt `BaustellenVerbindung`), Werkbank für Vorlagen (Etappe 3), Klassenstadt als öffentliche Stadt plus eigene Änderungen, Detailstufen für Handys, Messung des Baubudgets auf echten Geräten, Test am echten iPad.
+
+## Fläche füllen (22.12.2026, Etappe 1 des Ausbaus)
+
+Ausbaukonzept: https://claude.ai/artifact/J6TSXkqQvY62QdPHvq6chB. Grundsatz: Absichten speichern statt Einzelteile.
+
+- **Gebiete** (`flaechen.ts`, Feld `flaechen` im Dokument, live als `f:<x>,<z>`): Zellen zu 4 m mit Art, Dichte 1–3 und Zufallsvariante; `anwenden` streut daraus Teile mit den Kennungen `s:<x>_<z>_<i>`. Handarbeit an ihnen steht in `weg`/`bewegt` und fällt nur beim Ummalen, Wegnehmen oder Neuwürfeln der Zelle weg. Höchstens 2500 Zellen; die Arten sind Daten (`FLAECHEN_ARTEN`) und hängen an keiner Welt.
+- **Linien** (`linien.ts`): Zaun entlang der Zellkanten, Fluss als Kacheln, die sich selbst verbinden. Beides sind normale Teile.
+- **Bedienung:** Werkzeug 0 (Gebiet, Umschalt nimmt weg), Z (Zaun), U (Fluss, Umschalt nimmt weg), Schublade „Natur“.

@@ -16,7 +16,15 @@ import {
   ZELLE,
   RASTER_MODI,
   aendern,
+  FLAECHEN_ARTEN,
+  aendernViele,
   anwenden,
+  flaecheLoeschen,
+  flaecheMalen,
+  flussMalen,
+  neuWuerfeln,
+  zaunZwischen,
+  type FlaechenArt,
   aufloesen,
   dachFuer,
   drehen,
@@ -66,7 +74,7 @@ import { IconKnopf, PaletteKachel, Schwebe, SCHWEBE, TeilBild } from './Baustein
 import { farbeFuer, Szene, useZellen } from './Szene';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
-import { WERKZEUGE, type Aktionen, type EditorZustand, type PinselModus, type PinselWahl, type Werkzeug } from './typen';
+import { WERKZEUGE, type Aktionen, type EditorZustand, type GebietWahl, type PinselModus, type PinselWahl, type Werkzeug } from './typen';
 import { grundHoehe, specsFuer, vorschauFuer } from './werkzeuge';
 
 /*
@@ -110,7 +118,7 @@ const TASTEN: ReadonlyArray<[string, string]> = [
 
 const glyph = (name: string) => ({ kind: 'glyph' as const, name });
 /** Symbole der Fußleiste je Werkzeug aus dem Symbolsatz „Befehle“. */
-const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', gelaende: 'gelaende', vorlage: 'vorlage', pipette: 'pipette' };
+const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', gelaende: 'gelaende', vorlage: 'vorlage', pipette: 'pipette', gebiet: 'blatt', zaun: 'mauer', fluss: 'welle' };
 
 const PINSEL_MODI: ReadonlyArray<{ id: PinselModus; name: string; symbol: string }> = [
   { id: 'heben', name: 'Anheben', symbol: 'hoeher' },
@@ -213,9 +221,9 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       feldStand.current = doc.gelaende;
       hoehenFeld.lade(doc.gelaende);
     }
-    const r = anwenden(welt.teile, welt.blocker, doc);
+    const r = anwenden(welt.teile, welt.blocker, doc, relief.y);
     return { ...r, teile: folgeGelaende(r.teile, hoehenFeld, folgtDemGelaende(doc.bewegt)) };
-  }, [welt, doc, hoehenFeld]);
+  }, [welt, doc, hoehenFeld, relief]);
   const boxen = useMemo(() => angew.teile.map((t) => (hasKenneyModel(t) ? placementBox(t) : null)), [angew]);
   const karte = useMemo(() => {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -231,8 +239,9 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
 
   const [auswahl, setAuswahl] = useState<string[]>([]);
   const [werkzeug, setWerkzeug] = useState<Werkzeug>('wahlen');
-  const [tab, setTab] = useState<'teile' | 'haus' | 'gelaende' | 'vorlagen'>('teile');
-  const [schublade, setSchublade] = useState<'teile' | 'haus' | 'gelaende' | 'vorlagen' | null>('teile');
+  const [tab, setTab] = useState<'teile' | 'haus' | 'gelaende' | 'natur' | 'vorlagen'>('teile');
+  const [schublade, setSchublade] = useState<'teile' | 'haus' | 'gelaende' | 'natur' | 'vorlagen' | null>('teile');
+  const [gebiet, setGebiet] = useState<GebietWahl>({ art: 'wiese', dichte: 2, radius: 6, entfernen: false });
   const [menue, setMenue] = useState(false);
   const [karteOffen, setKarteOffen] = useState(true);
   const [paletteWahl, setPaletteWahl] = useState<PaletteEintrag | null>(null);
@@ -263,7 +272,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   const koordRef = useRef<HTMLSpanElement>(null);
   const [zeigerZone, setZeigerZone] = useState('0,0');
   const [leitungOffen, setLeitungOffen] = useState(false);
-  const budget = useMemo(() => (bau.gemeinsam ? budgetJeZone(doc.neu) : null), [bau.gemeinsam, doc.neu]);
+  const budget = useMemo(() => (bau.gemeinsam ? budgetJeZone(doc.neu, doc.flaechen ?? []) : null), [bau.gemeinsam, doc.neu, doc.flaechen]);
   useEffect(() => {
     if (live?.abgelehnt) setMeldung(ABLEHNUNG[live.abgelehnt.grund]);
   }, [live?.abgelehnt]);
@@ -276,7 +285,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   }, [angew, auswahl]);
 
   const zustand = useRef<EditorZustand>(null as unknown as EditorZustand);
-  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
+  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
   const punkte = useMemo<MinimapPoint[]>(() => {
     const gewaehlt = new Set(auswahl);
     const out: MinimapPoint[] = [];
@@ -354,6 +363,33 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
           uebernimm(r.doc);
         }
       }
+    },
+    gebietMalen(zellen, weg) {
+      const d = neuste.current.doc;
+      if (weg) return uebernimm(flaecheLoeschen(d, zellen));
+      const r = flaecheMalen(d, zellen, zustand.current.gebiet.art, zustand.current.gebiet.dichte);
+      if (r.voll) setMeldung(`Obergrenze erreicht: höchstens ${LIMITS.flaechen} Gebietsfelder.`);
+      uebernimm(r.doc);
+    },
+    zaunZiehen(von, bis) {
+      const z = zustand.current;
+      const specs = zaunZwischen(z.teile, von, bis, (x, zz) => grundHoehe(z, x, zz));
+      if (specs.length === 0) return;
+      const r = setzen(neuste.current.doc, specs);
+      if (r.voll) setMeldung(`Obergrenze erreicht: höchstens ${LIMITS.neu} neue Teile.`);
+      uebernimm(r.doc);
+    },
+    flussMalen(zellen, weg) {
+      const z = zustand.current;
+      const a = flussMalen(z.teile, zellen, weg, (x, zz) => grundHoehe(z, x, zz));
+      let d = a.entfernen.length > 0 ? entfernen(neuste.current.doc, a.entfernen) : neuste.current.doc;
+      if (a.aendern.length > 0) d = aendernViele(d, a.aendern);
+      if (a.setzen.length > 0) {
+        const r = setzen(d, a.setzen);
+        if (r.voll) setMeldung(`Obergrenze erreicht: höchstens ${LIMITS.neu} neue Teile.`);
+        d = r.doc;
+      }
+      uebernimm(d);
     },
     gelaendeFertig() {
       const g = hoehenFeld.zuDoc();
@@ -457,9 +493,10 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       } else {
         const w = WERKZEUGE.find((x) => x.taste === k);
         if (w) setWerkzeug(w.id);
-        if (w?.id === 'gelaende') {
-          setTab('gelaende');
-          setSchublade('gelaende');
+        const lade = w?.id === 'gelaende' ? 'gelaende' : w?.id === 'gebiet' || w?.id === 'zaun' || w?.id === 'fluss' ? 'natur' : null;
+        if (lade) {
+          setTab(lade);
+          setSchublade(lade);
         }
       }
     };
@@ -599,7 +636,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   };
   const wechsleWerkzeug = (w: Werkzeug) => {
     setWerkzeug(w);
-    const ziel = ({ setzen: 'teile', haus: 'haus', gelaende: 'gelaende', strasse: 'gelaende', strasseWeg: 'gelaende', flaeche: 'gelaende', vorlage: 'vorlagen' } as Partial<Record<Werkzeug, typeof tab>>)[w];
+    const ziel = ({ setzen: 'teile', haus: 'haus', gelaende: 'gelaende', strasse: 'gelaende', strasseWeg: 'gelaende', flaeche: 'gelaende', vorlage: 'vorlagen', gebiet: 'natur', zaun: 'natur', fluss: 'natur' } as Partial<Record<Werkzeug, typeof tab>>)[w];
     if (ziel) {
       setTab(ziel);
       setSchublade(ziel);
@@ -759,6 +796,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
         <IconKnopf symbol="teile" label="Teile" aktiv={schublade === 'teile'} onClick={() => schubladeAuf('teile')} />
         <IconKnopf symbol="haus" label="Haus-Baukasten" aktiv={schublade === 'haus'} onClick={() => schubladeAuf('haus')} />
         <IconKnopf symbol="gelaende" label="Gelände und Straßen" aktiv={schublade === 'gelaende'} onClick={() => schubladeAuf('gelaende')} />
+        <IconKnopf symbol="blatt" label="Natur: Gebiete, Zäune, Flüsse" aktiv={schublade === 'natur'} onClick={() => schubladeAuf('natur')} />
         <IconKnopf symbol="vorlage" label="Vorlagen" aktiv={schublade === 'vorlagen'} onClick={() => schubladeAuf('vorlagen')} />
       </div>
       {schublade && (
@@ -858,6 +896,55 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
                   ))}
                 </div>
                 <p style={{ opacity: 0.8, margin: '8px 0 0' }}>Maustaste halten und malen. Größe und Stärke stehen unten.</p>
+              </div>
+            </div>
+          )}
+          {schublade === 'natur' && (
+            <div data-testid="weltbau-natur">
+              <p style={{ margin: '0 0 6px', fontWeight: 600 }}>Gebiet malen</p>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {(Object.keys(FLAECHEN_ARTEN) as FlaechenArt[]).map((a) => {
+                  const art = FLAECHEN_ARTEN[a];
+                  const an = werkzeug === 'gebiet' && gebiet.art === a && !gebiet.entfernen;
+                  return (
+                    <button
+                      key={a}
+                      type="button"
+                      title={art.name}
+                      aria-label={art.name}
+                      aria-pressed={an}
+                      onClick={() => {
+                        setGebiet((g) => ({ ...g, art: a, entfernen: false }));
+                        setWerkzeug('gebiet');
+                      }}
+                      style={{ ...knopf(an), width: 76, padding: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 12 }}
+                    >
+                      <TeilBild kit={art.kit} model={art.pflanzen[0]!.model} size={56} />
+                      {art.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+                {(['wenig', 'mittel', 'viel'] as const).map((name, i) => (
+                  <button key={name} type="button" aria-pressed={gebiet.dichte === i + 1} onClick={() => setGebiet((g) => ({ ...g, dichte: (i + 1) as 1 | 2 | 3 }))} style={knopf(gebiet.dichte === i + 1)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 10 }}>
+                Größe
+                <input type="range" aria-label="Pinselgröße" min={2} max={24} step={1} value={gebiet.radius} onChange={(e) => setGebiet((g) => ({ ...g, radius: Number(e.target.value) }))} style={{ flex: 1 }} />
+                <span style={{ minWidth: 42 }}>{gebiet.radius} m</span>
+              </label>
+              <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+                <IconKnopf symbol="loeschen" label="Gebiet wegnehmen (auch mit Umschalt)" aktiv={werkzeug === 'gebiet' && gebiet.entfernen} onClick={() => { setGebiet((g) => ({ ...g, entfernen: !g.entfernen })); setWerkzeug('gebiet'); }} />
+                <IconKnopf symbol="wuerfel" label={`${FLAECHEN_ARTEN[gebiet.art].name} neu würfeln`} onClick={() => wende((d) => neuWuerfeln(d, gebiet.art))} />
+              </div>
+              <p style={{ margin: '14px 0 6px', fontWeight: 600 }}>Linien</p>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <IconKnopf symbol="mauer" label="Zaun ziehen" taste="Z" aktiv={werkzeug === 'zaun'} onClick={() => setWerkzeug('zaun')} />
+                <IconKnopf symbol="welle" label="Fluss malen" taste="U" aktiv={werkzeug === 'fluss'} onClick={() => setWerkzeug('fluss')} />
               </div>
             </div>
           )}
