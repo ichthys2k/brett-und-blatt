@@ -149,6 +149,8 @@ export function vibratePattern(pattern: readonly number[]): void {
   if (!enabled || !hapticsSupported() || pattern.length === 0) return;
   try {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    // Vor der ersten Berührung blockt der Browser und schreibt einen Fehler in die Konsole (z. B. nur mit Controller).
+    if (navigator.userActivation?.hasBeenActive === false) return;
     navigator.vibrate([...pattern]);
   } catch {
     // ohne Vibration weiterspielen
