@@ -33,14 +33,26 @@ export function aktiveTurniere(bekannt: readonly KnownTournament[]): KnownTourna
  * bliebe unsichtbar. Darum hängt sich der Inhalt dann an dieses Element.
  */
 function useVollbildHost(): Element | null {
-  const [host, setHost] = useState<Element | null>(() => (typeof document === 'undefined' ? null : document.fullscreenElement));
+  const [host, setHost] = useState<Element | null>(vollbildHost);
   useEffect(() => {
-    const update = () => setHost(document.fullscreenElement);
+    const update = () => setHost(vollbildHost());
     document.addEventListener('fullscreenchange', update);
     update();
     return () => document.removeEventListener('fullscreenchange', update);
   }, []);
   return host;
+}
+
+/** Das vollbildende Element, falls es nur ein Teil der Seite ist; geht die ganze Seite ins Vollbild, ist nichts zu tun. */
+function vollbildHost(): Element | null {
+  if (typeof document === 'undefined') return null;
+  const el = document.fullscreenElement;
+  return el && el !== document.documentElement && el !== document.body ? el : null;
+}
+
+/** Vor dem Sprung in den Spielraum: Vollbild beenden, der Raum ist eine gewöhnliche Seite. */
+function vollbildBeenden(): void {
+  if (typeof document !== 'undefined' && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
 }
 
 function ImVollbild({ children }: { children: ReactNode }) {
@@ -128,6 +140,7 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
   }, [offen]);
 
   const hinein = (raum: string) => {
+    vollbildBeenden();
     onWeg(stadtFensterAnkunft('turniertafel'));
     navigate(paths.room(raum));
   };
@@ -187,7 +200,10 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
           <div
             onClickCapture={(e) => {
               // Der Link „Zur Partie“ der Turnierseite: erst die Stadt verlassen, dann folgt der Link.
-              if ((e.target as HTMLElement).closest('a[href*="#/raum/"]')) onWeg(stadtFensterAnkunft('turniertafel'));
+              if ((e.target as HTMLElement).closest('a[href*="#/raum/"]')) {
+                vollbildBeenden();
+                onWeg(stadtFensterAnkunft('turniertafel'));
+              }
             }}
           >
             {eintritt && (
