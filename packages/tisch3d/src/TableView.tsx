@@ -9,7 +9,7 @@
 import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type GameEvent, type FigureSpec, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import type { Group } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, type Group } from 'three';
 import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
 import { FigureModel } from './figures/FigureModel';
 import { PetPiece, PieceWalkContext, type PieceWalkState } from './figures/PetPiece';
@@ -93,9 +93,11 @@ function useHost(): TableHost {
   return host;
 }
 
-export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a', blue: '#1e5bb8', orange: '#d9731a', purple: '#7b2fa8', teal: '#0d8478', grey: '#7d7d7d' };
+export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a', blue: '#1e5bb8', orange: '#d9731a', purple: '#7b2fa8', teal: '#0d8478', turquoise: '#19b8d0', grey: '#7d7d7d' };
 export const GOLD = '#e6b450';
 const LINE = '#2f1f12';
+/** Ziele auf hellen Sechseckfeldern (Sechser-Schach): Gold ginge im Holz unter. */
+const HEX_TARGET = '#17804a';
 
 /** Prüft, ob an `(x, z)` eine Brett-Platte liegt (z. B. Ludo), damit Würfel darauf statt darin landen. */
 function diceFloorY(zones: readonly Zone[], at: readonly [number, number]): number {
@@ -539,7 +541,7 @@ function HoverMark({ position, area }: { position: Vec3; area: HitArea }) {
   );
 }
 
-function Target({ position, size, onPress, label, hover, onPoint, area, strong = false }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; onPoint?: (on: boolean) => void; area?: HitArea; strong?: boolean }) {
+function Target({ position, size, onPress, label, hover, onPoint, area, strong = false, color = GOLD }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; onPoint?: (on: boolean) => void; area?: HitArea; strong?: boolean; color?: string }) {
   const [on, setOn] = useState(false);
   return (
     <group
@@ -564,7 +566,7 @@ function Target({ position, size, onPress, label, hover, onPoint, area, strong =
     >
       <mesh>
         <circleGeometry args={[size, 32]} />
-        <meshBasicMaterial color={GOLD} transparent opacity={strong ? (on ? 0.95 : 0.6) : on ? 0.85 : 0.45} toneMapped={false} />
+        <meshBasicMaterial color={color} transparent opacity={strong ? (on ? 0.95 : 0.6) : on ? 0.85 : 0.45} toneMapped={false} />
       </mesh>
       {/* Größere, unsichtbare Trefferfläche für kleine Ziele (#585) */}
       {area && <mesh visible={false}>{'cell' in area ? <planeGeometry args={[area.cell, area.cell]} /> : <circleGeometry args={[area.radius, 24]} />}</mesh>}
@@ -631,6 +633,39 @@ function CheckeredSquares({ zone }: { zone: Extract<Zone, { kind: 'grid' }> }) {
       })}
     </>
   );
+}
+
+/** Sechseckfelder eines Punktbretts: alle in einer Geometrie mit Eckfarben (ein Zeichenaufruf, auch bei 235 Feldern). */
+function HexSpots({ zone }: { zone: Extract<Zone, { kind: 'points' }> }) {
+  const version = JSON.stringify([zone.points, zone.spots]);
+  const geometry = useMemo(() => {
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const tone = new Color();
+    zone.spots?.forEach((spot, i) => {
+      const p = zone.points[i];
+      if (!spot?.hex || !p) return;
+      tone.set(spot.color);
+      const corner = (k: number) => [p[0] + spot.hex! * Math.sin((k * Math.PI) / 3), 0.0165, p[1] + spot.hex! * Math.cos((k * Math.PI) / 3)];
+      for (let k = 0; k < 6; k++) {
+        positions.push(p[0], 0.0165, p[1], ...corner(k), ...corner(k + 1));
+        for (let n = 0; n < 3; n++) colors.push(tone.r, tone.g, tone.b);
+      }
+    });
+    if (!positions.length) return null;
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    g.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    g.computeVertexNormals();
+    return g;
+    // `version` fasst Punkte und Felder zusammen: Die Zone ist bei jedem Zug ein neues Objekt.
+  }, [version]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  return geometry ? (
+    <mesh geometry={geometry}>
+      <meshStandardMaterial vertexColors roughness={0.7} />
+    </mesh>
+  ) : null;
 }
 
 function ZoneFrame({ zone }: { zone: Zone }) {
@@ -715,9 +750,10 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         ) : (
           <Plate size={zone.plate} color={zone.color} />
         )}
+        <HexSpots zone={zone} />
         {zone.spots?.map((spot, i) => {
           const p = zone.points[i];
-          if (!spot || !p) return null;
+          if (!spot || !p || spot.hex) return null;
           return (
             <mesh key={`s${i}`} position={[p[0], 0.0165, p[1]]} rotation={[-Math.PI / 2, 0, 0]}>
               {spot.ring ? <ringGeometry args={[0.006, 0.01, 20]} /> : <circleGeometry args={[0.011, 20]} />}
@@ -1519,7 +1555,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} />;
         if (zone.kind === 'points') {
           const [x, , z] = spotPosition(zone, s.at);
-          return <Target key={spotKey(s)} position={[x, 0.019, z]} size={host.screenPointer ? Math.min(0.018, (spacings.get(zone.id) ?? 0.06) * 0.49) : 0.018} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} strong />;
+          return <Target key={spotKey(s)} position={[x, 0.019, z]} size={host.screenPointer ? Math.min(0.018, (spacings.get(zone.id) ?? 0.06) * 0.49) : 0.018} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} strong color={zone.spots?.[s.at]?.hex ? HEX_TARGET : undefined} />;
         }
         if (zone.kind === 'rack')
           return (
