@@ -13,7 +13,7 @@ import { EMOTES_BASIC, EMOTES_MORE } from '@brett-und-blatt/welt3d/sozial/emotes
  */
 export const SICHT = {
   bildschirm: { fern: 800, nah: 380, gelaende: 800, zelleFern: 160, zelleNah: 64, nebel: [440, 1040], jederBaum: 1 },
-  vr: { fern: 400, nah: 80, gelaende: 220, zelleFern: 160, zelleNah: 16, nebel: [60, 260], jederBaum: 3 },
+  vr: { fern: 400, nah: 72, gelaende: 220, zelleFern: 160, zelleNah: 16, nebel: [60, 260], jederBaum: 3 },
 } as const;
 
 /** Teure Fensterwände (286 Dreiecke) werden in VR durch das schlichte Fenster desselben Pakets (102) ersetzt. */
