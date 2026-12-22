@@ -560,7 +560,12 @@ export function legalMoves(state: TafelrundeState, actor: Actor): TafelrundeMove
   return listActions(state.players[actor]!);
 }
 
+/**
+ * Prüft auch an der Sicht: Der Browser ruft `isLegal` online vor dem Senden mit der eigenen Sicht auf. Dort steht die
+ * Hand unter `own`; alles Übrige, was hier gelesen wird (Phase, Bereitschaft, Platz), heißt wie im Spielstand.
+ */
 export function isLegal(state: TafelrundeState, actor: Actor, move: TafelrundeMove): boolean {
+  const view = 'own' in state ? (state as unknown as { own: Hand | null }) : null;
   if (!move || typeof move !== 'object') return false;
   if (move.type === 'leave') return actor !== 'system' && state.phase !== 'finished' && state.players[actor]?.place === null;
   if (!currentPlayers(state).includes(actor)) return false;
@@ -576,6 +581,8 @@ export function isLegal(state: TafelrundeState, actor: Actor, move: TafelrundeMo
       if (!Array.isArray(move.actions) || move.actions.length === 0 || move.actions.length > MAX_ACTIONS + 1) return false;
       // Nach einem Ladenwechsel ist der neue Laden geheim: Er darf nur am Ende stehen, sonst ließe sich hier blind kaufen.
       if (move.actions.some((a, i) => (a?.type === 'reroll' || a?.type === 'ready') && i < move.actions.length - 1)) return false;
+      // Aus der Sicht lässt sich die Folge nicht durchspielen; die erste Handlung genügt, der Server prüft alles.
+      if (view) return view.own !== null && actionProblem(view.own, move.actions[0]!) === null;
       const copy = draft(state);
       const rng = new Rng(state.rng);
       for (const action of move.actions) {
@@ -584,8 +591,10 @@ export function isLegal(state: TafelrundeState, actor: Actor, move: TafelrundeMo
       }
       return true;
     }
-    default:
-      return actionProblem(state.players[actor]!, move) === null;
+    default: {
+      const hand = view ? view.own : state.players[actor];
+      return !!hand && actionProblem(hand, move) === null;
+    }
   }
 }
 

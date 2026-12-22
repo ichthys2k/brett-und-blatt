@@ -179,6 +179,26 @@ describe('Wettstreit', () => {
 });
 
 describe('Regeln', () => {
+  it('prüft Züge an der eigenen Sicht wie am Stand (so fragt der Browser online vor dem Senden)', () => {
+    let s = started(2);
+    s = patch(s, 0, { gold: 20 });
+    s = play(s, 0, { type: 'buy', slot: 0 });
+    const view = gameModule.playerView(s, 0) as unknown as TafelrundeState;
+    const at = s.players[0]!.units[0]!.at;
+    const moves: TafelrundeMove[] = [
+      ...gameModule.legalMoves(s, 0),
+      { type: 'move', from: at, to: { zone: 'field', index: 17 } },
+      { type: 'buy', slot: 0 },
+      { type: 'sell', at: { zone: 'field', index: 40 } },
+      { type: 'leave' },
+      { type: 'next' },
+      { type: 'batch', actions: [{ type: 'xp' }, { type: 'ready' }] },
+    ];
+    for (const move of moves) expect(gameModule.isLegal!(view, 0, move), JSON.stringify(move)).toBe(gameModule.isLegal!(s, 0, move));
+    // Ein Zuschauer hat keine Hand.
+    expect(gameModule.isLegal!(gameModule.playerView(s, 'spectator') as unknown as TafelrundeState, 0, { type: 'xp' })).toBe(false);
+  });
+
   it('Wahl des Spielleiters bleibt bis zum Ende der Wahl verdeckt', () => {
     let s = gameModule.setup(2, resolveOptions(gameModule), 'wahl');
     s = play(s, 0, { type: 'coach', coach: 'ente' });
