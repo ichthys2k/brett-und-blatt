@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { KLOETZ_RAHMEN, ORTE, tischSpiel, type Ort } from '../orte';
+import { PORTAL_DEKO, type DekoTeil } from '../portalDeko';
 import type { Relief } from '../relief';
 import { STIL_FARBEN } from '../schilder';
 import { SchilderZeichnung } from './Schilder';
@@ -20,6 +21,22 @@ void main(){ vUv = uv; vColor = aColor; vWild = aWild; vModus = aModus; gl_Posit
 const FRAGMENT = `
 uniform float uTime; varying vec2 vUv; varying vec3 vColor; varying float vWild; varying float vModus;
 void main(){
+  if (vModus < -1.5) {
+    // Schneeball-Arena: links Team Brett (Blau), rechts Team Blatt (Orange), dazwischen eine wogende Schneekante.
+    float naht = vUv.x - 0.5 + 0.05 * sin(vUv.y * 9.0 + uTime * 1.6);
+    vec3 c = naht < 0.0 ? vec3(0.07, 0.27, 0.75) : vec3(0.93, 0.33, 0.02);
+    c = mix(c, vec3(1.0), 1.0 - smoothstep(0.0, 0.05, abs(naht)));
+    float flocke = step(0.97, sin(vUv.x * 31.0 + sin(vUv.y * 7.0)) * sin(vUv.y * 23.0 + uTime * 2.2));
+    gl_FragColor = vec4(c + flocke, 0.9);
+    return;
+  }
+  if (vModus < -0.5) {
+    // Farbenland: ineinanderlaufende Farben.
+    float t = vUv.x * 1.3 + vUv.y * 0.9 + 0.18 * sin(vUv.y * 8.0 + uTime) + 0.14 * sin(vUv.x * 11.0 - uTime * 1.3) - uTime * 0.08;
+    vec3 c = 0.5 + 0.5 * cos(6.2831 * (t + vec3(0.0, 0.66, 0.33)));
+    gl_FragColor = vec4(c, 0.9);
+    return;
+  }
   if (vModus > 0.5) {
     float g = 0.82 + 0.12 * vUv.y + 0.06 * sin((vUv.x - vUv.y) * 9.0 + uTime * 0.6);
     float glanz = smoothstep(0.0, 0.5, 0.5 - abs(vUv.x - vUv.y * 0.6 - 0.35 + 0.1 * sin(uTime * 0.4))) * 0.25;
@@ -55,7 +72,7 @@ function flaechen(): Flaeche[] {
   for (const o of ORTE) {
     if (o.art !== 'portal') continue;
     const kloetz = o.ziel === 'kloetzchenland';
-    out.push({ x: o.x, z: o.z, y0: kloetz ? KLOETZ_RAHMEN.s + 0.05 : 0.1, w: o.flaeche[0], h: o.flaeche[1], drehung: o.drehung, farbe: new THREE.Color(STIL_FARBEN[o.stil] ?? '#ffffff'), wild: kloetz ? 1.2 : 0, modus: 0 });
+    out.push({ x: o.x, z: o.z, y0: kloetz ? KLOETZ_RAHMEN.s + 0.05 : 0.1, w: o.flaeche[0], h: o.flaeche[1], drehung: o.drehung, farbe: new THREE.Color(STIL_FARBEN[o.stil] ?? '#ffffff'), wild: kloetz ? 1.2 : 0, modus: o.stil === 'farbe' ? -1 : o.stil === 'arena' ? -2 : 0 });
   }
   out.push({ ...SPIEGEL, drehung: 0, farbe: new THREE.Color('#ffffff'), wild: 0, modus: 1 });
   return out;
@@ -189,6 +206,61 @@ function KloetzchenPortal({ ort, y }: { ort: Ort & { art: 'portal' }; y: number 
   );
 }
 
+function grundkoerper(form: DekoTeil['form']): THREE.BufferGeometry {
+  if (form === 'zylinder') return new THREE.CylinderGeometry(0.5, 0.5, 1, 20);
+  if (form === 'kegel') return new THREE.ConeGeometry(0.5, 1, 12);
+  if (form === 'kugel') return new THREE.SphereGeometry(0.5, 14, 10);
+  return new THREE.BoxGeometry(1, 1, 1);
+}
+
+/** Alle eigenen Portalaufbauten (`portalDeko.ts`) in einem Netz mit Eckfarben. */
+function baueDekoGeometrie(hoeheAn: (x: number, z: number) => number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const normal: number[] = [];
+  const col: number[] = [];
+  const farbe = new THREE.Color();
+  for (const o of ORTE) {
+    if (o.art !== 'portal') continue;
+    const deko = PORTAL_DEKO[o.ziel];
+    if (!deko) continue;
+    const rad = (o.drehung * Math.PI) / 180;
+    const portal = new THREE.Matrix4().makeRotationY(rad).setPosition(o.x, hoeheAn(o.x, o.z), o.z);
+    for (const t of deko.teile) {
+      const roh = grundkoerper(t.form);
+      const g = roh.toNonIndexed();
+      roh.dispose();
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(...t.p),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ((t.kipp ?? 0) * Math.PI) / 180),
+        new THREE.Vector3(...t.g),
+      );
+      g.applyMatrix4(m.premultiply(portal));
+      farbe.set(t.farbe);
+      const n = g.getAttribute('position').count;
+      for (let i = 0; i < n; i += 1) col.push(farbe.r, farbe.g, farbe.b);
+      for (const v of g.getAttribute('position').array) pos.push(v);
+      for (const v of g.getAttribute('normal').array) normal.push(v);
+      g.dispose();
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function PortalAufbauten({ relief }: { relief: Relief }) {
+  const geo = useMemo(() => baueDekoGeometrie((x, z) => relief.y(x, z)), [relief]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshStandardMaterial vertexColors roughness={0.65} />
+    </mesh>
+  );
+}
+
 function spielName(gameId: string): string {
   return TISCH_SPIELE.find((s) => s.id === gameId)?.name ?? gameId;
 }
@@ -209,6 +281,7 @@ export function OrteZeichnung({ relief, tag }: { relief: Relief; tag: number }) 
   return (
     <>
       <Flaechen relief={relief} />
+      <PortalAufbauten relief={relief} />
       {kloetz && <KloetzchenPortal ort={kloetz} y={relief.y(kloetz.x, kloetz.z)} />}
       <SchilderZeichnung relief={relief} tische={tische} />
     </>
