@@ -2066,6 +2066,9 @@ export default {
  * die WebSocket-Verbindungen offen; beim Aufwachen wird der Raum aus dem Schnappschuss
  * neu aufgebaut und die Verbindungen werden wieder zugeordnet.
  */
+/** Hinweis an Fremde; die Web-App erkennt ihn am Wortlaut (`KLASSENSTADT_FREMD` in `apps/web/src/lib/online.ts`). */
+const KLASSENSTADT_FREMD = 'Das ist nicht deine Klassenstadt.';
+
 export class GameRoom extends DurableObject<Env> {
   private room: Room | null = null;
   private sockets = new Map<string, WebSocket>();
@@ -2235,7 +2238,7 @@ export class GameRoom extends DurableObject<Env> {
       return true;
     }
     if (token) {
-      this.send(id, { type: 'error', code: 'notAllowed', message: 'Das ist nicht deine Klassenstadt.' });
+      this.send(id, { type: 'error', code: 'notAllowed', message: KLASSENSTADT_FREMD });
       ws.close(1008, 'Kein Mitglied');
     }
     return false;

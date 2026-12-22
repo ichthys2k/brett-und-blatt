@@ -18,7 +18,7 @@ import { TischLive } from '../stadt/TischLive';
 import { StadtChat } from './StadtChat';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
-import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
+import { GAME_SERVER, KLASSENSTADT_FREMD, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
 import { TISCH_SPIELE, dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
 import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
@@ -666,6 +666,15 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       <ConsoleFrame tab={null}>
         <KnsPage title="Klassendorf" subtitle="Geschlossenes Dorf">
           {villageDenied ? <KnsEmpty icon="🔒" title="Nur für Mitglieder der Klasse" text="Dieses Dorf gehört einer Klasse. Den Zugang gibt es auf der Seite der Klasse." /> : <KnsEmpty title="Wird geprüft..." text="Das Klassendorf wird vorbereitet." />}
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+  if (stadt && rawRoomState?.status === 'kicked' && rawRoomState.error === KLASSENSTADT_FREMD) {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title="Klassenstadt" subtitle="Geschlossen">
+          <KnsEmpty icon="🔒" title="Das ist nicht deine Klassenstadt" text="Diese Stadt gehört einer Klasse. Deine eigene Klassenstadt findest du auf der Startseite oder auf der Seite deiner Klasse. Die öffentliche Stadt steht dir immer offen." />
         </KnsPage>
       </ConsoleFrame>
     );

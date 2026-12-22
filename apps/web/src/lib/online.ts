@@ -121,6 +121,9 @@ export function useOpenRooms(): OpenRoomListing[] | null {
   return rooms;
 }
 
+/** Antwort des Servers an Nicht-Mitglieder einer Klassenstadt (muss zum Server passen). */
+export const KLASSENSTADT_FREMD = 'Das ist nicht deine Klassenstadt.';
+
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'gone' | 'kicked' | 'outdated' | 'left' | 'knocking' | 'knockDenied' | 'knockTimeout';
 
 /** Klang je Emoji-Reaktion; alle Schnellnachrichten teilen sich einen. */
@@ -438,6 +441,8 @@ export class RoomConnection {
         // Veraltete Züge löst der Server selbst auf – kein Grund für eine Meldung.
         if (message.code === 'staleMove') return;
         if (message.code === 'protocol') return this.set({ status: 'outdated' });
+        // Fremde Klassenstadt: der Server schließt die Verbindung; nicht neu verbinden, die Welt zeigt den Hinweis.
+        if (message.code === 'notAllowed' && message.message === KLASSENSTADT_FREMD) return this.set({ status: 'kicked', error: message.message });
         // Kein neuer Spielstand folgt: sonst bliebe der Zug gesperrt (WEB-L-3).
         if (message.code === 'illegalMove' || message.code === 'tooLate') this.state.game?.session.releaseWait();
         if (message.code === 'tooLate') {
