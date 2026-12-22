@@ -1,4 +1,4 @@
-import { derivableCounts, deriveItems, learnItemsOf, LEARN_KINDS, needsImage, rowIdOf, Rng, type LearnItem, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
+import { derivableCounts, deriveItems, learnItemsOf, LEARN_KINDS, needsImage, calmOnly, rowIdOf, Rng, type LearnItem, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
 import type { LearnSource } from './LearnPicker';
 
 /*
@@ -183,9 +183,11 @@ export interface LearnTopic extends TopicInfo {
   levels: LearnLevel[];
   /** Einträge je Lernart, direkt. */
   direct: Partial<Record<LearnKind, number>>;
-  /** Einträge je Lernart nach dem Ableiten. */
+  /** Einträge je Lernart nach dem Ableiten, wie Spiele sie bekommen (ohne Stoff nur für ruhige Lernformen). */
   derived: Record<LearnKind, number>;
   notes: number;
+  /** Ernstes Thema (`spielform::ruhig`): nur Karteikasten, kein Spiel. */
+  calm: boolean;
   /** Enthält Stoff aus dem eigenen Karteikasten (zählt für den Lernstand). */
   own: boolean;
 }
@@ -230,8 +232,9 @@ export function learnTopics(sources: readonly LearnSource[], mappings: LearnMapp
       levels: LEARN_LEVELS.filter((l) => levels.has(l)),
       direct,
       // Die Ableitung ist teuer; die Stoffauswahl im Spiel braucht sie nicht.
-      derived: counts ? derivableCounts(all, rng) : (Object.fromEntries(LEARN_KINDS.map((k) => [k, 0])) as Record<LearnKind, number>),
+      derived: counts ? derivableCounts(all.filter((i) => !calmOnly(i)), rng) : (Object.fromEntries(LEARN_KINDS.map((k) => [k, 0])) as Record<LearnKind, number>),
       notes: all.length,
+      calm: all.length > 0 && all.every(calmOnly),
       own: [...parts.keys()].some((s) => s.own),
     });
   }
@@ -268,7 +271,8 @@ export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kin
   const seen = new Map<string, number>();
   const out: LearnItem[] = [];
   for (const { source, items } of topic.parts) {
-    const base = items.map((item) => {
+    // Ernste Themen (`spielform::ruhig`) gehen nie in ein Spiel, nur in den Karteikasten.
+    const base = items.filter((item) => !calmOnly(item)).map((item) => {
       if (item.category || !item.deck) return item;
       const sub = lastSegment(item.deck);
       return sub.toLocaleLowerCase('de').includes(topic.topic.toLocaleLowerCase('de')) ? item : { ...item, category: sub };

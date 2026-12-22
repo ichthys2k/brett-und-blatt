@@ -996,6 +996,12 @@ function hotspotChoices(item: HotspotItem, rng: Rng, wrongCount: number): Choice
  * Zeichnet diese Auswahlfrage ein Bild, das nur die Oberfläche mit Bildern zeigen kann (eine Bildtafel, #2012)? Spiele ohne Bildanzeige filtern
  * solche Fragen heraus (`LearnPicker` ohne `images`). Notenbilder, Hörfragen und Karten (#2006) zählen ebenso.
  */
+/** Schlagwort für ernste Themen (NS-Zeit, Shoah, Nahost): Stoff nur für ruhige Lernformen wie den Karteikasten, nie für Wettspiele. */
+export const CALM_ONLY_TAG = 'spielform::ruhig';
+
+/** Ob ein Eintrag nur in ruhigen Lernformen vorkommen darf (Entscheidung Cornelius 22.12.2026). */
+export const calmOnly = (item: Pick<LearnItem, 'tags'>): boolean => (item.tags ?? []).some((t) => t.toLowerCase() === CALM_ONLY_TAG);
+
 export const needsImage = (item: LearnItem): boolean => item.kind === 'choice' && (zoneBoardOfImage(item.image) !== null || isMusicFigure(item.image) || /^figur:karte\(/.test(item.image ?? ''));
 
 /** Strenge Tipp-Prüfung einer Notiz (Schlagwort `tippen::…`) als Felder der Auswahlfrage, samt Hinweis zur Schreibweise. */
