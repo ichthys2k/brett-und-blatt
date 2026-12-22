@@ -18,6 +18,9 @@ export interface Ellipse {
   rz: number;
 }
 
+export const WETTER = ['klar', 'schnee', 'regen', 'laub', 'funken'] as const;
+export type Wetter = (typeof WETTER)[number];
+
 export interface KulisseDoc {
   v: 1;
   id: string;
@@ -39,6 +42,7 @@ export interface KulisseDoc {
   tiere: { art: string; x: number; z: number; r: number; groesse: number; tempo: number; anzahl: number }[];
   muehle?: { x: number; z: number; hoehe: number };
   rauch: [number, number, number][];
+  wetter?: Wetter;
   /** Grasbüschel im Wind zwischen `frei` und `bis`. */
   gras: { anzahl: number; bis: number; farbe: string };
 }
