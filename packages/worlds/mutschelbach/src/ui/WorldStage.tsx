@@ -105,6 +105,8 @@ export interface MutschelbachWorldViewProps {
   people?: PeopleBandProps;
   /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
   menuExtra?: WorldMenuItem[];
+  /** Öffnet den Stadt-Editor an der Stelle (Stadt-Koordinaten); nur auf dem Desktop gesetzt. */
+  onEditCity?: (x: number, z: number) => void;
   /** Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
   chatSlot?: ReactNode;
   onJoinRoom?: () => void;
@@ -495,7 +497,7 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(stageRef);
@@ -793,7 +795,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     {
       id: 'world',
-      items: [...(menuExtra ?? []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
+      items: [...(menuExtra ?? []), ...(onEditCity ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
     },
   ];
 

@@ -45,13 +45,14 @@ import {
   type WeltBau,
 } from '@brett-und-blatt/weltbau';
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
-import { CommandDeck, MapLayers, Minimap, QuickBar, QuickRing } from '@brett-und-blatt/hud';
-import { initialLayers, symbolIcon, toggleLayer, type DeckCommand, type DeckSpec, type LayerState, type MinimapPoint } from '@brett-und-blatt/hud/light';
+import { HudIconView, MapLayers, Minimap, QuickRing } from '@brett-und-blatt/hud';
+import { initialLayers, symbolIcon, toggleLayer, type LayerState, type MinimapPoint } from '@brett-und-blatt/hud/light';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate, paths } from '../../../lib/router';
 import { ladeBau, ladeVorlagen, speichereBau, speichereVorlagen } from '../../../lib/weltbauStore';
 import { ConsoleFrame } from '../../ConsoleFrame';
+import { IconKnopf, PaletteKachel, Schwebe, SCHWEBE, TeilBild } from './Bausteine';
 import { Szene, useZellen } from './Szene';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
@@ -92,7 +93,6 @@ const TASTEN: ReadonlyArray<[string, string]> = [
   ['Strg+D', 'Auswahl kopieren'],
   ['Strg+Z / Strg+Y', 'Rückgängig / Wiederholen'],
   ['F', 'Schnellring an der Maus'],
-  ['Umschalt + 1 bis 6', 'Schnellleiste'],
   ['Esc', 'Zurück zum Auswählen'],
 ];
 
@@ -105,33 +105,6 @@ const EBENEN = [
   { id: 'teile', label: 'Teile der Stadt', color: '#c98644', icon: symbolIcon('haus') },
   { id: 'auswahl', label: 'Auswahl', color: '#d2562f', icon: symbolIcon('stern') },
 ] as const;
-/** Angeheftete Werkzeuge der Schnellleiste (Umschalt + 1 bis 6). */
-const ANGEHEFTET: readonly Werkzeug[] = ['wahlen', 'setzen', 'haus', 'strasse', 'flaeche', 'pipette'];
-
-function werkstattDeck(werkzeug: Werkzeug, kannZurueck: boolean, kannVor: boolean): DeckSpec {
-  const tool = (w: (typeof WERKZEUGE)[number]): DeckCommand => ({ id: w.id, label: w.name, icon: symbolIcon(WERKZEUG_SYMBOL[w.id]), hint: w.hilfe, pressed: werkzeug === w.id });
-  const byId = (id: Werkzeug) => tool(WERKZEUGE.find((w) => w.id === id)!);
-  return {
-    modes: [
-      {
-        id: 'werkstatt',
-        label: 'Werkstatt',
-        icon: symbolIcon('bauen'),
-        grid: [
-          byId('wahlen'),
-          byId('setzen'),
-          byId('haus'),
-          byId('strasse'),
-          byId('flaeche'),
-          byId('hex'),
-          byId('vorlage'),
-          { id: 'zurueck', label: 'Rückgängig', icon: symbolIcon('zurueck'), hint: 'Strg+Z', disabled: !kannZurueck, reason: 'Es gibt nichts zurückzunehmen' },
-          { id: 'vor', label: 'Wiederholen', icon: symbolIcon('vor'), hint: 'Strg+Y', disabled: !kannVor, reason: 'Es gibt nichts zu wiederholen' },
-        ],
-      },
-    ],
-  };
-}
 
 function istDesktop(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(pointer: fine) and (min-width: 1024px)').matches;
@@ -148,7 +121,7 @@ const knopf = (aktiv = false): React.CSSProperties => ({
 });
 const feld: React.CSSProperties = { padding: '4px 6px', borderRadius: 6, border: '1px solid rgba(128,128,128,.45)', background: 'transparent', color: 'inherit', font: '13px system-ui' };
 
-export function ConsoleWeltbau({ geteilt }: { geteilt?: string } = {}) {
+export function ConsoleWeltbau({ geteilt, start }: { geteilt?: string; start?: { x: number; z: number } } = {}) {
   useWorldIntentGuard();
   const [desktop, setDesktop] = useState(istDesktop);
   useEffect(() => {
@@ -167,10 +140,10 @@ export function ConsoleWeltbau({ geteilt }: { geteilt?: string } = {}) {
       </ConsoleFrame>
     );
   }
-  return <Editor geteilt={geteilt} />;
+  return <Editor geteilt={geteilt} {...(start ? { start } : {})} />;
 }
 
-function Editor({ geteilt }: { geteilt?: string }) {
+function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: number } }) {
   const welt = useMemo(() => buildWelt(WELT_SEED), []);
   const [verlauf, setVerlauf] = useState(() => neuerVerlauf(ladeBau()));
   const doc = verlauf.jetzt;
@@ -191,6 +164,9 @@ function Editor({ geteilt }: { geteilt?: string }) {
   const [auswahl, setAuswahl] = useState<string[]>([]);
   const [werkzeug, setWerkzeug] = useState<Werkzeug>('wahlen');
   const [tab, setTab] = useState<'teile' | 'haus' | 'gelaende' | 'vorlagen'>('teile');
+  const [schublade, setSchublade] = useState<'teile' | 'haus' | 'gelaende' | 'vorlagen' | null>('teile');
+  const [menue, setMenue] = useState(false);
+  const [karteOffen, setKarteOffen] = useState(true);
   const [paletteWahl, setPaletteWahl] = useState<PaletteEintrag | null>(null);
   const [fest, setFest] = useState(true);
   const [rotY, setRotY] = useState<KenneyRotY>(0);
@@ -215,7 +191,7 @@ function Editor({ geteilt }: { geteilt?: string }) {
   }, []);
   const [gespeichert, setGespeichert] = useState<'ja' | 'nein' | 'zugross'>('ja');
   const [meldung, setMeldung] = useState<string | null>(null);
-  const [kameraZiel, setKameraZiel] = useState<{ x: number; z: number; dist: number; nonce: number } | null>(null);
+  const [kameraZiel, setKameraZiel] = useState<{ x: number; z: number; dist: number; nonce: number } | null>(start ? { x: start.x, z: start.z, dist: 40, nonce: 1 } : null);
   const koordRef = useRef<HTMLSpanElement>(null);
   const dateiRef = useRef<HTMLInputElement>(null);
 
@@ -373,9 +349,6 @@ function Editor({ geteilt }: { geteilt?: string }) {
         e.preventDefault();
       } else if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
-      } else if (e.shiftKey && /^Digit[1-6]$/.test(e.code)) {
-        const w = ANGEHEFTET[Number(e.code.slice(5)) - 1];
-        if (w) setWerkzeug(w);
       } else if (k === 'f') {
         setRingMitte({ ...zeigerRef.current });
       } else if (k === 'delete' || k === 'backspace') {
@@ -524,83 +497,172 @@ function Editor({ geteilt }: { geteilt?: string }) {
   const hatDach = sel.some((t) => t.solid);
   const neuTeile = doc.neu.length;
 
-  const abschnitt: React.CSSProperties = { borderTop: '1px solid rgba(128,128,128,.3)', paddingTop: 8, marginTop: 8 };
+  
+  const schubladeAuf = (t: typeof tab) => {
+    setTab(t);
+    setSchublade((alt) => (alt === t ? null : t));
+  };
+  const wechsleWerkzeug = (w: Werkzeug) => {
+    setWerkzeug(w);
+    const ziel = ({ setzen: 'teile', haus: 'haus', hex: 'gelaende', strasse: 'gelaende', strasseWeg: 'gelaende', flaeche: 'gelaende', vorlage: 'vorlagen' } as Partial<Record<Werkzeug, typeof tab>>)[w];
+    if (ziel) {
+      setTab(ziel);
+      setSchublade(ziel);
+    }
+  };
+  const vollbildUmschalten = () => {
+    const d = document;
+    if (d.fullscreenElement) void d.exitFullscreen?.();
+    else void d.documentElement.requestFullscreen?.().catch(() => undefined);
+  };
+  const [vollbild, setVollbild] = useState(false);
+  useEffect(() => {
+    const f = () => setVollbild(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', f);
+    return () => document.removeEventListener('fullscreenchange', f);
+  }, []);
+  const setzend = werkzeug === 'setzen' || werkzeug === 'haus' || werkzeug === 'vorlage';
+  const zeigeAktionen = (werkzeug === 'wahlen' && sel.length > 0) || setzend;
+  const kopfBild = werkzeug === 'wahlen' ? einzel : werkzeug === 'setzen' ? paletteWahl : null;
+  const textStatus = meldung ?? hinweis?.text ?? null;
+  const menuePunkt = (symbol: string, text: string, onClick: () => void, extra?: { disabled?: boolean; title?: string }) => (
+    <button
+      type="button"
+      onClick={() => {
+        setMenue(false);
+        onClick();
+      }}
+      disabled={extra?.disabled}
+      title={extra?.title}
+      style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', padding: '7px 8px', border: 0, background: 'transparent', color: 'inherit', font: '500 14px system-ui', textAlign: 'left', borderRadius: 8, cursor: extra?.disabled ? 'default' : 'pointer', opacity: extra?.disabled ? 0.45 : 1 }}
+    >
+      <span style={{ display: 'grid', width: 22, height: 22 }}>
+        <HudIconView icon={symbolIcon(symbol)} />
+      </span>
+      {text}
+    </button>
+  );
+  const trenner = <span aria-hidden="true" style={{ width: 1, alignSelf: 'stretch', background: 'rgba(60,40,20,.2)', margin: '0 2px' }} />;
 
   return (
-    <ConsoleFrame tab={null}>
-      <div style={{ display: 'grid', gridTemplateColumns: '270px 1fr 250px', gridTemplateRows: 'auto 1fr auto auto', gap: 8, height: 'calc(100dvh - 150px)', minHeight: 480, font: '13px/1.4 system-ui' }} data-testid="weltbau">
-        <div style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <button type="button" style={knopf()} onClick={() => setKameraZiel({ x: 0, z: 20, dist: 110, nonce: Date.now() })}>
-            Stadtmitte
-          </button>
-          <span style={{ flex: 1 }} />
-          <button type="button" style={knopf()} onClick={() => navigate(paths.mutschelbachKenney)} title="Mit deinen Änderungen durch die Stadt laufen">
-            Ausprobieren
-          </button>
-          <button type="button" style={knopf()} onClick={exportieren}>
-            Exportieren
-          </button>
-          <button type="button" style={knopf()} onClick={() => void teilen()} disabled={teilt} title="Den Bau verschlüsselt ablegen und einen Link zum Weitergeben erzeugen">
-            {teilLink ? 'Teilen aktualisieren' : 'Teilen'}
-          </button>
-          {teilLink && (
-            <button type="button" style={knopf()} onClick={() => void teilenBeenden()}>
-              Teilen beenden
+    <div data-testid="weltbau" style={{ position: 'fixed', inset: 0, zIndex: 40, background: '#bfe3f2', font: '13px/1.4 system-ui', color: '#2a2118', userSelect: 'none' }}>
+      <div style={{ position: 'absolute', inset: 0 }} tabIndex={-1}>
+        <Canvas camera={{ fov: 50, near: 0.5, far: 5000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
+          <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} />
+        </Canvas>
+      </div>
+
+      {/* Oben links: Menü, Stadtmitte, Speicherzustand */}
+      <div style={{ position: 'absolute', left: 10, top: 10, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <IconKnopf symbol="menue" label="Menü" aktiv={menue} onClick={() => setMenue((m) => !m)} />
+        <IconKnopf symbol="stadt" label="Zur Stadtmitte" onClick={() => setKameraZiel({ x: 0, z: 20, dist: 110, nonce: Date.now() })} />
+        <span
+          aria-label={gespeichert === 'ja' ? 'Gespeichert' : gespeichert === 'nein' ? 'Speichert' : 'Zu groß zum Speichern'}
+          title={gespeichert === 'ja' ? 'Auf diesem Gerät gespeichert' : gespeichert === 'nein' ? 'Speichert …' : 'Zu groß zum Speichern! Exportiere die Datei oder räume auf.'}
+          style={{ width: 12, height: 12, borderRadius: 6, background: gespeichert === 'ja' ? '#3fbf6a' : gespeichert === 'nein' ? '#e8a13a' : '#e0443b', boxShadow: '0 0 0 2px rgba(255,255,255,.8)' }}
+        />
+      </div>
+      {menue && (
+        <Schwebe data-testid="weltbau-menue" style={{ position: 'absolute', zIndex: 5, left: 10, top: 62, width: 290, padding: 8, maxHeight: 'calc(100% - 200px)', overflowY: 'auto' }}>
+          {menuePunkt('stadt', 'Zurück in die Lobby', () => navigate(paths.world('mutschelbach')))}
+          {menuePunkt('ausprobieren', 'Ausprobieren (durch die Stadt gehen)', () => navigate(paths.mutschelbachKenney))}
+          {menuePunkt('teilen', teilLink ? 'Teilen aktualisieren' : 'Per Link teilen', () => void teilen(), { disabled: teilt })}
+          {teilLink && menuePunkt('kreuz', 'Teilen beenden', () => void teilenBeenden())}
+          {menuePunkt('speichern', 'Als Datei exportieren', exportieren)}
+          {menuePunkt('laden', 'Aus Datei laden', () => dateiRef.current?.click())}
+          <input ref={dateiRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importieren(e.target.files?.[0]).then(() => (e.target.value = ''))} />
+          <div style={{ borderTop: '1px solid rgba(60,40,20,.2)', margin: '6px 0' }} />
+          {menuePunkt('ruf', 'Für alle veröffentlichen', () => void veroeffentlichen(), { title: 'Nur für den Betreiber' })}
+          {menuePunkt('laden', 'Stand aller laden', () => void standardLaden())}
+          {menuePunkt('zurueck', 'Veröffentlichung zurückziehen', () => void zurueckziehen(), { title: 'Nur für den Betreiber' })}
+          <div style={{ borderTop: '1px solid rgba(60,40,20,.2)', margin: '6px 0' }} />
+          {menuePunkt('loeschen', 'Alle Änderungen verwerfen', () => void alleZurueck(), { disabled: istLeer(doc) })}
+          <div style={{ borderTop: '1px solid rgba(60,40,20,.2)', margin: '6px 0' }} />
+          <div style={{ padding: '2px 8px', fontSize: 12, lineHeight: 1.5 }}>
+            Neue Teile: {neuTeile} von {LIMITS.neu}
+            {neuTeile > LIMITS.neu * 0.8 && <span style={{ color: '#c47a14' }}> (fast voll)</span>}
+            <br />
+            Entfernt {doc.weg.length} · verschoben {doc.bewegt.length} · insgesamt {angew.teile.length}
+            {angew.verwaist.length > 0 && <div style={{ color: '#c47a14' }}>{angew.verwaist.length} Änderungen passen nicht mehr zur Stadt.</div>}
+          </div>
+          <details style={{ padding: '4px 8px' }}>
+            <summary style={{ cursor: 'pointer' }}>Tasten</summary>
+            <table style={{ fontSize: 12, marginTop: 4 }}>
+              <tbody>
+                {TASTEN.map(([k, v]) => (
+                  <tr key={k}>
+                    <td style={{ paddingRight: 8, whiteSpace: 'nowrap' }}>
+                      <kbd>{k}</kbd>
+                    </td>
+                    <td>{v}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </Schwebe>
+      )}
+
+      {/* Oben rechts: Rückgängig, Wiederholen, Karte, Vollbild, Hilfe */}
+      <div style={{ position: 'absolute', right: 10, top: 10, display: 'flex', gap: 6 }}>
+        <IconKnopf symbol="zurueck" label="Rückgängig" taste="Strg+Z" disabled={verlauf.zurueck.length === 0} onClick={() => setVerlauf(rueckgaengig)} />
+        <IconKnopf symbol="vor" label="Wiederholen" taste="Strg+Y" disabled={verlauf.vor.length === 0} onClick={() => setVerlauf(wiederholen)} />
+        <IconKnopf symbol="karte" label="Karte ein oder aus" aktiv={karteOffen} onClick={() => setKarteOffen((k) => !k)} />
+        <IconKnopf symbol="vollbild" label={vollbild ? 'Vollbild verlassen' : 'Vollbild'} aktiv={vollbild} onClick={vollbildUmschalten} />
+      </div>
+
+      {/* Meldungen als schwebender Hinweis oben in der Mitte */}
+      {textStatus && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="weltbau-status"
+          style={{ ...SCHWEBE, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', maxWidth: '46%', padding: '6px 12px', display: 'flex', gap: 8, alignItems: 'center', color: meldung ? '#2a2118' : hinweis?.weich ? '#a8650b' : '#c0332a', userSelect: 'text' }}
+        >
+          <span>{textStatus}</span>
+          {meldung && (
+            <button type="button" onClick={() => setMeldung(null)} aria-label="Meldung schließen" style={{ border: 0, background: 'transparent', cursor: 'pointer', font: '700 14px system-ui' }}>
+              ✕
             </button>
           )}
-          <button type="button" style={knopf()} onClick={() => void veroeffentlichen()} title="Nur für den Betreiber: diesen Bau zur Stadt für alle machen">
-            Für alle veröffentlichen
-          </button>
-          <button type="button" style={knopf()} onClick={() => void standardLaden()} title="Die Stadt holen, wie alle sie gerade sehen">
-            Stand aller laden
-          </button>
-          <button type="button" style={knopf()} onClick={() => void zurueckziehen()} title="Nur für den Betreiber">
-            Veröffentlichung zurückziehen
-          </button>
-          <button type="button" style={knopf()} onClick={() => dateiRef.current?.click()}>
-            Laden
-          </button>
-          <input ref={dateiRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importieren(e.target.files?.[0]).then(() => (e.target.value = ''))} />
-          <button type="button" style={knopf()} onClick={() => void alleZurueck()} disabled={istLeer(doc)}>
-            Alles verwerfen
-          </button>
         </div>
+      )}
 
-        <div style={{ overflowY: 'auto', paddingRight: 4 }} data-testid="weltbau-links">
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-            {(
-              [
-                ['teile', 'Teile'],
-                ['haus', 'Haus'],
-                ['gelaende', 'Gelände'],
-                ['vorlagen', 'Vorlagen'],
-              ] as const
-            ).map(([id, name]) => (
-              <button key={id} type="button" style={knopf(tab === id)} onClick={() => setTab(id)}>
-                {name}
-              </button>
-            ))}
-          </div>
-          {tab === 'teile' && (
-            <div style={{ marginTop: 8 }}>
-              <input style={{ ...feld, width: '100%', boxSizing: 'border-box' }} placeholder="Teil suchen (z. B. Laterne, Dach, Tür)" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Teil suchen" />
+      {/* Links: Schubladen-Leiste und aufgeklappte Schublade */}
+      <div style={{ position: 'absolute', left: 10, top: 74, display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="weltbau-links">
+        <IconKnopf symbol="teile" label="Teile" aktiv={schublade === 'teile'} onClick={() => schubladeAuf('teile')} />
+        <IconKnopf symbol="haus" label="Haus-Baukasten" aktiv={schublade === 'haus'} onClick={() => schubladeAuf('haus')} />
+        <IconKnopf symbol="gelaende" label="Gelände und Straßen" aktiv={schublade === 'gelaende'} onClick={() => schubladeAuf('gelaende')} />
+        <IconKnopf symbol="vorlage" label="Vorlagen" aktiv={schublade === 'vorlagen'} onClick={() => schubladeAuf('vorlagen')} />
+      </div>
+      {schublade && (
+        <Schwebe data-testid="weltbau-schublade" style={{ position: 'absolute', left: 64, top: 74, bottom: 118, width: 352, padding: 8, overflowY: 'auto' }}>
+          {schublade === 'teile' && (
+            <div>
+              <input style={{ ...feld, width: '100%', boxSizing: 'border-box', userSelect: 'text' }} placeholder="Suchen (z. B. Laterne, Dach, Tür)" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Teil suchen" />
+              {paletteWahl && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0 2px' }}>
+                  <TeilBild kit={paletteWahl.kit} model={paletteWahl.model} size={44} />
+                  <span style={{ fontWeight: 600 }}>{paletteWahl.name}</span>
+                </div>
+              )}
               {suche.trim() ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 6 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 76px)', gap: 4, marginTop: 6 }}>
                   {treffer.length === 0 && <em>Nichts gefunden.</em>}
                   {treffer.map((e) => (
-                    <PaletteKnopf key={`${e.kit}/${e.model}`} e={e} aktiv={paletteWahl?.model === e.model && paletteWahl.kit === e.kit} onWahl={wahl} />
+                    <PaletteKachel key={`${e.kit}/${e.model}`} e={e} aktiv={paletteWahl?.model === e.model && paletteWahl.kit === e.kit} onWahl={wahl} />
                   ))}
                 </div>
               ) : (
                 kategorien.map((k) => (
                   <div key={k.id} style={{ marginTop: 6 }}>
-                    <button type="button" style={{ ...knopf(), width: '100%', textAlign: 'left' }} onClick={() => setOffen((o) => (o.has(k.id) ? new Set([...o].filter((x) => x !== k.id)) : new Set([...o, k.id])))} aria-expanded={offen.has(k.id)}>
+                    <button type="button" style={{ ...knopf(), width: '100%', textAlign: 'left', color: '#2a2118' }} onClick={() => setOffen((o) => (o.has(k.id) ? new Set([...o].filter((x) => x !== k.id)) : new Set([...o, k.id])))}>
                       {offen.has(k.id) ? '▾' : '▸'} {k.name} ({k.eintraege.length})
                     </button>
                     {offen.has(k.id) && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 3, maxHeight: 360, overflowY: 'auto' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 76px)', gap: 4, marginTop: 4 }}>
                         {k.eintraege.map((e) => (
-                          <PaletteKnopf key={`${e.kit}/${e.model}`} e={e} aktiv={paletteWahl?.model === e.model && paletteWahl.kit === e.kit} onWahl={wahl} />
+                          <PaletteKachel key={`${e.kit}/${e.model}`} e={e} aktiv={paletteWahl?.model === e.model && paletteWahl.kit === e.kit} onWahl={wahl} />
                         ))}
                       </div>
                     )}
@@ -609,8 +671,8 @@ function Editor({ geteilt }: { geteilt?: string }) {
               )}
             </div>
           )}
-          {tab === 'haus' && (
-            <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 6, alignItems: 'center' }}>
+          {schublade === 'haus' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 6, alignItems: 'center' }}>
               <label htmlFor="hb">Breite (Zellen)</label>
               <input id="hb" type="number" min={2} max={10} style={feld} value={haus.breite} onChange={(e) => setHaus((h) => ({ ...h, breite: Math.max(2, Math.min(10, Number(e.target.value) || 2)) }))} />
               <label htmlFor="ht">Tiefe (Zellen)</label>
@@ -640,56 +702,51 @@ function Editor({ geteilt }: { geteilt?: string }) {
               </select>
               <label htmlFor="hk">Kamin</label>
               <input id="hk" type="checkbox" checked={haus.kamin} onChange={(e) => setHaus((h) => ({ ...h, kamin: e.target.checked }))} />
-              <button type="button" style={{ ...knopf(werkzeug === 'haus'), gridColumn: '1 / -1' }} onClick={() => setWerkzeug('haus')}>
-                Haus bauen (3)
-              </button>
-              <p style={{ gridColumn: '1 / -1', margin: 0, opacity: 0.8 }}>Ein Klick setzt das ganze Haus als Gruppe. Fenster, Dach oder Tür lassen sich danach einzeln tauschen oder löschen (mit Alt klicken wählt ein einzelnes Teil).</p>
+              <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center' }}>
+                <IconKnopf symbol="haus" label="Haus bauen" taste="3" aktiv={werkzeug === 'haus'} onClick={() => wechsleWerkzeug('haus')} />
+                <span style={{ opacity: 0.8 }}>Ein Klick setzt das ganze Haus als Gruppe. Einzelne Teile: mit Alt anklicken.</span>
+              </div>
             </div>
           )}
-          {tab === 'gelaende' && (
-            <div style={{ marginTop: 8 }}>
+          {schublade === 'gelaende' && (
+            <div>
               <div style={{ display: 'flex', gap: 6 }}>
-                <button type="button" style={knopf(werkzeug === 'strasse')} onClick={() => setWerkzeug('strasse')}>
-                  Straße malen (4)
-                </button>
-                <button type="button" style={knopf(werkzeug === 'strasseWeg')} onClick={() => setWerkzeug('strasseWeg')}>
-                  Straße weg (5)
-                </button>
+                <IconKnopf symbol="strasse" label="Straße malen" taste="4" aktiv={werkzeug === 'strasse'} onClick={() => setWerkzeug('strasse')} />
+                <IconKnopf symbol="loeschen" label="Straße weg" taste="5" aktiv={werkzeug === 'strasseWeg'} onClick={() => setWerkzeug('strasseWeg')} />
+                <IconKnopf symbol="flaeche" label="Fläche pflastern" taste="8" aktiv={werkzeug === 'flaeche'} onClick={() => setWerkzeug('flaeche')} />
+                <IconKnopf symbol="gelaende" label="Hexkachel tauschen" taste="6" aktiv={werkzeug === 'hex'} onClick={() => setWerkzeug('hex')} />
               </div>
-              <p style={{ opacity: 0.8 }}>Mit gedrückter Maustaste über die Zellen ziehen. Pflaster entsteht nur auf freien Zellen.</p>
-              <div style={abschnitt}>
-                <strong>Hexkacheln im Umland (6)</strong>
-                <p style={{ margin: '4px 0', opacity: 0.8 }}>Art wählen, dann im Umland eine Kachel anklicken. Bäume darauf bleiben stehen (zum Löschen auswählen).</p>
-                {HEX_ARTEN.map((a) => (
-                  <label key={a.id} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '2px 0' }}>
-                    <input
-                      type="radio"
-                      name="hexart"
-                      checked={hexArt === a.id}
-                      onChange={() => {
-                        setHexArt(a.id);
-                        setWerkzeug('hex');
-                      }}
-                    />
-                    {a.name}
-                    {!a.flach && <span style={{ opacity: 0.6 }}> (nicht begehbar)</span>}
-                  </label>
-                ))}
-              </div>
+              <p style={{ opacity: 0.8, margin: '8px 0 4px' }}>Hexkacheln im Umland: Art wählen, dann eine Kachel anklicken.</p>
+              {HEX_ARTEN.map((a) => (
+                <label key={a.id} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '2px 0' }}>
+                  <input
+                    type="radio"
+                    name="hexart"
+                    checked={hexArt === a.id}
+                    onChange={() => {
+                      setHexArt(a.id);
+                      setWerkzeug('hex');
+                    }}
+                  />
+                  {a.name}
+                  {!a.flach && <span style={{ opacity: 0.6 }}> (nicht begehbar)</span>}
+                </label>
+              ))}
+              <div data-testid="weltbau-gelaende-slot" />
             </div>
           )}
-          {tab === 'vorlagen' && (
-            <div style={{ marginTop: 8 }}>
-              <p style={{ margin: '0 0 6px', opacity: 0.8 }}>Wähle Teile aus und speichere sie als Vorlage, dann lässt sie sich beliebig oft stempeln (7).</p>
-              <button type="button" style={knopf()} disabled={sel.length === 0} onClick={alsVorlage}>
-                Auswahl als Vorlage speichern
-              </button>
+          {schublade === 'vorlagen' && (
+            <div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <IconKnopf symbol="kopieren" label="Auswahl als Vorlage speichern" disabled={sel.length === 0} onClick={alsVorlage} />
+                <span style={{ opacity: 0.8 }}>{sel.length === 0 ? 'Wähle Teile aus, dann speichere sie als Vorlage.' : `${sel.length} Teile als Vorlage speichern`}</span>
+              </div>
               {vorlagen.length === 0 && <p style={{ opacity: 0.8 }}>Noch keine Vorlagen auf diesem Gerät.</p>}
               {vorlagen.map((v) => (
                 <div key={v.id} style={{ display: 'flex', gap: 4, marginTop: 6, alignItems: 'center' }}>
                   <button
                     type="button"
-                    style={{ ...knopf(vorlageId === v.id && werkzeug === 'vorlage'), flex: 1, textAlign: 'left' }}
+                    style={{ ...knopf(vorlageId === v.id && werkzeug === 'vorlage'), flex: 1, textAlign: 'left', color: vorlageId === v.id && werkzeug === 'vorlage' ? '#fff' : '#2a2118' }}
                     onClick={() => {
                       setVorlageId(v.id);
                       setViertel(0);
@@ -698,211 +755,106 @@ function Editor({ geteilt }: { geteilt?: string }) {
                   >
                     {v.name} ({v.teile.length})
                   </button>
-                  <button type="button" style={knopf()} aria-label={`${v.name} umbenennen`} onClick={() => {
-                    void askText({ title: 'Name der Vorlage', action: 'Umbenennen' }, v.name).then((n) => {
-                      if (n && n.trim()) setVorlagen((l) => l.map((x) => (x.id === v.id ? { ...x, name: n.trim().slice(0, 40) } : x)));
-                    });
-                  }}>
+                  <button
+                    type="button"
+                    style={{ ...knopf(), color: '#2a2118' }}
+                    aria-label={`${v.name} umbenennen`}
+                    onClick={() => {
+                      void askText({ title: 'Name der Vorlage', action: 'Umbenennen' }, v.name).then((n) => {
+                        if (n && n.trim()) setVorlagen((l) => l.map((x) => (x.id === v.id ? { ...x, name: n.trim().slice(0, 40) } : x)));
+                      });
+                    }}
+                  >
                     ✎
                   </button>
-                  <button type="button" style={knopf()} aria-label={`${v.name} löschen`} onClick={() => setVorlagen((l) => l.filter((x) => x.id !== v.id))}>
+                  <button type="button" style={{ ...knopf(), color: '#2a2118' }} aria-label={`${v.name} löschen`} onClick={() => setVorlagen((l) => l.filter((x) => x.id !== v.id))}>
                     ✕
                   </button>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Schwebe>
+      )}
 
-        <div style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', minHeight: 0 }} tabIndex={-1}>
-          <Canvas camera={{ fov: 50, near: 0.5, far: 5000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-            <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} />
-          </Canvas>
-          <div style={{ position: 'absolute', left: 10, top: 10, padding: '4px 8px', background: 'rgba(0,0,0,.55)', color: '#fff', borderRadius: 8, pointerEvents: 'none' }}>
-            {WERKZEUGE.find((w) => w.id === werkzeug)?.hilfe}
+      {/* Unten links: Karte */}
+      {karteOffen && (
+        <Schwebe style={{ position: 'absolute', left: 10, bottom: 10, padding: 6, display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+          <div data-testid="weltbau-karte" style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+            <Minimap points={punkte} bounds={karte} size={104} names={{ item: 'Teile', selected: 'Auswahl' }} />
+            <MapLayers defs={EBENEN} state={ebenen} onToggle={(id) => setEbenen((s) => toggleLayer(s, id))} />
           </div>
-          <div style={{ position: 'absolute', right: 10, bottom: 10, padding: '4px 8px', background: 'rgba(0,0,0,.55)', color: '#fff', borderRadius: 8, pointerEvents: 'none' }}>
-            <span ref={koordRef}>x – · z –</span>
-          </div>
-        </div>
-
-        <div style={{ overflowY: 'auto' }} data-testid="weltbau-rechts">
-          <strong>Auswahl</strong>
-          {sel.length === 0 ? (
-            <p style={{ margin: '4px 0', opacity: 0.8 }}>Nichts ausgewählt. Teil anklicken (Umschalt: mehrere, Alt: nur dieses Teil aus einem Haus oder einer Gruppe).</p>
-          ) : (
-            <p style={{ margin: '4px 0' }}>
-              {einzel ? `${einzel.model} (${einzel.kit})` : `${sel.length} Teile`}
-              {einzel && (
-                <>
-                  <br />
-                  x {einzel.pos[0].toFixed(1)} · y {einzel.pos[1].toFixed(1)} · z {einzel.pos[2].toFixed(1)} · {einzel.rotY ?? 0}°
-                  <br />
-                  {einzel.neuImDokument ? 'von dir gesetzt' : 'aus der erzeugten Stadt'}
-                </>
-              )}
-            </p>
-          )}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            <button type="button" style={knopf()} disabled={sel.length === 0} onClick={drehenAktion} title="R">
-              Drehen
-            </button>
-            <button type="button" style={knopf()} disabled={sel.length === 0} onClick={kopieren} title="Strg+D">
-              Kopieren
-            </button>
-            <button type="button" style={knopf()} disabled={sel.length === 0} onClick={loeschen} title="Entf">
-              Löschen
-            </button>
-            <button type="button" style={knopf()} disabled={sel.length === 0} onClick={() => hoeherTiefer(1)} title="Bild ↑">
-              Höher
-            </button>
-            <button type="button" style={knopf()} disabled={sel.length === 0} onClick={() => hoeherTiefer(-1)} title="Bild ↓">
-              Tiefer
-            </button>
-            <button type="button" style={knopf()} disabled={sel.length === 0} onClick={() => groesserKleiner(1.1)} title="+">
-              Größer
-            </button>
-            <button type="button" style={knopf()} disabled={sel.length === 0} onClick={() => groesserKleiner(1 / 1.1)} title="−">
-              Kleiner
-            </button>
-            <button
-              type="button"
-              style={knopf()}
-              disabled={!hatDach}
-              onClick={() => {
-                const specs = dachFuer(sel);
-                if (specs.length === 0) return;
-                const r = setzen(neuste.current.doc, specs, 'Dach');
-                setVerlauf((v) => festhalten(v, r.doc));
-              }}
-              title="Satteldach über die gewählten festen Teile"
-            >
-              Dach darüber
-            </button>
-            <button type="button" style={knopf()} disabled={sel.length < 2} onClick={() => wende((d) => gruppieren(d, sel, 'Gruppe'))}>
-              Gruppieren
-            </button>
-            <button
-              type="button"
-              style={knopf()}
-              disabled={!sel.some((t) => t.gruppe)}
-              onClick={() => {
-                const gs = new Set(sel.map((t) => t.gruppe).filter((g): g is string => !!g));
-                wende((d) => [...gs].reduce((acc, g) => aufloesen(acc, g), d));
-              }}
-            >
-              Gruppe lösen
-            </button>
-            <button
-              type="button"
-              style={knopf()}
-              disabled={sel.length === 0 || !paletteWahl}
-              onClick={() => paletteWahl && wende((d) => ersetzenModell(d, sel, paletteWahl.kit, paletteWahl.model))}
-              title={paletteWahl ? `Durch „${paletteWahl.name}“ ersetzen` : 'Erst ein Teil in der Palette wählen'}
-            >
-              Ersetzen
-            </button>
-            <button type="button" style={knopf()} disabled={!orig} onClick={() => wende((d) => zuruecksetzen(d, sel.filter((t) => !t.neuImDokument).map((t) => t.id)))} title="Erzeugte Teile wieder so, wie die Stadt sie baut">
-              Original
-            </button>
-          </div>
-
-          <div style={abschnitt}>
-            <strong>Beim Setzen</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 6, alignItems: 'center', marginTop: 4 }}>
-              <label htmlFor="raster">Raster</label>
-              <select id="raster" style={feld} value={raster} onChange={(e) => setRaster(e.target.value as RasterModus)}>
-                {Object.entries(RASTER_MODI).map(([id, m]) => (
-                  <option key={id} value={id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="fest">Fest</label>
-              <input id="fest" type="checkbox" checked={fest} onChange={(e) => setFest(e.target.checked)} />
-              <span>Höhe</span>
-              <span>
-                {hoehe.toFixed(1)} m ·{' '}
-                <button type="button" style={knopf()} onClick={() => setHoehe(0)}>
-                  0
-                </button>
-              </span>
-              <span>Größe</span>
-              <span>× {skalaFaktor}</span>
-              <span>Drehung</span>
-              <span>{werkzeug === 'vorlage' ? viertel * 90 : rotY}°</span>
-            </div>
-            {paletteWahl && <p style={{ margin: '4px 0', opacity: 0.8 }}>Gewählt: {paletteWahl.name}</p>}
-          </div>
-
-          <div style={abschnitt}>
-            <strong>Stand</strong>
-            <p style={{ margin: '4px 0' }}>
-              Neue Teile: {neuTeile} von {LIMITS.neu}
-              {neuTeile > LIMITS.neu * 0.8 && <span style={{ color: '#e8a13a' }}> (fast voll)</span>}
-              <br />
-              Entfernt: {doc.weg.length} · Verschoben: {doc.bewegt.length}
-              <br />
-              Teile insgesamt: {angew.teile.length}
-              <br />
-              {gespeichert === 'ja' ? 'Auf diesem Gerät gespeichert.' : gespeichert === 'nein' ? 'Speichert …' : 'Zu groß zum Speichern! Exportiere die Datei oder räume auf.'}
-            </p>
-            {angew.verwaist.length > 0 && <p style={{ color: '#e8a13a' }}>{angew.verwaist.length} Änderungen passen nicht mehr zur Stadt und werden ignoriert.</p>}
-          </div>
-          <details style={abschnitt}>
-            <summary style={{ cursor: 'pointer' }}>Tasten</summary>
-            <table style={{ fontSize: 12, marginTop: 4 }}>
-              <tbody>
-                {TASTEN.map(([k, v]) => (
-                  <tr key={k}>
-                    <td style={{ paddingRight: 8, whiteSpace: 'nowrap' }}>
-                      <kbd>{k}</kbd>
-                    </td>
-                    <td>{v}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-        </div>
-
-        <div style={{ gridColumn: '1 / -1' }} data-testid="weltbau-fussleiste">
-          <QuickBar
-            commands={werkstattDeck(werkzeug, false, false).modes[0]!.grid.filter((x): x is DeckCommand => !!x).concat([{ id: 'pipette', label: 'Pipette', icon: symbolIcon('pipette'), hint: 'Teil aufnehmen' }])}
-            pinned={ANGEHEFTET}
-            onCommand={(cmd) => setWerkzeug(cmd.id as Werkzeug)}
-          />
-          <CommandDeck
-            map={
-              <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }} data-testid="weltbau-karte">
-                <Minimap points={punkte} bounds={karte} size={120} names={{ item: 'Teile', selected: 'Auswahl' }} />
-                <MapLayers defs={EBENEN} state={ebenen} onToggle={(id) => setEbenen((s) => toggleLayer(s, id))} />
-              </div>
-            }
-            spec={werkstattDeck(werkzeug, verlauf.zurueck.length > 0, verlauf.vor.length > 0)}
-            mode="werkstatt"
-            onCommand={(_, c) => {
-              if (c.id === 'zurueck') setVerlauf(rueckgaengig);
-              else if (c.id === 'vor') setVerlauf(wiederholen);
-              else setWerkzeug(c.id as Werkzeug);
-            }}
-            selection={
-        <div style={{ minHeight: 20, color: hinweis ? (hinweis.weich ? '#e8a13a' : '#e0443b') : 'inherit' }} role="status" aria-live="polite" data-testid="weltbau-status">
-          {meldung ? (
-            <>
-              {meldung}{' '}
-              <button type="button" style={knopf()} onClick={() => setMeldung(null)}>
-                OK
-              </button>
-            </>
-          ) : (
-            (hinweis?.text ?? 'Bereit. Palette links, Werkzeuge oben, Kamera mit der rechten Maustaste.')
-          )}
-        </div>
-            }
-          />
-        </div>
+        </Schwebe>
+      )}
+      <div style={{ position: 'absolute', right: 10, bottom: 10, padding: '2px 8px', background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 8, pointerEvents: 'none', font: '12px system-ui' }}>
+        <span ref={koordRef}>x – · z –</span>
       </div>
+
+      {/* Unten Mitte: Aktionen zum Werkzeug und die Werkzeugleiste */}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, pointerEvents: 'none' }} data-testid="weltbau-fussleiste">
+        {zeigeAktionen && (
+          <Schwebe data-testid="weltbau-aktionen" style={{ pointerEvents: 'auto', padding: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
+            {kopfBild && (
+              <span title={'name' in kopfBild ? kopfBild.name : kopfBild.model} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <TeilBild kit={kopfBild.kit} model={kopfBild.model} size={44} />
+              </span>
+            )}
+            {werkzeug === 'wahlen' && !einzel && <span style={{ padding: '0 6px', fontWeight: 600 }}>{sel.length} Teile</span>}
+            <IconKnopf symbol="drehen" label="Drehen" taste="R" onClick={drehenAktion} />
+            {werkzeug === 'wahlen' && <IconKnopf symbol="kopieren" label="Kopieren" taste="Strg+D" onClick={kopieren} />}
+            {werkzeug === 'wahlen' && <IconKnopf symbol="loeschen" label="Löschen" taste="Entf" onClick={loeschen} />}
+            {trenner}
+            <IconKnopf symbol="hoeher" label="Höher" taste="Bild ↑" onClick={() => hoeherTiefer(1)} />
+            <IconKnopf symbol="tiefer" label="Tiefer" taste="Bild ↓" onClick={() => hoeherTiefer(-1)} />
+            <IconKnopf symbol="groesser" label="Größer" taste="+" onClick={() => groesserKleiner(1.1)} />
+            <IconKnopf symbol="kleiner" label="Kleiner" taste="−" onClick={() => groesserKleiner(1 / 1.1)} />
+            {setzend && (
+              <span style={{ font: '600 12px system-ui', lineHeight: 1.3, minWidth: 74 }} title="Höhe · Größe · Drehung beim Setzen">
+                {hoehe.toFixed(1)} m · ×{skalaFaktor}
+                <br />
+                {werkzeug === 'vorlage' ? viertel * 90 : rotY}°
+              </span>
+            )}
+            {werkzeug === 'wahlen' && (
+              <>
+                {trenner}
+                <IconKnopf symbol="dach" label="Dach darüber" disabled={!hatDach} onClick={() => {
+                  const specs = dachFuer(sel);
+                  if (specs.length === 0) return;
+                  const r = setzen(neuste.current.doc, specs, 'Dach');
+                  setVerlauf((v) => festhalten(v, r.doc));
+                }} />
+                <IconKnopf symbol="gruppe" label="Gruppieren" disabled={sel.length < 2} onClick={() => wende((d) => gruppieren(d, sel, 'Gruppe'))} />
+                <IconKnopf symbol="entgruppieren" label="Gruppe lösen" disabled={!sel.some((t) => t.gruppe)} onClick={() => {
+                  const gs = new Set(sel.map((t) => t.gruppe).filter((g): g is string => !!g));
+                  wende((d) => [...gs].reduce((acc, g) => aufloesen(acc, g), d));
+                }} />
+                <IconKnopf symbol="rochade" label={paletteWahl ? `Durch „${paletteWahl.name}“ ersetzen` : 'Ersetzen (erst ein Teil in der Palette wählen)'} disabled={!paletteWahl} onClick={() => paletteWahl && wende((d) => ersetzenModell(d, sel, paletteWahl.kit, paletteWahl.model))} />
+                <IconKnopf symbol="original" label="Original wiederherstellen" disabled={!orig} onClick={() => wende((d) => zuruecksetzen(d, sel.filter((t) => !t.neuImDokument).map((t) => t.id)))} />
+              </>
+            )}
+            {setzend && (
+              <>
+                {trenner}
+                <IconKnopf symbol="mauer" label={fest ? 'Fest (mit Kollision): ein' : 'Fest (mit Kollision): aus'} aktiv={fest} onClick={() => setFest((f) => !f)} />
+                <select aria-label="Raster" title="Raster" style={{ ...feld, height: 44, color: '#2a2118' }} value={raster} onChange={(e) => setRaster(e.target.value as RasterModus)}>
+                  {Object.entries(RASTER_MODI).map(([id, m]) => (
+                    <option key={id} value={id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </Schwebe>
+        )}
+        <Schwebe style={{ pointerEvents: 'auto', padding: 6, display: 'flex', gap: 6, alignItems: 'center' }} data-testid="weltbau-werkzeuge">
+          {WERKZEUGE.map((w) => (
+            <IconKnopf key={w.id} symbol={WERKZEUG_SYMBOL[w.id]} label={`${w.name}: ${w.hilfe}`} taste={w.taste} aktiv={werkzeug === w.id} onClick={() => wechsleWerkzeug(w.id)} />
+          ))}
+        </Schwebe>
+      </div>
+
       <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 50 }}>
         <QuickRing
           title="Schnellring"
@@ -921,20 +873,11 @@ function Editor({ geteilt }: { geteilt?: string }) {
             else if (id === 'loeschen') loeschen();
             else if (id === 'pipette') setWerkzeug('pipette');
             else if (id === 'wahlen') setWerkzeug('wahlen');
-            else if (id === 'karte') document.querySelector('[data-testid="weltbau-karte"]')?.scrollIntoView?.({ block: 'nearest' });
+            else if (id === 'karte') setKarteOffen((k) => !k);
           }}
           onClose={() => setRingMitte(null)}
         />
       </div>
-    </ConsoleFrame>
-  );
-}
-
-function PaletteKnopf({ e, aktiv, onWahl }: { e: PaletteEintrag; aktiv: boolean; onWahl: (e: PaletteEintrag) => void }) {
-  return (
-    <button type="button" style={{ ...knopf(aktiv), textAlign: 'left', fontWeight: 500 }} onClick={() => onWahl(e)} title={`${e.kit} / ${e.model}`}>
-      {e.name}
-      {e.fest ? ' ▪' : ''}
-    </button>
+    </div>
   );
 }
