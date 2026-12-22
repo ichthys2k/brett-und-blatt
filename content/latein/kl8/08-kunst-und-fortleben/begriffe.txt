@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl8-08-begriffe","name":"Latein Klasse 8 – Kunst, Spuren, Sprache (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-08:b-statue	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Statue	Rundum ausgearbeitete, freistehende Figur eines Menschen oder Gottes aus Stein oder Metall.	Figur<br>Marmor<br>Sockel<br>Skulptur<br>Bildhauer	Sie steht oft auf einem Sockel		Standbild	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-torso	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Torso	Erhaltener Rumpf einer antiken Figur, dem Kopf und Glieder fehlen.	Rumpf<br>kaputt<br>Arme<br>Kopf<br>Körper	Oft ist nur der Oberkörper übrig			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-mosaik	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Mosaik	Bild, das aus vielen kleinen farbigen Würfeln zusammengelegt ist und häufig Fußböden schmückt.	Steinchen<br>Boden<br>bunt<br>legen<br>Glas	Man findet es in Villen und Thermen			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-wandmalerei	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Wandmalerei	Bilder, die unmittelbar auf den Putz eines Raumes gemalt wurden.	Wand<br>malen<br>Farbe<br>Pompeji<br>Putz	In Häusern am Vesuv ist vieles davon erhalten		Fresko	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-saeule	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Säule	Runde Stütze aus Basis, Schaft und Kapitell, die ein Dach oder Gebälk trägt.	Tempel<br>Stütze<br>Kapitell<br>rund<br>tragen	Sie steht oft in Reihen um einen Tempel			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-kapitell	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Kapitell	Verzierter oberster Teil einer Stütze, auf dem das Gebälk aufliegt.	Säule<br>oben<br>Kopf<br>Akanthus<br>Stein	Sein Name leitet sich vom lateinischen Wort für Kopf ab			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-gewoelbe	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Gewölbe	Gekrümmte steinerne Decke, die einen Raum ohne Balken überspannt.	Bogen<br>Decke<br>Keller<br>Kuppel<br>rund	Eine lange Halbtonne ist die einfachste Form			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-gemmen	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Gemme	Kleiner Schmuckstein mit eingeschnittenem oder erhabenem Bild, oft in Ringen.	Stein<br>Ring<br>Schmuck<br>schneiden<br>Siegel	Mit manchen drückte man Zeichen in Wachs			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-inschrift	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Inschrift	In Stein oder Metall gemeißelter oder geritzter Text auf Bauten und Denkmälern.	Buchstaben<br>Stein<br>Text<br>meißeln<br>schreiben	Grabsteine tragen sie oft			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-fries	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Fries	Waagerechter Schmuckstreifen an einem Bauwerk, oft mit einer Reihe von Figuren.	Streifen<br>Tempel<br>Relief<br>Band<br>Schmuck	Er läuft häufig oberhalb der Säulen entlang			fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-kalenden	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Kalenden	Lateinische Bezeichnung für den ersten Tag jedes Monats.	Monat<br>erster<br>Tag<br>Kalender<br>Iden	Unser Wort für die Jahresübersicht stammt davon		Kalendae	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-iden	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Iden	Tag in der Monatsmitte nach römischer Zählung, je nach Monat der 13. oder der 15.	März<br>Mitte<br>Tag<br>Caesar<br>Monat	Im März wurde an diesem Tag ein Diktator ermordet		Idus	fach::latein klasse::8 niveau::e
+bub:latein:kl8-08:b-lateinischeschrift	Brett & Blatt::Latein::Kunst, Spuren, Sprache	Antiqua	Druckschrift mit runden Buchstaben, deren Großbuchstaben den römischen Inschriften nachgebildet sind.	Schrift<br>Buchstaben<br>Druck<br>Fraktur<br>rund	Gegenstück zur Fraktur			fach::latein klasse::8 niveau::e

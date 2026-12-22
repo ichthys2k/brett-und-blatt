@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl10-03-paare","name":"Deutsch Klasse 10 – Parabel und Textdeutung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-03:p-ringparabel	Brett & Blatt::Deutsch::Parabel und Textdeutung	Ringparabel	Lessing	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:p-vordemgesetz	Brett & Blatt::Deutsch::Parabel und Textdeutung	„Vor dem Gesetz“	Kafka	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:p-ring	Brett & Blatt::Deutsch::Parabel und Textdeutung	Ring in Nathans Erzählung	Religion	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:p-vater	Brett & Blatt::Deutsch::Parabel und Textdeutung	Vater in Nathans Erzählung	Gott	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:p-soehne	Brett & Blatt::Deutsch::Parabel und Textdeutung	drei Söhne in Nathans Erzählung	Gläubige der Religionen	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:p-samariter	Brett & Blatt::Deutsch::Parabel und Textdeutung	Gleichnis vom barmherzigen Samariter	Nächstenliebe	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:p-sohn	Brett & Blatt::Deutsch::Parabel und Textdeutung	Gleichnis vom verlorenen Sohn	Vergebung	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-03:p-beleg	Brett & Blatt::Deutsch::Parabel und Textdeutung	Nachweis einer Deutung am Wortlaut	Textbeleg	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:p-analyse	Brett & Blatt::Deutsch::Parabel und Textdeutung	Frage nach dem Wie eines Textes	Analyse	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:p-deutung	Brett & Blatt::Deutsch::Parabel und Textdeutung	Frage nach dem Sinn eines Textes	Interpretation	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:p-massstab	Brett & Blatt::Deutsch::Parabel und Textdeutung	Grundlage eines ästhetischen Urteils	Kriterien	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:p-erzaehler	Brett & Blatt::Deutsch::Parabel und Textdeutung	vermittelnde Instanz zwischen Geschichte und Leser	Erzähler / Erzählstimme	fach::deutsch klasse::10 niveau::g niveau::m niveau::e

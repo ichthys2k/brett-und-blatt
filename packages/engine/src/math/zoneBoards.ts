@@ -14,6 +14,10 @@ import { mapBoard, mapZoneCount } from '../geo/maps';
 import { PSE_BOARDS } from '../chem/pse';
 import { MathError } from './rational';
 import { BIO_ZONE_BOARDS } from './zoneBoardsBio';
+import { CHEMISTRY_ZONE_BOARDS } from './zoneBoardsChemie';
+import { GEOGRAPHY_ZONE_BOARDS } from './zoneBoardsErdkunde';
+import { HISTORY_ZONE_BOARDS } from './zoneBoardsGeschichte';
+import { MUSIC_ZONE_BOARDS } from './zoneBoardsMusik';
 
 export interface ZoneBoard {
   /** Anzeigename (verrät keine Beschriftung einer Zone). */
@@ -131,6 +135,11 @@ export const ZONE_BOARDS: Readonly<Record<string, ZoneBoard>> = {
   ...BIO_ZONE_BOARDS,
   // Periodensystem (#2006), siehe `docs/spiele/werkzeuge-chemie.md`
   ...PSE_BOARDS,
+  // Schaubilder für Geschichte, Erdkunde, Chemie und Musik (Burg, Vulkan, Titration, Orchester …), siehe `docs/spiele/werkzeuge-schemata.md`
+  ...HISTORY_ZONE_BOARDS,
+  ...GEOGRAPHY_ZONE_BOARDS,
+  ...CHEMISTRY_ZONE_BOARDS,
+  ...MUSIC_ZONE_BOARDS,
 };
 
 const hasBoard = (name: string): boolean => Object.prototype.hasOwnProperty.call(ZONE_BOARDS, name);

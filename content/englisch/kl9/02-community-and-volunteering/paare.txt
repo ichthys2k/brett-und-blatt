@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl9-02-paare","name":"Englisch Klasse 9 – Making a difference (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-02:p-community	Brett & Blatt::Englisch::Making a difference	die Gemeinschaft (vor Ort)	community	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-volunteer-v	Brett & Blatt::Englisch::Making a difference	ehrenamtlich helfen (Verb)	(to) volunteer	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-donate	Brett & Blatt::Englisch::Making a difference	spenden (Verb)	(to) donate	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-donation	Brett & Blatt::Englisch::Making a difference	die Spende	donation	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-charity	Brett & Blatt::Englisch::Making a difference	die Hilfsorganisation	charity / aid organisation / aid organization / relief organisation	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-fundraising	Brett & Blatt::Englisch::Making a difference	das Spendensammeln	fundraising / fund-raising	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:p-support	Brett & Blatt::Englisch::Making a difference	unterstützen (nicht: help)	(to) support	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-neighbourhood	Brett & Blatt::Englisch::Making a difference	die Nachbarschaft	neighbourhood / neighborhood	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-elderly	Brett & Blatt::Englisch::Making a difference	ältere Menschen (höflich, zwei Wörter)	the elderly / elderly people / older people / senior citizens	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:p-homeless	Brett & Blatt::Englisch::Making a difference	obdachlos	homeless	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-need	Brett & Blatt::Englisch::Making a difference	Menschen in Not (drei Wörter)	people in need	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:p-committed	Brett & Blatt::Englisch::Making a difference	engagiert (Adjektiv, beginnt mit c)	committed	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-02:p-participate	Brett & Blatt::Englisch::Making a difference	teilnehmen (Verb, beginnt mit p)	(to) participate / (to) take part	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:p-rights	Brett & Blatt::Englisch::Making a difference	die Gleichberechtigung (zwei Wörter, das zweite ist rights)	equal rights	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-gender	Brett & Blatt::Englisch::Making a difference	das Geschlecht (als soziale Rolle)	gender	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:p-selfless	Brett & Blatt::Englisch::Making a difference	selbstlos	selfless / unselfish	fach::englisch klasse::9 niveau::e

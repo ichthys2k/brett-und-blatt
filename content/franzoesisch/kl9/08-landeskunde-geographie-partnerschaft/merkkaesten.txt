@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl9-08-merkkaesten","name":"Französisch Klasse 9 – Geografie und Partnerschaft (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-08:mk-meere	Brett & Blatt::Französisch::Geografie und Partnerschaft	Im Süden grenzt Frankreich an das {{c1::Mittelmeer}}, im Westen an den {{c2::Atlantik}}.	Frankreich am Wasser	Marseille hat einen Hafen im Süden, Brest einen im Westen.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:mk-grenzen	Brett & Blatt::Französisch::Geografie und Partnerschaft	Die Grenze zu Spanien bilden die {{c1::Pyrenäen}}, ein Teil der Grenze zu Deutschland folgt dem {{c2::Rhein}}.	Natürliche Grenzen	Gebirge und Flüsse trennen und verbinden Nachbarn.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:mk-fleuves	Brett & Blatt::Französisch::Geografie und Partnerschaft	Der längste Fluss Frankreichs ist die {{c1::Loire}}. Durch Lyon nach Süden zum Mittelmeer fließt die {{c2::Rhône}}.	Vier große Ströme	Beide gehören mit Seine und Garonne zu den vier großen Strömen.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:mk-outremer	Brett & Blatt::Französisch::Geografie und Partnerschaft	Die fünf Übersee-Départements sind Guadeloupe, Martinique, {{c1::Guyane}}, La Réunion und {{c2::Mayotte}}.	Frankreich in Übersee	Sie gehören zur Europäischen Union, man zahlt dort mit Euro.			fach::franzoesisch klasse::9 niveau::m niveau::e
+bub:franzoesisch:kl9-08:mk-verwaltung	Brett & Blatt::Französisch::Geografie und Partnerschaft	Frankreich ist in {{c1::régions}} gegliedert, diese wiederum in {{c2::départements}}.	Von groß nach klein	Die Bretagne besteht aus vier solchen kleineren Bezirken.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-08:mk-elysee	Brett & Blatt::Französisch::Geografie und Partnerschaft	Den Élysée-Vertrag unterzeichneten {{c1::Adenauer::deutscher Bundeskanzler}} und {{c2::de Gaulle::französischer Präsident}}.	Ein Neuanfang unter Nachbarn	Nach Kriegen wurde aus alten Gegnern ein enges Partnerpaar.			fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:mk-aachen	Brett & Blatt::Französisch::Geografie und Partnerschaft	Der Vertrag von {{c1::Aachen}} aus dem Jahr {{c2::2019}} vertieft die Zusammenarbeit beider Länder.	Freundschaft erneuert	Er nennt zum Beispiel Vorhaben für die Grenzregionen.			fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:mk-ofaj	Brett & Blatt::Französisch::Geografie und Partnerschaft	Das Deutsch-Französische {{c1::Jugendwerk}} heißt auf Französisch Office franco-allemand pour la {{c2::Jeunesse}}.	Austausch für junge Leute	Es unterstützt Schulaustausche, Praktika und Ferienbegegnungen.			fach::franzoesisch klasse::9 niveau::e

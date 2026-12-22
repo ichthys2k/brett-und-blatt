@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl6-03-paare","name":"Deutsch Klasse 6 – Adverbiale, Attribut, Wortgruppen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-03:p-wohin	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Wohin? Woher? Wo?	lokal	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-wann	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Seit wann? Wie lange? Wann?	temporal	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-warum	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Weshalb? Warum? Aus welchem Grund?	kausal	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-g-nom	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Wortgruppe „das kleine Boot“	Nominalgruppe	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-g-praep	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Wortgruppe „neben dem Zelt“	Präpositionalgruppe	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-g-adj	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Wortgruppe „besonders mutig“	Adjektivgruppe	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-g-adjunkt	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Wortgruppe „als Schiedsrichterin“	Adjunktorgruppe	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-a-adj	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	„heiße“ in „die heiße Suppe“	Adjektivattribut	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-a-praep	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	„aus Holz“ in „der Löffel aus Holz“	Präpositionalattribut	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:p-v-warten	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Verb „warten“: Präposition dazu	auf	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-03:p-v-traeumen	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Verb „träumen“: Präposition dazu	von	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-03:p-v-bitten	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Verb „bitten“: Präposition dazu	um	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-03:p-v-teilnehmen	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Verb „teilnehmen“: Präposition dazu	an	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-03:p-v-fuerchten	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Verb „sich fürchten“: Präposition dazu	vor	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-03:p-v-interessieren	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Verb „sich interessieren“: Präposition dazu	für	fach::deutsch klasse::6 niveau::e

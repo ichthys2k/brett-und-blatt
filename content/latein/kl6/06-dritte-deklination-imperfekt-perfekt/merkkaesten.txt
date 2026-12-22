@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl6-06-merkkaesten","name":"Latein Klasse 6 – 3. Deklination, Imperfekt und Perfekt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-06:mk-stamm	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	Den Stamm eines Wortes der 3. Deklination findet man am {{c1::Genitiv::welcher Fall?}} Singular.	Wortstamm	Rex, regis: Der Stamm ist reg-.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-06:mk-neutra	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	Bei Neutra enden Nominativ und Akkusativ Plural auf -{{c1::a}}.	Sächliche Wörter	Corpus wird zu corpora, nomen zu nomina.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:mk-impf	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	Das Imperfekt von laudare erkennt man an der Silbe -{{c1::ba}}- zwischen Stamm und Endung.	Zeichen des Imperfekts	Lauda-ba-t heißt „er lobte“.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:mk-gebrauch	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	Für Dauer und Gewohnheit steht das {{c1::Imperfekt::Zeitform}}, für ein einmaliges Ereignis das {{c2::Perfekt::Zeitform}}.	Welche Vergangenheit?	Servus laborabat, subito dominus intravit.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-06:mk-endungen	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	Die Perfektendungen lauten -i, -isti, -it, -imus, -istis und -{{c1::erunt}}.	Endungen im Perfekt	Fui, fuisti, fuit, fuimus, fuistis, fuerunt.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:mk-infperf	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	Den Infinitiv Perfekt Aktiv bildet man mit dem Perfektstamm und der Endung -{{c1::isse}}.	Grundform der Vergangenheit	Aus monu- wird monuisse, gemahnt haben.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:mk-redup	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	Bei der {{c1::Reduplikation}} wird eine Silbe vor den Stamm gesetzt.	Verdoppelter Anfang	Currere wird zu cucurri, dare zu dedi.			fach::latein klasse::6 niveau::e

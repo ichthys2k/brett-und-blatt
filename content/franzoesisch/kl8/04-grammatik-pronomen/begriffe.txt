@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl8-04-begriffe","name":"Französisch Klasse 8 – Pronomen und Indefinita (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-04:b-indirektes-objekt	Brett & Blatt::Französisch::Pronomen und Indefinita	indirektes Objekt	Satzteil, den ein Verb mit à anschließt und der auf „wem?“ antwortet.	wem<br>à<br>Verb<br>Satzglied	In „Je parle à Paul“ ist es „à Paul“		COI<br>Dativobjekt	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-04:b-indefinitpronomen	Brett & Blatt::Französisch::Pronomen und Indefinita	Indefinitpronomen	Stellvertreter für Personen oder Sachen, die nicht genauer genannt werden.	jemand<br>etwas<br>quelqu’un<br>unbestimmt	Beispiele sind „jemand“ und „etwas“		unbestimmtes Pronomen	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-04:b-indefinitbegleiter	Brett & Blatt::Französisch::Pronomen und Indefinita	Indefinitbegleiter	Wort vor einem Nomen, das eine nicht genau bestimmte Auswahl oder Menge angibt, etwa chaque.	chaque<br>certain<br>Nomen<br>unbestimmt	Gegenstück zum Stellvertreter: Es braucht ein Nomen		unbestimmter Begleiter	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-04:b-redewendung	Brett & Blatt::Französisch::Pronomen und Indefinita	Redewendung	Feste Wortgruppe, deren Bedeutung man nicht Wort für Wort erschließen kann.	fest<br>Ausdruck<br>Sprache<br>lernen	„J’en ai marre“ ist eine		feste Wendung<br>Wendung<br>idiomatische Wendung	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-04:b-praeposition	Brett & Blatt::Französisch::Pronomen und Indefinita	Präposition	Kleines unveränderliches Wort wie à oder de, das vor einem Nomen ein Verhältnis anzeigt.	à<br>de<br>Verhältniswort<br>vor	Deutsch zum Beispiel „mit“ oder „auf“		Verhältniswort	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-04:b-dativ	Brett & Blatt::Französisch::Pronomen und Indefinita	Dativ	Deutscher Fall, nach dem man mit „wem?“ fragt.	wem<br>Fall<br>Kasus<br>dritter	„Ich helfe dem Kind“: In diesem Fall steht „dem Kind“		dritter Fall<br>3. Fall<br>Wemfall	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-04:b-objektpronomen	Brett & Blatt::Französisch::Pronomen und Indefinita	indirektes Objektpronomen	Kleines Wort wie lui oder leur, das eine Ergänzung mit à vertritt.	lui<br>leur<br>ersetzen<br>Verb	Es antwortet auf „wem?“ und steht vor dem Verb		pronom COI<br>Dativpronomen	fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-04:b-angleichung	Brett & Blatt::Französisch::Pronomen und Indefinita	Angleichung	Anpassen einer Wortform an Geschlecht und Zahl eines anderen Wortes, etwa tout vor les filles.	Geschlecht<br>Zahl<br>Endung<br>anpassen	Aus „tout“ wird so „toutes“		Kongruenz<br>Accord	fach::franzoesisch klasse::8 niveau::e
+bub:franzoesisch:kl8-04:b-ausruf	Brett & Blatt::Französisch::Pronomen und Indefinita	Ausruf	Kurze, lebhafte Äußerung, hinter der meist ein Zeichen wie „!“ steht.	rufen<br>laut<br>Zeichen<br>Gefühl	„Ça y est !“ ist einer		Exklamation	fach::franzoesisch klasse::8 niveau::e

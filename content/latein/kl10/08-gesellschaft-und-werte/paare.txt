@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-08-paare","name":"Latein Klasse 10 – Gesellschaft und Werte (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-08:p-latus-clavus	Brett & Blatt::Latein::Gesellschaft und Werte	breiter Purpurstreifen an der Tunika	Senator	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-angustus-clavus	Brett & Blatt::Latein::Gesellschaft und Werte	schmaler Purpurstreifen an der Tunika	Ritter	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-plebs	Brett & Blatt::Latein::Gesellschaft und Werte	Bürger, die nicht zum alten Geburtsadel gehörten	Plebejer	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-cliens	Brett & Blatt::Latein::Gesellschaft und Werte	Schützling eines Patrons	Klient / cliens	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-candidatus	Brett & Blatt::Latein::Gesellschaft und Werte	Bewerber in der hellen Toga	candidatus / Kandidat	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-sella	Brett & Blatt::Latein::Gesellschaft und Werte	Amtssitz der höheren Beamten	sella curulis	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-praetexta	Brett & Blatt::Latein::Gesellschaft und Werte	Toga mit Purpursaum	toga praetexta	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-horatius	Brett & Blatt::Latein::Gesellschaft und Werte	verteidigte allein den Zugang zu einer Tiberbrücke	Horatius Cocles	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-scaevola	Brett & Blatt::Latein::Gesellschaft und Werte	hielt vor König Porsenna die rechte Hand ins Feuer	Mucius Scaevola	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-regulus	Brett & Blatt::Latein::Gesellschaft und Werte	kehrte nach Karthago zurück, um sein Wort zu halten	Regulus	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-cincinnatus	Brett & Blatt::Latein::Gesellschaft und Werte	legte die Diktatur nieder und ging auf seinen Acker zurück	Cincinnatus	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-sallust	Brett & Blatt::Latein::Gesellschaft und Werte	zog sich aus der Politik zurück und schrieb Geschichtswerke	Sallust	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-ara-pacis	Brett & Blatt::Latein::Gesellschaft und Werte	Museum um den Friedensaltar des Augustus: Stadt	Rom	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-rgm	Brett & Blatt::Latein::Gesellschaft und Werte	Römisch-Germanisches Museum: Stadt	Köln	fach::latein klasse::10 niveau::e
+bub:latein:kl10-08:p-woelfin	Brett & Blatt::Latein::Gesellschaft und Werte	Bronzene Wölfin mit den Zwillingen: Sammlung in Rom	Kapitolinische Museen	fach::latein klasse::10 niveau::e

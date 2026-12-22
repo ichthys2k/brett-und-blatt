@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl7-03-begriffe","name":"Musik Klasse 7 – Beat, Offbeat und Taktarten (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-03:b-beat	Brett & Blatt::Musik::Beat und Metrum	Beat	Gleichmäßig durchlaufender Grundschlag in Rock und Pop, zu dem man wippt oder klatscht.	Schlag<br>Puls<br>Tempo<br>klatschen	Er ist oft am Schlagzeug zu hören		Puls	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-offbeat	Brett & Blatt::Musik::Beat und Metrum	Offbeat	Stelle zwischen zwei Grundschlägen, die man beim Zählen mit „und“ anspricht.	Schlag<br>zwischen<br>und<br>Reggae	Typisch für Reggae			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-gerade	Brett & Blatt::Musik::Beat und Metrum	Gerade Taktart	Metrische Ordnung, bei der sich die Zahl der Zählzeiten durch zwei teilen lässt, etwa bei vier.	zwei<br>vier<br>Marsch<br>Zahl	Ein Marsch steht in einer solchen Ordnung		Gerader Takt	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-ungerade	Brett & Blatt::Musik::Beat und Metrum	Ungerade Taktart	Metrische Ordnung mit zum Beispiel drei, fünf oder sieben Zählzeiten.	drei<br>fünf<br>Walzer<br>Zahl	Der Walzer ist ein bekanntes Beispiel		Ungerader Takt	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-riff	Brett & Blatt::Musik::Beat und Metrum	Riff	Kurze, einprägsame Figur, die in Rock oder Jazz ständig wiederkehrt.	Gitarre<br>Wiederholung<br>Rock<br>Motiv	Oft von der E-Gitarre gespielt			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-call	Brett & Blatt::Musik::Beat und Metrum	Call and Response	Wechsel, bei dem eine Einzelperson etwas vorsingt und eine Gruppe darauf antwortet.	Ruf<br>Antwort<br>Chor<br>Gospel	Der Name ist englisch		Call &amp; Response<br>Ruf und Antwort<br>Ruf-Antwort-Prinzip	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-improvisation	Brett & Blatt::Musik::Beat und Metrum	Improvisation	Spielen oder Singen, bei dem die Musik erst im Augenblick erfunden wird.	spontan<br>erfinden<br>Jazz<br>Solo	Im Jazz sehr wichtig			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-bassstimme	Brett & Blatt::Musik::Beat und Metrum	Bassstimme	Tiefster Part eines Stücks, der oft die Grundtöne der Akkorde spielt.	tief<br>Kontrabass<br>Grundton<br>Gitarre	In der Rockband spielt ihn ein Saiteninstrument mit dicken Saiten		Basslinie<br>Bass	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-bordun	Brett & Blatt::Musik::Beat und Metrum	Bordun	Tiefer Halteton, der unter einer Melodie unverändert mitklingt.	Dudelsack<br>Drehleier<br>tief<br>liegen	Dudelsack und Drehleier haben ihn		Borduntöne	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-pattern	Brett & Blatt::Musik::Beat und Metrum	Rhythmus-Pattern	Muster aus langen, kurzen und stillen Stellen, das sich immer wiederholt und ein Stück trägt.	Muster<br>Schlagzeug<br>Wiederholung<br>Groove	Ein Drumcomputer speichert solche Muster		Pattern<br>Rhythmuspattern	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-backbeat	Brett & Blatt::Musik::Beat und Metrum	Backbeat	Betonung der Zählzeiten zwei und vier, meist auf der kleinen Trommel.	Snare<br>zwei<br>vier<br>Rock	Typisch für Rock und Pop			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:b-walking	Brett & Blatt::Musik::Beat und Metrum	Walking Bass	Tiefe Linie im Jazz, die gleichmäßig in Vierteln von Ton zu Ton schreitet.	Jazz<br>Kontrabass<br>gehen<br>Viertel	Der englische Name erinnert an Schritte			fach::musik klasse::7 niveau::g niveau::m niveau::e

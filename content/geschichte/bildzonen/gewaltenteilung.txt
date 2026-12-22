@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Geschichte 8
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-geschichte-gewaltenteilung","name":"Geschichte Klasse 8 – Gewaltenteilung (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:zonen-gewaltenteilung	Brett & Blatt::Geschichte 8::Ursachen der Revolution	{{c1::image-occlusion:polygon:left=.035:top=.153:points=.035,.153 .318,.153 .318,.514 .035,.514:oi=1}}<br>{{c2::image-occlusion:polygon:left=.359:top=.153:points=.359,.153 .641,.153 .641,.514 .359,.514:oi=1}}<br>{{c3::image-occlusion:polygon:left=.682:top=.153:points=.682,.153 .965,.153 .965,.514 .682,.514:oi=1}}<br>{{c4::image-occlusion:polygon:left=.08:top=.715:points=.1,.785 .117,.749 .176,.729 .323,.718 .5,.715 .677,.718 .824,.729 .883,.749 .9,.785 .92,.859 .882,.931 .714,.955 .5,.958 .286,.955 .118,.931 .08,.859:oi=1}}<br>{{c5::image-occlusion:polygon:left=.247:top=.583:points=.247,.583 .341,.583 .341,.667 .247,.667:oi=1}}	"<img src=""figur-gewaltenteilung.svg"">"	Gewaltenteilung	Die Legislative beschließt die Gesetze; das ist die Aufgabe des Parlaments.<br>Die Exekutive führt die Gesetze aus; dazu gehören Regierung, Verwaltung und Polizei.<br>Die Judikative spricht Recht; unabhängige Gerichte entscheiden nach dem Gesetz.<br>In einer Demokratie geht alle Staatsgewalt vom Volk aus.<br>Durch Wahlen bestimmt das Volk, wer es im Parlament vertritt.	Legislative (gesetzgebende Gewalt)<br>Exekutive (ausführende Gewalt)<br>Judikative (rechtsprechende Gewalt)<br>Volk<br>Wahl	2	Ursachen der Revolution	fach::geschichte klasse::8 niveau::m niveau::e

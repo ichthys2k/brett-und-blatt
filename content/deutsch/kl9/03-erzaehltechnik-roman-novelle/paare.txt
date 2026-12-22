@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-03-paare","name":"Deutsch Klasse 9 – Erzählen genau beschreiben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-03:p-effi	Brett & Blatt::Deutsch::Erzählen genau beschreiben	„Effi Briest“ (Fontane)	Roman	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-judenbuche	Brett & Blatt::Deutsch::Erzählen genau beschreiben	„Die Judenbuche“ (Droste-Hülshoff)	Novelle	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-auktorial	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Erzählstimme weiß alles und kommentiert	auktorial / allwissend	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-personal	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Blick durch die Augen einer Figur, in Er- oder Sie-Form	personal	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-neutral	Brett & Blatt::Deutsch::Erzählen genau beschreiben	nur Sichtbares und Hörbares, wie durch eine Kamera	neutral	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-direkt	Brett & Blatt::Deutsch::Erzählen genau beschreiben	„Ich gehe jetzt“, rief sie.	direkte Rede / wörtliche Rede	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-indirekt	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Sie rief, sie gehe jetzt.	indirekte Rede	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-erlebt	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Nun musste sie wirklich gehen, oder nicht?	erlebte Rede	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-03:p-monolog	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Jetzt muss ich aber wirklich los, sonst …	innerer Monolog	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-03:p-raffung	Brett & Blatt::Deutsch::Erzählen genau beschreiben	„Drei Winter vergingen.“	Zeitraffung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-dehnung	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Ein Augenblick wird über zwei Seiten ausgebreitet.	Zeitdehnung	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-03:p-deckung	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Ein Wortwechsel wird ungekürzt wiedergegeben.	Zeitdeckung	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-03:p-leitmotiv	Brett & Blatt::Deutsch::Erzählen genau beschreiben	ein Lied, das immer wieder erklingt	Leitmotiv	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-symbol	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Taube für den Frieden	Symbol	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-03:p-leer	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Der Text schweigt darüber, wohin die Figur ging.	Leerstelle	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-03:p-falke	Brett & Blatt::Deutsch::Erzählen genau beschreiben	Heyses Vorbild für das besondere Kennzeichen	Falke	fach::deutsch klasse::9 niveau::e

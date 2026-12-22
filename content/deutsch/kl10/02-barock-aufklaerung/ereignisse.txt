@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl10-02-ereignisse","name":"Deutsch Klasse 10 – Barock und Aufklärung (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-02:e-krieg	Brett & Blatt::Deutsch::Barock und Aufklärung	Der Dreißigjährige Krieg beginnt	1618		Barock und Aufklärung	1618 begann der Krieg, der das Lebensgefühl vieler Barockdichter prägte.		fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:e-poeterey	Brett & Blatt::Deutsch::Barock und Aufklärung	Martin Opitz veröffentlicht sein „Buch von der Deutschen Poeterey“	1624		Barock und Aufklärung	Das Regelbuch von 1624 gab der deutschen Dichtung eine neue Grundlage.		fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:e-sonette	Brett & Blatt::Deutsch::Barock und Aufklärung	Andreas Gryphius veröffentlicht seine erste Sammlung deutscher Sonette	1637		Barock und Aufklärung	Die Lissaer Sonette von 1637 enthalten bereits das Thema der Vergänglichkeit.		fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:e-friede	Brett & Blatt::Deutsch::Barock und Aufklärung	Der Westfälische Friede wird geschlossen	1648		Barock und Aufklärung	1648 endete der Dreißigjährige Krieg.		fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:e-sara	Brett & Blatt::Deutsch::Barock und Aufklärung	Lessings „Miss Sara Sampson“ wird uraufgeführt	1755		Barock und Aufklärung	Die Uraufführung 1755 gilt als wichtiger Schritt für das bürgerliche Trauerspiel.		fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:e-emilia	Brett & Blatt::Deutsch::Barock und Aufklärung	Lessings „Emilia Galotti“ wird uraufgeführt	1772		Barock und Aufklärung	1772 kam das Trauerspiel in Braunschweig auf die Bühne.		fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:e-nathan	Brett & Blatt::Deutsch::Barock und Aufklärung	Lessings „Nathan der Weise“ erscheint im Druck	1779		Barock und Aufklärung	Das Drama von 1779 wirbt für Toleranz zwischen den Religionen.		fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:e-kant	Brett & Blatt::Deutsch::Barock und Aufklärung	Immanuel Kant beantwortet die Frage „Was ist Aufklärung?“	1784		Barock und Aufklärung	Seine Schrift von 1784 fasst das Programm der Epoche zusammen.		fach::deutsch klasse::10 niveau::e

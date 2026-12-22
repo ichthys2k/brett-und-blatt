@@ -2,11 +2,14 @@
  * Bildfamilien für Erdkunde und Geschichte (Vorhaben #2006): Klimadiagramm, Alterspyramide, Gradnetz, Kompass, Maßstab, Höhen,
  * Schemata zur Erde (Schalen, Platten, Vulkane, Passat, Jahreszeiten, Wasser) sowie Zeitleiste und Ständepyramide. Sie hängen im
  * Katalog von `figures.ts` (`Object.assign(FIGURES, GEO_FIGURES)`) und folgen denselben Regeln: nur Zahlen als Argumente, kein freier
- * Text. Schemata tragen Nummern statt Wörter („Was zeigt Nummer 3?“); der Alternativtext verrät die Bedeutung der Nummern nicht.
+ * Text (Ausnahme: die Kennung einer Klimastation). Schemata tragen Nummern statt Wörter („Was zeigt Nummer 3?“); der Alternativtext verrät die Bedeutung der Nummern nicht.
  * Aufrufsyntax und Beispiele: `docs/spiele/werkzeuge-geofiguren.md`. Länderkarten gehören nicht hierher.
  */
-import type { PhysicsFigureDef as FigureDef } from './physicsFigures';
+import { climateStation, climateStationNumber, type ClimateStation } from '../geo/climateStations';
+import type { PhysicsFigureDef } from './physicsFigures';
 import { MathError } from './rational';
+
+type FigureDef = PhysicsFigureDef & { words?: { read: (parts: readonly string[]) => number[]; write: (a: readonly number[]) => string[] } };
 
 const ACCENT = '#e8590c';
 const INK = 'currentColor';
@@ -68,8 +71,16 @@ const checkMarked = (h: number, max: number) => intIn(h, 0, max, 'Hervorgehobene
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
+/** Aufruf mit Station: Zahl der Station und Kopf (0 alles, 1 ohne Jahreswerte, 2 ohne Namen und Lage, 3 ohne beides). */
+const isStationCall = (a: readonly number[]) => a.length <= 2;
+
 function checkClimate(a: number[]): void {
-  need(a.length === 24, 'Klimadiagramm braucht 12 Temperaturen und 12 Niederschläge');
+  if (isStationCall(a)) {
+    climateStation(a[0]!);
+    intIn(a[1] ?? 0, 0, 3, 'Kopf (0 alles, 1 ohne Jahreswerte, 2 ohne Namen, 3 ohne beides)');
+    return;
+  }
+  need(a.length === 24, 'Klimadiagramm braucht eine Station oder 12 Temperaturen und 12 Niederschläge');
   a.slice(0, 12).forEach((t) => numIn(t, -60, 45, 'Temperatur in °C'));
   a.slice(12).forEach((n) => numIn(n, 0, 1000, 'Niederschlag in mm'));
 }
@@ -83,7 +94,7 @@ function climateScale(a: number[]): { lo: number; hi: number; step: number } {
   return { lo: Math.floor(bottom / step) * step, hi: Math.ceil(top / step) * step, step };
 }
 
-function drawClimate(a: number[]): { w: number; h: number; body: string } {
+function drawClimateValues(a: number[]): { w: number; h: number; body: string } {
   const { lo, hi, step } = climateScale(a);
   const L = 34;
   const T = 24;
@@ -108,8 +119,46 @@ function drawClimate(a: number[]): { w: number; h: number; body: string } {
   return { w: L + PW + 34, h: T + PH + 20, body: s };
 }
 
-const climateAlt = (a: number[]) =>
-  `Klimadiagramm mit Temperaturkurve und Niederschlagssäulen. ${MONTH_NAMES.map((m, i) => `${m}: ${de(a[i]!)} °C, ${de(a[i + 12]!)} mm`).join('; ')}`;
+/** Breite und Länge wie im Kopf nach Walter/Lieth, z. B. „48,8° N, 9,2° O“. */
+const placeText = (s: ClimateStation) => `${de(Math.abs(s.lat))}° ${s.lat < 0 ? 'S' : 'N'}, ${de(Math.abs(s.lon))}° ${s.lon < 0 ? 'W' : 'O'}`;
+/** Eine Nachkommastelle, auch bei glatten Werten („6,0“). */
+const oneDigit = (x: number) => x.toFixed(1).replace('-', '−').replace('.', ',');
+
+/** Mit Station: Kopf mit Name, Höhe, Lage, Jahresmittel und Jahressumme, unten der vorgeschriebene Quellenhinweis. */
+function drawClimate(a: number[]): { w: number; h: number; body: string } {
+  if (!isStationCall(a)) return drawClimateValues(a);
+  const s = climateStation(a[0]!);
+  const head = a[1] ?? 0;
+  const { w, h, body } = drawClimateValues([...s.t, ...s.n]);
+  const top = 30;
+  let out = head & 2 ? text(6, 13, 'Station ohne Namen', 12, 'start', INK, ' font-weight="700"') + text(6, 26, `${grouped(s.height)} m`, 9.5, 'start') : text(6, 13, s.name, 12, 'start', INK, ' font-weight="700"') + text(6, 26, `${s.country}, ${grouped(s.height)} m, ${placeText(s)}`, 9.5, 'start');
+  if (!(head & 1)) out += text(w - 6, 13, `${oneDigit(s.meanT)} °C`, 11, 'end', RED, ' font-weight="700"') + text(w - 6, 26, `${grouped(s.sumN)} mm`, 11, 'end', BLUE, ' font-weight="700"');
+  out += `<g transform="translate(0 ${top})">${body}</g>`;
+  out += text(w / 2, top + h + 9, `Daten: Deutscher Wetterdienst, Mittel ${s.period}`, 8);
+  return { w, h: top + h + 14, body: out };
+}
+
+function climateAlt(a: number[]): string {
+  const months = (v: readonly number[]) => MONTH_NAMES.map((m, i) => `${m}: ${de(v[i]!)} °C, ${de(v[i + 12]!)} mm`).join('; ');
+  if (!isStationCall(a)) return `Klimadiagramm mit Temperaturkurve und Niederschlagssäulen. ${months(a)}`;
+  const s = climateStation(a[0]!);
+  const head = a[1] ?? 0;
+  const where = head & 2 ? `einer Station ohne Namen in ${grouped(s.height)} m Höhe` : `der Station ${s.name} (${s.country}, ${grouped(s.height)} m, ${placeText(s)})`;
+  const year = head & 1 ? '' : ` Jahresmittel ${oneDigit(s.meanT)} °C, Jahresniederschlag ${grouped(s.sumN)} mm.`;
+  return `Klimadiagramm ${where} mit Temperaturkurve und Niederschlagssäulen.${year} ${months([...s.t, ...s.n])}. Daten: Deutscher Wetterdienst, Mittel ${s.period}`;
+}
+
+/** Station als Kennung oder Zahl, sonst freie Werte; im Dateinamen steht „m“ für Minus und „p“ für das Komma. */
+const climateWords: NonNullable<FigureDef['words']> = {
+  read: (parts) =>
+    parts.map((p, i) => {
+      if (/^(?:-|m)?\d+(?:[.p]\d+)?$/.test(p)) return Number(p.replace('m', '-').replace('p', '.'));
+      const nr = i === 0 && parts.length <= 2 ? climateStationNumber(p) : undefined;
+      if (nr === undefined) throw new MathError(`Klimadiagramm: Station „${p}“ ist nicht bekannt`);
+      return nr;
+    }),
+  write: (a) => (isStationCall(a) ? [climateStation(a[0]!).id, ...(a[1] ? [String(a[1])] : [])] : a.map((x) => String(Math.round(x * 1e6) / 1e6))),
+};
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Alterspyramide
@@ -653,12 +702,13 @@ function drawEstates([n, h = 0]: number[]): { w: number; h: number; body: string
 export const GEO_FIGURES: Record<string, FigureDef> = {
   klimadiagramm: {
     label: 'Klimadiagramm',
-    usage: 'klimadiagramm(t1; …; t12; n1; …; n12) – 12 Monatstemperaturen in °C, dann 12 Niederschläge in mm (Januar bis Dezember); 10 °C ≙ 20 mm',
-    min: 24,
+    usage: 'klimadiagramm(station; kopf) – echte Station, z. B. klimadiagramm(stuttgart); kopf: 1 ohne Jahreswerte, 2 ohne Namen, 3 ohne beides; oder klimadiagramm(t1; …; t12; n1; …; n12) – 12 Monatstemperaturen in °C, dann 12 Niederschläge in mm (Januar bis Dezember); 10 °C ≙ 20 mm',
+    min: 1,
     max: 24,
     check: checkClimate,
     draw: drawClimate,
     alt: climateAlt,
+    words: climateWords,
   },
   alterspyramide: {
     label: 'Alterspyramide',

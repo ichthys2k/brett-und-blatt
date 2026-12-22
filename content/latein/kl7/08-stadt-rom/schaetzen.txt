@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"latein-kl7-08-schaetzen","name":"Latein Klasse 7 – Topographie und Freizeit (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-08:s-colosseum-hoehe	Brett & Blatt::Latein::Topographie und Freizeit	Wie hoch war das Colosseum ungefähr?	48	m	10	120	Die Außenmauer des Colosseums ragte etwa 48 m auf, so hoch wie ein Haus mit rund 16 Stockwerken.		fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:s-colosseum-laenge	Brett & Blatt::Latein::Topographie und Freizeit	Wie lang ist das Colosseum ungefähr an seiner längsten Stelle?	188	m	50	400	Das ovale Bauwerk misst etwa 188 m in der Länge und 156 m in der Breite.		fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:s-colosseum-plaetze	Brett & Blatt::Latein::Topographie und Freizeit	Wie viele Zuschauer fanden nach heutigen Schätzungen ungefähr im Colosseum Platz?	50000	Personen	5000	200000	Die Forschung rechnet meist mit rund 50 000 Plätzen; einzelne Schätzungen liegen darüber oder darunter.		fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:s-colosseum-boegen	Brett & Blatt::Latein::Topographie und Freizeit	Wie viele Eingangsbögen hatte das Erdgeschoss des Colosseums ringsum?	80	Bögen	20	200	Es waren 80 Bögen, die meisten davon nummeriert, damit die Zuschauer schnell ihre Plätze fanden.		fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:s-circus-laenge	Brett & Blatt::Latein::Topographie und Freizeit	Wie lang war der Circus Maximus ungefähr?	600	m	100	1500	Die Rennbahn samt Rängen war gut 600 m lang und damit länger als fünf Fußballfelder.		fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:s-pantheon-kuppel	Brett & Blatt::Latein::Topographie und Freizeit	Welchen Durchmesser hat die Kuppel des Pantheon ungefähr?	43	m	10	100	Die Kuppel ist gut 43 m weit und war über tausend Jahre lang die größte der Welt.		fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:s-pantheon-oeffnung	Brett & Blatt::Latein::Topographie und Freizeit	Welchen Durchmesser hat die runde Öffnung in der Kuppel des Pantheon ungefähr?	9	m	1	30	Das Opaion ist rund 9 m weit und lässt Licht in den Raum.		fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:s-tiber	Brett & Blatt::Latein::Topographie und Freizeit	Wie lang ist der Tiber ungefähr?	405	km	100	1200	Der Tiber entspringt im Apennin und fließt rund 405 km bis ins Meer.		fach::latein klasse::7 niveau::e

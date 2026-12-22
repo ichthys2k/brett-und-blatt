@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl6-02-paare","name":"Deutsch Klasse 6 – Zeitformen und Passiv (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-02:p-kommen-pq	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	ich + kommen (Plusquamperfekt)	(ich) war gekommen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-machen-pq	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	du + machen (Plusquamperfekt)	(du) hattest gemacht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-trinken-pq	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	er + trinken (Plusquamperfekt)	(er) hatte getrunken	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-laufen-pq	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	wir + laufen (Plusquamperfekt)	(wir) waren gelaufen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-loben-pas	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	ich + loben (Präsens Passiv)	(ich) werde gelobt	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-suchen-pas	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	du + suchen (Präteritum Passiv)	(du) wurdest gesucht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-rufen-pas	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	ihr + rufen (Präsens Passiv)	(ihr) werdet gerufen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-einladen-pas	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	sie (Mehrzahl) + einladen (Perfekt Passiv)	(sie) sind eingeladen worden	fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:p-schreiben-f2	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	ich + schreiben (Futur II)	(ich) werde geschrieben haben	fach::deutsch klasse::6 niveau::e tippen::genau
+bub:deutsch:kl6-02:p-fahren-f2	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	du + fahren (Futur II)	(du) wirst gefahren sein	fach::deutsch klasse::6 niveau::e tippen::genau
+bub:deutsch:kl6-02:p-mod-erlaubnis	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Modalverb für: Erlaubnis	dürfen	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-02:p-mod-faehig	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Modalverb für: Fähigkeit	können	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-02:p-mod-zwang	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Modalverb für: Notwendigkeit	müssen	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-02:p-mod-absicht	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Modalverb für: eigene Absicht	wollen	fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-02:p-mod-auftrag	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Modalverb für: Auftrag von jemand anderem	sollen	fach::deutsch klasse::6 niveau::e

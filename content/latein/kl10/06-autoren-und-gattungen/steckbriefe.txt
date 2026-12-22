@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"latein-kl10-06-steckbriefe","name":"Latein Klasse 10 – Autoren, Werke, Rezeption (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-06:st-metamorphosen	Brett & Blatt::Latein::Autoren, Werke, Rezeption	lateinwerke:metamorphosen	Werke der römischen Literatur			Metamorphosen (Ovid)		Zahl der Bücher	15		true																					Verwandlungssagen in Hexametern.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:st-epigramme	Brett & Blatt::Latein::Autoren, Werke, Rezeption	lateinwerke:epigramme	Werke der römischen Literatur			Epigramme (Martial)		Zahl der Bücher	12		true																					Spottgedichte über das Leben in Rom, ohne die kleineren Sondersammlungen gezählt.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:st-briefe	Brett & Blatt::Latein::Autoren, Werke, Rezeption	lateinwerke:briefe	Werke der römischen Literatur			Briefe (Plinius)		Zahl der Bücher	10		true																					Kunstvoll gestaltete Briefe; das letzte Buch enthält den Wechsel mit Trajan.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:st-gallien	Brett & Blatt::Latein::Autoren, Werke, Rezeption	lateinwerke:gallien	Werke der römischen Literatur			De bello Gallico (Caesar)		Zahl der Bücher	8		true																					Bericht über den Gallischen Krieg; das achte Buch stammt von Hirtius.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:st-republica	Brett & Blatt::Latein::Autoren, Werke, Rezeption	lateinwerke:republica	Werke der römischen Literatur			De re publica (Cicero)		Zahl der Bücher	6		true																					Gespräch über den besten Staat, nur teilweise erhalten.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:st-fabeln	Brett & Blatt::Latein::Autoren, Werke, Rezeption	lateinwerke:fabeln	Werke der römischen Literatur			Fabeln (Phaedrus)		Zahl der Bücher	5		true																					Lateinische Versfabeln nach dem Vorbild Äsops.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:st-officiis	Brett & Blatt::Latein::Autoren, Werke, Rezeption	lateinwerke:officiis	Werke der römischen Literatur			De officiis (Cicero)		Zahl der Bücher	3		true																					Lehrschrift über die Pflichten, an den Sohn gerichtet.			fach::latein klasse::10 niveau::e

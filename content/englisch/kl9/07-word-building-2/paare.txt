@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl9-07-paare","name":"Englisch Klasse 9 – Word families 2 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-07:p-information	Brett & Blatt::Englisch::Word families 2	die Information, die Auskunft (Nomen mit -ion, nicht zählbar)	information	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-invention	Brett & Blatt::Englisch::Word families 2	die Erfindung	invention	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-celebration	Brett & Blatt::Englisch::Word families 2	die Feier (Nomen zu celebrate)	celebration	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-movement	Brett & Blatt::Englisch::Word families 2	die Bewegung (Nomen mit -ment)	movement	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-payment	Brett & Blatt::Englisch::Word families 2	die Bezahlung (Nomen mit -ment)	payment	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-equipment	Brett & Blatt::Englisch::Word families 2	die Ausrüstung (Wort mit -ment)	equipment	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-refusal	Brett & Blatt::Englisch::Word families 2	die Weigerung, die Ablehnung (Nomen zu refuse)	refusal	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-national	Brett & Blatt::Englisch::Word families 2	national (Adjektiv mit -al)	national	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-misbehave	Brett & Blatt::Englisch::Word families 2	sich schlecht benehmen (Verb mit mis-)	(to) misbehave	fach::englisch klasse::9 niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-impolite	Brett & Blatt::Englisch::Word families 2	unhöflich (Gegenteil mit im-)	impolite	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-incomplete	Brett & Blatt::Englisch::Word families 2	unvollständig (Gegenteil mit in-)	incomplete	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-sunglasses	Brett & Blatt::Englisch::Word families 2	die Sonnenbrille	sunglasses	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-raincoat	Brett & Blatt::Englisch::Word families 2	der Regenmantel (zusammengesetztes Wort)	raincoat	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-hairdryer	Brett & Blatt::Englisch::Word families 2	der Föhn (zusammengesetzt mit „hair“)	hairdryer / hair dryer / hairdrier / hair drier	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl9-07:p-to-email	Brett & Blatt::Englisch::Word families 2	per E-Mail schicken (ein Wort, auch als Nomen gebraucht)	(to) email / (to) e-mail	fach::englisch klasse::9 niveau::g niveau::m niveau::e tippen::genau

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-05-paare","name":"Latein Klasse 7 – Pronomen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-05:p-quis	Brett & Blatt::Latein::Pronomen	wer? (Frage nach einer Person)	quis	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-quid	Brett & Blatt::Latein::Pronomen	was? (Frage nach einer Sache)	quid	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-quem	Brett & Blatt::Latein::Pronomen	wen? (Frage nach einer Person)	quem	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-cui	Brett & Blatt::Latein::Pronomen	wem? (Frage nach einer Person)	cui	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-meus	Brett & Blatt::Latein::Pronomen	mein (männliche Grundform)	meus	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-tuus	Brett & Blatt::Latein::Pronomen	dein (männliche Grundform)	tuus	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-noster	Brett & Blatt::Latein::Pronomen	unser (männliche Grundform)	noster	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-vester	Brett & Blatt::Latein::Pronomen	euer (männliche Grundform)	vester	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-suus	Brett & Blatt::Latein::Pronomen	sein eigener (reflexiv, männliche Grundform)	suus	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-eius	Brett & Blatt::Latein::Pronomen	dessen oder deren (Genitiv Singular von is, ea, id)	eius	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-eorum	Brett & Blatt::Latein::Pronomen	deren (Genitiv Plural Maskulinum von is)	eorum	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-earum	Brett & Blatt::Latein::Pronomen	deren (Genitiv Plural Femininum von is)	earum	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-sibi	Brett & Blatt::Latein::Pronomen	sich (Dativ, reflexiv)	sibi	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-quae	Brett & Blatt::Latein::Pronomen	die (Relativpronomen, Nominativ Singular Femininum)	quae	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-quod	Brett & Blatt::Latein::Pronomen	das (Relativpronomen, Nominativ Singular Neutrum)	quod	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:p-quibus	Brett & Blatt::Latein::Pronomen	denen (Relativpronomen, Dativ Plural)	quibus	fach::latein klasse::7 niveau::e tippen::genau

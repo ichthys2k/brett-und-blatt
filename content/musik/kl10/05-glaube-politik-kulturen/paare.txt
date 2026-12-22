@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl10-05-paare","name":"Musik Klasse 10 – Religiöse und politische Musik der Kulturen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-05:p-schofar	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Schofar	Widderhorn	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-chasan	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Chasan	Vorsänger in der Synagoge	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:p-muezzin	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Muezzin	ruft in der Moschee zum Gebet	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-tadschwid	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Tadschwid	Regeln für den Vortrag des Korans	fach::musik klasse::10 niveau::e
+bub:musik:kl10-05:p-orgel	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Orgel	Pfeifeninstrument vieler Kirchen	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-bhajan	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Bhajan	hinduistisches Andachtslied	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:p-klangschale	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Klangschale	angeschlagenes Metallgefäß mit langem Nachhall	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-tabla	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Tabla	indisches Trommelpaar	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-darbuka	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Darbuka	orientalische Bechertrommel	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:p-nay	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Nay	Rohrflöte des Orients	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:p-qanun	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Qanun	orientalische Zither	fach::musik klasse::10 niveau::e
+bub:musik:kl10-05:p-mbira	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Mbira	Daumenklavier aus Afrika	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-balafon	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Balafon	westafrikanisches Xylofon	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:p-siku	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Siku	Panflöte der Anden	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:p-charango	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Charango	kleine Zupflaute der Anden	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-05:p-berimbau	Brett & Blatt::Musik::Glaube, Politik und Kulturen	Berimbau	Musikbogen aus Brasilien	fach::musik klasse::10 niveau::e

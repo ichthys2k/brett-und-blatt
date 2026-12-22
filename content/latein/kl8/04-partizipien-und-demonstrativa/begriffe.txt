@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl8-04-begriffe","name":"Latein Klasse 8 – Partizipien und Demonstrativpronomen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-04:b-partizip	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Partizip	Verbform, die wie ein Adjektiv gebeugt wird und ein Substantiv näher bestimmen kann.	Verbform<br>Adjektiv<br>PPA<br>PPP<br>Mittelwort	Im Deutschen etwa „lachend“ oder „gelacht“		Mittelwort	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-ppa	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Partizip Präsens Aktiv	Verbform auf -ns, die eine gleichzeitige, selbst ausgeführte Handlung beschreibt.	PPA<br>gleichzeitig<br>-ns<br>-ntis<br>lachend	Kurz mit drei Buchstaben abgekürzt		PPA	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-ppp	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Partizip Perfekt Passiv	Verbform auf -tus oder -sus, die eine meist frühere, erlittene Handlung beschreibt.	PPP<br>vorzeitig<br>gelobt<br>-tus<br>-sus	Im Deutschen oft mit „ge-“, etwa „gesehen“		PPP	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-rueckverweis	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Rückverweis	Ein Pronomen greift etwas auf, das im Text schon genannt wurde.	vorher<br>Text<br>Pronomen<br>bezieht<br>Anapher	Das Gegenstück zeigt nach vorn		anaphorischer Verweis	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-vorausverweis	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Vorausverweis	Ein Pronomen kündigt etwas an, das im Text erst danach folgt.	Folgendes<br>ankündigen<br>Text<br>danach<br>hoc	Oft mit „Folgendes“ übersetzt		Vorverweis<br>kataphorischer Verweis	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-situationsverweis	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Situationsverweis	Ein Zeigewort richtet sich auf etwas, das beim Sprechen sichtbar oder anwesend ist.	zeigen<br>Finger<br>Sprecher<br>Umgebung<br>hier	Man könnte beim Sprechen mit dem Finger darauf deuten		situativer Verweis	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-endungsgleich	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Formengleichheit	Ein und dieselbe Wortgestalt kann mehrere Fälle oder Zahlen ausdrücken.	mehrdeutig<br>gleich<br>haec<br>Kasus<br>Endung	haec ist ein Beispiel		Mehrdeutigkeit<br>Formgleichheit	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-attributiv	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	attributiver Gebrauch	Ein Mittelwort steht bei einem Substantiv und beschreibt es wie ein Adjektiv.	Attribut<br>Beifügung<br>Eigenschaft<br>Nomen<br>beschreibt	Beispiel: puer ridens, der lachende Junge		attributiv	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-genitivstamm	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Genitivstamm	Teil eines Wortes, der übrig bleibt, wenn man beim zweiten Fall die Endung wegnimmt.	Genitiv<br>Stamm<br>-is<br>Endung<br>clamant	Bei clamans lautet er clamant-			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-stammform	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Stammform	Einer der Einträge zu einem Verb, die man auswendig lernt, um daraus alles Weitere zu bilden.	Verb<br>lernen<br>Perfekt<br>Vokabel<br>Reihe	Bei mittere gibt es vier davon		Stammformen	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-grundform	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Grundform	Die Gestalt eines Wortes, unter der man es im Wörterbuch nachschlägt.	Wörterbuch<br>Nennform<br>Infinitiv<br>nachschlagen<br>Lexikon	Bei lateinischen Verben ist das oft der Infinitiv		Nennform<br>Lemma<br>Wörterbuchform	fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:b-hervorhebung	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Hervorhebung	Besonderes Betonen eines Wortes, wie es ipse bewirkt.	ipse<br>selbst<br>Betonung<br>Nachdruck<br>wichtig	Ein Satzteil bekommt so mehr Gewicht		Betonung	fach::latein klasse::8 niveau::e

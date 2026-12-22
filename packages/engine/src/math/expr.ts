@@ -10,6 +10,7 @@ import { abs, add, cmp, div, fromDecimal, gcd, isInt, lcm, MathError, mul, neg, 
 import { logRational, powRational, sqrtRational, surdAdd, surdDiv, surdMul, surdNeg, surdOf, surdPowInt, surdSqrt, surdSub, powExact, type Surd } from './surd';
 import { CHEM_FUNCTIONS } from '../chem/formats';
 import { MUSIC_FUNCTIONS } from '../music/functions';
+import { CLIMATE_FUNCTIONS } from '../geo/climateStations';
 
 type Token = { t: 'num'; v: string } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
@@ -99,6 +100,9 @@ for (const [name, fn] of Object.entries(MUSIC_FUNCTIONS))
 
 // Chemie (#2006): molmasse(s), hauptgruppe(z), koeffizient(g; i) …, `chem/formats.ts`.
 Object.assign(FUNCTIONS, CHEM_FUNCTIONS);
+
+// Klimastationen (#2006): klimatemp(s; monat), klimasumme(s) …, `geo/climateStations.ts`.
+Object.assign(FUNCTIONS, CLIMATE_FUNCTIONS);
 
 /** `a^b`: ganze Hochzahlen wie bisher (bis 12), Brüche über die exakte Potenz bzw. Näherung. */
 const power = (a: Rational, b: Rational): Rational => (isInt(b) ? pow(a, b) : powRational(a, b));

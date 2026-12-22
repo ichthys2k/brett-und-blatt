@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl10-01-paare","name":"Musik Klasse 10 – Kunstlied und Popsong (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-01:p-gretchen	Brett & Blatt::Musik::Kunstlied und Popsong	Kreisende Klavierfigur zu Versen aus Goethes „Faust“	Gretchen am Spinnrade	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:p-leiermann	Brett & Blatt::Musik::Kunstlied und Popsong	Schlusslied der „Winterreise“	Der Leiermann	fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:p-forelle	Brett & Blatt::Musik::Kunstlied und Popsong	Lebhafte Klavierfigur wie ein Fisch im Bach	Die Forelle	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:p-linden	Brett & Blatt::Musik::Kunstlied und Popsong	Lied, das am Brunnen vor dem Tore beginnt	Der Lindenbaum	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:p-roeslein	Brett & Blatt::Musik::Kunstlied und Popsong	Ein Junge bricht eine wilde Blume, die sich wehrt	Heidenröslein	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:p-winter	Brett & Blatt::Musik::Kunstlied und Popsong	24 Lieder über einen einsamen Wanderer	Winterreise	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:p-muellerin	Brett & Blatt::Musik::Kunstlied und Popsong	Ein Müllerbursche wirbt unglücklich um ein Mädchen	Die schöne Müllerin	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:p-dichterliebe	Brett & Blatt::Musik::Kunstlied und Popsong	Schumanns Heine-Zyklus mit 16 Liedern	Dichterliebe	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:p-frauen	Brett & Blatt::Musik::Kunstlied und Popsong	Schumanns Zyklus nach Chamisso	Frauenliebe und -leben / Frauenliebe und Leben	fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:p-schubertiade	Brett & Blatt::Musik::Kunstlied und Popsong	Privater Musikabend im Wiener Freundeskreis um den Komponisten der „Forelle“	Schubertiade	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:p-heine	Brett & Blatt::Musik::Kunstlied und Popsong	Dichter zu Schumanns „Dichterliebe“	Heine / Heinrich Heine	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-01:p-eichendorff	Brett & Blatt::Musik::Kunstlied und Popsong	Dichter der „Mondnacht“	Eichendorff / Joseph von Eichendorff	fach::musik klasse::10 niveau::e
+bub:musik:kl10-01:p-hook	Brett & Blatt::Musik::Kunstlied und Popsong	Eingängige Stelle, die im Ohr bleibt	Hook / Hookline	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:p-chorus	Brett & Blatt::Musik::Kunstlied und Popsong	Englisches Wort für Refrain	Chorus	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:p-verse	Brett & Blatt::Musik::Kunstlied und Popsong	Englisches Wort für die Songstrophe	Verse	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-01:p-echo	Brett & Blatt::Musik::Kunstlied und Popsong	Hörbar zeitversetzte Wiederholung eines Klangs	Echo / Delay	fach::musik klasse::10 niveau::e

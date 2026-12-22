@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl5-05-merkkaesten","name":"Musik Klasse 5 – Dynamik, Tempo, Klangfarbe (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-05:mk-dynamik	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Wie laut oder leise Musik erklingt, nennt man {{c1::Dynamik}}.	Laut und leise	Ein Flüstern und ein Ruf unterscheiden sich darin deutlich.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:mk-richtung	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Das italienische Wort piano heißt {{c1::leise}}, das Wort forte heißt {{c2::laut}}.	Zwei wichtige Vortragswörter	In den Noten stehen dafür die Buchstaben p und f.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:mk-steigern	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Die Endung -issimo {{c1::verstärkt::verstärkt oder schwächt?}} eine Angabe: pianissimo ist noch {{c2::leiser::leiser oder lauter?}} als piano.	Die Steigerung	Genauso ist fortissimo noch lauter als forte.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:mk-gabel	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Wird die Musik allmählich lauter, heißt das {{c1::crescendo}}.	Die Gabel	Im Notenbild öffnet sich die Gabel nach rechts.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:mk-tempo	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Die Geschwindigkeit eines Musikstücks heißt {{c1::Tempo}}.	Wie schnell?	Ein Marsch hat ein anderes Zeitmaß als ein Schlaflied.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:mk-rit	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Beim ritardando wird die Musik allmählich {{c1::langsamer::schneller oder langsamer?}}.	Zum Schluss hin	Viele Lieder klingen auf diese Weise aus.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:mk-tempowoerter	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Die Angabe Largo verlangt ein sehr {{c1::langsames::welches Tempo?}} Spiel, Allegro ein {{c2::schnelles::welches Tempo?}}.	Zwei Tempoangaben	Ein feierlicher Einzug und ein fröhlicher Tanz brauchen verschiedene Angaben.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:mk-klangfarbe	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Instrumente und Stimmen unterscheiden sich durch ihre {{c1::Klangfarbe}}.	Wer spielt da?	Man erkennt eine Trompete, ohne sie zu sehen.			fach::musik klasse::5 niveau::g niveau::m niveau::e

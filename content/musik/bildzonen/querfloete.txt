@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Musik 5
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-musik-querfloete","name":"Musik Klasse 5 – Querflöte (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:musik:zonen-querfloete	Brett & Blatt::Musik 5::Instrumentenfamilien	{{c1::image-occlusion:polygon:left=.038:top=.446:points=.038,.446 .072,.446 .072,.554 .038,.554:oi=1}}<br>{{c2::image-occlusion:polygon:left=.072:top=.452:points=.072,.452 .356,.452 .356,.548 .072,.548:oi=1}}<br>{{c3::image-occlusion:ellipse:left=.1611:top=.4226:rx=.0409:ry=.0595:oi=1}}<br>{{c4::image-occlusion:polygon:left=.38:top=.429:points=.38,.429 .76,.429 .76,.571 .38,.571:oi=1}}<br>{{c5::image-occlusion:polygon:left=.788:top=.429:points=.788,.429 .957,.429 .957,.571 .788,.571:oi=1}}<br>{{c6::image-occlusion:ellipse:left=.4784:top=.4226:rx=.0216:ry=.0536:oi=1}}	"<img src=""figur-querfloete.svg"">"	Querflöte	Die Kappe verschließt das Ende des Kopfstücks.<br>Am Kopfstück wird die Flöte angeblasen; zum Stimmen zieht man es ein wenig heraus.<br>Man bläst über die Kante des Mundlochs; so gerät die Luft in der Flöte ins Schwingen.<br>Auf dem Mittelstück sitzen die meisten Klappen.<br>Das Fußstück ist das untere Ende der Flöte; es wird für die tiefsten Töne gebraucht.<br>Mit den Klappen öffnet und schließt man die Tonlöcher und verändert so die Tonhöhe.	Verschlusskappe (Krone)<br>Kopfstück<br>Mundlochplatte (Mundloch)<br>Mittelstück<br>Fußstück<br>Klappe	2	Instrumentenfamilien	fach::musik klasse::5 niveau::g niveau::m niveau::e

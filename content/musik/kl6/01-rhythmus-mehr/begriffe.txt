@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl6-01-begriffe","name":"Musik Klasse 6 – Sechzehntel, Punktierung, Triole (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-01:b-16-note	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Sechzehntelnote	Ausgefülltes Zeichen mit Hals und zwei Fähnchen, halb so lang wie eine Achtel.	Fähnchen<br>Balken<br>kurz<br>vier	Vier davon passen in einen Viertelschlag		Sechzehntel	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-16-pause	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Sechzehntelpause	Zeichen mit zwei Häkchen für eine sehr kurze Stille.	Stille<br>Häkchen<br>kurz<br>schweigen	Sie dauert so lange wie der vierte Teil eines Viertelschlags			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-doppelbalken	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Doppelbalken	Zwei übereinanderliegende dicke Striche, die sehr kurze Töne zu einer Gruppe verbinden.	Strich<br>Sechzehntel<br>Fähnchen<br>Gruppe	Er ersetzt je zwei Fähnchen			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-punktierung	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Punktierung	Verlängerung eines Tons um die Hälfte durch ein kleines Zeichen rechts neben dem Notenkopf.	länger<br>Hälfte<br>rechts<br>Notenkopf	Oft folgt danach ein kurzer Ton: lang – kurz			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-punkt-halbe	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Punktierte Halbe	Zeichen mit hohlem Kopf, Hals und Zusatz rechts daneben, das drei Viertelschläge klingt.	drei<br>hohl<br>Punkt<br>Walzer	Sie füllt allein einen 3/4-Takt		punktierte halbe Note	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-punkt-viertel	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Punktierte Viertel	Zeichen mit vollem Kopf, Hals und Zusatz rechts daneben, so lang wie drei Achtel.	drei<br>Punkt<br>lang<br>Hals	Im 6/8-Takt füllt sie eine Hälfte des Takts		punktierte Viertelnote	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-punkt-achtel	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Punktierte Achtel	Zeichen mit Fähnchen und Zusatz rechts daneben, so lang wie drei Sechzehntel.	drei<br>Punkt<br>Fähnchen<br>kurz	Oft steht eine Sechzehntel dahinter		punktierte Achtelnote	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-triole	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Triole	Gruppe aus drei gleich langen Tönen, die sich die Zeit von zweien teilen.	drei<br>zwei<br>Klammer<br>teilen	Über der Gruppe steht eine kleine 3		Achteltriole	fach::musik klasse::6 niveau::e
+bub:musik:kl6-01:b-synkope	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Synkope	Betonter Ton, der auf einer leichten Stelle beginnt und über den nächsten Schlag hinweg klingt.	Betonung<br>verschoben<br>Offbeat<br>Schwung	Häufig im Jazz und in der Popmusik: kurz – lang – kurz			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-68	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Sechsachteltakt	Metrische Ordnung mit zwei schwingenden Dreiergruppen kurzer Werte je Abschnitt.	Achtel<br>sechs<br>Schaukeln<br>Dreiergruppe	Man zählt ihn oft in zwei großen Schlägen		6/8-Takt	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:b-24	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Zweivierteltakt	Einfache Ordnung mit je einem schweren und einem leichten Schlag, etwa beim Marsch.	zwei<br>Marsch<br>Viertel<br>Polka	Man zählt „eins, zwei“		2/4-Takt	fach::musik klasse::6 niveau::e
+bub:musik:kl6-01:b-ueberzaehlen	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Zählsilben	Gesprochene Hilfen wie „eins e und e“, mit denen man kurze Werte gleichmäßig einteilt.	sprechen<br>Rhythmus<br>und<br>zählen	Man sagt sie leise beim Üben mit		Rhythmussilben	fach::musik klasse::6 niveau::m niveau::e

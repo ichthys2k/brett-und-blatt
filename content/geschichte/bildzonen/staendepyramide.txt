@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Geschichte 7
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-geschichte-staendepyramide","name":"Geschichte Klasse 7 – Gesellschaft im Mittelalter (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:zonen-mittelalterpyramide	Brett & Blatt::Geschichte 7::Stände und persönliche Bindungen	{{c1::image-occlusion:polygon:left=.359:top=.029:points=.5,.029 .5,.029 .641,.314 .359,.314:oi=1}}<br>{{c2::image-occlusion:polygon:left=.249:top=.314:points=.359,.314 .5,.314 .5,.536 .249,.536:oi=1}}<br>{{c3::image-occlusion:polygon:left=.5:top=.314:points=.5,.314 .641,.314 .751,.536 .5,.536:oi=1}}<br>{{c4::image-occlusion:polygon:left=.147:top=.536:points=.249,.536 .751,.536 .853,.743 .147,.743:oi=1}}<br>{{c5::image-occlusion:polygon:left=.041:top=.743:points=.147,.743 .853,.743 .959,.957 .041,.957:oi=1}}	"<img src=""figur-mittelalterpyramide.svg"">"	Gesellschaft im Mittelalter	Der König stand an der Spitze; er vergab Land und Ämter an seine Gefolgsleute.<br>Der Klerus galt als erster Stand; Bischöfe, Mönche und Nonnen sollten für das Seelenheil aller beten.<br>Der Adel galt als zweiter Stand; Adlige herrschten über Land und Leute und sollten sie schützen.<br>Bürger waren Kaufleute und Handwerker in den Städten; sie gehörten zum dritten Stand.<br>Die Bauern waren weitaus die größte Gruppe; sie ernährten alle anderen und leisteten Abgaben und Frondienste.	König<br>Klerus (Geistliche)<br>Adel<br>Bürger (Stadtbewohner)<br>Bauern	2	Stände und persönliche Bindungen	fach::geschichte klasse::7 niveau::e

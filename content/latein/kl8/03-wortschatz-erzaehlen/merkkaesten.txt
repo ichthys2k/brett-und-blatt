@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl8-03-merkkaesten","name":"Latein Klasse 8 – Erzählverben und Konnektoren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-03:mk-polysemie	Brett & Blatt::Latein::Erzählverben und Konnektoren	Viele lateinische Verben haben mehrere Bedeutungen. Welche passt, entscheidet der {{c1::Zusammenhang / Kontext / Satzzusammenhang::was rundherum steht}}.	Mehrdeutige Verben	„Legati pacem petunt“ und „hostes urbem petunt“ brauchen verschiedene Übersetzungen.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-03:mk-petere	Brett & Blatt::Latein::Erzählverben und Konnektoren	Mit dem Akkusativ eines Ziels kann petere „aufsuchen“ oder, bei Feinden, „{{c1::angreifen::Krieg}}“ bedeuten.	Ein Grundverb des Erzählens	Hostes castra petunt.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-03:mk-agere	Brett & Blatt::Latein::Erzählverben und Konnektoren	Die Wendung „gratias agere“ heißt auf Deutsch „{{c1::danken / Dank sagen::Verb}}“.	Eine feste Wendung	Liberi matri gratias agunt.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-03:mk-perfekt-imperfekt	Brett & Blatt::Latein::Erzählverben und Konnektoren	Die Handlung einer Erzählung steht meist im {{c1::Perfekt::Zeitform}}, die Hintergrundschilderung im {{c2::Imperfekt::Zeitform}}.	Tempora beim Erzählen	„Dormiebat“ beschreibt die Lage, „clamavit“ bringt das Ereignis.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-03:mk-praesens	Brett & Blatt::Latein::Erzählverben und Konnektoren	Lateinische Erzähler wechseln oft ins {{c1::Präsens / historische Präsens::Zeitform}}, um ein Geschehen lebendig zu schildern.	Mitten im Geschehen	„Subito hostes adveniunt.“			fach::latein klasse::8 niveau::e
+bub:latein:kl8-03:mk-nam	Brett & Blatt::Latein::Erzählverben und Konnektoren	„Nam“ und „enim“ bedeuten „{{c1::denn::begründendes Wort}}“; „enim“ steht dabei nicht am Satzanfang.	Begründen	„Tacemus; pater enim dormit.“			fach::latein klasse::8 niveau::e
+bub:latein:kl8-03:mk-itaque	Brett & Blatt::Latein::Erzählverben und Konnektoren	Das Wort „itaque“ leitet eine {{c1::Folge::Ursache oder Folge?}} ein und heißt „daher, deshalb“.	Folgern	Pluit; itaque domi manemus.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-03:mk-nequidem	Brett & Blatt::Latein::Erzählverben und Konnektoren	Die Wendung „ne … quidem“ heißt „{{c1::nicht einmal::zwei deutsche Wörter}}“.	Ein Rahmen aus zwei Teilen	Ne canis quidem latrat.			fach::latein klasse::8 niveau::e

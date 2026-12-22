@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl7-02-merkkaesten","name":"Musik Klasse 7 – Vokale und instrumentale Ensembles (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-02:mk-solo-chor	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Singt eine Person allein, ist es ein {{c1::Solo}}; singen viele gemeinsam, ist es ein {{c2::Chor}}.	Eine oder viele	Ein Lied kann zwischen beidem wechseln.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:mk-quartett	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Ein Streichquartett besteht aus zwei {{c1::Violinen}}, einer {{c2::Bratsche}} und einem Violoncello.	Vier mit Bögen	Haydn hat sehr viele solche Werke geschrieben.			fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-02:mk-orchester	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Im Sinfonieorchester bilden die {{c1::Streicher}} die größte Familie; dazu kommen Holzbläser, {{c2::Blechbläser}} und Schlagwerk.	Vier Familien	Die großen Familien sitzen jeweils zusammen.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:mk-dirigent	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Die Person, die das Orchester leitet, heißt {{c1::Dirigent / Dirigentin}}. In der Hand hält sie oft einen {{c2::Taktstock / Dirigentenstab::Womit zeigt sie den Takt?}}.	Wer leitet?	Sie zeigt Tempo, Einsätze und Lautstärke.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:mk-combo	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Eine kleine Jazzbesetzung heißt {{c1::Combo}}, die große mit vielen Bläsern heißt {{c2::Big Band}}.	Klein und groß im Jazz	Ein Trio aus Klavier, Bass und Schlagzeug ist ein Beispiel.			fach::musik klasse::7 niveau::e
+bub:musik:kl7-02:mk-bigband	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Zur Big Band gehören Saxofone, Trompeten, Posaunen und die {{c1::Rhythmusgruppe}}.	Große Jazzbesetzung	Zusammen sind es meist etwa 17 Personen.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-02:mk-vokalensemble	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	Gesang ohne Instrumente heißt {{c1::a cappella}}; im Vokalensemble singt oft nur {{c2::eine::wie viele?}} Person je Stimme.	Nur Stimmen	So hört man jede Stimme einzeln.			fach::musik klasse::7 niveau::e
+bub:musik:kl7-02:mk-rockband	Brett & Blatt::Musik::Vokale und instrumentale Ensembles	In einer Rockband spielt meist die E-Gitarre Akkorde und Riffs, der {{c1::E-Bass}} die tiefen Töne und das {{c2::Schlagzeug}} den Beat.	Rollen in der Band	Oft kommt noch Gesang dazu.			fach::musik klasse::7 niveau::g niveau::m niveau::e

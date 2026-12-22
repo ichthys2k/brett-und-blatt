@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl8-02-merkkaesten","name":"Latein Klasse 8 – Menschen und Werte (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-02:mk-pietas	Brett & Blatt::Latein::Menschen und Werte	Die pietas verlangt Pflichtgefühl gegenüber den {{c1::Göttern::höheren Wesen}}, der Heimat und der eigenen Familie.	Ein römischer Grundwert	Aeneas gilt als Muster: Er rettet die Hausgötter und seinen alten Vater aus Troja.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:mk-pronominal	Brett & Blatt::Latein::Menschen und Werte	Die Pronominaladjektive enden im Genitiv Singular auf {{c1::-ius::Endung}} und im Dativ Singular auf {{c2::-i::Endung}}.	Besondere Endungen	Solus, solius, soli: „allein“.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:mk-alius	Brett & Blatt::Latein::Menschen und Werte	Wiederholt man „alius“, etwa in „alii rident, alii flent“, übersetzt man „die einen …, die {{c1::anderen}}“.	Doppeltes alius	Alii laborant, alii dormiunt.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:mk-hospes	Brett & Blatt::Latein::Menschen und Werte	Das Wort „hospes“ bezeichnet sowohl den Gast als auch den {{c1::Gastgeber::Rolle}}.	Ein Wort, zwei Rollen	Erst der Zusammenhang zeigt, wer gemeint ist.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:mk-gegensatz	Brett & Blatt::Latein::Menschen und Werte	Die verneinende Vorsilbe in- wird vor p zu im-. So entsteht aus „pius“ das Wort {{c1::impius::Gegenteil}}.	Verneinende Vorsilbe	Ebenso wird aus amicus der inimicus.			fach::latein klasse::8 niveau::e tippen::genau
+bub:latein:kl8-02:mk-plural	Brett & Blatt::Latein::Menschen und Werte	Das Nomen „divitiae“ steht nur im {{c1::Plural::Numerus}} und bedeutet {{c2::Reichtum::deutsches Nomen}}.	Geld und Besitz	Divitiae magnae sunt: Der Reichtum ist groß.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:mk-maiores	Brett & Blatt::Latein::Menschen und Werte	„Maiores“ ist eigentlich eine Steigerungsform und heißt „die Größeren“; gemeint sind meist die {{c1::Vorfahren::Verwandte aus früherer Zeit}}.	Die Größeren	Die Römer beriefen sich gern auf die Sitten der maiores.			fach::latein klasse::8 niveau::e

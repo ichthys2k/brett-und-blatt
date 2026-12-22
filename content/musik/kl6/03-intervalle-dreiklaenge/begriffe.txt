@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl6-03-begriffe","name":"Musik Klasse 6 – Intervalle und Dreiklänge (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-03:b-intervall	Brett & Blatt::Musik::Intervalle und Dreiklänge	Intervall	Abstand in der Höhe zwischen zwei Noten, die man nacheinander oder gleichzeitig singt oder spielt.	Abstand<br>Töne<br>Stufen<br>Terz<br>Quinte	Seine Namen kommen von lateinischen Zahlwörtern wie „die dritte“		Tonabstand	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-prime	Brett & Blatt::Musik::Intervalle und Dreiklänge	Prime	Zweimal dieselbe Tonhöhe: Im Notensystem wird keine einzige Stufe weitergegangen.	eins<br>gleich<br>derselbe<br>Stufe<br>erste	Ihr Name kommt vom lateinischen Wort für „die erste“			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-sekunde	Brett & Blatt::Musik::Intervalle und Dreiklänge	Sekunde	Schritt zur unmittelbar benachbarten Stufe der Notenschrift, zum Beispiel von c nach d.	zwei<br>Nachbar<br>Schritt<br>Zeit<br>zweite	Ihr Name klingt wie ein kurzes Zeitmaß			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-terz	Brett & Blatt::Musik::Intervalle und Dreiklänge	Terz	Sprung über drei Stufen, wenn Ausgangsnote und Ziel mitgezählt werden.	drei<br>Stufen<br>Dur<br>Moll<br>dritte	Sie entscheidet, ob ein Akkord nach Dur oder Moll klingt			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-quarte	Brett & Blatt::Musik::Intervalle und Dreiklänge	Quarte	Abstand über vier Stufen, etwa von c bis f.	vier<br>Stufen<br>rein<br>vierte<br>Viertel	Das Signal eines Martinshorns wird oft als Beispiel genannt			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-quinte	Brett & Blatt::Musik::Intervalle und Dreiklänge	Quinte	Abstand über fünf Stufen, etwa von c bis g, der offen und klar klingt.	fünf<br>Stufen<br>rein<br>Saiten<br>fünfte	Geigen stimmt man in diesem Abstand			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-sexte	Brett & Blatt::Musik::Intervalle und Dreiklänge	Sexte	Abstand über sechs Stufen, etwa von c bis a.	sechs<br>Stufen<br>groß<br>klein<br>sechste	Sie ist um eine Stufe weiter als die Quinte			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-septime	Brett & Blatt::Musik::Intervalle und Dreiklänge	Septime	Abstand über sieben Stufen, etwa von c bis h, der gespannt klingt.	sieben<br>Stufen<br>Spannung<br>siebte<br>Oktave	Sie ist um eine Stufe enger als die Oktave			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-oktave	Brett & Blatt::Musik::Intervalle und Dreiklänge	Oktave	Abstand, nach dem sich der Name eines Tons nach oben wiederholt.	acht<br>gleich<br>Name<br>doppelt<br>achte	Der obere Ton schwingt doppelt so schnell wie der untere			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-dreiklang	Brett & Blatt::Musik::Intervalle und Dreiklänge	Dreiklang	Akkord aus Grundton, Terz und Quinte.	drei<br>Töne<br>Akkord<br>Dur<br>Moll	Im Notensystem sieht er aus wie ein kleiner Schneemann			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-konsonanz	Brett & Blatt::Musik::Intervalle und Dreiklänge	Konsonanz	Zusammenklang, der ruhig, entspannt und gut verschmolzen wirkt.	ruhig<br>angenehm<br>Spannung<br>schön<br>Oktave	Das Gegenteil reibt und drängt weiter			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-dissonanz	Brett & Blatt::Musik::Intervalle und Dreiklänge	Dissonanz	Zusammenklang, der reibt, gespannt wirkt und nach Auflösung verlangt.	Reibung<br>Spannung<br>schief<br>Sekunde<br>unruhig	Die kleine Sekunde ist ein typisches Beispiel			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-dur	Brett & Blatt::Musik::Intervalle und Dreiklänge	Durdreiklang	Akkord mit einer großen Terz unten und einer kleinen Terz darüber.	hell<br>fröhlich<br>Terz<br>Moll<br>groß	C, E und G bilden zusammen ein Beispiel		Dur-Dreiklang<br>Durakkord	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:b-moll	Brett & Blatt::Musik::Intervalle und Dreiklänge	Molldreiklang	Akkord mit einer kleinen Terz unten und einer großen Terz darüber.	traurig<br>dunkel<br>Terz<br>Dur<br>klein	A, C und E bilden zusammen ein Beispiel		Moll-Dreiklang<br>Mollakkord	fach::musik klasse::6 niveau::m niveau::e

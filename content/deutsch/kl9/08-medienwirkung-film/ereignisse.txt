@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl9-08-ereignisse","name":"Deutsch Klasse 9 – Medien kritisch (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-08:e-thesen	Brett & Blatt::Deutsch::Medien kritisch	Luthers Thesen gegen den Ablasshandel verbreiten sich rasch im Druck	1517		Mediengeschichte	Die 1517 verfassten Thesen wurden bald gedruckt und zeigten, wie schnell Schriften nun Aufsehen erregen konnten.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-wochenzeitung	Brett & Blatt::Deutsch::Medien kritisch	Johann Carolus gibt in Straßburg eine gedruckte Wochenzeitung heraus	1605		Mediengeschichte	Die 1605 begonnene „Relation“ gilt als erste gedruckte Zeitung.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-tageszeitung	Brett & Blatt::Deutsch::Medien kritisch	In Leipzig erscheint eine Zeitung an sechs Tagen der Woche	1650		Mediengeschichte	Die „Einkommenden Zeitungen“ von 1650 gelten als erste Tageszeitung.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-rundfunk	Brett & Blatt::Deutsch::Medien kritisch	Aus Berlin wird die erste Unterhaltungssendung des deutschen Rundfunks ausgestrahlt	1923		Mediengeschichte	Mit der Sendung von 1923 begann der öffentliche Rundfunk in Deutschland.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-grundgesetz	Brett & Blatt::Deutsch::Medien kritisch	Das Grundgesetz garantiert die Pressefreiheit und schließt Zensur aus	1949		Mediengeschichte	Artikel 5 gilt seit 1949 und schützt Meinung und Berichterstattung.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-fernsehen	Brett & Blatt::Deutsch::Medien kritisch	In der Bundesrepublik beginnt das regelmäßige Fernsehprogramm	1952		Mediengeschichte	Ab Weihnachten 1952 wurde täglich gesendet.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-www	Brett & Blatt::Deutsch::Medien kritisch	Das World Wide Web wird für die Öffentlichkeit zugänglich	1991		Mediengeschichte	1991 wurde das am Forschungszentrum CERN entwickelte Netz aus verknüpften Seiten freigegeben.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-dsgvo	Brett & Blatt::Deutsch::Medien kritisch	Die europäische Datenschutz-Grundverordnung beginnt zu gelten	2018		Mediengeschichte	Seit 2018 gelten in der EU gemeinsame Regeln für den Umgang mit persönlichen Daten.		fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-08:e-buchdruck	Brett & Blatt::Deutsch::Medien kritisch	Um diese Zeit druckt Gutenberg in Mainz mit beweglichen Metalllettern	1450		Mediengeschichte	Um 1450 machte diese Technik es möglich, Schriften schnell und in großer Zahl herzustellen.		fach::deutsch klasse::9 niveau::e

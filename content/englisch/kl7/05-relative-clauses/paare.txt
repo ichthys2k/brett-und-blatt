@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-05-paare","name":"Englisch Klasse 7 – Relative clauses (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-05:p-pilot	Brett & Blatt::Englisch::Relative clauses	a person who flies planes	pilot	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-05:p-vet	Brett & Blatt::Englisch::Relative clauses	a doctor who helps sick animals	vet / veterinarian / animal doctor	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-05:p-dentist	Brett & Blatt::Englisch::Relative clauses	a doctor who looks after your teeth	dentist	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-05:p-library	Brett & Blatt::Englisch::Relative clauses	a building which has books you can borrow	library	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-05:p-fridge	Brett & Blatt::Englisch::Relative clauses	a machine which keeps food cold	fridge / refrigerator	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-05:p-dictionary	Brett & Blatt::Englisch::Relative clauses	a book which explains what words mean	dictionary	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-05:p-orphan	Brett & Blatt::Englisch::Relative clauses	a child whose parents have died	orphan	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-05:p-vegetarian	Brett & Blatt::Englisch::Relative clauses	a person who eats cheese but no meat or fish	vegetarian	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-05:p-tag-she	Brett & Blatt::Englisch::Relative clauses	She is your sister, …?	isn’t she	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-05:p-tag-he	Brett & Blatt::Englisch::Relative clauses	He can ride a horse, …?	can’t he	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-05:p-tag-they	Brett & Blatt::Englisch::Relative clauses	They live in York, …?	don’t they	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-05:p-tag-we	Brett & Blatt::Englisch::Relative clauses	We aren’t late, …?	are we	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-05:p-tag-you-did	Brett & Blatt::Englisch::Relative clauses	You didn’t call, …?	did you	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-05:p-tag-ann	Brett & Blatt::Englisch::Relative clauses	Ann has got a cat, …?	hasn’t she	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-05:p-tag-there	Brett & Blatt::Englisch::Relative clauses	There is a problem, …?	isn’t there	fach::englisch klasse::7 niveau::e tippen::genau

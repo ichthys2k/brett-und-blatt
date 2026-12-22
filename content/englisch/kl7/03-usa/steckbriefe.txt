@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"englisch-kl7-03-steckbriefe","name":"Englisch Klasse 7 – The USA (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-03:st-alaska	Brett & Blatt::Englisch::The USA	us-states:alaska	US states			Alaska		Fläche	1723000	km²	true	Einwohner 2020	0,73	Mio.	true																	Alaska is the largest state by area but has few people.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-texas	Brett & Blatt::Englisch::The USA	us-states:texas	US states			Texas		Fläche	696000	km²	true	Einwohner 2020	29,1	Mio.	true																	Texas is in the south and is famous for cowboys and oil.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-california	Brett & Blatt::Englisch::The USA	us-states:california	US states			California		Fläche	424000	km²	true	Einwohner 2020	39,5	Mio.	true																	California on the Pacific coast has more people than any other state.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-montana	Brett & Blatt::Englisch::The USA	us-states:montana	US states			Montana		Fläche	381000	km²	true	Einwohner 2020	1,08	Mio.	true																	Montana in the north has wide open land and mountains.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-arizona	Brett & Blatt::Englisch::The USA	us-states:arizona	US states			Arizona		Fläche	295000	km²	true	Einwohner 2020	7,15	Mio.	true																	Arizona has deserts and the Grand Canyon.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-florida	Brett & Blatt::Englisch::The USA	us-states:florida	US states			Florida		Fläche	170000	km²	true	Einwohner 2020	21,5	Mio.	true																	Florida is a warm peninsula in the south-east.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-illinois	Brett & Blatt::Englisch::The USA	us-states:illinois	US states			Illinois		Fläche	150000	km²	true	Einwohner 2020	12,8	Mio.	true																	Its biggest city is Chicago on Lake Michigan.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-newyork	Brett & Blatt::Englisch::The USA	us-states:newyork	US states			New York		Fläche	141000	km²	true	Einwohner 2020	20,2	Mio.	true																	New York State has the big city of the same name.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:st-hawaii	Brett & Blatt::Englisch::The USA	us-states:hawaii	US states			Hawaii		Fläche	28000	km²	true	Einwohner 2020	1,46	Mio.	true																	Hawaii is a group of islands in the Pacific.			fach::englisch klasse::7 niveau::g niveau::m niveau::e

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-08-paare","name":"Deutsch Klasse 9 – Medien kritisch (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-08:p-information	Brett & Blatt::Deutsch::Medien kritisch	Aufgabe der Medien: Ein Sender meldet die Sperrung einer Brücke	Informationsfunktion / Information	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-unterhaltung	Brett & Blatt::Deutsch::Medien kritisch	Aufgabe der Medien: Ein Sender zeigt am Abend eine Quizshow	Unterhaltungsfunktion / Unterhaltung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-kritik	Brett & Blatt::Deutsch::Medien kritisch	Aufgabe der Medien: Eine Zeitung enthüllt einen Skandal im Rathaus	Kontrollfunktion / Kontrolle	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-meinung	Brett & Blatt::Deutsch::Medien kritisch	Aufgabe der Medien: Ein Forum lässt Befürworter und Gegner zu Wort kommen	Meinungsbildung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-abblende	Brett & Blatt::Deutsch::Medien kritisch	Das Bild wird allmählich schwarz	Abblende	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-aufblende	Brett & Blatt::Deutsch::Medien kritisch	Aus dem Schwarz erscheint allmählich ein Bild	Aufblende	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-hart	Brett & Blatt::Deutsch::Medien kritisch	Ein Bild folgt ohne Übergang auf das andere	harter Schnitt	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-parallel	Brett & Blatt::Deutsch::Medien kritisch	Zwei Handlungen abwechselnd gezeigt	Parallelmontage	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-08:p-rueckblende	Brett & Blatt::Deutsch::Medien kritisch	Einschub eines früheren Ereignisses in die Filmhandlung	Rückblende	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-zeitraffer	Brett & Blatt::Deutsch::Medien kritisch	Eine Blume blüht in wenigen Sekunden auf	Zeitraffer	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-zeitlupe	Brett & Blatt::Deutsch::Medien kritisch	Ein Sprung wird viel langsamer gezeigt als in echt	Zeitlupe	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-off	Brett & Blatt::Deutsch::Medien kritisch	Geräusch, dessen Quelle außerhalb des Bildes liegt	Off-Ton / Off	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-08:p-tracking	Brett & Blatt::Deutsch::Medien kritisch	Verfolgen des Surfverhaltens über viele Seiten	Tracking	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-08:p-verschluesselung	Brett & Blatt::Deutsch::Medien kritisch	Daten so umwandeln, dass nur Befugte sie lesen können	Verschlüsselung	fach::deutsch klasse::9 niveau::g niveau::m niveau::e
+bub:deutsch:kl9-08:p-sicherung	Brett & Blatt::Deutsch::Medien kritisch	Zweite Kopie wichtiger Dateien für den Notfall	Sicherungskopie / Backup	fach::deutsch klasse::9 niveau::g niveau::m niveau::e

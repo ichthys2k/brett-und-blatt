@@ -1,0 +1,79 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-03-paare","name":"Latein Klasse 7 – Reden, Denken, Fühlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-03:p-res	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Sache, das Ding	res (rei, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-causa	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Ursache, der Grund	causa (causae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-consilium	Brett & Blatt::Latein::Reden, Denken, Fühlen	der Rat, der Plan, der Beschluss	consilium (consilii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-sententia	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Meinung, die Ansicht	sententia (sententiae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-oratio	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Rede	oratio (orationis, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-nuntius	Brett & Blatt::Latein::Reden, Denken, Fühlen	der Bote; die Nachricht	nuntius (nuntii, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-epistula	Brett & Blatt::Latein::Reden, Denken, Fühlen	der Brief (Wort mit e)	epistula (epistulae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-responsum	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Antwort	responsum (responsi, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-spes	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Hoffnung	spes (spei, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-timor	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Furcht, die Angst (Wort auf -or)	timor (timoris, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-dolor	Brett & Blatt::Latein::Reden, Denken, Fühlen	der Schmerz	dolor (doloris, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-gaudium	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Freude (Wort auf -ium)	gaudium (gaudii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-cura	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Sorge, die Sorgfalt	cura (curae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-studium	Brett & Blatt::Latein::Reden, Denken, Fühlen	der Eifer, das Interesse	studium (studii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-odium	Brett & Blatt::Latein::Reden, Denken, Fühlen	der Hass	odium (odii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-culpa	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Schuld	culpa (culpae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-iniuria	Brett & Blatt::Latein::Reden, Denken, Fühlen	das Unrecht	iniuria (iniuriae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-poena	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Strafe	poena (poenae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-munus	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Aufgabe, das Amt; die Gabe (Wort auf -us)	munus (muneris, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-officium	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Pflicht, der Dienst (Wort auf -ium)	officium (officii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-mos	Brett & Blatt::Latein::Reden, Denken, Fühlen	die Sitte, der Brauch	mos (moris, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-putare	Brett & Blatt::Latein::Reden, Denken, Fühlen	glauben, meinen (Verb mit p)	putare (puto)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-existimare	Brett & Blatt::Latein::Reden, Denken, Fühlen	einschätzen, urteilen (Verb mit ex-)	existimare (existimo)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-sperare	Brett & Blatt::Latein::Reden, Denken, Fühlen	hoffen	sperare (spero)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-dubitare	Brett & Blatt::Latein::Reden, Denken, Fühlen	zweifeln, zögern	dubitare (dubito)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-negare	Brett & Blatt::Latein::Reden, Denken, Fühlen	verneinen, leugnen	negare (nego)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-optare	Brett & Blatt::Latein::Reden, Denken, Fühlen	sich wünschen (Verb mit o)	optare (opto)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-cogitare	Brett & Blatt::Latein::Reden, Denken, Fühlen	denken, überlegen	cogitare (cogito)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-interrogare	Brett & Blatt::Latein::Reden, Denken, Fühlen	befragen, ausfragen (Verb mit inter-)	interrogare (interrogo)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-laudare	Brett & Blatt::Latein::Reden, Denken, Fühlen	loben	laudare (laudo)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-vituperare	Brett & Blatt::Latein::Reden, Denken, Fühlen	tadeln (Verb mit v)	vituperare (vitupero)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-damnare	Brett & Blatt::Latein::Reden, Denken, Fühlen	verurteilen	damnare (damno)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-sentire	Brett & Blatt::Latein::Reden, Denken, Fühlen	fühlen, wahrnehmen	sentire (sentio, sensi, sensum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-intellegere	Brett & Blatt::Latein::Reden, Denken, Fühlen	verstehen, einsehen	intellegere (intellego, intellexi, intellectum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-legere	Brett & Blatt::Latein::Reden, Denken, Fühlen	lesen; auswählen	legere (lego, legi, lectum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-scribere	Brett & Blatt::Latein::Reden, Denken, Fühlen	schreiben	scribere (scribo, scripsi, scriptum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-incipere	Brett & Blatt::Latein::Reden, Denken, Fühlen	anfangen, beginnen	incipere (incipio, coepi, inceptum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-desinere	Brett & Blatt::Latein::Reden, Denken, Fühlen	aufhören	desinere (desino, desii, desitum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-accipere	Brett & Blatt::Latein::Reden, Denken, Fühlen	annehmen, empfangen	accipere (accipio, accepi, acceptum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-tradere	Brett & Blatt::Latein::Reden, Denken, Fühlen	übergeben, überliefern	tradere (trado, tradidi, traditum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-reddere	Brett & Blatt::Latein::Reden, Denken, Fühlen	zurückgeben; zu etwas machen	reddere (reddo, reddidi, redditum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-solvere	Brett & Blatt::Latein::Reden, Denken, Fühlen	lösen; bezahlen	solvere (solvo, solvi, solutum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-placere	Brett & Blatt::Latein::Reden, Denken, Fühlen	gefallen	placere (placeo, placui)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-licere	Brett & Blatt::Latein::Reden, Denken, Fühlen	erlaubt sein	licere (licet, licuit)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-oportere	Brett & Blatt::Latein::Reden, Denken, Fühlen	sich gehören, nötig sein (unpersönliches Verb mit o)	oportere (oportet, oportuit)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-necesse-est	Brett & Blatt::Latein::Reden, Denken, Fühlen	es ist notwendig (Wendung mit est)	necesse est	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-carus	Brett & Blatt::Latein::Reden, Denken, Fühlen	lieb, teuer	carus (cara, carum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-dignus	Brett & Blatt::Latein::Reden, Denken, Fühlen	würdig	dignus (digna, dignum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-iustus	Brett & Blatt::Latein::Reden, Denken, Fühlen	gerecht	iustus (iusta, iustum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-iniustus	Brett & Blatt::Latein::Reden, Denken, Fühlen	ungerecht	iniustus (iniusta, iniustum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-verus	Brett & Blatt::Latein::Reden, Denken, Fühlen	wahr	verus (vera, verum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-falsus	Brett & Blatt::Latein::Reden, Denken, Fühlen	falsch	falsus (falsa, falsum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-certus	Brett & Blatt::Latein::Reden, Denken, Fühlen	sicher, bestimmt, gewiss (Wort mit c)	certus (certa, certum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-dubius	Brett & Blatt::Latein::Reden, Denken, Fühlen	zweifelhaft	dubius (dubia, dubium)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-sapiens	Brett & Blatt::Latein::Reden, Denken, Fühlen	weise, verständig (Wort mit s)	sapiens (sapientis)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-stultus	Brett & Blatt::Latein::Reden, Denken, Fühlen	dumm, töricht	stultus (stulta, stultum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-similis	Brett & Blatt::Latein::Reden, Denken, Fühlen	ähnlich	similis (simile)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-facilis	Brett & Blatt::Latein::Reden, Denken, Fühlen	leicht zu tun	facilis (facile)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-difficilis	Brett & Blatt::Latein::Reden, Denken, Fühlen	schwierig	difficilis (difficile)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-quod	Brett & Blatt::Latein::Reden, Denken, Fühlen	weil; dass (Wort auf -od)	quod	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-cum	Brett & Blatt::Latein::Reden, Denken, Fühlen	als, wenn (Subjunktion mit c)	cum	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-ut	Brett & Blatt::Latein::Reden, Denken, Fühlen	wie (Subjunktion mit Indikativ, zwei Buchstaben)	ut	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-sic	Brett & Blatt::Latein::Reden, Denken, Fühlen	so, auf diese Weise (Wort mit s)	sic	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-ita	Brett & Blatt::Latein::Reden, Denken, Fühlen	so, auf solche Weise (Wort mit i)	ita	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-tam	Brett & Blatt::Latein::Reden, Denken, Fühlen	so (vor Adjektiven, zum Beispiel „so groß“)	tam	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-magis	Brett & Blatt::Latein::Reden, Denken, Fühlen	mehr, in höherem Grade (Wort mit m)	magis	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-maxime	Brett & Blatt::Latein::Reden, Denken, Fühlen	am meisten, besonders (Wort mit m)	maxime	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-vix	Brett & Blatt::Latein::Reden, Denken, Fühlen	kaum	vix	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-fere	Brett & Blatt::Latein::Reden, Denken, Fühlen	ungefähr, etwa (Wort mit f)	fere	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-03:p-paene	Brett & Blatt::Latein::Reden, Denken, Fühlen	beinahe, fast (Wort mit p)	paene	fach::latein klasse::7 niveau::e tippen::genau

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"latein-kl10-07-steckbriefe","name":"Latein Klasse 10 – Krise der Republik und große Gestalten (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-07:st-alexander	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:alexander	Große Gestalten der Geschichte			Alexander der Große		Erreichte Lebensjahre (ungefähr)	32	Jahre	true																					König von Makedonien, der das Perserreich eroberte.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:st-hannibal	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:hannibal	Große Gestalten der Geschichte			Hannibal		Erreichte Lebensjahre (ungefähr)	64	Jahre	true																					Feldherr Karthagos im Zweiten Punischen Krieg.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:st-marius	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:marius	Große Gestalten der Geschichte			Marius		Erreichte Lebensjahre (ungefähr)	71	Jahre	true																					Feldherr aus Arpinum, der das Heer für Besitzlose öffnete.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:st-sulla	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:sulla	Große Gestalten der Geschichte			Sulla		Erreichte Lebensjahre (ungefähr)	60	Jahre	true																					Feldherr und Diktator, der den Senat stärken wollte.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:st-cicero	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:cicero	Große Gestalten der Geschichte			Cicero		Erreichte Lebensjahre (ungefähr)	63	Jahre	true																					Redner, Schriftsteller und Konsul im Jahr der Verschwörung Catilinas.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:st-caesar	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:caesar	Große Gestalten der Geschichte			Caesar		Erreichte Lebensjahre (ungefähr)	55	Jahre	true																					Eroberer Galliens und Diktator.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:st-augustus	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:augustus	Große Gestalten der Geschichte			Augustus		Erreichte Lebensjahre (ungefähr)	75	Jahre	true																					Erster princeps Roms.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:st-karl	Brett & Blatt::Latein::Krise der Republik und große Gestalten	gestalten:karl	Große Gestalten der Geschichte			Karl der Große		Erreichte Lebensjahre (ungefähr)	66	Jahre	true																					König der Franken und seit 800 Kaiser.			fach::latein klasse::10 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl8-02-merkkaesten","name":"Französisch Klasse 8 – Gefühle, Freundschaft, Meinung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-02:mk-pense	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Je {{c1::pense::denken}} que tu as raison.	Sagen, was man glaubt	Ich denke, dass du recht hast.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:mk-trouve	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Je {{c1::trouve::finden}} que ce livre est super.	Ein Urteil abgeben	Ich finde, dass dieses Buch toll ist.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:mk-accord	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Tu veux aller au parc ? – Oui, je suis {{c1::d’accord::einverstanden}}, on y va.	Zustimmen	Willst du in den Park? – Ja, ich bin einverstanden, gehen wir.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:mk-contre	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Je suis {{c1::contre::Gegenteil von pour}} cette idée, ce n’est pas juste.	Ablehnen	Ich bin gegen diese Idee, das ist nicht gerecht.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:mk-content-inf	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Nach être content, être triste und avoir envie steht vor einem Infinitiv die Präposition {{c1::de}}.	Freude ausdrücken	Je suis content de passer le week-end avec toi.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:mk-aimerais	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Plus tard, j’{{c1::aimerais::ich würde gern, von aimer}} habiter avec mes amis.	Wünsche äußern	Später würde ich gern mit meinen Freunden wohnen.			fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:mk-manque	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Mon ami a déménagé. Il me {{c1::manque::fehlen}} beaucoup.	Jemanden vermissen	Er fehlt mir sehr: Man sagt, wer fehlt, zuerst.			fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-02:mk-desole	Brett & Blatt::Französisch::Gefühle, Freundschaft, Meinung	Paul dit : « Je suis {{c1::désolé::es tut mir leid}}, je ne voulais pas te blesser. »	Nach einem Streit	Ein Mädchen schreibt désolée.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

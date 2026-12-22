@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl8-02-paare","name":"Englisch Klasse 8 – Identity and networks (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-02:p-identity	Brett & Blatt::Englisch::Identity and networks	Identität	identity	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-belong	Brett & Blatt::Englisch::Identity and networks	dazugehören (Verb)	(to) belong	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-peer-pressure	Brett & Blatt::Englisch::Identity and networks	Gruppendruck	peer pressure	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-refuse	Brett & Blatt::Englisch::Identity and networks	sich weigern	(to) refuse	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-network	Brett & Blatt::Englisch::Identity and networks	soziales Netzwerk	social network	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-upload	Brett & Blatt::Englisch::Identity and networks	hochladen	(to) upload	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-download	Brett & Blatt::Englisch::Identity and networks	herunterladen	(to) download	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-delete	Brett & Blatt::Englisch::Identity and networks	löschen (Datei, Beitrag)	(to) delete	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-comment	Brett & Blatt::Englisch::Identity and networks	kommentieren	(to) comment (on something)	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-log-in	Brett & Blatt::Englisch::Identity and networks	sich einloggen	(to) log in / (to) log on / (to) sign in	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-account	Brett & Blatt::Englisch::Identity and networks	Benutzerkonto	account / user account	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-privacy	Brett & Blatt::Englisch::Identity and networks	Privatsphäre	privacy	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:p-personal-data	Brett & Blatt::Englisch::Identity and networks	persönliche Daten	personal data / personal information	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:p-equal-rights	Brett & Blatt::Englisch::Identity and networks	gleiche Rechte	equal rights	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:p-respect	Brett & Blatt::Englisch::Identity and networks	Achtung, Respekt	respect	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:p-self-confident	Brett & Blatt::Englisch::Identity and networks	selbstbewusst	self-confident / confident	fach::englisch klasse::8 niveau::g niveau::m niveau::e

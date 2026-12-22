@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl10-04-paare","name":"Deutsch Klasse 10 – Rede und Persuasion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-04:p-trikolon	Brett & Blatt::Deutsch::Rede und Persuasion	„Unser Park ist grün, ruhig und offen.“ (Dreierreihe)	Trikolon / Dreierfigur	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-04:p-anapher	Brett & Blatt::Deutsch::Rede und Persuasion	„Wir wollen Ruhe. Wir wollen Platz.“ (gleicher Satzanfang)	Anapher	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-04:p-epipher	Brett & Blatt::Deutsch::Rede und Persuasion	„Für den Park, mit dem Park, um den Park.“ (gleiches Ende)	Epipher	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-04:p-autoritaet	Brett & Blatt::Deutsch::Rede und Persuasion	„Eine berühmte Schauspielerin sagt, diese Steuer sei falsch.“	Autoritätsargument / Berufung auf eine Autorität	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-04:p-bandwagon	Brett & Blatt::Deutsch::Rede und Persuasion	„Alle in der Klasse haben schon unterschrieben, mach mit!“	Mitläufereffekt / Bandwagon-Effekt	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-04:p-angst	Brett & Blatt::Deutsch::Rede und Persuasion	„Ohne neue Schlösser ist bald niemand mehr sicher.“	Angstappell / Furchtappell / Appell an die Angst	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-04:p-verknappung	Brett & Blatt::Deutsch::Rede und Persuasion	„Nur noch drei Stück, danach ist alles weg!“	Verknappung / künstliche Verknappung	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-04:p-ethos	Brett & Blatt::Deutsch::Rede und Persuasion	Glaubwürdigkeit der redenden Person	Ethos	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-04:p-pathos	Brett & Blatt::Deutsch::Rede und Persuasion	Gefühle des Publikums	Pathos	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-04:p-logos	Brett & Blatt::Deutsch::Rede und Persuasion	Argumente und Vernunft	Logos	fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-04:p-elocutio	Brett & Blatt::Deutsch::Rede und Persuasion	sprachliches Ausgestalten der Rede	Elocutio	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-04:p-memoria	Brett & Blatt::Deutsch::Rede und Persuasion	Einprägen der Rede ins Gedächtnis	Memoria	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-04:p-peroratio	Brett & Blatt::Deutsch::Rede und Persuasion	Schlussteil einer Rede (lateinisch)	Peroratio	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-04:p-exordium	Brett & Blatt::Deutsch::Rede und Persuasion	Einleitung einer Rede (lateinisch)	Exordium	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-04:p-blickkontakt	Brett & Blatt::Deutsch::Rede und Persuasion	Vortragende sehen ins Publikum	Blickkontakt / Augenkontakt	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-04:p-pause	Brett & Blatt::Deutsch::Rede und Persuasion	Kurzes Schweigen vor einer wichtigen Aussage	Sprechpause / Kunstpause / Pause	fach::deutsch klasse::10 niveau::g niveau::m niveau::e

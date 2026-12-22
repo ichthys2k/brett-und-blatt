@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-06-paare","name":"Latein Klasse 6 – 3. Deklination, Imperfekt und Perfekt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-06:p-regis	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	des Königs (rex)	regis	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-regem	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	den König (Akkusativ Singular)	regem	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-homines	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	die Menschen (Nominativ Plural von homo)	homines	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-sorori	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	der Schwester (Dativ Singular von soror)	sorori	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-vocibus	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	mit den Stimmen (Ablativ Plural von vox)	vocibus	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-nomina	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	die Namen (Akkusativ Plural von nomen)	nomina	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-capita	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	die Köpfe (Nominativ Plural von caput)	capita	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-laudabat	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	er lobte (Imperfekt, laudare)	laudabat	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-laudavit	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	er hat gelobt (Perfekt, laudare)	laudavit	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-erant	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	sie waren (Imperfekt, esse)	erant	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-potui	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	ich habe gekonnt (Perfekt, posse)	potui	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-miserunt	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	sie haben geschickt (Perfekt, mittere)	miserunt	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-vidimus	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	wir haben gesehen (Perfekt, videre)	vidimus	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-dedistis	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	ihr habt gegeben (Perfekt, dare)	dedistis	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-steti	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	ich habe gestanden (Perfekt, stare)	steti	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-06:p-risisse	Brett & Blatt::Latein::3. Deklination, Imperfekt und Perfekt	gelacht haben (ridere)	risisse	fach::latein klasse::6 niveau::e tippen::genau

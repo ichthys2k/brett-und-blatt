@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-04-paare","name":"Latein Klasse 9 – Konjunktiv und Futur II (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-04:p-sim	Brett & Blatt::Latein::Konjunktiv und Futur II	esse: 1. Sg. Konj. Präs.	sim	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-possit	Brett & Blatt::Latein::Konjunktiv und Futur II	posse: 3. Sg. Konj. Präs.	possit	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-velint	Brett & Blatt::Latein::Konjunktiv und Futur II	velle: 3. Pl. Konj. Präs.	velint	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-noli	Brett & Blatt::Latein::Konjunktiv und Futur II	nolle: 2. Sg. Konj. Präs.	nolis	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-eamus	Brett & Blatt::Latein::Konjunktiv und Futur II	ire: 1. Pl. Konj. Präs.	eamus	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-ferant	Brett & Blatt::Latein::Konjunktiv und Futur II	ferre: 3. Pl. Konj. Präs.	ferant	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-essem	Brett & Blatt::Latein::Konjunktiv und Futur II	esse: 1. Sg. Konj. Impf.	essem	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-posset	Brett & Blatt::Latein::Konjunktiv und Futur II	posse: 3. Sg. Konj. Impf.	posset	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-fuerit	Brett & Blatt::Latein::Konjunktiv und Futur II	esse: 3. Sg. Futur II	fuerit	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-tulissem	Brett & Blatt::Latein::Konjunktiv und Futur II	ferre: 1. Sg. Konj. Plqpf. Akt.	tulissem	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-profuerim	Brett & Blatt::Latein::Konjunktiv und Futur II	prodesse: 1. Sg. Konj. Perf.	profuerim	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-voluissent	Brett & Blatt::Latein::Konjunktiv und Futur II	velle: 3. Pl. Konj. Plqpf.	voluissent	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-ieris	Brett & Blatt::Latein::Konjunktiv und Futur II	ire: 2. Sg. Futur II	ieris / iveris	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-latus-sit	Brett & Blatt::Latein::Konjunktiv und Futur II	ferre: 3. Sg. m. Konj. Perf. Pass.	latus sit	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:p-potuero	Brett & Blatt::Latein::Konjunktiv und Futur II	posse: 1. Sg. Futur II	potuero	fach::latein klasse::9 niveau::e tippen::genau

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl10-02-merkkaesten","name":"Musik Klasse 10 – Filmmusik und funktionale Musik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-02:mk-leitmotiv	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Bei der {{c1::Leitmotiv::welche Kompositionsweise?}}-Technik bekommt eine Figur eine eigene Tonfolge, die mit ihr {{c2::wiederkehrt::was geschieht mit ihr?}}.	Klingende Erkennungszeichen	Verändert sich die Lage der Figur, kann auch ihre Tonfolge anders klingen.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:mk-mood-mickey	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Die {{c1::Mood}}-Technik färbt eine ganze Szene mit einer Stimmung, während beim {{c2::Mickey}}-Mousing jede einzelne Bewegung hörbar wird.	Fläche oder Detail	Ein ruhiger Klangteppich zum Sonnenuntergang steht gegen Klänge zu jedem Stolperschritt.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:mk-screen	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Hören die Figuren die Musik, spricht man von {{c1::On::Off oder On?}}-Screen-Musik; erklingt sie nur für das {{c2::Publikum}}, heißt sie Off-Screen-Musik.	Woher kommt der Klang?	Ein Straßenmusiker im Bild gehört zur ersten Art, ein unsichtbares Orchester zur zweiten.			fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:mk-wirkung	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Filmmusik lenkt unsere {{c1::Gefühle::Was wird beeinflusst?}} und kann so verändern, wie wir ein {{c2::Bild::Was sehen wir?}} verstehen.	Hören lenkt das Sehen	Derselbe Spaziergang wirkt mit düsteren Klängen unheimlich.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:mk-spannung	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Wird die Musik allmählich lauter und schneller, {{c1::steigt::steigt oder sinkt?}} meist die Spannung; eine plötzliche {{c2::Stille}} lässt aufhorchen.	Spannung gestalten	Kurz vor der entscheidenden Wendung verstummt oft das ganze Orchester.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:mk-funktional	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Musik, die vor allem einem {{c1::Zweck::Wozu?}} dient, nennt man {{c2::funktionale::Fachwort}} Musik.	Musik mit Aufgabe	Beispiele sind Marsch, Wiegenlied und die Musik im Werbespot.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:mk-werbung	Brett & Blatt::Musik::Filmmusik und funktionale Musik	In der Werbung soll Musik die {{c1::Aufmerksamkeit::Was wird geweckt?}} wecken und dafür sorgen, dass man das Produkt leichter {{c2::wiedererkennt}}.	Klang verkauft mit	Ein bekannter Song bleibt oft länger im Gedächtnis als ein gesprochener Satz.			fach::musik klasse::10 niveau::g niveau::m niveau::e

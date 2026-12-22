@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl7-04-merkkaesten","name":"Englisch Klasse 7 – Past Tenses (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-04:mk-progressive-form	Brett & Blatt::Englisch::Past tenses	I {{c1::was::Form von be}} doing my homework when the light went out.	past progressive	Das Licht ging aus, während ich Hausaufgaben machte.			fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:mk-were-reading	Brett & Blatt::Englisch::Past tenses	Yesterday at three o’clock they {{c1::were reading::read, past progressive}} comics.	Zwei Teile: were und -ing	Um drei Uhr lasen sie gerade Comics.			fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:mk-since-for	Brett & Blatt::Englisch::Past tenses	Vor einem Zeitpunkt wie 2019 oder Easter steht {{c1::since::since oder for?}}.	since oder for	He has been at this school since 2019.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:mk-for-duration	Brett & Blatt::Englisch::Past tenses	Vor einer Zeitdauer wie five minutes steht {{c1::for::since oder for?}}.	since oder for	We have waited for five minutes.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:mk-ago-past	Brett & Blatt::Englisch::Past tenses	Mit {{c1::ago::„vor“, z. B. vor einer Woche}} am Ende der Zeitangabe steht das Verb im {{c2::simple past::simple past oder present perfect?}}.	Ein Signalwort	I met Sara a week ago.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:mk-just-perfect	Brett & Blatt::Englisch::Past tenses	She {{c1::has just finished::just finish, present perfect}} her breakfast.	Gerade eben	Sie ist gerade mit dem Frühstück fertig geworden.			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:mk-school-zero	Brett & Blatt::Englisch::Past tenses	When you go to {{c1::school::the school oder school?}} as a pupil, there is no article.	Gebäude als Einrichtung	My sister goes to school by bike.			fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-04:mk-names-zero	Brett & Blatt::Englisch::Past tenses	Namen einzelner Seen wie Lake Constance stehen {{c1::ohne::ohne oder mit?}} Artikel.	Eigennamen	We swam in Lake Constance.			fach::englisch klasse::7 niveau::m niveau::e

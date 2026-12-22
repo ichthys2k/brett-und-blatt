@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Geschichte 5
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-geschichte-gesellschaft-aegypten","name":"Geschichte Klasse 5 – Gesellschaft im alten Ägypten (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:zonen-aegyptenpyramide	Brett & Blatt::Geschichte 5::Ägypten als Hochkultur	{{c1::image-occlusion:polygon:left=.391:top=.02:points=.5,.02 .5,.02 .609,.243 .391,.243:oi=1}}<br>{{c2::image-occlusion:polygon:left=.322:top=.243:points=.391,.243 .609,.243 .678,.385 .322,.385:oi=1}}<br>{{c3::image-occlusion:polygon:left=.253:top=.385:points=.322,.385 .678,.385 .747,.527 .253,.527:oi=1}}<br>{{c4::image-occlusion:polygon:left=.184:top=.527:points=.253,.527 .747,.527 .816,.669 .184,.669:oi=1}}<br>{{c5::image-occlusion:polygon:left=.115:top=.669:points=.184,.669 .816,.669 .885,.811 .115,.811:oi=1}}<br>{{c6::image-occlusion:polygon:left=.042:top=.811:points=.115,.811 .885,.811 .958,.959 .042,.959:oi=1}}	"<img src=""figur-aegyptenpyramide.svg"">"	Gesellschaft im alten Ägypten	Der Pharao stand an der Spitze; er galt als gottgleich und besaß alle Macht.<br>Der Wesir war der höchste Beamte und leitete die Verwaltung für den Pharao.<br>Priester dienten in den Tempeln, hohe Beamte leiteten Bezirke, Speicher und Bauarbeiten.<br>Schreiber hielten Ernten, Abgaben und Befehle fest; ihr Beruf war sehr angesehen.<br>Handwerker stellten Gefäße, Schmuck, Werkzeuge und Kunstwerke her und bauten an Gräbern und Tempeln.<br>Die Bauern waren die größte Gruppe; sie versorgten alle mit Nahrung und mussten Abgaben leisten.	Pharao<br>Wesir<br>Priester und hohe Beamte<br>Schreiber<br>Handwerker<br>Bauern	2	Ägypten als Hochkultur	fach::geschichte klasse::5 niveau::g niveau::m niveau::e

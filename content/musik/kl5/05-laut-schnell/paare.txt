@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl5-05-paare","name":"Musik Klasse 5 – Dynamik, Tempo, Klangfarbe (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-05:p-pp	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	pianissimo	sehr leise	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-p	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	piano	leise	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-mp	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	mezzopiano	mittelleise / mäßig leise	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-mf	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	mezzoforte	mittellaut / mäßig laut	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-f	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	forte	laut	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-ff	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	fortissimo	sehr laut	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-cresc	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	crescendo: Die Musik wird allmählich …	lauter	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-decresc	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	decrescendo: Die Musik wird allmählich …	leiser	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-largo	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Largo	sehr langsam / breit	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-adagio	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Adagio	langsam / ruhig	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-andante	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Andante	gehend / im Gehtempo	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-allegro	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	Allegro	schnell / heiter	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-rit	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	ritardando: Die Musik wird allmählich …	langsamer	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-05:p-accel	Brett & Blatt::Musik::Dynamik, Tempo, Klangfarbe	accelerando: Die Musik wird allmählich …	schneller	fach::musik klasse::5 niveau::g niveau::m niveau::e

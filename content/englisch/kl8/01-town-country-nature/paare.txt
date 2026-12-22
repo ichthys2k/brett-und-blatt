@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl8-01-paare","name":"Englisch Klasse 8 – Where we live (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-01:p-hometown	Brett & Blatt::Englisch::Where we live	die Heimatstadt	home town / hometown	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-inhabitant	Brett & Blatt::Englisch::Where we live	der Einwohner	inhabitant / resident	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-population	Brett & Blatt::Englisch::Where we live	die Bevölkerung	population	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-field	Brett & Blatt::Englisch::Where we live	das Feld (Acker)	field	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-meadow	Brett & Blatt::Englisch::Where we live	die Wiese	meadow	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-wood	Brett & Blatt::Englisch::Where we live	der Wald (kleiner als „forest“)	wood / woods	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-noise	Brett & Blatt::Englisch::Where we live	der Lärm	noise	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-public-transport	Brett & Blatt::Englisch::Where we live	der öffentliche Verkehr	public transport / public transportation	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-environment	Brett & Blatt::Englisch::Where we live	die Umwelt	environment	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-pollute	Brett & Blatt::Englisch::Where we live	verschmutzen	(to) pollute	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-throw-away	Brett & Blatt::Englisch::Where we live	wegwerfen	(to) throw away / (to) throw out	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-save-energy	Brett & Blatt::Englisch::Where we live	Energie sparen	(to) save energy	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-afford	Brett & Blatt::Englisch::Where we live	sich (etwas) leisten können	(can) afford / (to) be able to afford	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-01:p-move	Brett & Blatt::Englisch::Where we live	umziehen (die Wohnung wechseln)	(to) move / (to) move house	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:p-found	Brett & Blatt::Englisch::Where we live	(eine Stadt) gründen	(to) found / (to) establish	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-01:p-settle	Brett & Blatt::Englisch::Where we live	sich niederlassen, ansiedeln	(to) settle / (to) settle down	fach::englisch klasse::8 niveau::m niveau::e

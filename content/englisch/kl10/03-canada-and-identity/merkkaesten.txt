@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl10-03-merkkaesten","name":"Englisch Klasse 10 – Canada and identity (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-03:mk-parts	Brett & Blatt::Englisch::Canada and identity	Canada consists of ten {{c1::provinces::political units, plural}} and three territories.	How the country is divided	Ontario is one of the large ones; Yukon lies in the north-west.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:mk-languages	Brett & Blatt::Englisch::Canada and identity	On the federal level, Canada has two official languages: English and {{c1::French}}.	Two languages	Signs and passports use both.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:mk-three-groups	Brett & Blatt::Englisch::Canada and identity	The Canadian constitution names three groups of Indigenous peoples: First Nations, Inuit and {{c1::Métis::begins with M}}.	Three distinct groups	Each has its own history, languages and traditions.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:mk-inuk	Brett & Blatt::Englisch::Canada and identity	One person of the Inuit is called an {{c1::Inuk}}.	Singular and plural	Inuit is already plural, so we say „the Inuit“.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-03:mk-truth	Brett & Blatt::Englisch::Canada and identity	Since 2021 Canada has marked the National Day for Truth and {{c1::Reconciliation}} on 30 September.	Remembering	Many people wear orange shirts to remember the children of residential schools.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:mk-identity	Brett & Blatt::Englisch::Canada and identity	Regional identity can grow from geography, language, shared {{c1::history::Vergangenheit; begins with h}} and religion.	What shapes identity	In Quebec the French language is especially important.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:mk-compare	Brett & Blatt::Englisch::Canada and identity	Both Quebec and {{c1::Scotland::part of the UK}} have held referendums on independence.	A comparison	In both places the majority voted to stay.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:mk-parliament	Brett & Blatt::Englisch::Canada and identity	Northern Ireland has its own Assembly, in which unionists and nationalists are meant to share {{c1::power}}.	Sharing government	This goes back to the agreement of 1998.			fach::englisch klasse::10 niveau::e

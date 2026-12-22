@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl6-10-merkkaesten","name":"Englisch Klasse 6 – British regions (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-10:mk-scotland	Brett & Blatt::Englisch::British regions	Scotland lies north of {{c1::England}}. Its highest mountain is {{c2::Ben Nevis::zwei Wörter}}.	Scotland	The mountains in the north are called the Highlands.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:mk-words	Brett & Blatt::Englisch::British regions	In Scotland a lake is called a {{c1::loch::Scottish word}}.	A Scottish word	Loch Lomond and Loch Ness are well known.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:mk-customs	Brett & Blatt::Englisch::British regions	Scots call New Year’s Eve {{c1::Hogmanay}}, and on Burns Night many of them eat {{c2::haggis::a dish}}.	Scottish customs	Burns Night is on 25 January.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:mk-cornwall	Brett & Blatt::Englisch::British regions	Cornwall is in the {{c1::south-west::part of the compass}} of England. It has the sea on three sides, so it is a {{c2::peninsula}}.	A region by the sea	Land’s End is its western tip.			fach::englisch klasse::6 niveau::e
+bub:englisch:kl6-10:mk-cornish	Brett & Blatt::Englisch::British regions	The old Celtic language of this region is called {{c1::Cornish}}. A typical food there is a filled pastry, the {{c2::pasty}}.	From the south-west	Some Cornish place names begin with Tre or Pol.			fach::englisch klasse::6 niveau::e
+bub:englisch:kl6-10:mk-wales	Brett & Blatt::Englisch::British regions	The flag of Wales shows a red {{c1::dragon}}. Many people there speak English and {{c2::Welsh::name of a language}}.	Wales	Many road signs are bilingual.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:mk-yorkshire	Brett & Blatt::Englisch::British regions	Yorkshire is in the {{c1::north::north or south?}} of England. Its old city with the famous Minster is {{c2::York}}.	Yorkshire	The Yorkshire Dales are green valleys with stone walls.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:mk-time	Brett & Blatt::Englisch::British regions	In English {{c1::am::two letters}} means before noon, and 6 pm is {{c2::18::Zahl}} Uhr in German.	Telling the time	Britons often use the 12-hour clock when they talk.			fach::englisch klasse::6 niveau::g niveau::m niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl7-03-begriffe","name":"Latein Klasse 7 – Reden, Denken, Fühlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-03:b-suffix	Brett & Blatt::Latein::Reden, Denken, Fühlen	Suffix	Baustein am Ende eines Wortes, der daraus ein neues Wort mit anderer Bedeutung macht, etwa -tas oder -tio.	Endung<br>hinten<br>anhängen<br>Baustein<br>Vorsilbe	Das Gegenstück steht vorne		Nachsilbe	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-ableitung	Brett & Blatt::Latein::Reden, Denken, Fühlen	Ableitung	Neu gebildeter Ausdruck, der auf einen vorhandenen zurückgeht, so wie timor auf timere.	Herkunft<br>Stamm<br>Bildung<br>Wort<br>neu	So hängt veritas mit verus zusammen		Derivat	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-abstraktum	Brett & Blatt::Latein::Reden, Denken, Fühlen	Abstraktum	Substantiv für etwas, das man nicht anfassen kann, etwa Hoffnung oder Freude.	Gefühl<br>anfassen<br>Idee<br>Nomen<br>unsichtbar	Spes und gaudium sind Beispiele			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-konkretum	Brett & Blatt::Latein::Reden, Denken, Fühlen	Konkretum	Substantiv für etwas, das man sehen und anfassen kann, etwa ein Brief.	anfassen<br>Ding<br>sehen<br>Gegenstand<br>Nomen	Epistula ist ein Beispiel			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-orator	Brett & Blatt::Latein::Reden, Denken, Fühlen	Orator	So nannten die Römer einen Mann, der öffentlich vor Gericht oder in der Versammlung sprach.	Rede<br>sprechen<br>Gericht<br>Cicero<br>Volk	Cicero war der berühmteste		Redner	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-justiz	Brett & Blatt::Latein::Reden, Denken, Fühlen	Justiz	Die Gesamtheit der Gerichte und der Rechtspflege eines Staates.	Gericht<br>Richter<br>Recht<br>Urteil<br>Staat	Der Name kommt vom lateinischen Wort für gerecht		Rechtspflege	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-affekt	Brett & Blatt::Latein::Reden, Denken, Fühlen	Affekt	Heftige Gefühlsregung, in der man unüberlegt handelt.	Gefühl<br>Wut<br>heftig<br>Erregung<br>plötzlich	Zorn und Furcht können ihn auslösen		Gemütserregung	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-impersonale	Brett & Blatt::Latein::Reden, Denken, Fühlen	unpersönliches Verb	Tätigkeitswort, das nur in der dritten Person Einzahl ohne handelndes Subjekt gebraucht wird, wie licet.	es<br>Subjekt<br>dritte<br>licet<br>oportet	Im Deutschen steht dafür oft „es“ oder „man“		Impersonale	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-rhetorik	Brett & Blatt::Latein::Reden, Denken, Fühlen	Rhetorik	Die Kunst, gut zu sprechen und andere zu überzeugen.	Rede<br>Redner<br>überzeugen<br>sprechen<br>Cicero	Cicero beherrschte sie meisterhaft		Redekunst	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-sentenz	Brett & Blatt::Latein::Reden, Denken, Fühlen	Sentenz	Kurzer, einprägsamer Ausspruch, der eine allgemeine Lebensweisheit enthält.	Spruch<br>Weisheit<br>kurz<br>Meinung<br>Merksatz	Vom lateinischen Wort für Meinung		Sinnspruch<br>Denkspruch	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-moral	Brett & Blatt::Latein::Reden, Denken, Fühlen	Moral	Das, was eine Gemeinschaft für gutes und richtiges Verhalten hält.	Sitte<br>gut<br>Anstand<br>Brauch<br>Fabel	Am Ende einer Fabel steht oft ihre Lehre		Sittlichkeit	fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:b-epistel	Brett & Blatt::Latein::Reden, Denken, Fühlen	Epistel	Gehobenes, altertümliches Fremdwort für ein längeres Schreiben an jemanden.	Brief<br>Post<br>schreiben<br>Apostel<br>Mitteilung	Es stammt vom lateinischen epistula			fach::latein klasse::7 niveau::e

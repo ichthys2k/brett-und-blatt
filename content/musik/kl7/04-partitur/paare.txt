@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl7-04-paare","name":"Musik Klasse 7 – Mehrstimmigkeit lesen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-04:p-alle-stimmen	Brett & Blatt::Musik::Mehrstimmigkeit lesen	alle Stimmen untereinander	Partitur	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:p-nur-eigene	Brett & Blatt::Musik::Mehrstimmigkeit lesen	nur die eigene Zeile eines Instruments	Einzelstimme	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:p-tasten	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Orchesterwerk für zwei Hände am Klavier	Klavierauszug	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:p-klatschzeilen	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Zeilen zum Klatschen ohne Tonhöhen	Rhythmuspartitur	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:p-klammer	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Klammer am Zeilenanfang	Akkolade	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:p-mitsingen	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Tonfolge zum Mitsingen	Melodie	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:p-stuetzen	Brett & Blatt::Musik::Mehrstimmigkeit lesen	stützende Akkorde im Hintergrund	Begleitung	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:p-chor-solo	Brett & Blatt::Musik::Mehrstimmigkeit lesen	erst Solo, dann alle zusammen	Besetzungswechsel	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:p-gleichschritt	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Stimmen im gleichen Rhythmus	Homofonie	fach::musik klasse::7 niveau::e
+bub:musik:kl7-04:p-eigene-wege	Brett & Blatt::Musik::Mehrstimmigkeit lesen	selbstständige Stimmen	Polyfonie	fach::musik klasse::7 niveau::e
+bub:musik:kl7-04:p-unisono	Brett & Blatt::Musik::Mehrstimmigkeit lesen	alle dieselbe Linie zugleich	unisono	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:p-zeit	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Richtung der Zeit in der Partitur	von links nach rechts	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:p-gleichzeitig	Brett & Blatt::Musik::Mehrstimmigkeit lesen	senkrecht übereinander notiert	gleichzeitig	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:p-unten	Brett & Blatt::Musik::Mehrstimmigkeit lesen	unterste Gruppe der Orchesterpartitur	Streicher	fach::musik klasse::7 niveau::m niveau::e

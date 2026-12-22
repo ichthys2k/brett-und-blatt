@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-01-merkkaesten","name":"Englisch Klasse 8 – Where we live (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-01:mk-in-on	Brett & Blatt::Englisch::Where we live	We say: {{c1::in::Präposition}} the countryside, but on a farm.	Town or country?	She grew up on a farm in the countryside.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:mk-farm	Brett & Blatt::Englisch::Where we live	People live in a village, but they live and work {{c1::on::Präposition}} a farm.	On a farm	My uncle keeps sheep on his farm.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:mk-urban-rural	Brett & Blatt::Englisch::Where we live	"The opposite of ""urban"" is ""{{c1::rural}}""."	Opposites	Rural areas often have fewer buses than cities.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-01:mk-emigrate	Brett & Blatt::Englisch::Where we live	People emigrate {{c1::from::Präposition}} one country and immigrate {{c2::into / to::Präposition}} another.	Two directions	Her family emigrated from Scotland and went to Canada.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-01:mk-than	Brett & Blatt::Englisch::Where we live	Life in a village is often quieter {{c1::than}} life in a city.	Comparing places	Rents in big cities are often higher than in small towns.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:mk-too-much	Brett & Blatt::Englisch::Where we live	"We use ""too {{c1::much::much oder many?}}"" with traffic and ""too {{c2::many::much oder many?}}"" with cars."	Too much, too many	There is too much noise and there are too many lorries in our street.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-01:mk-should	Brett & Blatt::Englisch::Where we live	To protect nature we {{c1::should not / shouldn't::Rat: etwas lieber lassen}} drop litter.	Giving advice	You should take your rubbish home after a picnic.			fach::englisch klasse::8 niveau::g niveau::m niveau::e

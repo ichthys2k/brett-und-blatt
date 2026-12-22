@@ -1,6 +1,6 @@
 # Französisch-Lernpakete nach dem Bildungsplan Baden-Württemberg (2. Fremdsprache: Gymnasium und Sekundarstufe I, Klasse 6–10)
 
-Stand: 21.12.2026, Themenplan. Gebaut und fachlich gegengelesen: ein Grundstock von 5 Paketen unter `content/franzoesisch/` (22.12.2026), die übrigen Pakete dieses Plans stehen noch aus. Baut auf dem Lernen-Hub und den Regeln aus [Mathe-Lernpakete](mathe-lehrplan-bw.md) auf; Lernarten siehe [Weitere Fächer](lernen-weitere-faecher-recherche.md).
+Stand: 21.12.2026, Themenplan. Gebaut und fachlich gegengelesen (22.12.2026): alle 38 Pakete dieses Plans unter `content/franzoesisch/`. Baut auf dem Lernen-Hub und den Regeln aus [Mathe-Lernpakete](mathe-lehrplan-bw.md) auf; Lernarten siehe [Weitere Fächer](lernen-weitere-faecher-recherche.md).
 
 ## 1. Quelle und Stand
 

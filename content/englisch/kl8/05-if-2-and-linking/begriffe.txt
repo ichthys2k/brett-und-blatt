@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-05-begriffe","name":"Englisch Klasse 8 – If-clauses 2, adverbial clauses (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-05:b-conditional	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	conditional II	An if-pattern for unreal or unlikely situations: simple past first, then would.	unreal<br>past<br>would<br>dream<br>if	German: Bedingungsgefüge Typ 2		second conditional<br>type 2<br>conditional 2	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-05:b-adverbial	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	adverbial clause	A part of a sentence with its own subject and verb that tells when, why or how something happens.	when<br>why<br>verb<br>sentence<br>because	German: Adverbialsatz			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:b-conjunction	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	conjunction	"A small word such as ""because"" or ""but"" that joins two parts of a sentence."	join<br>because<br>but<br>and<br>word	German: Konjunktion		linking word	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:b-subordinate	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	subordinate clause	A part of a sentence that cannot stand alone and depends on a main part.	main<br>alone<br>depend<br>if<br>part	German: Nebensatz		dependent clause<br>sub-clause	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:b-reason	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	reason	"The answer to the question ""Why did it happen?"""	why<br>because<br>cause<br>since<br>answer	German: Grund		cause	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:b-purpose	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	purpose	What you want to reach when you do something.	aim<br>goal<br>so that<br>want<br>for	German: Zweck		aim<br>goal	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:b-result	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	comma	A small mark that separates the if-part from the rest when the if-part comes first.	mark<br>if<br>sentence<br>pause<br>full stop	German: Komma			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:b-contrast	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	contrast	A clear difference between two people or things that you put side by side.	difference<br>opposite<br>whereas<br>but<br>compare	German: Gegensatz			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-05:b-concession	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	concession	You admit that something is true, but it does not stop what follows.	although<br>though<br>admit<br>but<br>even	German: Einräumung			fach::englisch klasse::8 niveau::e
+bub:englisch:kl8-05:b-if-clause	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	if-clause	The part of a sentence that names the condition; in type 2 its verb is in the simple past.	condition<br>would<br>past<br>main<br>comma	German: Bedingungssatz (Nebensatz)		if clause<br>conditional clause	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-05:b-imagine	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	to imagine	To make a picture of something in your head that is not there.	head<br>picture<br>dream<br>think<br>idea	German: sich etwas vorstellen		imagine	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-05:b-advice	Brett & Blatt::Englisch::If-clauses 2, adverbial clauses	to wish	To want something very much that is probably not going to happen.	want<br>dream<br>hope<br>star<br>would	German: sich (etwas Unwahrscheinliches) wünschen		wish	fach::englisch klasse::8 niveau::g niveau::m niveau::e

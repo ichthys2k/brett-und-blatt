@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"latein-kl10-07-schaetzen","name":"Latein Klasse 10 – Krise der Republik und große Gestalten (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-07:s-marius-kons	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie oft war Marius Konsul?	7	mal	2	15	Marius war siebenmal Konsul, was für die Republik ganz ungewöhnlich war.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:s-aug-kons	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie oft war Augustus Konsul?	13	mal	1	20	Augustus zählt in seinem Tatenbericht 13 Konsulate auf.	Augustus, Res gestae 4	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:s-alex-jung	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie alt war Alexander ungefähr, als er König wurde?	20	Jahre	10	45	Alexander war 336 v. Chr. etwa 20 Jahre alt.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:s-gallien	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie viele Jahre dauerte Caesars Eroberung Galliens ungefähr?	8	Jahre	2	20	Die Kämpfe liefen von 58 bis 51 v. Chr.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:s-aug-herrschaft	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie viele Jahre lagen ungefähr zwischen der Verleihung des Namens Augustus und seinem Tod?	40	Jahre	10	60	Er erhielt den Namen 27 v. Chr. und starb 14 n. Chr.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:s-karl-herrschaft	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie viele Jahre war Karl der Große ungefähr König der Franken?	45	Jahre	10	70	Karl herrschte von Oktober 768 bis Januar 814, also gut 45 Jahre.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:s-hannibal-italien	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie viele Jahre blieb Hannibal ungefähr mit seinem Heer in Italien?	15	Jahre	2	30	Hannibal kam 218 und verließ Italien 203 v. Chr.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:s-krise-dauer	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Wie viele Jahre lagen ungefähr zwischen dem Tribunat des Tiberius Gracchus und der Schlacht bei Actium?	102	Jahre	20	250	Das Tribunat war 133, die Schlacht 31 v. Chr.		fach::latein klasse::10 niveau::e

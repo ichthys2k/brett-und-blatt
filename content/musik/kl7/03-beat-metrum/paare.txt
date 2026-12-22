@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl7-03-paare","name":"Musik Klasse 7 – Beat, Offbeat und Taktarten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-03:p-beat	Brett & Blatt::Musik::Beat und Metrum	Der gleichmäßige Grundschlag im Pop	Beat	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-offbeat	Brett & Blatt::Musik::Beat und Metrum	Die Stelle beim „und“	Offbeat	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-backbeat	Brett & Blatt::Musik::Beat und Metrum	Betonung auf 2 und 4	Backbeat	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-gerade	Brett & Blatt::Musik::Beat und Metrum	Art des 4/4-Takts	gerade Taktart	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-ungerade	Brett & Blatt::Musik::Beat und Metrum	Art des 7/8-Takts	ungerade Taktart	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-riff	Brett & Blatt::Musik::Beat und Metrum	Wiederkehrende kurze Gitarrenfigur	Riff	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-call	Brett & Blatt::Musik::Beat und Metrum	Vorsänger und antwortende Gruppe	Call and Response	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-impro	Brett & Blatt::Musik::Beat und Metrum	Erfinden beim Spielen	Improvisation	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-bordun	Brett & Blatt::Musik::Beat und Metrum	Unveränderter tiefer Halteton	Bordun	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-pattern	Brett & Blatt::Musik::Beat und Metrum	Wiederholtes Schlagzeugmuster	Rhythmus-Pattern	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-walking	Brett & Blatt::Musik::Beat und Metrum	Schreitende Viertel im Jazzbass	Walking Bass	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-reggae	Brett & Blatt::Musik::Beat und Metrum	Musikstil mit Offbeat-Gitarre	Reggae	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-walzer	Brett & Blatt::Musik::Beat und Metrum	Tanz im Dreiertakt	Walzer	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-marsch	Brett & Blatt::Musik::Beat und Metrum	Musik zum Gehen im Gleichschritt	Marsch	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:p-ebass	Brett & Blatt::Musik::Beat und Metrum	Tiefes Saiteninstrument der Rockband	E-Bass	fach::musik klasse::7 niveau::g niveau::m niveau::e

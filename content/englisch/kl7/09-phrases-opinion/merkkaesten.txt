@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl7-09-merkkaesten","name":"Englisch Klasse 7 – Opinion and description (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-09:mk-reasons	Brett & Blatt::Englisch::Opinion and description	In my {{c1::opinion::Meinung}}, cycling is healthy. {{c2::Therefore::deshalb, ein Wort mit T}}, I go to school by bike.	Meinung und Folge	Erst kommt die Ansicht, dann das, was sich daraus ergibt.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:mk-order	Brett & Blatt::Englisch::Opinion and description	{{c1::Firstly::erstens, mit -ly}}, the park is big. {{c2::Secondly::zweitens, mit -ly}}, it is free. {{c3::Finally::schließlich, mit F}}, it is near our house.	Argumente ordnen	So hört der Leser, wie viele Gründe folgen.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:mk-hands	Brett & Blatt::Englisch::Opinion and description	On the {{c1::one::ein}} hand, I love dogs. On the {{c2::other::andere}} hand, they need a lot of time.	Zwei Seiten zeigen	Damit wägt man Vor- und Nachteile ab.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:mk-picture	Brett & Blatt::Englisch::Opinion and description	In the {{c1::foreground::Vordergrund}} there is a bike. In the {{c2::background::Hintergrund}} you can see a church.	Ein Foto beschreiben	Von vorn nach hinten beschreiben hilft beim Überblick.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:mk-graph	Brett & Blatt::Englisch::Opinion and description	The bar chart {{c1::shows::zeigt}} how pupils get to school. The {{c2::majority::Mehrheit}} take the bus.	Ein Diagramm vorstellen	Zuerst das Thema nennen, dann das wichtigste Ergebnis.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-09:mk-invite	Brett & Blatt::Englisch::Opinion and description	Would you like to {{c1::come::kommen}} to my party? – Thanks, I’d {{c2::love::sehr gern, stärker als „like“}} to!	Einladen und zusagen	Eine höfliche Antwort beginnt oft mit einem Dank.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:mk-summary	Brett & Blatt::Englisch::Opinion and description	The story is {{c1::about::handelt von}} a lost cat. To sum {{c2::up}}, it shows what friendship means.	Inhalte zusammenfassen	Eine Zusammenfassung bleibt kurz und im simple present.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:mk-rather	Brett & Blatt::Englisch::Opinion and description	I’d much {{c1::rather::lieber}} read {{c2::than::als}} watch TV.	Etwas viel lieber tun	Nach beiden Lücken steht die Grundform des Verbs ohne „to“.			fach::englisch klasse::7 niveau::e
