@@ -3,6 +3,7 @@ export * from './worldPlausibility';
 export * from './worldItems';
 export * from './worldChest';
 export * from './worldTrade';
+export * from './worldMode';
 export * from './phrases';
 export * from './chatBlocks';
 export * from './chatFilter';

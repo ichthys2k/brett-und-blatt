@@ -43,6 +43,7 @@ import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } fro
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
+import { WORLD_MOBS_PER_SECOND, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeInfo, worldMobsValid, isWorldMobsPayload, type WorldModeInfo, type WorldModeState } from './worldMode';
 import type { RoomReport } from './tournament';
 import type { RankReport } from './rank';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -279,6 +280,8 @@ export function worldEventAllowed(
   // Gezähmte Tiere (3.G, #1846): nur Absender und Form; den Stand `tiere` schickt nur die Raumleitung, die auch entscheidet.
   if (e.type === 'tier' || e.type === 'tierlage') return e.by === senderId;
   if (e.type === 'tiere') return e.by === senderId && (hostId === null || senderId === hostId) && !!e.state && typeof e.state === 'object';
+  // Welt-Mobs (#2230): den Stand schickt nur, wer die Welt gerade rechnet; Form und Höchstzahl sind geprüft.
+  if (e.type === 'mobs') return (hostId === null || senderId === hostId) && worldMobsValid(e, senderId);
   if (e.type !== 'delta' && e.type !== 'bau' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
   if (e.type !== 'delta' && e.type !== 'bau') return hostId === null || senderId === hostId;
@@ -539,6 +542,8 @@ export interface RoomSnapshot {
   partyName?: string;
   /** Als Welt angelegt (#1669). */
   world?: true;
+  /** Spielmodus und offene Abstimmung (#2230); fehlt = friedlich. */
+  worldMode?: WorldModeState;
   /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
   hub?: string;
   /**
@@ -605,7 +610,9 @@ export class Room {
   private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; itemSpawns?: { tokens: number; at: number }; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
+  /** Spielmodus der Welt und Abstimmung (#2230); entsteht erst mit dem ersten Vorschlag, `null` = friedlich. */
+  private worldMode: WorldModeState | null = null;
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; mobs?: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; itemSpawns?: { tokens: number; at: number }; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   /** Sprungziele, die der Raumleiter gemeldet hat (`checkpoints`, #1940); leer = nur schon besuchte Orte. */
@@ -761,6 +768,45 @@ export class Room {
     this.klassendorf = true;
     this.worldRoom = true;
     delete this.lobby.voice;
+  }
+
+  /** Leitung einer Klasse in ihrem Klassenraum: in der Klassenstadt vom Adapter geprüft, im Klassendorf die Raumleitung. */
+  private isClassLead(member: Member): boolean {
+    return this.klassenstadt ? this.classLeads.has(member.token) : this.klassendorf && member.id === this.hostId;
+  }
+
+  /** Wer gerade in der Welt ist und mitstimmen darf (Spielmodus, #2230). */
+  private worldPresent(): string[] {
+    const now = this.deps.now();
+    return [...this.members.values()].filter((m) => this.isWorldMember(m) && this.tavernReports.hiddenUntil(m.id, now) === null).map((m) => m.id);
+  }
+
+  private worldModeField(): { worldMode?: WorldModeInfo } {
+    const info = this.worldMode ? worldModeInfo(this.worldMode, this.worldPresent()) : undefined;
+    return info ? { worldMode: info } : {};
+  }
+
+  /** Neuen Stand übernehmen und allen zeigen (unverändert: nichts tun). */
+  private applyWorldMode(next: WorldModeState | null): void {
+    if (!next || next === this.worldMode) return;
+    this.worldMode = next;
+    this.broadcastRoom();
+    this.deps.changed?.();
+  }
+
+  /** Nach jedem Weggehen: steht das Ergebnis der offenen Abstimmung damit fest? */
+  private settleModeVote(): void {
+    if (this.worldMode?.ballot) this.applyWorldMode(settleWorldMode(this.worldMode, this.worldPresent(), this.deps.now()));
+  }
+
+  /**
+   * Wer die Welt rechnet (wie `electWorldHost` der Clients): die Raumleitung, wenn sie in der Welt ist, sonst die Person mit
+   * der kleinsten Kennung.
+   */
+  private worldHostId(): string | null {
+    const present = this.worldPresent();
+    if (this.hostId !== null && present.includes(this.hostId)) return this.hostId;
+    return present.sort((a, b) => (a < b ? -1 : 1))[0] ?? null;
   }
 
   /** Merkt, aus welcher Party der Raum kommt (#1971); der Beamer zeigt den Party-Code. Nur private Räume, nur gültige Codes. */
@@ -1010,6 +1056,7 @@ export class Room {
     member.connections.delete(connectionId);
     if (droppedWorld && !this.isWorldMember(member)) this.applyTradeEnd(this.worldTrade.abort(member.id, this.deps.now()));
     if (wasRtc && member.connections.size > 0) this.broadcastRoom();
+    if (droppedWorld) this.settleModeVote();
     if (member.connections.size === 0) {
       member.disconnectedAt = this.deps.now();
       this.broadcastRoom();
@@ -1070,6 +1117,7 @@ export class Room {
     this.game?.session.tick();
     this.settleTakeBack();
     if (this.after && now >= this.after.deadline) this.settleAfter(true);
+    this.applyWorldMode(this.worldMode && settleWorldMode(this.worldMode, this.worldPresent(), now));
     if (this.match) {
       this.tickMatch(now);
       this.deps.changed?.();
@@ -1118,6 +1166,7 @@ export class Room {
     const takeBack = this.game?.takeBack?.pending;
     if (takeBack) times.push(takeBack.deadline);
     if (this.after) times.push(this.after.deadline);
+    if (this.worldMode?.ballot) times.push(this.worldMode.ballot.until);
     if (this.match) {
       if (this.phase === 'lobby' && !this.match.noShow) times.push(this.createdAt + MATCH_ARRIVAL_MS);
       if (this.match.series?.nextAt != null) times.push(this.match.series.nextAt);
@@ -1271,6 +1320,7 @@ export class Room {
       ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
       ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
+      ...(this.worldMode && (this.worldMode.mode !== 'friedlich' || this.worldMode.ballot) ? { worldMode: structuredClone(this.worldMode) } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
       ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used || this.worldTrade.used)
         ? {
@@ -1325,6 +1375,7 @@ export class Room {
     }
     room.worldRoom = snapshot.world === true;
     room.hub = snapshot.hub ?? null;
+    if (snapshot.worldMode) room.worldMode = restoreWorldMode(snapshot.worldMode);
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
       room.worldGen = snapshot.worldState.gen === 2 ? 2 : null;
@@ -1541,6 +1592,17 @@ export class Room {
       }
       return;
     }
+    if (message.type === 'worldMode' || message.type === 'worldModeVote') {
+      // Spielmodus (#2230): nur in geschlossenen Räumen und nur, wer gerade in der Welt ist.
+      if (this.publicWorld || this.strangers || this.tableRoom || this.deps.worldChecks === false) return deny();
+      const state = this.worldMode ?? freshWorldMode();
+      const present = this.worldPresent();
+      const now = this.deps.now();
+      const next = message.type === 'worldMode' ? proposeWorldMode(state, member.id, message.want, present, now, this.isClassLead(member)) : voteWorldMode(state, member.id, message.yes, present, now);
+      if (!next) return deny();
+      this.applyWorldMode(next);
+      return;
+    }
     if (message.type === 'setQuiet' || message.type === 'closeVillage') {
       // Klassendorf (D5 #1906): nur die Raumleitung (die Lehrkraft, die das Dorf geöffnet hat). Klassenstadt: nur die Klassenleitung (`classLeads`).
       const stadtLead = this.klassenstadt && message.type === 'setQuiet' && this.classLeads.has(member.token);
@@ -1672,6 +1734,8 @@ export class Room {
         this.lobby.isPublic = message.isPublic;
         // Öffentliche Räume ohne Sprachchat (#352).
         if (message.isPublic) this.dropVoice();
+        // Öffentliche Welten bleiben friedlich (#2230).
+        if (message.isPublic) this.worldMode = null;
         return this.broadcastRoom();
       case 'setOption': {
         const module = this.lobbyModule();
@@ -2348,6 +2412,7 @@ export class Room {
     this.tokens.delete(member.token);
     if (this.hostId === member.id) this.hostId = [...this.members.values()].find((m) => m.disconnectedAt === null)?.id ?? this.members.keys().next().value ?? null;
     this.broadcastRoom();
+    this.settleModeVote();
     this.settleTakeBack();
     if (this.after) {
       delete this.after.votes[member.id];
@@ -2708,7 +2773,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...this.worldModeField(), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -3060,6 +3125,7 @@ export class Room {
       this.reportFlags(connectionId);
       const after = this.isWorldMember(member);
       if (before !== after) this.broadcastRoom();
+      if (before && !after) this.settleModeVote();
       if (message.on) {
         this.sendWorldState(connectionId, member);
         this.sendClassChatHistory(connectionId);
@@ -3098,6 +3164,15 @@ export class Room {
       const take = grab === 'invite' ? socialInviteTake((limits.invites ??= []), now) : socialReplyTake((limits.social ??= []), now);
       if (!take) return;
       if (grab === 'invite' && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to!), GRAB_INVITE_RADIUS)) return;
+    }
+    if (isWorldMobsPayload(message.payload)) {
+      // Welt-Mobs (#2230): eigener Eimer und nur von dem Gerät, das die Welt gerade rechnet; nie in öffentlichen Welten.
+      if (this.publicWorld || this.strangers || message.to !== undefined) return;
+      const recent = (limits.mobs = (limits.mobs ?? []).filter((t) => now - t < 1000));
+      if (recent.length >= WORLD_MOBS_PER_SECOND) return;
+      recent.push(now);
+      if (this.deps.worldChecks !== false && !worldEventAllowed(message.payload, member.id, this.worldHostId(), this.worldAllowGuests, false)) return;
+      return this.relayWorldEvent(member, message.payload);
     }
     const bauCost = worldBauCost(message.payload);
     if (bauCost > 0) {
@@ -3156,14 +3231,7 @@ export class Room {
       }
       return;
     }
-    for (const other of this.members.values()) {
-      if (other.id === member.id) continue;
-      for (const connection of other.connections) {
-        if (this.worldConnections.has(connection)) {
-          this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
-        }
-      }
-    }
+    this.relayWorldEvent(member, message.payload);
   }
 
   /** Form eines Greif-Ereignisses prüfen (gerichtet, Absender, feste Felder). */
@@ -3484,6 +3552,14 @@ export class Room {
     if (entries.length > 0) this.deps.send(connectionId, { type: 'classChat', entries, history: true });
   }
 
+  /** Ein Welt-Ereignis an alle anderen in der Welt. */
+  private relayWorldEvent(from: Member, payload: string): void {
+    for (const other of this.members.values()) {
+      if (other.id === from.id) continue;
+      for (const connection of other.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, { type: 'worldEvent', from: from.id, payload });
+    }
+  }
+
   /** Schnellsatz (#1867): nur an Mitglieder im Umkreis `PHRASE_RADIUS` (ohne bekannte Lage: an alle). */
   private relayWorldPhrase(from: Member, payload: string): void {
     const here = this.worldPositions.get(from.id);
@@ -3530,6 +3606,8 @@ export class Room {
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
       this.worldGen = p.gen === 2 ? 2 : null;
+      // Jede neue Welt startet friedlich (#2230).
+      this.applyWorldMode(this.worldMode && freshWorldMode());
       // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
       for (const limits of this.worldLimits.values()) limits.motion?.reset();
       this.worldTargets = [];
