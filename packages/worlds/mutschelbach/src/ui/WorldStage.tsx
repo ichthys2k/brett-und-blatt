@@ -68,6 +68,8 @@ import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_NAMEN, SCHNELLREISE, karteBauen, sc
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
+import { Wesen } from '@brett-und-blatt/welt3d/wesen';
+import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
@@ -288,6 +290,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   );
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
+  const boden = useCallback((x: number, z: number) => welt.relief.y(x, z), [welt]);
+  const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
@@ -621,6 +625,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
 
   return (
     <>
+      {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />}
       <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />

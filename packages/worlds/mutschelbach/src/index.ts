@@ -5,6 +5,7 @@ export * from './wahrzeichen';
 export { Kollision } from './kollision';
 export { buildWelt, abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, setzeWeltBearbeiter, setzeWeltQuelle, weltStand, type Welt } from './welt';
 export { Bau } from './bau';
+export { wesenUmgebung } from './wesenUmgebung';
 export * from './orte';
 export * from './geografie';
 export * from './relief';

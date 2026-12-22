@@ -4,6 +4,7 @@
  * gespeichert.
  */
 import { WIRKUNGEN, WIRKUNGEN_MAX, type Wirkung } from './atmosphaere';
+import { wesenKosten, WESEN_MAX, type Wesen } from './wesen';
 import { flaechenKosten, FLAECHE_ZELLE, type Flaeche } from './flaechen';
 import { blockAusPunkten, blockPunkte, G_BLOCK, G_MAX_BLOECKE, type GelaendeBlockDoc } from './gelaende';
 import { ergebnis, gleich, ruecknahme, type Eintrag, type Schritt, type Stand } from './live';
@@ -53,7 +54,7 @@ export type Ablehnung = 'stopp' | 'budget' | 'voll' | 'ungueltig' | 'sperre';
 /** Geschützte Flächen (Startplatz, Portale, Tore): keine festen Teile, kein Geländebau, damit niemand eingesperrt wird. */
 export type Sperre = Pick<BasisBlocker, 'x0' | 'z0' | 'x1' | 'z1'>;
 
-const SCHLUESSEL = /^(?:[twbge]:[A-Za-z0-9:#_-]{1,40}|[cf]:-?\d{1,3},-?\d{1,3}|a:stadt)$/;
+const SCHLUESSEL = /^(?:[twbgel]:[A-Za-z0-9:#_-]{1,40}|[cf]:-?\d{1,3},-?\d{1,3}|a:stadt)$/;
 
 /** Prüft einen Wert mit denselben Regeln wie ein ganzes Dokument; Unbekanntes wird nie gespeichert. `undefined` = ungültig. */
 export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
@@ -70,6 +71,7 @@ export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
   else if (art === 'f') roh.flaechen = [v];
   else if (art === 'a') roh.stimmung = v;
   else if (art === 'e') roh.wirkungen = [v];
+  else if (art === 'l') roh.wesen = [v];
   else roh.gelaende = { k: 1, bloecke: [v] };
   const { doc, verworfen } = lesen(roh, BAUSTELLE_WELT, '');
   if (verworfen > 0) return undefined;
@@ -82,11 +84,12 @@ export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
   }
   if (art === 'a') return doc.stimmung;
   if (art === 'e') return doc.wirkungen?.[0]?.id === id ? doc.wirkungen[0] : undefined;
+  if (art === 'l') return doc.wesen?.[0]?.id === id ? doc.wesen[0] : undefined;
   const c = doc.gelaende?.bloecke[0];
   return c && `${c.c[0]},${c.c[1]}` === id ? c : undefined;
 }
 
-const GRENZE: Record<string, number> = { t: LIMITS.neu, w: LIMITS.weg, b: LIMITS.bewegt, g: LIMITS.gruppen, c: G_MAX_BLOECKE, f: LIMITS.flaechen, a: 1, e: WIRKUNGEN_MAX };
+const GRENZE: Record<string, number> = { t: LIMITS.neu, w: LIMITS.weg, b: LIMITS.bewegt, g: LIMITS.gruppen, c: G_MAX_BLOECKE, f: LIMITS.flaechen, a: 1, e: WIRKUNGEN_MAX, l: WESEN_MAX };
 
 export interface Angenommen {
   stand: Map<string, Eintrag>;
@@ -107,19 +110,20 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
   const gemacht: Schritt[] = [];
   let abgelehnt: Ablehnung | undefined;
   const liste = Array.isArray(schritte) ? schritte.slice(0, SCHRITTE_JE_NACHRICHT) : [];
-  const anzahl: Record<string, number> = { t: 0, w: 0, b: 0, g: 0, c: 0, f: 0, a: 0, e: 0 };
+  const anzahl: Record<string, number> = { t: 0, w: 0, b: 0, g: 0, c: 0, f: 0, a: 0, e: 0, l: 0 };
   const zonen = new Map<string, number>();
   const buche = (t: BauTeil, vorzeichen: 1 | -1) => {
     const z = zoneVon(t.pos[0], t.pos[2]);
     zonen.set(z, (zonen.get(z) ?? 0) + vorzeichen * teilKosten(t));
   };
   const ortF = (f: Flaeche) => zoneVon(f.c[0] * FLAECHE_ZELLE, f.c[1] * FLAECHE_ZELLE);
-  const ortE = (w: Wirkung) => zoneVon(w.p[0], w.p[2]);
+  const ortE = (w: Wirkung | Wesen) => zoneVon(w.p[0], w.p[2]);
+  const punktKosten = (art: string, w: Wirkung | Wesen) => (art === 'e' ? WIRKUNGEN[(w as Wirkung).a].kosten : wesenKosten(w as Wesen));
   for (const [k, v] of neu) {
     anzahl[k[0]!]! += 1;
     if (k.startsWith('t:')) buche(v as BauTeil, 1);
     else if (k.startsWith('f:')) zonen.set(ortF(v as Flaeche), (zonen.get(ortF(v as Flaeche)) ?? 0) + flaechenKosten(v as Flaeche));
-    else if (k.startsWith('e:')) zonen.set(ortE(v as Wirkung), (zonen.get(ortE(v as Wirkung)) ?? 0) + WIRKUNGEN[(v as Wirkung).a].kosten);
+    else if (k.startsWith('e:') || k.startsWith('l:')) zonen.set(ortE(v as Wirkung), (zonen.get(ortE(v as Wirkung)) ?? 0) + punktKosten(k[0]!, v as Wirkung));
   }
   // Erst alles Wegfallende: so passt ein Umbau innerhalb einer vollen Zone auch in einer Nachricht.
   const sortiert = [...liste].sort((a, b) => Number((a as Schritt | null)?.v !== null) - Number((b as Schritt | null)?.v !== null));
@@ -181,15 +185,16 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
       }
       zonen.set(z, dann);
     }
-    if (art === 'e') {
-      const vorher = jetzt as Wirkung | null;
-      const nachher = wert as Wirkung | null;
-      if (vorher) zonen.set(ortE(vorher), (zonen.get(ortE(vorher)) ?? 0) - WIRKUNGEN[vorher.a].kosten);
+    if (art === 'e' || art === 'l') {
+      const vorher = jetzt as Wirkung | Wesen | null;
+      const nachher = wert as Wirkung | Wesen | null;
+      if (vorher) zonen.set(ortE(vorher), (zonen.get(ortE(vorher)) ?? 0) - punktKosten(art, vorher));
       if (nachher) {
-        const dann = (zonen.get(ortE(nachher)) ?? 0) + WIRKUNGEN[nachher.a].kosten;
-        const gleichviel = vorher !== null && ortE(vorher) === ortE(nachher) && WIRKUNGEN[nachher.a].kosten <= WIRKUNGEN[vorher.a].kosten;
+        const dann = (zonen.get(ortE(nachher)) ?? 0) + punktKosten(art, nachher);
+        // In einer übervollen Zone darf man noch ändern, was nicht teurer wird.
+        const gleichviel = vorher !== null && ortE(vorher) === ortE(nachher) && punktKosten(art, nachher) <= punktKosten(art, vorher);
         if (dann > ZONE_BUDGET && !gleichviel) {
-          if (vorher) zonen.set(ortE(vorher), (zonen.get(ortE(vorher)) ?? 0) + WIRKUNGEN[vorher.a].kosten);
+          if (vorher) zonen.set(ortE(vorher), (zonen.get(ortE(vorher)) ?? 0) + punktKosten(art, vorher));
           abgelehnt ??= 'budget';
           continue;
         }
@@ -275,7 +280,7 @@ export function ruecknahmePerson(stand: Stand, verlauf: readonly Verlaufseintrag
   const neuGebaut = new Set<string>();
   const gesehen = new Set<string>();
   for (const e of eigene) {
-    if (!gesehen.has(e.k) && e.alt === null && (e.k.startsWith('t:') || e.k.startsWith('g:') || e.k.startsWith('e:'))) neuGebaut.add(e.k);
+    if (!gesehen.has(e.k) && e.alt === null && (e.k.startsWith('t:') || e.k.startsWith('g:') || e.k.startsWith('e:') || e.k.startsWith('l:'))) neuGebaut.add(e.k);
     gesehen.add(e.k);
   }
   const schritte = ruecknahme(stand, eigene.filter((e) => !neuGebaut.has(e.k)));

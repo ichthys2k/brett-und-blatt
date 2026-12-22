@@ -1,4 +1,4 @@
-import type { Stimmung, Wirkung } from '@brett-und-blatt/weltbau';
+import type { Stimmung, Wesen, Wirkung } from '@brett-und-blatt/weltbau';
 import { Bau } from './bau';
 import { Kollision } from './kollision';
 import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
@@ -23,6 +23,8 @@ export interface Welt {
   stimmung?: Stimmung;
   /** Gesetzte Wirkungen aus dem Welt-Editor (Wetter am Ort, Teilchen, Licht, Klänge). */
   wirkungen?: readonly Wirkung[];
+  /** Bewohner und Tiere aus dem Welt-Editor. */
+  wesen?: readonly Wesen[];
 }
 
 /** Baut die ganze Welt: Stadt, Wahrzeichen, Umland und Burg. Deterministisch je Seed. */

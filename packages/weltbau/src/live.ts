@@ -6,11 +6,12 @@
  */
 import type { Stimmung, Wirkung } from './atmosphaere';
 import type { Flaeche } from './flaechen';
+import type { Wesen } from './wesen';
 import { blockAusPunkten, blockPunkte, type GelaendeBlockDoc } from './gelaende';
 import { leeresBau, type BauGruppe, type BauTeil, type BewegtTeil, type WeltBau } from './types';
 
-/** `t:` neues Teil, `w:` entferntes erzeugtes Teil, `b:` verändertes erzeugtes Teil, `g:` Gruppe, `c:` Geländeblock, `f:` Gebietszelle, `a:stadt` Tageszeit und Wetter, `e:` Wirkung. */
-export type Eintrag = BauTeil | true | BewegtTeil | BauGruppe | GelaendeBlockDoc | Flaeche | Stimmung | Wirkung;
+/** `t:` neues Teil, `w:` entferntes erzeugtes Teil, `b:` verändertes erzeugtes Teil, `g:` Gruppe, `c:` Geländeblock, `f:` Gebietszelle, `a:stadt` Tageszeit und Wetter, `e:` Wirkung, `l:` Lebewesen. */
+export type Eintrag = BauTeil | true | BewegtTeil | BauGruppe | GelaendeBlockDoc | Flaeche | Stimmung | Wirkung | Wesen;
 export type Stand = ReadonlyMap<string, Eintrag>;
 
 /** Ein Schritt an einem Eintrag: von `alt` nach `v` (`null` = gibt es nicht). */
@@ -30,6 +31,7 @@ export function zerlegen(doc: WeltBau): Map<string, Eintrag> {
   for (const f of doc.flaechen ?? []) m.set(`f:${f.c[0]},${f.c[1]}`, f);
   if (doc.stimmung) m.set('a:stadt', doc.stimmung);
   for (const w of doc.wirkungen ?? []) m.set(`e:${w.id}`, w);
+  for (const w of doc.wesen ?? []) m.set(`l:${w.id}`, w);
   return m;
 }
 
@@ -38,6 +40,7 @@ export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltB
   const bloecke: GelaendeBlockDoc[] = [];
   const flaechen: Flaeche[] = [];
   const wirkungen: Wirkung[] = [];
+  const wesen: Wesen[] = [];
   for (const [k, v] of stand) {
     if (k.startsWith('t:')) doc.neu.push(v as BauTeil);
     else if (k.startsWith('w:')) doc.weg.push(k.slice(2));
@@ -47,10 +50,12 @@ export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltB
     else if (k.startsWith('f:')) flaechen.push(v as Flaeche);
     else if (k === 'a:stadt') doc.stimmung = v as Stimmung;
     else if (k.startsWith('e:')) wirkungen.push(v as Wirkung);
+    else if (k.startsWith('l:')) wesen.push(v as Wesen);
   }
   if (bloecke.length > 0) doc.gelaende = { k: 1, bloecke };
   if (flaechen.length > 0) doc.flaechen = flaechen;
   if (wirkungen.length > 0) doc.wirkungen = wirkungen;
+  if (wesen.length > 0) doc.wesen = wesen;
   return doc;
 }
 

@@ -1,7 +1,7 @@
 import type { KenneyBox, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
-import type { AufgeloestesTeil, BasisBlocker, BodenArt, Dichte, FlaechenArt, GelaendeFeld, GelaendeWerkzeug, HausOptionen, PaletteEintrag, RasterModus, Rechteck, Vorlage, WeltBau, WirkArt } from '@brett-und-blatt/weltbau';
+import type { AufgeloestesTeil, BasisBlocker, BodenArt, Dichte, FlaechenArt, GelaendeFeld, GelaendeWerkzeug, HausOptionen, PaletteEintrag, RasterModus, Rechteck, Vorlage, WeltBau, WesenArt, WirkArt } from '@brett-und-blatt/weltbau';
 
-export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'flaeche' | 'gelaende' | 'vorlage' | 'pipette' | 'gebiet' | 'zaun' | 'fluss' | 'stimmung';
+export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'flaeche' | 'gelaende' | 'vorlage' | 'pipette' | 'gebiet' | 'zaun' | 'fluss' | 'stimmung' | 'leben';
 
 export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: string; hilfe: string }> = [
   { id: 'wahlen', name: 'Auswählen', taste: '1', hilfe: 'Klicken wählt, Ziehen verschiebt, Ziehen auf freier Fläche zieht ein Lasso, Umschalt fügt hinzu.' },
@@ -17,6 +17,7 @@ export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: strin
   { id: 'zaun', name: 'Zaun ziehen', taste: 'z', hilfe: 'Vom Anfang bis zum Ende ziehen.' },
   { id: 'fluss', name: 'Fluss malen', taste: 'u', hilfe: 'Mit gedrückter Maustaste den Lauf ziehen; Kurven und Abzweige entstehen von selbst. Umschalt nimmt weg.' },
   { id: 'stimmung', name: 'Wirkung setzen', taste: 'n', hilfe: 'Wirkung wählen und in die Stadt klicken; Umschalt nimmt die nächste weg.' },
+  { id: 'leben', name: 'Bewohner und Tiere', taste: 'l', hilfe: 'Art wählen und dorthin klicken, wo sie leben sollen; Umschalt nimmt weg.' },
 ];
 
 export interface GebietWahl {
@@ -32,6 +33,16 @@ export interface WirkWahl {
   art: WirkArt;
   /** Radius in Metern. */
   radius: number;
+  entfernen: boolean;
+}
+
+export interface LebenWahl {
+  art: WesenArt;
+  /** Radius des Reviers in Metern. */
+  radius: number;
+  anzahl: number;
+  /** Satz der Bewohner (Nummer aus `SAETZE`). */
+  satz: number;
   entfernen: boolean;
 }
 
@@ -61,6 +72,8 @@ export interface EditorZustand {
   gebiet: GebietWahl;
   /** Welche Wirkung ein Klick setzt. */
   wirk: WirkWahl;
+  /** Wen ein Klick ansiedelt. */
+  leben: LebenWahl;
   /** Lebendes Höhenfeld (Terraforming); die Fläche ändert es beim Malen. */
   feld: GelaendeFeld;
   /** Höhe des erzeugten Geländes ohne Änderungen. */
@@ -90,6 +103,8 @@ export interface Aktionen {
   flussMalen(zellen: ReadonlyArray<readonly [number, number]>, weg: boolean): void;
   /** Wirkung an einen Ort setzen bzw. die nächste dort wegnehmen. */
   wirkungAn(x: number, y: number, z: number, weg: boolean): void;
+  /** Revier anlegen bzw. das nächste dort wegnehmen. */
+  lebenAn(x: number, y: number, z: number, weg: boolean): void;
   /** Ein Strich am Gelände ist fertig: ins Dokument übernehmen (ein Rückgängig-Schritt). */
   gelaendeFertig(): void;
   /** Pipette: das Teil als Palette-Wahl übernehmen und zum Setzen wechseln. */

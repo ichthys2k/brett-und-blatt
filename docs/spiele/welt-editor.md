@@ -63,3 +63,15 @@ Ausbaukonzept: https://claude.ai/artifact/J6TSXkqQvY62QdPHvq6chB. Grundsatz: Abs
 - **Klänge:** nur `umgebung-voegel`, `umgebung-grillen`, `umgebung-froesche`, `wasser-bach`, `wetter-regen`, höchstens zwei zugleich, nur in der Mehrspieler-Welt.
 - **Bedienung:** Werkzeug N; ein Klick auf ein Teil setzt die Wirkung oben darauf (Rauch auf den Schornstein), Umschalt nimmt die nächste weg.
 - **Offen:** VR und echte Handys ungemessen; Stimmung je Landschaft kommt mit dem Landschaftssatz.
+
+## Bewohner und Tiere (Etappe 3 des Ausbaus)
+
+Werkzeug „Bewohner und Tiere“ (Taste `l`, Pfote). Man setzt ein **Revier**: Art (Bewohner oder eines von zehn Tieren), Anzahl, Radius und bei Bewohnern einen der acht festen Sätze. Freitext und eigene Namen gibt es nicht.
+
+- **Gespeichert wird nur das Revier** (`WeltBau.wesen`, gemeinsames Bauen: Einträge `l:<id>`). Wo wer gerade ist, rechnet `packages/weltbau/src/wesen.ts` aus Kennung und Uhr: Alle Geräte sehen dasselbe, es geht nichts übers Netz.
+- **Bewegung:** gerade Wege innerhalb des Reviers, nie durch Festes oder Wasser (sonst über den Mittelpunkt). Bewohner setzen sich manchmal auf eine Bank, Tiere fressen.
+- **Antwort auf die eigene Figur:** Bewohner drehen sich her, winken und zeigen ihren Satz; scheue Tiere weichen aus (Rehe und Füchse früh, Hunde kaum).
+- **Grenzen:** 80 Reviere, je Revier 3 Bewohner bzw. 6 Tiere, gezeichnet werden nur die nächsten 8 Bewohner und 24 Tiere in 45 m Umkreis. Im Baubudget einer Zone zählt ein Bewohner 30, ein Tier 10.
+- **Modelle:** Kenney „Cube Pets“ (CC0) für die Tiere; Bewohner sind eigene Avatarfiguren mit festem Aussehen je Kennung.
+
+Offen: VR und Handy sind nicht geprüft; Bewohner haben noch keine Tagesabläufe (morgens Markt, abends daheim).

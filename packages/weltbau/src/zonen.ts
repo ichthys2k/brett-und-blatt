@@ -5,6 +5,7 @@
  */
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { WIRKUNGEN, type Wirkung } from './atmosphaere';
+import { wesenKosten, type Wesen } from './wesen';
 import { FLAECHE_ZELLE, flaechenKosten, type Flaeche } from './flaechen';
 import type { BauTeil } from './types';
 
@@ -25,7 +26,7 @@ export function teilKosten(t: Pick<BauTeil, 'kit' | 'model' | 'pos' | 'rotY' | '
 }
 
 /** Verbrauchte Punkte je Zone. */
-export function budgetJeZone(teile: Iterable<BauTeil>, flaechen: Iterable<Flaeche> = [], wirkungen: Iterable<Wirkung> = []): Map<string, number> {
+export function budgetJeZone(teile: Iterable<BauTeil>, flaechen: Iterable<Flaeche> = [], wirkungen: Iterable<Wirkung> = [], wesen: Iterable<Wesen> = []): Map<string, number> {
   const m = new Map<string, number>();
   for (const t of teile) {
     const z = zoneVon(t.pos[0], t.pos[2]);
@@ -38,6 +39,10 @@ export function budgetJeZone(teile: Iterable<BauTeil>, flaechen: Iterable<Flaech
   for (const w of wirkungen) {
     const z = zoneVon(w.p[0], w.p[2]);
     m.set(z, (m.get(z) ?? 0) + WIRKUNGEN[w.a].kosten);
+  }
+  for (const w of wesen) {
+    const z = zoneVon(w.p[0], w.p[2]);
+    m.set(z, (m.get(z) ?? 0) + wesenKosten(w));
   }
   return m;
 }

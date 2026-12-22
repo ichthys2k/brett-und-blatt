@@ -3,13 +3,14 @@ import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
 import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, type Welt, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Group } from 'three';
 import { navigate, paths } from '../../lib/router';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
+import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
@@ -39,6 +40,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   // `yaw` zeigt von der Figur zur Kamera, `pitch` ist die Neigung (positiv schaut nach unten).
   const state = useRef({ pos: [start[0], welt.relief.y(start[0], start[1]), start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
+  const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
   const abstand = useRef(zoomRef.current ?? ORBIT_DEFAULT);
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
@@ -103,6 +105,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
 
   return (
     <>
+      {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />}
       <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />

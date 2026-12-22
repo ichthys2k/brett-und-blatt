@@ -6,6 +6,7 @@
 import type {} from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  type AnimationClip,
   Euler,
   Group,
   InstancedMesh,
@@ -223,4 +224,24 @@ function KenneyPartsInstanced({ placements, castShadow, receiveShadow }: Omit<Ke
       ))}
     </group>
   );
+}
+
+const animiertCache = new Map<string, Promise<{ scene: Group; animations: AnimationClip[] }>>();
+
+/**
+ * Ein Modell samt Bewegungen (etwa die Tiere aus den Cube Pets), einmal je Modell geladen. Wer es zeichnet, klont die
+ * Szene und spielt die Bewegungen mit einem eigenen Mixer ab; Geometrie und Material bleiben gemeinsam.
+ */
+export function ladeKenneyAnimiert(ref: KenneyPartRef): Promise<{ scene: Group; animations: AnimationClip[] }> {
+  const key = kenneyKey(ref);
+  let p = animiertCache.get(key);
+  if (!p) {
+    const url = kenneyModelUrl(ref);
+    p = url
+      ? loaderFor(ref.kit).loadAsync(url).then((g) => ({ scene: g.scene, animations: g.animations }))
+      : Promise.reject(new Error(`Kein Kenney-Modell: ${key}`));
+    p.catch(() => animiertCache.delete(key));
+    animiertCache.set(key, p);
+  }
+  return p;
 }

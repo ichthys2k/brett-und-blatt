@@ -78,6 +78,7 @@ const P: Readonly<Record<string, string>> = {
   vogel: '<path d="M16 7h.01M3 20l9-9a5 5 0 0 1 8.500-4L22 8l-2 1.500c0 6-4 9.500-9 9.500H5zM13 19v3M9 19v3"/>',
   note: '<circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V5l10-2v13"/>',
   frosch: '<circle cx="7.500" cy="8" r="3"/><circle cx="16.500" cy="8" r="3"/><path d="M4.500 9C1 14 4 20 12 20s11-6 7.500-11M8 15c2.500 2 5.500 2 8 0"/>',
+  pfote: '<circle cx="6.500" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="17.500" cy="10" r="2"/><path d="M12 11c-3 0-6 4-5.500 6.500S10 19 12 19s5 1 5.500-1.500S15 11 12 11z"/>',
   welle: '<path d="M2 9c2.5-3 5-3 7.5 0s5 3 7.5 0c1.5-1.8 3-2.3 5-1.5M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0c1.5-1.8 3-2.3 5-1.5"/>',
   rutsche: '<path d="M4 4c3 0 4 2 6 6s4 8 10 8M4 4v17M4 10h6M4 15h8M3 21h18"/>',
   tarnung: '<circle cx="12" cy="7" r="3.5" stroke-dasharray="2.2 2.8"/><path d="M5 21c0-5 3-8 7-8s7 3 7 8" stroke-dasharray="2.8 2.8"/>',
