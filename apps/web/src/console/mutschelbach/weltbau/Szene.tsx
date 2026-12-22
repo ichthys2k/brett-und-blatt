@@ -1,6 +1,6 @@
 import type { KenneyBox, KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { KenneyMerged, KenneyParts } from '@brett-und-blatt/kenney3d';
-import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil } from '@brett-und-blatt/weltbau';
+import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil, type Mitbauer } from '@brett-und-blatt/weltbau';
 import { WASSER_Y, type Relief } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/gelaende-ui';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -136,9 +136,35 @@ export interface SzeneProps {
   kameraZiel: { x: number; z: number; dist: number; nonce: number } | null;
   /** Gelände samt Änderungen (folgt dem Höhenfeld live). */
   relief: Relief;
+  /** Die anderen auf der gemeinsamen Baustelle mit ihren Zeigern. */
+  mitbauer?: readonly Mitbauer[] | undefined;
 }
 
-export function Szene({ zustand, aktionen, zellen, kameraZiel, relief }: SzeneProps) {
+export function farbeFuer(id: string): string {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h} 75% 48%)`;
+}
+
+/** Zeiger der anderen: ein Kegel mit der Spitze am Ort. Die Namen stehen in der Liste oben rechts (gleiche Farbe). */
+function MitbauerZeiger({ leute }: { leute: readonly Mitbauer[] }) {
+  return (
+    <>
+      {leute.map((l) =>
+        l.zeiger ? (
+          <group key={l.id} position={[l.zeiger.x, l.zeiger.y, l.zeiger.z]}>
+            <mesh position={[0, 3, 0]} rotation={[Math.PI, 0, 0]}>
+              <coneGeometry args={[0.9, 2.4, 12]} />
+              <meshBasicMaterial color={farbeFuer(l.id)} />
+            </mesh>
+          </group>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer }: SzeneProps) {
   const { camera, gl } = useThree();
   const pinselZug = useRef<{ x: number; y: number; ziel: number; senken: boolean; start: [number, number] | null; hoeheStart: number; takt: number; version: number } | null>(null);
   const zeiger = useRef<{ clientX: number; clientY: number } | null>(null);
@@ -473,25 +499,103 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief }: SzenePr
       keys.current.add(e.key.toLowerCase());
     };
     const ku = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
-    const leave = () => {
+    const leave = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       if (!pinselZug.current) zeiger.current = null;
       setHover(null);
       setVorschau(null);
       hinweisMelden(null);
     };
 
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
+    /*
+     * Finger (iPad): Ein Finger arbeitet mit dem Werkzeug, erst beim Ziehen oder Loslassen, damit ein zweiter Finger nichts
+     * setzt. Zwei Finger bewegen die Kamera: schieben, zusammenziehen zum Zoomen, drehen.
+     */
+    const finger = new Map<number, { x: number; y: number }>();
+    let wartet: PointerEvent | null = null;
+    let zweiFinger = false;
+    const paar = () => {
+      const [a, b] = [...finger.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, weite: Math.hypot(a.x - b.x, a.y - b.y), winkel: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
+    const abbrechen = () => {
+      wartet = null;
+      ziehen.current = null;
+      lasso.current = null;
+      mal.current = null;
+      setVersatz(null);
+      setLassoAnzeige(null);
+      setMalenAnzeige([]);
+      strichBeenden(null);
+    };
+    const runter = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return down(e);
+      finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (finger.size === 1) {
+        zweiFinger = false;
+        wartet = e;
+      } else {
+        zweiFinger = true;
+        abbrechen();
+      }
+    };
+    const bewegt = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return move(e);
+      if (!finger.has(e.pointerId)) return;
+      if (zweiFinger) {
+        if (finger.size !== 2) return void finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const a = paar();
+        finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const b = paar();
+        const c = cam.current;
+        const f = c.dist * 0.0016;
+        const [dx, dy] = [b.x - a.x, b.y - a.y];
+        c.tx += (-Math.cos(c.yaw) * dx - Math.sin(c.yaw) * dy) * f;
+        c.tz += (Math.sin(c.yaw) * dx - Math.cos(c.yaw) * dy) * f;
+        if (b.weite > 20 && a.weite > 20) c.dist = Math.max(6, Math.min(900, (c.dist * a.weite) / b.weite));
+        c.yaw -= Math.atan2(Math.sin(b.winkel - a.winkel), Math.cos(b.winkel - a.winkel));
+        return;
+      }
+      if (wartet) {
+        if (Math.hypot(e.clientX - wartet.clientX, e.clientY - wartet.clientY) < 8) return;
+        down(wartet);
+        wartet = null;
+      }
+      move(e);
+    };
+    const hoch = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return up(e);
+      finger.delete(e.pointerId);
+      if (zweiFinger) return;
+      if (wartet) {
+        move(wartet);
+        down(wartet);
+        wartet = null;
+      }
+      up(e);
+      setVorschau(null);
+    };
+    const weg = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      finger.delete(e.pointerId);
+      abbrechen();
+    };
+    el.style.touchAction = 'none';
+
+    el.addEventListener('pointerdown', runter);
+    el.addEventListener('pointermove', bewegt);
+    el.addEventListener('pointerup', hoch);
+    el.addEventListener('pointercancel', weg);
     el.addEventListener('pointerleave', leave);
     el.addEventListener('wheel', wheel, { passive: false });
     el.addEventListener('contextmenu', menu);
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
     return () => {
-      el.removeEventListener('pointerdown', down);
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointerdown', runter);
+      el.removeEventListener('pointermove', bewegt);
+      el.removeEventListener('pointerup', hoch);
+      el.removeEventListener('pointercancel', weg);
       el.removeEventListener('pointerleave', leave);
       el.removeEventListener('wheel', wheel);
       el.removeEventListener('contextmenu', menu);
@@ -603,6 +707,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief }: SzenePr
         <meshStandardMaterial color="#63c0a7" />
       </mesh>
       <Gelaende relief={relief} focusRef={fokusFigur} weite={650} />
+      {mitbauer && <MitbauerZeiger leute={mitbauer} />}
       <primitive object={ringe.aussen} />
       <primitive object={ringe.innen} />
       <primitive object={ringe.rampe} />

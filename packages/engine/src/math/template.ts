@@ -693,7 +693,14 @@ export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, c
   const ordered = fallback.length ? [...rng.shuffle(candidates), ...rng.shuffle(fallback)] : rng.shuffle(candidates);
   for (const c of ordered) {
     if (format !== 'prozent' && value.n >= 0 && c.n < 0 && ordered.some((x) => x.n >= 0)) continue;
-    const text = formatRational(c, format);
+    let text: string;
+    try {
+      text = formatRational(c, format);
+    } catch (e) {
+      // Ein Nachbarwert jenseits der exakt darstellbaren Zahlen (große Geldbeträge) fällt weg.
+      if (e instanceof MathError) continue;
+      throw e;
+    }
     if (seen.has(text)) continue;
     seen.add(text);
     // Größen (#1857): jede Falschantwort trägt die verlangte Einheit

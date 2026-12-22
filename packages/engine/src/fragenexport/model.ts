@@ -1,5 +1,5 @@
 import { findClozes, replaceClozes } from '../anki/clozeParse';
-import { deriveItems, type LearnItem } from '../anki/learnItems';
+import { deriveItems, withTextImage, type LearnItem } from '../anki/learnItems';
 import { mathToPlain } from '../anki/math';
 import { formatYear } from '../anki/years';
 import { Rng } from '../random';
@@ -86,7 +86,9 @@ export interface ExportOptions {
  * Übersetzt Lerneinträge in Fragen zum Ausgeben. Aufgabenvorlagen (Lernart „task“) werden zu je drei konkreten Aufgaben mit festem
  * Startwert (jede Ausgabe gleich), Steckbriefe und Umfragen haben keine Entsprechung und werden mit Grund gemeldet.
  */
-export function questionsForExport(items: readonly LearnItem[], options: ExportOptions = {}): QuestionExport {
+export function questionsForExport(source: readonly LearnItem[], options: ExportOptions = {}): QuestionExport {
+  // Die Formate tragen kein Bildfeld: Emoji kommen in den Fragetext.
+  const items = source.map(withTextImage);
   const questions: ExportQuestion[] = [];
   const skipped: ExportNote[] = [];
   const skip = (title: string, reason: string): void => void skipped.push({ title: plain(title).slice(0, 80) || 'Eintrag', reason });

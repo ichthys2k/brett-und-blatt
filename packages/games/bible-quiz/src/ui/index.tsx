@@ -309,7 +309,7 @@ function Board({
 
 export const gameUi: GameUi<BibleQuizState, BibleQuizMove> = {
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={QUIZ_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={QUIZ_LEARN_MIN} emojis />,
   learning: { report: learningReport },
   Board,
   album: albumSpec,

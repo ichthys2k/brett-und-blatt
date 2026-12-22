@@ -83,7 +83,7 @@ export type Route =
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
   | { name: 'dorf' }
   | { name: 'mutschelbachKenney' }
-  | { name: 'mutschelbachBau'; /** Schlüssel eines geteilten Baus (E4). */ geteilt?: string; /** Kamerastart aus der Lobby (Stadt-Koordinaten). */ x?: number; z?: number }
+  | { name: 'mutschelbachBau'; /** Schlüssel eines geteilten Baus (E4). */ geteilt?: string; /** Einladung zur gemeinsamen Baustelle. */ einladung?: string; /** Kamerastart aus der Lobby (Stadt-Koordinaten). */ x?: number; z?: number }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
   | { name: 'quests'; tab?: string; chain?: string; quest?: string }
   | { name: 'stillarbeit' }
@@ -214,6 +214,7 @@ export function parseRoute(hash: string): Route {
     const x = Number(params.x);
     const z = Number(params.z);
     const ort = params.x !== undefined && params.z !== undefined && Number.isFinite(x) && Number.isFinite(z) ? { x: Math.max(-2000, Math.min(2000, x)), z: Math.max(-2000, Math.min(2000, z)) } : {};
+    if (params.einladung) return { name: 'mutschelbachBau', einladung: params.einladung.slice(0, 80), ...ort };
     return params.k ? { name: 'mutschelbachBau', geteilt: params.k.slice(0, 64), ...ort } : { name: 'mutschelbachBau', ...ort };
   }
   if (parts[0] === 'mutschelbach') return { name: 'mutschelbachKenney' };
