@@ -3,16 +3,17 @@ import { ankunftVon, buildWelt, naechsterOrt, ORTE, SPAWN, STADT_R, stadtteilAt,
 
 const PORTALE = [
   'kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer',
+  'farbenland', 'schneeball-arena',
   'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek',
 ];
 
 describe('Orte der Stadt', () => {
   const welt = buildWelt();
-  it('hat alle zwölf Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
+  it('hat alle vierzehn Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
     const portale = ORTE.filter((o) => o.art === 'portal');
     expect(portale.map((o) => (o.art === 'portal' ? o.ziel : '')).sort()).toEqual([...PORTALE].sort());
     const gruppe = (g: string) => portale.filter((o) => o.art === 'portal' && o.gruppe === g).length;
-    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen')]).toEqual([6, 5, 1]);
+    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen')]).toEqual([8, 5, 1]);
   });
 
   it('hat eindeutige Kennungen und zwölf Tische, vier je Rubrik', () => {
