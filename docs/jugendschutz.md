@@ -138,3 +138,11 @@ Zahlen (Partien, Siege, Punkte, Plätze) auf dem Gerät, optional im verschlüss
 - [x] Ratenbegrenzung? Klassen-Route wie bisher; die öffentliche Liste nimmt nur vom Server bestätigte Ergebnisse an (je Partie einmal). Vor dem Einschalten eigene Bremse prüfen.
 - [x] Personenbezogenes gespeichert? **Ja, hinter den Schaltern:** je Mitglied bzw. Eintrag Zahlen (öffentlich dazu Name, unter Prüfwert der Kennung, höchstens 500, ein Jahr). Löschen beim Verlassen der Klasse bzw. Austreten aus der Liste. Offen: Datenschutztext.
 
+
+## Geprüft: Abstimmung über den Spielmodus (#2230, 22.12.2026)
+In geschlossenen Welt-Räumen stimmen die Anwesenden ab, ob die Welt friedlich ist oder „Überleben“ gilt. Schalter `?ueberleben=1` (Standard aus).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Feste Frage, nur Ja und Nein; in öffentlichen Welten, Taverne und Dorf gibt es keine Abstimmung.
+- [x] Abschaltbar? **Ja:** friedlich ist der Anfang jeder Welt, bei Gleichstand bleibt der Modus, und die Leitung einer Klasse stellt jederzeit auf friedlich zurück.
+- [x] Gruppendruck? **Begrenzt:** Alle sehen nur Zahlen, nie wer wie gestimmt hat; nur wer fragt, wird genannt. In sehr kleinen Runden lässt sich die Stimme trotzdem erschließen.
+- [x] Ratenbegrenzung? **Ja:** eine Abstimmung zugleich, höchstens 45 s, nach einem Nein 30 s Pause.
+- [x] Personenbezogenes gespeichert? **Nur kurz:** Während der Abstimmung hält der Raum die Raumkennungen der Stimmen, danach nur den Modus.
