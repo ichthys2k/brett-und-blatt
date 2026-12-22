@@ -3,7 +3,7 @@ import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, hidePose, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
+import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, dicePose, glowOf, hidePose, isDasher, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
 import { ARROW_MAX, type Arrow } from '../pfeile';
 import { BALL_MAX, type Ball } from '../wuerfe';
 
@@ -22,7 +22,7 @@ const ARROW_PARTS = [
   { z: -0.27, s: [0.14, 0.14, 0.12], color: new Color('#f3f0e6') },
 ] as const;
 const BALL_COLORS = { schneeball: new Color('#ffffff'), schlamm: new Color('#6d5a34') } as const;
-const COLORS = MOBS.map((m) => m.parts.map((p) => new Color(p.color)));
+const COLORS = MOBS.map((m) => m.parts.map((p, i) => new Color(p.color).multiplyScalar(glowOf(m, i) ? 2.6 : 1)));
 const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
 const SIDE = new Vector3(1, 0, 0);
@@ -114,13 +114,17 @@ export function WorldMobs({
       const cos = Math.cos(yaw);
       tmp.q.setFromAxisAngle(UP, yaw);
       // Der Kaktusigel rollt als Ganzes um seine Mitte; bei reduzierter Bewegung gleitet er nur.
-      const rolling = def.trick === 'rollen' && mob.bump > 0 && mob.gone <= 0;
+      const rolling = (def.trick === 'rollen' || def.trick === 'wuerfel') && mob.bump > 0 && mob.gone <= 0;
+      // Die Flatterkarte stürzt im Bogen herab und steigt wieder auf.
+      const swoop = def.trick === 'stuerzen' && mob.bump > 0 && mob.gone <= 0 ? Math.sin(Math.min(1, mob.bump / 0.9) * Math.PI) * 0.75 : 0;
       const turn = rolling && !calm ? mob.t * 13 : 0;
       const [ts, tc, mid] = [Math.sin(turn), Math.cos(turn), def.height * 0.45];
       if (turn !== 0) tmp.q.multiply(tmp.tilt.setFromAxisAngle(SIDE, turn));
       for (let i = 0; i < def.parts.length; i += 1) {
         const o = mobPartPose(def, def.parts[i]!, i, mob.t, mob.moving, calm, tmp.part);
         hidePose(def, def.parts[i]!, mob.awake, o);
+        dicePose(def, i, mob.courage, o);
+        o.y -= swoop;
         if (mob.gone > 0) crumblePose(i, 1 - mob.gone / MOB_CRUMBLE, calm, o);
         else if (mob.wind > 0) {
           // Ausholen ist deutlich zu sehen: zusammengeduckt und etwas zurück.
@@ -131,7 +135,7 @@ export function WorldMobs({
           const [py, pz] = [o.y - mid, o.z];
           o.y = mid + py * tc - pz * ts;
           o.z = py * ts + pz * tc;
-        } else if (mob.bump > 0) o.z += 0.22;
+        } else if (mob.bump > 0 && !isDasher(def)) o.z += 0.22;
         tmp.pos.set(x + o.x * cos + o.z * sin, y + o.y, z - o.x * sin + o.z * cos);
         tmp.scale.set(o.sx, o.sy, o.sz);
         mesh.setMatrixAt(n, tmp.m.compose(tmp.pos, tmp.q, tmp.scale));

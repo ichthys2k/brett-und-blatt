@@ -6,12 +6,14 @@
  * nächste Gerät mit genau diesen Lagen weiter. Wesen ändern nie Blöcke und erzeugen nie Chunks. Ohne `MobNight` sind sie
  * friedlich (Etappe 1). Mit `MobNight` (Überlebensmodus, Etappe 2) entstehen sie nur im Dunkeln, laufen auf Personen im Dunkeln
  * zu, holen sichtbar aus und schubsen; ins Licht gehen sie nicht. Getroffen verlieren sie Mut und zerfallen zu Klötzchen.
+ * Höhlenwesen (`cave`, Etappe 5) gibt es nur unter der Erde tiefer Welten (Generator-Version 3), dort auch bei Tag.
  */
 import {
-  LazyVoxelNavGrid, createNavAgent, gen2Column, getVoxelBlockDef, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor, waterLevelFor,
+  BLOCK_ORE, BLOCK_WATER, LazyVoxelNavGrid, createNavAgent, gen2Column, getVoxelBlockDef, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor, waterLevelFor,
   type NavAgent, type Vec3, type VoxelBiome, type VoxelWorldGrid,
 } from '@brett-und-blatt/welt3d/light';
 import type { ItemKey } from './hud';
+import { activeNest } from './nest';
 import { hashText, hashUnit } from './tiere';
 
 /** Ein Quader: Mitte (Füße des Wesens = 0, vorn = +Z), Größe in Blöcken, Farbe. */
@@ -22,7 +24,7 @@ export interface MobPart {
 }
 
 /** Gangart: eine Funktion bewegt alle Quader eines Wesens (`mobPartPose`). */
-export type MobGait = 'huepfen' | 'dehnen' | 'schweben' | 'wippen' | 'watscheln' | 'blubbern';
+export type MobGait = 'huepfen' | 'dehnen' | 'schweben' | 'wippen' | 'watscheln' | 'blubbern' | 'flattern' | 'kullern' | 'graben' | 'glimmen';
 
 /** Eigenart im Überlebensmodus (Etappe 4): ohne Angabe rempelt ein Wesen nur an. */
 export type MobTrick =
@@ -34,12 +36,22 @@ export type MobTrick =
   | 'rollen'
   /** Wirft aus der Ferne (`wuerfe.ts`): Schneeball oder Schlamm. */
   | 'schneeball'
-  | 'schlamm';
+  | 'schlamm'
+  /** Flattert über den Köpfen und stürzt im Bogen herab. */
+  | 'stuerzen'
+  /** Kullert los; die Punkte oben sind die Treffer, die noch fehlen. */
+  | 'wuerfel'
+  /** Wühlt sich als Erdhügel heran und taucht daneben auf; friedlich zeigt es zum nächsten Erz. */
+  | 'graben'
+  /** Lässt sich nur schubsen; nur Wasser löscht ihn. */
+  | 'glut';
 
 export interface MobDef {
   id: string;
   name: string;
   biomes: readonly VoxelBiome[];
+  /** Lebt nur in den Höhlen tiefer Welten; mit Zahl nur bis zu dieser Höhe. */
+  cave?: true | number;
   gait: MobGait;
   /** Tempo in Blöcken je Sekunde. */
   speed: number;
@@ -126,6 +138,42 @@ export const MOBS: readonly MobDef[] = [
       p(0, 0.2, 0.36, 0.36, 0.05, 0.03, '#2e2622'), p(-0.24, 0.24, 0.355, 0.1, 0.06, 0.02, '#d3c987'), p(0.24, 0.24, 0.355, 0.1, 0.06, 0.02, '#d3c987'), p(0.12, 0.48, -0.2, 0.14, 0.1, 0.14, '#8fd3f4'),
     ],
   },
+  {
+    // Unterwegs sieht man nur den Erdhügel (erster Quader); vor dem Schubser und beim Ausruhen schaut es heraus.
+    id: 'stollenwuehler', name: 'Stollenwühler', biomes: [], cave: true, gait: 'graben', speed: 1.5, radius: 0.35, height: 0.95, group: [1, 2], wanderRadius: 7, pause: [2, 6], courage: 8, maxLight: 7, trick: 'graben',
+    drops: [{ item: 'erz', count: 1 }, { item: 'broesel', count: 1 }],
+    parts: [
+      p(0, 0.09, 0, 0.8, 0.18, 0.72, '#7d6a55'), p(0, 0.42, 0, 0.5, 0.66, 0.46, '#8a7f8f'), p(0, 0.8, 0, 0.36, 0.16, 0.34, '#978c9c'), p(0, 0.46, 0.29, 0.22, 0.16, 0.18, '#eaa9a4'), p(0, 0.5, 0.39, 0.09, 0.08, 0.05, '#c9706f'),
+      p(-0.34, 0.34, 0.14, 0.2, 0.3, 0.1, '#d9dde0'), p(0.34, 0.34, 0.14, 0.2, 0.3, 0.1, '#d9dde0'), p(-0.12, 0.66, 0.24, 0.06, 0.08, 0.03, '#2e2622'), p(0.12, 0.66, 0.24, 0.06, 0.08, 0.03, '#2e2622'), p(0, 0.32, 0.24, 0.14, 0.03, 0.03, '#2e2622'),
+    ],
+  },
+  {
+    // Zwei Spielkarten als Flügel (Quader 1 und 2), hoch über dem Boden.
+    id: 'flatterkarte', name: 'Flatterkarte', biomes: [], cave: true, gait: 'flattern', speed: 1.7, radius: 0.3, height: 1.7, group: [1, 3], wanderRadius: 9, pause: [0.3, 1.5], courage: 4, maxLight: 7, trick: 'stuerzen',
+    drops: [{ item: 'broesel', count: 2 }],
+    parts: [
+      p(0, 1.35, 0, 0.26, 0.28, 0.3, '#5c5470'), p(-0.4, 1.38, 0, 0.52, 0.04, 0.36, '#fbf7ec'), p(0.4, 1.38, 0, 0.52, 0.04, 0.36, '#fbf7ec'), p(-0.4, 1.38, 0, 0.16, 0.06, 0.16, '#cf4b4b'), p(0.4, 1.38, 0, 0.16, 0.06, 0.16, '#3a3550'),
+      p(-0.09, 1.54, 0, 0.08, 0.12, 0.06, '#5c5470'), p(0.09, 1.54, 0, 0.08, 0.12, 0.06, '#5c5470'), ...face(1.4, 0.16, 0.07, 0.05, '#fff6d8'),
+    ],
+  },
+  {
+    // Quader 1 bis 6 sind die Punkte oben (`dicePose`).
+    id: 'rollwuerfel', name: 'Rollwürfel', biomes: [], cave: true, gait: 'kullern', speed: 1.2, radius: 0.35, height: 0.8, group: [1, 2], wanderRadius: 7, pause: [1, 4], courage: 6, maxLight: 7, trick: 'wuerfel',
+    drops: [{ item: 'pflaster', count: 2 }, { item: 'broesel', count: 1 }],
+    parts: [
+      p(0, 0.36, 0, 0.72, 0.72, 0.72, '#f6f1e4'), ...Array.from({ length: 6 }, () => p(0, 0.725, 0, 0.13, 0.03, 0.13, '#b23a3a')), ...face(0.46, 0.365, 0.14, 0.08),
+      p(-0.365, 0.36, 0, 0.03, 0.13, 0.13, '#b23a3a'), p(0.365, 0.52, 0.16, 0.03, 0.13, 0.13, '#b23a3a'), p(0.365, 0.2, -0.16, 0.03, 0.13, 0.13, '#b23a3a'), p(0, 0.36, -0.365, 0.13, 0.13, 0.03, '#b23a3a'),
+    ],
+  },
+  {
+    // Kohlestück mit glühenden Fugen; die Farben ab Quader 2 leuchten (`glowOf`), ohne dass ein Licht dazukommt.
+    id: 'glutling', name: 'Glutling', biomes: [], cave: 9, gait: 'glimmen', speed: 1, radius: 0.35, height: 0.95, group: [1, 1], wanderRadius: 6, pause: [1.5, 5], courage: 8, maxLight: 15, trick: 'glut',
+    drops: [{ item: 'leuchtstein', count: 1 }, { item: 'broesel', count: 1 }],
+    parts: [
+      p(0, 0.38, 0, 0.62, 0.58, 0.58, '#3b3535'), p(0.12, 0.72, -0.06, 0.3, 0.16, 0.3, '#4a4242'), p(0, 0.38, 0, 0.64, 0.06, 0.6, '#ff9a3c'), p(-0.16, 0.38, 0, 0.06, 0.6, 0.6, '#ff7a2a'), p(0.2, 0.3, 0, 0.05, 0.44, 0.6, '#ffb34d'),
+      p(-0.14, 0.05, 0, 0.16, 0.1, 0.2, '#ff9a3c'), p(0.14, 0.05, 0, 0.16, 0.1, 0.2, '#ff9a3c'), p(-0.1, 0.76, 0.05, 0.1, 0.14, 0.1, '#ffd070'), ...face(0.52, 0.305, 0.12, 0.08, '#ffe7a8'),
+    ],
+  },
 ];
 export const MOB_PARTS_MAX = 14;
 
@@ -170,8 +218,17 @@ export const MOB_ROLL_LENGTH = 7;
 export const MOB_THROW_RANGE = 6;
 export const MOB_THROW_REST = 2.8;
 export const isThrower = (def: MobDef): boolean => def.trick === 'schneeball' || def.trick === 'schlamm';
+/** Wer nach dem Ausholen geradeaus losrollt oder herabstürzt: ab welchem Abstand und wie weit. */
+export const DASHES: Readonly<Partial<Record<MobTrick, { range: number; length: number }>>> = {
+  rollen: { range: MOB_ROLL_RANGE, length: MOB_ROLL_LENGTH },
+  wuerfel: { range: 4.5, length: 6 },
+  stuerzen: { range: 4, length: 5.5 },
+};
+export const isDasher = (def: MobDef): boolean => def.trick !== undefined && DASHES[def.trick] !== undefined;
+/** Leuchtet der Quader von selbst? Nur fürs Bild. */
+export const glowOf = (def: MobDef, index: number): boolean => def.trick === 'glut' && index >= 2;
 /** Ab diesem Abstand holt ein Wesen aus. */
-export const reachOf = (def: MobDef): number => (def.trick === 'rollen' ? MOB_ROLL_RANGE : isThrower(def) ? MOB_THROW_RANGE : MOB_REACH);
+export const reachOf = (def: MobDef): number => (DASHES[def.trick!]?.range ?? (isThrower(def) ? MOB_THROW_RANGE : MOB_REACH));
 /** So lange dauert das Zerfallen. */
 export const MOB_CRUMBLE = 0.6;
 /** Nachts um eine einzelne Person höchstens so viele; für jede weitere in der Nähe kommen einige dazu (Etappe 3). */
@@ -185,6 +242,14 @@ export function nightQuota(players: readonly Vec3[], q: Vec3, limit: number): nu
   const near = players.filter((p) => flat(p, q) <= MOB_COMPANY_RADIUS).length;
   return Math.min(limit, MOB_NIGHT_ALONE + MOB_NIGHT_MORE * Math.max(0, near - 1));
 }
+
+/** Unter der Erde (Etappe 5): so viele Höhlenwesen um eine Person, mit einem dunklen Nest in der Nähe so viele mehr. */
+export const MOB_CAVE_ALONE = 3;
+export const MOB_NEST_MORE = 3;
+/** So tief unter dem gewachsenen Boden zählt jemand als unter der Erde. */
+export const MOB_CAVE_DEPTH = 5;
+/** So weit schaut der Stollenwühler nach Erz. */
+const ORE_REACH = 7;
 
 /** Nach einem Wechsel der Führung bleiben Wesen so lange (Sekunden), bis Lagen und Chunks beim neuen Gerät da sind. */
 export const MOB_GRACE = 15;
@@ -390,6 +455,11 @@ export class MobWorld {
       }
       this.cool(mob, dt);
       if (mob.slide) this.slideStep(mob, nav, dt);
+      if (def.trick === 'glut' && this.wetAt(agent.pos)) {
+        mob.gone = MOB_CRUMBLE;
+        mob.slide = null;
+        continue;
+      }
       const [cx, cy, cz] = nav.cellOf(agent.pos);
       const loaded = nav.loadedAt(cx, cy, cz);
       if (mob.grace > 0) {
@@ -426,6 +496,10 @@ export class MobWorld {
         grid: nav, dt, rand: this.rand, others,
         config: { speed: def.speed, wanderRadius: def.wanderRadius, wanderPauseMin: def.pause[0], wanderPauseMax: def.pause[1], avoidRadius: 0.9, maxNodes: MAX_NODES },
       });
+      if (check && !mob.moving && def.trick === 'graben') {
+        const ore = this.oreNear(agent.pos);
+        if (ore) agent.yaw = Math.atan2(ore[0] + 0.5 - agent.pos[0], ore[2] + 0.5 - agent.pos[2]);
+      }
     }
   }
 
@@ -433,8 +507,29 @@ export class MobWorld {
     mob.flash = Math.max(0, mob.flash - dt);
     mob.bump = Math.max(0, mob.bump - dt);
     mob.rest = Math.max(0, mob.rest - dt);
-    const up = mob.moving || mob.hunting || mob.wind > 0 || mob.bump > 0 || mob.flash > 0;
+    const up = MOBS[mob.kind]!.trick === 'graben' ? !mob.moving || mob.flash > 0 : mob.moving || mob.hunting || mob.wind > 0 || mob.bump > 0 || mob.flash > 0;
     mob.awake = Math.min(1, Math.max(0, mob.awake + (up ? dt * 4 : -dt * 1.5)));
+  }
+
+  /** Steht Wasser am Fuß oder direkt daneben (ausgegossener Eimer)? */
+  private wetAt(pos: Vec3): boolean {
+    const [x, y, z] = [Math.floor(pos[0]), Math.round(pos[1]), Math.floor(pos[2])];
+    for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) if (this.grid.getBlock(x + dx, y, z + dz) === BLOCK_WATER) return true;
+    return false;
+  }
+
+  /** Nächstes Erz um eine Stelle oder `null`; liest nur Geladenes. */
+  private oreNear(pos: Vec3): Vec3 | null {
+    const [x, y, z] = [Math.floor(pos[0]), Math.round(pos[1]), Math.floor(pos[2])];
+    let best: Vec3 | null = null;
+    let bestD = Infinity;
+    for (let dy = -3; dy <= 4; dy += 1) for (let dz = -ORE_REACH; dz <= ORE_REACH; dz += 1) for (let dx = -ORE_REACH; dx <= ORE_REACH; dx += 1) {
+      const d = dx * dx + dy * dy + dz * dz;
+      if (d >= bestD || this.grid.getBlock(x + dx, y + dy, z + dz) !== BLOCK_ORE) continue;
+      best = [x + dx, y + dy, z + dz];
+      bestD = d;
+    }
+    return best;
   }
 
   /** Nach einem Treffer rutschen: über begehbare Felder, höchstens zwei hinunter, nie durch Wände. */
@@ -446,6 +541,8 @@ export class MobWorld {
     const z = agent.pos[2] + s.z * step;
     const base = Math.round(agent.pos[1]);
     const y = [base, base - 1, base - 2].find((l) => nav.isWalkable(Math.floor(x), l, Math.floor(z)));
+    // In den Teich geschubst: der Glutling zischt und ist aus.
+    if (y === undefined && MOBS[mob.kind]!.trick === 'glut' && [base, base - 1].some((l) => this.grid.getBlock(Math.floor(x), l, Math.floor(z)) === BLOCK_WATER)) mob.gone = MOB_CRUMBLE;
     s.left -= step;
     if (y === undefined || s.left <= 1e-3) mob.slide = null;
     if (y !== undefined) agent.pos = [x, y === base ? agent.pos[1] : y, z];
@@ -468,7 +565,8 @@ export class MobWorld {
       if (!mob.slide) mob.bump = 0;
       return;
     }
-    if (def.trick === 'rollen') mob.bump = 0;
+    const dash = def.trick && DASHES[def.trick];
+    if (dash) mob.bump = 0;
     let target: Vec3 | null = null;
     if (here <= max && !mob.slide) {
       let best = def.notice ?? MOB_HUNT_RANGE;
@@ -490,10 +588,10 @@ export class MobWorld {
       mob.moving = false;
       if (mob.wind > 0) return;
       // Ausgeholt: schubst nach vorn (ob es trifft, rechnet jedes Gerät für die eigene Figur) und weicht dann zurück.
-      if (def.trick === 'rollen') {
-        mob.bump = MOB_ROLL_LENGTH / MOB_ROLL_SPEED + 0.2;
+      if (dash) {
+        mob.bump = dash.length / MOB_ROLL_SPEED + 0.2;
         mob.rest = mob.bump + MOB_REST;
-        mob.slide = { x: Math.sin(agent.yaw), z: Math.cos(agent.yaw), left: MOB_ROLL_LENGTH, roll: true };
+        mob.slide = { x: Math.sin(agent.yaw), z: Math.cos(agent.yaw), left: dash.length, roll: true };
         return;
       }
       mob.bump = MOB_BUMP;
@@ -544,7 +642,10 @@ export class MobWorld {
     const mob = this.mobs.get(nr);
     if (!mob || mob.gone > 0) return false;
     const len = Math.hypot(dir[0], dir[1]);
-    mob.courage -= Math.max(0, power);
+    const { trick } = MOBS[mob.kind]!;
+    // Rollwürfel: jeder Treffer nimmt genau einen Punkt. Glutling: Schläge schubsen ihn nur, etwa ins Wasser.
+    if (trick === 'wuerfel') mob.courage = Math.ceil(mob.courage) - (power > 0 ? 1 : 0);
+    else if (trick !== 'glut') mob.courage -= Math.max(0, power);
     if (power > 0) mob.flash = 0.3;
     mob.wind = 0;
     mob.bump = 0;
@@ -590,6 +691,10 @@ export class MobWorld {
   private spawnDark(players: readonly Vec3[], night: MobNight): void {
     if (players.length === 0 || this.mobs.size >= this.options.limit) return;
     const q = players[Math.min(players.length - 1, Math.floor(this.rand() * players.length))]!;
+    if (this.underground(q)) {
+      this.spawnCave(q, players, night);
+      return;
+    }
     if (this.list().filter((m) => flat(m.agent.pos, q) < MOB_SPAWN_MAX + 4).length >= nightQuota(players, q, this.options.limit)) return;
     const cave = this.rand() < 0.5;
     const a = this.rand() * Math.PI * 2;
@@ -607,6 +712,36 @@ export class MobWorld {
       const pos = cave ? this.caveGround(def, sx, sz, q) : this.freeGround(def, sx, sz, players);
       // Auch in der Höhle entsteht nichts direkt neben jemand anderem aus der Gruppe.
       if (pos && players.every((o) => flat(o, pos) >= MOB_SPAWN_MIN - 3 || Math.abs(o[1] - pos[1]) > 8) && glareFor(def, night, sx, Math.round(pos[1]), sz) <= glareMax(def)) this.add(kind, pos);
+    }
+  }
+
+  /** Ist jemand in einer tiefen Welt unter der Erde? */
+  private underground(q: Vec3): boolean {
+    return this.grid.gen === 3 && q[1] < terrainHeightFor(3, Math.floor(q[0]), Math.floor(q[2]), this.seedHash) - MOB_CAVE_DEPTH;
+  }
+
+  /** Höhlenwesen um eine Person unter der Erde, bei Tag und Nacht; ein dunkles Nest in der Nähe schickt mehr und näher bei sich. */
+  private spawnCave(q: Vec3, players: readonly Vec3[], night: MobNight | null): void {
+    const near = this.list().filter((m) => flat(m.agent.pos, q) < MOB_SPAWN_MAX + 4 && Math.abs(m.agent.pos[1] - q[1]) < 12).length;
+    const nest = night ? activeNest(this.grid, q, this.seedHash, night.lamp ?? night.light) : null;
+    const more = night ? nightQuota(players, q, this.options.limit) - MOB_NIGHT_ALONE : 0;
+    if (near >= MOB_CAVE_ALONE + more + (nest ? MOB_NEST_MORE : 0)) return;
+    const atNest = nest !== null && this.rand() < 0.6;
+    const a = this.rand() * Math.PI * 2;
+    const r = atNest ? 2 + this.rand() * 4 : MOB_SPAWN_MIN + this.rand() * 10;
+    const x = Math.floor((atNest ? nest[0] : q[0]) + Math.cos(a) * r);
+    const z = Math.floor((atNest ? nest[2] : q[2]) + Math.sin(a) * r);
+    const fits = MOBS.map((d, i) => [d, i] as const).filter(([d]) => d.cave === true || (typeof d.cave === 'number' && q[1] <= d.cave));
+    const [def, kind] = fits[Math.min(fits.length - 1, Math.floor(this.rand() * fits.length))]!;
+    const count = def.group[0] + Math.floor(this.rand() * (def.group[1] - def.group[0] + 0.999));
+    for (let i = 0; i < count && this.mobs.size < this.options.limit; i += 1) {
+      const sx = x + Math.floor(this.rand() * 3) - 1;
+      const sz = z + Math.floor(this.rand() * 3) - 1;
+      const pos = this.caveGround(def, sx, sz, q);
+      if (!pos || players.some((o) => flat(o, pos) < MOB_SPAWN_MIN - 3 && Math.abs(o[1] - pos[1]) <= 8)) continue;
+      if (night && glareFor(def, night, sx, Math.round(pos[1]), sz) > glareMax(def)) continue;
+      const mob = this.add(kind, pos);
+      if (def.trick === 'wuerfel') mob.courage = 2 + Math.floor(this.rand() * 4.999);
     }
   }
 
@@ -639,6 +774,10 @@ export class MobWorld {
   private spawnNear(players: readonly Vec3[]): void {
     if (players.length === 0 || this.mobs.size >= this.options.limit) return;
     const q = players[Math.min(players.length - 1, Math.floor(this.rand() * players.length))]!;
+    if (this.underground(q)) {
+      this.spawnCave(q, players, null);
+      return;
+    }
     if (this.list().filter((m) => flat(m.agent.pos, q) < MOB_SPAWN_MAX + 4).length >= PER_PLAYER) return;
     const a = this.rand() * Math.PI * 2;
     const r = MOB_SPAWN_MIN + this.rand() * (MOB_SPAWN_MAX - MOB_SPAWN_MIN);
@@ -726,8 +865,29 @@ export function hidePose(def: MobDef, part: MobPart, awake: number, out: MobPart
   const k = 1 - Math.min(1, Math.max(0, awake));
   if (k <= 0) return out;
   if (def.trick === 'schlamm') out.y -= k * 0.36;
+  // Stollenwühler: alles außer dem Erdhügel verschwindet im Boden.
+  else if (def.trick === 'graben') {
+    if (part !== def.parts[0]) {
+      out.y = Math.min(out.y, out.y - k * def.height);
+      if (k > 0.95) out.sy = 0;
+    }
+  }
   // Alles, was dünn auf der Vorderseite liegt, ist das Gesicht.
   else if (def.trick === 'rollen' && part.size[2] <= 0.03) out.sy *= 1 - k * 0.85;
+  return out;
+}
+
+const PIPS: readonly (readonly (readonly [number, number])[])[] = [
+  [], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+];
+/** Rollwürfel: Die Punkte oben zeigen, wie viele Treffer noch fehlen. */
+export function dicePose(def: MobDef, index: number, courage: number, out: MobPartPose): MobPartPose {
+  if (def.trick !== 'wuerfel' || index < 1 || index > 6) return out;
+  const at = PIPS[Math.min(6, Math.max(0, Math.ceil(courage)))]![index - 1];
+  if (at) {
+    out.x += at[0] * 0.21;
+    out.z += at[1] * 0.21;
+  } else out.sx = out.sy = out.sz = 0;
   return out;
 }
 
@@ -806,6 +966,45 @@ export function mobPartPose(def: MobDef, part: MobPart, index: number, t: number
       // Von einer Seite auf die andere; im Stehen fast ganz still, wie ein Kaktus.
       out.x += Math.sin(t * (moving ? 8 : 1.2)) * (moving ? 0.07 : 0.01) * (0.4 + y);
       out.y += moving ? Math.abs(Math.sin(t * 8)) * 0.05 : 0;
+      return out;
+    }
+    case 'flattern': {
+      out.y += Math.sin(t * 2.3) * 0.1;
+      // Die Kartenflügel schlagen: außen auf und ab, dabei scheinbar schmaler.
+      if (index >= 1 && index <= 4) {
+        const beat = Math.sin(t * (moving ? 16 : 11));
+        out.y += beat * 0.13;
+        out.x *= 1 - Math.abs(beat) * 0.12;
+        if (index <= 2) out.sx *= 1 - Math.abs(beat) * 0.18;
+      }
+      return out;
+    }
+    case 'kullern': {
+      out.y += moving ? Math.abs(Math.sin(t * 6)) * 0.12 : 0;
+      out.x += Math.sin(t * (moving ? 6 : 1.5)) * (moving ? 0.05 : 0.015);
+      return out;
+    }
+    case 'graben': {
+      if (index === 0) {
+        const s = 1 + Math.sin(t * (moving ? 12 : 2)) * (moving ? 0.14 : 0.03);
+        out.y *= s;
+        out.sy *= s;
+      } else {
+        out.y += Math.sin(t * 2) * 0.02;
+        // Die beiden Schaufeln rudern abwechselnd.
+        if (index === 5 || index === 6) out.y += Math.sin(t * (moving ? 12 : 3) + index * Math.PI) * 0.06;
+      }
+      return out;
+    }
+    case 'glimmen': {
+      out.y += moving ? Math.abs(Math.sin(t * 6)) * 0.09 : 0;
+      // Die Fugen pulsieren leicht, das Flämmchen oben flackert.
+      if (index >= 2 && index <= 4) out.sz *= 1 + Math.sin(t * 3 + index) * 0.02;
+      if (index === 7) {
+        const s = 1 + Math.sin(t * 9) * 0.25;
+        out.sy *= s;
+        out.y += (s - 1) * 0.07;
+      }
       return out;
     }
     case 'blubbern': {

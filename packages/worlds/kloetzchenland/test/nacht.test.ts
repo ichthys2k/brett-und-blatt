@@ -329,7 +329,7 @@ describe('Eigenarten der Wesen (Etappe 4)', () => {
       mobs.step(0.05, [AT], true, lit);
       expect(mob.wind + mob.bump).toBe(0);
     }
-    expect(MOBS.filter((d) => d.maxLight === 15).map((d) => d.id)).toEqual(['kaktusigel', 'moorblubb']);
+    expect(MOBS.filter((d) => d.maxLight === 15 && d.cave === undefined).map((d) => d.id)).toEqual(['kaktusigel', 'moorblubb']);
   });
 
   it('Frostling und Moorblubb werfen aus der Ferne; Ausweichen und der Schild helfen, Schlamm bremst', () => {

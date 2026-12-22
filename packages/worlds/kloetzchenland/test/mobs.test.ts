@@ -22,11 +22,12 @@ const run = (m: MobWorld, players: Vec3[], seconds: number, dt = 0.05) => {
 };
 
 describe('Wesen: Tabelle', () => {
-  it('hat sechs Wesen mit eigenen Namen, wenigen Quadern und passenden Körpern', () => {
-    expect(MOBS.map((m) => m.id)).toEqual(['kruemling', 'teigling', 'mehlwolke', 'frostling', 'kaktusigel', 'moorblubb']);
+  it('hat zehn Wesen mit eigenen Namen, wenigen Quadern und passenden Körpern', () => {
+    expect(MOBS.map((m) => m.id)).toEqual(['kruemling', 'teigling', 'mehlwolke', 'frostling', 'kaktusigel', 'moorblubb', 'stollenwuehler', 'flatterkarte', 'rollwuerfel', 'glutling']);
     for (const m of MOBS) {
       expect(m.parts.length).toBeLessThanOrEqual(MOB_PARTS_MAX);
-      expect(m.biomes.length).toBeGreaterThan(0);
+      // Entweder eine Landschaft oder die Höhle, nie beides.
+      expect(m.biomes.length > 0).toBe(m.cave === undefined);
       for (const w of HUD_VIOLENCE_WORDS) expect(m.name.toLowerCase()).not.toContain(w);
       for (const q of m.parts) {
         expect(q.color).toMatch(/^#[0-9a-f]{6}$/);

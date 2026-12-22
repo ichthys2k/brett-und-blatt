@@ -238,6 +238,7 @@ import { ModusLeiste } from './ModusLeiste';
 import { HitBudget, MOB_HANDOVER_MS, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
 import { WorldHaende } from './WorldHaende';
 import { NightHandReader, NightMouse, type NightBridge } from './nachtSteuerung';
+import { NEST_DARK_NOTICE, nestIsDark } from '../nest';
 import { NightRun } from '../nacht';
 import { MUT_HIGHFIVE } from '../mut';
 import { bestShield, isFood, isHandGear } from '../ausruestung';
@@ -385,7 +386,7 @@ import {
   computeTargetBlockForPlayer,
   lookDirectionFromYawPitch,
 } from '../world';
-import { fundAt, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
+import { fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -1214,7 +1215,7 @@ function KloetzchenSceneController({
         kreislauf.onToolNotice(`${ITEM_NAMES[res.ate as ItemKey]} gegessen.`);
       }
       if (res.blocked) onSound?.('stein-setzen');
-      if (res.notice) kreislauf.onToolNotice(res.notice === 'satt' ? 'Du bist gerade satt.' : 'Keine Pfeile im Beutel – aus Zweig und Pflaster werden neue.');
+      if (res.notice) kreislauf.onToolNotice(res.notice === 'satt' ? 'Du bist gerade satt.' : res.notice === 'glut' ? 'Den Glutling löscht nur Wasser: Eimer ausgießen oder in den Teich schubsen.' : 'Keine Pfeile im Beutel – aus Zweig und Pflaster werden neue.');
       if (res.bumped) {
         onSound?.('parcours-stups');
         // In der Brille bewegt ein Schubser die Kamera nie; dort zeigt nur kurz der Rand des Blickfelds, dass etwas war.
@@ -2854,6 +2855,11 @@ export function KloetzchenStage({
     const hit = computeTargetBlockForPlayer(pos, cameraTargetRef.current.yaw, cameraTargetRef.current.pitch, grid.blockQuery(), USE_REACH);
     if (hit && isContainerBlock(hit.blockId)) {
       // Kiste: Fenster mit Beutel und Inhalt öffnen (3.C); der Inhalt liegt im Dokument bzw. beim Raumleiter.
+      // Nest in einer tiefen Welt: Die Kiste geht erst auf, wenn es rundum hell ist.
+      if (nestIsDark(grid, hit.blockPos) && !loadFunde().includes(fundKey(grid.seed, hit.blockPos))) {
+        onNotice(NEST_DARK_NOTICE, 'info');
+        return true;
+      }
       kistenRef.current?.open(kistenKeyOf(hit.blockPos));
       return true;
     }

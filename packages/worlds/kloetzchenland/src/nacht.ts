@@ -66,7 +66,7 @@ export interface NightResult {
   blocked: boolean;
   down: boolean;
   ate: string | null;
-  notice: 'pfeile' | 'satt' | null;
+  notice: 'pfeile' | 'satt' | 'glut' | null;
   /** Diese Handlung gehört nicht dem Abbauen. */
   consumed: boolean;
 }
@@ -164,6 +164,8 @@ export class NightRun {
     for (const h of this.arrows.step(dt, input.mobs, input.solid)) this.land(out, h.nr, h.power, h.dir, 0.8);
     this.bumps(input, out);
     this.balls(input, dt, out);
+    // Schläge schubsen einen Glutling nur: gleich sagen, was hilft.
+    if (out.strikes.some((s) => s.power > 0 && MOBS[input.mobs.find((m) => m.nr === s.nr)?.kind ?? -1]?.trick === 'glut')) out.notice ??= 'glut';
     this.collect(input, out);
     this.vitals = stepVitals(this.vitals, dt, input.nearFire);
     return out;
@@ -313,7 +315,8 @@ export class NightRun {
       this.paid.add(m.nr);
       const at = this.credit.get(m.nr);
       const p = m.agent.pos;
-      const near = input.together === true && Math.hypot(p[0] - input.feet[0], p[2] - input.feet[2]) <= SHARE_RADIUS && Math.abs(p[1] - input.feet[1]) <= SHARE_RADIUS;
+      // Ein Glutling geht nur im Wasser aus, nie durch einen Treffer: Wer dabeisteht, bekommt den Fund.
+      const near = (input.together === true || MOBS[m.kind]!.trick === 'glut') && Math.hypot(p[0] - input.feet[0], p[2] - input.feet[2]) <= SHARE_RADIUS && Math.abs(p[1] - input.feet[1]) <= SHARE_RADIUS;
       if (near || (at !== undefined && this.clock - at <= CREDIT)) out.drops.push(...dropsOfMob(m.kind));
       this.credit.delete(m.nr);
     }
