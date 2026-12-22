@@ -27,6 +27,7 @@ Aufwand: S = klein, M = mittel, L = groß, XL = sehr groß.
 | [Solitaire](solitaire.md) | 1 | verdeckt, Einzelspieler | Spielkarten, Stapel, Tipps | M | L | M | 2 |
 | [Schach](schach.md) | 2 | offen | Gitterbrett, chess.js | – | M | M | 2 |
 | [Vierer-Schach](vierer-schach.md) (Übernahme) | 4 | offen | Gitterbrett (Kreuzform), Lupe | – | M | – | 2 |
+| [Sechser-Schach](sechser-schach.md) | 6 | offen | Sechseck-Sternbrett (SVG), Lupe | M | M | M | 8 |
 | [Schiffe versenken](schiffe-versenken.md) | 2 | verdeckt, gleichzeitig | Gitterbrett | M | M | M | 3 |
 | [Quartett](quartett.md) | 2–6 | verdeckt | Karten, Inhaltspakete | M | M | M | 3 |
 | [Mäxle](maexle.md) | 2–10 | verdeckt | Würfel und Becher | S | M | M | 3 |

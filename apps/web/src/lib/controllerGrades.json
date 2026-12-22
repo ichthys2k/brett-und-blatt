@@ -206,6 +206,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "six-player-chess": {
+    "focusLost": 1,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 111,
+    "textInput": false,
+    "unreachable": 0
+  },
   "four-player-chess": {
     "focusLost": 0,
     "grade": "carousel",
