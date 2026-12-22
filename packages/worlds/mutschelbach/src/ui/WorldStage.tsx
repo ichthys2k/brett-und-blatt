@@ -258,6 +258,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     // linker Stick geht, rechter Stick dreht und neigt die Kamera, A springt, B duckt, X Hecht, RT benutzt, L3 rennt.
     const smp = manager.sample(dt);
     const offen = overlayRef.current;
+    // Sprung- und Hecht-Flanken gelten, bis die Physik einen neuen Stand liefert: über 60 Bildern pro Sekunde
+    // hat nicht jedes Bild einen festen Physikschritt.
     const neu = physikRef.current;
     if (neu !== vorigesPhys.current) {
       vorigesPhys.current = neu;
@@ -286,9 +288,6 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       actionPressed: aktionLatch.current,
       climbAxis: offen ? 0 : smp.input.move[1],
     };
-    // Die Flanken gelten, bis die Physik sie in einem festen Schritt aufgenommen hat (Bildrate und 60-Hz-Schritt sind getrennt).
-    sprungLatch.current = false;
-    aktionLatch.current = false;
     const phys = physikRef.current;
     let clip = 'stehen';
     let vx = 0;
