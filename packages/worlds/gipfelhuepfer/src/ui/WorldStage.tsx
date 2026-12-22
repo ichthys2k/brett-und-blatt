@@ -143,6 +143,7 @@ import {
   type MechSwitchEvent,
 } from '@brett-und-blatt/physik3d/mechanism';
 import { DEFAULT_STOMP_CONFIG, enemyPoseAt, firstEnemyContact, type EnemySpec } from '@brett-und-blatt/physik3d/stomp';
+import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { meta } from '../meta';
 import {
   GIPFEL_WORLD_BOUNDS,
@@ -2331,6 +2332,7 @@ export function GipfelStage({
             />
           ))}
           <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
+          <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
         </group>
         <WorldVrWalkScene
           store={vr}
@@ -2682,12 +2684,14 @@ export function GipfelWorldView({
   // Weltmenü (G1 #1966): Kurse, Kamera, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
+  const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
       items: [
+        namenItem,
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
         { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> },
         // Ohne Teleport: Läufe mit Zeitnahme werden aufgezeichnet und nachgerechnet.

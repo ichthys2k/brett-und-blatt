@@ -1,7 +1,7 @@
 import { Clocks, type ClockReading, type ClocksState } from './clock';
 import type { GameSession } from './game-session';
 import type { ReplayData } from './replay-frames';
-import { isBotOnlyMove, isLegalMove, isSelfCallMove, replay, resolveOptions, seatActors } from './module-helpers';
+import { describeMoves, isBotOnlyMove, isLegalMove, isSelfCallMove, replay, resolveOptions, seatActors } from './module-helpers';
 import { Rng } from './random';
 import type { Actor, BotLevel, GameEvent, GameModule, Options, Result, SeatId, TimeControl } from './types';
 
@@ -125,6 +125,9 @@ interface ParkedMove<M> {
 
 /** So viele Uhrenstände vor Zügen von Menschen merkt sich die Spielleitung für `undoSeat`. */
 const CLOCK_MARKS_KEPT = 24;
+
+/** Ab dieser Zugzeit (Fernpartien) wären zehn Sekunden extra sinnlos. */
+const EXTRA_TIME_MAX_MOVE_MS = 3_600_000;
 
 /** Nach so vielen Zeitüberschreitungen in Folge übernimmt der Bot den Platz. */
 export const AWAY_AFTER_TIMEOUTS = 3;
@@ -346,7 +349,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     const now = this.now();
     for (const seat of this.currentSeats()) {
       if (!this.isHuman(seat) || this.away.has(seat) || this.pendingBots.has(seat)) continue;
-      if (this.clocks.isExpired(seat, now - this.graceMs)) this.handleTimeout(seat);
+      if (this.clocks.isExpired(seat, now - this.graceMs) && !this.grantExtraTime(seat, now)) this.handleTimeout(seat);
       if (this.result) return;
     }
   }
@@ -586,6 +589,19 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     this.listeners.clear();
   }
 
+  /**
+   * Einmal je Partie gibt es Extrazeit, bevor der Computer zieht (#2212, Entscheidung Cornelius 22.12.2026). Nur wenn ein
+   * einzelner Platz am Zug ist und die Zugzeit nicht zur Regel gehört (`strictTime`), nicht bei Fernpartien. Die Version
+   * bleibt gleich: Am Spielstand ändert sich nichts, und ein Zug, der gerade unterwegs ist, gilt weiter.
+   */
+  private grantExtraTime(seat: SeatId, now: number): boolean {
+    const control = this.config.time;
+    if (control.kind !== 'perMove' || control.moveMs >= EXTRA_TIME_MAX_MOVE_MS || this.module.strictTime) return false;
+    if (this.currentSeats().length !== 1 || !this.clocks.grantExtra(seat, now)) return false;
+    this.notify([{ type: 'extraTime', seat }], null);
+    return true;
+  }
+
   private handleTimeout(seat: SeatId): void {
     const planned = this.module.timeoutMove?.(this._state, seat) as M | undefined;
     // Ein Nebenzug bei Zeitablauf (Quiz-Hülle: Frage entfällt) zählt nicht doppelt; der eigentliche Zug folgt.
@@ -626,6 +642,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       if (this.clockMarks.size > CLOCK_MARKS_KEPT) this.clockMarks.delete(this.clockMarks.keys().next().value!);
     }
     const side = actor !== 'system' && this.module.keepsClock?.(move) === true;
+    const timeoutEvent = cause === 'timeout' && typeof actor === 'number' ? this.timeoutEvent(actor, move) : null;
     const { state, events } = this.module.applyMove(this._state, actor, move);
     this._state = state;
     this.invalidateCache();
@@ -636,7 +653,18 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     else if (actor !== 'system') this.clocks.stop(actor, this.now());
     this.bump();
     const systemEvents = this.advance();
-    this.notify([...events, ...systemEvents], entry as LogEntry);
+    this.notify([...events, ...systemEvents, ...(timeoutEvent ? [timeoutEvent] : [])], entry as LogEntry);
+  }
+
+  /**
+   * Sagt der Oberfläche, dass der Computer nach Zeitablauf gezogen hat (#2212). `label` stammt aus der Sicht des Platzes
+   * und ist nur für ihn bestimmt; der Raum entfernt es für alle anderen.
+   */
+  private timeoutEvent(seat: SeatId, move: M): GameEvent | null {
+    const { kind } = this.config.time;
+    if (this.module.strictTime || ((kind === 'chessClock' || kind === 'byoyomi') && (this.config.onTimeout ?? 'lose') === 'lose')) return null;
+    const label = this.module.redactMove ? null : describeMoves(this.module, this.view(seat), [move])?.[0];
+    return { type: 'timeoutMove', seat, ...(label ? { label } : {}) };
   }
 
   /** Nach jeder Änderung: Systemzüge ausführen, Uhren starten, Bots anstoßen. */

@@ -21,7 +21,7 @@ import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
-import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
+import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
 export interface GrabTarget {
   id: string | number;
@@ -41,7 +41,8 @@ export interface GrabOptions {
   wallCenterY?: number;
 }
 export interface GrabHandle {
-  held: { id: string; x: number; z: number } | null;
+  /** `over`: Ziel, auf dem der Stein beim Loslassen landen würde (Web-App). */
+  held: { id: string; x: number; z: number; over?: string | number } | null;
   begin: (id: string, x: number, z: number, event?: { pointerId?: number }) => void;
   layer: ReactNode;
 }
@@ -70,6 +71,11 @@ export interface TableHost {
   Button: ComponentType<{ label: string; position: Vec3; rotation?: Vec3; width?: number; height?: number; onPress: () => void }>;
   Bowl: ComponentType<{ x: number; z: number; onGrab: (e: { pointerId?: number }) => void; children?: ReactNode }>;
   hover?: () => void;
+  /**
+   * Bedienung mit Zeiger oder Finger auf dem Bildschirm (Web-App, #2219): Ein Zielfeld ist auf seiner ganzen Fläche
+   * antippbar, das Feld unter dem Zeiger leuchtet auf und Steine verdecken, was hinter ihnen liegt.
+   */
+  screenPointer?: boolean;
   /** Optionale physikalische Vorausrechnung für Würfelwürfe (#1456). Ohne Angabe läuft der einfache Fallback. */
   simulateDice?: DiceSimulator;
   /** Figurensatz für 3D-Modelle (`models` = echte 3D-Figuren aus dem Katalog, `classic` = Grundkörper, #1458). */
@@ -172,6 +178,7 @@ function AnimatedPiece({
   walker = false,
   onPointerDown,
   onClick,
+  onPoint,
   children,
 }: {
   targetPos: Vec3;
@@ -186,6 +193,8 @@ function AnimatedPiece({
   walker?: boolean;
   onPointerDown: (e: { stopPropagation: () => void; pointerId?: number }) => void;
   onClick: (e: { stopPropagation: () => void }) => void;
+  /** Zeiger über dem Stein bzw. weg (nur Bedienung am Bildschirm). */
+  onPoint?: (on: boolean) => void;
   children: ReactNode;
 }) {
   const group = useRef<Group>(null);
@@ -247,7 +256,23 @@ function AnimatedPiece({
   });
 
   return (
-    <group ref={group} position={mountPos.current} onPointerDown={onPointerDown} onClick={onClick}>
+    <group
+      ref={group}
+      position={mountPos.current}
+      onPointerDown={(e) => {
+        onPoint?.(true);
+        onPointerDown(e);
+      }}
+      onClick={onClick}
+      onPointerOver={
+        onPoint &&
+        ((e) => {
+          e.stopPropagation();
+          onPoint(true);
+        })
+      }
+      onPointerOut={onPoint && (() => onPoint(false))}
+    >
       <PieceWalkContext.Provider value={walkState}>{children}</PieceWalkContext.Provider>
     </group>
   );
@@ -498,7 +523,22 @@ function pieceSize(zone: Zone | undefined, zones: readonly Zone[], shape?: Piece
 /** Höhe über der Tischplatte, auf der ein Stein liegt (X und O stehen etwas höher, Steine liegen auf dem Brett). */
 const restY = (look: PieceLook): number => (STANDING.has(look.shape) ? BOARD_TOP : look.shape === 'cross' || look.shape === 'ring' ? 0.03 : 0.016);
 
-function Target({ position, size, onPress, label, hover, strong = false }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; strong?: boolean }) {
+/** Trefferfläche eines Ziels: ganzes Feld (`cell`) oder Kreis (`radius`). */
+type HitArea = { cell: number } | { radius: number };
+
+/** Rahmen bzw. Ring um das Feld, das ein Klick träfe (#2219). */
+function HoverMark({ position, area }: { position: Vec3; area: HitArea }) {
+  const square = 'cell' in area;
+  const outer = square ? (area.cell / 2) * Math.SQRT2 * 0.98 : area.radius;
+  return (
+    <mesh position={position} rotation={[-Math.PI / 2, 0, square ? Math.PI / 4 : 0]} renderOrder={4}>
+      <ringGeometry args={[outer * 0.86, outer, square ? 4 : 32]} />
+      <meshBasicMaterial color="#fff3b0" transparent opacity={0.95} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Target({ position, size, onPress, label, hover, onPoint, area, strong = false }: { position: Vec3; size: number; onPress: () => void; label?: string; hover?: () => void; onPoint?: (on: boolean) => void; area?: HitArea; strong?: boolean }) {
   const [on, setOn] = useState(false);
   return (
     <group
@@ -512,8 +552,13 @@ function Target({ position, size, onPress, label, hover, strong = false }: { pos
         e.stopPropagation();
         setOn(true);
         hover?.();
+        onPoint?.(true);
       }}
-      onPointerOut={() => setOn(false)}
+      onPointerDown={onPoint && (() => onPoint(true))}
+      onPointerOut={() => {
+        setOn(false);
+        onPoint?.(false);
+      }}
       userData={{ label }}
     >
       <mesh>
@@ -521,7 +566,8 @@ function Target({ position, size, onPress, label, hover, strong = false }: { pos
         <meshBasicMaterial color={GOLD} transparent opacity={strong ? (on ? 0.95 : 0.6) : on ? 0.85 : 0.45} toneMapped={false} />
       </mesh>
       {/* Größere, unsichtbare Trefferfläche für kleine Ziele (#585) */}
-      {size < 0.016 && (
+      {area && <mesh visible={false}>{'cell' in area ? <planeGeometry args={[area.cell, area.cell]} /> : <circleGeometry args={[area.radius, 24]} />}</mesh>}
+      {!area && size < 0.016 && (
         <mesh visible={false}>
           <circleGeometry args={[0.016, 16]} />
         </mesh>
@@ -794,6 +840,13 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectionKey]);
   const pathKeys = new Set(path.map(spotKey));
+  // Feld unter dem Zeiger (nur Bedienung am Bildschirm, #2219).
+  const [pointed, setPointed] = useState<string | null>(null);
+  const point = (key: string) => (on: boolean) => setPointed((now) => (on ? key : now === key ? null : now));
+  const spacings = useMemo(() => new Map(zones.flatMap((z) => (z.kind === 'points' ? [[z.id, pointSpacing(z.points)] as const] : []))), [zones]);
+  /** Trefferfläche einer Stelle: im Raster das ganze Feld, bei Punkten bis zur halben Strecke zum Nachbarn. */
+  const hitArea = (zone: Zone): HitArea | undefined =>
+    !host.screenPointer ? undefined : zone.kind === 'grid' ? { cell: zone.cell } : zone.kind === 'points' ? { radius: Math.min(0.03, (spacings.get(zone.id) ?? 0.06) * 0.49) } : undefined;
   const starts = useMemo(() => new Set(nextSpots(spec.actions, [], unordered).map(spotKey)), [spec.actions, unordered]);
   const occupied = new Map(spec.objects.map((o) => [spotKey(o.spot), o]));
   const rack = zones.find((z) => z.kind === 'rack');
@@ -974,6 +1027,8 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const heldLook: PieceLook | null = heldSpot ? (heldObject && isPiece(heldObject) ? heldObject : ((zoneById.get(heldSpot.zone) as { piece?: PieceLook } | undefined)?.piece ?? null)) : null;
   const grabbable = (spot: Spot) => starts.has(spotKey(spot)) && path.length <= 1 && dropTargets(spec.actions, spot, unordered).length > 0;
 
+  /** Steine verdecken, was hinter ihnen liegt – außer auf Plättchen, die unter ihnen antippbar bleiben müssen. */
+  const solid = !!host.screenPointer && !spec.objects.some(isTile);
   const boardObjects = spec.objects.filter((o): o is PieceObject => isPiece(o) && zoneById.get(o.spot.zone)?.kind !== 'supply');
   // Verfolgt bekannte Brett-Figuren: neu gesetzte Steine fliegen vom Rand/Vorrat ein, entfernte fliegen aus (#1477).
   const currentBoardMap = new Map<string, { pos: Vec3; look: PieceObject; size: number }>();
@@ -1028,8 +1083,9 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       grab.begin(key, position[0], position[2], e);
     };
     const onClick = (e: { stopPropagation: () => void }) => {
+      // Am Bildschirm gilt, was man sieht: Der Klick auf einen Stein trifft nie das Feld hinter ihm (#2219).
+      if (active || solid) e.stopPropagation();
       if (!active) return;
-      e.stopPropagation();
       tap(o.spot);
     };
     const pet = o.owner !== undefined && !extra?.inRack ? seatFigures?.[o.owner] : undefined;
@@ -1065,6 +1121,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         walker={!!pet}
         onPointerDown={onPointerDown}
         onClick={onClick}
+        onPoint={host.screenPointer && (active || solid) ? (on) => point(key)(on && active) : undefined}
       >
         {body}
       </AnimatedPiece>
@@ -1421,6 +1478,17 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         <HeroMesh zone={zoneById.get(heldSpot.zone) as Extract<Zone, { kind: 'hero' }>} position={[grab.held.x, 0.02, grab.held.z]} facing={0} selected />
       )}
       {rack ? <group position={[0, 0, RACK_Z]}>{grab.layer}</group> : grab.layer}
+      {/* Feld, das ein Klick bzw. das Loslassen träfe */}
+      {(() => {
+        const key = grab.held ? grab.held.over : pointed;
+        if (!host.screenPointer || key === undefined || key === null) return null;
+        const spot = parse(String(key));
+        const zone = zoneById.get(spot.zone);
+        const area = zone && hitArea(zone);
+        if (!zone || !area || !(grab.held || litKeys.has(String(key)) || pathKeys.has(String(key)) || starts.has(String(key)))) return null;
+        const p = spotPosition(zone, spot.at);
+        return <HoverMark position={[p[0], BOARD_TOP + 0.003, p[2]]} area={area} />;
+      })()}
       {/* Fokus des Steuerkreuzes */}
       {cursorPos && (
         <mesh position={cursorPos} rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>
@@ -1441,10 +1509,10 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           const p = arenaSlot(zone, s.at, spec);
           return <Target key={spotKey(s)} position={[p[0], p[1] + 0.002, p[2]]} size={0.03} onPress={() => tap(s)} label={label} hover={host.hover} />;
         }
-        if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} onPress={() => tap(s)} label={label} hover={host.hover} />;
+        if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} />;
         if (zone.kind === 'points') {
           const [x, , z] = spotPosition(zone, s.at);
-          return <Target key={spotKey(s)} position={[x, 0.019, z]} size={0.018} onPress={() => tap(s)} label={label} hover={host.hover} strong />;
+          return <Target key={spotKey(s)} position={[x, 0.019, z]} size={host.screenPointer ? Math.min(0.018, (spacings.get(zone.id) ?? 0.06) * 0.49) : 0.018} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} strong />;
         }
         if (zone.kind === 'rack')
           return (

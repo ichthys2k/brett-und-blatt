@@ -72,6 +72,7 @@ const BOT_BY_GAME: Readonly<Record<string, string>> = {
   'reversi': 'vorausrechner',
   'four-in-a-row': 'vorausrechner',
   'four-player-chess': 'weitblick',
+  'six-player-chess': 'weitblick',
   'chinese-checkers': 'sternspringer',
   'color-and-shape': 'musterelster',
   'describe-duel': 'wortakrobat',

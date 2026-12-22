@@ -38,6 +38,7 @@ const WORLDS = {
   mutschelbach: { hash: '#/welt/mutschelbach', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach'] },
   farbenland: { hash: '#/welt/farbenland', start: '__farbenland', demo: 200, keys: [], jump: false, watch: ['packages/worlds/farbenland', 'packages/strategie'] },
   'schneeball-arena': { hash: '#/welt/schneeball-arena', start: '__arena', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneeball-arena', 'packages/strategie'] },
+  schneegestoeber: { hash: '#/welt/schneegestoeber', start: '__schneegestoeber', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneegestoeber'] },
   rumpelpfad: { hash: '#/rumpelpfad', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/hindernis', 'packages/physik3d'] },
   minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['apps/web/src/console/minigolf'] },
   schneeball: { hash: '#/schneeball', keys: [], jump: false, throws: true, still: 6, watch: ['apps/web/src/console/schneeball'] },

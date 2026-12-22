@@ -1,0 +1,27 @@
+/* Schneegestöber: alle Klassen mit Präfix sng- (gemeinsame Bausteine bringen ihre eigenen mit). */
+.sng-shell { position: relative; flex: 1 1 auto; width: 100%; height: 100%; min-height: 24rem; overflow: hidden; background: #bcd3e6; }
+.sng-stage { position: absolute; inset: 0; touch-action: none; }
+.sng-hud { position: absolute; inset: 0; }
+.sng-lobby { position: absolute; inset: 0; overflow: auto; background: var(--kns-bg, #eef4f9); }
+.sng-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.sng-roster { margin: 0 0 0.6rem; padding-left: 1.2rem; }
+.sng-lobby .sng-text, .sng-lobby .sng-hint { margin-inline: 0; padding-inline: 1rem; }
+.sng-lobby ul.sng-text { padding-left: 2.2rem; padding-block: 0.6rem; }
+.sng-hint { margin: 0.4rem 0; font-size: 0.9rem; opacity: 0.8; }
+.sng-code b { letter-spacing: 0.12em; }
+.sng-run { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.8rem; padding: 0.3rem 0.8rem; font-size: 0.95rem; white-space: nowrap; }
+.sng-status { padding: 0.3rem 0.6rem; font-size: 0.85rem; max-width: 100%; max-height: 100%; overflow: hidden; }
+.sng-status p { display: flex; flex-wrap: nowrap; gap: 0 0.6rem; margin: 0; white-space: nowrap; }
+.sng-status ul { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+.sng-status li { display: flex; justify-content: space-between; gap: 0.6rem; }
+.sng-pips { color: #d9661f; letter-spacing: 0.08em; }
+.sng-cloth { color: #2f66c4; font-weight: 700; }
+.sng-hud .sng-minimap { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 3px; }
+.sng-minimap .sng-map-canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sng-bigmap { display: flex; justify-content: center; }
+.sng-bigmap .sng-map-canvas { width: min(100%, 62vh); height: auto; aspect-ratio: 1; cursor: crosshair; touch-action: none; }
+.sng-cross { display: block; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #12233a; background: #ffffff; margin: auto; }
+.sng-bag { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.sng-bag button { width: 100%; text-align: left; min-height: 44px; }
+@media (max-width: 600px) { .sng-word { display: none; } }
+.sng-hud .sng-minimap.bub-game-button { padding: 3px !important; overflow: hidden; }

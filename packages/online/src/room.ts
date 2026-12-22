@@ -2821,7 +2821,13 @@ export class Room {
   private gameMessage(seat: SeatId | null, events: GameEvent[], protocol = PROTOCOL_VERSION): GameMessage {
     const { module, session, seats, time } = this.game!;
     const viewer = seat ?? 'spectator';
-    const filtered = module.eventView ? events.map((e) => module.eventView!(e, viewer)).filter((e): e is GameEvent => e !== null) : events;
+    // Der Zugtext nach Zeitablauf (#2212) stammt aus der Sicht des betroffenen Platzes und geht nur an ihn.
+    const own = events.map((e) => {
+      if (e.type !== 'timeoutMove' || e.seat === seat) return e;
+      const { label: _label, ...rest } = e;
+      return rest as GameEvent;
+    });
+    const filtered = module.eventView ? own.map((e) => module.eventView!(e, viewer)).filter((e): e is GameEvent => e !== null) : own;
     const now = this.deps.now();
     const voting = Boolean(this.game!.takeBack?.pending);
     const clocks = seats.map((_, i) => session.clock(i));

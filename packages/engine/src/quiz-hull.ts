@@ -277,6 +277,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       ...answerModeOptions().filter((spec) => !module.options.some((o) => o.id === spec.id)),
     ],
     timePresets: module.timePresets,
+    ...(module.strictTime ? { strictTime: true } : {}),
     ...(module.prepare ? { prepare: module.prepare.bind(module) } : {}),
     ...(module.timePresetsFor ? { timePresetsFor: module.timePresetsFor.bind(module) } : {}),
     setup(seats, options, seed) {

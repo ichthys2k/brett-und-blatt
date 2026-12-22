@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, shadowsCrash, squareIndex, squareName, traySpot, type PlayedMove } from '../src/choreo';
+import { capturedPieces, hitShape, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, shadowsCrash, squareIndex, squareName, traySpot, type PlayedMove } from '../src/choreo';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const move = (m: Partial<PlayedMove>): PlayedMove => ({ from: 'e2', to: 'e4', piece: 'p', color: 'w', flags: 'b', after: START, ...m });
@@ -85,5 +85,12 @@ describe('3D-Schach: PowerVR ohne Schatten', () => {
     expect(shadowsCrash('ANGLE (Imagination Technologies, PowerVR D-Series DXT-48-1536, OpenGL ES 3.2)')).toBe(true);
     expect(shadowsCrash('ANGLE (ARM, Mali-G715, OpenGL ES 3.2)')).toBe(false);
     expect(shadowsCrash('ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)')).toBe(false);
+  });
+
+  it('legt eine Hülle um die ganze Figur (#2218)', () => {
+    const shape = hitShape([{ r: 0.2, y: 0.4 }, { r: 0.4, y: 1.2 }]);
+    expect(shape.radius).toBeGreaterThan(0.4);
+    expect(shape.height).toBeGreaterThan(1.2);
+    expect(hitShape([{ r: 5, y: 0.1 }]).radius).toBeLessThanOrEqual(0.9);
   });
 });

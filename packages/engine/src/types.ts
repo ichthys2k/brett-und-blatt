@@ -298,6 +298,11 @@ export interface GameModule<S, M, V = S> {
    * behält dabei seinen Zug.
    */
   keepsClock?(move: M): boolean;
+  /**
+   * Die Zugzeit gehört zur Spielregel (Quizfragen, Erklärrunden): keine Extrazeit und kein Hinweis „Der Computer hat
+   * für dich gezogen“, wenn sie abläuft (#2212).
+   */
+  strictTime?: boolean;
   /** Standardzug bei Zeitablauf; fehlt er, zieht der Bot. */
   timeoutMove?(state: S, seat: SeatId): M;
   /** Pflicht bei verdeckten Informationen: füllt Unbekanntes passend zur Sicht auf. */

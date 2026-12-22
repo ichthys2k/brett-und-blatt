@@ -1,0 +1,89 @@
+/*
+ * Viele reine Bot-Runden von „Schneegestöber“ mit Kennzahlen (docs/spiele/schneegestoeber.md).
+ * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze]
+ * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen 2-km-Ausschnitt, mit 32 auf der ganzen Karte).
+ */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL('..', import.meta.url));
+const { createServer } = await import(require.resolve('vite', { paths: [`${root}apps/web`] }));
+const server = await createServer({ root, configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+const G = await server.ssrLoadModule('/packages/worlds/schneegestoeber/src/index.ts');
+
+const per = Number(process.argv[2] ?? 67);
+const level = process.argv[3] ?? 'mittel';
+const map = G.mapById(process.argv[4] ?? 'graukarte-1km');
+if (!map) throw new Error('Unbekannte Karte');
+if (map.relief) await G.installRelief(map.relief, readFileSync(`${root}packages/worlds/schneegestoeber/data/${map.relief}.bin`));
+const slots = Number(process.argv[5] ?? (map.relief ? 16 : 32));
+console.log(`Karte ${map.name}, ${slots} Plätze, Stufe ${level}`);
+/** Festhängen: Ein Bot will 20 s am Stück laufen und kommt dabei keine 3 m weit. */
+const stuck = { figures: 0, seconds: 0 };
+const started = performance.now();
+let spent = 0;
+const total = { rounds: 0, winners: 0, out: 0, storm: 0, returns: 0, caps: 0 };
+const landing = {};
+for (const squadSize of [1, 2, 4]) {
+  const times = [];
+  for (let i = 0; i < per; i += 1) {
+    const s = G.createRound({ seed: `lauf-${squadSize}-${i}`, squadSize, botLevel: level, map, slots });
+    const bots = G.createBots(s);
+    const marks = new Map();
+    const hung = new Set();
+    const spots = new Map();
+    const watch = (state) => {
+      if (state.phase === 'play' && state.tick % 20 === 0) {
+        for (const b of bots) {
+          const f = state.figures[b.id];
+          const walks = f.state === 'up' && b.held.move && Math.hypot(b.held.move.x, b.held.move.z) > 0.5;
+          const m = marks.get(b.id);
+          if (!walks || !m || Math.hypot(f.x - m.x, f.z - m.z) > 3) marks.set(b.id, { x: f.x, z: f.z, t: state.phaseT });
+          else if (state.phaseT - m.t > 20) {
+            stuck.seconds += 1;
+            hung.add(b.id);
+            if (process.env.ORTE && state.phaseT - m.t < 21.5) console.log(`  hängt: ${s.seed} Figur ${b.id} bei ${f.x.toFixed(0)}/${f.z.toFixed(0)}, Steigung ${G.slopeAt(map, f.x, f.z).steep.toFixed(2)}, Ziel ${JSON.stringify(b.way?.goal)}`);
+          }
+        }
+      }
+      if (state.phase === 'play' && state.phaseT > 12 && spots.size === 0) {
+        for (const q of state.squads) {
+          const f = state.figures.find((x) => x.squad === q.id);
+          const place = state.map.places.find((p) => Math.hypot(p.x - f.x, p.z - f.z) <= p.r + 30);
+          spots.set(q.id, place ? place.class : 'frei');
+        }
+      }
+    };
+    while (s.phase !== 'over' && s.tick < 20 * 60 * G.TICK_HZ) {
+      G.stepRound(s, G.botInputs(s, bots));
+      watch(s);
+    }
+    const seconds = s.tick * G.DT;
+    stuck.figures += hung.size;
+    spent += seconds;
+    times.push(seconds);
+    total.rounds += 1;
+    if (s.winner !== null && s.squads.filter((q) => q.place === 1).length === 1) total.winners += 1;
+    total.out += s.stats.outByStorm + s.stats.outBySnow;
+    total.storm += s.stats.outByStorm;
+    total.returns += s.stats.returns;
+    for (const [id, kind] of spots) {
+      landing[kind] ??= { squads: 0, wins: 0 };
+      landing[kind].squads += 1;
+      if (id === s.winner) landing[kind].wins += 1;
+    }
+  }
+  times.sort((a, b) => a - b);
+  const min = (v) => (v / 60).toFixed(1);
+  console.log(`Squads zu ${squadSize}: ${per} Runden, Dauer Mittel ${min(times.reduce((a, b) => a + b, 0) / per)} min, kürzeste ${min(times[0])}, längste ${min(times.at(-1))} min`);
+}
+const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(1)} %`;
+console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);
+console.log(`Ausscheiden durch Sturm: ${pct(total.storm, total.out)} (${total.storm} von ${total.out})`);
+console.log(`Rückkehrquote (Rückkehren je Ausscheiden, alle Größen): ${pct(total.returns, total.out)} (${total.returns})`);
+for (const [kind, v] of Object.entries(landing)) console.log(`Landeort ${kind}: ${v.squads} Squads, Siegquote ${pct(v.wins, v.squads)}`);
+console.log(`Festhängen: ${stuck.figures} Figuren, zusammen ${stuck.seconds} s`);
+console.log(`Rechenzeit: ${((performance.now() - started) / spent / G.TICK_HZ).toFixed(3)} ms je Schritt mit allen Bots`);
+await server.close();

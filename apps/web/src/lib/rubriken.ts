@@ -26,6 +26,7 @@ export const CATEGORIES: readonly CategorySpec[] = [
     gameIds: [
       'chess',
       'four-player-chess',
+      'six-player-chess',
       'checkers',
       'dragon-towers',
       'go',

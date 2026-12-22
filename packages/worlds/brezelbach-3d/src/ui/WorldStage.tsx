@@ -86,6 +86,7 @@ import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type Wor
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, type Group, type Object3D } from 'three';
 import {
@@ -1458,6 +1459,7 @@ export function Brezel3dStage({
               seed={doc.name}
             />
             <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
+            <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
           </group>
         </group>
         <WorldVrBridge store={vr} />
@@ -2018,12 +2020,13 @@ export function Brezel3dWorldView({
   // Weltmenü (G1 #1966): Ansichten, Modus, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
+  const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
-      items: [
+      items: [namenItem, 
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
         ...(cameraMode === 'topdown'
           ? [

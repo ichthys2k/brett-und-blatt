@@ -94,6 +94,7 @@ export const gameModule: GameModule<BibleQuizState, BibleQuizMove> = {
   playerView,
   describeMove,
   sampleHidden,
+  strictTime: true,
   timeoutMove,
   result,
   bots: [quizBot],

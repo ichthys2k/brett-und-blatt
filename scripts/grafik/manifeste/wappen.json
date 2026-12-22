@@ -122,6 +122,11 @@
       "prompt": "Emblem motif: four chess pieces (king, queen, rook, bishop) arranged around a cross in four colours."
     },
     {
+      "id": "six-player-chess",
+      "titel": "Sechser-Schach",
+      "prompt": "Emblem motif: one large golden chess king standing on a six-pointed star made of hexagon tiles, six gemstones in red, blue, green, yellow, purple and turquoise around it."
+    },
+    {
       "id": "go",
       "titel": "Go",
       "prompt": "Emblem motif: black and white stones on a wooden board with thin lines."

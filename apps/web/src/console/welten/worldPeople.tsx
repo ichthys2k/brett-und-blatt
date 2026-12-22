@@ -1,7 +1,8 @@
 import type { PeopleBandAction, PeopleBandProps } from '@brett-und-blatt/hud';
+import { istOeffentlicherRaum, NAMEN_LAGE_STANDARD, setNamenLage } from '@brett-und-blatt/welt3d/sozial/namen';
 import type { PeoplePerson } from '@brett-und-blatt/hud/light';
 import { askConfirm } from '@brett-und-blatt/ui';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
 import type { RoomConnection, RoomState } from '../../lib/online';
@@ -40,6 +41,14 @@ export function useWorldPeople({ roomState, connection, voiceControl, hidden, on
   const room = roomState?.status === 'open' ? roomState.room : null;
   const you = roomState?.you ?? null;
   const roomVoice = voiceControl?.voiceState;
+
+  // Namensschilder (#2210): wie weit Namen über den Figuren reichen, wer zur Party gehört und wer ausgeblendet ist.
+  const oeffentlich = istOeffentlicherRaum(room);
+  const partyNamen = inParty && view ? view.members.map((m) => m.name).join('\n') : '';
+  useEffect(() => {
+    setNamenLage({ oeffentlich, party: new Set(partyNamen ? partyNamen.split('\n') : []), versteckt: hidden ?? new Set() });
+    return () => setNamenLage(NAMEN_LAGE_STANDARD);
+  }, [oeffentlich, partyNamen, hidden]);
 
   const { people, avatars } = useMemo(() => {
     const list: PeoplePerson[] = [];

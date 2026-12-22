@@ -1,0 +1,1 @@
+**22.12.2026 – Namensschilder beim Blick auf den Tisch (#2161):** Beim Heranholen und im Hochformat rücken die Schilder an den Bildrand, statt abgeschnitten zu werden (`packages/worlds/mutschelbach/src/tischSchild.ts`, `ui/TischGaeste.tsx`); im Hochformat steht die Kamera weiter weg, damit das Brett ganz ins Bild passt.

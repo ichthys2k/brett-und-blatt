@@ -161,6 +161,7 @@ describe('SRV-B-15: Ziffernfolgen in Namen', () => {
   it('lehnt Namen mit vier oder mehr Ziffern in Folge ab', () => {
     for (const bad of ['Anna 2015', 'Tel 0176 123', '12.03.2015', 'x1234']) expect(cleanPersonName(bad), bad).toBeNull();
     for (const ok of ['Anna', 'Max 7', 'Team 123', 'Level 99 Held']) expect(cleanPersonName(ok), ok).toBe(ok);
+    for (const rude of ['Vollidiot', 'Sch3isser', 'DerTrottel']) expect(cleanPersonName(rude), rude).toBeNull();
   });
   it('gilt auf dem Brett für Zettel und Zustimmung', () => {
     const { board, advance } = setup();

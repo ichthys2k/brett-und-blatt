@@ -255,7 +255,8 @@ describe('Vorrat und Runde am Zug', () => {
       expect(s.submit(seat, { type: 'quizTimeout' })).toBe(false);
       expect(s.submit(seat, { type: 'quizSkip' })).toBe(false);
       const before = JSON.stringify((s.state as Any).inner);
-      for (let i = 0; i < 4 && JSON.stringify((s.state as Any).inner) === before; i++) {
+      // Vor dem Zug des Computers gibt es einmal Extrazeit (#2212), dann entfällt erst die Frage, dann zieht der Bot.
+      for (let i = 0; i < 8 && JSON.stringify((s.state as Any).inner) === before; i++) {
         time += 5000;
         s.tick();
         await flush();

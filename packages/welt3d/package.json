@@ -14,7 +14,9 @@
     "./sozial/emotes": "./src/sozial/emotes.ts",
     "./sozial/phrasen": "./src/sozial/phrasen.ts",
     "./sozial/zeigen": "./src/sozial/zeigen.ts",
-    "./sozial/personen": "./src/sozial/personen.ts"
+    "./sozial/personen": "./src/sozial/personen.ts",
+    "./sozial/namen": "./src/sozial/namen.ts",
+    "./sozial/namensschilder": "./src/sozial/namensschilder.tsx"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

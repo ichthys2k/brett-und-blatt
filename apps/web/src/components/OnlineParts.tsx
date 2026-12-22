@@ -81,6 +81,7 @@ export function ProfileForm({ initial, onSave, submitLabel }: { initial: Profile
               setError(false);
             }}
           />
+          <span className="block text-xs text-muted">{t('online.nameHint')}</span>
         </label>
         <div className="flex flex-col items-center gap-1">
           <span className="text-xs text-muted">{t('online.avatar')}</span>
