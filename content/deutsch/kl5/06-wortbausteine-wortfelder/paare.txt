@@ -7,17 +7,17 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"deutsch-kl5-06-paare","name":"Deutsch Klasse 5 – Wortbau und Bedeutung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:deutsch:kl5-06:p-mutig	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Gegenteil von „mutig“	feige	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-mutig	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Gegenteil von „mutig“ (beginnt mit f)	feige	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
 bub:deutsch:kl5-06:p-laut	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Gegenteil von „laut“	leise	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
 bub:deutsch:kl5-06:p-leer	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Gegenteil von „leer“	voll	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
 bub:deutsch:kl5-06:p-fleissig	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Gegenteil von „fleißig“	faul	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
-bub:deutsch:kl5-06:p-beginnen	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Anderes Wort für „beginnen“	anfangen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
-bub:deutsch:kl5-06:p-schnell	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Anderes Wort für „schnell“	rasch	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
-bub:deutsch:kl5-06:p-froh	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Anderes Wort für „froh“	fröhlich	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-krach	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Anderes Wort für „Krach“ (beginnt mit L)	Lärm	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-schnell	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Anderes Wort für „schnell“ (beginnt mit r)	rasch	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-pferd	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Anderes Wort für „Pferd“ (beginnt mit R)	Ross	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
 bub:deutsch:kl5-06:p-blume	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Oberbegriff zu Rose, Tulpe, Nelke	Blume	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
-bub:deutsch:kl5-06:p-obst	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Oberbegriff zu Apfel, Birne, Kirsche	Obst	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-obst	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Oberbegriff zu Apfel, Birne, Kirsche	Obst / Früchte	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
 bub:deutsch:kl5-06:p-moebel	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Oberbegriff zu Tisch, Stuhl, Schrank	Möbel	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
-bub:deutsch:kl5-06:p-instrument	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Oberbegriff zu Geige, Flöte, Trommel	Instrument	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
-bub:deutsch:kl5-06:p-mal	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Nomen für eine Person, die malt	Maler	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
-bub:deutsch:kl5-06:p-les	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Nomen für eine Person, die liest	Leser	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-instrument	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Oberbegriff zu Geige, Flöte, Trommel	Instrument / Musikinstrument	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-mal	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Nomen auf „er“ für jemanden, der malt	Maler	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-06:p-les	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Nomen auf „er“ für jemanden, der liest	Leser	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
 bub:deutsch:kl5-06:p-hand	Brett & Blatt::Deutsch::Wortbau und Bedeutung	Kompositum aus „Hand“ und „Schuh“	Handschuh	fach::deutsch klasse::5 niveau::g niveau::m niveau::e

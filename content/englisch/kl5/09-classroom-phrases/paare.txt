@@ -7,19 +7,19 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"englisch-kl5-09-paare","name":"Englisch Klasse 5 – Classroom Phrases (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:kl5-09:p-hello	Brett & Blatt::Englisch::Classroom Phrases	Hallo! (locker)	Hi! / Hello!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-goodbye	Brett & Blatt::Englisch::Classroom Phrases	Auf Wiedersehen!	Goodbye! / Bye!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-hello	Brett & Blatt::Englisch::Classroom Phrases	Hallo! (locker)	Hi! / Hello! / Hey!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-goodbye	Brett & Blatt::Englisch::Classroom Phrases	Auf Wiedersehen!	Goodbye! / Bye! / Bye-bye!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
 bub:englisch:kl5-09:p-see-you	Brett & Blatt::Englisch::Classroom Phrases	Bis bald!	See you soon!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
 bub:englisch:kl5-09:p-please	Brett & Blatt::Englisch::Classroom Phrases	bitte (bei einer Frage)	please	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-thanks	Brett & Blatt::Englisch::Classroom Phrases	Vielen Dank!	Thank you very much! / Thanks a lot! / Many thanks!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-thanks	Brett & Blatt::Englisch::Classroom Phrases	Vielen Dank!	Thank you very much! / Thanks a lot! / Many thanks! / Thank you so much!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
 bub:englisch:kl5-09:p-welcome	Brett & Blatt::Englisch::Classroom Phrases	Gern geschehen.	You’re welcome. / You are welcome.	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-sorry	Brett & Blatt::Englisch::Classroom Phrases	Es tut mir leid.	I’m sorry. / I am sorry.	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-excuse	Brett & Blatt::Englisch::Classroom Phrases	Entschuldigung! (höflich jemanden ansprechen)	Excuse me!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-again	Brett & Blatt::Englisch::Classroom Phrases	Noch einmal, bitte.	Again, please. / Once again, please. / Once more, please.	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-slowly	Brett & Blatt::Englisch::Classroom Phrases	Kannst du bitte langsamer sprechen?	Can you speak more slowly, please? / Could you speak more slowly, please? / Can you speak slower, please? / Please speak more slowly.	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-help	Brett & Blatt::Englisch::Classroom Phrases	Kannst du mir bitte helfen?	Can you help me, please? / Could you help me, please?	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-toilet	Brett & Blatt::Englisch::Classroom Phrases	Darf ich bitte auf die Toilette gehen?	May I go to the toilet, please? / Can I go to the toilet, please?	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-sorry	Brett & Blatt::Englisch::Classroom Phrases	Es tut mir leid.	I’m sorry. / I am sorry. / Sorry.	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-excuse	Brett & Blatt::Englisch::Classroom Phrases	Entschuldigung! (höflich jemanden ansprechen)	Excuse me! / Pardon me!	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-again	Brett & Blatt::Englisch::Classroom Phrases	Noch einmal, bitte.	Again, please. / Once again, please. / Once more, please. / One more time, please.	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-slowly	Brett & Blatt::Englisch::Classroom Phrases	Kannst du bitte langsamer sprechen?	Can you speak more slowly, please? / Could you speak more slowly, please? / Can you please speak more slowly? / Could you please speak more slowly? / Can you speak slower, please? / Can you please speak slower? / Please speak more slowly.	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-help	Brett & Blatt::Englisch::Classroom Phrases	Kannst du mir bitte helfen?	Can you help me, please? / Could you help me, please? / Can you please help me? / Could you please help me?	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-toilet	Brett & Blatt::Englisch::Classroom Phrases	Darf ich bitte auf die Toilette gehen?	Can I go to the toilet, please? / May I go to the toilet, please? / Can I please go to the toilet? / May I please go to the toilet?	fach::englisch klasse::5 niveau::g niveau::m niveau::e
 bub:englisch:kl5-09:p-page	Brett & Blatt::Englisch::Classroom Phrases	Auf welcher Seite sind wir?	What page are we on? / Which page are we on?	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-homework	Brett & Blatt::Englisch::Classroom Phrases	Was haben wir als Hausaufgabe auf?	What’s for homework? / What is for homework? / What’s the homework? / What is the homework?	fach::englisch klasse::5 niveau::g niveau::m niveau::e
-bub:englisch:kl5-09:p-meet	Brett & Blatt::Englisch::Classroom Phrases	Schön, dich kennenzulernen.	Nice to meet you.	fach::englisch klasse::5 niveau::e
+bub:englisch:kl5-09:p-homework	Brett & Blatt::Englisch::Classroom Phrases	Was haben wir als Hausaufgabe auf?	What’s for homework? / What is for homework? / What’s the homework? / What is the homework? / What homework do we have? / What homework have we got? / What do we have for homework?	fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-09:p-meet	Brett & Blatt::Englisch::Classroom Phrases	Schön, dich kennenzulernen.	Nice to meet you. / Pleased to meet you. / Good to meet you.	fach::englisch klasse::5 niveau::e
 bub:englisch:kl5-09:p-birthday	Brett & Blatt::Englisch::Classroom Phrases	Alles Gute zum Geburtstag!	Happy birthday!	fach::englisch klasse::5 niveau::g niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl6-05-begriffe","name":"Deutsch Klasse 6 – Klang, Bild, Erzählweise (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-05:b-lyrisches-ich	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	lyrisches Ich	Die Stimme, die in einem Gedicht spricht und vom wirklichen Verfasser zu unterscheiden ist.	Gedicht<br>Sprecher<br>Dichter<br>Stimme	Zwei Wörter; das erste hat mit Versdichtung zu tun		das lyrische Ich	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:b-rhythmus	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Rhythmus	Die Bewegung der Sprache beim Vortragen, die durch Betonungen, Tempo und Pausen entsteht.	Takt<br>Musik<br>Betonung<br>Klang	Auch beim Trommeln und Tanzen spürt man ihn			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:b-metrum	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Metrum	Regelmäßige Abfolge betonter und unbetonter Silben in Gedichtzeilen.	Versmaß<br>Silben<br>Betonung<br>Takt	Jambus und Trochäus sind Beispiele dafür		Versmaß	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-05:b-hebung	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Hebung	Silbe im Vers, auf der beim Sprechen Nachdruck liegt.	betont<br>Silbe<br>stark<br>Versmaß	Das Gegenstück ist die Senkung		betonte Silbe	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-05:b-senkung	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Senkung	Silbe im Vers, die man ohne Nachdruck spricht.	unbetont<br>Silbe<br>leise<br>Versmaß	Das Gegenstück ist die Hebung		unbetonte Silbe	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-05:b-jambus	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Jambus	Versfuß aus zwei Silben, bei dem die zweite betont ist.	unbetont<br>betont<br>Versmaß<br>Silbe	Er klingt wie das Wort „Gesang“			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-05:b-trochaeus	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Trochäus	Versfuß aus zwei Silben, bei dem die erste betont ist.	betont<br>unbetont<br>Versmaß<br>Silbe	Er klingt wie das Wort „Sonne“			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-05:b-daktylus	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Daktylus	Versfuß aus drei Silben, bei dem nur die erste betont ist.	drei<br>betont<br>Versmaß<br>Silbe	Er klingt wie das Wort „Königin“			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-05:b-anapaest	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Anapäst	Versfuß aus drei Silben, bei dem nur die letzte betont ist.	drei<br>betont<br>Versmaß<br>Silbe	Er klingt wie das Wort „Elefant“			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-05:b-vergleich	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Vergleich	Sprachliches Bild, das zwei Dinge mit „wie“ nebeneinanderstellt.	wie<br>Bild<br>ähnlich<br>Metapher	„Stark wie ein Bär“ ist einer			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:b-metapher	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Metapher	Sprachliches Bild, bei dem ein Ausdruck ohne „wie“ in übertragenem Sinn gebraucht wird.	Bild<br>übertragen<br>Vergleich<br>Wüstenschiff	„Redefluss“ ist ein Beispiel			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:b-lautmalerei	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Lautmalerei	Nachahmung von Geräuschen oder Tierstimmen durch den Klang eines Wortes.	Geräusch<br>Klang<br>summen<br>zisch	„Kuckuck“ und „miau“ sind Beispiele		Onomatopoesie	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:b-erzaehlperspektive	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Erzählperspektive	Blickwinkel, aus dem über eine Geschichte berichtet wird.	Sicht<br>Ich<br>Erzähler<br>Blick	Die Ich-Form ist eine Möglichkeit		Perspektive<br>Erzählsicht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:b-dialog	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Dialog	Wechselrede zwischen zwei oder mehr Figuren.	Gespräch<br>reden<br>Figuren<br>Theater	Man liest ihn oft in Theaterstücken		Zwiegespräch	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-05:b-regieanweisung	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Regieanweisung	Hinweis im Theatertext zum Spielen, der nicht mitgesprochen wird.	Bühne<br>Klammern<br>Theater<br>Schauspieler	Sie steht oft kursiv		Bühnenanweisung<br>Szenenanweisung	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-05:b-komik	Brett & Blatt::Deutsch::Klang, Bild, Erzählweise	Komik	Wirkung, die zum Lachen reizt, etwa weil Dinge nicht zusammenpassen.	lustig<br>Witz<br>lachen<br>Humor	Ein Clown lebt davon			fach::deutsch klasse::6 niveau::m niveau::e

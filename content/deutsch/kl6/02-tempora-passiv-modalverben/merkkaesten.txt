@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl6-02-merkkaesten","name":"Deutsch Klasse 6 – Zeitformen und Passiv (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-02:mk-pq	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Das Plusquamperfekt bildet man aus „hatte“ oder „war“ und dem {{c1::Partizip II::Verbform}}. Es zeigt, was {{c2::vorher::vorher oder nachher?}} geschah.	Noch weiter zurück	Ich hatte geübt, bevor die Probe begann.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-02:mk-sechs	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Der Indikativ hat {{c1::sechs::Zahlwort}} Zeitformen: zwei bestehen aus nur einem Verb, das Präsens und das {{c2::Präteritum}}.	Die ganze Reihe	Die anderen vier sind Perfekt, Plusquamperfekt, Futur I und Futur II.			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-02:mk-f2	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Das Futur II bildet man mit {{c1::werden}}, dem Partizip II und dem Infinitiv „haben“ oder „{{c2::sein}}“.	Fertig in der Zukunft	Bis heute Abend werde ich aufgeräumt haben.			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-02:mk-passiv	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Das Vorgangspassiv besteht aus einer Form von {{c1::werden}} und dem {{c2::Partizip II}}.	So entsteht die Leideform	Der Tisch wird gedeckt.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-02:mk-worden	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Im Perfekt Passiv steht „{{c1::worden::Form von werden}}“ am Ende, das Hilfsverb davor ist eine Form von „{{c2::sein::haben oder sein}}“.	Perfekt in der Leideform	Die Fenster sind geputzt worden.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-02:mk-umwandeln	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Beim Wechsel ins Passiv wird aus dem {{c1::Akkusativobjekt}} das Subjekt. Wer handelt, kann mit der Präposition „{{c2::von}}“ genannt werden.	Sätze umbauen	Aktiv: Die Katze fängt die Maus. Passiv: Die Maus wird von der Katze gefangen.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-02:mk-modal	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	Modalverben wie „können“ und „müssen“ stehen meist mit dem {{c1::Infinitiv}} eines anderen Verbs. In der 1. und 3. Person Singular haben sie im Präsens {{c2::keine::eine oder keine?}} Endung.	Besondere Verben	Ich kann lesen, er darf gehen.			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-02:mk-wann	Brett & Blatt::Deutsch::Alle Zeitformen, Passiv und Modalverben	„Ich {{c1::muss::müssen, Präsens}} zum Zahnarzt“ zeigt eine Pflicht, „Ich {{c2::darf::dürfen, Präsens}} ins Kino“ eine Erlaubnis.	Kleine Wörter, große Wirkung	Mit dem Modalverb ändert sich, wie man die Aussage versteht.			fach::deutsch klasse::6 niveau::e tippen::genau

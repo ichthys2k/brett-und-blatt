@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl6-01-paare","name":"Deutsch Klasse 6 – Übrige Wortarten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-01:p-adverb	Brett & Blatt::Deutsch::Übrige Wortarten	draußen	Adverb	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-konj	Brett & Blatt::Deutsch::Übrige Wortarten	oder	Konjunktion	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-subj	Brett & Blatt::Deutsch::Übrige Wortarten	damit (vor einem Nebensatz)	Subjunktion	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-adj	Brett & Blatt::Deutsch::Übrige Wortarten	„als“ in „als Gast“	Adjunktion	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-01:p-ptk	Brett & Blatt::Deutsch::Übrige Wortarten	„sehr“ in „sehr kalt“	Partikel	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-01:p-dem	Brett & Blatt::Deutsch::Übrige Wortarten	jener	Demonstrativpronomen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-rel	Brett & Blatt::Deutsch::Übrige Wortarten	„das“ in „das Kind, das lacht“	Relativpronomen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-refl	Brett & Blatt::Deutsch::Übrige Wortarten	„sich“ in „sich beeilen“	Reflexivpronomen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-int	Brett & Blatt::Deutsch::Übrige Wortarten	„wessen?“	Interrogativpronomen / Fragepronomen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-indef	Brett & Blatt::Deutsch::Übrige Wortarten	irgendjemand	Indefinitpronomen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-niemand	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil von „jemand“	niemand	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-nichts	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil von „alles“	nichts	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-nie	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil von „immer“	nie / niemals	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-dort	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil von „hier“	dort / da	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-deshalb	Brett & Blatt::Deutsch::Übrige Wortarten	aus diesem Grund	deshalb / darum / deswegen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e

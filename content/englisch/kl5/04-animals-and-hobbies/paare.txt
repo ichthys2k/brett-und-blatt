@@ -7,21 +7,21 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"englisch-kl5-04-paare","name":"Englisch Klasse 5 – Pets, Animals and Hobbies (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:kl5-04:p-guinea-pig	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Meerschweinchen	guinea pig	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-rabbit	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Kaninchen	rabbit	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-tortoise	Brett & Blatt::Englisch::Pets, Animals and Hobbies	die Landschildkröte	tortoise	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-budgie	Brett & Blatt::Englisch::Pets, Animals and Hobbies	der Wellensittich	budgie / budgerigar	fach::englisch klasse::5 niveau::e tippen::genau
-bub:englisch:kl5-04:p-cage	Brett & Blatt::Englisch::Pets, Animals and Hobbies	der Käfig	cage	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-cow	Brett & Blatt::Englisch::Pets, Animals and Hobbies	die Kuh	cow	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-sheep	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Schaf	sheep	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-pig	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Schwein	pig	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-fox	Brett & Blatt::Englisch::Pets, Animals and Hobbies	der Fuchs	fox	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-squirrel	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Eichhörnchen	squirrel	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-hedgehog	Brett & Blatt::Englisch::Pets, Animals and Hobbies	der Igel	hedgehog	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-violin	Brett & Blatt::Englisch::Pets, Animals and Hobbies	die Geige	violin	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-recorder	Brett & Blatt::Englisch::Pets, Animals and Hobbies	die Blockflöte	recorder	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-table-tennis	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Tischtennis	table tennis	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-riding	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Reiten	riding / horse riding / horse-riding	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-cycling	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Radfahren	cycling	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-drawing	Brett & Blatt::Englisch::Pets, Animals and Hobbies	das Zeichnen	drawing	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl5-04:p-walk-the-dog	Brett & Blatt::Englisch::Pets, Animals and Hobbies	mit dem Hund Gassi gehen	(to) walk the dog / (to) take the dog for a walk	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-guinea-pig	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Meerschweinchen	guinea pig	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-rabbit	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Kaninchen	rabbit	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-tortoise	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Landschildkröte	tortoise	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-budgie	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Wellensittich	budgie / budgerigar	fach::englisch klasse::5 niveau::e tippen::genau
+bub:englisch:kl5-04:p-cage	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Käfig	cage	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-cow	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Kuh	cow	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-sheep	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Schaf	sheep	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-pig	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Schwein	pig	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-fox	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Fuchs	fox	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-squirrel	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Eichhörnchen	squirrel	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-hedgehog	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Igel	hedgehog	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-violin	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Geige	violin	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-recorder	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Blockflöte	recorder	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-table-tennis	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Tischtennis	table tennis	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-riding	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Reiten	riding / horse riding / horse-riding	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-cycling	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Radfahren	cycling / bike riding / riding a bike	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-drawing	Brett & Blatt::Englisch::Pets, Animals and Hobbies	Zeichnen	drawing	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-04:p-walk-the-dog	Brett & Blatt::Englisch::Pets, Animals and Hobbies	mit dem Hund Gassi gehen	(to) walk the dog / (to) take the dog for a walk / (to) go for a walk with the dog	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau

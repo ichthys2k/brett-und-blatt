@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl6-03-merkkaesten","name":"Deutsch Klasse 6 – Adverbiale, Attribut, Wortgruppen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-03:mk-lokal-temporal	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Die {{c1::lokale::welche Art?}} adverbiale Bestimmung antwortet auf „Wo?“ und „Wohin?“.	Orte im Satz	Im Satz „Wir zelten am See“ ist „am See“ eine solche Angabe.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:mk-temporal	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Fragt man mit „Wann?“ nach einem Satzglied, sucht man die {{c1::temporale::welche Art?}} adverbiale Bestimmung.	Fragen zum Kalender	„Am Freitag“ antwortet auf diese Frage.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:mk-kausal	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Die kausale adverbiale Bestimmung nennt den {{c1::Grund::Was wird genannt?}} für ein Geschehen.	Warum passiert etwas?	In „Er lacht vor Freude“ erklärt „vor Freude“ das Lachen.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:mk-attribut	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Ein Attribut ist kein eigenes {{c1::Satzglied}}, sondern Teil davon und bestimmt oft ein {{c2::Nomen::Wortart}} näher.	Beifügungen	In „die bunte Fahne“ beschreibt „bunte“ die Fahne.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:mk-kern	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Der {{c1::Kern::Wie heißt das wichtigste Element?}} einer Wortgruppe entscheidet darüber, wie die Gruppe heißt.	Namen der Wortgruppen	Ist er ein Adjektiv, spricht man von einer Adjektivgruppe.			fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-03:mk-adjunktor	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Eine Adjunktorgruppe wird mit „als“ oder „{{c1::wie}}“ eingeleitet.	Vergleich und Rolle	„Stark wie ein Bär“ enthält eine solche Gruppe.			fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-03:mk-po	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Beim Präpositionalobjekt legt das {{c1::Verb::welche Wortart?}} fest, welche Präposition stehen muss.	Feste Verbindungen	Man sagt „auf jemanden warten“, nicht „über jemanden warten“.			fach::deutsch klasse::6 niveau::e
+bub:deutsch:kl6-03:mk-pn	Brett & Blatt::Deutsch::Adverbiale, Attribute, Wortgruppen	Das Prädikativ nach „sein“ steht im {{c1::Nominativ::welcher Fall?}} und bezieht sich auf das {{c2::Subjekt::welches Satzglied?}}.	Was jemand ist	In „Paul ist ein Tüftler“ beschreibt „ein Tüftler“, was Paul ist.			fach::deutsch klasse::6 niveau::e

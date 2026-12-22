@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl6-03-begriffe","name":"Englisch Klasse 6 – Shopping (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-03:b-assistant	Brett & Blatt::Englisch::Shopping	shop assistant	A person who works where goods are sold and helps people to find things.	work<br>help<br>sell<br>customer<br>buy	Fragt oft: „Can I help you?“		assistant<br>sales assistant	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-customer	Brett & Blatt::Englisch::Shopping	customer	A person who buys something or uses a service.	buy<br>shop<br>pay<br>assistant<br>money	Der „Kunde ist König“			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-till	Brett & Blatt::Englisch::Shopping	till	The place where you pay for your things; the money is kept there.	pay<br>money<br>queue<br>shop<br>cash	Steht in der Nähe des Ausgangs		checkout<br>cash desk	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-receipt	Brett & Blatt::Englisch::Shopping	receipt	A small piece of paper that shows what you have paid for.	paper<br>buy<br>money<br>shop<br>prove	Braucht man beim Umtauschen			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-coin	Brett & Blatt::Englisch::Shopping	coin	A small, round, flat piece of metal that is used as money.	metal<br>round<br>money<br>pound<br>penny	Man hört es klimpern			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-purse	Brett & Blatt::Englisch::Shopping	purse	A small bag in which you keep your money and cards.	bag<br>money<br>wallet<br>coin<br>keep	Hat oft einen Reißverschluss oder einen Schnappverschluss		wallet	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-pocketmoney	Brett & Blatt::Englisch::Shopping	pocket money	A small sum that children regularly get from their parents to buy what they like.	children<br>parents<br>week<br>spend<br>save	Gibt es oft jede Woche oder jeden Monat			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-sale	Brett & Blatt::Englisch::Shopping	sale	A time when a shop offers its goods at lower prices than usual.	cheap<br>price<br>shop<br>less<br>buy	Im Schaufenster oft in großen Buchstaben		sales	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-bargain	Brett & Blatt::Englisch::Shopping	bargain	Something that you get for much less money than it is normally worth.	cheap<br>price<br>buy<br>good<br>money	Auf Deutsch „Schnäppchen“			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-market	Brett & Blatt::Englisch::Shopping	market	An open place with many stalls where people sell food, clothes and other things.	stall<br>sell<br>square<br>fruit<br>outside	Oft auf einem Platz mitten in der Stadt			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-department	Brett & Blatt::Englisch::Shopping	department store	A very large shop with several floors and many different kinds of goods.	big<br>floor<br>clothes<br>shop<br>many	Meist mit Rolltreppen			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-size	Brett & Blatt::Englisch::Shopping	size	A number or letter that tells you how big or small clothes and shoes are.	big<br>small<br>medium<br>clothes<br>fit	S, M oder L			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-changingroom	Brett & Blatt::Englisch::Shopping	changing room	A small space in a clothes shop where you can try things on.	clothes<br>try<br>mirror<br>shop<br>curtain	Hat meist einen Spiegel und einen Vorhang		fitting room	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-03:b-shopwindow	Brett & Blatt::Englisch::Shopping	shop window	The large pane of glass at the front of a store, behind which goods are shown.	glass<br>shop<br>look<br>street<br>show	Man schaut von der Straße aus hinein		display window	fach::englisch klasse::6 niveau::m niveau::e tippen::genau

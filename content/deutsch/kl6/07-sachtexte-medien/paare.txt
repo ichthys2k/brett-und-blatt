@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl6-07-paare","name":"Deutsch Klasse 6 – Sachtexte und Medien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-07:p-anzeige	Brett & Blatt::Deutsch::Sachtexte und Medien	„Suche gebrauchten Schlitten, bitte melden“	Anzeige	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-rezept	Brett & Blatt::Deutsch::Sachtexte und Medien	„Zuerst die Eier mit dem Zucker verrühren“	Anleitung	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-werbespruch	Brett & Blatt::Deutsch::Sachtexte und Medien	„Unschlagbar frisch, probier mich!“	Werbung	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-lexikon	Brett & Blatt::Deutsch::Sachtexte und Medien	„Biber, der: großes Nagetier an Flüssen“	Lexikonartikel	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-bericht	Brett & Blatt::Deutsch::Sachtexte und Medien	„Am Freitag fand unser Schulfest statt“	Bericht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-zeitung	Brett & Blatt::Deutsch::Sachtexte und Medien	Zeitung	Printmedium	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-radio	Brett & Blatt::Deutsch::Sachtexte und Medien	Radio	Hörmedium	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-fernsehen	Brett & Blatt::Deutsch::Sachtexte und Medien	Fernsehen	audiovisuelles Medium	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-unten	Brett & Blatt::Deutsch::Sachtexte und Medien	Kamera blickt von unten hinauf	Froschperspektive	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-oben	Brett & Blatt::Deutsch::Sachtexte und Medien	Kamera blickt von oben herab	Vogelperspektive	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-gesicht	Brett & Blatt::Deutsch::Sachtexte und Medien	Ein Gesicht füllt fast das Bild	Nahaufnahme	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-landschaft	Brett & Blatt::Deutsch::Sachtexte und Medien	Ein ganzes Tal ist zu sehen	Totale	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-foto	Brett & Blatt::Deutsch::Sachtexte und Medien	Fremdes Foto ohne Erlaubnis nutzen	Verstoß gegen das Urheberrecht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-adresse	Brett & Blatt::Deutsch::Sachtexte und Medien	Die eigene Adresse nicht überall angeben	Datenschutz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-zeile	Brett & Blatt::Deutsch::Sachtexte und Medien	Waagerechte Reihe einer Tabelle	Zeile	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-07:p-spalte	Brett & Blatt::Deutsch::Sachtexte und Medien	Senkrechte Reihe einer Tabelle	Spalte	fach::deutsch klasse::6 niveau::m niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl6-01-begriffe","name":"Deutsch Klasse 6 – Übrige Wortarten (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl6-01:b-adverb	Brett & Blatt::Deutsch::Übrige Wortarten	Adverb	Unveränderliches Wort, das Ort, Zeit, Art oder Grund angibt, etwa „hier“ oder „gern“.	Ort<br>Zeit<br>unveränderlich<br>gestern<br>dort	Auf Deutsch auch Umstandswort		Umstandswort	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:b-konjunktion	Brett & Blatt::Deutsch::Übrige Wortarten	Konjunktion	Wort wie „und“, „oder“ und „sondern“, das Gleichrangiges nebeneinanderstellt.	und<br>oder<br>verbinden<br>aber<br>Bindewort	Verbindet zum Beispiel zwei Hauptsätze		nebenordnende Konjunktion	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:b-subjunktion	Brett & Blatt::Deutsch::Übrige Wortarten	Subjunktion	Wort wie „weil“, „dass“ oder „obwohl“, das einen Nebensatz einleitet.	weil<br>dass<br>Nebensatz<br>wenn<br>unterordnen	Das Verb steht danach am Satzende		unterordnende Konjunktion	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:b-adjunktion	Brett & Blatt::Deutsch::Übrige Wortarten	Adjunktion	Wort wie „als“ oder „wie“, das einen Vergleich oder eine Rolle anschließt.	als<br>wie<br>Vergleich<br>größer<br>so	Steht in Wendungen wie „als Kind“		Vergleichswort	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-01:b-partikel	Brett & Blatt::Deutsch::Übrige Wortarten	Partikel	Kleines unveränderliches Wort wie „sehr“, „nur“ oder „ja“, das etwas verstärkt oder abtönt.	sehr<br>nur<br>klein<br>verstärken<br>sogar	Allein kann es keine W-Frage beantworten			fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-01:b-demonstrativpronomen	Brett & Blatt::Deutsch::Übrige Wortarten	Demonstrativpronomen	Hinweisendes Wort wie „dieser“, „jener“ oder „derselbe“.	dieser<br>jener<br>zeigen<br>hinweisen<br>derselbe	Es zeigt auf etwas Bestimmtes		hinweisendes Fürwort	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:b-relativpronomen	Brett & Blatt::Deutsch::Übrige Wortarten	Relativpronomen	Wort, das sich auf ein Nomen davor zurückbezieht und einen Nebensatz dazu einleitet.	der<br>welcher<br>Nebensatz<br>Bezug<br>zurück	Oft sind es „der“, „die“ oder „das“		bezügliches Fürwort	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:b-reflexivpronomen	Brett & Blatt::Deutsch::Übrige Wortarten	Reflexivpronomen	Wort wie „sich“ oder „mich“, das auf das Subjekt des Satzes zurückverweist.	sich<br>selbst<br>mich<br>zurück<br>Subjekt	Es gehört zu Verben wie „sich freuen“		rückbezügliches Fürwort	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:b-interrogativpronomen	Brett & Blatt::Deutsch::Übrige Wortarten	Interrogativpronomen	Wort wie „wer“, „was“ oder „welche“, mit dem man nach jemandem oder etwas fragt.	wer<br>was<br>Frage<br>fragen<br>welche	Auf Deutsch: Fragefürwort		Fragepronomen<br>Fragefürwort	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-01:b-indefinitpronomen	Brett & Blatt::Deutsch::Übrige Wortarten	Indefinitpronomen	Wort wie „jemand“, „niemand“ oder „etwas“ für nicht genau Bestimmtes.	jemand<br>man<br>niemand<br>unbestimmt<br>etwas	Auf Deutsch: unbestimmtes Fürwort		unbestimmtes Fürwort	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:b-nebenordnung	Brett & Blatt::Deutsch::Übrige Wortarten	Bezugswort	Das Nomen, auf das „der“ oder „die“ im folgenden Nebensatz zurückverweist.	Nomen<br>davor<br>Relativ<br>Bezug<br>Satz	Es steht meist direkt vor dem Komma			fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-01:b-unflektierbar	Brett & Blatt::Deutsch::Übrige Wortarten	unflektierbar	So nennt man Wörter, deren Form immer gleich bleibt, etwa „oft“ oder „und“.	Form<br>verändern<br>gleich<br>beugen<br>Endung	Das Gegenteil lässt sich beugen		unveränderlich	fach::deutsch klasse::6 niveau::m niveau::e

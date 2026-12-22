@@ -25,3 +25,4 @@ bub:englisch:kl5-06:p-teeth	Brett & Blatt::Englisch::Nouns and pronouns	die Zäh
 bub:englisch:kl5-06:p-leaves	Brett & Blatt::Englisch::Nouns and pronouns	die Blätter am Baum	(the) leaves	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-06:p-people	Brett & Blatt::Englisch::Nouns and pronouns	die Leute	(the) people	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl5-06:p-glasses	Brett & Blatt::Englisch::Nouns and pronouns	die Brille (ein Stück auf der Nase)	(the) glasses	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-06:p-you	Brett & Blatt::Englisch::Nouns and pronouns	du (englisches Fürwort)	you	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
