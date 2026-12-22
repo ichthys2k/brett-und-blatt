@@ -31,3 +31,4 @@ export * from './aiLearnTools';
 export * from './printSheets';
 export * from './exam';
 export * from './worksheet';
+export * from './docImport';

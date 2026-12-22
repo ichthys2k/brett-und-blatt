@@ -21,6 +21,7 @@ import { findSheets, groupBySeries, seriesOf } from '../../lib/worksheetOverview
 import { addWorksheet, liveWorksheets, randomWorksheetId, removeWorksheet, saveWorksheet, syncedWorksheets, useWorksheets } from '../../lib/worksheetStore';
 import { PrintLayer } from './PrintSheets';
 import { itemPreview, WorksheetExerciseDialog } from './WorksheetExerciseDialog';
+import { WorksheetImportDialog } from './WorksheetImport';
 import { WorksheetPage } from './WorksheetPages';
 import { WorksheetStuff } from './WorksheetStuff';
 
@@ -63,6 +64,7 @@ function SheetList() {
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [importing, setImporting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const groups = groupBySeries(findSheets(sheets, query));
   const grouped = sheets.some((s) => s.series?.trim());
@@ -95,6 +97,8 @@ function SheetList() {
       )}
       {notice && <KnsBanner title={notice} onClose={() => setNotice(null)} />}
       <KnsActionRow label="Neues Arbeitsblatt" action="➕ Anlegen" variant="primary" onAction={() => create()} />
+      <KnsActionRow label="Aus einem Dokument" hint="Word, PDF, Markdown oder Text in Bausteine zerlegen und prüfen." action="📥 Importieren" onAction={() => setImporting(true)} />
+      {importing && <WorksheetImportDialog sheets={sheets} onClose={() => setImporting(false)} />}
       <KnsActionRow label="Blatt aus einer Datei" hint={`Eine gesicherte ${WORKSHEET_FILE_EXTENSION}-Datei als neues Blatt einlesen.`} action="📂 Einlesen" onAction={() => input.current?.click()} />
       <input
         ref={input}
@@ -169,6 +173,7 @@ function Editor({ id }: { id: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [view, setView] = useState<'A' | 'B'>('A');
   const [solutions, setSolutions] = useState<'aufgaben' | 'loesung'>('aufgaben');
@@ -253,6 +258,7 @@ function Editor({ id }: { id: string }) {
               <KnsButton variant="primary" onClick={() => setAdding(true)}>
                 🧮 Aufgaben
               </KnsButton>
+              <KnsButton onClick={() => setImporting(true)}>📥 Aus Dokument</KnsButton>
               <KnsButton onClick={() => add({ id: randomWorksheetId(), type: 'heading', text: '' })}>🔤 Überschrift</KnsButton>
               <KnsButton onClick={() => add({ id: randomWorksheetId(), type: 'text', text: '' })}>📝 Text</KnsButton>
               <KnsButton onClick={() => add({ id: randomWorksheetId(), type: 'note', title: 'Merke', text: '' })}>📌 Merkkasten</KnsButton>
@@ -282,6 +288,15 @@ function Editor({ id }: { id: string }) {
               { ...block, id: randomWorksheetId() },
               { type: 'setMeta', patch: { ...(sheet.subject ? {} : { subject: topic.subject }), ...(sheet.grade ? {} : { grade: topic.grade }) } },
             );
+          }}
+        />
+      )}
+      {importing && (
+        <WorksheetImportDialog
+          target={sheet}
+          onClose={() => {
+            setImporting(false);
+            setDraft(null);
           }}
         />
       )}

@@ -5316,6 +5316,21 @@
     display: none;
   }
 }
+:root[data-shell='console'] .kns-ws-part {
+  margin-top: 1rem;
+}
+:root[data-shell='console'] .kns-ws-entry .kns-list-title,
+:root[data-shell='console'] .kns-ws-entry .kns-list-meta {
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:root[data-shell='console'] .kns-ws-off .kns-list-title,
+:root[data-shell='console'] .kns-ws-off .kns-list-meta {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
 :root[data-shell='console'] .kns-ws-series {
   margin: 1rem 0 0.4rem;
   padding: 0 1rem;

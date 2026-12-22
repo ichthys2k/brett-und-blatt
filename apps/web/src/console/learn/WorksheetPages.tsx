@@ -126,6 +126,7 @@ function Question({ question: q, form, space, solutions }: { question: RenderedQ
             ))}
           </ul>
         )}
+        {solutions && q.options && q.correct === undefined && <strong className="bub-ws-answer">(keine Musterlösung)</strong>}
         {solutions
           ? !q.options && <strong className="bub-ws-answer">{math(q.answer || '(keine Musterlösung)')}</strong>
           : space > 0 && (form === 'term' ? <Ruled style="lines" height={space} /> : <div className="bub-ws-gap" style={{ height: `${space}mm` }} />)}
@@ -191,7 +192,7 @@ const CSS = `
 .bub-ws-questions>li{display:grid;grid-template-columns:7mm 1fr;margin-bottom:3mm;break-inside:avoid}
 .bub-ws-questions.bub-ws-two{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm;align-items:start}
 .bub-ws-cell{min-width:0}
-.bub-ws-question{display:flex;gap:4mm;align-items:center;flex-wrap:wrap}
+.bub-ws-question{display:flex;gap:4mm;align-items:center;flex-wrap:wrap;white-space:pre-wrap}
 .bub-ws-cloze{line-height:2.3}
 .bub-ws-gap{border-bottom:1px dotted #777}
 .bub-ws-answer{display:block}

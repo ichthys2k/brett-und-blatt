@@ -6,12 +6,12 @@ Werkzeuge für Lehrkräfte rund um den eigenen Lernstoff: Stoff überblicken und
 
 1. **Blatt-Editor** (dieser Stand): Arbeitsblätter aus Lernstoff, Vorschau, Druck bzw. PDF.
 2. **Überblick** (umgesetzt): alle Lernstoffe einer Lehrkraft nach Fach, Klasse und Thema, mit den Blättern dazu; Blätter nach Reihe und als Datei.
-3. **Import** von Word- und PDF-Dateien als Lernstoff bzw. Bausteine.
+3. **Import** (umgesetzt): Word, PDF, Markdown und Text als prüfbarer Entwurf aus Bausteinen.
 4. **Vorführen:** Blatt, Rechenverfahren, Kurven und andere Werkzeuge am Beamer.
 5. **Stundenplaner:** eine Unterrichtsstunde aus Blättern, Werkzeugen und Spielen aufbauen.
 6. **Digitales Blatt:** dasselbe Blatt am Gerät bearbeiten.
 
-Nicht in Etappe 1: KI, Import, Word-Export, Teilen mit anderen.
+Nicht in Etappe 1: KI, Import (kam mit Etappe 3), Word-Export, Teilen mit anderen.
 
 ## Stand Etappe 1
 
@@ -46,6 +46,25 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 - Bei Rechenvorlagen durchsucht die Suche die Vorlage (z. B. „{a} + {b}“), nicht die erzeugten Zahlen.
 - „Benutzt auf“ erkennt Einträge an ihrer Kennung: Ein selbst abgetipptes Doppel zählt nicht.
 - Eine ältere App-Fassung auf einem anderen Gerät verliert die Reihe, wenn sie das Blatt ändert.
+
+## Stand Etappe 3: Import von Dokumenten
+
+„Aus einem Dokument“ (Liste) bzw. „📥 Aus Dokument“ (Editor): `.docx`, `.pdf` mit Textebene, `.md`, `.txt`. Alles im Browser, ohne KI.
+
+- **Ablauf:** Datei wählen, Entwurf prüfen (Bausteine abwählen, Art und Arbeitsauftrag ändern, einzelne Zeilen weglassen), auf ein neues oder vorhandenes Blatt legen (nur über `applyWorksheetCommand`).
+- **Zerlegung** in `packages/engine/src/anki/docImport.ts` (reine Logik): Überschriften, Text, nummerierte Aufgaben (mit Teilaufgaben), Ankreuzfragen (☐, ☒, `[x]`, „(richtig)“), Lücken (`____`, `{{c1::…}}`), zweispaltige Tabellen als Paare.
+- **Lösungen** nur aus dem Dokument: angekreuzt, Zeile „Lösung: …“, Anki-Lücke, Tabellenzeile. Aufgaben ohne Lösung werden offene Fragen bzw. Ankreuzfragen mit leerem `correct` (alle Möglichkeiten in `wrong`, Fassung A behält die Reihenfolge); das Lösungsblatt schreibt „(keine Musterlösung)“. Importierte Aufgaben haben 0 Punkte.
+- **Lesen** in `apps/web/src/lib/documentImport.ts`: mammoth und pdf.js erst bei Gebrauch nachgeladen. Grenzen: 10 MB (Text 1 MB), 12 MB entpacktes XML, 30 PDF-Seiten, 60 Bausteine je Entwurf.
+
+### Grenzen Etappe 3
+
+- Bilder aus Dokumenten werden nicht übernommen (das Blatt-Format kennt keine Bilddateien); der Entwurf nennt die Anzahl.
+- Formeln aus Word (Formeleditor) gehen verloren, Formeln in PDF werden zu losen Zeichen.
+- PDF hat keine Struktur: Spalten, Tabellen, Kopf- und Fußzeilen können durcheinandergeraten; eingescannte PDFs gehen nicht (keine Texterkennung). `.doc` und `.odt` gehen nicht.
+- Word-Listen, die nur über Formatvorlagen nummeriert sind, verlieren teils die Ebenen.
+- Die Erkennung von Arbeitsaufträgen kennt deutsche Verben.
+- Einzelne Aufgabenzeilen lassen sich nicht umschreiben, weder im Entwurf noch danach auf dem Blatt (nur weglassen).
+- Eine ältere App-Fassung auf einem anderen Gerät verwirft Ankreuzfragen ohne Lösung.
 
 ## KI später
 

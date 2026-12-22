@@ -21,7 +21,7 @@ export const EXERCISE_FORM_LABELS: Readonly<Record<ExerciseForm, string>> = {
   cloze: 'Lückentext',
   match: 'Zuordnen',
   estimate: 'Schätzen',
-  term: 'Offene Fragen zu Begriffen',
+  term: 'Offene Fragen',
 };
 
 export const EXERCISE_DEFAULT_PROMPTS: Readonly<Record<ExerciseForm, string>> = {
@@ -148,8 +148,11 @@ export function sanitizeWorksheetItem(value: unknown): LearnItem | null {
       const question = str(v.question, FIELD);
       const correct = str(v.correct, FIELD);
       const image = cleanImage(v.image);
-      if (!correct || (!question && !image)) return null;
-      return { ...base, ...info, kind: 'choice', question, correct, wrong: list(v.wrong, 5, FIELD), ...optional('image', image) };
+      // Ohne richtige Antwort nur, wenn sie ausdrücklich leer ist (aus einem Dokument ohne Lösung): Dann stehen alle Möglichkeiten in `wrong`.
+      const open = v.correct === '';
+      const wrong = list(v.wrong, open ? 6 : 5, FIELD);
+      if ((open ? wrong.length < 2 : !correct) || (!question && !image)) return null;
+      return { ...base, ...info, kind: 'choice', question, correct, wrong, ...optional('image', image) };
     }
     case 'cloze': {
       const text = str(v.text, WORKSHEET_LIMITS.text);
@@ -604,10 +607,12 @@ function renderExercise(sheet: Worksheet, block: ExerciseBlock, label: 'A' | 'B'
         break;
       }
       case 'choice': {
-        const options = [item.correct, ...item.wrong];
-        const a = mixedOrder(options.length, Rng.fromSeed(stream(item, 'A')));
+        const solved = item.correct !== '';
+        const options = solved ? [item.correct, ...item.wrong] : item.wrong;
+        // Ohne Lösung bleibt in Fassung A die Reihenfolge des Dokuments.
+        const a = solved ? mixedOrder(options.length, Rng.fromSeed(stream(item, 'A'))) : options.map((_, i) => i);
         const order = label === 'A' ? a : mixedOrder(options.length, Rng.fromSeed(stream(item, 'B')), a);
-        add({ prompt: item.question, ...(item.image ? { figure: item.image } : {}), answer: item.correct, options: order.map((i) => options[i]!), correct: order.indexOf(0) });
+        add({ prompt: item.question, ...(item.image ? { figure: item.image } : {}), answer: item.correct, options: order.map((i) => options[i]!), ...(solved ? { correct: order.indexOf(0) } : {}) });
         break;
       }
       case 'cloze': {
