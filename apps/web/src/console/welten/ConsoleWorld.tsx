@@ -239,8 +239,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   /** „Zurück“: dorthin, von wo man durch ein Portal kam (Stadt, Dorf), sonst ins Menü – wie in den übrigen 3D-Seiten. */
   const handleBack = useCallback(() => {
     connection?.leave();
-    navigate(worldReturnOr(paths.menu));
-  }, [connection]);
+    // Nie auf die eigene Welt zurück (liegt der Zettel noch von einem Ausflug aus dieser Welt, ginge „Zurück“ sonst im Kreis).
+    const ziel = worldReturnOr(paths.menu);
+    const eigene = paths.world(worldId);
+    navigate(ziel === eigene || ziel.startsWith(`${eigene}/`) ? paths.menu : ziel);
+  }, [connection, worldId]);
 
   /** Treffpunkt-Tafel (L5 #1872): nur die festen Ziele; der Rückweg in die Welt bleibt gemerkt, der Raum wird verlassen. */
   const handleOpenPortal = useCallback(
