@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./light": "./src/light/index.ts",
+    "./immersion": "./src/input/immersion.ts",
     "./vr-einstellungen": "./src/vrSettings.ts",
     "./sozial/schutzblase": "./src/sozial/schutzblase.ts",
     "./sozial/emotes": "./src/sozial/emotes.ts",

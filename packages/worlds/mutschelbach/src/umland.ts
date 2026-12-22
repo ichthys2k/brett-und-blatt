@@ -98,7 +98,7 @@ export function buildUmland(seedText: string, radius = WELT_R, relief: Relief = 
           solid: true,
         });
         baeume += 1;
-        blocker.push({ x0: bx - 0.7, z0: bz - 0.7, x1: bx + 0.7, z1: bz + 0.7, from: 'baum' });
+        blocker.push({ x0: bx - 0.7, z0: bz - 0.7, x1: bx + 0.7, z1: bz + 0.7, from: 'baum', y0: y - 0.5, y1: y + 3.5 });
       }
     }
   }

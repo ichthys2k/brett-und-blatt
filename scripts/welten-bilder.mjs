@@ -24,22 +24,24 @@ const base = `http://localhost:${port}/`;
 /**
  * Die 3D-Welten der Sammelseite (`apps/web/src/lib/dreiD.ts`): Route, Wartezeit nach dem Laden, Tasten für den Clip und
  * die Ordner, deren Änderung das Bild veraltet. `keys`: gehaltene Tasten, `jump`: zwischendurch springen, `camera`:
- * Kamera, die vor der Aufnahme im Weltmenü gewählt wird (Ego-Welten starten in der Ich-Sicht und liefen nur gegen Wände).
+ * Kamera, die vor der Aufnahme im Weltmenü gewählt wird (Ego-Welten starten in der Ich-Sicht und liefen nur gegen Wände),
+ * `still`: Sekunden Laufzeit vor dem Standbild (Software-WebGL kommt langsam voran; so erreicht die Figur etwas Sehenswertes),
+ * `throws`: statt Tasten mit der Schleuder werfen (Schneeballwiese).
  */
 // Eine neue veröffentlichte Welt hier eintragen (`apps/web/test/weltenBilder.test.ts` prüft es); Mutschelbach (#2101) folgt, sobald es gelistet ist.
 const WORLDS = {
   dorf: { hash: '#/welt/dorf', camera: 'third', keys: ['KeyD'], jump: true, watch: ['packages/worlds/dorf'] },
   kloetzchenland: { hash: '#/welt/kloetzchenland', camera: 'third', keys: ['KeyS'], jump: true, watch: ['packages/worlds/kloetzchenland'] },
-  gipfelhuepfer: { hash: '#/welt/gipfelhuepfer', keys: ['KeyW'], jump: true, watch: ['packages/worlds/gipfelhuepfer'] },
+  gipfelhuepfer: { hash: '#/welt/gipfelhuepfer', camera: 'side25d', keys: ['KeyD'], jump: true, still: 6, watch: ['packages/worlds/gipfelhuepfer'] },
   'brezelbach-3d': { hash: '#/welt/brezelbach-3d', keys: ['KeyW'], jump: false, watch: ['packages/worlds/brezelbach-3d'] },
   sammelfieber: { hash: '#/welt/sammelfieber', keys: ['KeyW'], jump: false, watch: ['packages/worlds/sammelfieber'] },
-  mutschelbach: { hash: '#/welt/mutschelbach', camera: 'third', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach'] },
+  mutschelbach: { hash: '#/welt/mutschelbach', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach'] },
   farbenland: { hash: '#/welt/farbenland', start: '__farbenland', demo: 200, keys: [], jump: false, watch: ['packages/worlds/farbenland', 'packages/strategie'] },
   'schneeball-arena': { hash: '#/welt/schneeball-arena', start: '__arena', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneeball-arena', 'packages/strategie'] },
   rumpelpfad: { hash: '#/rumpelpfad', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/hindernis', 'packages/physik3d'] },
   minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['apps/web/src/console/minigolf'] },
-  schneeball: { hash: '#/schneeball', keys: [], jump: false, watch: ['apps/web/src/console/schneeball'] },
-  bewegungslabor: { hash: '#/bewegungslabor', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/bewegungslabor'] },
+  schneeball: { hash: '#/schneeball', keys: [], jump: false, throws: true, still: 6, watch: ['apps/web/src/console/schneeball'] },
+  bewegungslabor: { hash: '#/bewegungslabor', camera: 'side25d', keys: ['KeyD'], jump: true, still: 7, watch: ['apps/web/src/console/bewegungslabor'] },
 };
 /** Änderungen hier betreffen jede Welt. */
 const SHARED = ['scripts/welten-bilder.mjs', 'packages/welt3d', 'packages/hud', 'packages/kenney3d', 'packages/engine/src/table'];
@@ -186,8 +188,20 @@ async function canvasBox(page) {
 
 /** Eigene Eingabe: Tasten halten, zwischendurch springen – nur wenn die Welt Tasten kennt. */
 async function drive(page, id, seconds) {
-  const { keys, jump } = WORLDS[id];
+  const { keys, jump, throws } = WORLDS[id];
   await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+  if (throws) {
+    // Schleuder: nach unten ziehen = Stärke, loslassen = Wurf; die Bälle fliegen noch, wenn das Bild entsteht.
+    const end = Date.now() + seconds * 1000;
+    for (let i = 0; Date.now() < end; i++) {
+      await page.mouse.move(VIEWPORT.width / 2 + ((i % 3) - 1) * 40, VIEWPORT.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(VIEWPORT.width / 2 + ((i % 3) - 1) * 40, VIEWPORT.height / 2 + 150, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(450);
+    }
+    return;
+  }
   for (const key of keys) await page.keyboard.down(key);
   const end = Date.now() + seconds * 1000;
   while (Date.now() < end) {
@@ -219,7 +233,7 @@ async function toWebp(converter, png) {
 async function shoot(browser, converter, id) {
   const { context, page } = await open(browser, id);
   try {
-    await drive(page, id, 2);
+    await drive(page, id, WORLDS[id].still ?? 2);
     await page.waitForTimeout(300);
     const png = await page.screenshot({ type: 'png', clip: await canvasBox(page) });
     return await toWebp(converter, png);
