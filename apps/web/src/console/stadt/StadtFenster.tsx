@@ -327,6 +327,7 @@ function TurnierStand({ code, name, onZurueck, onWeg, onClose, ankunftArt }: { c
         <KnsBanner>Die Anmeldung läuft noch: {view.players.filter((p) => !p.pair).length} Teilnehmende bisher.</KnsBanner>
       ) : (
         <>
+          {view.lateJoinOpen && !view.you && <KnsBanner>Du kannst noch einsteigen: Öffne die ganze Turnierseite.</KnsBanner>}
           {view.phase === 'finished' && <Podium view={view} />}
           {bracket ? <Schedule view={view} /> : <Standings view={view} />}
         </>

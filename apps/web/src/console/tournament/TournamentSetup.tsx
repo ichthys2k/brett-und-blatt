@@ -1,4 +1,4 @@
-import { LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_MIN_PLAYERS, can, type TournamentView } from '@brett-und-blatt/online';
+import { LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_MIN_PLAYERS, can, supportsLateJoin, type TournamentView } from '@brett-und-blatt/online';
 import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, KnsChoiceRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
@@ -20,6 +20,69 @@ import { LinkDialog } from '../LinkDialog';
 
 const pageLink = (path: string) => `${window.location.origin}${window.location.pathname}${path}`;
 
+
+/** Späteinstieg ein- oder ausschalten (Leitung). Vor Ort braucht das Schweizer System keinen Schalter. */
+export function LateJoinToggle({ view, send }: { view: TournamentView; send: Send }) {
+  if (!supportsLateJoin(view.settings) || (isLocalView(view) && view.settings.format === 'swiss')) return null;
+  const hint = view.settings.format === 'league' && (view.settings.disciplines?.length ?? 0) < 2 ? 'tournament.lateJoinLeague' : 'tournament.lateJoinSwiss';
+  return <KnsToggleRow label={t('tournament.lateJoin')} hint={t(hint)} checked={view.settings.lateJoin === true} onChange={(on) => send({ type: 'lateJoin', on })} />;
+}
+
+/** Turnier läuft schon: wer noch nicht dabei ist, kann einsteigen; wer auf Freigabe wartet, sieht das. */
+export function LateJoinPanel({ view, send }: { view: TournamentView; send: Send }) {
+  const [claim, setClaim] = useState('');
+  const mine = view.players.find((p) => p.id === view.you);
+  if (mine?.pending) {
+    return (
+      <>
+        <KnsBanner>⏳ {t('tournament.waitingApproval')}</KnsBanner>
+        <div className="kns-tournament-actions">
+          <KnsButton onClick={() => send({ type: 'leave' })}>{t('tournament.leave')}</KnsButton>
+        </div>
+      </>
+    );
+  }
+  if (view.you || !view.lateJoinOpen || isLocalView(view)) return null;
+  return (
+    <KnsSection title={t('tournament.lateJoinNow')} hint={t(view.settings.format === 'league' && (view.settings.disciplines?.length ?? 0) < 2 ? 'tournament.lateJoinLeague' : 'tournament.lateJoinMissed')}>
+      <div className="kns-tournament-actions">
+        <KnsButton variant="primary" size="l" data-kns-autofocus="" onClick={() => send({ type: 'join' })}>
+          ✍️ {view.settings.approval ? t('tournament.requestJoin') : t('tournament.join')}
+        </KnsButton>
+      </div>
+      <KnsTextRow label={t('tournament.claim')} value={claim} maxLength={20} onChange={setClaim} />
+      <KnsActionRow label={t('tournament.claimSend')} action="🔑" disabled={!claim.trim()} onAction={() => send({ type: 'claim', code: claim })} />
+    </KnsSection>
+  );
+}
+
+/** Anfragen zum Späteinstieg (Anmeldung mit Freigabe), für die Leitung. */
+export function LateRequests({ view, send }: { view: TournamentView; send: Send }) {
+  const waiting = view.players.filter((p) => p.pending);
+  if (!view.isLeader || waiting.length === 0) return null;
+  return (
+    <KnsSection title={t('tournament.requests', { n: waiting.length })}>
+      <div className="kns-tournament-list">
+        <KnsList>
+          {waiting.map((p) => (
+            <KnsListItem
+              key={p.id}
+              title={p.name}
+              actions={
+                <>
+                  <KnsButton variant="primary" onClick={() => send({ type: 'approve', player: p.id, ok: true })}>
+                    ✔️ {t('tournament.approve')}
+                  </KnsButton>
+                  <KnsButton onClick={() => send({ type: 'approve', player: p.id, ok: false })}>✖️ {t('tournament.reject')}</KnsButton>
+                </>
+              }
+            />
+          ))}
+        </KnsList>
+      </div>
+    </KnsSection>
+  );
+}
 
 /** Einschreibung online: Teilnehmer, Anfragen, Check-in, Einschreiben/Abmelden, Wünsche, Start (Leitung), Einladen. */
 export function OnlineSignup({ view, code, state, send }: { view: TournamentView; code: string; state: TournamentState; send: Send }) {
@@ -122,6 +185,11 @@ export function OnlineSignup({ view, code, state, send }: { view: TournamentView
         </div>
       </KnsSection>
       <Wishes view={view} send={send} />
+      {view.isLeader && supportsLateJoin(view.settings) && (
+        <KnsSection>
+          <LateJoinToggle view={view} send={send} />
+        </KnsSection>
+      )}
       {view.isLeader && <LeadershipSection view={view} code={code} state={state} send={send} />}
 
       {confirmStart && (
