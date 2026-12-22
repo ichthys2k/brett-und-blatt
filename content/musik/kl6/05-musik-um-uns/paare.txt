@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl6-05-paare","name":"Musik Klasse 6 – Musik um uns (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-05:p-samba	Brett & Blatt::Musik::Musik um uns	Samba	Brasilien	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-tango	Brett & Blatt::Musik::Musik um uns	Tango	Argentinien	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-flamenco	Brett & Blatt::Musik::Musik um uns	Flamenco	Spanien	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-walzer	Brett & Blatt::Musik::Musik um uns	Wiener Walzer	Österreich	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-sirtaki	Brett & Blatt::Musik::Musik um uns	Sirtaki	Griechenland	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-hula	Brett & Blatt::Musik::Musik um uns	Hula	Hawaii	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-polka	Brett & Blatt::Musik::Musik um uns	Polka	Böhmen / Tschechien	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-dudelsack	Brett & Blatt::Musik::Musik um uns	Great Highland Bagpipe	Schottland	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-sitar	Brett & Blatt::Musik::Musik um uns	Sitar	Indien	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-alphorn	Brett & Blatt::Musik::Musik um uns	Alphorn	Schweiz	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-mariachi	Brett & Blatt::Musik::Musik um uns	Mariachi-Kapelle	Mexiko	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-gamelan	Brett & Blatt::Musik::Musik um uns	Gamelan-Orchester	Indonesien	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-steeldrum	Brett & Blatt::Musik::Musik um uns	Steeldrum	Trinidad	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:p-didgeridoo	Brett & Blatt::Musik::Musik um uns	Didgeridoo	Australien	fach::musik klasse::6 niveau::g niveau::m niveau::e

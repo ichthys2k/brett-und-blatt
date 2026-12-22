@@ -62,18 +62,18 @@ bub:latein:kl6-02:p-exire	Brett & Blatt::Latein::Stadt, Forum, Spiele	hinausgehe
 bub:latein:kl6-02:p-venire	Brett & Blatt::Latein::Stadt, Forum, Spiele	kommen	venire (venio, veni, ventum)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-audire	Brett & Blatt::Latein::Stadt, Forum, Spiele	hören	audire (audio, audivi, auditum)	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-subito	Brett & Blatt::Latein::Stadt, Forum, Spiele	plötzlich	subito	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-02:p-tum	Brett & Blatt::Latein::Stadt, Forum, Spiele	damals, zu diesem Zeitpunkt	tum	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-02:p-deinde	Brett & Blatt::Latein::Stadt, Forum, Spiele	danach, darauf	deinde	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-tum	Brett & Blatt::Latein::Stadt, Forum, Spiele	da, damals, dann (drei Buchstaben)	tum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-deinde	Brett & Blatt::Latein::Stadt, Forum, Spiele	danach, darauf, dann (sechs Buchstaben)	deinde	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-diu	Brett & Blatt::Latein::Stadt, Forum, Spiele	lange Zeit	diu	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-saepe	Brett & Blatt::Latein::Stadt, Forum, Spiele	oft	saepe	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-statim	Brett & Blatt::Latein::Stadt, Forum, Spiele	sofort	statim	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-tandem	Brett & Blatt::Latein::Stadt, Forum, Spiele	endlich	tandem	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-02:p-etiam	Brett & Blatt::Latein::Stadt, Forum, Spiele	sogar, auch noch	etiam	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-etiam	Brett & Blatt::Latein::Stadt, Forum, Spiele	auch, sogar	etiam	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-itaque	Brett & Blatt::Latein::Stadt, Forum, Spiele	deshalb, daher	itaque	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-nam	Brett & Blatt::Latein::Stadt, Forum, Spiele	denn (steht am Anfang des Satzes)	nam	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-enim	Brett & Blatt::Latein::Stadt, Forum, Spiele	nämlich (steht nie am Anfang des Satzes)	enim	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-aut	Brett & Blatt::Latein::Stadt, Forum, Spiele	oder	aut	fach::latein klasse::6 niveau::e tippen::genau
-bub:latein:kl6-02:p-neque	Brett & Blatt::Latein::Stadt, Forum, Spiele	und nicht, auch nicht	neque	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-neque	Brett & Blatt::Latein::Stadt, Forum, Spiele	und nicht, auch nicht	neque / nec	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-in	Brett & Blatt::Latein::Stadt, Forum, Spiele	in, auf (mit Ablativ oder Akkusativ)	in	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-ad	Brett & Blatt::Latein::Stadt, Forum, Spiele	zu, bei (mit Akkusativ)	ad	fach::latein klasse::6 niveau::e tippen::genau
 bub:latein:kl6-02:p-ex	Brett & Blatt::Latein::Stadt, Forum, Spiele	aus … heraus	e / ex	fach::latein klasse::6 niveau::e tippen::genau

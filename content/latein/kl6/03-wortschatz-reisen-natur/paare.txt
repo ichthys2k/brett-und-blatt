@@ -1,0 +1,89 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-03-paare","name":"Latein Klasse 6 – Reisen, Natur, Handeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-03:p-terra	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Erde, das Land	terra (terrae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-insula	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Insel	insula (insulae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-mare	Brett & Blatt::Latein::Reisen, Natur, Handeln	das Meer	mare (maris, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-flumen	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Fluss	flumen (fluminis, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-mons	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Berg	mons (montis, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-silva	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Wald	silva (silvae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-ager	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Acker, das Feld	ager (agri, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-campus	Brett & Blatt::Latein::Reisen, Natur, Handeln	die freie Fläche, die Ebene	campus (campi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-caelum	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Himmel	caelum (caeli, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-sol	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Sonne	sol (solis, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-lux	Brett & Blatt::Latein::Reisen, Natur, Handeln	das Licht	lux (lucis, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-nox	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Nacht	nox (noctis, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-hora	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Stunde	hora (horae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-annus	Brett & Blatt::Latein::Reisen, Natur, Handeln	das Jahr	annus (anni, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-tempus	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Zeit	tempus (temporis, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-nauta	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Seemann, der Matrose	nauta (nautae, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-navis	Brett & Blatt::Latein::Reisen, Natur, Handeln	das Schiff	navis (navis, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-portus	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Hafen	portus (portus, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-iter	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Reise, der Marsch, der Weg	iter (itineris, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-agricola	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Bauer, der Landwirt	agricola (agricolae, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-lupus	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Wolf	lupus (lupi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-canis	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Hund	canis (canis, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-arbor	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Baum	arbor (arboris, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-periculum	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Gefahr	periculum (periculi, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-auxilium	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Hilfe	auxilium (auxilii, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-ventus	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Wind	ventus (venti, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-unda	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Welle	unda (undae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-nomen	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Name	nomen (nominis, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-corpus	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Körper	corpus (corporis, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-caput	Brett & Blatt::Latein::Reisen, Natur, Handeln	der Kopf, das Haupt	caput (capitis, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-manus	Brett & Blatt::Latein::Reisen, Natur, Handeln	die Hand	manus (manus, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-posse	Brett & Blatt::Latein::Reisen, Natur, Handeln	können	posse (possum, potui)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-navigare	Brett & Blatt::Latein::Reisen, Natur, Handeln	segeln, zur See fahren	navigare (navigo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-volare	Brett & Blatt::Latein::Reisen, Natur, Handeln	fliegen	volare (volo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-errare	Brett & Blatt::Latein::Reisen, Natur, Handeln	umherirren; sich irren	errare (erro)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-servare	Brett & Blatt::Latein::Reisen, Natur, Handeln	retten, bewahren	servare (servo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-liberare	Brett & Blatt::Latein::Reisen, Natur, Handeln	befreien	liberare (libero)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-iuvare	Brett & Blatt::Latein::Reisen, Natur, Handeln	helfen, unterstützen	iuvare (iuvo, iuvi, iutum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-vivere	Brett & Blatt::Latein::Reisen, Natur, Handeln	leben	vivere (vivo, vixi, victurus)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-mittere	Brett & Blatt::Latein::Reisen, Natur, Handeln	schicken	mittere (mitto, misi, missum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-ducere	Brett & Blatt::Latein::Reisen, Natur, Handeln	führen, ziehen	ducere (duco, duxi, ductum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-dicere	Brett & Blatt::Latein::Reisen, Natur, Handeln	sagen, sprechen	dicere (dico, dixi, dictum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-agere	Brett & Blatt::Latein::Reisen, Natur, Handeln	handeln, treiben	agere (ago, egi, actum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-facere	Brett & Blatt::Latein::Reisen, Natur, Handeln	machen, tun	facere (facio, feci, factum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-capere	Brett & Blatt::Latein::Reisen, Natur, Handeln	fassen, fangen, nehmen	capere (capio, cepi, captum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-fugere	Brett & Blatt::Latein::Reisen, Natur, Handeln	fliehen	fugere (fugio, fugi)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-iacere	Brett & Blatt::Latein::Reisen, Natur, Handeln	werfen, schleudern	iacere (iacio, ieci, iactum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-ponere	Brett & Blatt::Latein::Reisen, Natur, Handeln	setzen, stellen, legen	ponere (pono, posui, positum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-relinquere	Brett & Blatt::Latein::Reisen, Natur, Handeln	verlassen, zurücklassen	relinquere (relinquo, reliqui, relictum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-quaerere	Brett & Blatt::Latein::Reisen, Natur, Handeln	suchen; fragen	quaerere (quaero, quaesivi, quaesitum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-invenire	Brett & Blatt::Latein::Reisen, Natur, Handeln	finden	invenire (invenio, inveni, inventum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-aperire	Brett & Blatt::Latein::Reisen, Natur, Handeln	öffnen	aperire (aperio, aperui, apertum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-dormire	Brett & Blatt::Latein::Reisen, Natur, Handeln	schlafen	dormire (dormio, dormivi, dormitum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-scire	Brett & Blatt::Latein::Reisen, Natur, Handeln	wissen	scire (scio, scivi, scitum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-longus	Brett & Blatt::Latein::Reisen, Natur, Handeln	lang	longus (longa, longum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-altus	Brett & Blatt::Latein::Reisen, Natur, Handeln	hoch; tief	altus (alta, altum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-latus	Brett & Blatt::Latein::Reisen, Natur, Handeln	breit	latus (lata, latum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-clarus	Brett & Blatt::Latein::Reisen, Natur, Handeln	hell; berühmt	clarus (clara, clarum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-primus	Brett & Blatt::Latein::Reisen, Natur, Handeln	der erste	primus (prima, primum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-unus	Brett & Blatt::Latein::Reisen, Natur, Handeln	eins, ein einziger	unus (una, unum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-duo	Brett & Blatt::Latein::Reisen, Natur, Handeln	zwei	duo (duae, duo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-tres	Brett & Blatt::Latein::Reisen, Natur, Handeln	drei	tres (tria)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-decem	Brett & Blatt::Latein::Reisen, Natur, Handeln	zehn	decem	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-centum	Brett & Blatt::Latein::Reisen, Natur, Handeln	hundert	centum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-mille	Brett & Blatt::Latein::Reisen, Natur, Handeln	tausend	mille	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-per	Brett & Blatt::Latein::Reisen, Natur, Handeln	durch (mit Akkusativ)	per	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-trans	Brett & Blatt::Latein::Reisen, Natur, Handeln	über … hinüber, jenseits	trans	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-prope	Brett & Blatt::Latein::Reisen, Natur, Handeln	nahe bei	prope	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-post	Brett & Blatt::Latein::Reisen, Natur, Handeln	hinter, nach	post	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-ante	Brett & Blatt::Latein::Reisen, Natur, Handeln	vor (räumlich oder zeitlich)	ante	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-apud	Brett & Blatt::Latein::Reisen, Natur, Handeln	bei (bei Personen)	apud	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-inter	Brett & Blatt::Latein::Reisen, Natur, Handeln	zwischen, unter (mehreren)	inter	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-sub	Brett & Blatt::Latein::Reisen, Natur, Handeln	unter, unterhalb	sub	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-quoque	Brett & Blatt::Latein::Reisen, Natur, Handeln	auch (steht hinter dem betonten Wort)	quoque	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-tamen	Brett & Blatt::Latein::Reisen, Natur, Handeln	dennoch, trotzdem	tamen	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-autem	Brett & Blatt::Latein::Reisen, Natur, Handeln	aber (steht nie am Satzanfang)	autem	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-igitur	Brett & Blatt::Latein::Reisen, Natur, Handeln	also, folglich	igitur	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-postea	Brett & Blatt::Latein::Reisen, Natur, Handeln	später, nachher	postea	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-procul	Brett & Blatt::Latein::Reisen, Natur, Handeln	weit weg, fern	procul	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-03:p-undique	Brett & Blatt::Latein::Reisen, Natur, Handeln	von allen Seiten	undique	fach::latein klasse::6 niveau::e tippen::genau

@@ -11,16 +11,16 @@ bub:englisch:kl6-06:p-viel-nz	Brett & Blatt::Englisch::Quantities and comparison
 bub:englisch:kl6-06:p-viele-z	Brett & Blatt::Englisch::Quantities and comparison	viele (vor books, cars, friends)	many	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-ein-paar	Brett & Blatt::Englisch::Quantities and comparison	ein paar (vor zählbaren Wörtern)	a few	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-ein-bisschen	Brett & Blatt::Englisch::Quantities and comparison	ein bisschen (vor nicht zählbaren Wörtern)	a little	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl6-06:p-jede-menge	Brett & Blatt::Englisch::Quantities and comparison	eine Menge, viel(e)	a lot of / lots of	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl6-06:p-wie-viele	Brett & Blatt::Englisch::Quantities and comparison	Wie viele? (Frage nach zählbaren Dingen)	How many? / How many	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl6-06:p-wie-viel	Brett & Blatt::Englisch::Quantities and comparison	Wie viel? (Frage nach nicht Zählbarem)	How much? / How much	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:p-jede-menge	Brett & Blatt::Englisch::Quantities and comparison	eine Menge, viel(e) (passt vor alle Nomen)	a lot of / lots of	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:p-wie-viele	Brett & Blatt::Englisch::Quantities and comparison	Wie viele? (Frage nach zählbaren Dingen)	how many	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-06:p-wie-viel	Brett & Blatt::Englisch::Quantities and comparison	Wie viel? (Frage nach nicht Zählbarem)	how much	fach::englisch klasse::6 niveau::g niveau::m niveau::e
 bub:englisch:kl6-06:p-besser-als	Brett & Blatt::Englisch::Quantities and comparison	besser als	better than	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-schlechter-als	Brett & Blatt::Englisch::Quantities and comparison	schlechter als / schlimmer als	worse than	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-der-beste	Brett & Blatt::Englisch::Quantities and comparison	der / die / das beste	the best	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-der-schlechteste	Brett & Blatt::Englisch::Quantities and comparison	der / die / das schlechteste	the worst	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-groesser-als	Brett & Blatt::Englisch::Quantities and comparison	größer als (Körpergröße, tall)	taller than	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-so-alt-wie	Brett & Blatt::Englisch::Quantities and comparison	genauso alt wie	as old as	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl6-06:p-nicht-so-gross	Brett & Blatt::Englisch::Quantities and comparison	nicht so groß wie (big)	not as big as	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:p-nicht-so-gross	Brett & Blatt::Englisch::Quantities and comparison	nicht so groß wie (big)	not as big as / not so big as	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-mehr-als	Brett & Blatt::Englisch::Quantities and comparison	mehr als	more than	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-06:p-weniger-als	Brett & Blatt::Englisch::Quantities and comparison	weniger als (vor nicht Zählbarem, little)	less than	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
-bub:englisch:kl6-06:p-am-meisten	Brett & Blatt::Englisch::Quantities and comparison	der / die / das meiste, am meisten	the most	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-06:p-am-meisten	Brett & Blatt::Englisch::Quantities and comparison	der / die / das meiste, am meisten	(the) most	fach::englisch klasse::6 niveau::m niveau::e tippen::genau

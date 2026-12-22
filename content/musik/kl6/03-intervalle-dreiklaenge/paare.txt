@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl6-03-paare","name":"Musik Klasse 6 – Intervalle und Dreiklänge (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-03:p-prime	Brett & Blatt::Musik::Intervalle und Dreiklänge	reine Prime	0 Halbtonschritte	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-kl-sek	Brett & Blatt::Musik::Intervalle und Dreiklänge	kleine Sekunde	1 Halbtonschritt	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-gr-sek	Brett & Blatt::Musik::Intervalle und Dreiklänge	große Sekunde	2 Halbtonschritte	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-kl-terz	Brett & Blatt::Musik::Intervalle und Dreiklänge	kleine Terz	3 Halbtonschritte	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-gr-terz	Brett & Blatt::Musik::Intervalle und Dreiklänge	große Terz	4 Halbtonschritte	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-quarte	Brett & Blatt::Musik::Intervalle und Dreiklänge	reine Quarte	5 Halbtonschritte	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-quinte	Brett & Blatt::Musik::Intervalle und Dreiklänge	reine Quinte	7 Halbtonschritte	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-oktave	Brett & Blatt::Musik::Intervalle und Dreiklänge	reine Oktave	12 Halbtonschritte	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-c-dur	Brett & Blatt::Musik::Intervalle und Dreiklänge	C-Dur-Dreiklang	c – e – g	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-g-dur	Brett & Blatt::Musik::Intervalle und Dreiklänge	G-Dur-Dreiklang	g – h – d	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-d-dur	Brett & Blatt::Musik::Intervalle und Dreiklänge	D-Dur-Dreiklang	d – fis – a	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-a-moll	Brett & Blatt::Musik::Intervalle und Dreiklänge	a-Moll-Dreiklang	a – c – e	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-d-moll	Brett & Blatt::Musik::Intervalle und Dreiklänge	d-Moll-Dreiklang	d – f – a	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-03:p-e-moll	Brett & Blatt::Musik::Intervalle und Dreiklänge	e-Moll-Dreiklang	e – g – h	fach::musik klasse::6 niveau::m niveau::e

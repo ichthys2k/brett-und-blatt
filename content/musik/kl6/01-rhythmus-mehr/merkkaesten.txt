@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl6-01-merkkaesten","name":"Musik Klasse 6 – Sechzehntel, Punktierung, Triole (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-01:mk-16	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Eine Achtelnote dauert so lange wie {{c1::zwei::wie viele?}} Sechzehntelnoten.	Noch kürzere Werte	Beim Zählen hilft die Silbenfolge „eins e und e“.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:mk-punkt	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Ein Punkt hinter einer Note verlängert sie um die {{c1::Hälfte::welcher Anteil?}} ihres Wertes.	Der Punkt an der Note	Aus zwei Vierteln werden so bei der Halben drei.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:mk-pviertel	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Eine punktierte Viertelnote und eine {{c1::Achtelnote::welcher Notenwert?}} füllen zusammen zwei Schläge.	Lang und kurz	Viele Lieder beginnen mit diesem Wechsel.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:mk-68	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Im 6/8-Takt bilden die sechs Achtel zwei Gruppen zu je {{c1::drei::wie viele?}}.	Schwingender Takt	Gezählt wird oft in zwei großen Schlägen.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:mk-synkope	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Bei einer {{c1::Synkope}} liegt die Betonung auf einer sonst leichten Stelle.	Gegen den Grundschlag	Das Muster kurz – lang – kurz wirkt schwungvoll.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:mk-triole	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Eine {{c1::Triole}} teilt die Zeit, in die sonst zwei Töne passen, in drei gleiche Teile.	Drei in einer Zeit	Man kann dazu ein dreisilbiges Wort wie „Ananas“ sprechen.			fach::musik klasse::6 niveau::e
+bub:musik:kl6-01:mk-24	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Der 2/4-Takt hat je Takt {{c1::zwei::wie viele?}} Zählzeiten, die erste ist betont.	Schwer und leicht	Märsche stehen oft in diesem Takt.			fach::musik klasse::6 niveau::e

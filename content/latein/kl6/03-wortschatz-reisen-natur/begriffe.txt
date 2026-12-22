@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl6-03-begriffe","name":"Latein Klasse 6 – Reisen, Natur, Handeln (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-03:b-simplex	Brett & Blatt::Latein::Reisen, Natur, Handeln	Simplex	Das einfache Grundverb ohne jede Vorsilbe, etwa ire oder mittere.	einfach<br>Grundverb<br>Vorsilbe<br>ohne<br>Kompositum	Gegenstück zum zusammengesetzten Verb			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-kompositum	Brett & Blatt::Latein::Reisen, Natur, Handeln	Kompositum	Verb, das aus einer Vorsilbe und einem Grundverb gebaut ist, etwa transire.	zusammengesetzt<br>Vorsilbe<br>Teile<br>transire<br>Verb	Gegenstück zum Simplex		Zusammensetzung	fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-assimilation	Brett & Blatt::Latein::Reisen, Natur, Handeln	Assimilation	Ein Mitlaut passt sich dem folgenden Laut an, sodass etwa aus ad und capere accipere wird.	angleichen<br>Laut<br>Buchstabe<br>ähnlich<br>sprechen	Das Ergebnis lässt sich leichter aussprechen		Angleichung	fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-schwaechung	Brett & Blatt::Latein::Reisen, Natur, Handeln	Vokalschwächung	Ein Selbstlaut im Wortinneren verändert sich, wenn eine Vorsilbe davortritt, etwa bei capere und accipere.	a<br>i<br>ändern<br>Selbstlaut<br>Vorsilbe	Aus a wird dabei oft i			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-infinitiv	Brett & Blatt::Latein::Reisen, Natur, Handeln	Infinitiv	Die nicht nach Personen abgewandelte Grundform eines Tätigkeitswortes, im Lateinischen meist auf -re.	Grundform<br>Verb<br>-re<br>Person<br>tun	Im Deutschen endet sie meist auf -en		Grundform<br>Nennform	fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-stammformen	Brett & Blatt::Latein::Reisen, Natur, Handeln	Stammformen	Die Reihe von Gestalten, die man bei jedem Verb mitlernt, etwa mitto, misi, missum.	Verb<br>lernen<br>Perfekt<br>Reihe<br>Präsens	Man braucht sie, um alle Zeiten zu bilden			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-grundzahl	Brett & Blatt::Latein::Reisen, Natur, Handeln	Grundzahl	Gibt an, wie viele Dinge es sind, etwa eins, zwei oder drei.	Menge<br>eins<br>zählen<br>wie viele<br>unus	Gegenstück zu erster, zweiter		Kardinalzahl	fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-ordnungszahl	Brett & Blatt::Latein::Reisen, Natur, Handeln	Ordnungszahl	Gibt an, an welcher Stelle etwas in einer Reihe steht, etwa erster oder zweiter.	erster<br>Reihe<br>Platz<br>primus<br>Stelle	primus gehört dazu		Ordinalzahl	fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-synonym	Brett & Blatt::Latein::Reisen, Natur, Handeln	Synonym	Ausdruck, der fast dasselbe bedeutet wie ein anderer.	gleich<br>Bedeutung<br>ähnlich<br>Wort<br>Gegenteil	Das Gegenteil ist das Antonym			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-antonym	Brett & Blatt::Latein::Reisen, Natur, Handeln	Antonym	Ausdruck, der das Gegenteil eines anderen bedeutet, wie kurz zu lang.	Gegenteil<br>Gegensatz<br>Bedeutung<br>kurz<br>lang	Paare wie Tag und Nacht		Gegenwort<br>Gegensatzwort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-sachfeld	Brett & Blatt::Latein::Reisen, Natur, Handeln	Sachfeld	Gruppe von Wörtern, die zum selben Lebensbereich gehören, etwa nauta, navis, portus und unda.	Gruppe<br>Wörter<br>Thema<br>Bereich<br>Meer	Kein gemeinsamer Stamm nötig			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-meile	Brett & Blatt::Latein::Reisen, Natur, Handeln	Meile	Römisches Längenmaß von tausend Doppelschritten, knapp anderthalb Kilometer.	mille<br>Schritte<br>Länge<br>tausend<br>Straße	Das Wort kommt von der Zahl tausend			fach::latein klasse::6 niveau::e
+bub:latein:kl6-03:b-meilenstein	Brett & Blatt::Latein::Reisen, Natur, Handeln	Meilenstein	Säule am Rand römischer Straßen, auf der die Entfernung zum nächsten Ort eingemeißelt war.	Straße<br>Entfernung<br>Rom<br>Säule<br>Zahl	Wanderer lasen darauf, wie weit es noch ist			fach::latein klasse::6 niveau::e

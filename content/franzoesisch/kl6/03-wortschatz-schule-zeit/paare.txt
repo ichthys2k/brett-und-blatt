@@ -26,22 +26,22 @@ bub:franzoesisch:kl6-03:p-septembre	Brett & Blatt::Französisch::Schule und Zeit
 bub:franzoesisch:kl6-03:p-octobre	Brett & Blatt::Französisch::Schule und Zeit	Oktober	octobre	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-novembre	Brett & Blatt::Französisch::Schule und Zeit	November	novembre	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-decembre	Brett & Blatt::Französisch::Schule und Zeit	Dezember	décembre	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-francais	Brett & Blatt::Französisch::Schule und Zeit	Französisch (Schulfach)	le français	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-allemand	Brett & Blatt::Französisch::Schule und Zeit	Deutsch (Schulfach)	l’allemand	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-anglais	Brett & Blatt::Französisch::Schule und Zeit	Englisch (Schulfach)	l’anglais	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-maths	Brett & Blatt::Französisch::Schule und Zeit	Mathe	les maths / les mathématiques	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-geo	Brett & Blatt::Französisch::Schule und Zeit	Erdkunde	la géographie / la géo	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-arts	Brett & Blatt::Französisch::Schule und Zeit	Kunst (Schulfach)	les arts plastiques	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-techno	Brett & Blatt::Französisch::Schule und Zeit	Technik (Schulfach)	la technologie / la techno	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-francais	Brett & Blatt::Französisch::Schule und Zeit	Französisch (Schulfach, mit Artikel)	le français	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-allemand	Brett & Blatt::Französisch::Schule und Zeit	Deutsch (Schulfach, mit Artikel)	l’allemand	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-anglais	Brett & Blatt::Französisch::Schule und Zeit	Englisch (Schulfach, mit Artikel)	l’anglais	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-maths	Brett & Blatt::Französisch::Schule und Zeit	Mathe (mit Artikel)	les maths / les mathématiques	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-geo	Brett & Blatt::Französisch::Schule und Zeit	Erdkunde (mit Artikel)	la géographie / la géo	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-arts	Brett & Blatt::Französisch::Schule und Zeit	Kunst (Schulfach, mit Artikel)	les arts plastiques	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-techno	Brett & Blatt::Französisch::Schule und Zeit	Technik (Schulfach, mit Artikel)	la technologie / la techno	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-matiere	Brett & Blatt::Französisch::Schule und Zeit	das Schulfach	la matière	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-cours	Brett & Blatt::Französisch::Schule und Zeit	die Unterrichtsstunde	le cours / la leçon	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-cours	Brett & Blatt::Französisch::Schule und Zeit	die Unterrichtsstunde	le cours / la leçon / l’heure de cours	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-matin	Brett & Blatt::Französisch::Schule und Zeit	der Morgen (Vormittag)	le matin / la matinée	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-apresmidi	Brett & Blatt::Französisch::Schule und Zeit	der Nachmittag	l’après-midi	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-soir	Brett & Blatt::Französisch::Schule und Zeit	der Abend	le soir / la soirée	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-nuit	Brett & Blatt::Französisch::Schule und Zeit	die Nacht	la nuit	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-semaine	Brett & Blatt::Französisch::Schule und Zeit	die Woche	la semaine	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-mois	Brett & Blatt::Französisch::Schule und Zeit	der Monat	le mois	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl6-03:p-annee	Brett & Blatt::Französisch::Schule und Zeit	das Jahr (im Verlauf)	l’année	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:p-annee	Brett & Blatt::Französisch::Schule und Zeit	das Jahr (weibliches Wort)	l’année	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-aujourdhui	Brett & Blatt::Französisch::Schule und Zeit	heute	aujourd’hui	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-demain	Brett & Blatt::Französisch::Schule und Zeit	morgen (am nächsten Tag)	demain	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl6-03:p-hier	Brett & Blatt::Französisch::Schule und Zeit	gestern	hier	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente

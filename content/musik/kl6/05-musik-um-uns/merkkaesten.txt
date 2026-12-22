@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl6-05-merkkaesten","name":"Musik Klasse 6 – Musik um uns (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-05:mk-volkslied	Brett & Blatt::Musik::Musik um uns	Viele Volkslieder wurden {{c1::mündlich::auf welche Art?}} weitergegeben. Deshalb gibt es von ihnen oft mehrere Fassungen.	Von Mund zu Ohr	Ein Lied kann in zwei Dörfern leicht verschieden gesungen werden.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:mk-zweck	Brett & Blatt::Musik::Musik um uns	Ein {{c1::Wiegenlied}} beruhigt ein Kind, ein {{c2::Tanzlied}} bringt Menschen in Bewegung.	Wozu Lieder da sind	Tempo und Rhythmus passen zum Zweck des Liedes.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:mk-dreier	Brett & Blatt::Musik::Musik um uns	Der Walzer und das Menuett stehen im {{c1::3/4::Zahlen wie bei einem Bruch}}-Takt.	Zwei Tänze, ein Takt	Beim Walzer zählt man „eins, zwei, drei“ und betont die Eins.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:mk-berufe	Brett & Blatt::Musik::Musik um uns	Ein {{c1::Komponist::Beruf}} erfindet Musik. Die Proben eines Orchesters leitet ein {{c2::Dirigent::Beruf}}.	Berufe rund um Musik	Manche Menschen üben beide Berufe aus.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:mk-technik	Brett & Blatt::Musik::Musik um uns	Am {{c1::Mischpult::Gerät}} stimmt die Tontechnik die Lautstärke der einzelnen Stimmen aufeinander ab.	Guter Klang	So geht die Sängerin nicht hinter dem Schlagzeug unter.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:mk-gehoer	Brett & Blatt::Musik::Musik um uns	Sehr laute Musik kann das {{c1::Gehör}} dauerhaft schädigen. Deshalb helfen leiseres Hören und {{c2::Pausen::Was braucht das Ohr zwischendurch?}}.	Ohren schützen	Bei Konzerten schützen zusätzlich Ohrstöpsel.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:mk-abo	Brett & Blatt::Musik::Musik um uns	Ein {{c1::Abonnement::Vertrag mit regelmäßiger Zahlung}} verlängert sich oft von selbst, bis man es {{c2::kündigt}}.	Kosten im Blick	Frage vor dem Abschluss immer deine Eltern.			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:mk-daten	Brett & Blatt::Musik::Musik um uns	Musik-Apps sammeln {{c1::Daten::Was wird über dich gespeichert?}} darüber, was du hörst, und machen daraus Vorschläge.	Was die App sich merkt	In den Einstellungen kann man oft manches abschalten.			fach::musik klasse::6 niveau::g niveau::m niveau::e

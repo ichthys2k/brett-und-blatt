@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl7-01-begriffe","name":"Deutsch Klasse 7 – Zeitfunktionen und Passivarten (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-01:b-vorzeitigkeit	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Vorzeitigkeit	Ein Geschehen liegt vor einem anderen, auf das man sich bezieht.	früher<br>davor<br>nachdem<br>Plusquamperfekt	Die Konjunktion „nachdem“ zeigt das oft an			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:b-nachzeitigkeit	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Nachzeitigkeit	Ein Geschehen folgt erst auf ein anderes, auf das man sich bezieht.	später<br>danach<br>bevor<br>folgen	Die Konjunktion „bevor“ zeigt das oft an			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:b-gleichzeitigkeit	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Gleichzeitigkeit	Zwei Geschehen laufen nebeneinander ab.	während<br>zugleich<br>parallel<br>nebenher	Die Konjunktion „während“ zeigt das oft an			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:b-historisches-praesens	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	historisches Präsens	Gegenwartsform, mit der Vergangenes lebendig erzählt wird.	Vergangenheit<br>Gegenwart<br>lebendig<br>Spannung	Es taucht oft in Zeittafeln und an spannenden Stellen auf		szenisches Präsens	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:b-zustandspassiv	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Zustandspassiv	Verbform aus „sein“ und Partizip II, die das Ergebnis eines Geschehens zeigt.	sein<br>Ergebnis<br>fertig<br>werden	Beispiel: Der Tisch ist gedeckt		sein-Passiv	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-01:b-zeitenfolge	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Zeitenfolge	Regel, welche Zeitformen in Haupt- und Nebensatz zusammenpassen.	Nebensatz<br>Tempus<br>Plusquamperfekt<br>Reihenfolge	Sie ist besonders bei „nachdem“ wichtig		Consecutio temporum	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-01:b-rektion	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Rektion	Fähigkeit eines Wortes, den Fall seiner Ergänzung zu bestimmen.	Kasus<br>Verb<br>Präposition<br>verlangen	Verben und Präpositionen haben sie			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-01:b-wechselpraeposition	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Wechselpräposition	Verhältniswort, nach dem je nach Bedeutung der Wem-Fall oder der Wen-Fall steht.	wo<br>wohin<br>Dativ<br>Akkusativ	Dazu gehören „in“, „auf“ und „unter“			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:b-ablaut	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Ablaut	Wechsel des Selbstlauts im Stamm, etwa bei „singen, sang, gesungen“.	Vokal<br>stark<br>Stamm<br>Konjugation	Er kennzeichnet starke Verben			fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-01:b-agens	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Agens	Fachwort für den Urheber einer Handlung, im Passivsatz oft mit „von“ genannt.	Täter<br>handeln<br>Passiv<br>Subjekt	Das Wort kommt aus dem Lateinischen und heißt „der Handelnde“			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-01:b-stammformen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Stammformen	Die drei Formen eines Verbs, aus denen man alle übrigen ableiten kann, etwa „werfen, warf, geworfen“.	Infinitiv<br>Präteritum<br>Partizip<br>lernen	Bei starken Verben lernt man sie auswendig		Leitformen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:b-zeitverhaeltnis	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Zeitverhältnis	Beziehung zweier Handlungen danach, welche früher, später oder zugleich geschieht.	vorher<br>nachher<br>während<br>Reihenfolge	Es gibt davon drei Arten		Zeitbezug	fach::deutsch klasse::7 niveau::m niveau::e

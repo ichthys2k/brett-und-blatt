@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl7-02-merkkaesten","name":"Deutsch Klasse 7 – Gliedsätze und Attribute (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-02:mk-modal	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Die {{c1::modale::welche Art?}} adverbiale Bestimmung antwortet auf „Wie?“ und „Auf welche Weise?“.	Art und Weise	Der Fuchs schleicht ganz leise durch das Gras.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:mk-formen	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Eine adverbiale Bestimmung kann ein Adverb, eine {{c1::Präpositionalgruppe::Wortgruppe mit Verhältniswort}} oder ein ganzer {{c2::Nebensatz::welcher Teil eines Gefüges?}} sein.	Drei Gestalten	Abends, am Abend, als es Abend wurde.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:mk-gen	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Das Genitivattribut antwortet auf die Frage „{{c1::Wessen}}?“ und gehört zu einem {{c2::Nomen::Wortart}}.	Beifügung im zweiten Fall	das Fahrrad meiner Schwester			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:mk-pron	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Steht ein Fürwort wie „unser“ oder „jener“ als Beifügung vor einem Nomen, nennt man es {{c1::Pronominalattribut}}.	Fürwörter als Beifügung	Jener Turm ist sehr alt.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:mk-rel	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Ein Relativsatz wird durch Kommas abgetrennt, und sein gebeugtes Verb steht am {{c1::Ende::wo?}}.	Der Nebensatz zum Nomen	Der Baum, der dort steht, ist eine Linde.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:mk-relkasus	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Beim Relativpronomen richten sich Genus und Numerus nach dem {{c1::Bezugswort}}, der Kasus aber nach seiner Aufgabe im {{c2::Nebensatz::welcher Satzteil?}}.	Welche Form ist richtig?	Der Mann, den ich grüße, lacht.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-02:mk-gliedsatz	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Vertritt ein Nebensatz die Stelle, die auf „Wer oder was?“ antwortet, ist er ein {{c1::Subjektsatz}}.	Nebensätze als Satzglieder	Dass alle da sind, freut mich.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-02:mk-vorfeld	Brett & Blatt::Deutsch::Gliedsätze und Attribute	Steht ein Nebensatz im Vorfeld, folgt nach dem Komma sofort das gebeugte {{c1::Verb::Wortart}} des Hauptsatzes.	Nebensatz an erster Stelle	Wenn es dunkel wird, gehen wir heim.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl6-04-paare","name":"Musik Klasse 6 – Rondo, Motiv, Artikulation, Ensembles (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-04:p-rondo-schema	Brett & Blatt::Musik::Rondo und Vortrag	A B A C A	Rondo	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-04:p-teil-a	Brett & Blatt::Musik::Rondo und Vortrag	Teil A im Rondo	Hauptteil, der wiederkehrt	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-04:p-teil-b	Brett & Blatt::Musik::Rondo und Vortrag	Teile B und C	neue Zwischenteile	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-04:p-motiv	Brett & Blatt::Musik::Rondo und Vortrag	Motiv	kleiner musikalischer Baustein	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-motiv-5	Brett & Blatt::Musik::Rondo und Vortrag	Kurz, kurz, kurz, lang	Beethovens 5. Sinfonie	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-ensemble	Brett & Blatt::Musik::Rondo und Vortrag	Ensemble	Gruppe, die zusammen musiziert	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-artikulation	Brett & Blatt::Musik::Rondo und Vortrag	Artikulation	Art, Töne zu verbinden oder zu trennen	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-legato	Brett & Blatt::Musik::Rondo und Vortrag	legato	gebunden	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-staccato	Brett & Blatt::Musik::Rondo und Vortrag	staccato	kurz und abgesetzt	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-akzent	Brett & Blatt::Musik::Rondo und Vortrag	Akzent	ein Ton wird betont	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-bogen	Brett & Blatt::Musik::Rondo und Vortrag	Bogen über verschiedenen Noten	Zeichen für gebundenes Spiel	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-orchester	Brett & Blatt::Musik::Rondo und Vortrag	Orchester	großes Ensemble mit vielen Instrumenten	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-band	Brett & Blatt::Musik::Rondo und Vortrag	Band	Gesang, E-Gitarre, Bass, Schlagzeug	fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:p-chor	Brett & Blatt::Musik::Rondo und Vortrag	Chor	viele singen gemeinsam	fach::musik klasse::6 niveau::e

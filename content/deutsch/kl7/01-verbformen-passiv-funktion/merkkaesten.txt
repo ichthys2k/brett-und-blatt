@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl7-01-merkkaesten","name":"Deutsch Klasse 7 – Zeitfunktionen und Passivarten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-01:mk-vorzeitig	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Steht der Hauptsatz im Präteritum, steht das frühere Geschehen im {{c1::Plusquamperfekt}}. Steht er im Präsens, nimmt man dafür das {{c2::Perfekt}}.	Was vorher war	Nachdem er geübt hatte, spielte er vor. Nachdem er geübt hat, spielt er vor.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:mk-hist	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Erzählt man Vergangenes in der Gegenwartsform, nennt man das {{c1::historisches}} Präsens. Es wirkt {{c2::lebendig::lebendig oder sachlich-fern?}}.	Als wäre man dabei	Plötzlich reißt der Wind die Tür auf!			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:mk-passivarten	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Das Vorgangspassiv bildet man mit {{c1::werden}}, das Zustandspassiv mit {{c2::sein}}.	Zwei Arten der Leideform	Der Laden wird geschlossen. Der Laden ist geschlossen.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-01:mk-wirkung	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Im Aktiv steht meist der {{c1::Handelnde::Handelnde oder Betroffene?}} als Subjekt. Im Passiv rückt der Vorgang in den Vordergrund.	Worauf der Blick fällt	Der Koch salzt die Suppe. Die Suppe wird gesalzen.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:mk-praep-dat	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Nach „aus“, „bei“, „mit“, „seit“ und „zu“ steht immer der {{c1::Dativ}}.	Feste Fälle nach Verhältniswörtern	mit dem Bus, seit einem Jahr			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:mk-praep-akk	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Nach „durch“, „für“, „gegen“, „ohne“ und „um“ steht immer der {{c1::Akkusativ}}.	Noch mehr feste Fälle	durch den Wald, ohne meinen Schlüssel			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:mk-wechsel	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Nach „in“, „an“ und „auf“ steht bei der Frage „wo?“ der {{c1::Dativ}}, bei der Frage „wohin?“ der {{c2::Akkusativ}}.	Ort oder Richtung	Ich sitze in der Küche. Ich gehe in die Küche.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-01:mk-verben	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	„Helfen“, „danken“ und „gehorchen“ verlangen den {{c1::Dativ}}, „besuchen“ und „loben“ den {{c2::Akkusativ}}.	Verben bestimmen den Fall	Ich danke dir. Ich besuche dich.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
