@@ -34,7 +34,7 @@
   position: absolute;
   left: 0.5rem;
   bottom: 5.5rem;
-  z-index: 7;
+  z-index: 9; /* über den HUD-Knöpfen (z-index 8), sonst liegt „Sagen …“ über dem offenen Chat */
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
