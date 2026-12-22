@@ -10,5 +10,5 @@ export { MARKET_FREE_RADIUS, MARKET_SQUARE_BUILDINGS, Marktplatz, marketCamera, 
 export { useBackdrop, type StagedBackdrop } from './useBackdrop';
 export { BACKDROP_SAMPLE_GAMES } from './beispiele';
 export { eigeneKulisse } from './diorama/eigene';
-export { PLAN_HALB, STIMMUNGEN, VORLAGEN, WERKZEUGE, entferne, griffe, lesen, mitStimmung, setze, skaliere, stimmungVon, vergroesserbar, verschiebe, type Griff, type GriffRef } from './diorama/bauen';
-export type { KulisseDoc } from './diorama/doc';
+export { PLAN_HALB, STIMMUNGEN, WETTER_NAMEN, mitWetter, VORLAGEN, WERKZEUGE, entferne, griffe, lesen, mitStimmung, setze, skaliere, stimmungVon, vergroesserbar, verschiebe, type Griff, type GriffRef } from './diorama/bauen';
+export { WETTER, type KulisseDoc, type Wetter } from './diorama/doc';
