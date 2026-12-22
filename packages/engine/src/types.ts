@@ -281,6 +281,12 @@ export interface GameModule<S, M, V = S> {
    * Haben alle früher abgegeben, beginnt die Auflösung sofort mit ihrer eigenen Dauer).
    */
   systemTimerKey?(state: S): string;
+  /**
+   * Die Frist des verzögerten Systemzugs ist kein Geheimnis (z. B. eine Planungszeit): Spielfelder bekommen sie als
+   * `systemDueAt`, damit die angezeigte Uhr auch nach dem Neuladen stimmt. Nie setzen, wenn der Zeitpunkt selbst
+   * überraschen soll (Reaktionsspiele).
+   */
+  publicSystemTimer?: boolean;
   /** Standardzug bei Zeitablauf; fehlt er, zieht der Bot. */
   timeoutMove?(state: S, seat: SeatId): M;
   /** Pflicht bei verdeckten Informationen: füllt Unbekanntes passend zur Sicht auf. */

@@ -4919,6 +4919,10 @@
 :root[data-shell='console'][data-kns-layout='portrait'] .bub-party-pill {
   bottom: 84px;
 }
+/* Am vollflächigen Spieltisch läge die Pille auf den Knöpfen des Spiels; ohne laufende Party wird sie dort nicht gebraucht. */
+:root[data-shell='console']:has(.kns-table[data-full-bleed]) .bub-party-pill:not([data-in-party]) {
+  display: none;
+}
 :root[data-shell='console'] .bub-party-pill-members {
   display: inline-flex;
   align-items: center;

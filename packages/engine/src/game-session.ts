@@ -32,6 +32,8 @@ export interface GameSession<M = unknown, V = unknown> {
   humanSeatsToAct(): SeatId[];
   legalMoves(seat: SeatId): M[];
   clock(seat: SeatId): ClockReading;
+  /** Fälligkeit des nächsten Systemzugs (ms seit 1970, Uhr dieses Geräts); nur bei `publicSystemTimer`, sonst null. */
+  systemDueAt?(): number | null;
   subscribe(listener: (change: SessionChange) => void): () => void;
 
   submit(seat: SeatId, move: M): boolean;
