@@ -3,6 +3,7 @@ import type { BlockAtlasTileId } from './atlas';
 import { hashVoxelSeed } from './generators';
 import { terrainForSeed } from './terrain';
 import { gen2Column, terrainShift, type Gen2Column, type VoxelBiome, type VoxelGeneratorVersion } from './biome';
+import { applyDungeons } from './dungeons';
 import { applyHoehlen } from './hoehlen';
 import { applyStrukturen, strukturBedeckt } from './strukturen';
 
@@ -1220,6 +1221,7 @@ export function generateVoxelChunk(
         : { coord, blocks: new Uint8Array(CHUNK_VOLUME), revision: 1 };
     if (cy === 0) fillDeepRock(chunk.blocks, cx * CHUNK_SIZE, cz * CHUNK_SIZE, seedHash);
     applyHoehlen(chunk.blocks, cx, cy, cz, seedHash);
+    applyDungeons(chunk.blocks, cx, cy, cz, seedHash);
     return chunk;
   }
   const blocks = new Uint8Array(CHUNK_VOLUME);

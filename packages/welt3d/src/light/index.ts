@@ -39,6 +39,7 @@ export * from '../voxel/terrain';
 export * from '../voxel/biome';
 export * from '../voxel/strukturen';
 export * from '../voxel/hoehlen';
+export * from '../voxel/dungeons';
 export * from '../voxel/sicht';
 export * from '../voxel/greedyMesher';
 export * from '../voxel/light';
