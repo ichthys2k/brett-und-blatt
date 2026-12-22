@@ -69,6 +69,10 @@ export interface BackdropCamera {
   maxPolar: number;
   minRadius: number;
   maxRadius: number;
+  /** Drehen nur im Bogen: größter Winkel links und rechts (Bogenmaß); fehlt er, frei. */
+  maxAzimuth?: number;
+  /** Blickziel des Spiels behalten (Kartenhände, Bänke); die Kulisse gibt dann nur Mindestneigung und -abstand vor. */
+  followGame?: boolean;
 }
 
 /** Steckbrief einer Kulisse. */
