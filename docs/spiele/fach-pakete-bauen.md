@@ -443,3 +443,7 @@ FACH_DOSSIER=/tmp/dossier FACH_DOSSIER_PAKETE=geschichte/kl5/03-aegypten corepac
 ```
 
 Die Datei heißt `/tmp/dossier/geschichte__kl5__03-aegypten.md`. Oben stehen die maschinellen Auffälligkeiten (richtige Antwort viel länger als die falschen, doppelte Fragen, Lösung in der Frage, sehr kurze Erklärung, fehlende Niveaus). Jede ansehen und beheben, wenn sie berechtigt ist. Danach alle Notizen lesen und je Frage prüfen: Ist die richtige Antwort sicher richtig? Ist keine falsche auch richtig? Passt das Niveau?
+
+## Ernste Themen
+
+Stoff, der nicht in ein Wettspiel um Punkte gehört (bisher NS-Zeit, Shoah, Nahostkonflikt), bekommt an jeder Notiz das Schlagwort `spielform::ruhig`. Solche Notizen erscheinen in keinem Spiel, nur im Karteikasten; ein neues Paket dieser Art in `tests/ruhige-themen.test.ts` eintragen.

@@ -7,17 +7,17 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"geschichte-kl9-05-paare","name":"Geschichte Klasse 9 – Zweiter Weltkrieg und Shoah (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:geschichte:kl9-05:p-hitler-stalin	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Hitler-Stalin-Pakt	Geheime Aufteilung Osteuropas	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-05:p-stalingrad	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Stalingrad	Niederlage der 6. Armee	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-pearl-harbor	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Pearl Harbor	Japans Angriff auf die US-Flotte	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-warschau	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Warschauer Ghetto	Jüdischer Aufstand 1943	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-vichy	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Vichy	Sitz der französischen Regierung ab 1940	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-05:p-normandie	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Normandie	Landung der Westalliierten 1944	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-nuernberg	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Nürnberg	Prozess gegen die Hauptkriegsverbrecher	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-ludwigsburg	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Ludwigsburg	Zentrale Stelle zur Aufklärung von NS-Verbrechen	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-05:p-yad-vashem	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Yad Vashem	Gedenkstätte in Jerusalem	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-schindler	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Oskar Schindler	Unternehmer, der jüdische Beschäftigte rettete	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-wallenberg	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Raoul Wallenberg	Schwedischer Diplomat, der in Budapest Juden rettete	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-05:p-bauer	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Fritz Bauer	Staatsanwalt, der den Auschwitz-Prozess vorantrieb	fach::geschichte klasse::9 niveau::m niveau::e
-bub:geschichte:kl9-05:p-brandt	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Willy Brandt	Kniefall in Warschau 1970	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
-bub:geschichte:kl9-05:p-weizsaecker	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Richard von Weizsäcker	Rede zum 8. Mai im Jahr 1985	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-05:p-hitler-stalin	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Hitler-Stalin-Pakt	Geheime Aufteilung Osteuropas	fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-stalingrad	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Stalingrad	Niederlage der 6. Armee	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-pearl-harbor	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Pearl Harbor	Japans Angriff auf die US-Flotte	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-warschau	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Warschauer Ghetto	Jüdischer Aufstand 1943	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-vichy	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Vichy	Sitz der französischen Regierung ab 1940	fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-normandie	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Normandie	Landung der Westalliierten 1944	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-nuernberg	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Nürnberg	Prozess gegen die Hauptkriegsverbrecher	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-ludwigsburg	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Ludwigsburg	Zentrale Stelle zur Aufklärung von NS-Verbrechen	fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-yad-vashem	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Yad Vashem	Gedenkstätte in Jerusalem	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-schindler	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Oskar Schindler	Unternehmer, der jüdische Beschäftigte rettete	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-wallenberg	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Raoul Wallenberg	Schwedischer Diplomat, der in Budapest Juden rettete	fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-bauer	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Fritz Bauer	Staatsanwalt, der den Auschwitz-Prozess vorantrieb	fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-brandt	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Willy Brandt	Kniefall in Warschau 1970	fach::geschichte klasse::9 niveau::g niveau::m niveau::e spielform::ruhig
+bub:geschichte:kl9-05:p-weizsaecker	Brett & Blatt::Geschichte::Zweiter Weltkrieg und Shoah	Richard von Weizsäcker	Rede zum 8. Mai im Jahr 1985	fach::geschichte klasse::9 niveau::m niveau::e spielform::ruhig
