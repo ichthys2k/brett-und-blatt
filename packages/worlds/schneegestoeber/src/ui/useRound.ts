@@ -3,8 +3,10 @@ import { MeshHostTransport, type WorldRoomBridge } from '@brett-und-blatt/welt3d
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 import { DEFAULT_SETUP, FRAME_HZ, LOCAL_ID, NET_SLOTS, RoundHost, acceptWire, packView, unpackView, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire } from '../net';
+import { mapById } from '../karten';
 import * as T from '../tuning';
 import type { SquadView } from '../view';
+import { loadMap, mapReady } from './laden';
 
 /*
  * Verbindung der Runde: nur die Raumleitung rechnet (`RoundHost`), die übrigen schicken Eingaben und bekommen die Sicht
@@ -44,6 +46,8 @@ export interface Round {
   online: boolean;
   isHost: boolean;
   ready: boolean;
+  /** Höhen der gewählten Karte: noch unterwegs, da oder nicht ladbar. */
+  mapState: 'loading' | 'ready' | 'failed';
   peers: number;
   hostRef: RefObject<RoundHost | null>;
   setSetup: (s: RoundSetup) => void;
@@ -77,6 +81,22 @@ export function useRound(input: RoundInput): Round {
   const lobbyRef = useRef(lobby);
   const [isHost, setIsHost] = useState(!online);
   const [ready, setReady] = useState(!online);
+  const map = mapById(lobby.setup.map)!;
+  const [failed, setFailed] = useState<string | null>(null);
+  const [, setLoaded] = useState(0);
+  const mapState = mapReady(map) ? 'ready' : failed === map.id ? 'failed' : 'loading';
+  // Jedes Gerät lädt die Höhen selbst; im Netz geht nur die Kennung der Karte.
+  useEffect(() => {
+    let live = true;
+    setFailed(null);
+    loadMap(map).then(
+      () => live && setLoaded((n) => n + 1),
+      () => live && setFailed(map.id),
+    );
+    return () => {
+      live = false;
+    };
+  }, [map]);
   const [peers, setPeers] = useState(0);
   const hostRef = useRef<RoundHost | null>(null);
   const leads = useRef(!online);
@@ -143,7 +163,9 @@ export function useRound(input: RoundInput): Round {
         } else if (ev.t === 'frame') {
           if (transport.isHost || ev.round !== lobbyRef.current.round || ev.n <= lastSeen.current) return;
           lastSeen.current = ev.n;
-          const frame = unpackView(ev.f);
+          const seen = mapById(lobbyRef.current.setup.map)!;
+          if (!mapReady(seen)) return;
+          const frame = unpackView(ev.f, seen);
           if (frame) onFrameRef.current(frame.view, frame.me, ev.round);
         } else if (ev.t === 'sync' && !transport.isHost) {
           // Erst ein vollständiger Stand ersetzt den letzten; halbe Stände bleiben in `partial`.
@@ -307,6 +329,7 @@ export function useRound(input: RoundInput): Round {
   const start = useCallback(() => {
     if (!leads.current) return;
     const cur = lobbyRef.current;
+    if (!mapReady(mapById(cur.setup.map)!)) return;
     const seed = newSeed();
     const next: LobbyState = { ...cur, phase: 'run', round: cur.round + 1, seed };
     hostRef.current = RoundHost.create(next.setup, next.roster, seed);
@@ -323,5 +346,5 @@ export function useRound(input: RoundInput): Round {
     paused.current = on;
   }, []);
 
-  return useMemo(() => ({ lobby, me, online, isHost, ready, peers, hostRef, setSetup, start, toLobby, setPaused }), [lobby, me, online, isHost, ready, peers, setSetup, start, toLobby, setPaused]);
+  return useMemo(() => ({ lobby, me, online, isHost, ready, mapState, peers, hostRef, setSetup, start, toLobby, setPaused }), [lobby, me, online, isHost, ready, mapState, peers, setSetup, start, toLobby, setPaused]);
 }

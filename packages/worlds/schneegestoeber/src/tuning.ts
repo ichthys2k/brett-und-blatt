@@ -21,7 +21,46 @@ export const GLIDE_SPEED = 25;
 export const GLIDE_MIN_SECONDS = 3;
 export const GLIDE_HEIGHT = 80;
 
+/** Startet der Gleitflug höher als `GLIDE_HEIGHT` über dem Boden, wächst die Gleitweite je Meter um so viel, höchstens auf das `GLIDE_GAIN_MAX`-fache. */
+export const GLIDE_GAIN = 1;
+export const GLIDE_GAIN_MAX = 1.6;
+
+/* ---- Gelände ---- */
+/** Echte Höhen werden auf diesen Anteil gestaucht: Täler bleiben erkennbar, Aufstiege dauern nicht zu lang. */
+export const HEIGHT_SCALE = 0.6;
+/** Größte begehbare Steigung (Höhe je Meter Weg, nach der Stauchung; 0,9 sind 42°). Steiler geht es nur rutschend abwärts. */
+export const MAX_SLOPE = 0.9;
+export const SLIDE_SPEED = 5;
+/** Halber Abstand (m), über den die Steigung gemessen wird. */
+export const SLOPE_SPAN = 4;
+/** Bergauf: Tempo geteilt durch `1 + UPHILL * s + UPHILL_STEEP * s²`, bergab bis `DOWNHILL_MAX`-fach. Das Quadrat macht Steigen lohnend: Steil geradeaus ist langsamer als der Weg. */
+export const UPHILL = 1.6;
+export const UPHILL_STEEP = 6;
+export const DOWNHILL_MAX = 1.15;
+/** Auf Wegen (halbe Breite `PATH_HALF`) läuft man schneller. */
+export const PATH_FACTOR = 1.25;
+export const PATH_HALF = 4;
+
+/* ---- Gleitschirm: Absprung von einer Kante ---- */
+/** Kante heißt: `GLIDER_EDGE` Meter voraus liegt der Boden mindestens `GLIDER_DROP` Meter tiefer. */
+export const GLIDER_EDGE = 20;
+export const GLIDER_DROP = 7;
+export const GLIDER_LIFT = 4;
+export const GLIDER_RANGE = 300;
+/** Meter nach vorn je Meter Höhe. */
+export const GLIDER_RATIO = 4;
+export const GLIDER_SPEED = 14;
+export const GLIDER_COOLDOWN = 25;
+
+/* ---- Ausschnitt ---- */
+/** Auf großen Karten spielt eine Runde bis zu dieser Platzzahl in einem Quadrat von `SECTION_SIZE` Metern. */
+export const SECTION_SLOTS = 16;
+export const SECTION_SIZE = 2000;
+export const SECTION_PLACES = 4;
+
 /* ---- Sturm ---- */
+/** Faktor auf Warte- und Zuziehzeiten nach Kantenlänge: bis 1 km, bis 2 km, größer. */
+export const stormTimeFactor = (size: number): number => (size <= 1000 ? 1 : size <= 2000 ? 1.15 : 1.3);
 export interface StormStep {
   wait: number;
   shrink: number;

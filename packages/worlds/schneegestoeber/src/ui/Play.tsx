@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { HUD_ACTIONS, SNOW_HUD } from '../hud';
 import { ITEMS, RARITY_NAMES } from '../items';
+import type { MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import * as T from '../tuning';
 import { PHRASES, type Figure } from '../types';
@@ -26,6 +27,7 @@ const STATE_TEXT: Record<Figure['state'], string> = { ship: 'an Bord', gliding: 
 const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 export interface PlayProps {
+  map: MapSpec;
   store: ClientStore;
   controller: Controller;
   shell: RefObject<HTMLDivElement | null>;
@@ -146,7 +148,7 @@ export function Play(p: PlayProps) {
   return (
     <>
       <div className="sng-stage" ref={stage} data-sng-stage="">
-        <Scene store={store} controller={controller} roster={p.roster} seed={p.seed} own={p.figure} version={store.version} />
+        <Scene map={p.map} store={store} controller={controller} roster={p.roster} seed={p.seed} own={p.figure} version={store.version} />
       </div>
       {touch && (
         <WorldTouchControls
@@ -192,7 +194,7 @@ export function Play(p: PlayProps) {
           feed: <EventFeed lines={lines} />,
           minimap: (
             <button type="button" className="sng-minimap bub-game-button" aria-label="Karte öffnen" onClick={() => setMapOpen(true)}>
-              <MapCanvas store={store} controller={controller} size={200} label="Karte der Insel" />
+              <MapCanvas map={p.map} store={store} controller={controller} size={200} label="Karte der Umgebung" />
             </button>
           ),
           hotbar: <Hotbar slots={bar} selected={selected} onSelect={slot} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
@@ -213,6 +215,7 @@ export function Play(p: PlayProps) {
           </>}>
             <div className="sng-bigmap">
               <MapCanvas
+                map={p.map}
                 store={store}
                 controller={controller}
                 size={640}

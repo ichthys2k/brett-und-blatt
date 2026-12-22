@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
-import { GRAUKARTE_1KM, blockedAt, heightAt, insideBox, type Box, type MapSpec } from './map';
+import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, clampTo, climbable, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, pathFactor, slopeAt, slopeFactor, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
 
@@ -34,7 +34,13 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const dist2 = (a: Vec2, b: Vec2): number => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 
-export const glideRange = (map: MapSpec): number => Math.min(T.GLIDE_RANGE, map.size * T.GLIDE_RANGE_SHARE);
+/** Gleitweite; startet der Flug höher als üblich über dem Boden, reicht er weiter. */
+export function glideRange(map: MapSpec, area: Area = areaOf(map), height = T.GLIDE_HEIGHT): number {
+  const base = Math.min(T.GLIDE_RANGE, areaSize(area) * T.GLIDE_RANGE_SHARE);
+  return Math.min(base * T.GLIDE_GAIN_MAX, base + Math.max(0, height - T.GLIDE_HEIGHT) * T.GLIDE_GAIN);
+}
+/** Kann hier jemand stehen (frei und nicht zu steil)? */
+const standable = (s: RoundState, x: number, z: number): boolean => !blockedAt(s.map, s.walls, x, z) && slopeAt(s.map, x, z).steep <= T.MAX_SLOPE;
 export const isWarm = (f: Figure): boolean => f.state === 'ship' || f.state === 'gliding' || f.state === 'up';
 export const squadAlive = (s: RoundState, squad: number): boolean => s.squads[squad]!.place === 0;
 
@@ -44,7 +50,7 @@ function newFigure(id: number, by: string, squad: number): Figure {
   return {
     id, by, squad, state: 'ship', x: 0, y: T.GLIDE_HEIGHT, z: 0, yaw: 0, warmth: T.MAX_WARMTH, clothing: 0, balls: T.START_BALLS,
     bar: Array.from({ length: T.BAR_SLOTS }, () => null), gear: -1, ammo: -1, shield: -1, cooldown: 0, packT: 0, catchT: 0, catchCooldown: 0,
-    using: null, slowT: 0, springT: 0, snowT: 0, thaw: null, redeemT: 0, caps: [], coldT: 0, glide: null, pingT: 0, hits: 0, thawed: 0,
+    using: null, slowT: 0, springT: 0, snowT: 0, thaw: null, redeemT: 0, caps: [], coldT: 0, glide: null, gliderT: 0, pingT: 0, hits: 0, thawed: 0,
   };
 }
 
@@ -62,14 +68,16 @@ function randomItem(rng: Rng, rarity: Rarity, id: number, x: number, z: number):
   return { id, type, rarity, count: foundCount(type, rarity), x, z };
 }
 
-/** Freier Punkt in einer Kreisfläche (nicht in einem Kasten). */
-function freePoint(rng: Rng, map: MapSpec, x: number, z: number, r: number): Vec2 {
-  const half = map.size / 2 - 1;
+/** Steiler legt der Zufall nichts ab (Funde, Abwürfe). */
+const LOOT_SLOPE = 0.55;
+
+/** Freier Punkt in einer Kreisfläche (nicht in einem Kasten, nicht am Steilhang). */
+function freePoint(rng: Rng, map: MapSpec, area: Area, x: number, z: number, r: number): Vec2 {
   for (let i = 0; i < 40; i += 1) {
     const a = rng.next() * Math.PI * 2;
     const d = Math.sqrt(rng.next()) * r;
-    const p = { x: clamp(x + Math.cos(a) * d, -half, half), z: clamp(z + Math.sin(a) * d, -half, half) };
-    if (!blockedAt(map, [], p.x, p.z)) return p;
+    const p = clampTo(area, { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d });
+    if (!blockedAt(map, [], p.x, p.z) && slopeAt(map, p.x, p.z).steep <= LOOT_SLOPE) return p;
   }
   return { x, z };
 }
@@ -80,30 +88,58 @@ function placeLoot(s: RoundState): void {
   const add = (p: Vec2, weights: readonly number[]): void => {
     s.items.push(randomItem(rng, (weighted(rng, weights) + 1) as Rarity, s.nextId++, p.x, p.z));
   };
+  const area = s.area;
   for (const place of s.map.places) {
-    for (let i = 0; i < T.LOOT_PER_PLACE[place.class]; i += 1) add(freePoint(rng, s.map, place.x, place.z, place.r), T.RARITY_WEIGHTS[place.class]);
+    if (!inArea(area, place)) continue;
+    for (let i = 0; i < T.LOOT_PER_PLACE[place.class]; i += 1) add(freePoint(rng, s.map, area, place.x, place.z, place.r), T.RARITY_WEIGHTS[place.class]);
   }
-  const wild = Math.round(T.LOOT_WILD_PER_KM2 * (s.map.size / 1000) ** 2);
-  const span = s.map.size - 4;
+  const wild = Math.round((T.LOOT_WILD_PER_KM2 * area.w * area.d) / 1e6);
   for (let i = 0; i < wild; i += 1) {
-    const p = { x: rng.next() * span - span / 2, z: rng.next() * span - span / 2 };
-    if (!blockedAt(s.map, [], p.x, p.z)) add(p, T.RARITY_WEIGHTS.wild);
+    const p = { x: area.x + (rng.next() - 0.5) * (area.w - 4), z: area.z + (rng.next() - 0.5) * (area.d - 4) };
+    if (!blockedAt(s.map, [], p.x, p.z) && slopeAt(s.map, p.x, p.z).steep <= LOOT_SLOPE) add(p, T.RARITY_WEIGHTS.wild);
   }
 }
 
-/** Neuer Kreis zufällig innerhalb des alten (und möglichst auf der Karte). */
-function nextCircle(rng: Rng, map: MapSpec, old: { x: number; z: number; r: number }, step: number): { x: number; z: number; r: number } {
-  const r = (T.STORM_STEPS[step]!.diameter * map.size) / 2;
+/** Neuer Kreis zufällig innerhalb des alten, möglichst im Ausschnitt und mit begehbarer Mitte. */
+function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: number; r: number }, step: number): { x: number; z: number; r: number } {
+  const r = (T.STORM_STEPS[step]!.diameter * areaSize(area)) / 2;
   const room = Math.max(0, old.r - r);
-  const limit = Math.max(0, map.size / 2 - r);
+  const limitX = Math.max(0, area.w / 2 - r);
+  const limitZ = Math.max(0, area.d / 2 - r);
   for (let i = 0; i < 40; i += 1) {
     const a = rng.next() * Math.PI * 2;
     const d = Math.sqrt(rng.next()) * room;
     const x = old.x + Math.cos(a) * d;
     const z = old.z + Math.sin(a) * d;
-    if (Math.abs(x) <= limit && Math.abs(z) <= limit) return { x, z, r };
+    if (Math.abs(x - area.x) <= limitX && Math.abs(z - area.z) <= limitZ && slopeAt(map, x, z).steep <= LOOT_SLOPE) return { x, z, r };
   }
   return { x: old.x, z: old.z, r };
+}
+
+/** Teil der Karte für diese Runde: auf großen Karten bei wenigen Plätzen ein zufälliges Quadrat mit genug Orten, sonst alles. */
+export function chooseArea(seed: string, map: MapSpec, slots: number): Area {
+  const whole = areaOf(map);
+  if (slots > T.SECTION_SLOTS || (whole.w <= T.SECTION_SIZE && whole.d <= T.SECTION_SIZE)) return whole;
+  const rng = Rng.fromSeed(seed, 'ausschnitt');
+  const grid = 50;
+  const pick = (span: number): number => Math.round(((rng.next() - 0.5) * (span - T.SECTION_SIZE)) / grid) * grid;
+  let best = whole;
+  let most = -1;
+  for (let i = 0; i < 300; i += 1) {
+    const a = { x: pick(whole.w), z: pick(whole.d), w: T.SECTION_SIZE, d: T.SECTION_SIZE };
+    const n = map.places.filter((p) => inArea(a, p, p.r)).length;
+    if (n >= T.SECTION_PLACES) return a;
+    if (n > most) [best, most] = [a, n];
+  }
+  return best;
+}
+
+/** Flughöhe des Luftschiffs: über dem höchsten Punkt des Ausschnitts, auf flachen Karten `GLIDE_HEIGHT`. */
+function shipHeight(map: MapSpec, area: Area): number {
+  if (isFlat(map)) return T.GLIDE_HEIGHT;
+  let top = 0;
+  for (let x = -area.w / 2; x <= area.w / 2; x += 40) for (let z = -area.d / 2; z <= area.d / 2; z += 40) top = Math.max(top, heightAt(map, area.x + x, area.z + z));
+  return Math.round(top + T.GLIDE_HEIGHT / 2);
 }
 
 export function createRound(options: RoundOptions): RoundState {
@@ -112,22 +148,25 @@ export function createRound(options: RoundOptions): RoundState {
   const slots = clamp(Math.floor(options.slots ?? T.MAX_SLOTS), 1, T.MAX_SLOTS);
   const count = options.fillWithBots === false ? Math.min(players.length, slots) : slots;
   const squadSize = options.squadSize;
+  const area = chooseArea(options.seed, map, slots);
+  const size = areaSize(area);
+  const k = T.stormTimeFactor(size);
   const s: RoundState = {
-    seed: options.seed, rng: Rng.fromSeed(options.seed, 'runde').state, map, squadSize, botLevel: options.botLevel ?? 'mittel',
-    tick: 0, phase: 'lobby', phaseT: 0, ship: { fx: 0, fz: 0, tx: 0, tz: 0, x: 0, z: 0 },
-    storm: { step: 0, stage: 'wait', t: T.STORM_STEPS[0]!.wait, x: 0, z: 0, r: map.size * T.STORM_START_SHARE, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
+    seed: options.seed, rng: Rng.fromSeed(options.seed, 'runde').state, map, area, squadSize, botLevel: options.botLevel ?? 'mittel',
+    tick: 0, phase: 'lobby', phaseT: 0, ship: { fx: 0, fz: 0, tx: 0, tz: 0, x: 0, y: shipHeight(map, area), z: 0 },
+    storm: { step: 0, stage: 'wait', t: T.STORM_STEPS[0]!.wait * k, x: area.x, z: area.z, r: size * T.STORM_START_SHARE, k, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
     figures: Array.from({ length: count }, (_, i) => newFigure(i, players[i] ?? '', Math.floor(i / squadSize))),
     squads: Array.from({ length: Math.ceil(count / squadSize) }, (_, i) => ({ id: i, place: 0 })),
     items: [], balls: [], walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
   };
   withRng(s, (rng) => {
     const angle = rng.next() * Math.PI * 2;
-    const off = (rng.next() * 2 - 1) * T.FLIGHT_OFFSET_SHARE * map.size;
+    const off = (rng.next() * 2 - 1) * T.FLIGHT_OFFSET_SHARE * size;
     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
-    const len = T.FLIGHT_HALF_SHARE * map.size;
-    const [cx, cz] = [-dz * off, dx * off];
-    s.ship = { fx: cx - dx * len, fz: cz - dz * len, tx: cx + dx * len, tz: cz + dz * len, x: cx - dx * len, z: cz - dz * len };
-    s.storm.next = nextCircle(rng, map, s.storm, 0);
+    const len = T.FLIGHT_HALF_SHARE * size;
+    const [cx, cz] = [area.x - dz * off, area.z + dx * off];
+    s.ship = { ...s.ship, fx: cx - dx * len, fz: cz - dz * len, tx: cx + dx * len, tz: cz + dz * len, x: cx - dx * len, z: cz - dz * len };
+    s.storm.next = nextCircle(rng, map, area, s.storm, 0);
     s.storm.from = { x: s.storm.x, z: s.storm.z, r: s.storm.r };
     const drops = 1 + rng.int(T.DROP_MAX);
     for (let i = 0; i < drops; i += 1) {
@@ -136,54 +175,43 @@ export function createRound(options: RoundOptions): RoundState {
     }
   });
   placeLoot(s);
-  for (const f of s.figures) [f.x, f.z] = [s.ship.x, s.ship.z];
+  for (const f of s.figures) [f.x, f.y, f.z] = [s.ship.x, s.ship.y, s.ship.z];
   return s;
 }
 
 /* ---------- Gleitflug ---------- */
 
-function startGlide(s: RoundState, f: Figure, from: Vec2, target: Vec2, height: number): void {
-  const range = glideRange(s.map);
-  const half = s.map.size / 2 - 1;
-  let tx = finite(target.x) ? target.x : from.x;
-  let tz = finite(target.z) ? target.z : from.z;
-  const d = Math.hypot(tx - from.x, tz - from.z);
-  if (d > range) {
-    tx = from.x + ((tx - from.x) / d) * range;
-    tz = from.z + ((tz - from.z) / d) * range;
-  }
-  tx = clamp(tx, -half, half);
-  tz = clamp(tz, -half, half);
-  // Landet nie in einem Kasten: in kleinen Ringen den nächsten freien Punkt suchen.
-  for (let ring = 1; blockedAt(s.map, s.walls, tx, tz) && ring <= 40; ring += 1) {
+/** Zielpunkt des Gleitflugs: höchstens `range` weit, im Ausschnitt, nie in einem Kasten oder an einem Steilhang. */
+function landing(s: RoundState, from: Vec2, target: Vec2, range: number): Vec2 {
+  const want = { x: finite(target.x) ? target.x : from.x, z: finite(target.z) ? target.z : from.z };
+  const d = Math.hypot(want.x - from.x, want.z - from.z);
+  const k = d > range ? range / d : 1;
+  let p = clampTo(s.area, { x: from.x + (want.x - from.x) * k, z: from.z + (want.z - from.z) * k });
+  // In kleinen Ringen den nächsten freien Punkt suchen.
+  for (let ring = 1; !standable(s, p.x, p.z) && ring <= 40; ring += 1) {
     const a = ring * 2.4;
-    tx = clamp(tx + Math.cos(a) * ring * 0.5, -half, half);
-    tz = clamp(tz + Math.sin(a) * ring * 0.5, -half, half);
+    p = clampTo(s.area, { x: p.x + Math.cos(a) * ring * 0.5, z: p.z + Math.sin(a) * ring * 0.5 });
   }
+  return p;
+}
+
+function startGlide(s: RoundState, f: Figure, from: Vec2, target: Vec2, height: number, range = glideRange(s.map, s.area, height), v = T.GLIDE_SPEED): void {
+  const to = landing(s, from, target, range);
+  const fy = heightAt(s.map, from.x, from.z) + height;
+  const ty = heightAt(s.map, to.x, to.z);
   f.state = 'gliding';
-  f.glide = { fx: from.x, fz: from.z, tx, tz, t: 0, d: Math.max(T.GLIDE_MIN_SECONDS, Math.hypot(tx - from.x, tz - from.z) / T.GLIDE_SPEED), height, left: range };
-  f.x = from.x;
-  f.z = from.z;
-  f.y = heightAt(s.map, from.x, from.z) + height;
+  f.glide = { fx: from.x, fy, fz: from.z, tx: to.x, ty, tz: to.z, t: 0, d: Math.max(T.GLIDE_MIN_SECONDS, Math.hypot(to.x - from.x, to.z - from.z) / v), v, left: range };
+  [f.x, f.y, f.z] = [from.x, fy, from.z];
 }
 
 /** Lenken im Gleitflug: neues Ziel, höchstens so weit, wie von der Gleitweite übrig ist. */
 function steer(s: RoundState, f: Figure, target: Vec2): void {
   const g = f.glide;
   if (!g || !finite(target.x) || !finite(target.z) || (target.x - g.tx) ** 2 + (target.z - g.tz) ** 2 < 9) return;
-  const half = s.map.size / 2 - 1;
-  const d = Math.hypot(target.x - f.x, target.z - f.z);
-  const k = d > g.left ? g.left / d : 1;
-  let tx = clamp(f.x + (target.x - f.x) * k, -half, half);
-  let tz = clamp(f.z + (target.z - f.z) * k, -half, half);
-  for (let ring = 1; blockedAt(s.map, s.walls, tx, tz) && ring <= 40; ring += 1) {
-    const a = ring * 2.4;
-    tx = clamp(tx + Math.cos(a) * ring * 0.5, -half, half);
-    tz = clamp(tz + Math.sin(a) * ring * 0.5, -half, half);
-  }
-  const height = Math.max(0, f.y - heightAt(s.map, f.x, f.z));
-  const least = (T.GLIDE_MIN_SECONDS * height) / T.GLIDE_HEIGHT;
-  Object.assign(g, { fx: f.x, fz: f.z, tx, tz, t: 0, height, d: Math.max(0.3, least, Math.hypot(tx - f.x, tz - f.z) / T.GLIDE_SPEED) });
+  const to = landing(s, f, target, g.left);
+  const ty = heightAt(s.map, to.x, to.z);
+  const least = Math.min(T.GLIDE_MIN_SECONDS, (T.GLIDE_MIN_SECONDS * Math.max(0, f.y - ty)) / T.GLIDE_HEIGHT);
+  Object.assign(g, { fx: f.x, fy: f.y, fz: f.z, tx: to.x, ty, tz: to.z, t: 0, d: Math.max(0.3, least, Math.hypot(to.x - f.x, to.z - f.z) / g.v) });
 }
 
 function glide(s: RoundState, f: Figure): void {
@@ -193,13 +221,27 @@ function glide(s: RoundState, f: Figure): void {
   const k = Math.min(1, g.t / g.d);
   f.x = g.fx + (g.tx - g.fx) * k;
   f.z = g.fz + (g.tz - g.fz) * k;
-  f.y = heightAt(s.map, f.x, f.z) + g.height * (1 - k);
+  const ground = heightAt(s.map, f.x, f.z);
+  const line = g.fy + (g.ty - g.fy) * k;
   g.left = Math.max(0, g.left - Math.hypot(f.x - ox, f.z - oz));
   f.yaw = Math.atan2(g.tx - g.fx, -(g.tz - g.fz));
-  if (k >= 1) {
+  // Ein Hang im Weg beendet den Flug dort, wo man stehen kann; über Dächer und Felsen geht es knapp hinweg.
+  if (k >= 1 || (line <= ground && standable(s, f.x, f.z))) {
     f.state = 'up';
     f.glide = null;
-  }
+    f.y = ground;
+  } else f.y = Math.max(line, ground + 1);
+}
+
+/** Landepunkt beim Absprung mit dem Gleitschirm in Blickrichtung; `null`, wenn dort keine Kante ist. */
+export function gliderLanding(map: MapSpec, x: number, z: number, yaw: number): Vec2 | null {
+  const [dx, dz] = [Math.sin(yaw), -Math.cos(yaw)];
+  const y0 = heightAt(map, x, z);
+  const at = (d: number): number => heightAt(map, x + dx * d, z + dz * d);
+  if (at(T.GLIDER_EDGE) > y0 - T.GLIDER_DROP) return null;
+  let d = T.GLIDER_EDGE;
+  while (d < T.GLIDER_RANGE && !offMap(map, x + dx * (d + 5), z + dz * (d + 5)) && at(d + 5) < y0 + T.GLIDER_LIFT - (d + 5) / T.GLIDER_RATIO) d += 5;
+  return { x: x + dx * d, z: z + dz * d };
 }
 
 /* ---------- Ausscheiden ---------- */
@@ -289,7 +331,7 @@ function settleSquads(s: RoundState, stormCause: boolean): void {
   }
 }
 
-export const outsideZone = (s: RoundState, p: Vec2): boolean => dist2(p, s.storm) > s.storm.r * s.storm.r || s.storm.r <= 0;
+export const outsideZone = (s: RoundState, p: Vec2): boolean => !inArea(s.area, p) || dist2(p, s.storm) > s.storm.r * s.storm.r || s.storm.r <= 0;
 
 /* ---------- Handlungen ---------- */
 
@@ -380,7 +422,7 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   const near = speed * T.DT + 2;
   const figures = s.figures.filter((f) => targetable(f, ball) && Math.abs(f.x - ball.x) < near && Math.abs(f.z - ball.z) < near);
   const boxes: Box[] = [];
-  for (const list of [s.map.obstacles, s.walls]) for (const b of list) if (insideBox(b, ball.x, ball.z, near)) boxes.push(b);
+  for (const list of [obstaclesNear(s.map, ball.x, ball.z, near), s.walls]) for (const b of list) if (insideBox(b, ball.x, ball.z, near)) boxes.push(b);
   const flight = { ...ball, y: ball.y + LIFT, phase: 'flying' as 'flying' | 'hit' | 'landed', hitId: null };
   let done = false;
   let direct: Figure | null = null;
@@ -420,7 +462,7 @@ function take(s: RoundState, f: Figure, item: GroundItem): boolean {
   const same = f.bar.findIndex((b) => b?.type === item.type);
   if (same >= 0) {
     const have = f.bar[same]!;
-    if (category === 'launcher' || item.type === 'umbrella' || item.type === 'snowshoes') {
+    if (category === 'launcher' || item.type === 'umbrella' || item.type === 'snowshoes' || item.type === 'glider') {
       // Nur eine bessere Ausführung tauscht die alte aus; die alte bleibt liegen.
       const better = item.type === 'umbrella' ? item.count > have.count : item.rarity > have.rarity;
       if (!better) return false;
@@ -472,10 +514,17 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
     f.springT = T.SPRING_SECONDS;
     f.using = null;
     spend();
+  } else if (slot.type === 'glider') {
+    const to = f.gliderT <= 1e-9 && f.springT <= 1e-9 ? gliderLanding(s.map, f.x, f.z, f.yaw) : null;
+    if (!to) return;
+    f.gliderT = T.GLIDER_COOLDOWN;
+    f.using = null;
+    f.packT = 0;
+    f.shield = -1;
+    startGlide(s, f, { x: f.x, z: f.z }, to, T.GLIDER_LIFT, T.GLIDER_RANGE, T.GLIDER_SPEED);
   } else if (slot.type === 'bell') {
-    const half = s.map.size / 2 - 1;
     s.bells = s.bells.filter((b) => b.squad !== f.squad);
-    s.bells.push({ squad: f.squad, x: clamp(f.x + Math.sin(f.yaw) * T.BELL_DISTANCE, -half, half), z: clamp(f.z - Math.cos(f.yaw) * T.BELL_DISTANCE, -half, half), t: T.BELL_SECONDS });
+    s.bells.push({ squad: f.squad, ...clampTo(areaOf(s.map), { x: f.x + Math.sin(f.yaw) * T.BELL_DISTANCE, z: f.z - Math.cos(f.yaw) * T.BELL_DISTANCE }), t: T.BELL_SECONDS });
     spend();
   } else if (slot.type === 'wallkit') {
     const [dx, dz] = [Math.sin(f.yaw), -Math.cos(f.yaw)];
@@ -494,8 +543,7 @@ export const hopHeight = (springT: number): number => (springT > 1e-9 ? T.SPRING
 function solidFor(s: RoundState, f: Figure, x: number, z: number): boolean {
   const hop = hopHeight(f.springT);
   if (hop <= 0) return blockedAt(s.map, s.walls, x, z);
-  const half = s.map.size / 2;
-  if (Math.abs(x) > half || Math.abs(z) > half) return true;
+  if (offMap(s.map, x, z)) return true;
   return [s.map.obstacles, s.walls].some((list) => list.some((b) => b.h > hop && insideBox(b, x, z, T.FIGURE_RADIUS)));
 }
 
@@ -521,13 +569,29 @@ function move(s: RoundState, f: Figure, input: FigureInput): boolean {
     if (f.springT > 0) speed *= T.SPRING_FACTOR;
     if (f.bar.some((b) => b?.type === 'snowshoes')) speed *= T.SNOWSHOE_FACTOR;
   }
+  if (!isFlat(s.map) && f.springT <= 0) {
+    const g = slopeAt(s.map, f.x, f.z);
+    speed *= slopeFactor((g.gx * v.x + g.gz * v.z) / len) * pathFactor(s.map, f.x, f.z);
+  }
   const step = (speed * T.DT * Math.min(1, len)) / len;
   const nx = f.x + v.x * step;
   const nz = f.z + v.z * step;
-  if (!solidFor(s, f, nx, nz)) [f.x, f.z] = [nx, nz];
-  else if (!solidFor(s, f, nx, f.z)) f.x = nx;
-  else if (!solidFor(s, f, f.x, nz)) f.z = nz;
+  const free = (x: number, z: number): boolean => !solidFor(s, f, x, z) && climbable(s.map, f.x, f.z, x, z);
+  if (free(nx, nz)) [f.x, f.z] = [nx, nz];
+  else if (free(nx, f.z)) f.x = nx;
+  else if (free(f.x, nz)) f.z = nz;
   return true;
+}
+
+/** Am Steilhang hält sich niemand: Die Figur rutscht hangabwärts, bis es flacher wird. */
+function slide(s: RoundState, f: Figure): void {
+  if (isFlat(s.map) || f.springT > 1e-9) return;
+  const g = slopeAt(s.map, f.x, f.z);
+  if (g.steep <= T.MAX_SLOPE) return;
+  const step = (T.SLIDE_SPEED * T.DT) / g.steep;
+  const nx = f.x - g.gx * step;
+  const nz = f.z - g.gz * step;
+  if (!solidFor(s, f, nx, nz)) [f.x, f.z] = [nx, nz];
 }
 
 function redeem(s: RoundState, f: Figure): void {
@@ -643,7 +707,7 @@ function stormStep(s: RoundState): void {
   if (st.stage === 'done') return;
   st.t -= T.DT;
   if (st.stage === 'shrink') {
-    const k = 1 - Math.max(0, st.t) / T.STORM_STEPS[st.step]!.shrink;
+    const k = 1 - Math.max(0, st.t) / (T.STORM_STEPS[st.step]!.shrink * st.k);
     st.x = st.from.x + (st.next.x - st.from.x) * k;
     st.z = st.from.z + (st.next.z - st.from.z) * k;
     st.r = st.from.r + (st.next.r - st.from.r) * k;
@@ -651,7 +715,7 @@ function stormStep(s: RoundState): void {
   if (st.t > 1e-9) return;
   if (st.stage === 'wait') {
     st.stage = 'shrink';
-    st.t = T.STORM_STEPS[st.step]!.shrink;
+    st.t = T.STORM_STEPS[st.step]!.shrink * st.k;
     st.from = { x: st.x, z: st.z, r: st.r };
     return;
   }
@@ -663,14 +727,14 @@ function stormStep(s: RoundState): void {
     return;
   }
   st.stage = 'wait';
-  st.t = T.STORM_STEPS[st.step]!.wait;
-  st.next = withRng(s, (rng) => nextCircle(rng, s.map, st, st.step));
+  st.t = T.STORM_STEPS[st.step]!.wait * st.k;
+  st.next = withRng(s, (rng) => nextCircle(rng, s.map, s.area, st, st.step));
 }
 
 function dropStep(s: RoundState): void {
   for (const d of s.drops) {
     if (d.state === 'planned' && s.phaseT >= d.at) {
-      const p = withRng(s, (rng) => freePoint(rng, s.map, s.storm.next.x, s.storm.next.z, s.storm.next.r));
+      const p = withRng(s, (rng) => freePoint(rng, s.map, s.area, s.storm.next.x, s.storm.next.z, s.storm.next.r));
       Object.assign(d, { x: p.x, z: p.z, state: 'falling', t: T.DROP_FALL_SECONDS });
     } else if (d.state === 'falling' && (d.t -= T.DT) <= 0) {
       d.state = 'landed';
@@ -695,6 +759,7 @@ function timers(f: Figure): void {
   f.slowT = down(f.slowT);
   f.springT = down(f.springT);
   f.pingT = down(f.pingT);
+  f.gliderT = down(f.gliderT);
 }
 
 export function stepRound(s: RoundState, inputs: Inputs = {}): void {
@@ -714,15 +779,16 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
     s.ship.x = s.ship.fx + (s.ship.tx - s.ship.fx) * k;
     s.ship.z = s.ship.fz + (s.ship.tz - s.ship.fz) * k;
     const end = k >= 1;
-    const half = s.map.size / 2;
-    const over = Math.abs(s.ship.x) <= half && Math.abs(s.ship.z) <= half;
+    const over = inArea(s.area, s.ship);
+    const above = s.ship.y - heightAt(s.map, s.ship.x, s.ship.z);
     for (const f of s.figures) {
       if (f.state !== 'ship') continue;
       f.x = s.ship.x;
       f.z = s.ship.z;
+      f.y = s.ship.y;
       const jump = inputs[f.id]?.jump;
-      if (jump && over) startGlide(s, f, s.ship, jump, T.GLIDE_HEIGHT);
-      else if (end) startGlide(s, f, s.ship, s.ship, T.GLIDE_HEIGHT);
+      if (jump && over) startGlide(s, f, s.ship, jump, above);
+      else if (end) startGlide(s, f, s.ship, s.ship, above);
     }
     if (end) {
       s.phase = 'play';
@@ -760,6 +826,9 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
     else {
       const hopping = f.springT > 1e-9;
       act(s, f, inputs[f.id] ?? {});
+      // Der Gleitschirm kann die Figur gerade in die Luft gebracht haben.
+      if (f.glide) continue;
+      slide(s, f);
       f.y = heightAt(s.map, f.x, f.z) + hopHeight(f.springT);
       if (hopping && f.springT <= 1e-9) unstick(s, f);
     }

@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DEFAULT_SETUP, RoundHost } from '../src/net';
 import { ClientStore } from '../src/ui/store';
+import { loadUrach } from './hoehen';
+
+beforeAll(loadUrach);
 
 describe('Schneegestöber: Zwischenspeicher der Oberfläche', () => {
   const roster = [

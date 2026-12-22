@@ -9,7 +9,7 @@ export type ItemType =
   | 'ice' | 'slush' | 'powder'
   | 'cocoa' | 'soup' | 'bottle'
   | 'scarf' | 'beanie' | 'jacket'
-  | 'spring' | 'snowshoes'
+  | 'spring' | 'snowshoes' | 'glider'
   | 'umbrella' | 'wallkit' | 'bell';
 
 export interface ItemDef {
@@ -34,6 +34,7 @@ export const ITEMS: Readonly<Record<ItemType, ItemDef>> = {
   jacket: { name: 'Jacke', category: 'clothing', weight: 6 },
   spring: { name: 'Sprungfeder', category: 'move', weight: 3 },
   snowshoes: { name: 'Schneeschuhe', category: 'move', weight: 3 },
+  glider: { name: 'Gleitschirm', category: 'move', weight: 3 },
   umbrella: { name: 'Regenschirm', category: 'trick', weight: 5 },
   wallkit: { name: 'Schneewall-Bausatz', category: 'trick', weight: 3 },
   bell: { name: 'Glöckchen', category: 'trick', weight: 1 },

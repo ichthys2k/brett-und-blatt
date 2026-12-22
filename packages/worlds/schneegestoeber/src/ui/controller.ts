@@ -1,6 +1,6 @@
 import { WorldInputManager } from '@brett-und-blatt/welt3d';
 
-import { launcherOf } from '../sim';
+import { gliderLanding, launcherOf } from '../sim';
 import type { Held, OneShot } from '../net';
 import * as T from '../tuning';
 import type { Figure, PingKind, Vec2 } from '../types';
@@ -126,7 +126,14 @@ export class Controller {
   }
 
   useSlot(i: number): void {
-    if (i >= 0 && i < T.BAR_SLOTS && this.mine?.bar[i]) this.queue.use = i;
+    const me = this.mine;
+    if (i < 0 || i >= T.BAR_SLOTS || !me?.bar[i]) return;
+    // Der Gleitschirm trägt nur von einer Kante; sonst sagt eine Meldung, woran es liegt.
+    if (me.bar[i]!.type === 'glider' && me.state === 'up') {
+      if (me.gliderT > 0) return this.store.hooks.note({ text: `Der Gleitschirm trägt wieder in ${Math.ceil(me.gliderT)} Sekunden.`, tone: 'info' });
+      if (!gliderLanding(this.store.view!.map, me.x, me.z, this.yaw)) return this.store.hooks.note({ text: 'Gleitschirm: Stell dich an eine Kante und schau ins Tal.', tone: 'info' });
+    }
+    this.queue.use = i;
   }
 
   /** Zeigen: eine fremde Figur oder einen Fund in Blickrichtung, sonst ein Stück voraus. */

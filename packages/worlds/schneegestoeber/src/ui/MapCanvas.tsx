@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 
-import { GRAUKARTE_1KM } from '../map';
+import { reliefPixels } from '../gelaende';
+import { areaOf, areaSize, type Area, type MapSpec } from '../map';
 import type { Vec2 } from '../types';
 import type { Controller } from './controller';
 import type { ClientStore } from './store';
@@ -10,9 +11,33 @@ import type { ClientStore } from './store';
  * gesehene Fremde, Marken, Glöckchen und Absprungziel. Norden ist oben (-z).
  */
 
-export function MapCanvas({ store, controller, size, names = false, onPick, label }: { store: ClientStore; controller: Controller; size: number; names?: boolean; onPick?: (at: Vec2) => void; label: string }) {
+/** Reliefbild des gezeigten Quadrats, einmal aus dem Höhenfeld berechnet. */
+const pictures = new Map<string, HTMLCanvasElement>();
+const PICTURE = 480;
+function picture(map: MapSpec, x: number, z: number, size: number): HTMLCanvasElement {
+  const key = `${map.id}/${x}/${z}/${size}`;
+  let c = pictures.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = c.height = PICTURE;
+    const g = c.getContext('2d');
+    if (g) {
+      const data = g.createImageData(PICTURE, PICTURE);
+      data.data.set(reliefPixels(map, x, z, size, PICTURE));
+      g.putImageData(data, 0, 0);
+    }
+    if (pictures.size > 3) pictures.clear();
+    pictures.set(key, c);
+  }
+  return c;
+}
+
+export function MapCanvas({ map, store, controller, size, names = false, onPick, label }: { map: MapSpec; store: ClientStore; controller: Controller; size: number; names?: boolean; onPick?: (at: Vec2) => void; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const map = GRAUKARTE_1KM;
+  // Gezeigt wird der Ausschnitt der Runde als Quadrat.
+  const area: Area = store.view?.area ?? areaOf(map);
+  const span = areaSize(area);
+  const { x: midX, z: midZ } = area;
   useEffect(() => {
     const draw = () => {
       const canvas = ref.current;
@@ -20,8 +45,8 @@ export function MapCanvas({ store, controller, size, names = false, onPick, labe
       const g = canvas?.getContext('2d');
       if (!canvas || !g || !view) return;
       const px = canvas.width;
-      const k = px / map.size;
-      const at = (x: number, z: number): [number, number] => [(x + map.size / 2) * k, (z + map.size / 2) * k];
+      const k = px / span;
+      const at = (x: number, z: number): [number, number] => [(x - midX + span / 2) * k, (z - midZ + span / 2) * k];
       const unit = px / 200;
       const dot = (x: number, z: number, r: number, fill: string, stroke?: string) => {
         const [cx, cy] = at(x, z);
@@ -35,20 +60,30 @@ export function MapCanvas({ store, controller, size, names = false, onPick, labe
           g.stroke();
         }
       };
-      g.fillStyle = '#e3edf4';
-      g.fillRect(0, 0, px, px);
-      for (const p of map.places) {
-        dot(p.x, p.z, p.r * k, p.class === 'hot' ? '#d9b48a' : p.class === 'town' ? '#a9c9e0' : '#b9d9ae');
-        if (names) {
-          const [cx, cy] = at(p.x, p.z);
-          g.fillStyle = '#1d2c40';
-          g.font = `bold ${Math.round(px / 36)}px sans-serif`;
-          g.textAlign = 'center';
-          g.fillText(p.name, cx, cy + 4);
-        }
+      if (map.relief) g.drawImage(picture(map, midX, midZ, span), 0, 0, px, px);
+      else {
+        g.fillStyle = '#e3edf4';
+        g.fillRect(0, 0, px, px);
       }
+      for (const p of map.places) dot(p.x, p.z, p.r * k, p.class === 'hot' ? '#d9b48a' : p.class === 'town' ? '#a9c9e0' : '#b9d9ae');
       g.fillStyle = '#8a7a68';
       for (const b of map.obstacles) g.fillRect(...at(b.x - b.w / 2, b.z - b.d / 2), Math.max(1, b.w * k), Math.max(1, b.d * k));
+      if (names) {
+        g.font = `bold ${Math.round(px / 40)}px sans-serif`;
+        g.textAlign = 'center';
+        g.lineJoin = 'round';
+        for (const p of map.places) {
+          const [cx, cy] = at(p.x, p.z);
+          if (cx < 0 || cy < 0 || cx > px || cy > px) continue;
+          const half = g.measureText(p.name).width / 2 + 3;
+          const tx = Math.max(half, Math.min(px - half, cx));
+          g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          g.lineWidth = Math.max(2, unit * 1.2);
+          g.strokeText(p.name, tx, cy + 4);
+          g.fillStyle = '#1d2c40';
+          g.fillText(p.name, tx, cy + 4);
+        }
+      }
       const circle = (x: number, z: number, r: number, stroke: string, dash: number[]) => {
         const [cx, cy] = at(x, z);
         g.beginPath();
@@ -68,7 +103,7 @@ export function MapCanvas({ store, controller, size, names = false, onPick, labe
         g.fill('evenodd');
         circle(view.storm.x, view.storm.z, view.storm.r, '#3b4fa0', []);
       }
-      if (view.storm.stage !== 'done') circle(view.storm.next.x, view.storm.next.z, view.storm.next.r, '#ffffff', [unit * 4, unit * 3]);
+      if (view.storm.stage !== 'done') circle(view.storm.next.x, view.storm.next.z, view.storm.next.r, map.relief ? '#1f4fb8' : '#ffffff', [unit * 4, unit * 3]);
       if (view.phase === 'flight') {
         g.beginPath();
         g.moveTo(...at(view.ship.fx, view.ship.fz));
@@ -109,11 +144,11 @@ export function MapCanvas({ store, controller, size, names = false, onPick, labe
     draw();
     const id = window.setInterval(draw, 120);
     return () => window.clearInterval(id);
-  }, [store, controller, map, names, size]);
+  }, [store, controller, map, names, size, midX, midZ, span]);
   const pick = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!onPick) return;
     const r = e.currentTarget.getBoundingClientRect();
-    onPick({ x: ((e.clientX - r.left) / r.width - 0.5) * map.size, z: ((e.clientY - r.top) / r.height - 0.5) * map.size });
+    onPick({ x: midX + ((e.clientX - r.left) / r.width - 0.5) * span, z: midZ + ((e.clientY - r.top) / r.height - 0.5) * span });
   };
   return <canvas ref={ref} className="sng-map-canvas" width={size} height={size} role="img" aria-label={label} onPointerDown={pick} />;
 }

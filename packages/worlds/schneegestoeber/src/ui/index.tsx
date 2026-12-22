@@ -3,11 +3,13 @@ import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import { KnsButton, KnsChoiceRow, KnsPage, KnsSection, type SoundName } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { MAPS, URACHER_KESSEL, URACH_SOURCE, mapById, type MapId } from '../karten';
 import { meta } from '../meta';
 import { SLOT_CHOICES, SQUAD_CHOICES, type RoundSetup } from '../net';
 import type { BotLevelId, SquadSize } from '../types';
 import type { SquadView } from '../view';
 import { Controller } from './controller';
+import { mapReady } from './laden';
 import { Play } from './Play';
 import { ClientStore } from './store';
 import { useRound, type RoundConnection, type RoundRoomInfo } from './useRound';
@@ -61,7 +63,8 @@ export function SnowView(props: SnowViewProps) {
   people.current = props.people;
   // Die Kennung im Leuteband trägt ein Präfix vor der Mitgliedskennung.
   store.hidden = (member) => Boolean(people.current?.people.some((p) => p.hidden && p.id.endsWith(member)));
-  const running = lobby.phase === 'run';
+  const map = mapById(lobby.setup.map)!;
+  const running = lobby.phase === 'run' && mapReady(map);
   const me = lobby.roster.find((r) => r.id === round.me);
 
   // Neue Runde oder zurück in die Aufstellung: Zwischenspeicher und Schalter leeren.
@@ -97,6 +100,8 @@ export function SnowView(props: SnowViewProps) {
       hostRef: round.hostRef,
       store,
       controller,
+      /** Zeichenaufrufe und Dreiecke des letzten Bilds. */
+      leistung: () => (store.render ? { calls: store.render.calls, triangles: store.render.triangles } : null),
       /** Für Vorschaubilder: `seconds` vorspulen, dabei spielen Bots alle Figuren. */
       demo: (seconds: number) => round.hostRef.current?.fastForward(seconds),
     };
@@ -124,6 +129,7 @@ export function SnowView(props: SnowViewProps) {
     <div className="sng-shell" ref={shell} data-world-stage={meta.id} data-phase={lobby.phase}>
       {running ? (
         <Play
+          map={map}
           key={lobby.round}
           store={store}
           controller={controller}
@@ -154,13 +160,15 @@ export function SnowView(props: SnowViewProps) {
           >
             <KnsSection title="Worum geht es?">
               <p className="sng-text">Aus dem Luftschiff abspringen, Ausrüstung suchen und als letztes Squad warm bleiben. Getroffene Figuren werden zu Schneemännern und können aufgetaut werden. Niemand wird verletzt.</p>
-              <p className="sng-hint">Übungsinsel mit Bots. Es wird nichts gespeichert und nirgends festgehalten, wer wen getroffen hat.</p>
+              <p className="sng-hint">Mit Bots, solange Plätze frei sind. Es wird nichts gespeichert und nirgends festgehalten, wer wen getroffen hat.</p>
             </KnsSection>
             <KnsSection title="Runde">
+              <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId })} />
               <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />
               <KnsChoiceRow label="Bots" mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />
               <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} value={String(lobby.setup.slots)} choices={SLOT_CHOICES.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as 8 | 16 })} />
               <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.</p>
+              {map === URACHER_KESSEL && <p className="sng-hint">Echte Landschaft rund um Bad Urach im Winter; jede Runde spielt in einem anderen Ausschnitt von 2 × 2 km. {URACH_SOURCE}.</p>}
             </KnsSection>
             <KnsSection title={round.online ? `Im Raum (${lobby.roster.length})` : 'Allein am Gerät'}>
               <ul className="sng-roster sng-text">
@@ -182,12 +190,13 @@ export function SnowView(props: SnowViewProps) {
             </KnsSection>
             <div className="sng-row">
               {round.isHost ? (
-                <KnsButton variant="primary" data-action="start-round" disabled={!round.ready || (round.online && !me)} onClick={round.start}>
-                  Los geht’s
+                <KnsButton variant="primary" data-action="start-round" disabled={!round.ready || round.mapState !== 'ready' || (round.online && !me)} onClick={round.start}>
+                  {round.mapState === 'loading' ? 'Karte lädt …' : 'Los geht’s'}
                 </KnsButton>
               ) : (
-                <p role="status">{round.ready ? 'Die Raumleitung startet die Runde.' : 'Verbinde …'}</p>
+                <p role="status">{round.mapState === 'loading' ? 'Karte lädt …' : round.ready ? 'Die Raumleitung startet die Runde.' : 'Verbinde …'}</p>
               )}
+              {round.mapState === 'failed' && <p role="alert">Die Karte ließ sich nicht laden. Prüfe die Verbindung und lade die Seite neu, oder wähle die Graukarte.</p>}
             </div>
           </KnsPage>
         </div>

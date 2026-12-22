@@ -1,5 +1,5 @@
 import type { RngState } from '@brett-und-blatt/engine';
-import type { Box, MapSpec } from './map';
+import type { Area, Box, MapSpec } from './map';
 import type { ItemType, Rarity } from './items';
 
 /* Spielstand als reines JSON; `stepRound` ändert ihn an Ort und Stelle. */
@@ -89,7 +89,10 @@ export interface Figure {
   /** Mützen ausgeschiedener Mitglieder (Figuren-Nummern), die diese Figur trägt. */
   caps: number[];
   coldT: number;
-  glide: { fx: number; fz: number; tx: number; tz: number; t: number; d: number; height: number; left: number } | null;
+  /** Gleitflug von `f…` nach `t…` (Höhen absolut), Zeit, Dauer, Tempo und übrige Gleitweite. */
+  glide: { fx: number; fy: number; fz: number; tx: number; ty: number; tz: number; t: number; d: number; v: number; left: number } | null;
+  /** Restzeit, bis der Gleitschirm wieder trägt. */
+  gliderT: number;
   pingT: number;
   /** Eigene Werte; es wird nirgends festgehalten, wer wen getroffen hat. */
   hits: number;
@@ -138,6 +141,8 @@ export interface Storm {
   x: number;
   z: number;
   r: number;
+  /** Faktor auf alle Warte- und Zuziehzeiten (größere Karten: mehr Zeit). */
+  k: number;
   from: { x: number; z: number; r: number };
   next: { x: number; z: number; r: number };
 }
@@ -193,13 +198,15 @@ export interface RoundState {
   seed: string;
   rng: RngState;
   map: MapSpec;
+  /** Teil der Karte, in dem gespielt wird; außerhalb herrscht von Anfang an Sturm. */
+  area: Area;
   squadSize: SquadSize;
   botLevel: BotLevelId;
   tick: number;
   phase: Phase;
   /** Sekunden in der aktuellen Phase. */
   phaseT: number;
-  ship: { fx: number; fz: number; tx: number; tz: number; x: number; z: number };
+  ship: { fx: number; fz: number; tx: number; tz: number; x: number; y: number; z: number };
   storm: Storm;
   figures: Figure[];
   squads: Squad[];

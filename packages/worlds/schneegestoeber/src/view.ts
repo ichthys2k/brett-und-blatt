@@ -1,5 +1,5 @@
 import { isWarm } from './sim';
-import { sightLine, type Box, type MapSpec } from './map';
+import { sightLine, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
 import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Storm, Vec2 } from './types';
 
@@ -25,6 +25,7 @@ export interface SquadView {
   squad: number;
   squadSize: number;
   map: MapSpec;
+  area: Area;
   tick: number;
   phase: Phase;
   phaseT: number;
@@ -49,12 +50,12 @@ export interface SquadView {
   winner: number | null;
 }
 
-/** Sieht eines der Augen den Punkt? Kästen und Pulverwolken versperren die Sicht. */
-function visible(s: RoundState, eyes: readonly Vec2[], x: number, z: number, range: number, cover: boolean): boolean {
+/** Sieht eines der Augen den Punkt? Kästen, Geländerücken und Pulverwolken versperren die Sicht; `y` ist die Höhe des Punkts. */
+function visible(s: RoundState, eyes: readonly Figure[], x: number, z: number, range: number, cover: boolean, y?: number): boolean {
   return eyes.some((e) => {
     if ((e.x - x) ** 2 + (e.z - z) ** 2 > range * range) return false;
     if (!cover) return true;
-    return !s.clouds.some((c) => cloudBetween(c, e.x, e.z, x, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, T.EYE_HEIGHT);
+    return !s.clouds.some((c) => cloudBetween(c, e.x, e.z, x, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, T.EYE_HEIGHT, e.y + T.EYE_HEIGHT, y);
   });
 }
 
@@ -82,7 +83,7 @@ export function viewFor(s: RoundState, squad: number): SquadView {
   const others: Stranger[] = [];
   for (const f of s.figures) {
     if (f.squad === squad || f.state === 'out' || f.state === 'ship') continue;
-    if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true)) continue;
+    if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true, f.y + T.EYE_HEIGHT)) continue;
     others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0 });
   }
   const items = s.items.filter((i) => {
@@ -91,7 +92,7 @@ export function viewFor(s: RoundState, squad: number): SquadView {
   });
   const balls: SeenBall[] = [];
   for (const b of s.balls) {
-    if (b.squad !== squad && !visible(s, eyes, b.x, b.z, T.SIGHT_RANGE, true)) continue;
+    if (b.squad !== squad && !visible(s, eyes, b.x, b.z, T.SIGHT_RANGE, true, b.y)) continue;
     balls.push({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, own: b.squad === squad });
   }
   return {
@@ -99,6 +100,7 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     squadSize: s.squadSize,
     // Die Karte ist unveränderlich und öffentlich, sie wird nicht mitkopiert.
     map: s.map,
+    area: { ...s.area },
     tick: s.tick,
     phase: s.phase,
     phaseT: s.phaseT,

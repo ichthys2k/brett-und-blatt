@@ -61,6 +61,8 @@ export class ClientStore {
   spectate = 0;
   /** Weich nachgeführte Lage des Luftschiffs (Schiff, Mitfahrende und Kamera nehmen dieselbe). */
   readonly ship = { x: 0, z: 0 };
+  /** Zeichenaufrufe und Dreiecke des letzten Bilds (Messung). */
+  render: { calls: number; triangles: number } | null = null;
   version = 0;
   private lastEmit = 0;
   private readonly listeners = new Set<() => void>();

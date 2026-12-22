@@ -1,7 +1,8 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { HAND, ITEMS, LAUNCHERS, WARM_ITEMS, clothingHits, type LauncherDef } from './items';
-import { blockedAt, sightLine } from './map';
-import { glideRange, stepRound } from './sim';
+import { blockedAt, heightAt, inArea, isFlat, sightLine } from './map';
+import { findWay } from './nav';
+import { gliderLanding, glideRange, stepRound } from './sim';
 import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Vec2 } from './types';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
@@ -25,13 +26,15 @@ export interface BotMind {
   /** Weicht bis zu diesem Schritt seitlich aus (Kästen im Weg). */
   detour: { until: number; side: number };
   last: Vec2 | null;
+  /** Weg über das Gelände zum Ziel `goal` mit dem nächsten Punkt `at`; `t` ist der Schritt der Suche. */
+  way: { goal: Vec2; points: Vec2[]; at: number; t: number } | null;
   dodged: number;
 }
 
 export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
   return {
     id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(),
-    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, dodged: -1,
+    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, dodged: -1,
   };
 }
 
@@ -48,13 +51,13 @@ function landingSpot(view: SquadView, roll: number): Vec2 & { jumpAt: number } {
   const dx = ship.tx - ship.fx;
   const dz = ship.tz - ship.fz;
   const len2 = dx * dx + dz * dz;
-  const range = glideRange(map);
   const options = map.places
+    .filter((p) => inArea(view.area, p))
     .map((p) => {
       const k = Math.max(0.1, Math.min(0.9, ((p.x - ship.fx) * dx + (p.z - ship.fz) * dz) / len2));
       return { x: p.x, z: p.z, jumpAt: k, far: Math.hypot(ship.fx + dx * k - p.x, ship.fz + dz * k - p.z) };
     })
-    .filter((o) => o.far <= range);
+    .filter((o) => o.far <= glideRange(map, view.area, ship.y - heightAt(map, ship.fx + dx * o.jumpAt, ship.fz + dz * o.jumpAt)));
   if (options.length === 0) {
     const k = 0.15 + roll * 0.7;
     return { x: ship.fx + dx * k, z: ship.fz + dz * k, jumpAt: k };
@@ -97,19 +100,47 @@ function wants(me: Figure, item: GroundItem): boolean {
   if (have) {
     if (def.category === 'launcher') return item.rarity > have.rarity;
     if (item.type === 'umbrella') return item.count > have.count;
-    if (item.type === 'snowshoes') return item.rarity > have.rarity;
+    if (item.type === 'snowshoes' || item.type === 'glider') return item.rarity > have.rarity;
     return have.count < T.STACK_MAX;
   }
   return me.bar.includes(null);
 }
 
+/** Ab dieser Entfernung sucht ein Bot auf Karten mit Gelände einen Weg (Rasterweite der Suche: 20 m). */
+const WAY_FROM = 30;
+
+/** Nächster Punkt auf dem Weg zum Ziel: auf Karten mit Höhen über Steigen und um Steilhänge herum. */
+function via(view: SquadView, mind: BotMind, me: Figure, to: Vec2): Vec2 {
+  if (isFlat(view.map) || dist(me, to) < WAY_FROM) return to;
+  let way = mind.way;
+  const lost = way !== null && way.at < way.points.length && dist(me, way.points[way.at]!) > 60;
+  // Neu suchen, wenn das Ziel gewandert ist oder der Bot vom Weg abkam, aber höchstens alle zwei Sekunden.
+  if (!way || ((lost || way.at >= way.points.length || dist(way.goal, to) > 40) && view.tick - way.t > 2 * T.TICK_HZ)) {
+    way = { goal: { ...to }, points: findWay(view.map, me, to) ?? [], at: 0, t: view.tick };
+    mind.way = way;
+  }
+  while (way.at < way.points.length && dist(me, way.points[way.at]!) < 12) way.at += 1;
+  return way.points[way.at] ?? to;
+}
+
+/** Trägt der Gleitschirm den Bot ein gutes Stück Richtung Ziel? Dann Blick und Leistenplatz für den Absprung. */
+function leap(view: SquadView, me: Figure, to: Vec2): FigureInput | null {
+  if (isFlat(view.map) || me.gliderT > 0 || dist(me, to) < 120) return null;
+  const slot = me.bar.findIndex((s) => s?.type === 'glider');
+  if (slot < 0) return null;
+  const yaw = yawTo(me, to);
+  const land = gliderLanding(view.map, me.x, me.z, yaw);
+  return land && dist(land, to) < dist(me, to) - 60 ? { look: yaw, use: slot } : null;
+}
+
 /** Geht zum Ziel; bleibt der Bot an einem Kasten hängen, weicht er eine Weile seitlich aus. */
-function walk(view: SquadView, mind: BotMind, me: Figure, to: Vec2): Vec2 {
-  const dir = towards(me, to);
+function walk(view: SquadView, mind: BotMind, me: Figure, goal: Vec2): Vec2 {
+  const dir = towards(me, via(view, mind, me, goal));
   if (view.tick < mind.detour.until) return { x: -dir.z * mind.detour.side + dir.x * 0.3, z: dir.x * mind.detour.side + dir.z * 0.3 };
   const ahead = blockedAt(view.map, view.walls, me.x + dir.x * 1.2, me.z + dir.z * 1.2);
   const stuck = mind.last && mind.held.move && Math.hypot(mind.held.move.x, mind.held.move.z) > 0.5 && dist(mind.last, me) < 0.2;
   if (ahead || stuck) {
+    if (stuck) mind.way = null;
     mind.detour = { until: view.tick + 30 + mind.rng.int(30), side: mind.rng.chance(0.5) ? 1 : -1 };
     return { x: -dir.z * mind.detour.side, z: dir.x * mind.detour.side };
   }
@@ -131,15 +162,16 @@ function mustMove(view: SquadView, me: Figure): boolean {
   if (dist(me, st) > st.r - 2) return true;
   const outside = dist(me, st.next) - st.next.r * 0.85;
   if (outside <= 0) return false;
-  const left = st.stage === 'wait' ? st.t + T.STORM_STEPS[st.step]!.shrink * 0.5 : st.t * 0.5;
-  return outside / (T.WALK_SPEED * 0.8) >= left - 10;
+  const left = st.stage === 'wait' ? st.t + T.STORM_STEPS[st.step]!.shrink * st.k * 0.5 : st.t * 0.5;
+  // Im Gelände ist der Weg länger und bergauf langsamer.
+  return outside / (T.WALK_SPEED * (isFlat(view.map) ? 0.8 : 0.5)) >= left - 10;
 }
 
 function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const tune = T.BOT_TUNE[mind.level];
   const mates = view.own.filter((f) => f.id !== me.id);
   const strangers = view.others.filter((o) => o.state === 'up').sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
-  const foe: Stranger | undefined = strangers.find((o) => sightLine(view.map, view.walls, me.x, me.z, o.x, o.z, 1.2));
+  const foe: Stranger | undefined = strangers.find((o) => sightLine(view.map, view.walls, me.x, me.z, o.x, o.z, 1.2, me.y + 1.2, o.y + 1.2));
   const near = foe ? dist(me, foe) : Infinity;
   const inside = dist(me, view.storm) < view.storm.r;
 
@@ -235,6 +267,8 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
       goal = mind.target;
     }
   }
+  const jump = near > 40 ? leap(view, me, goal) : null;
+  if (jump) return jump;
   out.move = walk(view, mind, me, goal);
   return out;
 }

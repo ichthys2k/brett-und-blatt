@@ -6,15 +6,17 @@ import { memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 
 import { ITEM_TYPES, RARITY_BONUS } from '../items';
-import { GRAUKARTE_1KM, heightAt, insideBox, type MapSpec } from '../map';
+import { SICHT } from '../gelaende';
+import { areaOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, slopeAt, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import * as T from '../tuning';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
 import { PUFF_SECONDS, type ClientStore } from './store';
+import { Terrain } from './Terrain';
 
 /*
- * Die Winterkarte aus Grundkörpern: Boden, Häuserklötze mit Schneehaube, Orte mit Namensschild, Lagerfeuer, Funde nach
+ * Die Winterkarte aus Grundkörpern: Gelände (`Terrain.tsx`), Häuserklötze mit Schneehaube, Orte mit Namensschild, Lagerfeuer, Funde nach
  * Seltenheit, Figuren, Bälle, Luftschiff, Sturmwand und eigene Verfolgerkamera. Keine Modelle oder Bilder aus Dateien.
  */
 
@@ -27,6 +29,7 @@ const MAX_BOXES = 24;
 const AIM_DOTS = 28;
 
 export interface SceneProps {
+  map: MapSpec;
   store: ClientStore;
   controller: Controller;
   roster: readonly RosterEntry[];
@@ -36,6 +39,8 @@ export interface SceneProps {
 
 const dummy = new THREE.Object3D();
 const color = new THREE.Color();
+const FORWARD = new THREE.Vector3(0, 0, 1);
+const normal = new THREE.Vector3();
 
 function place(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx = 1, sy = sx, sz = sx, ry = 0): void {
   dummy.position.set(x, y, z);
@@ -51,8 +56,13 @@ function finish(mesh: THREE.InstancedMesh, count: number): void {
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
-/** Namensschild als gemaltes Schild im Raum. */
-function Label({ text, y, scale = 10 }: { text: string; y: number; scale?: number }) {
+/** Namensschild als gemaltes Schild im Raum; weiter weg als `range` Meter wird es nicht gezeichnet. */
+function Label({ text, y, scale = 10, range }: { text: string; y: number; scale?: number; range: number }) {
+  const sprite = useRef<THREE.Sprite>(null);
+  useFrame(({ camera }) => {
+    const m = sprite.current;
+    if (m) m.visible = m.getWorldPosition(normal).distanceToSquared(camera.position) < range * range;
+  });
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -73,44 +83,25 @@ function Label({ text, y, scale = 10 }: { text: string; y: number; scale?: numbe
   }, [text]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <sprite position={[0, y, 0]} scale={[scale, scale / 4, 1]}>
+    <sprite ref={sprite} position={[0, y, 0]} scale={[scale, scale / 4, 1]}>
       <spriteMaterial map={texture} transparent depthWrite={false} />
     </sprite>
   );
 }
 
-const Ground = memo(function Ground({ map }: { map: MapSpec }) {
-  const geometry = useMemo(() => {
-    const g = new THREE.PlaneGeometry(map.size, map.size, 160, 160);
-    g.rotateX(-Math.PI / 2);
-    const pos = g.attributes.position!;
-    const colors: number[] = [];
-    for (let i = 0; i < pos.count; i += 1) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      pos.setY(i, heightAt(map, x, z));
-      // Leichte Flecken, damit man Bewegung und Entfernung sieht.
-      const n = Math.sin(x * 0.11) * Math.cos(z * 0.093) + Math.sin((x + z) * 0.031);
-      color.set(n > 0.7 ? '#cfdfea' : n < -0.8 ? '#f7fafc' : '#e3edf4');
-      colors.push(color.r, color.g, color.b);
-    }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    g.computeVertexNormals();
-    return g;
-  }, [map]);
-  return (
-    <mesh geometry={geometry} receiveShadow={false}>
-      <meshLambertMaterial vertexColors />
-    </mesh>
-  );
-});
-
-const Fixed = memo(function Fixed({ map }: { map: MapSpec }) {
+/** Kästen, Orte und Lagerfeuer; gezeichnet wird nur, was im Ausschnitt der Runde oder nah daran liegt. */
+const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
+  const flat = isFlat(map);
+  const fires = useMemo(() => map.campfires.filter((c) => inArea(area, c, -500)), [map, area]);
+  const obstacles = useMemo(() => map.obstacles.filter((b) => inArea(area, b, -250)), [map, area]);
+  const near = (p: { x: number; z: number }): boolean => inArea(area, p, -500);
   const boxes = useRef<THREE.InstancedMesh>(null);
   const caps = useRef<THREE.InstancedMesh>(null);
   const trees = useRef<THREE.InstancedMesh>(null);
   const spots = useMemo(() => {
     const out: [number, number, number][] = [];
+    // Auf Karten mit Höhen steht der Wald an den Hängen (`Terrain.tsx`).
+    if (map.relief) return out;
     const span = map.size - 20;
     for (let i = 0; out.length < 420 && i < 1500; i += 1) {
       const x = ((i * 0.754877666) % 1) * span - span / 2;
@@ -123,26 +114,29 @@ const Fixed = memo(function Fixed({ map }: { map: MapSpec }) {
   useEffect(() => {
     const body = boxes.current!;
     const cap = caps.current!;
-    map.obstacles.forEach((b, i) => {
+    obstacles.forEach((b, i) => {
       const y = heightAt(map, b.x, b.z);
-      place(body, i, b.x, y + b.h / 2, b.z, b.w, b.h, b.d);
+      // Am Hang reicht der Sockel bis unter die tiefste Ecke, damit nichts schwebt.
+      const foot = flat ? y : Math.min(...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => heightAt(map, b.x + (sx * b.w) / 2, b.z + (sz * b.d) / 2)))) - 0.6;
+      const tall = y + b.h - Math.min(y, foot);
+      place(body, i, b.x, y + b.h - tall / 2, b.z, b.w, tall, b.d);
       color.set(b.h >= 3 ? (i % 3 === 0 ? '#a9664a' : i % 3 === 1 ? '#8c7a66' : '#7d8ea3') : '#c9a24b');
       body.setColorAt(i, color);
       place(cap, i, b.x, y + b.h + 0.18, b.z, b.w + 0.3, 0.36, b.d + 0.3);
     });
-    finish(body, map.obstacles.length);
-    finish(cap, map.obstacles.length);
+    finish(body, obstacles.length);
+    finish(cap, obstacles.length);
     // Tannen sind nur Schmuck außerhalb der Orte; sie verdecken nichts in den Regeln, deshalb bleiben sie niedrig und schmal.
     spots.forEach(([x, z, s], i) => place(trees.current!, i, x, heightAt(map, x, z) + s, z, s * 0.5, s * 2, s * 0.5));
     finish(trees.current!, spots.length);
-  }, [map, spots]);
+  }, [map, flat, obstacles, spots]);
   return (
     <>
-      <instancedMesh ref={boxes} args={[undefined, undefined, map.obstacles.length]} frustumCulled={false}>
+      <instancedMesh ref={boxes} args={[undefined, undefined, obstacles.length]} frustumCulled={false}>
         <boxGeometry />
         <meshLambertMaterial />
       </instancedMesh>
-      <instancedMesh ref={caps} args={[undefined, undefined, map.obstacles.length]} frustumCulled={false}>
+      <instancedMesh ref={caps} args={[undefined, undefined, obstacles.length]} frustumCulled={false}>
         <boxGeometry />
         <meshLambertMaterial color="#ffffff" />
       </instancedMesh>
@@ -150,30 +144,26 @@ const Fixed = memo(function Fixed({ map }: { map: MapSpec }) {
         <coneGeometry args={[1, 1, 7]} />
         <meshLambertMaterial color="#4f7a68" />
       </instancedMesh>
-      {map.places.map((p, i) => (
+      {map.places.filter(near).map((p, i) => (
         <group key={p.id} position={[p.x, heightAt(map, p.x, p.z), p.z]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-            <circleGeometry args={[p.r, 48]} />
-            <meshBasicMaterial color={['#d9a066', '#7fb3d5', '#9fcf8e', '#c9a0dc'][i % 4]} transparent opacity={0.28} depthWrite={false} />
-          </mesh>
-          <Label text={p.name} y={11} scale={18} />
+          {flat && (
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+              <circleGeometry args={[p.r, 48]} />
+              <meshBasicMaterial color={['#d9a066', '#7fb3d5', '#9fcf8e', '#c9a0dc'][i % 4]} transparent opacity={0.28} depthWrite={false} />
+            </mesh>
+          )}
+          <Label text={p.name} y={11} scale={18} range={600} />
         </group>
       ))}
-      {map.campfires.map((c, i) => (
+      {([['#6d6a66', 0.2], ['#ff8c2a', 1.1], ['#ffd54a', 0.9]] as const).map(([tint, y], k) => (
+        <instancedMesh key={tint} args={[undefined, undefined, Math.max(1, fires.length)]} frustumCulled={false} ref={(m: THREE.InstancedMesh | null) => { if (m) { fires.forEach((c, n) => place(m, n, c.x, heightAt(map, c.x, c.z) + y, c.z)); finish(m, fires.length); } }}>
+          {k === 0 ? <cylinderGeometry args={[1.1, 1.3, 0.4, 10]} /> : <coneGeometry args={k === 1 ? [0.6, 1.6, 8] : [0.35, 1, 8]} />}
+          {k === 0 ? <meshLambertMaterial color={tint} /> : <meshBasicMaterial color={tint} />}
+        </instancedMesh>
+      ))}
+      {fires.map((c, i) => (
         <group key={i} position={[c.x, heightAt(map, c.x, c.z), c.z]}>
-          <mesh position={[0, 0.2, 0]}>
-            <cylinderGeometry args={[1.1, 1.3, 0.4, 10]} />
-            <meshLambertMaterial color="#6d6a66" />
-          </mesh>
-          <mesh position={[0, 1.1, 0]}>
-            <coneGeometry args={[0.6, 1.6, 8]} />
-            <meshBasicMaterial color="#ff8c2a" />
-          </mesh>
-          <mesh position={[0, 0.9, 0]}>
-            <coneGeometry args={[0.35, 1, 8]} />
-            <meshBasicMaterial color="#ffd54a" />
-          </mesh>
-          <Label text="Lagerfeuer" y={3.4} scale={5} />
+          <Label text="Lagerfeuer" y={3.4} scale={5} range={90} />
         </group>
       ))}
     </>
@@ -268,14 +258,16 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     finish(beams.current!, q);
   });
   const cap = MAX_ITEMS + 8;
+  // Der Ring liegt flach auf dem Boden (einmal gedreht, nicht bei jedem Aufbau).
+  const lying = useMemo(() => new THREE.TorusGeometry(1, 0.09, 6, 20).rotateX(Math.PI / 2), []);
+  useEffect(() => () => lying.dispose(), [lying]);
   return (
     <>
       <instancedMesh ref={items} args={[undefined, undefined, MAX_ITEMS]} frustumCulled={false}>
         <octahedronGeometry />
         <meshLambertMaterial />
       </instancedMesh>
-      <instancedMesh ref={rings} args={[undefined, undefined, cap]} frustumCulled={false}>
-        <torusGeometry args={[1, 0.09, 6, 20]} onUpdate={(g) => g.rotateX(Math.PI / 2)} />
+      <instancedMesh ref={rings} args={[lying, undefined, cap]} frustumCulled={false}>
         <meshBasicMaterial />
       </instancedMesh>
       <instancedMesh ref={hats} args={[undefined, undefined, 16]} frustumCulled={false}>
@@ -325,6 +317,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map }: { id: numb
   const brolly = useRef<THREE.Group>(null);
   const flash = useRef<THREE.Mesh>(null);
   const ring = useRef<THREE.MeshBasicMaterial>(null);
+  const disc = useRef<THREE.Mesh>(null);
   const pose = useRef<AvatarPoseRefState>({ pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, grounded: true });
   useFrame(() => {
     const g = root.current;
@@ -341,7 +334,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map }: { id: numb
       const turn = Math.atan2(view.ship.tx - view.ship.fx, view.ship.tz - view.ship.fz);
       x = store.ship.x + Math.cos(turn) * dx + Math.sin(turn) * dz;
       z = store.ship.z - Math.sin(turn) * dx + Math.cos(turn) * dz;
-      y = T.GLIDE_HEIGHT;
+      y = view.ship.y;
     }
     g.position.set(x, y, z);
     const p = pose.current;
@@ -356,6 +349,9 @@ const FigureView = memo(function FigureView({ id, spec, store, map }: { id: numb
     brolly.current!.visible = a.umbrella && a.state === 'up';
     brolly.current!.rotation.y = Math.PI - a.yaw;
     flash.current!.visible = a.flash > 0;
+    // Der Ring liegt am Hang schräg auf dem Boden.
+    const lean = a.state === 'up' || a.state === 'snowed' ? slopeAt(map, x, z) : { gx: 0, gz: 0 };
+    disc.current!.quaternion.setFromUnitVectors(FORWARD, normal.set(-lean.gx, 1, -lean.gz).normalize());
     ring.current!.color.set(a.own ? SQUAD_OWN : SQUAD_OTHER);
   });
   return (
@@ -363,7 +359,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map }: { id: numb
       <group ref={person}>
         <AvatarRig3D spec={spec} poseRef={pose} quality="einfach" showPet={false} outline={false} seed={id} />
       </group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.12, 0]}>
+      <mesh ref={disc} position={[0, 0.14, 0]}>
         <ringGeometry args={[0.6, 0.78, 24]} />
         <meshBasicMaterial ref={ring} />
       </mesh>
@@ -415,7 +411,7 @@ const FigureView = memo(function FigureView({ id, spec, store, map }: { id: numb
   );
 });
 
-function Figures({ store, roster, seed, own, map }: SceneProps & { map: MapSpec }) {
+function Figures({ store, roster, seed, own, map }: SceneProps) {
   const ids = useRef<number[]>([]);
   const list = useRef<THREE.Group>(null);
   const view = store.view;
@@ -451,7 +447,7 @@ function Airship({ store }: { store: ClientStore }) {
     if (!g || !view) return;
     g.visible = view.phase === 'flight';
     const { tx, tz, fx, fz } = view.ship;
-    g.position.set(store.ship.x, T.GLIDE_HEIGHT, store.ship.z);
+    g.position.set(store.ship.x, view.ship.y, store.ship.z);
     g.rotation.y = Math.atan2(tx - fx, tz - fz);
   });
   return (
@@ -482,13 +478,32 @@ function Airship({ store }: { store: ClientStore }) {
   );
 }
 
-const circle = (() => {
-  const g = new THREE.BufferGeometry();
-  g.setFromPoints(Array.from({ length: 129 }, (_, i) => new THREE.Vector3(Math.cos((i / 128) * Math.PI * 2), 0, Math.sin((i / 128) * Math.PI * 2))));
-  return g;
-})();
+const RING = 256;
 
-function Storm({ store, map }: { store: ClientStore; map: MapSpec }) {
+/** Legt den Kreis des nächsten Sturms auf den Boden. */
+function drape(g: THREE.BufferGeometry, map: MapSpec, x: number, z: number, r: number): void {
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < RING; i += 1) {
+    const a = (i / RING) * Math.PI * 2;
+    const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+    pos.setXYZ(i, px, heightAt(map, px, pz), pz);
+  }
+  pos.needsUpdate = true;
+}
+
+function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: Area }) {
+  const whole = areaOf(map);
+  const partial = area.w < whole.w || area.d < whole.d;
+  const circle = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RING * 3), 3));
+    return g;
+  }, []);
+  useEffect(() => () => circle.dispose(), [circle]);
+  const draped = useRef('');
+  const border = useRef<THREE.Group>(null);
+  // Mit Höhen muss die Wand vom tiefsten Tal bis über die Hochfläche reichen.
+  const [wallY, wallTall] = isFlat(map) ? [30, 70] : [150, 420];
   const wall = useRef<THREE.Mesh>(null);
   const next = useRef<THREE.Group>(null);
   const route = useRef<THREE.Mesh>(null);
@@ -506,17 +521,22 @@ function Storm({ store, map }: { store: ClientStore; map: MapSpec }) {
     if (!view) return;
     const st = view.storm;
     wall.current!.visible = view.phase !== 'flight' && view.phase !== 'lobby';
-    wall.current!.position.set(st.x, 30, st.z);
+    border.current!.visible = wall.current!.visible && partial;
+    wall.current!.position.set(st.x, wallY, st.z);
     wall.current!.scale.set(Math.max(0.1, st.r), 1, Math.max(0.1, st.r));
     next.current!.visible = st.stage !== 'done';
-    next.current!.position.set(st.next.x, 0, st.next.z);
-    next.current!.scale.set(st.next.r, 1, st.next.r);
+    const ringKey = `${st.next.x}/${st.next.z}/${st.next.r}`;
+    if (draped.current !== ringKey) {
+      draped.current = ringKey;
+      drape(circle, map, st.next.x, st.next.z, st.next.r);
+    }
     const me = store.actors.get(store.spectate) ?? store.actors.get(store.me);
-    const outside = wall.current!.visible && me !== undefined && (me.x - st.x) ** 2 + (me.z - st.z) ** 2 > st.r * st.r;
+    const outside = wall.current!.visible && me !== undefined && ((me.x - st.x) ** 2 + (me.z - st.z) ** 2 > st.r * st.r || !inArea(area, me));
     const fog = scene.fog as THREE.Fog | null;
     if (fog) {
-      fog.near = outside ? 6 : view.phase === 'flight' ? 250 : 90;
-      fog.far = outside ? 60 : view.phase === 'flight' ? 1400 : 420;
+      const flat = view.phase === 'flight' ? [250, 1400] : [90, 420];
+      const wide = view.phase === 'flight' ? SICHT.flug.nebel : SICHT.boden.nebel;
+      [fog.near, fog.far] = outside ? SICHT.sturm.nebel : ((map.relief ? wide : flat) as [number, number]);
       fog.color.set(outside ? '#93a3b8' : '#bcd3e6');
     }
     flakes.current!.visible = outside === true;
@@ -524,20 +544,27 @@ function Storm({ store, map }: { store: ClientStore; map: MapSpec }) {
     const r = route.current!;
     r.visible = view.phase === 'flight';
     const { fx, fz, tx, tz } = view.ship;
-    r.position.set((fx + tx) / 2, 1, (fz + tz) / 2);
+    r.position.set((fx + tx) / 2, map.relief ? view.ship.y - 14 : 1, (fz + tz) / 2);
     r.rotation.y = Math.atan2(tx - fx, tz - fz);
     r.scale.set(2.5, 1, Math.hypot(tx - fx, tz - fz));
   });
-  void map;
   return (
     <>
       <mesh ref={wall}>
-        <cylinderGeometry args={[1, 1, 70, 96, 1, true]} />
+        <cylinderGeometry args={[1, 1, wallTall, 96, 1, true]} />
         <meshBasicMaterial color="#7f93c9" transparent opacity={0.38} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
+      <group ref={border}>
+        {[[0, -area.d / 2, 0], [0, area.d / 2, 0], [-area.w / 2, 0, Math.PI / 2], [area.w / 2, 0, Math.PI / 2]].map(([x, z, turn], i) => (
+          <mesh key={i} position={[area.x + x!, wallY, area.z + z!]} rotation={[0, turn!, 0]}>
+            <planeGeometry args={[turn ? area.d : area.w, wallTall]} />
+            <meshBasicMaterial color="#7f93c9" transparent opacity={0.38} side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
       <group ref={next}>
-        {[0.4, 1.2, 2].map((y) => (
-          <lineLoop key={y} geometry={circle} position={[0, y, 0]}>
+        {(isFlat(map) ? [0.4, 1.2, 2] : [0.6, 1.6, 3, 5]).map((y) => (
+          <lineLoop key={y} geometry={circle} position={[0, y, 0]} frustumCulled={false}>
             <lineBasicMaterial color="#1f4fb8" />
           </lineLoop>
         ))}
@@ -570,12 +597,14 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     flight.vx = Math.sin(controller.yaw) * flat;
     flight.vz = -Math.cos(controller.yaw) * flat;
     let n = 0;
+    const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: heightAt(map, b.x, b.z) + b.h }));
     for (let i = 0; i < 600 && n < AIM_DOTS; i += 1) {
       stepThrow(flight, SNOWBALL, () => []);
       const y = flight.y - lift;
-      const down = y <= heightAt(map, flight.x, flight.z) + 0.12 || map.obstacles.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.h);
+      const ground = heightAt(map, flight.x, flight.z);
+      const down = y <= ground + 0.12 || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top);
       if (down) {
-        place(mesh, n++, flight.x, Math.max(0.15, y), flight.z, 0.28);
+        place(mesh, n++, flight.x, Math.max(ground + 0.15, y), flight.z, 0.28);
         break;
       }
       if (i % Math.max(1, Math.round(0.07 / THROW_DT)) === 0 && i > 6) place(mesh, n++, flight.x, y, flight.z, 0.07);
@@ -605,7 +634,7 @@ function Camera({ store, controller, map }: { store: ClientStore; controller: Co
       followed = store.actors.get(store.spectate);
     } else store.spectate = store.me;
     const flying = view.phase === 'flight' && me.state === 'ship';
-    const target = flying ? { x: store.ship.x, y: T.GLIDE_HEIGHT + 2, z: store.ship.z } : (followed ?? { x: me.x, y: me.y, z: me.z });
+    const target = flying ? { x: store.ship.x, y: view.ship.y + 2, z: store.ship.z } : (followed ?? { x: me.x, y: me.y, z: me.z });
     const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : 6.5;
     const elev = Math.max(0.02, Math.min(1.2, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
     const f = forwardOf(controller.yaw);
@@ -615,7 +644,9 @@ function Camera({ store, controller, map }: { store: ClientStore; controller: Co
       target.y + 1.7 + Math.sin(elev) * dist,
       target.z - f.z * Math.cos(elev) * dist + Math.sin(controller.yaw) * side,
     );
-    want.y = Math.max(heightAt(map, want.x, want.z) + 0.6, want.y);
+    // Über dem Boden bleiben, auch auf halbem Weg zur Figur (Hang im Rücken).
+    const mid = heightAt(map, (want.x + target.x) / 2, (want.z + target.z) / 2) + 0.8;
+    want.y = Math.max(heightAt(map, want.x, want.z) + 0.8, want.y, mid * 2 - (target.y + 1.4));
     if (!last.current || camera.position.distanceToSquared(want) > 2500) camera.position.copy(want);
     else camera.position.lerp(want, Math.min(1, dt * 16));
     last.current = true;
@@ -633,21 +664,23 @@ export interface SnowSceneProps extends SceneProps {
 }
 
 export const Scene = memo(function Scene({ version, ...props }: SnowSceneProps) {
-  const map = GRAUKARTE_1KM;
+  const { map } = props;
   void version;
+  const seen = props.store.view?.area;
+  const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
   return (
-    <Canvas camera={{ fov: 62, near: 0.3, far: 2200 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }}>
+    <Canvas camera={{ fov: 62, near: 0.3, far: 6000 }} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={({ gl }) => { props.store.render = gl.info.render; }}>
       <color attach="background" args={['#bcd3e6']} />
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
-      <hemisphereLight args={['#ffffff', '#9fb4c8', 1.6]} />
+      <hemisphereLight args={['#ffffff', '#b4c6d6', 2]} />
       <directionalLight position={[120, 200, 80]} intensity={1.1} />
       <Camera store={props.store} controller={props.controller} map={map} />
-      <Ground map={map} />
-      <Fixed map={map} />
-      <Figures {...props} map={map} />
+      <Terrain map={map} store={props.store} />
+      <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
+      <Figures {...props} />
       <Things store={props.store} map={map} />
       <Airship store={props.store} />
-      <Storm store={props.store} map={map} />
+      <Storm key={`${area.x}|${area.z}`} store={props.store} map={map} area={area} />
       <AimPreview store={props.store} controller={props.controller} map={map} />
     </Canvas>
   );

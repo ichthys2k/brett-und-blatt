@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { acceptWire, DEFAULT_SETUP, packView, RoundHost, sanitizeHeld, sanitizeOneShot, unpackView } from '../src/net';
 import { BELL_SECONDS, FLIGHT_SECONDS, LOBBY_SECONDS, TICK_HZ } from '../src/tuning';
+import { loadUrach } from './hoehen';
 
 const run = (host: RoundHost, seconds: number) => {
   for (let i = 0; i < seconds * TICK_HZ; i += 1) host.step();
@@ -11,6 +12,8 @@ const roster = [
   { id: 'a', name: 'Ada' },
   { id: 'b', name: 'Ben' },
 ];
+
+beforeAll(loadUrach);
 
 describe('Schneegestöber: Netz und Raumleitung', () => {
   it('Rahmen passt in eine Welt-Nachricht und kommt heil an', () => {
@@ -83,7 +86,7 @@ describe('Schneegestöber: Netz und Raumleitung', () => {
   });
 
   it('Glöckchen und Sprungfeder wirken', () => {
-    const host = RoundHost.create(DEFAULT_SETUP, roster, 'gloeckchen');
+    const host = RoundHost.create({ ...DEFAULT_SETUP, map: 'graukarte-1km' }, roster, 'gloeckchen');
     host.fastForward(LOBBY_SECONDS + FLIGHT_SECONDS + 20);
     const f = host.state.figures[0]!;
     Object.assign(f, { state: 'up', warmth: 3, glide: null, x: 0, z: 0, y: 0 });

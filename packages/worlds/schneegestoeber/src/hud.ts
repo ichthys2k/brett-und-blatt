@@ -13,7 +13,7 @@ import * as T from './tuning';
 export const ITEM_COLORS: Readonly<Record<ItemType, string>> = {
   sling: '#8a5a2b', arm: '#6b4423', balloon: '#c94f7c', ice: '#7fd4f5', slush: '#8b7d6b', powder: '#f2f6fa',
   cocoa: '#7b4a2e', soup: '#e08a2c', bottle: '#c0392b', scarf: '#3f8f4f', beanie: '#2f66c4', jacket: '#8e44ad',
-  spring: '#f2c14e', snowshoes: '#5d6d7e', umbrella: '#e74c3c', wallkit: '#aeb9c4', bell: '#d4a017',
+  spring: '#f2c14e', snowshoes: '#5d6d7e', glider: '#16a085', umbrella: '#e74c3c', wallkit: '#aeb9c4', bell: '#d4a017',
 };
 
 const act = (id: string, label: string, verb: string, icon: string, group: ActionDef['group'], extra: Partial<ActionDef> = {}): ActionDef => ({ id, label, verb, icon: symbolIcon(icon), group, ...extra });

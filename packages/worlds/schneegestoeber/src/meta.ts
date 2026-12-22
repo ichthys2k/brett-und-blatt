@@ -5,7 +5,7 @@ export const meta: WorldInfo = {
   id: 'schneegestoeber',
   name: 'Schneegestöber',
   description:
-    'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert auf einer verschneiten Übungsinsel. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden.',
+    'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert in einer verschneiten Berglandschaft nach echten Höhendaten der Schwäbischen Alb. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden.',
   genre: 'adventure',
   players: { min: 1, max: 16 },
   cameras: ['third'],
@@ -14,11 +14,12 @@ export const meta: WorldInfo = {
   experiment: true,
   howToPlay: [
     'Ziel: Als letztes Squad noch Wärme haben. Ein Treffer mit dem Schneeball kostet eine Wärmestufe; wer keine mehr hat, ist eingeschneit und wird zum Schneemann. Mitglieder deines Squads tauen dich wieder auf. Niemand wird verletzt.',
-    'Zu Beginn fliegst du im Luftschiff über die Insel. Öffne die Karte, tippe dein Ziel an und springe mit „Absprung“ ab. Im Gleitflug kannst du noch lenken.',
+    'Zu Beginn fliegst du im Luftschiff über die Landschaft. Öffne die Karte, tippe dein Ziel an und springe mit „Absprung“ ab. Im Gleitflug kannst du noch lenken.',
     'Laufen: W A S D oder linker Stick. Umsehen: Maus ziehen, Q und E, rechter Stick oder mit dem Finger wischen.',
     'Werfen: Linksklick, F oder RT. Der Bogen am Boden zeigt, wohin der Ball fliegt. Fangen: R, Rechtsklick oder X im richtigen Augenblick, wenn ein Ball auf dich zufliegt.',
     'Schneeball formen: T oder der Knopf in der Leiste; dabei bleibst du stehen. Aufheben, Auftauen und Mütze einlösen: H oder LT.',
     'Funde in der Leiste benutzt du mit den Tasten 1 bis 6 oder durch Antippen: Schleuder, Kakao, Suppe, Regenschirm und mehr. Y oder B öffnet den Beutel.',
+    'Bergauf bist du langsamer, auf Wegen schneller; an Felswänden rutschst du ab. Mit dem Gleitschirm springst du von einer Kante ins Tal: hinstellen, hinunterschauen, benutzen.',
     'Der Sturm zieht sich in Kreisen zusammen. Die Karte zeigt den Kreis und den nächsten. Draußen wird dir kalt.',
     'Zeigen: V setzt eine Marke, die nur dein Squad sieht. G öffnet feste Sätze wie „Hierhin!“. Freitext gibt es nicht.',
   ],

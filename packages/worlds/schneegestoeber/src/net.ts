@@ -8,6 +8,7 @@
 import { bytesToText, textToBytes } from './bytes';
 import { createBot, createBots, botInputs, type BotMind } from './bot';
 import { ITEM_TYPES, type ItemType, type Rarity } from './items';
+import { MAP_IDS, mapById, type MapId } from './karten';
 import { GRAUKARTE_1KM, type MapSpec } from './map';
 import { createRound, stepRound } from './sim';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
@@ -31,9 +32,10 @@ export interface RoundSetup {
   squadSize: SquadSize;
   botLevel: BotLevelId;
   slots: (typeof SLOT_CHOICES)[number];
+  map: MapId;
 }
 
-export const DEFAULT_SETUP: RoundSetup = { squadSize: 1, botLevel: 'mittel', slots: 16 };
+export const DEFAULT_SETUP: RoundSetup = { squadSize: 1, botLevel: 'mittel', slots: 16, map: 'uracher-kessel' };
 
 export interface RosterEntry {
   id: string;
@@ -64,7 +66,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const shortText = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 
 export function validSetup(v: unknown): v is RoundSetup {
-  return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && (v.slots === 8 || v.slots === 16);
+  return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && (v.slots === 8 || v.slots === 16) && MAP_IDS.includes(v.map as MapId);
 }
 
 export function validLobby(v: unknown): v is LobbyState {
@@ -139,7 +141,7 @@ interface PackedView {
   v: Omit<SquadView, 'map' | 'others' | 'items' | 'balls'> & { others: number[][]; items: number[][]; balls: number[][] };
 }
 
-/** Ein Rahmen als Text; `me` ist die eigene Figur (-1 = Zuschauende ohne Figur). */
+/** Ein Rahmen als Text (die Karte kennt jedes Gerät selbst); `me` ist die eigene Figur (-1 = Zuschauende ohne Figur). */
 export function packView(view: SquadView, me: number): string {
   const mine = view.own.find((f) => f.id === me) ?? view.own[0];
   const items = mine
@@ -192,7 +194,7 @@ export class RoundHost {
   }
 
   static create(setup: RoundSetup, roster: readonly RosterEntry[], seed: string): RoundHost {
-    return new RoundHost(createRound({ seed, squadSize: setup.squadSize, botLevel: setup.botLevel, slots: setup.slots, players: roster.slice(0, setup.slots).map((r) => r.id) }));
+    return new RoundHost(createRound({ seed, squadSize: setup.squadSize, botLevel: setup.botLevel, slots: setup.slots, map: mapById(setup.map)!, players: roster.slice(0, setup.slots).map((r) => r.id) }));
   }
 
   figureOf(memberId: string): number {
@@ -267,7 +269,7 @@ export class RoundHost {
     const s = this.state;
     const present = new Set(s.items.map((i) => i.id));
     const data = {
-      seed: s.seed, squadSize: s.squadSize, botLevel: s.botLevel, slots: s.figures.length,
+      seed: s.seed, map: s.map.id, squadSize: s.squadSize, botLevel: s.botLevel, slots: s.figures.length,
       tick: s.tick, phase: s.phase, phaseT: s.phaseT, rng: s.rng, nextId: s.nextId, winner: s.winner,
       ship: s.ship, storm: s.storm, drops: s.drops, walls: s.walls, squads: s.squads, stats: s.stats,
       figures: s.figures,
@@ -283,7 +285,9 @@ export class RoundHost {
       const bytes = textToBytes(parts.join(''));
       if (!bytes) return null;
       const data = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown> & { removed: number[]; added: GroundItem[]; figures: Figure[] };
-      const s = createRound({ seed: String(data.seed), squadSize: data.squadSize as SquadSize, botLevel: data.botLevel as BotLevelId, slots: Number(data.slots), players: data.figures.map((f) => f.by) });
+      const map = mapById(data.map);
+      if (!map) return null;
+      const s = createRound({ map, seed: String(data.seed), squadSize: data.squadSize as SquadSize, botLevel: data.botLevel as BotLevelId, slots: Number(data.slots), players: data.figures.map((f) => f.by) });
       const initial = new Set(s.items.map((i) => i.id));
       const gone = new Set(data.removed);
       for (const key of ['tick', 'phase', 'phaseT', 'rng', 'nextId', 'winner', 'ship', 'storm', 'drops', 'walls', 'squads', 'stats', 'figures'] as const) {
