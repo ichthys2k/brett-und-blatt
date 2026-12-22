@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl7-06-paare","name":"Deutsch Klasse 7 – Literatur des Mittelalters (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-06:p-siegfried	Brett & Blatt::Deutsch::Literatur des Mittelalters	Drachentöter aus Xanten	Siegfried	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-kriemhild	Brett & Blatt::Deutsch::Literatur des Mittelalters	Schwester König Gunthers	Kriemhild	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-bruenhild	Brett & Blatt::Deutsch::Literatur des Mittelalters	starke Königin, die Gunther umwirbt	Brünhild	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-etzel	Brett & Blatt::Deutsch::Literatur des Mittelalters	König der Hunnen	Etzel / Attila	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-tarnkappe	Brett & Blatt::Deutsch::Literatur des Mittelalters	Umhang, der Siegfried unsichtbar macht	Tarnkappe	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-excalibur	Brett & Blatt::Deutsch::Literatur des Mittelalters	Schwert des Königs Artus	Excalibur	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-camelot	Brett & Blatt::Deutsch::Literatur des Mittelalters	Burg und Hof des Königs Artus	Camelot	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-wolfram	Brett & Blatt::Deutsch::Literatur des Mittelalters	Dichter des „Parzival“	Wolfram von Eschenbach	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-gutenberg	Brett & Blatt::Deutsch::Literatur des Mittelalters	Erfinder des Drucks mit Metalllettern in Mainz	Johannes Gutenberg / Gutenberg	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-vrouwe	Brett & Blatt::Deutsch::Literatur des Mittelalters	mittelhochdeutsch „frouwe“	vornehme Dame / Herrin / Dame	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-maere	Brett & Blatt::Deutsch::Literatur des Mittelalters	mittelhochdeutsch „mære“	Erzählung / Geschichte / Nachricht	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-kuene	Brett & Blatt::Deutsch::Literatur des Mittelalters	mittelhochdeutsch „küene“	tapfer / kühn	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-michel	Brett & Blatt::Deutsch::Literatur des Mittelalters	mittelhochdeutsch „michel“	groß	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-luetzel	Brett & Blatt::Deutsch::Literatur des Mittelalters	mittelhochdeutsch „lützel“	wenig	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-triuwe	Brett & Blatt::Deutsch::Literatur des Mittelalters	mittelhochdeutsch „triuwe“	Treue	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:p-milte	Brett & Blatt::Deutsch::Literatur des Mittelalters	mittelhochdeutsch „milte“	Freigebigkeit	fach::deutsch klasse::7 niveau::e

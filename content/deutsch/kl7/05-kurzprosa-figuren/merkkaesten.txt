@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl7-05-merkkaesten","name":"Deutsch Klasse 7 – Kurzprosa und Figuren (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-05:mk-gattungen	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Erzählende Texte gehören zur {{c1::Epik}}, Gedichte meist zur {{c2::Lyrik}} und Bühnenstücke zur Dramatik.	Die drei großen Gattungen	Ein Roman erzählt, ein Gedicht klingt in Versen, ein Theaterstück wird gespielt.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:mk-kurzgeschichte	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Eine Kurzgeschichte beginnt meist {{c1::unvermittelt::plötzlich oder ausführlich?}} und hat oft ein {{c2::offenes::offen oder geschlossen?}} Ende.	Merkmale der Kurzgeschichte	Der erste Satz zeigt schon eine Situation, der letzte lässt Fragen übrig.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:mk-handlung	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Was man sehen kann, ist die {{c1::äußere}} Handlung; Gedanken und Gefühle bilden die {{c2::innere}} Handlung.	Zwei Ebenen des Geschehens	Das Zuschlagen der Tür sieht man, die Wut dahinter nur durch den Erzähler.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-05:mk-charakter	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Sagt der Erzähler die Eigenschaft selbst, ist die Charakterisierung {{c1::direkt}}; zeigt nur das Verhalten sie, ist sie {{c2::indirekt}}.	Wie Figuren beschrieben werden	„Er war mutig“ nennt die Eigenschaft, „Er sprang ins Wasser“ zeigt sie.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:mk-inhalt	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Eine Inhaltsangabe steht im {{c1::Präsens}} und verzichtet auf wörtliche {{c2::Rede}}.	Sachlich zusammenfassen	Aus „Komm!“, rief er, wird: Er fordert sie auf zu kommen.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:mk-zeit	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Eine {{c1::Rückblende}} holt Vergangenes nach, eine {{c2::Vorausdeutung}} weist auf Künftiges hin.	Sprünge in der Zeit	Beide unterbrechen den Ablauf, um Spannung zu erzeugen oder etwas zu erklären.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:mk-beleg	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Eine vorläufige {{c1::Deutungshypothese}} wird mit Zitaten und {{c2::Zeilenangaben}} überprüft.	Vom Verdacht zum Nachweis	So können andere nachlesen, worauf die Deutung beruht.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:mk-anekdote	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Eine {{c1::Anekdote}} erzählt kurz von einer Person und endet oft mit einer {{c2::Pointe}}.	Kleine Form mit großem Effekt	Ein schlagfertiger Satz am Schluss bleibt im Gedächtnis.			fach::deutsch klasse::7 niveau::e

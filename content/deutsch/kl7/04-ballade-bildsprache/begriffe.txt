@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl7-04-begriffe","name":"Deutsch Klasse 7 – Ballade und Stilmittel (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-04:b-ballade	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ballade	Gedicht, das eine Geschichte erzählt, oft mit Gesprächen und wachsender Spannung.	Gedicht<br>Erzählung<br>Erlkönig<br>Strophe<br>Spannung	Erlkönig ist ein bekanntes Beispiel		Erzählgedicht	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-personifikation	Brett & Blatt::Deutsch::Ballade und Stilmittel	Personifikation	Stilmittel, das Dingen, Tieren oder Naturerscheinungen menschliches Handeln gibt.	Mensch<br>Ding<br>Wind<br>lebendig<br>Natur	Die Sonne lacht		Vermenschlichung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-alliteration	Brett & Blatt::Deutsch::Ballade und Stilmittel	Alliteration	Gleicher Anlaut bei mehreren Wörtern, die nah beieinanderstehen.	Anfang<br>Buchstabe<br>Laut<br>Wörter<br>Zungenbrecher	Haus und Hof		Stabreim	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-anapher	Brett & Blatt::Deutsch::Ballade und Stilmittel	Anapher	Dasselbe Wort oder dieselbe Wortgruppe steht am Beginn mehrerer Verse oder Sätze hintereinander.	Anfang<br>Wiederholung<br>Vers<br>Satz<br>gleich	Sie betrifft immer den Anfang			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-wiederholung	Brett & Blatt::Deutsch::Ballade und Stilmittel	Wiederholung	Ein Wort oder ein Satz kommt mehr als einmal vor und wird dadurch betont.	nochmal<br>doppelt<br>mehrmals<br>gleich<br>betonen	Wenn man etwas erneut sagt			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-enjambement	Brett & Blatt::Deutsch::Ballade und Stilmittel	Enjambement	Ein Satz reicht über das Ende einer Gedichtzeile bis in die nächste.	Vers<br>Satz<br>Zeile<br>Sprung<br>weiter	Das Fremdwort kommt aus dem Französischen		Zeilensprung<br>Versbrechung	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-04:b-atmosphaere	Brett & Blatt::Deutsch::Ballade und Stilmittel	Atmosphäre	Gefühlslage, die ein Text oder ein Ort beim Lesen entstehen lässt.	Stimmung<br>unheimlich<br>Gefühl<br>Luft<br>Ort	Sie kann düster oder heiter sein		Stimmung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-parodie	Brett & Blatt::Deutsch::Ballade und Stilmittel	Parodie	Spöttische Nachahmung eines bekannten Werkes, die es übertreibt oder ins Lächerliche zieht.	lustig<br>nachahmen<br>Original<br>Spott<br>Vorlage	Man erkennt das Vorbild noch			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-04:b-vorlage	Brett & Blatt::Deutsch::Ballade und Stilmittel	Vorlage	Das Werk, das ein anderer Text nachahmt oder umwandelt.	Original<br>Vorbild<br>Parodie<br>nachahmen<br>Text	Ohne sie gäbe es keine Nachdichtung		Original<br>Vorbild	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-04:b-strophenvers	Brett & Blatt::Deutsch::Ballade und Stilmittel	Refrain	Gleiche Verse, die nach jeder Strophe eines Liedes oder Gedichts wiederkehren.	Lied<br>Strophe<br>wiederholen<br>Ende<br>Kehrreim	Beim Singen machen oft alle mit		Kehrreim<br>Kehrvers	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-zeilenstil	Brett & Blatt::Deutsch::Ballade und Stilmittel	Zeilenstil	Bauweise, bei der Satz oder Teilsatz jeweils mit dem Vers enden.	Vers<br>Ende<br>Satz<br>Enjambement<br>Gegenteil	Das Gegenteil des Enjambements			fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-04:b-stilmittel	Brett & Blatt::Deutsch::Ballade und Stilmittel	Stilmittel	Sprachliche Gestaltung, mit der ein Text eine besondere Wirkung erreicht.	Sprache<br>Wirkung<br>Anapher<br>Bild<br>rhetorisch	Vergleich und Metapher gehören dazu		sprachliches Mittel	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:b-komik	Brett & Blatt::Deutsch::Ballade und Stilmittel	Gegensatz	Zwei Dinge, die nicht zueinanderpassen oder sich widersprechen.	Kontrast<br>anders<br>Widerspruch<br>passen<br>Teil	Hell und dunkel		Kontrast	fach::deutsch klasse::7 niveau::g niveau::m niveau::e

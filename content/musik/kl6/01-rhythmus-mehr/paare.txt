@@ -13,11 +13,11 @@ bub:musik:kl6-01:p-pa	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Pun
 bub:musik:kl6-01:p-v16	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Viertelnote, in Sechzehnteln gezählt	4 Sechzehntel	fach::musik klasse::6 niveau::m niveau::e
 bub:musik:kl6-01:p-a16	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Achtelnote, in Sechzehnteln gezählt	2 Sechzehntel	fach::musik klasse::6 niveau::m niveau::e
 bub:musik:kl6-01:p-h16	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Halbe Note, in Sechzehnteln gezählt	8 Sechzehntel	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-01:p-punkt	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Punkt hinter einer Note	die Hälfte dazu	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-01:p-fahnen	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Aussehen einer einzelnen Sechzehntelnote	voller Kopf, zwei Fähnchen	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-01:p-68	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Inhalt eines 6/8-Takts	sechs Achtel	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-01:p-68b	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Betonungen im 6/8-Takt	auf 1 und 4	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-01:p-24	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Inhalt eines 2/4-Takts	zwei Viertel	fach::musik klasse::6 niveau::e
-bub:musik:kl6-01:p-triole	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Aufteilung bei der Triole	drei statt zwei	fach::musik klasse::6 niveau::e
-bub:musik:kl6-01:p-synkope	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Wirkung der Synkope	verschobene Betonung	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-01:p-triole-zahl	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Zeichen über einer Triole	kleine 3	fach::musik klasse::6 niveau::e
+bub:musik:kl6-01:p-punkt	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Zeichen, das eine Note um die Hälfte verlängert	Punkt	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:p-fahnen	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Voller Kopf, Hals und zwei Fähnchen	Sechzehntelnote	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:p-68	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Inhalt eines 6/8-Takts	6 Achtel	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:p-68b	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Betonte Achtel im 6/8-Takt	1 und 4	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:p-24	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Inhalt eines 2/4-Takts	2 Viertel	fach::musik klasse::6 niveau::e
+bub:musik:kl6-01:p-triole	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Drei Töne in der Zeit von zweien	Triole	fach::musik klasse::6 niveau::e
+bub:musik:kl6-01:p-synkope	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Auf eine leichte Stelle verschobene Betonung	Synkope	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-01:p-triole-zahl	Brett & Blatt::Musik::Sechzehntel, Punktierung, Triole	Zahl über einer Triole	3	fach::musik klasse::6 niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl7-07-paare","name":"Deutsch Klasse 7 – Textfunktionen und Argument (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-07:p-inf	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Die Bücherei öffnet ab Mai samstags.“	informierend	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-ins	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Schütteln Sie die Flasche vor dem Öffnen.“	instruierend	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-app	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Rettet den Schulgarten, macht alle mit!“	appellativ	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-reg	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Fahrräder dürfen hier nicht abgestellt werden.“	regulierend	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-arg	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Ein Schulhund lohnt sich, denn er beruhigt viele Kinder.“	argumentativ	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-07:p-komm	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Ich halte die neue Regel für einen Fehler.“ (Zeitung)	Kommentar	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-int	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Frau Kaya, wie begann Ihr Arbeitstag?“	Interview	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-ges	Brett & Blatt::Deutsch::Textfunktionen und Argument	„§ 1: Niemand darf …“	Gesetzestext	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-anl	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Vor dem ersten Gebrauch den Akku laden.“	Gebrauchsanweisung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-wer	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Nur heute: unwiderstehlich knusprig!“	Werbetext	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-nach	Brett & Blatt::Deutsch::Textfunktionen und Argument	„Gestern Abend brannte in der Altstadt eine Scheune.“	Nachricht	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-lin	Brett & Blatt::Deutsch::Textfunktionen und Argument	Entwicklung eines Werts über die Zeit zeigen	Liniendiagramm	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-kre	Brett & Blatt::Deutsch::Textfunktionen und Argument	Anteile an einem Ganzen zeigen	Kreisdiagramm	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-07:p-bal	Brett & Blatt::Deutsch::Textfunktionen und Argument	Liegende Rechtecke vergleichen Werte	Balkendiagramm	fach::deutsch klasse::7 niveau::g niveau::m niveau::e

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"deutsch-kl7-06-schaetzen","name":"Deutsch Klasse 7 – Literatur des Mittelalters (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-06:s-aventiuren	Brett & Blatt::Deutsch::Literatur des Mittelalters	In wie viele Kapitel (Aventiuren) ist das Nibelungenlied gegliedert?	39	Kapitel	10	80	Die bekannten Fassungen sind in 39 Aventiuren eingeteilt.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:s-strophen	Brett & Blatt::Deutsch::Literatur des Mittelalters	Aus ungefähr wie vielen Strophen besteht das Nibelungenlied?	2400	Strophen	200	6000	Je nach Handschrift sind es rund 2300 bis 2450 Strophen.	Stand der Handschriften A, B und C	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:s-manesse	Brett & Blatt::Deutsch::Literatur des Mittelalters	Von ungefähr wie vielen Dichtern sind Texte im Codex Manesse gesammelt?	140	Dichter	20	500	Die Handschrift vereint Lieder und Sprüche von rund 140 Dichtern.	Universitätsbibliothek Heidelberg, Stand 2026	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:s-bilder	Brett & Blatt::Deutsch::Literatur des Mittelalters	Ungefähr wie viele ganzseitige Bilder enthält der Codex Manesse?	137	Bilder	10	400	137 Miniaturen zeigen die Dichter, etwa beim Turnier oder beim Schreiben.	Universitätsbibliothek Heidelberg, Stand 2026	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:s-zeilen	Brett & Blatt::Deutsch::Literatur des Mittelalters	Wie viele Zeilen hat eine Spalte der berühmten Gutenberg-Bibel meistens?	42	Zeilen	10	100	Deshalb heißt sie auch die 42-zeilige Bibel.		fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:s-auflage	Brett & Blatt::Deutsch::Literatur des Mittelalters	Ungefähr wie viele Exemplare seiner Bibel ließ Gutenberg drucken?	180	Exemplare	20	1000	Man schätzt die Auflage auf rund 180 Stück, auf Papier und auf Pergament.	Schätzung der Forschung, Stand 2026	fach::deutsch klasse::7 niveau::e

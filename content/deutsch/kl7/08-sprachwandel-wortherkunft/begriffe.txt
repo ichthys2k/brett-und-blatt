@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl7-08-begriffe","name":"Deutsch Klasse 7 – Herkunft und Wandel (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-08:b-erbwort	Brett & Blatt::Deutsch::Herkunft und Wandel	Erbwort	Ausdruck, der seit den germanischen Vorstufen zur deutschen Sprache gehört und nicht übernommen wurde.	alt<br>germanisch<br>Mutter<br>vererben<br>Ursprung	Beispiele sind „Haus“ und „Hand“			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:b-lehnwort	Brett & Blatt::Deutsch::Herkunft und Wandel	Lehnwort	Ein aus der Fremde stammender Ausdruck, der heute so eingedeutscht ist, dass er nicht mehr auffällt.	leihen<br>Latein<br>angepasst<br>Fenster<br>übernehmen	„Fenster“ ist eines davon			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:b-fremdwort	Brett & Blatt::Deutsch::Herkunft und Wandel	Fremdwort	Ausdruck aus einer anderen Sprache, dessen Herkunft man an Schreibung oder Aussprache noch erkennt.	fremd<br>Ausland<br>Aussprache<br>Englisch<br>übernehmen	„Portemonnaie“ ist eines davon			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:b-etymologie	Brett & Blatt::Deutsch::Herkunft und Wandel	Etymologie	Forschung nach Ursprung und Geschichte einzelner Ausdrücke.	Herkunft<br>Wort<br>Ursprung<br>Geschichte<br>Wörterbuch	Der Name stammt aus dem Griechischen		Wortherkunft	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:b-entlehnung	Brett & Blatt::Deutsch::Herkunft und Wandel	Entlehnung	Übernahme eines Ausdrucks aus einer anderen Sprache.	leihen<br>übernehmen<br>Sprache<br>fremd<br>Lehnwort	So kam „Sport“ zu uns			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:b-sprachwandel	Brett & Blatt::Deutsch::Herkunft und Wandel	Sprachwandel	Veränderung von Wortschatz, Lauten, Bedeutungen und Grammatik im Lauf der Zeit.	Sprache<br>ändern<br>Zeit<br>früher<br>neu	Er hört nie auf			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:b-bedeutungswandel	Brett & Blatt::Deutsch::Herkunft und Wandel	Bedeutungswandel	Veränderung dessen, was mit einem Ausdruck gemeint ist, während die Form bleibt.	Bedeutung<br>ändern<br>Sinn<br>billig<br>Maus	Das Wort „billig“ hat ihn erlebt			fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-08:b-neologismus	Brett & Blatt::Deutsch::Herkunft und Wandel	Neologismus	Neu geschaffener Ausdruck, der gerade in Gebrauch kommt.	neu<br>Wort<br>erfinden<br>modern<br>googeln	Das Gegenteil eines veralteten Ausdrucks		Neuwort<br>Neuschöpfung	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-08:b-archaismus	Brett & Blatt::Deutsch::Herkunft und Wandel	Archaismus	Veralteter Ausdruck, der heute kaum noch benutzt wird.	alt<br>veraltet<br>früher<br>Oheim<br>selten	„Oheim“ für Onkel ist ein Beispiel			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:b-herkunftswoerterbuch	Brett & Blatt::Deutsch::Herkunft und Wandel	Herkunftswörterbuch	Nachschlagewerk, das erklärt, woher Ausdrücke stammen und wie sie sich verändert haben.	Wörterbuch<br>Herkunft<br>Ursprung<br>nachschlagen<br>Geschichte	Dort schlägt man die Geschichte eines Ausdrucks nach		etymologisches Wörterbuch	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-08:b-lehnuebersetzung	Brett & Blatt::Deutsch::Herkunft und Wandel	Lehnübersetzung	Nachbildung eines fremden Ausdrucks Teil für Teil mit eigenen Bausteinen.	übersetzen<br>leihen<br>Wolkenkratzer<br>Teile<br>Englisch	„Wolkenkratzer“ ist so entstanden			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:b-emoji	Brett & Blatt::Deutsch::Herkunft und Wandel	Emoji	Kleines Bildzeichen, das in digitalen Nachrichten etwa Gefühle oder Dinge zeigt.	Chat<br>Smiley<br>Bild<br>Handy<br>Gefühl	Ein lachendes Gesicht ist das bekannteste Beispiel			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:b-regionalismus	Brett & Blatt::Deutsch::Herkunft und Wandel	Regionalismus	Ausdruck, der nur in einer bestimmten Gegend üblich ist, etwa „Semmel“.	Region<br>Dialekt<br>Gegend<br>Semmel<br>örtlich	Norden und Süden benennen manches verschieden			fach::deutsch klasse::7 niveau::e

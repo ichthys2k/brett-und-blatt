@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl7-02-merkkaesten","name":"Englisch Klasse 7 – Sport, music, role models (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-02:mk-win-beat	Brett & Blatt::Englisch::Sport, music, role models	You {{c1::win::gewinnen, mit Spiel oder Preis}} a match or a medal, but you {{c2::beat::besiegen, mit Gegner}} a team or a player.	Sieger im Sport	We won the game. We beat the Tigers.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-02:mk-score	Brett & Blatt::Englisch::Sport, music, role models	In football or hockey you {{c1::score::Verb: erzielen}} a goal.	Treffer	Our captain scored twice on Sunday.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-02:mk-play-do	Brett & Blatt::Englisch::Sport, music, role models	We say {{c1::play::play, do oder go?}} tennis, but {{c2::do::play, do oder go?}} karate.	Verben für Sportarten	Ball games go with one verb, martial arts with another.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-02:mk-past	Brett & Blatt::Englisch::Sport, music, role models	A sports report tells what happened, so most verbs are in the simple {{c1::past::present oder past?}}.	Sportbericht	The home side started well and scored early.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-02:mk-report	Brett & Blatt::Englisch::Sport, music, role models	A good sports report begins with a short, catchy {{c1::headline::Überschrift}} and then says who played, where and what the final {{c2::score::Spielstand}} was.	Aufbau eines Sportberichts	Tigers roar back: 3-2 after being two goals down.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-02:mk-look-up	Brett & Blatt::Englisch::Sport, music, role models	If you admire somebody, you can say: I look {{c1::up::Partikel}} to him or her.	Vorbilder	Many young players look up to the captain of their team.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-02:mk-good-at	Brett & Blatt::Englisch::Sport, music, role models	She is good {{c1::at::Präposition}} singing and interested {{c2::in::Präposition}} dancing.	Feste Wendungen	He is good at drawing and interested in photography.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-02:mk-media	Brett & Blatt::Englisch::Sport, music, role models	The media often show only one side of a star, so their public {{c1::image::Bild, das man von jemandem hat}} can be very different from real life.	Stars in den Medien	A singer may look relaxed in videos but work very hard behind the scenes.			fach::englisch klasse::7 niveau::m niveau::e

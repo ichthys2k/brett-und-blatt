@@ -7,17 +7,17 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"musik-kl6-02-paare","name":"Musik Klasse 6 – Tonleitern und Tongeschlecht (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:musik:kl6-02:p-cdur	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Töne von C-Dur	c d e f g a h c	fach::musik klasse::6 niveau::g niveau::m niveau::e
-bub:musik:kl6-02:p-amoll	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Töne von a-Moll (natürlich)	a h c d e f g a	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:p-cdur	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Töne der C-Dur-Tonleiter (mit Kommas)	c – d – e – f – g – a – h – c	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:p-amoll	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Töne der natürlichen a-Moll-Tonleiter (mit Kommas)	a – h – c – d – e – f – g – a	fach::musik klasse::6 niveau::g niveau::m niveau::e
 bub:musik:kl6-02:p-durhalb	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Halbtonschritte in Dur (Stufen)	3–4 und 7–8	fach::musik klasse::6 niveau::g niveau::m niveau::e
 bub:musik:kl6-02:p-mollhalb	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Halbtonschritte im natürlichen Moll (Stufen)	2–3 und 5–6	fach::musik klasse::6 niveau::g niveau::m niveau::e
-bub:musik:kl6-02:p-ef	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Abstand von E zu F	Halbtonschritt	fach::musik klasse::6 niveau::g niveau::m niveau::e
-bub:musik:kl6-02:p-cd	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Abstand von C zu D	Ganztonschritt	fach::musik klasse::6 niveau::g niveau::m niveau::e
-bub:musik:kl6-02:p-okt	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Halbtonschritte je Oktave	zwölf	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:p-ef	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Abstand von E zu F	Halbton / Halbtonschritt	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:p-cd	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Abstand von C zu D	Ganzton / Ganztonschritt	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-02:p-okt	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Zahl der Halbtonschritte in einer Oktave	12	fach::musik klasse::6 niveau::g niveau::m niveau::e
 bub:musik:kl6-02:p-start	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Erste Stufe einer Tonleiter	Grundton	fach::musik klasse::6 niveau::g niveau::m niveau::e
 bub:musik:kl6-02:p-gdur	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Vorzeichenton in G-Dur	Fis	fach::musik klasse::6 niveau::m niveau::e
 bub:musik:kl6-02:p-fdur	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Vorzeichenton in F-Dur	B	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-02:p-pdur	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Dur-Pentatonik auf C	c d e g a	fach::musik klasse::6 niveau::m niveau::e
-bub:musik:kl6-02:p-pmoll	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Moll-Pentatonik auf A	a c d e g	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-02:p-pdur	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Dur-Pentatonik auf C (mit Kommas)	c – d – e – g – a	fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-02:p-pmoll	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Moll-Pentatonik auf A (mit Kommas)	a – c – d – e – g	fach::musik klasse::6 niveau::m niveau::e
 bub:musik:kl6-02:p-harm	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Harmonisches a-Moll, erhöhter Ton	Gis	fach::musik klasse::6 niveau::e zusatz::ausblick
 bub:musik:kl6-02:p-melod	Brett & Blatt::Musik::Tonleitern und Tongeschlecht	Melodisches a-Moll aufwärts, erhöhte Töne	Fis und Gis	fach::musik klasse::6 niveau::e zusatz::ausblick

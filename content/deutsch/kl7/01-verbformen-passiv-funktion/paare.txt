@@ -20,5 +20,5 @@ bub:deutsch:kl7-01:p-leiden	Brett & Blatt::Deutsch::Zeitfunktionen und Passivart
 bub:deutsch:kl7-01:p-biegen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	er + biegen (Partizip II)	gebogen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl7-01:p-greifen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	ich + greifen (Partizip II)	gegriffen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl7-01:p-sinken	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Partizip II von „sinken“	gesunken	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
-bub:deutsch:kl7-01:p-gelingen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Präteritum von „es gelingt“	es gelang	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-gelingen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Präteritum von „es gelingt“	(es) gelang	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl7-01:p-geniessen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Partizip II von „genießen“	genossen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl7-06-begriffe","name":"Deutsch Klasse 7 – Literatur des Mittelalters (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-06:b-epos	Brett & Blatt::Deutsch::Literatur des Mittelalters	Epos	Sehr lange Erzählung in Versen, die von Helden und großen Taten berichtet.	Verse<br>Held<br>lang<br>erzählen	Das Nibelungenlied gehört dazu			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-artusroman	Brett & Blatt::Deutsch::Literatur des Mittelalters	Artusroman	Höfische Dichtung über die Ritter einer berühmten Tafelrunde und ihre Abenteuer.	König<br>Ritter<br>Tafelrunde<br>Gral	Erec und Iwein sind Beispiele		Artusepik	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-minnesang	Brett & Blatt::Deutsch::Literatur des Mittelalters	Minnesang	Gesungene Liebeslyrik an mittelalterlichen Höfen.	Liebe<br>Lied<br>Dame<br>Ritter<br>Hof	Walther von der Vogelweide ist ein berühmter Vertreter			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-minne	Brett & Blatt::Deutsch::Literatur des Mittelalters	Minne	Mittelalterliches Wort für die verehrende Zuneigung zu einer Dame.	Liebe<br>Herz<br>Frau<br>Sänger	Das Wort steckt im Namen einer Liederkunst			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-aventiure	Brett & Blatt::Deutsch::Literatur des Mittelalters	Aventiure	Ritterliches Wagnis; so heißen auch die Kapitel im Nibelungenlied.	Abenteuer<br>Ritter<br>Kapitel<br>Gefahr	Mittelhochdeutsche Form eines Wortes für gefährliche Erlebnisse		Âventiure	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-handschrift	Brett & Blatt::Deutsch::Literatur des Mittelalters	Handschrift	Buch oder Text, der mit der Feder statt mit einer Maschine hergestellt wurde.	Hand<br>schreiben<br>Feder<br>Kloster	Jedes Exemplar ist ein Einzelstück		Manuskript	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-skriptorium	Brett & Blatt::Deutsch::Literatur des Mittelalters	Skriptorium	Raum in einem Kloster, in dem Texte kopiert wurden.	Kloster<br>Mönch<br>abschreiben<br>Zimmer	Das lateinische Wort hat mit Schreiben zu tun		Schreibstube	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-pergament	Brett & Blatt::Deutsch::Literatur des Mittelalters	Pergament	Beschreibstoff aus bearbeiteter Tierhaut.	Haut<br>Tier<br>Papier<br>schreiben	Es hält viele Jahrhunderte			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-initiale	Brett & Blatt::Deutsch::Literatur des Mittelalters	Initiale	Großer, oft verzierter Anfangsbuchstabe eines Abschnitts.	Buchstabe<br>groß<br>Anfang<br>bunt	Steht am Beginn eines Kapitels		Initial	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-miniatur	Brett & Blatt::Deutsch::Literatur des Mittelalters	Miniatur	Gemaltes Bild in einem handgeschriebenen Buch.	Bild<br>malen<br>Buch<br>klein	Der Codex Manesse ist voll davon		Buchmalerei	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-lettern	Brett & Blatt::Deutsch::Literatur des Mittelalters	Letter	Einzelnes Metallstäbchen mit einem spiegelverkehrten Buchstaben zum Drucken.	Buchstabe<br>Blei<br>Druck<br>Gutenberg<br>setzen	Man stellt viele davon zu Wörtern zusammen		Lettern<br>Drucktype	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-buchdruck	Brett & Blatt::Deutsch::Literatur des Mittelalters	Buchdruck	Verfahren, mit dem Texte durch Pressen von Farbe auf Papier vervielfältigt werden.	Gutenberg<br>Presse<br>Buch<br>Lettern<br>Mainz	Um 1450 in Mainz weiterentwickelt			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-heldensage	Brett & Blatt::Deutsch::Literatur des Mittelalters	Heldensage	Alte Erzählung über kühne Kämpfer, die lange von Mund zu Mund ging.	Held<br>alt<br>Drache<br>erzählen	Die Geschichte von Siegfried gehört dazu		Heldendichtung	fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:b-ueberlieferung	Brett & Blatt::Deutsch::Literatur des Mittelalters	mündliche Überlieferung	Weitergabe von Geschichten durch Erzählen und Singen, ohne sie aufzuschreiben.	Mund<br>erzählen<br>Generation<br>Sage<br>Sänger	So lebten Heldensagen vor ihrer Niederschrift fort		mündliche Tradition<br>mündliche Weitergabe	fach::deutsch klasse::7 niveau::e

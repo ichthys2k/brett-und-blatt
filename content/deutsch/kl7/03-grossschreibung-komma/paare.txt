@@ -8,7 +8,7 @@
 #tags column:5
 #bub paket:{"id":"deutsch-kl7-03-paare","name":"Deutsch Klasse 7 – Nominalisierung und Komma im Gefüge (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:deutsch:kl7-03:p-tanzen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Verb „tanzen“ nach dem Artikel: das …	Tanzen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
-bub:deutsch:kl7-03:p-zumessen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Verschmelzung plus Verb: „___ brauche ich eine Gabel“ (essen)	Zum Essen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-03:p-zumessen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	„zu dem“ verschmolzen, dann das Verb: „___ brauche ich eine Gabel“ (essen)	Zum Essen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl7-03:p-schnell	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Adjektiv nach „nichts“: nichts … (schnell)	Schnelles	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl7-03:p-schoen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Adjektiv nach „viel“: viel … (schön)	Schönes	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:deutsch:kl7-03:p-wichtig	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Adjektiv nach Artikel: das … ist, dass alle da sind (wichtig)	Wichtige	fach::deutsch klasse::7 niveau::m niveau::e tippen::genau

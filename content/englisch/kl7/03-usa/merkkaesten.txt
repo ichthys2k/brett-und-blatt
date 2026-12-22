@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl7-03-merkkaesten","name":"Englisch Klasse 7 – The USA (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-03:mk-states	Brett & Blatt::Englisch::The USA	The USA has {{c1::50::a number}} states. Its capital is {{c2::Washington, D.C.::a city}}.	States and capital	Washington, D.C. is not part of any state.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:mk-mountains	Brett & Blatt::Englisch::The USA	In the west of the USA you find the {{c1::Rocky Mountains::high chain}}, in the east the {{c2::Appalachians::older chain}}.	Two mountain chains	Between them lie wide plains.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:mk-school	Brett & Blatt::Englisch::The USA	American children start in elementary school, then go to {{c1::middle school::two words}} and finally to {{c2::high school::two words}}.	School in the USA	High school usually has grades 9 to 12.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:mk-july	Brett & Blatt::Englisch::The USA	On the {{c1::4th::date}} of July Americans celebrate {{c2::Independence Day::two words}} with fireworks and parades.	A summer holiday	In 1776 the colonies declared their freedom from Britain.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:mk-thanksgiving	Brett & Blatt::Englisch::The USA	{{c1::Thanksgiving::holiday}} is on the fourth Thursday in {{c2::November::month}}.	A family feast	Many families eat turkey and pumpkin pie.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:mk-ae	Brett & Blatt::Englisch::The USA	What the British call a lift, Americans call an {{c1::elevator}}. British chips are American {{c2::fries::hot potato sticks}}.	British and American words	Both sides speak English but use some different words.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:mk-flag	Brett & Blatt::Englisch::The USA	The US flag has 13 {{c1::stripes}} and 50 {{c2::stars}}.	The Stars and Stripes	The 13 stripes remember the first 13 colonies.			fach::englisch klasse::7 niveau::g niveau::m niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl7-04-begriffe","name":"Englisch Klasse 7 – Past Tenses (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-04:b-past-progressive	Brett & Blatt::Englisch::Past tenses	past progressive	Auf Englisch: Zeitform für etwas, das zu einem Moment gestern oder früher gerade im Gange war (mit was oder were und -ing).	gerade<br>-ing<br>was<br>Zeit	Man nennt damit oft die längere Handlung		past continuous<br>Verlaufsform der Vergangenheit	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:b-present-perfect	Brett & Blatt::Englisch::Past tenses	present perfect	Auf Englisch: Zeitform, die Früheres mit dem Jetzt verbindet und mit have oder has gebildet wird.	have<br>has<br>bis jetzt<br>ever	Signalwörter sind ever, never und yet		present perfect simple<br>vollendete Gegenwart	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:b-simple-past	Brett & Blatt::Englisch::Past tenses	simple past	Auf Englisch: Zeitform für abgeschlossene Ereignisse zu einem genannten früheren Zeitpunkt.	yesterday<br>vorbei<br>-ed<br>last	Regelmäßige Verben bekommen die Endung -ed		past simple<br>einfache Vergangenheit	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:b-past-participle	Brett & Blatt::Englisch::Past tenses	past participle	Auf Englisch: die dritte Verbform, die man nach have oder has braucht.	dritte Form<br>have<br>-ed<br>gone	Bei go lautet sie gone		Partizip Perfekt	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:b-time-clause	Brett & Blatt::Englisch::Past tenses	time clause	Auf Englisch: Nebensatz, der mit when, while oder before sagt, wann etwas passiert.	when<br>while<br>Zeit<br>Nebensatz	Er beginnt oft mit when		Zeitsatz<br>Temporalsatz	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:b-interrupted	Brett & Blatt::Englisch::Past tenses	interrupted action	Auf Englisch: längere Handlung, in die plötzlich etwas anderes hineinplatzt.	unterbrochen<br>rang<br>while<br>lief	Ich las, als das Telefon klingelte: das Lesen ist eine solche		unterbrochene Handlung	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:b-zero-article	Brett & Blatt::Englisch::Past tenses	zero article	Auf Englisch: Fall, in dem vor einem Nomen weder the noch a steht.	the<br>a<br>kein<br>Nomen	Beispiel: go to bed		Nullartikel	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:b-definite-article	Brett & Blatt::Englisch::Past tenses	definite article	Auf Englisch: das kleine Wort the, das etwas Bekanntes bezeichnet.	the<br>der die das<br>a<br>Nomen	Es ist im Englischen für alle Geschlechter gleich		bestimmter Artikel	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:b-proper-noun	Brett & Blatt::Englisch::Past tenses	proper noun	Auf Englisch: Eigenname einer Person, eines Ortes oder eines Berges, immer groß geschrieben.	Name<br>groß<br>Ort<br>Person	Oxford und Emma gehören dazu		Eigenname	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:b-auxiliary	Brett & Blatt::Englisch::Past tenses	auxiliary verb	Auf Englisch: Hilfswort wie have, was oder did, das zusammen mit einem anderen Verb eine Form bildet.	have<br>do<br>was<br>helfen	Ohne ein Hauptverb bildet es die Zeit nicht vollständig		Hilfsverb	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-04:b-irregular-verb	Brett & Blatt::Englisch::Past tenses	irregular verb	Auf Englisch: Verb, dessen Vergangenheitsformen nicht auf -ed enden und gelernt werden müssen.	go<br>went<br>ausnahme<br>lernen	Sing, sang, sung ist eines		unregelmäßiges Verb	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-04:b-duration	Brett & Blatt::Englisch::Past tenses	duration	Auf Englisch: Zeitspanne von Anfang bis Ende, die man mit for angibt.	Zeitraum<br>for<br>lange<br>Wochen	Three weeks ist eine solche Angabe		Zeitdauer<br>period of time	fach::englisch klasse::7 niveau::m niveau::e

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl7-02-begriffe","name":"Englisch Klasse 7 – Sport, music, role models (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-02:b-coach	Brett & Blatt::Englisch::Sport, music, role models	coach	A person who trains a sports team and tells the players how to get better.	team<br>train<br>players<br>sport<br>practice	The German word is Trainer		trainer	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-captain	Brett & Blatt::Englisch::Sport, music, role models	captain	The player who leads the team on the pitch.	leader<br>team<br>player<br>armband<br>ship	Often wears a special band on the arm			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-spectator	Brett & Blatt::Englisch::Sport, music, role models	spectator	A person who watches a sports event but does not take part in it.	watch<br>match<br>stadium<br>crowd<br>see	Many of them sit or stand around the pitch			fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-tournament	Brett & Blatt::Englisch::Sport, music, role models	tournament	A competition with many games, and at the end there is one winner.	competition<br>games<br>winner<br>matches<br>cup	Often played over several days			fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-stadium	Brett & Blatt::Englisch::Sport, music, role models	stadium	A very large sports ground with rows of seats all around it.	football<br>big<br>seats<br>match<br>ground	Big finals are played there			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-role-model	Brett & Blatt::Englisch::Sport, music, role models	role model	A person you admire and want to be like.	admire<br>example<br>star<br>copy<br>hero	The German word is Vorbild		idol	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-celebrity	Brett & Blatt::Englisch::Sport, music, role models	celebrity	A person that a lot of people know from TV or the internet.	famous<br>star<br>TV<br>known<br>VIP	Photographers often follow this person		star	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-interview	Brett & Blatt::Englisch::Sport, music, role models	interview	A talk in which a reporter asks somebody questions.	questions<br>answers<br>reporter<br>talk<br>TV	Athletes often give one after a match			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-record	Brett & Blatt::Englisch::Sport, music, role models	world record	The best result that anybody on earth has ever reached in a sport.	best<br>fastest<br>sport<br>break<br>ever	People say that someone has broken it			fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-audience	Brett & Blatt::Englisch::Sport, music, role models	audience	All the people who listen to or watch a concert or a show.	concert<br>people<br>listen<br>clap<br>show	They clap at the end			fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-chorus	Brett & Blatt::Englisch::Sport, music, role models	chorus	The part of a song that comes again after each verse.	song<br>repeat<br>sing<br>verse<br>again	Fans often sing this part loudly		refrain	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-composer	Brett & Blatt::Englisch::Sport, music, role models	composer	A person who writes music.	music<br>write<br>Mozart<br>notes<br>song	Beethoven was a famous one			fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-brave	Brett & Blatt::Englisch::Sport, music, role models	brave	Not afraid to do something difficult or dangerous.	afraid<br>danger<br>hero<br>courage<br>fear	The German word is mutig		courageous	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-selfish	Brett & Blatt::Englisch::Sport, music, role models	selfish	Thinking only about yourself and not about other people.	only<br>yourself<br>others<br>share<br>ego	The German word is egoistisch		egoistic	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-02:b-arrogant	Brett & Blatt::Englisch::Sport, music, role models	arrogant	Behaving as if you were better and more important than everyone else.	better<br>proud<br>important<br>show off<br>others	The German word is eingebildet		big-headed	fach::englisch klasse::7 niveau::e tippen::genau

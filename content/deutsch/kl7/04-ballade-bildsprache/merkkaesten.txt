@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl7-04-merkkaesten","name":"Deutsch Klasse 7 – Ballade und Stilmittel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-04:mk-ballade	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Gedicht, das eine spannende Geschichte erzählt, heißt {{c1::Ballade}}.	Erzählen in Versen	„Erlkönig“ und „Der Zauberlehrling“ sind bekannte Beispiele.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:mk-gattungen	Brett & Blatt::Deutsch::Ballade und Stilmittel	Eine Ballade erzählt wie die Epik, steht in Versen wie die {{c1::Lyrik}} und lässt Figuren sprechen wie das {{c2::Drama::Theaterstück}}.	Drei Seiten einer Gattung	Goethe sprach deshalb von einem Ur-Ei der Dichtung.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:mk-person	Brett & Blatt::Deutsch::Ballade und Stilmittel	Wenn ein Baum seufzt oder die Sonne lacht, nennt man das {{c1::Personifikation}}.	Dinge werden lebendig	Tiere und Dinge handeln dabei wie Menschen.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:mk-klang	Brett & Blatt::Deutsch::Ballade und Stilmittel	Bei der {{c1::Alliteration}} beginnen benachbarte Wörter mit demselben Laut, bei der {{c2::Anapher}} beginnen aufeinanderfolgende Verse mit demselben Wort.	Gleiche Anfänge	„Haus und Hof“ ist das eine, „Er kam. Er sah.“ das andere.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:mk-enj	Brett & Blatt::Deutsch::Ballade und Stilmittel	Läuft ein Satz über das Versende weiter, spricht man von einem {{c1::Enjambement}} oder Zeilen{{c2::sprung}}.	Sätze und Verse	Beim Vortragen macht man am Versende nur eine kurze Pause oder gar keine.			fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-04:mk-atmo	Brett & Blatt::Deutsch::Ballade und Stilmittel	Dunkelheit, Sturm und knarrende Äste erzeugen eine unheimliche {{c1::Atmosphäre}}.	Wie sich eine Szene anfühlt	Ort, Wetter und Wortwahl wirken dabei zusammen.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:mk-parodie	Brett & Blatt::Deutsch::Ballade und Stilmittel	Eine {{c1::Parodie}} ahmt ein bekanntes Werk nach und macht sich darüber lustig. Sie wirkt nur, wenn man die {{c2::Vorlage}} kennt.	Nachahmen mit Augenzwinkern	Aus dem nächtlichen Ritt wird zum Beispiel eine Fahrt im Stau.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-04:mk-wdh	Brett & Blatt::Deutsch::Ballade und Stilmittel	Die {{c1::Wiederholung}} von Wörtern {{c2::verstärkt::verstärkt oder schwächt ab?}} eine Aussage.	Mehrmals gesagt	„Sie wartet und wartet“ lässt die Zeit sehr lang erscheinen.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e

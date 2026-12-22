@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-01-paare","name":"Englisch Klasse 7 – Me and my group (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-01:p-join	Brett & Blatt::Englisch::Me and my group	(einem Klub) beitreten	(to) join	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-make-friends	Brett & Blatt::Englisch::Me and my group	Freunde finden	(to) make friends	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-get-on	Brett & Blatt::Englisch::Me and my group	sich gut verstehen (mit jemandem)	(to) get on well (with somebody) / (to) get along well (with somebody)	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-01:p-argue	Brett & Blatt::Englisch::Me and my group	(sich) streiten	(to) argue / (to) quarrel / (to) fight	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-make-up	Brett & Blatt::Englisch::Me and my group	sich wieder vertragen	(to) make up	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-01:p-apologise	Brett & Blatt::Englisch::Me and my group	sich entschuldigen (ein Wort)	(to) apologise / (to) apologize	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-01:p-forgive	Brett & Blatt::Englisch::Me and my group	verzeihen	(to) forgive	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-trust	Brett & Blatt::Englisch::Me and my group	vertrauen (Verb)	(to) trust	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-help	Brett & Blatt::Englisch::Me and my group	jemandem helfen	(to) help somebody / (to) help someone	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-invite	Brett & Blatt::Englisch::Me and my group	jemanden einladen	(to) invite somebody / (to) invite someone	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-laugh-at	Brett & Blatt::Englisch::Me and my group	jemanden auslachen	(to) laugh at somebody / (to) laugh at someone	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-01:p-angry	Brett & Blatt::Englisch::Me and my group	wütend	angry / furious	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-upset	Brett & Blatt::Englisch::Me and my group	aufgebracht, verstört	upset	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-01:p-excited	Brett & Blatt::Englisch::Me and my group	aufgeregt, voller Vorfreude	excited	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-01:p-embarrassed	Brett & Blatt::Englisch::Me and my group	verlegen, peinlich berührt	embarrassed	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-01:p-relieved	Brett & Blatt::Englisch::Me and my group	erleichtert	relieved	fach::englisch klasse::7 niveau::e
