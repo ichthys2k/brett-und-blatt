@@ -55,17 +55,16 @@ export function FesteTeile({ liste }: { liste: readonly KenneyPlacement[] }) {
   const [netze, setNetze] = useState<Mesh[]>([]);
   useEffect(() => {
     let alive = true;
-    let meine: Mesh[] = [];
     void festeNetze(liste).then((n) => {
-      meine = n;
       if (alive) setNetze(n);
       else raeume(n);
     });
     return () => {
       alive = false;
-      raeume(meine);
     };
   }, [liste]);
+  // Die alten Netze bleiben stehen, bis die neuen da sind (kein Flackern beim Bearbeiten).
+  useEffect(() => () => raeume(netze), [netze]);
   return (
     <>
       {netze.map((n) => (
