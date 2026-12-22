@@ -309,6 +309,7 @@ import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
 import { KlassenChat } from './KlassenChat';
 import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
 import { isSocialType, phraseText } from '@brett-und-blatt/online';
+import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
@@ -1698,6 +1699,7 @@ function VoxelSceneContent({
           />
         ))}
         <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
+        <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
       </group>
     </>
   );
@@ -3986,6 +3988,7 @@ export function KloetzchenWorldView({
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef);
+  const { menuItem: namenItem } = useNamensschilder();
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   // Gehen in VR (#1974): je Gerät gespeichert und für alle Welten gemeinsam, in den Welt-Einstellungen wählbar.
   const [vrLoco, setVrLoco] = useVrLocomotionSettings();
@@ -5643,7 +5646,7 @@ export function KloetzchenWorldView({
     ...(menuExtra ?? []),
   ];
   const menuSections: WorldMenuSection[] = [
-    { id: 'view', items: viewItems },
+    { id: 'view', items: [...viewItems, namenItem] },
     { id: 'room', items: roomItems },
     { id: 'restart', items: [{ id: 'reset-world', label: 'Zurücksetzen', hint: 'Die Welt auf den Anfang stellen', danger: true, onSelect: () => void handleResetWorld(), attrs: { 'data-action': 'reset-world' } }] },
     { id: 'world', items: worldItems },

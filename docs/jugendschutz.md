@@ -13,6 +13,9 @@ Alle werden wie Kinder behandelt. Es gibt keine Altersabfrage und keine Ausweis-
 5. **Sprache und Freitext** nur in geschlossenen Kreisen (Raumcode, Familie, Klasse), hinter dem Schalter `FREIGABEN` (`packages/online/src/features.ts`), unter 14 nur mit Elternschalter. Freitext ist ein eigenes Vorhaben mit Datenschutz-Folgenabschätzung (#1874).
 6. **Kein Kontakt per Namenssuche.** Einladungen gehen nur an Angesprochene in der Nähe; Gruppen bis 8.
 
+## Namen über den Figuren (#2210, Entscheidung Cornelius 22.12.2026)
+In allen gemeinsamen Welten steht der selbst gewählte Name über den Figuren der anderen: in öffentlichen Räumen nur ganz in der Nähe (8 m), in privaten Räumen und Klassenräumen bis 25 m. Je Gerät abschaltbar („Namen anzeigen“ im Weltmenü); Ausgeblendete bekommen kein Schild. Am Namensfeld steht der Hinweis, nicht den ganzen Namen zu nehmen; ein echter Name lässt sich technisch nicht erkennen.
+
 ## Folgen bei Meldungen
 Zwei verschiedene Meldende blenden eine Person 10 Minuten für alle aus (wie in der Taverne). Wiederholt: Ausschluss bis zum nächsten Tag. Meldungen gehen mit Zeitpunkt und Kennung an den Betreiber (`docs/betreiber.md`).
 

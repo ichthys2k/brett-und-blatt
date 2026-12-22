@@ -56,6 +56,7 @@ import {
   type WorldVrWalkState,
 } from '@brett-und-blatt/welt3d';
 import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrMoveWorld, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
+import { MitspielerNamen } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, CapsuleGeometry, Group, InstancedMesh, Light, Matrix4, Mesh, MeshToonMaterial, type Object3D } from 'three';
@@ -1267,6 +1268,7 @@ export function PlaygroundStage({
             playerPoseRef={playerPoseRef}
             quality="einfach"
           />
+          <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
 
           {/* Begrüßender Wirt-NPC */}
           <AvatarRig3D

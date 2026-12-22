@@ -21,6 +21,7 @@ import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
 import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
 import { RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS, RUMPEL_ROUND_PLAN } from './rumpelCourse';
 import { addRoundReport, assignTeams, createRoundBoard, teamStageResults } from '@brett-und-blatt/welt3d/light';
+import { useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import type { RumpelHud } from './RumpelStage';
 import './rumpelpfad.css';
 
@@ -219,10 +220,11 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' || cameraMode === 'first' });
+  const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
-    { id: 'view', items: CAMERAS.map((c) => ({ id: `cam-${c.mode}`, label: c.label, pressed: cameraMode === c.mode, onSelect: () => setCameraMode(c.mode), attrs: { 'data-camera': c.mode } })) },
+    { id: 'view', items: [...CAMERAS.map((c) => ({ id: `cam-${c.mode}`, label: c.label, pressed: cameraMode === c.mode, onSelect: () => setCameraMode(c.mode), attrs: { 'data-camera': c.mode } })), namenItem] },
     {
       id: 'vr',
       title: 'VR',
