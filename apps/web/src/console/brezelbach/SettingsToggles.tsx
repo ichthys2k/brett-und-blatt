@@ -1,8 +1,8 @@
 import { KnsSection, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { FEST_IDS } from '@brett-und-blatt/brezelbach';
+import { FEST_IDS, pastryText } from '@brett-und-blatt/brezelbach';
 import { FESTIVALS } from '@brett-und-blatt/brezelbach';
-import { goldenSoundEnabled, setGoldenSoundEnabled } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, setGoldenSoundEnabled, usePastry } from '../../lib/brezelbachStore';
 import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { onSeasonSetting, seasonEventsEnabled, seasonMusicEnabled, setSeasonEventsEnabled, setSeasonMusicEnabled, setSnowEnabled, setStoryEnabled, snowEnabled, storyEnabled } from '../../lib/seasonEvent';
 import { useSeasonEvent } from '../../lib/useSeasonEvent';
@@ -10,16 +10,17 @@ import { useSeasonEvent } from '../../lib/useSeasonEvent';
 /** Schalter für Goldene Brezel und Jahreszeiten-Events: gemeinsam für das Hamburgermenü und die Einstellungen von Brezelbach. */
 export function BrezelbachSettingsToggles({ withSeasons = true }: { withSeasons?: boolean } = {}) {
   const seasonEvent = useSeasonEvent();
+  const pastry = usePastry();
   const [, bump] = useState(0);
   useEffect(() => onSeasonSetting(() => bump((n) => n + 1)), []);
   useEffect(() => onFestSettings(() => bump((n) => n + 1)), []);
   const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
   return (
     <>
-      <KnsSection title="Mutschelland: Goldene Mutschel">
+      <KnsSection title={pastryText('Mutschelland: Goldene Mutschel', pastry)}>
         <KnsToggleRow
-          label="Glöckchen, wenn eine goldene Mutschel erscheint"
-          hint="Ein leiser Klang, damit du sie auch hörst."
+          label={pastryText('Glöckchen, wenn eine goldene Mutschel erscheint', pastry)}
+          hint={pastryText('Ein leiser Klang, damit du sie auch hörst.', pastry)}
           checked={goldenSound}
           onChange={(on) => {
             setGoldenSoundEnabled(on);

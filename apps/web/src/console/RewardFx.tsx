@@ -1,9 +1,10 @@
-import { formatPretzels } from '@brett-und-blatt/brezelbach';
+import { formatPretzels, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import heraldUrl from '../../../../packages/games/marketplace/src/ui/figures/herald.webp';
-import pretzelUrl from '../assets/mutschel/mutschel.webp';
 import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import { avatarClipUrls, avatarLargeUrl } from '../lib/avatarArt';
+import { loadBrezelbach, usePastry } from '../lib/brezelbachStore';
+import { pastryUrl } from './brezelbach/art';
 import { announceReward, onRewardQueue, releaseAllPretzels, releasePretzels, takeReward, type RewardCard } from '../lib/rewardFx';
 import { sound } from '../lib/sound';
 
@@ -45,6 +46,7 @@ function pulse(el: HTMLElement | null, big: boolean): void {
 export function RewardFx() {
   const [card, setCard] = useState<RewardCard | null>(null);
   const [out, setOut] = useState(false);
+  const pastry = usePastry();
   const busy = useRef(false);
   const num = useRef<HTMLSpanElement>(null);
   const cardEl = useRef<HTMLDivElement>(null);
@@ -142,7 +144,7 @@ export function RewardFx() {
       let lastTick = 0;
       const flights = Array.from({ length: count }, (_, i) => {
         const img = document.createElement('img');
-        img.src = pretzelUrl;
+        img.src = pastryUrl(activePastry(loadBrezelbach())) ?? '';
         img.alt = '';
         img.className = 'kns-reward-sprite';
         layer.appendChild(img);
@@ -191,6 +193,9 @@ export function RewardFx() {
       announceReward(quest ? { kind: 'quest', pretzels, title: 'Auftrag des Ausrufers erfüllt!', quest: 'Spiele drei verschiedene Spiele.', detail: '10 Min. Backzeit als Festmutscheln' } : { kind: 'bake', pretzels, title: 'Mutscheln verdient!', detail: '5 Min. Backzeit · Zunfttag der Müller' });
   }, []);
 
+  // Nur die Währung im Detail anpassen: Namen von Fundstücken und Worte der Familie bleiben, wie sie sind.
+  const detailText = card && card.kind !== 'praise' ? card.detail?.replaceAll('Backzeit als Festmutscheln', pastryText('Backzeit als Festmutscheln', pastry)) : card?.detail;
+
   const confetti = useRef(
     Array.from({ length: CONFETTI }, (_, i) => ({
       dx: Math.round((Math.random() - 0.5) * 360),
@@ -218,22 +223,22 @@ export function RewardFx() {
               {card.stamp ?? '💌'}
             </span>
           ) : (
-            <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? starUrl : pretzelUrl} alt="" draggable={false} />
+            <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? starUrl : pastryUrl(pastry)} alt="" draggable={false} />
           )}
           {card.messenger && <Messenger emoji={card.messenger} />}
-          <p className="kns-reward-title">{card.title}</p>
+          <p className="kns-reward-title">{card.kind === 'praise' ? card.title : pastryText(card.title, pastry)}</p>
           {card.quest && <p className="kns-reward-task">„{card.quest}“</p>}
           {card.pretzels > 0 && (
             <p className="kns-reward-count">
               <span className="kns-reward-figure">
                 +<span ref={num}>0</span>
               </span>{' '}
-              <span className="kns-reward-unit">{card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln'}</span>
+              <span className="kns-reward-unit">{pastryText(card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln', pastry)}</span>
             </p>
           )}
-          {card.detail && <p className={`kns-reward-detail${card.kind === 'praise' ? ' kns-reward-note' : ''}`}>{card.kind === 'praise' ? `„${card.detail}“` : card.detail}</p>}
+          {card.detail && <p className={`kns-reward-detail${card.kind === 'praise' ? ' kns-reward-note' : ''}`}>{card.kind === 'praise' ? `„${card.detail}“` : detailText}</p>}
           <span className="kns-reward-sr">
-            {card.title} {card.quest ?? ''} {card.pretzels > 0 ? `Plus ${formatPretzels(card.pretzels)} ${card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln'}.` : ''} {card.detail ?? ''}
+            {card.kind === 'praise' ? card.title : pastryText(card.title, pastry)} {card.quest ?? ''} {card.pretzels > 0 ? pastryText(`Plus ${formatPretzels(card.pretzels)} ${card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln'}.`, pastry) : ''} {detailText ?? ''}
           </span>
         </div>
       )}

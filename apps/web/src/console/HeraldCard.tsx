@@ -1,3 +1,4 @@
+import { activePastry, pastryText, type Pastry } from '@brett-und-blatt/brezelbach';
 import { KnsBanner, KnsButton, KnsDialog } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { openBrezelbachAt } from '../lib/brezelbachJump';
@@ -14,8 +15,8 @@ import { residentArt } from './brezelbach/art';
  * ist oder eine Klasse Brezelbach abgeschaltet hat (#856). Die Festbrezel bucht die Partie selbst (`brezelbachReward.ts`).
  */
 
-function progressText(today: HeraldToday): string {
-  if (today.paid) return 'Erledigt – die Festmutscheln liegen im Vorrat. ✅';
+function progressText(today: HeraldToday, pastry: Pastry): string {
+  if (today.paid) return pastryText('Erledigt – die Festmutscheln liegen im Vorrat. ✅', pastry);
   if (today.progress.complete) return 'Geschafft! ✅';
   return `${today.progress.done} von ${today.progress.need}`;
 }
@@ -60,7 +61,7 @@ export function HeraldCard() {
         }
       >
         <p className="kns-herald-card-task">
-          {today.order.task} <strong>{progressText(today)}</strong>
+          {today.order.task} <strong>{progressText(today, activePastry(state))}</strong>
         </p>
       </KnsBanner>
       {popup && (
@@ -84,7 +85,7 @@ export function HeraldCard() {
             <div className="kns-herald-popup-text">
               <p>„{today.order.text}“</p>
               <p className="kns-herald-popup-task">
-                Tagesauftrag: {today.order.task} <strong>{progressText(today)}</strong>
+                Tagesauftrag: {today.order.task} <strong>{progressText(today, activePastry(state))}</strong>
               </p>
             </div>
           </div>
