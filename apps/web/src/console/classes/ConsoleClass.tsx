@@ -27,6 +27,7 @@ import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassTasks } from './ClassTasks';
+import { ConsoleClassLesson } from './ClassLesson';
 import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass, ConsoleSubtractionClass, ConsoleClassTools } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
 import { FeatureOffRow } from '../FeatureOff';
@@ -35,9 +36,9 @@ import { AddByCardDialog } from '../AddByCard';
 import { ClassRank } from '../rank/ClassRank';
 import { enrollInClass } from '../../lib/memberCard';
 
-type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
-const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
-const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lead: 'Leitung' };
+type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lesson' | 'lead';
+const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lesson: '📋', lead: '🛠' };
+const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lesson: 'Unterricht', lead: 'Leitung' };
 
 const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland (Dorf: Stufe, Bewohner, Stempel, gebackene Mutscheln)' };
 const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland-Dorf' };
@@ -76,7 +77,7 @@ export function ConsoleClass({ code }: { code: string }) {
   else if (state === 'error' && !view) content = <KnsEmpty icon="⚠️" title="Keine Verbindung. Bitte später noch einmal versuchen." />;
   else if (view && !view.me) content = <JoinClass view={view} apply={apply} />;
   else if (view) {
-    const tabs: Tab[] = ['overview', 'members', 'wall', 'learning', ...(view.lead ? (['lead'] as Tab[]) : [])];
+    const tabs: Tab[] = ['overview', 'members', 'wall', 'learning', ...(view.lead ? (['lesson', 'lead'] as Tab[]) : [])];
     const current = tabs.includes(tab) ? tab : 'overview';
     content = (
       <KnsSplit label="Klasse" nav={tabs.map((id) => ({ id, icon: ICONS[id], label: LABELS[id] }))} current={current} onSelect={(id) => setTab(id as Tab)}>
@@ -115,6 +116,12 @@ export function ConsoleClass({ code }: { code: string }) {
               <ConsoleAiClass view={view} apply={apply} />
               <ConsoleClassTools code={code} view={view} apply={apply} />
               {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && view.aiPerWeek <= 0 && !view.subtraction && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
+            </>
+          )}
+          {current === 'lesson' && view.lead && (
+            <>
+              <ConsoleClassLesson code={code} view={view} apply={apply} />
+              <ConsoleClassTasks code={code} view={view} apply={apply} />
             </>
           )}
           {current === 'lead' && view.lead && <ClassLead key={passesTick} code={code} view={view} apply={apply} onMessage={setMessage} />}

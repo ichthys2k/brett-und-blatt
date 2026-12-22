@@ -1199,6 +1199,19 @@
   padding: calc(1 * var(--kns-u));
 }
 
+/* Hochformat: Knöpfe einer Zeile rutschen unter den Namen, statt ihn abzuschneiden. */
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-tournament-list .kns-list-item {
+  flex-wrap: wrap;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-tournament-list .kns-list-main {
+  flex-basis: 16rem;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-tournament-list .kns-list-actions {
+  margin-left: auto;
+}
+
 :root[data-shell='console'] .kns-tournament .kns-page-head + * {
   margin-top: 0;
 }

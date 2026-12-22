@@ -8,7 +8,8 @@ import { generateLeadKeys, openProgress, sealProgress, type LeadKeyPair } from '
 import { classAct, classData, loadClasses } from './classes';
 import { taskAnswers } from './classTaskProgress';
 import { packTaskNames } from './classTaskTopics';
-import { loadTraps, localMidnight } from './learnStore';
+import { classTraps } from './classTraps';
+import { localMidnight } from './learnStore';
 import { withoutScheduling } from '@brett-und-blatt/engine';
 import { featureOn, loadFeatures } from './features';
 
@@ -19,7 +20,7 @@ import { featureOn, loadFeatures } from './features';
 
 /** Der Hinweis zum Lernstand: Wortlaut von Cornelius bestätigt (10.11.2026). */
 export const LEARNING_NOTICE =
-  'In dieser Klasse sieht die Lehrkraft, was du gelernt hast: welche Karten du wiederholt hast und wie sicher du sie kannst – nur für die Pakete der Klasse. Sonst nichts aus deinem Pass (keine Partien, keine Notizen). Der Stand wird auf deinem Gerät verschlüsselt; der Server sieht nur unlesbare Daten, nur die Leitung kann ihn öffnen. Du kannst die Klasse jederzeit verlassen; dann sieht die Leitung nichts Neues mehr und der Stand wird gelöscht. Kinder: bitte gemeinsam mit den Eltern lesen.';
+  'In dieser Klasse sieht die Lehrkraft, was du gelernt hast: welche Karten du wiederholt hast und wie sicher du sie kannst, wie weit du bei den Aufgaben der Klasse bist, wie viele Antworten richtig waren und welche typischen Fehler dabei vorkamen – nur für die Pakete der Klasse. Sonst nichts aus deinem Pass (keine Partien, keine Notizen). Der Stand wird auf deinem Gerät verschlüsselt; der Server sieht nur unlesbare Daten, nur die Leitung kann ihn öffnen. Du kannst die Klasse jederzeit verlassen; dann sieht die Leitung nichts Neues mehr und der Stand wird gelöscht. Kinder: bitte gemeinsam mit den Eltern lesen.';
 
 const read = (key: string): unknown => {
   try {
@@ -159,7 +160,9 @@ export interface ProgressPayload {
   packs: PackProgress[];
   /** Stand der Klassenaufgaben (#1902): [Kennung der Aufgabe, richtige Antworten seit Freischaltung]; nur Zähler, nie Inhalt. */
   tasks?: [string, number][];
-  /** Häufigste Fehlerarten (#1902): [Kennung aus `ERROR_RULES`, Anzahl]; nur Kennungen und Zähler, nie die Antworten. */
+  /** Richtige Antworten zu Themen der Klassenpakete in den letzten sieben Tagen, aus Spielen und Karteikasten. */
+  right7?: number;
+  /** Häufigste Fehlerarten zu Themen der Klassenpakete (#1902): [Kennung aus `ERROR_RULES`, Anzahl]; nur Kennungen und Zähler, nie die Antworten. */
   traps?: [string, number][];
 }
 
@@ -203,11 +206,13 @@ export async function buildProgress(code: string, packs: readonly ClassPack[], n
     const list = names[t.pack];
     return list ? [[t.id, taskAnswers(t, list)]] : [];
   });
-  const trapRows = Object.entries(loadTraps())
+  const allNames = Object.values(names).flat();
+  const right7 = taskAnswers({ at: now - 7 * 86_400_000 }, allNames);
+  const trapRows = Object.entries(classTraps(allNames))
     .filter(([, n]) => Number.isFinite(n) && n > 0)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, TRAPS_MAX);
-  return { v: 1, at: now, packs: out, ...(taskRows.length ? { tasks: taskRows } : {}), ...(trapRows.length ? { traps: trapRows } : {}) };
+  return { v: 1, at: now, packs: out, right7, ...(taskRows.length ? { tasks: taskRows } : {}), ...(trapRows.length ? { traps: trapRows } : {}) };
 }
 
 /** Legt den eigenen Lernstand verschlüsselt für die Leitung ab (nur mit Einwilligung, eingeschaltetem Lernstand und vorhandenem Schlüssel). */
@@ -337,14 +342,14 @@ async function syncAll(): Promise<void> {
   }
 }
 
-/** Einmal beim Start: der Lernstand geht alle fünf Minuten und kurz nach dem Lernen an die Leitung (nur bei Einwilligung). */
+/** Einmal beim Start: der Lernstand geht alle fünf Minuten und gleich nach dem Lernen an die Leitung (nur bei Einwilligung). */
 export function startClassProgressSync(): void {
   if (timer !== undefined) return;
   void syncAll();
   timer = window.setInterval(() => void syncAll(), 5 * 60_000);
   window.addEventListener('bub-learn-changed', () => {
     window.clearTimeout(soon);
-    soon = window.setTimeout(() => void syncAll(), 15_000);
+    soon = window.setTimeout(() => void syncAll(), 3_000);
   });
 }
 export const announceLearning = (): void => void window.dispatchEvent(new Event('bub-learn-changed'));
