@@ -1,8 +1,17 @@
 /** Räumlicher Fokus und Lage-Rechnung (Tisch-Baukasten S1/S2, #964/#965). */
 import { describe, expect, it } from 'vitest';
-import { RACK_Z, gridCell, rackCell, spotPosition, stepFocus, type FocusPoint } from '../src/layout';
+import { RACK_Z, gridCell, pointSpacing, rackCell, spotPosition, stepFocus, type FocusPoint } from '../src/layout';
 
 const grid: FocusPoint[] = Array.from({ length: 9 }, (_, i) => ({ key: `f${i}`, x: ((i % 3) - 1) * 0.1, z: (Math.floor(i / 3) - 1) * 0.1 }));
+
+describe('Abstand benachbarter Stellen', () => {
+  it('nimmt den kleinsten Abstand und übergeht doppelte Stellen', () => {
+    expect(pointSpacing([[0, 0], [0, 0], [0.3, 0.4], [2, 0]])).toBeCloseTo(0.5);
+  });
+  it('ist ohne zweite Stelle unbegrenzt', () => {
+    expect(pointSpacing([[1, 1]])).toBe(Infinity);
+  });
+});
 
 describe('Fokus mit dem Steuerkreuz', () => {
   it('beginnt am Ziel nächst dem eigenen Platz (vorn links)', () => {

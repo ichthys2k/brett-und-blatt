@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { capturedPieces, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, shadowsCrash, squareName, stepCursor, traySpot, type PieceType, type PlayedMove } from './choreo';
+import { capturedPieces, hitShape, isSoftwareRenderer, moveSteps, parsePlacement, pendingMoves, shadowsCrash, squareName, stepCursor, traySpot, type HitShape, type PieceType, type PlayedMove } from './choreo';
 import { baseOffset, figureSetById, sideColor, sideKey, tintMaterials, type FigureSet } from './figures';
 import './schach3d.css';
 
@@ -49,6 +49,11 @@ export interface Chess3DProps {
   figureSet?: FigureSet;
   /** Kennung eines Figurensatzes aus `FIGURE_SETS` (z. B. `fabel`), wenn `figureSet` fehlt. */
   figureSetId?: string;
+  /**
+   * Fenster über dem Brett an einem Feld (Umwandlungsmenü, #2217). Es liegt im selben Element wie die Szene, sonst
+   * wäre es im Vollbild nicht zu sehen; die Lage des Felds steht in `--s3d-x` und `--s3d-y` (Pixel).
+   */
+  overlay?: { square: number; content: ReactNode } | null;
 }
 
 const LIGHT = '#ead6ad';
@@ -59,6 +64,7 @@ const ARROWS: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up'
 
 export default function Chess3D(props: Chess3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(wrapRef);
   const [busy, setBusyState] = useState(false);
   const [{ software, noShadows }] = useState(probeWebgl);
@@ -109,7 +115,7 @@ export default function Chess3D(props: Chess3DProps) {
           gl={{ antialias: !software }}
         >
           <Suspense fallback={null}>
-            <Scene {...props} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
+            <Scene {...props} overlayRef={overlayRef} cursor={cursor} onBusy={setBusy} skipRef={skipRef} />
           </Suspense>
         </Canvas>
         {busy && (
@@ -129,6 +135,11 @@ export default function Chess3D(props: Chess3DProps) {
             <FullscreenIcon active={fullscreen.active} />
           </button>
         </div>
+        {props.overlay && (
+          <div ref={overlayRef} className="s3d-overlay">
+            {props.overlay.content}
+          </div>
+        )}
         <span className="s3d-sr" aria-live="polite">
           {cursor !== null ? (props.squareLabel?.(cursor) ?? squareName(cursor)) : ''}
         </span>
@@ -276,9 +287,17 @@ interface Task {
 
 interface SceneProps extends Chess3DProps {
   cursor: number | null;
+  overlayRef: { current: HTMLDivElement | null };
   onBusy: (busy: boolean) => void;
   skipRef: { current: () => void };
 }
+
+/** Knapp verfehlte Figuren (#2218): Abstand zur Mittelachse in Feldbreiten; ihre Treffer liegen hinter allen echten. */
+const NEAR_MISS = 0.32;
+const BEHIND = 1000;
+/** Innerer Teil eines Zielfelds (halbe Breite), der auch hinter der ausgewählten Figur zählt. */
+const CENTER = 0.3;
+type NearMiss = THREE.Intersection & { near?: number };
 
 /** Mitte eines Felds in Brett-Koordinaten (Weiß vorn bei +z). */
 function squarePos(index: number): THREE.Vector3 {
@@ -607,21 +626,79 @@ function Scene(props: SceneProps) {
   useEffect(() => () => squares.flat().forEach((geometry) => geometry.dispose()), [squares]);
   const occupied = useMemo(() => parsePlacement(props.fen), [props.fen]);
   const lastSquares = props.lastMove ? [props.lastMove.from, props.lastMove.to] : [];
+  /**
+   * Feld, das ein Zeiger auf `index` meint: Ein leeres Feld ohne Zug gibt an eine Figur ab, die nur knapp verfehlt wurde.
+   * Die ausgewählte Figur gibt an ein Zielfeld ab, dessen Mitte sie verdeckt – sonst höbe der Zug nach vorn die Auswahl auf.
+   */
+  const resolve = (event: ThreeEvent<MouseEvent>, index: number): number => {
+    if (index === props.selected) {
+      for (const hit of event.intersections) {
+        const behind = hit.eventObject.userData.square as number | undefined;
+        if (behind === undefined || !props.targets.has(behind) || !root.current) continue;
+        const center = squarePos(behind);
+        const at = root.current.worldToLocal(hit.point.clone());
+        if (Math.max(Math.abs(at.x - center.x), Math.abs(at.z - center.z)) < CENTER) return behind;
+      }
+    }
+    if (occupied.has(index) || props.targets.has(index)) return index;
+    const misses = (event.intersections as (NearMiss & { eventObject: THREE.Object3D })[]).filter((hit) => hit.near !== undefined);
+    const best = misses.sort((a, b) => a.near! - b.near!)[0];
+    return best ? (best.eventObject.userData.hit as number) : index;
+  };
   const tap = (index: number) => (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
-    if (event.delta > 8) return; // Brett gedreht, nicht getippt
+    if (event.delta > ((event.nativeEvent as PointerEvent).pointerType === 'touch' ? 14 : 8)) return; // Brett gedreht, nicht getippt
     if (busyRef.current) {
       skip();
       return;
     }
-    props.onTap(index);
+    props.onTap(resolve(event, index));
   };
+  // Das Feld, das ein Klick träfe, leuchtet auf (#2218): mit der Maus beim Überfahren, am Handy beim Aufsetzen des Fingers.
+  const [hovered, setHovered] = useState<number | null>(null);
+  const pointAt = (index: number) => (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    // Beim Drehen des Bretts nicht mitflackern.
+    if (event.type === 'pointermove' && event.nativeEvent.buttons !== 0) return;
+    setHovered(resolve(event, index));
+  };
+  const { gl } = useThree();
+  useEffect(() => {
+    const clear = (event: PointerEvent) => {
+      if (event.type === 'pointerleave' || event.pointerType !== 'mouse') setHovered(null);
+    };
+    const names = ['pointerleave', 'pointerup', 'pointercancel'] as const;
+    for (const name of names) gl.domElement.addEventListener(name, clear);
+    return () => {
+      for (const name of names) gl.domElement.removeEventListener(name, clear);
+    };
+  }, [gl]);
+  /**
+   * Trifft der Zeiger die sichtbare Figur? Erst die Hülle (billig), dann das Modell in seiner Haltung. So gehört jeder
+   * Bildpunkt dem, was man dort sieht, und Köpfe verdecken das Feld dahinter nicht mehr als nötig.
+   */
+  const hitFigure = (index: number) =>
+    function (this: THREE.Mesh, raycaster: THREE.Raycaster, hits: THREE.Intersection[]) {
+      const rough: THREE.Intersection[] = [];
+      THREE.Mesh.prototype.raycast.call(this, raycaster, rough);
+      const actor = rough.length > 0 ? actors.current.get(index) : undefined;
+      if (!actor) return;
+      const exact = raycaster.intersectObject(actor.group, true)[0];
+      if (exact) return void hits.push({ ...rough[0]!, distance: exact.distance, point: exact.point });
+      // Knapp daneben: hinter allem einreihen, `resolve` greift nur darauf zurück, wenn der Klick sonst ins Leere ginge.
+      const foot = this.getWorldPosition(new THREE.Vector3());
+      const half = kit.hitSize[actor.type].height / 2;
+      const near = Math.sqrt(raycaster.ray.distanceSqToSegment(foot.clone().setY(foot.y - half), foot.clone().setY(foot.y + half)));
+      if (near < NEAR_MISS) hits.push({ ...rough[0]!, distance: rough[0]!.distance + BEHIND, near } as NearMiss);
+    };
+  const pointer = (index: number) => ({ onClick: tap(index), onPointerMove: pointAt(index), onPointerDown: pointAt(index), onPointerOut: () => setHovered(null) });
 
   return (
     <>
       {/* Kulisse aus der Zuordnung (#1498), mit Ablagebrettern für geschlagene Figuren wie bei Dame */}
       <ChessBackdrop />
       <Controls />
+      {props.overlay && <OverlayAnchor square={props.overlay.square} flipped={props.flipped} target={props.overlayRef} />}
       <group ref={root} rotation-y={props.flipped ? Math.PI : 0}>
         <mesh position={[0, -0.2, 0]} receiveShadow>
           <boxGeometry args={[9, 0.3, 9]} />
@@ -639,13 +716,20 @@ function Scene(props: SceneProps) {
           const piece = occupied.get(index);
           return (
             <group key={index} position={pos}>
-              <mesh position={[0, -0.05, 0]} receiveShadow onClick={tap(index)} geometry={squares[light ? 0 : 1]![(index * 5) % SQUARE_VARIANTS]}>
+              <mesh position={[0, -0.05, 0]} receiveShadow userData={{ square: index }} {...pointer(index)} geometry={squares[light ? 0 : 1]![(index * 5) % SQUARE_VARIANTS]}>
                 <meshStandardMaterial {...(light ? maple : walnut)} color={color} roughness={0.6} />
               </mesh>
               {piece && (
-                <mesh position={[0, 0.45, 0]} onClick={tap(index)}>
-                  <boxGeometry args={[0.8, 0.9, 0.8]} />
+                // Grobe Hülle um die Figur; ob der Zeiger sie wirklich trifft, entscheidet ihr Modell (#2218).
+                <mesh raycast={hitFigure(index)} position={[0, kit.hitSize[piece.type].height / 2, 0]} userData={{ hit: index }} {...pointer(index)}>
+                  <cylinderGeometry args={[kit.hitSize[piece.type].radius, kit.hitSize[piece.type].radius, kit.hitSize[piece.type].height, 16]} />
                   <meshBasicMaterial visible={false} />
+                </mesh>
+              )}
+              {hovered === index && (
+                <mesh position={[0, 0.016, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 4]}>
+                  <ringGeometry args={[0.6, 0.695, 4]} />
+                  <meshBasicMaterial color="#fff3b0" transparent opacity={0.95} toneMapped={false} />
                 </mesh>
               )}
               {props.targets.has(index) &&
@@ -672,6 +756,20 @@ function Scene(props: SceneProps) {
       </group>
     </>
   );
+}
+
+/** Schreibt die Bildschirmlage eines Felds an das Fenster über dem Brett (#2217), auch während sich die Kamera dreht. */
+function OverlayAnchor({ square, flipped, target }: { square: number; flipped: boolean; target: { current: HTMLDivElement | null } }) {
+  useFrame(({ camera, size }) => {
+    const el = target.current;
+    if (!el) return;
+    const at = squarePos(square);
+    if (flipped) at.set(-at.x, at.y, -at.z);
+    at.project(camera);
+    el.style.setProperty('--s3d-x', `${(((at.x + 1) / 2) * size.width).toFixed(1)}px`);
+    el.style.setProperty('--s3d-y', `${(((1 - at.y) / 2) * size.height).toFixed(1)}px`);
+  });
+  return null;
 }
 
 /** Halbe Breite, die immer ins Bild soll: Brett samt Ablagebrettern links und rechts. */
@@ -823,6 +921,12 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
       if (!mesh.isMesh) return;
       mesh.castShadow = true;
       mesh.frustumCulled = false;
+      // Trefferprüfung (#2218): Die Hülle der Figur prüft `hitFigure`; three merkte sich hier sonst die Maße der ersten Haltung.
+      if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+        const skinned = mesh as THREE.SkinnedMesh;
+        skinned.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+        skinned.boundingBox = new THREE.Box3(new THREE.Vector3(-1e4, -1e4, -1e4), new THREE.Vector3(1e4, 1e4, 1e4));
+      }
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => materialFor(m, white)) : materialFor(mesh.material, white);
     });
     const height = set.height[type];
@@ -870,7 +974,30 @@ function buildKit(models: Record<PieceType, GLTF>, set: FigureSet, stoneMaps: Re
     return cloud;
   };
 
-  return { makeActor, makePuff };
+  // Trefferflächen (#2218): je Art einmal die Figur in Ruhehaltung ausmessen.
+  const hitSize = Object.fromEntries(
+    PIECE_TYPES.map((type) => {
+      const actor = makeActor(type, true);
+      play(actor, set.clips.idle);
+      actor.mixer.update(0);
+      actor.group.updateMatrixWorld(true);
+      const points: { r: number; y: number }[] = [];
+      const point = new THREE.Vector3();
+      actor.group.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        const count = mesh.isMesh ? (mesh.geometry.getAttribute('position')?.count ?? 0) : 0;
+        const step = Math.max(1, Math.floor(count / 1500));
+        for (let i = 0; i < count; i += step) {
+          mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+          points.push({ r: Math.hypot(point.x, point.z), y: point.y });
+        }
+      });
+      actor.mixer.stopAllAction();
+      return [type, hitShape(points)];
+    }),
+  ) as Record<PieceType, HitShape>;
+
+  return { makeActor, makePuff, hitSize };
 }
 
 function findBone(root: THREE.Object3D, name: string): THREE.Bone | undefined {
