@@ -61,6 +61,11 @@
   transform: translateX(-50%);
   min-height: 44px;
 }
+.s3d-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
 .s3d-sr {
   position: absolute;
   width: 1px;

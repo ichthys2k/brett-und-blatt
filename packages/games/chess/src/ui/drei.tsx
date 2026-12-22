@@ -41,7 +41,7 @@ export function Board3D(props: Chess3DProps) {
   const figures = useBoard3DFigures('chess');
   useInputIntent((intent) => {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
-    if (!root.current || !active || !root.current.contains(active)) return false;
+    if (!root.current || !active || !root.current.contains(active) || active.closest('[aria-modal="true"]')) return false;
     if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right') {
       setCursor((c) => stepCursor(c, intent, props.flipped, props.selected));
       return true;

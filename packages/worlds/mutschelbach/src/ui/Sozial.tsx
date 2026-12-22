@@ -1,4 +1,3 @@
-import { NAMEN_MAX, namenAuswahl } from '../sozial';
 import { RadialMenu } from '@brett-und-blatt/hud';
 import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
 import { PHRASE_GROUPS, phrasesOfGroup, type PhraseBubbles } from '@brett-und-blatt/welt3d/sozial/phrasen';
@@ -116,64 +115,6 @@ export interface SprechblasenProps {
   overlayRef: RefObject<HTMLDivElement | null>;
   /** Höhe des Namensschilds in Pixeln: fremde Blasen rücken so weit nach oben. */
   liftRef?: RefObject<number>;
-}
-
-interface NamenProps {
-  /** Kennungen und Namen der anderen im Raum. */
-  namesRef: RefObject<ReadonlyMap<string, string>>;
-  poseOf: (id: string) => readonly [number, number, number] | null;
-  ownPos: { current: readonly [number, number, number] };
-  show: boolean;
-  partyRef: RefObject<ReadonlySet<string>>;
-  overlayRef: RefObject<HTMLDivElement | null>;
-}
-
-/** Schiebt die Namensschilder über die Köpfe der anderen (Projektion je Bild, ohne React-Zustand). */
-export function NamenSchicht({ namesRef, poseOf, ownPos, show, partyRef, overlayRef }: NamenProps) {
-  const camera = useThree((st) => st.camera);
-  const size = useThree((st) => st.size);
-  const v = useMemo(() => new Vector3(), []);
-  useFrame(() => {
-    const root = overlayRef.current;
-    if (!root) return;
-    const andere: { id: string; pos: readonly [number, number, number] }[] = [];
-    if (show) {
-      for (const id of namesRef.current?.keys() ?? []) {
-        const pos = poseOf(id);
-        if (pos) andere.push({ id, pos });
-      }
-    }
-    const ids = namenAuswahl(ownPos.current, andere);
-    for (let i = 0; i < root.children.length; i += 1) {
-      const slot = root.children[i] as HTMLElement;
-      const id = ids[i];
-      const p = id ? poseOf(id) : null;
-      if (p) v.set(p[0], p[1] + 1.9, p[2]).project(camera);
-      if (!id || !p || v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) {
-        if (slot.style.display !== 'none') slot.style.display = 'none';
-        continue;
-      }
-      const name = namesRef.current?.get(id) ?? '';
-      const party = partyRef.current?.has(id) === true;
-      const text = party ? `★ ${name}` : name;
-      if (slot.textContent !== text) slot.textContent = text;
-      slot.style.color = party ? '#ffd35c' : '#fff4d8';
-      slot.style.display = '';
-      slot.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.height).toFixed(1)}px) translate(-50%, -100%)`;
-    }
-  });
-  return null;
-}
-
-/** Behälter der Namensschilder, unter den Sprechblasen, nie anklickbar. */
-export function NamenBehaelter({ overlayRef }: { overlayRef: RefObject<HTMLDivElement | null> }) {
-  return (
-    <div ref={overlayRef} aria-hidden="true" data-namen="" style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 5 }}>
-      {Array.from({ length: NAMEN_MAX }, (_, i) => (
-        <div key={i} style={{ position: 'absolute', left: 0, top: 0, display: 'none', maxWidth: '11rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0.1rem 0.5rem', borderRadius: '0.6rem', background: 'rgb(30 22 14 / 0.72)', color: '#fff4d8', font: '700 13px/1.35 system-ui', willChange: 'transform' }} />
-      ))}
-    </div>
-  );
 }
 
 /** Schiebt die Blasen-Elemente über die Köpfe der Sprechenden (Projektion je Bild, ohne React-Zustand). */

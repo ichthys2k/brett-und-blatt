@@ -141,6 +141,9 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
   const [lastView, setLastView] = useState(view);
   if (lastView !== view) {
     setLastView(view);
+  }
+  // Online kommt auch ohne Zug eine neue, gleiche Sicht an: Dann bleiben Auswahl und Umwandlungsmenü stehen (#2217).
+  if (lastView !== view && JSON.stringify(lastView) !== JSON.stringify(view)) {
     setSelected(null);
     setPromotion(null);
     setWarning(null);

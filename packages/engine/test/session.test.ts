@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AWAY_AFTER_TIMEOUTS, LocalSession, inlineBotRunner, replayFrames, type BotRunner, type GameModule, type SessionConfig } from '../src';
+import { AWAY_AFTER_TIMEOUTS, EXTRA_TIME_MS, LocalSession, inlineBotRunner, replayFrames, type BotRunner, type GameModule, type SessionChange, type SessionConfig } from '../src';
 import { nim, type NimMove, type NimState } from './nim';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -96,6 +96,9 @@ describe('LocalSession', () => {
     for (let i = 0; i < AWAY_AFTER_TIMEOUTS * 2; i++) {
       advanceTime(1_001);
       session.tick();
+      // Beim ersten Ablauf gibt es für jeden Platz einmal Extrazeit (#2212).
+      advanceTime(EXTRA_TIME_MS + 1);
+      session.tick();
       await flush();
     }
     expect(session.log.slice(0, AWAY_AFTER_TIMEOUTS * 2).every((entry) => entry.cause !== 'player')).toBe(true);
@@ -119,7 +122,9 @@ describe('LocalSession', () => {
     });
     // Anna lässt dreimal die Zeit ablaufen.
     for (let i = 0; i < AWAY_AFTER_TIMEOUTS && !session.isAway(0); i++) {
-      advanceTime(1_001);
+      advanceTime(EXTRA_TIME_MS + 1);
+      session.tick();
+      advanceTime(EXTRA_TIME_MS + 1);
       session.tick();
       await flush();
       await flush();
@@ -130,6 +135,51 @@ describe('LocalSession', () => {
     session.resume();
     await flush();
     if (!session.result) expect(session.humanSeatsToAct()).toEqual(session.currentSeats().includes(0) ? [0] : []);
+  });
+
+  it('gibt einmal je Partie Extrazeit, danach zieht der Computer und meldet es (#2212)', async () => {
+    const seats: SessionConfig['seats'] = [
+      { kind: 'human', name: 'Anna' },
+      { kind: 'bot', name: 'Bot', level: 'easy' },
+    ];
+    const { session, advanceTime } = makeSession({ time: { kind: 'perMove', moveMs: 1_000 }, options: { heap: '21' }, seats });
+    const events: SessionChange['events'] = [];
+    session.subscribe((change) => events.push(...change.events));
+    const version = session.version;
+    advanceTime(1_001);
+    session.tick();
+    expect(events).toEqual([{ type: 'extraTime', seat: 0 }]);
+    expect(session.version).toBe(version);
+    expect(session.clock(0)).toMatchObject({ leftMs: EXTRA_TIME_MS, fraction: 1, extra: true, expired: false });
+    // In der Extrazeit gilt der eigene Zug ganz normal.
+    advanceTime(EXTRA_TIME_MS - 1);
+    session.tick();
+    expect(session.submit(0, session.legalMoves(0)[0]!)).toBe(true);
+    await flush();
+    expect(session.currentSeats()).toEqual([0]);
+    // Beim zweiten Mal keine Extrazeit mehr – auch nicht nach dem Speichern.
+    expect(session.snapshot().runtime?.clocks.seats[0]?.extra).toBe('used');
+    advanceTime(1_001);
+    session.tick();
+    await flush();
+    expect(events.filter((e) => e.type === 'extraTime')).toHaveLength(1);
+    expect(events.filter((e) => e.type === 'timeoutMove')).toEqual([expect.objectContaining({ seat: 0 })]);
+  });
+
+  it('keine Extrazeit, wenn die Zugzeit zur Regel gehört (strictTime)', async () => {
+    let time = 0;
+    const events: SessionChange['events'] = [];
+    const session = new LocalSession(
+      { ...nim, strictTime: true },
+      { gameId: 'nim', seats: [{ kind: 'human', name: 'Anna' }, { kind: 'human', name: 'Ben' }], options: {}, seed: 'streng', time: { kind: 'perMove', moveMs: 1_000 } },
+      { botRunner: inlineBotRunner([nim]), now: () => time },
+    );
+    session.subscribe((change) => events.push(...change.events));
+    time = 1_001;
+    session.tick();
+    await flush();
+    expect(session.log[0]?.cause).toBe('timeout');
+    expect(events.some((e) => e.type === 'extraTime' || e.type === 'timeoutMove')).toBe(false);
   });
 
   it('Schachuhr: Wer die Zeit überschreitet, verliert', () => {
@@ -212,6 +262,15 @@ describe('LocalSession für den Server', () => {
     const { session, advanceTime } = serverSession(200);
     advanceTime(1700);
     session.tick();
+    expect(session.log).toHaveLength(0);
+    advanceTime(1);
+    session.tick();
+    await flush();
+    // Erst die einmalige Extrazeit (#2212), auch sie mit Kulanz.
+    expect(session.log).toHaveLength(0);
+    advanceTime(EXTRA_TIME_MS + 199);
+    session.tick();
+    await flush();
     expect(session.log).toHaveLength(0);
     advanceTime(1);
     session.tick();

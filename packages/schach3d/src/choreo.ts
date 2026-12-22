@@ -159,3 +159,23 @@ export function isSoftwareRenderer(renderer: string): boolean {
 export function shadowsCrash(renderer: string): boolean {
   return /powervr/i.test(renderer);
 }
+
+/** Hülle einer Figur im 3D-Brett: Zylinder um die Mitte (Feldbreite = 1). */
+export interface HitShape {
+  radius: number;
+  height: number;
+}
+
+/**
+ * Hülle aus den Punkten einer Figur (Abstand `r` von der Mitte, Höhe `y`), etwas größer als die Figur, weil sie sich in
+ * Ruhe bewegt (#2218). Nur eine Vorauswahl: Den genauen Treffer entscheidet das Modell.
+ */
+export function hitShape(points: readonly { r: number; y: number }[]): HitShape {
+  let radius = 0.3;
+  let height = 0.3;
+  for (const p of points) {
+    radius = Math.max(radius, p.r);
+    height = Math.max(height, p.y);
+  }
+  return { radius: Math.min(0.9, radius * 1.15), height: height * 1.12 };
+}
