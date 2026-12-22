@@ -33,7 +33,7 @@ import {
   type BotLevel,
   type TextTolerance,
   type TypedFields,
-  fitsAnswerMode,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 import { meta } from './meta';
@@ -117,9 +117,8 @@ export const answerMsOf = (state: Pick<ButtonState, 'answerMs' | 'typed' | 'ques
 
 export function buttonQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng, typed = false): ButtonQuestion[] {
   const out: ButtonQuestion[] = [];
-  for (const item of items) {
+  for (const item of itemsForAnswerMode(items, typed, BUTTON_LEARN_MIN)) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
-    if (!fitsAnswerMode(item, typed)) continue;
     const stem = stemFromChoice(item);
     // Beim Tippen braucht es keine vier Antworten (z. B. „<“, „=“, „>“).
     if ((!stem.question.trim() && !stem.image) || (!typed && answers.length !== 4) || answers.some((a) => !a) || new Set(answers).size !== answers.length) continue;

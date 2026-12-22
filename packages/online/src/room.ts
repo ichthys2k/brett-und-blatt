@@ -1364,8 +1364,14 @@ export class Room {
     }
     const saved = snapshot.game;
     const module = saved ? deps.findGame(saved.session.config.gameId) : undefined;
-    if (saved && module) {
-      const session = LocalSession.restore(module, saved.session, room.sessionDeps(), { resumeClocks: true });
+    let session: LocalSession | null = null;
+    try {
+      if (saved && module) session = LocalSession.restore(module, saved.session, room.sessionDeps(), { resumeClocks: true });
+    } catch (error) {
+      // Die Zugliste passt nicht mehr zu den Regeln (nach einem Update): zurück in die Lobby statt eines Raums, der nie wieder aufgeht.
+      console.error(`Partie ${saved?.session.config.gameId} ließ sich nicht wiederherstellen`, error);
+    }
+    if (saved && module && session) {
       // Während einer Abstimmung ruht die Partie; die Uhren stehen schon im Schnappschuss.
       if (saved.takeBack?.pending) session.pause();
       const versionOffset = saved.version - session.version;

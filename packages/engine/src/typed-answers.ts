@@ -1,6 +1,8 @@
 import { checkTypedAnswer, checkTypedChoice, isNumberAnswer, type TypedChoice } from './math/answer';
 import { TEXT_TOLERANCE_OPTION, textToleranceOf, type TextTolerance } from './math/textAnswer';
 import { isComparisonOptions } from './math/rational';
+import { fitsAnswerMode } from './anki/learnItems';
+import { mathToPlain } from './anki/math';
 import { characterToolLanguage } from './lang/characters';
 import type { QuestionStem } from './question-stem';
 import type { BotLevel, Options, OptionSpec } from './types';
@@ -63,6 +65,23 @@ export function typedFieldsOf(stem: TypedFields): TypedFields {
 
 /** Ein erlaubter getippter Text (kurz und nicht leer). */
 export const isTypedText = (text: unknown): text is string => typeof text === 'string' && text.trim().length > 0 && text.length <= TYPED_MAX;
+
+/** Lässt sich die Lösung überhaupt eintippen? Ohne Werkzeug muss sie (oder eine Alternative) in das Antwortfeld passen. */
+export function canTypeAnswer(item: { correct: string; tool?: string; aliases?: readonly string[] }): boolean {
+  if (item.tool && !characterToolLanguage(item.tool)) return true;
+  return [item.correct, ...(item.aliases ?? [])].some((answer) => isTypedText(mathToPlain(answer).trim()));
+}
+
+/**
+ * Die Einträge, die zur Antwortart passen; beim Tippen ohne solche, deren Lösung länger als `TYPED_MAX` ist (ganze Sätze) – niemand
+ * könnte sie richtig beantworten. Bleiben weniger als `min` übrig, kommen auch sie mit.
+ */
+export function itemsForAnswerMode<I extends { correct: string; tool?: string; aliases?: readonly string[] }>(items: readonly I[], typed: boolean | undefined, min: number): I[] {
+  const fitting = items.filter((item) => fitsAnswerMode(item, typed));
+  if (!typed) return fitting;
+  const typable = fitting.filter(canTypeAnswer);
+  return typable.length >= min ? typable : fitting;
+}
 
 /** Welche der Antworten meint ein getippter Text (gleichwertig)? −1: keine. */
 export function typedOption(question: Pick<TypedChoice, 'options' | 'typing'>, text: string, textLevel?: TextTolerance): number {

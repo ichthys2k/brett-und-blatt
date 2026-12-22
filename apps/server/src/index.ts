@@ -2458,7 +2458,8 @@ export class GameRoom extends DurableObject<Env> {
     return {
       now: () => Date.now(),
       findGame: (id) => gamesById.get(id),
-      listGames: () => [...gamesById.values()],
+      // „Zufällig“ nach der Partie: ohne die Fassungen „Mit Fragen“ (#2216), sie brauchen Lernstoff und wären sonst jedes zweite Los.
+      listGames: () => [...gamesById.values()].filter((m) => !m.info.learn?.hull),
       botRunner,
       botBudgetMs: BOT_BUDGET_MS,
       botPauseMs: BOT_PAUSE_MS,

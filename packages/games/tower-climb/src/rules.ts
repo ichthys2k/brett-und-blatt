@@ -34,7 +34,7 @@ import {
   type Options,
   type Result,
   type SeatId,
-  fitsAnswerMode,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 
 export type TowerMode = 'flood' | 'climb';
@@ -189,7 +189,7 @@ export function itemStage(item: Pick<ChoiceItem, 'difficulty' | 'level'>): Stage
 
 /** Brauchbare Auswahlfragen: Frage, richtige und mindestens eine falsche Antwort. */
 export function usableItems(items: readonly ChoiceItem[], typed = false): ChoiceItem[] {
-  return items.filter((i) => fitsAnswerMode(i, typed) && (i.question || i.image) && i.correct && (typed || i.wrong.some((w) => w && w !== i.correct)));
+  return itemsForAnswerMode(items, typed, TOWER_LEARN_MIN).filter((i) => (i.question || i.image) && i.correct && (typed || i.wrong.some((w) => w && w !== i.correct)));
 }
 
 /** Auf Stufe 1 zwei Antworten, auf Stufe 2 drei, auf Stufe 3 vier: Raten lohnt oben am wenigsten. */

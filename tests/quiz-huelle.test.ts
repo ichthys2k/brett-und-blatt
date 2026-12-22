@@ -13,6 +13,7 @@ import {
   type TableOf,
   type TaskItem,
   LocalSession,
+  QUIZ_EARLY_MAX,
   QUIZ_EXCLUDED,
   Rng,
   baseGameId,
@@ -360,6 +361,76 @@ describe('quiz-tic-tac-toe: Vergleichsaufgaben beim Tippen (#1392)', () => {
     const question = view.quiz.current![seat]!;
     expect(question.options).toEqual([]);
     expect(question.signs).toBe(true);
+  });
+});
+
+describe('Durchsicht vor der Veröffentlichung (#2216)', () => {
+  const stuff = (answers: string[]) => encodeLearnOption({ name: 'Stoff', kind: 'choice', items: answers.map((correct, i): ChoiceItem => ({ kind: 'choice', id: `n-${i}`, question: `Frage ${i}`, correct, wrong: ['nein', 'nie', 'kaum'] })) });
+  const long = (i: number) => `Eine Erklärung, die viel zu lang zum Eintippen ist, Nummer ${i}`;
+
+  it('beim Tippen kommen nur Fragen, deren Lösung ins Antwortfeld passt; gibt es zu wenige, wird gewählt', () => {
+    const mixed = resolveOptions(gameModule, { lern: stuff([long(1), long(2), 'eins', 'zwei', 'drei', 'vier']), antworten: 'tippen' });
+    const some = gameModule.setup(2, mixed, 'q').quiz;
+    expect(some.typed).toBe(true);
+    expect(some.questions.map((q) => q.options[q.correct]).sort()).toEqual(['drei', 'eins', 'vier', 'zwei']);
+    const none = gameModule.setup(2, resolveOptions(gameModule, { lern: stuff([1, 2, 3, 4, 5].map(long)), antworten: 'tippen' }), 'q').quiz;
+    expect(none.typed).toBeUndefined();
+    expect(none.questions).toHaveLength(5);
+  });
+
+  it('Ergebnisse anderer stehen erst am Ende in der Sicht; außer der Reihe ist die Zahl der Antworten begrenzt', () => {
+    const { hull, s } = session('tic-tac-toe', ['human', 'human']);
+    const turn = s.currentSeats()[0]!;
+    const other = 1 - turn;
+    for (let i = 0; i < QUIZ_EARLY_MAX; i++) expect(s.submit(other, wrong(s, other))).toBe(true);
+    expect(s.submit(other, wrong(s, other))).toBe(false);
+    expect((hull.playerView(s.state, turn) as Any).quiz.results).toEqual([]);
+    expect((hull.playerView(s.state, 'spectator') as Any).quiz.results).toEqual([]);
+    expect((hull.playerView(s.state, other) as Any).quiz.results).toHaveLength(QUIZ_EARLY_MAX);
+    // Am Zug geht es weiter.
+    expect(s.submit(turn, right(s, turn))).toBe(true);
+    expect(s.submit(turn, s.legalMoves(turn)[0]!)).toBe(true);
+    expect(s.submit(other, right(s, other))).toBe(true);
+    s.dispose();
+  });
+
+  it('Poker: Wer sich neu hinsetzt, erbt weder Vorrat noch Ergebnisse', () => {
+    const { s } = session('poker', ['human', 'human', 'human']);
+    const seat = [0, 1, 2].find((i) => !s.currentSeats().includes(i))!;
+    expect(s.submit(seat, wrong(s, seat))).toBe(true);
+    expect(s.submit(seat, right(s, seat))).toBe(true);
+    expect(s.leaveSeat(seat)).toBe(true);
+    // Der Platz wird mit der nächsten Runde frei.
+    for (let i = 0; i < 200 && !s.canJoinSeat(seat); i++) {
+      const actor = s.currentSeats()[0]!;
+      const fold = s.legalMoves(actor).find((m: Any) => m.type === 'play' && m.move.type === 'fold') as Any;
+      expect(s.submit(actor, fold ?? (needsQuestion((s.state as Any).quiz, actor) ? right(s, actor) : s.legalMoves(actor)[0]!))).toBe(true);
+    }
+    expect(s.joinSeat(seat)).toBe(true);
+    const { quiz } = s.state as Any;
+    expect(quiz.cleared[seat]).toBe(false);
+    expect(quiz.lasts[seat]).toBeNull();
+    expect(quiz.results.filter((r: Any) => r.seat === seat)).toEqual([]);
+    s.dispose();
+  });
+
+  it('Partien von vor der Umstellung behalten ihre Regeln: falsch heißt Zufallszug, jeder Zug kostet eine Frage', () => {
+    const { quizRegeln: _new, ...options } = optionsFor(gameModule as AnyGameModule);
+    const start = gameModule.setup(2, options, 'alt');
+    const seat = gameModule.currentPlayers(start)[0] as number;
+    const q = start.quiz.questions[start.quiz.asked[seat]!]!;
+    const snapshot = {
+      version: 1 as const,
+      config: { gameId: 'quiz-tic-tac-toe', seats: [{ kind: 'human' as const, name: 'A' }, { kind: 'human' as const, name: 'B' }], options, seed: 'alt', time: NONE },
+      log: [{ actor: seat, move: { type: 'quizAnswer', option: (q.correct + 1) % 4 }, cause: 'player' as const }],
+      forfeit: null,
+    };
+    const s = LocalSession.restore(gameModule as AnyGameModule, snapshot, { botRunner: runner(gameModule as AnyGameModule) });
+    expect(s.currentSeats()).toEqual([1 - seat]);
+    expect((s.state as Any).inner.board.filter((c: unknown) => c !== null)).toHaveLength(1);
+    s.dispose();
+    // Neue Partien nehmen die neuen Regeln.
+    expect(resolveOptions(gameModule, {}).quizRegeln).toBe('neu');
   });
 });
 

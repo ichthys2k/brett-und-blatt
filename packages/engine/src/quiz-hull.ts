@@ -1,10 +1,10 @@
-import { decodeLearnOption, fitsAnswerMode, LEARN_OPTION_ID, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
+import { decodeLearnOption, LEARN_OPTION_ID, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import type { TextTolerance } from './math/textAnswer';
 import { stemFromChoice, type QuestionStem } from './question-stem';
-import { QUIZ_BOT_KNOWS, TYPED_MAX, checkTyped, isTypedText, redactTypedQuestion, typedOption, typedSettingOf, answerModeOptions } from './typed-answers';
+import { QUIZ_BOT_KNOWS, TYPED_MAX, canTypeAnswer, checkTyped, itemsForAnswerMode, isTypedText, redactTypedQuestion, typedOption, typedSettingOf, answerModeOptions } from './typed-answers';
 import { isLegalMove, isSelfCallMove } from './module-helpers';
 import { Rng, type RngState } from './random';
-import type { Actor, BotDefinition, BotLevel, GameInfo, GameModule, MoveResult, Options, SeatId } from './types';
+import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, OptionSpec, SeatId } from './types';
 
 /*
  * Quiz-Hülle (Lernen-Hub #790, H6 #796; Etappe 4 von #2216; Konzept `docs/spiele/lernen-hub.md`, Abschnitt 6.4): `withQuiz(spiel)`
@@ -70,12 +70,14 @@ export interface QuizPart {
   last?: QuizLast | null;
   /** Nur in der Sicht: Der eigene Zug ist gerade ein Zwangszug und braucht keine Frage. */
   free?: boolean;
-  /** Für den Karteikasten: je beantwortete Frage, wer und ob richtig. */
+  /** Für den Karteikasten: je beantwortete Frage, wer und ob richtig. In der Sicht bis zum Ende nur die eigenen. */
   results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
   /** Antworten tippen statt wählen (#1129, Option `antworten`); dann zeigt die Sicht die Antworten der offenen Frage nicht. */
   typed?: boolean;
   /** Tippfehler beim Tippen von Wörtern (#2010, Option `tippfehler`). */
   textLevel?: TextTolerance;
+  /** Partie von vor der Umstellung (#2216, `QUIZ_RULES_OPTION`): falsche Antwort = Zufallszug, jeder Zug kostet eine Frage. */
+  oldRules?: boolean;
   rng: RngState;
 }
 
@@ -111,6 +113,22 @@ export const QUIZ_TURN_MOVES: Readonly<Record<string, readonly string[]>> = {
   'dragon-egg': ['ready'],
 };
 
+/**
+ * Spiele, in denen die Suche nach allen erlaubten Zügen teuer ist (einige Millisekunden) und ein Zwangszug fast nie vorkommt: Dort
+ * gibt es keinen freien Zwangszug. Sonst suchte der Server beim Aufwachen eines Raums für jeden Zug der Zugliste noch einmal.
+ */
+const NO_FORCED_MOVE = new Set(['color-and-shape']);
+
+/** So viele Antworten je Platz gehen höchstens außer der Reihe; danach nur noch am Zug (Zugliste und Spielstand wachsen sonst endlos). */
+export const QUIZ_EARLY_MAX = 300;
+
+/**
+ * Unsichtbar: hält Partien der drei Fassungen aus dem Piloten (#796), die vor der Umstellung (#2216) begonnen wurden, bei ihren alten
+ * Regeln (siehe `savedOptions`) – eine Zugliste muss beim Wiederherstellen so ausgehen wie beim Spielen.
+ */
+const QUIZ_RULES_OPTION: OptionSpec = { id: 'quizRegeln', label: 'Regeln der Fragen', choices: [{ value: 'neu', label: 'neu' }, { value: 'alt', label: 'alt' }], default: 'neu', hidden: true, once: true };
+const PILOT_GAMES = new Set(['tic-tac-toe', 'four-in-a-row', 'battleship']);
+
 const moveType = (move: unknown): string => {
   const type = (move as { type?: unknown } | null)?.type;
   return typeof type === 'string' ? type : '';
@@ -124,12 +142,17 @@ export { typedOption };
 const HIDDEN_RNG: RngState = [0, 0, 0, 0];
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
 
-/** Auswahlfragen aus der Option `lern`, mit gemischten Antworten. */
-export function questionsFromOption(options: Options, rng: Rng, optionId: string = LEARN_OPTION_ID): { name: string; questions: QuizQuestion[] } | null {
+/**
+ * Auswahlfragen aus der Option `lern`, mit gemischten Antworten. `typed`: ob getippt wird – nicht, wenn sich zu wenige Lösungen
+ * eintippen lassen: Ohne richtige Antwort käme niemand mehr zum Zug.
+ */
+export function questionsFromOption(options: Options, rng: Rng, optionId: string = LEARN_OPTION_ID): { name: string; questions: QuizQuestion[]; typed: boolean } | null {
   const decoded = decodeLearnOption(options[optionId], QUIZ_HULL_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const { typed } = typedSettingOf(options);
-  const questions = rng.shuffle((decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, typed))).flatMap((item): QuizQuestion[] => {
+  const all = decoded.items as ChoiceItem[];
+  const oldRules = options[QUIZ_RULES_OPTION.id] === 'alt';
+  const typed = !!typedSettingOf(options).typed && (oldRules || all.filter(canTypeAnswer).length >= QUIZ_HULL_MIN);
+  const questions = rng.shuffle(oldRules ? all : itemsForAnswerMode(all, typed, QUIZ_HULL_MIN)).flatMap((item): QuizQuestion[] => {
     const answers = [item.correct, ...item.wrong.slice(0, 3)];
     if (answers.length < 2 || new Set(answers).size !== answers.length || (!item.question && !item.image)) return [];
     const order = rng.shuffle(answers.map((_, i) => i));
@@ -143,7 +166,7 @@ export function questionsFromOption(options: Options, rng: Rng, optionId: string
       },
     ];
   });
-  return questions.length >= QUIZ_HULL_MIN ? { name: decoded.name, questions } : null;
+  return questions.length >= QUIZ_HULL_MIN ? { name: decoded.name, questions, typed } : null;
 }
 
 /** Unter welchem Namen die Hülle den Lernstoff führt: Spiele mit eigener Option `lern` (etwa Domino) behalten diese für sich. */
@@ -219,6 +242,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
 
   /** Der einzige erlaubte Zug dieses Platzes, der deshalb ohne Frage geht; sonst null. */
   const forcedMove = (inner: S, actor: Actor): M | null => {
+    if (NO_FORCED_MOVE.has(module.info.id)) return null;
     if (!module.currentPlayers(inner).includes(actor)) return null;
     const moves = module.legalMoves(inner, actor);
     return moves.length === 1 && !NEVER_FORCED.has(moveType(moves[0])) ? moves[0]! : null;
@@ -241,6 +265,15 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     return { ...quiz, cleared: quiz.cleared.map((c, seat) => c && !(used[seat] && over(seat))), used: used.map((u, seat) => u && !over(seat)) };
   };
 
+  /** Setzt sich jemand neu an einen Platz (Poker), fängt er ohne Vorrat, letzte Antwort und Ergebnisse des Vorgängers an. */
+  const freshSeat = (quiz: QuizPart, before: S, move: M): QuizPart => {
+    if (!module.seatChangeMove) return quiz;
+    const seat = quiz.cleared.findIndex((_, s) => JSON.stringify(module.seatChangeMove!(before, s, true)) === JSON.stringify(move));
+    if (seat < 0) return quiz;
+    const reset = <T>(list: T[], value: T): T[] => list.map((entry, s) => (s === seat ? value : entry));
+    return { ...quiz, cleared: reset(quiz.cleared, false), used: reset(quiz.used, false), lasts: reset(quiz.lasts, null), results: quiz.results.filter((r) => r.seat !== seat) };
+  };
+
   /** Der Standardzug des Spiels, falls es gerade einen erlaubten hat. */
   const innerTimeout = (inner: S, actor: Actor): M | null => {
     if (!module.timeoutMove || typeof actor !== 'number' || !module.currentPlayers(inner).includes(actor)) return null;
@@ -253,11 +286,26 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     const quiz = state.quiz;
     const question = quiz.questions[quiz.asked[seat]! % quiz.questions.length]!;
     const trap = question.traps?.[chosen];
+    const events: GameEvent[] = [{ type: right ? 'quizRight' : 'quizWrong', seat }];
+    let inner = state.inner;
+    let rngState = quiz.rng;
+    if (quiz.oldRules && !right) {
+      const moves = module.legalMoves(state.inner, seat);
+      if (moves.length > 0) {
+        const rng = new Rng(quiz.rng);
+        const result = module.applyMove(state.inner, seat, rng.pick(moves));
+        inner = result.state;
+        rngState = rng.state;
+        events.push({ type: 'quizRandomMove', seat }, ...result.events);
+      }
+    }
     return {
       state: {
         ...state,
+        inner,
         quiz: {
           ...quiz,
+          rng: rngState,
           asked: quiz.asked.map((a, s) => (s === seat ? quiz.next : a)),
           next: quiz.next + 1,
           cleared: quiz.cleared.map((c, s) => (s === seat ? right : c)),
@@ -266,7 +314,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
           results: [...quiz.results, { row: question.id, seat, right, ...(!right && trap && trap !== '-' ? { trap } : {}) }],
         },
       },
-      events: [{ type: right ? 'quizRight' : 'quizWrong', seat }],
+      events,
     };
   };
 
@@ -276,7 +324,9 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       ...module.options,
       { ...learnOptionSpec(['choice'], QUIZ_HULL_MIN), id: optionId, ...(optionId === LEARN_OPTION_ID ? {} : { label: 'Lernstoff für die Fragen' }) },
       ...answerModeOptions().filter((spec) => !module.options.some((o) => o.id === spec.id)),
+      ...(PILOT_GAMES.has(module.info.id) ? [QUIZ_RULES_OPTION] : []),
     ],
+    ...(PILOT_GAMES.has(module.info.id) ? { savedOptions: { ...module.savedOptions, [QUIZ_RULES_OPTION.id]: 'alt' } } : module.savedOptions ? { savedOptions: module.savedOptions } : {}),
     timePresets: module.timePresets,
     ...(module.strictTime ? { strictTime: true } : {}),
     ...(module.prepare ? { prepare: module.prepare.bind(module) } : {}),
@@ -297,7 +347,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
           used: Array.from({ length: size }, () => false),
           lasts: Array.from({ length: size }, () => null),
           results: [],
-          ...typedSettingOf(options),
+          ...(own && !own.typed ? {} : typedSettingOf(options)),
+          ...(own && options[QUIZ_RULES_OPTION.id] === 'alt' ? { oldRules: true } : {}),
           rng: rng.state,
         },
       };
@@ -327,6 +378,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       if (move.type === 'quizSkip') return needsQuestion(state.quiz, actor) && module.currentPlayers(state.inner).includes(actor);
       // Antworten darf, wer noch keinen Zug frei hat – auch wenn gerade andere dran sind.
       if (!needsQuestion(state.quiz, actor)) return false;
+      // Alte Partien: nur wer dran ist. Sonst begrenzt, damit niemand die Zugliste mit Antworten füllt.
+      if (!module.currentPlayers(state.inner).includes(actor) && (state.quiz.oldRules || state.quiz.results.filter((r) => r.seat === actor).length >= QUIZ_EARLY_MAX)) return false;
       const q = questionFor(state.quiz, actor as SeatId);
       if (move.type === 'quizAnswer') return Number.isInteger(move.option) && move.option >= -1 && (state.quiz.typed ? move.option === -1 : move.option < (q?.options.length ?? 0));
       if (move.type === 'quizTyped') return !!state.quiz.typed && isTypedText(move.text);
@@ -339,7 +392,9 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
         const type = moveType(move.move);
         const spent = !isSelfCallMove(move) && !type.startsWith('toggle') && (forced === null || JSON.stringify(forced) !== JSON.stringify(move.move));
         const result = module.applyMove(state.inner, actor, move.move);
-        return { state: { inner: result.state, quiz: settle(state.quiz, state.inner, result.state, actor, spent, type) }, events: result.events };
+        if (state.quiz.oldRules) return { state: { inner: result.state, quiz: { ...state.quiz, cleared: state.quiz.cleared.map((c, s) => c && s !== actor) } }, events: result.events };
+        const quiz = actor === 'system' ? freshSeat(state.quiz, state.inner, move.move) : state.quiz;
+        return { state: { inner: result.state, quiz: settle(quiz, state.inner, result.state, actor, spent, type) }, events: result.events };
       }
       const seat = actor as SeatId;
       if (move.type === 'quizSkip') {
@@ -375,7 +430,9 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       });
       const free = seat !== 'spectator' && needsQuestion(quiz, seat) && forcedMove(state.inner, seat) !== null;
       const last = seat === 'spectator' ? null : (quiz.lasts[seat] ?? null);
-      return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, lasts: [], current, last, free, rng: HIDDEN_RNG } };
+      // Was andere falsch haben, geht erst am Ende hinaus (dann zählt der Lernstand aller, die an diesem Gerät spielen).
+      const results = module.result(state.inner) ? quiz.results : quiz.results.filter((r) => r.seat === seat);
+      return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, lasts: [], results, current, last, free, rng: HIDDEN_RNG } };
     },
     result: (state) => module.result(state.inner),
     ...(module.resignMove ? { resignMove: (state: State, seat: SeatId, reason?: 'resign' | 'time') => {

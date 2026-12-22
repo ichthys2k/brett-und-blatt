@@ -35,7 +35,7 @@ import {
   type BotLevel,
   type TextTolerance,
   type TypedFields,
-  fitsAnswerMode,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 import { meta } from './meta';
@@ -120,9 +120,8 @@ const BOT_TYPED_KNOWS = 0.25;
 /** Wandelt Lernstoff der Art `choice` in Fragen mit vier verschiedenen Antworten um. */
 export function relayQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng, typed = false): RelayQuestion[] {
   const out: RelayQuestion[] = [];
-  for (const item of items) {
+  for (const item of itemsForAnswerMode(items, typed, RELAY_LEARN_MIN)) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
-    if (!fitsAnswerMode(item, typed)) continue;
     const stem = stemFromChoice(item);
     // Beim Tippen braucht es keine vier Antworten (z. B. „<“, „=“, „>“).
     if ((!stem.question.trim() && !stem.image) || (!typed && answers.length !== 4) || answers.some((a) => !a) || new Set(answers).size !== answers.length) continue;

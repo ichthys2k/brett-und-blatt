@@ -271,8 +271,10 @@ function typedBallot(s: LadderGroupState, move: LadderMove, seat: SeatId): Ladde
   if (move.type === 'quizBot') {
     const rng = new Rng(s.rng);
     const knows = rng.chance(QUIZ_BOT_KNOWS[move.level]);
+    // Auch ein falscher Vorschlag nennt eine Antwort: Sonst wäre jeder Bot-Vorschlag mit Text sicher richtig.
+    const option = knows ? q.correct : rng.pick(q.options.map((_, i) => i).filter((i) => i !== q.correct));
     s.rng = rng.state;
-    return knows ? { type: 'answer', option: q.correct, said: q.options[q.correct]! } : { type: 'answer', option: -1, said: `eigene Antwort (Platz ${seat + 1})`, key: `bot${seat}` };
+    return { type: 'answer', option, said: q.options[option]! };
   }
   if (move.type !== 'typed') return move;
   const own = s.custom?.find((entry) => entry.id === q.id);

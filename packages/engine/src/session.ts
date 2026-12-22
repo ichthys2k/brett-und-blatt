@@ -642,7 +642,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       if (this.clockMarks.size > CLOCK_MARKS_KEPT) this.clockMarks.delete(this.clockMarks.keys().next().value!);
     }
     const side = actor !== 'system' && this.module.keepsClock?.(move) === true;
-    const timeoutEvent = cause === 'timeout' && typeof actor === 'number' ? this.timeoutEvent(actor, move) : null;
+    // Entfällt nur die Frage, hat noch niemand gezogen: Die Meldung kommt mit dem Zug des Bots.
+    const timeoutEvent = cause === 'timeout' && !side && typeof actor === 'number' ? this.timeoutEvent(actor, move) : null;
     const { state, events } = this.module.applyMove(this._state, actor, move);
     this._state = state;
     this.invalidateCache();

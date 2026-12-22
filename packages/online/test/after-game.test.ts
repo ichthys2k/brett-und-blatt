@@ -1,7 +1,7 @@
 import { inlineBotRunner, type AnyGameModule } from '@brett-und-blatt/engine';
 import { gameModule as blackPeter } from '@brett-und-blatt/game-black-peter';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AFTER_GAME_MS, PROTOCOL_VERSION, Room, parseClientMessage, type AfterGameInfo, type ClientMessage, type RoomDeps, type RoomMessage, type ServerMessage } from '../src';
 
 /** Ein zweites Zweispieler-Spiel, damit „anderes Spiel“ etwas zur Wahl hat. */
@@ -170,6 +170,18 @@ describe('Abstimmung am Rundenende', () => {
     expect(restored.snapshot().after).toMatchObject({ votes: expect.any(Object) });
     ben.send({ type: 'leave' });
     expect(anna.after()).toBeNull();
+  });
+
+  it('geht nach einem Update in die Lobby, wenn sich die Zugliste nicht mehr nachspielen lässt', () => {
+    const env = setup();
+    finishedTable(env);
+    const broken = { ...ticTacToe, setup: () => { throw new Error('andere Regeln'); } } as unknown as AnyGameModule;
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const restored = Room.restore(JSON.parse(JSON.stringify(env.room.snapshot())), { now: () => 1_000_000, findGame: () => broken, botRunner: inlineBotRunner([ticTacToe]), randomSeed: () => 'x', send: () => {}, close: () => {} });
+    expect(restored.snapshot().phase).toBe('lobby');
+    expect(restored.snapshot().game).toBeNull();
+    expect(quiet).toHaveBeenCalledOnce();
+    quiet.mockRestore();
   });
 
   it('zeigt keine Abstimmung bei einem einzigen Menschen', () => {
