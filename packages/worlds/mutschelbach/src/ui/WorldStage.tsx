@@ -549,7 +549,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (tisch) {
         // Blick auf den Tisch: Umsehen dreht um das Brett, das Mausrad holt näher heran.
         const hoch = Math.min(1.45, Math.max(0.55, s.pitch + 0.75));
-        const weg = 1.3 + Math.min(8, zoomRef.current) * 0.16;
+        // Im Hochformat weiter weg, sonst ragt das Brett seitlich aus dem Bild.
+        const schmal = camera instanceof PerspectiveCamera ? Math.max(1, 1 / camera.aspect) : 1;
+        const weg = (1.3 + Math.min(8, zoomRef.current) * 0.16) * schmal;
         const oben = welt.relief.y(tisch.x, tisch.z) + TISCH_HOEHE;
         camera.position.set(tisch.x + Math.sin(s.yaw) * Math.cos(hoch) * weg, oben + Math.sin(hoch) * weg, tisch.z + Math.cos(s.yaw) * Math.cos(hoch) * weg);
         camera.lookAt(tisch.x, oben, tisch.z);
@@ -638,7 +640,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           }
           return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
-        {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} />}
+        {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
         <NamenSchicht namesRef={sozial.namesRef} poseOf={sozial.poseOf} ownPos={sozial.ownPos} partyRef={sozial.partyRef} show={sozial.namen} overlayRef={sozial.namenOverlay} />
