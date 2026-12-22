@@ -98,7 +98,7 @@ function rawTafelLines(game: GameMessage): string[] {
       return dragonEggLines(game, view as unknown as RunView);
     case 'tafelrunde': {
       const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number } | null; carousel: { order: number[]; turn: number } | null };
-      const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : v.phase === 'carousel' ? `Karussell vor Runde ${v.round + 1}` : 'Entschieden';
+      const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : v.phase === 'augment' ? `Verstärkung vor Runde ${v.round + 1}` : v.phase === 'carousel' ? `Karussell vor Runde ${v.round + 1}` : 'Entschieden';
       return [
         phase,
         ...(v.phase === 'carousel' && v.carousel ? [`${name(game, v.carousel.order[v.carousel.turn]!)} wählt`] : []),

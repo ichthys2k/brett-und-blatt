@@ -1,8 +1,8 @@
 /** Rangfolge, Auskundschaften, Bündnisse und Endstand – alles aus der Sicht. */
 import type { SeatId } from '@brett-und-blatt/engine';
-import { BONDS, BOND_STEPS, COACHES, FIELD_COLS, FIELD_SIZE, FIGURES } from '../data';
+import { AUGMENTS, BONDS, BOND_STEPS, COACHES, FIELD_COLS, FIELD_SIZE, FIGURES } from '../data';
 import type { PublicPlayer, TafelrundeView } from '../view';
-import { BondIcon, CoachArt, FigureArt, ItemIcon, Stars } from './figures';
+import { AugmentIcon, BondIcon, CoachArt, FigureArt, ItemIcon, Stars } from './figures';
 import { COST_COLOR, SEAT_COLOR } from './look';
 
 export function SeatBadge({ seat, rank }: { seat: SeatId; rank?: number }) {
@@ -81,6 +81,15 @@ export function Scout({ view, names, seat, onClose }: { view: TafelrundeView; na
           </span>
         </p>
       )}
+      {p.augments.length > 0 && (
+        <ul className="tr-bond-list">
+          {p.augments.map((id) => (
+            <li key={id}>
+              <AugmentIcon augment={id} /> <strong>{AUGMENTS[id].name}</strong> {AUGMENTS[id].text}
+            </li>
+          ))}
+        </ul>
+      )}
       {p.lineup ? (
         <div className="tr-mini" role="list">
           {Array.from({ length: FIELD_SIZE }, (_, cell) => {
@@ -114,9 +123,20 @@ export function Scout({ view, names, seat, onClose }: { view: TafelrundeView; na
 
 export function BondStrip({ view, onPick }: { view: TafelrundeView; onPick: (text: string) => void }) {
   const bonds = view.own?.bonds ?? [];
-  if (bonds.length === 0) return <p className="tr-bonds tr-muted">Zwei Figuren einer Spielart oder Zunft auf dem Feld bilden ein Bündnis.</p>;
+  const augments = view.own?.augments ?? [];
+  if (bonds.length === 0 && augments.length === 0) return <p className="tr-bonds tr-muted">Zwei Figuren einer Spielart oder Zunft auf dem Feld bilden ein Bündnis.</p>;
   return (
-    <ul className="tr-bonds" aria-label="Bündnisse">
+    <ul className="tr-bonds" aria-label="Bündnisse und Verstärkungen">
+      {augments.map((id) => {
+        const text = `${AUGMENTS[id].name}: ${AUGMENTS[id].text}`;
+        return (
+          <li key={id}>
+            <button type="button" className="tr-bond" onClick={() => onPick(text)} aria-label={`Verstärkung ${text}`} title={text}>
+              <AugmentIcon augment={id} />
+            </button>
+          </li>
+        );
+      })}
       {bonds.map((b) => {
         const def = BONDS[b.bond];
         const goal = b.next ?? BOND_STEPS[1];
