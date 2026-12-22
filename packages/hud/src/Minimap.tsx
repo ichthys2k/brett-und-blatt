@@ -6,7 +6,7 @@ import { minimapProject, minimapSpeech, minimapUnproject, type MinimapBounds, ty
 /*
  * Minikarte (`Minimap`, H5 #1808, Abschnitt 5): Draufsicht als Canvas, gezeichnet nur, wenn neue Punkte kommen (die Welt
  * liefert sie höchstens mit 4 Hz, Leitplanke 8). Jede Art hat eine eigene Form (Farbe ist nie das einzige Merkmal):
- * du = Dreieck, Mitspieler = Ring, Helfer = Punkt, ausgewählt = Punkt mit Ring, Sammelstück = Raute, Ziel = Quadrat,
+ * du = Dreieck, Mitspieler = Ring, Party = Stern, Helfer = Punkt, ausgewählt = Punkt mit Ring, Sammelstück = Raute, Ziel = Quadrat,
  * Befehlsziel = Kreuz. Antippen öffnet die große Karte (`onExpand`, Taste M, am Controller Select); in der großen Karte
  * (`MinimapWindow`) meldet Antippen den Weltpunkt (`onPick`, z. B. „Befehl am Ziel“). Die Karte liest keinen Weltzustand.
  */
@@ -43,10 +43,11 @@ const STYLE: Readonly<Record<MinimapKind, { color: string; r: number }>> = {
   item: { color: '#c98644', r: 2.5 },
   goal: { color: '#a4682f', r: 5 },
   target: { color: '#d2562f', r: 5 },
+  friend: { color: '#8a2c9e', r: 6 },
 };
 
 /** Zeichenreihenfolge: Sammelstücke unten, du oben. */
-const ORDER: readonly MinimapKind[] = ['item', 'goal', 'target', 'unit', 'selected', 'player', 'self'];
+const ORDER: readonly MinimapKind[] = ['item', 'goal', 'target', 'unit', 'selected', 'player', 'friend', 'self'];
 
 function draw(canvas: HTMLCanvasElement, points: readonly MinimapPoint[], bounds: MinimapBounds, size: number, areas: readonly MinimapArea[] = []): void {
   const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
@@ -91,6 +92,14 @@ function draw(canvas: HTMLCanvasElement, points: readonly MinimapPoint[], bounds
         ctx.beginPath();
         ctx.arc(x, y, r * 1.5, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (kind === 'friend') {
+        for (let i = 0; i < 10; i += 1) {
+          const w = (i * Math.PI) / 5;
+          const d = i % 2 === 0 ? r : r * 0.45;
+          ctx.lineTo(x + Math.sin(w) * d, y - Math.cos(w) * d);
+        }
+        ctx.closePath();
+        ctx.fill();
       } else if (kind === 'item') {
         ctx.moveTo(x, y - r);
         ctx.lineTo(x + r, y);

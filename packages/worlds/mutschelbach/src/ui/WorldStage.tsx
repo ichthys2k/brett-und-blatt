@@ -27,6 +27,7 @@ import {
   AvatarRig3D,
   MeshHostTransport,
   WORLD_POSE_FLAG_GROUNDED,
+  WORLD_POSE_FLAG_SIT,
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_TELEPORT,
   WorldCameraRig,
@@ -64,6 +65,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useS
 import { MUTSCHEL_HUD } from '../hud';
 import './mutschelbach.css';
 import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_NAMEN, SCHNELLREISE, karteBauen, schnellreiseZiel } from '../schnellreise';
+import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, readNamenPref, writeNamenPref, type MutschelEvent } from '../sozial';
 import { HilfeFenster, NamenBehaelter, NamenSchicht, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
 import { panelLage } from './panelLage';
@@ -186,6 +188,11 @@ interface SceneProps {
   remotes: readonly Remote[];
   poseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
   onNear: (ort: Ort | null) => void;
+  /** Freier Bankplatz in Reichweite (nur ohne Ort in der Nähe und im Stehen). */
+  onBank: (platz: Sitzplatz | null) => void;
+  /** Der Platz, auf dem die Figur sitzt. */
+  sitzRef: RefObject<Sitzplatz | null>;
+  onAufstehen: () => void;
   onDistrict: (name: string) => void;
   overlayRef: RefObject<boolean>;
   start: { x: number; z: number; yaw: number };
@@ -196,7 +203,7 @@ interface SceneProps {
   manager: WorldInputManager;
   sozial: SozialLaufzeit;
   warpRef: RefObject<((x: number, z: number, yaw?: number) => void) | null>;
-  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[]) => void;
+  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => void;
   /** VR-Sitzung (#2161): läuft sie, mit den Bausteinen zum Laufen aller Welten. */
   vr: VrSzene;
 }
@@ -222,6 +229,8 @@ interface SozialLaufzeit {
   marks: PointMarks;
   bubbleOverlay: RefObject<HTMLDivElement | null>;
   namen: boolean;
+  /** Kennungen (im Raum) der anderen aus der eigenen Party. */
+  partyRef: RefObject<ReadonlySet<string>>;
   namesRef: RefObject<ReadonlyMap<string, string>>;
   namenOverlay: RefObject<HTMLDivElement | null>;
   namenHoehe: RefObject<number>;
@@ -235,7 +244,7 @@ interface SozialLaufzeit {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen }: SceneProps) {
   const nearId = useRef<string | null>(null);
   const districtId = useRef('');
   const tag = Math.floor(Date.now() / 86_400_000);
@@ -291,6 +300,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     [welt],
   );
   const physikRef = useRef<CharacterMotionState | null>(null);
+  // Bänke der gerade gültigen Welt (auch nach Änderungen aus dem Welt-Editor).
+  const baenke = useMemo(() => sitzplaetze(welt.teile), [welt]);
+  const bankId = useRef('');
+  const bankAt = useRef(0);
+  useEffect(() => {
+    const sitz = sitzRef.current;
+    if (sitz && !baenke.some((p) => Math.hypot(p.x - sitz.x, p.z - sitz.z) < 0.05)) onAufstehen();
+  }, [baenke, sitzRef, onAufstehen]);
   const eingabeRef = useRef<CharacterMoveInput | null>(null);
   const teleportRef = useRef<[number, number, number] | null>(null);
   const teleportBis = useRef(0);
@@ -305,6 +322,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       const y = welt.relief.y(x, z);
       state.current.pos = [x, y, z];
       teleportRef.current = [x, y + 0.05, z];
+      onAufstehen();
       teleportBis.current = performance.now() + 250;
       if (yaw !== undefined) state.current.yaw = yaw;
     };
@@ -316,7 +334,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
-  }, [welt, warpRef]);
+  }, [welt, warpRef, onAufstehen]);
 
   // In VR gleitet man mit dem linken Stick (kein Teleport: die Stadt hat kein Blockraster zum Zielen).
   useEffect(() => {
@@ -410,6 +428,17 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         }
       }
     }
+    // Sitzen: Die Physikfigur bleibt neben der Bank stehen, gezeigt wird die Figur auf dem Platz. Loslaufen oder Springen steht auf.
+    if (sitzRef.current && (len > 0.2 || sprungLatch.current)) onAufstehen();
+    const sitz = sitzRef.current;
+    if (sitz) {
+      s.pos = [sitz.x, welt.relief.y(sitz.x, sitz.z) + SITZ_HOEHE, sitz.z];
+      pose.current.yaw = sitz.yaw;
+      pose.current.motion = undefined;
+      clip = 'sitzen';
+      vx = vy = vz = 0;
+      grounded = true;
+    }
     pose.current.pos = [s.pos[0], s.pos[1], s.pos[2]];
     sozial.ownPos.current = pose.current.pos;
     sozial.ownYaw.current = pose.current.yaw;
@@ -417,7 +446,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     pose.current.grounded = grounded;
     pose.current.clip = clip;
     const eigenEmote = sozial.ownEmote.current;
-    pose.current.action = eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : null;
+    pose.current.action = eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz ? 'sitzen' : null;
     const teil = stadtteilAt(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren';
     if (teil !== districtId.current) {
       districtId.current = teil;
@@ -427,6 +456,23 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if ((near?.id ?? null) !== nearId.current) {
       nearId.current = near?.id ?? null;
       onNear(near);
+    }
+    if (performance.now() - bankAt.current > 200) {
+      bankAt.current = performance.now();
+      let platz: Sitzplatz | null = null;
+      if (!near && !sitz) {
+        const besetzt: [number, number][] = [];
+        for (const r of remotes) {
+          const p = poseRefs.current.get(r.id)?.current.pos;
+          if (p) besetzt.push([p[0], p[2]]);
+        }
+        platz = freierSitz(baenke, s.pos[0], s.pos[2], besetzt);
+      }
+      const kennung = platz ? `${platz.x.toFixed(2)}:${platz.z.toFixed(2)}:${platz.yaw.toFixed(2)}` : '';
+      if (kennung !== bankId.current) {
+        bankId.current = kennung;
+        onBank(platz);
+      }
     }
     vr.walk.end({ active: true, session: xrSession !== null, feet: s.pos, rigYaw: gang.rigYaw, xrFrame: xrFrame as XRFrame | undefined });
     if (xrSession === null) {
@@ -461,7 +507,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (clip !== lastClip.current || ((clip !== 'stehen' || !grounded) && now - lastSent.current > 100) || now - lastSent.current > 250) {
         lastSent.current = now;
         lastClip.current = clip;
-        const flags = (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < teleportBis.current ? WORLD_POSE_FLAG_TELEPORT : 0);
+        const flags = (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < teleportBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
         transport.sendPose({ seat: 0, pos: pose.current.pos, vel: pose.current.vel, yaw: pose.current.yaw, clip, flags, seq: 0 });
       }
       for (const [id, remote] of transport.sampleRemotePoses(Date.now())) {
@@ -496,11 +542,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if (jetzt - mapAt.current > 250) {
       mapAt.current = jetzt;
       const andere: [number, number][] = [];
+      const party: [number, number][] = [];
       for (const r of remotes) {
         const p = poseRefs.current.get(r.id)?.current.pos;
-        if (p) andere.push([p[0], p[2]]);
+        if (p) (sozial.partyRef.current.has(r.id) ? party : andere).push([p[0], p[2]]);
       }
-      onMap([s.pos[0], s.pos[2]], andere);
+      onMap([s.pos[0], s.pos[2]], andere, party);
     }
   });
 
@@ -532,7 +579,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         })}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
-        <NamenSchicht namesRef={sozial.namesRef} poseOf={sozial.poseOf} ownPos={sozial.ownPos} show={sozial.namen} overlayRef={sozial.namenOverlay} />
+        <NamenSchicht namesRef={sozial.namesRef} poseOf={sozial.poseOf} ownPos={sozial.ownPos} partyRef={sozial.partyRef} show={sozial.namen} overlayRef={sozial.namenOverlay} />
       </Suspense>
     </>
   );
@@ -607,7 +654,26 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     // Die Figur blickt zum Ort: die Kamera steht hinter ihr, `yaw` zeigt von der Figur zur Kamera.
     return { x: a[0], z: a[1], yaw: Math.atan2(a[0] - o.x, a[1] - o.z) };
   }, [arrival]);
-  const panel = near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, onOpenGame }) : null;
+  const [bank, setBank] = useState<Sitzplatz | null>(null);
+  const [sitzt, setSitzt] = useState(false);
+  const sitzRef = useRef<Sitzplatz | null>(null);
+  const aufstehen = useCallback(() => {
+    if (!sitzRef.current) return;
+    sitzRef.current = null;
+    setSitzt(false);
+  }, []);
+  const hinsetzen = (platz: Sitzplatz) => {
+    sitzRef.current = platz;
+    setSitzt(true);
+    setBank(null);
+  };
+  // Bank geht vor nichts: Orte (Tische, Portale) haben Vorrang, sitzend gibt es nur „Aufstehen“.
+  const bankPanel: PanelModell | null = sitzt
+    ? { titel: 'Bank', buttons: [{ label: 'Aufstehen', run: aufstehen }] }
+    : !near && bank
+      ? { titel: 'Bank', buttons: [{ label: 'Hinsetzen', run: () => hinsetzen(bank) }] }
+      : null;
+  const panel = bankPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, onOpenGame }) : null);
   // --- VR (#2161): Knopf im Weltmenü, Laufen wie in den anderen Welten, HUD-Tafeln nur in der Sitzung. ---
   const vrStore = useMemo<WorldVrStore>(() => createWorldVrStore(), []);
   const vrSupported = useWorldVrSupported();
@@ -638,7 +704,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const act = () => {
     if (overlayRef.current) return;
     const knopf = panel?.buttons[0];
-    if (knopf) nachVr(knopf.run);
+    // Hinsetzen und Aufstehen bleiben in der Welt, alles andere öffnet Seiten und beendet darum die VR-Sitzung.
+    if (knopf) (bankPanel ? knopf.run : () => nachVr(knopf.run))();
   };
   useKey.current = act;
   // Öffnet die Web-App von sich aus ein Fenster, wäre es in der Brille unsichtbar.
@@ -700,7 +767,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [overlayOpen, fensterOffen]);
   const warpRef = useRef<((x: number, z: number, yaw?: number) => void) | null>(null);
   const [karte, setKarte] = useState(() => karteBauen([SPAWN[0], SPAWN[1]], []));
-  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere)), []);
+  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere, party)), []);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -731,6 +798,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const lastEmoteAt = useRef<number | null>(null);
   const lastPhraseAt = useRef<number | null>(null);
   const namesRef = useRef(new Map<string, string>());
+  // Party und Raum haben verschiedene Kennungen; wie im Leuteband gilt der Name als Brücke.
+  const partyRef = useRef<ReadonlySet<string>>(new Set());
+  const partyNamen = new Set((people?.people ?? []).filter((p) => p.party).map((p) => p.name));
+  partyRef.current = new Set(remotes.flatMap((r) => (partyNamen.has(namesRef.current.get(r.id) ?? '') ? [r.id] : [])));
   const fades = useRef(new Map<string, RefObject<number>>());
   const fade = useCallback((id: string): RefObject<number> => {
     let ref = fades.current.get(id);
@@ -1048,6 +1119,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           remotes={remotes}
           poseRefs={poseRefs}
           onNear={setNear}
+          onBank={setBank}
+          sitzRef={sitzRef}
+          onAufstehen={aufstehen}
           onDistrict={setDistrict}
           overlayRef={overlayRef}
           start={start}
@@ -1057,7 +1131,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           manager={manager}
           warpRef={warpRef}
           onMap={onMap}
-          sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, namen, namesRef, namenOverlay, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
+          sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, namen, partyRef, namesRef, namenOverlay, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
           vr={{ presenting: vrPresenting, walk: vrWalk, turn: vrLoco.turn, vignette: vrLoco.vignette, comfort: vrComfort, triggerSperre }}
         />
         {vrSupported && (
@@ -1100,7 +1174,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         }}
       >
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
-        {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
+        {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
       </HudRoot>
