@@ -1,0 +1,29 @@
+import type { GameInfo } from '@brett-und-blatt/engine';
+
+/** Steckbrief des Spiels; die Plattform liest ihn für das Menü, ohne das ganze Spiel zu laden. */
+export const meta: GameInfo = {
+  id: 'tafelrunde',
+  name: 'Tafelrunde',
+  description:
+    'Sammle Figuren aus Schach, Karten, Würfeln, Enten und Bauklötzen, bilde Bündnisse und stell sie auf. Den Schneeball-Wettstreit tragen sie allein aus – wer zuletzt noch Mut hat, gewinnt.',
+  emoji: '🏰',
+  players: { min: 2, max: 8 },
+  modes: ['solo', 'hotseat', 'online'],
+  patterns: ['hidden', 'simultaneous'],
+  hiddenInformation: true,
+  hints: true,
+  noUndo: true,
+  draft: true,
+  ruleVersion: 1,
+  howToPlay: [
+    'Wähle zuerst einen Spielleiter. Jeder hat eine eigene Kraft, die die ganze Partie gilt.',
+    'In jeder Runde planen alle gleichzeitig: Kaufe im Laden Figuren und stell sie auf dein Feld. Deine Stufe bestimmt, wie viele aufs Feld dürfen.',
+    'Drei gleiche Figuren werden von selbst zu einer mit 2 Sternen, drei davon zu einer mit 3 Sternen.',
+    'Jede Figur gehört zu einer Spielart und einer Zunft. Ab 2 und ab 4 Figuren einer Gruppe auf dem Feld hilft dir ihr Bündnis; gleiche Figuren zählen nur einmal.',
+    'Dann werfen die Figuren von allein mit Schneebällen. Wer keine Trockenheit mehr hat, ist nass und setzt aus. Die Seite, die trocken bleibt, gewinnt.',
+    'Wer verliert, büßt Mut ein – mehr in späteren Runden und je mehr Gegner trocken blieben. Bei 0 Mut scheidest du aus.',
+    'Jede Runde gibt es Mutscheln, dazu 1 extra je 10 gesparte (höchstens 5) und etwas für Siege und Serien. Damit kaufst du Figuren, neue Läden oder Erfahrung für die nächste Stufe.',
+    'Die ersten drei Runden gehen gegen Schneefiguren: Wer gewinnt, bekommt eine Ausrüstung.',
+    'Wer als Letzter übrig ist, gewinnt.',
+  ],
+};

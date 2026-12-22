@@ -1,0 +1,711 @@
+import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import {
+  BASE_INCOME,
+  BENCH_SIZE,
+  BONDS,
+  COACH_IDS,
+  COACH_VALUES,
+  copiesOf,
+  countBonds,
+  FIELD_COLS,
+  FIELD_SIZE,
+  FIGURE_IDS,
+  FIGURES,
+  interestOf,
+  ITEM_IDS,
+  MAX_ACTIONS,
+  MAX_LEVEL,
+  NEUTRAL_LINEUPS,
+  NEUTRAL_ROUNDS,
+  POOL_COPIES,
+  REROLL_COST,
+  roundLoss,
+  sellValue,
+  SHOP_ODDS,
+  SHOP_SIZE,
+  START_COURAGE,
+  streakBonus,
+  survivorLoss,
+  WIN_BONUS,
+  XP_COST,
+  XP_PER_ROUND,
+  XP_STEP,
+  XP_TO_NEXT,
+  type CoachId,
+  type FigureId,
+  type ItemId,
+  type Stars,
+} from './data';
+import { simulate, TICKS_PER_SECOND, type Film, type Lineup, type Side, type SideReport } from './sim';
+
+/*
+ * Tafelrunde: Alle planen gleichzeitig, dann rechnet die Spielleitung die Wettstreite und zeigt sie als Film. Die Regeln
+ * kennen keine Uhr; Planungszeit und Filmdauer laufen als verzögerte Systemzüge (`systemDelayMs`). Mut und Ausscheiden
+ * werden erst nach dem Film verbucht, damit die Rangliste den Ausgang nicht vorwegnimmt.
+ */
+
+export type Phase = 'pick' | 'plan' | 'fight' | 'finished';
+export interface Spot {
+  zone: 'bench' | 'field';
+  /** Bank 0–7; Feld: Reihe × 7 + Spalte, Reihe 0 ist vorn am Gegner. */
+  index: number;
+}
+export interface OwnedUnit {
+  /** Bleibt beim Umstellen und Aufsteigen gleich (für Bewegungen in der Oberfläche). */
+  uid: number;
+  figure: FigureId;
+  stars: Stars;
+  item: ItemId | null;
+  at: Spot;
+}
+export interface Income {
+  base: number;
+  interest: number;
+  streak: number;
+  win: number;
+  orchard: number;
+  coach: number;
+  total: number;
+}
+
+export type PlanAction =
+  | { type: 'buy'; slot: number }
+  | { type: 'sell'; at: Spot }
+  | { type: 'reroll' }
+  /** Laden für die nächste Runde festhalten bzw. wieder lösen. */
+  | { type: 'freeze' }
+  | { type: 'xp' }
+  /** Umstellen; auf einem besetzten Platz tauschen beide. */
+  | { type: 'move'; from: Spot; to: Spot }
+  /** `item`: Platz im Vorrat; eine schon getragene Ausrüstung kommt zurück in den Vorrat. */
+  | { type: 'equip'; item: number; at: Spot }
+  /** `skipFilm`: Dieser Platz braucht den Film nicht (Bots), niemand muss dann auf ihn warten. */
+  | { type: 'ready'; skipFilm?: true };
+
+export type TafelrundeMove =
+  | { type: 'coach'; coach: CoachId }
+  | PlanAction
+  /** Mehrere Handlungen auf einmal (Bots; spart online Nachrichten). */
+  | { type: 'batch'; actions: PlanAction[] }
+  /** Film gesehen, weiter. */
+  | { type: 'next' }
+  /** Aufgeben. */
+  | { type: 'leave' }
+  /** Systemzug: Zeit ist um. */
+  | { type: 'close' };
+
+export interface PlayerState {
+  coach: CoachId | null;
+  courage: number;
+  gold: number;
+  level: number;
+  xp: number;
+  /** Positiv: Siege in Folge, negativ: Niederlagen in Folge. */
+  streak: number;
+  wins: number;
+  lastWon: boolean;
+  shop: (FigureId | null)[];
+  frozen: boolean;
+  freeReroll: boolean;
+  units: OwnedUnit[];
+  items: ItemId[];
+  nextUid: number;
+  ready: boolean;
+  skipFilm: boolean;
+  actions: number;
+  /** Endplatz, sobald jemand ausgeschieden ist. */
+  place: number | null;
+  lastOpponent: SeatId | null;
+  /** Aufstellung des letzten Wettstreits – mehr sehen andere nicht. */
+  lineup: Lineup | null;
+  /** Einnahmen zu Beginn dieser Runde. */
+  income: Income | null;
+  /** Augenzahl von Wanda Würfel in dieser Runde. */
+  dice: number | null;
+}
+
+export interface Pairing {
+  home: SeatId;
+  away: SeatId;
+  /** `away` ist nur eine Kopie der Aufstellung; ihr Besitzer spielt woanders. */
+  ghost: boolean;
+}
+export interface FightResult {
+  home: SeatId;
+  /** null: Schneefiguren. */
+  away: SeatId | null;
+  ghost: boolean;
+  winner: Side | null;
+  /** Mut, den Seite 0 bzw. 1 verliert (bei Geistern zählt Seite 1 nicht). */
+  loss: [number, number];
+  /** Beute aus den ersten Runden (Seite 0). */
+  loot: ItemId | null;
+}
+export interface Fight extends FightResult {
+  /** Nur während des Films. */
+  film: Film | null;
+  reports: [SideReport, SideReport] | null;
+}
+
+export interface TafelrundeState {
+  seats: number;
+  phase: Phase;
+  round: number;
+  players: PlayerState[];
+  /** Gemeinsamer Vorrat, Reihenfolge wie `FIGURE_IDS`. */
+  pool: number[];
+  pairs: Pairing[];
+  fights: Fight[];
+  /** null: ohne Uhr. */
+  planMs: number | null;
+  rng: RngState;
+}
+
+/** Was `actionProblem` braucht; die eigene Hand in der Sicht erfüllt es ebenso. */
+export type Hand = Pick<PlayerState, 'gold' | 'level' | 'shop' | 'units' | 'items' | 'freeReroll' | 'actions'>;
+
+/** Pause nach dem Film, damit der Bericht lesbar bleibt. */
+const FILM_PAUSE_MS = 6_000;
+/** Schaut kein lebender Platz zu (nur Bots übrig), geht es schneller weiter. */
+const UNWATCHED_FILM_MS = 8_000;
+const PICK_MS = 45_000;
+
+export const sameSpot = (a: Spot, b: Spot): boolean => a.zone === b.zone && a.index === b.index;
+export const unitAt = (units: readonly OwnedUnit[], spot: Spot): OwnedUnit | undefined => units.find((u) => sameSpot(u.at, spot));
+export const fieldUnits = (units: readonly OwnedUnit[]): OwnedUnit[] => units.filter((u) => u.at.zone === 'field');
+export const livingSeats = (state: { players: readonly { place: number | null }[] }): SeatId[] => state.players.flatMap((p, seat) => (p.place === null ? [seat] : []));
+const isSpot = (s: unknown): s is Spot => {
+  const spot = s as Spot | null;
+  return !!spot && typeof spot === 'object' && Number.isInteger(spot.index) && spot.index >= 0 && ((spot.zone === 'bench' && spot.index < BENCH_SIZE) || (spot.zone === 'field' && spot.index < FIELD_SIZE));
+};
+const freeBench = (units: readonly OwnedUnit[]): number => {
+  for (let i = 0; i < BENCH_SIZE; i++) if (!unitAt(units, { zone: 'bench', index: i })) return i;
+  return -1;
+};
+const single = (hand: Hand, figure: FigureId): number => hand.units.filter((u) => u.figure === figure && u.stars === 1).length;
+export const rerollCost = (hand: Pick<PlayerState, 'freeReroll'>): number => (hand.freeReroll ? 0 : REROLL_COST);
+
+/** Warum geht diese Handlung gerade nicht? null: Sie ist erlaubt. Die Texte zeigt die Oberfläche direkt an. */
+export function actionProblem(hand: Hand, action: PlanAction): string | null {
+  if (!action || typeof action !== 'object') return 'Unbekannte Handlung.';
+  if (action.type === 'ready') return null;
+  if (hand.actions >= MAX_ACTIONS) return 'Genug geplant für diese Runde – tippe auf „Fertig“.';
+  switch (action.type) {
+    case 'buy': {
+      const figure = Number.isInteger(action.slot) ? hand.shop[action.slot] : undefined;
+      if (!figure) return 'Dieser Ladenplatz ist leer.';
+      if (hand.gold < FIGURES[figure].cost) return 'Zu wenig Mutscheln.';
+      return freeBench(hand.units) < 0 && single(hand, figure) < 2 ? 'Die Bank ist voll.' : null;
+    }
+    case 'sell':
+      return isSpot(action.at) && unitAt(hand.units, action.at) ? null : 'Hier steht keine Figur.';
+    case 'reroll':
+      return hand.gold < rerollCost(hand) ? 'Zu wenig Mutscheln.' : null;
+    case 'freeze':
+      return hand.shop.some((s) => s !== null) ? null : 'Der Laden ist leer.';
+    case 'xp':
+      return hand.level >= MAX_LEVEL ? 'Höchste Stufe erreicht.' : hand.gold < XP_COST ? 'Zu wenig Mutscheln.' : null;
+    case 'move': {
+      if (!isSpot(action.from) || !isSpot(action.to) || sameSpot(action.from, action.to)) return 'Dorthin geht es nicht.';
+      if (!unitAt(hand.units, action.from)) return 'Hier steht keine Figur.';
+      const joins = action.from.zone === 'bench' && action.to.zone === 'field' && !unitAt(hand.units, action.to);
+      return joins && fieldUnits(hand.units).length >= hand.level ? `Auf Stufe ${hand.level} ${hand.level === 1 ? 'darf nur 1 Figur' : `dürfen nur ${hand.level} Figuren`} aufs Feld.` : null;
+    }
+    case 'equip':
+      if (!Number.isInteger(action.item) || !hand.items[action.item]) return 'Diese Ausrüstung hast du nicht.';
+      return isSpot(action.at) && unitAt(hand.units, action.at) ? null : 'Hier steht keine Figur.';
+    default:
+      return 'Unbekannte Handlung.';
+  }
+}
+
+// ---------------------------------------------------------------- Aufbau
+
+export function setup(seats: number, options: Options, seed: string): TafelrundeState {
+  const seconds = options.planTime ?? 'none';
+  return {
+    seats,
+    phase: 'pick',
+    round: 0,
+    players: Array.from({ length: seats }, () => ({
+      coach: null,
+      courage: START_COURAGE,
+      gold: 0,
+      level: 1,
+      xp: 0,
+      streak: 0,
+      wins: 0,
+      lastWon: false,
+      shop: new Array<null>(SHOP_SIZE).fill(null),
+      frozen: false,
+      freeReroll: false,
+      units: [],
+      items: [],
+      nextUid: 1,
+      ready: false,
+      skipFilm: false,
+      actions: 0,
+      place: null,
+      lastOpponent: null,
+      lineup: null,
+      income: null,
+      dice: null,
+    })),
+    pool: FIGURE_IDS.map((id) => POOL_COPIES[FIGURES[id].cost - 1]!),
+    pairs: [],
+    fights: [],
+    planMs: seconds === 'none' ? null : Number(seconds) * 1000,
+    rng: Rng.fromSeed(seed, 'tafelrunde').state,
+  };
+}
+
+/** Arbeitskopie: Spieler, Vorrat und Listen dürfen verändert werden, der alte Stand bleibt unberührt. */
+function draft(state: TafelrundeState): TafelrundeState {
+  return { ...state, players: state.players.map((p) => ({ ...p })), pool: [...state.pool] };
+}
+
+const poolIndex = (figure: FigureId): number => FIGURE_IDS.indexOf(figure);
+const putBack = (state: TafelrundeState, figure: FigureId, copies: number): void => void (state.pool[poolIndex(figure)]! += copies);
+
+function drawFigure(state: TafelrundeState, level: number, rng: Rng): FigureId | null {
+  const odds = SHOP_ODDS[level - 1]!;
+  const stock = odds.map((_, c) => FIGURE_IDS.reduce((sum, id, i) => sum + (FIGURES[id].cost === c + 1 ? state.pool[i]! : 0), 0));
+  // Leere Kostenstufen fallen heraus, die übrigen Chancen behalten ihr Verhältnis.
+  const weights = odds.map((chance, c) => (stock[c]! > 0 ? chance : 0));
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total === 0) return null;
+  let roll = rng.int(total);
+  const tier = weights.findIndex((w) => (roll -= w) < 0);
+  let pick = rng.int(stock[tier]!);
+  for (const [i, id] of FIGURE_IDS.entries()) {
+    if (FIGURES[id].cost !== tier + 1) continue;
+    pick -= state.pool[i]!;
+    if (pick < 0) {
+      state.pool[i]!--;
+      return id;
+    }
+  }
+  return null;
+}
+
+/** Füllt den Laden: `keep` behält, was da liegt, und ergänzt nur leere Plätze. */
+function fillShop(state: TafelrundeState, p: PlayerState, rng: Rng, keep: boolean): void {
+  if (!keep) for (const figure of p.shop) if (figure) putBack(state, figure, 1);
+  const old = keep ? p.shop : [];
+  p.shop = Array.from({ length: SHOP_SIZE }, (_, i) => old[i] ?? drawFigure(state, p.level, rng));
+}
+
+function addXp(p: PlayerState, amount: number): boolean {
+  if (p.level >= MAX_LEVEL) return false;
+  const before = p.level;
+  p.xp += amount;
+  while (p.level < MAX_LEVEL && p.xp >= XP_TO_NEXT[p.level - 1]!) {
+    p.xp -= XP_TO_NEXT[p.level - 1]!;
+    p.level++;
+  }
+  if (p.level >= MAX_LEVEL) p.xp = 0;
+  return p.level > before;
+}
+
+/** Drei gleiche werden eine mit einem Stern mehr – so lange, bis nichts mehr passt. */
+function merge(p: PlayerState, seat: SeatId, events: GameEvent[]): void {
+  for (;;) {
+    const group = p.units.map((u) => p.units.filter((o) => o.figure === u.figure && o.stars === u.stars && o.stars < 3)).find((g) => g.length >= 3);
+    if (!group) return;
+    const three = [...group].sort((a, b) => Number(b.at.zone === 'field') - Number(a.at.zone === 'field') || Number(b.item !== null) - Number(a.item !== null) || a.uid - b.uid).slice(0, 3);
+    const keep = three[0]!;
+    const items = three.flatMap((u) => (u.item ? [u.item] : []));
+    const merged: OwnedUnit = { ...keep, stars: (keep.stars + 1) as Stars, item: items[0] ?? null };
+    p.items = [...p.items, ...items.slice(1)];
+    p.units = p.units.filter((u) => !three.includes(u) || u === keep).map((u) => (u === keep ? merged : u));
+    events.push({ type: 'merged', seat, uid: keep.uid, figure: keep.figure, stars: merged.stars });
+  }
+}
+
+// ---------------------------------------------------------------- Ablauf
+
+function drawPairs(state: TafelrundeState, rng: Rng): Pairing[] {
+  const living = livingSeats(state);
+  if (living.length < 2) return [];
+  let best: Pairing[] = [];
+  let fewest = Infinity;
+  for (let attempt = 0; attempt < 12 && fewest > 0; attempt++) {
+    const order = rng.shuffle(living);
+    const pairs: Pairing[] = [];
+    for (let i = 0; i + 1 < order.length; i += 2) pairs.push({ home: order[i]!, away: order[i + 1]!, ghost: false });
+    if (order.length % 2 === 1) pairs.push({ home: order[order.length - 1]!, away: rng.pick(order.slice(0, -1)), ghost: true });
+    const repeats = pairs.reduce((n, { home, away, ghost }) => n + Number(state.players[home]!.lastOpponent === away) + Number(!ghost && state.players[away]!.lastOpponent === home), 0);
+    if (repeats < fewest) {
+      fewest = repeats;
+      best = pairs;
+    }
+  }
+  return best;
+}
+
+export function bondIncome(units: readonly OwnedUnit[]): number {
+  const orchard = countBonds(fieldUnits(units).map((u) => u.figure)).find((b) => b.bond === 'orchard');
+  return orchard && orchard.step > 0 ? BONDS.orchard.values[orchard.step - 1]! : 0;
+}
+
+function startRound(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
+  state.round++;
+  state.phase = 'plan';
+  for (const seat of livingSeats(state)) {
+    const p = state.players[seat]!;
+    p.ready = false;
+    p.skipFilm = false;
+    p.actions = 0;
+    p.dice = null;
+    let coach = 0;
+    if (p.coach === 'wuerfel') {
+      p.dice = 1 + rng.int(6);
+      if (p.dice >= COACH_VALUES.wandaFrom) coach = COACH_VALUES.wandaGold;
+    }
+    const first = state.round === 1;
+    const income: Income = {
+      base: BASE_INCOME,
+      interest: interestOf(p.gold),
+      streak: streakBonus(p.streak),
+      win: p.lastWon ? WIN_BONUS : 0,
+      orchard: first ? 0 : bondIncome(p.units),
+      coach,
+      total: 0,
+    };
+    income.total = income.base + income.interest + income.streak + income.win + income.orchard + income.coach;
+    p.income = income;
+    p.gold += income.total;
+    if (!first) addXp(p, XP_PER_ROUND);
+    if (p.coach === 'ente' && state.round % 2 === 0) addXp(p, COACH_VALUES.ernaXp);
+    p.freeReroll = p.coach === 'roessel';
+    const kept = p.frozen;
+    fillShop(state, p, rng, kept);
+    p.frozen = false;
+    if (p.coach === 'joker' && state.round % 2 === 0 && !kept && p.units.length > 0) {
+      for (let slot = 0; slot < COACH_VALUES.jokerSlots; slot++) {
+        const known = [...new Set(p.units.filter((u) => u.stars < 3).map((u) => u.figure))].filter((f) => state.pool[poolIndex(f)]! > 0);
+        if (known.length === 0) break;
+        const figure = rng.pick(known);
+        const old = p.shop[slot];
+        if (old) putBack(state, old, 1);
+        state.pool[poolIndex(figure)]!--;
+        p.shop = p.shop.map((s, i) => (i === slot ? figure : s));
+      }
+    }
+  }
+  state.pairs = state.round > NEUTRAL_ROUNDS ? drawPairs(state, rng) : [];
+  events.push({ type: 'planStart', round: state.round });
+}
+
+const power = (u: OwnedUnit): number => FIGURES[u.figure].cost * copiesOf(u.stars);
+const FRONT_FIRST = [3, 2, 4, 1, 5, 0, 6];
+
+/** Freie Plätze auf dem Feld füllt die Bank von selbst, die stärksten zuerst. */
+function fillField(p: PlayerState): void {
+  const waiting = p.units.filter((u) => u.at.zone === 'bench').sort((a, b) => power(b) - power(a) || a.uid - b.uid);
+  for (const unit of waiting) {
+    if (fieldUnits(p.units).length >= p.level) return;
+    const role = FIGURES[unit.figure].role;
+    const rows = role === 'front' ? [0, 1, 2, 3] : role === 'middle' ? [1, 2, 0, 3] : [3, 2, 1, 0];
+    const cell = rows.flatMap((r) => FRONT_FIRST.map((c) => r * FIELD_COLS + c)).find((c) => !unitAt(p.units, { zone: 'field', index: c }))!;
+    p.units = p.units.map((u) => (u === unit ? { ...u, at: { zone: 'field', index: cell } } : u));
+  }
+}
+
+function startFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
+  state.phase = 'fight';
+  const living = livingSeats(state);
+  for (const seat of living) {
+    const p = state.players[seat]!;
+    fillField(p);
+    p.lineup = { coach: p.coach, units: fieldUnits(p.units).map((u) => ({ figure: u.figure, stars: u.stars, item: u.item, cell: u.at.index })) };
+    p.ready = p.skipFilm;
+  }
+  const lossOf = (lineup: Lineup, offset: number, survivors: readonly number[]): number =>
+    roundLoss(state.round) + lineup.units.reduce((sum, u, i) => sum + (survivors.includes(offset + i) ? survivorLoss(u.figure, u.stars) : 0), 0);
+  const play = (home: SeatId, away: SeatId | null, ghost: boolean): Fight => {
+    const a = state.players[home]!.lineup!;
+    const b: Lineup = away === null ? { coach: null, units: NEUTRAL_LINEUPS[state.round - 1]!.map((u) => ({ ...u, stars: 1, item: null })) } : state.players[away]!.lineup!;
+    const sim = simulate(a, b, `${rng.int(0x40000000)}`);
+    const winner = sim.film.winner;
+    // Unentschieden kostet beide den Grundwert.
+    const loss: [number, number] = [
+      winner === 0 ? 0 : winner === 1 ? lossOf(b, a.units.length, sim.survivors) : roundLoss(state.round),
+      winner === 1 ? 0 : winner === 0 ? lossOf(a, 0, sim.survivors) : roundLoss(state.round),
+    ];
+    for (const [side, seat] of [[0, home], [1, away]] as const) {
+      if (seat !== null && loss[side] > 0 && state.players[seat]!.coach === 'herzeline') loss[side] = Math.max(1, loss[side] - COACH_VALUES.herzelineSpares);
+    }
+    if (away === null || ghost) loss[1] = 0;
+    return { home, away, ghost, winner, loss, loot: away === null && winner === 0 ? rng.pick(ITEM_IDS) : null, film: sim.film, reports: sim.reports };
+  };
+  if (state.round <= NEUTRAL_ROUNDS) {
+    state.fights = living.map((seat) => play(seat, null, false));
+  } else {
+    // Ist seit der Auslosung jemand gegangen, wird neu gelost.
+    const paired = new Set(state.pairs.flatMap((p) => (p.ghost ? [p.home] : [p.home, p.away])));
+    if (paired.size !== living.length || state.pairs.some((p) => state.players[p.away]!.place !== null)) state.pairs = drawPairs(state, rng);
+    state.fights = state.pairs.map((p) => play(p.home, p.away, p.ghost));
+    for (const p of state.pairs) {
+      state.players[p.home]!.lastOpponent = p.away;
+      if (!p.ghost) state.players[p.away]!.lastOpponent = p.home;
+    }
+  }
+  events.push({ type: 'fightStart', round: state.round });
+}
+
+/** Verteilt die Plätze an alle, die gleichzeitig ausscheiden: mehr Restmut, dann mehr Siege, dann das Los. */
+function eliminate(state: TafelrundeState, seats: SeatId[], rng: Rng, events: GameEvent[]): void {
+  const order = rng.shuffle(seats).sort((a, b) => state.players[b]!.courage - state.players[a]!.courage || state.players[b]!.wins - state.players[a]!.wins);
+  const left = livingSeats(state).length - seats.length;
+  order.forEach((seat, i) => {
+    const p = state.players[seat]!;
+    p.place = left + 1 + i;
+    p.courage = Math.max(0, p.courage);
+    p.ready = true;
+    for (const u of p.units) putBack(state, u.figure, copiesOf(u.stars));
+    for (const figure of p.shop) if (figure) putBack(state, figure, 1);
+    Object.assign(p, { units: [], items: [], shop: new Array<null>(SHOP_SIZE).fill(null), frozen: false, gold: 0 });
+    events.push({ type: 'eliminated', seat, place: p.place });
+  });
+}
+
+function finishIfDecided(state: TafelrundeState, events: GameEvent[]): boolean {
+  const living = livingSeats(state);
+  if (living.length > 1) return false;
+  if (living.length === 1) state.players[living[0]!]!.place = 1;
+  state.phase = 'finished';
+  state.fights = state.fights.map((f) => ({ ...f, film: null }));
+  events.push({ type: 'gameOver' });
+  return true;
+}
+
+/** Nach dem Film: Mut, Serien und Beute verbuchen, dann ausscheiden oder weiter. */
+function endFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
+  for (const fight of state.fights) {
+    const sides: [SeatId, Side][] = fight.away === null || fight.ghost ? [[fight.home, 0]] : [[fight.home, 0], [fight.away, 1]];
+    for (const [seat, side] of sides) {
+      const p = state.players[seat]!;
+      if (p.place !== null) continue;
+      const won = fight.winner === side;
+      p.lastWon = won;
+      p.courage -= fight.loss[side];
+      if (fight.away === null) {
+        if (fight.loot) p.items = [...p.items, fight.loot];
+        else p.gold += 2;
+      } else {
+        if (won) p.wins++;
+        p.streak = fight.winner === null ? 0 : won ? Math.max(0, p.streak) + 1 : Math.min(0, p.streak) - 1;
+      }
+      events.push({ type: 'fightEnd', seat, won, loss: fight.loss[side] });
+    }
+  }
+  const out = livingSeats(state).filter((seat) => state.players[seat]!.courage <= 0);
+  if (out.length > 0) eliminate(state, out, rng, events);
+  if (finishIfDecided(state, events)) return;
+  state.fights = state.fights.map((f) => ({ ...f, film: null }));
+  startRound(state, rng, events);
+}
+
+export function currentPlayers(state: TafelrundeState): Actor[] {
+  if (state.phase === 'finished') return [];
+  const open = livingSeats(state).filter((seat) => !state.players[seat]!.ready);
+  if (state.phase === 'fight') return [...open, 'system'];
+  return state.planMs === null ? open : [...open, 'system'];
+}
+
+/** Dauer des Films samt Pause zum Lesen. */
+function filmMs(state: TafelrundeState): number {
+  const full = Math.max(0, ...state.fights.map((f) => f.film?.ticks ?? 0)) * (1000 / TICKS_PER_SECOND) + FILM_PAUSE_MS;
+  return livingSeats(state).every((seat) => state.players[seat]!.skipFilm) ? Math.min(full, UNWATCHED_FILM_MS) : full;
+}
+export function systemDelayMs(state: TafelrundeState): number {
+  if (state.phase === 'pick') return state.planMs === null ? 0 : PICK_MS;
+  if (state.phase === 'plan') return state.planMs ?? 0;
+  return state.phase === 'fight' ? filmMs(state) : 0;
+}
+export const systemTimerKey = (state: TafelrundeState): string => `${state.phase}:${state.round}`;
+
+// ---------------------------------------------------------------- Züge
+
+/** Nächster sinnvoller freier Platz für eine Figur von der Bank (nur als Beispielzug in `legalMoves`). */
+function suggestedCell(units: readonly OwnedUnit[], figure: FigureId): number {
+  const role = FIGURES[figure].role;
+  const rows = role === 'front' ? [0, 1, 2, 3] : role === 'middle' ? [1, 2, 0, 3] : [3, 2, 1, 0];
+  return rows.flatMap((r) => FRONT_FIRST.map((c) => r * FIELD_COLS + c)).find((c) => !unitAt(units, { zone: 'field', index: c }))!;
+}
+
+/** Alle Handlungen außer dem freien Umstellen; dafür steht je Figur nur ein Beispiel (alle Felder prüft `isLegal`). */
+export function listActions(hand: Hand): PlanAction[] {
+  const actions: PlanAction[] = [{ type: 'ready' }, { type: 'reroll' }, { type: 'xp' }, { type: 'freeze' }];
+  hand.shop.forEach((_, slot) => actions.push({ type: 'buy', slot }));
+  for (const u of hand.units) {
+    actions.push({ type: 'sell', at: u.at });
+    const free = freeBench(hand.units);
+    if (u.at.zone === 'bench') actions.push({ type: 'move', from: u.at, to: { zone: 'field', index: suggestedCell(hand.units, u.figure) } });
+    else if (free >= 0) actions.push({ type: 'move', from: u.at, to: { zone: 'bench', index: free } });
+  }
+  hand.items.forEach((item, i) => {
+    // Gleiche Ausrüstung nur einmal anbieten, und nur für Figuren ohne eigene.
+    if (hand.items.indexOf(item) === i) for (const u of fieldUnits(hand.units)) if (!u.item) actions.push({ type: 'equip', item: i, at: u.at });
+  });
+  return actions.filter((a) => actionProblem(hand, a) === null);
+}
+
+export function legalMoves(state: TafelrundeState, actor: Actor): TafelrundeMove[] {
+  if (!currentPlayers(state).includes(actor)) return [];
+  if (actor === 'system') return [{ type: 'close' }];
+  if (state.phase === 'pick') return COACH_IDS.map((coach) => ({ type: 'coach', coach }));
+  if (state.phase === 'fight') return [{ type: 'next' }];
+  return listActions(state.players[actor]!);
+}
+
+export function isLegal(state: TafelrundeState, actor: Actor, move: TafelrundeMove): boolean {
+  if (!move || typeof move !== 'object') return false;
+  if (move.type === 'leave') return actor !== 'system' && state.phase !== 'finished' && state.players[actor]?.place === null;
+  if (!currentPlayers(state).includes(actor)) return false;
+  if (actor === 'system') return move.type === 'close';
+  if (state.phase === 'pick') return move.type === 'coach' && COACH_IDS.includes(move.coach);
+  if (state.phase === 'fight') return move.type === 'next';
+  switch (move.type) {
+    case 'coach':
+    case 'next':
+    case 'close':
+      return false;
+    case 'batch': {
+      if (!Array.isArray(move.actions) || move.actions.length === 0 || move.actions.length > MAX_ACTIONS + 1) return false;
+      // Nach einem Ladenwechsel ist der neue Laden geheim: Er darf nur am Ende stehen, sonst ließe sich hier blind kaufen.
+      if (move.actions.some((a, i) => (a?.type === 'reroll' || a?.type === 'ready') && i < move.actions.length - 1)) return false;
+      const copy = draft(state);
+      const rng = new Rng(state.rng);
+      for (const action of move.actions) {
+        if (actionProblem(copy.players[actor]!, action) !== null) return false;
+        perform(copy, actor, action, rng, []);
+      }
+      return true;
+    }
+    default:
+      return actionProblem(state.players[actor]!, move) === null;
+  }
+}
+
+/** Führt eine geprüfte Handlung auf der Arbeitskopie aus. */
+function perform(state: TafelrundeState, seat: SeatId, action: PlanAction, rng: Rng, events: GameEvent[]): void {
+  const p = state.players[seat]!;
+  if (action.type !== 'ready') p.actions++;
+  switch (action.type) {
+    case 'buy': {
+      const figure = p.shop[action.slot]!;
+      p.gold -= FIGURES[figure].cost;
+      p.shop = p.shop.map((s, i) => (i === action.slot ? null : s));
+      const uid = p.nextUid++;
+      p.units = [...p.units, { uid, figure, stars: 1, item: null, at: { zone: 'bench', index: freeBench(p.units) } }];
+      events.push({ type: 'bought', seat, uid, figure });
+      merge(p, seat, events);
+      return;
+    }
+    case 'sell': {
+      const unit = unitAt(p.units, action.at)!;
+      p.units = p.units.filter((u) => u !== unit);
+      p.gold += sellValue(unit.figure, unit.stars);
+      if (unit.item) p.items = [...p.items, unit.item];
+      putBack(state, unit.figure, copiesOf(unit.stars));
+      events.push({ type: 'sold', seat, figure: unit.figure, gold: sellValue(unit.figure, unit.stars) });
+      return;
+    }
+    case 'reroll':
+      p.gold -= rerollCost(p);
+      p.freeReroll = false;
+      p.frozen = false;
+      fillShop(state, p, rng, false);
+      events.push({ type: 'rerolled', seat });
+      return;
+    case 'freeze':
+      p.frozen = !p.frozen;
+      events.push({ type: 'frozen', seat, frozen: p.frozen });
+      return;
+    case 'xp':
+      p.gold -= XP_COST;
+      events.push(addXp(p, XP_STEP) ? { type: 'levelUp', seat, level: p.level } : { type: 'learned', seat });
+      return;
+    case 'move': {
+      const { from, to } = action;
+      p.units = p.units.map((u) => (sameSpot(u.at, from) ? { ...u, at: { zone: to.zone, index: to.index } } : sameSpot(u.at, to) ? { ...u, at: { zone: from.zone, index: from.index } } : u));
+      events.push({ type: 'moved', seat, from, to });
+      return;
+    }
+    case 'equip': {
+      const item = p.items[action.item]!;
+      const unit = unitAt(p.units, action.at)!;
+      p.items = [...p.items.filter((_, i) => i !== action.item), ...(unit.item ? [unit.item] : [])];
+      p.units = p.units.map((u) => (u === unit ? { ...u, item } : u));
+      events.push({ type: 'equipped', seat, uid: unit.uid, item });
+      return;
+    }
+    case 'ready':
+      p.ready = true;
+      p.skipFilm = action.skipFilm === true;
+      events.push({ type: 'ready', seat });
+  }
+}
+
+export function applyMove(state: TafelrundeState, actor: Actor, move: TafelrundeMove): MoveResult<TafelrundeState> {
+  if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug.');
+  const next = draft(state);
+  const rng = new Rng(state.rng);
+  const events: GameEvent[] = [];
+  const allReady = (): boolean => livingSeats(next).every((seat) => next.players[seat]!.ready);
+  const advance = (): void => {
+    if (next.phase === 'pick') startRound(next, rng, events);
+    else if (next.phase === 'plan') startFight(next, rng, events);
+    else endFight(next, rng, events);
+  };
+  switch (move.type) {
+    case 'close':
+      // Wer keinen Spielleiter gewählt hat, bekommt einen zugelost.
+      if (next.phase === 'pick') for (const p of next.players) p.coach ??= rng.pick(COACH_IDS);
+      advance();
+      break;
+    case 'coach':
+      next.players[actor as SeatId]!.coach = move.coach;
+      next.players[actor as SeatId]!.ready = true;
+      events.push({ type: 'coachPicked', seat: actor });
+      if (allReady()) advance();
+      break;
+    case 'next':
+      next.players[actor as SeatId]!.ready = true;
+      if (allReady()) advance();
+      break;
+    case 'leave':
+      next.players[actor as SeatId]!.courage = 0;
+      // Aufgeben heißt immer: letzter der noch Mitspielenden.
+      eliminate(next, [actor as SeatId], rng, events);
+      if (!finishIfDecided(next, events) && next.phase !== 'fight' && allReady()) advance();
+      break;
+    default:
+      for (const action of move.type === 'batch' ? move.actions : [move]) perform(next, actor as SeatId, action, rng, events);
+      if (allReady()) advance();
+  }
+  next.rng = rng.state;
+  return { state: next, events };
+}
+
+export function resignMove(state: TafelrundeState, seat: SeatId): TafelrundeMove | null {
+  return isLegal(state, seat, { type: 'leave' }) ? { type: 'leave' } : null;
+}
+
+export function timeoutMove(state: TafelrundeState, seat: SeatId): TafelrundeMove {
+  if (state.phase === 'pick') return { type: 'coach', coach: COACH_IDS[seat % COACH_IDS.length]! };
+  return state.phase === 'plan' ? { type: 'ready' } : { type: 'next' };
+}
+
+export function result(state: TafelrundeState): Result | null {
+  if (state.phase !== 'finished') return null;
+  return { kind: 'win', winners: state.players.flatMap((p, seat) => (p.place === 1 ? [seat] : [])) };
+}
+
+/** Was jemand kauft und umstellt, geht die anderen nichts an; Ablauf und Ausscheiden sehen alle. */
+const PUBLIC_EVENTS = new Set(['planStart', 'fightStart', 'fightEnd', 'eliminated', 'gameOver', 'ready', 'coachPicked', 'levelUp']);
+export function eventView(event: GameEvent, seat: SeatId | 'spectator'): GameEvent | null {
+  return PUBLIC_EVENTS.has(event.type) || event.seat === seat ? event : null;
+}
