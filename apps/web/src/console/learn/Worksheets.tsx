@@ -187,6 +187,8 @@ function Editor({ id, present }: { id: string; present: boolean }) {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [word, setWord] = useState<'idle' | 'busy'>('idle');
+  const [notice, setNotice] = useState<string | null>(null);
   const [view, setView] = useState<'A' | 'B'>('A');
   const [solutions, setSolutions] = useState<'aufgaben' | 'loesung'>('aufgaben');
   const sheet = draft && (!stored || draft.updatedAt > stored.updatedAt) ? draft : stored;
@@ -208,6 +210,21 @@ function Editor({ id, present }: { id: string; present: boolean }) {
     if (block.type !== 'break' && block.type !== 'exercise') setEditing(block.id);
   };
   const canAdd = (block: WorksheetBlock) => applyWorksheetCommand(sheet, { type: 'addBlock', block }) !== sheet;
+  const saveWord = async (solved: boolean) => {
+    setWord('busy');
+    setNotice(null);
+    try {
+      // Erst beim Herunterladen nachladen.
+      const { buildWorksheetDocx, DOCX_MIME } = await import('../../lib/worksheetDocx');
+      const { bytes, missing } = await buildWorksheetDocx(sheet, solved);
+      downloadFile(`${safeFileName(sheet.title, 'arbeitsblatt')}${solved ? '-loesung' : ''}.docx`, bytes.slice(), DOCX_MIME);
+      if (missing) setNotice(`${missing === 1 ? 'Ein Bild ließ' : `${missing} Bilder ließen`} sich nicht in die Word-Datei übernehmen; in der Datei steht dort ein Hinweis. Die Druckansicht zeigt alle.`);
+    } catch {
+      setProblem('Die Word-Datei ließ sich nicht erzeugen. Bist du beim ersten Mal offline, versuche es mit Verbindung noch einmal.');
+    } finally {
+      setWord('idle');
+    }
+  };
   const rendered = renderWorksheet(sheet);
   const version = rendered.versions.find((v) => v.label === view) ?? rendered.versions[0]!;
   const multi = rendered.versions.length > 1;
@@ -281,6 +298,9 @@ function Editor({ id, present }: { id: string; present: boolean }) {
           <KnsSection title="Ausgeben">
             <KnsActionRow label="Am Beamer vorführen" hint="Aufgabe für Aufgabe im Vollbild, Lösungen auf Knopfdruck." action="📺 Vorführen" variant="primary" onAction={() => navigate(paths.worksheetPresent(sheet.id))} />
             <KnsActionRow label="Arbeitsblatt und Lösungsblatt" hint="Im Druckfenster „Als PDF speichern“ wählen, um eine Datei zu bekommen." action="🖨️ Drucken / PDF" onAction={() => setPrinting(true)} />
+            <KnsActionRow label="Arbeitsblatt als Word-Datei" hint="Zum Weiterbearbeiten; Formeln stehen als Text darin." action="📄 .docx" disabled={word === 'busy'} onAction={() => void saveWord(false)} />
+            <KnsActionRow label="Lösungsblatt als Word-Datei" hint="Eigene Datei mit den Lösungen aller Fassungen." action="📄 .docx" disabled={word === 'busy'} onAction={() => void saveWord(true)} />
+            {notice && <KnsBanner title={notice} onClose={() => setNotice(null)} />}
             <KnsActionRow label="Als Datei sichern" hint="Zum Aufheben oder Weitergeben; in der Liste wieder einlesbar." action="💾 Sichern" onAction={() => saveFile(sheet)} />
           </KnsSection>
         </div>

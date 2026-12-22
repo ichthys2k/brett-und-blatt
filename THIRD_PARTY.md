@@ -415,7 +415,7 @@ SOFTWARE.
 
 ## fflate
 
-ZIP-Dateien packen und entpacken für Anki-Pakete (`apps/web`). https://github.com/101arrowz/fflate
+ZIP-Dateien packen und entpacken für Anki-Pakete und die Word-Dateien der Arbeitsblätter (#2247; `apps/web`). https://github.com/101arrowz/fflate
 
 ```
 MIT License

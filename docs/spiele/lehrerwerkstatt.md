@@ -7,7 +7,7 @@ Werkzeuge für Lehrkräfte rund um den eigenen Lernstoff: Stoff überblicken und
 1. **Blatt-Editor** (dieser Stand): Arbeitsblätter aus Lernstoff, Vorschau, Druck bzw. PDF.
 2. **Überblick** (umgesetzt): alle Lernstoffe einer Lehrkraft nach Fach, Klasse und Thema, mit den Blättern dazu; Blätter nach Reihe und als Datei.
 3. **Import** (umgesetzt): Word, PDF, Markdown und Text als prüfbarer Entwurf aus Bausteinen.
-4. **Vorführen** (umgesetzt): Blatt, Rechenverfahren, Kurven und andere Werkzeuge am Beamer.
+4. **Vorführen und Word** (umgesetzt): Blatt, Rechenverfahren, Kurven und andere Werkzeuge am Beamer; Blatt als Word-Datei.
 5. **Stundenplaner:** eine Unterrichtsstunde aus Blättern, Werkzeugen und Spielen aufbauen.
 6. **Digitales Blatt:** dasselbe Blatt am Gerät bearbeiten.
 
@@ -66,7 +66,7 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 - Einzelne Aufgabenzeilen lassen sich nicht umschreiben, weder im Entwurf noch danach auf dem Blatt (nur weglassen).
 - Eine ältere App-Fassung auf einem anderen Gerät verwirft Ankreuzfragen ohne Lösung.
 
-## Stand Etappe 4: Vorführen
+## Stand Etappe 4: Vorführen und Word-Export
 
 ### Vorführen am Beamer
 
@@ -76,11 +76,18 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 - **Funktionsplotter:** bis zu drei Terme mit a, b, c als Schieberegler, x von ±5, ±10 oder ±20, gleiche Einheiten auf beiden Achsen. Eigenes SVG ohne Bibliothek; gelesen wird mit dem Ausdrucksleser der Aufgabenvorlagen (`parseExpr`, für den Plotter um sin, cos, tan, exp, ln erweitert), gerechnet mit Gleitkommazahlen in `packages/engine/src/math/plot.ts`.
 - Oberfläche unter `apps/web/src/console/learn/present/`, wird erst beim Vorführen geladen. Keine neue Route: alles liegt unter `learnHub`.
 
+### Word-Datei
+
+- „Arbeitsblatt als Word-Datei“ und „Lösungsblatt als Word-Datei“ im Editor, je mit allen Fassungen (jede auf neuer Seite).
+- Eigenes kleines OOXML mit fflate (`apps/web/src/lib/worksheetDocx.ts`), erst beim Herunterladen geladen; keine neue Abhängigkeit, darum kein neuer Eintrag in `THIRD_PARTY.md`.
+- Formeln stehen als Text (`mathToPlain`), erzeugte Bilder werden im Browser als PNG eingebettet; geht das nicht, steht dort ein Hinweis.
+
 ### Grenzen Etappe 4
 
 - Keine Konstruktionsgeometrie; der Plotter zeigt keine Nullstellen, Schnittpunkte oder Wertetabellen.
 - Werkzeuge lassen sich nicht aus einer einzelnen Aufgabe heraus öffnen, die Eingaben werden nicht gespeichert.
 - Waage, Malkreuz, Stellenwerttafel und Zahlenstrahl sind die Übungswerkzeuge: Die Lehrkraft führt sie selbst Schritt für Schritt, nur das schriftliche Rechnen läuft von selbst.
+- Word: keine echten Formeln (Brüche als 1/2), keine nummerierten Word-Listen, Seitenumbrüche können vom Druck der App abweichen. Geprüft mit LibreOffice und mammoth, nicht mit Microsoft Word.
 
 ## KI später
 
