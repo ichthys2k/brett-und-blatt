@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl6-08-merkkaesten","name":"Englisch Klasse 6 – Modals and adverbs of manner (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-08:mk-may	Brett & Blatt::Englisch::Modals and adverbs of manner	Um höflich um Erlaubnis zu bitten, fragt man: „{{c1::May::drei Buchstaben}} I sit here, please?“	Höflich fragen	Die Antwort lautet zum Beispiel: Yes, you may.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:mk-hasto	Brett & Blatt::Englisch::Modals and adverbs of manner	Bei he, she und it heißt „muss“ nicht „have to“, sondern „{{c1::has to}}“.	Die dritte Person	Tom has to do the washing-up.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:mk-question	Brett & Blatt::Englisch::Modals and adverbs of manner	Fragen mit „have to“ bildet man mit „{{c1::do::Hilfsverb}}“, zum Beispiel: „What do we have to bring?“ Bei he, she, it steht dafür „{{c2::does}}“.	Fragen	Does Anna have to go? – Yes, she does.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:mk-dont	Brett & Blatt::Englisch::Modals and adverbs of manner	„You don’t have to run.“ bedeutet: Du {{c1::musst::musst oder darfst?}} nicht rennen.	Keine Pflicht	Der Bus kommt erst in zehn Minuten, du hast also Zeit.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:mk-mustnt	Brett & Blatt::Englisch::Modals and adverbs of manner	„You mustn’t run.“ bedeutet: Du {{c1::darfst::musst oder darfst?}} nicht rennen.	Ein Verbot	Im Schwimmbad sind die Fliesen nass und glatt.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:mk-manner	Brett & Blatt::Englisch::Modals and adverbs of manner	Ein Adverb der Art und Weise antwortet auf die Frage „{{c1::how::englisches Fragewort}}?“.	Art und Weise	The snail moves slowly.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:mk-ly	Brett & Blatt::Englisch::Modals and adverbs of manner	Viele Adverbien erkennt man an der Endung „-{{c1::ly}}“: Sie wird an ein Eigenschaftswort angehängt.	Endung	She closes the door quietly.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:mk-wellfast	Brett & Blatt::Englisch::Modals and adverbs of manner	Zu „good“ gehört das Adverb „{{c1::well}}“. Das Wort „{{c2::fast::deutsch: schnell}}“ bleibt als Adverb unverändert.	Zwei Sonderfälle	He swims well. She runs fast.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau

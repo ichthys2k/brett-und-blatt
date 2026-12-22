@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl6-07-merkkaesten","name":"Englisch Klasse 6 – Talking about the future (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-07:mk-base	Brett & Blatt::Englisch::Talking about the future	Nach will steht das Verb immer in der {{c1::Grundform / base form}}.	will und das Vollverb	She will come at five.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-07:mk-no-s	Brett & Blatt::Englisch::Talking about the future	Maybe Dad {{c1::will cook::will, cook}} pasta tonight.	Vermutung: er, sie, es	Vielleicht kocht Papa heute Abend Nudeln.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:mk-wont	Brett & Blatt::Englisch::Talking about the future	I’m sorry, I {{c1::won’t / will not::Verneinung von will}} be at training on Friday.	Verneinung der Zukunft	Es tut mir leid, am Freitag bin ich nicht beim Training.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:mk-question	Brett & Blatt::Englisch::Talking about the future	{{c1::Will::Hilfsverb der Zukunft}} you write to me from Scotland?	Fragen nach der Zukunft	Schreibst du mir aus Schottland?			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:mk-gt-rule	Brett & Blatt::Englisch::Talking about the future	Zu going to gehört immer eine Form des Verbs {{c1::be}}: am, is oder are.	going to bauen	I am going to read.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-07:mk-gt-is	Brett & Blatt::Englisch::Talking about the future	Look at Max on that wall! He {{c1::is going to fall::going to, fall – Langform}}.	Etwas kommt gleich	Man sieht schon, was gleich passiert.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:mk-gt-are	Brett & Blatt::Englisch::Talking about the future	My friends and I {{c1::are going to meet::going to, meet – Langform}} at the pool on Sunday.	Ein fester Vorsatz	Meine Freunde und ich haben uns für Sonntag verabredet.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:mk-gt-meaning	Brett & Blatt::Englisch::Talking about the future	Mit I’m going to sagt man, was man {{c1::vorhat / plant}}.	Wozu going to?	I’m going to tidy my room.			fach::englisch klasse::6 niveau::g niveau::m niveau::e

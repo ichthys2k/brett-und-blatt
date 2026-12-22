@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl6-08-begriffe","name":"Englisch Klasse 6 – Modals and adverbs of manner (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-08:b-permission	Brett & Blatt::Englisch::Modals and adverbs of manner	permission	"When somebody says ""yes, you can do that"", you have this."	ask<br>yes<br>may<br>parents<br>OK	Kinder bitten oft die Eltern darum			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-rule	Brett & Blatt::Englisch::Modals and adverbs of manner	rule	A sentence that tells everybody at school or in a game what to do or not to do.	school<br>game<br>must<br>follow<br>break	„No phones in class“ ist ein Beispiel			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-forbidden	Brett & Blatt::Englisch::Modals and adverbs of manner	forbidden	Not OK at all: you must not do it.	no<br>mustn't<br>stop<br>sign<br>not	Ein Schild mit rotem Strich zeigt das			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-polite	Brett & Blatt::Englisch::Modals and adverbs of manner	polite	"A person like this says ""please"" and ""thank you"" and is kind to others."	please<br>thank you<br>friendly<br>nice<br>rude	Das Gegenteil ist rude			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-careful	Brett & Blatt::Englisch::Modals and adverbs of manner	careful	You are like this when you watch out so that you do not break or hurt anything.	watch<br>slow<br>danger<br>look<br>safe	Das sollte man beim Überqueren der Straße sein			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-alarmclock	Brett & Blatt::Englisch::Modals and adverbs of manner	alarm clock	A thing that rings in the morning to wake you up.	ring<br>morning<br>wake<br>bed<br>time	Er klingelt, wenn du aufstehen musst			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-noisy	Brett & Blatt::Englisch::Modals and adverbs of manner	noisy	Very loud, like a classroom when all the children shout.	loud<br>quiet<br>shout<br>music<br>sound	Das Gegenteil ist quiet		loud	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-quiet	Brett & Blatt::Englisch::Modals and adverbs of manner	quiet	With almost no sound, like a library where people read.	silent<br>loud<br>library<br>whisper<br>noise	So soll es in einer Bücherei sein		silent	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-safe	Brett & Blatt::Englisch::Modals and adverbs of manner	safe	Away from harm: nothing bad can happen to you there.	danger<br>home<br>secure<br>helmet<br>sure	Das Gegenteil ist dangerous			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-helmet	Brett & Blatt::Englisch::Modals and adverbs of manner	helmet	A hard hat that protects your head when you ride a bike.	head<br>bike<br>hat<br>wear<br>hard	Beim Radfahren trägt man ihn auf dem Kopf		cycle helmet<br>bike helmet	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-seatbelt	Brett & Blatt::Englisch::Modals and adverbs of manner	seat belt	A strap in a car that holds you in your place.	car<br>strap<br>drive<br>wear<br>click	Im Auto schnallt man sich damit an		seatbelt<br>safety belt	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-sign	Brett & Blatt::Englisch::Modals and adverbs of manner	sign	A board with words or a picture that gives people information, for example at a park gate.	board<br>read<br>picture<br>street<br>stop	„Keep off the grass“ kann darauf stehen			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:b-adverb	Brett & Blatt::Englisch::Modals and adverbs of manner	adverb	Ein Wort wie slowly oder well, das beschreibt, auf welche Weise etwas geschieht.	how<br>slowly<br>well<br>Art<br>Weise	Meist endet es im Englischen auf -ly		adverb of manner	fach::englisch klasse::6 niveau::m niveau::e tippen::genau

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl6-08-merkkaesten","name":"Französisch Klasse 6 – Alltag in Frankreich und Aussprache (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-08:mk-bise	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Unter Freunden gibt man sich in Frankreich zur Begrüßung oft la {{c1::bise::Küsschen}}.	Begrüßen	Camille und Léa begrüßen sich mit zwei Küsschen auf die Wangen.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-08:mk-mahlzeiten	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Das Frühstück heißt le petit-{{c1::déjeuner::Mahlzeit}} und die Zwischenmahlzeit am Nachmittag le {{c2::goûter::um vier Uhr}}.	Essen am Tag	Nach der Schule isst Hugo ein Stück Brot mit Schokolade.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-08:mk-liaison	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Bei der {{c1::liaison::französischer Fachbegriff}} spricht man in „vous avez“ zwischen den Wörtern ein {{c2::z::Laut}}.	Verbundene Wörter	Auch in „nous avons“ und „les enfants“ hört man diesen Laut.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-08:mk-stumm	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Die Verbendung -ent in „elles chantent“ ist {{c1::stumm::Klingt sie oder nicht?}}.	Endungen	„Elle chante“ und „elles chantent“ hören sich gleich an.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-08:mk-cedille	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Das Häkchen unter dem c in „français“ heißt {{c1::cédille}}.	Ein Zeichen unter dem c	Ohne das Häkchen spräche man das c vor a wie k.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-08:mk-accents	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	In „été“ stehen zwei accents {{c1::aigus::Richtung des Strichs}}, in „très“ ein accent {{c2::grave::Richtung des Strichs}}.	Striche über dem e	Die Zeichen verändern, wie das e klingt.			fach::franzoesisch klasse::6 niveau::m niveau::e
+bub:franzoesisch:kl6-08:mk-fete	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Am 14. {{c1::juillet::Monat auf Französisch}} feiert Frankreich seinen Nationalfeiertag.	Ein Feiertag im Sommer	Vielerorts gibt es Paraden, Feuerwerk und Tanz.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-08:mk-schule	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Viele Schüler in Frankreich essen mittags in der {{c1::cantine::Ort in der Schule}} und haben oft am {{c2::Mittwochnachmittag::Wochentag und Tageszeit}} frei.	Schultag in Frankreich	Der Unterricht geht an manchen Tagen bis zum späten Nachmittag.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e

@@ -1486,6 +1486,8 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'zwei-als-eins': { label: '2-€- bzw. 2-ct-Münze nur als 1 gezählt', topics: ['Geld'] },
   'euro-cent-vermischt': { label: 'Euro und Cent zusammengezählt (2 € + 50 ct = 52 €)', topics: ['Geld'] },
   'euro-cent-verwechselt': { label: 'Euro und Cent verwechselt', topics: ['Geld'] },
+  'pfund-pence-vermischt': { label: 'Pfund und Pence zusammengezählt (2 £ + 50 p = 52 p)', topics: ['Geld'] },
+  'nur-ein-preis-abgezogen': { label: 'Beim Rückgeld nur einen der beiden Preise abgezogen', topics: ['Geld'] },
   'betrag-statt-unterschied': { label: 'Preis bzw. vorhandenen Betrag statt Rückgeld oder Fehlbetrag genannt', topics: ['Geld'] },
   'nicht-groesste-muenze': { label: 'Nicht die größte passende Münze genommen (2 € als zwei 1-€-Münzen)', topics: ['Geld'] },
   'zeiger-vertauscht': { label: 'Großen und kleinen Zeiger vertauscht', topics: ['Größen'] },

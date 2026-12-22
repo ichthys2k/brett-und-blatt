@@ -7,18 +7,18 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"deutsch-kl6-04-paare","name":"Deutsch Klasse 6 – Satzbau und Nebensatz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:deutsch:kl6-04:p-aussage	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Wir fahren morgen ans Meer.	Verbzweitsatz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-frage	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Hast du dein Heft dabei?	Verberstsatz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-weilsatz	Brett & Blatt::Deutsch::Satzbau und Nebensatz	weil der Zug Verspätung hat	Verbletztsatz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-reihe	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Er kocht, und sie deckt den Tisch.	Satzreihe	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-gefuege	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Er kocht, weil er Hunger hat.	Satzgefüge	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-deshalb	Brett & Blatt::Deutsch::Satzbau und Nebensatz	deshalb	drückt eine Folge aus	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-danach	Brett & Blatt::Deutsch::Satzbau und Nebensatz	danach	zeigt, was zeitlich später kommt	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-trotzdem	Brett & Blatt::Deutsch::Satzbau und Nebensatz	trotzdem	drückt einen Gegensatz zum Erwarteten aus	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-ausserdem	Brett & Blatt::Deutsch::Satzbau und Nebensatz	außerdem	fügt etwas hinzu	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-naemlich	Brett & Blatt::Deutsch::Satzbau und Nebensatz	nämlich	liefert eine Begründung nach	fach::deutsch klasse::6 niveau::m niveau::e
-bub:deutsch:kl6-04:p-vorher	Brett & Blatt::Deutsch::Satzbau und Nebensatz	vorher	zeigt, was zeitlich früher war	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-klammer-l	Brett & Blatt::Deutsch::Satzbau und Nebensatz	linke Satzklammer im Aussagesatz	das gebeugte Verb	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-klammer-r	Brett & Blatt::Deutsch::Satzbau und Nebensatz	rechte Satzklammer	Partizip, Infinitiv oder Verbzusatz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-04:p-das	Brett & Blatt::Deutsch::Satzbau und Nebensatz	das mit einem s	Artikel oder Pronomen	fach::deutsch klasse::6 niveau::m niveau::e
-bub:deutsch:kl6-04:p-dass	Brett & Blatt::Deutsch::Satzbau und Nebensatz	dass mit zwei s	Konjunktion im Nebensatz	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-04:p-aussage	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Verbstellung in „Wir fahren morgen ans Meer.“	Verbzweitsatz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-frage	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Verbstellung in „Hast du dein Heft dabei?“	Verberstsatz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-weilsatz	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Verbstellung in „…, weil der Zug Verspätung hat“	Verbletztsatz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-reihe	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Verbindung in „Er kocht, und sie deckt den Tisch.“	Satzreihe	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-gefuege	Brett & Blatt::Deutsch::Satzbau und Nebensatz	Verbindung in „Er kocht, weil er Hunger hat.“	Satzgefüge	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-deshalb	Brett & Blatt::Deutsch::Satzbau und Nebensatz	verknüpft mit einer Folge: „Es ist kalt. ___ heizen wir.“	deshalb / darum / deswegen / daher	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-danach	Brett & Blatt::Deutsch::Satzbau und Nebensatz	zeigt, was zeitlich später kommt	danach / dann / später	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-trotzdem	Brett & Blatt::Deutsch::Satzbau und Nebensatz	drückt einen Gegensatz zum Erwarteten aus	trotzdem / dennoch	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-ausserdem	Brett & Blatt::Deutsch::Satzbau und Nebensatz	fügt dem Gesagten etwas hinzu	außerdem / zudem	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-naemlich	Brett & Blatt::Deutsch::Satzbau und Nebensatz	liefert mitten im Satz eine Begründung nach: „Ich bleibe hier, ich bin ___ krank.“	nämlich	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-04:p-vorher	Brett & Blatt::Deutsch::Satzbau und Nebensatz	zeigt, was zeitlich früher war	vorher / zuvor / davor	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-klammer-l	Brett & Blatt::Deutsch::Satzbau und Nebensatz	linke Satzklammer in „Sie will morgen lange schlafen.“	will	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-klammer-r	Brett & Blatt::Deutsch::Satzbau und Nebensatz	rechte Satzklammer in „Er hat heute viel gelacht.“	gelacht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-04:p-das	Brett & Blatt::Deutsch::Satzbau und Nebensatz	das oder dass? „Das Haus, ___ dort steht, ist alt.“	das	fach::deutsch klasse::6 niveau::m niveau::e tippen::genau
+bub:deutsch:kl6-04:p-dass	Brett & Blatt::Deutsch::Satzbau und Nebensatz	das oder dass? „Er sagt, ___ er später kommt.“	dass	fach::deutsch klasse::6 niveau::m niveau::e tippen::genau

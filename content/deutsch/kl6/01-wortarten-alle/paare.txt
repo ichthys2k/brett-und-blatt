@@ -21,4 +21,4 @@ bub:deutsch:kl6-01:p-niemand	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil
 bub:deutsch:kl6-01:p-nichts	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil von „alles“	nichts	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-01:p-nie	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil von „immer“	nie / niemals	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-01:p-dort	Brett & Blatt::Deutsch::Übrige Wortarten	Gegenteil von „hier“	dort / da	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-01:p-deshalb	Brett & Blatt::Deutsch::Übrige Wortarten	aus diesem Grund	deshalb / darum / deswegen	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-01:p-deshalb	Brett & Blatt::Deutsch::Übrige Wortarten	aus diesem Grund	deshalb / darum / deswegen / daher	fach::deutsch klasse::6 niveau::g niveau::m niveau::e

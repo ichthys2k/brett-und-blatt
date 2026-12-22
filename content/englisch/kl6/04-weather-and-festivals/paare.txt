@@ -23,4 +23,6 @@ bub:englisch:kl6-04:p-merry	Brett & Blatt::Englisch::Weather and celebrations	Fr
 bub:englisch:kl6-04:p-easter	Brett & Blatt::Englisch::Weather and celebrations	Frohe Ostern!	Happy Easter!	fach::englisch klasse::6 niveau::g niveau::m niveau::e
 bub:englisch:kl6-04:p-newyear-wish	Brett & Blatt::Englisch::Weather and celebrations	Ein gutes neues Jahr!	Happy New Year!	fach::englisch klasse::6 niveau::g niveau::m niveau::e
 bub:englisch:kl6-04:p-thanks-invite	Brett & Blatt::Englisch::Weather and celebrations	Danke für die Einladung.	Thanks for the invitation. / Thank you for the invitation.	fach::englisch klasse::6 niveau::g niveau::m niveau::e
-bub:englisch:kl6-04:p-cant-come	Brett & Blatt::Englisch::Weather and celebrations	Leider kann ich nicht kommen.	Sorry, I can’t come. / I’m afraid I can’t come.	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-04:p-cant-come	Brett & Blatt::Englisch::Weather and celebrations	Leider kann ich nicht kommen.	Sorry, I can’t come. / I’m sorry, I can’t come. / I’m afraid I can’t come. / Unfortunately, I can’t come.	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-04:p-birthday-present	Brett & Blatt::Englisch::Weather and celebrations	das Geburtstagsgeschenk	birthday present / birthday gift	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-04:p-congratulations	Brett & Blatt::Englisch::Weather and celebrations	Herzlichen Glückwunsch! (zum Beispiel zu einem Sieg)	Congratulations!	fach::englisch klasse::6 niveau::g niveau::m niveau::e

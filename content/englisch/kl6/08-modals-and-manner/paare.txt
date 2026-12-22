@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl6-08-paare","name":"Englisch Klasse 6 – Modals and adverbs of manner (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-08:p-slowly	Brett & Blatt::Englisch::Modals and adverbs of manner	slowly	langsam	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-quickly	Brett & Blatt::Englisch::Modals and adverbs of manner	quickly	schnell / rasch	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-quietly	Brett & Blatt::Englisch::Modals and adverbs of manner	quietly	leise	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-loudly	Brett & Blatt::Englisch::Modals and adverbs of manner	loudly	laut	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-carefully	Brett & Blatt::Englisch::Modals and adverbs of manner	carefully	vorsichtig / sorgfältig	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-well	Brett & Blatt::Englisch::Modals and adverbs of manner	well (Adverb)	gut	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-badly	Brett & Blatt::Englisch::Modals and adverbs of manner	badly	schlecht	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-happily	Brett & Blatt::Englisch::Modals and adverbs of manner	happily	fröhlich / glücklich	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-angrily	Brett & Blatt::Englisch::Modals and adverbs of manner	angrily	wütend / ärgerlich / zornig / verärgert	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-politely	Brett & Blatt::Englisch::Modals and adverbs of manner	politely	höflich	fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-08:p-easily	Brett & Blatt::Englisch::Modals and adverbs of manner	easily	leicht / mühelos / einfach	fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-08:p-ihaveto	Brett & Blatt::Englisch::Modals and adverbs of manner	ich muss (mit „have“)	I have to	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:p-hehasto	Brett & Blatt::Englisch::Modals and adverbs of manner	er muss (mit „have“)	he has to	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:p-youdont	Brett & Blatt::Englisch::Modals and adverbs of manner	du musst nicht (mit „have“)	you don't have to / you do not have to	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:p-shedoesnt	Brett & Blatt::Englisch::Modals and adverbs of manner	sie muss nicht (Einzahl, mit „have“)	she doesn't have to / she does not have to	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-08:p-mayi	Brett & Blatt::Englisch::Modals and adverbs of manner	Darf ich? (mit „may“)	May I?	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau

@@ -8,10 +8,10 @@
 #tags column:5
 #bub paket:{"id":"englisch-kl6-02-paare","name":"Englisch Klasse 6 – Food and eating (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:englisch:kl6-02:p-fruehstueck	Brett & Blatt::Englisch::Food and eating	das Frühstück	breakfast	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl6-02:p-abendessen	Brett & Blatt::Englisch::Food and eating	das Abendessen (große Mahlzeit)	dinner / supper	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl6-02:p-hauptgericht	Brett & Blatt::Englisch::Food and eating	das Hauptgericht	main course	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-02:p-abendessen	Brett & Blatt::Englisch::Food and eating	das Abendessen	dinner / supper / tea	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-02:p-hauptgericht	Brett & Blatt::Englisch::Food and eating	das Hauptgericht	main course / main dish	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-02:p-nachtisch	Brett & Blatt::Englisch::Food and eating	der Nachtisch	dessert / pudding / sweet	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl6-02:p-gemuese	Brett & Blatt::Englisch::Food and eating	das Gemüse	vegetables / vegetable	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-02:p-gemuese	Brett & Blatt::Englisch::Food and eating	das Gemüse	vegetables / vegetable / veg	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-02:p-obst	Brett & Blatt::Englisch::Food and eating	das Obst	fruit	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-02:p-rindfleisch	Brett & Blatt::Englisch::Food and eating	das Rindfleisch	beef	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl6-02:p-schweinefleisch	Brett & Blatt::Englisch::Food and eating	das Schweinefleisch	pork	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau

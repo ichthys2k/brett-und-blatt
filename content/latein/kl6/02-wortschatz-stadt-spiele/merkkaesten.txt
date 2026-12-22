@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl6-02-merkkaesten","name":"Latein Klasse 6 – Stadt, Forum, Spiele (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-02:mk-forum	Brett & Blatt::Latein::Stadt, Forum, Spiele	Der Mittelpunkt einer römischen Stadt war der große Platz, das {{c1::Forum}}.	Die Mitte der Stadt	Dort kaufte man ein, traf Bekannte und hörte Neuigkeiten.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:mk-lehn-fremd	Brett & Blatt::Latein::Stadt, Forum, Spiele	Ein {{c1::Lehnwort}} hat sich dem Deutschen ganz angepasst, ein {{c2::Fremdwort}} klingt noch ungewohnt.	Wörter auf Wanderschaft	„Mauer“ ist längst heimisch, „Spektakel“ verrät seine Herkunft noch.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:mk-mauer	Brett & Blatt::Latein::Stadt, Forum, Spiele	Aus dem lateinischen Substantiv {{c1::murus}} ist unser Wort „Mauer“ geworden.	Ein Wort aus dem Bauwesen	Die Germanen lernten den Steinbau von den Römern kennen.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:mk-spectare	Brett & Blatt::Latein::Stadt, Forum, Spiele	Im Fremdwort „Spektakel“ steckt das lateinische Verb {{c1::spectare::betrachten, anschauen}}.	Wortfamilie des Sehens	Wer zuschaut, ist ein „Spektator“.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:mk-exire	Brett & Blatt::Latein::Stadt, Forum, Spiele	Aus der Vorsilbe „ex-“ und dem Verb „ire“ entsteht {{c1::exire}} mit der Bedeutung „hinausgehen“.	Vorsilben verändern Verben	Mit „ad-“ wird daraus „herangehen“.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:mk-sine	Brett & Blatt::Latein::Stadt, Forum, Spiele	„Ohne Geld“ heißt auf Latein {{c1::sine}} pecunia.	Eine Präposition mit Ablativ	Auch „cum“ steht mit dem Ablativ.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:mk-vendit	Brett & Blatt::Latein::Stadt, Forum, Spiele	Mercator equum {{c1::vendit::er verkauft}}.	Beim Händler	Der Händler gibt sein Pferd gegen Geld her.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:mk-sedet	Brett & Blatt::Latein::Stadt, Forum, Spiele	Senator in curia {{c1::sedet::er sitzt}}.	Im Senat	Die Ratsherren nahmen dort Platz.			fach::latein klasse::6 niveau::e tippen::genau

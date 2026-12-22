@@ -17,9 +17,9 @@ bub:deutsch:kl6-07:p-radio	Brett & Blatt::Deutsch::Sachtexte und Medien	Radio	H�
 bub:deutsch:kl6-07:p-fernsehen	Brett & Blatt::Deutsch::Sachtexte und Medien	Fernsehen	audiovisuelles Medium	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-07:p-unten	Brett & Blatt::Deutsch::Sachtexte und Medien	Kamera blickt von unten hinauf	Froschperspektive	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-07:p-oben	Brett & Blatt::Deutsch::Sachtexte und Medien	Kamera blickt von oben herab	Vogelperspektive	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-07:p-gesicht	Brett & Blatt::Deutsch::Sachtexte und Medien	Ein Gesicht füllt fast das Bild	Nahaufnahme	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-gesicht	Brett & Blatt::Deutsch::Sachtexte und Medien	Kopf und Schultern füllen das Bild	Nahaufnahme	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-07:p-landschaft	Brett & Blatt::Deutsch::Sachtexte und Medien	Ein ganzes Tal ist zu sehen	Totale	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-07:p-foto	Brett & Blatt::Deutsch::Sachtexte und Medien	Fremdes Foto ohne Erlaubnis nutzen	Verstoß gegen das Urheberrecht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-07:p-foto	Brett & Blatt::Deutsch::Sachtexte und Medien	Schützt Fotos, Texte und Lieder vor fremder Nutzung	Urheberrecht	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-07:p-adresse	Brett & Blatt::Deutsch::Sachtexte und Medien	Die eigene Adresse nicht überall angeben	Datenschutz	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-07:p-zeile	Brett & Blatt::Deutsch::Sachtexte und Medien	Waagerechte Reihe einer Tabelle	Zeile	fach::deutsch klasse::6 niveau::m niveau::e
 bub:deutsch:kl6-07:p-spalte	Brett & Blatt::Deutsch::Sachtexte und Medien	Senkrechte Reihe einer Tabelle	Spalte	fach::deutsch klasse::6 niveau::m niveau::e

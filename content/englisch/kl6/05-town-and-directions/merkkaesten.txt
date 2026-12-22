@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl6-05-merkkaesten","name":"Englisch Klasse 6 – In town (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-05:mk-by	Brett & Blatt::Englisch::In town	I go to town {{c1::by::Verkehrsmittel: welche Präposition?}} train.	Verkehrsmittel	She goes to work by car.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:mk-foot	Brett & Blatt::Englisch::In town	We usually walk to school. We go {{c1::on}} foot.	Zu Fuß	My dad goes to the shop on foot.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:mk-get	Brett & Blatt::Englisch::In town	Excuse me, how do I {{c1::get::hinkommen}} to the swimming pool?	Nach dem Weg fragen	How do I get to the station?			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:mk-turn	Brett & Blatt::Englisch::In town	Go straight on and then {{c1::turn::abbiegen}} right at the corner.	Den Weg erklären	Turn right at the traffic lights.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:mk-left	Brett & Blatt::Englisch::In town	The supermarket is {{c1::on}} your left.	Links und rechts	The school is on your right.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:mk-un	Brett & Blatt::Englisch::In town	Someone who is not friendly is {{c1::unfriendly::Vorsilbe + friendly}}.	Wortbildung mit Vorsilbe	Auch so: lucky – unlucky.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:mk-er	Brett & Blatt::Englisch::In town	A person who teaches is a {{c1::teacher::teach + Endung}}.	Wortbildung mit -er	Auch so: play – player, sing – singer.			fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:mk-ing	Brett & Blatt::Englisch::In town	I enjoy {{c1::cycling::cycle mit -ing}} through the park.	Wortbildung mit -ing	Verben auf -e verlieren das e: ride – riding.			fach::englisch klasse::6 niveau::m niveau::e tippen::genau

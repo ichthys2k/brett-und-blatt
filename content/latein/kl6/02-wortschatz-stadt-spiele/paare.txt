@@ -1,0 +1,82 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-02-paare","name":"Latein Klasse 6 – Stadt, Forum, Spiele (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-02:p-urbs	Brett & Blatt::Latein::Stadt, Forum, Spiele	die Stadt	urbs (urbis, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-forum	Brett & Blatt::Latein::Stadt, Forum, Spiele	der Marktplatz und Mittelpunkt der römischen Stadt	forum (fori, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-via	Brett & Blatt::Latein::Stadt, Forum, Spiele	der Weg, die Straße	via (viae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-templum	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Heiligtum, der Tempel	templum (templi, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-theatrum	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Schauspielhaus	theatrum (theatri, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-amphitheatrum	Brett & Blatt::Latein::Stadt, Forum, Spiele	das ringsum geschlossene Theater für Kampfspiele	amphitheatrum (amphitheatri, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-circus	Brett & Blatt::Latein::Stadt, Forum, Spiele	die Rennbahn für Wagenrennen	circus (circi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-thermae	Brett & Blatt::Latein::Stadt, Forum, Spiele	die öffentliche Badeanlage	thermae (thermarum, f Plural)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-basilica	Brett & Blatt::Latein::Stadt, Forum, Spiele	die Markt- und Gerichtshalle	basilica (basilicae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-curia	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Versammlungsgebäude des Senats	curia (curiae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-turba	Brett & Blatt::Latein::Stadt, Forum, Spiele	die Menschenmenge, das Gedränge	turba (turbae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-populus	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Volk	populus (populi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-senator	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Mitglied des Senats	senator (senatoris, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-mercator	Brett & Blatt::Latein::Stadt, Forum, Spiele	der Kaufmann, der Händler	mercator (mercatoris, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-gladiator	Brett & Blatt::Latein::Stadt, Forum, Spiele	der Schwertkämpfer in der Arena	gladiator (gladiatoris, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-equus	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Pferd	equus (equi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-arena	Brett & Blatt::Latein::Stadt, Forum, Spiele	der Sand, der Kampfplatz	arena (arenae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-ludus	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Spiel; auch: die Elementarschule	ludus (ludi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-clamor	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Geschrei	clamor (clamoris, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-vox	Brett & Blatt::Latein::Stadt, Forum, Spiele	die Stimme	vox (vocis, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-homo	Brett & Blatt::Latein::Stadt, Forum, Spiele	der Mensch	homo (hominis, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-pecunia	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Geld	pecunia (pecuniae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-donum	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Geschenk	donum (doni, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-statua	Brett & Blatt::Latein::Stadt, Forum, Spiele	das Standbild	statua (statuae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-locus	Brett & Blatt::Latein::Stadt, Forum, Spiele	der Ort, die Stelle	locus (loci, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-murus	Brett & Blatt::Latein::Stadt, Forum, Spiele	die Mauer	murus (muri, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-delectare	Brett & Blatt::Latein::Stadt, Forum, Spiele	erfreuen, unterhalten	delectare (delecto)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-pugnare	Brett & Blatt::Latein::Stadt, Forum, Spiele	kämpfen	pugnare (pugno)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-necare	Brett & Blatt::Latein::Stadt, Forum, Spiele	töten	necare (neco)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-superare	Brett & Blatt::Latein::Stadt, Forum, Spiele	besiegen, übertreffen	superare (supero)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-properare	Brett & Blatt::Latein::Stadt, Forum, Spiele	eilen, sich beeilen	properare (propero)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-stare	Brett & Blatt::Latein::Stadt, Forum, Spiele	stehen	stare (sto, steti, statum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-dare	Brett & Blatt::Latein::Stadt, Forum, Spiele	geben	dare (do, dedi, datum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-videre	Brett & Blatt::Latein::Stadt, Forum, Spiele	sehen	videre (video, vidi, visum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-sedere	Brett & Blatt::Latein::Stadt, Forum, Spiele	sitzen	sedere (sedeo, sedi, sessum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-tacere	Brett & Blatt::Latein::Stadt, Forum, Spiele	schweigen	tacere (taceo, tacui)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-timere	Brett & Blatt::Latein::Stadt, Forum, Spiele	fürchten, Angst haben	timere (timeo, timui)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-gaudere	Brett & Blatt::Latein::Stadt, Forum, Spiele	sich freuen	gaudere (gaudeo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-ridere	Brett & Blatt::Latein::Stadt, Forum, Spiele	lachen	ridere (rideo, risi, risum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-respondere	Brett & Blatt::Latein::Stadt, Forum, Spiele	antworten	respondere (respondeo, respondi, responsum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-debere	Brett & Blatt::Latein::Stadt, Forum, Spiele	müssen; schulden	debere (debeo, debui, debitum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-habere	Brett & Blatt::Latein::Stadt, Forum, Spiele	haben, halten	habere (habeo, habui, habitum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-movere	Brett & Blatt::Latein::Stadt, Forum, Spiele	bewegen	movere (moveo, movi, motum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-manere	Brett & Blatt::Latein::Stadt, Forum, Spiele	bleiben	manere (maneo, mansi, mansum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-docere	Brett & Blatt::Latein::Stadt, Forum, Spiele	lehren, unterrichten	docere (doceo, docui, doctum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-currere	Brett & Blatt::Latein::Stadt, Forum, Spiele	laufen, rennen	currere (curro, cucurri, cursum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-petere	Brett & Blatt::Latein::Stadt, Forum, Spiele	aufsuchen, angreifen; verlangen	petere (peto, petivi, petitum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-emere	Brett & Blatt::Latein::Stadt, Forum, Spiele	kaufen	emere (emo, emi, emptum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-vendere	Brett & Blatt::Latein::Stadt, Forum, Spiele	verkaufen	vendere (vendo, vendidi, venditum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-ire	Brett & Blatt::Latein::Stadt, Forum, Spiele	gehen	ire (eo, ii, itum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-adire	Brett & Blatt::Latein::Stadt, Forum, Spiele	herangehen, hingehen zu	adire (adeo, adii, aditum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-exire	Brett & Blatt::Latein::Stadt, Forum, Spiele	hinausgehen	exire (exeo, exii, exitum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-venire	Brett & Blatt::Latein::Stadt, Forum, Spiele	kommen	venire (venio, veni, ventum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-audire	Brett & Blatt::Latein::Stadt, Forum, Spiele	hören	audire (audio, audivi, auditum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-subito	Brett & Blatt::Latein::Stadt, Forum, Spiele	plötzlich	subito	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-tum	Brett & Blatt::Latein::Stadt, Forum, Spiele	damals, zu diesem Zeitpunkt	tum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-deinde	Brett & Blatt::Latein::Stadt, Forum, Spiele	danach, darauf	deinde	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-diu	Brett & Blatt::Latein::Stadt, Forum, Spiele	lange Zeit	diu	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-saepe	Brett & Blatt::Latein::Stadt, Forum, Spiele	oft	saepe	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-statim	Brett & Blatt::Latein::Stadt, Forum, Spiele	sofort	statim	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-tandem	Brett & Blatt::Latein::Stadt, Forum, Spiele	endlich	tandem	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-etiam	Brett & Blatt::Latein::Stadt, Forum, Spiele	sogar, auch noch	etiam	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-itaque	Brett & Blatt::Latein::Stadt, Forum, Spiele	deshalb, daher	itaque	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-nam	Brett & Blatt::Latein::Stadt, Forum, Spiele	denn (steht am Anfang des Satzes)	nam	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-enim	Brett & Blatt::Latein::Stadt, Forum, Spiele	nämlich (steht nie am Anfang des Satzes)	enim	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-aut	Brett & Blatt::Latein::Stadt, Forum, Spiele	oder	aut	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-neque	Brett & Blatt::Latein::Stadt, Forum, Spiele	und nicht, auch nicht	neque	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-in	Brett & Blatt::Latein::Stadt, Forum, Spiele	in, auf (mit Ablativ oder Akkusativ)	in	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-ad	Brett & Blatt::Latein::Stadt, Forum, Spiele	zu, bei (mit Akkusativ)	ad	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-ex	Brett & Blatt::Latein::Stadt, Forum, Spiele	aus … heraus	e / ex	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-ab	Brett & Blatt::Latein::Stadt, Forum, Spiele	von … weg	a / ab	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-cum	Brett & Blatt::Latein::Stadt, Forum, Spiele	zusammen mit	cum	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-02:p-sine	Brett & Blatt::Latein::Stadt, Forum, Spiele	ohne	sine	fach::latein klasse::6 niveau::e tippen::genau

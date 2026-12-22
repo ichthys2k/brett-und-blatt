@@ -9,17 +9,17 @@
 #bub paket:{"id":"deutsch-kl6-06-paare","name":"Deutsch Klasse 6 – Kommunikation und Varietäten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:deutsch:kl6-06:p-winken	Brett & Blatt::Deutsch::Kommunikation und Varietäten	zum Abschied winken	Gestik	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-06:p-stirn	Brett & Blatt::Deutsch::Kommunikation und Varietäten	die Stirn runzeln	Mimik	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-fluestern	Brett & Blatt::Deutsch::Kommunikation und Varietäten	ein Geheimnis flüstern	leise Stimme	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-moin	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Moin!“	norddeutscher Gruß	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-gruess	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Grüß Gott!“	süddeutscher Gruß	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-geschafft	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Ich bin echt geschafft.“	umgangssprachlich	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-sehrgeehrte	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Sehr geehrte Frau Berger“	förmliche Anrede	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-expressiv	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Juhu, endlich Schnee!“	Gefühl ausdrücken	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-appell	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Macht bitte das Licht aus!“	auffordern	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-info	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Der Bus fährt um acht Uhr ab.“	informieren	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-argument	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„…, denn Radfahren hält fit.“	begründen	fach::deutsch klasse::6 niveau::m niveau::e
-bub:deutsch:kl6-06:p-persuasiv	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Du als Profi schaffst das doch!“	durch Schmeicheln überreden	fach::deutsch klasse::6 niveau::m niveau::e
-bub:deutsch:kl6-06:p-lob	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Deine Einleitung war spannend.“	Lob in einer Rückmeldung	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
-bub:deutsch:kl6-06:p-tipp	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Schau beim Vortrag öfter hoch.“	Verbesserungsvorschlag	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-fluestern	Brett & Blatt::Deutsch::Kommunikation und Varietäten	ein Geheimnis flüstern	Stimme	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-moin	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Moin!“	norddeutsch	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-gruess	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Grüß Gott!“	süddeutsch	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-geschafft	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Ich bin echt geschafft.“	Umgangssprache	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-sehrgeehrte	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Sehr geehrte Frau Berger“	förmlich	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-expressiv	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Juhu, endlich Schnee!“	Gefühl	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-appell	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Macht bitte das Licht aus!“	Aufforderung	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-info	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Der Bus fährt um acht Uhr ab.“	Information	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-argument	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„…, denn Radfahren hält fit.“	Begründung	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-06:p-persuasiv	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Du als Profi schaffst das doch!“	Schmeichelei	fach::deutsch klasse::6 niveau::m niveau::e
+bub:deutsch:kl6-06:p-lob	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Deine Einleitung war spannend.“	Lob	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
+bub:deutsch:kl6-06:p-tipp	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Schau beim Vortrag öfter hoch.“	Tipp	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-06:p-ichb	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Ich fühle mich übergangen.“	Ich-Botschaft	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
 bub:deutsch:kl6-06:p-vorwurf	Brett & Blatt::Deutsch::Kommunikation und Varietäten	„Nie hörst du mir zu!“	Vorwurf	fach::deutsch klasse::6 niveau::g niveau::m niveau::e
