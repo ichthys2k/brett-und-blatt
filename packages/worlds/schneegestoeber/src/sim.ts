@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
-import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, clampTo, climbable, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, pathFactor, slopeAt, slopeFactor, type Area, type Box, type MapSpec } from './map';
+import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, clampTo, climbable, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, pathFactor, slopeAt, slopeFactor, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
 
@@ -423,6 +423,7 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   const figures = s.figures.filter((f) => targetable(f, ball) && Math.abs(f.x - ball.x) < near && Math.abs(f.z - ball.z) < near);
   const boxes: Box[] = [];
   for (const list of [obstaclesNear(s.map, ball.x, ball.z, near), s.walls]) for (const b of list) if (insideBox(b, ball.x, ball.z, near)) boxes.push(b);
+  const trees = [...treesNear(s.map, ball.x, ball.z, near)];
   const flight = { ...ball, y: ball.y + LIFT, phase: 'flying' as 'flying' | 'hit' | 'landed', hitId: null };
   let done = false;
   let direct: Figure | null = null;
@@ -432,7 +433,8 @@ function flyBall(s: RoundState, ball: Ball): boolean {
     direct = figures.find((f) => inCapsule(f, flight.x, y, flight.z, SNOWBALL.radius)) ?? null;
     if (direct) done = true;
     else if (y <= heightAt(s.map, flight.x, flight.z) + SNOWBALL.radius || flight.steps >= SNOWBALL.maxSteps) done = true;
-    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, SNOWBALL.radius) && y <= heightAt(s.map, b.x, b.z) + b.h);
+    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, SNOWBALL.radius) && y <= heightAt(s.map, b.x, b.z) + b.h)
+      || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + SNOWBALL.radius) ** 2 && y <= heightAt(s.map, t.x, t.z) + t.h);
   }
   Object.assign(ball, { x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: flight.steps });
   if (!done) return true;
@@ -544,6 +546,7 @@ function solidFor(s: RoundState, f: Figure, x: number, z: number): boolean {
   const hop = hopHeight(f.springT);
   if (hop <= 0) return blockedAt(s.map, s.walls, x, z);
   if (offMap(s.map, x, z)) return true;
+  if ((treeAt(s.map, x, z, T.FIGURE_RADIUS)?.h ?? 0) > hop) return true;
   return [s.map.obstacles, s.walls].some((list) => list.some((b) => b.h > hop && insideBox(b, x, z, T.FIGURE_RADIUS)));
 }
 
@@ -578,9 +581,30 @@ function move(s: RoundState, f: Figure, input: FigureInput): boolean {
   const nz = f.z + v.z * step;
   const free = (x: number, z: number): boolean => !solidFor(s, f, x, z) && climbable(s.map, f.x, f.z, x, z);
   if (free(nx, nz)) [f.x, f.z] = [nx, nz];
+  else if (slipPast(s.map, f, nx, nz, free)) return true;
   else if (free(nx, f.z)) f.x = nx;
   else if (free(f.x, nz)) f.z = nz;
   return true;
+}
+
+/** An einem Baum gleitet man seitlich vorbei: der Schritt läuft am Stamm entlang. */
+function slipPast(map: MapSpec, f: Figure, nx: number, nz: number, free: (x: number, z: number) => boolean): boolean {
+  const tree = treeAt(map, nx, nz, T.FIGURE_RADIUS);
+  if (!tree) return false;
+  const step = Math.hypot(nx - f.x, nz - f.z);
+  const d = Math.hypot(f.x - tree.x, f.z - tree.z) || 1;
+  const [ox, oz] = [(f.x - tree.x) / d, (f.z - tree.z) / d];
+  // Die Seite, die zur Laufrichtung passt; genau auf den Stamm zu immer dieselbe.
+  const side = (nz - f.z) * ox - (nx - f.x) * oz >= 0 ? 1 : -1;
+  for (const k of [side, -side]) {
+    const x = f.x + (-oz * k + ox * 0.05) * step;
+    const z = f.z + (ox * k + oz * 0.05) * step;
+    if (free(x, z)) {
+      [f.x, f.z] = [x, z];
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Am Steilhang hält sich niemand: Die Figur rutscht hangabwärts, bis es flacher wird. */

@@ -1,7 +1,7 @@
 import type { KenneyBox, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
-import type { AufgeloestesTeil, BasisBlocker, BodenArt, GelaendeFeld, GelaendeWerkzeug, HausOptionen, PaletteEintrag, RasterModus, Rechteck, Vorlage, WeltBau } from '@brett-und-blatt/weltbau';
+import type { AufgeloestesTeil, BasisBlocker, BodenArt, Dichte, FlaechenArt, GelaendeFeld, GelaendeWerkzeug, HausOptionen, PaletteEintrag, RasterModus, Rechteck, Vorlage, WeltBau } from '@brett-und-blatt/weltbau';
 
-export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'flaeche' | 'gelaende' | 'vorlage' | 'pipette';
+export type Werkzeug = 'wahlen' | 'setzen' | 'haus' | 'strasse' | 'strasseWeg' | 'flaeche' | 'gelaende' | 'vorlage' | 'pipette' | 'gebiet' | 'zaun' | 'fluss';
 
 export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: string; hilfe: string }> = [
   { id: 'wahlen', name: 'Auswählen', taste: '1', hilfe: 'Klicken wählt, Ziehen verschiebt, Ziehen auf freier Fläche zieht ein Lasso, Umschalt fügt hinzu.' },
@@ -13,7 +13,19 @@ export const WERKZEUGE: ReadonlyArray<{ id: Werkzeug; name: string; taste: strin
   { id: 'gelaende', name: 'Gelände formen', taste: '6', hilfe: 'Mit gedrückter Maustaste Gelände formen oder Boden malen; + und − ändern die Pinselgröße, Umschalt senkt beim Anheben.' },
   { id: 'pipette', name: 'Pipette', taste: '9', hilfe: 'Ein Teil anklicken: Es wird zum Teil, das du setzt (Größe und Fest-Eigenschaft inklusive).' },
   { id: 'vorlage', name: 'Vorlage', taste: '7', hilfe: 'Gespeicherte Vorlage stempeln. R dreht.' },
+  { id: 'gebiet', name: 'Gebiet malen', taste: '0', hilfe: 'Art wählen und mit gedrückter Maustaste Wiese, Wald oder Feld malen; Umschalt nimmt weg.' },
+  { id: 'zaun', name: 'Zaun ziehen', taste: 'z', hilfe: 'Vom Anfang bis zum Ende ziehen.' },
+  { id: 'fluss', name: 'Fluss malen', taste: 'u', hilfe: 'Mit gedrückter Maustaste den Lauf ziehen; Kurven und Abzweige entstehen von selbst. Umschalt nimmt weg.' },
 ];
+
+export interface GebietWahl {
+  art: FlaechenArt;
+  dichte: Dichte;
+  /** Pinselradius in Metern. */
+  radius: number;
+  /** Malen nimmt weg statt zu füllen (auch mit Umschalt). */
+  entfernen: boolean;
+}
 
 export type PinselModus = GelaendeWerkzeug | 'rampe';
 
@@ -37,6 +49,8 @@ export interface EditorZustand {
   haus: Omit<HausOptionen, 'x' | 'z' | 'y'>;
   /** Einstellungen des Gelände-Pinsels. */
   pinsel: PinselWahl;
+  /** Einstellungen des Gebiete-Pinsels. */
+  gebiet: GebietWahl;
   /** Lebendes Höhenfeld (Terraforming); die Fläche ändert es beim Malen. */
   feld: GelaendeFeld;
   /** Höhe des erzeugten Geländes ohne Änderungen. */
@@ -60,6 +74,10 @@ export interface Aktionen {
   verschieben(dx: number, dz: number): void;
   setzenAn(x: number, z: number): void;
   malen(zellen: ReadonlyArray<readonly [number, number]>, weg: boolean): void;
+  /** Gebietszellen füllen oder leeren. */
+  gebietMalen(zellen: ReadonlyArray<readonly [number, number]>, weg: boolean): void;
+  zaunZiehen(von: readonly [number, number], bis: readonly [number, number]): void;
+  flussMalen(zellen: ReadonlyArray<readonly [number, number]>, weg: boolean): void;
   /** Ein Strich am Gelände ist fertig: ins Dokument übernehmen (ein Rückgängig-Schritt). */
   gelaendeFertig(): void;
   /** Pipette: das Teil als Palette-Wahl übernehmen und zum Setzen wechseln. */

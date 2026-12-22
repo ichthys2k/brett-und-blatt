@@ -108,7 +108,11 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  if (faceCache.size > 200) faceCache.clear();
+  if (faceCache.size > 200) {
+    // Grafikspeicher freigeben; eine noch sichtbare Textur lädt three.js beim nächsten Bild neu hoch.
+    for (const old of faceCache.values()) old.dispose();
+    faceCache.clear();
+  }
   faceCache.set(key, texture);
   return texture;
 }

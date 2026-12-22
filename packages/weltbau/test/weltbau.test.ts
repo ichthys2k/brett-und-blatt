@@ -231,11 +231,11 @@ describe('Regeln und Palette', () => {
     expect(rasten(3.7, 0)).toBe(3.7);
   });
 
-  it('Palette hat nur bekannte Modelle und ohne Nature Kit und Figuren', () => {
+  it('Palette hat nur bekannte Modelle, mit Natur und ohne Figuren', () => {
     const p = palette();
     expect(p.length).toBeGreaterThan(5);
     const kits = new Set(p.flatMap((k) => k.eintraege.map((e) => e.kit)));
-    expect(kits.has('nature-kit')).toBe(false);
+    expect(kits.has('nature-kit')).toBe(true);
     expect(kits.has('mini-characters')).toBe(false);
     expect(kits.has('fantasy-town-kit')).toBe(true);
   });

@@ -2,20 +2,18 @@ import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-import { SICHT, buildTile, chooseTiles, rootTiles, tileIndex, tileName, woodAt, type TileKey } from '../gelaende';
-import { heightAt, insideBox, obstaclesNear, slopeAt, type MapSpec } from '../map';
-import { nearPath } from '../relief';
+import { SICHT, buildTile, chooseTiles, rootTiles, tileIndex, tileName, woodAround, type TileKey } from '../gelaende';
+import { heightAt, type MapSpec, type Tree } from '../map';
 import type { ClientStore } from './store';
 
 /*
  * Zeichnet das Gelände aus `gelaende.ts`: Die Wurzelkacheln stehen gleich bereit (Übersicht für Flug und Ferne), feinere entstehen
- * beim Näherkommen, je Bild höchstens ein paar Millisekunden lang. Dazu der Wald als ein Satz gleicher Kegel um die Kamera.
+ * beim Näherkommen, je Bild höchstens ein paar Millisekunden lang. Dazu die Bäume als ein Satz gleicher Kegel um die Kamera.
  */
 
 const BUILD_MS = 4;
 const KEEP = 420;
 const TREES = 1100;
-const TREE_CELL = 13;
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
@@ -94,13 +92,15 @@ export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; sto
   );
 });
 
-/** Zufallszahl 0..1 je Rasterfeld, auf allen Geräten gleich. */
-const roll = (i: number, j: number, n: number): number => {
-  const v = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453;
-  return v - Math.floor(v);
-};
+/** Farbton je Baum, auf allen Geräten gleich. */
+const hueOf = (t: Tree): number => (Math.abs(t.x * 7.31 + t.z * 3.17) % 1);
 
-/** Tannen an den Hängen rund um die Kamera; sie sind nur Schmuck und geben in den Regeln keine Deckung. */
+/**
+ * Die Bäume aus den Regeln (`treesOf`) rund um die Kamera, als ein Satz gleicher Tannen. Der untere Kegel ist etwa so breit wie
+ * die Deckung in Augenhöhe.
+ */
+const CROWN = 1.25;
+
 function Wood({ map, store }: { map: MapSpec; store: ClientStore }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const at = useRef<{ x: number; z: number; reach: number } | null>(null);
@@ -122,36 +122,20 @@ function Wood({ map, store }: { map: MapSpec; store: ClientStore }) {
     const { x, z } = camera.position;
     if (at.current && at.current.reach === reach && Math.hypot(at.current.x - x, at.current.z - z) < 30) return;
     at.current = { x, z, reach };
-    const ci = Math.round(x / TREE_CELL);
-    const cj = Math.round(z / TREE_CELL);
-    const n = Math.ceil(reach / TREE_CELL);
-    const found: [number, number, number, number, number][] = [];
-    for (let j = cj - n; j <= cj + n; j += 1) {
-      for (let i = ci - n; i <= ci + n; i += 1) {
-        const tx = (i + roll(i, j, 1) * 0.8) * TREE_CELL;
-        const tz = (j + roll(i, j, 2) * 0.8) * TREE_CELL;
-        const d = Math.hypot(tx - x, tz - z);
-        if (d > reach || roll(i, j, 3) > woodAt(map, tx, tz, slopeAt(map, tx, tz).steep)) continue;
-        if ((nearPath(map, tx, tz)?.d ?? 99) < 9) continue;
-        let free = true;
-        for (const b of obstaclesNear(map, tx, tz, 3)) if (insideBox(b, tx, tz, 2)) free = false;
-        if (free) found.push([d, tx, tz, 5 + roll(i, j, 4) * 5, roll(i, j, 5)]);
-      }
-    }
-    found.sort((a, b) => a[0] - b[0]);
-    const count = Math.min(TREES, found.length);
+    const found = woodAround(map, x, z, reach, TREES);
     const o = new THREE.Object3D();
     const c = new THREE.Color();
-    for (let k = 0; k < count; k += 1) {
-      const [, tx, tz, h, hue] = found[k]!;
-      o.position.set(tx, heightAt(map, tx, tz) - 0.4, tz);
-      o.scale.set(h * 0.24, h, h * 0.24);
+    for (let k = 0; k < found.length; k += 1) {
+      const t = found[k]!;
+      const hue = hueOf(t);
+      o.position.set(t.x, heightAt(map, t.x, t.z) - 0.4, t.z);
+      o.scale.set(t.r * CROWN, t.h, t.r * CROWN);
       o.rotation.y = hue * 6;
       o.updateMatrix();
       m.setMatrixAt(k, o.matrix);
       m.setColorAt(k, c.setHSL(0.42 + hue * 0.05, 0.22, 0.24 + hue * 0.16));
     }
-    m.count = count;
+    m.count = found.length;
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });

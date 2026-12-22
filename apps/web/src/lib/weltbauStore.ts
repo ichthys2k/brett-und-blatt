@@ -74,7 +74,7 @@ function gelaendeVon(welt: Welt, doc: WeltBau): { feld: GelaendeFeld; relief: We
 export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
   if (istLeer(doc)) return welt;
   const { feld, relief } = gelaendeVon(welt, doc);
-  const r = anwenden(welt.teile, welt.blocker, doc);
+  const r = anwenden(welt.teile, welt.blocker, doc, relief.y);
   // Bäume wachsen mit dem Gelände; Stadt, Bauten und eigene Teile bleiben, wo sie sind.
   const teile = folgeGelaende(r.teile, feld, folgtDemGelaende(doc.bewegt));
   const mitB = mitBlockern(welt, r.blocker);
