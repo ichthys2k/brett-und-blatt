@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl10-01-merkkaesten","name":"Chemie Klasse 10 – Wechselwirkungen und Wasser (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-01:mk-kraefte	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Zwischen Molekülen wirken viel {{c1::schwächere::stärkere oder schwächere?}} Kräfte als in einer Elektronenpaarbindung. Beim Sieden werden nur diese überwunden, die {{c2::Moleküle}} selbst bleiben erhalten.	Was beim Verdampfen passiert	Wasserdampf besteht weiterhin aus H₂O-Molekülen.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:mk-london	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Zufällig ungleich verteilte {{c1::Elektronen}} erzeugen kurzlebige Dipole. Diese Kräfte werden stärker, je {{c2::größer::größer oder kleiner?}} die Moleküle sind.	Kurzlebige Ladungen	Brom ist flüssig, Chlor dagegen gasförmig.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:mk-hbruecke	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Eine Wasserstoffbrücke entsteht zwischen einem H-Atom an Fluor, Sauerstoff oder {{c1::Stickstoff}} und einem freien {{c2::Elektronenpaar}} eines Nachbarmoleküls.	Die besondere Anziehung	Wasser, Ammoniak und Ethanol bilden solche Anziehungen.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:mk-siede	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Stoffe mit Wasserstoffbrücken haben für ihre Molekülgröße eine auffallend {{c1::hohe::hohe oder niedrige?}} Siedetemperatur.	Vergleich mit ähnlichen Stoffen	Wasser siedet bei 100 °C, H₂S schon bei etwa −60 °C.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:mk-anomalie	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Flüssiges Wasser hat bei etwa {{c1::4}} °C die größte Dichte. Eis hat eine {{c2::kleinere::größere oder kleinere?}} Dichte als das Wasser und schwimmt.	Eine Ausnahme unter den Stoffen	Darum bildet sich die Eisdecke an der Oberfläche eines Sees.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:mk-hydrat	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Beim Lösen eines Salzes trennen Wassermoleküle die Ionen und bilden um jedes Ion eine {{c1::Hydrathülle}}. Die Sauerstoffseite zeigt zum {{c2::Kation::Kation oder Anion?}}.	Ionen in Wasser	Kochsalz wird zu hydratisierten Na⁺- und Cl⁻-Ionen.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:mk-gleiches	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Polare Stoffe lösen sich meist gut in {{c1::polaren::polaren oder unpolaren?}} Lösungsmitteln, Fette dagegen in {{c2::unpolaren::polaren oder unpolaren?}}.	Gleiches löst Gleiches	Zucker löst sich in Wasser, Öl in Benzin.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:mk-typ	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Hohe Schmelztemperatur und Leitfähigkeit erst in der Schmelze sprechen für ein {{c1::Ionengitter}}, Leitfähigkeit im festen Zustand für ein {{c2::Metall}}.	Vom Verhalten zum Aufbau	Kochsalz leitet fest nicht, Kupfer schon.			fach::chemie klasse::10 niveau::m niveau::e

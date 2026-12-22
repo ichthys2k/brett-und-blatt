@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl6-06-begriffe","name":"Französisch Klasse 6 – Erste Sätze (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-06:b-subjektpronomen	Brett & Blatt::Französisch::Erste Sätze	Subjektpronomen	Kleines Wort wie je, tu oder elle, das vor dem Verb sagt, wer handelt.	je<br>tu<br>il<br>wer<br>Verb	Vor einem französischen Verb darf es nicht fehlen, wenn kein Name und kein Nomen dasteht		Personalpronomen	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-unverbunden	Brett & Blatt::Französisch::Erste Sätze	unverbundenes Pronomen	Form wie moi oder eux, die allein, nach c’est oder nach avec stehen kann.	moi<br>toi<br>avec<br>allein<br>betont	„C’est moi“ enthält ein Beispiel		betontes Pronomen<br>unverbundenes Personalpronomen<br>betontes Personalpronomen	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-adjektiv	Brett & Blatt::Französisch::Erste Sätze	Adjektiv	Wort, das sagt, wie eine Person oder Sache ist, etwa groß oder rot.	Eigenschaft<br>wie<br>groß<br>Farbe<br>Nomen	Im Französischen richtet es sich nach Geschlecht und Zahl		Eigenschaftswort<br>Wiewort	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-angleichung	Brett & Blatt::Französisch::Erste Sätze	Angleichung	Ein Wort bekommt Endungen wie e oder s, damit es zu seinem Nomen passt.	Endung<br>e<br>s<br>passen<br>weiblich	Aus „petit“ wird „petites“		Anpassung	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-ortsangabe	Brett & Blatt::Französisch::Erste Sätze	Präposition	Kleines Wort wie sur oder sous, das eine Lage oder Richtung anzeigt.	auf<br>unter<br>Ort<br>vor<br>Lage	Es steht vor einem Nomen oder Pronomen		Verhältniswort	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-fragewort	Brett & Blatt::Französisch::Erste Sätze	Fragewort	Wort wie où oder quand, mit dem man gezielt nach Ort, Zeit oder Grund sucht.	où<br>quand<br>wer<br>warum<br>Frage	Auf Französisch fangen einige davon mit qu an		Interrogativwort<br>W-Wort	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-intonation	Brett & Blatt::Französisch::Erste Sätze	Intonationsfrage	Satz, der wie eine Aussage gebaut ist und nur durch die steigende Stimme am Ende eine Antwort verlangt.	Stimme<br>heben<br>Melodie<br>Frage<br>Ton	„Tu viens ?“ ist ein Beispiel dafür			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-verneinung	Brett & Blatt::Französisch::Erste Sätze	Verneinung	Damit sagt man, dass etwas nicht zutrifft, auf Französisch zum Beispiel mit ne und pas.	ne<br>pas<br>nicht<br>nein<br>Klammer	Im Französischen umschließt sie oft das Verb		Negation	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-imperativ	Brett & Blatt::Französisch::Erste Sätze	Imperativ	Verbform für Bitten und Befehle, ohne Pronomen davor.	Befehl<br>Bitte<br>Aufforderung<br>Verb<br>Los	„Écoutez !“ ist eine solche Form		Befehlsform	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-subjekt	Brett & Blatt::Französisch::Erste Sätze	Subjekt	Satzteil, nach dem man mit „wer oder was?“ sucht.	wer<br>was<br>Satzteil<br>vorn<br>Person	In „Léa chante“ ist es Léa		Satzgegenstand	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-aussagesatz	Brett & Blatt::Französisch::Erste Sätze	Aussagesatz	Satz, der etwas mitteilt und mit einem Punkt endet.	Punkt<br>mitteilen<br>Satz<br>Information<br>Frage	Er ist weder Bitte noch Erkundigung			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl6-06:b-farbadjektiv	Brett & Blatt::Französisch::Erste Sätze	Farbadjektiv	Wort wie rouge oder bleu, das im Französischen hinter dem Nomen steht.	rouge<br>bleu<br>Farbe<br>hinten<br>Nomen	„vert“ und „noir“ gehören dazu		Farbwort	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e

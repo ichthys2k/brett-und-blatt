@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl10-04-paare","name":"Biologie Klasse 10 – Erbgänge und Stammbäume (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-04:p-aa-gross	Brett & Blatt::Biologie::Erbgänge und Stammbäume	AA	reinerbig dominant	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-aa-klein	Brett & Blatt::Biologie::Erbgänge und Stammbäume	aa	reinerbig rezessiv	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-aa-misch	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Aa	mischerbig	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-p	Brett & Blatt::Biologie::Erbgänge und Stammbäume	P-Generation	Elterngeneration	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-f1	Brett & Blatt::Biologie::Erbgänge und Stammbäume	F₁-Generation	Kinder der Elterngeneration	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-f2	Brett & Blatt::Biologie::Erbgänge und Stammbäume	F₂-Generation	Enkel der Elterngeneration	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-uniform	Brett & Blatt::Biologie::Erbgänge und Stammbäume	AA × aa	alle Nachkommen Aa	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-spalt	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Aa × Aa	AA : Aa : aa wie 1 : 2 : 1	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-test	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Aa × aa	Aa : aa wie 1 : 1	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-xx	Brett & Blatt::Biologie::Erbgänge und Stammbäume	XX	meist weiblich	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-xy	Brett & Blatt::Biologie::Erbgänge und Stammbäume	XY	meist männlich	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:p-quadrat	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Quadrat im Stammbaum	männliche Person	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-04:p-kreis	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Kreis im Stammbaum	weibliche Person	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-04:p-gefuellt	Brett & Blatt::Biologie::Erbgänge und Stammbäume	ausgefülltes Zeichen	Person mit dem Merkmal	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-04:p-linie	Brett & Blatt::Biologie::Erbgänge und Stammbäume	waagrechte Linie zwischen Kreis und Quadrat	Elternpaar	fach::biologie klasse::10 niveau::e

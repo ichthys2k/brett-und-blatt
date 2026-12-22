@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl9-01-merkkaesten","name":"Biologie Klasse 9 – Erreger und Infektion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-01:mk-zelle	Brett & Blatt::Biologie::Erreger und Infektion	Bakterien sind {{c1::Einzeller::Wie viele Zellen?}} ohne Zellkern. Ihr Erbgut liegt frei im {{c2::Zellplasma}}.	Aufbau eines Bakteriums	Ein Beispiel ist das Darmbakterium Escherichia coli.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:mk-virus	Brett & Blatt::Biologie::Erreger und Infektion	Viren sind keine Zellen. Sie vermehren sich nur in einer {{c1::Wirtszelle}}, denn ihnen fehlt ein eigener {{c2::Stoffwechsel}}.	Viren brauchen Hilfe	Ein Schnupfenvirus befällt Zellen der Nasenschleimhaut.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:mk-teilung	Brett & Blatt::Biologie::Erreger und Infektion	Ein Bakterium vermehrt sich durch {{c1::Zweiteilung}}. Nach drei Runden sind aus einem Bakterium {{c2::acht::Zahl}} geworden.	Schnelles Wachstum	Bei jeder Runde verdoppelt sich die Anzahl: 1, 2, 4, 8.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:mk-verlauf	Brett & Blatt::Biologie::Erreger und Infektion	Zwischen Ansteckung und ersten Beschwerden liegt die {{c1::Inkubationszeit}}. Danach bricht die Krankheit aus, und am Ende steht meist die {{c2::Genesung::Erholung}}.	Verlauf einer Infektion	Bei Windpocken dauert die Zeit ohne Zeichen etwa zwei Wochen.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:mk-barrieren	Brett & Blatt::Biologie::Erreger und Infektion	Die erste Abwehr bilden Barrieren wie Haut und {{c1::Schleimhäute}}. Verschluckte Keime bekämpft im Magen die {{c2::Salzsäure::welche Säure?}}.	Schutz von außen	Tränen und Speichel spülen zusätzlich Keime fort.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:mk-fress	Brett & Blatt::Biologie::Erreger und Infektion	Gelangen Erreger doch hinein, werden sie von {{c1::Fresszellen}} aufgenommen und verdaut. Diese gehören zu den {{c2::weißen::Farbe}} Blutzellen.	Die schnelle Eingreiftruppe	Sie wandern durch das Gewebe dorthin, wo Keime eindringen.			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-01:mk-antibiotika	Brett & Blatt::Biologie::Erreger und Infektion	Antibiotika wirken gegen {{c1::Bakterien}}, aber nicht gegen {{c2::Viren}}.	Wogegen das Mittel hilft	Bei einer Virusgrippe bringt ein solches Mittel nichts.			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-01:mk-hygiene	Brett & Blatt::Biologie::Erreger und Infektion	Gründliches Händewaschen mit {{c1::Seife}} unterbricht Übertragungswege. Beim Niesen hält man sich die {{c2::Armbeuge::Körperstelle}} vor.	Ansteckung vorbeugen	Besonders wichtig ist das vor dem Essen und nach der Toilette.			fach::biologie klasse::9 niveau::g niveau::m niveau::e

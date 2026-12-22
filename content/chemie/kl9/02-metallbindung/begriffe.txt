@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl9-02-begriffe","name":"Chemie Klasse 9 – Metalle (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-02:b-metallbindung	Brett & Blatt::Chemie::Metalle	Metallbindung	Zusammenhalt durch die Anziehung zwischen positiven Rümpfen und beweglichen Elektronen.	Metall<br>Elektronen<br>Rumpf<br>Anziehung	Sie ist die Bindungsart in Eisen und Kupfer			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-atomrumpf	Brett & Blatt::Chemie::Metalle	Atomrumpf	Positiv geladener Rest eines Teilchens ohne seine äußersten Elektronen.	Atom<br>Kern<br>positiv<br>Elektronen	Er sitzt an festen Plätzen im Gitter			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-elektronengas	Brett & Blatt::Chemie::Metalle	Elektronengas	Gesamtheit der negativen Ladungsträger, die sich in einem Metall frei zwischen den Atomrümpfen bewegen.	Elektron<br>Gas<br>frei<br>beweglich	Der Name erinnert an einen Aggregatzustand			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-legierung	Brett & Blatt::Chemie::Metalle	Legierung	Metallischer Werkstoff aus mindestens zwei Elementen, die man meist gemeinsam geschmolzen hat.	mischen<br>schmelzen<br>Metall<br>Bronze<br>Messing	Oft härter als das reine Hauptmetall			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:b-gusseisen	Brett & Blatt::Chemie::Metalle	Gusseisen	Spröder Werkstoff mit mehreren Prozent Kohlenstoff, aus dem man etwa Kanaldeckel und Pfannen in Formen herstellt.	Eisen<br>spröde<br>Pfanne<br>Form	Er lässt sich schlecht schmieden, aber gut in Formen füllen			fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-02:b-bronze	Brett & Blatt::Chemie::Metalle	Bronze	Rötlich braune Mischung aus Kupfer und Zinn, die eine ganze Epoche der Vorgeschichte prägte.	Kupfer<br>Zinn<br>Zeitalter<br>Glocke	Daraus werden oft Kirchenglocken gegossen			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:b-messing	Brett & Blatt::Chemie::Metalle	Messing	Gelbliche Mischung aus Kupfer und Zink.	Kupfer<br>Zink<br>gelb<br>Trompete	Viele Blasinstrumente bestehen daraus			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:b-stahl	Brett & Blatt::Chemie::Metalle	Stahl	Schmiedbarer Werkstoff aus Eisen mit höchstens etwa zwei Prozent Kohlenstoff.	Eisen<br>Kohlenstoff<br>Brücke<br>hart	Er entsteht aus dem Material des Hochofens			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-erz	Brett & Blatt::Chemie::Metalle	Erz	Gestein mit so viel Metallverbindung, dass sich der Abbau lohnt.	Gestein<br>Metall<br>Bergwerk<br>Hochofen	Hämatit gehört dazu			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:b-hochofen	Brett & Blatt::Chemie::Metalle	Hochofen	Hoher Schachtofen, in dem aus Eisenoxid flüssiges Metall gewonnen wird.	Eisen<br>Koks<br>Erz<br>Schlacke	Er läuft jahrelang ohne Pause			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-02:b-roheisen	Brett & Blatt::Chemie::Metalle	Roheisen	Sprödes Produkt des großen Schachtofens mit ungefähr vier Prozent Kohlenstoff.	Eisen<br>Hochofen<br>spröde<br>Stahl	Es wird noch weiterverarbeitet			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-schlacke	Brett & Blatt::Chemie::Metalle	Schlacke	Glasartige Schmelze aus Gesteinsresten, die beim Verhütten auf dem flüssigen Metall schwimmt.	Abfall<br>Gestein<br>Hochofen<br>schwimmen	Sie wird im Straßenbau genutzt			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-koks	Brett & Blatt::Chemie::Metalle	Koks	Fast reiner Kohlenstoff, der durch Erhitzen von Steinkohle ohne Luft hergestellt wird.	Kohle<br>Hochofen<br>Kohlenstoff<br>Brennstoff	Er ist porös und brennt sehr heiß			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-verhuettung	Brett & Blatt::Chemie::Metalle	Verhüttung	Gewinnung eines Metalls aus seinem natürlichen Gestein durch Erhitzen und chemische Umsetzung.	Erz<br>Metall<br>Hochofen<br>schmelzen	Beim Eisen geschieht sie in einem hohen Ofen			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-02:b-raffination	Brett & Blatt::Chemie::Metalle	Raffination	Nachträgliches Reinigen eines gewonnenen Metalls, bis kaum noch Fremdstoffe darin sind.	rein<br>Kupfer<br>Elektrolyse<br>reinigen	Beim Kupfer nutzt man dafür elektrischen Strom			fach::chemie klasse::9 niveau::e

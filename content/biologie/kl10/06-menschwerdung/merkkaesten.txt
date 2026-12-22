@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl10-06-merkkaesten","name":"Biologie Klasse 10 – Evolution des Menschen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-06:mk-gang	Brett & Blatt::Biologie::Evolution des Menschen	Lucy ging bereits {{c1::aufrecht}}, ihr {{c2::Gehirn}} war aber noch klein.	Ein Blick auf Lucy	Becken und Beinknochen verraten die Fortbewegung, der Schädel die Größe des Denkorgans.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:mk-koerper	Brett & Blatt::Biologie::Evolution des Menschen	Zum Gehen auf zwei Beinen passen eine doppelt {{c1::S-förmige::welcher Buchstabe?}} Wirbelsäule und ein kurzes, {{c2::schüsselförmiges::wie ein Gefäß}} Becken.	Gebaut zum Gehen	Menschenaffen haben dagegen ein langes, schmales Becken.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:mk-kiefer	Brett & Blatt::Biologie::Evolution des Menschen	Beim Menschen ist der Kiefer {{c1::weniger::mehr oder weniger?}} vorgeschoben als beim Schimpansen, und die Eckzähne sind {{c2::kleiner::kleiner oder größer?}}.	Gesicht und Gebiss	Auch das vorspringende Kinn ist typisch für unsere Art.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:mk-kultur	Brett & Blatt::Biologie::Evolution des Menschen	Die {{c1::kulturelle}} Evolution gibt Wissen durch Lernen weiter, die {{c2::biologische}} verändert das Erbgut.	Zwei Wege des Wandels	Das Entfachen von Feuer lernt man von anderen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:mk-herkunft	Brett & Blatt::Biologie::Evolution des Menschen	Der Homo sapiens entstand in {{c1::Afrika}} und breitete sich von dort über die Erde aus.	Unsere Herkunft	Vor rund 45 000 Jahren lebten Menschen unserer Art auch in Europa.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:mk-menschheit	Brett & Blatt::Biologie::Evolution des Menschen	Alle heute lebenden Menschen gehören zu einer einzigen {{c1::Art}}; Menschenrassen gibt es biologisch {{c2::nicht::ja oder nein?}}.	Eine Menschheit	Merkmale wie die Hautfarbe wechseln von Region zu Region in fließenden Übergängen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:mk-vorfahr	Brett & Blatt::Biologie::Evolution des Menschen	Mensch und Schimpanse stammen nicht voneinander ab, sondern haben gemeinsame {{c1::Vorfahren}}.	Verwandtschaft	Ähnlich haben Cousinen gemeinsame Großeltern.			fach::biologie klasse::10 niveau::m niveau::e

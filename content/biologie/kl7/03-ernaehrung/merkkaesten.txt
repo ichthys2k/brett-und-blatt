@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl7-03-merkkaesten","name":"Biologie Klasse 7 – Ernährung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-03:mk-naehrstoffe	Brett & Blatt::Biologie::Ernährung	Die drei wichtigsten Energielieferanten in der Nahrung sind Kohlenhydrate, {{c1::Fette::liefern je Gramm am meisten}} und {{c2::Eiweiße::Stoffe aus Aminosäuren}}.	Energie aus der Nahrung	Ein Käsebrot enthält alle drei.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:mk-bau-betrieb	Brett & Blatt::Biologie::Ernährung	Eiweiß dient vor allem als {{c1::Baustoff::Bau- oder Betriebsstoff?}}, Kohlenhydrate dienen vor allem als {{c2::Betriebsstoff::Bau- oder Betriebsstoff?}}.	Zwei Aufgaben der Nahrung	Beim Wachsen braucht der Körper Material, beim Rennen Energie.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:mk-brennwert	Brett & Blatt::Biologie::Ernährung	Je Gramm liefert Fett etwa {{c1::37}} kJ, Kohlenhydrate und Eiweiß etwa {{c2::17}} kJ.	Brennwerte im Vergleich	Darum hat Öl einen viel höheren Energiegehalt als Apfelmus.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:mk-umsatz	Brett & Blatt::Biologie::Ernährung	Der Gesamtumsatz ist die Summe aus {{c1::Grundumsatz::Bedarf in Ruhe}} und {{c2::Leistungsumsatz::Bedarf durch Tätigkeit}}.	Energieverbrauch am Tag	Wer viel arbeitet oder Sport treibt, braucht mehr Energie.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:mk-ballast-wasser	Brett & Blatt::Biologie::Ernährung	Vollkorn und Gemüse liefern {{c1::Ballaststoffe}}, die den {{c2::Darm}} in Bewegung halten.	Pflanzenfasern	Sie wirken am besten, wenn man genug trinkt.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:mk-mhd	Brett & Blatt::Biologie::Ernährung	Das {{c1::Mindesthaltbarkeitsdatum}} sagt etwas über die Qualität, das {{c2::Verbrauchsdatum}} über die Sicherheit bei leicht verderblicher Ware.	Zwei Daten auf der Packung	Joghurt hat meist das erste, Hackfleisch das zweite.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:mk-essstoerung	Brett & Blatt::Biologie::Ernährung	Essstörungen sind ernste {{c1::Erkrankungen}}; Betroffene brauchen Verständnis und fachliche {{c2::Hilfe}}.	Nicht allein bleiben	Ansprechpartner sind zum Beispiel Ärztinnen, Ärzte und Beratungsstellen.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:mk-qualitaet	Brett & Blatt::Biologie::Ernährung	Die Zutaten sind nach ihrem {{c1::Gewichtsanteil::Menge, Preis oder Alphabet?}} geordnet, und {{c2::Allergene::Stoffe, die Überreaktionen auslösen}} müssen hervorgehoben sein.	Die Zutatenliste lesen	Fett gedruckt steht zum Beispiel oft Milch oder Weizen.			fach::biologie klasse::7 niveau::m niveau::e

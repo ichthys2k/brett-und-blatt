@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl6-01-paare","name":"Biologie Klasse 6 – Pflanzenfamilien und Samenausbreitung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-01:p-raps	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Raps	Kreuzblütler	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:p-taubnessel	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Weiße Taubnessel	Lippenblütler	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:p-klee	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Wiesenklee	Schmetterlingsblütler	fach::biologie klasse::6 niveau::e
+bub:biologie:kl6-01:p-margerite	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Margerite	Korbblütler	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-01:p-hundsrose	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Hundsrose	Rosengewächs	fach::biologie klasse::6 niveau::e
+bub:biologie:kl6-01:p-loewe	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Löwenzahnfrucht	schwebt am Haarschirm	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:p-ahorn	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Ahornfrucht	dreht sich mit einem Flügel	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:p-klette	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Klettenfrucht	reist im Fell mit	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:p-holunder	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Holunderbeere	wird von Vögeln gefressen	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:p-spring	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Springkraut	schleudert die Samen fort	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-01:p-erle	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Frucht der Schwarzerle	treibt auf dem Bach davon	fach::biologie klasse::6 niveau::e
+bub:biologie:kl6-01:p-mohn	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Kapsel des Klatschmohns	streut beim Schwanken im Wind	fach::biologie klasse::6 niveau::e
+bub:biologie:kl6-01:p-birke	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Hängebirke	helle, weißliche Rinde	fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-01:p-kiefer	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Waldkiefer	lange Nadeln paarweise	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-01:p-laerche	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Europäische Lärche	weiche Nadeln in Büscheln	fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-01:p-fichte	Brett & Blatt::Biologie::Pflanzenfamilien und Samenausbreitung	Fichte	spitze Nadeln, hängende Zapfen	fach::biologie klasse::6 niveau::g niveau::m niveau::e

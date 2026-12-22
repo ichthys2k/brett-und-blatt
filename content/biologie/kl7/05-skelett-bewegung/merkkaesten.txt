@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl7-05-merkkaesten","name":"Biologie Klasse 7 – Körperbau und Bewegung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-05:mk-aufgaben	Brett & Blatt::Biologie::Körperbau und Bewegung	Das Skelett stützt den Körper, {{c1::schützt::Was tut es mit den Organen?}} empfindliche Organe und bietet den {{c2::Muskeln}} Ansatzstellen.	Aufgaben des Skeletts	Der Schädel umschließt das Gehirn.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:mk-wirbel	Brett & Blatt::Biologie::Körperbau und Bewegung	Die Wirbelsäule eines Erwachsenen ist wie ein doppeltes {{c1::S::Buchstabe}} geformt. Zwischen den Wirbeln liegen {{c2::Bandscheiben}}.	Aufbau des Rückens	Beim Springen geben Krümmungen und Polster nach.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:mk-abschnitte	Brett & Blatt::Biologie::Körperbau und Bewegung	Von oben nach unten folgen auf die Halswirbel die {{c1::Brustwirbel}}, dann die {{c2::Lendenwirbel}}, das Kreuzbein und das Steißbein.	Abschnitte von oben nach unten	An den Brustwirbeln setzen die Rippen an.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-05:mk-gelenk	Brett & Blatt::Biologie::Körperbau und Bewegung	In einem Gelenk sind die Knochenenden mit glattem {{c1::Knorpel}} überzogen. Die {{c2::Kapsel}} umschließt den Spalt mit der Gelenkschmiere.	Bau eines Gelenks	So reiben die Knochen nicht direkt aufeinander.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-05:mk-muskel	Brett & Blatt::Biologie::Körperbau und Bewegung	{{c1::Sehnen}} verbinden Muskeln mit Knochen, {{c2::Bänder}} verbinden Knochen mit Knochen.	Zwei Verbindungsstücke	Am Knie kommen beide vor.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:mk-gegenspieler	Brett & Blatt::Biologie::Körperbau und Bewegung	Ein Muskel kann sich nur {{c1::zusammenziehen::verkürzen oder selbst verlängern?}}. Gedehnt wird er durch seinen {{c2::Gegenspieler}}.	Zusammenarbeit im Paar	Am Oberarm arbeiten Bizeps und Trizeps so zusammen.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-05:mk-fuss	Brett & Blatt::Biologie::Körperbau und Bewegung	Das {{c1::Fußgewölbe}} wird von Bändern und Muskeln gehalten und {{c2::federt::Wirkung bei Stößen}} beim Gehen die Belastung ab.	Unter dem Fuß	Barfußlaufen auf unebenem Boden fordert die Fußmuskeln.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-05:mk-heben	Brett & Blatt::Biologie::Körperbau und Bewegung	Beim Heben geht man in die {{c1::Knie::Körperteil}}, hält den Rücken {{c2::gerade}} und die Last nah am Körper.	Rückenschonend heben	Das gilt auch für eine volle Getränkekiste.			fach::biologie klasse::7 niveau::g niveau::m niveau::e

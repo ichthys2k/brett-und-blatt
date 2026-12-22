@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl9-08-ereignisse","name":"Geschichte Klasse 9 – Wende und Deutsche Einheit (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-08:e-solidarnosc	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	In Polen entsteht die unabhängige Gewerkschaft Solidarność	1980		Wende und Einheit	1980 erkämpften Danziger Werftarbeiter eine freie Gewerkschaft, ein erster Riss im Ostblock.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:e-gorbatschow	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Michail Gorbatschow übernimmt die Führung der sowjetischen Kommunisten	1985		Wende und Einheit	1985 wurde Gorbatschow Generalsekretär und leitete Reformen ein.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:e-inf	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Die USA und die Sowjetunion vereinbaren die Abschaffung der Mittelstreckenraketen	1987		Wende und Einheit	Der INF-Vertrag von 1987 war ein Meilenstein der Abrüstung.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:e-polenwahl	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	In Polen erringt die Opposition bei teilweise freien Wahlen einen großen Sieg	1989		Wende und Einheit	Die Wahl im Juni 1989 führte zur ersten nichtkommunistisch geführten Regierung im Ostblock.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:e-leipzig	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	In Leipzig ziehen Zehntausende friedlich über den Ring	1989		Wende und Einheit	Am 9. Oktober 1989 blieb ein Eingreifen der Staatsmacht aus.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:e-honecker	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Erich Honecker muss als SED-Chef zurücktreten	1989		Wende und Einheit	Im Oktober 1989 wurde Honecker abgesetzt, Egon Krenz folgte ihm.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:e-mauerfall	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Die Grenzübergänge in Berlin werden geöffnet	1989		Wende und Einheit	Der Mauerfall am 9. November 1989 ist das Symbol der Wende.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:e-volkskammer	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Die DDR wählt zum ersten und einzigen Mal frei ihre Volkskammer	1990		Wende und Einheit	Am 18. März 1990 siegte die „Allianz für Deutschland“.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:e-waehrung	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Die D-Mark wird in der DDR eingeführt	1990		Wende und Einheit	Die Währungsunion begann am 1. Juli 1990.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:e-zweiplusvier	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	In Moskau wird der Zwei-plus-Vier-Vertrag unterzeichnet	1990		Wende und Einheit	Der Vertrag vom 12. September 1990 ermöglichte die Einheit in voller Souveränität.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:e-einheit	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Deutschland ist wieder ein vereinter Staat	1990		Wende und Einheit	Seit dem 3. Oktober 1990 ist Deutschland vereint.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:e-su-ende	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Die Sowjetunion löst sich auf	1991		Wende und Einheit	Ende 1991 endete die Sowjetunion, aus ihren Republiken wurden unabhängige Staaten.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:e-truppenabzug	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Die letzten russischen Truppen verlassen Deutschland	1994		Wende und Einheit	1994 endete der Abzug, den der Zwei-plus-Vier-Vertrag geregelt hatte.		fach::geschichte klasse::9 niveau::e

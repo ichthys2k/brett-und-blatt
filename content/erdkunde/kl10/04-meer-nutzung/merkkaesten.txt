@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl10-04-merkkaesten","name":"Erdkunde Klasse 10 – Nutzung und Gefährdung der Meere (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-04:mk-bestand	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Von {{c1::Überfischung}} spricht man, wenn mehr Tiere gefangen werden, als durch {{c2::Nachwuchs}} wieder hinzukommen.	Wenn Bestände schrumpfen	Der Kabeljau vor Neufundland brach Anfang der 1990er Jahre ein.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:mk-regeln	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Die {{c1::Fangquote}} begrenzt die Menge, während eine größere {{c2::Maschenweite}} die Jungtiere schont.	Regeln für die Fischerei	Zusätzlich helfen Schonzeiten und Kontrollen in den Häfen.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:mk-aqua	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Die Zucht von Fischen, Muscheln und Algen heißt {{c1::Aquakultur}}. Für Raubfische wird oft {{c2::Fischmehl::Futtermittel aus Tieren}} verfüttert.	Fisch aus der Zucht	Muscheln kommen dagegen ohne Zufüttern aus.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:mk-muell	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Größere Kunststoffteile zerfallen im Meer zu {{c1::Mikroplastik}}, das Tiere mit der {{c2::Nahrung}} aufnehmen.	Müll im Meer	Ein großer Teil des Abfalls kommt vom Land.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:mk-energie	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Das Meer liefert Energie aus {{c1::Erdöl::fossiler Rohstoff, flüssig}} und Erdgas, aber auch Strom aus {{c2::Windkraft::erneuerbare Quelle über dem Wasser}}.	Energie vom Meer	Auf See stehen Bohrplattformen und Windparks.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:mk-tourismus	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Am {{c1::Korallenriff}} schaden Anker und Tritte; in den {{c2::Dünen}} schützen feste Wege den Bewuchs.	Urlaub und Natur	Besucherlenkung verringert die Schäden.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-04:mk-dreiklang	Brett & Blatt::Erdkunde::Nutzung und Gefährdung der Meere	Bei nachhaltiger Nutzung der Meere werden {{c1::Wirtschaft}}, Umwelt und Menschen zusammen bedacht, auch für kommende {{c2::Generationen}}.	Heute nutzen, morgen erhalten	Ein Beispiel sind Schutzgebiete, aus denen Fische in die Umgebung wandern.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e

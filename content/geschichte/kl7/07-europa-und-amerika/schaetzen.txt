@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl7-07-schaetzen","name":"Geschichte Klasse 7 – Europa und Amerika (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-07:s-schiffe	Brett & Blatt::Geschichte::Europa und Amerika	Mit wie vielen Schiffen brach Kolumbus 1492 auf?	3	Schiffe	1	12	Es waren die Santa María, die Niña und die Pinta.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:s-tage	Brett & Blatt::Geschichte::Europa und Amerika	Wie viele Tage segelte Kolumbus 1492 ungefähr von den Kanarischen Inseln bis zur Karibik?	36	Tage	10	90	Vom 6. September bis zum 12. Oktober 1492 vergingen etwa fünf Wochen.	Bordbuch der Fahrt, 1492	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:s-mann	Brett & Blatt::Geschichte::Europa und Amerika	Wie viele Männer fuhren 1492 ungefähr mit Kolumbus?	90	Männer	20	300	Auf den drei Schiffen waren zusammen rund 90 Männer.	Schätzung der Forschung zur Fahrt von 1492	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:s-fahrten	Brett & Blatt::Geschichte::Europa und Amerika	Wie oft fuhr Kolumbus insgesamt nach Amerika und zurück?	4	Fahrten	1	10	Zwischen 1492 und 1504 unternahm er vier große Reisen.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:s-cortes	Brett & Blatt::Geschichte::Europa und Amerika	Mit wie vielen Soldaten begann Cortés 1519 ungefähr seinen Zug?	500	Soldaten	100	3000	Es waren nur etwa 500 Soldaten; entscheidend wurden viele Verbündete aus Mexiko.	Berichte zum Jahr 1519	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:s-machupicchu	Brett & Blatt::Geschichte::Europa und Amerika	Wie hoch über dem Meer liegt die Inkastadt Machu Picchu ungefähr?	2430	m	500	6000	Die Stadt liegt rund 2430 m hoch in den Anden.	Angabe des UNESCO-Welterbes, Stand 2026	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:s-strassen	Brett & Blatt::Geschichte::Europa und Amerika	Wie lang war das Straßennetz der Inka ungefähr?	30000	km	5000	100000	Rund 30 000 km Wege verbanden die Teile des Reiches.	Angabe des UNESCO-Welterbes zum Qhapaq Ñan, 2014	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:s-stufen	Brett & Blatt::Geschichte::Europa und Amerika	Wie viele Stufen hat die große Pyramide von Chichén Itzá insgesamt, die oberste Plattform mitgezählt?	365	Stufen	100	1000	Vier Treppen mit je 91 Stufen und die oberste Plattform ergeben 365, so viele wie die Tage eines Jahres.		fach::geschichte klasse::7 niveau::e

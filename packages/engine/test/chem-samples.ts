@@ -1,0 +1,23 @@
+/** Je Chemie-Figur ein Beispiel (#2006), auch für `math-figures.test.ts`. */
+export const CHEM_SAMPLES: Record<string, string> = {
+  psekurz: 'figur:psekurz(9)',
+  psemetalle: 'figur:psemetalle(7)',
+  psegruppen: 'figur:psegruppen(8)',
+  pse: 'figur:pse(11; 17)',
+  pseluecke: 'figur:pseluecke(12)',
+  hauptgruppen: 'figur:hauptgruppen(9; 17; 35; 53)',
+  elementkachel: 'figur:elementkachel(17; 1)',
+  schalenmodell: 'figur:schalenmodell(11; m1)',
+  lewisatom: 'figur:lewisatom(17; m1)',
+  lewis: 'figur:lewis(5)',
+  strukturformel: 'figur:strukturformel(12; 1)',
+  teilchenmodell: 'figur:teilchenmodell(2)',
+  gemisch: 'figur:gemisch(3)',
+  ionengitter: 'figur:ionengitter()',
+  elektronengas: 'figur:elektronengas()',
+  ghs: 'figur:ghs(2)',
+  laborgeraet: 'figur:laborgeraet(5)',
+  energiediagramm: 'figur:energiediagramm(1; 1; 1)',
+  phskala: 'figur:phskala(5.5)',
+  branddreieck: 'figur:branddreieck(2)',
+};

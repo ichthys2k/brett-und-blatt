@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl10-01-paare","name":"Geschichte Klasse 10 – Dekolonisierung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-01:p-gandhi	Brett & Blatt::Geschichte::Dekolonisierung	Mahatma Gandhi	gewaltloser Widerstand in Indien	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:p-nehru	Brett & Blatt::Geschichte::Dekolonisierung	Jawaharlal Nehru	erster Premierminister Indiens	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:p-jinnah	Brett & Blatt::Geschichte::Dekolonisierung	Muhammad Ali Jinnah	Gründer Pakistans	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-nkrumah	Brett & Blatt::Geschichte::Dekolonisierung	Kwame Nkrumah	Führer der Unabhängigkeit Ghanas	fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-01:p-lumumba	Brett & Blatt::Geschichte::Dekolonisierung	Patrice Lumumba	erster Regierungschef des unabhängigen Kongo	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-ho	Brett & Blatt::Geschichte::Dekolonisierung	Ho Chi Minh	Anführer der Unabhängigkeit Vietnams	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-sukarno	Brett & Blatt::Geschichte::Dekolonisierung	Sukarno	erster Präsident Indonesiens	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-kenyatta	Brett & Blatt::Geschichte::Dekolonisierung	Jomo Kenyatta	erster Präsident Kenias	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-nyerere	Brett & Blatt::Geschichte::Dekolonisierung	Julius Nyerere	erster Präsident Tansanias	fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-01:p-senghor	Brett & Blatt::Geschichte::Dekolonisierung	Léopold Sédar Senghor	Dichter und Präsident Senegals	fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-01:p-ghana	Brett & Blatt::Geschichte::Dekolonisierung	Goldküste	heutiges Ghana	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-burma	Brett & Blatt::Geschichte::Dekolonisierung	Birma	heutiges Myanmar	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-ceylon	Brett & Blatt::Geschichte::Dekolonisierung	Ceylon	heutiges Sri Lanka	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-rhodesien	Brett & Blatt::Geschichte::Dekolonisierung	Südrhodesien	heutiges Simbabwe	fach::geschichte klasse::10 niveau::e
+bub:geschichte:kl10-01:p-fln	Brett & Blatt::Geschichte::Dekolonisierung	FLN	Befreiungsfront in Algerien	fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-01:p-oau	Brett & Blatt::Geschichte::Dekolonisierung	OAU	Zusammenschluss afrikanischer Staaten von 1963	fach::geschichte klasse::10 niveau::e

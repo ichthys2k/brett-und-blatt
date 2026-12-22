@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl5-04-paare","name":"Musik Klasse 5 – Aufbau von Liedern (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-04:p-strophe	Brett & Blatt::Musik::Aufbau von Liedern	Strophe	gleiche Melodie, neuer Text	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-refrain	Brett & Blatt::Musik::Aufbau von Liedern	Refrain	kehrt mit gleichem Text wieder	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-intro	Brett & Blatt::Musik::Aufbau von Liedern	Intro	Vorspiel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-outro	Brett & Blatt::Musik::Aufbau von Liedern	Outro	Nachspiel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-bridge	Brett & Blatt::Musik::Aufbau von Liedern	Bridge	Abwechslung im späteren Songverlauf	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-wiederholung	Brett & Blatt::Musik::Aufbau von Liedern	Wiederholung	noch einmal genau gleich	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-veraenderung	Brett & Blatt::Musik::Aufbau von Liedern	Veränderung	bekannt, aber abgewandelt	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-kontrast	Brett & Blatt::Musik::Aufbau von Liedern	Kontrast	deutlicher Gegensatz	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-kanon	Brett & Blatt::Musik::Aufbau von Liedern	Kanon	Stimmen setzen nacheinander ein	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-aba	Brett & Blatt::Musik::Aufbau von Liedern	A B A	Anfang kehrt nach Mittelteil zurück	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-aaa	Brett & Blatt::Musik::Aufbau von Liedern	A A A	dreimal dieselbe Musik	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-abc	Brett & Blatt::Musik::Aufbau von Liedern	A B C	drei verschiedene Teile	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-astrich	Brett & Blatt::Musik::Aufbau von Liedern	A′	leicht veränderter Teil A	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-04:p-jakob	Brett & Blatt::Musik::Aufbau von Liedern	Bruder Jakob	bekannter Kanon	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-mond	Brett & Blatt::Musik::Aufbau von Liedern	Der Mond ist aufgegangen	bekanntes Strophenlied	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-04:p-phrase	Brett & Blatt::Musik::Aufbau von Liedern	Phrase	kurzer Sinnabschnitt einer Melodie	fach::musik klasse::5 niveau::e

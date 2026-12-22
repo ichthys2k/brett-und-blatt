@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl10-04-merkkaesten","name":"Chemie Klasse 10 – Stoffmenge und Konzentration (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-04:mk-mol	Brett & Blatt::Chemie::Stoffmenge rechnen	1 mol eines Stoffes enthält rund {{c1::6 · 10²³::Zahl}} Teilchen.	Die Avogadro-Konstante	Auch 1 mol Eisenatome und 1 mol Wassermoleküle enthalten gleich viele Teilchen.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:mk-molmasse	Brett & Blatt::Chemie::Stoffmenge rechnen	Die molare Masse in g/mol hat denselben Zahlenwert wie die Teilchenmasse in {{c1::u::Einheit}}.	Vom Atom zum Mol	Ein Sauerstoffmolekül wiegt 32 u, 1 mol Sauerstoffmoleküle wiegt 32 g.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:mk-summe	Brett & Blatt::Chemie::Stoffmenge rechnen	Die molare Masse einer Verbindung erhält man, indem man die Werte aller Atome {{c1::addiert}} und dabei die {{c2::Indizes}} der Formel beachtet.	Aus der Formel rechnen	CO₂: 12 g/mol + 2 · 16 g/mol = 44 g/mol.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:mk-n	Brett & Blatt::Chemie::Stoffmenge rechnen	Die Stoffmenge n berechnet man, indem man die Masse m durch die {{c1::molare Masse}} teilt.	Von der Waage zum Mol	88 g CO₂ geteilt durch 44 g/mol ergibt 2 mol.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:mk-teilchen	Brett & Blatt::Chemie::Stoffmenge rechnen	Die Teilchenzahl N ist die Stoffmenge n {{c1::mal::welche Rechenart?}} die Avogadro-Konstante.	Vom Mol zum Teilchen	0,5 mol Wasser enthalten rund 3 · 10²³ Moleküle.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:mk-konz	Brett & Blatt::Chemie::Stoffmenge rechnen	Bei der Konzentration c teilt man die Stoffmenge des gelösten Stoffes durch das Volumen der {{c1::Lösung}} in {{c2::Litern::Einheit}}.	Gehalt einer Lösung	0,2 mol in 500 ml ergeben 0,4 mol/l.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:mk-massenanteil	Brett & Blatt::Chemie::Stoffmenge rechnen	Der Massenanteil ist die Masse eines Stoffes geteilt durch die Masse des gesamten {{c1::Gemisches}}.	Anteile angeben	5 g Salz in 100 g Lösung sind 5 %.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:mk-dichte	Brett & Blatt::Chemie::Stoffmenge rechnen	Die Dichte ist der Quotient aus {{c1::Masse}} und Volumen.	Stoffeigenschaft	Wasser hat bei Raumtemperatur eine Dichte von etwa 1 g/cm³.			fach::chemie klasse::10 niveau::e

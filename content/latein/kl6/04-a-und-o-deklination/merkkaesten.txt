@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl6-04-merkkaesten","name":"Latein Klasse 6 – a- und o-Deklination (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-04:mk-gen-pl	Brett & Blatt::Latein::a- und o-Deklination	Der Genitiv Plural endet in der a-Deklination auf -{{c1::arum}}, in der o-Deklination auf -{{c2::orum}}.	Besitz bei mehreren	Beispiele sind puellarum und servorum.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:mk-dat-abl-pl	Brett & Blatt::Latein::a- und o-Deklination	Dativ und Ablativ Plural haben in der a- und o-Deklination die Endung -{{c1::is}}.	Zwei Fälle, eine Form	Die Form amicis kann also zwei Fälle bezeichnen.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:mk-neutrum	Brett & Blatt::Latein::a- und o-Deklination	Neutra haben im Nominativ und {{c1::Akkusativ}} dieselbe Form; im Plural endet sie auf -{{c2::a}}.	Sächliche Wörter	templum bleibt im Singular templum und wird im Plural zu templa.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:mk-vokativ	Brett & Blatt::Latein::a- und o-Deklination	Wörter der o-Deklination auf -us bilden den Vokativ Singular auf -{{c1::e}}, filius dagegen hat die Anrede {{c2::fili}}.	Jemanden ansprechen	Man ruft: „Marce!“, aber „mi fili!“ (mein Sohn).			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:mk-kng	Brett & Blatt::Latein::a- und o-Deklination	Ein Adjektiv stimmt mit seinem Substantiv in Kasus, {{c1::Numerus}} und {{c2::Genus}} überein.	KNG	In „magna villa“ passen beide Wörter in allen drei Merkmalen zusammen.			fach::latein klasse::6 niveau::e
+bub:latein:kl6-04:mk-natuerlich	Brett & Blatt::Latein::a- und o-Deklination	Das Wort nauta folgt der a-Deklination, ist aber ein Maskulinum; darum heißt es nauta {{c1::bonus::„gut“, Nominativ Singular}}.	Natürliches Geschlecht zählt	Ein Seemann wurde bei den Römern als Mann gedacht.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:mk-er	Brett & Blatt::Latein::a- und o-Deklination	Im Genitiv behält puer das e und heißt {{c1::pueri}}, ager verliert es und heißt {{c2::agri}}.	Wörter auf -er	Am Genitiv erkennt man den Stamm, darum lernt man ihn mit.			fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-04:mk-pronomen	Brett & Blatt::Latein::a- und o-Deklination	„Ich“ heißt auf Latein {{c1::ego}}, „du“ heißt {{c2::tu}} und „wir“ heißt {{c3::nos}}.	Wer spricht, wer wird angesprochen	Mit „ego laboro, tu ambulas“ stellt man zwei Personen gegenüber.			fach::latein klasse::6 niveau::e tippen::genau

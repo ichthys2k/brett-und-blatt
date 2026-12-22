@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl10-03-merkkaesten","name":"Erdkunde Klasse 10 – Ozeane im Klimawandel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-03:mk-ursachen	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Der Meeresspiegel steigt, weil sich warmes Wasser {{c1::ausdehnt}} und weil Eis, das an {{c2::Land::wo liegt es?}} liegt, schmilzt.	Zwei Antriebe des Anstiegs	Gletscher der Alpen und der Eisschild Grönlands liefern zusätzliches Wasser.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:mk-rueckkopplung	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Schmilzt das helle Meereis, nimmt die dunkle Wasserfläche {{c1::mehr::mehr oder weniger?}} Sonnenstrahlung auf, und die Erwärmung wird {{c2::verstärkt::verstärkt oder gebremst?}}.	Ein sich selbst antreibender Kreislauf	In der Arktis schreitet die Erwärmung deshalb besonders rasch voran.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:mk-ansatz	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Weniger Treibhausgase auszustoßen ist {{c1::Klimaschutz::Schutz oder Anpassung?}}; höhere Deiche sind eine {{c2::Anpassung::Schutz oder Anpassung?}} an die Folgen.	Ursache oder Folge bekämpfen	Ein Windpark senkt Emissionen, ein Sperrwerk hält Fluten ab.			fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:mk-natur	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Natürliche Küstenschützer sind in den Tropen die {{c1::Mangroven::welche Wälder?}} und Korallenriffe, die die Kraft der {{c2::Wellen}} bremsen.	Die Natur als Schutz	Hinter gesunden Riffen ist die Brandung schwächer.			fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:mk-senke	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Der Ozean nimmt einen großen Teil des CO₂ auf und bremst so die Erwärmung; dabei sinkt sein {{c1::pH-Wert::welcher Messwert?}}.	Nützlich und problematisch zugleich	Muscheln und Korallen können ihre Schalen dann schwerer bauen.			fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-03:mk-antrieb	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Im Nordatlantik machen Erwärmung und {{c1::Schmelzwasser::Süßwasser vom Eis}} das Oberflächenwasser leichter, sodass die Umwälzströmung {{c2::schwächer::stärker oder schwächer?}} werden kann.	Wärmetransport im Wandel	Weniger absinkendes Wasser zieht auch weniger warmes Wasser nach.			fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-03:mk-salz	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	An flachen Küsten kann Meerwasser ins {{c1::Grundwasser}} eindringen, sodass Brunnen und Felder {{c2::versalzen::was passiert?}}.	Gefahr unter der Erde	Auf kleinen Inseln ist Süßwasser besonders knapp.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e

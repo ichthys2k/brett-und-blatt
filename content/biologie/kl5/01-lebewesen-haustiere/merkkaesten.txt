@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl5-01-merkkaesten","name":"Biologie Klasse 5 – Lebewesen und Haustiere (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-01:mk-kennzeichen	Brett & Blatt::Biologie::Lebewesen und Haustiere	Lebewesen haben einen eigenen {{c1::Stoffwechsel::Aufnahme und Umbau von Stoffen}}. Dass sie auf Reize antworten, nennt man {{c2::Reizbarkeit}}.	Woran man Leben erkennt	Dazu kommen Wachstum, Fortpflanzung und Bewegung aus eigener Kraft.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:mk-saeugetiere	Brett & Blatt::Biologie::Lebewesen und Haustiere	Säugetiere ernähren ihre Jungen mit {{c1::Milch}}. Weil ihre Körpertemperatur fast immer dieselbe bleibt, nennt man sie {{c2::gleichwarm::gleichwarm oder wechselwarm?}}.	Merkmale der Säugetiere	Auch Haare und die Atmung mit Lungen gehören dazu.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:mk-hund-katze	Brett & Blatt::Biologie::Lebewesen und Haustiere	Die Katze kann ihre Krallen {{c1::einziehen}}. Der Hund läuft wie sie auf den {{c2::Zehen}}.	Pfoten von Hund und Katze	Die stumpferen Hundekrallen geben beim Rennen Halt am Boden.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:mk-rind	Brett & Blatt::Biologie::Lebewesen und Haustiere	Das Rind ist ein {{c1::Wiederkäuer}}. Sein Magen hat {{c2::vier::Anzahl}} Abschnitte.	Verdauung beim Rind	Pansen, Netzmagen, Blättermagen und Labmagen arbeiten nacheinander.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:mk-hufe	Brett & Blatt::Biologie::Lebewesen und Haustiere	Das Pferd ist ein {{c1::Unpaarhufer}}, das Schwein dagegen ein {{c2::Paarhufer}}.	Hufe im Vergleich	Gezählt werden die Zehen, auf denen das Tier steht.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:mk-zucht	Brett & Blatt::Biologie::Lebewesen und Haustiere	Aus der {{c1::Wildform}} hat der Mensch durch {{c2::Züchtung}} Haustiere mit erwünschten Eigenschaften gemacht.	Vom Wildtier zum Haustier	So wurde aus dem Auerochsen das Hausrind.			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:mk-art	Brett & Blatt::Biologie::Lebewesen und Haustiere	Lebewesen gehören zu einer {{c1::Art}}, wenn sie miteinander {{c2::fruchtbare}} Nachkommen bekommen können.	Was Arten ausmacht	Alle Hunderassen lassen sich im Grundsatz miteinander kreuzen.			fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-01:mk-haltung	Brett & Blatt::Biologie::Lebewesen und Haustiere	Eine {{c1::artgerechte}} Haltung richtet sich nach den natürlichen Bedürfnissen eines Tieres und nach seinem {{c2::Verhalten}}.	Haustiere gut halten	Ein Schwein braucht etwas zum Wühlen, eine Katze etwas zum Kratzen.			fach::biologie klasse::5 niveau::g niveau::m niveau::e

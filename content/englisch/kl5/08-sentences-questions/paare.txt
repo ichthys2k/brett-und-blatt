@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl5-08-paare","name":"Englisch Klasse 5 – Sentences and Questions (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-08:p-who	Brett & Blatt::Englisch::Sentences and Questions	wer	who	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-what	Brett & Blatt::Englisch::Sentences and Questions	was	what	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-where	Brett & Blatt::Englisch::Sentences and Questions	wo	where	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-when	Brett & Blatt::Englisch::Sentences and Questions	wann	when	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-why	Brett & Blatt::Englisch::Sentences and Questions	warum	why	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-how	Brett & Blatt::Englisch::Sentences and Questions	wie (Fragewort)	how	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-which	Brett & Blatt::Englisch::Sentences and Questions	welche, welcher (aus einer Auswahl)	which	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-whose	Brett & Blatt::Englisch::Sentences and Questions	wessen	whose	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-how-many	Brett & Blatt::Englisch::Sentences and Questions	wie viele (zählbar)	how many	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-how-old	Brett & Blatt::Englisch::Sentences and Questions	wie alt	how old	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-how-often	Brett & Blatt::Englisch::Sentences and Questions	wie oft	how often	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-dont	Brett & Blatt::Englisch::Sentences and Questions	do not (Kurzform)	don't	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-doesnt	Brett & Blatt::Englisch::Sentences and Questions	does not (Kurzform)	doesn't	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-isnt	Brett & Blatt::Englisch::Sentences and Questions	is not (Kurzform)	isn't	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-arent	Brett & Blatt::Englisch::Sentences and Questions	are not (Kurzform)	aren't	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-cant	Brett & Blatt::Englisch::Sentences and Questions	cannot (Kurzform)	can't	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-mustnt	Brett & Blatt::Englisch::Sentences and Questions	must not (Kurzform)	mustn't	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:p-neednt	Brett & Blatt::Englisch::Sentences and Questions	need not (Kurzform)	needn't	fach::englisch klasse::5 niveau::e tippen::genau

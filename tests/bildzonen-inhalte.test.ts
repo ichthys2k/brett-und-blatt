@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contentPackCollection, fieldList, fieldText, learnItemsOf, parseOcclusion, readContentPack, zoneCount, ZONE_BOARDS, type HotspotItem } from '../packages/engine/src';
+import { contentPackCollection, deriveItems, fieldList, fieldText, learnItemsOf, parseOcclusion, readContentPack, Rng, zoneCount, ZONE_BOARDS, type HotspotItem } from '../packages/engine/src';
+import { BIO_ZONE_BOARDS } from '../packages/engine/src/math/zoneBoardsBio';
 
 /*
  * Bildzonen-Pakete (#2012, Lernart „Bild-Hotspot“): Jede Datei unter `content/biologie/bildzonen/` trägt das Feld „Occlusion“ genau wie die
@@ -12,6 +13,20 @@ const TEXTS = Object.entries(import.meta.glob<string>('../content/biologie/bildz
 describe('Bildzonen-Pakete', () => {
   it('es gibt mindestens das Beispielpaket Zellen', () => {
     expect(TEXTS.map(([path]) => path.split('/').pop())).toContain('zellen.txt');
+  });
+
+  it('jede Biologie-Tafel hat genau eine Notiz (#2006)', () => {
+    const boards = TEXTS.flatMap(([path, source]) => [...readContentPack(source, path).notes].map((n) => /figur-([a-z]+)\.svg/.exec(n.fields.join(' '))![1]!));
+    expect([...boards].sort()).toEqual([...Object.keys(BIO_ZONE_BOARDS), 'pflanzenzelle', 'tierzelle'].sort());
+  });
+
+  it('Erklärung je Teil: jede abgeleitete Frage zeigt nur den Satz zu ihrem Teil (#2006)', () => {
+    const [, source] = TEXTS.find(([path]) => path.endsWith('/herz.txt'))!;
+    const choices = deriveItems(learnItemsOf(contentPackCollection(readContentPack(source, 'herz.txt'))), 'choice', Rng.fromSeed('schemata'));
+    expect(choices).toHaveLength(22);
+    for (const c of choices) expect(c.info, c.question).not.toContain('\n');
+    expect(choices.find((c) => c.id.endsWith('#was-8'))).toMatchObject({ correct: 'Aorta (Körperschlagader)', info: expect.stringContaining('größte Schlagader') });
+    expect(choices.find((c) => c.id.endsWith('#wo-8'))).toMatchObject({ correct: '8', info: expect.stringContaining('größte Schlagader') });
   });
 
   for (const [path, source] of TEXTS) {
@@ -38,6 +53,11 @@ describe('Bildzonen-Pakete', () => {
           const labels = fieldList(field(note, 'Beschriftungen'));
           expect(labels).toHaveLength(zones.length);
           expect(new Set(labels.map((l) => l.toLowerCase())).size, 'Beschriftungen sind verschieden').toBe(labels.length);
+          if (!path.endsWith('/zellen.txt')) {
+            expect(note.guid).toBe(`bub:biologie:zonen-${board}`);
+            expect(fieldText(field(note, 'Erklärung')).split('\n'), 'ein Satz je Teil').toHaveLength(labels.length);
+            for (const tag of ['fach::biologie', 'klasse::', 'niveau::']) expect(note.tags.some((t) => t.startsWith(tag)), tag).toBe(true);
+          }
           expect(fieldText(field(note, 'Titel')).length).toBeGreaterThan(0);
           const level = Number(fieldText(field(note, 'Stufe')));
           expect(Number.isInteger(level) && level >= 1 && level <= 5).toBe(true);

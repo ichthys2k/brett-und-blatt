@@ -6,6 +6,7 @@ import {
   BUB_TERM_FIELDS,
   ALL_BUB_NOTETYPES,
   BUB_TASK_NOTETYPE_NAME,
+  BUB_WORDFORMS_NOTETYPE_NAME,
   BUB_TASK_OPTIONAL_TAIL,
 } from './gameNotetypes';
 import { idFromSeed } from './ids';
@@ -62,8 +63,8 @@ const NOTETYPES = [...stockNotetypes(), ...ALL_BUB_NOTETYPES];
 const META_LINE = /^#bub ([a-z]+):(.*)$/;
 const MOD = 1_764_000_000; // fester Zeitstempel (Sekunden), damit dieselbe Datei dieselbe Sammlung ergibt
 
-/** Wie viele Felder am Ende eines Notiztyps in Inhaltsdateien fehlen dürfen (#1775): bisher nur „Werkzeug“ der Aufgabenvorlage. */
-const optionalTail = (nt: AnkiNotetype): number => (nt.name === BUB_TASK_NOTETYPE_NAME ? BUB_TASK_OPTIONAL_TAIL : 0);
+/** Wie viele Felder am Ende eines Notiztyps in Inhaltsdateien fehlen dürfen (#1775): „Werkzeug“ der Aufgabenvorlage, „Tabelle“ der Wortformen (#2006). */
+const optionalTail = (nt: AnkiNotetype): number => (nt.name === BUB_TASK_NOTETYPE_NAME ? BUB_TASK_OPTIONAL_TAIL : nt.name === BUB_WORDFORMS_NOTETYPE_NAME ? 1 : 0);
 
 export const notetypeByName = (name: string): AnkiNotetype | undefined => NOTETYPES.find((nt) => nt.name === name);
 
@@ -930,6 +931,13 @@ export const CONTENT_FORMATS = {
   physik: { read: learnPackFromText, write: learnPackToText },
   biologie: { read: learnPackFromText, write: learnPackToText },
   englisch: { read: learnPackFromText, write: learnPackToText },
+  geschichte: { read: learnPackFromText, write: learnPackToText },
+  erdkunde: { read: learnPackFromText, write: learnPackToText },
+  chemie: { read: learnPackFromText, write: learnPackToText },
+  deutsch: { read: learnPackFromText, write: learnPackToText },
+  latein: { read: learnPackFromText, write: learnPackToText },
+  franzoesisch: { read: learnPackFromText, write: learnPackToText },
+  musik: { read: learnPackFromText, write: learnPackToText },
 } as const satisfies Record<string, { read: (text: string, where?: string) => unknown; write: (data: never) => string }>;
 
 /** Das Format einer Datei unter `content/` (z. B. `paare/tiere` → Paare). */

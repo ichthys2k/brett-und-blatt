@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl8-01-ereignisse","name":"Geschichte Klasse 8 – Ursachen der Revolution (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-01:e-ludwig-koenig	Brett & Blatt::Geschichte::Ursachen der Revolution	Ludwig XIV. wird als Kind König von Frankreich	1643		Sonnenkönig und Aufklärung	1643 war Ludwig erst vier Jahre alt. Zunächst führten seine Mutter und Kardinal Mazarin die Regierung.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:e-selbstregierung	Brett & Blatt::Geschichte::Ursachen der Revolution	Ludwig XIV. übernimmt die Regierung selbst	1661		Sonnenkönig und Aufklärung	Nach dem Tod Mazarins 1661 ernannte der König keinen neuen ersten Minister.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-01:e-versailles	Brett & Blatt::Geschichte::Ursachen der Revolution	Der französische Hof zieht nach Versailles um	1682		Sonnenkönig und Aufklärung	Seit 1682 war Versailles Sitz von Hof und Regierung.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:e-tod-ludwig	Brett & Blatt::Geschichte::Ursachen der Revolution	Der Sonnenkönig stirbt nach einer sehr langen Herrschaft	1715		Sonnenkönig und Aufklärung	Ludwig XIV. starb 1715 nach 72 Jahren auf dem Thron.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:e-geist-gesetze	Brett & Blatt::Geschichte::Ursachen der Revolution	Montesquieu veröffentlicht sein Werk „Vom Geist der Gesetze“	1748		Sonnenkönig und Aufklärung	Das Buch von 1748 beschreibt, wie die Trennung der Gewalten die Freiheit schützt.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-01:e-encyclopedie	Brett & Blatt::Geschichte::Ursachen der Revolution	Der erste Band der französischen Encyclopédie erscheint	1751		Sonnenkönig und Aufklärung	1751 begann das große Nachschlagewerk der Aufklärung unter Diderot und d’Alembert.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-01:e-vertrag	Brett & Blatt::Geschichte::Ursachen der Revolution	Rousseau veröffentlicht seine Schrift „Vom Gesellschaftsvertrag“	1762		Sonnenkönig und Aufklärung	1762 erschien das Buch, in dem Rousseau die Macht beim Volk sieht.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-01:e-ludwig16	Brett & Blatt::Geschichte::Ursachen der Revolution	Ludwig XVI. wird König von Frankreich	1774		Sonnenkönig und Aufklärung	1774 übernahm er ein verschuldetes Land.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:e-kant	Brett & Blatt::Geschichte::Ursachen der Revolution	Immanuel Kant beantwortet in einer Schrift die Frage „Was ist Aufklärung?“	1784		Sonnenkönig und Aufklärung	Kant forderte 1784 dazu auf, sich des eigenen Verstandes zu bedienen.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:e-stempel	Brett & Blatt::Geschichte::Ursachen der Revolution	Das britische Parlament beschließt das Stempelgesetz für die Kolonien	1765		Amerikanische Revolution	Seit 1765 sollten Zeitungen und Urkunden besteuert werden. Der Protest war so stark, dass das Gesetz bald fiel.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-01:e-teaparty	Brett & Blatt::Geschichte::Ursachen der Revolution	Kolonisten werfen in Boston Tee ins Hafenbecken	1773		Amerikanische Revolution	Die Boston Tea Party 1773 war ein Protest gegen die britische Steuerpolitik.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:e-krieg	Brett & Blatt::Geschichte::Ursachen der Revolution	In Lexington und Concord beginnen die Kämpfe des Unabhängigkeitskrieges	1775		Amerikanische Revolution	1775 kam es erstmals zu Gefechten zwischen Kolonisten und britischen Truppen.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:e-erklaerung	Brett & Blatt::Geschichte::Ursachen der Revolution	Die 13 Kolonien erklären ihre Unabhängigkeit	1776		Amerikanische Revolution	Am 4. Juli 1776 nahm der Kongress die Erklärung an.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:e-frieden	Brett & Blatt::Geschichte::Ursachen der Revolution	Großbritannien erkennt im Frieden von Paris die Unabhängigkeit der USA an	1783		Amerikanische Revolution	Der Vertrag von 1783 beendete den Krieg.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:e-verfassung	Brett & Blatt::Geschichte::Ursachen der Revolution	In Philadelphia wird die Verfassung der USA ausgearbeitet und unterzeichnet	1787		Amerikanische Revolution	Die Verfassung von 1787 gilt mit Ergänzungen bis heute.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:e-washington	Brett & Blatt::Geschichte::Ursachen der Revolution	George Washington wird erster Präsident der USA	1789		Amerikanische Revolution	1789 trat Washington das neue Amt an.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e

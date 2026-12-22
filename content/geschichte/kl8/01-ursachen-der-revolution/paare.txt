@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-01-paare","name":"Geschichte Klasse 8 – Ursachen der Revolution (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-01:p-ludwig14	Brett & Blatt::Geschichte::Ursachen der Revolution	Ludwig XIV.	Sonnenkönig	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:p-versailles	Brett & Blatt::Geschichte::Ursachen der Revolution	Schloss Versailles	Hof des französischen Königs	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:p-colbert	Brett & Blatt::Geschichte::Ursachen der Revolution	Colbert	Finanzminister des Sonnenkönigs	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-erster	Brett & Blatt::Geschichte::Ursachen der Revolution	Erster Stand	Geistliche	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:p-zweiter	Brett & Blatt::Geschichte::Ursachen der Revolution	Zweiter Stand	Adlige	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:p-dritter	Brett & Blatt::Geschichte::Ursachen der Revolution	Dritter Stand	Bauern und Bürger	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:p-montesquieu	Brett & Blatt::Geschichte::Ursachen der Revolution	Montesquieu	Gewaltenteilung	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-rousseau	Brett & Blatt::Geschichte::Ursachen der Revolution	Jean-Jacques Rousseau	Gesellschaftsvertrag	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-voltaire	Brett & Blatt::Geschichte::Ursachen der Revolution	Voltaire	Eintreten für religiöse Toleranz	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-kant	Brett & Blatt::Geschichte::Ursachen der Revolution	Immanuel Kant	„Habe Mut, dich deines eigenen Verstandes zu bedienen!“	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-diderot	Brett & Blatt::Geschichte::Ursachen der Revolution	Denis Diderot	Encyclopédie, ein großes Nachschlagewerk	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-01:p-jefferson	Brett & Blatt::Geschichte::Ursachen der Revolution	Thomas Jefferson	Hauptverfasser der Unabhängigkeitserklärung	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-washington	Brett & Blatt::Geschichte::Ursachen der Revolution	George Washington	Erster Präsident der USA	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-01:p-lafayette	Brett & Blatt::Geschichte::Ursachen der Revolution	Marquis de Lafayette	Franzose im amerikanischen Heer	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-01:p-franklin	Brett & Blatt::Geschichte::Ursachen der Revolution	Benjamin Franklin	Gesandter der Amerikaner in Paris	fach::geschichte klasse::8 niveau::m niveau::e

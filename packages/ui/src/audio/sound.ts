@@ -226,6 +226,18 @@ export class SoundPlayer {
     return length / source.playbackRate.value;
   }
 
+  /**
+   * Ausgang für erzeugte Töne (Notenbilder und Hörfragen, #2006): derselbe Regler wie die Klänge. Null, wenn die Effekte aus sind oder der
+   * Browser keinen Ton kann. Nur aus einer Berührung heraus aufrufen, sonst bleibt der Ton gesperrt.
+   */
+  async toneOutput(): Promise<{ context: AudioContext; output: GainNode } | null> {
+    if (this.volume() === 0) return null;
+    const context = this.ensureContext();
+    if (!context) return null;
+    if (context.state !== 'running') await context.resume().catch(() => {});
+    return this.output && context.state === 'running' ? { context, output: this.output } : null;
+  }
+
   private volume(): number {
     return SoundPlayer.sharedSettings.effectsOff ? 0 : Math.max(0, Math.min(1, SoundPlayer.sharedSettings.effects));
   }

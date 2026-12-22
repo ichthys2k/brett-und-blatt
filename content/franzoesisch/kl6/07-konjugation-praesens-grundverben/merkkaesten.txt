@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl6-07-merkkaesten","name":"Französisch Klasse 6 – Präsens der Grundverben (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-07:mk-endungen	Brett & Blatt::Französisch::Präsens der Grundverben	Regelmäßige Verben auf -er: tu parl{{c1::es}}, nous parl{{c2::ons}}, vous parl{{c3::ez}}.	Endungen im Präsens	An den Stamm parl- wird je nach Person eine andere Endung gehängt.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:mk-etre	Brett & Blatt::Französisch::Präsens der Grundverben	Je {{c1::suis::être}} en sixième et mon copain Noah {{c2::est::être}} dans ma classe.	Das Verb être	Ich bin in der sechsten Klasse, und mein Freund Noah ist in meiner Klasse.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:mk-avoir	Brett & Blatt::Französisch::Präsens der Grundverben	J’{{c1::ai::avoir}} onze ans et mon frère {{c2::a::avoir}} neuf ans.	Das Alter sagen	Im Französischen benutzt man für das Alter das Verb für „haben“.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:mk-aller	Brett & Blatt::Französisch::Präsens der Grundverben	Nous {{c1::allons::aller}} à l’école et les petits {{c2::vont::aller}} au parc.	Unterwegs mit aller	Wir gehen zur Schule, und die Kleinen gehen in den Park.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:mk-faire	Brett & Blatt::Französisch::Präsens der Grundverben	Tu {{c1::fais::faire}} du judo et vous {{c2::faites::faire}} de la danse.	Sport mit faire	Du machst Judo, und ihr tanzt.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:mk-elision	Brett & Blatt::Französisch::Präsens der Grundverben	Vor einem Vokal oder einem stummen h wird aus „je“ die kurze Form {{c1::j’::mit Apostroph}}.	Vor Vokalen	Das passiert zum Beispiel bei den Verben aimer, écouter und habiter.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:mk-formeln	Brett & Blatt::Französisch::Präsens der Grundverben	À midi, nous {{c1::mangeons::manger}}. À huit heures, nous {{c2::commençons::commencer}} les cours.	Zwei Formen mit besonderer Schreibung	Mittags essen wir, um acht Uhr beginnen wir den Unterricht.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-07:mk-appeler	Brett & Blatt::Französisch::Präsens der Grundverben	Je {{c1::m’appelle::s’appeler}} Léa. Et toi, tu {{c2::t’appelles::s’appeler}} comment ?	Nach dem Namen fragen	Ich heiße Léa. Und wie heißt du?			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

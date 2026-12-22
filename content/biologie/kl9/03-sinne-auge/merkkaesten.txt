@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl9-03-merkkaesten","name":"Biologie Klasse 9 – Sinnesorgane und Reiz-Reaktion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-03:mk-schema	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Ein {{c1::Reiz}} wird von einem Sinnesorgan aufgenommen. Nerven leiten Signale zum {{c2::Gehirn}}, und die Muskeln führen die {{c3::Reaktion}} aus.	Vom Signal zur Antwort	Die Ampel wird rot, und der Radfahrer bremst.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:mk-lichtweg	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Licht gelangt durch die {{c1::Hornhaut}} und die Öffnung namens {{c2::Pupille}} zur Linse und durch den Glaskörper auf die {{c3::Netzhaut}}.	Der Weg des Lichts	So entsteht an der Rückwand des Auges ein Bild.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:mk-pupille	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Bei hellem Licht wird die Pupille {{c1::kleiner::größer oder kleiner?}}, bei Dunkelheit {{c2::größer::größer oder kleiner?}}.	Anpassung an die Helligkeit	Im Spiegel kann man das nach dem Lichtanschalten beobachten.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:mk-sinneszellen	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Die {{c1::Stäbchen}} unterscheiden nur hell und dunkel, die {{c2::Zapfen}} ermöglichen das Sehen von Farben.	Zwei Arten von Lichtsinneszellen	In einer mondhellen Nacht wirkt ein Garten grau.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:mk-flecken	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Am {{c1::gelben}} Fleck sieht man besonders scharf, am {{c2::blinden}} Fleck sieht man nichts.	Besondere Stellen der Netzhaut	Beim Lesen richtet man den Blick auf das Wort.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:mk-akkommodation	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Beim Blick in die Nähe ist der Ziliarmuskel {{c1::angespannt::angespannt oder entspannt?}} und die Linse stärker {{c2::gewölbt}}.	Naheinstellung	Langes Lesen kann deshalb die Augen ermüden.			fach::biologie klasse::9 niveau::e
+bub:biologie:kl9-03:mk-augenschutz	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Die {{c1::Augenbrauen}} leiten Schweiß ab, die {{c2::Tränenflüssigkeit}} spült kleine Fremdkörper fort.	Schutz des Auges	Bei Staub im Auge beginnt es zu tränen.			fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:mk-gehoer	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Starker {{c1::Lärm::zu lauter Schall}} kann die Sinneszellen in der {{c2::Hörschnecke}} dauerhaft schädigen.	Schutz des Gehörs	Nach einem lauten Abend kann es im Ohr pfeifen.			fach::biologie klasse::9 niveau::g niveau::m niveau::e

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl10-04-paare","name":"Chemie Klasse 10 – Stoffmenge und Konzentration (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-04:p-einheit-n	Brett & Blatt::Chemie::Stoffmenge rechnen	Einheit der Stoffmenge	mol	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:p-einheit-molmasse	Brett & Blatt::Chemie::Stoffmenge rechnen	Einheit der molaren Masse	g/mol	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:p-einheit-konz	Brett & Blatt::Chemie::Stoffmenge rechnen	Einheit der Stoffmengenkonzentration	mol/l	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:p-einheit-dichte	Brett & Blatt::Chemie::Stoffmenge rechnen	Eine Einheit der Dichte	g/cm³	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:p-einheit-atommasse	Brett & Blatt::Chemie::Stoffmenge rechnen	Einheit der Atommasse	u	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-zeichen-n	Brett & Blatt::Chemie::Stoffmenge rechnen	Formelzeichen der Stoffmenge	n	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-zeichen-molmasse	Brett & Blatt::Chemie::Stoffmenge rechnen	Formelzeichen der molaren Masse	M	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-zeichen-konz	Brett & Blatt::Chemie::Stoffmenge rechnen	Formelzeichen der Konzentration	c	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-zeichen-anteil	Brett & Blatt::Chemie::Stoffmenge rechnen	Formelzeichen des Massenanteils	w	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-f-n	Brett & Blatt::Chemie::Stoffmenge rechnen	Stoffmenge aus Masse und molarer Masse	n = m : M	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-f-m	Brett & Blatt::Chemie::Stoffmenge rechnen	Masse aus Stoffmenge und molarer Masse	m = n · M	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-f-teilchen	Brett & Blatt::Chemie::Stoffmenge rechnen	Teilchenzahl aus der Stoffmenge	N = n · N_A	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-f-c	Brett & Blatt::Chemie::Stoffmenge rechnen	Konzentration aus Stoffmenge und Volumen	c = n : V	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-f-n-loesung	Brett & Blatt::Chemie::Stoffmenge rechnen	Stoffmenge in einer Lösung	n = c · V	fach::chemie klasse::10 niveau::e tippen::genau
+bub:chemie:kl10-04:p-f-dichte	Brett & Blatt::Chemie::Stoffmenge rechnen	Dichte aus Masse und Volumen	ϱ = m : V	fach::chemie klasse::10 niveau::e

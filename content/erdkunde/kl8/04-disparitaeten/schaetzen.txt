@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl8-04-schaetzen","name":"Erdkunde Klasse 8 – Ungleichheit in der Einen Welt (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-04:s-welt-lebenserwartung	Brett & Blatt::Erdkunde::Ungleichheit in der Einen Welt	Wie hoch war 2023 die durchschnittliche Lebenserwartung bei der Geburt weltweit ungefähr?	73	Jahre	40	90	Weltweit lag sie bei rund 73 Jahren, mit großen Unterschieden zwischen den Ländern.	UN, World Population Prospects 2024	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-04:s-japan-lebenserwartung	Brett & Blatt::Erdkunde::Ungleichheit in der Einen Welt	Wie hoch war 2023 die Lebenserwartung in Japan ungefähr?	85	Jahre	60	100	Japan gehört mit etwa 85 Jahren zu den Ländern mit der höchsten Lebenserwartung.	UN, World Population Prospects 2024	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-04:s-alphabet-welt	Brett & Blatt::Erdkunde::Ungleichheit in der Einen Welt	Wie viel Prozent der Erwachsenen auf der Welt konnten 2024 ungefähr lesen und schreiben?	88	%	30	100	Rund 88 Prozent konnten es. Die Unterschiede zwischen den Regionen sind groß.	Vereinte Nationen, Bericht zu den Nachhaltigkeitszielen 2025 (Stand 2024)	fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-04:s-analphabeten	Brett & Blatt::Erdkunde::Ungleichheit in der Einen Welt	Wie viele Erwachsene konnten um 2024 weltweit ungefähr nicht lesen und schreiben (in Millionen)?	750	Millionen	100	2000	Es waren rund 750 Millionen Menschen, fast zwei Drittel davon Frauen.	Vereinte Nationen, Bericht zu den Nachhaltigkeitszielen 2025 (754 Millionen)	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-04:s-wasser	Brett & Blatt::Erdkunde::Ungleichheit in der Einen Welt	Wie viele Menschen hatten 2024 ungefähr keine sicher betriebene Trinkwasserversorgung (in Milliarden)?	2,1	Milliarden	0,2	5	Rund 2,1 Milliarden Menschen, also etwa jedem vierten, fehlte diese Versorgung.	WHO und UNICEF, Bericht 2025	fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-04:s-hdi-de	Brett & Blatt::Erdkunde::Ungleichheit in der Einen Welt	Welchen HDI-Wert hatte Deutschland ungefähr (Daten von 2025)?	0,96		0,3	1	Mit etwa 0,96 gehört Deutschland zur Gruppe mit sehr hoher Entwicklung.	UNDP, Bericht über die menschliche Entwicklung 2026 (0,963)	fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-04:s-hdi-schwelle	Brett & Blatt::Erdkunde::Ungleichheit in der Einen Welt	Ab welchem HDI-Wert zählt ein Land zur Gruppe mit sehr hoher Entwicklung?	0,8		0,3	1	Die Gruppe beginnt bei 0,800.	UNDP, Bericht über die menschliche Entwicklung 2025	fach::erdkunde klasse::8 niveau::e

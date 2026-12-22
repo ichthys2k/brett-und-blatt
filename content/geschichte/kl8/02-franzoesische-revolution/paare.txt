@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-02-paare","name":"Geschichte Klasse 8 – Französische Revolution (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-02:p-5mai	Brett & Blatt::Geschichte::Französische Revolution	5. Mai 1789	Eröffnung der Generalstände	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-02:p-17juni	Brett & Blatt::Geschichte::Französische Revolution	17. Juni 1789	Ausrufung der Nationalversammlung	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-02:p-14juli	Brett & Blatt::Geschichte::Französische Revolution	14. Juli 1789	Sturm auf die Bastille	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:p-26aug	Brett & Blatt::Geschichte::Französische Revolution	26. August 1789	Erklärung der Menschenrechte	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-02:p-ludwig	Brett & Blatt::Geschichte::Französische Revolution	Ludwig XVI.	König beim Ausbruch der Revolution	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:p-antoinette	Brett & Blatt::Geschichte::Französische Revolution	Marie Antoinette	Königin aus Österreich	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:p-robespierre	Brett & Blatt::Geschichte::Französische Revolution	Robespierre	Führender Kopf im Wohlfahrtsausschuss	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-02:p-gouges	Brett & Blatt::Geschichte::Französische Revolution	Olympe de Gouges	Erklärung der Frauenrechte	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-02:p-lafayette	Brett & Blatt::Geschichte::Französische Revolution	Lafayette	Befehlshaber der Nationalgarde	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-02:p-bastille	Brett & Blatt::Geschichte::Französische Revolution	Bastille	Staatsgefängnis in Paris	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:p-tuilerien	Brett & Blatt::Geschichte::Französische Revolution	Tuilerien	Königsschloss in Paris, 1792 gestürmt	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-02:p-trikolore	Brett & Blatt::Geschichte::Französische Revolution	Trikolore	Flagge in Blau, Weiß und Rot	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:p-veto	Brett & Blatt::Geschichte::Französische Revolution	Veto	Einspruch gegen ein Gesetz	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-02:p-motto	Brett & Blatt::Geschichte::Französische Revolution	Liberté, Égalité, Fraternité	Freiheit, Gleichheit, Brüderlichkeit	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-02:p-guillotine	Brett & Blatt::Geschichte::Französische Revolution	Guillotine	Hinrichtungsgerät mit Fallbeil	fach::geschichte klasse::8 niveau::m niveau::e

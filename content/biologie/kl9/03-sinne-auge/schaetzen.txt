@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"biologie-kl9-03-schaetzen","name":"Biologie Klasse 9 – Sinnesorgane und Reiz-Reaktion (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-03:s-zapfen	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Wie viele Zapfen hat die Netzhaut eines menschlichen Auges ungefähr?	5	Millionen	1	20	Gezählt wurden im Mittel rund 4,6 Millionen, ältere Zählungen und viele Bücher nennen 6 Millionen. Die Zapfen sorgen für das Sehen bei Tag und für die Farben.	Curcio u. a., Journal of Comparative Neurology, 1990	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-03:s-staebchen-je-zapfen	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Wie viele Stäbchen kommen in der ganzen Netzhaut des Menschen ungefähr auf einen Zapfen?	20	Stäbchen	1	100	Gezählt wurden im Mittel rund 92 Millionen Stäbchen und 4,6 Millionen Zapfen, also etwa 20 zu 1.	Curcio u. a., Journal of Comparative Neurology, 1990	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-03:s-augapfel	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Welchen Durchmesser hat der Augapfel eines erwachsenen Menschen ungefähr?	24	mm	5	60	Der Augapfel misst etwa 24 mm, also gut zwei Zentimeter.	Bekerman u. a., Journal of Ophthalmology, 2014	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:s-hoeren-oben	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Bis zu welcher Frequenz kann ein junger Mensch ungefähr höchstens hören?	20000	Hz	1000	50000	Junge Menschen hören bis etwa 20 000 Hz. Mit dem Alter sinkt diese Grenze.	Purves u. a., Neuroscience, 2. Auflage, 2001	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:s-hoeren-unten	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Ab welcher Frequenz kann ein Mensch ungefähr Töne hören?	20	Hz	1	200	Die untere Hörgrenze liegt bei etwa 20 Hz.	Purves u. a., Neuroscience, 2. Auflage, 2001	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-03:s-gehoerschutz	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Ab welcher durchschnittlichen Lärmbelastung je Arbeitstag muss am Arbeitsplatz Gehörschutz getragen werden?	85	dB(A)	40	140	Erreicht die Tagesbelastung 85 dB(A), ist Gehörschutz Pflicht.	Lärm- und Vibrations-Arbeitsschutzverordnung von 2007	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:s-steigbuegel	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Wie lang ist der Steigbügel im Mittelohr ungefähr?	3	mm	1	20	Der Steigbügel ist nur etwa 3 mm lang und damit der kleinste Knochen des Menschen.	Gerundeter Lehrbuchwert	fach::biologie klasse::9 niveau::m niveau::e

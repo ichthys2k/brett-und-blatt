@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"chemie-kl10-02-steckbriefe","name":"Chemie Klasse 10 – Saure und alkalische Lösungen (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-02:st-natrium	Brett & Blatt::Chemie::Saure und alkalische Lösungen	saeurenlaugen:natrium	Stoffe rund um Säuren und Laugen			Natrium		Molare Masse	23	g/mol	true	Schmelztemperatur	98	°C	true	Siedetemperatur	883	°C	true													Weiches Alkalimetall, das mit Wasser zu Natronlauge und Wasserstoff reagiert.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:st-natriumhydroxid	Brett & Blatt::Chemie::Saure und alkalische Lösungen	saeurenlaugen:natriumhydroxid	Stoffe rund um Säuren und Laugen			Natriumhydroxid		Molare Masse	40	g/mol	true	Schmelztemperatur	320	°C	true	Siedetemperatur	1390	°C	true													Weißer, ätzender Feststoff. Seine wässrige Lösung heißt Natronlauge.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:st-chlorwasserstoff	Brett & Blatt::Chemie::Saure und alkalische Lösungen	saeurenlaugen:chlorwasserstoff	Stoffe rund um Säuren und Laugen			Chlorwasserstoff		Molare Masse	36,5	g/mol	true	Schmelztemperatur	-114	°C	true	Siedetemperatur	-85	°C	true													Stechend riechendes Gas. Seine Lösung in Wasser ist die Salzsäure.			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-02:st-ammoniak	Brett & Blatt::Chemie::Saure und alkalische Lösungen	saeurenlaugen:ammoniak	Stoffe rund um Säuren und Laugen			Ammoniak		Molare Masse	17	g/mol	true	Schmelztemperatur	-78	°C	true	Siedetemperatur	-33	°C	true													Stechend riechendes Gas, das in Wasser eine alkalische Lösung ergibt.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:st-essigsaeure	Brett & Blatt::Chemie::Saure und alkalische Lösungen	saeurenlaugen:essigsaeure	Stoffe rund um Säuren und Laugen			Essigsäure		Molare Masse	60	g/mol	true	Schmelztemperatur	17	°C	true	Siedetemperatur	118	°C	true													Organische Säure. Verdünnt in Wasser ist sie im Speiseessig enthalten.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:st-ameisensaeure	Brett & Blatt::Chemie::Saure und alkalische Lösungen	saeurenlaugen:ameisensaeure	Stoffe rund um Säuren und Laugen			Ameisensäure		Molare Masse	46	g/mol	true	Schmelztemperatur	8	°C	true	Siedetemperatur	101	°C	true													Organische Säure mit stechendem Geruch, die manche Ameisen zur Abwehr verspritzen.			fach::chemie klasse::10 niveau::m niveau::e

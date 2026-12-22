@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl5-06-merkkaesten","name":"Erdkunde Klasse 5 – Landschaften – Baden-Württemberg, Küste und Alpen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-06:mk-graben	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Beim Oberrheingraben ist ein Streifen der Erdkruste {{c1::abgesunken}}, während die {{c2::Ränder}} angehoben wurden.	Wie ein Graben entsteht	Schwarzwald und Vogesen bilden heute die hohen Flanken.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:mk-karst	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Im Karst versickert das Wasser in Spalten und löst dabei den {{c1::Kalkstein}}. So entstehen im Untergrund {{c2::Höhlen}}.	Wasser im Gestein	Auf der Schwäbischen Alb gibt es viele solche Hohlräume.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:mk-tropfstein	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Von der Höhlendecke hängen {{c1::Stalaktiten}}, vom Boden wachsen {{c2::Stalagmiten}} empor.	Zapfen in der Höhle	Treffen sich beide, entsteht eine Säule.			fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-06:mk-eiszeit	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	In den Eiszeiten schoben sich {{c1::Gletscher}} aus den Alpen ins Vorland und ließen Wälle aus Schutt zurück, die {{c2::Moränen}}.	Spuren des Eises	Viele Seen im Alpenvorland liegen in alten Eisbecken.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:mk-gezeiten	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Sinkt der Meeresspiegel an der Küste, herrscht {{c1::Ebbe}}. Steigt er wieder, kommt die {{c2::Flut}}.	Wasser kommt und geht	An der Nordsee liegt dazwischen das Watt frei.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:mk-steilkueste	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Die Brandung höhlt eine {{c1::Steilküste}} am Fuß aus, sodass Gestein abbricht. An der {{c2::Flachküste}} lagert das Meer dagegen oft Sand ab.	Zwei Küstenformen	Auf Rügen sieht man Kreidefelsen, an vielen Stränden flache Sandflächen.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:mk-kuestenschutz	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Damit ein Strand nicht fortgespült wird, baut man quer ins Meer {{c1::Buhnen}} oder pumpt neuen {{c2::Sand}} heran.	Schutz für den Strand	Auf Sylt wird jedes Jahr Sand nachgefüllt.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-06:mk-nachhaltig	Brett & Blatt::Erdkunde::Landschaften – Baden-Württemberg, Küste und Alpen	Nachhaltig handeln heißt, Landschaften so zu nutzen, dass auch {{c1::spätere}} Generationen noch etwas von ihnen {{c2::haben}}.	Für morgen mitdenken	Zum Beispiel bleiben in einem Schutzgebiet Ruhezonen für Tiere.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e

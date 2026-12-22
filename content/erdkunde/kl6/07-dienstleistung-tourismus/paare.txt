@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl6-07-paare","name":"Erdkunde Klasse 6 – Dienstleistungen und Nachhaltigkeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-07:p-badeurlaub	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Badeurlaub	Mittelmeerküste	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-skiurlaub	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Skifahren	Alpen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-watt	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Wattwandern	Nordseeküste	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-hotel	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Hotel	Übernachten	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-bank	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Bank	Geld verwalten	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-post	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Paketdienst	Sendungen zustellen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-arztpraxis	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Arztpraxis	Kranke behandeln	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-verkehrsbetrieb	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Verkehrsbetrieb	Fahrgäste befördern	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-reisebuero	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Reisebüro	Urlaubsfahrten vermitteln	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-wochenmarkt	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Wochenmarkt	Stände auf dem Marktplatz	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-grosshaendler	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Großhändler	Beliefert Läden	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-07:p-versandlager	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Versandlager	Verpackt bestellte Waren	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-07:p-schneekanone	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Schneekanone	Hoher Wasserverbrauch	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-07:p-bettenburg	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Große Hotelanlage	Verbaute Küste	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-07:p-bergwiese	Brett & Blatt::Erdkunde::Dienstleistungen und Nachhaltigkeit	Querfeldeinlaufen	Zertretene Pflanzen	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

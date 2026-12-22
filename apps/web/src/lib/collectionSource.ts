@@ -1,7 +1,7 @@
 import { emptyCollection, type AnkiCollection } from '@brett-und-blatt/engine';
 import { mediaUrl } from './mediaUrl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { checkMediaFile, figureMediaSvg, mediaFileName } from '@brett-und-blatt/engine';
+import { checkMediaFile, figureFromFileName, figureMediaSvg, mediaFileName, prepareFigure } from '@brett-und-blatt/engine';
 import { stripImageMetadata } from './ai/aiImage';
 import { loadMedia, loadPack, putMedia, updatePackCollection } from './ankiStore';
 import { loadCollection, saveCollection } from './library';
@@ -30,6 +30,7 @@ const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', pn
 /** Adressen zum Anzeigen für die Medien eines Pakets, erst beim ersten Gebrauch erzeugt und beim Verlassen freigegeben. */
 export function useMediaResolver(media: Map<string, Uint8Array>): (name: string) => string | null {
   const urls = useRef(new Map<string, string>());
+  const [mapsLoaded, setMapsLoaded] = useState(0);
   useEffect(() => {
     const created = urls.current;
     return () => {
@@ -45,7 +46,12 @@ export function useMediaResolver(media: Map<string, Uint8Array>): (name: string)
       if (!bytes) {
         // Erzeugte Bilder der Aufgabenvorlagen (#1190) gibt es nicht als Datei: aus dem Namen zeichnen.
         const svg = figureMediaSvg(name);
-        if (!svg) return null;
+        if (!svg) {
+          // Karten laden ihre Daten nach; danach fragt die Anzeige noch einmal.
+          const code = figureFromFileName(name);
+          prepareFigure(code ?? '')?.then(() => setMapsLoaded((n) => n + 1), () => undefined);
+          return null;
+        }
         const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
         urls.current.set(name, url);
         return url;
@@ -56,7 +62,8 @@ export function useMediaResolver(media: Map<string, Uint8Array>): (name: string)
       urls.current.set(name, url);
       return url;
     },
-    [media],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mapsLoaded` erneuert die Funktion, sobald eine Karte da ist
+    [media, mapsLoaded],
   );
 }
 

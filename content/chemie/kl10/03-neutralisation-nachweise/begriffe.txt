@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl10-03-begriffe","name":"Chemie Klasse 10 – Neutralisation und Nachweise (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-03:b-protonendonator	Brett & Blatt::Chemie::Neutralisation und Nachweise	Protonendonator	Teilchen, das bei einer Reaktion ein H⁺-Ion an seinen Partner abgibt.	Säure<br>abgeben<br>H⁺<br>Geber<br>Teilchen	Säureteilchen übernehmen diese Rolle		Brönsted-Säure<br>Brønsted-Säure	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-protonenakzeptor	Brett & Blatt::Chemie::Neutralisation und Nachweise	Protonenakzeptor	Teilchen, das bei einer Reaktion ein H⁺-Ion von seinem Partner übernimmt.	Base<br>aufnehmen<br>H⁺<br>Empfänger<br>Teilchen	Ein Hydroxid-Ion ist ein typisches Beispiel		Brönsted-Base<br>Brønsted-Base	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-neutralisation	Brett & Blatt::Chemie::Neutralisation und Nachweise	Neutralisation	Reaktion einer sauren mit einer alkalischen Lösung, bei der Wasser entsteht.	Säure<br>Lauge<br>Salz<br>Wasser<br>pH	Dabei wird Wärme frei			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-salz	Brett & Blatt::Chemie::Neutralisation und Nachweise	Salz	Stoff aus Kationen und Anionen, der beim Eindampfen nach der Reaktion von Säure und Lauge zurückbleibt.	Kochen<br>Kristall<br>Ionen<br>Küche<br>streuen	Natriumchlorid und Kaliumnitrat gehören dazu			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-titration	Brett & Blatt::Chemie::Neutralisation und Nachweise	Titration	Verfahren, bei dem man eine bekannte Lösung tropfenweise zur Probe gibt, um deren Gehalt zu bestimmen.	Bürette<br>Indikator<br>Konzentration<br>tropfen<br>Kolben	Am Ende zeigt ein Farbumschlag, dass man aufhören muss			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-massloesung	Brett & Blatt::Chemie::Neutralisation und Nachweise	Maßlösung	Lösung mit genau bekannter Konzentration, die man beim Bestimmen eines Gehalts zutropft.	Bürette<br>bekannt<br>Konzentration<br>Titration<br>Lauge	Sie wird vor dem Versuch in die Bürette gefüllt		Standardlösung	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-buerette	Brett & Blatt::Chemie::Neutralisation und Nachweise	Bürette	Langes, senkrechtes Glasrohr mit feiner Skala und Hahn zum genauen Zutropfen.	Titration<br>Glas<br>Hahn<br>Tropfen<br>Skala	Sie wird an einem Stativ befestigt			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-aequivalenzpunkt	Brett & Blatt::Chemie::Neutralisation und Nachweise	Äquivalenzpunkt	Stelle im Versuch, an der Säure und Base in genau passenden Stoffmengen zusammengegeben wurden.	Titration<br>gleich<br>Ende<br>Indikator<br>Stoffmenge	Ein passender Indikator ändert hier seine Farbe			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-umschlag	Brett & Blatt::Chemie::Neutralisation und Nachweise	Farbumschlag	Plötzlicher Wechsel im Aussehen eines Indikators, an dem man das Ende des Zutropfens erkennt.	Indikator<br>bunt<br>ändern<br>Titration<br>Pink	Man achtet beim Zutropfen ständig darauf			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-niederschlag	Brett & Blatt::Chemie::Neutralisation und Nachweise	Niederschlag	Schwer löslicher Feststoff, der sich beim Zusammengeben zweier Lösungen bildet.	Regen<br>fest<br>trüb<br>ausfallen<br>Boden	Erst wird die Flüssigkeit trüb, dann setzt er sich ab			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-halogenid	Brett & Blatt::Chemie::Neutralisation und Nachweise	Halogenid-Ionen	Einfach negativ geladene Teilchen der Elemente aus der siebten Hauptgruppe.	Chlorid<br>Bromid<br>negativ<br>Salz<br>Gruppe	Chlorid und Bromid gehören dazu		Halogenide<br>Halogenid-Ion	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-03:b-silbernitrat	Brett & Blatt::Chemie::Neutralisation und Nachweise	Silbernitrat	Weißes Salz, dessen Lösung zum Erkennen von Chlorid- und Bromid-Ionen dient.	Ag<br>Nachweis<br>Lösung<br>Niederschlag<br>Metall	Auf der Haut hinterlässt es dunkle Flecken		AgNO₃	fach::chemie klasse::10 niveau::e

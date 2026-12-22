@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { answerToolError, answerToolResult, checkTypedAnswer, compileTemplate, contentPackCollection, instantiateMany, parseAnswerTool, fieldHtml, fieldText, figureFileName, figureSvg, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
 
 /*
- * Mathe-Inhalte (#1131, #1132, Unterordner seit #1189): Jede Aufgabenvorlage unter `content/mathe/` und `content/physik/` (auch in Unterordnern) liefert Aufgaben, und ihre Felder „Beispiel“ und
+ * Mathe-Inhalte (#1131, #1132, Unterordner seit #1189): Jede Aufgabenvorlage unter `content/mathe/`, `content/physik/` und den übrigen Fächern (auch in Unterordnern) liefert Aufgaben, und ihre Felder „Beispiel“ und
  * „Beispiel-Lösung“ (für Anki, das keine Zahlen würfeln kann) passen zur Vorlage. Neue oder geänderte Vorlagen: einmal mit
  * `MATHE_SCHREIBEN=1 corepack pnpm exec vitest run tests/mathe-inhalte.test.ts` laufen lassen (mit `MATHE_PFAD=physik/ph7/01` nur Dateien, deren Pfad das enthält), dann stehen die Beispiele in der Datei.
  */
 
 const TEXTS = Object.fromEntries(
-  Object.entries(import.meta.glob<string>(['../content/mathe/**/*.txt', '../content/physik/**/*.txt'], { eager: true, import: 'default' })).map(([path, source]) => [path.replace('../content/', '').replace(/\.txt$/, ''), source]),
+  Object.entries(import.meta.glob<string>(['../content/{mathe,physik,geschichte,erdkunde,biologie,chemie,englisch,franzoesisch,latein,deutsch,musik}/**/*.txt'], { eager: true, import: 'default' })).map(([path, source]) => [path.replace('../content/', '').replace(/\.txt$/, ''), source]),
 );
 const ONLY = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.MATHE_PFAD ?? '';
 const WRITE = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.MATHE_SCHREIBEN === '1';

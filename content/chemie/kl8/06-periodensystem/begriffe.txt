@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl8-06-begriffe","name":"Chemie Klasse 8 – Ordnung der Elemente (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-06:b-periodensystem	Brett & Blatt::Chemie::Ordnung der Elemente	Periodensystem	Tabelle, die alle bekannten chemischen Grundstoffe nach ihrer Protonenzahl ordnet.	Tabelle<br>Elemente<br>Mendelejew<br>Ordnung	Es hängt in fast jedem Chemieraum		PSE	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:b-atommasse	Brett & Blatt::Chemie::Ordnung der Elemente	Atommasse	Zahl, die angibt, wie schwer ein Teilchen eines Elements im Mittel ist, in der Einheit u.	schwer<br>Gewicht<br>Einheit<br>u	Im Periodensystem steht sie oft mit Komma beim Symbol			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-ordnungszahl	Brett & Blatt::Chemie::Ordnung der Elemente	Ordnungszahl	Nummer eines Feldes in der Tabelle, sie ist gleich der Anzahl der Protonen.	Protonen<br>Nummer<br>Kern<br>Platz	Beim Wasserstoff ist sie 1		Kernladungszahl<br>Protonenzahl	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-06:b-massenzahl	Brett & Blatt::Chemie::Ordnung der Elemente	Massenzahl	Summe aus Protonen und Neutronen in einem Atomkern.	Protonen<br>Neutronen<br>Kern<br>Summe	Sie ist nie kleiner als die Protonenzahl		Nukleonenzahl	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-periode	Brett & Blatt::Chemie::Ordnung der Elemente	Periode	Waagerechte Zeile der Tabelle; ihre Atome haben gleich viele besetzte Schalen.	Zeile<br>waagerecht<br>Schale<br>Tabelle	Die erste enthält nur zwei Elemente			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-hauptgruppe	Brett & Blatt::Chemie::Ordnung der Elemente	Hauptgruppe	Eine von acht Spalten, deren Atome sich in der Zahl der äußeren Elektronen gleichen.	Spalte<br>senkrecht<br>acht<br>Außenelektronen	Man nummeriert sie mit römischen Ziffern			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-nebengruppe	Brett & Blatt::Chemie::Ordnung der Elemente	Nebengruppe	Spalte im mittleren Block der Tabelle, in dem Metalle wie Eisen und Kupfer stehen.	Eisen<br>Kupfer<br>Mitte<br>Übergang	Es gibt sie erst ab der vierten Zeile			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-aussenelektronen	Brett & Blatt::Chemie::Ordnung der Elemente	Außenelektronen	Negativ geladene Teilchen auf der am weitesten vom Kern entfernten besetzten Schale.	Schale<br>äußere<br>Valenz<br>Hülle	Sie bestimmen, wie ein Atom reagiert		Valenzelektronen<br>Außenelektron	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-alkalimetalle	Brett & Blatt::Chemie::Ordnung der Elemente	Alkalimetalle	Sehr reaktionsfreudige weiche Stoffe der ersten Spalte, zum Beispiel Natrium.	Natrium<br>Kalium<br>weich<br>erste	Man bewahrt sie oft unter Paraffinöl auf		Alkalimetall	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-erdalkalimetalle	Brett & Blatt::Chemie::Ordnung der Elemente	Erdalkalimetalle	Familie der zweiten Spalte, zu der Magnesium und Calcium gehören.	Magnesium<br>Calcium<br>zweite<br>Metall	Ihre Atome haben zwei äußere Elektronen		Erdalkalimetall	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-halogene	Brett & Blatt::Chemie::Ordnung der Elemente	Halogene	Familie der siebten Hauptgruppe; ihr Name bedeutet Salzbildner.	Chlor<br>Fluor<br>Brom<br>Salz	Iod gehört dazu		Halogen	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-edelgase	Brett & Blatt::Chemie::Ordnung der Elemente	Edelgase	Familie ganz rechts in der Tabelle, zu der Helium, Neon und Argon zählen.	Helium<br>Neon<br>Argon<br>träge	Neon leuchtet in Lampen		Edelgas	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-06:b-halbmetall	Brett & Blatt::Chemie::Ordnung der Elemente	Halbmetall	Stoff wie Silicium, dessen Eigenschaften zwischen leitenden und nicht leitenden Elementen liegen.	Silicium<br>Bor<br>Leiter<br>dazwischen	Germanium ist eines davon			fach::chemie klasse::8 niveau::e

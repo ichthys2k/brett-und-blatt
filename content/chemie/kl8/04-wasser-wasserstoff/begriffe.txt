@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl8-04-begriffe","name":"Chemie Klasse 8 – Wasser und Wasserstoff (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-04:b-wasserstoff	Brett & Blatt::Chemie::Wasser und Wasserstoff	Wasserstoff	Das leichteste aller Gase; es brennt und wird bei den Elementen mit H abgekürzt.	leicht<br>Gas<br>brennbar<br>Knall<br>H	Er steht ganz am Anfang des Periodensystems		H₂	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-knallgas	Brett & Blatt::Chemie::Wasser und Wasserstoff	Knallgas	Explosionsfähige Mischung aus zwei Gasen, die schlagartig zu Wasser reagieren.	Explosion<br>Mischung<br>Wasserstoff<br>Sauerstoff<br>laut	Zwei Raumteile des einen und ein Raumteil des anderen Gases wirken am heftigsten			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-knallgasprobe	Brett & Blatt::Chemie::Wasser und Wasserstoff	Knallgasprobe	Test, bei dem man ein gefülltes Reagenzglas an eine Flamme hält und auf das Geräusch achtet.	Plopp<br>pfeifen<br>Flamme<br>Nachweis<br>Reagenzglas	So erkennt man, ob brennbares Gas schon frei von Luft ist			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-wasser	Brett & Blatt::Chemie::Wasser und Wasserstoff	Wasser	Verbindung mit der Formel H₂O, die bei 0 °C gefriert und bei 100 °C siedet.	flüssig<br>H2O<br>Eis<br>trinken<br>nass	Sie bedeckt den größten Teil der Erdoberfläche			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-wasserdampf	Brett & Blatt::Chemie::Wasser und Wasserstoff	Wasserdampf	Unsichtbarer gasförmiger Zustand, in den die Verbindung H₂O beim Sieden übergeht.	Gas<br>sieden<br>Kochtopf<br>Nebel<br>verdampfen	Beim Abkühlen wird daraus wieder eine Flüssigkeit			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-kondenswasser	Brett & Blatt::Chemie::Wasser und Wasserstoff	Kondenswasser	Tröpfchen, die sich aus einem Gas an einer kalten Fläche niederschlagen.	Tropfen<br>Fenster<br>beschlagen<br>kalt<br>Dampf	Es zeigt sich außen an einer gekühlten Flasche		Kondensat	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-nachweisreaktion	Brett & Blatt::Chemie::Wasser und Wasserstoff	Nachweisreaktion	Versuch mit auffälliger Beobachtung, der zeigt, ob ein bestimmter Stoff vorhanden ist.	prüfen<br>Test<br>Farbe<br>erkennen<br>Probe	Ein Farbumschlag oder ein Geräusch kann die Antwort geben		Nachweis	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-kupfersulfat	Brett & Blatt::Chemie::Wasser und Wasserstoff	Kupfersulfat	Salz, das trocken weiß aussieht und bei Zugabe von H₂O blau wird.	blau<br>weiß<br>Kupfer<br>Salz<br>Nachweis	Man erhitzt das blaue Salz, um das weiße zu erhalten		Kupfer(II)-sulfat	fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-04:b-cobaltchloridpapier	Brett & Blatt::Chemie::Wasser und Wasserstoff	Cobaltchloridpapier	Blauer Teststreifen, der bei Feuchtigkeit rosa wird.	Streifen<br>rosa<br>blau<br>feucht<br>Nachweis	Sein Name nennt ein Metall und ein Salz		Cobaltchlorid-Papier	fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-04:b-brennstoff	Brett & Blatt::Chemie::Wasser und Wasserstoff	Brennstoff	Stoff, den man mit Sauerstoff reagieren lässt, um Wärme oder Antrieb zu gewinnen.	Feuer<br>Wärme<br>Heizung<br>Benzin<br>Holz	Holz, Erdgas und H₂ gehören dazu			fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-druckgasflasche	Brett & Blatt::Chemie::Wasser und Wasserstoff	Druckgasflasche	Dickwandiger Behälter, meist aus Stahl, in dem man Stoffe wie H₂ stark zusammengepresst aufbewahrt.	Stahl<br>Behälter<br>Ventil<br>Gas<br>Druck	Oben sitzt ein Ventil		Gasflasche	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:b-brennstoffzelle	Brett & Blatt::Chemie::Wasser und Wasserstoff	Brennstoffzelle	Gerät, das aus Wasserstoff und Sauerstoff ohne Flamme direkt elektrische Energie gewinnt.	Strom<br>Auto<br>Wasserstoff<br>Batterie<br>Energie	Als Abfallstoff tropft nur Wasser heraus			fach::chemie klasse::8 niveau::m niveau::e

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-08-paare","name":"Geschichte Klasse 8 – Imperialismus in Afrika (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-08:p-bismarck	Brett & Blatt::Geschichte::Imperialismus in Afrika	Otto von Bismarck	Gastgeber der Afrikakonferenz in Berlin	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-08:p-leopold	Brett & Blatt::Geschichte::Imperialismus in Afrika	Leopold II.	Belgischer König, dem der Kongo gehörte	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-08:p-menelik	Brett & Blatt::Geschichte::Imperialismus in Afrika	Menelik II.	Kaiser Äthiopiens, der Italien besiegte	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-08:p-luederitz	Brett & Blatt::Geschichte::Imperialismus in Afrika	Adolf Lüderitz	Kaufmann, der in Südwestafrika Land durch Betrug erwarb	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-08:p-peters	Brett & Blatt::Geschichte::Imperialismus in Afrika	Carl Peters	Gründer der Kolonie in Ostafrika, berüchtigt für Gewalt	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-08:p-maharero	Brett & Blatt::Geschichte::Imperialismus in Afrika	Samuel Maharero	Anführer der Herero im Aufstand	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-08:p-witbooi	Brett & Blatt::Geschichte::Imperialismus in Afrika	Hendrik Witbooi	Anführer der Nama im Kampf	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-08:p-trotha	Brett & Blatt::Geschichte::Imperialismus in Afrika	Lothar von Trotha	Deutscher General mit dem Vernichtungsbefehl	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-08:p-namibia	Brett & Blatt::Geschichte::Imperialismus in Afrika	Deutsch-Südwestafrika	heute Namibia	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-08:p-tansania	Brett & Blatt::Geschichte::Imperialismus in Afrika	Deutsch-Ostafrika	heute vor allem Tansania, Ruanda und Burundi	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-08:p-rhodes	Brett & Blatt::Geschichte::Imperialismus in Afrika	Cecil Rhodes	Träumte von britischem Besitz vom Kap bis Kairo	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-08:p-adua	Brett & Blatt::Geschichte::Imperialismus in Afrika	Schlacht bei Adua	Sieg Äthiopiens über italienische Truppen	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-08:p-suez	Brett & Blatt::Geschichte::Imperialismus in Afrika	Sueskanal	Wasserweg vom Mittelmeer zum Roten Meer	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-08:p-kongokonferenz	Brett & Blatt::Geschichte::Imperialismus in Afrika	Berliner Konferenz	Regeln der Mächte für Afrika ohne Afrikaner	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-08:p-maji	Brett & Blatt::Geschichte::Imperialismus in Afrika	Maji-Maji-Krieg	Aufstand in Deutsch-Ostafrika	fach::geschichte klasse::8 niveau::g niveau::m niveau::e

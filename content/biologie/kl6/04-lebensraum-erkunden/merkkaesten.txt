@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl6-04-merkkaesten","name":"Biologie Klasse 6 – Lebensraum vor der Haustür (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026; auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-04:mk-stockwerke	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Eine Hecke ist in Stockwerke gegliedert: Niedrige Pflanzen bilden die {{c1::Krautschicht}}, darüber liegt die {{c2::Strauchschicht}}.	Aufbau einer Hecke	Am Boden wächst etwa die Taubnessel, darüber stehen Hasel und Schlehe.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:mk-faktoren	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Wie gut Pflanzen und Tiere an einem Ort leben können, hängt unter anderem von Licht, {{c1::Temperatur::Wärme oder Kälte}} und Wasser ab.	Einflüsse der Umgebung	An der Sonnenseite eines Hangs wachsen oft andere Arten als auf der Schattenseite.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:mk-beine	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Insekten haben {{c1::sechs::Anzahl}} Beine, Spinnentiere dagegen {{c2::acht::Anzahl}}.	Kleintiere unterscheiden	Ein Marienkäfer ist ein Insekt, eine Zecke gehört zu den Spinnentieren.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:mk-falllaub	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Regenwürmer, Asseln und Pilze zersetzen abgefallene Blätter. So entsteht mit der Zeit dunkler {{c1::Humus}}.	Recycling am Boden	Darum wird die Blätterschicht vom Vorjahr immer dünner.			fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-04:mk-fruehblueher	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Frühblüher nutzen das Licht, solange die Bäume noch keine {{c1::Blätter}} tragen. Ihre Nährstoffe dafür haben sie in {{c2::Speicherorganen::Teile der Pflanze als Vorratslager}} gesammelt.	Früh im Jahr	Das Scharbockskraut nutzt dafür kleine Knollen.			fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-04:mk-mahd	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Ohne Mähen oder Beweiden würde aus den meisten Wiesen allmählich Gebüsch und schließlich {{c1::Wald}}.	Von Menschen gepflegt	Junge Sträucher und Bäume könnten dann ungestört wachsen.			fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-04:mk-beobachten	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Beim Erkunden fasst man Kleintiere vorsichtig an und setzt sie danach am {{c1::Fundort}} wieder aus.	Fair forschen	Zum Einsammeln eignet sich ein weicher Pinsel.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-04:mk-begruenden	Brett & Blatt::Biologie::Lebensraum vor der Haustür	Feuchtlufttiere wie Schnecken findet man tagsüber im Schatten, weil sie dort weniger leicht {{c1::austrocknen}}.	Versteck mit Grund	Nach einem Regen kriechen sie auch am Tag umher.			fach::biologie klasse::6 niveau::e

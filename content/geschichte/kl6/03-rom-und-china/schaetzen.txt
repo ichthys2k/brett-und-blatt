@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl6-03-schaetzen","name":"Geschichte Klasse 6 – Rom und China, Judentum und Christentum (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-03:s-han-dauer	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Wie viele Jahre lagen ungefähr zwischen dem Beginn (202 v. Chr.) und dem Ende (220 n. Chr.) der Han-Herrschaft?	420	Jahre	50	1000	Von 202 v. Chr. bis 220 sind es rund 420 Jahre, mit einer kurzen Unterbrechung.		fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-03:s-krieger	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Wie viele Tonfiguren umfasst die Terrakotta-Armee beim Grab des ersten Kaisers ungefähr?	7000	Figuren	100	20000	Forscher schätzen die Armee auf mehrere Tausend Figuren, etwa 7000 bis 8000.	Schätzung der Grabungsforschung, Stand 2026; noch nicht alles ist ausgegraben.	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-03:s-wege	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Wie lang war der Hauptweg der Seidenstraße über Land ungefähr?	6500	km	1000	20000	Von China bis zum Mittelmeer waren es auf dem Landweg weit über 6000 km.	Gerundeter Richtwert; der Verlauf änderte sich.	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-03:s-mailand-staat	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Wie viele Jahre vergingen zwischen der Vereinbarung von Mailand (313) und der Erhebung zur Staatsreligion (380)?	67	Jahre	10	300	In nur 67 Jahren wurde aus der erlaubten die vorgeschriebene Religion.		fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:s-kreuz-staat	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Wie viele Jahre lagen ungefähr zwischen der Kreuzigung Jesu (um 30) und dem Jahr 380?	350	Jahre	50	800	Aus einer kleinen Gruppe wurde in rund 350 Jahren die Religion des Reiches.		fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:s-qin-augustus	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Wie viele Jahre vor Augustus (Ehrenname 27 v. Chr.) nahm der erste Kaiser Chinas seinen Titel an (221 v. Chr.)?	194	Jahre	20	600	Zwischen 221 v. Chr. und 27 v. Chr. liegen 194 Jahre.		fach::geschichte klasse::6 niveau::e

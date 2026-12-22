@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"erdkunde-kl5-01-schaetzen","name":"Erdkunde Klasse 5 – Erde im All, Tag und Nacht (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-01:s-sonne-entf	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie weit ist die Sonne ungefähr von der Erde entfernt?	150	Millionen km	10	500	Im Mittel sind es rund 150 Millionen Kilometer.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:s-mond-entf	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie weit ist der Mond im Mittel ungefähr von der Erde entfernt?	384000	km	10000	1000000	Der Mond ist im Mittel rund 384 000 km entfernt.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:s-planeten	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie viele Planeten kreisen um die Sonne?	8	Planeten	1	20	Es sind acht: Merkur, Venus, Erde, Mars, Jupiter, Saturn, Uranus und Neptun.		fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-01:s-erd-durch	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie groß ist der Durchmesser der Erde ungefähr?	12700	km	2000	40000	Quer durch die Erdkugel sind es etwa 12 700 km.		fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:s-mond-durch	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie groß ist der Durchmesser des Mondes ungefähr?	3500	km	500	15000	Der Mond misst rund 3500 km, gut ein Viertel des Erddurchmessers.		fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:s-licht	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie viele Minuten braucht das Licht ungefähr von der Sonne bis zu uns?	8	Minuten	1	60	Sonnenlicht ist rund 8 Minuten unterwegs.		fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:s-sonne-breit	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie viele Erdkugeln passen ungefähr nebeneinander quer durch die Sonne?	109	Erden	5	500	Der Durchmesser der Sonne ist etwa 109-mal so groß wie der der Erde.		fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-01:s-tempo	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie schnell bewegt sich ein Ort am Äquator durch die Drehung der Erde ungefähr?	1670	km/h	100	5000	40 000 km in 24 Stunden ergeben rund 1670 km je Stunde.		fach::erdkunde klasse::5 niveau::e
+bub:erdkunde:kl5-01:s-bahn-tempo	Brett & Blatt::Erdkunde::Erde im All, Tag und Nacht	Wie viele Kilometer legt die Erde auf ihrer Bahn um die Sonne ungefähr in einer Sekunde zurück?	30	km	1	100	Die Erde rast mit rund 30 km je Sekunde um die Sonne.		fach::erdkunde klasse::5 niveau::e

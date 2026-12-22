@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl6-03-paare","name":"Erdkunde Klasse 6 – Klimazonen Europas (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl6-03:p-irland	Brett & Blatt::Erdkunde::Klimazonen Europas	Irland	Seeklima	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:p-sizilien	Brett & Blatt::Erdkunde::Klimazonen Europas	Sizilien	Mittelmeerklima	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:p-nordkueste-russland	Brett & Blatt::Erdkunde::Klimazonen Europas	Nordküste Russlands	Subpolares Klima	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:p-mitte-russland	Brett & Blatt::Erdkunde::Klimazonen Europas	Gebiet um Moskau	Kontinentales Klima	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-03:p-mitte-deutschland	Brett & Blatt::Erdkunde::Klimazonen Europas	Mitte Deutschlands	Übergangsklima	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:p-alpengipfel	Brett & Blatt::Erdkunde::Klimazonen Europas	Alpengipfel	Hochgebirgsklima	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e
+bub:erdkunde:kl6-03:p-westwind	Brett & Blatt::Erdkunde::Klimazonen Europas	Westwinde	Bringen feuchte Luft vom Atlantik	fach::erdkunde klasse::6 niveau::m niveau::e
+bub:erdkunde:kl6-03:p-arid	Brett & Blatt::Erdkunde::Klimazonen Europas	arid	Verdunstung größer als Niederschlag	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-03:p-humid	Brett & Blatt::Erdkunde::Klimazonen Europas	humid	Niederschlag größer als Verdunstung	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-03:p-nordatlantik	Brett & Blatt::Erdkunde::Klimazonen Europas	Nordatlantikstrom	Verlängerung des Golfstroms	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-03:p-westkueste	Brett & Blatt::Erdkunde::Klimazonen Europas	Westküste Norwegens	Eisfreie Häfen trotz hoher Breite	fach::erdkunde klasse::6 niveau::e
+bub:erdkunde:kl6-03:p-amplitude	Brett & Blatt::Erdkunde::Klimazonen Europas	Weit vom Meer	Große Temperaturunterschiede im Jahr	fach::erdkunde klasse::6 niveau::g niveau::m niveau::e

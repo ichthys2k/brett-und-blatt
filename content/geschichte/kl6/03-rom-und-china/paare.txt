@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl6-03-paare","name":"Geschichte Klasse 6 – Rom und China, Judentum und Christentum (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-03:p-qin	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Qin Shihuangdi	erster Kaiser von China	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:p-han	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Han	Kaiserhaus Chinas zur Zeit Roms	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:p-konfuzius	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Konfuzius	chinesischer Lehrer und Denker	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-03:p-changan	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Chang’an	Hauptstadt der frühen Han	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-03:p-zhang-qian	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Zhang Qian	Gesandter, der nach Westen reiste	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-03:p-cai-lun	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Cai Lun	Beamter, dem man das Papier zuschreibt	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-03:p-jesus	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Jesus	Wanderprediger aus Nazareth	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:p-pilatus	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Pontius Pilatus	römischer Statthalter in Judäa	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-03:p-paulus	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Paulus	Missionar, der viele Briefe schrieb	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-03:p-diokletian	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Diokletian	Kaiser der letzten großen Verfolgung	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-03:p-konstantin	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Konstantin	Sieger an der Milvischen Brücke	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-03:p-theodosius	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Theodosius	erhob das Christentum zur Staatsreligion	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:p-tora	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Tora	heilige Schrift des Judentums	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:p-jerusalem	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Jerusalem	Stadt des jüdischen Tempels	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-03:p-fisch	Brett & Blatt::Geschichte::Rom und China, Judentum und Christentum	Fisch	frühes Erkennungszeichen der Christen	fach::geschichte klasse::6 niveau::m niveau::e

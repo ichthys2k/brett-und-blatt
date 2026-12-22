@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl5-03-paare","name":"Geschichte Klasse 5 – Ägypten als Hochkultur (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-03:p-re	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Re	Gott der Sonne	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-osiris	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Osiris	Herrscher über das Totenreich	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-anubis	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Anubis	Gott der Mumifizierung mit Schakalkopf	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:p-horus	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Horus	Himmelsgott mit Falkenkopf	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:p-thot	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Thot	Gott der Schreibkunst mit Ibiskopf	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:p-isis	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Isis	Göttin und Ehefrau des Osiris	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:p-nil	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Nil	Lebensader Ägyptens	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-gizeh	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Gizeh	Standort der größten Pyramide	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-sphinx	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Sphinx	Figur mit Löwenkörper und Menschenkopf	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-sarkophag	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Sarkophag	Prächtiger Sarg aus Stein oder Holz	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-steinmetz	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Steinmetz	Bearbeitet Steinblöcke für Tempel und Gräber	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-priester	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Priester	Versorgt den Tempel und bringt Opfer dar	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-03:p-natron	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Natron	Salz zum Austrocknen des toten Körpers	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:p-hatschepsut	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Hatschepsut	Frau, die als Pharao regierte	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:p-champollion	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Jean-François Champollion	Entzifferte die Hieroglyphen	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-03:p-hammurapi	Brett & Blatt::Geschichte::Ägypten als Hochkultur	Hammurapi	König von Babylon	fach::geschichte klasse::5 niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl8-04-paare","name":"Chemie Klasse 8 – Wasser und Wasserstoff (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-04:p-formel-h2	Brett & Blatt::Chemie::Wasser und Wasserstoff	Formel des Wasserstoffgases	H₂	fach::chemie klasse::8 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl8-04:p-formel-h2o	Brett & Blatt::Chemie::Wasser und Wasserstoff	Formel von Wasser	H₂O	fach::chemie klasse::8 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl8-04:p-formel-o2	Brett & Blatt::Chemie::Wasser und Wasserstoff	Formel des Sauerstoffgases	O₂	fach::chemie klasse::8 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl8-04:p-gleichung-bildung	Brett & Blatt::Chemie::Wasser und Wasserstoff	Bildung von Wasser	2 H₂ + O₂ → 2 H₂O	fach::chemie klasse::8 niveau::e tippen::formel
+bub:chemie:kl8-04:p-gleichung-zerlegung	Brett & Blatt::Chemie::Wasser und Wasserstoff	Zerlegung von Wasser	2 H₂O → 2 H₂ + O₂	fach::chemie klasse::8 niveau::e tippen::formel
+bub:chemie:kl8-04:p-plopp	Brett & Blatt::Chemie::Wasser und Wasserstoff	Leises, dumpfes Plopp	fast reiner Wasserstoff	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:p-pfeifen	Brett & Blatt::Chemie::Wasser und Wasserstoff	Scharfes Pfeifen bei der Probe	Wasserstoff mit Luft vermischt	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:p-dichte	Brett & Blatt::Chemie::Wasser und Wasserstoff	Ein Wasserstoffballon steigt auf	geringere Dichte als Luft	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:p-tropfen	Brett & Blatt::Chemie::Wasser und Wasserstoff	Tröpfchen an kaltem Glas über der Flamme	Wasser ist entstanden	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:p-kupfer	Brett & Blatt::Chemie::Wasser und Wasserstoff	Weißes Kupfersulfat trifft auf Wasser	Farbe wird blau	fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-04:p-cobalt	Brett & Blatt::Chemie::Wasser und Wasserstoff	Blaues Cobaltchloridpapier trifft auf Wasser	Farbe wird rosa	fach::chemie klasse::8 niveau::e
+bub:chemie:kl8-04:p-zeichen	Brett & Blatt::Chemie::Wasser und Wasserstoff	Gefahrenzeichen mit Flamme auf der Gasflasche	Inhalt ist entzündbar	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-04:p-zelle	Brett & Blatt::Chemie::Wasser und Wasserstoff	Brennstoffzelle	Strom aus Wasserstoff und Sauerstoff	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-04:p-verhaeltnis	Brett & Blatt::Chemie::Wasser und Wasserstoff	Raumteile Wasserstoff zu Sauerstoff bei Knallgas ohne Rest	2 : 1	fach::chemie klasse::8 niveau::m niveau::e

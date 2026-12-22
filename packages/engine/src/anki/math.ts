@@ -207,6 +207,6 @@ const skipSpace = (tex: string, i: number): number => {
   return i;
 };
 
-/** Klartext mit Formeln als lesbarer Text (für Zugtexte, Bildschirmleser, Text-Client und VR-Tafel; #1181). */
+/** Hervorgehobene Stellen `【…】` (Satz-Aufgaben, #2006) werden zu »…«. Klartext mit Formeln als lesbarer Text (für Zugtexte, Bildschirmleser, Text-Client und VR-Tafel; #1181). */
 export const mathToPlain = (text: string): string =>
-  hasMath(text) ? splitMath(text).map((p) => ('tex' in p ? texToPlain(p.tex) : p.text)).join('') : text;
+  hasMath(text) ? splitMath(text).map((p) => ('tex' in p ? texToPlain(p.tex) : p.text)).join('') : text.includes('【') ? text.replace(/【/g, '»').replace(/】/g, '«') : text;

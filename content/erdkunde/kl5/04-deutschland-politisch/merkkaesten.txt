@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl5-04-merkkaesten","name":"Erdkunde Klasse 5 – Deutschland – Länder und Hauptstädte (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-04:mk-gliederung	Brett & Blatt::Erdkunde::Deutschland – Länder und Hauptstädte	Deutschland besteht aus {{c1::16}} Bundesländern. Drei davon sind {{c2::Stadtstaaten}}.	Der Aufbau Deutschlands	Berlin, Hamburg und Bremen sind zugleich Stadt und Bundesland.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-04:mk-hauptstadt	Brett & Blatt::Erdkunde::Deutschland – Länder und Hauptstädte	{{c1::Berlin}} ist die Bundeshauptstadt. Jedes Bundesland hat außerdem seine eigene {{c2::Landesregierung::wer führt das Land?}}.	Wer regiert wo?	In Baden-Württemberg sitzt sie in Stuttgart.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-04:mk-nachbarn-nord-ost	Brett & Blatt::Erdkunde::Deutschland – Länder und Hauptstädte	Im Norden grenzt Deutschland an {{c1::Dänemark}}, im Osten an Polen und {{c2::Tschechien}}.	Nachbarn im Norden und Osten	Von Sachsen aus erreicht man zwei dieser Staaten.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-04:mk-nachbarn-sued-west	Brett & Blatt::Erdkunde::Deutschland – Länder und Hauptstädte	Im Süden liegen Österreich und die {{c1::Schweiz}}, im Westen {{c2::Frankreich}}, Luxemburg, Belgien und die Niederlande.	Nachbarn im Süden und Westen	Vom Bodensee aus sieht man hinüber zu den südlichen Nachbarn.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-04:mk-rekorde	Brett & Blatt::Erdkunde::Deutschland – Länder und Hauptstädte	Das Bundesland mit der größten Fläche ist {{c1::Bayern}}, die meisten Einwohner hat {{c2::Nordrhein-Westfalen}}.	Die großen Länder	Groß an Fläche heißt nicht automatisch dicht bewohnt.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-04:mk-millionen	Brett & Blatt::Erdkunde::Deutschland – Länder und Hauptstädte	Die vier Millionenstädte Deutschlands sind Berlin, {{c1::Hamburg}}, München und {{c2::Köln}}.	Die größten Städte	Alle anderen deutschen Städte haben weniger als eine Million Einwohner.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-04:mk-bw	Brett & Blatt::Erdkunde::Deutschland – Länder und Hauptstädte	Die Landeshauptstadt von Baden-Württemberg ist {{c1::Stuttgart}}. Im Osten grenzt das Land an {{c2::Bayern}}.	Unser Südwesten	Weitere Nachbarländer sind Hessen und Rheinland-Pfalz.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e

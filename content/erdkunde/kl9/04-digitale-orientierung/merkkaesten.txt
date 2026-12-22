@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl9-04-merkkaesten","name":"Erdkunde Klasse 9 – Fernerkundung und Web-GIS (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-04:mk-fern	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Bei der {{c1::Fernerkundung}} misst ein Sensor aus der Distanz, ohne das Ziel zu berühren.	Beobachten von oben	Flugzeuge, Drohnen und Satelliten tragen solche Sensoren.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:mk-aktivpassiv	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Eine Kamera misst {{c1::passiv::aktiv oder passiv?}}, ein Radar sendet dagegen selbst Signale aus.	Zwei Arten zu messen	Die Kamera nutzt Sonnenlicht, das Radar sendet Mikrowellen.			fach::erdkunde klasse::9 niveau::m niveau::e
+bub:erdkunde:kl9-04:mk-ebenen	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	In einem Web-GIS liegen Themen als {{c1::Ebenen}} übereinander und lassen sich einzeln ein- und ausblenden.	Folien über der Karte	Man legt zum Beispiel Flüsse über Siedlungsflächen.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:mk-koord	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Ein Ort wird durch die geografische {{c1::Breite}} (nördlich oder südlich des Äquators) und die geografische {{c2::Länge}} (vom Nullmeridian aus) beschrieben.	Zwei Zahlen für jeden Ort	Berlin liegt bei etwa 52° Nord und 13° Ost.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:mk-gps	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Ein GPS-Empfänger bestimmt aus der {{c1::Laufzeit}} der Signale seine Entfernung zu den Satelliten.	Ortung berechnen	Je länger das Signal braucht, desto weiter ist der Satellit entfernt.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:mk-pixel	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Je {{c1::kleiner::kleiner oder größer?}} die Fläche ist, die ein Pixel abdeckt, desto mehr Einzelheiten zeigt das Bild.	Auflösung	Bei 10 m pro Pixel erkennt man Felder, aber keine Menschen.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:mk-deuten	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	Beim Deuten eines Luftbildes achtet man zuerst auf Farbe, {{c1::Form::Umriss}}, Größe, Muster und Schatten.	Bilder lesen	Runde Flächen oder lange gerade Streifen geben wichtige Hinweise.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e
+bub:erdkunde:kl9-04:mk-geodaten	Brett & Blatt::Erdkunde::Fernerkundung und Web-GIS	{{c1::Geodaten}} verbinden eine Information immer mit einem Ort, zum Beispiel über Koordinaten.	Daten mit Lage	Die Temperatur an einer Messstation gehört dazu.			fach::erdkunde klasse::9 niveau::g niveau::m niveau::e

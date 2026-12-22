@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl10-05-begriffe","name":"Biologie Klasse 10 – Evolution (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-05:b-evolution	Brett & Blatt::Biologie::Evolution	Evolution	Wandel der erblichen Merkmale von Lebewesen über viele Generationen hinweg.	Darwin<br>Abstammung<br>Arten<br>Generationen	Er erklärt die heutige Vielfalt			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-selektion	Brett & Blatt::Biologie::Evolution	Selektion	Die Umwelt bewirkt, dass manche Individuen mehr Nachkommen hinterlassen als andere.	Darwin<br>Auslese<br>Fitness<br>Vorteil	Sie wirkt, ohne dass jemand bewusst auswählt		natürliche Auslese<br>Auslese	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-variabilitaet	Brett & Blatt::Biologie::Evolution	Variabilität	Unterschiedlichkeit der Merkmale bei Lebewesen derselben Art.	verschieden<br>Merkmale<br>Vielfalt<br>Geschwister	Ohne sie hätte die Auslese nichts zur Wahl			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-fitness	Brett & Blatt::Biologie::Evolution	Fitness	Maß dafür, wie viele fortpflanzungsfähige Nachkommen ein Lebewesen im Vergleich zu anderen hinterlässt.	Erfolg<br>Nachkommen<br>Darwin<br>stark	Mit Sport hat das hier nichts zu tun		Fortpflanzungserfolg	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-rekombination	Brett & Blatt::Biologie::Evolution	Rekombination	Neue Zusammenstellung der Erbanlagen bei der geschlechtlichen Fortpflanzung.	Meiose<br>Eltern<br>mischen<br>Befruchtung	Deshalb sehen Geschwister verschieden aus			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-isolation	Brett & Blatt::Biologie::Evolution	Isolation	Trennung von Teilgruppen, sodass zwischen ihnen keine Gene mehr ausgetauscht werden.	Gebirge<br>Insel<br>trennen<br>Barriere	Ein Meer oder ein Fluss kann sie verursachen			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-homologie	Brett & Blatt::Biologie::Evolution	Homologie	Ähnlichkeit im Grundbau, die auf gemeinsame Abstammung zurückgeht, auch bei verschiedener Aufgabe.	Bauplan<br>Vorfahr<br>Arm<br>Flosse	Vorderbeine von Pferd und Hund sind ein Beispiel			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-analogie	Brett & Blatt::Biologie::Evolution	Analogie	Ähnlichkeit durch gleiche Aufgabe, obwohl der Ursprung verschieden ist.	Flügel<br>Aufgabe<br>Insekt<br>Vogel	Grabwerkzeuge von Maulwurf und Maulwurfsgrille sind ein Beispiel			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-fossil	Brett & Blatt::Biologie::Evolution	Fossil	Erhaltener Rest oder Abdruck eines Lebewesens aus längst vergangener Zeit.	Versteinerung<br>Knochen<br>Gestein<br>Dinosaurier	Auch Fußspuren zählen dazu		Versteinerung	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-rudiment	Brett & Blatt::Biologie::Evolution	Rudiment	Zurückgebildetes Körperteil, das bei Vorfahren noch voll ausgebildet war.	Rest<br>Steißbein<br>Wal<br>verkümmert	Beim Menschen gilt das Steißbein als Beispiel			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-atavismus	Brett & Blatt::Biologie::Evolution	Atavismus	Ausnahmsweise wieder auftretendes Merkmal früher Vorfahren bei einem einzelnen Lebewesen.	Rückschlag<br>Zehen<br>Ahnen<br>selten	Zusätzliche Zehen beim Pferd sind ein Beispiel			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-05:b-mosaikform	Brett & Blatt::Biologie::Evolution	Mosaikform	Lebewesen, das Merkmale zweier großer Gruppen in sich vereint.	Archaeopteryx<br>Übergang<br>Brückentier<br>Mischung	Der Urvogel ist das bekannteste Beispiel		Brückenform<br>Übergangsform	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:b-koevolution	Brett & Blatt::Biologie::Evolution	Koevolution	Gegenseitige Anpassung zweier Arten aneinander über lange Zeit.	Blüte<br>Biene<br>gemeinsam<br>Bestäubung	Blüten und ihre Bestäuber zeigen sie			fach::biologie klasse::10 niveau::e

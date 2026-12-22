@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl6-05-merkkaesten","name":"Französisch Klasse 6 – Nomen und Begleiter (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-05:mk-le-la	Brett & Blatt::Französisch::Nomen und Begleiter	Vor einem Konsonanten heißt der bestimmte Artikel im Singular bei männlichen Nomen {{c1::le}}, bei weiblichen {{c2::la}}.	Männlich und weiblich	le garçon, la fille			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:mk-apostroph	Brett & Blatt::Französisch::Nomen und Begleiter	Vor einem Vokal oder stummen h werden le und la zu {{c1::l’}} verkürzt.	Vor Vokalen	l’arbre, l’hôtel			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:mk-unbestimmt	Brett & Blatt::Französisch::Nomen und Begleiter	Zu männlichen Nomen gehört {{c1::un}}, zu weiblichen {{c2::une}}, in der Mehrzahl steht {{c3::des}}.	Unbestimmte Begleiter	un frère, une sœur, des cousins			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:mk-plural-x	Brett & Blatt::Französisch::Nomen und Begleiter	Nomen auf -eau bekommen im Plural meist den Endbuchstaben {{c1::x::Buchstabe}}, aus -al wird meist -{{c2::aux}}.	Besondere Endungen	un gâteau, des gâteaux; un journal, des journaux			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:mk-au-aux	Brett & Blatt::Französisch::Nomen und Begleiter	Aus à und le wird {{c1::au}}, aus à und les wird {{c2::aux}}.	Verschmelzung mit à	Je vais au parc et aux magasins.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:mk-du-des	Brett & Blatt::Französisch::Nomen und Begleiter	Aus de und le wird {{c1::du}}, aus de und les wird {{c2::des}}.	Verschmelzung mit de	le vélo du voisin, les jouets des enfants			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:mk-mon-ton-son	Brett & Blatt::Französisch::Nomen und Begleiter	Vor einem weiblichen Nomen mit Vokal am Anfang sagt man statt ma, ta, sa die Formen {{c1::mon}}, {{c2::ton}} und {{c3::son}}.	Sonderfall beim Besitz	mon école, ton idée, son adresse			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-05:mk-richtet	Brett & Blatt::Französisch::Nomen und Begleiter	Possessivbegleiter richten sich in Genus und Zahl nach dem {{c1::Nomen::Nomen oder Besitzer?}}, nicht nach der Person, der etwas gehört.	Wonach richtet sich die Form?	Anna und Max sagen beide: mon père, denn père ist männlich.			fach::franzoesisch klasse::6 niveau::m niveau::e

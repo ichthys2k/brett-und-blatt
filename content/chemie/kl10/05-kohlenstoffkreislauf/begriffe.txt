@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl10-05-begriffe","name":"Chemie Klasse 10 – Kohlenstoffatome im Kreislauf (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-05:b-kohlenstoffsenke	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Senke	Bereich wie ein wachsender Wald, der je Jahr mehr Kohlenstoff aufnimmt, als er abgibt.	Speicher<br>aufnehmen<br>Wald<br>Ozean	Gegenstück zur Quelle		Kohlenstoffsenke	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-speicher	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Kohlenstoffreservoir	Teil der Erde wie Luft, Meer oder Gestein, in dem eine große Menge C-Atome vorliegt.	Lager<br>Vorrat<br>Ozean<br>Atmosphäre	Das größte dieser Art bilden die Gesteine		Reservoir<br>Speicher<br>Kohlenstoffspeicher	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:b-emission	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Emission	Abgabe von Gasen oder Stoffen an die Umwelt, zum Beispiel aus einem Auspuff.	Ausstoß<br>Abgas<br>Auspuff<br>Schornstein	Wird bei Klimagasen oft in Tonnen angegeben		Ausstoß	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-atmosphaere	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Atmosphäre	Gashülle, die unseren Planeten umgibt.	Luft<br>Himmel<br>Gase<br>Erde	Darin liegt das CO₂ der Luft		Lufthülle<br>Erdatmosphäre	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-biomasse	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Biomasse	Gesamtes Material, das aus Lebewesen und ihren Resten besteht und Energie speichern kann.	Holz<br>Pflanzen<br>Lebewesen<br>Energie	Holz und Mais gehören dazu			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-zersetzer	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Destruenten	Bakterien und Pilze, die tote Reste zu einfachen Stoffen abbauen.	Pilze<br>Bakterien<br>Laub<br>Abbau	Fachwort aus der Biologie, Gegenstück zu den Produzenten		Zersetzer	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-faulgas	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Biogas	Brennbares Gemisch mit viel CH₄, das beim Vergären von Gülle und Pflanzenresten entsteht.	Methan<br>Gülle<br>Vergärung<br>Mikroben	Entsteht in einem Fermenter			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-torf	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Torf	Unvollständig zersetztes Pflanzenmaterial, das sich in nassen Gebieten ohne Sauerstoff anhäuft.	Moor<br>Erde<br>braun<br>Brennstoff	Entsteht in Mooren			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-kalk	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Kalkstein	Gestein, das vor allem aus Calciumcarbonat besteht und oft aus Schalen von Meerestieren stammt.	Muscheln<br>Fels<br>Meer<br>Carbonat	Braust mit Salzsäure auf		Kalk	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:b-carbonat	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Hydrogencarbonat-Ion	Teilchen mit der Formel HCO₃⁻, in dem der größte Teil des im Meer gelösten Kohlenstoffs vorliegt.	Meerwasser<br>Ion<br>Säure<br>Natron	Entsteht, wenn die Kohlensäure ein Proton abgibt		Hydrogencarbonat	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-05:b-versauerung	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Ozeanversauerung	Sinken des pH-Werts im Meer durch zusätzlich gelöstes CO₂.	Meer<br>sauer<br>pH-Wert<br>Korallen	Schadet Lebewesen mit Schalen		Versauerung der Meere<br>Versauerung	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-infrarot	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	Wärmestrahlung	Unsichtbarer Energiestrom, den der aufgeheizte Boden abgibt und den manche Gase zurückhalten.	Infrarot<br>Sonne<br>Licht<br>Treibhaus	Man spürt sie auch neben einem heißen Ofen		Infrarotstrahlung<br>IR-Strahlung	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-05:b-co2-fussabdruck	Brett & Blatt::Chemie::Kohlenstoffatome im Kreislauf	CO₂-Fußabdruck	Maß dafür, welche Menge Treibhausgase eine Person oder ein Produkt verursacht.	Klima<br>Bilanz<br>Verbrauch<br>Spur	Wird oft in Tonnen je Jahr angegeben		CO2-Fußabdruck<br>CO₂-Bilanz	fach::chemie klasse::10 niveau::m niveau::e

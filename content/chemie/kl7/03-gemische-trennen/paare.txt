@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl7-03-paare","name":"Chemie Klasse 7 – Gemische trennen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-03:p-sand	Brett & Blatt::Chemie::Gemische trennen	Sand mit Filterpapier abtrennen	Filtrieren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-farbe	Brett & Blatt::Chemie::Gemische trennen	Farbstoffe eines Filzstifts trennen	Chromatografie	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-salz	Brett & Blatt::Chemie::Gemische trennen	Nur das Salz aus Salzwasser holen	Eindampfen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-trinkwasser	Brett & Blatt::Chemie::Gemische trennen	Reines Wasser aus Salzwasser holen	Destillieren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-eisen	Brett & Blatt::Chemie::Gemische trennen	Eisenspäne aus Sand holen	Magnettrennung	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-bodensatz	Brett & Blatt::Chemie::Gemische trennen	Wasser über dem Bodensatz abgießen	Dekantieren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-warten	Brett & Blatt::Chemie::Gemische trennen	Schlamm sich am Boden sammeln lassen	Sedimentieren	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-e-filter	Brett & Blatt::Chemie::Gemische trennen	Genutzt beim Filtrieren	Teilchengröße	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-e-sediment	Brett & Blatt::Chemie::Gemische trennen	Genutzt beim Sedimentieren	Dichte	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-e-dest	Brett & Blatt::Chemie::Gemische trennen	Genutzt beim Destillieren	Siedetemperatur	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-e-magnet	Brett & Blatt::Chemie::Gemische trennen	Genutzt bei der Magnettrennung	Magnetisierbarkeit	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-steinsalz	Brett & Blatt::Chemie::Gemische trennen	Steinsalz	Abbau im Bergwerk	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-meersalz	Brett & Blatt::Chemie::Gemische trennen	Meersalz	Verdunsten in Salzgärten	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:p-solesalz	Brett & Blatt::Chemie::Gemische trennen	Siedesalz	Eindampfen von Sole	fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-03:p-e-chrom	Brett & Blatt::Chemie::Gemische trennen	Genutzt bei der Chromatografie	Löslichkeit und Haftung am Papier	fach::chemie klasse::7 niveau::m niveau::e

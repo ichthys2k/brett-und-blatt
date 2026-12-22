@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl5-02-paare","name":"Biologie Klasse 5 – Heimische Säugetiere (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-02:p-eh-schwanz	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Buschiger Schwanz	Steuern im Sprung	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-eh-krallen	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Spitze, gebogene Krallen	Halt an der Baumrinde	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-eh-hinterbeine	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Lange Hinterbeine	Kräftiger Absprung	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-nagezaehne	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Lange Schneidezähne	Nussschalen öffnen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-ig-stacheln	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Stachelkleid	Schutz vor Feinden	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-ig-zaehne	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Spitze Zähne des Igels	Käferpanzer knacken	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-02:p-mw-hand	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Schaufelhände	Erde wegschieben	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-mw-fell	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Samtfell ohne Strich	Rückwärtslaufen im Gang	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-02:p-mw-nase	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Rüsselartige Nase	Beute ertasten und riechen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-fm-flughaut	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Dehnbare Haut an den Fingern	Fliegen ohne Federn	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-fm-ohren	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Große Ohren	Echos auffangen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-02:p-fm-daumen	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Daumen mit Kralle	Festhaken beim Klettern	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-02:p-wal-speck	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Speckschicht	Wärmedämmung im Meer	fach::biologie klasse::5 niveau::e
+bub:biologie:kl5-02:p-wal-barten	Brett & Blatt::Biologie::Angepasstheiten heimischer Säugetiere	Barten	Kleinkrebse aussieben	fach::biologie klasse::5 niveau::e

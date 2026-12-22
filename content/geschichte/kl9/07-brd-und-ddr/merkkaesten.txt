@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl9-07-merkkaesten","name":"Geschichte Klasse 9 – BRD und DDR (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-07:mk-systeme	Brett & Blatt::Geschichte::BRD und DDR	In der Bundesrepublik konkurrierten {{c1::mehrere}} Parteien, in der DDR bestimmte die {{c2::SED}} die Politik.	Zwei politische Ordnungen	Bei einer Wahl im Westen konnte die Regierung wechseln.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:mk-mauer	Brett & Blatt::Geschichte::BRD und DDR	Die {{c1::Mauer}} wurde {{c2::1961}} gebaut, um die Flucht in den Westen zu stoppen.	Die Grenze in Berlin	Sie trennte Familien und Freunde für Jahrzehnte.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:mk-17juni	Brett & Blatt::Geschichte::BRD und DDR	Am {{c1::17. Juni}} 1953 protestierten viele Menschen in der DDR, bis {{c2::sowjetische}} Panzer eingriffen.	Ein Volksaufstand	In der Bundesrepublik wurde der Tag später zum Gedenktag.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:mk-wirtschaft	Brett & Blatt::Geschichte::BRD und DDR	In der {{c1::Marktwirtschaft}} steuern Angebot und Nachfrage die Preise, in der {{c2::Planwirtschaft}} gibt sie der Staat vor.	Zwei Wirtschaftsordnungen	Westdeutsche und ostdeutsche Geschäfte sahen deshalb sehr verschieden aus.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:mk-arbeit	Brett & Blatt::Geschichte::BRD und DDR	Die Bundesrepublik warb {{c1::Gastarbeiter}} an, die DDR holte {{c2::Vertragsarbeiter}} ins Land.	Menschen aus dem Ausland	Viele Zugewanderte aus Italien oder der Türkei arbeiteten in Fabriken im Westen.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-07:mk-grundrechte	Brett & Blatt::Geschichte::BRD und DDR	Die {{c1::Grundrechte}} schützen die Menschen auch gegenüber dem {{c2::Staat}}.	Schutz für jeden	Wer sich verletzt sieht, kann vor Gericht klagen.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:mk-stasi	Brett & Blatt::Geschichte::BRD und DDR	Die {{c1::Stasi}} überwachte die Menschen in der DDR, oft mit Hilfe {{c2::inoffizieller::das „I“ in der Abkürzung IM}} Mitarbeiter.	Überwachung im Alltag	Selbst Gespräche im Freundeskreis konnten gemeldet werden.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-07:mk-1968	Brett & Blatt::Geschichte::BRD und DDR	Um das Jahr {{c1::1968}} forderten vor allem {{c2::Studierende}} in der Bundesrepublik Reformen.	Protestjahre	Sie diskutierten auch über die Verantwortung der Eltern in der NS-Zeit.			fach::geschichte klasse::9 niveau::m niveau::e

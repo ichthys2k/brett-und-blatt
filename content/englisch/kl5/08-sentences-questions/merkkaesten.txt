@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl5-08-merkkaesten","name":"Englisch Klasse 5 – Sentences and Questions (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-08:mk-order	Brett & Blatt::Englisch::Sentences and Questions	Im englischen Satz steht zuerst das {{c1::Subjekt::Satzglied}}, direkt danach das Verb und dahinter das Objekt.	Wer – tut – was	Lisa feeds the cat.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-08:mk-question	Brett & Blatt::Englisch::Sentences and Questions	Where {{c1::does::do oder does?}} your friend live?	Fragen mit Fragewort	Wo wohnt dein Freund? Zu he, she und it gehört diese Form.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:mk-short	Brett & Blatt::Englisch::Sentences and Questions	Are you hungry? – Yes, I {{c1::am::Form von be}}.	Kurzantworten	Die Antwort greift das Verb der Frage wieder auf.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:mk-neg	Brett & Blatt::Englisch::Sentences and Questions	My dad {{c1::doesn't::do + not in der passenden Form, kurz}} eat fish.	Verneinung	Mein Vater isst keinen Fisch.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:mk-imperative	Brett & Blatt::Englisch::Sentences and Questions	{{c1::Don't::Verbot, Kurzform}} touch the oven, it is hot!	Aufforderungen	Fass den Ofen nicht an, er ist heiß!			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-08:mk-can	Brett & Blatt::Englisch::Sentences and Questions	Penguins can swim, but they {{c1::can't::Kurzform}} fly.	Können und nicht können	Pinguine können schwimmen, aber nicht fliegen.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:mk-mustnt	Brett & Blatt::Englisch::Sentences and Questions	Du darfst hier nicht parken: You {{c1::mustn't::must + not, kurz}} park here.	Ein Verbot	Ein Schild an der Einfahrt verbietet es.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-08:mk-neednt	Brett & Blatt::Englisch::Sentences and Questions	Du brauchst keinen Schirm mitzunehmen: You {{c1::needn't::need + not, kurz}} take an umbrella.	Nicht nötig	Die Sonne scheint den ganzen Tag.			fach::englisch klasse::5 niveau::e tippen::genau

@@ -5,6 +5,8 @@ import { mathToPlain } from '../anki/math';
  * vollständig gekürzt. Grenzen: Zähler und Nenner bleiben unter 2^53 (Schulaufgaben kommen nie in die Nähe); wird eine Rechnung zu
  * groß oder teilt durch null, wirft sie `MathError`.
  */
+import { CHEM_FORMATS, isChemFormat, type ChemFormat } from '../chem/formatNames';
+import { isMusicFormat, MUSIC_FORMATS, musicText, type MusicFormat } from '../music/formats';
 
 export interface Rational {
   n: number;
@@ -134,10 +136,11 @@ export function parseRational(input: string): Rational | null {
  * Nachkommastellen (`geld`), ganze Zahl in Dreiergruppen (`gegliedert`) oder Vergleichszeichen (`zeichen`: „<“, „=“, „>“ nach dem
  * Vorzeichen des Werts, #1387) oder `wurzel` (a·√b, exakt über `evalSurd`; als reiner Bruch wie `auto`, #1728) oder `rest` (Division mit Rest, „105 R 4"; der Wert ist der
  * Quotient, den Rest trägt die Aufgabe, #1776) oder `groesse` (Zahl einer Größe mit Einheit; hier nur der Zahlenteil, die Einheit trägt die
- * Aufgabe, `units.ts`, #1857).
+ * Aufgabe, `units.ts`, #1857) oder `musik:<art>` (Tonname, Intervall, Tonart, Notenwert …, `music/formats.ts`, #2006)
+ * oder `chemie:<art>` (Formel, Stoffname, Reaktionsgleichung …, `chem/formats.ts`, #2006).
  */
-export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen' | 'wurzel' | 'rest' | 'groesse';
-export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen', 'wurzel', 'rest', 'groesse'];
+export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen' | 'wurzel' | 'rest' | 'groesse' | MusicFormat | ChemFormat;
+export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen', 'wurzel', 'rest', 'groesse', ...MUSIC_FORMATS, ...CHEM_FORMATS];
 
 const minus = (s: string): string => s.replace(/^-/, '−');
 
@@ -241,7 +244,20 @@ export function formatQuantityNumber(value: Rational): string {
 }
 
 
+let chemText: ((value: number, format: ChemFormat) => string) | null = null;
+/** Anmeldung durch `chem/formats.ts` (#2006), damit hier kein Importkreis entsteht. */
+export const setChemText = (f: (value: number, format: ChemFormat) => string): void => void (chemText = f);
+
 export function formatRational(a: Rational, format: NumberFormat = 'auto'): string {
+  if (isChemFormat(format)) {
+    if (!chemText) throw new MathError('Chemie-Formate sind nicht geladen');
+    return chemText(toNumber(a), format);
+  }
+  if (isMusicFormat(format)) {
+    const text = musicText(toNumber(a), format);
+    if (text === null) throw new MathError(`Kein Name für ${toNumber(a)} im Format ${format}`);
+    return text;
+  }
   switch (format) {
     case 'dezimal':
       return formatDecimal(a);

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl5-02-paare","name":"Musik Klasse 5 – Tonnamen im Violinschlüssel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-02:p-l1	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Erste Linie von unten (Violinschlüssel)	e'	fach::musik klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:musik:kl5-02:p-l2	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Zweite Linie von unten (Violinschlüssel)	g'	fach::musik klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:musik:kl5-02:p-l3	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Mittlere Linie (Violinschlüssel)	h'	fach::musik klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:musik:kl5-02:p-l4	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Vierte Linie von unten (Violinschlüssel)	d''	fach::musik klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:musik:kl5-02:p-l5	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Oberste Linie (Violinschlüssel)	f''	fach::musik klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:musik:kl5-02:p-z2	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Zweiter Zwischenraum von unten (Violinschlüssel)	a'	fach::musik klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:musik:kl5-02:p-z3	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Dritter Zwischenraum von unten (Violinschlüssel)	c''	fach::musik klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:musik:kl5-02:p-cis	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	C mit Kreuz	Cis	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:p-fis	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	F mit Kreuz	Fis	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:p-gis	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	G mit Kreuz	Gis	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:p-es	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	E mit Be	Es	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:p-as	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	A mit Be	As	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:p-b	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	H mit Be	B	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:p-des	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	D mit Be	Des	fach::musik klasse::5 niveau::g niveau::m niveau::e

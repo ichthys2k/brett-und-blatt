@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl5-05-paare","name":"Biologie Klasse 5 – Blütenpflanzen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-05:p-wurzel	Brett & Blatt::Biologie::Blütenpflanzen	Wurzel	verankert die Pflanze im Boden	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-sprossachse	Brett & Blatt::Biologie::Blütenpflanzen	Sprossachse	trägt Blätter und Blüten	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-laubblatt	Brett & Blatt::Biologie::Blütenpflanzen	Laubblatt	fängt Licht auf und stellt Nährstoffe her	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-kelchblatt	Brett & Blatt::Biologie::Blütenpflanzen	Kelchblatt	schützt die Knospe	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-kronblatt	Brett & Blatt::Biologie::Blütenpflanzen	Kronblatt	lockt mit Farbe Insekten an	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-staubbeutel	Brett & Blatt::Biologie::Blütenpflanzen	Staubbeutel	bildet den Pollen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-narbe	Brett & Blatt::Biologie::Blütenpflanzen	Narbe	fängt den Pollen auf	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-samenanlage	Brett & Blatt::Biologie::Blütenpflanzen	Samenanlage	enthält die Eizelle	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-bluetenboden	Brett & Blatt::Biologie::Blütenpflanzen	Blütenboden	trägt alle Teile der Blüte	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-samenschale	Brett & Blatt::Biologie::Blütenpflanzen	Samenschale	umhüllt und schützt den Samen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-keimblaetter	Brett & Blatt::Biologie::Blütenpflanzen	Keimblätter der Bohne	speichern Vorräte für den Keimling	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-05:p-erdbeere	Brett & Blatt::Biologie::Blütenpflanzen	Erdbeere	bildet Ausläufer	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-kartoffel	Brett & Blatt::Biologie::Blütenpflanzen	Kartoffel	bildet unterirdische Knollen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-tulpe	Brett & Blatt::Biologie::Blütenpflanzen	Tulpe	überwintert als Zwiebel	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:p-hasel	Brett & Blatt::Biologie::Blütenpflanzen	Haselstrauch	wird durch den Wind bestäubt	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-05:p-kirschbaum	Brett & Blatt::Biologie::Blütenpflanzen	Kirschbaum	wird vor allem durch Insekten bestäubt	fach::biologie klasse::5 niveau::g niveau::m niveau::e

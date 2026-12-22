@@ -2,6 +2,8 @@ import { hasOcclusion, occlusionSvg, parseOcclusion } from './occlusion';
 import { clozeOrds } from './collection';
 import { fieldIsEmpty, stripHtml } from './text';
 import { sanitizeHtml, scopeCss } from './sanitize';
+import { BUB_EVENT_NOTETYPE_ID } from './gameNotetypes';
+import { yearText } from './years';
 import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
 
 /*
@@ -325,6 +327,8 @@ export function renderCard(
   const values = new Map<string, string>();
   const rawFields = note.fields ?? (note as unknown as { flds?: string[] }).flds ?? [];
   nt.flds.forEach((f, i) => values.set(f.name, rawFields[i] ?? ''));
+  // Ereignisse: Jahre vor Christus stehen als negative Zahl im Feld und erscheinen als „753 v. Chr.“.
+  if (nt.id === BUB_EVENT_NOTETYPE_ID) values.set('Jahr', yearText(values.get('Jahr') ?? ''));
   const specials: Record<string, string> = {
     Tags: note.tags.join(' '),
     Type: nt.name,

@@ -31,6 +31,8 @@ function item(kind: LearnKind, i: number): LearnItem {
       return { kind, id, prompt: `{a} + ${i}`, variables: 'a: 1..20', solution: `a + ${i}`, level, category: 'Rechnen' };
     case 'hotspot':
       return { kind, id, board: 'tierzelle', occlusion: '', labels: ['Zellmembran', 'Zellplasma', 'Zellkern', 'Mitochondrium'], level };
+    case 'sentence':
+      return { kind, id, text: '[Der]{Art} [Hund]{N} [bellt]{V} [laut]{Adj}.', task: 'wortart', level };
   }
 }
 

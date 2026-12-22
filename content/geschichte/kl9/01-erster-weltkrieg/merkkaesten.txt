@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl9-01-merkkaesten","name":"Geschichte Klasse 9 – Erster Weltkrieg (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-01:mk-buendnisse	Brett & Blatt::Geschichte::Erster Weltkrieg	Vor 1914 standen sich zwei Blöcke gegenüber: Deutschland, Österreich-Ungarn und Italien im {{c1::Dreibund}}, Frankreich, Großbritannien und Russland in der {{c2::Entente}}.	Bündnisse in Europa	Ein Konflikt zwischen zwei Staaten konnte so schnell viele weitere hineinziehen.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:mk-julikrise	Brett & Blatt::Geschichte::Erster Weltkrieg	Nach dem Attentat von {{c1::Sarajevo}} erklärte Österreich-Ungarn dem Nachbarland {{c2::Serbien}} den Krieg.	Der Weg in den Krieg	Vorher hatte Wien ein sehr scharfes Ultimatum gestellt.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:mk-westfront	Brett & Blatt::Geschichte::Erster Weltkrieg	An der Westfront erstarrte der Krieg zum {{c1::Stellungskrieg}} mit {{c2::Schützengräben}}.	Krieg im Westen	Kleine Geländegewinne kosteten sehr viele Menschen das Leben.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:mk-heimat	Brett & Blatt::Geschichte::Erster Weltkrieg	Weil Männer an der Front waren, arbeiteten viele {{c1::Frauen}} in Fabriken. Knappe Lebensmittel wurden über {{c2::Karten}} zugeteilt.	Die Heimatfront	Auch Kinder sammelten Metall und halfen bei der Ernte.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:mk-wende	Brett & Blatt::Geschichte::Erster Weltkrieg	Im Jahr 1917 traten die {{c1::USA}} in den Krieg ein, und in {{c2::Russland}} stürzte der Zar.	Das Jahr der Wende	Beides veränderte die Kräfte im Krieg und die Ordnung danach.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:mk-revolution	Brett & Blatt::Geschichte::Erster Weltkrieg	In der Oktoberrevolution kamen die {{c1::Bolschewiki}} unter {{c2::Lenin}} an die Macht.	Umsturz in Russland	Daraus entstand später die Sowjetunion.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-01:mk-ende	Brett & Blatt::Geschichte::Erster Weltkrieg	Im November 1918 wurde Deutschland zur {{c1::Republik}}, und der Kaiser ging ins Exil in die {{c2::Niederlande}}.	Ende der Monarchie	Auch die übrigen Fürsten im Reich verloren ihre Throne.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-01:mk-epoche	Brett & Blatt::Geschichte::Erster Weltkrieg	Nach dem Krieg konkurrierten zwei Ordnungen: die parlamentarische {{c1::Demokratie}} mit freien Wahlen und der {{c2::Kommunismus}} nach dem Vorbild Sowjetrusslands.	Neue Ordnungen	Für die eine standen Staaten wie die USA, für die andere die Herrschaft Lenins.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e

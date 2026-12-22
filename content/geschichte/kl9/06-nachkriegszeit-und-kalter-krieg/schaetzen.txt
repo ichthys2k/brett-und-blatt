@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl9-06-schaetzen","name":"Geschichte Klasse 9 – Nachkriegszeit und Kalter Krieg (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-06:s-blockade	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Wie viele Monate dauerte die Blockade West-Berlins ungefähr?	11	Monate	1	36	Sie begann im Juni 1948 und endete im Mai 1949.	24. Juni 1948 bis 12. Mai 1949	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:s-nato	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Wie viele Staaten gründeten 1949 die NATO?	12	Staaten	2	30	Zu den zwölf Gründern gehörten die USA, Kanada und zehn europäische Staaten.	Nordatlantikvertrag von 1949	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:s-warschauer	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Wie viele Staaten gründeten 1955 den Warschauer Pakt?	8	Staaten	2	20	Neben der Sowjetunion waren es sieben Staaten aus Osteuropa, darunter die DDR.	Vertrag von 1955	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:s-marshall	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Wie viele Milliarden US-Dollar umfasste die Hilfe des Marshallplans ungefähr (1948–1952)?	13	Milliarden US-Dollar	1	50	Rund 13 Milliarden Dollar flossen in die teilnehmenden Staaten Europas.	Gesamtsumme 1948–1952, gerundet	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-06:s-kubakrise	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Wie viele Tage dauerte die heiße Phase der Kubakrise im Oktober 1962 ungefähr?	13	Tage	1	60	Die Zuspitzung im Oktober 1962 wird oft als „dreizehn Tage“ bezeichnet.	16. bis 28. Oktober 1962	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:s-florida	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Wie weit ist Kuba an der engsten Stelle ungefähr von Florida entfernt?	150	km	20	1000	Zwischen Kuba und der Inselkette Floridas liegen nur rund 150 Kilometer.	Entfernung Key West–Kuba, gerundet	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:s-flug	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Wie viele Flüge brachten während der Luftbrücke ungefähr Güter nach West-Berlin?	277000	Flüge	10000	500000	Rund 277 000 Flüge versorgten die Stadt 1948 und 1949.	Zählung der Westmächte 1948/49, gerundet	fach::geschichte klasse::9 niveau::e

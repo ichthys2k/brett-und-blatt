@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl9-01-paare","name":"Chemie Klasse 9 – Salze (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-01:p-nabr	Brett & Blatt::Chemie::Salze	Natriumbromid	NaBr	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-lif	Brett & Blatt::Chemie::Salze	Lithiumfluorid	LiF	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-k2o	Brett & Blatt::Chemie::Salze	Kaliumoxid	K₂O	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-kcl	Brett & Blatt::Chemie::Salze	Kaliumchlorid	KCl	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-mgcl2	Brett & Blatt::Chemie::Salze	Magnesiumchlorid	MgCl₂	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-cacl2	Brett & Blatt::Chemie::Salze	Calciumchlorid	CaCl₂	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-na2o	Brett & Blatt::Chemie::Salze	Natriumoxid	Na₂O	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-alcl3	Brett & Blatt::Chemie::Salze	Aluminiumchlorid	AlCl₃	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-al2o3	Brett & Blatt::Chemie::Salze	Aluminiumoxid	Al₂O₃	fach::chemie klasse::9 niveau::e tippen::formel
+bub:chemie:kl9-01:p-caf2	Brett & Blatt::Chemie::Salze	Calciumfluorid	CaF₂	fach::chemie klasse::9 niveau::e tippen::formel
+bub:chemie:kl9-01:p-na-ion	Brett & Blatt::Chemie::Salze	Natrium-Ion	Na⁺	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-cl-ion	Brett & Blatt::Chemie::Salze	Chlorid-Ion	Cl⁻	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-mg-ion	Brett & Blatt::Chemie::Salze	Magnesium-Ion	Mg²⁺	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-o-ion	Brett & Blatt::Chemie::Salze	Oxid-Ion	O²⁻	fach::chemie klasse::9 niveau::g niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-al-ion	Brett & Blatt::Chemie::Salze	Aluminium-Ion	Al³⁺	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-01:p-s-ion	Brett & Blatt::Chemie::Salze	Sulfid-Ion	S²⁻	fach::chemie klasse::9 niveau::e tippen::formel

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl5-08-merkkaesten","name":"Erdkunde Klasse 5 – Wetter und Klima (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-08:mk-wetter-klima	Brett & Blatt::Erdkunde::Wetter und Klima	Das {{c1::Wetter}} ist der Zustand der Luft im Augenblick, das {{c2::Klima}} ist das Typische über viele Jahre.	Zwei verschiedene Dinge	Ein Schauer ist schnell vorbei, ein regenreiches Klima bleibt.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:mk-vier	Brett & Blatt::Erdkunde::Wetter und Klima	Beim Wetter beobachtet man neben der Temperatur auch, woher der {{c1::Wind}} weht, wie viel {{c2::Niederschlag}} fällt und wie stark die {{c3::Bewölkung}} ist.	Wetterelemente	Heute: 12 Grad, windig, etwas Regen und viele Wolken.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:mk-messen	Brett & Blatt::Erdkunde::Wetter und Klima	Die Lufttemperatur misst man im {{c1::Schatten}}, etwa {{c2::zwei}} Meter über dem Boden.	Richtig messen	So stört weder die Sonne noch der warme Boden.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:mk-mittel	Brett & Blatt::Erdkunde::Wetter und Klima	Für die mittlere Temperatur zählt man alle Messwerte {{c1::zusammen}} und teilt durch ihre {{c2::Anzahl}}.	Mittelwert	Aus 4, 6, 12 und 6 Grad ergibt sich ein Mittel von 7 Grad.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:mk-maritim	Brett & Blatt::Erdkunde::Wetter und Klima	Am Meer sind die Winter {{c1::mild::mild oder streng?}} und die Sommer eher {{c2::kühl::heiß oder kühl?}}.	Maritimes Klima	Wasser erwärmt sich langsam und gibt Wärme langsam wieder ab.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:mk-kontinental	Brett & Blatt::Erdkunde::Wetter und Klima	Weit vom Meer entfernt sind die Sommer {{c1::heiß}} und die Winter {{c2::kalt}}.	Kontinentales Klima	Das Land wird schnell warm und kühlt auch schnell aus.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:mk-diagramm	Brett & Blatt::Erdkunde::Wetter und Klima	Im Klimadiagramm zeigt die rote Linie die {{c1::Temperatur}}, die blauen Säulen zeigen den {{c2::Niederschlag}}.	Klimadiagramm lesen	Unter dem Diagramm stehen die zwölf Monate.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:mk-steigung	Brett & Blatt::Erdkunde::Wetter und Klima	An der {{c1::Luv}}seite eines Gebirges steigt die Luft auf und es regnet. Auf der {{c2::Lee}}seite ist es trockener.	Steigungsregen	So bekommt der Westrand des Schwarzwalds viel mehr Regen als die Baar östlich davon.			fach::erdkunde klasse::5 niveau::e

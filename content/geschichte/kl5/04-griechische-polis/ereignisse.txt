@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl5-04-ereignisse","name":"Geschichte Klasse 5 – Leben in der Polis, Demokratie in Athen (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-04:e-olympia	Brett & Blatt::Geschichte::Leben in der Polis	Um diese Zeit finden der Überlieferung nach die ersten Olympischen Spiele statt	-776		Griechenland und Athen	Die Griechen zählten die Jahre später nach diesen Spielen. Als Beginn gilt 776 v. Chr.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:e-kolonien	Brett & Blatt::Geschichte::Leben in der Polis	Um diese Zeit beginnen Griechen, viele Städte rund um das Mittelmeer und später am Schwarzen Meer zu gründen	-750		Griechenland und Athen	Ab etwa 750 v. Chr. breitete sich die griechische Kultur durch neue Siedlungen aus.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:e-homer	Brett & Blatt::Geschichte::Leben in der Polis	Um diese Zeit entstehen die Dichtungen Ilias und Odyssee, die Homer zugeschrieben werden	-700		Griechenland und Athen	Die beiden Epen entstanden vermutlich um 700 v. Chr. und prägten das Bild der Götter und Helden.		fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:e-solon	Brett & Blatt::Geschichte::Leben in der Polis	Solon ändert die Gesetze Athens und verbietet die Versklavung wegen Schulden	-594		Griechenland und Athen	Um 594 v. Chr. milderte Solon die Not verschuldeter Bauern. Das war ein Schritt auf dem Weg zur Mitsprache.		fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:e-kleisthenes	Brett & Blatt::Geschichte::Leben in der Polis	Die Reformen des Kleisthenes legen den Grund für die Demokratie in Athen	-508		Griechenland und Athen	Ab 508 v. Chr. ordnete Kleisthenes die Bürgerschaft neu und schwächte die Macht der Adelsfamilien.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:e-marathon	Brett & Blatt::Geschichte::Leben in der Polis	Die Athener besiegen bei Marathon ein Heer der Perser	-490		Griechenland und Athen	Der Sieg von 490 v. Chr. stärkte das Selbstbewusstsein der Athener. An ihn erinnert heute der Marathonlauf.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:e-salamis	Brett & Blatt::Geschichte::Leben in der Polis	Die griechische Flotte schlägt die Perser in der Seeschlacht bei Salamis	-480		Griechenland und Athen	480 v. Chr. ruderten auch ärmere Bürger auf den Schiffen. Ihr Ansehen wuchs.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:e-ephialtes	Brett & Blatt::Geschichte::Leben in der Polis	Der alte Adelsrat in Athen verliert seine wichtigsten Rechte	-461		Griechenland und Athen	Durch die Reform des Ephialtes 462/461 v. Chr. gewannen Volksversammlung, Rat und Gerichte an Macht.		fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:e-parthenon	Brett & Blatt::Geschichte::Leben in der Polis	In Athen beginnt der Bau des Parthenon	-447		Griechenland und Athen	Ab 447 v. Chr. entstand zur Zeit des Perikles der große Tempel für Athene.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:e-krieg	Brett & Blatt::Geschichte::Leben in der Polis	Zwischen Athen und Sparta beginnt der Peloponnesische Krieg	-431		Griechenland und Athen	Der Krieg begann 431 v. Chr. und endete 404 v. Chr. mit der Niederlage Athens.		fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:e-sokrates	Brett & Blatt::Geschichte::Leben in der Polis	Ein Gericht in Athen verurteilt Sokrates zum Tod	-399		Griechenland und Athen	399 v. Chr. warf man Sokrates vor, die Götter zu missachten und die Jugend zu verderben.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:e-neuzeit	Brett & Blatt::Geschichte::Leben in der Polis	In Athen finden die ersten Olympischen Spiele der Neuzeit statt	1896		Griechenland und Athen	1896 wurde die antike Idee der Spiele neu belebt.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e

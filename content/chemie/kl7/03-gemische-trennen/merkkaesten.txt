@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl7-03-merkkaesten","name":"Chemie Klasse 7 – Gemische trennen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-03:mk-filter	Brett & Blatt::Chemie::Gemische trennen	Beim Filtrieren bleibt der {{c1::Rückstand}} im Papier, das {{c2::Filtrat}} läuft hindurch.	Zwei Teile nach dem Trennen	Bei Sandwasser bleibt der Sand oben, klares Wasser tropft unten heraus.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:mk-absetzen	Brett & Blatt::Chemie::Gemische trennen	Stoffe mit größerer {{c1::Dichte}} als Wasser sinken nach unten. Danach kann man die Flüssigkeit vorsichtig {{c2::abgießen::deutsches Wort für dekantieren}}.	Warten und gießen	Lehmiges Wasser wird nach einiger Zeit oben klarer.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:mk-eindampfen	Brett & Blatt::Chemie::Gemische trennen	Beim Eindampfen {{c1::verdampft}} das Wasser, und der gelöste {{c2::Feststoff::Stoff, der nicht flüssig ist}} bleibt übrig.	Aus der Lösung zurück	Aus Salzwasser bleiben weiße Kristalle in der Schale.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:mk-destillieren	Brett & Blatt::Chemie::Gemische trennen	Beim Destillieren wird eine Flüssigkeit erst {{c1::verdampft}} und dann durch Abkühlen wieder {{c2::verflüssigt::deutsches Wort für kondensiert}}.	Zwei Schritte hintereinander	So lässt sich das Lösungsmittel zurückgewinnen.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:mk-chrom	Brett & Blatt::Chemie::Gemische trennen	Bei der Chromatografie nimmt das {{c1::Laufmittel}} die Farbstoffe verschieden {{c2::weit::Strecke}} mit.	Farben trennen	Ein schwarzer Stift kann blaue, rote und gelbe Flecken liefern.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:mk-magnet	Brett & Blatt::Chemie::Gemische trennen	Ein Magnet trennt {{c1::magnetisierbare}} Stoffe wie Eisen von anderen Stoffen.	Anziehen und wegheben	Auf dem Schrottplatz werden so Eisenteile aussortiert.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:mk-salz	Brett & Blatt::Chemie::Gemische trennen	Kochsalz wird als {{c1::Steinsalz}} im Bergwerk abgebaut, aus {{c2::Sole}} gesiedet oder aus Meerwasser gewonnen.	Drei Wege zum Salz	Das Meerwasser verdunstet dabei in flachen Becken.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-03:mk-erz	Brett & Blatt::Chemie::Gemische trennen	Ein {{c1::Erz}} ist ein Gestein, aus dem man ein Metall gewinnen kann. Vor der Gewinnung trennt man das {{c2::taube::Fachwort für wertlos}} Gestein möglichst ab.	Vom Gestein zum Metall	So wird es bei Eisen und Kupfer gemacht.			fach::chemie klasse::7 niveau::e

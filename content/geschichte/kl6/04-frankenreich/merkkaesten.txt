@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl6-04-merkkaesten","name":"Geschichte Klasse 6 – Frankenreich und Neuordnung am Mittelmeer (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-04:mk-chlodwig	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Der fränkische König {{c1::Chlodwig}} ließ sich taufen und gewann so die Unterstützung der {{c2::Bischöfe::Kirchenleute}}.	Ein Reich mit gemeinsamem Glauben	Viele Einwohner Galliens waren schon Christen.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:mk-pfalz	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Ein Königshof, in dem der Herrscher zeitweise wohnte und regierte, heißt {{c1::Pfalz}}. Zu ihm gehörte oft eine {{c2::Kapelle}}.	Der Königshof	In Aachen steht die Kapelle noch heute als Teil des Doms.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:mk-reise	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Weil es keine feste Hauptstadt gab, zog der König von Ort zu Ort. Das nennt man {{c1::Reisekönigtum}}.	Regieren unterwegs	Der Herrscher zeigte sich so den Menschen im ganzen Reich.			fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:mk-krone	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Im Jahr {{c1::800}} krönte der Papst {{c2::Karl den Großen}} in Rom zum Kaiser.	Weihnachten in Rom	Damit gab es im Westen wieder einen Kaiser.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:mk-rom	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Karls Kaisertum sollte das Reich der {{c1::Römer}} fortsetzen. Deshalb nannte man ihn auch {{c2::Imperator::lateinischer Titel}}.	Die Reichsidee	Die Idee verband altes Kaisertum und christlichen Glauben.			fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:mk-byzanz	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Im Osten lebte das römische Reich weiter. Man nennt es heute das {{c1::Byzantinische Reich}} mit der Hauptstadt {{c2::Konstantinopel}}.	Das Reich im Osten	Die Herrscher dort sahen sich als die wahren Kaiser.			fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:mk-grafen	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Vor Ort vertraten {{c1::Grafen}} den König. Die {{c2::Königsboten}} überprüften, ob sie richtig arbeiteten.	Verwaltung im großen Reich	Ohne Vertreter hätte ein König nicht überall sein können.			fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:mk-mission	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Die Verbreitung des christlichen Glaubens nennt man {{c1::Mission}}. Ein bekannter Glaubensbote war {{c2::Bonifatius}}.	Glaube für neue Gebiete	Er gründete Bistümer östlich des Rheins.			fach::geschichte klasse::6 niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl8-01-merkkaesten","name":"Erdkunde Klasse 8 – Treibhauseffekt und Folgen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl8-01:mk-natuerlich	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Ohne den natürlichen Treibhauseffekt läge die Mitteltemperatur der Erde bei etwa {{c1::−18}} statt bei etwa {{c2::+15}} Grad Celsius.	Ein warmer Mantel	Der Unterschied beträgt ungefähr 33 Grad.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:mk-menschlich	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Der Mensch verstärkt die Erwärmung, weil er beim Verbrennen von {{c1::Kohle, Erdöl und Erdgas}} viel {{c2::Kohlenstoffdioxid}} freisetzt.	Hauptursache	Auch das Roden von Wäldern trägt dazu bei.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:mk-meer	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Der Meeresspiegel steigt, weil sich wärmeres Wasser {{c1::ausdehnt::was tut Wasser beim Erwärmen?}} und weil {{c2::Landeis}} schmilzt.	Warum das Wasser steigt	Schmelzwasser aus Grönland fließt ins Meer.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:mk-pole	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Am Nordpol liegt vor allem {{c1::Meer}} mit Eis, am Südpol ein {{c2::Kontinent}}.	Zwei Polargebiete	Darum gilt für beide nicht dasselbe.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e
+bub:erdkunde:kl8-01:mk-klima-schutz	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Maßnahmen gegen die Ursache heißen {{c1::Klimaschutz}}, Vorsorge gegen die Folgen heißt {{c2::Anpassung}}.	Zwei Wege zum Handeln	Solarstrom gehört zum ersten, ein höherer Deich zum zweiten.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:mk-methan	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Methan entsteht zum Beispiel in {{c1::Reisfeldern::Anbauflächen}}, Rindermägen und beim {{c2::Auftauen::Vorgang im Dauerfrostboden}} gefrorener Böden.	Methan-Quellen	Es wirkt je Molekül stärker als CO₂.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:mk-eis	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Schmelzendes {{c1::Meereis}} hebt den Meeresspiegel kaum, schmelzendes {{c2::Inlandeis}} dagegen deutlich.	Zwei Arten von Eis	Grönlands Eis liegt auf dem Land.			fach::erdkunde klasse::8 niveau::e
+bub:erdkunde:kl8-01:mk-rueckkopplung	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Helles Eis {{c1::spiegelt}} viel Sonnenlicht. Schmilzt es, nimmt die {{c2::dunklere}} Fläche mehr Wärme auf.	Ein Kreislauf der Verstärkung	Deshalb erwärmt sich die Arktis besonders schnell.			fach::erdkunde klasse::8 niveau::m niveau::e
+bub:erdkunde:kl8-01:mk-permafrost	Brett & Blatt::Erdkunde::Treibhauseffekt und Folgen	Dauerhaft gefrorener Boden heißt {{c1::Permafrost}}. Taut er auf, entweichen Kohlenstoffdioxid und {{c2::Methan}}.	Gefrorener Speicher	In Sibirien und Alaska sacken dadurch auch Straßen und Häuser ab.			fach::erdkunde klasse::8 niveau::g niveau::m niveau::e

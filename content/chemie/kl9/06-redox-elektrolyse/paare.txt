@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl9-06-paare","name":"Chemie Klasse 9 – Elektronen geben und nehmen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-06:p-abgabe-o	Brett & Blatt::Chemie::Elektronen geben und nehmen	Abgabe von Sauerstoff	Reduktion	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:p-aufnahme-o	Brett & Blatt::Chemie::Elektronen geben und nehmen	Aufnahme von Sauerstoff	Oxidation	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:p-cuo-c	Brett & Blatt::Chemie::Elektronen geben und nehmen	Kupferoxid + Kohlenstoff	Kupfer + Kohlenstoffdioxid	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:p-cuo-h2	Brett & Blatt::Chemie::Elektronen geben und nehmen	Kupferoxid + Wasserstoff	Kupfer + Wasser	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:p-thermit	Brett & Blatt::Chemie::Elektronen geben und nehmen	Eisenoxid + Aluminium	Eisen + Aluminiumoxid	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:p-cuo-eisen	Brett & Blatt::Chemie::Elektronen geben und nehmen	Kupferoxid + Eisen	Kupfer + Eisenoxid	fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:p-pluspol	Brett & Blatt::Chemie::Elektronen geben und nehmen	Elektrode am Pluspol bei der Elektrolyse	Anode	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-minuspol	Brett & Blatt::Chemie::Elektronen geben und nehmen	Elektrode am Minuspol bei der Elektrolyse	Kathode	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-donator	Brett & Blatt::Chemie::Elektronen geben und nehmen	Gibt Elektronen ab	Donator	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-akzeptor	Brett & Blatt::Chemie::Elektronen geben und nehmen	Nimmt Elektronen auf	Akzeptor	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-cu-ion	Brett & Blatt::Chemie::Elektronen geben und nehmen	Cu²⁺ + 2 e⁻	Cu	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-06:p-na-atom	Brett & Blatt::Chemie::Elektronen geben und nehmen	Daraus wird Na⁺ + e⁻	Na	fach::chemie klasse::9 niveau::m niveau::e tippen::formel
+bub:chemie:kl9-06:p-chlorid	Brett & Blatt::Chemie::Elektronen geben und nehmen	2 Cl⁻ wird an der Anode zu	Cl₂ + 2 e⁻	fach::chemie klasse::9 niveau::e tippen::formel
+bub:chemie:kl9-06:p-laden	Brett & Blatt::Chemie::Elektronen geben und nehmen	Akku laden	Elektrische wird zu chemischer Energie	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-entladen	Brett & Blatt::Chemie::Elektronen geben und nehmen	Akku entladen	Chemische wird zu elektrischer Energie	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:p-zinkiodid-anode	Brett & Blatt::Chemie::Elektronen geben und nehmen	Braune Färbung bei der Zinkiodid-Elektrolyse	Iod an der Anode	fach::chemie klasse::9 niveau::e

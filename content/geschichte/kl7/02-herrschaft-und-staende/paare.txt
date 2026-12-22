@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl7-02-paare","name":"Geschichte Klasse 7 – Stände und persönliche Bindungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-02:p-klerus	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Klerus	die Betenden	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-adel	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Adel	die Kämpfenden	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-bauern	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Bauern	die Arbeitenden	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-bischof	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Bischof	Leiter eines Bistums	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-abt	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Abt	Vorsteher eines Klosters	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-herzog	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Herzog	mächtiger Fürst an der Spitze eines Stammesgebiets	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-ritter	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Ritter	gerüsteter Kämpfer zu Pferd	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-rat-hilfe	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Rat und Hilfe	Dienst des Vasallen	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-schutz	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Schutz und Unterhalt	Gabe des Herrn an den Gefolgsmann	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-handgang	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Gefaltete Hände	Zeichen der Unterordnung	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-fahne	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Fahne	Zeichen bei der Vergabe eines Fürstenlehens	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-felonie	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Treubruch	Grund für den Entzug des Guts	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-kroenung	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Krönung	Aufsetzen des Herrschaftszeichens auf das Haupt	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-bulle	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Goldene Bulle	Gesetz zur Königswahl	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-gottesgnaden	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Von Gottes Gnaden	Begründung königlicher Macht	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:p-erblichkeit	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Erblichkeit	Weitergabe an die nächste Generation	fach::geschichte klasse::7 niveau::e

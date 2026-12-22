@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"chemie-kl8-04-steckbriefe","name":"Chemie Klasse 8 – Wasser und Wasserstoff (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl8-04:st-wasserstoff	Brett & Blatt::Chemie::Wasser und Wasserstoff	gase:wasserstoff	Wasserstoff und andere Gase			Wasserstoff		Dichte bei 0 °C	0,09	g/l	true	Siedetemperatur	-253	°C	true																	Brennbar und das leichteste aller Gase.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-04:st-helium	Brett & Blatt::Chemie::Wasser und Wasserstoff	gase:helium	Wasserstoff und andere Gase			Helium		Dichte bei 0 °C	0,18	g/l	true	Siedetemperatur	-269	°C	true																	Ein Edelgas, das nicht brennt und oft in Ballons steckt.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-04:st-methan	Brett & Blatt::Chemie::Wasser und Wasserstoff	gase:methan	Wasserstoff und andere Gase			Methan		Dichte bei 0 °C	0,72	g/l	true	Siedetemperatur	-161	°C	true																	Der Hauptbestandteil von Erdgas, brennbar.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-04:st-neon	Brett & Blatt::Chemie::Wasser und Wasserstoff	gase:neon	Wasserstoff und andere Gase			Neon		Dichte bei 0 °C	0,9	g/l	true	Siedetemperatur	-246	°C	true																	Ein Edelgas, das in Leuchtröhren rötlich leuchtet.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-04:st-stickstoff	Brett & Blatt::Chemie::Wasser und Wasserstoff	gase:stickstoff	Wasserstoff und andere Gase			Stickstoff		Dichte bei 0 °C	1,25	g/l	true	Siedetemperatur	-196	°C	true																	Der größte Anteil der Luft.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-04:st-sauerstoff	Brett & Blatt::Chemie::Wasser und Wasserstoff	gase:sauerstoff	Wasserstoff und andere Gase			Sauerstoff		Dichte bei 0 °C	1,43	g/l	true	Siedetemperatur	-183	°C	true																	Wird bei Verbrennungen und beim Atmen verbraucht.			fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-04:st-chlor	Brett & Blatt::Chemie::Wasser und Wasserstoff	gase:chlor	Wasserstoff und andere Gase			Chlor		Dichte bei 0 °C	3,21	g/l	true	Siedetemperatur	-34	°C	true																	Gelbgrün, stechend riechend und giftig.			fach::chemie klasse::8 niveau::m niveau::e

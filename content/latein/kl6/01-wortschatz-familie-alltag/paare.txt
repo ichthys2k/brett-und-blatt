@@ -1,0 +1,84 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl6-01-paare","name":"Latein Klasse 6 – Familie, Haus, Schule (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-01:p-familia	Brett & Blatt::Latein::Familie, Haus, Schule	die Familie, die Hausgemeinschaft	familia (familiae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-pater	Brett & Blatt::Latein::Familie, Haus, Schule	der Vater	pater (patris, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-mater	Brett & Blatt::Latein::Familie, Haus, Schule	die Mutter	mater (matris, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-filius	Brett & Blatt::Latein::Familie, Haus, Schule	der Sohn	filius (filii, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-filia	Brett & Blatt::Latein::Familie, Haus, Schule	die Tochter	filia (filiae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-liberi	Brett & Blatt::Latein::Familie, Haus, Schule	die Kinder (im Verhältnis zu ihren Eltern)	liberi (liberorum, m Plural)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-puer	Brett & Blatt::Latein::Familie, Haus, Schule	der Junge	puer (pueri, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-puella	Brett & Blatt::Latein::Familie, Haus, Schule	das Mädchen	puella (puellae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-vir	Brett & Blatt::Latein::Familie, Haus, Schule	der Mann	vir (viri, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-femina	Brett & Blatt::Latein::Familie, Haus, Schule	die Frau	femina (feminae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-dominus	Brett & Blatt::Latein::Familie, Haus, Schule	der Herr, der Hausherr	dominus (domini, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-domina	Brett & Blatt::Latein::Familie, Haus, Schule	die Herrin, die Hausherrin	domina (dominae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-servus	Brett & Blatt::Latein::Familie, Haus, Schule	der Sklave	servus (servi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-serva	Brett & Blatt::Latein::Familie, Haus, Schule	die Sklavin	serva (servae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-frater	Brett & Blatt::Latein::Familie, Haus, Schule	der Bruder	frater (fratris, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-soror	Brett & Blatt::Latein::Familie, Haus, Schule	die Schwester	soror (sororis, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-avus	Brett & Blatt::Latein::Familie, Haus, Schule	der Großvater	avus (avi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-amicus	Brett & Blatt::Latein::Familie, Haus, Schule	der Freund	amicus (amici, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-amica	Brett & Blatt::Latein::Familie, Haus, Schule	die Freundin	amica (amicae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-villa	Brett & Blatt::Latein::Familie, Haus, Schule	das Landhaus, das Landgut	villa (villae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-domus	Brett & Blatt::Latein::Familie, Haus, Schule	das Haus	domus (domus, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-porta	Brett & Blatt::Latein::Familie, Haus, Schule	die Tür, das Tor	porta (portae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-aqua	Brett & Blatt::Latein::Familie, Haus, Schule	das Wasser	aqua (aquae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-cibus	Brett & Blatt::Latein::Familie, Haus, Schule	die Speise, die Nahrung	cibus (cibi, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-cena	Brett & Blatt::Latein::Familie, Haus, Schule	die Hauptmahlzeit, das Abendessen	cena (cenae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-vinum	Brett & Blatt::Latein::Familie, Haus, Schule	der Wein	vinum (vini, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-panis	Brett & Blatt::Latein::Familie, Haus, Schule	das Brot	panis (panis, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-mensa	Brett & Blatt::Latein::Familie, Haus, Schule	der Tisch	mensa (mensae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-hortus	Brett & Blatt::Latein::Familie, Haus, Schule	der Garten	hortus (horti, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-schola	Brett & Blatt::Latein::Familie, Haus, Schule	die Schule	schola (scholae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-magister	Brett & Blatt::Latein::Familie, Haus, Schule	der Lehrer	magister (magistri, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-discipulus	Brett & Blatt::Latein::Familie, Haus, Schule	der Schüler	discipulus (discipuli, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-liber	Brett & Blatt::Latein::Familie, Haus, Schule	das Buch	liber (libri, m)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-tabula	Brett & Blatt::Latein::Familie, Haus, Schule	die Tafel, die Schreibtafel	tabula (tabulae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-littera	Brett & Blatt::Latein::Familie, Haus, Schule	der Buchstabe	littera (litterae, f)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-verbum	Brett & Blatt::Latein::Familie, Haus, Schule	das Wort	verbum (verbi, n)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-esse	Brett & Blatt::Latein::Familie, Haus, Schule	sein (Verb)	esse (sum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-adesse	Brett & Blatt::Latein::Familie, Haus, Schule	da sein, anwesend sein; helfen	adesse (adsum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-abesse	Brett & Blatt::Latein::Familie, Haus, Schule	abwesend sein, fehlen	abesse (absum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-habitare	Brett & Blatt::Latein::Familie, Haus, Schule	wohnen, bewohnen	habitare (habito)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-laborare	Brett & Blatt::Latein::Familie, Haus, Schule	arbeiten, sich abmühen; leiden	laborare (laboro)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-vocare	Brett & Blatt::Latein::Familie, Haus, Schule	rufen, nennen	vocare (voco)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-clamare	Brett & Blatt::Latein::Familie, Haus, Schule	schreien, laut rufen	clamare (clamo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-rogare	Brett & Blatt::Latein::Familie, Haus, Schule	fragen, bitten	rogare (rogo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-narrare	Brett & Blatt::Latein::Familie, Haus, Schule	erzählen	narrare (narro)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-parare	Brett & Blatt::Latein::Familie, Haus, Schule	bereiten, vorbereiten; erwerben	parare (paro)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-portare	Brett & Blatt::Latein::Familie, Haus, Schule	tragen, bringen	portare (porto)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-intrare	Brett & Blatt::Latein::Familie, Haus, Schule	eintreten, betreten	intrare (intro)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-spectare	Brett & Blatt::Latein::Familie, Haus, Schule	betrachten, anschauen	spectare (specto)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-exspectare	Brett & Blatt::Latein::Familie, Haus, Schule	warten auf, erwarten	exspectare (exspecto)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-salutare	Brett & Blatt::Latein::Familie, Haus, Schule	grüßen, begrüßen	salutare (saluto)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-ambulare	Brett & Blatt::Latein::Familie, Haus, Schule	spazieren gehen	ambulare (ambulo)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-cenare	Brett & Blatt::Latein::Familie, Haus, Schule	zu Abend essen, speisen	cenare (ceno)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-laetus	Brett & Blatt::Latein::Familie, Haus, Schule	froh, fröhlich	laetus (laeta, laetum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-iratus	Brett & Blatt::Latein::Familie, Haus, Schule	zornig, wütend	iratus (irata, iratum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-bonus	Brett & Blatt::Latein::Familie, Haus, Schule	gut, tüchtig	bonus (bona, bonum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-malus	Brett & Blatt::Latein::Familie, Haus, Schule	schlecht, böse	malus (mala, malum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-magnus	Brett & Blatt::Latein::Familie, Haus, Schule	groß, bedeutend	magnus (magna, magnum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-parvus	Brett & Blatt::Latein::Familie, Haus, Schule	klein, gering	parvus (parva, parvum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-novus	Brett & Blatt::Latein::Familie, Haus, Schule	neu	novus (nova, novum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-multus	Brett & Blatt::Latein::Familie, Haus, Schule	viel; in der Mehrzahl: viele	multus (multa, multum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-miser	Brett & Blatt::Latein::Familie, Haus, Schule	arm, elend, unglücklich	miser (misera, miserum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-pulcher	Brett & Blatt::Latein::Familie, Haus, Schule	schön	pulcher (pulchra, pulchrum)	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-hic	Brett & Blatt::Latein::Familie, Haus, Schule	hier	hic	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-ibi	Brett & Blatt::Latein::Familie, Haus, Schule	dort	ibi	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-ubi	Brett & Blatt::Latein::Familie, Haus, Schule	wo?	ubi	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-cur	Brett & Blatt::Latein::Familie, Haus, Schule	warum?	cur	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-quid	Brett & Blatt::Latein::Familie, Haus, Schule	was?	quid	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-nunc	Brett & Blatt::Latein::Familie, Haus, Schule	jetzt, nun	nunc	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-iam	Brett & Blatt::Latein::Familie, Haus, Schule	schon, bereits	iam	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-hodie	Brett & Blatt::Latein::Familie, Haus, Schule	heute	hodie	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-semper	Brett & Blatt::Latein::Familie, Haus, Schule	immer	semper	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-et	Brett & Blatt::Latein::Familie, Haus, Schule	und, auch	et	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-sed	Brett & Blatt::Latein::Familie, Haus, Schule	aber, sondern	sed	fach::latein klasse::6 niveau::e tippen::genau
+bub:latein:kl6-01:p-non	Brett & Blatt::Latein::Familie, Haus, Schule	nicht	non	fach::latein klasse::6 niveau::e tippen::genau

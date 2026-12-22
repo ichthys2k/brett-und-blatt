@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"erdkunde-kl5-05-steckbriefe","name":"Erdkunde Klasse 5 – Naturräume Deutschlands (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-05:st-rhein	Brett & Blatt::Erdkunde::Naturräume Deutschlands	fluesse-de:rhein	Flüsse in Deutschland			Rhein		Gesamtlänge	1230	km	true	Länge in Deutschland	865	km	true																	Kommt aus den Schweizer Alpen und mündet in den Niederlanden in die Nordsee.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:st-donau	Brett & Blatt::Erdkunde::Naturräume Deutschlands	fluesse-de:donau	Flüsse in Deutschland			Donau		Gesamtlänge	2850	km	true	Länge in Deutschland	650	km	true																	Entsteht im Schwarzwald und fließt nach Osten bis zum Schwarzen Meer.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:st-elbe	Brett & Blatt::Erdkunde::Naturräume Deutschlands	fluesse-de:elbe	Flüsse in Deutschland			Elbe		Gesamtlänge	1100	km	true	Länge in Deutschland	730	km	true																	Kommt aus dem Riesengebirge in Tschechien und mündet in die Nordsee.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:st-main	Brett & Blatt::Erdkunde::Naturräume Deutschlands	fluesse-de:main	Flüsse in Deutschland			Main		Gesamtlänge	524	km	true	Länge in Deutschland	524	km	true																	Fließt mit vielen Schleifen nach Westen und mündet bei Mainz in den Rhein.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:st-weser	Brett & Blatt::Erdkunde::Naturräume Deutschlands	fluesse-de:weser	Flüsse in Deutschland			Weser		Gesamtlänge	440	km	true	Länge in Deutschland	440	km	true																	Entsteht aus Werra und Fulda und mündet in die Nordsee.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-05:st-neckar	Brett & Blatt::Erdkunde::Naturräume Deutschlands	fluesse-de:neckar	Flüsse in Deutschland			Neckar		Gesamtlänge	367	km	true	Länge in Deutschland	367	km	true																	Entspringt bei Villingen-Schwenningen und mündet in Mannheim in den Rhein.			fach::erdkunde klasse::5 niveau::g niveau::m niveau::e

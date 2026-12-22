@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"erdkunde-kl10-02-merkkaesten","name":"Erdkunde Klasse 10 – Meeresboden und Meer in Bewegung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-02:mk-relief	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Vor den Küsten liegt der flache {{c1::Schelf}}. An seinem Rand führt der {{c2::Kontinentalhang}} steil in die Tiefsee.	Vom Land in die Tiefe	Die Nordsee liegt fast ganz auf dem flachen Bereich.			fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:mk-platten	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wo Platten auseinanderweichen, wächst ein {{c1::Rücken::Gebirge oder Graben?}}; wo eine Platte abtaucht, entsteht eine {{c2::Tiefseerinne}}.	Formen am Ozeanboden	Island gehört zum ersten Fall, der Marianengraben zum zweiten.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:mk-salz	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wo viel Wasser {{c1::verdunstet}}, ist das Meer salziger. Regen und Flüsse {{c2::verdünnen::verstärken oder verdünnen?}} es.	Salz im Meer	Deshalb ist das Rote Meer salziger als die Ostsee.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:mk-gezeiten	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Ebbe und Flut entstehen vor allem durch die Anziehung des {{c1::Mondes}}. Den Höhenunterschied zwischen Hoch- und Niedrigwasser nennt man {{c2::Tidenhub}}.	Das Meer atmet	An der Nordsee sind es an vielen Orten einige Meter.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:mk-stroemung	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Oberflächenströmungen werden vor allem vom {{c1::Wind}} angetrieben und durch die {{c2::Erddrehung}} und die Küsten abgelenkt.	Wege im Ozean	Passate schieben Wasser am Äquator nach Westen.			fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-02:mk-waerme	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Wasser erwärmt sich {{c1::langsamer::schneller oder langsamer?}} als Land und speichert viel {{c2::Wärme}}.	Das Meer als Puffer	Küstenorte haben deshalb meist mildere Winter.			fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-02:mk-thermohalin	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Kaltes und salzreiches Wasser hat eine größere {{c1::Dichte}} und {{c2::sinkt::steigt oder sinkt?}} ab. So wird ein weltweiter Kreislauf angetrieben.	Förderband der Ozeane	Das geschieht vor allem im Nordatlantik und rund um die Antarktis.			fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-02:mk-senke	Brett & Blatt::Erdkunde::Meeresboden und Meer in Bewegung	Der Ozean nimmt etwas mehr als ein {{c1::Viertel::welcher Anteil?}} des vom Menschen ausgestoßenen {{c2::Kohlenstoffdioxids}} auf.	Meer als Speicher	Ohne diese Aufnahme wäre noch mehr davon in der Luft.			fach::erdkunde klasse::10 niveau::e

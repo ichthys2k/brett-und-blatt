@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl5-04-paare","name":"Deutsch Klasse 5 – Schärfung, Dehnung und s-Laute (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-04:p-blaetter	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Blätter: Einzahl	Blatt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-raeuber	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Räuber kommt vom Verb …	rauben	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-baecker	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Bäcker kommt vom Verb …	backen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-gebaeude	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Gebäude kommt vom Verb …	bauen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-maeuse	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Mäuse: Einzahl	Maus	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-kaelte	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Kälte kommt vom Adjektiv …	kalt	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-traeume	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Träume: Einzahl	Traum	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-zaehlen	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	zählen kommt vom Nomen …	Zahl	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-hund	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Hund: Mehrzahl	Hunde	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-berg	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Berg: Mehrzahl	Berge	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-korb	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Korb: Mehrzahl	Körbe	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-kalb	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Kalb: Mehrzahl	Kälber	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-rund	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	rund: ein … Tisch	runder	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-gibt	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	er gibt: Grundform	geben	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-stall	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	Stall: Mehrzahl	Ställe	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl5-04:p-schwimmt	Brett & Blatt::Deutsch::Schärfung, Dehnung und s-Laute	er schwimmt: Grundform	schwimmen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e tippen::genau

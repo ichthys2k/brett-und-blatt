@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl5-01-paare","name":"Biologie Klasse 5 – Lebewesen und Haustiere (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-01:p-wachstum	Brett & Blatt::Biologie::Lebewesen und Haustiere	Ein Welpe wird größer und schwerer	Wachstum	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-fortpflanzung	Brett & Blatt::Biologie::Lebewesen und Haustiere	Eine Sau bringt Ferkel zur Welt	Fortpflanzung	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-reiz	Brett & Blatt::Biologie::Lebewesen und Haustiere	Ein Hund spitzt beim Pfiff die Ohren	Reizbarkeit	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-stoffwechsel	Brett & Blatt::Biologie::Lebewesen und Haustiere	Ein Pferd verdaut Heu	Stoffwechsel	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-ferkel	Brett & Blatt::Biologie::Lebewesen und Haustiere	Jungtier des Schweins	Ferkel	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-kalb	Brett & Blatt::Biologie::Lebewesen und Haustiere	Jungtier des Rindes	Kalb	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-fohlen	Brett & Blatt::Biologie::Lebewesen und Haustiere	Jungtier des Pferdes	Fohlen	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-welpe	Brett & Blatt::Biologie::Lebewesen und Haustiere	Jungtier des Hundes	Welpe	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-eber	Brett & Blatt::Biologie::Lebewesen und Haustiere	männliches Schwein	Eber	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-stute	Brett & Blatt::Biologie::Lebewesen und Haustiere	weibliches Pferd	Stute	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-hengst	Brett & Blatt::Biologie::Lebewesen und Haustiere	männliches Pferd	Hengst	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-bulle	Brett & Blatt::Biologie::Lebewesen und Haustiere	männliches Rind	Bulle	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-wolf	Brett & Blatt::Biologie::Lebewesen und Haustiere	Wildform des Haushunds	Wolf	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-wildschwein	Brett & Blatt::Biologie::Lebewesen und Haustiere	Wildform des Hausschweins	Wildschwein	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-auerochse	Brett & Blatt::Biologie::Lebewesen und Haustiere	Wildform des Hausrinds	Auerochse	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-01:p-falbkatze	Brett & Blatt::Biologie::Lebewesen und Haustiere	Wildform der Hauskatze	Falbkatze (Afrikanische Wildkatze)	fach::biologie klasse::5 niveau::m niveau::e

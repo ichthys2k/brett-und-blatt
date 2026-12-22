@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl9-06-merkkaesten","name":"Chemie Klasse 9 – Elektronen geben und nehmen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-06:mk-sauerstoff	Brett & Blatt::Chemie::Elektronen geben und nehmen	Gibt ein Stoff Sauerstoff ab, wird er {{c1::reduziert}}. Der Stoff, der den Sauerstoff aufnimmt, wird {{c2::oxidiert}}.	Geben und Nehmen beim Sauerstoff	Kupferoxid wird durch Kohlenstoff zu Kupfer.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:mk-mittel	Brett & Blatt::Chemie::Elektronen geben und nehmen	Das {{c1::Reduktionsmittel}} nimmt dem Metalloxid den Sauerstoff weg.	Wer hilft beim Gewinnen von Metallen?	Kohlenstoff, Wasserstoff und Aluminium können diese Aufgabe übernehmen.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-06:mk-elektronen	Brett & Blatt::Chemie::Elektronen geben und nehmen	Bei der Oxidation werden Elektronen {{c1::abgegeben::abgegeben oder aufgenommen?}}, bei der Reduktion werden sie {{c2::aufgenommen}}.	Der Blick auf die Elektronen	Natrium gibt ein Elektron an Chlor ab.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:mk-donator	Brett & Blatt::Chemie::Elektronen geben und nehmen	Das Teilchen, das Elektronen abgibt, heißt Elektronen{{c1::donator}}. Sein Partner heißt Elektronen{{c2::akzeptor}}.	Die beiden Rollen	Magnesium gibt, Sauerstoff nimmt.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:mk-elektroden	Brett & Blatt::Chemie::Elektronen geben und nehmen	Bei der Elektrolyse ist die Kathode der {{c1::Minuspol::welcher Pol?}}. Dort findet immer eine {{c2::Reduktion}} statt.	An der Kathode	Kupfer-Ionen werden dort zu Kupfer.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:mk-wanderung	Brett & Blatt::Chemie::Elektronen geben und nehmen	Positive Ionen heißen {{c1::Kationen}} und wandern bei der Elektrolyse zur {{c2::Kathode::welche Elektrode?}}.	Wohin die Ionen ziehen	Die Chlorid-Ionen ziehen in die Gegenrichtung.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-06:mk-speicher	Brett & Blatt::Chemie::Elektronen geben und nehmen	Beim Laden eines Akkus wird elektrische Energie in {{c1::chemische}} Energie umgewandelt. Beim Entladen läuft die Reaktion {{c2::umgekehrt::in welcher Richtung?}} ab.	Prinzip eines Speichers	Zinkiodid lässt sich zerlegen und wieder bilden.			fach::chemie klasse::9 niveau::m niveau::e

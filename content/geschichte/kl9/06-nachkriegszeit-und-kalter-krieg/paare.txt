@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl9-06-paare","name":"Geschichte Klasse 9 – Nachkriegszeit und Kalter Krieg (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-06:p-truman	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Harry S. Truman	US-Präsident, Verfechter der Eindämmung	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:p-churchill	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Winston Churchill	Sprach vom „Eisernen Vorhang“	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:p-marshall	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	George C. Marshall	US-Außenminister mit Hilfsplan	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:p-castro	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Fidel Castro	Anführer der Revolution in Kuba	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:p-batista	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Fulgencio Batista	Militärdiktator auf Kuba vor 1959	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-06:p-kennedy	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	John F. Kennedy	US-Präsident in der Kubakrise	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:p-chruschtschow	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Nikita Chruschtschow	Sowjetischer Parteichef in der Kubakrise	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:p-jalta	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Jalta	Treffen der „Großen Drei“ vor Kriegsende	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:p-potsdam	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Potsdam	Konferenz der Sieger im Sommer 1945	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:p-nato	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	NATO	Westliches Militärbündnis	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:p-warschauer	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Warschauer Pakt	Östliches Militärbündnis	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:p-rgw	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Rat für gegenseitige Wirtschaftshilfe	Wirtschaftsbündnis des Ostblocks	fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-06:p-rosinenbomber	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	„Rosinenbomber“	Flugzeug der Luftbrücke	fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:p-heisser-draht	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	„Heißer Draht“	Direkte Verbindung Washington–Moskau	fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:p-sputnik	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Sputnik	Erster künstlicher Satellit	fach::geschichte klasse::9 niveau::g niveau::m niveau::e

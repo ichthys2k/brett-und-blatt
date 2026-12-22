@@ -1,4 +1,4 @@
-import { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy, ZonePickerLazy } from './register';
+import { CashierLazy, EquationLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, SentenceToolLazy, TilesLazy, WrittenCalcLazy, ZonePickerLazy } from './register';
 
 export { AnswerInput } from './AnswerInput';
 export { hintsLocked, setHintsLocked } from './hints';
@@ -17,4 +17,11 @@ export type { PlaceValueProps } from './stellenwert/PlaceValue';
 export { WRITTEN_MODES, type WrittenMode } from './written/writtenModel';
 export type { WrittenCalcProps } from './written/WrittenCalc';
 export type { ZonePickerProps } from './zone/ZonePicker';
+export { SentenceToolLazy };
+export type { SentenceToolProps } from './satz/SentenceTool';
+export { SentenceReview } from './satz/SentenceReview';
 export { ANSWER_TOOL_SETTINGS_KEY, CLASS_TOOL_DEFAULT_KEY, effectiveMethod, loadAnswerToolSettings, loadClassToolDefault, mergeToolSettings, resetAnswerToolSettingsCache, resetClassToolDefaultCache, saveClassToolDefault, saveSubtractionMethod, useAnswerToolSettings, useClassToolDefault } from './settings';
+export { EquationLazy };
+export type { EquationProps } from './gleichung/Equation';
+export { CharacterInput, type CharacterInputProps } from './zeichen/CharacterInput';
+export { WordFormTable, type WordFormTableProps } from './formen/WordFormTable';

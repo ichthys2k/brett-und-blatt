@@ -45,7 +45,7 @@ import {
   LearnFigure,
   type WrittenMode,
 } from "@brett-und-blatt/ui";
-import { checkTypedAnswer, parseAnswerTool, ZONE_BOARDS, zoneCount, type SubtractionMethod } from "@brett-und-blatt/engine";
+import { checkTypedAnswer, MAP_BOARDS, parseAnswerTool, ZONE_BOARDS, zoneCount, type SubtractionMethod } from "@brett-und-blatt/engine";
 import { lazy, Suspense, useState } from "react";
 import { paths } from "../lib/router";
 import { ConsoleFrame } from "./ConsoleFrame";
@@ -1000,11 +1000,11 @@ function ZoneDemo() {
     <>
       <KnsSection title="Bildzonen" hint="Eine Bildtafel mit nummerierten Zonen. „Was ist markiert?“ zeigt eine Zone mit Pfeil, „Wo ist …?“ zeigt alle Nummern (in Auswahlrunden antwortet man mit der Nummer), „Antippen“ ist das Werkzeug beim Tippen.">
         <KnsChoiceRow
-          mode="inline"
+          mode="dialog"
           label="Tafel"
           value={board}
           onChange={(value) => { setBoard(value); setPart(1); setAnswer(null); }}
-          choices={Object.entries(ZONE_BOARDS).map(([value, b]) => ({ value, label: b.label }))}
+          choices={Object.entries({ ...ZONE_BOARDS, ...MAP_BOARDS }).map(([value, b]) => ({ value, label: b.label }))}
         />
         <KnsChoiceRow
           mode="inline"

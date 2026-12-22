@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl7-04-paare","name":"Geschichte Klasse 7 – Kreuzzüge und Fernhandel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-04:p-urban	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Urban II.	Aufruf zum ersten Kreuzzug	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:p-saladin	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Saladin	Rückeroberung Jerusalems 1187	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:p-richard	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Richard Löwenherz	englischer König auf dem dritten Kreuzzug	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-barbarossa	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Friedrich Barbarossa	Kaiser, der auf dem Zug in einem Fluss ertrank	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-marco	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Marco Polo	Reisebericht über China	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:p-dschingis	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Dschingis Khan	Gründer des Mongolischen Reiches	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-04:p-tempelmauer	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Westmauer	Gebetsort der Juden	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-grab	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Grabeskirche	Heiligtum der Christen	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-felsen	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Felsendom	Heiligtum der Muslime	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-china	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	China	Herkunftsland der Seide	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:p-indien	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Indien	wichtiges Herkunftsland von Pfeffer	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:p-genua	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Genua	Hafenstadt und Rivalin Venedigs im Osthandel	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-akkon	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Akkon	letzte große Festung der Kreuzfahrer	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-clermont	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Clermont	Ort des Aufrufs von 1095	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:p-ritterorden	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Johanniter	Ritterorden mit Krankenpflege	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-04:p-floh	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Rattenfloh	Überträger der Pest	fach::geschichte klasse::7 niveau::g niveau::m niveau::e

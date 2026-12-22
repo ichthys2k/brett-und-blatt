@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl7-07-paare","name":"Erdkunde Klasse 7 – Länder, Flüsse und Gebirge der Erde (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-07:p-china	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	China	Peking	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-indien	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Indien	Neu-Delhi	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-japan	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Japan	Tokio	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-aegypten	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Ägypten	Kairo	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-kenia	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Kenia	Nairobi	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:p-nigeria	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Nigeria	Abuja	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:p-argentinien	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Argentinien	Buenos Aires	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-peru	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Peru	Lima	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-chile	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Chile	Santiago (de Chile)	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-kolumbien	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Kolumbien	Bogotá	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:p-mexiko	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Mexiko	Mexiko-Stadt	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-kuba	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Kuba	Havanna	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-iran	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Iran	Teheran	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:p-tuerkei	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Türkei	Ankara	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-07:p-indonesien	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Indonesien	Jakarta	fach::erdkunde klasse::7 niveau::m niveau::e
+bub:erdkunde:kl7-07:p-russland	Brett & Blatt::Erdkunde::Länder, Flüsse und Gebirge der Erde	Russland	Moskau	fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

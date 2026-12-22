@@ -19,8 +19,10 @@ import { evalSurd, parseExpr } from './expr';
 import { checkNumberAnswer, MathError, parseRational, toNumber, type Rational } from './rational';
 import { hasUnsimplifiedRoot, surdEq, surdToNumber, type Surd } from './surd';
 import { equationsEqual, looksLikeTerm, termsEqual } from './term';
-import { checkTextAnswer, type TextTolerance } from './textAnswer';
+import { checkChemAnswer, checkExactText, checkTextAnswer, isTypingRule, type TextTolerance, type TypingRule } from './textAnswer';
+import { formatYear, parseEventYear } from '../anki/years';
 import { checkQuantityAnswer } from './units';
+import { sentenceCodeMatches } from '../sentence/tool';
 
 const ROOT = /√|sqrt|wurzel/i;
 /** Zahl mit Rest: „105 R 4“, „105 R4“, „105 Rest 4“, „105 r 4“. */
@@ -112,14 +114,46 @@ function tupleParts(text: string): string[] | null {
 /**
  * Stimmt eine getippte Antwort? Zahlen, Text, Wurzeln, Punkte, Lösungsmengen, Gleichungen und Terme (siehe Kopf der Datei);
  * `strict` verlangt die Schreibweise der Lösung (gekürzt, vereinfacht, ausmultipliziert, linke Seite gleich, bei Größen dieselbe Einheit);
- * `tolerance` erlaubt bei Größen eine Abweichung („2%“ relativ, „0,5“ absolut in der Einheit der Lösung).
+ * `tolerance` erlaubt bei Größen eine Abweichung („2%“ relativ, „0,5“ absolut in der Einheit der Lösung);
+ * `textLevel` ist die Stufe der Partie oder die strenge Regel der Karte (`genau`, `akzente`), die allein entscheidet.
  */
-export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string, textLevel?: TextTolerance, rivals?: readonly string[]): boolean {
+export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string, textLevel?: TextTolerance | TypingRule, rivals?: readonly string[]): boolean {
+  // Werkzeug „satz“ (#2006): Seine Abgabe trägt eine Prüfsumme des ganzen Antwortsatzes; Kommas und Endungen zählen genau.
+  const sentence = sentenceCodeMatches(input, correctText);
+  if (sentence !== null) return sentence;
+  if (isTypingRule(textLevel)) return checkExactText(input, mathToPlain(correctText), textLevel);
+  // Formeln mit tiefgestellten Ziffern und Reaktionsgleichungen (#2006) auch ohne Schlagwort: „H2O“ = „H₂O“, „Co“ ist nicht „CO“.
+  const chem = /[₀-₉→⇌]|[⁺⁻]$/.test(correctText) ? checkChemAnswer(input, mathToPlain(correctText).trim()) : null;
+  if (chem !== null) return chem;
+  // Jahr vor Christus: „753 v. Chr.“ = „753 vor Christus“ = „-753“, nie bloß „753“.
+  const year = /v\. Chr\.$/.test(correctText) ? parseEventYear(correctText) : null;
+  if (year !== null && formatYear(year) === correctText) return parseEventYear(input) === year;
   if (checkMathAnswer(input, correctText, strict, tolerance, textLevel)) return true;
   // Wörter und Text (#2010): Groß-/Kleinschreibung, Akzente, Alternativen und Tippfehler; `strict` schaltet nur die Tippfehler ab.
   const correct = mathToPlain(correctText).trim();
   return checkTextAnswer(input, correct, strict ? 'streng' : textLevel, rivals?.map((r) => mathToPlain(r).trim()));
 }
+
+/** Was die Tipp-Prüfung von einer Auswahlfrage braucht; `aliases` sind die Alternativen aus dem Feld „Auch richtig“. */
+export interface TypedChoice {
+  options: readonly string[];
+  correct: number;
+  strict?: boolean;
+  typing?: TypingRule;
+  aliases?: readonly string[];
+}
+
+/**
+ * Stimmt die getippte Antwort zu einer Auswahlfrage? Es zählen die Lösung und jede Alternative aus „Auch richtig“, alle nach derselben Regel
+ * (`tippen::…` der Karte, sonst die Stufe der Partie); die übrigen Antworten sind die Gegenkandidaten der Tippfehler-Prüfung.
+ */
+export function checkTypedChoice(input: string, question: TypedChoice, textLevel?: TextTolerance): boolean {
+  const rivals = question.options.filter((_, i) => i !== question.correct);
+  return [question.options[question.correct] ?? '', ...(question.aliases ?? [])].some((answer) => checkTypedAnswer(input, answer, question.strict, undefined, question.typing ?? textLevel, rivals));
+}
+
+/** Ist die erwartete Antwort eine reine Zahl (auch Bruch, Prozent, Näherung)? Nur dann passt am Handy die Zifferntastatur. */
+export const isNumberAnswer = (correctText: string): boolean => parseRational(mathToPlain(correctText).trim().replace(/^≈\s*/, '')) !== null;
 
 function checkMathAnswer(input: string, correctText: string, strict: boolean, tolerance?: string, textLevel?: TextTolerance): boolean {
   if (!input.trim()) return false;

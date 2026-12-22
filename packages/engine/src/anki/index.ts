@@ -1,6 +1,7 @@
 export * from './types';
 export * from './sha1';
 export * from './text';
+export * from './years';
 export * from './ids';
 export * from './stock';
 export * from './collection';
@@ -21,6 +22,7 @@ export * from './hints';
 export * from './gameNotetypes';
 export * from './gameConverters';
 export * from './learnItems';
+export * from '../sentence';
 export * from './contentPacks';
 export * from './sheetOverrides';
 export * from './cardSpecParser';

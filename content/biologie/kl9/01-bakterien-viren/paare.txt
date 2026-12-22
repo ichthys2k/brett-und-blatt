@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl9-01-paare","name":"Biologie Klasse 9 – Erreger und Infektion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-01:p-ribosom	Brett & Blatt::Biologie::Erreger und Infektion	Ribosom	Ort der Eiweißherstellung	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-01:p-pili	Brett & Blatt::Biologie::Erreger und Infektion	Pili	Anheften an Oberflächen	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-01:p-protein	Brett & Blatt::Biologie::Erreger und Infektion	Oberflächenprotein	Andocken an die Wirtszelle	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-01:p-haut	Brett & Blatt::Biologie::Erreger und Infektion	Haut	äußere Barriere mit Hornschicht	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-magen	Brett & Blatt::Biologie::Erreger und Infektion	Magensäure	tötet viele verschluckte Keime	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-nasenschleim	Brett & Blatt::Biologie::Erreger und Infektion	Nasenschleim	hält eingeatmete Teilchen fest	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-fress	Brett & Blatt::Biologie::Erreger und Infektion	Fresszellen	verschlingen Eindringlinge	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-fieber	Brett & Blatt::Biologie::Erreger und Infektion	Fieber	erhöhte Körpertemperatur	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-seife	Brett & Blatt::Biologie::Erreger und Infektion	Seife	löst Keime von den Händen	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-kuehlschrank	Brett & Blatt::Biologie::Erreger und Infektion	Kühlschrank	bremst die Vermehrung von Keimen	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-erhitzen	Brett & Blatt::Biologie::Erreger und Infektion	Durchgaren	macht rohes Fleisch und Eier keimarm	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-armbeuge	Brett & Blatt::Biologie::Erreger und Infektion	Armbeuge	fängt Tröpfchen beim Niesen auf	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-troepfchen	Brett & Blatt::Biologie::Erreger und Infektion	Tröpfcheninfektion	Ansteckung über die Atemluft	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-schmier	Brett & Blatt::Biologie::Erreger und Infektion	Schmierinfektion	Ansteckung über Hände und Türklinken	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-01:p-saeurefilm	Brett & Blatt::Biologie::Erreger und Infektion	Säureschutzmantel	leicht saurer Film auf der Oberhaut	fach::biologie klasse::9 niveau::m niveau::e

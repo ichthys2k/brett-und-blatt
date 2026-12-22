@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl5-03-merkkaesten","name":"Englisch Klasse 5 – Home and Rooms (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-03:mk-there-is	Brett & Blatt::Englisch::Home and Rooms	There {{c1::is}} a small desk in my bedroom.	Es gibt: ein Ding	In meinem Schlafzimmer gibt es einen kleinen Schreibtisch.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-there-are	Brett & Blatt::Englisch::Home and Rooms	There {{c1::are}} three chairs in the kitchen.	Es gibt: mehrere Dinge	In der Küche gibt es drei Stühle.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-there-isnt	Brett & Blatt::Englisch::Home and Rooms	There {{c1::isn't / is not}} a bath in our bathroom, only a shower.	Es gibt nicht	In unserem Bad gibt es keine Wanne, nur eine Dusche.			fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-are-there	Brett & Blatt::Englisch::Home and Rooms	{{c1::Are}} there any books on your shelf?	Fragen, was es gibt	Stehen Bücher auf deinem Regal?			fach::englisch klasse::5 niveau::m niveau::e
+bub:englisch:kl5-03:mk-under	Brett & Blatt::Englisch::Home and Rooms	The dog is sleeping {{c1::under::unter}} the table.	Wo ist es?	Der Hund schläft unter dem Tisch.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-behind	Brett & Blatt::Englisch::Home and Rooms	The broom is {{c1::behind::hinter}} the door.	Wo ist es?	Der Besen steht hinter der Tür.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-next-to	Brett & Blatt::Englisch::Home and Rooms	My bed is {{c1::next to / beside::neben}} the window.	Wo ist es?	Mein Bett steht neben dem Fenster.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-between	Brett & Blatt::Englisch::Home and Rooms	The sofa is {{c1::between::zwischen}} the two armchairs.	Wo ist es?	Das Sofa steht zwischen den zwei Sesseln.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-tidy	Brett & Blatt::Englisch::Home and Rooms	On Saturdays I {{c1::tidy / tidy up::aufräumen}} my room.	Helfen zu Hause	Samstags räume ich mein Zimmer auf.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:mk-make-bed	Brett & Blatt::Englisch::Home and Rooms	I {{c1::make::Bett machen}} my bed before breakfast.	Helfen zu Hause	Vor dem Frühstück mache ich mein Bett.			fach::englisch klasse::5 niveau::m niveau::e tippen::genau

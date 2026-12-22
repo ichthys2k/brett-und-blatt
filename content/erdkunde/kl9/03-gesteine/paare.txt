@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl9-03-paare","name":"Erdkunde Klasse 9 – Kreislauf der Gesteine (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl9-03:p-granit	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Granit	grobkörniges Tiefengestein	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-basalt	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Basalt	dunkles Ergussgestein	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-bims	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Bimsstein	schaumig erstarrte Lava	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-sandstein	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Sandstein	verfestigter Sand	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-tonstein	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Tonstein	verfestigter feinster Schlamm	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-kies	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Kies	lockere gerundete Steine	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-konglomerat	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Konglomerat	verkittete runde Gerölle	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-brekzie	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Brekzie	verkittete kantige Bruchstücke	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-travertin	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Travertin	Kalkabsatz aus Quellwasser	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-steinsalz	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Steinsalz	Rückstand verdunsteten Meerwassers	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-kohle	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Steinkohle	Gestein aus alten Pflanzenresten	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-marmor	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Marmor	umgewandelter Kalkstein	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-quarzit	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Quarzit	umgewandelter Quarzsandstein	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-gneis	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Gneis	gebändertes Umwandlungsgestein	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-schiefer	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Tonschiefer	spaltet in dünne Platten	fach::erdkunde klasse::9 niveau::e
+bub:erdkunde:kl9-03:p-kalkstein	Brett & Blatt::Erdkunde::Kreislauf der Gesteine	Kalkstein	verfestigter Schlamm aus Schalenresten	fach::erdkunde klasse::9 niveau::e

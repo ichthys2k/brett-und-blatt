@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl8-05-paare","name":"Biologie Klasse 8 – Artenvielfalt und Klima (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-05:p-rodung	Brett & Blatt::Biologie::Artenvielfalt und Klima	Rodung eines Waldes	setzt gespeicherten Kohlenstoff frei	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-bauholz	Brett & Blatt::Biologie::Artenvielfalt und Klima	Holz im Dachstuhl	hält Kohlenstoff über Jahrzehnte fest	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-destruenten	Brett & Blatt::Biologie::Artenvielfalt und Klima	Destruenten	zersetzen tote Stoffe	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-erdgas	Brett & Blatt::Biologie::Artenvielfalt und Klima	Erdgas	fossiler Brennstoff zum Heizen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-laubhaufen	Brett & Blatt::Biologie::Artenvielfalt und Klima	Laubhaufen	Winterquartier für Igel	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-hecke	Brett & Blatt::Biologie::Artenvielfalt und Klima	Hecke	Versteck und Nistplatz für Vögel	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-sandflaeche	Brett & Blatt::Biologie::Artenvielfalt und Klima	Sandige Stelle	Nistplatz für bodenbrütende Wildbienen	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-teich	Brett & Blatt::Biologie::Artenvielfalt und Klima	Gartenteich	Laichgewässer für Amphibien	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-moor	Brett & Blatt::Biologie::Artenvielfalt und Klima	Moor	speichert Kohlenstoff im Torf	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-meer	Brett & Blatt::Biologie::Artenvielfalt und Klima	Ozean	löst große Mengen CO₂	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-weizen	Brett & Blatt::Biologie::Artenvielfalt und Klima	Weizen	liefert Körner für Mehl	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-raps	Brett & Blatt::Biologie::Artenvielfalt und Klima	Raps	liefert Samen für Speiseöl	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-apfelbaum	Brett & Blatt::Biologie::Artenvielfalt und Klima	Apfelbaum	Früchte nach Bestäubung durch Insekten	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:p-lein	Brett & Blatt::Biologie::Artenvielfalt und Klima	Lein	liefert Fasern für Leinenstoff	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-gentech-vielfalt	Brett & Blatt::Biologie::Artenvielfalt und Klima	Genetische Vielfalt	Unterschiede im Erbgut einer Art	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:p-oekosystemvielfalt	Brett & Blatt::Biologie::Artenvielfalt und Klima	Ökosystemvielfalt	verschiedene Lebensräume	fach::biologie klasse::8 niveau::m niveau::e

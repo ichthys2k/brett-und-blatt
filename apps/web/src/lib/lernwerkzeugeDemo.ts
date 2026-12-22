@@ -121,12 +121,56 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     presets: [
       { id: 'pflanzenzelle', label: 'Pflanzenzelle', spec: 'zone(pflanzenzelle)' },
       { id: 'tierzelle', label: 'Tierzelle', spec: 'zone(tierzelle)' },
+      { id: 'periodensystem', label: 'Periodensystem', spec: 'zone(psekurz)' },
+    ],
+  },
+  {
+    id: 'taste',
+    icon: '♪',
+    title: 'Taste antippen',
+    about: 'Eine Oktave Klaviertasten: Taste wählen, hören, abgeben. Mit Finger, Pfeiltasten oder Steuerkreuz.',
+    presets: [
+      { id: 'e', label: 'e', spec: 'taste(e1)' },
+      { id: 'fis', label: 'fis', spec: 'taste(fis1)' },
+      { id: 'b', label: 'b', spec: 'taste(b1)' },
+    ],
+  },
+  {
+    id: 'satz',
+    icon: 'Aa',
+    title: 'Im Satz markieren',
+    about: 'Wörter und Satzteile antippen, Kommas setzen, Bausteine ordnen. Mit Finger, Pfeiltasten oder Steuerkreuz.',
+    presets: [
+      { id: 'wort', label: 'Ein Wort: das Verb', spec: 'satz(wort; -; Der|alte|Hund|bellt|laut.)' },
+      { id: 'woerter', label: 'Alle Adjektive', spec: 'satz(woerter; -; Der|alte|Hund|bellt|laut.)' },
+      { id: 'spanne', label: 'Das Subjekt', spec: 'satz(spanne; -; Am|Abend|bellt|der|alte|Hund.)' },
+      { id: 'komma', label: 'Kommas setzen', spec: 'satz(komma; -; Ich|hoffe|dass|du|kommst|wenn|es|regnet.)' },
+      { id: 'ordnen', label: 'Satz bauen', spec: 'satz(ordnen; .; mit dem Rad|sind|Gestern|gefahren|wir)' },
+    ],
+  },
+  {
+    id: 'gleichung',
+    icon: 'H₂O',
+    title: 'Reaktionsgleichung ausgleichen',
+    about: 'Vor jedem Stoff die Koeffizienten einstellen, auf Wunsch die Atome beider Seiten zählen.',
+    presets: [
+      { id: 'wasser', label: 'Wasserstoff und Sauerstoff', spec: 'gleichung(1)' },
+      { id: 'magnesium', label: 'Magnesium und Sauerstoff', spec: 'gleichung(2)' },
     ],
   },
 ];
 
 /** Bilder zum Ansehen: Bezeichnung und Aufruf (wie im Feld „Bild“ der Vorlage). */
 export const FIGURE_EXAMPLES: readonly { label: string; call: string }[] = [
+  // Musik (#2006): mit Abspielknopf
+  { label: 'Noten', call: 'noten(violin; c1; fis1; b1; e2)' },
+  { label: 'Rhythmus', call: 'takt(4; 4; viertel; achtel; achtel; halbe)' },
+  { label: 'Tonleiter', call: 'tonleiter(d1; dur; violin; 1)' },
+  { label: 'Akkord', call: 'akkord(c1; dur; 1)' },
+  { label: 'Kadenz', call: 'kadenz(c1; dur; funktionen)' },
+  { label: 'Klaviatur', call: 'klaviatur(c1; e1; g1)' },
+  { label: 'Quintenzirkel', call: 'quintenzirkel(2; durname)' },
+  { label: 'Hörbeispiel', call: 'hoeren(akkord(a1; moll))' },
   { label: 'Zehnerfeld', call: 'zehnerfeld(7)' },
   { label: 'Hunderterfeld', call: 'hunderterfeld(37)' },
   { label: 'Würfel', call: 'wuerfel(3; 5)' },
@@ -176,6 +220,18 @@ export interface DemoTemplate {
 }
 
 export const DEMO_TEMPLATES: readonly DemoTemplate[] = [
+  {
+    id: 'note-lesen',
+    label: 'Noten lesen (Musik)',
+    prompt: 'Wie heißt diese Note?',
+    variables: 's: 0..11\nv: -1|0|0|1\nt = versetzt(s; v)',
+    solution: 't',
+    format: 'musik:ton',
+    errors: 'schluessel-verwechselt = andererschluessel(t; 1)\nterz-daneben = t + 2\nvorzeichen-uebersehen = stammton(t)',
+    figure: 'noten(violin; t)',
+    form: 'als deutscher Tonname, z. B. fis oder es',
+    hint: 'Der Violinschlüssel umkreist die Linie von g.',
+  },
   {
     id: 'bruch',
     label: 'Brüche addieren (Eingabe als Bruch)',

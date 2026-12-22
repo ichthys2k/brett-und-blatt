@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl10-02-merkkaesten","name":"Biologie Klasse 10 – Chromosomen und Zellteilung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-02:mk-aufbau	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Ein verdoppeltes Chromosom besteht aus zwei {{c1::Chromatiden}}, die am {{c2::Centromer}} zusammenhängen.	Bau vor der Teilung	Im Lichtmikroskop erinnert es dann oft an ein X.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:mk-satz	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Körperzellen des Menschen haben einen {{c1::doppelten::einfachen oder doppelten?}} Chromosomensatz mit {{c2::46::Anzahl}} Chromosomen.	Chromosomensatz	Je ein Chromosom jedes Paares kommt von Mutter und Vater.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:mk-mitose	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Die Mitose läuft in dieser Folge ab: {{c1::Prophase}}, Metaphase, {{c2::Anaphase}}, Telophase.	Reihenfolge der Kernteilung	Danach teilt sich meist auch das Zellplasma.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:mk-erbgleich	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Bei der Mitose entstehen {{c1::zwei::Anzahl}} Tochterkerne, die {{c2::gleiches::gleiches oder verschiedenes?}} Erbgut besitzen.	Ergebnis der Mitose	So erhält jede neue Hautzelle dieselbe Information.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:mk-zyklus	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Die Interphase gliedert sich in die G1-Phase, die {{c1::S-Phase}} und die G2-Phase. In der mittleren wird die DNA {{c2::verdoppelt::was passiert?}}.	Zellzyklus	Danach folgt die Kernteilung.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-02:mk-meiose	Brett & Blatt::Biologie::Chromosomen und Zellteilung	In der ersten Reifeteilung werden die {{c1::homologen}} Chromosomen getrennt, in der zweiten die {{c2::Schwesterchromatiden}}.	Zwei Teilungen der Meiose	Am Ende liegen Zellen mit einfachem Satz vor.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:mk-befruchtung	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Bei der {{c1::Befruchtung}} verschmelzen zwei Keimzellen mit einfachem Satz zur {{c2::Zygote}} mit doppeltem Satz.	Ein neues Lebewesen beginnt	Beim Menschen ergeben 23 und 23 Chromosomen wieder 46.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-02:mk-vielfalt	Brett & Blatt::Biologie::Chromosomen und Zellteilung	Verschiedene Keimzellen entstehen, weil die Chromosomen {{c1::zufällig}} verteilt werden und beim {{c2::Crossing-over}} Stücke tauschen.	Quellen der Vielfalt	Deshalb ähneln sich Geschwister, sind aber nicht gleich.			fach::biologie klasse::10 niveau::e

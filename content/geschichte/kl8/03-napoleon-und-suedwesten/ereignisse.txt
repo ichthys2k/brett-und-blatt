@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl8-03-ereignisse","name":"Geschichte Klasse 8 – Napoleon und der Südwesten (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-03:e-staatsstreich	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Napoleon Bonaparte übernimmt durch einen Staatsstreich die Macht in Frankreich	1799		Napoleon und Wiener Kongress	Mit dem Umsturz von 1799 endete die Zeit der Revolution; Napoleon regierte als Erster Konsul.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:e-luneville	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Im Frieden von Lunéville erkennt das Reich den Rhein als Grenze zu Frankreich an	1801		Napoleon und Wiener Kongress	Seit 1801 gehörte das linke Rheinufer zu Frankreich. Dafür sollten Fürsten Ersatz erhalten.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-03:e-rdhs	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Der Reichsdeputationshauptschluss verteilt geistliche Gebiete und Reichsstädte neu	1803		Napoleon und Wiener Kongress	1803 begann damit die große Neuordnung im Südwesten.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:e-kaiser	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Napoleon krönt sich in Paris zum Kaiser der Franzosen	1804		Napoleon und Wiener Kongress	1804 wurde aus der Republik ein Kaiserreich.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:e-reichsende	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Kaiser Franz II. legt die Krone des Heiligen Römischen Reiches nieder	1806		Napoleon und Wiener Kongress	1806 endete das Reich, das viele Jahrhunderte bestanden hatte; kurz zuvor war der Rheinbund entstanden.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:e-russland	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Napoleon beginnt seinen Feldzug gegen Russland	1812		Napoleon und Wiener Kongress	Der Feldzug von 1812 endete in einer Katastrophe und leitete Napoleons Niedergang ein.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:e-leipzig	Brett & Blatt::Geschichte::Napoleon und der Südwesten	In der Völkerschlacht bei Leipzig wird Napoleon geschlagen	1813		Napoleon und Wiener Kongress	Die Niederlage von 1813 beendete seine Herrschaft über Deutschland.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:e-kongress	Brett & Blatt::Geschichte::Napoleon und der Südwesten	In Wien beginnt ein Kongress zur Neuordnung Europas	1814		Napoleon und Wiener Kongress	Der Wiener Kongress begann 1814 und endete im Juni des folgenden Jahres.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:e-waterloo	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Bei Waterloo erleidet Napoleon seine endgültige Niederlage	1815		Napoleon und Wiener Kongress	Nach der Schlacht von 1815 wurde Napoleon nach St. Helena verbannt.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:e-wartburg	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Studenten versammeln sich auf der Wartburg und fordern Einheit und Freiheit	1817		Napoleon und Wiener Kongress	Das Wartburgfest von 1817 war ein frühes Zeichen der nationalen und freiheitlichen Bewegung.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:e-baden	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Das Großherzogtum Baden erhält eine Verfassung	1818		Napoleon und Wiener Kongress	Die badische Verfassung von 1818 galt als vergleichsweise fortschrittlich.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:e-karlsbad	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Die Karlsbader Beschlüsse führen Zensur und Überwachung der Universitäten ein	1819		Napoleon und Wiener Kongress	1819 reagierten die Regierungen damit hart auf die nationale und freiheitliche Bewegung.		fach::geschichte klasse::8 niveau::m niveau::e

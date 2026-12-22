@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl6-02-merkkaesten","name":"Biologie Klasse 6 – Insekten und andere Wirbellose (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl6-02:mk-koerper	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Der Körper eines Insekts besteht aus Kopf, {{c1::Brust}} und Hinterleib. Es hat {{c2::drei::Anzahl}} Beinpaare.	Bauplan der Insekten	Bei der Wespe sieht man die Einschnitte zwischen den Abschnitten besonders gut.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:mk-vollstaendig	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Bei der vollständigen Verwandlung folgt auf das Ei die {{c1::Larve}}, dann die {{c2::Puppe}} und zuletzt das erwachsene Insekt.	Vier Stadien	Beim Marienkäfer sieht die Larve ganz anders aus als der Käfer.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:mk-unvollstaendig	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Bei der unvollständigen Verwandlung gibt es kein {{c1::Puppen::Welches Stadium?}}stadium. Die Larve wird den Erwachsenen mit jeder {{c2::Häutung}} ähnlicher.	Schritt für Schritt	Heuschrecken, Wanzen und Libellen entwickeln sich so.			fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-02:mk-skelett	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Insekten haben ein {{c1::Außen::innen oder außen?}}skelett aus {{c2::Chitin}}, Wirbeltiere dagegen ein Skelett im Inneren.	Stütze des Körpers	Der harte Deckflügel eines Käfers besteht auch daraus.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:mk-atmung	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Insekten atmen durch {{c1::Tracheen}}. Ihr Kreislauf ist {{c2::offen::offen oder geschlossen?}}.	Im Inneren	Bei Wirbeltieren fließt das Blut dagegen in Adern.			fach::biologie klasse::6 niveau::m niveau::e
+bub:biologie:kl6-02:mk-bestaeubung	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Beim Blütenbesuch holen Bienen {{c1::Nektar::süßer Saft}} und Pollen. Dabei {{c2::bestäuben}} sie die Blüten.	Nutzen für beide	Die Biene erhält Nahrung, die Pflanze kann Früchte bilden.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:mk-staat	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Im Bienenstaat legt die {{c1::Königin}} die Eier, die {{c2::Arbeiterinnen}} sammeln Futter und pflegen die Brut.	Arbeitsteilung	Auch Ameisen leben in Staaten mit verteilten Aufgaben.			fach::biologie klasse::6 niveau::g niveau::m niveau::e
+bub:biologie:kl6-02:mk-spinnen	Brett & Blatt::Biologie::Insekten und andere Wirbellose	Spinnentiere haben {{c1::vier::Anzahl}} Beinpaare und {{c2::keine::Gibt es welche?}} Fühler.	Keine Insekten	Zu ihnen zählen auch Weberknechte und Zecken.			fach::biologie klasse::6 niveau::e

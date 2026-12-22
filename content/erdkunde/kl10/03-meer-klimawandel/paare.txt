@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl10-03-paare","name":"Erdkunde Klasse 10 – Ozeane im Klimawandel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl10-03:p-deich	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Deich	Erdwall, der das Hinterland vor Fluten schützt	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:p-buhne	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Buhne	Quer ins Meer gebauter Damm gegen Sandverlust	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:p-wellenbrecher	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Wellenbrecher	Bauwerk vor dem Ufer, das die Brandung schwächt	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:p-warft	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Warft	Aufgeschütteter Wohnhügel auf den Halligen	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:p-salzwiese	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Salzwiese	Bewachsenes Vorland, das bei hohem Wasser überflutet wird	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:p-duene	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Düne	Vom Wind aufgehäufter Sandwall am Strand	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:p-landeis	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Schmelzendes Landeis	Bringt zusätzliches Wasser ins Meer	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:p-meereis	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Schmelzendes Meereis	Legt dunkle Wasserfläche frei	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:p-ausdehnung	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Erwärmtes Meerwasser	Nimmt mehr Raum ein	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:p-emission	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Weniger Emissionen	Setzt an der Ursache an	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:p-hoeherbauen	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Höhere Deiche	Passt die Küste an die Folgen an	fach::erdkunde klasse::10 niveau::m niveau::e
+bub:erdkunde:kl10-03:p-korallen	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Hitzestress im Riff	Korallen stoßen ihre Algen ab	fach::erdkunde klasse::10 niveau::g niveau::m niveau::e
+bub:erdkunde:kl10-03:p-kalk	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Sinkender pH-Wert	Erschwert den Bau von Kalkschalen	fach::erdkunde klasse::10 niveau::e
+bub:erdkunde:kl10-03:p-suesswasser	Brett & Blatt::Erdkunde::Ozeane im Klimawandel	Schmelzwasser im Nordatlantik	Bremst das Absinken von Wassermassen	fach::erdkunde klasse::10 niveau::e

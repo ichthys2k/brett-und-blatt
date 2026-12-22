@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl5-05-begriffe","name":"Biologie Klasse 5 – Blütenpflanzen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026, auch für BNT) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl5-05:b-bestaeubung	Brett & Blatt::Biologie::Blütenpflanzen	Bestäubung	Übertragung der Pollenkörner auf den klebrigen oberen Teil des Stempels.	Pollen<br>Narbe<br>Biene<br>Wind<br>Blüte	Insekten oder der Wind helfen dabei			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-befruchtung	Brett & Blatt::Biologie::Blütenpflanzen	Befruchtung	Verschmelzen der männlichen Geschlechtszelle aus dem Pollenschlauch mit der Eizelle.	Eizelle<br>Pollen<br>verschmelzen<br>Samen<br>Schlauch	Sie findet im Inneren der Blüte statt			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-pollen	Brett & Blatt::Biologie::Blütenpflanzen	Pollen	Feine, oft gelbe Körnchen, die in den Staubbeuteln entstehen.	Staub<br>gelb<br>Biene<br>Körner<br>Allergie	Kann Heuschnupfen auslösen		Blütenstaub<br>Pollenkörner	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-nektar	Brett & Blatt::Biologie::Blütenpflanzen	Nektar	Zuckerhaltiger Saft, mit dem viele Blüten Insekten anlocken.	süß<br>Saft<br>Biene<br>Honig<br>Blüte	Bienen machen daraus Honig			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-narbe	Brett & Blatt::Biologie::Blütenpflanzen	Narbe	Oberster Teil des Stempels, auf dem die Pollenkörner haften bleiben.	Stempel<br>klebrig<br>Griffel<br>Pollen<br>oben	Auch eine verheilte Wunde heißt so			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-griffel	Brett & Blatt::Biologie::Blütenpflanzen	Griffel	Schlanker Abschnitt des Stempels zwischen dem klebrigen oberen Ende und der verdickten Basis.	Stempel<br>Narbe<br>Stiel<br>Schlauch<br>Mitte	Durch ihn wächst der Pollenschlauch			fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-05:b-fruchtknoten	Brett & Blatt::Biologie::Blütenpflanzen	Fruchtknoten	Verdickter unterer Teil des Stempels, in dem die Samenanlagen liegen.	Stempel<br>Frucht<br>unten<br>Knoten<br>Samen	Aus ihm kann eine Kirsche werden			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-staubblatt	Brett & Blatt::Biologie::Blütenpflanzen	Staubblatt	Männlicher Teil der Blüte aus einem Faden mit einem Beutel an der Spitze.	Pollen<br>Faden<br>Beutel<br>männlich<br>Blüte	Eine Blüte hat oft viele davon			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-keimung	Brett & Blatt::Biologie::Blütenpflanzen	Keimung	Vorgang, bei dem aus einem ruhenden Samen eine junge Pflanze heranzuwachsen beginnt.	Samen<br>wachsen<br>Wasser<br>Wurzel<br>Bohne	Kresse zeigt ihn schon nach wenigen Tagen			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-quellung	Brett & Blatt::Biologie::Blütenpflanzen	Quellung	Aufnahme von Wasser, durch die ein trockener Samen dicker und weicher wird.	Wasser<br>dick<br>Bohne<br>aufsaugen<br>weich	Erbsen im Einweichwasser zeigen sie			fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-05:b-keimling	Brett & Blatt::Biologie::Blütenpflanzen	Keimling	Die winzige junge Pflanze, die schon im Samen angelegt ist.	Samen<br>klein<br>Pflanze<br>Baby<br>Wurzel	Er besteht aus kleiner Wurzel, Stängel und ersten Blättern		Embryo	fach::biologie klasse::5 niveau::m niveau::e
+bub:biologie:kl5-05:b-auslaeufer	Brett & Blatt::Biologie::Blütenpflanzen	Ausläufer	Langer Seitentrieb über oder unter der Erde, an dem neue Pflanzen entstehen.	Erdbeere<br>Trieb<br>lang<br>kriechen<br>Ableger	Die Erdbeere ist dafür bekannt			fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-knolle	Brett & Blatt::Biologie::Blütenpflanzen	Knolle	Verdicktes, meist unterirdisches Speicherorgan, aus dem eine neue Pflanze treiben kann.	Kartoffel<br>dick<br>Erde<br>Speicher<br>Augen	Die Kartoffel bildet so etwas		Sprossknolle	fach::biologie klasse::5 niveau::g niveau::m niveau::e
+bub:biologie:kl5-05:b-wurzelhaare	Brett & Blatt::Biologie::Blütenpflanzen	Wurzelhaare	Winzige schlauchförmige Auswüchse im Boden, die Wasser aufnehmen.	Wurzel<br>Haare<br>fein<br>Wasser<br>Boden	Unter der Lupe sehen sie wie ein Flaum aus		Wurzelhaar	fach::biologie klasse::5 niveau::m niveau::e

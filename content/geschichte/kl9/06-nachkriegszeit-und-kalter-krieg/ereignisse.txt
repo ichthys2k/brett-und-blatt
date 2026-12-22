@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl9-06-ereignisse","name":"Geschichte Klasse 9 – Nachkriegszeit und Kalter Krieg (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-06:e-potsdam	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Die Siegermächte beraten in Potsdam über die Zukunft Deutschlands	1945		Nachkrieg und Kalter Krieg	1945 legten die USA, die Sowjetunion und Großbritannien dort Grundsätze für die Besatzung fest.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:e-vorhang	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Churchill spricht in den USA vom „Eisernen Vorhang“	1946		Nachkrieg und Kalter Krieg	1946 beschrieb er so die Trennung Europas in zwei Lager.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:e-truman	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Der US-Präsident verkündet die Truman-Doktrin	1947		Nachkrieg und Kalter Krieg	1947 versprachen die USA bedrohten Staaten Unterstützung.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:e-blockade	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Die Sowjetunion beginnt die Blockade West-Berlins	1948		Nachkrieg und Kalter Krieg	1948 sperrte Stalin die Landwege; die Westmächte antworteten mit der Luftbrücke.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:e-nato	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Zwölf Staaten aus Nordamerika und Europa gründen die NATO	1949		Nachkrieg und Kalter Krieg	1949 entstand damit das westliche Militärbündnis.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:e-korea	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Nordkorea greift Südkorea an	1950		Nachkrieg und Kalter Krieg	1950 begann der Koreakrieg, ein Stellvertreterkrieg im Kalten Krieg.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-06:e-batista	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Batista reißt in Kuba durch einen Putsch die Macht an sich	1952		Nachkrieg und Kalter Krieg	1952 errichtete er eine Militärdiktatur.		fach::geschichte klasse::9 niveau::e
+bub:geschichte:kl9-06:e-warschauer	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Die Sowjetunion und ihre Verbündeten schließen den Warschauer Pakt	1955		Nachkrieg und Kalter Krieg	1955 entstand so das Gegenstück zur NATO.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:e-sputnik	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Die Sowjetunion schickt den ersten Satelliten ins All	1957		Nachkrieg und Kalter Krieg	1957 erschreckte Sputnik den Westen und verschärfte den Wettlauf im All.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:e-kuba-revolution	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Die Revolutionäre um Fidel Castro übernehmen in Kuba die Macht	1959		Nachkrieg und Kalter Krieg	1959 floh Batista, und eine neue Regierung begann.		fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-06:e-kubakrise	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Sowjetische Raketen auf Kuba bringen die Welt an den Rand eines Atomkriegs	1962		Nachkrieg und Kalter Krieg	1962 lösten die Supermächte die Krise durch Verhandlungen.		fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-06:e-draht	Brett & Blatt::Geschichte::Nachkriegszeit und Kalter Krieg	Zwischen Washington und Moskau wird der „Heiße Draht“ eingerichtet	1963		Nachkrieg und Kalter Krieg	1963 sollte die direkte Verbindung Missverständnisse in Krisen verhindern.		fach::geschichte klasse::9 niveau::m niveau::e

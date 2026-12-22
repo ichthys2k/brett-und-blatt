@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl7-03-paare","name":"Biologie Klasse 7 – Ernährung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-03:p-staerke	Brett & Blatt::Biologie::Ernährung	Stärke	Kette aus vielen Traubenzucker-Teilchen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-eiweisse	Brett & Blatt::Biologie::Ernährung	Eiweiße	Ketten aus Aminosäuren	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-fette	Brett & Blatt::Biologie::Ernährung	Fette	Glycerin mit drei Fettsäuren	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:p-vit-a	Brett & Blatt::Biologie::Ernährung	Vitamin A	wichtig für das Sehen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-vit-d	Brett & Blatt::Biologie::Ernährung	Vitamin D	hilft, Calcium in die Knochen einzubauen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-vit-k	Brett & Blatt::Biologie::Ernährung	Vitamin K	nötig für die Blutgerinnung	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:p-vit-c	Brett & Blatt::Biologie::Ernährung	Vitamin C	nötig für Bindegewebe und Abwehr	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-calcium	Brett & Blatt::Biologie::Ernährung	Calcium	Bestandteil von Knochen und Zähnen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-eisen	Brett & Blatt::Biologie::Ernährung	Eisen	Bestandteil des roten Blutfarbstoffs	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-iod	Brett & Blatt::Biologie::Ernährung	Iod	Baustoff für Schilddrüsenhormone	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:p-fluorid	Brett & Blatt::Biologie::Ernährung	Fluorid	härtet den Zahnschmelz	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-ballast	Brett & Blatt::Biologie::Ernährung	Ballaststoffe	regen die Darmbewegung an	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-wasser	Brett & Blatt::Biologie::Ernährung	Wasser	Lösungs- und Transportmittel	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-kalorie	Brett & Blatt::Biologie::Ernährung	1 kcal	etwa 4,2 kJ	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-03:p-fett-energie	Brett & Blatt::Biologie::Ernährung	1 g Fett	etwa 37 kJ	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-kh-energie	Brett & Blatt::Biologie::Ernährung	1 g Eiweiß	etwa 17 kJ	fach::biologie klasse::7 niveau::g niveau::m niveau::e

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl10-02-begriffe","name":"Chemie Klasse 10 – Saure und alkalische Lösungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-02:b-indikator	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Indikator	Farbstoff, der durch seine Farbe anzeigt, ob eine Probe sauer oder alkalisch ist.	Farbe<br>anzeigen<br>Rotkohl<br>Lackmus<br>pH	Das lateinische Wort dahinter bedeutet „Anzeiger“.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-ph-wert	Brett & Blatt::Chemie::Saure und alkalische Lösungen	pH-Wert	Zahl, die meist zwischen 0 und 14 liegt und angibt, wie sauer oder alkalisch etwas ist.	Skala<br>Zahl<br>sieben<br>sauer<br>alkalisch	Bei sieben liegt die Mitte.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-oxonium	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Oxonium-Ion	Positiv geladenes Teilchen aus einem Sauerstoffatom und drei Wasserstoffatomen.	H₃O⁺<br>sauer<br>Wasser<br>positiv<br>Proton	Sein Überschuss macht eine Lösung sauer.		Oxonium<br>Hydronium-Ion	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-hydroxid	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Hydroxid-Ion	Negativ geladenes Teilchen aus einem Sauerstoffatom und einem Wasserstoffatom.	OH⁻<br>alkalisch<br>Lauge<br>negativ<br>Base	Sein Überschuss macht eine Lösung alkalisch.		Hydroxid<br>Hydroxidion	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-lauge	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Lauge	Kurzer, althergebrachter Name für eine wässrige Lösung mit einem pH-Wert deutlich über 7.	alkalisch<br>Seife<br>Brezel<br>ätzend<br>basisch	Beim Bäcker gibt es Gebäck, das so heißt.		alkalische Lösung	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-natronlauge	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Natronlauge	Wässrige Lösung des Stoffs mit der Formel NaOH.	Natrium<br>alkalisch<br>Brezel<br>Rohrreiniger<br>ätzend	Sie entsteht auch, wenn das Alkalimetall mit elf Protonen auf Wasser trifft.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-salzsaeure	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Salzsäure	Wässrige Lösung des Gases Chlorwasserstoff.	Magen<br>Chlor<br>HCl<br>ätzend<br>sauer	Unser Magen bildet sie selbst.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-kohlensaeure	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Kohlensäure	Sie entsteht in kleiner Menge, wenn sich CO₂ in Wasser löst.	Sprudel<br>Bläschen<br>Getränk<br>CO₂<br>sauer	Sie steckt im Mineralwasser mit Bläschen.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-essigsaeure	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Essigsäure	Organischer Stoff mit der Formel CH₃COOH, der Salatsoßen ihren typischen Geruch gibt.	Essig<br>Salat<br>Ethansäure<br>Gurken<br>sauer	Ihr Fachname beginnt mit „Ethan“.		Ethansäure	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-ammoniak	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Ammoniak	Stechend riechendes Gas aus Stickstoff und Wasserstoff, dessen wässrige Lösung alkalisch ist.	NH₃<br>Gestank<br>Stickstoff<br>Reiniger<br>Gas	Seine Formel hat drei Wasserstoffatome.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-neutral	Brett & Blatt::Chemie::Saure und alkalische Lösungen	neutral	Weder sauer noch alkalisch.	sieben<br>Wasser<br>Mitte<br>pH<br>grün	Universalindikator wird dann grün.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-aetzend	Brett & Blatt::Chemie::Saure und alkalische Lösungen	ätzend	Eigenschaft eines Stoffes, Haut, Augen oder Metalle angreifen und zerstören zu können.	Gefahr<br>Säure<br>Lauge<br>Haut<br>Verletzung	Das Warnzeichen zeigt tropfende Reagenzgläser über Hand und Metall.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:b-chlorwasserstoff	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Chlorwasserstoff	Farbloses, stechend riechendes Gas mit der Formel HCl.	Salzsäure<br>Gas<br>Magen<br>stechend<br>Formel	Gelöst in Wasser ergibt es eine bekannte Säure.			fach::chemie klasse::10 niveau::e

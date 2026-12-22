@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl7-02-merkkaesten","name":"Biologie Klasse 7 – Stoffwechsel und Laubblatt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-02:mk-foto	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Bei der Fotosynthese entstehen aus Kohlenstoffdioxid und {{c1::Wasser}} mithilfe von Licht {{c2::Traubenzucker}} und Sauerstoff.	Aufbauen mit Licht	Eine Wasserpest im hellen Aquarium gibt Gasbläschen ab.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:mk-atmung	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Bei der Zellatmung wird Traubenzucker mit {{c1::Sauerstoff}} abgebaut. Dabei entstehen Kohlenstoffdioxid und {{c2::Wasser}}, und {{c3::Energie}} wird nutzbar.	Abbauen für das Leben	Beim Rennen braucht dein Körper mehr davon und du atmest schneller.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:mk-orte	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Die Fotosynthese läuft in den {{c1::Chloroplasten}} ab, die Zellatmung vor allem in den {{c2::Mitochondrien}}.	Zwei Vorgänge, zwei Orte	Eine Blattzelle besitzt beide Bestandteile.			fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-02:mk-staerke	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Überschüssigen Traubenzucker speichert die Pflanze oft als {{c1::Stärke}}. Diese weist man mit {{c2::Iodlösung}} nach.	Vorrat der Pflanze	Eine angeschnittene Kartoffel färbt sich mit dem Nachweismittel blauschwarz.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:mk-nachweise	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Ein glimmender Span flammt in {{c1::Sauerstoff}} auf. {{c2::Kohlenstoffdioxid}} trübt Kalkwasser milchig.	Gase erkennen	Beides lässt sich in Versuchen mit Pflanzen prüfen.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:mk-fair	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	In einem fairen Versuch verändert man nur {{c1::einen::wie viele?}} Faktor. Alle anderen Bedingungen bleiben {{c2::gleich}}.	Versuche planen	Beim Lichtversuch bleiben Pflanze, Wassermenge und Temperatur unverändert.			fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-02:mk-blatt	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Unter der oberen Blatthaut liegt das {{c1::Palisadengewebe}}, darunter das {{c2::Schwammgewebe}} mit vielen Lufträumen.	Schichten im Blatt	Die obere Schicht bekommt am meisten Licht.			fach::biologie klasse::7 niveau::e
+bub:biologie:kl7-02:mk-spalt	Brett & Blatt::Biologie::Stoffwechsel und Laubblatt	Die {{c1::Spaltöffnungen}} liegen bei den meisten Landpflanzen vor allem auf der Blattunterseite. Ihre Weite regeln die {{c2::Schließzellen}}.	Türen im Blatt	Bei Seerosen sitzen sie auf der Oberseite, weil die Unterseite im Wasser liegt.			fach::biologie klasse::7 niveau::e

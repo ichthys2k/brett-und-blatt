@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl7-02-merkkaesten","name":"Chemie Klasse 7 – Stoffe erkennen an Eigenschaften (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl7-02:mk-stoff-erkennen	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Stoffe erkennt man an ihren {{c1::Eigenschaften}}. Die Größe und die Form eines Gegenstands gehören {{c2::nicht::gehören dazu oder nicht?}} dazu.	Woran man Materialien erkennt	Ein kleiner und ein großer Nagel aus Eisen werden beide von einem Magneten angezogen.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-02:mk-metalle	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Metalle leiten den elektrischen Strom {{c1::gut::gut oder schlecht?}} und lassen sich meist {{c2::verformen::brechen oder verformen?}}.	Was Metalle gemeinsam haben	Aus Kupfer zieht man Drähte für Kabel.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-02:mk-salz	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Kochsalz ist spröde und {{c1::löst}} sich gut in Wasser. Die entstehende Lösung leitet den elektrischen {{c2::Strom}}.	Kochsalz unter der Lupe	Im trockenen Kristall fließt dagegen kein Strom.			fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-02:mk-siedetemp	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Bei Normaldruck siedet Wasser bei {{c1::100}} °C und Eis schmilzt bei {{c2::0}} °C.	Zwei wichtige Temperaturen	Auf einem hohen Berg liegt der Siedewert etwas niedriger.			fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-02:mk-gase	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Wasserstoff ist viel {{c1::leichter::leichter oder schwerer?}} als Luft, Kohlenstoffdioxid dagegen {{c2::schwerer::leichter oder schwerer?}}.	Gase im Vergleich	Ein Wasserstoffballon steigt, Kohlenstoffdioxid sammelt sich am Boden.			fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-02:mk-dichte	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Die Dichte berechnet man, indem man die {{c1::Masse}} durch das {{c2::Volumen}} teilt.	Die Formel ρ	Ein Würfel von 1 cm³ Eisen hat rund 7,9 g.			fach::chemie klasse::7 niveau::e
+bub:chemie:kl7-02:mk-loeslichkeit	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Gase lösen sich in {{c1::kaltem::kaltem oder warmem?}} Wasser besser als in {{c2::warmem}} Wasser.	Gase im Wasser	Eine warme Limonade verliert ihren Sprudel schneller.			fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-02:mk-erkennen-mehr	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Zum sicheren Erkennen eines Stoffes prüft man {{c1::mehrere::eine oder mehrere?}} Eigenschaften, denn manche Stoffe sehen {{c2::gleich}} aus.	Nicht nur hinschauen	Silber und Aluminium glänzen beide silbrig.			fach::chemie klasse::7 niveau::g niveau::m niveau::e

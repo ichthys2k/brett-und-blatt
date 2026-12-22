@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl5-01-paare","name":"Deutsch Klasse 5 – Nomen und Begleiter (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-01:p-nomen	Brett & Blatt::Deutsch::Nomen und Begleiter	Namenwort	Nomen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-adjektiv	Brett & Blatt::Deutsch::Nomen und Begleiter	Eigenschaftswort	Adjektiv	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-pronomen	Brett & Blatt::Deutsch::Nomen und Begleiter	Fürwort	Pronomen	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-praeposition	Brett & Blatt::Deutsch::Nomen und Begleiter	Verhältniswort	Präposition	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-genus	Brett & Blatt::Deutsch::Nomen und Begleiter	grammatisches Geschlecht	Genus	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-numerus	Brett & Blatt::Deutsch::Nomen und Begleiter	Einzahl oder Mehrzahl	Numerus	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-kasus	Brett & Blatt::Deutsch::Nomen und Begleiter	grammatischer Fall	Kasus	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-singular	Brett & Blatt::Deutsch::Nomen und Begleiter	Einzahl	Singular	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-plural	Brett & Blatt::Deutsch::Nomen und Begleiter	Mehrzahl	Plural	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-nominativ	Brett & Blatt::Deutsch::Nomen und Begleiter	Nominativ	Wer oder was?	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-genitiv	Brett & Blatt::Deutsch::Nomen und Begleiter	Genitiv	Wessen?	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-dativ	Brett & Blatt::Deutsch::Nomen und Begleiter	Dativ	Wem?	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-akkusativ	Brett & Blatt::Deutsch::Nomen und Begleiter	Akkusativ	Wen oder was?	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-maskulinum	Brett & Blatt::Deutsch::Nomen und Begleiter	Genus von „der Löwe“	Maskulinum	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-femininum	Brett & Blatt::Deutsch::Nomen und Begleiter	Genus von „die Eule“	Femininum	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-01:p-neutrum	Brett & Blatt::Deutsch::Nomen und Begleiter	Genus von „das Pferd“	Neutrum	fach::deutsch klasse::5 niveau::g niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl10-04-merkkaesten","name":"Biologie Klasse 10 – Erbgänge und Stammbäume (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-04:mk-gen-allel	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Eine Variante eines Gens heißt {{c1::Allel}}. In Körperzellen liegen davon meist {{c2::zwei::Anzahl}} vor.	Gene und ihre Varianten	Für die Blütenfarbe einer Erbse gibt es zum Beispiel eine violette und eine weiße Variante.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:mk-typen	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Die Allelkombination eines Lebewesens heißt {{c1::Genotyp}}, die Gesamtheit seiner ausgeprägten Merkmale {{c2::Phänotyp}}.	Zwei Ebenen	Aa ist eine Allelkombination, violette Blüten sind das Aussehen.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:mk-uniform	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Kreuzt man zwei Eltern, die für ein Merkmal {{c1::reinerbig::rein- oder mischerbig?}} und verschieden sind, sehen alle Kinder {{c2::gleich::gleich oder verschieden?}} aus.	Uniformitätsregel	AA mal aa ergibt ausschließlich Aa.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:mk-spaltung	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Bei der Kreuzung Aa × Aa mit dominantem A zeigen im Mittel {{c1::drei::Anzahl}} von vier Nachkommen das dominante Merkmal.	Spaltungsregel	Ein Viertel der Nachkommen ist aa und zeigt das rezessive Merkmal.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:mk-geschlecht	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Eizellen enthalten immer ein {{c1::X::Buchstabe}}-Chromosom, Spermienzellen entweder ein X oder ein {{c2::Y::Buchstabe}}.	Die Keimzellen	Aus der Kombination ergibt sich XX oder XY.			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-04:mk-x-gebunden	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Bei X-gebunden-rezessiven Merkmalen sind vor allem {{c1::Männer::Frauen oder Männer?}} betroffen, denn sie besitzen nur {{c2::ein::Anzahl}} X-Chromosom.	X-gebundene Vererbung	Beispiel ist die Rot-Grün-Sehschwäche.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-04:mk-stammbaum	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Haben zwei nicht betroffene Eltern ein betroffenes Kind, ist der Erbgang bei einem Gen {{c1::rezessiv::dominant oder rezessiv?}}.	Stammbäume lesen	Beide Eltern tragen das Allel verdeckt.			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-04:mk-diagnose	Brett & Blatt::Biologie::Erbgänge und Stammbäume	Ein Bluttest der Mutter auf Trisomie 21 liefert nur eine {{c1::Wahrscheinlichkeit}}. Ob man testet und was folgt, dürfen die Betroffenen {{c2::selbst}} entscheiden.	Vorgeburtliche Diagnose	Eine Beratung hilft dabei, ohne die Entscheidung abzunehmen.			fach::biologie klasse::10 niveau::e

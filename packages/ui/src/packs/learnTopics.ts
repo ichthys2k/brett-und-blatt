@@ -67,6 +67,13 @@ const OFFICIAL_SUBJECTS: Record<string, string> = {
   'biologie/': 'Biologie',
   'englisch/': 'Englisch',
   'physik/': 'Physik',
+  'geschichte/': 'Geschichte',
+  'erdkunde/': 'Erdkunde',
+  'chemie/': 'Chemie',
+  'deutsch/': 'Deutsch',
+  'latein/': 'Latein',
+  'franzoesisch/': 'Französisch',
+  'musik/': 'Musik',
   'paare/': 'Mathe',
   'paare/englisch': 'Englisch',
   'paare/tiere': 'Biologie',
@@ -79,6 +86,9 @@ const OFFICIAL_SUBJECTS: Record<string, string> = {
   'klostergarten/': 'Biologie',
   'wortspiele/': 'Deutsch',
 };
+
+/** Ordner der Lernpakete, deren Notizen Fach, Klasse und Niveau als Schlagwörter tragen; die übrigen mitgelieferten Pakete bleiben als Ganzes ein Thema. */
+const TAGGED_FOLDERS = ['mathe', 'physik', 'biologie', 'englisch', 'geschichte', 'erdkunde', 'chemie', 'deutsch', 'latein', 'franzoesisch', 'musik'];
 
 const canonicalSubject = (name: string): string | null => SUBJECTS[name.trim().toLocaleLowerCase('de')] ?? null;
 const titleCase = (s: string) => (s ? s[0]!.toLocaleUpperCase('de') + s.slice(1) : s);
@@ -123,10 +133,10 @@ export function classifyLearnItem(item: Pick<LearnItem, 'deck' | 'tags'>, source
     .split('::')
     .map((s) => s.trim())
     .filter(Boolean);
-  // Mitgelieferte Pakete bleiben als Ganzes wählbar; nur die Mathe-, Biologie-, Englisch- und Physik-Pakete sind nach Klasse verschlagwortet. Die Fach- und Klassen-
+  // Mitgelieferte Pakete bleiben als Ganzes wählbar; nur die Lernpakete der Fächer (`TAGGED_FOLDERS`) sind nach Klasse verschlagwortet. Die Fach- und Klassen-
   // Schlagwörter des Kompendiums (je Frage) würden es sonst in viele kleine Themen zerlegen, die kein Spiel mehr füllen.
   const official = sourceKey.startsWith('bub:');
-  const useTags = !official || sourceKey.startsWith('bub:mathe/') || sourceKey.startsWith('bub:biologie/') || sourceKey.startsWith('bub:englisch/') || sourceKey.startsWith('bub:physik/');
+  const useTags = !official || TAGGED_FOLDERS.some((folder) => sourceKey.startsWith(`bub:${folder}/`));
   const tagSubject = useTags ? tagValue(item.tags, 'fach') : null;
   let subject = tagSubject ? (canonicalSubject(tagSubject) ?? titleCase(tagSubject)) : null;
   let grade = (useTags ? tagValue(item.tags, 'klasse')?.replace(/\D/g, '') : '') || '';

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl9-08-merkkaesten","name":"Geschichte Klasse 9 – Wende und Deutsche Einheit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-08:mk-reformen	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Gorbatschow wollte mit {{c1::Glasnost}} mehr Offenheit und mit {{c2::Perestroika}} einen Umbau von Wirtschaft und Staat.	Reformen in Moskau	Missstände durften nun öffentlich angesprochen werden.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:mk-flucht	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Als {{c1::Ungarn}} 1989 seine Grenze zu Österreich öffnete, flohen viele Menschen aus der {{c2::DDR}} in den Westen.	Ein Loch im Eisernen Vorhang	Auch die westdeutsche Botschaft in Prag füllte sich mit Flüchtenden.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:mk-leipzig	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Am 9. Oktober 1989 demonstrierten in {{c1::Leipzig}} Zehntausende, und die Sicherheitskräfte griffen nicht ein.	Der Durchbruch	Viele nennen diesen Tag die Entscheidung für die friedliche Revolution.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:mk-mauer	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Am {{c1::9. November}} 1989 öffnete sich die {{c2::Mauer}}, die Berlin seit 1961 geteilt hatte.	Die Grenze fällt	Noch in der Nacht feierten Menschen aus Ost und West gemeinsam.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:mk-einheit	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Am {{c1::3. Oktober}} 1990 trat die {{c2::DDR}} der Bundesrepublik bei.	Die Einheit	Seitdem ist dieser Tag Nationalfeiertag.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-08:mk-zweiplusvier	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Im Zwei-plus-Vier-Vertrag erkannte Deutschland die {{c1::Oder-Neiße}}-Grenze an und erhielt die volle {{c2::Souveränität}}.	Zustimmung der Siegermächte	Die sowjetischen Truppen zogen bis 1994 ab.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:mk-krise	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Hohe {{c1::Schulden}} und eine veraltete Wirtschaft schwächten die DDR, während die {{c2::Planwirtschaft}} kaum Anreize für Neuerungen bot.	Ursachen der Krise	Fabriken arbeiteten oft mit alten Maschinen.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-08:mk-ostblock	Brett & Blatt::Geschichte::Wende und Deutsche Einheit	Im Dezember 1991 löste sich die {{c1::Sowjetunion}} auf, und der Ost-West-Konflikt war beendet.	Ende einer Epoche	Aus den früheren Republiken wurden eigene Staaten.			fach::geschichte klasse::9 niveau::m niveau::e

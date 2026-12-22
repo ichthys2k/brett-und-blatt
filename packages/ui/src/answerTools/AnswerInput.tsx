@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
-import { isFormulaTool } from '@brett-und-blatt/engine';
+import { characterToolLanguage, isFormulaTool } from '@brett-und-blatt/engine';
 import { TypedAnswer } from '../packs/TypedAnswer';
+import { CharacterInput } from './zeichen/CharacterInput';
 import { answerToolComponent } from './registry';
 import { loadAnswerToolSettings, mergeToolSettings } from './settings';
 import { GIVE_UP_ANSWER, HintBar } from './hints';
@@ -55,6 +56,9 @@ export function AnswerInput({
   );
   function renderInput() {
     const personal = loadAnswerToolSettings();
+    // Wörter mit Sonderzeichen (#2006): Textfeld mit Zeichenleiste statt Ziffernblock
+    const language = characterToolLanguage(tool);
+    if (language) return <CharacterInput language={language} onSubmit={typed.onSubmit} disabled={typed.disabled} maxLength={typed.maxLength} label={typed.label} />;
     const found = answerToolComponent(tool);
     if (!found && (formula || isFormulaTool(tool))) return <FormulaAnswer {...typed} />;
     if (!found) return <TypedAnswer {...typed} />;

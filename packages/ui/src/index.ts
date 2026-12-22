@@ -116,6 +116,7 @@ export {
   type SoundSpec,
   eventsOfSeats,
 } from './audio/sound';
+export { playTones, stopTones } from './audio/tones';
 export {
   DEFAULT_MUSIC_PREFS,
   defaultPlaylist,

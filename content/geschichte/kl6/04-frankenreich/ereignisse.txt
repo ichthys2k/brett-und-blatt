@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl6-04-ereignisse","name":"Geschichte Klasse 6 – Frankenreich und Neuordnung am Mittelmeer (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-04:e-chlodwig	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Um diese Zeit wird Chlodwig König eines fränkischen Teilreiches	482		Frankenreich	Um 482 begann seine Herrschaft; daraus wurde ein großes Frankenreich.		fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:e-taufe	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Um diese Zeit lässt sich Chlodwig taufen	498		Frankenreich	Vermutlich um 498 nahm er den christlichen Glauben an; das genaue Jahr ist umstritten.		fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:e-poitiers	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Karl Martell besiegt bei Tours und Poitiers ein muslimisches Heer	732		Frankenreich	732 stoppten die Franken den Vorstoß aus Spanien.		fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:e-pippin	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Pippin wird König der Franken und löst die Merowinger ab	751		Frankenreich	751 begann die Herrschaft der Karolinger als Könige.		fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:e-bonifatius	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Bonifatius wird bei den Friesen getötet	754		Frankenreich	754 starb der Missionar auf einer Reise im Norden.		fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:e-langobarden	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Karl erobert das Reich der Langobarden in Italien	774		Frankenreich	774 wurde Karl auch König der Langobarden.		fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:e-krone	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Karl der Große wird in Rom zum Kaiser gekrönt	800		Frankenreich	Am Weihnachtstag 800 entstand im Westen wieder ein Kaisertum.		fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:e-elefant	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Ein Elefant des Kalifen Harun al-Raschid erreicht Aachen	802		Frankenreich	802 kam das Geschenk aus Bagdad an.		fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:e-byzanz	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Byzanz erkennt Karl als Kaiser an	812		Frankenreich	812 wurde sein Titel auch im Osten anerkannt.		fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:e-tod	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Karl der Große stirbt in Aachen	814		Frankenreich	814 endete seine lange Herrschaft; sein Sohn Ludwig folgte.		fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:e-verdun	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Im Vertrag von Verdun wird das Frankenreich geteilt	843		Frankenreich	843 entstanden ein West-, ein Ost- und ein Mittelreich.		fach::geschichte klasse::6 niveau::m niveau::e

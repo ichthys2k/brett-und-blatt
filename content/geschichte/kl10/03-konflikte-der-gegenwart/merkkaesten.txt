@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl10-03-merkkaesten","name":"Geschichte Klasse 10 – Konflikte der Gegenwart (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl10-03:mk-911	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Am 11. September 2001 verübte das Netzwerk {{c1::al-Qaida}} Anschläge in den {{c2::USA::welches Land?}}.	Der 11. September	Die Täter nutzten entführte Passagierflugzeuge als Waffen.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-03:mk-islam	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Der {{c1::Islam}} ist eine Weltreligion, der {{c2::Islamismus}} dagegen eine politische Ideologie.	Zwei Dinge unterscheiden	Die meisten Musliminnen und Muslime lehnen Gewalt im Namen der Religion ab.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-03:mk-staatszerfall	Brett & Blatt::Geschichte::Konflikte der Gegenwart	In einem zerfallenen Staat kann die Regierung ihr {{c1::Gewaltmonopol}} nicht mehr durchsetzen.	Wenn Ordnung fehlt	Bewaffnete Gruppen kontrollieren dann eigene Gebiete.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-03:mk-kurden	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Die {{c1::Kurden}} sind ein großes Volk ohne eigenen {{c2::Staat}}.	Ein geteiltes Siedlungsgebiet	Sie leben vor allem in der Türkei, im Irak, im Iran und in Syrien.			fach::geschichte klasse::10 niveau::g niveau::m niveau::e
+bub:geschichte:kl10-03:mk-autonomie	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Erhält eine Region das Recht, vieles selbst zu regeln, ohne sich abzuspalten, spricht man von {{c1::Autonomie}}.	Mitsprache im Staat	Im Irak besitzt die Region Kurdistan eine solche Stellung.			fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-03:mk-buendnis	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Nach den Anschlägen vom 11. September stellte die {{c1::NATO}} zum ersten Mal den {{c2::Bündnisfall}} fest.	Beistand unter Verbündeten	Ein Angriff auf ein Mitglied gilt dann als Angriff auf alle.			fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-03:mk-sicherheitsrat	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Über Zwangsmaßnahmen zur Sicherung des Friedens entscheidet der {{c1::Sicherheitsrat}} der {{c2::Vereinten Nationen}}.	Wer darf eingreifen?	Jedes der fünf ständigen Mitglieder kann mit einem Veto blockieren.			fach::geschichte klasse::10 niveau::m niveau::e
+bub:geschichte:kl10-03:mk-urteil	Brett & Blatt::Geschichte::Konflikte der Gegenwart	Ein historisches Urteil unterscheidet zwischen den {{c1::Ursachen::Gegenwort zu Folgen}} eines Konflikts und dem unmittelbaren {{c2::Anlass}}.	Sauber erklären	Langfristige Spannungen und der auslösende Funke sind nicht dasselbe.			fach::geschichte klasse::10 niveau::e

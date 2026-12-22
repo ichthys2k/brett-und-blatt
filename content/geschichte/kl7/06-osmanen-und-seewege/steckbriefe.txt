@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"geschichte-kl7-06-steckbriefe","name":"Geschichte Klasse 7 – Osmanisches Reich und Seeweg nach Indien (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-06:st-bayezid1	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	sultane:bayezid1	Osmanische Sultane			Bayezid I.		Herrschaft seit	1389		false	Jahre an der Macht	13	Jahre	true																	Er vergrößerte das Reich rasch, wurde aber 1402 von dem Eroberer Timur besiegt.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:st-mehmed2	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	sultane:mehmed2	Osmanische Sultane			Mehmed II.		Herrschaft seit	1451		false	Jahre an der Macht	30	Jahre	true																	Er eroberte 1453 Konstantinopel. Schon vorher hatte er als Kind kurz regiert.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:st-bayezid2	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	sultane:bayezid2	Osmanische Sultane			Bayezid II.		Herrschaft seit	1481		false	Jahre an der Macht	31	Jahre	true																	Er nahm viele aus Spanien vertriebene Juden in seinem Reich auf.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:st-selim1	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	sultane:selim1	Osmanische Sultane			Selim I.		Herrschaft seit	1512		false	Jahre an der Macht	8	Jahre	true																	In seiner kurzen Herrschaft kamen Syrien und Ägypten zum Reich.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:st-suleyman1	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	sultane:suleyman1	Osmanische Sultane			Süleyman I.		Herrschaft seit	1520		false	Jahre an der Macht	46	Jahre	true																	Unter ihm stand das Reich auf einem Höhepunkt seiner Macht.			fach::geschichte klasse::7 niveau::m niveau::e

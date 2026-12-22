@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl8-07-ereignisse","name":"Geschichte Klasse 8 – Moderne Lebenswelten um 1900 (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-07:e-gleichstellung	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Im neu gegründeten Kaiserreich gilt die rechtliche Gleichstellung der Juden im ganzen Land	1871		Moderne um 1900	Seit 1871 galt das Gesetz im ganzen Reich. Vorurteile und Benachteiligung im Alltag beendete es nicht.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:e-antisemitismusstreit	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Der Historiker Treitschke löst mit judenfeindlichen Aussagen den Berliner Antisemitismusstreit aus	1879		Moderne um 1900	1879 begann der Streit. Gelehrte wie Theodor Mommsen widersprachen Treitschke öffentlich.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-07:e-strassenbahn	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	In Lichterfelde bei Berlin fährt die erste elektrische Straßenbahn der Welt im Linienbetrieb	1881		Moderne um 1900	Die Bahn von Siemens fuhr seit 1881 und zeigte, wie Strom den Stadtverkehr verändern kann.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:e-motorwagen	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Carl Benz meldet seinen Motorwagen zum Patent an	1886		Moderne um 1900	Das Patent von 1886 gilt als Geburtsstunde des Automobils.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:e-alldeutsche	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Die Vorläuferorganisation des Alldeutschen Verbandes wird gegründet	1891		Moderne um 1900	Der 1891 gegründete Verband wurde zu einer lauten Stimme des Radikalnationalismus.		fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-07:e-cholera	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	In Hamburg bricht eine schwere Choleraepidemie aus	1892		Moderne um 1900	1892 verbreitete sich die Krankheit über verschmutztes Trinkwasser. Danach wurde die Versorgung verbessert.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:e-roentgen	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Wilhelm Conrad Röntgen entdeckt eine neue Art von Strahlen	1895		Moderne um 1900	Die 1895 entdeckten Röntgenstrahlen veränderten die Medizin.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:e-studium	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Baden lässt als erstes Land im Kaiserreich Frauen regulär zum Studium zu	1900		Moderne um 1900	Im Jahr 1900 öffneten sich die Universitäten in Freiburg und Heidelberg. Andere Länder folgten später.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:e-ubahn	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	In Berlin wird die erste U-Bahn-Strecke eröffnet	1902		Moderne um 1900	Seit 1902 entlastet die Untergrundbahn den Verkehr auf den Straßen.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-07:e-koepenick	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Ein als Hauptmann verkleideter Schuster besetzt das Rathaus von Köpenick	1906		Moderne um 1900	Der Vorfall von 1906 zeigte, wie viel eine Uniform im Kaiserreich galt.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:e-vereinsgesetz	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	Ein neues Reichsgesetz erlaubt Frauen im ganzen Land, politischen Vereinen beizutreten	1908		Moderne um 1900	Seit dem Reichsvereinsgesetz von 1908 durften Frauen auch in Parteien mitarbeiten.		fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-07:e-frauentag	Brett & Blatt::Geschichte::Moderne Lebenswelten um 1900	In Deutschland wird zum ersten Mal der Internationale Frauentag begangen	1911		Moderne um 1900	1911 forderten viele Frauen auf Versammlungen vor allem das Wahlrecht.		fach::geschichte klasse::8 niveau::e

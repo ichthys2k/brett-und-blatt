@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl9-03-merkkaesten","name":"Geschichte Klasse 9 – Ideologie und Machtübernahme (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl9-03:mk-ideologie	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Die Nationalsozialisten teilten Menschen nach angeblichen {{c1::Rassen}} ein. Besonders richtete sich ihr Hass gegen {{c2::Juden}}.	Rassenlehre und Judenhass	Wissenschaftlich ist diese Einteilung falsch.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-03:mk-gemeinschaft	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Die {{c1::Volksgemeinschaft}} versprach Zusammenhalt. Wer nicht dazugehören sollte, wurde {{c2::ausgegrenzt::Gegenteil von aufgenommen}}.	Versprechen und Ausschluss	Jüdische Nachbarn und politische Gegner galten nicht als Teil davon.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-03:mk-fuehrer	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Nach dem {{c1::Führerprinzip}} wurde von oben befohlen und von unten {{c2::Gehorsam}} verlangt.	Befehl statt Mitbestimmung	Gewählte Vorstände wurden durch eingesetzte Leiter ersetzt.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-03:mk-ernennung	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Am 30. Januar 1933 ernannte Reichspräsident {{c1::Hindenburg}} Adolf Hitler zum {{c2::Reichskanzler}}.	Die Übertragung der Macht	Die neue Regierung war ein Bündnis mit konservativen Kräften.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-03:mk-grundrechte	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Nach dem Brand des {{c1::Reichstags}} setzte eine Verordnung wichtige {{c2::Grundrechte}} außer Kraft.	Ausnahmezustand ab Februar 1933	Verhaftungen ohne richterliche Prüfung wurden möglich.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-03:mk-ermaechtigung	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Durch das {{c1::Ermächtigungsgesetz}} konnte die Regierung Gesetze ohne den {{c2::Reichstag}} beschließen.	Entmachtung des Parlaments	Damit fiel die Trennung zwischen Regierung und Gesetzgebung weg.			fach::geschichte klasse::9 niveau::g niveau::m niveau::e
+bub:geschichte:kl9-03:mk-gleichschaltung	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Bei der {{c1::Gleichschaltung}} wurden Länder, Verbände und Vereine der {{c2::NSDAP}} unterstellt.	Alles auf eine Linie	Selbst Sport- und Gesangvereine bekamen neue Leitungen.			fach::geschichte klasse::9 niveau::m niveau::e
+bub:geschichte:kl9-03:mk-denken	Brett & Blatt::Geschichte::Ideologie und Machtübernahme	Der {{c1::Sozialdarwinismus}} deutete das Zusammenleben der Völker als Kampf. Daraus leitete Hitler den Anspruch auf neuen {{c2::Lebensraum}} im Osten ab.	Ideen, die zum Krieg führten	So wurde ein Eroberungskrieg als angeblich natürlich dargestellt.			fach::geschichte klasse::9 niveau::e

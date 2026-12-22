@@ -1,4 +1,4 @@
-import type { BotLevel, EventItem, Rng } from '@brett-und-blatt/engine';
+import { formatYear, type BotLevel, type EventItem, type Rng } from '@brett-und-blatt/engine';
 
 /*
  * Spielart Zeitband (#1360, aus dem Entwurf #58): Ein gemeinsames Band mit drei Ankerkarten, jede Runde eine neue Karte.
@@ -37,9 +37,6 @@ export function parseYear(text: string): number | null {
   const n = Number(m[1]);
   return /v\.\s*Chr/.test(text) ? -n : n;
 }
-
-/** Jahr eigenen Lernstoffs zum Anzeigen. */
-export const formatYear = (year: number): string => (year < 0 ? `${-year} v. Chr.` : String(year));
 
 /** Stufe 3 der Hinweisleiter: „Zweite Hälfte des 19. Jahrhunderts“, „Erste Hälfte des 8. Jahrhunderts v. Chr.“. */
 export function centuryHint(value: number): string {

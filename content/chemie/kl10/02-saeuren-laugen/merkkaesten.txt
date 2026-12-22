@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl10-02-merkkaesten","name":"Chemie Klasse 10 – Saure und alkalische Lösungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-02:mk-ph	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Lösungen mit einem pH-Wert unter 7 sind {{c1::sauer}}. Liegt der Wert über 7, so sind sie {{c2::alkalisch}}.	Die pH-Skala	Zitronensaft liegt weit unter 7, Seifenlösung darüber.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:mk-ionen	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Saure Lösungen enthalten im Überschuss {{c1::Oxonium}}-Ionen, alkalische Lösungen {{c2::Hydroxid}}-Ionen.	Teilchen in Lösungen	Salzsäure und Essig gehören zur ersten Gruppe, Natronlauge zur zweiten.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:mk-indikator	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Ein {{c1::Indikator}} zeigt durch seine {{c2::Farbe}} an, ob eine Lösung sauer, neutral oder alkalisch ist.	Nachweis mit Farbstoffen	Rotkohlsaft aus der Küche eignet sich dafür.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:mk-salzsaeure	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Löst sich Chlorwasserstoff in Wasser, entstehen Oxonium-Ionen und {{c1::Chlorid}}-Ionen. Die Lösung heißt {{c2::Salzsäure}}.	Vom Gas zur Lösung	So wird aus einem Gas eine saure Lösung.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:mk-natrium	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Natrium reagiert mit Wasser zu {{c1::Natronlauge}} und dem Gas {{c2::Wasserstoff}}.	Ein Metall in Wasser	Das Metall flitzt dabei zischend über die Wasseroberfläche.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:mk-verduennen	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Beim Verdünnen mit Wasser nähert sich der pH-Wert einer Lösung der Zahl {{c1::7}}.	Weniger Teilchen je Liter	Eine saure Lösung wird dabei nie alkalisch.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:mk-sicherheit	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Beim Verdünnen gibt man die {{c1::Säure}} langsam in das {{c2::Wasser}}.	Sicher arbeiten	So verteilt sich die frei werdende Wärme, und nichts spritzt. Dazu gehört immer die Schutzbrille.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-02:mk-ammoniak	Brett & Blatt::Chemie::Saure und alkalische Lösungen	Ammoniak reagiert teilweise mit Wasser. Dabei entstehen Ammonium-Ionen und {{c1::Hydroxid}}-Ionen.	Alkalisch ohne Metall	Deshalb ist die Lösung alkalisch, obwohl kein Metall beteiligt ist.			fach::chemie klasse::10 niveau::e

@@ -1174,6 +1174,24 @@ export const BUB_ZONES_NOTETYPE_ID = 1_600_000_002_013;
 export const BUB_ZONES_NOTETYPE_NAME = 'Brett & Blatt: Bildzonen';
 export const BUB_ZONES_FIELDS = ['Occlusion', 'Bild', 'Titel', 'Erklärung', 'Beschriftungen', 'Stufe', 'Thema'] as const;
 
+/**
+ * Satz (#2006): ein Satz mit Auszeichnung (`[Der alte Hund]{S} [bellt]{P}`, Kommastellen `{,}`), aus dem Fragen nach Wortarten, Satzgliedern, Kommas
+ * und Wortstellung entstehen (`packages/engine/src/sentence/`, Beschreibung `docs/spiele/werkzeuge-satz.md`). „Karte vorn/hinten“ sind für Anki, das die
+ * Auszeichnung nicht kennt; `SAETZE_SCHREIBEN=1 … tests/satz-inhalte.test.ts` füllt sie aus.
+ */
+export const BUB_SENTENCE_NOTETYPE_ID = 1_600_000_002_020;
+export const BUB_SENTENCE_NOTETYPE_NAME = 'Brett & Blatt: Satz';
+export const BUB_SENTENCE_FIELDS = ['Satz', 'Aufgabe', 'Erklärung', 'Kennungen', 'Weitere', 'Vorgabe', 'Karte vorn', 'Karte hinten', 'Stufe', 'Thema'] as const;
+
+/**
+ * Wortformen (#2006): ein Wort mit Paradigma und Stammformen, aus dem der Generator (`packages/engine/src/lang/`) alle Formen bildet; je Form entsteht
+ * eine Frage, für Anki eine Karte mit der ganzen Tabelle. Beschreibung `docs/spiele/werkzeuge-wortformen.md`; das Feld „Tabelle“ füllt
+ * `WORTFORMEN_SCHREIBEN=1 … tests/wortformen-inhalte.test.ts`.
+ */
+export const BUB_WORDFORMS_NOTETYPE_ID = 1_600_000_002_014;
+export const BUB_WORDFORMS_NOTETYPE_NAME = 'Brett & Blatt: Wortformen';
+export const BUB_WORDFORMS_FIELDS = ['Wort', 'Sprache', 'Paradigma', 'Stammformen', 'Bedeutung', 'Reihen', 'Feste Formen', 'Fragen', 'Erklärung', 'Stufe', 'Thema', 'Tabelle'] as const;
+
 const LEARN_CSS = `.card {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 20px;
@@ -1329,8 +1347,37 @@ export const BUB_FORMULA_NOTETYPE: AnkiNotetype = learnType(
   ['formel'],
 );
 
+/** Satz (#2006): vorn die Aufgabe als Text, hinten die Lösung je Stelle und die Erklärung. */
+export const BUB_SENTENCE_NOTETYPE: AnkiNotetype = learnType(
+  BUB_SENTENCE_NOTETYPE_ID,
+  BUB_SENTENCE_NOTETYPE_NAME,
+  BUB_SENTENCE_FIELDS,
+  '<div class="bub-learn-question">{{#Karte vorn}}{{Karte vorn}}{{/Karte vorn}}{{^Karte vorn}}{{Satz}}{{/Karte vorn}}</div>',
+  `${ANSWER}{{#Karte hinten}}<div class="bub-learn-answer">{{Karte hinten}}</div>{{/Karte hinten}}\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n${META(['Thema', 'Stufe'])}`,
+  [[0, 'any', [0, 6]]],
+  ['satz'],
+);
+
+/** Wortformen (#2006): vorn das Wort und welche Formen gefragt sind, hinten die ganze Tabelle. */
+export const BUB_WORDFORMS_NOTETYPE: AnkiNotetype = {
+  ...learnType(
+    BUB_WORDFORMS_NOTETYPE_ID,
+    BUB_WORDFORMS_NOTETYPE_NAME,
+    BUB_WORDFORMS_FIELDS,
+    '<div class="bub-learn-question">{{Wort}}{{#Bedeutung}} ({{Bedeutung}}){{/Bedeutung}}</div>\n<div class="bub-learn-info">Bilde alle Formen{{#Reihen}}: {{Reihen}}{{/Reihen}}</div>',
+    `${ANSWER}{{#Stammformen}}<div class="bub-learn-answer">{{Stammformen}}</div>{{/Stammformen}}\n<div class="bub-learn-forms">{{Tabelle}}</div>\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n${META(['Thema', 'Stufe'])}`,
+    [[0, 'any', [0]]],
+    ['wortformen'],
+  ),
+  css: `${LEARN_CSS}.bub-learn-forms { font-size: 0.8em; }
+.bub-learn-forms table { margin: 0.2em auto 0.8em; border-collapse: collapse; text-align: left; }
+.bub-learn-forms th, .bub-learn-forms td { border: 1px solid #8886; padding: 0.15em 0.6em; font-weight: 400; }
+.bub-learn-forms td { font-weight: 700; }
+`,
+};
+
 /** Die Notiztypen für Lernstoff (#791, Merkkasten #1134, Aufgabenvorlage #1127, Formel #1858, Bildzonen #2012). */
-export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE, BUB_TASK_NOTETYPE, BUB_FORMULA_NOTETYPE, BUB_ZONES_NOTETYPE];
+export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE, BUB_TASK_NOTETYPE, BUB_FORMULA_NOTETYPE, BUB_ZONES_NOTETYPE, BUB_SENTENCE_NOTETYPE, BUB_WORDFORMS_NOTETYPE];
 
 /** Alle offiziellen Kartenschemata von Brett & Blatt. */
 export const ALL_BUB_NOTETYPES: readonly AnkiNotetype[] = [

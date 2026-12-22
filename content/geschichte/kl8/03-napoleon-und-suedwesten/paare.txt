@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl8-03-paare","name":"Geschichte Klasse 8 – Napoleon und der Südwesten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-03:p-friedrich	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Friedrich I.	Erster König von Württemberg	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:p-karlfriedrich	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Karl Friedrich	Erster Großherzog von Baden	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:p-montgelas	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Montgelas	Leitender Minister und Reformer in Bayern	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-03:p-talleyrand	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Talleyrand	Unterhändler Frankreichs beim Kongress	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-03:p-alexander	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Alexander I.	Zar von Russland	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-franz	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Franz II.	Letzter Kaiser des Heiligen Römischen Reiches	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-elba	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Elba	Napoleons erster Verbannungsort	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-helena	Brett & Blatt::Geschichte::Napoleon und der Südwesten	St. Helena	Insel, auf der Napoleon starb	fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-03:p-wartburg	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Wartburgfest	Treffen von Studenten im Jahr 1817	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-karlsbad	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Karlsbader Beschlüsse	Verbot der Burschenschaften	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-frankfurt	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Frankfurt am Main	Sitz der Bundesversammlung	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-allianz	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Heilige Allianz	Bund der Monarchen Russlands, Österreichs und Preußens	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-03:p-rdhs	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Reichsdeputationshauptschluss	Große Verteilung geistlicher Gebiete	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-ulm	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Ulm	Frühere Reichsstadt an der Donau, die württembergisch wurde	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-konstanz	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Konstanz	Alte Bischofsstadt am Bodensee, die badisch wurde	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-03:p-mannheim	Brett & Blatt::Geschichte::Napoleon und der Südwesten	Mannheim	Einstige Residenz der Kurpfalz, die badisch wurde	fach::geschichte klasse::8 niveau::e

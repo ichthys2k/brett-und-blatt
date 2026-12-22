@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"geschichte-kl8-06-schaetzen","name":"Geschichte Klasse 8 – Industrialisierung und Soziale Frage (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl8-06:s-bahn-fuerth	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Wie lang war die erste deutsche Eisenbahnstrecke von Nürnberg nach Fürth (1835) ungefähr?	6	km	1	40	Die Strecke war rund 6 km lang.		fach::geschichte klasse::8 niveau::g niveau::m niveau::e
+bub:geschichte:kl8-06:s-netz1870	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Wie lang war das deutsche Eisenbahnnetz um 1870 ungefähr?	19000	km	1000	50000	Um 1870 lagen in Deutschland rund 19 000 km Schienen.	Stand um 1870, gerundet	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:s-rocket	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Wie schnell konnte die Lokomotive „Rocket“ von 1829 in der Spitze ungefähr fahren?	47	km/h	10	150	Stephensons Lokomotive erreichte knapp 50 km/h, für damals sehr schnell.	Angabe zum Wettbewerb von Rainhill 1829, gerundet	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:s-kinderalter	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Ab welchem Alter durften Kinder in Preußen seit 1839 in Fabriken arbeiten?	9	Jahre	5	18	Das Regulativ von 1839 erlaubte Fabrikarbeit erst ab neun Jahren, für Jüngere war sie verboten.	Preußisches Regulativ 1839	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:s-atlantik	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Wie viele Tage brauchte das Dampfschiff „Great Western“ 1838 ungefähr von England nach New York?	15	Tage	3	60	Die erste Überfahrt dauerte rund 15 Tage. Segelschiffe brauchten oft mehrere Wochen.	Stand 1838	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:s-besucher	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Wie viele Besuche zählte die erste Weltausstellung 1851 in London ungefähr?	6	Millionen	1	30	Rund 6 Millionen Besuche wurden gezählt.	Stand 1851	fach::geschichte klasse::8 niveau::e
+bub:geschichte:kl8-06:s-einwohner	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Wie viele Einwohner hatte das Deutsche Reich 1910 ungefähr?	65	Millionen	20	150	1910 lebten rund 65 Millionen Menschen im Reich, 1871 waren es etwa 41 Millionen.	Volkszählung 1910, gerundet	fach::geschichte klasse::8 niveau::m niveau::e
+bub:geschichte:kl8-06:s-berlin	Brett & Blatt::Geschichte::Industrialisierung und Soziale Frage	Wie viele Einwohner hatte die Stadt Berlin 1910 ungefähr?	2	Millionen	0,2	8	Berlin wuchs durch Zuzug stark und hatte 1910 rund 2 Millionen Einwohner.	Volkszählung 1910, gerundet, ohne die damaligen Vororte	fach::geschichte klasse::8 niveau::m niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl9-01-begriffe","name":"Chemie Klasse 9 – Salze (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-01:b-ion	Brett & Blatt::Chemie::Salze	Ion	Elektrisch geladenes Teilchen, das aus einem Atom oder einer Atomgruppe entsteht.	Ladung<br>Teilchen<br>Atom<br>Elektron<br>Salz	Kann positiv oder negativ sein			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:b-kation	Brett & Blatt::Chemie::Salze	Kation	Positiv geladenes Teilchen, das durch Abgabe von Elektronen entsteht.	positiv<br>Ladung<br>Metall<br>abgeben<br>Natrium	Wandert zum Minuspol			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:b-anion	Brett & Blatt::Chemie::Salze	Anion	Negativ geladenes Teilchen, das durch Aufnahme von Elektronen entsteht.	negativ<br>Ladung<br>Chlorid<br>aufnehmen<br>Nichtmetall	Wandert zum Pluspol			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:b-ionenbindung	Brett & Blatt::Chemie::Salze	Ionenbindung	Zusammenhalt durch die elektrische Anziehung zwischen entgegengesetzt geladenen Teilchen.	Salz<br>Anziehung<br>Gitter<br>Ladung<br>positiv	Typisch für Stoffe aus Metall und Nichtmetall			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:b-ionengitter	Brett & Blatt::Chemie::Salze	Ionengitter	Regelmäßige räumliche Anordnung, in der sich positive und negative Teilchen abwechseln.	Kristall<br>Ordnung<br>Salz<br>Würfel<br>Teilchen	So ist Kochsalz im Feststoff gebaut			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:b-salz	Brett & Blatt::Chemie::Salze	Salz	Feste Verbindung aus Kationen und Anionen, meist aus Metall und Nichtmetall gebildet.	Kochen<br>Kristall<br>Meer<br>würzen<br>Ionen	NaCl ist nur ein Beispiel dafür			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:b-kristall	Brett & Blatt::Chemie::Salze	Kristall	Fester Körper mit ebenen Flächen, dessen Bausteine sehr regelmäßig angeordnet sind.	Gitter<br>Salz<br>Würfel<br>glänzend<br>Stein	Kochsalz zeigt oft Würfelform			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-01:b-elektronenuebergang	Brett & Blatt::Chemie::Salze	Elektronenübergang	Weitergabe negativ geladener Hüllenteilchen von einem Atom an ein anderes.	abgeben<br>aufnehmen<br>Natrium<br>Chlor<br>Ladung	Dabei entstehen zwei entgegengesetzt geladene Partner		Elektronenübertragung	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:b-ionenladung	Brett & Blatt::Chemie::Salze	Ionenladung	Zahl mit Vorzeichen, die angibt, wie viele Elektronen ein Teilchen zu wenig oder zu viel hat.	plus<br>minus<br>Zahl<br>Elektron<br>oben	Steht hochgestellt, zum Beispiel 2+		Ladungszahl	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:b-schmelze	Brett & Blatt::Chemie::Salze	Salzschmelze	Flüssigkeit, die beim starken Erhitzen eines ionischen Feststoffs ohne Wasser entsteht.	Salz<br>flüssig<br>heiß<br>Ofen<br>leiten	Sie leitet den elektrischen Strom		Schmelze	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:b-leitfaehigkeit	Brett & Blatt::Chemie::Salze	Elektrische Leitfähigkeit	Maß dafür, wie gut ein Stoff Strom durch bewegliche geladene Teilchen oder Elektronen weitergibt.	Strom<br>leiten<br>Lampe<br>Ionen<br>Kabel	Man prüft sie mit Stromquelle und Lämpchen		Leitfähigkeit	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-01:b-koordinationszahl	Brett & Blatt::Chemie::Salze	Koordinationszahl	Anzahl der nächsten Nachbarn, die ein Teilchen in einem Kristall unmittelbar umgeben.	Nachbarn<br>sechs<br>Gitter<br>Ionen<br>umgeben	Im Kochsalzkristall beträgt sie sechs			fach::chemie klasse::9 niveau::e

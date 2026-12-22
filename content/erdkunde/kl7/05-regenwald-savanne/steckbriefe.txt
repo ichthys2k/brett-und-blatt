@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"erdkunde-kl7-05-steckbriefe","name":"Erdkunde Klasse 7 – Regenwald und Savanne (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl7-05:st-regenwald	Brett & Blatt::Erdkunde::Regenwald und Savanne	tropen:regenwald	Tropische Landschaften			Tropischer Regenwald		Niederschlag im Jahr	2500	mm	true	Trockene Monate im Jahr	0	Monate	true	Höhe großer Bäume	60	m	true													Immergrüner, vielschichtiger Wald in den immerfeuchten Tropen (Richtwerte).			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:st-feuchtsavanne	Brett & Blatt::Erdkunde::Regenwald und Savanne	tropen:feuchtsavanne	Tropische Landschaften			Feuchtsavanne		Niederschlag im Jahr	1300	mm	true	Trockene Monate im Jahr	4	Monate	true	Höhe großer Bäume	20	m	true													Hohes Gras und Wälder an den Flüssen, mit einer kürzeren Trockenzeit (Richtwerte).			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:st-trockensavanne	Brett & Blatt::Erdkunde::Regenwald und Savanne	tropen:trockensavanne	Tropische Landschaften			Trockensavanne		Niederschlag im Jahr	800	mm	true	Trockene Monate im Jahr	6	Monate	true	Höhe großer Bäume	12	m	true													Lockerer Baumbestand, viele Bäume werfen in der Trockenzeit ihr Laub ab (Richtwerte).			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:st-dornsavanne	Brett & Blatt::Erdkunde::Regenwald und Savanne	tropen:dornsavanne	Tropische Landschaften			Dornsavanne		Niederschlag im Jahr	400	mm	true	Trockene Monate im Jahr	9	Monate	true	Höhe großer Bäume	6	m	true													Kurze Gräser und dornige Sträucher am Rand der Halbwüste (Richtwerte).			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e
+bub:erdkunde:kl7-05:st-halbwueste	Brett & Blatt::Erdkunde::Regenwald und Savanne	tropen:halbwueste	Tropische Landschaften			Halbwüste		Niederschlag im Jahr	200	mm	true	Trockene Monate im Jahr	11	Monate	true	Höhe großer Bäume	3	m	true													Sehr lückiger Bewuchs aus kleinen Sträuchern zwischen Dornsavanne und Wüste (Richtwerte).			fach::erdkunde klasse::7 niveau::g niveau::m niveau::e

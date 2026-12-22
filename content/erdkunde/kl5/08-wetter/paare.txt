@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Erdkunde
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"erdkunde-kl5-08-paare","name":"Erdkunde Klasse 5 – Wetter und Klima (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:erdkunde:kl5-08:p-wetterhuette	Brett & Blatt::Erdkunde::Wetter und Klima	Wetterhütte	weißer Kasten, der Messgeräte vor der Sonne schützt	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-08:p-reif	Brett & Blatt::Erdkunde::Wetter und Klima	Reif	Eiskristalle, die sich in kalten Nächten am Boden bilden	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-graupel	Brett & Blatt::Erdkunde::Wetter und Klima	Graupel	kleine, weiche, weiße Eiskügelchen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-anemometer	Brett & Blatt::Erdkunde::Wetter und Klima	Schalenkreuz-Anemometer	misst die Windgeschwindigkeit	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-08:p-windsack	Brett & Blatt::Erdkunde::Wetter und Klima	Windsack	zeigt am Flugplatz Richtung und grob die Stärke des Windes	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-08:p-celsius	Brett & Blatt::Erdkunde::Wetter und Klima	°C	Einheit der Temperatur	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-mm	Brett & Blatt::Erdkunde::Wetter und Klima	mm	Einheit der Niederschlagsmenge	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-achtel	Brett & Blatt::Erdkunde::Wetter und Klima	Achtel	Maß für die Bewölkung	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-08:p-rot	Brett & Blatt::Erdkunde::Wetter und Klima	Rote Linie im Klimadiagramm	Temperatur je Monat	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-blau	Brett & Blatt::Erdkunde::Wetter und Klima	Blaue Säulen im Klimadiagramm	Niederschlag je Monat	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-hagel	Brett & Blatt::Erdkunde::Wetter und Klima	Hagel	Körner oder Klumpen aus Eis	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-tau	Brett & Blatt::Erdkunde::Wetter und Klima	Tau	Wassertropfen, die sich nachts am Boden absetzen	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-nebel	Brett & Blatt::Erdkunde::Wetter und Klima	Nebel	Wolke, die bis zum Boden reicht	fach::erdkunde klasse::5 niveau::g niveau::m niveau::e
+bub:erdkunde:kl5-08:p-maritim	Brett & Blatt::Erdkunde::Wetter und Klima	Maritim	kleine Unterschiede zwischen Sommer und Winter	fach::erdkunde klasse::5 niveau::m niveau::e
+bub:erdkunde:kl5-08:p-kontinental	Brett & Blatt::Erdkunde::Wetter und Klima	Kontinental	große Unterschiede zwischen Sommer und Winter	fach::erdkunde klasse::5 niveau::m niveau::e

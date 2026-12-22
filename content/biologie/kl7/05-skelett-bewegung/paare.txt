@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl7-05-paare","name":"Biologie Klasse 7 – Körperbau und Bewegung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl7-05:p-speiche	Brett & Blatt::Biologie::Körperbau und Bewegung	Speiche	Unterarmknochen an der Daumenseite	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-elle	Brett & Blatt::Biologie::Körperbau und Bewegung	Elle	Unterarmknochen an der Kleinfingerseite	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-schienbein	Brett & Blatt::Biologie::Körperbau und Bewegung	Schienbein	kräftiger Unterschenkelknochen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-wadenbein	Brett & Blatt::Biologie::Körperbau und Bewegung	Wadenbein	dünner Unterschenkelknochen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-kniescheibe	Brett & Blatt::Biologie::Körperbau und Bewegung	Kniescheibe	Schutz vorn am Knie	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-schulterblatt	Brett & Blatt::Biologie::Körperbau und Bewegung	Schulterblatt	flacher Knochen hinten an der Schulter	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-schluessel	Brett & Blatt::Biologie::Körperbau und Bewegung	Schlüsselbein	Strebe zwischen Brustbein und Schulter	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-05:p-brustbein	Brett & Blatt::Biologie::Körperbau und Bewegung	Brustbein	flacher Knochen vorn in der Brustmitte	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-kreuzbein	Brett & Blatt::Biologie::Körperbau und Bewegung	Kreuzbein	verwachsene Wirbel zwischen den Beckenknochen	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-05:p-steissbein	Brett & Blatt::Biologie::Körperbau und Bewegung	Steißbein	unterstes Ende der Wirbelsäule	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-schulter	Brett & Blatt::Biologie::Körperbau und Bewegung	Schultergelenk	Kugelgelenk am Arm	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-finger	Brett & Blatt::Biologie::Körperbau und Bewegung	mittleres Fingergelenk	Scharniergelenk	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-daumen	Brett & Blatt::Biologie::Körperbau und Bewegung	Gelenk zwischen Handwurzel und Daumen	Sattelgelenk	fach::biologie klasse::7 niveau::m niveau::e
+bub:biologie:kl7-05:p-bizeps	Brett & Blatt::Biologie::Körperbau und Bewegung	Bizeps	Armbeuger	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-trizeps	Brett & Blatt::Biologie::Körperbau und Bewegung	Trizeps	Armstrecker	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-05:p-achilles	Brett & Blatt::Biologie::Körperbau und Bewegung	Achillessehne	Verbindung vom Wadenmuskel zur Ferse	fach::biologie klasse::7 niveau::m niveau::e

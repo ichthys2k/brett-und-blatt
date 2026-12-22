@@ -67,6 +67,11 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'mathe/paare': { notes: 43, kind: 'pair' },
   'mathe/schaetzen': { notes: 12, kind: 'estimate' },
   'biologie/bildzonen/zellen': { notes: 2, kind: 'hotspot' },
+  'chemie/bildzonen/periodensystem': { notes: 3, kind: 'hotspot' },
+  'erdkunde/bildzonen/deutschland': { notes: 6, kind: 'hotspot' },
+  'erdkunde/bildzonen/europa': { notes: 18, kind: 'hotspot' },
+  'erdkunde/bildzonen/welt-erdteile': { notes: 1, kind: 'hotspot' },
+  'erdkunde/bildzonen/welt-staaten': { notes: 6, kind: 'hotspot' },
 };
 
 describe('Inhalte als Anki-Text (#792)', () => {

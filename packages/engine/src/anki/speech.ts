@@ -287,6 +287,11 @@ function speakPlain(input: string, context: string): string {
     // Abkürzungen ausschreiben; sonst liest die Stimme „z. B.“ als „zehn B.“
     .replace(/\bz\.\s*B\.?/gi, ' zum Beispiel ')
     .replace(/\bd\.\s*h\.?/gi, ' das heißt ')
+    // Jahre: „753 v. Chr.“ → „753 vor Christus“, „im 5. Jh.“ → „im 5. Jahrhundert“; 1100 bis 1999 vor der Angabe als „zwölfhundert…“
+    .replace(/(?<![\d.,−-])(1[1-9])(\d{2})(?=\s*[vn]\.\s*Chr\b)/g, (_m, h: string, r: string) => `${numberToWords(+h)}hundert${+r ? numberToWords(+r) : ''}`)
+    .replace(/\bv\.\s*Chr\b\.?/g, 'vor Christus')
+    .replace(/\bn\.\s*Chr\b\.?/g, 'nach Christus')
+    .replace(/\bJh\./g, 'Jahrhundert')
     .replace(/\bbzw\.?/gi, ' beziehungsweise ')
     .replace(/\busw\.?/gi, ' und so weiter ')
     .replace(/\bca\./gi, ' circa ')
@@ -508,6 +513,9 @@ function speakPlain(input: string, context: string): string {
  */
 export function mathToSpeech(text: string): string {
   text = replaceClozes(text, (c) => c.answer);
+  // Hervorgehobene Stelle eines Satzes (#2006): hört man nicht, deshalb am Ende noch einmal nennen.
+  const marked = [...text.matchAll(/【([^】]*)】/g)].map((m) => m[1]);
+  if (marked.length) text = `${text.replace(/[【】]/g, '')} Markiert ist: ${marked.join(' … ')}.`;
   const plain = hasMath(text) ? splitMath(text).map((p) => ('tex' in p ? ` ${texToSpeechPlain(p.tex)} ` : p.text)).join('') : text;
   return speakPlain(plain, text);
 }
