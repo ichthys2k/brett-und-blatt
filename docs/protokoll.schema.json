@@ -563,7 +563,11 @@
         },
         "id": {
           "type": "string",
-          "description": "Kennung des Textbausteins."
+          "description": "Kennung des Textbausteins; bei einer Freitext-Nachricht (`txt`) leer."
+        },
+        "txt": {
+          "type": "string",
+          "description": "Freitext der Klassenstadt (Schalter `klassenstadt-freitext`), vom Server geprüft (`chatFilter.ts`); fehlt bei Bausteinen."
         },
         "sym": {
           "type": "string",
@@ -2662,6 +2666,21 @@
           "const": true,
           "description": "Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
         },
+        "freitext": {
+          "type": "boolean",
+          "const": true,
+          "description": "Klassenstadt: Freitext im Klassenchat ist erlaubt (Schalter `klassenstadt-freitext` an, geschlossener Raum). Fehlt sonst."
+        },
+        "klassenstadt": {
+          "type": "object",
+          "properties": {
+            "quiet": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "description": "Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen)."
+        },
         "dorf": {
           "type": "boolean",
           "const": true,
@@ -3166,6 +3185,23 @@
           "required": [
             "type",
             "entries"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "classRole"
+            },
+            "lead": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "type",
+            "lead"
           ]
         },
         {

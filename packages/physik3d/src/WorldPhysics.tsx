@@ -105,6 +105,16 @@ function buildStaticColliderDesc(c: ColliderSpec | WorldStaticColliderSpec): RAP
     if (c.position) desc.setTranslation(c.position[0], c.position[1], c.position[2]);
     return desc;
   }
+  if (c.kind === 'heightfield') {
+    const { nx, nz, step } = c;
+    if (nx < 1 || nz < 1 || c.heights.length !== (nx + 1) * (nz + 1)) return null;
+    // Rapier liest die Höhen spaltenweise (Spalte = x-Richtung, Zeile = z-Richtung) und zentriert das Feld im Ursprung.
+    const h = new Float32Array((nx + 1) * (nz + 1));
+    for (let ix = 0; ix <= nx; ix += 1) for (let iz = 0; iz <= nz; iz += 1) h[ix * (nz + 1) + iz] = c.heights[ix + iz * (nx + 1)]!;
+    const desc = RAPIER.ColliderDesc.heightfield(nz, nx, h, { x: nx * step, y: 1, z: nz * step });
+    desc.setTranslation(c.x0 + (nx * step) / 2, 0, c.z0 + (nz * step) / 2);
+    return desc;
+  }
   return null;
 }
 
@@ -808,7 +818,13 @@ export function WorldPhysics({
     character: options.character,
     platforms: options.platforms,
     sensors: options.sensors,
-    colliders: options.colliders?.map((c) => (c.kind === 'trimesh' ? { id: c.id, v: c.vertices.length, i: c.indices.length, p: c.position } : c)),
+    colliders: options.colliders?.map((c) =>
+      c.kind === 'trimesh'
+        ? { id: c.id, v: c.vertices.length, i: c.indices.length, p: c.position }
+        : c.kind === 'heightfield'
+          ? { id: c.id, nx: c.nx, nz: c.nz, s: c.step, x: c.x0, z: c.z0, n: c.heights.length }
+          : c,
+    ),
   });
 
   useEffect(() => {

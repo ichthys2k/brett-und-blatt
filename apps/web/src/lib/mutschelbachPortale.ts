@@ -63,8 +63,8 @@ export function stadtPortalText(portal: StadtPortal, rooms: readonly OpenRoomLis
 }
 
 /** Die Portale in der Form, die die Bühne bekommt (`WorldUiComponentProps.portals`). */
-export function stadtPortale(rooms: readonly OpenRoomListing[] | null): readonly { id: string; name: string; symbol: string; text: string }[] {
-  return STADT_PORTALE.map((p) => ({ id: p.id, name: p.name, symbol: p.symbol, text: stadtPortalText(p, rooms) }));
+export function stadtPortale(rooms: readonly OpenRoomListing[] | null, images: Readonly<Record<string, string>> = {}): readonly { id: string; name: string; symbol: string; text: string; image?: string }[] {
+  return STADT_PORTALE.map((p) => ({ id: p.id, name: p.name, symbol: p.symbol, text: stadtPortalText(p, rooms), ...(images[p.id] ? { image: images[p.id] } : {}) }));
 }
 
 /** Merkzettel für die Ankunft in Mutschelbach (eine Ort-id der Bühne, `portal-<kennung>` oder `tisch-…`). */

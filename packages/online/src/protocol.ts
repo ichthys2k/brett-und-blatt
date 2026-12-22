@@ -430,6 +430,10 @@ export interface RoomMessage {
   voiceOff?: 'public' | 'closed' | 'reported' | 'feature';
   /** Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
+  /** Klassenstadt: Freitext im Klassenchat ist erlaubt (Schalter `klassenstadt-freitext` an, geschlossener Raum). Fehlt sonst. */
+  freitext?: true;
+  /** Klassenstadt: geschlossener Welt-Raum einer Klasse; `quiet` = „Ruhe bitte“ der Klassenleitung (Schnellsätze, Emotes, Gesten und Chat der anderen entfallen). */
+  klassenstadt?: { quiet?: true };
   /** Öffentliches Dorf (#1837): gewählte Namen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */
   dorf?: true;
   /** Name der Party, aus der der Raum gestartet wurde (#1971): bisher der Name der Party-Leitung (Spitzname, höchstens 16 Zeichen); nur in privaten Räumen, fehlt sonst. */
@@ -556,6 +560,8 @@ export type ServerMessage =
    * Absender, Name und Zeit setzt der Server; nie Freitext. Ältere Clients dürfen die Nachricht übergehen.
    */
   | { type: 'classChat'; entries: ClassChatEntry[]; history?: true }
+  /** Klassenstadt: dieses Gerät gehört einer Klassenleitung (nur an sie; sie darf „Ruhe bitte“). Ältere Clients dürfen die Nachricht übergehen. */
+  | { type: 'classRole'; lead: true }
   /** Abstimmung am Rundenende; `null`, wenn keine (mehr) läuft. */
   | { type: 'afterGame'; after: AfterGameInfo | null }
   /** Die Raumleitung hat die Anfrage abgelehnt (nur an die fragende Person). */

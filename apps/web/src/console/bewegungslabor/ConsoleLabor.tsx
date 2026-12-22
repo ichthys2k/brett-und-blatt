@@ -4,7 +4,8 @@ import { formatRunDelta, formatRunTime, type StoredRun } from '@brett-und-blatt/
 import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
 import { createWorldVrStore, vrLocomotionToggles, type WorldCameraMode } from '@brett-und-blatt/welt3d/light';
 import { useVrLocomotionSettings } from '@brett-und-blatt/welt3d/vr-einstellungen';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
 import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
@@ -93,7 +94,11 @@ export function ConsoleLabor() {
   // Leuteband oben rechts (G1 #1966): im Labor läuft man allein, die Party steht trotzdem dort.
   const people = useWorldPeople({ roomState: null, connection: null });
   // Weltmenü (G1 #1966): Kamera, Bewegungsprofil, Optionen und Proben aus der früheren Kopfzeile, gleiche Funktionen.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode !== 'topdown' && cameraMode !== 'vrDiorama' });
+  const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
+    ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     { id: 'view', items: PLAYGROUND_CAMERA_MODES.map((mode) => ({ id: `cam-${mode}`, label: PLAYGROUND_CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })) },
     {
       id: 'figure',
@@ -145,7 +150,7 @@ export function ConsoleLabor() {
 
   return (
     <ConsoleFrame tab={null}>
-      <div className="spw-shell">
+      <div ref={shellRef} className="spw-shell">
 
         <div className="spw-viewport">
           <WorldMenu title="Bewegungslabor" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} fixed />

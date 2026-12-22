@@ -405,7 +405,12 @@ export interface WallTags {
 
 export type WorldStaticColliderSpec =
   | { kind: 'cuboid'; id: string; position: Vec3; half: Vec3; yaw?: number; surface?: SurfaceProps; wall?: WallTags }
-  | { kind: 'trimesh'; id: string; vertices: Float32Array; indices: Uint32Array; position?: Vec3; surface?: SurfaceProps; wall?: WallTags };
+  | { kind: 'trimesh'; id: string; vertices: Float32Array; indices: Uint32Array; position?: Vec3; surface?: SurfaceProps; wall?: WallTags }
+  /**
+   * Höhenfeld (gewellter Boden, z. B. Mutschelland): `heights[ix + iz * (nx + 1)]` ist die Höhe (Welt-y) am Punkt
+   * `(x0 + ix * step, z0 + iz * step)`; das Feld hat `nx × nz` Zellen. Ein einziger Collider, auch für ein ganzes Land.
+   */
+  | { kind: 'heightfield'; id: string; nx: number; nz: number; step: number; x0: number; z0: number; heights: Float32Array; surface?: SurfaceProps; wall?: WallTags };
 
 export interface CharacterMoveInput {
   moveX: number;
