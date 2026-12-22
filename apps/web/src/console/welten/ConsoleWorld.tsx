@@ -45,6 +45,7 @@ import { useHudSounds } from '../../lib/hudSound';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
+import { useShotImages } from '../../lib/gameShots';
 import { STADT_PORTALE, ankunftMerken, ankunftNehmen, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
 import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
@@ -351,9 +352,13 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   /** Portale im Dorf (D3 #1897): Ziele wechseln täglich; der Rückweg ins Dorf bleibt gemerkt (`WORLD_RETURN_KEY`). */
   const portalGames = useMemo(() => (worldId === 'dorf' ? portalZuordnung(portalZiele(threeDGames()), portalSlot(Date.now())) : []), [worldId]);
   const stadt = worldId === LOBBY_WORLD_ID;
+  const portalImages = useShotImages(useMemo(() => (stadt ? STADT_PORTALE.map((p) => p.id) : portalGames.map((g) => g.id)), [stadt, portalGames]));
   const portals = useMemo(
-    () => (stadt ? stadtPortale(openRooms) : portalGames.map((g) => ({ id: g.id, name: g.name, symbol: g.symbol, text: portalText(g, openRooms) }))),
-    [stadt, portalGames, openRooms],
+    () =>
+      stadt
+        ? stadtPortale(openRooms, portalImages)
+        : portalGames.map((g) => ({ id: g.id, name: g.name, symbol: g.symbol, text: portalText(g, openRooms), ...(portalImages[g.id] ? { image: portalImages[g.id] } : {}) })),
+    [stadt, portalGames, openRooms, portalImages],
   );
   /** Portale der Stadt (Refs #2161): Rückweg und Ankunft merken, Raum verlassen und zum Ziel; die VR-App erst nach Rückfrage in neuem Tab. */
   const useStadtPortal = useCallback(

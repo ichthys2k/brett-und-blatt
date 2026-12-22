@@ -76,6 +76,29 @@ export function useGameShots(gameId: string): GameShot[] {
   return shots;
 }
 
+/** Vorschaubild je Welt, für Schilder und Karten, die mehrere Ziele auf einmal zeigen (Portale): Kennung → Adresse; fehlt ein Bild, fehlt der Eintrag. */
+export function useShotImages(ids: readonly string[]): Record<string, string> {
+  const [images, setImages] = useState<Record<string, string>>({});
+  const dark = useDarkScheme();
+  const key = ids.join('|');
+  useEffect(() => {
+    let live = true;
+    void loadIndex().then((index) => {
+      if (!live) return;
+      const next: Record<string, string> = {};
+      for (const id of key.split('|')) {
+        const src = shotsOf(index, id, dark)[0]?.src;
+        if (src) next[id] = src;
+      }
+      setImages(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [key, dark]);
+  return images;
+}
+
 /** Micro-Trailer (#720): Adresse des Clips im Farbmodus des Geräts (sonst im anderen), oder null. */
 export function clipOf(index: ShotIndex | null, gameId: string, dark: boolean): string | null {
   const schemes = index?.clips?.[gameId] ?? [];

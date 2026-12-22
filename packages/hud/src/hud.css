@@ -337,6 +337,14 @@
   animation: hud-feed-in 180ms ease-out;
 }
 
+.hud-feed-image {
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex: none;
+}
+
 .hud-feed-success {
   border-left: 5px solid var(--hud-accent);
 }

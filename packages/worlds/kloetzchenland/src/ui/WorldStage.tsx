@@ -5301,6 +5301,7 @@ export function KloetzchenWorldView({
     }
     pin('portal', {
       text: `Portal: ${portalHere.name} (${portalHere.text})`,
+      ...(portalHere.image ? { image: portalHere.image } : {}),
       actions: [{ label: contextLabel('portal', 'tisch', 'Hindurchgehen'), onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
