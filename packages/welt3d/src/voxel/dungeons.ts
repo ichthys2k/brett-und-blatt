@@ -425,6 +425,8 @@ export function applyDungeons(blocks: Uint8Array, cx: number, cy: number, cz: nu
 /** Dungeon, zu dessen Bauwerk diese Zelle gehört, mit dem Block, den der Plan dort vorsieht; sonst `null`. */
 export function dungeonZelle(wx: number, wy: number, wz: number, seedHash: number): { plan: DungeonPlan; block: number } | null {
   const [cx, cy, cz] = [Math.floor(wx / CHUNK_SIZE), Math.floor(wy / CHUNK_SIZE), Math.floor(wz / CHUNK_SIZE)];
+  const m = ((cx % 4) + 4) % 4;
+  if (m !== 0 && m !== 3) return null;
   const rx = Math.floor((cx + 1) / 4);
   const rz = Math.floor(cz / 4);
   const key = chunkKey([cx, cy, cz]);

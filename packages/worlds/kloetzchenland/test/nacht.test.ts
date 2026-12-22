@@ -95,7 +95,7 @@ describe('ohne Schalter bleibt alles wie vorher', () => {
     expect(parseLeiste(own, true)[0]).toBe('schwert-holz');
     const ids = (on: boolean) => kloetzchenSammelbuch({ gesammelt: {}, gebastelt: {}, tiere: null, ueberleben: on }).sections.flatMap((s) => s.entries.map((e) => e.id));
     expect(ids(false).some(isSurvivalItem)).toBe(false);
-    expect(ids(true).filter(isSurvivalItem)).toHaveLength(19);
+    expect(ids(true).filter(isSurvivalItem)).toHaveLength(22);
     let berries = 0;
     for (let x = 0; x < 200; x += 1) {
       expect(dropsOf(BLOCK_LEAF, [x, 9, 3]).some((d) => d.item === 'beere')).toBe(false);
@@ -329,7 +329,7 @@ describe('Eigenarten der Wesen (Etappe 4)', () => {
       mobs.step(0.05, [AT], true, lit);
       expect(mob.wind + mob.bump).toBe(0);
     }
-    expect(MOBS.filter((d) => d.maxLight === 15 && d.cave === undefined).map((d) => d.id)).toEqual(['kaktusigel', 'moorblubb']);
+    expect(MOBS.filter((d) => d.maxLight === 15 && d.cave === undefined && !d.dungeon).map((d) => d.id)).toEqual(['kaktusigel', 'moorblubb']);
   });
 
   it('Frostling und Moorblubb werfen aus der Ferne; Ausweichen und der Schild helfen, Schlamm bremst', () => {

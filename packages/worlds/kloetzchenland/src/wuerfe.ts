@@ -1,12 +1,15 @@
 import type { Vec3 } from '@brett-und-blatt/welt3d/light';
-import { MOBS, isThrower, type Mob } from './mobs';
+import { augenzahl } from './bosse';
+import { isThrower, type Mob } from './mobs';
 
 /*
  * Würfe der Klötzchen-Wesen (#2230, Etappe 4): Schneeball des Frostlings, Schlammspritzer des Moorblubbs – ohne three, React
  * und DOM. Über das Netz geht nur der Zustand „schubst“; jedes Gerät lässt daraufhin denselben Bogen fliegen und prüft allein
  * die eigene Figur. Blöcke, Tiere und andere Personen bleiben unberührt.
  */
-export type BallKind = 'schneeball' | 'schlamm';
+export type BallKind = 'schneeball' | 'schlamm' | 'wuerfel';
+/** Was dieses Wesen gerade wirft; Meister Sechs nur bei der Fünf (Etappe 6). */
+export const ballOf = (m: Mob): BallKind | null => (isThrower(m.def) ? (m.def.trick as BallKind) : m.def.trick === 'sechs' && augenzahl(m.extra) === 5 ? 'wuerfel' : null);
 export interface Ball {
   kind: BallKind;
   pos: Vec3;
@@ -42,14 +45,15 @@ export class Throws {
     this.clock += dt;
     if (this.last.size > 100) this.last.clear();
     for (const m of mobs) {
-      const def = MOBS[m.kind]!;
-      if (m.bump <= 0 || m.gone > 0 || !isThrower(def) || this.clock - (this.last.get(m.nr) ?? -Infinity) < BALL_PAUSE) continue;
+      const kind = ballOf(m);
+      if (m.bump <= 0 || m.gone > 0 || kind === null || this.clock - (this.last.get(m.nr) ?? -Infinity) < BALL_PAUSE) continue;
       this.last.set(m.nr, this.clock);
       if (this.list.length >= BALL_MAX) this.list.shift();
       const sin = Math.sin(m.agent.yaw);
       const cos = Math.cos(m.agent.yaw);
       const [x, y, z] = m.agent.pos;
-      this.list.push({ kind: def.trick as BallKind, pos: [x + sin * 0.3, y + 0.8, z + cos * 0.3], vel: [sin * BALL_SPEED, BALL_RISE, cos * BALL_SPEED], age: 0 });
+      const vorn = m.def.boss ? m.def.radius + 0.1 : 0.3;
+      this.list.push({ kind, pos: [x + sin * vorn, y + (m.def.boss ? 1.2 : 0.8), z + cos * vorn], vel: [sin * BALL_SPEED, BALL_RISE, cos * BALL_SPEED], age: 0 });
     }
     const hits: BallHit[] = [];
     const n = Math.max(1, Math.ceil((BALL_SPEED * dt) / STEP));

@@ -2,11 +2,12 @@ import type { Vec3 } from '@brett-und-blatt/welt3d/light';
 import {
   BOW_COOLDOWN, BOW_DRAW, BOW_MIN, FOOD, SPIN_COOLDOWN, SPIN_HOLD, SPIN_PUSH, STRIKE_CONE, arrowPower, arrowSpeed, bestShield, bestStriker, isFood, shieldBlocks, strikeStats, type Held,
 } from './ausruestung';
+import { bossSteine, schubsWeite, trefferFaktor } from './bosse';
 import type { ItemKey } from './hud';
-import { MOBS, MOB_BUMP_REACH, clearLine, isThrower, type Mob } from './mobs';
+import { MOBS, MOB_BUMP_REACH, clearLine, type Mob } from './mobs';
 import { HIGHFIVE_PAUSE, bumpVitals, cheerVitals, eatVitals, stepVitals, wakeVitals, type Vitals } from './mut';
 import { Arrows, aimArrow, mobCenter } from './pfeile';
-import { Throws, type BallKind } from './wuerfe';
+import { Throws, ballOf, type BallKind } from './wuerfe';
 import { gearParts, isGearKey, type GearKey, type WearKey } from './werkzeug';
 
 /*
@@ -40,6 +41,8 @@ export interface NightInput {
   resting: boolean;
   /** Noch jemand in der Welt: dann bekommen alle in der Nähe den Fund (Etappe 3). */
   together?: boolean;
+  /** Lampenlicht an einer Stelle, für die Schattendame (Etappe 6). */
+  lamp?: (x: number, y: number, z: number) => number;
 }
 
 export interface MobStrike {
@@ -66,7 +69,7 @@ export interface NightResult {
   blocked: boolean;
   down: boolean;
   ate: string | null;
-  notice: 'pfeile' | 'satt' | 'glut' | null;
+  notice: 'pfeile' | 'satt' | 'glut' | 'ofen' | 'schatten' | null;
   /** Diese Handlung gehört nicht dem Abbauen. */
   consumed: boolean;
 }
@@ -165,7 +168,11 @@ export class NightRun {
     this.bumps(input, out);
     this.balls(input, dt, out);
     // Schläge schubsen einen Glutling nur: gleich sagen, was hilft.
-    if (out.strikes.some((s) => s.power > 0 && MOBS[input.mobs.find((m) => m.nr === s.nr)?.kind ?? -1]?.trick === 'glut')) out.notice ??= 'glut';
+    for (const s of out.strikes) {
+      const m = s.power > 0 ? input.mobs.find((o) => o.nr === s.nr) : undefined;
+      if (m?.def.trick === 'glut') out.notice ??= 'glut';
+      else if (m?.def.boss && bossSteine(m.extra) > 0 && trefferFaktor(m, input.lamp?.(Math.floor(m.agent.pos[0]), Math.round(m.agent.pos[1]), Math.floor(m.agent.pos[2])) ?? 15) < 1) out.notice ??= m.def.trick === 'ofen' ? 'ofen' : 'schatten';
+    }
     this.collect(input, out);
     this.vitals = stepVitals(this.vitals, dt, input.nearFire);
     return out;
@@ -253,19 +260,21 @@ export class NightRun {
     if (input.resting) return;
     for (const m of input.mobs) {
       const def = MOBS[m.kind]!;
-      if (m.bump <= 0 || m.gone > 0 || isThrower(def)) continue;
+      if (m.bump <= 0 || m.gone > 0 || ballOf(m) !== null) continue;
       const p = m.agent.pos;
       const from = [p[0] - input.feet[0], p[2] - input.feet[2]] as const;
-      if (Math.hypot(...from) > MOB_BUMP_REACH || Math.abs(p[1] - input.feet[1]) > 1.4) continue;
+      if (Math.hypot(...from) > (schubsWeite(m) ?? MOB_BUMP_REACH) || Math.abs(p[1] - input.feet[1]) > 1.4) continue;
       if (this.shieldUp && shieldBlocks(gearParts(this.shieldUp).tier, [input.look[0], input.look[2]], from)) {
         out.blocked = true;
         out.worn ??= this.shieldUp;
+        // Was lange schubst (Bosse), prallt trotzdem nur einmal je Schonzeit ab.
         m.bump = 0;
         this.land(out, m.nr, 0, from, 1.8);
         continue;
       }
-      if (!this.knock(out, [-from[0], -from[1]], def.trick === 'pusten' ? GUST_FORCE : 1, def.trick === 'kleben' ? STICKY_SECONDS : 0)) continue;
-      m.bump = 0;
+      if (!this.knock(out, [-from[0], -from[1]], def.trick === 'pusten' ? GUST_FORCE : def.boss ? 1.5 : 1, def.trick === 'kleben' ? STICKY_SECONDS : 0)) continue;
+      // Ein Boss trifft weiter auch andere; die eigene Schonzeit schützt vor dem nächsten Schubser.
+      if (!def.boss) m.bump = 0;
       return;
     }
   }

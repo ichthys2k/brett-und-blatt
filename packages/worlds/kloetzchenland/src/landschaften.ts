@@ -1,4 +1,5 @@
 import { hashVoxelSeed, hoehlenfundAt, nestAt, terrainHeightFor, terrainShift, type VoxelBiome } from '@brett-und-blatt/welt3d/light';
+import { DUNGEON_INHALT, dungeonTruhe } from './dungeon';
 import type { ItemKey } from './hud';
 
 /*
@@ -79,6 +80,8 @@ export function fundAt(doc: { seed: string; gen?: 2 | 3 }, pos: readonly [number
   if (doc.gen !== 2 && doc.gen !== 3) return null;
   const hash = hashVoxelSeed(doc.seed);
   if (doc.gen === 3 && nestAt(pos[0], pos[1], pos[2], hash)) return { key: fundKey(doc.seed, pos), biome: 'wiese', nest: true, stacks: NEST_INHALT };
+  const plan = dungeonTruhe(doc.gen, pos, hash);
+  if (plan) return { key: fundKey(doc.seed, pos), biome: 'wiese', stacks: DUNGEON_INHALT[plan.thema] };
   const found = hoehlenfundAt(pos[0], pos[1], pos[2], hash, terrainShift(doc.gen));
   return found ? { key: fundKey(doc.seed, pos), biome: found.biome, stacks: FUND_INHALT[found.biome] } : null;
 }

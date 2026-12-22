@@ -1,9 +1,12 @@
-import type { VoxelWorldGrid, Vec3 } from '@brett-und-blatt/welt3d/light';
+import type { DungeonPlan, VoxelWorldGrid, Vec3 } from '@brett-und-blatt/welt3d/light';
+import { hashVoxelSeed } from '@brett-und-blatt/welt3d/light';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import { MOBS, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, dicePose, glowOf, hidePose, isDasher, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
+import { DAME_LICHT, bossPose, feldAn, feldMitte } from '../bosse';
+import { MOBS, BOSS_PARTS_MAX, MOB_CRUMBLE, MOB_LIMIT_DESKTOP, MOB_PARTS_MAX, MobWorld, crumblePose, dicePose, glowOf, hidePose, isDasher, mobPartPose, type Mob, type MobNight, type MobPartPose } from '../mobs';
+import { dungeonOrt } from '../dungeon';
 import { ARROW_MAX, type Arrow } from '../pfeile';
 import { BALL_MAX, type Ball } from '../wuerfe';
 
@@ -13,7 +16,7 @@ import { BALL_MAX, type Ball } from '../wuerfe';
  * liegen auch die eigenen Pfeile, Schneebälle und Schlammspritzer in diesem Netz.
  */
 
-const MAX_PARTS = MOB_LIMIT_DESKTOP * MOB_PARTS_MAX + ARROW_MAX * 3 + BALL_MAX;
+const MAX_PARTS = MOB_LIMIT_DESKTOP * MOB_PARTS_MAX + ARROW_MAX * 3 + BALL_MAX + BOSS_PARTS_MAX + 8;
 const FLASH = new Color('#ffffff');
 /** Pfeil aus drei Quadern entlang der Flugrichtung: Schaft, Spitze, Federn. */
 const ARROW_PARTS = [
@@ -21,7 +24,9 @@ const ARROW_PARTS = [
   { z: 0.34, s: [0.1, 0.1, 0.12], color: new Color('#8e949b') },
   { z: -0.27, s: [0.14, 0.14, 0.12], color: new Color('#f3f0e6') },
 ] as const;
-const BALL_COLORS = { schneeball: new Color('#ffffff'), schlamm: new Color('#6d5a34') } as const;
+const BALL_COLORS = { schneeball: new Color('#ffffff'), schlamm: new Color('#6d5a34'), wuerfel: new Color('#cf4b4b') } as const;
+/** Weg der Schattendame auf beleuchteten Feldern. */
+const WEG = new Color('#b89cff').multiplyScalar(1.8);
 const COLORS = MOBS.map((m) => m.parts.map((p, i) => new Color(p.color).multiplyScalar(glowOf(m, i) ? 2.6 : 1)));
 const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
@@ -36,10 +41,20 @@ export interface MobLink {
   others: () => readonly Vec3[];
   /** Übergabe der vorigen Führung, bis die Wesen-Welt steht. */
   handover: unknown;
+  /** Ein Boss hat sich aufgelöst (nur auf dem führenden Gerät, Etappe 6). */
+  onSieg: ((plan: DungeonPlan) => void) | null;
   /** Überlebensmodus: Helligkeit und eigene Pfeile; `null` = alle friedlich. */
   night: (MobNight & { tick: (dt: number) => void; arrows: readonly Arrow[]; balls: readonly Ball[] }) | null;
 }
-export const createMobLink = (): MobLink => ({ world: null, authority: () => true, others: () => [], handover: null, night: null });
+export const createMobLink = (): MobLink => ({ world: null, authority: () => true, others: () => [], handover: null, onSieg: null, night: null });
+
+/** Bossraum an dieser Stelle; gemerkt, solange es derselbe bleibt. */
+let arenaKnown: { seed: string; region: string; area: DungeonPlan['arena'] | null } | null = null;
+function arenaAt(grid: VoxelWorldGrid, pos: Vec3): DungeonPlan['arena'] | null {
+  const region = `${Math.floor(pos[0] / 32)},${Math.floor(pos[2] / 16)}`;
+  if (arenaKnown?.seed !== grid.seed || arenaKnown.region !== region) arenaKnown = { seed: grid.seed, region, area: dungeonOrt(grid.gen, pos, hashVoxelSeed(grid.seed))?.plan.arena ?? null };
+  return arenaKnown.area;
+}
 
 export function WorldMobs({
   gridRef,
@@ -87,7 +102,7 @@ export function WorldMobs({
     if (!link.world || link.world.grid !== grid) {
       // Gleiche Welt, nur neu aufgebaut (Schnappschuss): die Wesen ziehen mit.
       const old = link.world?.grid.seed === grid.seed ? link.world.pack() : null;
-      link.world = new MobWorld(grid, { limit, home });
+      link.world = new MobWorld(grid, { limit, home, onSieg: (plan) => link.onSieg?.(plan) });
       if (old) link.world.adopt(old);
     }
     if (link.handover) {
@@ -102,7 +117,7 @@ export function WorldMobs({
     // Die Führung hat vielleicht ein stärkeres Gerät: gezeichnet werden nur so viele, wie dieses hier darf, die nächsten zuerst.
     let shown: Iterable<Mob> = link.world.mobs.values();
     if (link.world.mobs.size > limit) {
-      const d = (m: Mob) => Math.hypot(m.agent.pos[0] - own[0], m.agent.pos[2] - own[2]);
+      const d = (m: Mob) => (m.def.boss ? -100 : 0) + Math.hypot(m.agent.pos[0] - own[0], m.agent.pos[2] - own[2]);
       shown = link.world.list().sort((a, b) => d(a) - d(b)).slice(0, limit);
     }
     for (const mob of shown) {
@@ -114,7 +129,7 @@ export function WorldMobs({
       const cos = Math.cos(yaw);
       tmp.q.setFromAxisAngle(UP, yaw);
       // Der Kaktusigel rollt als Ganzes um seine Mitte; bei reduzierter Bewegung gleitet er nur.
-      const rolling = (def.trick === 'rollen' || def.trick === 'wuerfel') && mob.bump > 0 && mob.gone <= 0;
+      const rolling = (def.trick === 'rollen' || def.trick === 'wuerfel' || (def.trick === 'sechs' && (mob.extra & 7) === 2)) && mob.bump > 0 && mob.gone <= 0;
       // Die Flatterkarte stürzt im Bogen herab und steigt wieder auf.
       const swoop = def.trick === 'stuerzen' && mob.bump > 0 && mob.gone <= 0 ? Math.sin(Math.min(1, mob.bump / 0.9) * Math.PI) * 0.75 : 0;
       const turn = rolling && !calm ? mob.t * 13 : 0;
@@ -124,23 +139,44 @@ export function WorldMobs({
         const o = mobPartPose(def, def.parts[i]!, i, mob.t, mob.moving, calm, tmp.part);
         hidePose(def, def.parts[i]!, mob.awake, o);
         dicePose(def, i, mob.courage, o);
+        if (def.dungeon) bossPose(def, i, mob, calm, o);
         o.y -= swoop;
         if (mob.gone > 0) crumblePose(i, 1 - mob.gone / MOB_CRUMBLE, calm, o);
         else if (mob.wind > 0) {
           // Ausholen ist deutlich zu sehen: zusammengeduckt und etwas zurück.
-          o.y *= 0.72;
-          o.sy *= 0.72;
+          const duck = def.boss ? 0.88 : 0.72;
+          o.y *= duck;
+          o.sy *= duck;
           o.z -= 0.12;
         } else if (rolling) {
           const [py, pz] = [o.y - mid, o.z];
           o.y = mid + py * tc - pz * ts;
           o.z = py * ts + pz * tc;
-        } else if (mob.bump > 0 && !isDasher(def)) o.z += 0.22;
+        } else if (mob.bump > 0 && !isDasher(def) && !def.boss) o.z += 0.22;
         tmp.pos.set(x + o.x * cos + o.z * sin, y + o.y, z - o.x * sin + o.z * cos);
         tmp.scale.set(o.sx, o.sy, o.sz);
         mesh.setMatrixAt(n, tmp.m.compose(tmp.pos, tmp.q, tmp.scale));
         const color = COLORS[mob.kind]![i]!;
         mesh.setColorAt(n, mob.flash > 0 ? tmp.color.copy(color).lerp(FLASH, Math.min(0.6, mob.flash * 2)) : color);
+        n += 1;
+      }
+    }
+    // Schattendame: Auf hellen Feldern sieht man, wohin sie gleich zieht.
+    for (const mob of shown) {
+      if (mob.def.trick !== 'dame' || mob.gone > 0 || (mob.wind <= 0 && mob.bump <= 0 && !mob.moving)) continue;
+      const area = arenaAt(grid, mob.agent.pos);
+      if (!area) continue;
+      const from = feldAn(area, mob.agent.pos[0], mob.agent.pos[2]);
+      const to = mob.extra & 63;
+      const [dx, dz] = [(to % 8) - (from % 8), Math.floor(to / 8) - Math.floor(from / 8)];
+      const steps = Math.max(Math.abs(dx), Math.abs(dz));
+      const y = Math.round(mob.agent.pos[1]);
+      tmp.q.identity();
+      for (let k = 1; k <= steps && n < MAX_PARTS; k += 1) {
+        const [fx, fz] = feldMitte(area, from + Math.round((dx / steps) * k) + Math.round((dz / steps) * k) * 8);
+        if (link.night && (link.night.lamp ?? link.night.light)(Math.floor(fx), y, Math.floor(fz)) < DAME_LICHT) continue;
+        mesh.setMatrixAt(n, tmp.m.compose(tmp.pos.set(fx, y + 0.03, fz), tmp.q, tmp.scale.set(1.7, 0.05, 1.7)));
+        mesh.setColorAt(n, WEG);
         n += 1;
       }
     }

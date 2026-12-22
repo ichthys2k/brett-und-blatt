@@ -143,7 +143,9 @@ import {
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ChunkSight, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, terrainShift, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
+import {
+  dungeonSiegBlock,
+  dungeonZelle, DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ChunkSight, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, terrainShift, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -239,6 +241,7 @@ import { HitBudget, MOB_HANDOVER_MS, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYN
 import { WorldHaende } from './WorldHaende';
 import { NightHandReader, NightMouse, type NightBridge } from './nachtSteuerung';
 import { NEST_DARK_NOTICE, nestIsDark } from '../nest';
+import { BOSS_GRUSS, BOSS_HINWEIS, DUNGEON_SCHUTZ, SIEG_TEXT, dungeonGeschuetzt, dungeonOffen, dungeonOrt, dungeonOrtText, dungeonTruhe, rastMitte, schildHinweis, truheZu } from '../dungeon';
 import { NightRun } from '../nacht';
 import { MUT_HIGHFIVE } from '../mut';
 import { bestShield, isFood, isHandGear } from '../ausruestung';
@@ -1191,6 +1194,7 @@ function KloetzchenSceneController({
         nearFire: night.nearFire(nextChar.pos),
         resting: Boolean(sitting || riding || hand || stillRef.current),
         together: mobLink.others().length > 0,
+        lamp: mobLink.night?.lamp,
       });
       night.swing += dt;
       if (res.consumed && nightMouse.held) nightMouse.swallow = true;
@@ -1216,7 +1220,7 @@ function KloetzchenSceneController({
         kreislauf.onToolNotice(`${ITEM_NAMES[res.ate as ItemKey]} gegessen.`);
       }
       if (res.blocked) onSound?.('stein-setzen');
-      if (res.notice) kreislauf.onToolNotice(res.notice === 'satt' ? 'Du bist gerade satt.' : res.notice === 'glut' ? 'Den Glutling löscht nur Wasser: Eimer ausgießen oder in den Teich schubsen.' : 'Keine Pfeile im Beutel – aus Zweig und Pflaster werden neue.');
+      if (res.notice) kreislauf.onToolNotice(res.notice === 'satt' ? 'Du bist gerade satt.' : res.notice === 'ofen' ? 'Er glüht noch! Locke oder schubse ihn an die Wasserbecken, bis alle vier Klappen nass sind.' : res.notice === 'schatten' ? 'Im Schatten ist sie kaum zu fassen. Locke sie ins Licht oder stell Lichter auf.' : res.notice === 'glut' ? 'Den Glutling löscht nur Wasser: Eimer ausgießen oder in den Teich schubsen.' : 'Keine Pfeile im Beutel – aus Zweig und Pflaster werden neue.');
       if (res.bumped) {
         onSound?.('parcours-stups');
         // In der Brille bewegt ein Schubser die Kamera nie; dort zeigt nur kurz der Rand des Blickfelds, dass etwas war.
@@ -1302,10 +1306,13 @@ function KloetzchenSceneController({
     if (kreislauf) {
       // Eine Kiste mit Inhalt lässt sich nicht abbauen („Erst ausräumen“, 3.C): gar nicht erst schlagen.
       const fullKiste = Boolean(hit && hit.blockId === BLOCK_KISTE && kistenRef.current?.hasContent(kistenKeyOf(hit.blockPos)));
+      // Mauern eines Dungeons halten bis zum Sieg (#2230, Etappe 6).
+      const fest = Boolean(hit && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2]));
       const mineTarget =
-        hit && canBuildHereRef.current && !fullKiste ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
+        hit && canBuildHereRef.current && !fullKiste && !fest ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
       const tap = kreislauf.tapRef.current || (sample.input.primaryPressed && !nightTook);
       if (fullKiste && tap && canBuildHereRef.current) kreislauf.onToolNotice(KISTE_NOTICE_FULL);
+      else if (fest && tap && canBuildHereRef.current) kreislauf.onToolNotice(DUNGEON_SCHUTZ);
       kreislauf.tapRef.current = false;
       const held = sample.edge.primaryHeld && !nightTook;
       const tool = kreislauf.autoTool && mineTarget ? autoTool(kreislauf.stateRef.current.beutel, mineTarget.blockId) : null;
@@ -2347,7 +2354,12 @@ export function KloetzchenStage({
     return {
       run: nightRun,
       item: () => placeRef.current.item,
-      nearFire: (pos) => fireDistance(pos[0], pos[2]) <= FEUER_WAERME_RADIUS,
+      nearFire: (pos) => {
+        if (fireDistance(pos[0], pos[2]) <= FEUER_WAERME_RADIUS) return true;
+        // Der Rastplatz eines Dungeons macht genauso schnell wieder Mut wie das Lagerfeuer.
+        const o = dungeonOrt(gridRef.current.gen, pos, hashVoxelSeed(gridRef.current.seed));
+        return o?.ort === 'rast';
+      },
       swing: Infinity,
       hit: ({ nr, power, dir, push }) => {
         const world = mobLink.world;
@@ -2365,8 +2377,14 @@ export function KloetzchenStage({
       },
       onVitals: () => onVitalsRef.current?.(),
       onDown: () => {
-        const at = gridRef.current.findSpawnPoint(homeX, homeZ);
+        // Im Dungeon wacht man auf dem Rastplatz auf, damit der Weg nicht von vorn beginnt.
+        const o = dungeonOrt(gridRef.current.gen, charStateRef.current.pos, hashVoxelSeed(gridRef.current.seed));
+        const at = o ? rastMitte(o.plan) : gridRef.current.findSpawnPoint(homeX, homeZ);
         charStateRef.current = createVoxelCharacterState([at[0], at[1], at[2]]);
+        if (o) {
+          onNightNotice.current('Das war aufregend! Du wachst ausgeruht auf dem Rastplatz auf, dein Beutel ist noch voll.', 'info');
+          return;
+        }
         onNightNotice.current('Das war aufregend! Du wachst ausgeruht am Startplatz auf, dein Beutel ist noch voll.', 'info');
       },
     };
@@ -2838,8 +2856,12 @@ export function KloetzchenStage({
 
   /** Mehrere Zellen auf einmal setzen (Tür, Formblöcke, #1843): ein Delta allein als `delta`, mehrere als Stapel `bau`. */
   const applyCells = useCallback(
-    (cells: readonly FormCell[]): VoxelDeltaTuple[] => {
+    (cells: readonly FormCell[], sieg = false): VoxelDeltaTuple[] => {
       const grid = gridRef.current;
+      if (!sieg && cells.some((c) => dungeonGeschuetzt(grid, c.x, c.y, c.z))) {
+        onNoticeRef.current(DUNGEON_SCHUTZ, 'info');
+        return [];
+      }
       const deltas: VoxelDeltaTuple[] = [];
       const dirtyAll: ChunkCoord[] = [];
       for (const c of cells) {
@@ -2870,6 +2892,35 @@ export function KloetzchenStage({
     [docRef, kreislauf, meshAfterDeltas, onDocumentChanged],
   );
 
+  // Dungeons (#2230, Etappe 6): Der Sieg wird ein Block der Welt (Siegel → Leuchtstein), und wer den letzten Raum betritt, erfährt, worum es geht.
+  useEffect(() => {
+    mobLink.onSieg = (plan) => {
+      const [x, y, z] = plan.siegel;
+      applyCells([{ x, y, z, block: dungeonSiegBlock(), meta: 0 }], true);
+    };
+    let last = '';
+    const timer = window.setInterval(() => {
+      const grid = gridRef.current;
+      const o = dungeonOrt(grid.gen, charStateRef.current.pos, hashVoxelSeed(grid.seed));
+      const offen = o !== null && dungeonOffen(grid, o.plan);
+      const now = o?.ort === 'arena' ? `${o.plan.region.join()}:${offen ? 'offen' : survivalRef.current ? 'ueberleben' : 'friedlich'}` : '';
+      if (now === last || !mobLink.world) return;
+      const before = last;
+      last = now;
+      if (!o || now === '') return;
+      if (offen) {
+        if (before.startsWith(`${o.plan.region.join()}:`)) {
+          onSound?.('basteln-fertig');
+          onNoticeRef.current(SIEG_TEXT, 'success');
+        }
+      } else onNoticeRef.current((survivalRef.current ? BOSS_HINWEIS : BOSS_GRUSS)[o.plan.thema], 'info');
+    }, 500);
+    return () => {
+      mobLink.onSieg = null;
+      window.clearInterval(timer);
+    };
+  }, [applyCells, mobLink, onSound]);
+
   /** Benutzen (#1843): Tür, Zauntor oder Falltür im Blick auf- oder zumachen; schließt nie auf einer Figur. */
   const operateAtPlayer = useCallback((): boolean => {
     if (!canBuildHereRef.current) return false;
@@ -2878,6 +2929,11 @@ export function KloetzchenStage({
     const hit = computeTargetBlockForPlayer(pos, cameraTargetRef.current.yaw, cameraTargetRef.current.pitch, grid.blockQuery(), USE_REACH);
     if (hit && isContainerBlock(hit.blockId)) {
       // Kiste: Fenster mit Beutel und Inhalt öffnen (3.C); der Inhalt liegt im Dokument bzw. beim Raumleiter.
+      const dungeon = dungeonTruhe(grid.gen, hit.blockPos, hashVoxelSeed(grid.seed));
+      if (dungeon && !dungeonOffen(grid, dungeon)) {
+        onNotice(truheZu(dungeon.thema, survivalRef.current), 'info');
+        return true;
+      }
       // Nest in einer tiefen Welt: Die Kiste geht erst auf, wenn es rundum hell ist.
       if (nestIsDark(grid, hit.blockPos) && !loadFunde().includes(fundKey(grid.seed, hit.blockPos))) {
         onNotice(NEST_DARK_NOTICE, 'info');
@@ -2887,6 +2943,11 @@ export function KloetzchenStage({
       return true;
     }
     if (!hit || !(isUsableBlock(hit.blockId) || isSignBlock(hit.blockId))) return false;
+    if (isSignBlock(hit.blockId) && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2])) {
+      const plan = dungeonZelle(hit.blockPos[0], hit.blockPos[1], hit.blockPos[2], hashVoxelSeed(grid.seed))?.plan;
+      if (plan) onNotice(schildHinweis(plan.thema), 'info');
+      return true;
+    }
     const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
     for (const ref of remotePoseRefs.current.values()) {
       const p = ref.current?.pos;
@@ -3581,7 +3642,7 @@ export function KloetzchenStage({
         dirtyAll.push(...res.dirty);
         batch.push(res.delta);
         return true;
-      }, { geschuetzt: bauSchutzRef.current });
+      }, { geschuetzt: (x, y, z, block) => bauSchutzRef.current(x, y, z, block) || dungeonGeschuetzt(grid, x, y, z) });
       if (r === 'fremd') {
         if (op) op.fremd += 1;
       } else if (r && op) op.geaendert.push(r);
@@ -4761,7 +4822,8 @@ export function KloetzchenWorldView({
   // Ortsanzeige (G4 #1969): ohne eigene Zonen (Klötzchenland) nennt sie den Ort in der Nähe, sonst das Gelände (Wiese, Wald, Wüste …).
   const docGen = genOfDoc(doc);
   const docSeedHash = useMemo(() => hashVoxelSeed(doc.seed), [doc.seed]);
-  const biomeName = !variant.zoneAt && docGen >= 2 ? depthBelow(docGen, hud.pos, docSeedHash) > CAVE_DEPTH ? 'Höhle' : VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
+  const dungeonHere = !variant.zoneAt ? dungeonOrt(docGen, hud.pos, docSeedHash) : null;
+  const biomeName = !variant.zoneAt && docGen >= 2 ? depthBelow(docGen, hud.pos, docSeedHash) > CAVE_DEPTH ? (dungeonHere ? dungeonOrtText(dungeonHere) : 'Höhle') : VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
   // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
   // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
   const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);

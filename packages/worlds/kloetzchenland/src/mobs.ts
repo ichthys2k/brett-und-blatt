@@ -7,11 +7,14 @@
  * friedlich (Etappe 1). Mit `MobNight` (Überlebensmodus, Etappe 2) entstehen sie nur im Dunkeln, laufen auf Personen im Dunkeln
  * zu, holen sichtbar aus und schubsen; ins Licht gehen sie nicht. Getroffen verlieren sie Mut und zerfallen zu Klötzchen.
  * Höhlenwesen (`cave`, Etappe 5) gibt es nur unter der Erde tiefer Welten (Generator-Version 3), dort auch bei Tag.
+ * Dungeon-Wesen und Bosse (`dungeon`, Etappe 6) gehören zu einem Raum; was sie tun, steht in `bosse.ts`.
  */
 import {
   BLOCK_ORE, BLOCK_WATER, LazyVoxelNavGrid, createNavAgent, gen2Column, getVoxelBlockDef, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor, waterLevelFor,
-  type NavAgent, type Vec3, type VoxelBiome, type VoxelWorldGrid,
+  dungeonZelle, type DungeonPlan, type DungeonRaum, type DungeonThema, type NavAgent, type Vec3, type VoxelBiome, type VoxelWorldGrid,
 } from '@brett-und-blatt/welt3d/light';
+import { ALLE_NASS, DAME_PARTS, OFEN_KALT, OFEN_PARTS, ROESSEL_PARTS, SECHS_PARTS, TURM_PARTS, bossGlueht, bossMut, stepDungeonWesen, trefferFaktor, type DungeonHirn } from './bosse';
+import { dungeonOffen, dungeonOrt, inRaum } from './dungeon';
 import type { ItemKey } from './hud';
 import { CAVE_DEPTH, depthBelow } from './landschaften';
 import { activeNest } from './nest';
@@ -25,7 +28,7 @@ export interface MobPart {
 }
 
 /** Gangart: eine Funktion bewegt alle Quader eines Wesens (`mobPartPose`). */
-export type MobGait = 'huepfen' | 'dehnen' | 'schweben' | 'wippen' | 'watscheln' | 'blubbern' | 'flattern' | 'kullern' | 'graben' | 'glimmen';
+export type MobGait = 'huepfen' | 'dehnen' | 'schweben' | 'wippen' | 'watscheln' | 'blubbern' | 'flattern' | 'kullern' | 'graben' | 'glimmen' | 'gleiten';
 
 /** Eigenart im Überlebensmodus (Etappe 4): ohne Angabe rempelt ein Wesen nur an. */
 export type MobTrick =
@@ -45,7 +48,13 @@ export type MobTrick =
   /** Wühlt sich als Erdhügel heran und taucht daneben auf; friedlich zeigt es zum nächsten Erz. */
   | 'graben'
   /** Lässt sich nur schubsen; nur Wasser löscht ihn. */
-  | 'glut';
+  | 'glut'
+  /** Dungeon (Etappe 6, `bosse.ts`): fährt nur geradeaus, springt nur im L; danach die drei Bosse. */
+  | 'turm'
+  | 'roessel'
+  | 'ofen'
+  | 'sechs'
+  | 'dame';
 
 export interface MobDef {
   id: string;
@@ -53,6 +62,9 @@ export interface MobDef {
   biomes: readonly VoxelBiome[];
   /** Lebt nur in den Höhlen tiefer Welten; mit Zahl nur bis zu dieser Höhe. */
   cave?: true | number;
+  /** Lebt nur in Dungeons; `boss` nennt den Dungeon, in dem es allein im letzten Raum steht. */
+  dungeon?: true;
+  boss?: DungeonThema;
   gait: MobGait;
   /** Tempo in Blöcken je Sekunde. */
   speed: number;
@@ -175,8 +187,30 @@ export const MOBS: readonly MobDef[] = [
       p(-0.14, 0.05, 0, 0.16, 0.1, 0.2, '#ff9a3c'), p(0.14, 0.05, 0, 0.16, 0.1, 0.2, '#ff9a3c'), p(-0.1, 0.76, 0.05, 0.1, 0.14, 0.1, '#ffd070'), ...face(0.52, 0.305, 0.12, 0.08, '#ffe7a8'),
     ],
   },
+  {
+    id: 'kippturm', name: 'Kippturm', biomes: [], dungeon: true, gait: 'gleiten', speed: 1.8, radius: 0.42, height: 1.5, group: [1, 1], wanderRadius: 6, pause: [1, 3], courage: 10, maxLight: 15, trick: 'turm',
+    drops: [{ item: 'pflaster', count: 3 }, { item: 'broesel', count: 2 }], parts: TURM_PARTS,
+  },
+  {
+    id: 'roesselhupf', name: 'Rösselhupf', biomes: [], dungeon: true, gait: 'gleiten', speed: 1.5, radius: 0.38, height: 1.35, group: [1, 1], wanderRadius: 6, pause: [1, 3], courage: 9, maxLight: 15, trick: 'roessel',
+    drops: [{ item: 'planken', count: 3 }, { item: 'broesel', count: 2 }], parts: ROESSEL_PARTS,
+  },
+  {
+    id: 'ofenkoloss', name: 'Ofenkoloss', biomes: [], dungeon: true, boss: 'backstube', gait: 'gleiten', speed: 1.7, radius: 1.2, height: 2.7, group: [1, 1], wanderRadius: 5, pause: [2, 5], courage: 90, maxLight: 15, trick: 'ofen',
+    drops: [{ item: 'gebaeck', count: 3 }, { item: 'broesel', count: 8 }], parts: OFEN_PARTS,
+  },
+  {
+    id: 'meister-sechs', name: 'Meister Sechs', biomes: [], dungeon: true, boss: 'wuerfelkeller', gait: 'gleiten', speed: 1.5, radius: 1, height: 2, group: [1, 1], wanderRadius: 5, pause: [2, 5], courage: 170, maxLight: 15, trick: 'sechs',
+    drops: [{ item: 'erz', count: 6 }, { item: 'broesel', count: 8 }], parts: SECHS_PARTS,
+  },
+  {
+    id: 'schattendame', name: 'Schattendame', biomes: [], dungeon: true, boss: 'schachgewoelbe', gait: 'gleiten', speed: 1.5, radius: 0.7, height: 2.6, group: [1, 1], wanderRadius: 5, pause: [2, 5], courage: 130, maxLight: 15, trick: 'dame',
+    drops: [{ item: 'leuchtstein', count: 4 }, { item: 'broesel', count: 8 }], parts: DAME_PARTS,
+  },
 ];
+/** Höchstens so viele Quader je Wesen; Bosse gibt es nur einzeln, sie dürfen mehr haben. */
 export const MOB_PARTS_MAX = 14;
+export const BOSS_PARTS_MAX = 34;
 
 /** Gleichzeitig höchstens: Handy, Tablet und VR 12, Rechner 24. */
 export const MOB_LIMIT_SMALL = 12;
@@ -224,10 +258,11 @@ export const DASHES: Readonly<Partial<Record<MobTrick, { range: number; length: 
   rollen: { range: MOB_ROLL_RANGE, length: MOB_ROLL_LENGTH },
   wuerfel: { range: 4.5, length: 6 },
   stuerzen: { range: 4, length: 5.5 },
+  turm: { range: 14, length: 14 },
 };
 export const isDasher = (def: MobDef): boolean => def.trick !== undefined && DASHES[def.trick] !== undefined;
 /** Leuchtet der Quader von selbst? Nur fürs Bild. */
-export const glowOf = (def: MobDef, index: number): boolean => def.trick === 'glut' && index >= 2;
+export const glowOf = (def: MobDef, index: number): boolean => (def.trick === 'glut' && index >= 2) || bossGlueht(def, index);
 /** Ab diesem Abstand holt ein Wesen aus. */
 export const reachOf = (def: MobDef): number => (DASHES[def.trick!]?.range ?? (isThrower(def) ? MOB_THROW_RANGE : MOB_REACH));
 /** So lange dauert das Zerfallen. */
@@ -249,6 +284,14 @@ export const MOB_CAVE_ALONE = 3;
 export const MOB_NEST_MORE = 2;
 /** So weit schaut der Stollenwühler nach Erz. */
 const ORE_REACH = 7;
+
+/** Dungeon (Etappe 6): so viele Wesen warten in einem Raum auf eine Person, für jede weitere eines mehr. */
+export const DUNGEON_ALONE = 2;
+export const DUNGEON_ROOM_MAX = 5;
+/** So lange (Sekunden) nach dem letzten Besuch füllen sich die Räume wieder, und so lange wartet ein Boss im leeren Raum. */
+export const DUNGEON_REFILL = 60;
+export const BOSS_WAIT = 12;
+const DUNGEON_INTERVAL = 0.5;
 
 /** Nach einem Wechsel der Führung bleiben Wesen so lange (Sekunden), bis Lagen und Chunks beim neuen Gerät da sind. */
 export const MOB_GRACE = 15;
@@ -278,6 +321,7 @@ export interface Mob {
   nr: number;
   /** Stelle in `MOBS`. */
   kind: number;
+  def: MobDef;
   agent: NavAgent;
   moving: boolean;
   /** Laufende Zeit für die Gangart (Sekunden), je Wesen versetzt. */
@@ -298,19 +342,29 @@ export interface Mob {
   grace: number;
   /** Rutscht nach einem Treffer noch so weit in diese Richtung; `roll`: rollt von selbst (Kaktusigel). */
   slide: { x: number; z: number; left: number; roll?: boolean } | null;
+  /** Neun Bits, die nur Dungeon-Wesen nutzen (`bosse.ts`). */
+  extra: number;
+  /** Raum und Gedächtnis eines Wesens im Dungeon; nur auf dem führenden Gerät. */
+  hirn: DungeonHirn | null;
   /** 0 getarnt bzw. abgetaucht, 1 aufgetaucht; nur fürs Bild, jedes Gerät rechnet es selbst. */
   awake: number;
 }
 
 /** Ab diesem Bit steht der übrige Mut in Zehnteln, damit ein Wechsel der Führung niemandes Mühe verliert (0 = unbekannt). */
 const COURAGE_SHIFT = 6;
+const COURAGE_MASK = 0x3fff;
+/** Darüber die neun Bits der Dungeon-Wesen; der ganze Zustand bleibt unter der Grenze des Servers (10⁹). */
+const EXTRA_SHIFT = 20;
 const courageOf = (state: number, kind: number): number => {
-  const tenths = state >> COURAGE_SHIFT;
-  return tenths > 0 ? Math.min(MOBS[kind]!.courage, tenths / 10) : MOBS[kind]!.courage;
+  const tenths = (state >> COURAGE_SHIFT) & COURAGE_MASK;
+  const def = MOBS[kind]!;
+  // Ein Boss hat zu mehreren mehr Mut als allein.
+  return tenths > 0 ? Math.min(def.boss ? bossMut(def, 6) : def.courage, tenths / 10) : def.courage;
 };
+const extraOf = (state: number, kind: number): number => (MOBS[kind]!.dungeon ? (state >> EXTRA_SHIFT) & 511 : 0);
 /** Zustand im Netz: 1 geht, 2 jagt, 4 zerfällt, 8 getroffen, 16 holt aus, 32 schubst, darüber der Mut. Ältere Stände lesen nur ihre Bits. */
-const stateOf = (m: Mob): number => (Math.max(0, Math.ceil(m.courage * 10)) << COURAGE_SHIFT) | (m.moving ? 1 : 0) | (m.hunting ? 2 : 0) | (m.gone > 0 ? 4 : 0) | (m.flash > 0 ? 8 : 0) | (m.wind > 0 ? 16 : 0) | (m.bump > 0 ? 32 : 0);
-const newMob = (nr: number, kind: number, agent: NavAgent, t: number): Mob => ({ nr, kind, agent, moving: false, t, goal: null, courage: MOBS[kind]!.courage, hunting: false, flash: 0, wind: 0, bump: 0, rest: 0, gone: 0, grace: 0, slide: null, awake: 0 });
+const stateOf = (m: Mob): number => ((m.extra & 511) << EXTRA_SHIFT) | (Math.min(COURAGE_MASK, Math.max(0, Math.ceil(m.courage * 10))) << COURAGE_SHIFT) | (m.moving ? 1 : 0) | (m.hunting ? 2 : 0) | (m.gone > 0 ? 4 : 0) | (m.flash > 0 ? 8 : 0) | (m.wind > 0 ? 16 : 0) | (m.bump > 0 ? 32 : 0);
+const newMob = (nr: number, kind: number, agent: NavAgent, t: number): Mob => ({ nr, kind, def: MOBS[kind]!, agent, moving: false, t, goal: null, courage: MOBS[kind]!.courage, hunting: false, flash: 0, wind: 0, bump: 0, rest: 0, gone: 0, grace: 0, slide: null, extra: 0, hirn: null, awake: 0 });
 
 /** Ein Wesen im Netz: Nummer, Art, Lage und Blick in Hundertsteln, Zustand (`stateOf`). */
 export type MobTuple = readonly [nr: number, kind: number, x: number, y: number, z: number, yaw: number, state: number];
@@ -373,6 +427,8 @@ export interface MobWorldOptions {
   rand?: () => number;
   /** Startplatz, um den nichts entsteht. */
   home?: readonly [number, number];
+  /** Ein Boss hat sich aufgelöst; nur auf dem führenden Gerät. */
+  onSieg?: (plan: DungeonPlan) => void;
 }
 
 export class MobWorld {
@@ -385,6 +441,11 @@ export class MobWorld {
   private sinceForget = 0;
   private sinceNews = 0;
   private mirrored = false;
+  private sinceDungeon = 0;
+  /** Räume, die schon einmal gefüllt wurden (Laufzeit des letzten Besuchs). */
+  private readonly besucht = new Map<string, number>();
+  private uhr = 0;
+  private night: MobNight | null = null;
 
   constructor(
     readonly grid: VoxelWorldGrid,
@@ -399,9 +460,11 @@ export class MobWorld {
   }
 
   private nav(def: MobDef): LazyVoxelNavGrid {
-    const key = `${def.radius}:${def.height}`;
+    // Bosse prüfen nur ihre Mitte; vom Rand des Raums hält sie `hirn.area` fern.
+    const [radius, height] = def.boss ? [0.35, 1.9] : [def.radius, def.height];
+    const key = `${radius}:${height}`;
     let nav = this.navs.get(key);
-    if (!nav) this.navs.set(key, (nav = new LazyVoxelNavGrid(this.grid, { radius: def.radius, height: def.height })));
+    if (!nav) this.navs.set(key, (nav = new LazyVoxelNavGrid(this.grid, { radius, height })));
     return nav;
   }
 
@@ -433,6 +496,13 @@ export class MobWorld {
       this.sinceForget = 0;
       for (const nav of this.navs.values()) nav.forget();
     }
+    this.night = night;
+    this.uhr += dt;
+    this.sinceDungeon += dt;
+    if (this.grid.gen === 3 && this.sinceDungeon >= DUNGEON_INTERVAL) {
+      this.sinceDungeon = 0;
+      this.fillDungeons(players);
+    }
     this.sinceSpawn += dt;
     if (this.sinceSpawn >= SPAWN_INTERVAL / (night ? Math.min(3, Math.max(1, players.length)) : 1)) {
       this.sinceSpawn = 0;
@@ -453,6 +523,10 @@ export class MobWorld {
         continue;
       }
       this.cool(mob, dt);
+      if (def.dungeon && !mob.hirn && !this.wake(mob)) {
+        this.mobs.delete(mob.nr);
+        continue;
+      }
       if (mob.slide) this.slideStep(mob, nav, dt);
       if (def.trick === 'glut' && this.wetAt(agent.pos)) {
         mob.gone = MOB_CRUMBLE;
@@ -469,6 +543,20 @@ export class MobWorld {
         }
       } else if (players.every((q) => flat(q, agent.pos) > MOB_DESPAWN) || !loaded) {
         this.mobs.delete(mob.nr);
+        continue;
+      }
+      if (def.dungeon) {
+        const h = mob.hirn!;
+        const y = h.plan.y;
+        stepDungeonWesen(mob, h, {
+          nahe: players.filter((q) => inRaum(h.area, q[0], q[2]) && Math.abs(q[1] - y) < 7),
+          frei: (x, z) => nav.isWalkable(Math.floor(x), y, Math.floor(z)),
+          licht: (x, z) => this.lampAt(x, y, z),
+          nass: (pos) => this.wetAt(pos, 2),
+          rand: this.rand,
+          calm: night === null,
+          helfer: (n) => this.helfer(h, n, players),
+        }, dt);
         continue;
       }
       if (check && !mob.moving && !nav.isWalkable(cx, Math.round(agent.pos[1]), cz)) {
@@ -511,9 +599,9 @@ export class MobWorld {
   }
 
   /** Steht Wasser am Fuß oder direkt daneben (ausgegossener Eimer)? */
-  private wetAt(pos: Vec3): boolean {
+  private wetAt(pos: Vec3, r = 1): boolean {
     const [x, y, z] = [Math.floor(pos[0]), Math.round(pos[1]), Math.floor(pos[2])];
-    for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) if (this.grid.getBlock(x + dx, y, z + dz) === BLOCK_WATER) return true;
+    for (let dx = -r; dx <= r; dx += 1) for (let dz = -r; dz <= r; dz += 1) if (this.grid.getBlock(x + dx, y, z + dz) === BLOCK_WATER) return true;
     return false;
   }
 
@@ -539,7 +627,7 @@ export class MobWorld {
     const x = agent.pos[0] + s.x * step;
     const z = agent.pos[2] + s.z * step;
     const base = Math.round(agent.pos[1]);
-    const y = [base, base - 1, base - 2].find((l) => nav.isWalkable(Math.floor(x), l, Math.floor(z)));
+    const y = mob.hirn && !inRaum(mob.hirn.area, x, z, mob.def.radius) ? undefined : [base, base - 1, base - 2].find((l) => nav.isWalkable(Math.floor(x), l, Math.floor(z)));
     // In den Teich geschubst: der Glutling zischt und ist aus.
     if (y === undefined && MOBS[mob.kind]!.trick === 'glut' && [base, base - 1].some((l) => this.grid.getBlock(Math.floor(x), l, Math.floor(z)) === BLOCK_WATER)) mob.gone = MOB_CRUMBLE;
     s.left -= step;
@@ -553,8 +641,10 @@ export class MobWorld {
   /** Ein Wesen im Überlebensmodus: im Dunkeln auf die nächste Person im Dunkeln zu, ausholen, schubsen, zurückweichen; im Hellen wandert es friedlich. */
   private stepHunter(mob: Mob, def: MobDef, nav: LazyVoxelNavGrid, dt: number, players: readonly Vec3[], all: readonly Mob[], night: MobNight): void {
     const { agent } = mob;
-    const max = glareMax(def);
-    const lightAt = (p: Vec3) => glareFor(def, night, Math.floor(p[0]), Math.round(p[1]), Math.floor(p[2]));
+    // Wer zu einem Raum im Dungeon gehört, kennt dessen Lampen und bleibt in seinem Raum.
+    const area = mob.hirn?.area;
+    const max = area ? 99 : glareMax(def);
+    const lightAt = (p: Vec3) => area ? 0 : glareFor(def, night, Math.floor(p[0]), Math.round(p[1]), Math.floor(p[2]));
     const here = lightAt(agent.pos);
     if (mob.slide?.roll) {
       // Rollt geradeaus, bis die Strecke um ist; eine Wand, Licht, ein Treffer oder der Zusammenstoß halten auf.
@@ -571,7 +661,7 @@ export class MobWorld {
       let best = def.notice ?? MOB_HUNT_RANGE;
       for (const q of players) {
         const d = flat(q, agent.pos);
-        if (d < best && Math.abs(q[1] - agent.pos[1]) < 6 && lightAt(q) <= max) {
+        if (d < best && Math.abs(q[1] - agent.pos[1]) < 6 && lightAt(q) <= max && (!area || inRaum(area, q[0], q[2]))) {
           best = d;
           target = q;
         }
@@ -624,7 +714,7 @@ export class MobWorld {
     });
     // Licht schützt: kein Schritt vom Dunkeln ins Helle und keiner in noch helleres Licht.
     const now = lightAt(agent.pos);
-    if (now > max && now > here) {
+    if ((now > max && now > here) || (area && !inRaum(area, agent.pos[0], agent.pos[2], def.radius))) {
       agent.pos = before;
       mob.moving = false;
       mob.rest = Math.max(mob.rest, 0.8);
@@ -644,8 +734,19 @@ export class MobWorld {
     const { trick } = MOBS[mob.kind]!;
     // Rollwürfel: jeder Treffer nimmt genau einen Punkt. Glutling: Schläge schubsen ihn nur, etwa ins Wasser.
     if (trick === 'wuerfel') mob.courage = Math.ceil(mob.courage) - (power > 0 ? 1 : 0);
-    else if (trick !== 'glut') mob.courage -= Math.max(0, power);
+    else if (trick !== 'glut') mob.courage -= Math.max(0, power) * (mob.def.dungeon ? trefferFaktor(mob, this.lampAt(...mob.agent.pos)) : 1);
     if (power > 0) mob.flash = 0.3;
+    if (mob.def.boss) {
+      // Einen Boss bringt kein Treffer aus dem Takt; nur der glühende Ofenkoloss lässt sich ein Stück schieben, etwa zum Becken.
+      if (trick === 'ofen' && (mob.extra & 15) !== ALLE_NASS && !mob.slide && mob.wind <= 0 && len > 1e-6 && push > 0) mob.slide = { x: dir[0] / len, z: dir[1] / len, left: Math.min(1.5, push * 0.5) };
+      if (mob.courage <= 0) this.sieg(mob);
+      return true;
+    }
+    // Mitten im Sprung schiebt nichts.
+    if (mob.hirn?.hop) {
+      if (mob.courage <= 0) mob.gone = MOB_CRUMBLE;
+      return true;
+    }
     mob.wind = 0;
     mob.bump = 0;
     mob.rest = Math.max(mob.rest, 0.5);
@@ -682,6 +783,7 @@ export class MobWorld {
     const mob = newMob(nr, kind, createNavAgent(String(nr), [x / 100, y / 100, z / 100]), hashUnit(nr, 7) * 10);
     mob.agent.yaw = yaw / 100;
     mob.courage = courageOf(state, kind);
+    mob.extra = extraOf(state, kind);
     this.mobs.set(nr, mob);
     return mob;
   }
@@ -721,6 +823,8 @@ export class MobWorld {
 
   /** Höhlenwesen um eine Person unter der Erde, bei Tag und Nacht; ein dunkles Nest in der Nähe schickt mehr und näher bei sich. */
   private spawnCave(q: Vec3, players: readonly Vec3[], night: MobNight | null): void {
+    // In einem Dungeon warten nur die Wesen seiner Räume.
+    if (dungeonOrt(this.grid.gen, q, this.seedHash)) return;
     const near = this.list().filter((m) => flat(m.agent.pos, q) < MOB_SPAWN_MAX + 4 && Math.abs(m.agent.pos[1] - q[1]) < 12).length;
     const nest = night ? activeNest(this.grid, q, this.seedHash, night.lamp ?? night.light) : null;
     const more = night ? nightQuota(players, q, this.options.limit) - MOB_NIGHT_ALONE : 0;
@@ -737,10 +841,116 @@ export class MobWorld {
       const sx = x + Math.floor(this.rand() * 3) - 1;
       const sz = z + Math.floor(this.rand() * 3) - 1;
       const pos = this.caveGround(def, sx, sz, q);
-      if (!pos || players.some((o) => flat(o, pos) < MOB_SPAWN_MIN - 3 && Math.abs(o[1] - pos[1]) <= 8)) continue;
+      if (!pos || dungeonZelle(sx, Math.round(pos[1]), sz, this.seedHash) || players.some((o) => flat(o, pos) < MOB_SPAWN_MIN - 3 && Math.abs(o[1] - pos[1]) <= 8)) continue;
       if (night && glareFor(def, night, sx, Math.round(pos[1]), sz) > glareMax(def)) continue;
       const mob = this.add(kind, pos);
       if (def.trick === 'wuerfel') mob.courage = 2 + Math.floor(this.rand() * 4.999);
+    }
+  }
+
+  private lampAt(x: number, y: number, z: number): number {
+    return this.night ? (this.night.lamp ?? this.night.light)(Math.floor(x), Math.round(y), Math.floor(z)) : 15;
+  }
+
+  /** Dungeon-Wesen nach einer Übergabe: Raum aus der Lage lesen. `false`, wenn es in keinem steht. */
+  private wake(mob: Mob): boolean {
+    const plan = dungeonZelle(Math.floor(mob.agent.pos[0]), Math.floor(mob.agent.pos[1] + 0.2), Math.floor(mob.agent.pos[2]), this.seedHash)?.plan;
+    const area = plan && [plan.arena, ...plan.raeume].find((r) => inRaum(r, mob.agent.pos[0], mob.agent.pos[2]));
+    if (!plan || !area) return false;
+    const steine = mob.extra >> 6;
+    this.settle(mob, plan, area, mob.def.boss ? Math.max(mob.courage, steine > 0 ? (mob.courage / steine) * 5 : mob.def.courage) : mob.def.courage);
+    mob.agent.pos = [mob.agent.pos[0], plan.y, mob.agent.pos[2]];
+    if (mob.def.trick === 'ofen' && (mob.extra & 15) === ALLE_NASS) mob.hirn!.kalt = OFEN_KALT;
+    return true;
+  }
+
+  private settle(mob: Mob, plan: DungeonPlan, area: DungeonRaum, max: number): void {
+    mob.hirn = { plan, area, max, uhr: 0, kalt: 0, folge: 0, hop: null };
+    mob.rest = 1.2;
+  }
+
+  /** Ein Boss zerfällt: seine Helfer auch, und die Welt erfährt es. */
+  private sieg(boss: Mob): void {
+    boss.gone = MOB_CRUMBLE;
+    const plan = boss.hirn?.plan;
+    if (!plan) return;
+    for (const m of this.mobs.values()) if (m !== boss && m.hirn?.area === boss.hirn!.area) m.gone = MOB_CRUMBLE;
+    this.options.onSieg?.(plan);
+  }
+
+  /** Räume füllen, in denen jemand steht: einmal je Besuch, nach der Zahl der Personen im Dungeon; im letzten Raum wartet der Boss. */
+  private fillDungeons(players: readonly Vec3[]): void {
+    const here = new Map<DungeonPlan, { orte: Set<string>; n: number; arena: number }>();
+    for (const q of players) {
+      const o = dungeonOrt(this.grid.gen, q, this.seedHash);
+      if (!o) continue;
+      const e = here.get(o.plan) ?? { orte: new Set(), n: 0, arena: 0 };
+      e.n += 1;
+      e.orte.add(o.ort);
+      // Erst ein Stück hinter der Tür, damit man vom Rastplatz aus hineinschauen kann.
+      if (o.ort === 'arena' && Math.abs(q[2] - o.plan.tor[1]) > 1.2) e.arena += 1;
+      here.set(o.plan, e);
+    }
+    for (const [plan, e] of here) {
+      const name = plan.region.join();
+      const bosse = this.list().filter((m) => m.def.boss && m.hirn?.plan === plan);
+      if (e.orte.has('arena')) for (const b of bosse) this.besucht.set(`${name}:boss:${b.nr}`, this.uhr);
+      if (e.arena > 0 && bosse.length === 0 && !dungeonOffen(this.grid, plan)) this.spawnBoss(plan, e.arena);
+      plan.raeume.forEach((raum, i) => {
+        const key = `${name}:${i}`;
+        const war = this.besucht.has(key);
+        if (war || e.orte.has(`raum${i + 1}`)) this.besucht.set(key, this.uhr);
+        if (war || !e.orte.has(`raum${i + 1}`)) return;
+        const n = Math.min(DUNGEON_ROOM_MAX, DUNGEON_ALONE + e.n - 1);
+        const gast = { backstube: 'kruemling', wuerfelkeller: 'rollwuerfel', schachgewoelbe: 'flatterkarte' }[plan.thema];
+        for (let k = 0; k < n; k += 1) this.spawnInRoom(k === 2 ? gast : (i + (k > 2 ? k : 0)) % 2 === 0 ? 'kippturm' : 'roesselhupf', plan, raum, players);
+      });
+    }
+    for (const [key, at] of this.besucht) {
+      const boss = key.includes(':boss:');
+      if (this.uhr - at <= (boss ? BOSS_WAIT : DUNGEON_REFILL)) continue;
+      this.besucht.delete(key);
+      if (!boss) continue;
+      // Alle sind hinausgegangen: Der Boss zieht sich zurück und fängt beim nächsten Mal neu an.
+      const m = this.mobs.get(Number(key.split(':')[2]));
+      for (const o of this.mobs.values()) if (m && o.hirn?.area === m.hirn?.area) this.mobs.delete(o.nr);
+    }
+  }
+
+  private spawnBoss(plan: DungeonPlan, personen: number): void {
+    const kind = MOBS.findIndex((d) => d.boss === plan.thema);
+    const a = plan.arena;
+    // Auf der Seite der Truhe, bei der Schattendame genau auf einem Feld.
+    const hinten = plan.truhe[2] > (a.min[1] + a.max[1]) / 2 ? a.max[1] - 6 : a.min[1] + 6;
+    const mob = this.add(kind, [a.min[0] + 7, plan.y, plan.thema === 'schachgewoelbe' ? a.min[1] + 1 + Math.floor((hinten - a.min[1] - 1) / 2) * 2 + 1 : hinten + 0.5]);
+    mob.agent.yaw = Math.atan2(plan.tor[0] - mob.agent.pos[0], plan.tor[1] - mob.agent.pos[2]);
+    mob.courage = bossMut(mob.def, personen);
+    this.settle(mob, plan, a, mob.courage);
+    mob.rest = 2;
+    this.besucht.set(`${plan.region.join()}:boss:${mob.nr}`, this.uhr);
+  }
+
+  /** Ein Wesen an einer freien Stelle eines Raums, mit Abstand zu allen Personen; ein voller Raum bleibt, wie er ist. */
+  private spawnInRoom(id: string, plan: DungeonPlan, raum: DungeonRaum, players: readonly Vec3[]): boolean {
+    if (this.mobs.size >= this.options.limit) return false;
+    const kind = MOBS.findIndex((d) => d.id === id);
+    const nav = this.nav(MOBS[kind]!);
+    for (let i = 0; i < 12; i += 1) {
+      const x = raum.min[0] + 1 + Math.floor(this.rand() * (raum.max[0] - raum.min[0] - 1));
+      const z = raum.min[1] + 1 + Math.floor(this.rand() * (raum.max[1] - raum.min[1] - 1));
+      if (!nav.isWalkable(x, plan.y, z) || players.some((q) => Math.hypot(q[0] - x, q[2] - z) < 4)) continue;
+      this.settle(this.add(kind, [x + 0.5, plan.y, z + 0.5]), plan, raum, MOBS[kind]!.courage);
+      return true;
+    }
+    return false;
+  }
+
+  /** Meister Sechs holt Rollwürfel, nie mehr als fünf zugleich; sie haben nur wenige Augen. */
+  private helfer(h: DungeonHirn, n: number, players: readonly Vec3[]): void {
+    const da = this.list().filter((m) => m.hirn?.area === h.area && !m.def.boss).length;
+    for (let i = da; i < Math.min(5, da + n); i += 1) {
+      if (!this.spawnInRoom('rollwuerfel', h.plan, h.area, players)) return;
+      this.list().at(-1)!.courage = 2;
     }
   }
 
@@ -846,6 +1056,8 @@ export class MobWorld {
       if (!mob || mob.kind !== kind) mob = this.fromTuple(t);
       else if (flat(mob.agent.pos, pos) > 6) mob.agent.pos = pos;
       mob.courage = courageOf(state, kind);
+      mob.extra = extraOf(state, kind);
+      mob.hirn = null;
       mob.goal = { pos, yaw: yaw / 100 };
       mob.moving = (state & 1) === 1;
       mob.hunting = (state & 2) !== 0;
@@ -926,6 +1138,13 @@ export function mobPartPose(def: MobDef, part: MobPart, index: number, t: number
     return out;
   }
   switch (def.gait) {
+    case 'gleiten': {
+      // Schwere Figuren: leichtes Wiegen beim Gehen, ruhiger Atem im Stehen.
+      const s = Math.sin(t * (moving ? 7 : 1.6)) * (moving ? 0.05 : 0.015);
+      out.x += s * y;
+      out.y += moving ? Math.abs(Math.sin(t * 7)) * 0.04 : 0;
+      return out;
+    }
     case 'huepfen': {
       const hop = moving ? Math.abs(Math.sin(t * 7)) * 0.2 : 0;
       const squash = 1 + (moving ? Math.sin(t * 14) * 0.06 : Math.sin(t * 2.4) * 0.03);

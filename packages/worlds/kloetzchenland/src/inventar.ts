@@ -72,7 +72,7 @@ export const LEISTE_ITEMS: readonly ItemKey[] = ITEM_KEYS.filter((k) => ITEM_BLO
 
 /** `ueberleben` (#2230): auch Ausrüstung und Essen dürfen auf die Leiste, damit man sie in die Hand nimmt. */
 export function isLeisteItem(item: string, ueberleben = false): item is ItemKey {
-  return (LEISTE_ITEMS as readonly string[]).includes(item) || (ueberleben && isSurvivalItem(item) && item !== 'pfeil' && item !== 'broesel');
+  return (LEISTE_ITEMS as readonly string[]).includes(item) || (ueberleben && isSurvivalItem(item) && item !== 'pfeil' && item !== 'broesel' && !item.startsWith('andenken-'));
 }
 
 /** Grundbelegung aus der HudSpec (`KLOETZCHEN_HUD.hotbars[0]`). */

@@ -3,7 +3,7 @@ import { HUD_VIOLENCE_WORDS } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
 import { applyKloetzchenEvent, createStarterKloetzchenDoc, isValidKloetzchenEvent } from '../src';
 import { KLOETZCHEN_ITEMS } from '../src/hud';
-import { MOBS, MOB_DESPAWN, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_PARTS_MAX, MOB_SAFE_RADIUS, MobWorld, hidePose, isValidMobList, mobPartPose, type MobPartPose } from '../src/mobs';
+import { BOSS_PARTS_MAX, MOBS, MOB_DESPAWN, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_PARTS_MAX, MOB_SAFE_RADIUS, MobWorld, hidePose, isValidMobList, mobPartPose, type MobPartPose } from '../src/mobs';
 
 /* Klötzchen-Wesen, Etappe 1 (#2230). */
 function lcg(seed: number): () => number {
@@ -22,17 +22,17 @@ const run = (m: MobWorld, players: Vec3[], seconds: number, dt = 0.05) => {
 };
 
 describe('Wesen: Tabelle', () => {
-  it('hat zehn Wesen mit eigenen Namen, wenigen Quadern und passenden Körpern', () => {
-    expect(MOBS.map((m) => m.id)).toEqual(['kruemling', 'teigling', 'mehlwolke', 'frostling', 'kaktusigel', 'moorblubb', 'stollenwuehler', 'flatterkarte', 'rollwuerfel', 'glutling']);
+  it('hat fünfzehn Wesen mit eigenen Namen, wenigen Quadern und passenden Körpern', () => {
+    expect(MOBS.map((m) => m.id)).toEqual(['kruemling', 'teigling', 'mehlwolke', 'frostling', 'kaktusigel', 'moorblubb', 'stollenwuehler', 'flatterkarte', 'rollwuerfel', 'glutling', 'kippturm', 'roesselhupf', 'ofenkoloss', 'meister-sechs', 'schattendame']);
     for (const m of MOBS) {
-      expect(m.parts.length).toBeLessThanOrEqual(MOB_PARTS_MAX);
-      // Entweder eine Landschaft oder die Höhle, nie beides.
-      expect(m.biomes.length > 0).toBe(m.cave === undefined);
+      expect(m.parts.length).toBeLessThanOrEqual(m.boss ? BOSS_PARTS_MAX : MOB_PARTS_MAX);
+      // Entweder eine Landschaft oder die Höhle, nie beides, oder ein Dungeon.
+      expect([m.biomes.length > 0, m.cave !== undefined, m.dungeon === true].filter(Boolean)).toHaveLength(1);
       for (const w of HUD_VIOLENCE_WORDS) expect(m.name.toLowerCase()).not.toContain(w);
       for (const q of m.parts) {
         expect(q.color).toMatch(/^#[0-9a-f]{6}$/);
         expect(q.at[1] - q.size[1] / 2).toBeGreaterThanOrEqual(-1e-6);
-        expect(q.at[1] + q.size[1] / 2).toBeLessThanOrEqual(m.height + 0.1);
+        expect(q.at[1] + q.size[1] / 2).toBeLessThanOrEqual(m.height + (m.boss ? 1 : 0) + 0.1);
       }
     }
     // Ein Netz für alle: weit unter dem Dreieck-Budget.

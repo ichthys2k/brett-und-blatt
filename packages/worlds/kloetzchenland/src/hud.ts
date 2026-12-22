@@ -46,7 +46,9 @@ export type ItemKey =
   | FormItemKey;
 
 /** Nur im Überlebensmodus zu finden oder zu basteln (#2230, Etappe 2): Pfeile und Essen. */
-export type SurvivalItemKey = 'pfeil' | 'beere' | 'broesel' | 'gebaeck';
+export type SurvivalItemKey = 'pfeil' | 'beere' | 'broesel' | 'gebaeck' | AndenkenKey;
+/** Andenken aus den Truhen der drei Dungeons (Etappe 6): zum Sammeln, nicht setzbar. */
+export type AndenkenKey = 'andenken-ofen' | 'andenken-wuerfel' | 'andenken-krone';
 
 /** Formblöcke (#1843): Schlüssel gleich dem Blockschlüssel. */
 export type FormItemKey =
@@ -136,6 +138,9 @@ const SURVIVAL_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   survivalItem('pfeil', 'Pfeil', 'gebaut', 'Für den Bogen, aus Zweig und Pflaster.', '#c9b38a', 'zutat'),
   survivalItem('beere', 'Beere', 'natur', 'Steckt manchmal im Laub. Macht ein wenig satt.', '#b8324a', 'essen'),
   survivalItem('broesel', 'Brösel', 'natur', 'Bleiben übrig, wenn sich ein Klötzchen-Wesen auflöst. Daraus wird Gebäck.', '#e8bd78', 'zutat'),
+  survivalItem('andenken-ofen', 'Kleiner Ofen', 'natur', 'Andenken aus der Alten Backstube. Noch ein bisschen warm.', '#a8583c', 'andenken'),
+  survivalItem('andenken-wuerfel', 'Goldener Würfel', 'natur', 'Andenken aus dem Würfelkeller. Zeigt immer eine Sechs.', '#ffcf4a', 'andenken'),
+  survivalItem('andenken-krone', 'Schattenkrone', 'natur', 'Andenken aus dem Schachgewölbe. Glänzt am schönsten im Licht.', '#5f5088', 'andenken'),
   survivalItem('gebaeck', 'Beerengebäck', 'gebaut', 'Aus Bröseln und Beeren. Macht richtig satt.', '#c98a3c', 'essen'),
 ];
 
