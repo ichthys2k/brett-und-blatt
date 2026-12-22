@@ -31,7 +31,7 @@ import {
 import { cleanCrest } from '@brett-und-blatt/engine';
 import { afterLogin, afterProgress, parseOffer } from './accountOffer';
 import { PLAYER_CODE_GONE, playerCodeAccepted } from './playerCodeSunset';
-import { updateClassesAfterProfileChange } from './classes';
+import { syncClassesOnStart, updateClassesAfterProfileChange } from './classes';
 import { GAME_SERVER } from './online';
 import { passBook } from './passes';
 import { storage, type Profile } from './storage';
@@ -115,6 +115,7 @@ export function passSyncSoon(delayMs = 1500): void {
       .catch(warnSync('Pass abgleichen'))
       .finally(() => {
         passSyncRunning = false;
+        void syncClassesOnStart();
         if (passSyncAgain) {
           passSyncAgain = false;
           passSyncSoon(delayMs);

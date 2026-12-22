@@ -1,5 +1,5 @@
 import { CARD_SECTIONS, CLASS_GOALS, classGoalById, classStamps, type CardSection, type ClassView } from '@brett-und-blatt/online';
-import { CITY_RANKS, formatDuration, villageScore } from '@brett-und-blatt/brezelbach';
+import { CITY_RANKS, compareVillages, formatDuration } from '@brett-und-blatt/brezelbach';
 import { parseCrest } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsSplit, KnsTextRow, KnsToggleRow, PlayerCrest } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -37,7 +37,7 @@ type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
 const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lead: 'Leitung' };
 
-const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland (Dorf: Stufe, Bewohner, Stempel)' };
+const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland (Dorf: Stufe, Bewohner, Stempel, gebackene Mutscheln)' };
 const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland-Dorf' };
 const gameName = (id: string) => findGame(id)?.name ?? id;
 
@@ -425,9 +425,9 @@ export function BoardGoal({ goal }: { goal: NonNullable<ClassView['goal']> }) {
 }
 
 /** „Städtchen · 5 Bewohner · 7 Stempel“ aus dem Dorf einer Klassenkarte. */
-function villageText(village: { rank: number; residents: number; stamps: number }): string {
+function villageText(village: { rank: number; residents: number; stamps: number; produced?: number }): string {
   const city = CITY_RANKS[Math.min(village.rank, CITY_RANKS.length - 1)]!;
-  return `${city.emoji} ${city.name} · ${village.residents} Bewohner · ${village.stamps} Stempel`;
+  return `${city.emoji} ${city.name} · ${village.residents} Bewohner · ${village.stamps} Stempel${village.produced !== undefined ? ` · ${village.produced.toLocaleString('de-DE')} Mutscheln` : ''}`;
 }
 
 /** Stempelwand und Rangliste (wenn die Leitung sie zeigt). */
@@ -439,7 +439,7 @@ export function ClassWall({ view }: { view: ClassView }) {
   const villages = view.sections.brezelbach
     ? view.members
         .flatMap((m) => (m.card?.village ? [{ member: m, village: m.card.village }] : []))
-        .sort((a, b) => (view.leaderboard ? villageScore(b.village) - villageScore(a.village) : 0) || a.member.name.localeCompare(b.member.name))
+        .sort((a, b) => (view.leaderboard ? compareVillages(a.village, b.village) : 0) || a.member.name.localeCompare(b.member.name))
     : [];
   if (games.length === 0 && board.length === 0 && villages.length === 0) return <KnsEmpty icon="🎖️" title="Noch keine Stempel und keine Rangliste." text="Sobald Mitglieder spielen und ihre Karte zeigen, erscheint hier die Wand." />;
   return (
@@ -472,7 +472,7 @@ export function ClassWall({ view }: { view: ClassView }) {
         </KnsSection>
       )}
       {villages.length > 0 && (
-        <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Stufe, Stempel und Bewohner – geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
+        <KnsSection title="🏘️ Dörfer der Klasse" hint={view.leaderboard ? 'Nach gebackenen Mutscheln insgesamt geordnet' : 'Jedes Dorf wächst in seinem eigenen Tempo'}>
           {villages.map(({ member: m, village }) => (
             <KnsInfoRow key={m.id} label={`${m.avatar} ${m.name}`} value={villageText(village)} />
           ))}
