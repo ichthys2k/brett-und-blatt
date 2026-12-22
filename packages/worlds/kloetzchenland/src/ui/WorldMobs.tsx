@@ -27,7 +27,7 @@ const ARROW_PARTS = [
 const BALL_COLORS = { schneeball: new Color('#ffffff'), schlamm: new Color('#6d5a34'), wuerfel: new Color('#cf4b4b') } as const;
 /** Weg der Schattendame auf beleuchteten Feldern. */
 const WEG = new Color('#b89cff').multiplyScalar(1.8);
-const COLORS = MOBS.map((m) => m.parts.map((p, i) => new Color(p.color).multiplyScalar(glowOf(m, i) ? 2.6 : 1)));
+const COLORS = MOBS.map((m) => m.parts.map((p, i) => new Color(p.color).multiplyScalar(glowOf(m, i) ? 2.6 : m.boss ? 1.4 : 1)));
 const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
 const SIDE = new Vector3(1, 0, 0);

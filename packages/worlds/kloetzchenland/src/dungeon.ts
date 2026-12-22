@@ -74,7 +74,7 @@ export const schildHinweis = (thema: DungeonThema): string => `Achtung: ${DUNGEO
 
 const ORT_TEXT: Readonly<Partial<Record<DungeonOrt, string>>> = { rast: 'Rastplatz', arena: 'Letzter Raum' };
 /** Text der Ortsanzeige. */
-export const dungeonOrtText = (o: { plan: DungeonPlan; ort: DungeonOrt }): string => (ORT_TEXT[o.ort] ? `${DUNGEON_NAMES[o.plan.thema]}: ${ORT_TEXT[o.ort]}` : DUNGEON_NAMES[o.plan.thema]);
+export const dungeonOrtText = (o: { plan: DungeonPlan; ort: DungeonOrt }): string => ORT_TEXT[o.ort] ?? DUNGEON_NAMES[o.plan.thema];
 
 /** Mitte des Rastplatzes (Füße): dort kommt Mut schnell zurück, und dort wacht auf, wen der Mut im Dungeon verlässt. */
 export const rastMitte = (plan: DungeonPlan): Vec3 => [(plan.rast.min[0] + plan.rast.max[0] + 1) / 2, plan.y, (plan.rast.min[1] + plan.rast.max[1] + 1) / 2];

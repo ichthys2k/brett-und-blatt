@@ -91,9 +91,9 @@ export function schubsWeite(mob: Mob): number | null {
     case 'roessel':
       return 1.5;
     case 'ofen':
-      return 2.7;
+      return 2.9;
     case 'sechs':
-      return augenzahl(mob.extra) === 5 ? null : augenzahl(mob.extra) === 4 ? 3.3 : 2;
+      return augenzahl(mob.extra) === 5 ? null : augenzahl(mob.extra) === 4 ? 3.3 : 2.4;
     case 'dame':
       return 1.5;
     default:
@@ -276,12 +276,12 @@ function stepOfen(mob: Mob, h: DungeonHirn, w: BossWelt, dt: number): void {
     return;
   }
   const d = dist(ziel, agent.pos[0], agent.pos[2]);
-  if (mob.rest <= 0 && (d < 2.2 || (d > 3.5 && d < 7))) {
+  if (mob.rest <= 0 && (d < 2.6 || (d > 3.5 && d < 7))) {
     agent.yaw = yawTo(agent.pos, ziel[0], ziel[2]);
     mob.wind = 0.8;
     return;
   }
-  if (d > 1.8) mob.moving = gehe(mob, h, w, ziel[0], ziel[2], mob.def.speed, dt);
+  if (d > 2.3) mob.moving = gehe(mob, h, w, ziel[0], ziel[2], mob.def.speed, dt);
 }
 
 /** Meister Sechs: würfelt alle paar Sekunden; 1 verschnaufen, 2 rollen, 3 hüpfen, 4 Trabanten kreisen weit, 5 werfen, 6 Helfer holen. */
@@ -335,12 +335,12 @@ function stepSechs(mob: Mob, h: DungeonHirn, w: BossWelt, dt: number): void {
     return;
   }
   if (zahl === 1) return;
-  if (mob.bump <= 0 && mob.rest <= 0 && (zahl === 5 || d < (zahl === 2 ? 8 : zahl === 3 ? 6 : zahl === 4 ? 4 : 2.2))) {
+  if (mob.bump <= 0 && mob.rest <= 0 && (zahl === 5 || d < (zahl === 2 ? 8 : zahl === 3 ? 6 : zahl === 4 ? 4 : 2.3))) {
     agent.yaw = yawTo(agent.pos, ziel[0], ziel[2]);
     mob.wind = 0.6;
     return;
   }
-  if (d > 1.7 && zahl !== 5) mob.moving = gehe(mob, h, w, ziel[0], ziel[2], mob.def.speed, dt);
+  if (d > 2 && zahl !== 5) mob.moving = gehe(mob, h, w, ziel[0], ziel[2], mob.def.speed, dt);
   else agent.yaw = yawTo(agent.pos, ziel[0], ziel[2]);
 }
 

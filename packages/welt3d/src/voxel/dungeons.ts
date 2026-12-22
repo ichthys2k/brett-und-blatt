@@ -397,8 +397,8 @@ function treppenhaus(b: Bau, uc: number, top: number, seite: number, f: Farben):
       for (let y = top + (o <= 6 ? 1 : 2); y <= top + 7; y += 1) b.set(u, y, v, BLOCK_AIR);
     }
   }
-  for (let y = 1; y <= 3; y += 1) b.set(...([out(4, 0)[0], top + y, out(4, 0)[1]] as const), BLOCK_AIR);
-  for (const q of [-1, 1]) {
+  for (const q of [-1, 0, 1]) for (let y = 1; y <= 3; y += 1) b.set(out(4, q)[0], top + y, out(4, q)[1], BLOCK_AIR);
+  for (const q of [-2, 2]) {
     const [u, v] = out(4, q);
     b.box(u, u, top + 1, top + 3, v, v, BLOCK_WOOD);
     b.set(out(5, q)[0], top + 4, out(5, q)[1], BLOCK_LANTERN);
