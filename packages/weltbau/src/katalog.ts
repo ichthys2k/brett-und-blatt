@@ -4,8 +4,7 @@ import type { Skala } from './types';
 
 /*
  * Palette des Editors aus dem Kenney-Manifest. Aufgenommen sind Kits, die in einer Stadtwelt Sinn ergeben; Mini
- * Characters (braucht den Meshopt-Decoder) und das Nature Kit (Knoten-Transform in `KenneyMerged`, schief gezeichnet)
- * fehlen vorerst.
+ * Characters (braucht den Meshopt-Decoder) fehlen vorerst.
  */
 
 export interface PaletteEintrag {
@@ -37,15 +36,18 @@ const KIT_NAMEN: Record<string, string> = {
   'pirate-kit': 'Piraten',
   'platformer-kit': 'Plattformen',
   'mini-shop': 'Laden',
+  'nature-kit': 'Natur',
 };
 
-const AUSGESCHLOSSEN = new Set(['mini-characters', 'nature-kit']);
+const AUSGESCHLOSSEN = new Set(['mini-characters']);
 
 /** Standardgröße je Kit (Meter je Kenney-Einheit); der Editor lässt sie später mit +/− ändern. */
 export function standardSkala(kit: string): Skala {
   if (kit === 'hexagon-kit') return 40;
   if (kit === 'modular-buildings') return 3.6;
   if (kit === 'city-kit-commercial' || kit === 'city-kit-suburban') return 3;
+  // Kacheln (Boden, Fluss, Zaun, Klippe) füllen eine Zelle, Pflanzen und Steine bleiben in Figurengröße.
+  if (kit === 'nature-kit') return ZELLE;
   return ZELLE;
 }
 

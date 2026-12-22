@@ -4,6 +4,7 @@
  * zählen nicht. Später bekommen Zonen Besitzer und eigene Detailstufen.
  */
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
+import { FLAECHE_ZELLE, flaechenKosten, type Flaeche } from './flaechen';
 import type { BauTeil } from './types';
 
 export const ZONE_METER = 32;
@@ -23,11 +24,15 @@ export function teilKosten(t: Pick<BauTeil, 'kit' | 'model' | 'pos' | 'rotY' | '
 }
 
 /** Verbrauchte Punkte je Zone. */
-export function budgetJeZone(teile: Iterable<BauTeil>): Map<string, number> {
+export function budgetJeZone(teile: Iterable<BauTeil>, flaechen: Iterable<Flaeche> = []): Map<string, number> {
   const m = new Map<string, number>();
   for (const t of teile) {
     const z = zoneVon(t.pos[0], t.pos[2]);
     m.set(z, (m.get(z) ?? 0) + teilKosten(t));
+  }
+  for (const f of flaechen) {
+    const z = zoneVon(f.c[0] * FLAECHE_ZELLE, f.c[1] * FLAECHE_ZELLE);
+    m.set(z, (m.get(z) ?? 0) + flaechenKosten(f));
   }
   return m;
 }

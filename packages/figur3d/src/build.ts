@@ -33,6 +33,8 @@ import { PATTERN_SIZE, patternPixels } from './patterns';
  */
 
 const OUTLINE = '#3f2a18';
+/** Erster Index der Vorderseite (+z) eines `BoxGeometry`: die fünfte der sechs Seiten zu je sechs Indizes. */
+const FRONT_START = 24;
 const DEG = Math.PI / 180;
 
 /** Mischen beim Abspielen: eine obere Schicht (oben winken, unten laufen) und Überblenden vom vorigen Clip. */
@@ -197,7 +199,10 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
   const paintColor = new Color();
   for (const block of model.blocks) {
     const geometry = res.geometry(block.size, quality);
-    if (skinned && !block.shows && !block.paint.face && !block.paint.pattern && block.paint.alpha === undefined && !block.paint.glow) {
+    // Gesicht im Haut-Netz: Die fünf schlichten Seiten des Würfels wandern mit ins Haut-Netz, nur die Vorderseite bleibt ein
+    // eigenes Netz. So kostet ein Kopf einen Zeichenaufruf statt sechs.
+    const splitFace = skinned && !block.shows && !!block.paint.face && geometry.type === 'BoxGeometry';
+    if (skinned && !block.shows && (splitFace || (!block.paint.face && !block.paint.pattern && block.paint.alpha === undefined && !block.paint.glow))) {
       toEuler.set((block.rot?.[0] ?? 0) * DEG, (block.rot?.[1] ?? 0) * DEG, (block.rot?.[2] ?? 0) * DEG);
       toMatrix.compose(new Vector3(block.at[0], block.at[1], block.at[2]), toQuat.setFromEuler(toEuler), new Vector3(1, 1, 1));
       const baked = geometry.clone().applyMatrix4(toMatrix);
@@ -217,7 +222,10 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
       baked.setAttribute('skinIndex', new BufferAttribute(indices, 4));
       baked.setAttribute('skinWeight', new BufferAttribute(weights, 4));
       skinGeos.push(baked);
-      continue;
+      if (!splitFace) continue;
+      const sides = Array.from(baked.index!.array);
+      baked.setIndex(sides.filter((_, i) => i < FRONT_START || i >= FRONT_START + 6));
+      baked.clearGroups();
     }
     if (merge && !outline && !block.shows && !block.paint.face) {
       const pivot = pivots.get(block.bone)!;
@@ -243,9 +251,16 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
       face = { material: faceMaterial, textures: new Map([['normal', faceMaterial.map!]]), current: 'normal', make };
       const plain = res.material({ color: block.paint.color });
       // Reihenfolge der Würfelseiten: +x, −x, +y, −y, +z (vorn), −z.
-      material = [plain, plain, plain, plain, faceMaterial, plain];
+      material = splitFace ? faceMaterial : [plain, plain, plain, plain, faceMaterial, plain];
     }
-    const mesh = new Mesh(geometry, material);
+    let shown = geometry;
+    if (splitFace) {
+      shown = geometry.clone();
+      shown.setIndex(Array.from(geometry.index!.array).slice(FRONT_START, FRONT_START + 6));
+      shown.clearGroups();
+      res.geometries.push(shown);
+    }
+    const mesh = new Mesh(shown, material);
     mesh.name = block.id;
     const pivot = pivots.get(block.bone)!;
     mesh.position.set(block.at[0] - pivot[0], block.at[1] - pivot[1], block.at[2] - pivot[2]);

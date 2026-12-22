@@ -7151,7 +7151,7 @@
       "source": "https://kenney.nl/assets/nature-kit",
       "license": "CC0-1.0",
       "author": "Kenney (www.kenney.nl)",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-22",
       "textures": [],
       "models": {
         "bridge_wood": {
@@ -7453,6 +7453,19 @@
           ],
           "bytes": 11256
         },
+        "grass": {
+          "min": [
+            -0.1988,
+            -0.05,
+            -0.2393
+          ],
+          "max": [
+            0.1822,
+            0.204,
+            0.1528
+          ],
+          "bytes": 11496
+        },
         "ground_grass": {
           "min": [
             -0.5,
@@ -7530,6 +7543,32 @@
             0.5
           ],
           "bytes": 5684
+        },
+        "ground_riverCross": {
+          "min": [
+            -0.5,
+            -0.1,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            -0.05,
+            0.5
+          ],
+          "bytes": 7560
+        },
+        "ground_riverEnd": {
+          "min": [
+            -0.5,
+            -0.1,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            -0.05,
+            0.5
+          ],
+          "bytes": 5464
         },
         "ground_riverOpen": {
           "min": [

@@ -3,6 +3,7 @@
  * Adapter darum. Es gibt keinen Freitext: Namen an den Zeigern sind die selbst gewählten Passnamen und werden nie
  * gespeichert.
  */
+import { flaechenKosten, FLAECHE_ZELLE, type Flaeche } from './flaechen';
 import { blockAusPunkten, blockPunkte, G_BLOCK, G_MAX_BLOECKE, type GelaendeBlockDoc } from './gelaende';
 import { ergebnis, gleich, ruecknahme, type Eintrag, type Schritt, type Stand } from './live';
 import { lesen } from './regeln';
@@ -51,7 +52,7 @@ export type Ablehnung = 'stopp' | 'budget' | 'voll' | 'ungueltig' | 'sperre';
 /** Geschützte Flächen (Startplatz, Portale, Tore): keine festen Teile, kein Geländebau, damit niemand eingesperrt wird. */
 export type Sperre = Pick<BasisBlocker, 'x0' | 'z0' | 'x1' | 'z1'>;
 
-const SCHLUESSEL = /^(?:[twbg]:[A-Za-z0-9:#_-]{1,40}|c:-?\d{1,3},-?\d{1,3})$/;
+const SCHLUESSEL = /^(?:[twbg]:[A-Za-z0-9:#_-]{1,40}|[cf]:-?\d{1,3},-?\d{1,3})$/;
 
 /** Prüft einen Wert mit denselben Regeln wie ein ganzes Dokument; Unbekanntes wird nie gespeichert. `undefined` = ungültig. */
 export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
@@ -65,17 +66,22 @@ export function pruefeWert(k: unknown, v: unknown): Eintrag | null | undefined {
   if (art === 't') roh.neu = [v];
   else if (art === 'b') roh.bewegt = [v];
   else if (art === 'g') roh.gruppen = [v];
+  else if (art === 'f') roh.flaechen = [v];
   else roh.gelaende = { k: 1, bloecke: [v] };
   const { doc, verworfen } = lesen(roh, BAUSTELLE_WELT, '');
   if (verworfen > 0) return undefined;
   if (art === 't') return doc.neu[0]?.id === id ? doc.neu[0] : undefined;
   if (art === 'b') return doc.bewegt[0]?.id === id ? doc.bewegt[0] : undefined;
   if (art === 'g') return doc.gruppen[0]?.id === id ? doc.gruppen[0] : undefined;
+  if (art === 'f') {
+    const f = doc.flaechen?.[0];
+    return f && `${f.c[0]},${f.c[1]}` === id ? f : undefined;
+  }
   const c = doc.gelaende?.bloecke[0];
   return c && `${c.c[0]},${c.c[1]}` === id ? c : undefined;
 }
 
-const GRENZE: Record<string, number> = { t: LIMITS.neu, w: LIMITS.weg, b: LIMITS.bewegt, g: LIMITS.gruppen, c: G_MAX_BLOECKE };
+const GRENZE: Record<string, number> = { t: LIMITS.neu, w: LIMITS.weg, b: LIMITS.bewegt, g: LIMITS.gruppen, c: G_MAX_BLOECKE, f: LIMITS.flaechen };
 
 export interface Angenommen {
   stand: Map<string, Eintrag>;
@@ -96,15 +102,17 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
   const gemacht: Schritt[] = [];
   let abgelehnt: Ablehnung | undefined;
   const liste = Array.isArray(schritte) ? schritte.slice(0, SCHRITTE_JE_NACHRICHT) : [];
-  const anzahl: Record<string, number> = { t: 0, w: 0, b: 0, g: 0, c: 0 };
+  const anzahl: Record<string, number> = { t: 0, w: 0, b: 0, g: 0, c: 0, f: 0 };
   const zonen = new Map<string, number>();
   const buche = (t: BauTeil, vorzeichen: 1 | -1) => {
     const z = zoneVon(t.pos[0], t.pos[2]);
     zonen.set(z, (zonen.get(z) ?? 0) + vorzeichen * teilKosten(t));
   };
+  const ortF = (f: Flaeche) => zoneVon(f.c[0] * FLAECHE_ZELLE, f.c[1] * FLAECHE_ZELLE);
   for (const [k, v] of neu) {
     anzahl[k[0]!]! += 1;
     if (k.startsWith('t:')) buche(v as BauTeil, 1);
+    else if (k.startsWith('f:')) zonen.set(ortF(v as Flaeche), (zonen.get(ortF(v as Flaeche)) ?? 0) + flaechenKosten(v as Flaeche));
   }
   // Erst alles Wegfallende: so passt ein Umbau innerhalb einer vollen Zone auch in einer Nachricht.
   const sortiert = [...liste].sort((a, b) => Number((a as Schritt | null)?.v !== null) - Number((b as Schritt | null)?.v !== null));
@@ -155,6 +163,16 @@ export function annehmen(stand: Stand, schritte: unknown, stopp: boolean, sperre
         }
         buche(nachher, 1);
       }
+    }
+    if (art === 'f') {
+      const z = ortF((wert ?? jetzt) as Flaeche);
+      const bisher = zonen.get(z) ?? 0;
+      const dann = bisher - (jetzt ? flaechenKosten(jetzt as Flaeche) : 0) + (wert ? flaechenKosten(wert as Flaeche) : 0);
+      if (dann > ZONE_BUDGET && dann > bisher) {
+        abgelehnt ??= 'budget';
+        continue;
+      }
+      zonen.set(z, dann);
     }
     if (jetzt === null) anzahl[art]! += 1;
     if (wert === null) {
