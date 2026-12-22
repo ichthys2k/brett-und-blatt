@@ -45,7 +45,7 @@ import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { STADT_PORTALE, ankunftMerken, ankunftNehmen, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
-import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
+import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
 import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
@@ -236,9 +236,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     };
   }, [info, webgl, worldId]);
 
+  /** „Zurück“: dorthin, von wo man durch ein Portal kam (Stadt, Dorf), sonst ins Menü – wie in den übrigen 3D-Seiten. */
   const handleBack = useCallback(() => {
     connection?.leave();
-    navigate(paths.menu);
+    navigate(worldReturnOr(paths.menu));
   }, [connection]);
 
   /** Treffpunkt-Tafel (L5 #1872): nur die festen Ziele; der Rückweg in die Welt bleibt gemerkt, der Raum wird verlassen. */
