@@ -1,4 +1,5 @@
 import { hasKenneyModel, type KenneyRotY, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+import { flaechenSchluessel, istArt, type Flaeche } from './flaechen';
 import { gelaendeLesen } from './gelaende';
 import { LIMITS, leeresBau, type BasisBlocker, type BauGruppe, type BauTeil, type BewegtTeil, type Skala, type WeltBau } from './types';
 
@@ -152,6 +153,20 @@ export function lesen(daten: unknown, welt: string, basis: string, hatModell: (k
     const g: BauGruppe = { id, name, teile };
     doc.gruppen.push(g);
   }
+  const flaechen = Array.isArray(o.flaechen) ? o.flaechen : [];
+  const zellen = new Map<string, Flaeche>();
+  for (const raw of flaechen.slice(0, LIMITS.flaechen + 1)) {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const c = Array.isArray(r.c) && r.c.length === 2 && r.c.every((n) => Number.isInteger(n) && Math.abs(n as number) <= 999) ? (r.c as [number, number]) : null;
+    const d = r.d === 1 || r.d === 2 || r.d === 3 ? r.d : null;
+    const s = Number.isInteger(r.s) && (r.s as number) >= 0 && (r.s as number) <= 255 ? (r.s as number) : null;
+    if (!c || !istArt(r.a) || d === null || s === null || zellen.size >= LIMITS.flaechen) {
+      verworfen += 1;
+      continue;
+    }
+    zellen.set(flaechenSchluessel(c), { c: [c[0], c[1]], a: r.a, d, s });
+  }
+  if (zellen.size > 0) doc.flaechen = [...zellen.values()];
   const g = gelaendeLesen(o.gelaende, LIMITS.radius);
   if (g.doc) doc.gelaende = g.doc;
   verworfen += g.verworfen;

@@ -67,6 +67,13 @@ export function Play(p: PlayProps) {
   const showResult = Boolean(view && (view.phase === 'over' || (view.place > 0 && !dismissed)));
   const windowOpen = mapOpen || bagOpen || wheelOpen || menuOpen || p.overlayOpen;
   controller.frozen = windowOpen || showResult;
+  // Mit der Ergebniskarte gehen Karte, Beutel und Sätze zu, sonst läge ein Fenster darüber.
+  useEffect(() => {
+    if (!showResult) return;
+    setMapOpen(false);
+    setBagOpen(false);
+    setWheelOpen(false);
+  }, [showResult, mapOpen, bagOpen, wheelOpen]);
 
   store.hooks.note = (n) => push(n.text, n.tone);
   store.hooks.sound = (name, volume = 0.5) => p.onSound?.(name, { volume });
@@ -207,7 +214,7 @@ export function Play(p: PlayProps) {
           ),
         }}
       >
-        {mapOpen && view && (
+        {mapOpen && view && !showResult && (
           <KnsDialog title={flying ? 'Karte: Ziel antippen' : 'Karte'} onClose={() => setMapOpen(false)} size="l" actions={<>
             {me?.state === 'ship' && <KnsButton variant="primary" onClick={() => { controller.jump(); setMapOpen(false); }}>Absprung</KnsButton>}
             <KnsButton onClick={() => setMapOpen(false)}>Schließen</KnsButton>
@@ -231,7 +238,7 @@ export function Play(p: PlayProps) {
             <p className="sng-hint">{flying ? 'Tippe dein Ziel an; weiter als die Gleitweite kommst du nicht.' : 'Antippen setzt eine Marke für dein Squad.'} Gestrichelt: der nächste Sturmkreis.</p>
           </KnsDialog>
         )}
-        {bagOpen && me && (
+        {bagOpen && me && !showResult && (
           <KnsDialog title="Beutel" onClose={() => setBagOpen(false)} actions={<KnsButton onClick={() => setBagOpen(false)}>Schließen</KnsButton>}>
             <p className="sng-hint">Schneebälle: {me.balls} von {T.BAG_MAX}. Kleidung: {me.clothing ? `fängt ${me.clothing} Treffer ab` : 'keine'}. Mützen: {me.caps.length}.</p>
             <ul className="sng-bag">
@@ -245,7 +252,7 @@ export function Play(p: PlayProps) {
             </ul>
           </KnsDialog>
         )}
-        {wheelOpen && (
+        {wheelOpen && !showResult && (
           <RadialMenu title="Sätze ans Squad" items={PHRASES.map((label, i) => ({ id: String(i), label }))} onPick={(id) => { controller.say(Number(id)); setWheelOpen(false); }} onClose={() => setWheelOpen(false)} />
         )}
       </HudRoot>
