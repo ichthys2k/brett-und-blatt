@@ -63,6 +63,12 @@ interface WebkitDoc extends Document {
   webkitExitFullscreen?: () => Promise<void> | void;
 }
 
+/*
+ * Ins Vollbild geht die ganze Seite, nicht nur die Bühne: Fenster, Banner, Hinweise und Portale an `body` (Rathaus, Turniertafel,
+ * Turnier-Band, Dialoge) lägen sonst außerhalb und wären unsichtbar. Die Leisten der Seite blendet `data-welt-vollbild` aus.
+ */
+const seite = (): WebkitEl => document.documentElement as WebkitEl;
+
 const fsElement = (): Element | null => {
   const d = document as WebkitDoc;
   return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
@@ -70,6 +76,8 @@ const fsElement = (): Element | null => {
 
 export interface VollbildMaus {
   vollbild: boolean;
+  /** Vollbild ohne native API (z. B. iPhone): die Welt muss sich selbst über die Seite legen. */
+  rueckfall: boolean;
   maus: boolean;
   /** Genauer Zustand des Maus-Fangs für die Statusanzeige. */
   mausZustand: FangZustand;
@@ -128,8 +136,8 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     const ersteGeste = (): Promise<void> | null => {
       if (startFertig.current) return null;
       startFertig.current = true;
-      const el = shellRef.current as WebkitEl | null;
-      if (!autoVollbild || !el || fsElement()) return null;
+      if (!autoVollbild || !shellRef.current || fsElement()) return null;
+      const el = seite();
       try {
         return Promise.resolve(el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.()).catch(() => undefined);
       } catch {
@@ -182,13 +190,22 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
 
   useEffect(() => {
     const sync = () => {
-      setNativ(Boolean(shellRef.current && fsElement() === shellRef.current));
+      setNativ(fsElement() === seite());
     };
+    sync();
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, sync);
     return () => {
       for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.removeEventListener(ev, sync);
     };
-  }, [shellRef]);
+  }, []);
+
+  // Welt im Vollbild (echt oder Rückfall): Kopfleiste und Reiter der Seite weichen der Welt.
+  useEffect(() => {
+    if (!nativ && !rueckfall) return;
+    const html = document.documentElement;
+    html.setAttribute('data-welt-vollbild', '');
+    return () => html.removeAttribute('data-welt-vollbild');
+  }, [nativ, rueckfall]);
 
   useEffect(() => {
     if (!rueckfall) return;
@@ -200,8 +217,8 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
   }, [rueckfall]);
 
   const toggleVollbild = useCallback(() => {
-    const el = shellRef.current as WebkitEl | null;
-    if (!el) return;
+    if (!shellRef.current) return;
+    const el = seite();
     if (nativ || rueckfall) {
       setRueckfall(false);
       schreibe(KEY_VOLLBILD, '0');
@@ -246,7 +263,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     'pointerLockElement' in document &&
     fangErlaubt &&
     (typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches);
-  return { vollbild: nativ || rueckfall, maus: fang.zustand === 'gefangen', mausZustand: fang.zustand, mausMeldung: fang.meldung, mausMoeglich, toggleVollbild, toggleMaus };
+  return { vollbild: nativ || rueckfall, rueckfall, maus: fang.zustand === 'gefangen', mausZustand: fang.zustand, mausMeldung: fang.meldung, mausMoeglich, toggleVollbild, toggleMaus };
 }
 
 /** Eintrag für das Weltmenü (strukturgleich zu `WorldMenuItem` aus dem HUD-Paket, das dieses Paket nicht kennt). */

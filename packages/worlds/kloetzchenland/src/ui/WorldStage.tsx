@@ -5669,7 +5669,7 @@ export function KloetzchenWorldView({
       className="kzl-shell"
       data-world-stage={variant.id}
       data-camera-mode={cameraMode}
-      data-fullscreen={vm.vollbild ? '1' : undefined}
+      data-fullscreen={vm.rueckfall ? '1' : undefined}
     >
 
       <div className="kzl-buehne">
