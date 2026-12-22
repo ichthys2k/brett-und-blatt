@@ -6,7 +6,7 @@
  * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
-import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureSpec, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type GameEvent, type FigureSpec, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { BufferGeometry, Color, Float32BufferAttribute, type Group } from 'three';
@@ -21,6 +21,7 @@ import { SignMesh, TileMesh, benchSlot } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
+import { CardFlights, useCardFlights } from './flights';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
 export interface GrabTarget {
@@ -834,6 +835,8 @@ export interface TableViewProps {
   seatFigures?: readonly (FigureSpec | null | undefined)[];
   /** Nur zuschauen (`SpectatorTable`): kein Hebel; Brettteile und Karten je Material zusammengefasst. */
   passive?: boolean;
+  /** Ereignisse des letzten Zugs: Sie sagen dem Bewegungsplan, wer ausgespielt und wer den Stich bekommen hat. */
+  events?: readonly GameEvent[];
 }
 
 /** Zusammengefasste unbewegte Teile; `version` ändert sich mit ihrem Inhalt. */
@@ -846,7 +849,8 @@ function Merged({ version, children }: { version: string; children: ReactNode })
 /** Zonen, deren Netze sich nie von selbst bewegen. */
 const CARD_KINDS = new Set<Zone['kind']>(['hand', 'pile', 'stock', 'row', 'trick', 'seat-hand', 'chips']);
 
-export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events }: TableViewProps) {
+  const cardFlights = useCardFlights(spec, events, passive);
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
   const [leverPulled, setLeverPulled] = useState(false);
@@ -1215,6 +1219,8 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   /** Eine Karte in einer Kartenzone: antippbar, wenn sie gerade wählbar ist; gewählt = angehoben. */
   const renderCard = (spot: Spot, face: CardObject['face'], position: Vec3, rotation: Vec3, key: string) => {
     const k = spotKey(spot);
+    // Noch in der Luft: Am Ziel liegt die Karte erst nach der Landung.
+    if (cardFlights.pending(spot, cardsAt.get(k)?.card)) return null;
     const active = litKeys.has(k) || pathKeys.has(k);
     return <CardMesh key={key} face={face} position={position} rotation={rotation} lit={litKeys.has(k)} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
   };
@@ -1374,12 +1380,13 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       {/* Karten (S4) */}
       {passive ? (
         <>
-          <Merged version={JSON.stringify([zones.filter((z) => CARD_KINDS.has(z.kind)), spec.objects.filter(isCard), spec.seating])}>{zoneNodes(zones.filter((z) => CARD_KINDS.has(z.kind)))}</Merged>
+          <Merged version={JSON.stringify([zones.filter((z) => CARD_KINDS.has(z.kind)), spec.objects.filter(isCard), spec.seating, cardFlights.flights.map((f) => f.key)])}>{zoneNodes(zones.filter((z) => CARD_KINDS.has(z.kind)))}</Merged>
           {zoneNodes(zones.filter((z) => !CARD_KINDS.has(z.kind)))}
         </>
       ) : (
         zoneNodes(zones)
       )}
+      <CardFlights flights={cardFlights.flights} onDone={cardFlights.done} />
       {/* Steine auf Brett und Gestell */}
       {spec.objects.filter(isTile).map(renderTile)}
       {boardObjects.map((o, idx) => {

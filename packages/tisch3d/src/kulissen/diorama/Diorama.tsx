@@ -1,0 +1,117 @@
+/*
+ * Zeichnet eine Kulissendatei um den Spieltisch: Himmel, Gelände, Teich, Kenney-Teile und Bewegtes. Die Welt beginnt
+ * direkt am Brett und kippt in der Ferne weg. Ein Sonnenlicht, keine Schattenkarten, keine Nachbearbeitung.
+ */
+import { KenneyParts } from '@brett-und-blatt/kenney3d';
+import { useFrame } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { BackSide, BufferGeometry, Color, Float32BufferAttribute, type Mesh } from 'three';
+import { TableBursts } from '../bausteine/Funken';
+import { reducedMotion } from '../bausteine/licht';
+import type { BackdropProps, Footprint } from '../types';
+import { WELT_M, gelaendeNetz, hoehe, platzierungen, type KulisseDoc } from './doc';
+import { Gras, Muehle, Rauch, Schmetterlinge, Tiere } from './Leben';
+
+/** Die Welt wächst mit großen Brettern, damit sie unmittelbar dahinter beginnt. */
+export const dioramaMass = (doc: KulisseDoc, footprint: Footprint): number => Math.max(1, footprint.radius / ((doc.gelaende.frei - 1) * WELT_M));
+
+const HIMMEL_FRAG = `uniform vec3 oben;
+uniform vec3 horizont;
+varying vec3 v;
+void main() {
+  float t = smoothstep(-0.34, 0.15, normalize(v).y);
+  gl_FragColor = vec4(mix(horizont, oben, t), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+function Himmel({ oben, horizont, radius }: { oben: string; horizont: string; radius: number }) {
+  const uniforms = useMemo(() => ({ oben: { value: new Color(oben) }, horizont: { value: new Color(horizont) } }), [oben, horizont]);
+  return (
+    <mesh renderOrder={-1} frustumCulled={false}>
+      <sphereGeometry args={[radius, 24, 16]} />
+      <shaderMaterial
+        side={BackSide}
+        depthWrite={false}
+        uniforms={uniforms}
+        vertexShader="varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+        // Die Kamera schaut hinab: Der sichtbare Horizont liegt unter der Waagrechten.
+        fragmentShader={HIMMEL_FRAG}
+      />
+    </mesh>
+  );
+}
+
+function Boden({ doc }: { doc: KulisseDoc }) {
+  const geo = useMemo(() => {
+    const netz = gelaendeNetz(doc);
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(netz.positions, 3));
+    const farbe = new Color();
+    const linear = netz.farben.slice();
+    for (let i = 0; i < linear.length; i += 3) farbe.setRGB(linear[i]!, linear[i + 1]!, linear[i + 2]!, 'srgb').toArray(linear, i);
+    g.setAttribute('color', new Float32BufferAttribute(linear, 3));
+    g.computeVertexNormals();
+    return g;
+  }, [doc]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshLambertMaterial vertexColors />
+    </mesh>
+  );
+}
+
+function Teich({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {
+  const t = doc.teich!;
+  const glanz = useRef<Mesh>(null);
+  const zeit = useRef(0);
+  useFrame((_, dt) => {
+    if (!ruhig) zeit.current += Math.min(dt, 0.05);
+    glanz.current?.scale.setScalar(0.45 + 0.5 * ((zeit.current * 0.22) % 1));
+  });
+  const y = hoehe(doc, t.x + t.rx * 1.3, t.z) - 0.35;
+  return (
+    <group position={[t.x, y, t.z]} scale={[t.rx * 1.12, 1, t.rz * 1.12]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1, 28]} />
+        <meshLambertMaterial color="#4aa9dc" />
+      </mesh>
+      <mesh ref={glanz} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <ringGeometry args={[0.78, 0.82, 32]} />
+        <meshBasicMaterial color="#cfeeff" transparent opacity={0.5} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+export function Diorama({ doc, spec, footprint, worldScale = 1, yOffset = 0 }: BackdropProps & { doc: KulisseDoc }) {
+  const s = Math.max(0.1, worldScale);
+  const k = s * dioramaMass(doc, footprint);
+  const teile = useMemo(() => platzierungen(doc), [doc]);
+  const ruhig = reducedMotion();
+  return (
+    <>
+      <color attach="background" args={[doc.himmel.horizont]} />
+      <fog attach="fog" args={[doc.himmel.horizont, 2.1 * k, 4.6 * k]} />
+      <hemisphereLight args={['#eaf4ff', '#8c9a62', 1.5]} />
+      <directionalLight position={[2 * s, 3 * s, 1.2 * s]} intensity={1.9} color="#fff0d0" />
+      <Himmel oben={doc.himmel.oben} horizont={doc.himmel.horizont} radius={8 * s} />
+      {/* Knapp unter der Tischfläche, damit nichts mit dem Brett flimmert. */}
+      <group position={[0, yOffset - 0.012 * s, 0]} scale={k * WELT_M}>
+        <Boden doc={doc} />
+        {doc.teich && <Teich doc={doc} ruhig={ruhig} />}
+        <Suspense fallback={null}>
+          <KenneyParts placements={teile} />
+        </Suspense>
+        <Gras doc={doc} ruhig={ruhig} />
+        <Tiere doc={doc} ruhig={ruhig} />
+        <Schmetterlinge doc={doc} ruhig={ruhig} />
+        {doc.muehle && <Muehle doc={doc} ruhig={ruhig} />}
+        <Rauch doc={doc} ruhig={ruhig} />
+      </group>
+      <group position={[0, yOffset, 0]} scale={s}>
+        <TableBursts spec={spec} />
+      </group>
+    </>
+  );
+}

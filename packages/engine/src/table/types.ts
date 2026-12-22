@@ -386,6 +386,11 @@ export interface CardObject {
   mark?: 'win' | 'last';
   /** Im Stich: wer die Karte gespielt hat. */
   from?: number;
+  /**
+   * Kennung der Karte über alle Zonen hinweg (Bewegungsplan, `motion.ts`): Nur setzen, wenn die Vorderseite
+   * in dieser Sicht bekannt ist – sonst verriete die Kennung, welche verdeckte Karte wandert.
+   */
+  card?: string;
 }
 
 /** Sichtbare Fähigkeit einer Figur (Kampftisch): Schild davor, Blase, halb durchsichtig, Funken, Eis, schläft. */
@@ -496,6 +501,8 @@ export function withSet(move: unknown, set: { field: string; value: unknown }): 
 
 /** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */
 export interface TableSpec {
+  /** Der zuletzt eingezogene Stich (liegt für alle offen aus): Der Bewegungsplan zeigt damit die letzte Karte. */
+  lastTrick?: { seat: number; card: string; face: CardFace | null }[];
   zones: Zone[];
   objects: TableObject[];
   actions: TableAction[];
