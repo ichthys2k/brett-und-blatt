@@ -1,4 +1,4 @@
-import { encodeLearnOption, encodePairsOption, inlineBotRunner, learnOptionSpec, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
+import { EXTRA_TIME_MS, encodeLearnOption, encodePairsOption, inlineBotRunner, learnOptionSpec, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
 import { gameModule as blackPeter } from '@brett-und-blatt/game-black-peter';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
 import { ENCOUNTER_COOLDOWN_MS, ENCOUNTER_TTL_MS } from '@brett-und-blatt/engine';
@@ -768,7 +768,7 @@ describe('Uhr, Verbindungsabbruch und Wiedereinstieg', () => {
   });
 
   it('Zeitablauf erst nach der Kulanz; dann zieht der Bot', async () => {
-    const [anna] = twoPlayers(env, 'normal');
+    const [anna, ben] = twoPlayers(env, 'normal');
     const wake = env.room.nextWakeup()!;
     expect(wake).toBe(env.now + 10_000 + CLOCK_GRACE_MS + 1);
     env.advance(10_000 + CLOCK_GRACE_MS);
@@ -778,7 +778,19 @@ describe('Uhr, Verbindungsabbruch und Wiedereinstieg', () => {
     env.advance(1);
     env.room.tick();
     await flush();
+    // Einmal je Partie Extrazeit (#2212): Der Wecker stellt sich darauf ein, erst danach zieht der Bot.
+    expect(anna.game().current).toEqual([0]);
+    expect(anna.game().events).toEqual([{ type: 'extraTime', seat: 0 }]);
+    expect(anna.game().clocks[0]).toMatchObject({ leftMs: EXTRA_TIME_MS, extra: true });
+    expect(env.room.nextWakeup()).toBe(env.now + EXTRA_TIME_MS + CLOCK_GRACE_MS + 1);
+    env.advance(EXTRA_TIME_MS + CLOCK_GRACE_MS + 1);
+    env.room.tick();
+    await flush();
     expect(anna.game().current).toEqual([1]);
+    // Was der Computer gezogen hat, erfährt nur der Platz selbst.
+    const own = anna.game().events.find((e) => e.type === 'timeoutMove');
+    expect(own?.label).toEqual(expect.any(String));
+    expect(ben.game().events.find((e) => e.type === 'timeoutMove')).toEqual({ type: 'timeoutMove', seat: 0 });
   });
 
   it('ein Zug knapp nach Ablauf der Zugzeit zählt noch (Kulanz)', () => {

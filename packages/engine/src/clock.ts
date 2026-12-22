@@ -15,7 +15,12 @@ export interface ClockReading {
   /** Byo-yomi: verbleibende Perioden (einschließlich der laufenden). */
   periodsLeft?: number;
   expired: boolean;
+  /** Es läuft die einmalige Extrazeit (#2212); `leftMs` zählt sie herunter. */
+  extra?: boolean;
 }
+
+/** Einmalige Extrazeit je Platz und Partie, bevor der Computer zieht (#2212). */
+export const EXTRA_TIME_MS = 10_000;
 
 /** Stand aller Uhren als JSON – zum Speichern auf dem Server. Zeiten sind echte Zeitpunkte in ms. */
 export interface ClocksState {
@@ -33,6 +38,8 @@ interface SeatClock {
   moves?: number;
   /** Byo-yomi: verbleibende Perioden. */
   periods?: number;
+  /** Extrazeit (#2212): läuft gerade oder ist schon verbraucht; fehlt, solange sie noch zu haben ist. */
+  extra?: 'running' | 'used';
 }
 
 /**
@@ -102,12 +109,28 @@ export class Clocks {
     }
     clock.moves = (clock.moves ?? 0) + 1;
     clock.startedAt = null;
+    if (clock.extra === 'running') clock.extra = 'used';
+  }
+
+  /**
+   * Schenkt einem Platz einmal je Partie Extrazeit, statt den Zug verfallen zu lassen (nur Zugzeit, #2212).
+   * Die Uhr läuft dafür neu an; so zählen auch ältere Clients sie richtig herunter. Gibt false zurück, wenn sie schon weg ist.
+   */
+  grantExtra(seat: SeatId, now: number): boolean {
+    const clock = this.clock(seat);
+    if (this.control.kind !== 'perMove' || clock.startedAt === null || clock.extra !== undefined) return false;
+    clock.extra = 'running';
+    clock.bankMs = 0;
+    clock.startedAt = this.pausedAt ?? now;
+    return true;
   }
 
   /** Bricht einen Zug ab, ohne Zeit zu verbuchen (z. B. nach „Zug zurück“). */
   cancel(seat: SeatId): void {
     const clock = this.seats[seat];
-    if (clock) clock.startedAt = null;
+    if (!clock) return;
+    clock.startedAt = null;
+    if (clock.extra === 'running') clock.extra = 'used';
   }
 
   /** Setzt die Uhr eines Platzes auf den Startzustand zurück (oder legt sie an, falls der Tisch wächst). */
@@ -159,7 +182,7 @@ export class Clocks {
       const limit = this.moveLimit(clock);
       const moveLeft = limit - elapsed;
       if (moveLeft >= 0) {
-        return { kind: control.kind, running, leftMs: moveLeft, bankLeftMs: total > 0 ? clock.bankMs : null, fraction: moveLeft / limit, usingBank: false, expired: false };
+        return { kind: control.kind, running, leftMs: moveLeft, bankLeftMs: total > 0 ? clock.bankMs : null, fraction: moveLeft / limit, usingBank: false, expired: false, ...(clock.extra === 'running' ? { extra: true } : {}) };
       }
       const bankLeft = Math.max(0, clock.bankMs + moveLeft);
       return {
@@ -200,6 +223,7 @@ export class Clocks {
   /** Zugzeit für den nächsten Zug: beim ersten Zug ggf. `firstMoveMs`. */
   private moveLimit(clock: SeatClock): number {
     if (this.control.kind !== 'perMove') return 0;
+    if (clock.extra === 'running') return EXTRA_TIME_MS;
     return (clock.moves ?? 0) === 0 && this.control.firstMoveMs !== undefined ? this.control.firstMoveMs : this.control.moveMs;
   }
 

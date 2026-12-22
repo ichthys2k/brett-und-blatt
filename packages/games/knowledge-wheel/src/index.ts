@@ -80,6 +80,7 @@ export const gameModule: GameModule<KnowledgeWheelState, KnowledgeWheelMove> = {
   playerView,
   describeMove,
   sampleHidden,
+  strictTime: true,
   timeoutMove,
   result,
   bots: [wheelBot],

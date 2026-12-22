@@ -102,6 +102,7 @@ export const gameModule: GameModule<LadderAny, LadderMove, LadderView> = {
   playerView: ladderPlayerView,
   describeMove,
   sampleHidden: ladderSampleHidden,
+  strictTime: true,
   timeoutMove: ladderTimeoutMove,
   result: ladderResult,
   bots: [ladderBot],

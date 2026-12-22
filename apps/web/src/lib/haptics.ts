@@ -17,6 +17,8 @@ export const HAPTIC_PATTERNS = {
   heavy: [60, 40, 80],
   /** Fehler, falsche Antwort, Strafe, Verlust, Schach geboten: zwei kurze Stöße. */
   error: [30, 60, 30],
+  /** Du bist dran (#2212): zwei deutliche Stöße. */
+  turn: [90, 70, 90],
   /** Sieg, Bingo, Speed: aufsteigend. */
   win: [30, 50, 30, 50, 80],
 } as const;
@@ -67,6 +69,8 @@ const KINDS: Record<string, HapticKind> = {
   'ruf-sauspiel': 'hit',
   'ruf-wenz': 'hit',
   'ruf-revolution': 'hit',
+  'dein-zug': 'turn',
+  'zeit-knapp': 'turn',
   'schach-matt': 'heavy',
   'poker-all-in': 'heavy',
   'ruf-maexle': 'heavy',
