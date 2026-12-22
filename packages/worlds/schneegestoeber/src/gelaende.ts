@@ -13,7 +13,7 @@ export const GRID = 20;
 /** Kantenlängen der Stufen, grob nach fein. */
 export const TILE_SIZES = [800, 400, 200, 100, 50] as const;
 /** Eine Kachel wird geteilt, wenn sie näher ist als ihre Kantenlänge mal diesem Faktor. */
-export const SPLIT = 0.9;
+export const SPLIT = 0.75;
 
 /** Sichtweiten in Metern (wie `SICHT` in Mutschelbach): Nebel von/bis, Bäume, Zeichenweite. */
 export const SICHT = {

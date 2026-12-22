@@ -26,6 +26,10 @@ describe('Figur als Haut-Netz', () => {
       });
       expect(skins).toBeGreaterThanOrEqual(1);
       expect(visible).toBeLessThanOrEqual(14);
+      // Kein Netz mit mehreren Materialien: Jede Materialgruppe wäre ein eigener Zeichenaufruf (auch beim Gesicht).
+      skin.root.traverse((o) => {
+        if (o instanceof Mesh) expect(Array.isArray(o.material)).toBe(false);
+      });
       for (const clip of ['laufen', 'winken', 'springen']) {
         plain.pose(clip, 350);
         skin.pose(clip, 350);
