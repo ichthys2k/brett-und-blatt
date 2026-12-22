@@ -37,7 +37,7 @@ export function table(view: GrafschaftState, moves: readonly GrafschaftMove[], s
   const objects: TableObject[] = [];
   for (const t of Object.values(view.board)) {
     const land = LAND[t.type] ?? { color: '#777', sign: '?' };
-    objects.push({ kind: 'tile', id: `land-${t.q}-${t.r}`, spot: { zone: 'land', at: point(t.q, t.r) }, shape: 'hex', label: land.sign, background: land.color, model: tileModelParts(t, view.board), ...(t.owner >= 0 ? { ring: OWNER[t.owner % OWNER.length]! } : {}) });
+    objects.push({ kind: 'tile', id: `land-${t.q}-${t.r}`, spot: { zone: 'land', at: point(t.q, t.r) }, shape: 'hex', label: land.sign, background: land.color, model: tileModelParts(t, view.board), ...(t.owner >= 0 ? { ring: OWNER[t.owner % OWNER.length]! } : {}), ...(view.lastPlaced?.q === t.q && view.lastPlaced.r === t.r ? { mark: 'last' as const } : {}) });
   }
   const placeAt = moves.map((m) => point(m.q, m.r));
   const zones: Zone[] = [{ kind: 'points', id: 'land', points, lines: [], plate: [0, 0], cell: D * 1.8 }];

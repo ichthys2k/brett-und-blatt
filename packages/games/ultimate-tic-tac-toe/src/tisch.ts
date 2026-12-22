@@ -18,10 +18,11 @@ export function table(view: UltimateState, moves: readonly UltimateMove[], seat:
   ];
   const win = new Set(view.winLine ?? []);
   const objects: TableObject[] = [];
+  const last = view.lastMove ? view.lastMove.board * 9 + view.lastMove.cell : null;
   view.cells.forEach((owner, i) => {
     if (owner === null || owner === undefined) return;
     const board = Math.floor(i / 9);
-    objects.push({ id: `ult-${board}-${i % 9}-${owner}`, ...look(owner), spot: { zone: 'brett', at: gridIndex(board, i % 9) } });
+    objects.push({ id: `ult-${board}-${i % 9}-${owner}`, ...look(owner), spot: { zone: 'brett', at: gridIndex(board, i % 9) }, ...(last === i ? { mark: 'last' as const } : {}) });
   });
   view.boards.forEach((owner, b) => {
     if (owner === 0 || owner === 1) objects.push({ id: `ult-gross-${b}-${owner}`, ...look(owner), spot: { zone: 'gross', at: b }, ...(win.has(b) ? { mark: 'win' as const } : {}) });
