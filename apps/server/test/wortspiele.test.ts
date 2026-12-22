@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { hasSprintCatalog } from '@brett-und-blatt/game-category-sprint';
 import { hasDuelCatalog } from '@brett-und-blatt/game-describe-duel';
 import { hasWhoCatalog } from '@brett-und-blatt/game-who-am-i';
-import { wortspielKataloge } from '../src/wortspiele';
+import { wortspielKataloge as lesen } from '../src/wortspiele';
+
+const wortspielKataloge = lesen();
 
 /* Die Wortspiel-Kataloge liegen auf dem Server, nicht im Browser-Bundle (wie beim Bibel-Quiz). */
 describe('Wortspiel-Kataloge auf dem Server', () => {

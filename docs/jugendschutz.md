@@ -146,3 +146,13 @@ In geschlossenen Welt-Räumen stimmen die Anwesenden ab, ob die Welt friedlich i
 - [x] Gruppendruck? **Begrenzt:** Alle sehen nur Zahlen, nie wer wie gestimmt hat; nur wer fragt, wird genannt. In sehr kleinen Runden lässt sich die Stimme trotzdem erschließen.
 - [x] Ratenbegrenzung? **Ja:** eine Abstimmung zugleich, höchstens 45 s, nach einem Nein 30 s Pause.
 - [x] Personenbezogenes gespeichert? **Nur kurz:** Während der Abstimmung hält der Raum die Raumkennungen der Stimmen, danach nur den Modus.
+
+## Geprüft: Schneegestöber (#2204, 22.12.2026)
+Runde mit bis zu 16 Plätzen; neue Verständigung nur im eigenen Squad: Zeigen (vier feste Arten) und fünf feste Sätze.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Zeichen und Sätze sind feste Listen im Regelkern; die Raumleitung verwirft alles andere. Fremde Squads bekommen sie nie. Sprache gibt es nur, wo die Plattform sie im Raum ohnehin erlaubt.
+- [x] Abschaltbar? **Je Raum** durch Verlassen bzw. privaten Raum; **je Person** blendet „Ausblenden“ im Leuteband auch Zeichen und Sätze dieser Person aus. Ein Schalter, der Zeichen für den ganzen Raum abstellt, fehlt.
+- [x] Melden, Ausblenden, Hilfe? Leuteband wie in den anderen Welten, mit Maus, Finger und Controller erreichbar.
+- [x] Ratenbegrenzung und Umkreis? Eine Marke oder ein Satz je Sperrzeit und Figur (`PING_COOLDOWN`), gerechnet von der Raumleitung; Empfänger ist nur das eigene Squad. Darüber liegt die Nachrichtenbremse des Raum-Servers.
+- [x] Personenbezogenes gespeichert? **Nein.** Keine Liste, wer wen getroffen hat, keine Rangliste, kein Spielstand auf dem Server.
+
+In offenen Räumen können Unbekannte im selben Squad landen (Reihenfolge des Beitritts). Vor einer Freischaltung in der Bibliothek entscheidet Cornelius, ob der Modus auf private Räume beschränkt werden soll (Etappe S8).

@@ -13,25 +13,10 @@ import { parseQuestionCatalog, setQuestionCatalog } from '@brett-und-blatt/game-
  * Der gemeinsame Fragenkatalog „Kompendium“ (#1094/#1088) liegt auf dem Server, nicht im
  * Browser-Bundle. Die Web-App holt ihn über `GET /kompendium/fragen` (Rückfall: mitgelieferte
  * JSON-Datei). Sonderkategorien (Star Trek, Star Wars) liegen daneben unter eigenen Pfaden.
+ *
+ * Gelesen wird erst beim ersten Gebrauch (`kataloge.ts`): Beim Start des Workers kostete das Einlesen
+ * so viel Rechenzeit, dass Cloudflare die Veröffentlichung abgelehnt hat.
  */
-export const questions = compendiumCatalogFromTexts([
-  { path: 'kompendium/orte', text: orteText },
-  { path: 'kompendium/geschichte', text: geschichteText },
-  { path: 'kompendium/natur', text: naturText },
-  { path: 'kompendium/kunst', text: kunstText },
-  { path: 'kompendium/sport', text: sportText },
-  { path: 'kompendium/alltag', text: alltagText },
-]);
-
-export const starTrekQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-trek', text: starTrekText }]);
-export const starWarsQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-wars', text: starWarsText }]);
-
-/*
- * Die Online-Räume des Wissensrads brauchen denselben Katalog wie die Web-App: Er wird beim Laden dieses
- * Moduls gesetzt, damit `setup` und der Bot auf dem Server die Fragen kennen (wie beim Bibel-Quiz).
- */
-setQuestionCatalog(parseQuestionCatalog(questions));
-
 /** FNV-1a über den Inhalt: ändern sich die Fragen, ändert sich die Version (zum Zwischenspeichern). */
 function version(text: string): string {
   let hash = 0x811c9dc5;
@@ -42,14 +27,34 @@ function version(text: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-/** Was `GET /kompendium/fragen` ausliefert. */
-export const kompendiumKatalog = {
-  version: version(JSON.stringify(questions)),
-  questions,
-};
+function lesen() {
+  const questions = compendiumCatalogFromTexts([
+    { path: 'kompendium/orte', text: orteText },
+    { path: 'kompendium/geschichte', text: geschichteText },
+    { path: 'kompendium/natur', text: naturText },
+    { path: 'kompendium/kunst', text: kunstText },
+    { path: 'kompendium/sport', text: sportText },
+    { path: 'kompendium/alltag', text: alltagText },
+  ]);
+  const starTrekQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-trek', text: starTrekText }]);
+  const starWarsQuestions = compendiumCatalogFromTexts([{ path: 'kompendium/star-wars', text: starWarsText }]);
+  // Die Online-Räume des Wissensrads brauchen denselben Katalog wie die Web-App, damit `setup` und der Bot die Fragen kennen.
+  setQuestionCatalog(parseQuestionCatalog(questions));
+  return {
+    questions,
+    starTrekQuestions,
+    starWarsQuestions,
+    /** Was `GET /kompendium/fragen` ausliefert. */
+    katalog: { version: version(JSON.stringify(questions)), questions },
+    /** Was `GET /kompendium/star-trek` und `GET /kompendium/star-wars` ausliefern. */
+    sonderKataloge: {
+      '/kompendium/star-trek': { version: version(JSON.stringify(starTrekQuestions)), questions: starTrekQuestions },
+      '/kompendium/star-wars': { version: version(JSON.stringify(starWarsQuestions)), questions: starWarsQuestions },
+    } as Record<string, { version: string; questions: typeof starTrekQuestions }>,
+  };
+}
 
-/** Was `GET /kompendium/star-trek` und `GET /kompendium/star-wars` ausliefern. */
-export const kompendiumSonderKataloge: Record<string, { version: string; questions: typeof starTrekQuestions }> = {
-  '/kompendium/star-trek': { version: version(JSON.stringify(starTrekQuestions)), questions: starTrekQuestions },
-  '/kompendium/star-wars': { version: version(JSON.stringify(starWarsQuestions)), questions: starWarsQuestions },
-};
+let gelesen: ReturnType<typeof lesen> | undefined;
+export function kompendium(): ReturnType<typeof lesen> {
+  return (gelesen ??= lesen());
+}

@@ -893,6 +893,12 @@ Datenbasis: **Deutscher Wetterdienst**, Climate Data Center (https://opendata.dw
 
 **Verändert:** Die Monatswerte sind unverändert übernommen. Selbst berechnet sind Jahresniederschlag (Summe der Monate, auf ganze mm gerundet; bei deutschen Stationen kann er vom Jahreswert des DWD abweichen) und bei den CLIMAT-Stationen das Jahresmittel (auf 0,1 °C gerundet); Höhe und Koordinaten sind gerundet, Namen teils eingedeutscht. Der Quellenhinweis steht in jedem Diagramm.
 
+## Geländemodell Baden-Württemberg (Karte „Uracher Kessel“ in Schneegestöber)
+
+**Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0.** Digitales Geländemodell DGM1 des Landesamts für Geoinformation und Landentwicklung Baden-Württemberg, Stand 2017, aus https://opengeodata.lgl-bw.de/; Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0). Datei `packages/worlds/schneegestoeber/data/urach-10m.bin`.
+
+**Verändert:** auf den Ausschnitt UTM32 Ost 526000–532000, Nord 5368500–5373500 zugeschnitten, auf ein Raster von 10 m gemittelt und auf 0,1 m gerundet (`scripts/schneegestoeber-gelaende.mjs`); im Spiel sind die Höhen auf 60 % gestaucht. Orte, Gebäude und Wege der Karte sind eigene Setzungen, keine Daten Dritter. Der Quellenhinweis steht auch in der Aufstellung des Spiels.
+
 ## Wikidata (Chemische Elemente)
 
 Symbol, deutscher Name, Ordnungszahl, Atommasse und Elektronegativität der 118 Elemente (`packages/engine/src/chem/elements.ts`) sind mit **Wikidata** (https://www.wikidata.org/, **CC0 1.0**) abgeglichen, abgerufen am 21.12.2026. Atommassen sind auf eine Nachkommastelle gerundet; für Na, Mg, Cl, Ag und Pb stehen die genaueren Pauling-Werte. Schalen, Gruppen, Familien, Stofftabelle, Reaktionsgleichungen und alle Zeichnungen (auch Laborgeräte und GHS-Piktogramme) sind eigene Arbeit.

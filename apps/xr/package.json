@@ -58,6 +58,7 @@
     "@brett-und-blatt/game-mutscheltag": "workspace:*",
     "@brett-und-blatt/game-chinese-checkers": "workspace:*",
     "@brett-und-blatt/game-four-player-chess": "workspace:*",
+    "@brett-und-blatt/game-six-player-chess": "workspace:*",
     "@brett-und-blatt/game-checkers": "workspace:*",
     "@brett-und-blatt/game-chess": "workspace:*",
     "@brett-und-blatt/game-ultimate-tic-tac-toe": "workspace:*",

@@ -1,0 +1,224 @@
+import type { RngState } from '@brett-und-blatt/engine';
+import type { Area, Box, MapSpec } from './map';
+import type { ItemType, Rarity } from './items';
+
+/* Spielstand als reines JSON; `stepRound` ändert ihn an Ort und Stelle. */
+
+export type SquadSize = 1 | 2 | 4;
+export type BotLevelId = 'leicht' | 'mittel' | 'schwer';
+export type Phase = 'lobby' | 'flight' | 'play' | 'over';
+export type FigureState = 'ship' | 'gliding' | 'up' | 'snowed' | 'out';
+/** Feste Zeig-Zeichen; es gibt keinen Freitext. */
+export type PingKind = 'hier' | 'dahin' | 'gesehen' | 'hilfe';
+export const PING_KINDS: readonly PingKind[] = ['hier', 'dahin', 'gesehen', 'hilfe'];
+/** Feste Sätze fürs eigene Squad (`FigureInput.say` ist die Nummer). Es gibt keinen Freitext. */
+export const PHRASES: readonly string[] = ['Hierhin!', 'Ich brauche Kakao.', 'Vorsicht!', 'Tau mich auf!', 'Danke!'];
+
+export interface Vec2 {
+  x: number;
+  z: number;
+}
+
+export interface ThrowInput {
+  /** Gierwinkel: 0 = nach -z, positiv = nach rechts (+x). */
+  yaw: number;
+  pitch: number;
+  /** 0..1. */
+  power: number;
+}
+
+/** Eingabe einer Figur für genau einen Schritt. `move`, `pack` und `thaw` gelten, solange sie geschickt werden. */
+export interface FigureInput {
+  move?: Vec2;
+  look?: number;
+  throw?: ThrowInput;
+  catch?: boolean;
+  pack?: boolean;
+  /** Platz der Leiste (0–5). */
+  use?: number;
+  pickup?: boolean;
+  /** Helfen: eingeschneites Mitglied auftauen oder am Lagerfeuer eine Mütze einlösen. */
+  thaw?: boolean;
+  /** Absprung aus dem Luftschiff mit Zielpunkt; im Gleitflug ein neuer Zielpunkt (Lenken). */
+  jump?: Vec2;
+  ping?: Vec2 & { kind: PingKind };
+  /** Fester Satz aus `PHRASES`. */
+  say?: number;
+}
+
+export type Inputs = Readonly<Record<number, FigureInput | undefined>>;
+
+export interface Slot {
+  type: ItemType;
+  rarity: Rarity;
+  /** Stückzahl; beim Regenschirm die Treffer, die er noch abhält. */
+  count: number;
+}
+
+export interface Figure {
+  id: number;
+  /** Kennung des Menschen oder leer (Bot). */
+  by: string;
+  squad: number;
+  state: FigureState;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  warmth: number;
+  /** Treffer, die die Kleidung noch abfängt. */
+  clothing: number;
+  balls: number;
+  bar: (Slot | null)[];
+  /** Platz des gewählten Wurfgeräts bzw. der Ballart; -1 = Hand bzw. normaler Schneeball. */
+  gear: number;
+  ammo: number;
+  /** Platz des aufgespannten Regenschirms; -1 = keiner. */
+  shield: number;
+  cooldown: number;
+  packT: number;
+  catchT: number;
+  catchCooldown: number;
+  using: { slot: number; t: number } | null;
+  slowT: number;
+  springT: number;
+  /** Restzeit, bis eine eingeschneite Figur ausscheidet. */
+  snowT: number;
+  thaw: { by: number; t: number } | null;
+  redeemT: number;
+  /** Mützen ausgeschiedener Mitglieder (Figuren-Nummern), die diese Figur trägt. */
+  caps: number[];
+  coldT: number;
+  /** Gleitflug von `f…` nach `t…` (Höhen absolut), Zeit, Dauer, Tempo und übrige Gleitweite. */
+  glide: { fx: number; fy: number; fz: number; tx: number; ty: number; tz: number; t: number; d: number; v: number; left: number } | null;
+  /** Restzeit, bis der Gleitschirm wieder trägt. */
+  gliderT: number;
+  pingT: number;
+  /** Eigene Werte; es wird nirgends festgehalten, wer wen getroffen hat. */
+  hits: number;
+  thawed: number;
+}
+
+export interface Squad {
+  id: number;
+  /** Platzierung, 0 = noch dabei. */
+  place: number;
+}
+
+export interface GroundItem {
+  id: number;
+  /** `cap` ist die Mütze eines ausgeschiedenen Mitglieds. */
+  type: ItemType | 'cap';
+  rarity: Rarity;
+  count: number;
+  x: number;
+  z: number;
+  /** Nur bei Mützen: Figur, der sie gehört. */
+  owner?: number;
+}
+
+export interface Ball {
+  id: number;
+  squad: number;
+  thrower: number;
+  kind: 'snow' | 'ice' | 'slush' | 'powder';
+  splash: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  steps: number;
+}
+
+export interface Storm {
+  /** Index in `STORM_STEPS`; gleich der Länge, wenn alles zugezogen ist. */
+  step: number;
+  stage: 'wait' | 'shrink' | 'done';
+  /** Restzeit der Stufe. */
+  t: number;
+  x: number;
+  z: number;
+  r: number;
+  /** Faktor auf alle Warte- und Zuziehzeiten (größere Karten: mehr Zeit). */
+  k: number;
+  from: { x: number; z: number; r: number };
+  next: { x: number; z: number; r: number };
+}
+
+export interface Drop {
+  id: number;
+  x: number;
+  z: number;
+  /** Zeitpunkt (Spielphase), ab dem der Ballon sinkt. */
+  at: number;
+  state: 'planned' | 'falling' | 'landed';
+  t: number;
+}
+
+export interface Cloud {
+  x: number;
+  z: number;
+  t: number;
+}
+
+export interface Ping {
+  squad: number;
+  by: number;
+  x: number;
+  z: number;
+  kind: PingKind;
+  t: number;
+}
+
+export interface Say {
+  squad: number;
+  by: number;
+  phrase: number;
+  t: number;
+}
+
+/** Geräuschmarke eines Glöckchens: lockt Bots und ist in Hörweite auf der Karte zu sehen. */
+export interface Bell {
+  squad: number;
+  x: number;
+  z: number;
+  t: number;
+}
+
+export interface RoundStats {
+  /** Ausgeschiedene nach Ursache der letzten verlorenen Wärme. */
+  outByStorm: number;
+  outBySnow: number;
+  returns: number;
+}
+
+export interface RoundState {
+  seed: string;
+  rng: RngState;
+  map: MapSpec;
+  /** Teil der Karte, in dem gespielt wird; außerhalb herrscht von Anfang an Sturm. */
+  area: Area;
+  squadSize: SquadSize;
+  botLevel: BotLevelId;
+  tick: number;
+  phase: Phase;
+  /** Sekunden in der aktuellen Phase. */
+  phaseT: number;
+  ship: { fx: number; fz: number; tx: number; tz: number; x: number; y: number; z: number };
+  storm: Storm;
+  figures: Figure[];
+  squads: Squad[];
+  items: GroundItem[];
+  balls: Ball[];
+  walls: Box[];
+  clouds: Cloud[];
+  drops: Drop[];
+  pings: Ping[];
+  says: Say[];
+  bells: Bell[];
+  nextId: number;
+  winner: number | null;
+  stats: RoundStats;
+}

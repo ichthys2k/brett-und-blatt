@@ -1,0 +1,169 @@
+.sxc-wrap {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  container: sxc-wrap / inline-size;
+}
+
+.sxc-area {
+  min-height: 0;
+}
+
+/* Lupe: vergrößertes Brett in einem verschiebbaren Ausschnitt. */
+.sxc-scroll,
+.sxc-zoom,
+.sxc-board {
+  width: 100%;
+  height: 100%;
+}
+
+.sxc-scroll.sxc-zoomed {
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 6px;
+}
+
+.sxc-zoomed .sxc-zoom {
+  width: 240%;
+  height: 240%;
+}
+
+.sxc-board {
+  display: block;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sxc-cell {
+  outline: none;
+}
+
+.sxc-shade-0 .sxc-hex {
+  fill: #efdfc0;
+}
+
+.sxc-shade-1 .sxc-hex {
+  fill: #dcc29a;
+}
+
+.sxc-shade-2 .sxc-hex {
+  fill: #c3a172;
+}
+
+.sxc-arm {
+  fill: none;
+  stroke-width: 0.7;
+  opacity: 0.6;
+}
+
+.sxc-overlay {
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.sxc-active {
+  cursor: pointer;
+}
+
+.sxc-last .sxc-overlay {
+  fill: rgb(242 183 5 / 0.45);
+}
+
+.sxc-selected .sxc-overlay {
+  fill: rgb(16 185 129 / 0.45);
+  stroke: #047857;
+}
+
+.sxc-capture .sxc-overlay {
+  fill: rgb(214 40 40 / 0.3);
+  stroke: #d62828;
+}
+
+.sxc-check .sxc-overlay {
+  fill: rgb(214 40 40 / 0.6);
+}
+
+.sxc-hint .sxc-overlay {
+  stroke: #f2b705;
+}
+
+.sxc-active:focus-visible .sxc-overlay {
+  stroke: var(--color-accent, #2563eb);
+  stroke-width: 2.6;
+}
+
+.sxc-dot {
+  fill: rgb(20 20 20 / 0.45);
+}
+
+.sxc-pieces {
+  pointer-events: none;
+}
+
+.sxc-glyph {
+  font-size: 15px;
+  font-family: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'DejaVu Sans', serif;
+  text-anchor: middle;
+  stroke: rgb(0 0 0 / 0.75);
+  stroke-width: 0.5px;
+  paint-order: stroke fill;
+}
+
+.sxc-badge {
+  stroke: #fff;
+  stroke-width: 0.5;
+}
+
+.sxc-mark {
+  fill: #fff;
+  font-size: 4.2px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.sxc-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 2.2rem;
+  font-size: clamp(0.75rem, 2.6cqw, 1rem);
+  line-height: 1.2;
+}
+
+.sxc-status {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.sxc-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sxc-tool[aria-pressed='true'] {
+  border-color: var(--color-accent);
+}
+
+.sxc-symbol {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1;
+}
