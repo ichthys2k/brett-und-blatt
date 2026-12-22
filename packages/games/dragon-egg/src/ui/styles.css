@@ -140,3 +140,10 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
 @media (max-width: 700px) {
   :root:has(.bub-party-pill) .degg-root { padding-bottom: 60px; }
 }
+
+/* Sehr schmale Handys: Knöpfe knapper, damit Vorrat und Stapel nicht vierzeilig umbrechen. */
+@media (max-width: 400px) {
+  .degg-bar { gap: 5px; padding: 0; }
+  .degg-end { padding: 0 8px; font-size: 13px; }
+  .degg-stock { font-size: 11px; }
+}
