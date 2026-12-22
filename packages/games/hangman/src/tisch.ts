@@ -2,8 +2,8 @@
  * Tischbeschreibung (Tisch-Baukasten S6, #969): das Wort mit Lücken und die Fehlversuche auf der Kreidetafel, darunter die
  * Buchstaben als Plättchen; geraten werden sie durch Antippen, benutzte sind grau.
  */
-import type { TableAction, TableObject, TableSpec, Zone } from '@brett-und-blatt/engine';
-import type { HangmanMove, HangmanState } from './rules';
+import { signImageLines, type TableAction, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { imageOf, type HangmanMove, type HangmanState } from './rules';
 
 const COLS = 9;
 
@@ -13,7 +13,7 @@ export function table(view: HangmanState, moves: readonly HangmanMove[], seat: n
   const cell = 0.055;
   const rows = Math.ceil(letters.length / COLS);
   const zones: Zone[] = [
-    { kind: 'sign', id: 'wort', lines: [[...board.maskedWord].join(' '), `Fehler: ${board.mistakes} von ${view.maxMistakes}${board.wrongLetters.length ? ` (${board.wrongLetters.join(' ')})` : ''}`], at: [0, -0.3] },
+    { kind: 'sign', id: 'wort', lines: [[...board.maskedWord].join(' '), ...signImageLines(imageOf(view, board)), `Fehler: ${board.mistakes} von ${view.maxMistakes}${board.wrongLetters.length ? ` (${board.wrongLetters.join(' ')})` : ''}`], at: [0, -0.3] },
     { kind: 'grid', id: 'buchstaben', cols: COLS, rows: Math.max(1, rows), cell, plate: [COLS * cell + 0.03, Math.max(1, rows) * cell + 0.03], color: '#3f2a18' },
   ];
   const used = new Set([...board.guessedLetters, ...board.wrongLetters]);

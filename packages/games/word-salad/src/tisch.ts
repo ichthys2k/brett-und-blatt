@@ -2,7 +2,7 @@
  * Tischbeschreibung (Tisch-Baukasten S7, #1024): Das Ausgangswort auf dem Schild, ein Textfeld für jedes gefundene
  * Wort; „Runde beenden“ als Knopf.
  */
-import { entryTable, type TableSpec } from '@brett-und-blatt/engine';
+import { entryTable, signImageLines, type TableSpec } from '@brett-und-blatt/engine';
 import { describeMove } from './describe';
 import type { WordSaladMove, WordSaladState } from './rules';
 
@@ -14,7 +14,7 @@ export function table(view: WordSaladState, moves: readonly WordSaladMove[], sea
     field: 'word',
     placeholder: '',
     entry: moves.some((m) => m.type === 'submit') ? { mode: 'text', prompt: `Wörter aus „${word}“` } : null,
-    sign: [`Wörter aus „${word}“`],
+    sign: [`Wörter aus „${word}“`, ...signImageLines(view.currentImage)],
     label: (m) => describeMove(view as never, m),
     seats: view.seats ?? 1,
     me: seat,

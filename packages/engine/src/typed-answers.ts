@@ -100,7 +100,7 @@ export const QUIZ_BOT_KNOWS: Readonly<Record<BotLevel, number>> = { easy: 0.5, m
 export function answerTimeFactor(tool: string | undefined, typed: boolean): number {
   if (!typed) return 1;
   if (!tool || characterToolLanguage(tool)) return 1.5;
-  return tool.startsWith('schriftlich(') ? 3 : 2;
+  return tool.startsWith('schriftlich(') || tool.startsWith('formen(') ? 3 : 2;
 }
 
 /** Mittlerer Zeitzuschlag eines Fragenvorrats, für Spiele, deren Uhr nicht je Frage läuft. */

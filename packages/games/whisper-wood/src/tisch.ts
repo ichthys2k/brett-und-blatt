@@ -3,7 +3,7 @@
  * dem, was man dort gesehen hat), die Hasen als Figuren. Ziehen, zaubern und melden heißt das Ziel antippen; führen mehrere
  * Züge dorthin (Würfel, Zauber, Meldung), folgt die Wahl als Knopf. Würfeln, Weiter und Warten sind Knöpfe.
  */
-import { moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { signImageLines, moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { CASTLE, NODES } from './board';
 import { describeMove } from './describe';
 import { HIDDEN, itemClue, itemLabel, type WoodMove, type WoodState } from './rules';
@@ -25,7 +25,7 @@ export function table(view: WoodState, moves: readonly WoodMove[], seat: number 
   });
   view.pos.forEach((node, s) => objects.push({ id: `hase-${s}`, shape: 'peg', color: SEAT[s % SEAT.length]!, spot: { zone: 'wald', at: node } }));
   const wish = view.wishes[0];
-  zones.push({ kind: 'sign', id: 'wunsch', lines: [wish && wish !== HIDDEN ? `Gesucht: ${itemClue(view, wish)}` : 'Wunschkarte', view.dice ? `Würfel: ${view.dice.join(' und ')}` : ''].filter(Boolean), at: [0, -0.46] });
+  zones.push({ kind: 'sign', id: 'wunsch', lines: [wish && wish !== HIDDEN ? `Gesucht: ${itemClue(view, wish)}` : 'Wunschkarte', ...signImageLines(wish && wish !== HIDDEN ? view.ownItems?.[wish]?.clueImage : undefined), view.dice ? `Würfel: ${view.dice.join(' und ')}` : ''].filter(Boolean), at: [0, -0.46] });
   const routes: Route[] = [];
   const target = (m: WoodMove): number | null => (m.type === 'step' ? m.to : m.type === 'guess' ? nodeOfTree(m.tree) : m.type === 'magic' ? (m.kind === 'castle' ? CASTLE : m.kind === 'tree' ? nodeOfTree(m.tree) : null) : null);
   moves.forEach((m, i) => {

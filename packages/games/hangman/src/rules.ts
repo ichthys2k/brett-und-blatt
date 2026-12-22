@@ -54,6 +54,8 @@ export interface HangmanState {
   own?: string;
   hints?: string[];
   rows?: string[];
+  /** Bilder zu den Wörtern (eigener Stoff), wie `hints` nur bis zur erreichten Runde in der Sicht. */
+  images?: string[];
   learned?: { row: string; seat: SeatId; won: boolean }[];
 }
 
@@ -61,14 +63,14 @@ export interface HangmanState {
 export const HANGMAN_LEARN_MIN = 3;
 
 /** Eigene Begriffe als Wörter mit Hinweis: nur Buchstaben, Leerzeichen und Bindestrich, 3 bis 24 Zeichen, mit Erklärung oder Hinweis. */
-export function hangmanWordsFromLearn(items: readonly TermItem[]): { word: string; hint: string; row: string }[] {
+export function hangmanWordsFromLearn(items: readonly TermItem[]): { word: string; hint: string; row: string; image?: string }[] {
   return items.flatMap((item) => {
     const word = item.term.trim();
     const hint = item.explanation ?? item.hints[0] ?? '';
     const normalized = normalizeWord(word);
     const letters = [...normalized].filter(isGuessableChar).length;
     if (!hint || letters < 3 || word.length > 24 || ![...normalized].every((ch) => isGuessableChar(ch) || ch === ' ' || ch === '-')) return [];
-    return [{ word, hint, row: item.id }];
+    return [{ word, hint, row: item.id, ...(item.image ? { image: item.image } : {}) }];
   });
 }
 
@@ -130,7 +132,13 @@ export function setup(seats: number, options: Options, seed: string): HangmanSta
     displayWords: chosenDisplay,
     boards,
     ...(own && decoded ? { own: decoded.name, hints: own.map((w) => w.hint), rows: own.map((w) => w.row), learned: [] } : {}),
+    ...(own?.some((w) => w.image) ? { images: own.map((w) => w.image ?? '') } : {}),
   };
+}
+
+/** Das Bild zur Runde eines Bretts (eigener Stoff). */
+export function imageOf(state: HangmanState, board: WordBoardState): string | undefined {
+  return state.images?.[board.roundIndex] || undefined;
 }
 
 /** Der Hinweis zur Runde eines Bretts (eigener Stoff), sonst null. */
@@ -308,7 +316,7 @@ export function applyMove(
 export function playerView(full: HangmanState, viewer: SeatId | 'spectator'): HangmanState {
   // Hinweise nur bis zur weitesten erreichten Runde – künftige verrieten die nächsten Wörter.
   const reached = Math.max(...full.boards.map((b) => b.roundIndex));
-  const state = full.hints ? { ...full, hints: full.hints.slice(0, reached + 1) } : full;
+  const state = full.hints ? { ...full, hints: full.hints.slice(0, reached + 1), ...(full.images ? { images: full.images.slice(0, reached + 1) } : {}) } : full;
   if (state.mode === 'coop') {
     return {
       ...state,

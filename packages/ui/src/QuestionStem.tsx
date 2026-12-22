@@ -24,6 +24,8 @@ export interface QuestionMediaProps {
   figureClassName?: string;
   imgClassName?: string;
   emojiClassName?: string;
+  /** Abspielknopf bei Noten und Hörbeispielen (aus, wo das Bild in einem Knopf steckt). */
+  sound?: boolean;
 }
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
@@ -76,7 +78,7 @@ function ImageFile({ file, alt, title, enlarge, wrapClassName, imgClassName }: {
   );
 }
 
-export function QuestionMedia({ image, alt = '', title = 'Bild zur Frage', enlarge = true, compact, wrapClassName, figureClassName, imgClassName, emojiClassName }: QuestionMediaProps) {
+export function QuestionMedia({ image, alt = '', title = 'Bild zur Frage', enlarge = true, compact, wrapClassName, figureClassName, imgClassName, emojiClassName, sound }: QuestionMediaProps) {
   if (!image) return null;
   if (isTextImage(image))
     return (
@@ -87,7 +89,7 @@ export function QuestionMedia({ image, alt = '', title = 'Bild zur Frage', enlar
   const label = mathToPlain(alt) || title;
   const wrap = join('bub-stem-media', enlarge && 'bub-stem-zoom', compact && 'bub-stem-compact', wrapClassName);
   if (!isMathFigure(image)) return <ImageFile file={image} alt={label} title={title} enlarge={enlarge} wrapClassName={wrap} imgClassName={imgClassName ?? 'bub-stem-img'} />;
-  const figure = <LearnFigure code={image} className={figureClassName} />;
+  const figure = <LearnFigure code={image} className={figureClassName} sound={sound} />;
   // Noten und Hörbeispiele tragen einen eigenen Abspielknopf; in eine antippbare Hülle gehört er nicht.
   if (!enlarge || isMusicFigure(image)) return <div className={join('bub-stem-media', compact && 'bub-stem-compact', wrapClassName)}>{figure}</div>;
   return (

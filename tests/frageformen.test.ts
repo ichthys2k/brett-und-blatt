@@ -5,6 +5,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANSWER_TOOLS,
+  buildFormTableTask,
+  checkTypedAnswer,
+  clozeGapQuestion,
+  fitToDisplay,
+  formTableAnswer,
+  formTableSubmit,
+  formTableToolCode,
+  isFormTableTool,
+  readWordForms,
+  wordFormQuestions,
   withQuiz,
   LEARN_KINDS,
   Rng,
@@ -26,6 +36,15 @@ import {
 } from '../packages/engine/src';
 import { gameModule as bible } from '../packages/games/bible-quiz/src';
 import { gameModule as button } from '../packages/games/button-quiz/src';
+import { duelPackFromLearn } from '../packages/games/describe-duel/src/rules';
+import { gameModule as estimate } from '../packages/games/estimate/src/rules';
+import { gameModule as hangman } from '../packages/games/hangman/src';
+import { hangmanWordsFromLearn } from '../packages/games/hangman/src/rules';
+import { gameModule as timeline } from '../packages/games/timeline/src/rules';
+import { whoPackFromLearn } from '../packages/games/who-am-i/src/rules';
+import { gameModule as whoHas } from '../packages/games/who-has/src';
+import { woodItemsFromLearn } from '../packages/games/whisper-wood/src/rules';
+import { gameModule as wordSalad } from '../packages/games/word-salad/src';
 import { gameModule as duck } from '../packages/games/duck-rally/src';
 import { gameModule as einer } from '../packages/games/einer-gegen-alle/src';
 import { gameModule as wheel } from '../packages/games/knowledge-wheel/src';
@@ -115,6 +134,8 @@ function featuresOf(origin: LearnItem['kind'], item: ChoiceItem): string[] {
 }
 
 const OWN_CALLS: Record<string, string> = { betrag: 'betrag(-1; 1; 2)' };
+// Formentabellen haben lange Lösungen; ihr Werkzeug gibt eine Prüfsumme ab. Probe mit kurzer Lösung.
+const FORM_ANSWER = formTableAnswer(['es', 'est', 'sum']);
 
 /** Je Merkmal ein Vertreter aus den mitgelieferten Inhalten (mit möglichst drei Falschantworten). */
 function samples(): Map<string, ChoiceItem> {
@@ -138,6 +159,10 @@ function samples(): Map<string, ChoiceItem> {
     }
   }
   // Werkzeuge, die noch in keinem mitgelieferten Paket vorkommen, mit einer eigenen Probe.
+  if (!found.has('Werkzeug formen')) {
+    const tool = formTableToolCode('la', 'Präsens', [''], ['es', 'est', 'sum'].map((f) => ({ label: f, cells: [{ forms: [f] }] })), FORM_ANSWER);
+    found.set('Werkzeug formen', { kind: 'choice', id: 'formen', question: 'Fülle die Tabelle aus.', correct: FORM_ANSWER, wrong: ['a, b, c', 'd, e, f', 'g, h, i'], tool });
+  }
   for (const [tool, call] of Object.entries(OWN_CALLS)) {
     if (!found.has(`Werkzeug ${tool}`)) found.set(`Werkzeug ${tool}`, { kind: 'choice', id: tool, question: `Aufgabe ${tool}?`, correct: answerToolResult(parseAnswerTool(call)!), wrong: ['1', '2', '3'], tool: call });
   }
@@ -233,4 +258,124 @@ describe('Tippen und Antwort-Werkzeuge in allen Quizspielen', () => {
       expect(problems).toEqual([]);
     });
   }
+});
+
+// ---------------------------------------------------------------- Etappe 3: Bilder in Lernstoff-Spielen, Lücken- und Tabellenfragen
+
+const CLOCK = 'figur:uhr(3; 45)';
+const rng = () => Rng.fromSeed('etappe3');
+
+describe('Bilder bleiben beim Ableiten und in der Option `lern` erhalten', () => {
+  const choices = Array.from({ length: 12 }, (_, i): ChoiceItem => ({ kind: 'choice', id: `u-${i}`, question: 'Wie spät ist es?', correct: `Antwort${'abcdefghijkl'[i]}`, wrong: [], image: CLOCK }));
+
+  it('Paare, Begriffe, Schätzfragen und Ereignisse tragen das Bild', () => {
+    expect(deriveItems(choices, 'pair', rng())[0]).toMatchObject({ a: 'Wie spät ist es?', image: CLOCK });
+    expect(deriveItems(choices, 'term', rng())[0]!.image).toBe(CLOCK);
+    const event: LearnItem = { kind: 'event', id: 'e', event: 'Bau', year: 1500, image: CLOCK };
+    expect(deriveItems([event], 'estimate', rng())[0]!.image).toBe(CLOCK);
+    expect(deriveItems([event], 'choice', rng())[0]).toMatchObject({ image: CLOCK });
+    const option = encodeLearnOption({ name: 'x', kind: 'event', items: [event] });
+    expect(option).toContain(CLOCK);
+  });
+
+  it('Spiele ohne Bildfläche bekommen die Frage nicht', () => {
+    const event: LearnItem = { kind: 'event', id: 'e', event: 'Was ist das?', year: 1500, image: CLOCK };
+    expect(fitToDisplay([event])).toEqual([]);
+    expect(fitToDisplay([event], { images: true })).toHaveLength(1);
+    expect(fitToDisplay(choices)).toEqual([]);
+  });
+
+  it('Wer hat …?, Schätzmeister und Zeitstrahl zeigen das Bild in der Sicht', () => {
+    const pairs = deriveItems(choices, 'pair', rng());
+    const who = whoHas.playerView(whoHas.setup(3, { lern: encodeLearnOption({ name: 'x', kind: 'pair', items: pairs }), perSeat: '2' }, 'b'), 0);
+    expect(who.currentImage).toBe(CLOCK);
+    expect(who.hand.filter((c) => c.ask).every((c) => c.askImage === CLOCK)).toBe(true);
+
+    const questions = Array.from({ length: 5 }, (_, i): LearnItem => ({ kind: 'estimate', id: `s-${i}`, question: `Wie viel ${i}?`, value: 2.5, unit: 'cm', image: CLOCK }));
+    let state = estimate.setup(2, { lern: encodeLearnOption({ name: 'x', kind: 'estimate', items: questions as never }) }, 'b');
+    expect(estimate.playerView(state, 0).questions[0]).toMatchObject({ image: CLOCK, decimals: 1 });
+    expect(estimate.isLegal!(state, 0, { type: 'answer', answer: 2.5 })).toBe(true);
+    expect(estimate.isLegal!(state, 0, { type: 'answer', answer: 2.55 })).toBe(false);
+    state = estimate.applyMove(state, 0, { type: 'answer', answer: 2.5 }).state;
+    expect(state.answers[0]).toBe(2.5);
+
+    const events = Array.from({ length: 8 }, (_, i): LearnItem => ({ kind: 'event', id: `z-${i}`, event: `Ereignis ${i}`, year: 1500 + i * 30, image: CLOCK }));
+    const lern = encodeLearnOption({ name: 'x', kind: 'event', items: events as never });
+    for (const modus of ['order', 'band']) {
+      const view = timeline.playerView(timeline.setup(2, { lern, modus }, 'b'), 0);
+      expect(view.questions[0]!.images).toContain(CLOCK);
+    }
+  });
+
+  it('Galgenmännchen, Wort-Salat, Flüsterwald, Beschreibungs-Duell und Wer bin ich? behalten das Bild', () => {
+    const words = ['Schmetterling', 'Sonnenblume', 'Feuerwehrauto', 'Regenschirm', 'Kirchturm', 'Apfelbaum', 'Fahrradklingel', 'Waschbecken', 'Briefkasten', 'Taschenlampe', 'Gartenzwerg', 'Haustürschlüssel', 'Kinderwagen'];
+    const terms = words.map((term, i) => ({ kind: 'term' as const, id: `t-${i}`, term, explanation: `Erklärung ${i}`, taboo: [], hints: [`Hinweis ${i}`], image: CLOCK }));
+    expect(hangmanWordsFromLearn(terms)[0]!.image).toBe(CLOCK);
+    const lern = encodeLearnOption({ name: 'x', kind: 'term', items: terms });
+    const view = hangman.playerView(hangman.setup(1, { lern }, 'b'), 0);
+    expect(view.images).toEqual([CLOCK]);
+    expect(wordSalad.playerView(wordSalad.setup(1, { lern }, 'b'), 0).currentImage).toBe(CLOCK);
+    expect(woodItemsFromLearn(terms)[0]!.image).toBe(CLOCK);
+    expect(woodItemsFromLearn([{ kind: 'pair', id: 'p', a: 'Wie spät?', b: 'Viertel vor vier', image: CLOCK }])[0]!.clueImage).toBe(CLOCK);
+    expect(duelPackFromLearn(terms, 'x').pack.terms[0]!.image).toBe(CLOCK);
+    expect(whoPackFromLearn(terms, 'x')!.terms[0]).toMatchObject({ emoji: '', image: CLOCK });
+  });
+});
+
+describe('Lückentexte werden Lückenfragen', () => {
+  const cloze: LearnItem[] = [
+    { kind: 'cloze', id: 'c1', text: 'Die {{c1::Sonne}} geht im {{c2::Osten::Himmelsrichtung}} auf.', gaps: [{ n: 1, answer: 'Sonne' }, { n: 2, answer: 'Osten', hint: 'Himmelsrichtung' }] },
+    { kind: 'cloze', id: 'c2', text: 'Der {{c1::Mond}} leuchtet nachts.', gaps: [{ n: 1, answer: 'Mond' }] },
+  ];
+
+  it('mit sichtbarer Lücke, dem Wort als Antwort und Wörtern anderer Lücken als Auswahl', () => {
+    const items = deriveItems(cloze, 'choice', rng());
+    expect(items.map((i) => i.correct)).toEqual(['Sonne', 'Osten', 'Mond']);
+    expect(items[1]!.question).toBe('Die Sonne geht im _____ [Himmelsrichtung] auf.');
+    expect(items[1]!.question).toBe(clozeGapQuestion(cloze[0]!.kind === 'cloze' ? cloze[0]!.text : '', 2));
+    expect(items[0]!.form).toBe('das fehlende Wort');
+    expect(items[0]!.wrong).toContain('Osten');
+    expect(items[0]!.wrong).not.toContain('Sonne');
+  });
+});
+
+describe('Formentabelle als Antwort-Werkzeug', () => {
+  const source = { word: 'être', language: 'fr', paradigm: 'fest', stems: '', fixed: 'je = suis\ntu = es\nil = est\nnous = sommes\nvous = êtes\nils = sont' };
+  const question = wordFormQuestions(readWordForms(source), 'x').find((q) => q.kind === 'tabelle')!;
+
+  it('Frage ohne Lösung im Aufruf; nur die vollständig richtige Tabelle zählt', () => {
+    expect(isFormTableTool(question.tool)).toBe(true);
+    expect(question.tool).not.toContain('sommes');
+    expect(question.wrong.length).toBeGreaterThanOrEqual(3);
+    const task = buildFormTableTask(question.tool!);
+    if (typeof task === 'string') throw new Error(task);
+    const right = ['suis', 'es', 'est', 'sommes', 'êtes', 'Sont'];
+    const good = formTableSubmit(task, right);
+    expect(good.length).toBeLessThanOrEqual(TYPED_MAX);
+    expect(checkTypedAnswer(good, question.correct)).toBe(true);
+    // Der Akzent zählt.
+    expect(checkTypedAnswer(formTableSubmit(task, ['suis', 'es', 'est', 'sommes', 'etes', 'sont']), question.correct)).toBe(false);
+  });
+
+  it('wird nicht zum Paar oder Begriff', () => {
+    const item: ChoiceItem = { kind: 'choice', id: 'f', question: question.question, correct: question.correct, wrong: question.wrong, tool: question.tool };
+    expect(deriveItems([item], 'pair', rng())).toEqual([]);
+    expect(deriveItems([item], 'term', rng())).toEqual([]);
+    expect(deriveItems([item], 'choice', rng())[0]!.tool).toBe(question.tool);
+  });
+
+  it('übersteht die Option `lern` und lässt sich in der Quiz-Hülle abgeben', () => {
+    const items = Array.from({ length: 24 }, (_, i): ChoiceItem => ({ kind: 'choice', id: `f-${i}`, question: question.question, correct: question.correct, wrong: question.wrong, tool: question.tool }));
+    const options: Options = { lern: encodeLearnOption({ name: 'Formen', kind: 'choice', items }), antworten: 'tippen' };
+    for (const [name, game, seats] of TYPED_GAMES) {
+      if (name === 'treasure-ladder' || name === 'knowledge-wheel') continue;
+      const { state, seat, type } = untilTyped(game, seats, options);
+      expect(collect(game.playerView(state, seat), 'tool'), name).toContain(question.tool);
+      const task = buildFormTableTask(question.tool!);
+      if (typeof task === 'string') throw new Error(task);
+      const move = { type, text: formTableSubmit(task, ['suis', 'es', 'est', 'sommes', 'êtes', 'sont']) };
+      expect(game.isLegal!(state, seat, move), name).toBe(true);
+      expect(RIGHT[name]!(game.applyMove(state, seat, move).state, seat), name).toBe(true);
+    }
+  });
 });

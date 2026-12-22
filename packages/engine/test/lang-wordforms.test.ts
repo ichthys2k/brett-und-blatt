@@ -99,7 +99,8 @@ describe('Feste Formen und Paradigma „fest“', () => {
   it('„fest“ nimmt beliebige Beschriftungen, auch in anderen Sprachen', () => {
     const s = src('es', 'fest', 'ser', '', { fixed: 'yo, presente = soy; tú, presente = eres; él, presente = es' });
     expect(wordFormProblem(s)).toBeNull();
-    expect(wordFormQuestions(readWordForms(s), 'x').map((q) => q.correct)).toEqual(['soy', 'eres', 'es']);
+    // Neben je einer Frage pro Zeile gibt es die ganze Tabelle zum Ausfüllen.
+    expect(wordFormQuestions(readWordForms(s), 'x').filter((q) => q.kind !== 'tabelle').map((q) => q.correct)).toEqual(['soy', 'eres', 'es']);
   });
   it('meldet Fehler auf Deutsch', () => {
     expect(wordFormProblem(src('xx', 'nomen-a', 'x'))).toMatch(/Sprache/);
