@@ -5,6 +5,11 @@ import {
   abilityText,
   actionProblem,
   arenaSpot,
+  AUGMENT_IDS,
+  AUGMENTS,
+  fieldLimit,
+  rerollCost,
+  type AugmentId,
   BOND_IDS,
   BONDS,
   COACHES,
@@ -37,7 +42,7 @@ const system = (s: TafelrundeState): TafelrundeState => gameModule.applyMove(s, 
 
 /** Partie, in der alle den angegebenen Spielleiter haben und Runde 1 geplant wird. */
 function started(seats = 2, seed = 'test', coach: 'bruno' | 'roessel' | 'herzeline' = 'bruno'): TafelrundeState {
-  let s = gameModule.setup(seats, resolveOptions(gameModule), seed);
+  let s = gameModule.setup(seats, resolveOptions(gameModule, { augments: 'off' }), seed);
   for (let seat = 0; seat < seats; seat++) s = play(s, seat, { type: 'coach', coach });
   return s;
 }
@@ -78,6 +83,7 @@ describe('Daten', () => {
       ...BOND_IDS.flatMap((id) => [BONDS[id].name, BONDS[id].text(1), BONDS[id].text(2)]),
       ...Object.values(ITEMS).flatMap((i) => [i.name, i.text]),
       ...Object.values(COACHES).flatMap((c) => [c.power, c.text]),
+      ...Object.values(AUGMENTS).flatMap((a) => [a.name, a.text]),
       gameModule.info.description,
       ...gameModule.info.howToPlay,
     ];
@@ -353,7 +359,7 @@ describe('Regeln', () => {
 describe('Karussell', () => {
   /** Spielt die Runden 1 bis 5; Platz 1 hat danach am wenigsten Mut. */
   function atCarousel(seats = 3, options: Record<string, string> = {}): TafelrundeState {
-    let s = gameModule.setup(seats, resolveOptions(gameModule, options), 'karussell');
+    let s = gameModule.setup(seats, resolveOptions(gameModule, { augments: 'off', ...options }), 'karussell');
     for (let seat = 0; seat < seats; seat++) s = play(s, seat, { type: 'coach', coach: 'bruno' });
     for (let i = 0; i < 4; i++) s = round(s);
     s = round(patch(s, 1, { courage: 60 }));
@@ -445,7 +451,7 @@ describe('Partien von vor dem Karussell', () => {
   it('gehen mit ihrer Zugliste weiter wie vorher, ohne Karussell', () => {
     const config = { gameId: 'tafelrunde', options: { planTime: 'none' }, seed: 'alt', seats: [{ kind: 'human' as const, name: 'A' }, { kind: 'human' as const, name: 'B' }], time: { kind: 'none' as const } };
     const log: { actor: number | 'system'; move: TafelrundeMove }[] = [];
-    let s = gameModule.setup(2, resolveOptions(gameModule, { carousel: 'off' }), 'alt');
+    let s = gameModule.setup(2, resolveOptions(gameModule, { carousel: 'off', augments: 'off' }), 'alt');
     const step = (actor: number | 'system', move: TafelrundeMove) => {
       log.push({ actor, move });
       s = gameModule.applyMove(s, actor, move).state;
@@ -466,6 +472,102 @@ describe('Partien von vor dem Karussell', () => {
   it('neue Partien haben das Karussell', () => {
     expect(resolveOptions(gameModule, {}).carousel).toBe('on');
     expect(replay<TafelrundeState, TafelrundeMove>(gameModule, 2, {}, 'neu', []).withCarousel).toBe(true);
+  });
+});
+
+describe('Verstärkungen', () => {
+  /** Spielt die Runden 1 bis 3; danach wird vor Runde 4 gewählt. */
+  function atAugment(options: Record<string, string> = {}): TafelrundeState {
+    let s = gameModule.setup(2, resolveOptions(gameModule, options), 'verstaerkung');
+    for (let seat = 0; seat < 2; seat++) s = play(s, seat, { type: 'coach', coach: 'bruno' });
+    for (let i = 0; i < 3; i++) s = round(s);
+    return s;
+  }
+  const offering = (s: TafelrundeState, id: AugmentId): TafelrundeState => patch(s, 0, { augmentOffers: [id, ...AUGMENT_IDS.filter((a) => a !== id).slice(0, 2)] });
+
+  it('jeder bekommt drei eigene Angebote, die nur er sieht; alle wählen gleichzeitig', () => {
+    let s = atAugment();
+    expect(s).toMatchObject({ phase: 'augment', round: 3 });
+    expect(gameModule.currentPlayers(s)).toEqual([0, 1]);
+    for (const seat of [0, 1]) {
+      expect(new Set(s.players[seat]!.augmentOffers).size).toBe(3);
+      const view = gameModule.playerView(s, seat);
+      expect(view.own!.augmentOffers).toEqual(s.players[seat]!.augmentOffers);
+      expect(gameModule.isLegal!(view as unknown as TafelrundeState, seat, { type: 'augment', slot: 2 })).toBe(true);
+      expect(gameModule.isLegal!(view as unknown as TafelrundeState, seat, { type: 'augment', slot: 3 })).toBe(false);
+      expect(gameModule.describeMove!(view, { type: 'augment', slot: 0 })).toContain(AUGMENTS[s.players[seat]!.augmentOffers[0]!].name);
+    }
+    const other = patch(s, 1, { augmentOffers: ['piggy', 'stool', 'heart'] });
+    expect(gameModule.playerView(other, 0)).toEqual(gameModule.playerView(s, 0));
+    const picked = s.players[0]!.augmentOffers[1]!;
+    s = play(s, 0, { type: 'augment', slot: 1 });
+    expect(gameModule.currentPlayers(s)).toEqual([1]);
+    s = play(s, 1, { type: 'augment', slot: 0 });
+    expect(s).toMatchObject({ phase: 'plan', round: 4 });
+    expect(s.players[0]!.augments).toEqual([picked]);
+    expect(s.players[0]!.augmentOffers).toEqual([]);
+  });
+
+  it('wirken: Gold, Mut, Ausrüstung, Feldplatz, Zinsen, Ladenpreis', () => {
+    const s = atAugment();
+    const pick = (id: AugmentId, change: Partial<PlayerState> = {}) => play(play(patch(offering(s, id), 0, change), 0, { type: 'augment', slot: 0 }), 1, { type: 'augment', slot: 0 }).players[0]!;
+    const plain = pick('lookout');
+    expect(pick('windfall').gold).toBeGreaterThan(plain.gold);
+    expect(pick('heart').courage).toBe(plain.courage + 15);
+    expect(pick('toolbox').items.length).toBe(plain.items.length + 2);
+    expect(pick('allowance').income!.augment).toBe(2);
+    expect(pick('piggy', { gold: 90 }).income!.interest).toBe(7);
+    expect(rerollCost(pick('bargain'))).toBe(1);
+    expect(fieldLimit(pick('stool'))).toBe(plain.level + 1);
+  });
+
+  it('wirken im Wettstreit, ohne Verstärkung bleibt der Film gleich', () => {
+    const a = lineup(['chess-baker'], [3]);
+    const b = lineup(['cards-orchard'], [3]);
+    const first = simulate(a, b, 'v').film.units[0]!;
+    expect(simulate({ ...a, augments: ['pullover'] }, b, 'v').film.units[0]!.max).toBe(Math.floor((first.max * 112) / 100));
+    expect(simulate({ ...a, augments: ['rampart'] }, b, 'v').film.units[0]!.shield).toBeGreaterThan(first.shield);
+    expect(simulate({ ...a, augments: ['breath'] }, b, 'v').film.units[0]!.puste).toBe(40);
+    expect(canonicalJson(simulate({ ...a, augments: [] }, b, 'v').film)).toBe(canonicalJson(simulate(a, b, 'v').film));
+  });
+
+  it('mit Planungszeit wählt die Spielleitung nach Ablauf das erste Angebot', () => {
+    let s = atAugment({ planTime: '60' });
+    expect(gameModule.systemDelayMs!(s)).toBe(30_000);
+    const first = s.players[0]!.augmentOffers[0]!;
+    s = system(s);
+    expect(s).toMatchObject({ phase: 'plan', round: 4 });
+    expect(s.players[0]!.augments).toEqual([first]);
+  });
+
+  it('Aufgeben während der Wahl hält nichts auf', () => {
+    let s = gameModule.setup(3, resolveOptions(gameModule), 'geht');
+    for (let seat = 0; seat < 3; seat++) s = play(s, seat, { type: 'coach', coach: 'bruno' });
+    for (let i = 0; i < 3; i++) s = round(s);
+    s = play(s, 0, { type: 'augment', slot: 0 });
+    s = play(s, 1, { type: 'augment', slot: 0 });
+    s = play(s, 2, gameModule.resignMove!(s, 2)!);
+    expect(s).toMatchObject({ phase: 'plan', round: 4 });
+  });
+
+  it('eine Partie mit Karussell, aber ohne Verstärkungen begonnen, läuft ohne sie weiter', () => {
+    const config = { gameId: 'tafelrunde', options: { planTime: 'none', carousel: 'on' }, seed: 'mittel', seats: [{ kind: 'human' as const, name: 'A' }, { kind: 'human' as const, name: 'B' }], time: { kind: 'none' as const } };
+    const log: { actor: number | 'system'; move: TafelrundeMove }[] = [];
+    let s = gameModule.setup(2, resolveOptions(gameModule, { augments: 'off' }), 'mittel');
+    const step = (actor: number | 'system', move: TafelrundeMove) => {
+      log.push({ actor, move });
+      s = gameModule.applyMove(s, actor, move).state;
+    };
+    for (const seat of [0, 1]) step(seat, { type: 'coach', coach: 'bruno' });
+    for (let i = 0; i < 5; i++) {
+      for (const seat of [0, 1]) step(seat, { type: 'ready' });
+      step('system', close);
+    }
+    expect(s.phase).toBe('carousel');
+    const restored = LocalSession.restore(gameModule, { version: 1, config, log: log.map((e) => ({ ...e, at: 0, cause: e.actor === 'system' ? ('system' as const) : ('player' as const) })), forfeit: null }, { botRunner: { run: async () => ({ type: 'ready' }) } } as unknown as Parameters<typeof LocalSession.restore>[2]);
+    expect(restored.state).toEqual(s);
+    expect(restored.config.options.augments).toBe('off');
+    restored.dispose();
   });
 });
 
