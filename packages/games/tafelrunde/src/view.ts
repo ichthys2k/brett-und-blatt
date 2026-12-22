@@ -10,6 +10,10 @@ import {
   FIGURE_IDS,
   FIGURES,
   interestOf,
+  AUGMENT_CHOICES,
+  AUGMENT_VALUES,
+  AUGMENT_IDS,
+  type AugmentId,
   MAX_ACTIONS,
   NEUTRAL_ROUNDS,
   POOL_COPIES,
@@ -29,7 +33,7 @@ import {
   type ItemId,
 } from './data';
 import { flipFilm, type Film, type Lineup, type SideReport } from './sim';
-import { actionProblem, bondIncome, fieldUnits, rerollCost, type Carousel, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState } from './rules';
+import { actionProblem, bondIncome, fieldLimit, fieldUnits, interestMax, rerollCost, type Carousel, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState } from './rules';
 
 /*
  * Die Sicht eines Platzes: alles, was die Oberfläche zeigt, fertig ausgerechnet. Fremde Läden, Mutscheln, Bänke und der
@@ -75,7 +79,7 @@ export interface OwnView extends Hand {
   bonds: BondStatus[];
   income: Income | null;
   /** Vorschau: sicher in der nächsten Runde (ohne Siegbonus und Glück), beim jetzigen Geld. */
-  nextIncome: { base: number; interest: number; streak: number; orchard: number; total: number };
+  nextIncome: { base: number; interest: number; streak: number; orchard: number; augment: number; total: number };
   fieldCount: number;
   /** Stufe = Feldgröße. */
   fieldMax: number;
@@ -84,6 +88,8 @@ export interface OwnView extends Hand {
   autoFill: number;
   actionsLeft: number;
   dice: number | null;
+  /** Die eigenen Angebote in der Phase „augment“. */
+  augmentOffers: readonly AugmentId[];
   /** Gründe für gesperrte Knöpfe; null: erlaubt. */
   problems: { reroll: string | null; xp: string | null; freeze: string | null };
 }
@@ -91,6 +97,7 @@ export interface PublicPlayer {
   seat: SeatId;
   /** Vor Ende der Wahl nur der eigene. */
   coach: CoachId | null;
+  augments: readonly AugmentId[];
   courage: number;
   level: number;
   streak: number;
@@ -142,6 +149,7 @@ export interface TafelrundeView {
   /** Offen für alle; heißt wie im Spielstand, damit `isLegal` auch an der Sicht prüfen kann. */
   carousel: Carousel | null;
   withCarousel: boolean;
+  withAugments: boolean;
   own: OwnView | null;
 }
 
@@ -166,7 +174,8 @@ function ownView(p: PlayerState): OwnView {
   const field = fieldUnits(p.units);
   const singles = (figure: FigureId, stars: number): number => p.units.filter((u) => u.figure === figure && u.stars === stars).length;
   const orchard = bondIncome(p.units);
-  const interest = interestOf(p.gold);
+  const interest = interestOf(p.gold, interestMax(p));
+  const allowance = p.augments.includes('allowance') ? AUGMENT_VALUES.allowance : 0;
   const streak = streakBonus(p.streak);
   const waiting = p.units.length - field.length;
   return {
@@ -177,6 +186,8 @@ function ownView(p: PlayerState): OwnView {
     items: p.items,
     freeReroll: p.freeReroll,
     actions: p.actions,
+    augments: p.augments,
+    augmentOffers: p.augmentOffers,
     xp: p.xp,
     xpNext: XP_TO_NEXT[p.level - 1]!,
     xpCost: XP_COST,
@@ -201,11 +212,11 @@ function ownView(p: PlayerState): OwnView {
     nextOdds: SHOP_ODDS[p.level] ?? null,
     bonds: bondStatus(field.map((u) => u.figure)),
     income: p.income,
-    nextIncome: { base: BASE_INCOME, interest, streak, orchard, total: BASE_INCOME + interest + streak + orchard },
+    nextIncome: { base: BASE_INCOME, interest, streak, orchard, augment: allowance, total: BASE_INCOME + interest + streak + orchard + allowance },
     fieldCount: field.length,
-    fieldMax: p.level,
+    fieldMax: fieldLimit(p),
     benchFree: BENCH_SIZE - waiting,
-    autoFill: Math.max(0, Math.min(waiting, p.level - field.length)),
+    autoFill: Math.max(0, Math.min(waiting, fieldLimit(p) - field.length)),
     actionsLeft: Math.max(0, MAX_ACTIONS - p.actions),
     dice: p.dice,
     problems: { reroll: actionProblem(p, { type: 'reroll' }), xp: actionProblem(p, { type: 'xp' }), freeze: actionProblem(p, { type: 'freeze' }) },
@@ -249,6 +260,7 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
     players: state.players.map((p, i) => ({
       seat: i,
       coach: state.phase === 'pick' && i !== me ? null : p.coach,
+      augments: p.augments,
       courage: p.courage,
       level: p.level,
       streak: p.streak,
@@ -266,6 +278,7 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
     fight: fightView(state, me, ranking),
     carousel: state.carousel ?? null,
     withCarousel: state.withCarousel,
+    withAugments: state.withAugments,
     own: me === null || state.players[me]!.place !== null ? null : ownView(state.players[me]!),
   };
 }
@@ -310,6 +323,8 @@ export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): Tafe
       lineup,
       income: own?.income ?? null,
       dice: own?.dice ?? null,
+      augments: [...pub.augments],
+      augmentOffers: own ? [...own.augmentOffers] : view.phase === 'augment' && pub.place === null && !pub.ready ? rng.shuffle(AUGMENT_IDS.filter((id) => !pub.augments.includes(id))).slice(0, AUGMENT_CHOICES) : [],
     };
   });
   const shown = view.fight;
@@ -320,5 +335,5 @@ export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): Tafe
     return { ...r, film: shown.film && (home ? shown.film : flipFilm(shown.film)), reports: home ? [shown.report, rival] : [rival, shown.report] };
   });
   for (const offer of view.carousel?.offers ?? []) if (offer.takenBy === null) take(offer.figure, 1);
-  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, planMs: view.planMs, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
+  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, withAugments: view.withAugments, planMs: view.planMs, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
 }
