@@ -16,8 +16,9 @@ export interface BotMind {
   id: number;
   level: BotLevelId;
   rng: Rng;
-  /** Gemeinsamer Startwert des Squads für die Landewahl. */
+  /** Gemeinsame Startwerte für die Landewahl: des Squads und der Runde. */
   squadRoll: number;
+  roundRoll: number;
   nextThink: number;
   held: FigureInput;
   target: Vec2 | null;
@@ -36,7 +37,7 @@ export interface BotMind {
 
 export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
   return {
-    id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(),
+    id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(), roundRoll: Rng.fromSeed(seed, 'landung').next(),
     nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, zone: -1, follow: false, dodged: -1,
   };
 }
@@ -48,24 +49,39 @@ const towards = (from: Vec2, to: Vec2): Vec2 => {
 };
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(to.x - from.x, -(to.z - from.z));
 
+/** Bis zu so vielen Squads wählt jedes einen anderen Landeplatz; freie Plätze liegen mindestens `APART` Meter auseinander. */
+const FEW_SQUADS = 4;
+const APART = 250;
+
 /** Ort, an dem das Squad landet: ein von der Route aus erreichbarer, für alle Mitglieder derselbe. */
-function landingSpot(view: SquadView, roll: number): Vec2 & { jumpAt: number } {
+function landingSpot(view: SquadView, mind: BotMind): Vec2 & { jumpAt: number } {
+  const roll = mind.squadRoll;
   const { ship, map } = view;
   const dx = ship.tx - ship.fx;
   const dz = ship.tz - ship.fz;
   const len2 = dx * dx + dz * dz;
-  const options = map.places
+  const options: (Vec2 & { jumpAt: number })[] = map.places
     .filter((p) => inArea(view.area, p))
     .map((p) => {
       const k = Math.max(0.1, Math.min(0.9, ((p.x - ship.fx) * dx + (p.z - ship.fz) * dz) / len2));
       return { x: p.x, z: p.z, jumpAt: k, far: Math.hypot(ship.fx + dx * k - p.x, ship.fz + dz * k - p.z) };
     })
     .filter((o) => o.far <= glideRange(map, view.area, ship.y - heightAt(map, ship.fx + dx * o.jumpAt, ship.fz + dz * o.jumpAt)));
+  // Wenige Squads verteilen sich: jedes auf einen eigenen Ort, reicht die Route nicht an genug Orte, auf freies Feld an der
+  // Route. Sonst träfen sich alle gleich an einem Ort und die Runde wäre kurz.
+  if (view.squadCount <= FEW_SQUADS) {
+    for (const k of [0.15, 0.85, 0.5, 0.33, 0.67]) {
+      if (options.length >= view.squadCount) break;
+      const free = { x: ship.fx + dx * k, z: ship.fz + dz * k, jumpAt: k };
+      if (inArea(view.area, free) && options.every((o) => dist(o, free) > APART)) options.push(free);
+    }
+  }
   if (options.length === 0) {
     const k = 0.15 + roll * 0.7;
     return { x: ship.fx + dx * k, z: ship.fz + dz * k, jumpAt: k };
   }
-  return options[Math.floor(roll * options.length) % options.length]!;
+  const pick = view.squadCount <= FEW_SQUADS ? Math.floor(mind.roundRoll * options.length) + view.squad : Math.floor(roll * options.length);
+  return options[pick % options.length]!;
 }
 
 function launcher(me: Figure): LauncherDef {
@@ -300,7 +316,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
   const me = view.own.find((f) => f.id === mind.id);
   if (!me || me.state === 'out' || me.state === 'gliding' || view.phase === 'lobby') return {};
   if (me.state === 'ship') {
-    const spot = landingSpot(view, mind.squadRoll);
+    const spot = landingSpot(view, mind);
     const k = view.phaseT / T.FLIGHT_SECONDS;
     // Ein Mensch oder Mitglied ist schon gesprungen: hinterher.
     const lead = view.own.find((f) => f.state === 'gliding' && f.glide);

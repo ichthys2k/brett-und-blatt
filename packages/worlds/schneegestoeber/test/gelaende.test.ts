@@ -259,6 +259,16 @@ describe('Bots auf dem Uracher Kessel', () => {
     expect(way.filter((p) => nearPath(map, p.x, p.z)).length).toBeGreaterThan(way.length / 2);
   });
 
+  it('wenige Squads landen nicht alle am selben Ort, auch wenn die Route kaum Orte erreicht', () => {
+    for (const seed of ['lauf-4-11', 'lauf-4-16']) {
+      const s = createRound({ seed, squadSize: 4, slots: 16, map });
+      const bots = createBots(s);
+      while (s.phase !== 'play' || s.phaseT < 16) stepRound(s, botInputs(s, bots));
+      const leads = s.squads.map((q) => s.figures.find((f) => f.squad === q.id)!);
+      for (const a of leads) for (const b of leads) if (a.squad < b.squad) expect(Math.hypot(a.x - b.x, a.z - b.z), `${seed} ${a.squad}/${b.squad}`).toBeGreaterThan(100);
+    }
+  });
+
   // Mehr Runden mit Kennzahlen: `node scripts/schneegestoeber-runden.mjs 12 mittel uracher-kessel`.
   for (const squadSize of [1, 2, 4] as const) {
     it(`Runde mit 16 Figuren (Squads zu ${squadSize}): 8 bis 18 Minuten, ein Sieger-Squad, niemand hängt lange fest`, () => {
