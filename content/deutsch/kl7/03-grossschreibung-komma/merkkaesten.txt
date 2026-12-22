@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl7-03-merkkaesten","name":"Deutsch Klasse 7 – Nominalisierung und Komma im Gefüge (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-03:mk-nom	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Verben und Adjektive, die wie ein Nomen gebraucht werden, schreibt man {{c1::groß::groß oder klein?}}.	Wortart im Wandel	Aus „schwimmen“ wird „das Schwimmen“.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-03:mk-signal	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	In „beim“, „zum“ und „im“ ist schon ein {{c1::Artikel::Wortart}} enthalten.	Versteckte Signale	„Beim Kochen“ bedeutet „bei dem Kochen“.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-03:mk-mengen	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Nach „etwas“, „nichts“ und „viel“ schreibt man ein nominalisiertes Adjektiv mit {{c1::großem::groß oder klein?}} Anfangsbuchstaben.	Unbestimmte Mengen	Etwas Süßes, nichts Besonderes, viel Neues.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-03:mk-zeit	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Nach „gestern“ schreibt man die Tageszeit {{c1::groß::groß oder klein?}}, die Angabe „abends“ dagegen {{c2::klein::groß oder klein?}}.	Zeitangaben	Gestern Abend war es spät, sonst lese ich abends.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-03:mk-reihe	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Werden zwei Hauptsätze ohne Bindewort aneinandergereiht, steht dazwischen meist ein {{c1::Komma::häufigstes Satzzeichen im Satz}}.	Reihung ohne „und“	Ich rufe, er antwortet nicht.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-03:mk-relativ	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Einen Relativsatz, der mitten im Satz steht, schließt man mit {{c1::zwei::Zahlwort}} Kommas ein.	Eingeschobene Nebensätze	Das Buch, das du suchst, liegt hier.			fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-03:mk-rede	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Folgt der Begleitsatz auf die wörtliche Rede, trennt man ihn durch ein {{c1::Komma}} ab.	Rede und Begleitsatz	„Los!“, ruft die Trainerin.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-03:mk-programm	Brett & Blatt::Deutsch::Nominalisierung und Komma im Gefüge	Ein Schreibprogramm übersieht leicht ein richtig geschriebenes Wort, das an {{c1::falscher::richtiger oder falscher?}} Stelle steht.	Grenzen der Technik	Wer „Lärche“ statt „Lerche“ schreibt, bekommt oft keine Meldung.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e

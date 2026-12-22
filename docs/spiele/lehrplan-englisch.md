@@ -1,6 +1,6 @@
 # Englisch-Lernpakete nach dem Bildungsplan Baden-Württemberg (Gymnasium und Sekundarstufe I, Klasse 5–10)
 
-Stand: 21.12.2026. Gebaut und fachlich gegengelesen: ein Grundstock von 7 Paketen unter `content/englisch/` (22.12.2026), die übrigen Pakete dieses Plans stehen noch aus. Englisch als erste Fremdsprache. Aufbau wie [Geschichte](lehrplan-geschichte.md), Regeln wie bei [Physik](physik-lehrplan-bw.md).
+Stand: 21.12.2026. Gebaut und fachlich gegengelesen (22.12.2026): alle 56 Pakete dieses Plans unter `content/englisch/`. Englisch als erste Fremdsprache. Aufbau wie [Geschichte](lehrplan-geschichte.md), Regeln wie bei [Physik](physik-lehrplan-bw.md).
 
 ## 1. Quelle und Stand (alles am 21.12.2026 abgerufen)
 

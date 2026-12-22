@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl10-05-merkkaesten","name":"Französisch Klasse 10 – Pronomen und Verknüpfungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-05:mk-celui	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	Vor „de“ oder einem Relativsatz steht für ein männliches Nomen in der Einzahl {{c1::celui}}, für ein weibliches {{c2::celle}}.	Stellvertreter in der Einzahl	Mon vélo est bleu, celui de Lina est rouge.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:mk-ceux	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	In der Mehrzahl heißt es {{c1::ceux::männlich}} für männliche oder gemischte Gruppen und {{c2::celles::weiblich}} für rein weibliche.	Stellvertreter in der Mehrzahl	Ces photos ? Ce sont celles de Tom.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:mk-croire	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	Nach „je crois que“ steht der {{c1::Indikativ}}, nach „je ne crois pas que“ der {{c2::subjonctif}}.	Meinung und Zweifel	Je crois qu’il vient. – Je ne crois pas qu’il vienne.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:mk-konjunktionen	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	Nach „pour que“ und „bien que“ steht der {{c1::subjonctif}}.	Nach manchen Bindewörtern	Il explique pour que nous comprenions.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:mk-ni	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	Bei „weder … noch“ sagt man {{c1::ne}} … ni … ni; „pas“ {{c2::entfällt::bleibt oder entfällt?}}.	Zwei Dinge verneinen	Je n’ai ni chien ni chat.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:mk-plupart	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	„La plupart des“ bedeutet „{{c1::die meisten}}“, und das Verb steht in der {{c2::Mehrzahl::Einzahl oder Mehrzahl?}}.	Große Mengen	La plupart des copains sont là.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:mk-sans	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	Nach „sans“ steht bei gleicher Person der {{c1::Infinitiv::Fachwort für die Grundform}}.	Ohne etwas zu tun	Il rentre sans faire de bruit.			fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:mk-herausstellung	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	Beim Sprechen stellt man oft ein Wort voran und nimmt es durch ein {{c1::Pronomen}} wieder auf.	Herausstellung	Paul, il est sympa. Le foot, j’adore ça.			fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente

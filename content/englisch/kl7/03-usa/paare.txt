@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-03-paare","name":"Englisch Klasse 7 – The USA (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-03:p-fall	Brett & Blatt::Englisch::The USA	BE → AE: autumn	fall	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-vacation	Brett & Blatt::Englisch::The USA	BE → AE: holiday (school break)	vacation	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-elevator	Brett & Blatt::Englisch::The USA	BE → AE: lift (in a building)	elevator	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-apartment	Brett & Blatt::Englisch::The USA	BE → AE: flat (home)	apartment	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-cookie	Brett & Blatt::Englisch::The USA	BE → AE: biscuit	cookie	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-fries	Brett & Blatt::Englisch::The USA	BE → AE: chips (hot potato sticks)	fries / French fries	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-chips	Brett & Blatt::Englisch::The USA	BE → AE: crisps	chips / potato chips	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:p-gas	Brett & Blatt::Englisch::The USA	BE → AE: petrol	gas / gasoline	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:p-sidewalk	Brett & Blatt::Englisch::The USA	BE → AE: pavement	sidewalk	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:p-subway	Brett & Blatt::Englisch::The USA	BE → AE: underground (train in a city)	subway	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-pants	Brett & Blatt::Englisch::The USA	BE → AE: trousers	pants	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:p-trash	Brett & Blatt::Englisch::The USA	BE → AE: rubbish	garbage / trash	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:p-soccer	Brett & Blatt::Englisch::The USA	BE → AE: football (played with the feet)	soccer	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-candy	Brett & Blatt::Englisch::The USA	BE → AE: sweets	candy	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-03:p-truck	Brett & Blatt::Englisch::The USA	BE → AE: lorry	truck	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-03:p-line	Brett & Blatt::Englisch::The USA	BE → AE: queue	line	fach::englisch klasse::7 niveau::e

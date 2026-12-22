@@ -1,0 +1,45 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl8-08-paare","name":"Englisch Klasse 8 – Irregular verbs 4 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-08:p-arise	Brett & Blatt::Englisch::Irregular verbs 4	arise (entstehen, auftreten) – … – …	arose – arisen	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-bear	Brett & Blatt::Englisch::Irregular verbs 4	bear (ertragen; tragen) – … – …	bore – borne	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-beat	Brett & Blatt::Englisch::Irregular verbs 4	beat (schlagen, besiegen) – … – …	beat – beaten	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-bet	Brett & Blatt::Englisch::Irregular verbs 4	bet (wetten) – … – …	bet – bet / betted – betted	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-bind	Brett & Blatt::Englisch::Irregular verbs 4	bind (binden) – … – …	bound – bound	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-bleed	Brett & Blatt::Englisch::Irregular verbs 4	bleed (bluten) – … – …	bled – bled	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-breed	Brett & Blatt::Englisch::Irregular verbs 4	breed (züchten; sich fortpflanzen) – … – …	bred – bred	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-burst	Brett & Blatt::Englisch::Irregular verbs 4	burst (platzen) – … – …	burst – burst	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-cast	Brett & Blatt::Englisch::Irregular verbs 4	cast (werfen; (eine Rolle) besetzen) – … – …	cast – cast	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-cling	Brett & Blatt::Englisch::Irregular verbs 4	cling (sich klammern, haften) – … – …	clung – clung	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-creep	Brett & Blatt::Englisch::Irregular verbs 4	creep (kriechen, schleichen) – … – …	crept – crept	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-flee	Brett & Blatt::Englisch::Irregular verbs 4	flee (fliehen) – … – …	fled – fled	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-fling	Brett & Blatt::Englisch::Irregular verbs 4	fling (schleudern) – … – …	flung – flung	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-forbid	Brett & Blatt::Englisch::Irregular verbs 4	forbid (verbieten) – … – …	forbade – forbidden / forbad – forbidden	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-forecast	Brett & Blatt::Englisch::Irregular verbs 4	forecast (vorhersagen) – … – …	forecast – forecast / forecasted – forecasted	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-forgive	Brett & Blatt::Englisch::Irregular verbs 4	forgive (verzeihen) – … – …	forgave – forgiven	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-kneel	Brett & Blatt::Englisch::Irregular verbs 4	kneel (knien) – … – …	knelt – knelt / kneeled – kneeled	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-lean	Brett & Blatt::Englisch::Irregular verbs 4	lean (sich lehnen, sich neigen) – … – …	leant – leant / leaned – leaned	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-leap	Brett & Blatt::Englisch::Irregular verbs 4	leap (springen, einen Satz machen) – … – …	leapt – leapt / leaped – leaped	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-quit	Brett & Blatt::Englisch::Irregular verbs 4	quit (aufhören, kündigen) – … – …	quit – quit / quitted – quitted	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-rise	Brett & Blatt::Englisch::Irregular verbs 4	rise (steigen, aufgehen) – … – …	rose – risen	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-seek	Brett & Blatt::Englisch::Irregular verbs 4	seek (suchen, anstreben) – … – …	sought – sought	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-sew	Brett & Blatt::Englisch::Irregular verbs 4	sew (nähen) – … – …	sewed – sewn / sewed – sewed	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-shrink	Brett & Blatt::Englisch::Irregular verbs 4	shrink (schrumpfen, einlaufen) – … – …	shrank – shrunk / shrunk – shrunk	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-sink	Brett & Blatt::Englisch::Irregular verbs 4	sink (sinken) – … – …	sank – sunk	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-slide	Brett & Blatt::Englisch::Irregular verbs 4	slide (gleiten, rutschen) – … – …	slid – slid	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-split	Brett & Blatt::Englisch::Irregular verbs 4	split (spalten, aufteilen) – … – …	split – split	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-spread	Brett & Blatt::Englisch::Irregular verbs 4	spread (ausbreiten; streichen) – … – …	spread – spread	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-stride	Brett & Blatt::Englisch::Irregular verbs 4	stride (mit großen Schritten gehen) – … – …	strode – stridden	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-strike	Brett & Blatt::Englisch::Irregular verbs 4	strike (schlagen; streiken) – … – …	struck – struck	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-strive	Brett & Blatt::Englisch::Irregular verbs 4	strive (sich bemühen) – … – …	strove – striven / strived – strived	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-swell	Brett & Blatt::Englisch::Irregular verbs 4	swell (anschwellen) – … – …	swelled – swollen / swelled – swelled	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-upset	Brett & Blatt::Englisch::Irregular verbs 4	upset (aus der Fassung bringen; umstoßen) – … – …	upset – upset	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-weave	Brett & Blatt::Englisch::Irregular verbs 4	weave (weben) – … – …	wove – woven	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-weep	Brett & Blatt::Englisch::Irregular verbs 4	weep (weinen) – … – …	wept – wept	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-08:p-wring	Brett & Blatt::Englisch::Irregular verbs 4	wring (auswringen) – … – …	wrung – wrung	fach::englisch klasse::8 niveau::m niveau::e

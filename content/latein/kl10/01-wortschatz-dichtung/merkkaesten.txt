@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl10-01-merkkaesten","name":"Latein Klasse 10 – Dichtersprache (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-01:mk-substantiv	Brett & Blatt::Latein::Dichtersprache	Beim Substantiv nennt das Wörterbuch den Nominativ, den {{c1::Genitiv::welcher Fall?}} und das Genus.	Ein Nomen nachschlagen	So steht dort zum Beispiel „nix, nivis f.“.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:mk-stamm	Brett & Blatt::Latein::Dichtersprache	Aus der zweiten Angabe eines Substantivs liest man den {{c1::Wortstamm}} ab, an den die Endungen treten.	Was der Genitiv verrät	Aus pectoris wird pector-.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:mk-stammformen	Brett & Blatt::Latein::Dichtersprache	Die Stammformen heißen Infinitiv, 1. Person Präsens, 1. Person {{c1::Perfekt::welche Zeit?}} und PPP.	Ein Verb nachschlagen	Ein Beispiel ist ludere, ludo, lusi, lusum.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:mk-nubere	Brett & Blatt::Latein::Dichtersprache	Das Verb nubere verlangt den {{c1::Dativ::welcher Fall?}}.	Die Braut im Lateinischen	Puella poetae nubit: Das Mädchen heiratet den Dichter.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:mk-simulare	Brett & Blatt::Latein::Dichtersprache	Simulare heißt etwas {{c1::vortäuschen::zeigen, was fehlt}}, dissimulare heißt etwas {{c2::verbergen::verstecken, was da ist}}.	Zwei Arten des Täuschens	Wer Freude zeigt, ohne sich zu freuen, tut das Erste.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:mk-adjektiv-e	Brett & Blatt::Latein::Dichtersprache	Von den Adjektiven auf -er behält {{c1::tener::tener oder macer?}} das e in allen Formen.	Ein Vokal bleibt oder geht	Man sagt teneri, aber macri.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:mk-neutrum-plural	Brett & Blatt::Latein::Dichtersprache	Bei einem Neutrum enden Nominativ und Akkusativ im Plural auf {{c1::-a::Endung}}.	Kurze Regel für Sachliches	Aus carmen wird carmina, aus saxum wird saxa.			fach::latein klasse::10 niveau::e

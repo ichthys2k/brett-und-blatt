@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl8-04-merkkaesten","name":"Latein Klasse 8 – Partizipien und Demonstrativpronomen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-04:mk-ppa	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Das PPA bildet man aus dem Präsensstamm mit der Endung {{c1::-ns / ns}} im Nominativ Singular; im Genitiv Singular lautet sie {{c2::-ntis / ntis}}.	Partizip der Gegenwart	laudans, laudantis; monens, monentis.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:mk-ppa-zeit	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Das PPA ist {{c1::aktiv::aktiv oder passiv?}} und beschreibt etwas, das {{c2::gleichzeitig::zeitliches Verhältnis}} zum Prädikat geschieht.	Was das Mittelwort auf -ns sagt	Puer ridens venit: Der Junge kommt lachend.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:mk-ppp	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Das PPP endet auf -tus oder -sus und wird wie ein Adjektiv der {{c1::a- und o-Deklination / o- und a-Deklination::zwei Deklinationen}} gebeugt.	Partizip der Vergangenheit	captus, capta, captum.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:mk-ppp-zeit	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Das PPP ist meist {{c1::passiv::aktiv oder passiv?}} zu verstehen und gegenüber dem Prädikat {{c2::vorzeitig::zeitliches Verhältnis}}.	Was das Mittelwort auf -tus sagt	Urbs capta ardet: Die eroberte Stadt brennt.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:mk-hic-ille	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Das Pronomen {{c1::hic::Nominativ Singular Maskulinum}} zeigt auf Nahes, {{c2::ille::Nominativ Singular Maskulinum}} auf Fernes oder Berühmtes.	Zeigen mit Pronomen	Haec villa parva est, illa magna.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:mk-ipse	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Das Pronomen {{c1::ipse::Nominativ Singular Maskulinum}} hebt hervor und heißt auf Deutsch „{{c2::selbst / selber}}“.	Hervorhebung	Ipse consul venit.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:mk-genitiv	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Der Genitiv Singular von hic, haec, hoc lautet {{c1::huius}}, der Dativ {{c2::huic}}.	Die besonderen Endungen	Dieselben Formen gelten für alle drei Genera.			fach::latein klasse::8 niveau::e
+bub:latein:kl8-04:mk-verweis	Brett & Blatt::Latein::Partizipien und Demonstrativpronomen	Ein Pronomen kann auf etwas verweisen, das im {{c1::Text::steht geschrieben}} vorkommt, oder auf etwas, das man in der {{c2::Situation / Sprechsituation::Umgebung beim Sprechen}} sehen kann.	Zwei Arten zu zeigen	Hoc dico: … weist voraus, hic liber zeigt auf das Buch vor dir.			fach::latein klasse::8 niveau::e

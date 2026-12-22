@@ -1,0 +1,29 @@
+/* Figuren im Papiertheater: weißer Scherenschnitt-Rand, Schlagschatten, Gelenke in Bewegung. */
+.bn2-fig { width: 100%; height: auto; overflow: visible; }
+.bn2-fig .bn2-rig {
+  transform-origin: 101px 222px;
+  filter: drop-shadow(1.5px 0 #fffaf0) drop-shadow(-1.5px 0 #fffaf0) drop-shadow(0 1.5px #fffaf0) drop-shadow(0 -1.5px #fffaf0) drop-shadow(5px 6px 1px rgba(40, 20, 10, 0.35));
+}
+
+/* Ruhe */
+.bn2-fig .bn2-head { transform-origin: 101px 130px; animation: bn2-nod 3.2s ease-in-out infinite; }
+.bn2-fig .bn2-body { transform-origin: 101px 215px; animation: bn2-breathe 3.2s ease-in-out infinite; }
+.bn2-fig .bn2-arm-v { transform-origin: 135px 148px; animation: bn2-wave 3.2s ease-in-out infinite; }
+.bn2-fig.bn2-mood-down :is(.bn2-head, .bn2-body, .bn2-arm-v) { animation-duration: 5s; }
+@keyframes bn2-nod { 50% { transform: translateY(3px) rotate(1.5deg); } }
+@keyframes bn2-breathe { 50% { transform: scale(1.025, 0.975); } }
+@keyframes bn2-wave { 50% { transform: rotate(-4deg); } }
+
+/* Handeln, getroffen, jubeln (Dauern wie ACTION_MS in pose.ts) */
+.bn2-fig.bn2-act .bn2-rig { animation: bn2-leap 0.55s ease-out; }
+.bn2-fig.bn2-act .bn2-arm-v { animation: bn2-swing 0.55s; }
+.bn2-fig.bn2-hit .bn2-rig { animation: bn2-wobble 0.45s; }
+.bn2-fig.bn2-cheer .bn2-rig { animation: bn2-hop 0.7s ease-out 3; }
+@keyframes bn2-leap { 40% { transform: translate(34px, -14px); } }
+@keyframes bn2-swing { 30% { transform: rotate(-42deg); } 65% { transform: rotate(18deg); } }
+@keyframes bn2-wobble { 20% { transform: translateX(12px) rotate(4deg); } 45% { transform: translateX(-9px) rotate(-3deg); } 70% { transform: translateX(5px); } }
+@keyframes bn2-hop { 40% { transform: translateY(-26px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bn2-fig, .bn2-fig * { animation: none !important; transition: none !important; }
+}

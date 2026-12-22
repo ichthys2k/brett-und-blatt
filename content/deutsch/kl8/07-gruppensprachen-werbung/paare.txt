@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-07-paare","name":"Deutsch Klasse 8 – Jugendsprache, Fachsprache, Werbung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-07:p-anamnese	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Fachwörter: Anamnese, Diagnose, Therapie	Medizin	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-abseits	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Fachwörter: Abseits, Konter, Flanke	Fußball	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-browser	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Fachwörter: Browser, Server, Update	Informatik / Computer / EDV	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-mandant	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Fachwörter: Mandant, Plädoyer, Berufung	Recht / Jura / Justiz	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-07:p-ton-formell	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Ton: „Wären Sie so freundlich, mir zu helfen?“	formell / förmlich / höflich	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-ton-abwertend	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Ton: „Was für ein Geschmiere!“	abwertend / geringschätzig	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-ton-ironisch	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Ton: „Toll, schon wieder Stau!“	ironisch / Ironie	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-ton-gehoben	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	Ton: „Wir wollen nun das Mahl einnehmen.“	gehoben / feierlich	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-07:p-dog	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„perro“ (Hund)	Spanisch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-chien	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„chien“ (Hund)	Französisch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-kopek	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„köpek“ (Hund)	Türkisch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-cane	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„cane“ (Hund)	Italienisch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-gruss	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„Mit freundlichen Grüßen“	Grußformel / Schlussformel	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-betreff	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„Bewerbung um ein Praktikum“ über der Anrede	Betreff / Betreffzeile	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-station	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„2024 bis heute: Realschule“ in einer Tabelle	Lebenslauf	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-07:p-slogan	Brett & Blatt::Deutsch::Jugendsprache, Fachsprache, Werbung	„Frisch, frech, fröhlich!“ auf einem Plakat	Slogan / Werbespruch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl9-06-begriffe","name":"Latein Klasse 9 – Ablativus absolutus (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-06:b-ablabs	Brett & Blatt::Latein::Ablativus absolutus	Ablativus absolutus	Satzwertige Wendung aus Nomen und Partizip im sechsten Fall, die grammatisch vom übrigen Satz losgelöst ist.	Partizip<br>Nomen<br>losgelöst<br>Kasus<br>Nebensatz	Sie gehört zu keinem Satzglied des Hauptsatzes		Abl. abs.<br>absoluter Ablativ	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-nominal	Brett & Blatt::Latein::Ablativus absolutus	nominaler Ablativus absolutus	Losgelöste Wendung ganz ohne Verbform: etwa zwei Namenwörter im sechsten Fall wie beim Konsulatsjahr.	Cicero<br>Konsul<br>ohne<br>Partizip<br>Nomen	Man ergänzt beim Übersetzen eine Form von „sein“		nominaler Abl. abs.	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-satzwertig	Brett & Blatt::Latein::Ablativus absolutus	satzwertige Konstruktion	Wortgruppe ohne gebeugtes Verb, die den Gehalt eines ganzen Nebengedankens trägt.	AcI<br>Partizip<br>Nebensatz<br>verkürzt<br>Infinitiv	AcI und Partizipialgruppen gehören dazu			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-urheber	Brett & Blatt::Latein::Ablativus absolutus	Urheberangabe	Nennung dessen, der beim Passiv handelt; im Lateinischen meist mit „a“ und dem sechsten Fall.	Passiv<br>von<br>handeln<br>Täter<br>a	In „a Gallis capta“ sind es die Gallier		Angabe des Urhebers	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-sinnabschnitt	Brett & Blatt::Latein::Ablativus absolutus	Sinnabschnitt	Teil eines Textes oder einer Periode, der inhaltlich eng zusammengehört.	Text<br>Gliederung<br>Teil<br>Inhalt<br>Absatz	Beim Übersetzen geht man oft Stück für Stück vor		Sinneinheit	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-signalwort	Brett & Blatt::Latein::Ablativus absolutus	Signalwort	Kleiner Hinweis im Hauptgedanken, der die gedankliche Beziehung anzeigt, etwa „tamen“.	tamen<br>Hinweis<br>trotzdem<br>anzeigen<br>Beziehung	Es hilft, die passende Übersetzung zu wählen			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-ellipse	Brett & Blatt::Latein::Ablativus absolutus	Ellipse	Auslassen eines Wortes, das man sich leicht hinzudenken kann, etwa einer Form von „sein“.	weglassen<br>fehlt<br>sein<br>Verb<br>ergänzen	Beim Klageruf und bei manchen kurzen Wendungen fehlt so das Verb		Auslassung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-einrueck	Brett & Blatt::Latein::Ablativus absolutus	Einrückmethode	Verfahren, abhängige Teile beim Abschreiben stufenweise nach rechts zu setzen, um den Bau zu erkennen.	rechts<br>Stufe<br>Hauptsatz<br>Nebensatz<br>Bau	Man sieht dadurch, was wovon abhängt		Einrücken	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-dat-auct	Brett & Blatt::Latein::Ablativus absolutus	dativus auctoris	Dritter Fall beim Passiv, der die handelnde Person nennt.	Passiv<br>handeln<br>Person<br>von<br>Urheber	Im Deutschen steht oft „von“ oder ein Aktivsatz			fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-akk-ausruf	Brett & Blatt::Latein::Ablativus absolutus	Akkusativ des Ausrufs	Vierter Fall ohne Verb, in dem Staunen, Klage oder Empörung laut werden.	O<br>Klage<br>rufen<br>Staunen<br>miserum	Berühmtes Beispiel: die Klage über Zeiten und Sitten		accusativus exclamationis	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-klammer	Brett & Blatt::Latein::Ablativus absolutus	Klammerstellung	Anordnung, bei der zwei zusammengehörige Wörter die näheren Angaben zwischen sich einschließen.	Nomen<br>Partizip<br>Mitte<br>Rahmen<br>Wortstellung	So rahmen in „urbe a Gallis capta“ zwei Wörter die Angabe zum Täter ein		Rahmenstellung<br>Umklammerung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-06:b-datierung	Brett & Blatt::Latein::Ablativus absolutus	Datierung	Festlegen eines Zeitpunkts; in Rom oft durch die Namen der beiden höchsten Beamten eines Jahres.	Jahr<br>Konsul<br>Zeit<br>Kalender<br>Angabe	Die Römer zählten gern nach Amtsträgern		Jahresangabe<br>Zeitangabe	fach::latein klasse::9 niveau::e

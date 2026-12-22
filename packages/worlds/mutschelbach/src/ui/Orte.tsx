@@ -269,13 +269,20 @@ function spielName(gameId: string): string {
 export function OrteZeichnung({ relief, tag }: { relief: Relief; tag: number }) {
   // Prüfhaken für die Messung der Zeichenaufrufe (Proben und Bildschirmfotos): `__mutschelInfo()`.
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   useEffect(() => {
-    const w = window as unknown as { __mutschelInfo?: () => { calls: number; triangles: number } };
-    w.__mutschelInfo = () => ({ calls: gl.info.render.calls, triangles: gl.info.render.triangles });
+    const w = window as unknown as { __mutschelInfo?: () => { calls: number; triangles: number; lights: number } };
+    w.__mutschelInfo = () => {
+      let lights = 0;
+      scene.traverseVisible((o) => {
+        if ((o as { isLight?: boolean }).isLight) lights += 1;
+      });
+      return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, lights };
+    };
     return () => {
       delete w.__mutschelInfo;
     };
-  }, [gl]);
+  }, [gl, scene]);
   const tische = useMemo(() => ORTE.filter((o): o is Ort & { art: 'tisch' } => o.art === 'tisch').map((o) => ({ o: o as Ort, name: spielName(tischSpiel(o, tag * 86_400_000)) })), [tag]);
   const kloetz = ORTE.find((o): o is Ort & { art: 'portal' } => o.art === 'portal' && o.ziel === 'kloetzchenland');
   return (

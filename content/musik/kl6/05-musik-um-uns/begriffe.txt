@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl6-05-begriffe","name":"Musik Klasse 6 – Musik um uns (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-05:b-volkslied	Brett & Blatt::Musik::Musik um uns	Volkslied	Seit langem bekanntes Stück zum Singen, oft mündlich weitergegeben und von unbekannter Herkunft.	singen<br>alt<br>Tradition<br>Volk<br>Melodie	Oft schon von den Großeltern gesungen			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-shanty	Brett & Blatt::Musik::Musik um uns	Shanty	Gesang von Seeleuten, der die gemeinsame Arbeit an Bord im Takt hielt.	Seemann<br>Schiff<br>Arbeit<br>Meer<br>Taue	Das Wort kommt aus dem Englischen		Seemannslied	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-hymne	Brett & Blatt::Musik::Musik um uns	Hymne	Feierliches Lied, mit dem sich zum Beispiel ein Staat bei wichtigen Anlässen vorstellt.	Land<br>Flagge<br>Siegerehrung<br>feierlich<br>Stadion	Erklingt oft bei Siegerehrungen		Nationalhymne	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-konzerthaus	Brett & Blatt::Musik::Musik um uns	Konzerthaus	Gebäude, das für Aufführungen von Musik vor Publikum gebaut wurde.	Orchester<br>Bühne<br>Publikum<br>Saal<br>spielen	Die Hamburger Elbphilharmonie ist eines			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-tonstudio	Brett & Blatt::Musik::Musik um uns	Tonstudio	Abgeschirmter Raum mit Mikrofonen und Mischpult, in dem Aufnahmen entstehen.	Mikrofon<br>Aufnahme<br>Mischpult<br>Band<br>Kopfhörer	Hier kann man ein Stück oft wiederholen, bis es passt		Studio	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-mischpult	Brett & Blatt::Musik::Musik um uns	Mischpult	Gerät mit vielen Reglern, an dem man die Lautstärke einzelner Stimmen aufeinander abstimmt.	Regler<br>Tontechnik<br>Studio<br>Schieber<br>Lautstärke	Steht beim Konzert oft mitten im Publikum			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-dirigent	Brett & Blatt::Musik::Musik um uns	Dirigent	Person, die vor dem Orchester mit Handbewegungen Tempo und Einsätze zeigt.	Taktstock<br>Orchester<br>leiten<br>Probe<br>Chor	Hält oft einen dünnen Stab		Dirigentin	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-akustik	Brett & Blatt::Musik::Musik um uns	Akustik	Art, wie ein Raum den Klang trägt und zurückwirft.	Raum<br>Klang<br>Hall<br>Saal<br>hören	In einem guten Konzertsaal wird sie besonders gelobt			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-kopfhoerer	Brett & Blatt::Musik::Musik um uns	Kopfhörer	Kleine Lautsprecher, die man am oder im Ohr trägt.	Ohr<br>Musik<br>Handy<br>Kabel<br>Bluetooth	So hört nur eine Person mit			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-gehoerschutz	Brett & Blatt::Musik::Musik um uns	Gehörschutz	Stöpsel oder Kapseln, die vor zu lautem Schall bewahren.	Ohr<br>laut<br>Stöpsel<br>Konzert<br>Lärm	Bei lauten Konzerten sinnvoll			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-tontraeger	Brett & Blatt::Musik::Musik um uns	Tonträger	Gegenstand, auf dem Klänge gespeichert sind, etwa eine CD oder Schallplatte.	CD<br>Platte<br>Kassette<br>speichern<br>Aufnahme	Man kann ihn ins Regal stellen			fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-playlist	Brett & Blatt::Musik::Musik um uns	Playlist	Zusammengestellte Folge von Liedern, die nacheinander abgespielt werden.	Liste<br>Lieder<br>App<br>Reihenfolge<br>speichern	Man kann sie zum Beispiel für eine Feier anlegen		Wiedergabeliste	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-download	Brett & Blatt::Musik::Musik um uns	Download	Speichern einer Datei aus dem Internet auf dem eigenen Gerät.	Internet<br>herunterladen<br>Datei<br>speichern<br>offline	Danach geht es auch ohne Netz		Herunterladen	fach::musik klasse::6 niveau::g niveau::m niveau::e
+bub:musik:kl6-05:b-abo	Brett & Blatt::Musik::Musik um uns	Abonnement	Vertrag, bei dem man regelmäßig zahlt und dafür einen Dienst nutzen darf.	monatlich<br>Geld<br>kündigen<br>Vertrag<br>App	Die Kurzform hat drei Buchstaben		Abo	fach::musik klasse::6 niveau::g niveau::m niveau::e

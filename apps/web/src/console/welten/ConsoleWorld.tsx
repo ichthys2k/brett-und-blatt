@@ -736,6 +736,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable, ...(worldId === LOBBY_WORLD_ID ? { tableLive } : {}) } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
+        {...(stadt && typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
         {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
         {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl6-02-begriffe","name":"Latein Klasse 6 – Stadt, Forum, Spiele (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl6-02:b-wortfamilie	Brett & Blatt::Latein::Stadt, Forum, Spiele	Wortfamilie	Gruppe von Ausdrücken, die denselben Kern teilen, etwa „fahren“, „Fahrt“ und „Fahrer“.	Wort<br>Familie<br>verwandt<br>Stamm<br>Gruppe	Auch ire, adire und exire bilden eine		Wortsippe	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-wortstamm	Brett & Blatt::Latein::Stadt, Forum, Spiele	Wortstamm	Der gleichbleibende Kern, an den Endungen und Vorsilben treten.	Endung<br>Kern<br>Wurzel<br>Teil<br>gleich	Bei vocare und vocat ist es voc(a)-		Stamm	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-lehnwort	Brett & Blatt::Latein::Stadt, Forum, Spiele	Lehnwort	Aus einer anderen Sprache übernommener Ausdruck, der sich so angepasst hat, dass man die Herkunft kaum noch merkt.	fremd<br>Mauer<br>Sprache<br>angepasst<br>Herkunft	Fenster und Mauer gehören dazu			fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-fremdwort	Brett & Blatt::Latein::Stadt, Forum, Spiele	Fremdwort	Aus einer anderen Sprache übernommener Ausdruck, der in Schreibung oder Klang noch ungewohnt wirkt.	Lehnwort<br>Sprache<br>ausländisch<br>Herkunft<br>Spektakel	Spektakel oder Auditorium sind Beispiele			fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-praefix	Brett & Blatt::Latein::Stadt, Forum, Spiele	Vorsilbe	Kleiner Baustein am Anfang eines Verbs, der die Bedeutung verändert, wie ex- bei exire.	Anfang<br>Silbe<br>Präfix<br>vorn<br>Verb	Auch ad- in adire ist eine		Präfix	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-praeposition	Brett & Blatt::Latein::Stadt, Forum, Spiele	Präposition	Wort wie in, ad oder sine, das einen bestimmten Kasus nach sich zieht und eine Beziehung angibt.	Fall<br>in<br>mit<br>ohne<br>Verhältnis	Im Deutschen gehören „bei“ und „ohne“ dazu		Verhältniswort<br>Vorwort	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-forum	Brett & Blatt::Latein::Stadt, Forum, Spiele	Forum	Zentraler Platz einer römischen Stadt, an dem gehandelt, Recht gesprochen und Politik gemacht wurde.	Markt<br>Platz<br>Rom<br>Mitte<br>Stadt	Das berühmteste liegt in Rom		Marktplatz	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-curia	Brett & Blatt::Latein::Stadt, Forum, Spiele	Curia	Gebäude, in dem sich die Ratsherren Roms zur Beratung trafen.	Senat<br>Haus<br>Rom<br>Rat<br>Sitzung	Es stand am großen Platz in der Stadtmitte		Kurie	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-basilika	Brett & Blatt::Latein::Stadt, Forum, Spiele	Basilika	Große überdachte Halle mit Säulenreihen für Gerichtsverhandlungen und Geschäfte.	Halle<br>Säulen<br>Gericht<br>Kirche<br>Markt	Später wurde diese Bauform für Kirchen übernommen		basilica	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-thermen	Brett & Blatt::Latein::Stadt, Forum, Spiele	Thermen	Große öffentliche Badeanlagen mit warmen und kalten Becken.	baden<br>Wasser<br>warm<br>Sport<br>Rom	Man ging auch zum Plaudern dorthin		thermae	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-amphitheater	Brett & Blatt::Latein::Stadt, Forum, Spiele	Amphitheater	Ovaler Bau mit ansteigenden Sitzreihen rund um einen Kampfplatz.	Kämpfe<br>oval<br>Zuschauer<br>Kolosseum<br>Sand	Das Kolosseum ist das bekannteste		amphitheatrum	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-gladiator	Brett & Blatt::Latein::Stadt, Forum, Spiele	Gladiator	Kämpfer, der vor vielen Zuschauern mit Waffen gegen Gegner antrat.	Schwert<br>Arena<br>Kampf<br>Spiele<br>Sklave	Spartakus war einer von ihnen			fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-senat	Brett & Blatt::Latein::Stadt, Forum, Spiele	Senat	Rat der angesehensten Männer Roms, der die Beamten beriet.	Rat<br>Rom<br>alt<br>Kurie<br>Politik	Sein Name hat mit „alt“ zu tun		senatus	fach::latein klasse::6 niveau::e
+bub:latein:kl6-02:b-arena	Brett & Blatt::Latein::Stadt, Forum, Spiele	Arena	Mit Sand bestreuter Kampfplatz in der Mitte eines ovalen Baus.	Kampf<br>Sand<br>Gladiator<br>Platz<br>Stadion	Ursprünglich bezeichnet das Wort den Bodenbelag		Kampfplatz	fach::latein klasse::6 niveau::e

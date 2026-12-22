@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl8-03-merkkaesten","name":"Deutsch Klasse 8 – Getrennt, zusammen, fremd (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-03:mk-vv	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	Zwei Verben schreibt man in der Regel {{c1::getrennt::getrennt oder zusammen?}}.	Verb und Verb	Beispiele sind „lesen lernen“ und „einkaufen gehen“.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:mk-nv	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	Bei „Auto fahren“ schreibt man das Nomen {{c1::groß::groß oder klein?}} und vom Verb {{c2::getrennt::getrennt oder zusammen?}}.	Nomen und Verb	Ebenso schreibt man „Ball spielen“.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:mk-verblasst	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	In „teilnehmen“ und „stattfinden“ schreibt man {{c1::zusammen::getrennt oder zusammen?}}, weil der erste Teil nicht mehr als Nomen empfunden wird.	Verblasste Nomen	Auch „leidtun“ gehört zu dieser Gruppe.			fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:mk-adj	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	Entsteht aus Adjektiv und Verb eine neue Bedeutung, schreibt man {{c1::zusammen::getrennt oder zusammen?}}.	Adjektiv und Verb	„schwarzarbeiten“ hat nichts mit der Farbe zu tun.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:mk-nominal	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	Steht vor einer Wortgruppe wie „Rad fahren“ das Wort „beim“, schreibt man sie {{c1::groß::groß oder klein?}} und {{c2::zusammen::getrennt oder zusammen?}}.	Aus Verbgruppen werden Nomen	Beispiel: „Beim Schlittschuhlaufen fiel ich hin.“			fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:mk-griechisch	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	In vielen Wörtern aus dem Griechischen schreibt man den F-Laut als {{c1::ph}}, wie in „Philosophie“.	Spuren aus dem Griechischen	Weitere Beispiele sind „Physik“ und „Strophe“.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:mk-tion	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	Viele Fremdwörter enden auf „-{{c1::tion}}“, obwohl man am Ende „zion“ hört.	Eine häufige Endung	Zum Beispiel „Nation“, „Station“ und „Aktion“.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl9-01-paare","name":"Französisch Klasse 9 – Berufswelt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-01:p-vendeur	Brett & Blatt::Französisch::Berufswelt	Verkäufer (ohne Artikel)	vendeur	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-coiffeuse	Brett & Blatt::Französisch::Berufswelt	Friseurin (ohne Artikel)	coiffeuse	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-cuisiniere	Brett & Blatt::Französisch::Berufswelt	Köchin (ohne Artikel)	cuisinière	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-facteur	Brett & Blatt::Französisch::Berufswelt	Briefträger (ohne Artikel)	facteur	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-avocat	Brett & Blatt::Französisch::Berufswelt	Rechtsanwalt (ohne Artikel)	avocat	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-mecanicien	Brett & Blatt::Französisch::Berufswelt	Mechaniker (ohne Artikel)	mécanicien	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-architecte	Brett & Blatt::Französisch::Berufswelt	Architekt (ohne Artikel)	architecte	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-agriculteur	Brett & Blatt::Französisch::Berufswelt	Landwirt (ohne Artikel)	agriculteur / fermier / paysan	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-menuisier	Brett & Blatt::Französisch::Berufswelt	Schreiner, Tischler (ohne Artikel)	menuisier	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-gagner	Brett & Blatt::Französisch::Berufswelt	Geld verdienen	gagner de l’argent	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-chercher	Brett & Blatt::Französisch::Berufswelt	eine Stelle suchen (mit „un emploi“)	chercher un emploi	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-devenir	Brett & Blatt::Französisch::Berufswelt	werden (Infinitiv, bei einem Berufswunsch)	devenir	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-embaucher	Brett & Blatt::Französisch::Berufswelt	jemanden einstellen (Infinitiv)	embaucher / engager / recruter	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-etudes	Brett & Blatt::Französisch::Berufswelt	studieren (Ausdruck mit „faire“)	faire des études	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-mitemps	Brett & Blatt::Französisch::Berufswelt	halbtags arbeiten, mit halber Stelle (Ausdruck mit „travailler“)	travailler à mi-temps	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-chomage	Brett & Blatt::Französisch::Berufswelt	die Arbeitslosigkeit (mit Artikel)	le chômage	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

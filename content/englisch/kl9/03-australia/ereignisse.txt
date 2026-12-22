@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl9-03-ereignisse","name":"Englisch Klasse 9 – Australia (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-03:e-janszoon	Brett & Blatt::Englisch::Australia	The Dutch sailor Willem Janszoon makes the first recorded European landing in Australia	1606		Australian history	1606 landete Janszoon auf der Cape-York-Halbinsel; die First Nations lebten dort seit Jahrtausenden.		fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:e-tasman	Brett & Blatt::Englisch::Australia	Abel Tasman becomes the first European known to reach the island now called Tasmania	1642		Australian history	1642 erreichte der Niederländer Tasman die Insel, die später nach ihm benannt wurde.		fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:e-cook	Brett & Blatt::Englisch::Australia	James Cook sails along the east coast and claims it for Britain	1770		Australian history	1770 nahm Cook die Ostküste für die britische Krone in Besitz, ohne Zustimmung der Menschen, die dort lebten.		fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:e-fleet	Brett & Blatt::Englisch::Australia	The First Fleet arrives and the British colony at Sydney begins	1788		Australian history	1788 begann die britische Besiedlung; für die First Nations bedeutete sie Verlust von Land und Leben.		fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:e-gold	Brett & Blatt::Englisch::Australia	A gold rush begins and brings many new people to the colonies	1851		Australian history	1851 wurde Gold in New South Wales und Victoria gefunden; die Bevölkerung wuchs rasch.		fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:e-federation	Brett & Blatt::Englisch::Australia	The six colonies join to form the Commonwealth of Australia	1901		Australian history	1901 entstand mit der Federation der australische Bundesstaat.		fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:e-canberra	Brett & Blatt::Englisch::Australia	The national parliament moves to Canberra	1927		Australian history	1927 zog das Parlament von Melbourne nach Canberra um.		fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:e-air	Brett & Blatt::Englisch::Australia	The first School of the Air starts giving lessons by radio in Alice Springs	1951		Australian history	1951 begann in Alice Springs der Unterricht über Funk.		fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:e-referendum	Brett & Blatt::Englisch::Australia	A large majority votes to count Aboriginal people in the official population figures	1967		Australian history	1967 stimmten über 90 Prozent für die Änderung der Verfassung; seitdem darf der Bund auch Gesetze für Aboriginal people erlassen.		fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:e-opera	Brett & Blatt::Englisch::Australia	The Sydney Opera House opens	1973		Australian history	1973 wurde das Opernhaus am Hafen eröffnet, heute ein Wahrzeichen des Landes.		fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-03:e-mabo	Brett & Blatt::Englisch::Australia	The High Court rejects the idea that the land belonged to no one before the British came	1992		Australian history	1992 erkannte das Mabo-Urteil Landrechte der Indigenen an.		fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:e-olympics	Brett & Blatt::Englisch::Australia	Sydney hosts the Summer Olympic Games	2000		Australian history	2000 fanden die Olympischen Sommerspiele in Sydney statt.		fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:e-apology	Brett & Blatt::Englisch::Australia	The Prime Minister formally apologises to the Stolen Generations	2008		Australian history	2008 entschuldigte sich Premierminister Kevin Rudd im Parlament.		fach::englisch klasse::9 niveau::e

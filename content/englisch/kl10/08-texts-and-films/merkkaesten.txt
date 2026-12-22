@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl10-08-merkkaesten","name":"Englisch Klasse 10 – Talking about texts and films (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-08:mk-summary	Brett & Blatt::Englisch::Talking about texts and films	A summary is usually written in the simple {{c1::present::Zeitform}}. You use your own {{c2::words::Wörter}} and leave out small details.	So fasst du zusammen	„In the first part, Tom moves to a new town.“			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:mk-intro	Brett & Blatt::Englisch::Talking about texts and films	The short story „The Bridge“, {{c1::written::geschrieben, mit w}} by a young author, deals {{c2::with::Präposition}} courage.	Der erste Satz	Er nennt Textsorte, Titel, Verfasser und Thema.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:mk-narrator	Brett & Blatt::Englisch::Talking about texts and films	A first-person narrator uses the word „{{c1::I::ein Buchstabe}}“. An {{c2::omniscient::allwissend, mit o}} narrator knows what every character thinks.	Wer erzählt?	Die Erzählweise bestimmt, wie viel wir erfahren.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:mk-shots	Brett & Blatt::Englisch::Talking about texts and films	A {{c1::close-up::Nahaufnahme}} shows a face and its feelings. A {{c2::long / wide::weite}} shot shows a person together with the surroundings.	Kamera-Einstellungen	Eine weite Einstellung eignet sich gut für den Beginn einer Szene.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:mk-angles	Brett & Blatt::Englisch::Talking about texts and films	From a {{c1::low::tief oder hoch?}} angle a person looks powerful. From a {{c2::high::tief oder hoch?}} angle the same person looks small.	Kameraperspektiven	Die Kamera steht einmal unter und einmal über der Augenhöhe.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:mk-sound	Brett & Blatt::Englisch::Talking about texts and films	Music, dialogue and {{c1::sound::Geräusch-, mit s}} effects create a mood. Bright or dark {{c2::lighting::Beleuchtung}} does the same for the eye.	Stimmung im Film	Leise Schritte im Dunkeln wirken sofort spannend.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-08:mk-cartoon	Brett & Blatt::Englisch::Talking about texts and films	This cartoon {{c1::shows::zeigt}} a huge fish in a tiny glass. The cartoonist wants to {{c2::criticise::kritisieren}} how we treat animals.	Einen Cartoon beschreiben	Erst beschreiben, was man sieht, dann deuten.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-08:mk-statistics	Brett & Blatt::Englisch::Talking about texts and films	The graph shows that sales {{c1::rose::stiegen, mit r}} from 10 to 40. Then they {{c2::fell::fielen, mit f}} to 25.	Zahlen in Worten	Für einen Rückblick steht das simple past.			fach::englisch klasse::10 niveau::g niveau::m niveau::e

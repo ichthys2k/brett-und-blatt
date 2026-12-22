@@ -1,0 +1,74 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-02-paare","name":"Latein Klasse 10 – Politik, Geschichte, Briefe (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-02:p-orator	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Redner	orator (oratoris, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-scriptor	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Schreiber, der Schriftsteller	scriptor (scriptoris, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-auctor	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Urheber, der Verfasser; der Gewährsmann	auctor (auctoris, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-opus	Brett & Blatt::Latein::Politik, Geschichte, Briefe	das Werk, die Arbeit	opus (operis, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-historia	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Geschichte, die Geschichtsschreibung	historia (historiae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-memorare	Brett & Blatt::Latein::Politik, Geschichte, Briefe	erwähnen, in Erinnerung rufen	memorare (memoro, memoravi, memoratum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-facundia	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Redegewandtheit (Wort mit f)	facundia (facundiae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-eloquentia	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Beredsamkeit (Wort mit el-)	eloquentia (eloquentiae, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-salutem-dicere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Grüße ausrichten, grüßen (Wendung im Briefkopf, zwei Wörter)	salutem dicere	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-valere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	gesund sein, stark sein; gelten	valere (valeo, valui)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-familiaris	Brett & Blatt::Latein::Politik, Geschichte, Briefe	zum Haus gehörig; vertraut	familiaris (familiare)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-necessarius	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der nahestehende Mensch (Verwandter oder enger Freund)	necessarius (necessarii, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-cliens	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Schutzbefohlene, der Gefolgsmann eines Gönners	cliens (clientis, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-patronus	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Schutzherr; der Anwalt vor Gericht	patronus (patroni, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-candidatus	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Amtsbewerber	candidatus (candidati, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-suffragium	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Stimme bei einer Wahl, das Stimmrecht	suffragium (suffragii, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-triumphus	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der feierliche Siegeszug eines Feldherrn	triumphus (triumphi, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-monumentum	Brett & Blatt::Latein::Politik, Geschichte, Briefe	das Denkmal	monumentum (monumenti, n) / monimentum	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-aedes	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Tempel; im Plural: das Haus	aedes (aedis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-aedificium	Brett & Blatt::Latein::Politik, Geschichte, Briefe	das Gebäude	aedificium (aedificii, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-tectum	Brett & Blatt::Latein::Politik, Geschichte, Briefe	das Dach; (übertragen) das Haus	tectum (tecti, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-cinis	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Asche	cinis (cineris, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-nubes	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Wolke	nubes (nubis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-tremor	Brett & Blatt::Latein::Politik, Geschichte, Briefe	das Zittern, das Beben	tremor (tremoris, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-litus	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Küste, der Strand	litus (litoris, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-vulgus	Brett & Blatt::Latein::Politik, Geschichte, Briefe	das gewöhnliche Volk, die große Masse	vulgus (vulgi, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-multitudo	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Menge, die große Zahl	multitudo (multitudinis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-magnitudo	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Größe	magnitudo (magnitudinis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-fortitudo	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Tapferkeit (Wort zu „fortis“)	fortitudo (fortitudinis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-consuetudo	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Gewohnheit; der vertraute Umgang	consuetudo (consuetudinis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-condicio	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die Bedingung; die Lage	condicio (condicionis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-natio	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Volksstamm, die Völkerschaft (Wort zu „nasci“)	natio (nationis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-religio	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die gewissenhafte Götterverehrung; die religiöse Scheu	religio (religionis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-superstitio	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Aberglaube	superstitio (superstitionis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-supplicium	Brett & Blatt::Latein::Politik, Geschichte, Briefe	die schwere Bestrafung; das flehentliche Bittgebet	supplicium (supplicii, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-crimen	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Vorwurf, die Anklage; das Verbrechen (Wort mit cr-)	crimen (criminis, n)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-testis	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Zeuge, die Zeugin	testis (testis, m/f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-reus	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Angeklagte	reus (rei, m)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-suspicio	Brett & Blatt::Latein::Politik, Geschichte, Briefe	der Verdacht	suspicio (suspicionis, f)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-aedificare	Brett & Blatt::Latein::Politik, Geschichte, Briefe	bauen, errichten (Wort zu „aedes“)	aedificare (aedifico, aedificavi, aedificatum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-confirmare	Brett & Blatt::Latein::Politik, Geschichte, Briefe	stärken, bekräftigen (Wort mit con-)	confirmare (confirmo, confirmavi, confirmatum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-nominare	Brett & Blatt::Latein::Politik, Geschichte, Briefe	nennen, benennen (Wort zu „nomen“)	nominare (nomino, nominavi, nominatum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-praedicare	Brett & Blatt::Latein::Politik, Geschichte, Briefe	öffentlich verkünden; rühmen	praedicare (praedico, praedicavi, praedicatum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-affirmare	Brett & Blatt::Latein::Politik, Geschichte, Briefe	versichern, fest behaupten (Wort mit af-)	affirmare (affirmo, affirmavi, affirmatum) / adfirmare	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-censere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	meinen, beantragen (im Senat)	censere (censeo, censui, censum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-consulere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	um Rat fragen; (mit Dativ) sorgen für	consulere (consulo, consului, consultum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-exstinguere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	auslöschen	exstinguere (exstinguo, exstinxi, exstinctum) / extinguere	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-conscribere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	verfassen, aufschreiben; (Soldaten) ausheben	conscribere (conscribo, conscripsi, conscriptum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-suscipere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	(eine Aufgabe) auf sich nehmen, übernehmen	suscipere (suscipio, suscepi, susceptum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-instituere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	einrichten, beginnen; unterrichten	instituere (instituo, institui, institutum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-praebere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	darbieten, gewähren	praebere (praebeo, praebui, praebitum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-exercere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	üben, ausüben	exercere (exerceo, exercui, exercitum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-contra-dicere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	widersprechen (Wendung mit „sagen“)	contra dicere (contra dico, contra dixi, contra dictum) / contradicere	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-edere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	herausgeben, veröffentlichen; von sich geben	edere (edo, edidi, editum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-tueri	Brett & Blatt::Latein::Politik, Geschichte, Briefe	schützen; betrachten (Deponens)	tueri (tueor, tuitus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-proficere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	vorankommen, Fortschritte machen; nützen	proficere (proficio, profeci, profectum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-interpretari	Brett & Blatt::Latein::Politik, Geschichte, Briefe	auslegen, erklären (Deponens)	interpretari (interpretor, interpretatus sum)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-illustris	Brett & Blatt::Latein::Politik, Geschichte, Briefe	hell; berühmt (Wort mit il-)	illustris (illustre)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-atrox	Brett & Blatt::Latein::Politik, Geschichte, Briefe	schrecklich, grässlich	atrox (atrocis)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-insignis	Brett & Blatt::Latein::Politik, Geschichte, Briefe	auffallend, ausgezeichnet (Wort zu „signum“)	insignis (insigne)	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-ceterum	Brett & Blatt::Latein::Politik, Geschichte, Briefe	übrigens, im Übrigen	ceterum	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-videlicet	Brett & Blatt::Latein::Politik, Geschichte, Briefe	offensichtlich, natürlich (Wort mit vide-, oft spöttisch)	videlicet	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-scilicet	Brett & Blatt::Latein::Politik, Geschichte, Briefe	freilich, selbstverständlich (Wort mit sci-)	scilicet	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-nimirum	Brett & Blatt::Latein::Politik, Geschichte, Briefe	ohne Zweifel, allerdings (Wort mit ni-)	nimirum	fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:p-quemadmodum	Brett & Blatt::Latein::Politik, Geschichte, Briefe	wie, auf welche Weise (langes Wort mit qu-)	quemadmodum	fach::latein klasse::10 niveau::e tippen::genau

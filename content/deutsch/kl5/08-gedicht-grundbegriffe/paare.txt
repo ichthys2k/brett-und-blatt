@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl5-08-paare","name":"Deutsch Klasse 5 – Gedichte Grundbegriffe (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl5-08:p-vers	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Im Sachtext heißt es Zeile, im Gedicht …	Vers	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-strophe	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Im Sachtext heißt es Absatz, im Gedicht …	Strophe	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-aabb	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	aabb	Paarreim	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-abab	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	abab	Kreuzreim	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-abba	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	abba	umarmender Reim	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-haus	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Haus“ und piepst	Maus	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-baum	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Baum“ und kommt im Schlaf	Traum	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-nacht	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Nacht“ und ist eine Zahl	acht	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-stern	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „gern“ und funkelt am Nachthimmel	Stern	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-wind	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Wind“ und ist noch nicht erwachsen	Kind	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-schnee	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Schnee“ und bringt mit vier Blättern Glück	Klee	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-tisch	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Tisch“ und schwimmt im Wasser	Fisch	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-wald	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Wald“ und bedeutet „in kurzer Zeit“	bald	fach::deutsch klasse::5 niveau::g niveau::m niveau::e
+bub:deutsch:kl5-08:p-rose	Brett & Blatt::Deutsch::Gedichte Grundbegriffe	Reimt sich auf „Rose“ und hat zwei Beine aus Stoff	Hose	fach::deutsch klasse::5 niveau::g niveau::m niveau::e

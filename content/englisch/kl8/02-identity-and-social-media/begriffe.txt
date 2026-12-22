@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-02-begriffe","name":"Englisch Klasse 8 – Identity and networks (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-02:b-identity	Brett & Blatt::Englisch::Identity and networks	identity	Everything that makes you the person you are and not somebody else.	person<br>who<br>name<br>self<br>unique	You may show a card with this word to prove who you are			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-network	Brett & Blatt::Englisch::Identity and networks	social network	A website or app where people make profiles and stay in touch with others.	app<br>friends<br>post<br>profile<br>internet	You can follow others there		social media platform<br>social networking site<br>social media	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-profile	Brett & Blatt::Englisch::Identity and networks	profile	Your personal page with a picture and some facts about you.	page<br>picture<br>account<br>name<br>user	Others look at it to find out about you		user profile	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-avatar	Brett & Blatt::Englisch::Identity and networks	avatar	A small picture or figure that stands for you on the internet.	picture<br>icon<br>game<br>character<br>face	It can be a cartoon animal instead of a photo			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-password	Brett & Blatt::Englisch::Identity and networks	password	A secret code that you type to get into your account.	secret<br>code<br>login<br>account<br>type	Never tell it to strangers		passcode	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-hashtag	Brett & Blatt::Englisch::Identity and networks	hashtag	A word with the sign # in front of it that helps people find posts on one topic.	sign<br>post<br>topic<br>search<br>symbol	The sign is also called a pound sign in the US			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-post	Brett & Blatt::Englisch::Identity and networks	post	A text, picture or video that you put online for others to see.	online<br>photo<br>upload<br>write<br>share	You can like or comment on it			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-influencer	Brett & Blatt::Englisch::Identity and networks	influencer	A person with a large audience online who affects what people buy or think.	followers<br>advert<br>famous<br>video<br>buy	Companies often pay such people			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:b-privacy	Brett & Blatt::Englisch::Identity and networks	privacy	The right to decide yourself who may see or know things about you.	secret<br>data<br>alone<br>settings<br>see	Many apps have settings for it			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:b-stereotype	Brett & Blatt::Englisch::Identity and networks	stereotype	A simple and fixed picture of a whole group that does not fit every member.	group<br>boys<br>girls<br>idea<br>prejudice	Example: all teenagers are lazy			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:b-self-confidence	Brett & Blatt::Englisch::Identity and networks	self-confidence	Belief in yourself and your own abilities.	sure<br>believe<br>shy<br>brave<br>strong	A shy person often has little of it		confidence<br>self confidence	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-role-model	Brett & Blatt::Englisch::Identity and networks	role model	Somebody whose behaviour you admire and want to copy.	idol<br>admire<br>example<br>follow<br>hero	It can be a parent, a teacher or an athlete			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-02:b-value	Brett & Blatt::Englisch::Identity and networks	values	Ideas about what is important and right that guide how you behave.	important<br>right<br>honest<br>believe<br>family	Honesty and fairness are two examples		value	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-02:b-moderator	Brett & Blatt::Englisch::Identity and networks	moderator	A person who checks what users write on a platform and removes rule-breaking content.	rules<br>delete<br>forum<br>check<br>chat	You may find one in a forum or a group chat		mod	fach::englisch klasse::8 niveau::e

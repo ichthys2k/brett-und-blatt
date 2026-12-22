@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl9-02-begriffe","name":"Deutsch Klasse 9 – Schwierige Schreibungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-02:b-paarformel	Brett & Blatt::Deutsch::Schwierige Schreibungen	Paarformel	Zwei durch „und“ oder eine Präposition verbundene Wörter, die fest zusammengehören.	fest<br>und<br>Wendung<br>Jung<br>zwei	Beispiel: „Groß und Klein“		Zwillingsformel	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-durchkopplung	Brett & Blatt::Deutsch::Schwierige Schreibungen	Durchkopplung	Alle Teile einer mehrgliedrigen Zusammensetzung werden mit Strichen verbunden, etwa „100-Meter-Lauf“.	Bindestrich<br>mehrere<br>Zusammensetzung<br>Strich<br>Teile	Sie verbindet mehr als zwei Glieder			fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-02:b-verbzusatz	Brett & Blatt::Deutsch::Schwierige Schreibungen	Verbzusatz	Bestandteil wie „ab“ in „abfahren“, der im Satz oft vom Grundwort getrennt steht.	trennbar<br>Vorsilbe<br>Verb<br>Partikel<br>ab	In „Er fährt ab“ steht er am Ende		Verbpartikel	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-02:b-herkunft	Brett & Blatt::Deutsch::Schwierige Schreibungen	Herkunftsadjektiv	Wort, das von einem Orts- oder Ländernamen abgeleitet ist und eine Eigenschaft angibt, etwa „polnisch“.	Stadt<br>Land<br>Berliner<br>isch<br>Name	Bei der Endung „-er“ steht es immer groß			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-bindestrich	Brett & Blatt::Deutsch::Schwierige Schreibungen	Bindestrich	Kurzes waagerechtes Zeichen, das die Teile einer Zusammensetzung sichtbar gliedert, etwa in „E-Mail“.	Strich<br>Wort<br>Komposition<br>verbinden<br>kurz	Er steht ohne Leerzeichen			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-getrennt	Brett & Blatt::Deutsch::Schwierige Schreibungen	Getrenntschreibung	Zwei Wörter bleiben jeweils für sich und erhalten einen Abstand, etwa „dabei sein“.	Abstand<br>Leerzeichen<br>zusammen<br>zwei<br>Verb	Das Gegenteil verbindet Wörter			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-zusammen	Brett & Blatt::Deutsch::Schwierige Schreibungen	Zusammenschreibung	Mehrere Bestandteile ergeben ohne Abstand ein einziges Wort, etwa „bitterkalt“.	Abstand<br>getrennt<br>ein Wort<br>verbinden<br>Leerzeichen	Sie zeigt oft eine neue Gesamtbedeutung			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-auslassungspunkte	Brett & Blatt::Deutsch::Schwierige Schreibungen	Auslassungspunkte	Drei aufeinanderfolgende Zeichen, die fehlende Stellen im Wortlaut markieren.	Punkt<br>drei<br>Zitat<br>weglassen<br>Klammer	In Zitaten stehen sie in eckigen Klammern			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-anfuehrung	Brett & Blatt::Deutsch::Schwierige Schreibungen	halbe Anführungszeichen	Einfache Striche, mit denen man ein Zitat innerhalb eines anderen kennzeichnet.	Zitat<br>Gänsefüßchen<br>oben<br>unten<br>innen	Sie sehen aus wie ‚ ‘		einfache Anführungszeichen	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-klammer	Brett & Blatt::Deutsch::Schwierige Schreibungen	eckige Klammer	Zeichenpaar, das eigene Zusätze oder Kürzungen in Zitaten umschließt.	Zitat<br>runde<br>Zusatz<br>Zeichen<br>Ecken	Es hat die Form [ ]		eckige Klammern	fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-fachbegriff	Brett & Blatt::Deutsch::Schwierige Schreibungen	Fachbegriff	Wort aus der Sprache eines Wissensgebiets, das dort genau festgelegt ist.	Fach<br>Wissenschaft<br>Definition<br>Wort<br>Experten	Beispiele: „Alliteration“, „Attribut“		Fachwort<br>Fachausdruck<br>Terminus	fach::deutsch klasse::9 niveau::e
+bub:deutsch:kl9-02:b-wortlaut	Brett & Blatt::Deutsch::Schwierige Schreibungen	Wortlaut	Die genaue Folge der Ausdrücke, so wie sie jemand gesagt oder geschrieben hat.	genau<br>Text<br>Zitat<br>Original<br>Wort	Wer zitiert, darf ihn nicht verändern			fach::deutsch klasse::9 niveau::m niveau::e
+bub:deutsch:kl9-02:b-hervorhebung	Brett & Blatt::Deutsch::Schwierige Schreibungen	Hervorhebung	Besondere Kennzeichnung einer Stelle, etwa durch Fett- oder Kursivdruck.	fett<br>kursiv<br>betonen<br>Druck<br>auffällig	Ergänzt man sie in einem Zitat, gibt man das an			fach::deutsch klasse::9 niveau::m niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl9-02-paare","name":"Deutsch Klasse 9 – Schwierige Schreibungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl9-02:p-armreich	Brett & Blatt::Deutsch::Schwierige Schreibungen	Bei der Hilfsaktion machen ___ mit (ARM + REICH).	Arm und Reich	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-nahfern	Brett & Blatt::Deutsch::Schwierige Schreibungen	Die Gäste kamen von ___ (NAH + FERN).	nah und fern	fach::deutsch klasse::9 niveau::e tippen::genau
+bub:deutsch:kl9-02:p-grau	Brett & Blatt::Deutsch::Schwierige Schreibungen	Der Himmel war ___ (GRAU IN GRAU).	grau in grau	fach::deutsch klasse::9 niveau::e tippen::genau
+bub:deutsch:kl9-02:p-gestern	Brett & Blatt::Deutsch::Schwierige Schreibungen	___ regnete es (GESTERN + ABEND).	Gestern Abend	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-mittag	Brett & Blatt::Deutsch::Schwierige Schreibungen	Wir essen ___ (ZU + MITTAG).	zu Mittag	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-liebsten	Brett & Blatt::Deutsch::Schwierige Schreibungen	Lisa liest ___ Krimis (AM LIEBSTEN).	am liebsten	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-schoenste	Brett & Blatt::Deutsch::Schwierige Schreibungen	Das war ___, was ich je sah (DAS SCHÖNSTE).	das Schönste	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-rotemeer	Brett & Blatt::Deutsch::Schwierige Schreibungen	Taucher lieben das ___ (ROT + MEER).	Rote Meer	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-schweizer	Brett & Blatt::Deutsch::Schwierige Schreibungen	Im Regal liegt ___ Käse (SCHWEIZ).	Schweizer	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-bayerisch	Brett & Blatt::Deutsch::Schwierige Schreibungen	Er spricht mit ___ Akzent (BAYERISCH).	bayerischem	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-irgendetwas	Brett & Blatt::Deutsch::Schwierige Schreibungen	Such bitte ___ Passendes (IRGEND + ETWAS).	irgendetwas	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-zuviel	Brett & Blatt::Deutsch::Schwierige Schreibungen	Du hast ___ Salz genommen (ZU + VIEL).	zu viel	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-derselbe	Brett & Blatt::Deutsch::Schwierige Schreibungen	Wir wohnen in ___ Straße (DER + SELBE).	derselben	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau
+bub:deutsch:kl9-02:p-zumerstenmal	Brett & Blatt::Deutsch::Schwierige Schreibungen	Sie fliegt zum ___ (ERSTE + MAL).	ersten Mal	fach::deutsch klasse::9 niveau::m niveau::e tippen::genau

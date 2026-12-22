@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl6-04-paare","name":"Französisch Klasse 6 – Hobbys, Sport und Musik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-04:p-loisirs	Brett & Blatt::Französisch::Hobbys, Sport und Musik	die Freizeitbeschäftigungen (Mehrzahl)	les loisirs	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-natation	Brett & Blatt::Französisch::Hobbys, Sport und Musik	der Schwimmsport	la natation	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-equitation	Brett & Blatt::Französisch::Hobbys, Sport und Musik	der Reitsport	l’équitation	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-escalade	Brett & Blatt::Französisch::Hobbys, Sport und Musik	das Klettern (Sportart)	l’escalade	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-gym	Brett & Blatt::Französisch::Hobbys, Sport und Musik	das Turnen	la gymnastique / la gym	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-foot	Brett & Blatt::Französisch::Hobbys, Sport und Musik	der Fußball (Sportart)	le football / le foot	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-tischtennis	Brett & Blatt::Französisch::Hobbys, Sport und Musik	das Tischtennis	le tennis de table / le ping-pong	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-violon	Brett & Blatt::Französisch::Hobbys, Sport und Musik	die Geige	le violon	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-flute	Brett & Blatt::Französisch::Hobbys, Sport und Musik	die Flöte	la flûte / la flute	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-trompette	Brett & Blatt::Französisch::Hobbys, Sport und Musik	die Trompete	la trompette	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-entrainement	Brett & Blatt::Französisch::Hobbys, Sport und Musik	das Training	l’entraînement / l’entrainement	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-dessiner	Brett & Blatt::Französisch::Hobbys, Sport und Musik	zeichnen	dessiner	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-lire	Brett & Blatt::Französisch::Hobbys, Sport und Musik	lesen	lire	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-chanter	Brett & Blatt::Französisch::Hobbys, Sport und Musik	singen	chanter	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-nager	Brett & Blatt::Französisch::Hobbys, Sport und Musik	schwimmen (Tätigkeit)	nager	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-04:p-copains	Brett & Blatt::Französisch::Hobbys, Sport und Musik	Freunde treffen (retrouver …)	retrouver des copains / retrouver des amis / retrouver ses copains / retrouver ses amis / retrouver des copines / retrouver des amies	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente

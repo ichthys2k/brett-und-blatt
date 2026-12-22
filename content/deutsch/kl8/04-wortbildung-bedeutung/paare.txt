@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-04-paare","name":"Deutsch Klasse 8 – Wortbildung und Bedeutung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-04:p-fettnapf	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	sich ungeschickt blamieren: „ins ___ treten“	Fettnäpfchen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-schlauch	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	etwas nicht sofort begreifen: „auf dem ___ stehen“	Schlauch	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-wein	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	die ganze Wahrheit sagen: „jemandem reinen ___ einschenken“	Wein	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-korb	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	beim Werben abgewiesen werden: „einen ___ bekommen“	Korb	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-oel	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	einen Streit verschärfen: „___ ins Feuer gießen“	Öl	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-wasser	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	etwas Neues unvorbereitet wagen: „ins kalte ___ springen“	Wasser	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-faden	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	beim Reden nicht mehr weiterwissen: „den ___ verlieren“	Faden	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-decke	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	heimlich zusammenarbeiten: „unter einer ___ stecken“	Decke	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-katze	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	etwas ungeprüft erwerben: „die ___ im Sack kaufen“	Katze	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-tomaten	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	Offensichtliches übersehen: „___ auf den Augen haben“	Tomaten	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-nase	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	von etwas genug haben: „die Nase ___ haben“	voll	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-stein	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	sehr erleichtert sein: „Mir fällt ein ___ vom Herzen“	Stein	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-ohr	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	endlos auf jemanden einreden: „jemandem ein ___ abkauen“	Ohr	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-hutschnur	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	eindeutig zu weit gehen: „Das geht mir über die ___“	Hutschnur	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-zunge	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	etwas fast wissen, aber nicht darauf kommen: „Es liegt mir auf der ___“	Zunge	fach::deutsch klasse::8 niveau::g niveau::m niveau::e

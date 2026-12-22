@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl8-05-paare","name":"Latein Klasse 8 – Participium coniunctum (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-05:p-ridens	Brett & Blatt::Latein::Participium coniunctum	puer ridens	der lachende Junge	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-legens	Brett & Blatt::Latein::Participium coniunctum	puella legens	das lesende Mädchen	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-dormiens	Brett & Blatt::Latein::Participium coniunctum	canis dormiens	der schlafende Hund	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-currens	Brett & Blatt::Latein::Participium coniunctum	servus currens	der laufende Sklave / der rennende Sklave	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-vocatus	Brett & Blatt::Latein::Participium coniunctum	amicus vocatus	der gerufene Freund	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-capta	Brett & Blatt::Latein::Participium coniunctum	urbs capta	die eroberte Stadt / die eingenommene Stadt	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-victi	Brett & Blatt::Latein::Participium coniunctum	hostes victi	die besiegten Feinde	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-scripta	Brett & Blatt::Latein::Participium coniunctum	epistula scripta	der geschriebene Brief	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-vulneratus	Brett & Blatt::Latein::Participium coniunctum	miles vulneratus	der verwundete Soldat / der verletzte Soldat	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-temporal	Brett & Blatt::Latein::Participium coniunctum	Fachbegriff für die Sinnrichtung Zeit	temporal	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-kausal	Brett & Blatt::Latein::Participium coniunctum	Fachbegriff für die Sinnrichtung Grund	kausal	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-konzessiv	Brett & Blatt::Latein::Participium coniunctum	Fachbegriff für die Sinnrichtung Gegengrund	konzessiv	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-konditional	Brett & Blatt::Latein::Participium coniunctum	Fachbegriff für die Sinnrichtung Bedingung	konditional	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-modal	Brett & Blatt::Latein::Participium coniunctum	Fachbegriff für die Sinnrichtung Art und Weise	modal	fach::latein klasse::8 niveau::e
+bub:latein:kl8-05:p-tamen	Brett & Blatt::Latein::Participium coniunctum	tamen	trotzdem / dennoch / doch	fach::latein klasse::8 niveau::e

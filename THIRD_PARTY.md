@@ -878,11 +878,20 @@ Die Effekte liegen nicht in diesem Repo. Nach der ElevenLabs-Lizenz dürfen sie 
 
 ## Lernstoff weitere Fächer (#2011, #2018)
 
-Die Lernpakete der Fächer Geschichte, Erdkunde, Biologie, Chemie, Englisch, Französisch, Latein, Deutsch und Musik unter `content/<fach>/` sind **eigene Texte** (Fragen, Wörter, Beispielsätze, Wortformen und Erklärungen in eigenen Worten geschrieben, ohne Schulbuch- oder Fremdsätze) unter **CC BY-SA 4.0**; je Paket von einer zweiten KI fachlich gegengelesen, eine Durchsicht durch Lehrkräfte steht aus. An Fremdquellen sind nur die beiden gemeinfreien unten übernommen (Natural Earth, Wikidata); **nicht** übernommen sind Wiktionary-Daten, Tatoeba-Sätze (von Cornelius ausdrücklich abgelehnt), Wikimedia-Commons-Bilder, VexFlow, abcjs oder RDKit.js – Noten, Periodensystem, Schemata und Karten zeichnet eigener Code. Die Lizenzprüfung steht als Vorlage in `docs/spiele/lernen-weitere-faecher-recherche.md`, Abschnitt 4.
+Die Lernpakete der Fächer Geschichte, Erdkunde, Biologie, Chemie, Englisch, Französisch, Latein, Deutsch und Musik unter `content/<fach>/` sind **eigene Texte** (Fragen, Wörter, Beispielsätze, Wortformen und Erklärungen in eigenen Worten geschrieben, ohne Schulbuch- oder Fremdsätze) unter **CC BY-SA 4.0**; je Paket von einer zweiten KI fachlich gegengelesen, eine Durchsicht durch Lehrkräfte steht aus. An Fremdquellen sind nur die drei unten übernommen: Natural Earth und Wikidata (gemeinfrei) sowie Klimadaten des Deutschen Wetterdienstes (CC BY 4.0); **nicht** übernommen sind Wiktionary-Daten, Tatoeba-Sätze (von Cornelius ausdrücklich abgelehnt), Wikimedia-Commons-Bilder, VexFlow, abcjs oder RDKit.js – Noten, Periodensystem, Schemata und Karten zeichnet eigener Code. Die Lizenzprüfung steht als Vorlage in `docs/spiele/lernen-weitere-faecher-recherche.md`, Abschnitt 4.
 
 ## Natural Earth (Karten im Lernstoff)
 
 Grenzen, Flüsse, Gebirge, Meere, Seen und Städte der Karten (`packages/engine/src/geo/data/`, Zonen in `content/erdkunde/bildzonen/`), vereinfacht mit `scripts/karten/erzeugen.mjs`. Natural Earth Version 5.1.2, gemeinfrei (Public Domain), abgerufen am 21.12.2026 aus https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson; Projektseite https://www.naturalearthdata.com/. Made with Natural Earth. Die Umrisse der deutschen Mittelgebirge sind eigene Angaben.
+
+## Deutscher Wetterdienst (Klimastationen im Lernstoff)
+
+Datenbasis: **Deutscher Wetterdienst**, Climate Data Center (https://opendata.dwd.de/climate_environment/CDC/), Lizenz **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/, Nutzungsbedingungen https://www.dwd.de/copyright), abgerufen am 22.12.2026. Monatsmittel der Temperatur und des Niederschlags von 39 Stationen in `packages/engine/src/geo/climateStations.ts`, daraus Diagramme und Aufgaben in `content/erdkunde/`:
+
+- 7 deutsche Stationen aus `observations_germany/climate/multi_annual/mean_91-20/` (1991–2020), Jahresmittel 1961–1990 aus `mean_61-90/`.
+- 32 Stationen weltweit aus `observations_global/CLIMAT/multi_annual/` (`air_temperature_mean`, `precipitation_total`), 1991–2020; Vardø, Athen und Lima 1961–1990.
+
+**Verändert:** Die Monatswerte sind unverändert übernommen. Selbst berechnet sind Jahresniederschlag (Summe der Monate, auf ganze mm gerundet; bei deutschen Stationen kann er vom Jahreswert des DWD abweichen) und bei den CLIMAT-Stationen das Jahresmittel (auf 0,1 °C gerundet); Höhe und Koordinaten sind gerundet, Namen teils eingedeutscht. Der Quellenhinweis steht in jedem Diagramm.
 
 ## Wikidata (Chemische Elemente)
 

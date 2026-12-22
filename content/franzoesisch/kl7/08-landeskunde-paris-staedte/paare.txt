@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl7-08-paare","name":"Französisch Klasse 7 – Paris und weitere Städte (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-08:p-tour-eiffel	Brett & Blatt::Französisch::Paris und weitere Städte	der Eiffelturm (französisch, mit Artikel)	la tour Eiffel	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-arc	Brett & Blatt::Französisch::Paris und weitere Städte	der Triumphbogen (französisch, mit Artikel)	l’Arc de Triomphe	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-louvre	Brett & Blatt::Französisch::Paris und weitere Städte	großes Kunstmuseum in Paris mit Glaspyramide (französisch, mit Artikel)	le Louvre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-sacre	Brett & Blatt::Französisch::Paris und weitere Städte	weiße Basilika auf dem Montmartre (französisch, mit Artikel)	le Sacré-Cœur / la basilique du Sacré-Cœur	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-08:p-champs	Brett & Blatt::Französisch::Paris und weitere Städte	berühmte Prachtstraße in Paris (französisch, mit Artikel)	les Champs-Élysées / l’avenue des Champs-Élysées	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-pantheon	Brett & Blatt::Französisch::Paris und weitere Städte	Ruhmeshalle in Paris, in der berühmte Persönlichkeiten bestattet sind (französisch, mit Artikel)	le Panthéon	fach::franzoesisch klasse::7 niveau::e
+bub:franzoesisch:kl7-08:p-jardin	Brett & Blatt::Französisch::Paris und weitere Städte	großer Park in Paris beim Senat (französisch, mit Artikel)	le jardin du Luxembourg	fach::franzoesisch klasse::7 niveau::e
+bub:franzoesisch:kl7-08:p-pompidou	Brett & Blatt::Französisch::Paris und weitere Städte	Pariser Kulturzentrum mit bunten Rohren an der Fassade	(le) Centre Pompidou / (le) Centre Georges-Pompidou	fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-vieux-lyon	Brett & Blatt::Französisch::Paris und weitere Städte	die Altstadt von Lyon (französischer Name)	(le) Vieux Lyon	fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-tete	Brett & Blatt::Französisch::Paris und weitere Städte	großer Park in Lyon mit See und Zoo (französisch, mit Artikel)	le parc de la Tête d’Or	fach::franzoesisch klasse::7 niveau::e
+bub:franzoesisch:kl7-08:p-canebiere	Brett & Blatt::Französisch::Paris und weitere Städte	bekannte Hauptstraße in Marseille, die zum alten Hafen führt (französisch, mit Artikel)	la Canebière	fach::franzoesisch klasse::7 niveau::e
+bub:franzoesisch:kl7-08:p-if	Brett & Blatt::Französisch::Paris und weitere Städte	Inselfestung vor Marseille, bekannt aus „Der Graf von Monte Christo“ (französisch, mit Artikel)	le château d’If	fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-mucem	Brett & Blatt::Französisch::Paris und weitere Städte	Museum in Marseille über die Kulturen des Mittelmeers (Abkürzung)	(le) MuCEM	fach::franzoesisch klasse::7 niveau::e
+bub:franzoesisch:kl7-08:p-muenster	Brett & Blatt::Französisch::Paris und weitere Städte	das Straßburger Münster (französisch, mit Artikel)	la cathédrale de Strasbourg / la cathédrale Notre-Dame de Strasbourg	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:p-pont	Brett & Blatt::Französisch::Paris und weitere Städte	Autobrücke zwischen Strasbourg und Kehl, benannt nach unserem Kontinent (französisch, mit Artikel)	le pont de l’Europe	fach::franzoesisch klasse::7 niveau::e

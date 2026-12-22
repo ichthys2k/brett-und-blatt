@@ -1,0 +1,78 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-02-paare","name":"Latein Klasse 9 – Krise, Heer, Provinz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-02:p-ferre	Brett & Blatt::Latein::Krise, Heer, Provinz	tragen, bringen; ertragen	ferre (fero, tuli, latum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-afferre	Brett & Blatt::Latein::Krise, Heer, Provinz	herbeibringen; (eine Nachricht) überbringen	afferre (affero, attuli, allatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-conferre	Brett & Blatt::Latein::Krise, Heer, Provinz	zusammentragen; vergleichen	conferre (confero, contuli, collatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-referre	Brett & Blatt::Latein::Krise, Heer, Provinz	zurückbringen; berichten	referre (refero, rettuli, relatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-offerre	Brett & Blatt::Latein::Krise, Heer, Provinz	entgegenbringen, anbieten	offerre (offero, obtuli, oblatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-differre	Brett & Blatt::Latein::Krise, Heer, Provinz	aufschieben; sich unterscheiden	differre (differo, distuli, dilatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-inferre	Brett & Blatt::Latein::Krise, Heer, Provinz	hineintragen; (Krieg) gegen jemanden beginnen	inferre (infero, intuli, illatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-perferre	Brett & Blatt::Latein::Krise, Heer, Provinz	bis zum Ende tragen, überbringen; aushalten	perferre (perfero, pertuli, perlatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-prodesse	Brett & Blatt::Latein::Krise, Heer, Provinz	nützen (Kompositum von esse)	prodesse (prosum, profui)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-obesse	Brett & Blatt::Latein::Krise, Heer, Provinz	schaden, im Weg stehen (Kompositum von esse)	obesse (obsum, obfui)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-superesse	Brett & Blatt::Latein::Krise, Heer, Provinz	übrig sein; überleben	superesse (supersum, superfui)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-discordia	Brett & Blatt::Latein::Krise, Heer, Provinz	die Zwietracht, die Uneinigkeit	discordia (discordiae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-seditio	Brett & Blatt::Latein::Krise, Heer, Provinz	der Aufstand, der Aufruhr	seditio (seditionis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-bellum-civile	Brett & Blatt::Latein::Krise, Heer, Provinz	der Bürgerkrieg (zwei Wörter)	bellum civile (belli civilis, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-potentia	Brett & Blatt::Latein::Krise, Heer, Provinz	die Macht, der (oft übergroße) Einfluss (Wort zu „potens“)	potentia (potentiae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-factio	Brett & Blatt::Latein::Krise, Heer, Provinz	die politische Gruppe, die Parteiung	factio (factionis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-foedus	Brett & Blatt::Latein::Krise, Heer, Provinz	das Bündnis, der Vertrag	foedus (foederis, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-obses	Brett & Blatt::Latein::Krise, Heer, Provinz	die Geisel	obses (obsidis, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-praesidium	Brett & Blatt::Latein::Krise, Heer, Provinz	der Schutz, die Besatzung	praesidium (praesidii, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-vallum	Brett & Blatt::Latein::Krise, Heer, Provinz	der Wall	vallum (valli, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-agmen	Brett & Blatt::Latein::Krise, Heer, Provinz	der Heereszug auf dem Marsch	agmen (agminis, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-classis	Brett & Blatt::Latein::Krise, Heer, Provinz	die Flotte; die Abteilung	classis (classis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-frumentum	Brett & Blatt::Latein::Krise, Heer, Provinz	das Getreide	frumentum (frumenti, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-inopia	Brett & Blatt::Latein::Krise, Heer, Provinz	der Mangel, die Not	inopia (inopiae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-clades	Brett & Blatt::Latein::Krise, Heer, Provinz	die schwere Niederlage, das Unheil	clades (cladis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-fuga	Brett & Blatt::Latein::Krise, Heer, Provinz	die Flucht	fuga (fugae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-caedes	Brett & Blatt::Latein::Krise, Heer, Provinz	das Blutbad, der Mord	caedes (caedis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-ferrum	Brett & Blatt::Latein::Krise, Heer, Provinz	das Eisen; die Waffe aus diesem Metall	ferrum (ferri, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-insidiae	Brett & Blatt::Latein::Krise, Heer, Provinz	der Hinterhalt, der Anschlag (nur Mehrzahl)	insidiae (insidiarum, f Pl.)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-limes	Brett & Blatt::Latein::Krise, Heer, Provinz	der Grenzweg, die befestigte Grenze	limes (limitis, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-barbarus	Brett & Blatt::Latein::Krise, Heer, Provinz	der Fremde, der Barbar	barbarus (barbari, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-incola	Brett & Blatt::Latein::Krise, Heer, Provinz	der Einwohner, der Bewohner	incola (incolae, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-tributum	Brett & Blatt::Latein::Krise, Heer, Provinz	die Abgabe, die Steuer	tributum (tributi, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-colonia	Brett & Blatt::Latein::Krise, Heer, Provinz	die Siedlung von Römern in erobertem Gebiet	colonia (coloniae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-municipium	Brett & Blatt::Latein::Krise, Heer, Provinz	die Landstadt mit römischem Bürgerrecht oder Halbbürgerrecht	municipium (municipii, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-obsidere	Brett & Blatt::Latein::Krise, Heer, Provinz	belagern, besetzt halten	obsidere (obsideo, obsedi, obsessum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-circumdare	Brett & Blatt::Latein::Krise, Heer, Provinz	umgeben	circumdare (circumdo, circumdedi, circumdatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-interire	Brett & Blatt::Latein::Krise, Heer, Provinz	untergehen, umkommen (Kompositum von ire)	interire (intereo, interii)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-subigere	Brett & Blatt::Latein::Krise, Heer, Provinz	unterwerfen (Kompositum mit sub)	subigere (subigo, subegi, subactum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-cogere	Brett & Blatt::Latein::Krise, Heer, Provinz	zwingen; versammeln	cogere (cogo, coegi, coactum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-premere	Brett & Blatt::Latein::Krise, Heer, Provinz	drücken, bedrängen	premere (premo, pressi, pressum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-parere	Brett & Blatt::Latein::Krise, Heer, Provinz	gehorchen	parere (pareo, parui)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-parcere	Brett & Blatt::Latein::Krise, Heer, Provinz	schonen, sparen	parcere (parco, peperci)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-invadere	Brett & Blatt::Latein::Krise, Heer, Provinz	eindringen, befallen (Wort mit in-)	invadere (invado, invasi, invasum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-diripere	Brett & Blatt::Latein::Krise, Heer, Provinz	plündern	diripere (diripio, diripui, direptum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-incendere	Brett & Blatt::Latein::Krise, Heer, Provinz	anzünden; entflammen	incendere (incendo, incendi, incensum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-delere	Brett & Blatt::Latein::Krise, Heer, Provinz	zerstören, vernichten	delere (deleo, delevi, deletum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-frangere	Brett & Blatt::Latein::Krise, Heer, Provinz	zerbrechen, (den Mut) brechen (Wort mit f)	frangere (frango, fregi, fractum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-rumpere	Brett & Blatt::Latein::Krise, Heer, Provinz	zerreißen, sprengen, (ein Bündnis) brechen (Wort mit r)	rumpere (rumpo, rupi, ruptum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-vinculum	Brett & Blatt::Latein::Krise, Heer, Provinz	die Fessel, das Band	vinculum (vinculi, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-dolus	Brett & Blatt::Latein::Krise, Heer, Provinz	die List, die Täuschung	dolus (doli, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-minari	Brett & Blatt::Latein::Krise, Heer, Provinz	drohen (Deponens)	minari (minor, minatus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-polliceri	Brett & Blatt::Latein::Krise, Heer, Provinz	versprechen, in Aussicht stellen (Deponens)	polliceri (polliceor, pollicitus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-potiri	Brett & Blatt::Latein::Krise, Heer, Provinz	sich bemächtigen (Deponens)	potiri (potior, potitus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-aggredi	Brett & Blatt::Latein::Krise, Heer, Provinz	herangehen, angreifen (Deponens)	aggredi (aggredior, aggressus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-egredi	Brett & Blatt::Latein::Krise, Heer, Provinz	hinausgehen (Deponens)	egredi (egredior, egressus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-ingredi	Brett & Blatt::Latein::Krise, Heer, Provinz	hineingehen, betreten (Deponens)	ingredi (ingredior, ingressus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-regredi	Brett & Blatt::Latein::Krise, Heer, Provinz	zurückgehen (Deponens)	regredi (regredior, regressus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-persuadere	Brett & Blatt::Latein::Krise, Heer, Provinz	überreden, überzeugen	persuadere (persuadeo, persuasi, persuasum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-postulare	Brett & Blatt::Latein::Krise, Heer, Provinz	fordern (Wort mit p)	postulare (postulo, postulavi, postulatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-adversarius	Brett & Blatt::Latein::Krise, Heer, Provinz	der Gegner, der Widersacher (Wort mit ad-)	adversarius (adversarii, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-asper	Brett & Blatt::Latein::Krise, Heer, Provinz	rau, hart, schroff	asper (aspera, asperum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-infestus	Brett & Blatt::Latein::Krise, Heer, Provinz	feindselig, bedrohlich	infestus (infesta, infestum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-incolumis	Brett & Blatt::Latein::Krise, Heer, Provinz	unversehrt, wohlbehalten	incolumis (incolume)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-quo-eo	Brett & Blatt::Latein::Krise, Heer, Provinz	je …, desto … (vor zwei Komparativen)	quo … eo / quo ... eo / quo eo	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-ne	Brett & Blatt::Latein::Krise, Heer, Provinz	damit nicht, dass nicht (verneinende Konjunktion)	ne	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-neve	Brett & Blatt::Latein::Krise, Heer, Provinz	und damit nicht, oder dass nicht	neve / neu	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-quominus	Brett & Blatt::Latein::Krise, Heer, Provinz	dass (nach Ausdrücken des Hinderns, wörtlich „damit umso weniger“)	quominus	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-priusquam	Brett & Blatt::Latein::Krise, Heer, Provinz	bevor, ehe (mit „prius“ gebildet)	priusquam	fach::latein klasse::9 niveau::e tippen::genau

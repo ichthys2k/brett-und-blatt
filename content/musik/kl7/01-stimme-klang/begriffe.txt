@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl7-01-begriffe","name":"Musik Klasse 7 – Stimme und Klangerzeugung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-01:b-zwerchfell	Brett & Blatt::Musik::Stimme und Klangerzeugung	Zwerchfell	Kuppelförmiger Muskel unter der Lunge, der beim Einatmen am meisten arbeitet.	Atmung<br>Lunge<br>Bauch<br>Muskel	Es trennt Brustraum und Bauchraum		Diaphragma	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-kehlkopf	Brett & Blatt::Musik::Stimme und Klangerzeugung	Kehlkopf	Knorpeliges Organ im Hals, oben auf der Luftröhre, in dem die Stimme entsteht.	Hals<br>Adamsapfel<br>Stimme<br>Luftröhre	Bei Männern tritt er oft sichtbar hervor		Larynx	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-stimmlippen	Brett & Blatt::Musik::Stimme und Klangerzeugung	Stimmlippen	Zwei bewegliche Falten, die in der ausströmenden Atemluft schwingen und den Ton erzeugen.	Kehlkopf<br>Mund<br>Bänder<br>Singen	Umgangssprachlich heißen sie oft Bänder		Stimmbänder<br>Stimmfalten	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-stimmritze	Brett & Blatt::Musik::Stimme und Klangerzeugung	Stimmritze	Spalt, durch den die Atemluft zwischen den beiden schwingenden Falten im Hals strömt.	Lippen<br>Kehlkopf<br>offen<br>Luft	Beim Atmen ist er weit, beim Singen eng		Glottis	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-01:b-resonanzraum	Brett & Blatt::Musik::Stimme und Klangerzeugung	Resonanzraum	Hohle Stelle im Kopf oder Hals, in der die Luft mitschwingt und den Klang verstärkt.	Mund<br>Nase<br>Rachen<br>mitschwingen	Die Mundhöhle ist ein Beispiel		Resonanzräume	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-stimmbruch	Brett & Blatt::Musik::Stimme und Klangerzeugung	Stimmbruch	Zeit in der Pubertät, in der man beim Sprechen kippelt und danach deutlich tiefer klingt.	Pubertät<br>Jungen<br>tiefer<br>Kehlkopf	In dieser Zeit wächst der Kehlkopf stark		Mutation	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-atemstuetze	Brett & Blatt::Musik::Stimme und Klangerzeugung	Atemstütze	Bewusstes, gleichmäßiges Abgeben der Luft beim Singen, gehalten von den Muskeln um Bauch und Rippen.	Zwerchfell<br>Bauch<br>Luft<br>lange Töne	Gesangslehrer fordern oft, dass man sie benutzt		Stütze	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-01:b-sopran	Brett & Blatt::Musik::Stimme und Klangerzeugung	Sopran	Höchste der sechs üblichen Gesangslagen, meist von Frauen oder Kindern gesungen.	hoch<br>Frau<br>Alt<br>Chor	Er steht in der Chorpartitur ganz oben		Sopranstimme	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-bariton	Brett & Blatt::Musik::Stimme und Klangerzeugung	Bariton	Mittlere Gesangslage bei Männern.	Mann<br>Tenor<br>Bass<br>mittel	Viele erwachsene Männer singen in dieser Lage		Baritonstimme	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-frequenz	Brett & Blatt::Musik::Stimme und Klangerzeugung	Frequenz	Anzahl der Schwingungen pro Sekunde, gemessen in Hertz.	Hertz<br>Ton<br>hoch<br>Sekunde	Je größer sie ist, desto höher klingt der Ton		Schwingungszahl	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-01:b-naturtonreihe	Brett & Blatt::Musik::Stimme und Klangerzeugung	Naturtonreihe	Folge von Klängen, deren Schwingungszahlen ganze Vielfache der tiefsten sind.	Oberton<br>Grundton<br>Vielfache<br>Horn	Sie beginnt mit Oktave, Quinte, Quarte		Obertonreihe<br>Teiltonreihe	fach::musik klasse::7 niveau::e
+bub:musik:kl7-01:b-oberton	Brett & Blatt::Musik::Stimme und Klangerzeugung	Oberton	Höherer Teilklang, der leise über der tiefsten Schwingung mitklingt.	Grundton<br>Klangfarbe<br>Reihe<br>höher	Seine Stärke prägt die Klangfarbe		Obertöne<br>Teilton	fach::musik klasse::7 niveau::e
+bub:musik:kl7-01:b-beatboxing	Brett & Blatt::Musik::Stimme und Klangerzeugung	Beatboxing	Kunst, Schlagzeugrhythmen allein mit Mund und Stimme nachzumachen.	Schlagzeug<br>Mund<br>Hip-Hop<br>Rhythmus	Sie gehört zur Hip-Hop-Kultur		Beatbox<br>Vocal Percussion	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:b-stimmstock	Brett & Blatt::Musik::Stimme und Klangerzeugung	Stimmstock	Kleiner runder Holzstab, der im Inneren einer Geige Decke und Boden verbindet.	Geige<br>Holz<br>innen<br>Steg	Er steht ungefähr unter dem Steg		Seele	fach::musik klasse::7 niveau::m niveau::e

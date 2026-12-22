@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl8-03-paare","name":"Englisch Klasse 8 – Ireland, India and more (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-03:p-amtssprache	Brett & Blatt::Englisch::Ireland, India and more	Amtssprache (auf Englisch)	official language	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:p-mutter	Brett & Blatt::Englisch::Ireland, India and more	Muttersprache (auf Englisch)	mother tongue / native language / first language	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:p-zweisprachig	Brett & Blatt::Englisch::Ireland, India and more	zweisprachig (auf Englisch)	bilingual	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:p-unabhaengig	Brett & Blatt::Englisch::Ireland, India and more	unabhängig (auf Englisch)	independent	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:p-unabhaengigkeit	Brett & Blatt::Englisch::Ireland, India and more	Unabhängigkeit (auf Englisch)	independence	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:p-auswandern	Brett & Blatt::Englisch::Ireland, India and more	auswandern (auf Englisch)	(to) emigrate	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:p-bevoelkerung	Brett & Blatt::Englisch::Ireland, India and more	Bevölkerung (auf Englisch)	population	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:p-waehrung	Brett & Blatt::Englisch::Ireland, India and more	Währung (auf Englisch)	currency	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:p-kueste	Brett & Blatt::Englisch::Ireland, India and more	Küste (auf Englisch)	coast / coastline	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:p-gebirge	Brett & Blatt::Englisch::Ireland, India and more	Gebirgskette (auf Englisch)	mountain range	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:p-wildtiere	Brett & Blatt::Englisch::Ireland, India and more	wild lebende Tiere (ein englisches Wort)	wildlife	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:p-gleich	Brett & Blatt::Englisch::Ireland, India and more	gleiche Rechte (auf Englisch)	equal rights	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:p-wahl	Brett & Blatt::Englisch::Ireland, India and more	Wahl eines Parlaments (auf Englisch)	election	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:p-gewaltlos	Brett & Blatt::Englisch::Ireland, India and more	gewaltlos (auf Englisch)	non-violent / peaceful	fach::englisch klasse::8 niveau::e
+bub:englisch:kl8-03:p-vielfalt	Brett & Blatt::Englisch::Ireland, India and more	Vielfalt (auf Englisch)	diversity / variety	fach::englisch klasse::8 niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl8-02-begriffe","name":"Latein Klasse 8 – Menschen und Werte (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl8-02:b-tugend	Brett & Blatt::Latein::Menschen und Werte	Tugend	Eine lobenswerte Eigenschaft eines Menschen, etwa Gerechtigkeit oder Mäßigung.	gut<br>Eigenschaft<br>Charakter<br>Laster<br>virtus	Ihr Gegenteil ist das Laster			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-laster	Brett & Blatt::Latein::Menschen und Werte	Laster	Eine tadelnswerte Gewohnheit oder Charakterschwäche wie Geiz oder Neid.	schlecht<br>Fehler<br>Tugend<br>Gewohnheit<br>vitium	Lateinisch heißt es vitium			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-kardinal	Brett & Blatt::Latein::Menschen und Werte	Kardinaltugenden	Die vier Haupteigenschaften eines guten Menschen nach der antiken Philosophie: Klugheit, Gerechtigkeit, Tapferkeit und Maß.	vier<br>Klugheit<br>Tapferkeit<br>Maß<br>Platon	Der Name kommt von cardo, der Türangel		Kardinaltugend	fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-personifikation	Brett & Blatt::Latein::Menschen und Werte	Personifikation	Darstellung eines Gedankens wie der Treue als handelnde Gestalt oder Göttin.	Göttin<br>Figur<br>Mensch<br>Gestalt<br>Bild	Aus Begriffen werden Wesen			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-gastfreundschaft	Brett & Blatt::Latein::Menschen und Werte	Gastfreundschaft	Eine Verbindung zwischen Familien, die sich gegenseitig Unterkunft und Schutz boten, auch über Ländergrenzen.	Gast<br>Wirt<br>Haus<br>Schutz<br>hospes	Lateinisch hospitium		hospitium	fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-gentilname	Brett & Blatt::Latein::Menschen und Werte	Gentilname	Bei Gaius Iulius Caesar das Wort in der Mitte: Es zeigt an, zu welcher Sippe ein Römer gehört.	Name<br>Familie<br>Iulius<br>Vorname<br>Beiname	Meist endet er auf -ius		nomen gentile	fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-ahnenmaske	Brett & Blatt::Latein::Menschen und Werte	Ahnenmaske	Wachsabbild des Gesichts eines verstorbenen Vorfahren, das vornehme Familien im Haus aufbewahrten.	Wachs<br>Vorfahren<br>Gesicht<br>Atrium<br>imago	Lateinisch imago		imago<br>Ahnenbild	fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-exemplum	Brett & Blatt::Latein::Menschen und Werte	Exemplum	Kurze Erzählung über eine vorbildliche oder abschreckende Tat, aus der man eine Lehre ziehen soll.	Geschichte<br>Vorbild<br>Lehre<br>Tat<br>Beispiel	Römische Redner nutzten solche Erzählungen gern		Beispielerzählung	fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-pronominaladj	Brett & Blatt::Latein::Menschen und Werte	Pronominaladjektiv	Eigenschaftswort wie totus oder solus, das im Genitiv auf -ius und im Dativ auf -i endet.	Genitiv<br>Dativ<br>ius<br>nullus<br>Endung	alius, nullus und ullus gehören dazu			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-korrelativ	Brett & Blatt::Latein::Menschen und Werte	Korrelativpaar	Zwei Wörter, die aufeinander bezogen sind, etwa talis und qualis oder tantus und quantus.	talis<br>quantus<br>Paar<br>bezogen<br>so wie	So … wie …		Korrelativa<br>Korrelativum	fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-substantivierung	Brett & Blatt::Latein::Menschen und Werte	Substantivierung	Gebrauch eines Adjektivs als Nomen, etwa wenn boni „die Guten“ bedeutet.	Adjektiv<br>Nomen<br>boni<br>Wortart<br>Gute	Im Deutschen schreibt man das Wort dann groß			fach::latein klasse::8 niveau::e
+bub:latein:kl8-02:b-antithese	Brett & Blatt::Latein::Menschen und Werte	Antithese	Stilmittel, das Gegensätze wie Reiche und Arme nebeneinanderstellt.	Gegensatz<br>Stil<br>Gegenüber<br>arm<br>reich	Griechisch für „Gegensetzung“		Gegenüberstellung	fach::latein klasse::8 niveau::e

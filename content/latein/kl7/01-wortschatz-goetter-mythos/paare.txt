@@ -1,0 +1,76 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-01-paare","name":"Latein Klasse 7 – Götter und Mythos (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-01:p-deus	Brett & Blatt::Latein::Götter und Mythos	der Gott	deus (dei, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-dea	Brett & Blatt::Latein::Götter und Mythos	die Göttin	dea (deae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-ara	Brett & Blatt::Latein::Götter und Mythos	der Altar	ara (arae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-sacerdos	Brett & Blatt::Latein::Götter und Mythos	der Priester, die Priesterin	sacerdos (sacerdotis, m/f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-sacrum	Brett & Blatt::Latein::Götter und Mythos	das Heiligtum, die heilige Handlung	sacrum (sacri, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-hostia	Brett & Blatt::Latein::Götter und Mythos	das Opfertier	hostia (hostiae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-oraculum	Brett & Blatt::Latein::Götter und Mythos	das Orakel, der Orakelspruch	oraculum (oraculi, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-fatum	Brett & Blatt::Latein::Götter und Mythos	das Schicksal, der Götterspruch	fatum (fati, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-monstrum	Brett & Blatt::Latein::Götter und Mythos	das Ungeheuer, das Wunderzeichen	monstrum (monstri, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-rex	Brett & Blatt::Latein::Götter und Mythos	der König	rex (regis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-regina	Brett & Blatt::Latein::Götter und Mythos	die Königin	regina (reginae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-regnum	Brett & Blatt::Latein::Götter und Mythos	das Königreich, die Königsherrschaft	regnum (regni, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-fabula	Brett & Blatt::Latein::Götter und Mythos	die Erzählung, die Geschichte	fabula (fabulae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-fama	Brett & Blatt::Latein::Götter und Mythos	das Gerücht, der Ruf	fama (famae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-numen	Brett & Blatt::Latein::Götter und Mythos	der göttliche Wille, das göttliche Wirken	numen (numinis, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-ira	Brett & Blatt::Latein::Götter und Mythos	der Zorn, die Wut	ira (irae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-amor	Brett & Blatt::Latein::Götter und Mythos	die Liebe	amor (amoris, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-mors	Brett & Blatt::Latein::Götter und Mythos	der Tod	mors (mortis, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-vita	Brett & Blatt::Latein::Götter und Mythos	das Leben	vita (vitae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-animus	Brett & Blatt::Latein::Götter und Mythos	der Geist, der Mut	animus (animi, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-anima	Brett & Blatt::Latein::Götter und Mythos	die Seele, der Atem	anima (animae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-somnium	Brett & Blatt::Latein::Götter und Mythos	der Traum	somnium (somnii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-signum	Brett & Blatt::Latein::Götter und Mythos	das Zeichen	signum (signi, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-aurum	Brett & Blatt::Latein::Götter und Mythos	das Gold	aurum (auri, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-sagitta	Brett & Blatt::Latein::Götter und Mythos	der Pfeil	sagitta (sagittae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-taurus	Brett & Blatt::Latein::Götter und Mythos	der Stier	taurus (tauri, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-leo	Brett & Blatt::Latein::Götter und Mythos	der Löwe	leo (leonis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-serpens	Brett & Blatt::Latein::Götter und Mythos	die Schlange	serpens (serpentis, m/f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-inferi	Brett & Blatt::Latein::Götter und Mythos	die Unterirdischen, die Bewohner der Unterwelt	inferi (inferorum, m Plural)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-votum	Brett & Blatt::Latein::Götter und Mythos	das Gelübde, der Wunsch	votum (voti, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-sacrificare	Brett & Blatt::Latein::Götter und Mythos	opfern	sacrificare (sacrifico, sacrificavi, sacrificatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-orare	Brett & Blatt::Latein::Götter und Mythos	bitten, beten	orare (oro, oravi, oratum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-adorare	Brett & Blatt::Latein::Götter und Mythos	anbeten, verehren	adorare (adoro, adoravi, adoratum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-placare	Brett & Blatt::Latein::Götter und Mythos	besänftigen	placare (placo, placavi, placatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-monere	Brett & Blatt::Latein::Götter und Mythos	mahnen, warnen	monere (moneo, monui, monitum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-apparere	Brett & Blatt::Latein::Götter und Mythos	erscheinen, sich zeigen	apparere (appareo, apparui)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-promittere	Brett & Blatt::Latein::Götter und Mythos	versprechen	promittere (promitto, promisi, promissum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-credere	Brett & Blatt::Latein::Götter und Mythos	glauben, anvertrauen	credere (credo, credidi, creditum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-occidere	Brett & Blatt::Latein::Götter und Mythos	töten, niederhauen (verwandt mit „caedere“)	occidere (occido, occidi, occisum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-interficere	Brett & Blatt::Latein::Götter und Mythos	töten, umbringen (verwandt mit „facere“)	interficere (interficio, interfeci, interfectum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-perire	Brett & Blatt::Latein::Götter und Mythos	umkommen, zugrunde gehen	perire (pereo, perii, peritum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-velle	Brett & Blatt::Latein::Götter und Mythos	wollen	velle (volo, volui)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-nolle	Brett & Blatt::Latein::Götter und Mythos	nicht wollen	nolle (nolo, nolui)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-cupere	Brett & Blatt::Latein::Götter und Mythos	begehren, heftig wünschen	cupere (cupio, cupivi, cupitum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-tollere	Brett & Blatt::Latein::Götter und Mythos	aufheben, beseitigen	tollere (tollo, sustuli, sublatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-trahere	Brett & Blatt::Latein::Götter und Mythos	schleppen, ziehen (lat. Wort mit t)	trahere (traho, traxi, tractum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-flere	Brett & Blatt::Latein::Götter und Mythos	weinen	flere (fleo, flevi, fletum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-vincere	Brett & Blatt::Latein::Götter und Mythos	siegen, besiegen	vincere (vinco, vici, victum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-resistere	Brett & Blatt::Latein::Götter und Mythos	Widerstand leisten	resistere (resisto, restiti)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-cognoscere	Brett & Blatt::Latein::Götter und Mythos	kennenlernen, erkennen	cognoscere (cognosco, cognovi, cognitum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-immortalis	Brett & Blatt::Latein::Götter und Mythos	unsterblich	immortalis (immortale)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-mortalis	Brett & Blatt::Latein::Götter und Mythos	sterblich	mortalis (mortale)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-sacer	Brett & Blatt::Latein::Götter und Mythos	heilig, geweiht	sacer (sacra, sacrum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-divinus	Brett & Blatt::Latein::Götter und Mythos	göttlich	divinus (divina, divinum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-saevus	Brett & Blatt::Latein::Götter und Mythos	wild, wütend	saevus (saeva, saevum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-crudelis	Brett & Blatt::Latein::Götter und Mythos	grausam	crudelis (crudele)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-fortis	Brett & Blatt::Latein::Götter und Mythos	tapfer, stark	fortis (forte)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-potens	Brett & Blatt::Latein::Götter und Mythos	mächtig	potens (Genitiv potentis)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-felix	Brett & Blatt::Latein::Götter und Mythos	glücklich, vom Glück begünstigt	felix (Genitiv felicis)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-tristis	Brett & Blatt::Latein::Götter und Mythos	traurig	tristis (triste)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-omnis	Brett & Blatt::Latein::Götter und Mythos	jeder, ganz; im Plural: alle	omnis (omne)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-ipse	Brett & Blatt::Latein::Götter und Mythos	selbst	ipse (ipsa, ipsum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-numquam	Brett & Blatt::Latein::Götter und Mythos	niemals	numquam	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-olim	Brett & Blatt::Latein::Götter und Mythos	einst, eines Tages (beginnt mit o)	olim	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-quondam	Brett & Blatt::Latein::Götter und Mythos	ehemals, früher einmal (beginnt mit q)	quondam	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-frustra	Brett & Blatt::Latein::Götter und Mythos	vergeblich, umsonst	frustra	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-01:p-certe	Brett & Blatt::Latein::Götter und Mythos	sicherlich, gewiss	certe	fach::latein klasse::7 niveau::e tippen::genau

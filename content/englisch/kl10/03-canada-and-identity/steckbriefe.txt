@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"englisch-kl10-03-steckbriefe","name":"Englisch Klasse 10 – Canada and identity (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-03:st-on	Brett & Blatt::Englisch::Canada and identity	ca-provinces:on	Canadian provinces			Ontario		Fläche	1076000	km²	true	Einwohner 2021	14,22	Mio.	true																	Ontario is home to Toronto and to the national capital, Ottawa.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:st-qc	Brett & Blatt::Englisch::Canada and identity	ca-provinces:qc	Canadian provinces			Quebec		Fläche	1542000	km²	true	Einwohner 2021	8,50	Mio.	true																	Quebec is the centre of French-speaking Canada.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:st-bc	Brett & Blatt::Englisch::Canada and identity	ca-provinces:bc	Canadian provinces			British Columbia		Fläche	945000	km²	true	Einwohner 2021	5,00	Mio.	true																	British Columbia lies on the Pacific coast.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:st-ab	Brett & Blatt::Englisch::Canada and identity	ca-provinces:ab	Canadian provinces			Alberta		Fläche	662000	km²	true	Einwohner 2021	4,26	Mio.	true																	Alberta stretches from the Prairies to the Rocky Mountains.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:st-mb	Brett & Blatt::Englisch::Canada and identity	ca-provinces:mb	Canadian provinces			Manitoba		Fläche	648000	km²	true	Einwohner 2021	1,34	Mio.	true																	Manitoba is a Prairie province with thousands of lakes.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-03:st-ns	Brett & Blatt::Englisch::Canada and identity	ca-provinces:ns	Canadian provinces			Nova Scotia		Fläche	55000	km²	true	Einwohner 2021	0,97	Mio.	true																	Nova Scotia is on the Atlantic; its name is Latin for New Scotland.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:st-nb	Brett & Blatt::Englisch::Canada and identity	ca-provinces:nb	Canadian provinces			New Brunswick		Fläche	73000	km²	true	Einwohner 2021	0,78	Mio.	true																	New Brunswick is officially bilingual.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-03:st-pe	Brett & Blatt::Englisch::Canada and identity	ca-provinces:pe	Canadian provinces			Prince Edward Island		Fläche	5700	km²	true	Einwohner 2021	0,15	Mio.	true																	Prince Edward Island is the smallest province.			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:st-sk	Brett & Blatt::Englisch::Canada and identity	ca-provinces:sk	Canadian provinces			Saskatchewan		Fläche	651000	km²	true	Einwohner 2021	1,13	Mio.	true																	Saskatchewan is a Prairie province and a major producer of wheat.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-03:st-nl	Brett & Blatt::Englisch::Canada and identity	ca-provinces:nl	Canadian provinces			Newfoundland and Labrador		Fläche	405000	km²	true	Einwohner 2021	0,51	Mio.	true																	Newfoundland and Labrador only joined Canada in 1949.			fach::englisch klasse::10 niveau::e

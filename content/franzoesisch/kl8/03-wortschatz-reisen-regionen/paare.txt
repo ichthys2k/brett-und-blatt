@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl8-03-paare","name":"Französisch Klasse 8 – Landschaft, Unterwegs und Gesundheit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-03:p-montagne	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Berg (mit Artikel)	la montagne	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-foret	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Wald (mit Artikel)	la forêt	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-lac	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der See (mit Artikel)	le lac	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-plage	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Strand (mit Artikel)	la plage	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-colline	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Hügel (mit Artikel)	la colline	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-vallee	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	das Tal (mit Artikel)	la vallée	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-campagne	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	das Land, die ländliche Gegend (mit Artikel)	la campagne	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-valise	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Koffer (mit Artikel)	la valise	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-billet	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	die Fahrkarte (mit Artikel)	le billet / le ticket	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-quai	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Bahnsteig (mit Artikel)	le quai	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-tete	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Kopf (mit Artikel)	la tête	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-dos	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Rücken (mit Artikel)	le dos	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-jambe	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	das Bein (mit Artikel)	la jambe	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-epaule	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	die Schulter (mit Artikel)	l’épaule	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-gorge	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	die Kehle, der Hals von innen (mit Artikel)	la gorge	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-medecin	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	der Arzt (mit Artikel)	le médecin / le docteur	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-03:p-main	Brett & Blatt::Französisch::Landschaft, Unterwegs und Gesundheit	die Hand (mit Artikel)	la main	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

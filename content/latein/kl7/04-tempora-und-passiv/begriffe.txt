@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl7-04-begriffe","name":"Latein Klasse 7 – Tempora und Passiv (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-04:b-plqpf	Brett & Blatt::Latein::Tempora und Passiv	Plusquamperfekt	Zeitform für das, was vor einem anderen vergangenen Ereignis schon geschehen war, etwa laudaverat.	Vergangenheit<br>vorher<br>hatte<br>Zeit	Deutsch mit „hatte“ oder „war“		Vorvergangenheit	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-futur	Brett & Blatt::Latein::Tempora und Passiv	Futur I	Zeitform für das, was erst noch kommt, etwa laudabit.	Zukunft<br>werden<br>morgen<br>später	Deutsch mit „werden“		Futur 1<br>Futur eins<br>Futur	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-passiv	Brett & Blatt::Latein::Tempora und Passiv	Passiv	Handlungsrichtung, bei der das Subjekt etwas erleidet, etwa laudatur.	Aktiv<br>werden<br>erleiden<br>Subjekt	Das Gegenstück zur Tätigkeitsform		Leideform	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-aktiv	Brett & Blatt::Latein::Tempora und Passiv	Aktiv	Handlungsrichtung, bei der das Subjekt selbst handelt, etwa laudat.	Passiv<br>handeln<br>tun<br>Subjekt	Die Tätigkeitsform		Tätigkeitsform	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-ppp	Brett & Blatt::Latein::Tempora und Passiv	PPP	Aus der vierten Stammform gebildete Wortform wie laudatus, die „gelobt“ bedeutet.	Partizip<br>Perfekt<br>laudatus<br>Stammform	Abkürzung aus drei Buchstaben		Partizip Perfekt Passiv	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-genus-verbi	Brett & Blatt::Latein::Tempora und Passiv	Genus verbi	Sammelbegriff für die beiden Richtungen einer Handlung: tun oder erleiden.	Aktiv<br>Passiv<br>Geschlecht<br>Form	Zwei lateinische Wörter		Diathese	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-velle	Brett & Blatt::Latein::Tempora und Passiv	velle	Lateinisches Verb für „wollen“, unregelmäßig gebeugt.	wollen<br>vult<br>volo<br>wünschen	1. Person Singular: volo			fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-nolle	Brett & Blatt::Latein::Tempora und Passiv	nolle	Lateinisches Verb, das „nicht wollen“ bedeutet.	nicht<br>wollen<br>nolo<br>verweigern	Aus non und einem anderen Verb entstanden			fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-agens	Brett & Blatt::Latein::Tempora und Passiv	Täterangabe	Teil eines Satzes im Leideform-Bau, der mit a oder ab sagt, wer handelt.	a<br>ab<br>Ablativ<br>Person	Antwort auf „von wem?“		Urheber<br>Agens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-man	Brett & Blatt::Latein::Tempora und Passiv	man-Wiedergabe	Deutsche Übersetzungsweise mit einem unbestimmten Fürwort, bei der niemand als handelnd genannt wird.	man<br>unpersönlich<br>Passiv<br>übersetzen	Ein kurzes deutsches Fürwort		man-Übersetzung<br>man	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-infinitiv-passiv	Brett & Blatt::Latein::Tempora und Passiv	Infinitiv Passiv	Grundform, die „gelobt werden“ oder „gelobt worden sein“ ausdrückt.	laudari<br>Grundform<br>werden<br>esse	Eine Grundform der Leideform			fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-dreiendig	Brett & Blatt::Latein::Tempora und Passiv	dreiendig	Eigenschaft eines Adjektivs, das im Nominativ Singular für jedes Geschlecht eine eigene Form hat, etwa acer, acris, acre.	acer<br>Adjektiv<br>Geschlecht<br>Endung	Die Zahl der Formen steckt im Wort		dreiendiges Adjektiv	fach::latein klasse::7 niveau::e
+bub:latein:kl7-04:b-einendig	Brett & Blatt::Latein::Tempora und Passiv	einendig	Eigenschaft eines Adjektivs wie felix, das im Nominativ Singular nur eine Form für alle Geschlechter besitzt.	felix<br>Adjektiv<br>Geschlecht<br>eine	Gegenteil von drei Formen		einendiges Adjektiv	fach::latein klasse::7 niveau::e

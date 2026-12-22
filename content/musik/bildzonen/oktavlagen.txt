@@ -1,0 +1,10 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Musik 8
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-musik-oktavlagen","name":"Musik Klasse 8 – Oktavlagen auf der Klaviatur (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026, #2006), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:musik:zonen-oktavlagen	Brett & Blatt::Musik 8::Töne im Bassschlüssel	{{c1::image-occlusion:polygon:left=.061:top=.289:points=.061,.289 .188,.289 .188,.7 .061,.7:oi=1}}<br>{{c2::image-occlusion:polygon:left=.188:top=.289:points=.188,.289 .316,.289 .316,.7 .188,.7:oi=1}}<br>{{c3::image-occlusion:polygon:left=.316:top=.289:points=.316,.289 .444,.289 .444,.7 .316,.7:oi=1}}<br>{{c4::image-occlusion:polygon:left=.444:top=.289:points=.444,.289 .572,.289 .572,.7 .444,.7:oi=1}}<br>{{c5::image-occlusion:polygon:left=.572:top=.289:points=.572,.289 .7,.289 .7,.7 .572,.7:oi=1}}<br>{{c6::image-occlusion:polygon:left=.7:top=.289:points=.7,.289 .828,.289 .828,.7 .7,.7:oi=1}}<br>{{c7::image-occlusion:polygon:left=.828:top=.289:points=.828,.289 .956,.289 .956,.7 .828,.7:oi=1}}	"<img src=""figur-oktavlagen.svg"">"	Oktavlagen auf der Klaviatur	Die Kontraoktave reicht vom Kontra-C bis zum Kontra-H.<br>Die Töne der großen Oktave schreibt man mit großen Buchstaben: C, D, E …<br>Die kleine Oktave liegt direkt unter dem eingestrichenen c; man schreibt kleine Buchstaben.<br>Die eingestrichene Oktave beginnt beim eingestrichenen c, der Taste mit dem Punkt.<br>Die zweigestrichene Oktave liegt eine Oktave über der eingestrichenen.<br>Die dreigestrichene Oktave liegt zwei Oktaven über der eingestrichenen.<br>Die viergestrichene Oktave ist die höchste vollständige Oktave auf dem Klavier.	Kontraoktave<br>Große Oktave<br>Kleine Oktave<br>Eingestrichene Oktave<br>Zweigestrichene Oktave<br>Dreigestrichene Oktave<br>Viergestrichene Oktave	3	Töne im Bassschlüssel	fach::musik klasse::8 niveau::e

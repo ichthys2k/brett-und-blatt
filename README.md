@@ -12,10 +12,10 @@ Die App lässt sich auf dem Handy installieren; was dort schon einmal offen war,
 
 ## Spiele
 
-65 Spiele stehen in der Bibliothek, sortiert in vier Rubriken:
+66 Spiele stehen in der Bibliothek, sortiert in vier Rubriken:
 
 - **Strategie- & Brettspiele (12):** Schach, Vierer-Schach, Dame, Drachentürme, Go, Gomoku, Mühle, Reversi, Sternhalma, Vier in einer Reihe, Ultimate Tic-Tac-Toe, Tic-Tac-Toe
-- **Karten- & Stichspiele (18):** Skat, Schafkopf, Doppelkopf, Binokel, Poker, Eins!, Mau-Mau, Elf zuerst!, Marktstände, Drachenspiel, Narrenhof, Solitaire (Klondike, FreeCell, Spider, Pyramide), Quartett, Schwarzer Peter, Kartenblitz, Speed, Präsident, Zehn Stufen
+- **Karten- & Stichspiele (19):** Skat, Schafkopf, Doppelkopf, Binokel, Poker, Eins!, Mau-Mau, Elf zuerst!, Marktstände, Drachenspiel, Der Weg zum Drachenei, Narrenhof, Solitaire (Klondike, FreeCell, Spider, Pyramide), Quartett, Schwarzer Peter, Kartenblitz, Speed, Präsident, Zehn Stufen
 - **Familien-, Lege- & Gesellschaftsspiele (31):** Wortgitter, Wort-Salat, Galgenmännchen, Kategorien-Sprint, Verboten!, Wer bin ich?, Bibel-Quiz, Die Schatzleiter, Schätzmeister, Mehrheitsfrage, Zeitstrahl, Nicht ärgern!, Marktplatz, Rübenacker, Flüsterwald, Domino, Farbe & Form, Schiffe versenken, Mäxle, Würfelblock, Tiefflug, Fix gefunden!, Paare finden, Bingo, Wölfe im Schafspelz, Obstglocke, Grafschaft, Wissensrad, Maulwurfsgänge, Klostergarten, Turmbau
 - **Mathe- & Rechenspiele (4):** Enten-Rallye, Zielzahl, Teiler-Duell, Rechenmauer
 

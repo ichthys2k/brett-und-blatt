@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl7-06-paare","name":"Französisch Klasse 7 – Präsens der Verben auf -ir und -re (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-06:p-finir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	beenden	finir / terminer	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-choisir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	auswählen	choisir	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-reflechir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	nachdenken	réfléchir	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-partir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	abfahren, weggehen	partir	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-sortir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	ausgehen, hinausgehen	sortir	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-dormir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	schlafen	dormir	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-attendre	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	warten	attendre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-entendre	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	hören (ein Geräusch wahrnehmen)	entendre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-vendre	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	verkaufen	vendre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-perdre	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	verlieren	perdre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-mettre	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	setzen, legen, stellen; (Kleidung) anziehen	mettre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-comprendre	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	verstehen	comprendre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-lever	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	aufstehen	se lever	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-reveiller	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	aufwachen	se réveiller	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-habiller	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	sich anziehen	s’habiller	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:p-depecher	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	sich beeilen	se dépêcher	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

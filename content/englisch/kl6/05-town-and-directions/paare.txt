@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl6-05-paare","name":"Englisch Klasse 6 – In town (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-05:p-rathaus	Brett & Blatt::Englisch::In town	das Rathaus	town hall / city hall	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-krankenhaus	Brett & Blatt::Englisch::In town	das Krankenhaus	hospital	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-feuerwache	Brett & Blatt::Englisch::In town	die Feuerwache	fire station	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-tankstelle	Brett & Blatt::Englisch::In town	die Tankstelle	petrol station / filling station / gas station	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-haltestelle	Brett & Blatt::Englisch::In town	die Bushaltestelle	bus stop	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-parkplatz	Brett & Blatt::Englisch::In town	der Parkplatz (für Autos)	car park / parking lot	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-ampel	Brett & Blatt::Englisch::In town	die Verkehrsampel	traffic lights / traffic light	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-kreisverkehr	Brett & Blatt::Englisch::In town	der Kreisverkehr	roundabout / traffic circle	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-kreuzung	Brett & Blatt::Englisch::In town	die Straßenkreuzung	crossroads / junction / intersection	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-ecke	Brett & Blatt::Englisch::In town	die Straßenecke	corner / street corner	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-abbiegen	Brett & Blatt::Englisch::In town	links abbiegen	(to) turn left	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-geradeaus	Brett & Blatt::Englisch::In town	geradeaus	straight on / straight ahead	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-gegenueber	Brett & Blatt::Englisch::In town	gegenüber (von)	opposite / across from	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-verlaufen	Brett & Blatt::Englisch::In town	sich verlaufen	(to) get lost / (to) lose your way / (to) lose one's way	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-zu-fuss	Brett & Blatt::Englisch::In town	zu Fuß	on foot	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl6-05:p-lkw	Brett & Blatt::Englisch::In town	der Lastwagen	lorry / truck	fach::englisch klasse::6 niveau::g niveau::m niveau::e tippen::genau

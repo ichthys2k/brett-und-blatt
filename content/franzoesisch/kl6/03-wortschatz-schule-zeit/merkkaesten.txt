@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl6-03-merkkaesten","name":"Französisch Klasse 6 – Schule und Zeit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-03:mk-datum	Brett & Blatt::Französisch::Schule und Zeit	Aujourd’hui, nous sommes {{c1::le::Artikel}} trois mars.	Das Datum	Heute ist der 3. März.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:mk-tag	Brett & Blatt::Französisch::Schule und Zeit	Quel jour sommes-nous ? Nous sommes {{c1::jeudi::Donnerstag}}.	Nach dem Tag fragen	Welcher Tag ist heute? Heute ist Donnerstag.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:mk-heure	Brett & Blatt::Französisch::Schule und Zeit	Il est {{c1::une::Zahlwort für 1, weibliche Form}} heure.	Ein Uhr	Es ist ein Uhr: heure ist weiblich.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:mk-demie	Brett & Blatt::Französisch::Schule und Zeit	Il est quatre heures et {{c1::demie::halbe Stunde}}.	Halbe Stunde	Es ist halb fünf.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:mk-commence	Brett & Blatt::Französisch::Schule und Zeit	Le cours commence {{c1::à::Präposition}} huit heures.	Wann fängt es an?	Die Stunde beginnt um acht Uhr.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:mk-en-mois	Brett & Blatt::Französisch::Schule und Zeit	Mon anniversaire est {{c1::en::Präposition vor Monaten}} avril.	Im Monat	Mein Geburtstag ist im April.			fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:mk-college	Brett & Blatt::Französisch::Schule und Zeit	Je suis élève au {{c1::collège::Schulart}} en sixième.	Die eigene Schule	Ich bin in der 6e am collège.			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-03:mk-matiere	Brett & Blatt::Französisch::Schule und Zeit	Ma matière préférée, {{c1::c’est::das ist}} la musique.	Das Lieblingsfach	Mein Lieblingsfach ist Musik.			fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente

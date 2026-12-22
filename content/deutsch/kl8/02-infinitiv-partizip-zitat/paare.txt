@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-02-paare","name":"Deutsch Klasse 8 – Infinitiv- und Partizipgruppen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-02:p-um	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Infinitivgruppe in „Er lernt, um zu bestehen.“	um zu bestehen	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-ohne	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Infinitivgruppe in „Sie ging, ohne zu grüßen.“	ohne zu grüßen	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-statt	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Infinitivgruppe in „Er spielt, statt zu üben.“	statt zu üben	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-nomen	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Infinitivgruppe in „Der Plan, früh zu starten, gefiel allen.“	früh zu starten	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-hinweis	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Hinweiswort in „Ich denke daran, dich anzurufen.“	daran	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-p1	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Partizip I von „singen“	singend	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-02:p-p2	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Partizip II von „singen“	gesungen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-02:p-parstrich	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Einschub in „Er kam – endlich! – an.“	endlich	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-02:p-parkomma	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Einschub in „Er kam, wie erwartet, an.“	wie erwartet	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-02:p-z-doppel	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Zeichen zwischen „Sie schreibt“ und dem angeführten Satz	Doppelpunkt	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:p-z-zeile	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	„Z.“ hinter einem Zitat	Zeile	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:p-z-vers	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Zeichen für Versende im Zitat	Schrägstrich	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-z-quelle	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Angabe zur Herkunft eines Zitats	Quellenangabe / Quelle	fach::deutsch klasse::8 niveau::g niveau::m niveau::e

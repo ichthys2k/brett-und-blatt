@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl8-07-paare","name":"Französisch Klasse 8 – Imparfait (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-07:p-autrefois	Brett & Blatt::Französisch::Imparfait	früher, einst (beginnt mit „au“)	autrefois	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-dhabitude	Brett & Blatt::Französisch::Imparfait	normalerweise (beginnt mit „d’“)	d’habitude	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-souvent	Brett & Blatt::Französisch::Imparfait	oft	souvent	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-parfois	Brett & Blatt::Französisch::Imparfait	manchmal	parfois / quelquefois	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-tous-les-jours	Brett & Blatt::Französisch::Imparfait	jeden Tag	tous les jours / chaque jour	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-chaque-ete	Brett & Blatt::Französisch::Imparfait	jeden Sommer	chaque été / tous les étés	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-dimanche	Brett & Blatt::Französisch::Imparfait	sonntags	le dimanche / tous les dimanches	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-a-lepoque	Brett & Blatt::Französisch::Imparfait	damals (mit „époque“)	à l’époque / à cette époque	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-petit	Brett & Blatt::Französisch::Imparfait	als ich klein war (männlich)	quand j’étais petit	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-il-y-avait	Brett & Blatt::Französisch::Imparfait	es gab (il y a im imparfait)	il y avait	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-cetait	Brett & Blatt::Französisch::Imparfait	es war (das war)	c’était	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-beau	Brett & Blatt::Französisch::Imparfait	es war schönes Wetter	il faisait beau	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-froid	Brett & Blatt::Französisch::Imparfait	es war kalt (Wetter)	il faisait froid	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-faim	Brett & Blatt::Französisch::Imparfait	ich hatte Hunger	j’avais faim	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-07:p-il-etait-une-fois	Brett & Blatt::Französisch::Imparfait	es war einmal (Märchenanfang)	il était une fois	fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e tippen::akzente

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl6-08-paare","name":"Französisch Klasse 6 – Alltag in Frankreich und Aussprache (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl6-08:p-bon-anniv	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Alles Gute zum Geburtstag!	Joyeux anniversaire ! / Bon anniversaire !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-noel	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Frohe Weihnachten!	Joyeux Noël !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-annee	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Frohes neues Jahr!	Bonne année !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-journee	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Einen schönen Tag noch!	Bonne journée !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-soiree	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Einen schönen Abend noch!	Bonne soirée !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-nuit	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Gute Nacht!	Bonne nuit !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-weekend	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Schönes Wochenende!	Bon week-end ! / Bon weekend !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-vacances	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Schöne Ferien!	Bonnes vacances !	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-paques	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Ostern (Fest)	Pâques	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-noel-fest	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Weihnachten (Fest)	Noël	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-jour-an	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Neujahrstag	le jour de l’an / le Nouvel An / le premier janvier	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-toussaint	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Allerheiligen	la Toussaint	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-epiphanie	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	Dreikönigsfest	l’Épiphanie / la fête des Rois	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-cantine	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	die Schulmensa (mit Artikel)	la cantine	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-fete	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	das Fest (mit Artikel)	la fête	fach::franzoesisch klasse::6 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl6-08:p-gouter-v	Brett & Blatt::Französisch::Alltag in Frankreich und Aussprache	einen Nachmittagsimbiss essen (Verb)	goûter / gouter / prendre le goûter / prendre un goûter	fach::franzoesisch klasse::6 niveau::m niveau::e tippen::akzente

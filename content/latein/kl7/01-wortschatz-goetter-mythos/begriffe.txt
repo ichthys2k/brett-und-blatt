@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl7-01-begriffe","name":"Latein Klasse 7 – Götter und Mythos (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-01:b-wortfeld	Brett & Blatt::Latein::Götter und Mythos	Wortfeld	Gruppe von Ausdrücken gleicher Art mit ähnlicher Bedeutung, etwa für das Gehen oder Sprechen.	ähnlich<br>Bedeutung<br>Gruppe<br>Synonym<br>gleich	Laufen, rennen und schlendern bilden so eine Gruppe			fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-oberbegriff	Brett & Blatt::Latein::Götter und Mythos	Oberbegriff	Allgemeiner Ausdruck, unter dem mehrere speziellere zusammengefasst werden.	Tier<br>allgemein<br>Gruppe<br>darunter<br>Kategorie	„Tier“ ist einer für Löwe und Stier		Hyperonym	fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-unterbegriff	Brett & Blatt::Latein::Götter und Mythos	Unterbegriff	Speziellerer Ausdruck, der zu einer allgemeineren Bezeichnung gehört.	speziell<br>Tier<br>Art<br>darunter<br>Löwe	„Löwe“ ist einer zu „Tier“		Hyponym	fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-mehrdeutig	Brett & Blatt::Latein::Götter und Mythos	Mehrdeutigkeit	Eigenschaft eines Ausdrucks, je nach Zusammenhang Verschiedenes zu meinen.	zwei<br>Bedeutung<br>Zusammenhang<br>Bank<br>verschieden	„Bank“ ist im Deutschen ein Beispiel dafür		Polysemie	fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-grundbedeutung	Brett & Blatt::Latein::Götter und Mythos	Grundbedeutung	Der ursprüngliche, zentrale Sinn, aus dem sich die übrigen Verwendungen entwickelt haben.	Sinn<br>ursprünglich<br>zuerst<br>Wort<br>übertragen	Bei fama ist es „das Gerede“, woraus der Ruf wurde			fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-kontext	Brett & Blatt::Latein::Götter und Mythos	Kontext	Der Zusammenhang aus Sätzen und Situation, in dem etwas steht.	Zusammenhang<br>Satz<br>Umgebung<br>Text<br>Sinn	Erst er zeigt, ob fama „Ruf“ oder „Gerücht“ meint			fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-nebenbedeutung	Brett & Blatt::Latein::Götter und Mythos	Nebenbedeutung	Ein zusätzlicher Sinn eines Ausdrucks neben dem zentralen.	Sinn<br>zusätzlich<br>Haupt<br>Wort<br>zweite	Bei animus ist „Mut“ eine neben „Geist“			fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-homonym	Brett & Blatt::Latein::Götter und Mythos	Homonym	Wort, das gleich klingt oder gleich geschrieben wird wie ein anderes, aber nichts damit zu tun hat.	gleich<br>klingen<br>Bank<br>verschieden<br>Teekesselchen	Im Spiel „Teekesselchen“ sucht man solche Wörter		Teekesselchen	fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-konnotation	Brett & Blatt::Latein::Götter und Mythos	Konnotation	Gefühle und Wertungen, die bei einem Ausdruck zusätzlich mitschwingen.	mitschwingen<br>Gefühl<br>Wertung<br>Nebensinn<br>Wort	„Köter“ wertet ab, „Hund“ nicht		Beiklang	fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-negation	Brett & Blatt::Latein::Götter und Mythos	Negation	Sprachliches Mittel, das eine Aussage ins Gegenteil kehrt, etwa durch „nicht“.	nicht<br>kein<br>nein<br>Gegenteil<br>un-	Lateinisch zum Beispiel non oder in-		Verneinung	fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-lernform	Brett & Blatt::Latein::Götter und Mythos	Lernform	Die Angaben zu einer Vokabel, die man mit ihr auswendig können soll, etwa Genitiv und Genus.	Vokabel<br>Genitiv<br>Genus<br>Stammform<br>auswendig	Bei rex gehören regis und m dazu			fach::latein klasse::7 niveau::e
+bub:latein:kl7-01:b-bedeutungswandel	Brett & Blatt::Latein::Götter und Mythos	Bedeutungswandel	Veränderung dessen, was ein Ausdruck meint, im Lauf vieler Jahre.	Sinn<br>ändern<br>Zeit<br>Geschichte<br>früher	„Toll“ hieß früher „verrückt“			fach::latein klasse::7 niveau::e

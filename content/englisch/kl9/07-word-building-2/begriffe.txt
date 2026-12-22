@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl9-07-begriffe","name":"Englisch Klasse 9 – Word families 2 (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl9-07:b-compound	Brett & Blatt::Englisch::Word families 2	compound	"A new word that is made by joining two or more words, such as ""bedroom""."	two<br>words<br>together<br>join<br>toothbrush	German is famous for very long ones.		compound word<br>compound noun	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-07:b-conversion	Brett & Blatt::Englisch::Word families 2	conversion	"What it is called when a word moves into another word class and its form stays the same, as in ""a text"" and ""to text""."	noun<br>verb<br>change<br>ending<br>class	No prefix and no suffix is needed.		zero derivation	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-07:b-improvement	Brett & Blatt::Englisch::Word families 2	improvement	A change that makes something better than it was before.	better<br>change<br>progress<br>good<br>develop	A school report may show one in your marks.		progress	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-pollution	Brett & Blatt::Englisch::Word families 2	pollution	Dirt and harmful substances in the air, the water or the soil.	dirty<br>air<br>water<br>environment<br>smoke	Factories and cars are two causes.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-survival	Brett & Blatt::Englisch::Word families 2	survival	The fact that somebody stays alive in a dangerous or difficult situation.	alive<br>live<br>danger<br>die<br>wild	People take courses to learn this in the wild.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-07:b-impolite	Brett & Blatt::Englisch::Word families 2	impolite	This describes someone who has bad manners and does not say please or thank you.	rude<br>manners<br>please<br>thank<br>nice	Pushing into a queue is an example.		rude<br>bad-mannered<br>ill-mannered	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-government	Brett & Blatt::Englisch::Word families 2	government	The group of people who rule a country.	country<br>minister<br>rule<br>politics<br>parliament	It is led by a prime minister in the UK.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-arrival	Brett & Blatt::Englisch::Word families 2	arrival	The moment when a person, a train or a plane reaches a place.	come<br>reach<br>airport<br>station<br>departure	Look for this word on boards at the airport.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-dishonest	Brett & Blatt::Englisch::Word families 2	dishonest	This describes a person who tells lies or cheats other people.	lie<br>cheat<br>truth<br>steal<br>trust	Do not trust such a person.		untruthful	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-disadvantage	Brett & Blatt::Englisch::Word families 2	disadvantage	Something that makes a situation worse or more difficult for you.	bad<br>minus<br>problem<br>negative<br>good	Its opposite is a plus point.		drawback<br>downside	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-deforestation	Brett & Blatt::Englisch::Word families 2	deforestation	The cutting down of large areas of trees.	tree<br>wood<br>cut<br>rainforest<br>Amazon	It destroys the homes of many animals.			fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-07:b-invisible	Brett & Blatt::Englisch::Word families 2	invisible	This describes something that nobody can see.	see<br>eyes<br>air<br>hidden<br>ghost	Some heroes in stories can become like this.			fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-illegal	Brett & Blatt::Englisch::Word families 2	illegal	This describes something that the law does not allow.	law<br>forbidden<br>police<br>crime<br>allowed	Stealing is an example.		against the law<br>unlawful	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-07:b-impatient	Brett & Blatt::Englisch::Word families 2	impatient	This describes someone who does not like waiting.	wait<br>calm<br>time<br>hurry<br>nervous	Such a person looks at the clock again and again.			fach::englisch klasse::9 niveau::g niveau::m niveau::e

@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-06-paare","name":"Englisch Klasse 10 – Future forms and causatives (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-06:p-hair	Brett & Blatt::Englisch::Future forms and causatives	sich die Haare schneiden lassen (mit „have“ und „your“)	(to) have your hair cut / (to) get your hair cut / (to) have one’s hair cut / (to) get one’s hair cut	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-car	Brett & Blatt::Englisch::Future forms and causatives	sein Auto reparieren lassen (mit „have“ und „your“)	(to) have your car repaired / (to) get your car repaired / (to) have your car fixed	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-eyes	Brett & Blatt::Englisch::Future forms and causatives	sich die Augen untersuchen lassen (mit „have“ und „your“)	(to) have your eyes tested / (to) get your eyes tested / (to) have your eyes checked / (to) have your eyes examined	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-photo	Brett & Blatt::Englisch::Future forms and causatives	sich fotografieren lassen (mit „have“ und „your“)	(to) have your photo taken / (to) get your photo taken / (to) have your picture taken	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-delivered	Brett & Blatt::Englisch::Future forms and causatives	sich eine Pizza liefern lassen	(to) have a pizza delivered / (to) get a pizza delivered	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-alter	Brett & Blatt::Englisch::Future forms and causatives	ein Kleid ändern lassen (mit „alter“)	(to) have a dress altered / (to) get a dress altered	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-06:p-by-then	Brett & Blatt::Englisch::Future forms and causatives	bis dahin (spätestens zu diesem Zeitpunkt, zwei Wörter)	by then	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:p-by-time	Brett & Blatt::Englisch::Future forms and causatives	bis zu unserer Ankunft (mit „the time“ und „arrive“)	by the time we arrive	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-this-week	Brett & Blatt::Englisch::Future forms and causatives	nächste Woche um diese Zeit	this time next week	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:p-in-years	Brett & Blatt::Englisch::Future forms and causatives	heute in zehn Jahren (mit „time“)	in ten years’ time / ten years from now	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-soon	Brett & Blatt::Englisch::Future forms and causatives	früher oder später	sooner or later	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:p-long-run	Brett & Blatt::Englisch::Future forms and causatives	auf lange Sicht (mit „run“)	in the long run / in the long term	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:p-deliver	Brett & Blatt::Englisch::Future forms and causatives	liefern	(to) deliver	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:p-install	Brett & Blatt::Englisch::Future forms and causatives	installieren, einbauen	(to) install / (to) fit	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:p-cancel	Brett & Blatt::Englisch::Future forms and causatives	absagen (einen Termin)	(to) cancel / (to) call off	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:p-postpone	Brett & Blatt::Englisch::Future forms and causatives	verschieben (auf später, mit „p“ am Anfang)	(to) postpone / (to) put off / (to) push back	fach::englisch klasse::10 niveau::m niveau::e

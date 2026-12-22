@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl8-02-paare","name":"Musik Klasse 8 – Paralleltonarten und Blues-Pentatonik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-02:p-g-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Molltonart zu G-Dur	e-Moll	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-d-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Molltonart zu D-Dur	h-Moll	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-f-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Molltonart zu F-Dur	d-Moll	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-b-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Molltonart zu B-Dur	g-Moll	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-es-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Molltonart zu Es-Dur	c-Moll	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-a-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Durtonart zu a-Moll	C-Dur	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-fis-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Durtonart zu fis-Moll	A-Dur	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-f-moll-par	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Parallele Durtonart zu f-Moll	As-Dur	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-e-vz	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Vorzeichen in E-Dur	4 Kreuze / vier Kreuze	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-a-vz	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Vorzeichen in fis-Moll	3 Kreuze / drei Kreuze	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-b-vz	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Vorzeichen in g-Moll	2 Be / zwei Be	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-as-vz	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Vorzeichen in f-Moll	4 Be / vier Be	fach::musik klasse::8 niveau::e tippen::genau
+bub:musik:kl8-02:p-penta-c	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Blues-Pentatonik auf C	c – es – f – g – b / c es f g b	fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:p-penta-e	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Blues-Pentatonik auf E	e – g – a – h – d / e g a h d	fach::musik klasse::8 niveau::e
+bub:musik:kl8-02:p-penta-d	Brett & Blatt::Musik::Paralleltonarten und Blues-Pentatonik	Blues-Pentatonik auf D	d – f – g – a – c / d f g a c	fach::musik klasse::8 niveau::e

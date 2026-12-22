@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"franzoesisch-kl7-08-steckbriefe","name":"Französisch Klasse 7 – Paris und weitere Städte (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-08:st-eiffel	Brett & Blatt::Französisch::Paris und weitere Städte	bauwerke-fr:eiffel	Bauwerke in französischen Städten			Eiffelturm		Höhe	330	m	true																					Turm aus Eisen in Paris, gebaut für die Weltausstellung 1889.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:st-montparnasse	Brett & Blatt::Französisch::Paris und weitere Städte	bauwerke-fr:montparnasse	Bauwerke in französischen Städten			Tour Montparnasse		Höhe	210	m	true																					Bürohochhaus in Paris mit Aussichtsterrasse.			fach::franzoesisch klasse::7 niveau::e
+bub:franzoesisch:kl7-08:st-muenster	Brett & Blatt::Französisch::Paris und weitere Städte	bauwerke-fr:muenster	Bauwerke in französischen Städten			Straßburger Münster		Höhe	142	m	true																					Kathedrale aus rötlichem Sandstein mit nur einem Turm.			fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-08:st-notredame	Brett & Blatt::Französisch::Paris und weitere Städte	bauwerke-fr:notredame	Bauwerke in französischen Städten			Notre-Dame de Paris (Türme)		Höhe	69	m	true																					Gotische Kathedrale auf der Île de la Cité, nach dem Brand von 2019 wiederhergestellt.			fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-08:st-arc	Brett & Blatt::Französisch::Paris und weitere Städte	bauwerke-fr:arc	Bauwerke in französischen Städten			Arc de Triomphe		Höhe	50	m	true																					Triumphbogen am oberen Ende der Champs-Élysées.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e

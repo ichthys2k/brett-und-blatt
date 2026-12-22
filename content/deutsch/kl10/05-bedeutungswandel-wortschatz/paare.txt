@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl10-05-paare","name":"Deutsch Klasse 10 – Bedeutung im Wandel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-05:p-marschall	Brett & Blatt::Deutsch::Bedeutung im Wandel	„Marschall“ ursprünglich	Pferdeknecht / Stallknecht	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-minister	Brett & Blatt::Deutsch::Bedeutung im Wandel	„Minister“ im Lateinischen	Diener / Gehilfe	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-kopf	Brett & Blatt::Deutsch::Bedeutung im Wandel	„kopf“ im Mittelalter	Trinkschale / Trinkgefäß / Becher / Schale	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-toll	Brett & Blatt::Deutsch::Bedeutung im Wandel	„toll“ früher	verrückt / wahnsinnig / irre	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-gemein	Brett & Blatt::Deutsch::Bedeutung im Wandel	„gemein“ früher	gemeinsam / allgemein / gemeinschaftlich	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-hochzeit	Brett & Blatt::Deutsch::Bedeutung im Wandel	„hochgezît“ im Mittelalter	großes Fest / Fest / hohes Fest	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-ding	Brett & Blatt::Deutsch::Bedeutung im Wandel	„Ding“ (Thing) bei den Germanen	Gerichtsversammlung / Volksversammlung / Versammlung	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-elend	Brett & Blatt::Deutsch::Bedeutung im Wandel	„Elend“ ursprünglich	Leben in der Fremde / Fremde / Ausland / Verbannung	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-sache	Brett & Blatt::Deutsch::Bedeutung im Wandel	„Sache“ früher	Rechtsstreit / Rechtssache / Streit	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-billig	Brett & Blatt::Deutsch::Bedeutung im Wandel	„billig“ früher	angemessen / gerecht / recht	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-gift	Brett & Blatt::Deutsch::Bedeutung im Wandel	„Gift“ ursprünglich	Gabe / Geschenk	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-fertig	Brett & Blatt::Deutsch::Bedeutung im Wandel	„fertig“ ursprünglich	zur Fahrt bereit / fahrbereit / reisefertig / reisebereit	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:p-brainwashing	Brett & Blatt::Deutsch::Bedeutung im Wandel	brainwashing	Gehirnwäsche	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:p-floodlight	Brett & Blatt::Deutsch::Bedeutung im Wandel	floodlight	Flutlicht	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:p-weekend	Brett & Blatt::Deutsch::Bedeutung im Wandel	weekend	Wochenende	fach::deutsch klasse::10 niveau::g niveau::m niveau::e

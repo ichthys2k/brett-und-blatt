@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl10-03-begriffe","name":"Englisch Klasse 10 – Canada and identity (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-03:b-regional-identity	Brett & Blatt::Englisch::Canada and identity	regional identity	The feeling of belonging to one particular part of a country and its way of life.	belong<br>feel<br>place<br>home<br>local	Many Quebecers and many Scots have a strong one			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:b-heritage	Brett & Blatt::Englisch::Canada and identity	heritage	Traditions, buildings and customs passed down from earlier generations.	past<br>tradition<br>history<br>ancestors<br>culture	Museums help to protect it		cultural heritage	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:b-province	Brett & Blatt::Englisch::Canada and identity	province	One of the large self-governing parts into which Canada is divided, such as Alberta.	Canada<br>state<br>region<br>Ontario<br>part	Canada has ten of them			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:b-territory	Brett & Blatt::Englisch::Canada and identity	territory	An area in Canada’s north that gets its powers from the federal government.	north<br>Yukon<br>Nunavut<br>area<br>land	There are three in Canada			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:b-bilingualism	Brett & Blatt::Englisch::Canada and identity	bilingualism	The use of two languages by a person or officially by a country.	two<br>language<br>French<br>English<br>speak	Canadian road signs often show it			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:b-indigenous	Brett & Blatt::Englisch::Canada and identity	Indigenous	Describing the peoples who lived in a place long before settlers arrived.	first<br>native<br>people<br>original<br>before	Written with a capital letter for peoples		Aboriginal	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:b-reserve	Brett & Blatt::Englisch::Canada and identity	reserve	Land set aside by the Canadian government for a First Nations community.	land<br>First Nations<br>government<br>area<br>community	In the USA people say reservation			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-03:b-treaty	Brett & Blatt::Englisch::Canada and identity	treaty	A formal written agreement between nations or governments.	agreement<br>sign<br>peace<br>contract<br>nations	Some in Canada concern land rights			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:b-separatism	Brett & Blatt::Englisch::Canada and identity	separatism	The wish of a region or group to form its own independent state.	leave<br>independent<br>Quebec<br>split<br>own	A long-discussed topic in Quebec			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-03:b-tundra	Brett & Blatt::Englisch::Canada and identity	tundra	Flat, cold land in the far north where no trees grow and the deep ground stays frozen.	cold<br>north<br>frozen<br>trees<br>Arctic	Caribou live there			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:b-multiculturalism	Brett & Blatt::Englisch::Canada and identity	multiculturalism	The idea that people of many backgrounds live together and keep their customs.	many<br>cultures<br>diversity<br>immigrants<br>together	Canada made it official policy			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:b-minority	Brett & Blatt::Englisch::Canada and identity	minority	A group that is smaller in number than the rest of the population.	small<br>group<br>majority<br>few<br>population	The opposite of majority			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-03:b-fur-trade	Brett & Blatt::Englisch::Canada and identity	fur trade	The business of exchanging animal skins for goods, important in early Canadian history.	animal<br>beaver<br>skin<br>business<br>sell	Beaver pelts were in great demand			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-03:b-wilderness	Brett & Blatt::Englisch::Canada and identity	wilderness	A large natural area where almost nobody lives and there are hardly any roads.	nature<br>wild<br>forest<br>untouched<br>people	Much of northern Canada can be described this way		the wilderness	fach::englisch klasse::10 niveau::g niveau::m niveau::e

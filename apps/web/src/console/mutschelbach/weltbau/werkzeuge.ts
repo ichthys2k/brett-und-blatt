@@ -12,17 +12,24 @@ export function gerastet(z: EditorZustand, x: number, zz: number): [number, numb
   return [rasten(x, schritt), rasten(zz, schritt)];
 }
 
+/** Höhe des Bodens (erzeugt + geändert) bei `(x, z)`. */
+export function grundHoehe(z: Pick<EditorZustand, 'basis' | 'feld'>, x: number, zz: number): number {
+  return z.basis(x, zz) + z.feld.delta(x, zz);
+}
+
 /** Teile, die ein Klick an `(x, zz)` setzen würde (leer, wenn das Werkzeug nichts setzt oder nichts gewählt ist). */
 export function specsFuer(z: EditorZustand, x: number, zz: number): TeilSpec[] {
+  // Gesetzt wird auf dem Boden unter dem Zeiger; `z.hoehe` hebt darüber an.
+  const hoehe = Math.round((z.hoehe + grundHoehe(z, x, zz)) * 100) / 100;
   if (z.werkzeug === 'setzen' && z.palette) {
     const s = z.palette.skala;
     const scale = typeof s === 'number' ? s * z.skalaFaktor : ([s[0] * z.skalaFaktor, s[1] * z.skalaFaktor, s[2] * z.skalaFaktor] as [number, number, number]);
-    const spec: TeilSpec = { kit: z.palette.kit, model: z.palette.model, pos: [x, z.hoehe, zz], rotY: z.rotY, scale };
+    const spec: TeilSpec = { kit: z.palette.kit, model: z.palette.model, pos: [x, hoehe, zz], rotY: z.rotY, scale };
     if (z.fest) spec.solid = true;
     return [spec];
   }
-  if (z.werkzeug === 'haus') return haus({ ...z.haus, x, z: zz, y: z.hoehe });
-  if (z.werkzeug === 'vorlage' && z.vorlage) return stempeln(z.vorlage, x, zz, z.viertel).map((t) => ({ ...t, pos: [t.pos[0], t.pos[1] + z.hoehe, t.pos[2]] as [number, number, number] }));
+  if (z.werkzeug === 'haus') return haus({ ...z.haus, x, z: zz, y: hoehe });
+  if (z.werkzeug === 'vorlage' && z.vorlage) return stempeln(z.vorlage, x, zz, z.viertel).map((t) => ({ ...t, pos: [t.pos[0], t.pos[1] + hoehe, t.pos[2]] as [number, number, number] }));
   return [];
 }
 

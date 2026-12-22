@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl6-07-begriffe","name":"Englisch Klasse 6 – Talking about the future (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-07:b-future	Brett & Blatt::Englisch::Talking about the future	future	All the time that comes after this moment.	later<br>past<br>time<br>tomorrow<br>next	Das Gegenteil ist the past		the future	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-prediction	Brett & Blatt::Englisch::Talking about the future	prediction	What somebody says when they guess how things will be later.	guess<br>say<br>later<br>happen	Wahrsager und Wetterleute machen so etwas		a prediction	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-promise	Brett & Blatt::Englisch::Talking about the future	promise	When you say that you will really do something and others can trust you.	trust<br>keep<br>word<br>break	You can keep it or break it		a promise	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-plan	Brett & Blatt::Englisch::Talking about the future	plan	An idea of what you want to do later and how you want to do it.	idea<br>later<br>want<br>holiday	Man schmiedet so etwas für die Ferien		a plan	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-decision	Brett & Blatt::Englisch::Talking about the future	decision	What you have made when you have chosen between two or more things.	choose<br>think<br>yes<br>no	Man sagt dazu: make a …		a decision	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-offer	Brett & Blatt::Englisch::Talking about the future	offer	When you say that you are ready to help somebody or to give them something.	help<br>give<br>ready<br>present	Shall I carry your bag? ist so etwas		an offer	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-fortune-teller	Brett & Blatt::Englisch::Talking about the future	fortune teller	A person who says they can see what will happen to you later.	crystal ball<br>cards<br>later<br>magic	Sitzt auf dem Jahrmarkt vor einer Kugel		fortune-teller<br>a fortune teller	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-tomorrow	Brett & Blatt::Englisch::Talking about the future	tomorrow	The day that comes right after today.	today<br>yesterday<br>day<br>next	Das Gegenstück ist yesterday			fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-tonight	Brett & Blatt::Englisch::Talking about the future	tonight	The evening or the hours after dark of this very day.	evening<br>today<br>dark<br>bed	Beginnt wie today		this evening	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-resolution	Brett & Blatt::Englisch::Talking about the future	New Year’s resolution	A promise to yourself about what you will do better from January on.	January<br>better<br>promise<br>party	Viele nehmen sich an Silvester so etwas vor		a New Year’s resolution<br>resolution	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-holidays	Brett & Blatt::Englisch::Talking about the future	holidays	Weeks without school when you can travel or relax.	school<br>free<br>travel<br>summer	Im Sommer am längsten		holiday<br>vacation	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-robot	Brett & Blatt::Englisch::Talking about the future	robot	A machine that can do jobs on its own.	machine<br>metal<br>computer<br>work	Kommt oft in Zukunftsgeschichten vor		a robot	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-invention	Brett & Blatt::Englisch::Talking about the future	invention	A new thing that somebody has thought of and made for the first time.	new<br>first<br>idea<br>machine	Das Telefon war einmal eine		an invention	fach::englisch klasse::6 niveau::m niveau::e tippen::genau
+bub:englisch:kl6-07:b-dream-job	Brett & Blatt::Englisch::Talking about the future	dream job	The work you would love to do most when you are grown up.	work<br>grown up<br>love<br>career	Zum Beispiel pilot oder vet		a dream job	fach::englisch klasse::6 niveau::m niveau::e tippen::genau

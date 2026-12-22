@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl8-09-begriffe","name":"Englisch Klasse 8 – Discuss and agree (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-09:b-debate	Brett & Blatt::Englisch::Discuss and agree	debate	A formal talk in which two sides argue for and against an idea, often followed by a vote.	two<br>sides<br>argue<br>for<br>against	Some schools have a club for it			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-solution	Brett & Blatt::Englisch::Discuss and agree	solution	The way in which a difficult problem can finally be settled.	problem<br>answer<br>solve<br>find<br>idea	A good compromise can be one			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-discussion	Brett & Blatt::Englisch::Discuss and agree	discussion	A talk in which people exchange different views about a topic.	talk<br>opinion<br>topic<br>debate<br>argue	A class often has one before making a decision			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-agreement	Brett & Blatt::Englisch::Discuss and agree	agreement	The situation in which everybody has the same opinion or says yes to a plan.	yes<br>deal<br>accept<br>same<br>sides	People sometimes shake hands on it		deal	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-misunderstanding	Brett & Blatt::Englisch::Discuss and agree	misunderstanding	A situation in which somebody gets the wrong idea of what was said or meant.	wrong<br>understand<br>mean<br>hear<br>mistake	Checking what you have heard helps to prevent it			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-vote	Brett & Blatt::Englisch::Discuss and agree	vote	A choice made by a group, for example by raising hands.	hands<br>choose<br>election<br>count<br>majority	A class does this when it cannot agree			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-assembly	Brett & Blatt::Englisch::Discuss and agree	assembly	A meeting of a whole school or year group, often in the morning.	school<br>hall<br>meeting<br>pupils<br>headteacher	British pupils often hear announcements there		school assembly	fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-chairperson	Brett & Blatt::Englisch::Discuss and agree	chairperson	The person who leads a meeting and decides who may speak next.	meeting<br>leader<br>speak<br>seat<br>debate	The word contains a piece of furniture		chair<br>chairman<br>chairwoman	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-09:b-agenda	Brett & Blatt::Englisch::Discuss and agree	agenda	A list of the points that people want to talk about at a meeting.	list<br>meeting<br>points<br>plan<br>topics	The members get it before they start			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-09:b-gerund	Brett & Blatt::Englisch::Discuss and agree	gerund	A verb form ending in -ing that is used like a noun.	ing<br>verb<br>noun<br>swimming<br>form	You need it after „enjoy“			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-09:b-preposition	Brett & Blatt::Englisch::Discuss and agree	preposition	A small word such as „at“, „in“ or „of“ that often stands before a noun.	small<br>word<br>in<br>on<br>before	After it, a verb takes the -ing form			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-09:b-applicant	Brett & Blatt::Englisch::Discuss and agree	applicant	A person who formally asks for a job or a place on a course.	job<br>write<br>letter<br>ask<br>course	This person often sends a formal letter		candidate	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-09:b-recipient	Brett & Blatt::Englisch::Discuss and agree	recipient	The person who gets a letter or a message.	letter<br>get<br>send<br>address<br>mail	The opposite of the sender		addressee<br>receiver	fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-09:b-compromise	Brett & Blatt::Englisch::Discuss and agree	compromise	A result in which each side gives up a little so that everybody can accept it.	both<br>sides<br>give<br>middle<br>agree	You can reach one when you meet halfway			fach::englisch klasse::8 niveau::g niveau::m niveau::e

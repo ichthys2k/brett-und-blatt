@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl7-02-merkkaesten","name":"Französisch Klasse 7 – Essen und Trinken (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-02:mk-petit-dej	Brett & Blatt::Französisch::Essen und Trinken	Le matin, je prends mon {{c1::petit-déjeuner / petit déjeuner::Mahlzeit}} à sept heures.	Am Morgen	Morgens um sieben frühstücke ich.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:mk-faim-soif	Brett & Blatt::Französisch::Essen und Trinken	Quand on veut manger, on a {{c1::faim::Hunger}}.	Essen oder trinken	Bei Durst sagt man dagegen: j’ai soif.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:mk-aimer	Brett & Blatt::Französisch::Essen und Trinken	J’aime beaucoup {{c1::le::Artikel}} chocolat.	Sagen, was man mag	Ich mag Schokolade sehr. Nach aimer steht der bestimmte Artikel.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:mk-deteste	Brett & Blatt::Französisch::Essen und Trinken	Je ne mange jamais de soupe : je {{c1::déteste::nicht ausstehen können}} ça.	Sagen, was man nicht mag	Ich esse nie Suppe: Ich hasse das.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:mk-commande	Brett & Blatt::Französisch::Essen und Trinken	Au restaurant : « Je {{c1::voudrais::höflich für „ich will“}} une salade, s’il vous plaît. »	Höflich bestellen	Ich hätte gern einen Salat, bitte.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:mk-addition	Brett & Blatt::Französisch::Essen und Trinken	Après le repas, on demande {{c1::l’addition::die Rechnung, mit Artikel}} au serveur.	Zum Schluss	Die Rechnung bekommt man meist erst, wenn man darum bittet.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:mk-recette	Brett & Blatt::Französisch::Essen und Trinken	Pour la pâte à crêpes, il faut de la {{c1::farine::Mehl}}, des {{c2::œufs / oeufs::Eier}} et du lait.	Zutaten nennen	Il faut nennt, was man braucht.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:mk-ordre	Brett & Blatt::Französisch::Essen und Trinken	Un repas français commence souvent par {{c1::l’entrée::Vorspeise, mit Artikel}}, puis viennent le plat principal, le fromage et {{c2::le dessert::Nachspeise, mit Artikel}}.	Die Gänge	Nicht bei jedem Essen gibt es alle Gänge.			fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

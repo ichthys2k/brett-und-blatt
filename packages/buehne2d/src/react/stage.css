@@ -1,0 +1,116 @@
+@import '../buehne2d.css';
+
+/* Bühne: eigene Größe als Bezug, damit sie in jede Fläche passt. */
+.bn2-stage {
+  position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; container-type: size; border-radius: 14px; user-select: none;
+  background: linear-gradient(#cfe0d8 0, #f1dfb9 62%, #b98d5c 62%, #8f6640 100%); color: #2b2233;
+}
+.bn2-hills { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bn2-hills path:first-child { fill: #4f7a5a; opacity: 0.35; }
+.bn2-hills path:last-child { fill: #a9774a; opacity: 0.45; }
+.bn2-scene { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 3cqw; padding: 38px 6px 4px; }
+.bn2-scene[data-shake] { animation: bn2-shake 0.3s; }
+@keyframes bn2-shake { 30% { transform: translate(5px, -3px); } 65% { transform: translate(-5px, 2px); } }
+.bn2-side { display: flex; min-width: 0; min-height: 0; gap: 2px; align-items: stretch; justify-content: flex-start; }
+.bn2-side[data-side='foe'] { justify-content: flex-end; }
+
+.bn2-unit {
+  position: relative; display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 0;
+  max-width: 200px; margin: 0; padding: 0 1px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: center;
+}
+button.bn2-unit { cursor: pointer; background: rgba(255, 250, 240, 0.35); box-shadow: inset 0 0 0 3px #ffc93c; }
+button.bn2-unit:is(:hover, :focus-visible) { background: rgba(255, 250, 240, 0.7); box-shadow: inset 0 0 0 4px #a8362f; }
+.bn2-unit[data-faded] .bn2-figure { opacity: 0.55; }
+.bn2-note { display: flex; flex: none; flex-direction: column; justify-content: flex-end; min-height: 2.6em; font-size: clamp(10px, 2.4cqmin, 14px); line-height: 1.15; font-weight: 700; }
+.bn2-note > * { padding: 1px 5px; border: 2px solid #2b2233; border-radius: 8px; background: #fffaf0; overflow-wrap: anywhere; }
+.bn2-figure { display: flex; flex: 0 1 260px; overflow: visible; align-items: flex-end; justify-content: center; width: 100%; min-height: 0; }
+.bn2-paper { display: contents; }
+.bn2-figure .bn2-fig, .bn2-canvas { width: 100%; height: 100%; max-height: 100%; min-height: 0; }
+.bn2-canvas { object-fit: contain; object-position: bottom; }
+.bn2-canvas[hidden] { display: none; }
+.bn2-name { flex: none; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(10px, 2.6cqmin, 14px); font-weight: 700; }
+.bn2-unit[data-mine] .bn2-name { padding: 0 6px; border-radius: 99px; background: #2b2233; color: #fffaf0; }
+.bn2-bar { position: relative; display: block; flex: none; width: 94%; height: 15px; overflow: hidden; border-radius: 9px; background: rgba(43, 34, 51, 0.55); }
+.bn2-bar i { position: absolute; inset: 0 auto 0 0; background: #c92f3f; transition: width 0.35s; }
+.bn2-bar[data-tone='courage'] i { background: #a86a0c; }
+.bn2-bar b { position: relative; display: block; color: #fff; font-size: 10.5px; line-height: 15px; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.bn2-tags { display: block; flex: none; min-height: 2.4em; max-width: 100%; font-size: clamp(9px, 2.2cqmin, 12px); line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Viele nebeneinander (volle Runde am Handy): kleinere Schrift, Namen über zwei Zeilen. */
+@container (max-width: 560px) {
+  .bn2-side[data-crowded] .bn2-note { font-size: 9.5px; }
+  .bn2-side[data-crowded] .bn2-note > * { padding: 0 2px; border-width: 1px; }
+  .bn2-side[data-crowded] .bn2-name { font-size: 9.5px; line-height: 1.1; white-space: normal; }
+}
+
+/* Der Wächter ist sichtbar größer als alle anderen. */
+.bn2-unit[data-figure='yawn-dragon'] { max-width: 420px; }
+.bn2-unit[data-figure='yawn-dragon'] .bn2-name { position: relative; z-index: 1; margin-top: 7px; }
+.bn2-unit[data-figure='yawn-dragon'] .bn2-figure { flex-basis: 440px; }
+.bn2-scene:has(.bn2-unit[data-figure='yawn-dragon']) .bn2-side[data-side='party'] .bn2-figure { flex-basis: 160px; }
+@container (max-aspect-ratio: 1/1) {
+  .bn2-scene:has(.bn2-unit[data-figure='yawn-dragon']) { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+/* Volle Runde am Handy: auch in einer breiten, niedrigen Bühne stehen die Gegenüber über der Gruppe. */
+@container (max-width: 560px) and (min-height: 290px) {
+  .bn2-scene:has([data-crowded]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; }
+  .bn2-scene:has([data-crowded]) > .bn2-side { justify-content: center; }
+  .bn2-scene:has([data-crowded]) > .bn2-side[data-side='foe'] { grid-row: 1; }
+  .bn2-scene:has([data-crowded]) > .bn2-side[data-side='party'] { grid-row: 2; }
+  .bn2-scene:has([data-crowded]) .bn2-tags { min-height: 1.2em; }
+}
+
+/* Effekte */
+.bn2-bursts { position: absolute; left: 50%; top: 40%; pointer-events: none; }
+.bn2-burst { position: absolute; }
+.bn2-number {
+  position: absolute; translate: -50% 0; white-space: nowrap; color: #fff; font: 900 clamp(18px, 6cqmin, 32px) Georgia, serif;
+  text-shadow: 0 0 4px #000, 2px 2px 0 #000; animation: bn2-rise 1.1s forwards;
+}
+.bn2-burst[data-tone='calm'] .bn2-number { color: #bfe4f5; font-size: clamp(14px, 4.5cqmin, 24px); }
+.bn2-burst[data-tone='courage'] .bn2-number { color: #ffd84a; }
+.bn2-burst[data-tone='status'] .bn2-number { font-size: clamp(12px, 3.5cqmin, 18px); }
+@keyframes bn2-rise { 70% { opacity: 1; } to { transform: translateY(-46px); opacity: 0; } }
+.bn2-spark { position: absolute; width: 8px; height: 8px; border-radius: 2px; background: #ffd84a; animation: bn2-fly 0.7s ease-out forwards; }
+@keyframes bn2-fly { to { transform: translate(var(--bn2-x), var(--bn2-y)) rotate(240deg); opacity: 0; } }
+
+/* Hochkant: Gegenüber oben, die Gruppe unten. */
+@container (max-aspect-ratio: 1/1) {
+  .bn2-scene { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; }
+  .bn2-side { justify-content: center; }
+  .bn2-side[data-side='foe'] { grid-row: 1; justify-content: center; }
+  .bn2-side[data-side='party'] { grid-row: 2; }
+}
+@container (max-height: 270px) {
+  .bn2-note { min-height: 2.4em; }
+  .bn2-tags { min-height: 1.2em; }
+}
+
+.bn2-toggle { position: absolute; z-index: 2; top: 4px; left: 4px; display: flex; gap: 2px; padding: 2px; border-radius: 99px; background: rgba(255, 250, 240, 0.85); }
+.bn2-toggle-button { min-width: 44px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: #2b2233; font: 700 12px system-ui, sans-serif; cursor: pointer; }
+.bn2-toggle-button[aria-pressed='true'] { background: #2b2233; color: #fffaf0; }
+
+/* Hand */
+.bn2-hand { display: flex; flex: none; justify-content: safe center; align-items: flex-end; gap: 0; overflow-x: auto; overflow-y: hidden; padding: 22px 8px 4px; scrollbar-width: thin; }
+.bn2-card {
+  position: relative; display: flex; flex: 0 1 112px; flex-direction: column; align-items: center; gap: 2px; min-width: 76px; height: 138px; margin: 0 -3px; padding: 14px 3px 4px;
+  border: 3px solid #2b2233; border-radius: 12px; background: #fffaf0; color: #2b2233; font: 12px/1.2 system-ui, sans-serif; text-align: center; cursor: pointer;
+  transform: rotate(calc(var(--bn2-i) * 1.6deg)); transform-origin: 50% 160%; transition: transform 0.12s;
+}
+.bn2-card:is(:hover, :focus-visible), .bn2-card[aria-pressed='true'] { z-index: 3; transform: translateY(-12px) scale(1.04); }
+.bn2-card[aria-pressed='true'] { box-shadow: 0 0 0 4px #ffc93c; }
+.bn2-card[data-hint] { box-shadow: 0 0 0 4px #3b8fe0; }
+.bn2-card[aria-disabled='true'] { filter: grayscale(0.7) brightness(0.85); }
+.bn2-cost { position: absolute; top: -8px; left: -4px; display: grid; width: 26px; height: 26px; place-items: center; border: 2px solid #2b2233; border-radius: 50%; background: #f2a62d; font: 900 14px Georgia, serif; }
+.bn2-kind { position: absolute; top: 1px; right: 4px; left: 22px; font-size: 9px; font-weight: 700; text-transform: uppercase; overflow: hidden; white-space: nowrap; }
+.bn2-title { width: 100%; padding: 2px; border-radius: 6px; background: #e9a27a; font-weight: 800; font-size: 11.5px; overflow-wrap: anywhere; hyphens: auto; }
+.bn2-card[data-tone='stance'] .bn2-title { background: #9fd0e8; }
+.bn2-card[data-tone='habit'] .bn2-title { background: #b7dc9a; }
+.bn2-text { font-size: 11px; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bn2-scene[data-shake] { animation: none; }
+  .bn2-card, .bn2-bar i { transition: none; }
+  .bn2-bursts { display: none; }
+}

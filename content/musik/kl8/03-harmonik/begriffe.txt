@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl8-03-begriffe","name":"Musik Klasse 8 – Akkorde und Kadenz (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-03:b-akkord	Brett & Blatt::Musik::Akkorde und Kadenz	Akkord	Zusammenklang von mindestens drei verschiedenen Tönen zur gleichen Zeit.	gleichzeitig<br>Töne<br>Dreiklang<br>Klang<br>Gitarre	Oft greift man ihn zur Liedbegleitung			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:b-akkordsymbol	Brett & Blatt::Musik::Akkorde und Kadenz	Akkordsymbol	Kurzschrift aus Buchstaben und Zusätzen über den Noten, die sagt, welche Begleitung zu greifen ist.	Buchstabe<br>Am<br>Gitarre<br>Kürzel<br>Noten	Steht in Liederbüchern über dem Text		Akkordzeichen	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-03:b-harmonik	Brett & Blatt::Musik::Akkorde und Kadenz	Harmonik	Bereich der Musik, der sich mit Zusammenklängen und ihrer Abfolge beschäftigt.	Klang<br>Melodie<br>Folge<br>Rhythmus<br>Begleitung	Neben Melodie und Rhythmus ein Grundelement		Harmonielehre	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-stufe	Brett & Blatt::Musik::Akkorde und Kadenz	Stufe	Platz eines Tons in der Tonleiter, gezählt vom Grundton aus und oft mit römischer Zahl benannt.	Zahl<br>Leiter<br>römisch<br>Platz<br>Ton	Man sagt zum Beispiel: die fünfte		Tonstufe	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-hauptdreiklaenge	Brett & Blatt::Musik::Akkorde und Kadenz	Hauptdreiklänge	Die drei wichtigsten Akkorde einer Tonart, gebaut auf dem ersten, vierten und fünften Ton.	drei<br>Stufen<br>Kadenz<br>wichtig<br>Tonart	Damit lassen sich viele Lieder begleiten		Hauptakkorde<br>Hauptfunktionen	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-tonika	Brett & Blatt::Musik::Akkorde und Kadenz	Tonika	Ruhepol einer Tonart: der Klang auf dem ersten Ton, zu dem die Musik heimkehrt.	erste<br>Grundton<br>Ruhe<br>Schluss<br>Zuhause	Abkürzung T			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-subdominante	Brett & Blatt::Musik::Akkorde und Kadenz	Subdominante	Klang auf der vierten Stufe, eine Quinte unterhalb des Grundtons gedacht.	vierte<br>IV<br>Quarte<br>Kadenz<br>F	Abkürzung S			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-dominante	Brett & Blatt::Musik::Akkorde und Kadenz	Dominante	Spannungsvoller Klang auf der fünften Stufe, der zurück zum Ruhepunkt drängt.	fünfte<br>V<br>Spannung<br>Quinte<br>G	Abkürzung D			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-kadenz	Brett & Blatt::Musik::Akkorde und Kadenz	Kadenz	Abfolge von Akkorden, die einen Schluss bildet, etwa erste, vierte, fünfte und wieder erste Stufe.	Schluss<br>Tonika<br>Folge<br>Stufen<br>Ende	Sie beendet oft Lieder und Abschnitte			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-dominantsept	Brett & Blatt::Musik::Akkorde und Kadenz	Dominantseptakkord	Vierklang auf der fünften Stufe: ein Durdreiklang mit einem zusätzlichen Ton, der zehn Halbtonschritte über dem Grundton liegt.	fünfte<br>Sieben<br>G7<br>Spannung<br>vier	Sein Symbol trägt eine 7		Septakkord der Dominante	fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-aufloesung	Brett & Blatt::Musik::Akkorde und Kadenz	Auflösung	Weiterführen eines gespannten Klangs in einen ruhigen.	Spannung<br>Ruhe<br>Dissonanz<br>Schluss<br>weiter	So folgt die erste auf die fünfte Stufe			fach::musik klasse::8 niveau::e
+bub:musik:kl8-03:b-umkehrung	Brett & Blatt::Musik::Akkorde und Kadenz	Umkehrung	Lage eines Akkords, bei der ein anderer als der Grundton unten liegt.	unten<br>Terz<br>Quinte<br>Lage<br>tauschen	Die Töne bleiben, nur die Reihenfolge ändert sich		Akkordumkehrung	fach::musik klasse::8 niveau::e zusatz::ausblick
+bub:musik:kl8-03:b-sextakkord	Brett & Blatt::Musik::Akkorde und Kadenz	Sextakkord	Erste Umlegung eines Dreiklangs: Die Terz ist der tiefste Ton.	Umkehrung<br>Terz<br>unten<br>sechs<br>erste	Der Name kommt vom Abstand zwischen tiefstem und höchstem Ton			fach::musik klasse::8 niveau::e zusatz::ausblick

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl7-08-merkkaesten","name":"Deutsch Klasse 7 – Herkunft und Wandel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-08:mk-drei-arten	Brett & Blatt::Deutsch::Herkunft und Wandel	Ein altes Wort aus den Vorstufen des Deutschen heißt {{c1::Erbwort}}. Ein übernommenes und ganz angepasstes Wort heißt {{c2::Lehnwort}}.	Alt oder übernommen	„Baum“ gehört zur ersten Gruppe, „Fenster“ zur zweiten.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:mk-fremd	Brett & Blatt::Deutsch::Herkunft und Wandel	Ein übernommenes Wort, dem man seine Herkunft noch deutlich anmerkt, ist ein {{c1::Fremdwort}}.	Noch nicht eingebürgert	„Restaurant“ spricht man noch französisch aus.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:mk-latein	Brett & Blatt::Deutsch::Herkunft und Wandel	Viele Wörter für Bauen, Kochen und Schreiben stammen aus dem {{c1::Lateinischen / Latein::Sprache der Römer}}.	Kulturwörter	„Mauer“, „Küche“ und „schreiben“ sind solche Wörter.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:mk-griechisch	Brett & Blatt::Deutsch::Herkunft und Wandel	Fachwörter wie „Biologie“ oder „Demokratie“ sind aus {{c1::griechischen / altgriechischen::Sprache}} Bausteinen gebildet.	Wörter der Wissenschaft	„Bios“ bedeutet Leben.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:mk-etymologie	Brett & Blatt::Deutsch::Herkunft und Wandel	Die {{c1::Etymologie}} untersucht, woher ein Wort stammt und wie sich seine {{c2::Bedeutung::nicht die Form}} und Form verändert haben.	Wörter haben eine Geschichte	„Marschall“ bezeichnete einst einen Pferdeknecht.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-08:mk-wandel	Brett & Blatt::Deutsch::Herkunft und Wandel	Sprache verändert sich ständig. Das nennt man {{c1::Sprachwandel}}.	Nichts bleibt, wie es war	Wörter wie „googeln“ gab es vor wenigen Jahrzehnten noch nicht.			fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-08:mk-region	Brett & Blatt::Deutsch::Herkunft und Wandel	Im Südosten heißt das Brötchen oft {{c1::Semmel}}, in Berlin oft {{c2::Schrippe}}.	Je nach Gegend	Solche Unterschiede gehören zur regionalen Sprache.			fach::deutsch klasse::7 niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl5-10-merkkaesten","name":"Englisch Klasse 5 – Britain: two cities (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-10:mk-uk	Brett & Blatt::Englisch::Britain and its cities	Das Vereinigte Königreich hat vier Teile: England, Wales, Northern Ireland und im hohen Norden {{c1::Scotland::englischer Name}}.	The four parts	Die Hauptstädte sind London, Cardiff, Belfast und Edinburgh.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:mk-capital	Brett & Blatt::Englisch::Britain and its cities	London liegt im Südosten des Landesteils {{c1::England}} an einem Fluss namens {{c2::Thames::englischer Name}}.	Where is London?	London ist zugleich die Hauptstadt des ganzen United Kingdom.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:mk-left	Brett & Blatt::Englisch::Britain and its cities	In Britain fahren die Autos auf der {{c1::linken::linken oder rechten?}} Seite.	On the road	Auf vielen Londoner Straßen steht deshalb „Look right“ auf dem Boden.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:mk-tube	Brett & Blatt::Englisch::Britain and its cities	Die Londoner U-Bahn heißt offiziell Underground, meist sagt man aber einfach the {{c1::Tube}}.	Under the city	Take the Tube to Westminster.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:mk-bigben	Brett & Blatt::Englisch::Britain and its cities	{{c1::Big Ben}} ist eigentlich die große Glocke, der Uhrturm am Parlament heißt {{c2::Elizabeth Tower::nach der Königin benannt, zwei Wörter}}.	A famous bell	Den neuen Namen bekam der Turm 2012 zu Ehren der Königin.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:mk-school	Brett & Blatt::Englisch::Britain and its cities	Viele britische Schulkinder tragen eine {{c1::Uniform / Schuluniform::gleiche Kleidung für alle}}, und oft beginnt der Tag mit einer {{c2::Assembly::Versammlung aller, englisches Wort}}.	A school day	Der Unterricht geht meist bis zum Nachmittag.			fach::englisch klasse::5 niveau::g niveau::m niveau::e
+bub:englisch:kl5-10:mk-edinburgh	Brett & Blatt::Englisch::Britain and its cities	Die Hauptstadt von Schottland ist {{c1::Edinburgh}}. Ihre Burg steht auf dem Rest eines alten {{c2::Vulkans::feuerspeiender Berg}}.	A city in the north	Von der Burg führt die Royal Mile hinunter zum Palace of Holyroodhouse.			fach::englisch klasse::5 niveau::e
+bub:englisch:kl5-10:mk-fire	Brett & Blatt::Englisch::Britain and its cities	Im Jahr 1666 zerstörte das Feuer namens {{c1::Great Fire::zwei englische Wörter}} große Teile von London. Danach baute Christopher Wren die neue {{c2::St Paul's Cathedral / St Paul's::eine Kirche, englischer Name}}.	A burning city	Das Feuer begann in einer Bäckerei in der Pudding Lane.			fach::englisch klasse::5 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-03-merkkaesten","name":"Englisch Klasse 8 – Ireland, India and more (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-03:mk-ie	Brett & Blatt::Englisch::Ireland, India and more	The Republic of Ireland has its own government in {{c1::Dublin}}. The north-east of the island, {{c2::Northern Ireland}}, belongs to the UK.	One island, two states	Wer von Dublin nach Belfast fährt, überquert eine Staatsgrenze.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:mk-ie-lang	Brett & Blatt::Englisch::Ireland, India and more	On many signs in Ireland you read English and {{c1::Irish::a language}}.	Signs with two names	Die Hauptstadt heißt auf den Schildern auch Baile Átha Cliath.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:mk-in-ind	Brett & Blatt::Englisch::Ireland, India and more	India became independent from {{c1::Britain::European country with B}} in {{c2::1947::a year}}.	A new start	Der 15. August ist in Indien Nationalfeiertag.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:mk-in-lang	Brett & Blatt::Englisch::Ireland, India and more	Many Indians speak several languages. {{c1::English::language from colonial times}} helps people from different regions to understand each other.	A link between regions	Wer Tamil spricht und wer Hindi spricht, kann sich so verständigen.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:mk-za-capitals	Brett & Blatt::Englisch::Ireland, India and more	South Africa has {{c1::three::number as a word}} capitals. The government sits in {{c2::Pretoria}}.	Sharing the work	Parlament und Gerichte haben ihren Sitz in anderen Städten.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-03:mk-za-apartheid	Brett & Blatt::Englisch::Ireland, India and more	Under {{c1::apartheid}}, people were treated differently because of their skin colour. In {{c2::1994::a year}}, all adults could vote together for the first time.	An unjust past	Bei dieser Wahl wurde Nelson Mandelas Partei stärkste Kraft.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-03:mk-za-lang	Brett & Blatt::Englisch::Ireland, India and more	South Africa has {{c1::twelve::number as a word}} official languages, and one of them is a sign language.	Many voices	Seit 2023 gehört auch die südafrikanische Gebärdensprache dazu.			fach::englisch klasse::8 niveau::e

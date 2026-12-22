@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"englisch-kl6-10-steckbriefe","name":"Englisch Klasse 6 – British regions (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl6-10:st-ben-nevis	Brett & Blatt::Englisch::British regions	british-mountains:ben-nevis	British mountains			Ben Nevis		Höhe	1345	m	true																					Höchster Berg Schottlands und des Vereinigten Königreichs.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:st-ben-macdui	Brett & Blatt::Englisch::British regions	british-mountains:ben-macdui	British mountains			Ben Macdui		Höhe	1309	m	true																					Zweithöchster Berg der Insel, in den Cairngorms in Schottland.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:st-snowdon	Brett & Blatt::Englisch::British regions	british-mountains:snowdon	British mountains			Snowdon (Yr Wyddfa)		Höhe	1085	m	true																					Höchster Berg von Wales.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:st-scafell	Brett & Blatt::Englisch::British regions	british-mountains:scafell	British mountains			Scafell Pike		Höhe	978	m	true																					Höchster Berg Englands, im Lake District.			fach::englisch klasse::6 niveau::g niveau::m niveau::e
+bub:englisch:kl6-10:st-pen-y-fan	Brett & Blatt::Englisch::British regions	british-mountains:pen-y-fan	British mountains			Pen y Fan		Höhe	886	m	true																					Höchster Gipfel im Süden von Wales.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:st-whernside	Brett & Blatt::Englisch::British regions	british-mountains:whernside	British mountains			Whernside		Höhe	736	m	true																					Höchster Berg der Yorkshire Dales.			fach::englisch klasse::6 niveau::m niveau::e
+bub:englisch:kl6-10:st-brown-willy	Brett & Blatt::Englisch::British regions	british-mountains:brown-willy	British mountains			Brown Willy		Höhe	420	m	true																					Höchste Erhebung Cornwalls, im Bodmin Moor.			fach::englisch klasse::6 niveau::e

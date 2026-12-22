@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl7-01-paare","name":"Deutsch Klasse 7 – Zeitfunktionen und Passivarten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl7-01:p-befehlen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	er + befehlen (Präteritum)	(er) befahl	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-empfehlen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	sie (eine Person) + empfehlen (Präsens)	(sie) empfiehlt	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-werfen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	du + werfen (Präsens)	(du) wirfst	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-treten	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	er + treten (Präsens)	(er) tritt	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-laden	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	du + laden (Präsens)	(du) lädst	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-raten	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	er + raten (Präsens)	(er) rät	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-stehlen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	er + stehlen (Präteritum)	(er) stahl	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-frieren	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	wir + frieren (Präteritum)	(wir) froren	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-schweigen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	ich + schweigen (Präteritum)	(ich) schwieg	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-leiden	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	sie (Mehrzahl) + leiden (Präteritum)	(sie) litten	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-biegen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	er + biegen (Partizip II)	gebogen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-greifen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	ich + greifen (Partizip II)	gegriffen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-sinken	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Partizip II von „sinken“	gesunken	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-gelingen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Präteritum von „es gelingt“	(es) gelang	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl7-01:p-geniessen	Brett & Blatt::Deutsch::Zeitfunktionen und Passivarten	Partizip II von „genießen“	genossen	fach::deutsch klasse::7 niveau::g niveau::m niveau::e tippen::genau

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl8-05-merkkaesten","name":"Französisch Klasse 8 – Vergleichen, Adverbien, Begründen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-05:mk-plus-moins	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	„mehr … als“ heißt {{c1::plus::französisch für mehr}} … que, „weniger … als“ heißt {{c2::moins::französisch für weniger}} … que. Das Adjektiv steht dazwischen.	Ungleich im Vergleich	Lille est plus petite que Paris, mais moins chaude que Nice.			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:mk-aussi	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Sind zwei gleich, steht {{c1::aussi}} vor dem Adjektiv und {{c2::que}} danach.	Gleich im Vergleich	Tom est aussi grand que Léa.			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:mk-superlatif	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Für die höchste Stufe setzt man den {{c1::bestimmten::Art des Artikels}} Artikel vor plus. Die Vergleichsgruppe folgt mit {{c2::de}}.	Die höchste Stufe	C’est le plus vieux pont de la ville.			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:mk-meilleur	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Statt „plus bon“ sagt man {{c1::meilleur}}. Bei weiblichen Nomen heißt es {{c2::meilleure}}.	Eine unregelmäßige Steigerung	un meilleur film, une meilleure idée			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:mk-ment	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Viele Adverbien erkennt man an der Endung -{{c1::ment}}. Davor steckt ein {{c2::Adjektiv::Wortart}}.	Adverbien erkennen	rapide wird zu rapidement, lent zu lentement.			fach::franzoesisch klasse::8 niveau::m niveau::e
+bub:franzoesisch:kl8-05:mk-grund-folge	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Den Grund leitet man mit {{c1::parce que::„weil“, zwei Wörter}} ein, die Folge mit {{c2::donc::„also“, ein Wort mit d}}.	Warum und was dann?	Je suis fatigué parce que j’ai couru. J’ai couru, donc je suis fatigué.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-05:mk-pour	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Nach pour im Sinn von „um zu“ steht das Verb im {{c1::Infinitiv::Fachwort für die Grundform}}.	Den Zweck angeben	Elle vient pour m’aider.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl8-05:mk-zeit-ort	Brett & Blatt::Französisch::Vergleichen, Adverbien, Begründen	Für „wenn/als“ (zeitlich) nimmt man {{c1::quand::ein Wort mit q}}, für „wo“ {{c2::où}} und für „während“ vor einem Satz {{c3::pendant que::zwei Wörter}}.	Zeit und Ort verbinden	Pendant que tu lis, je vais dans la cuisine où il fait chaud.			fach::franzoesisch klasse::8 niveau::g niveau::m niveau::e

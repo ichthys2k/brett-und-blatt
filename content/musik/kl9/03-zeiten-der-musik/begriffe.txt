@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl9-03-begriffe","name":"Musik Klasse 9 – Zeiten der Musik (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-03:b-epoche	Brett & Blatt::Musik::Zeiten der Musik	Epoche	Längerer Zeitabschnitt, in dem Kunst und Musik ähnliche Merkmale zeigen.	Zeit<br>Abschnitt<br>Stil<br>Geschichte<br>Jahrhundert	Barock ist ein Beispiel dafür		Zeitalter	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:b-barock	Brett & Blatt::Musik::Zeiten der Musik	Barock	Zeit von etwa 1600 bis 1750 mit Prunk, Generalbass und großen Gefühlsdarstellungen.	Bach<br>Händel<br>Cembalo<br>Prunk<br>1750	Bach gehört dazu		Barockzeit	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:b-klassik	Brett & Blatt::Musik::Zeiten der Musik	Klassik	Zeit um 1750 bis 1820 mit ausgewogenen, klar gegliederten Werken.	Mozart<br>Haydn<br>Wien<br>Sinfonie<br>Aufklärung	Wien war ein Zentrum		Wiener Klassik	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:b-romantik	Brett & Blatt::Musik::Zeiten der Musik	Romantik	Zeit ab etwa 1820, in der Gefühl, Natur und Sehnsucht die Werke prägen.	Gefühl<br>Natur<br>Schubert<br>Chopin<br>Traum	Sie folgt auf die Wiener Meister			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:b-affekt	Brett & Blatt::Musik::Zeiten der Musik	Affekt	Gemütsbewegung wie Freude oder Zorn, die ein Stück im 17. und 18. Jahrhundert darstellen soll.	Gefühl<br>Barock<br>Freude<br>Trauer<br>Stimmung	Ein altes Wort aus dem Lateinischen			fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:b-salon	Brett & Blatt::Musik::Zeiten der Musik	Salon	Privates Zimmer im Bürgerhaus, in dem man im 19. Jahrhundert für Gäste musizierte.	Gäste<br>Wohnung<br>Klavier<br>Bürger<br>privat	Auch ein Wort für eine gute Stube			fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:b-rubato	Brett & Blatt::Musik::Zeiten der Musik	Rubato	Freies Dehnen und Beschleunigen der Zeitmaße beim ausdrucksvollen Spielen.	Tempo<br>Klavier<br>Chopin<br>frei<br>dehnen	Kommt aus dem Italienischen und bedeutet „geraubt“		Tempo rubato	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:b-gesamtkunstwerk	Brett & Blatt::Musik::Zeiten der Musik	Gesamtkunstwerk	Bühnenschöpfung, in der Dichtung, Musik und Bild zu einer Einheit verschmelzen.	Wagner<br>Bühne<br>Oper<br>Einheit<br>Künste	Der Komponist des „Rings“ machte die Idee berühmt			fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:b-impressionismus	Brett & Blatt::Musik::Zeiten der Musik	Impressionismus	Stilrichtung um 1900 mit fließenden, farbigen Klängen, verwandt mit Malerei von Licht und Wasser.	Debussy<br>Klangfarbe<br>Stimmung<br>Monet<br>Frankreich	Der Name stammt von einem Gemälde			fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:b-expressionismus	Brett & Blatt::Musik::Zeiten der Musik	Expressionismus	Richtung des frühen 20. Jahrhunderts, die innere Erregung mit schroffen, dissonanten Klängen ausdrückt.	Schönberg<br>Ausdruck<br>Dissonanz<br>Wien<br>grell	Gegenpol zur sanften Stimmungsmalerei um 1900			fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:b-atonalitaet	Brett & Blatt::Musik::Zeiten der Musik	Atonalität	Verzicht auf Grundton und Dur-Moll-Ordnung.	Schönberg<br>Grundton<br>Dissonanz<br>Tonart<br>neu	Das Gegenteil ist die Bindung an eine Tonart		atonale Musik	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:b-zwoelftontechnik	Brett & Blatt::Musik::Zeiten der Musik	Zwölftontechnik	Verfahren, das alle Halbtöne der Oktave in einer festen Reihe ordnet.	Reihe<br>Schönberg<br>Halbtöne<br>Komposition<br>Wien	In Wien um 1920 entwickelt		Dodekaphonie<br>Zwölftonmusik	fach::musik klasse::9 niveau::e

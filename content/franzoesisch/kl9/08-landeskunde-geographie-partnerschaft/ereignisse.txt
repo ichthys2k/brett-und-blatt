@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl9-08-ereignisse","name":"Französisch Klasse 9 – Geografie und Partnerschaft (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-08:e-jumelage	Brett & Blatt::Französisch::Geografie und Partnerschaft	Ludwigsburg und Montbéliard schließen die erste deutsch-französische Städtepartnerschaft	1950		Deutsch-französische Zusammenarbeit	1950 begann damit eine Bewegung; heute gibt es über 2200 solche Partnerschaften.		fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:e-rede	Brett & Blatt::Französisch::Geografie und Partnerschaft	Charles de Gaulle wendet sich in Ludwigsburg auf Deutsch an die deutsche Jugend	1962		Deutsch-französische Zusammenarbeit	1962 warb der französische Präsident um Freundschaft zwischen den jungen Menschen.		fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:e-elysee	Brett & Blatt::Französisch::Geografie und Partnerschaft	Adenauer und de Gaulle unterzeichnen den Élysée-Vertrag	1963		Deutsch-französische Zusammenarbeit	Der Vertrag von 1963 machte die Zusammenarbeit verbindlich.		fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:e-brigade	Brett & Blatt::Französisch::Geografie und Partnerschaft	Die Deutsch-Französische Brigade wird aufgestellt	1989		Deutsch-französische Zusammenarbeit	Seit 1989 dienen Soldatinnen und Soldaten beider Länder in einem gemeinsamen Verband.		fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:e-arte	Brett & Blatt::Französisch::Geografie und Partnerschaft	Der Kultursender ARTE beginnt zu senden	1992		Deutsch-französische Zusammenarbeit	1992 startete das gemeinsame Fernsehprogramm.		fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:e-tag	Brett & Blatt::Französisch::Geografie und Partnerschaft	Der 22. Januar wird zum Deutsch-Französischen Tag erklärt	2003		Deutsch-französische Zusammenarbeit	2003, zum 40. Jahrestag des Élysée-Vertrags, wurde der Aktionstag beschlossen.		fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-08:e-aachen	Brett & Blatt::Französisch::Geografie und Partnerschaft	Deutschland und Frankreich unterzeichnen den Vertrag von Aachen	2019		Deutsch-französische Zusammenarbeit	Der Vertrag von 2019 ergänzt den Élysée-Vertrag.		fach::franzoesisch klasse::9 niveau::e

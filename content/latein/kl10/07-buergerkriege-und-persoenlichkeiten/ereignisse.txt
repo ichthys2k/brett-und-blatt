@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-07-ereignisse","name":"Latein Klasse 10 – Krise der Republik und große Gestalten (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-07:e-tib	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Tiberius Gracchus bringt als Volkstribun sein Ackergesetz durch	-133		Krise der Republik	133 v. Chr. begann mit diesem Streit eine lange Zeit innerer Kämpfe in Rom.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-gaius	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Gaius Gracchus wird zum ersten Mal Volkstribun und beginnt seine Reformen	-123		Krise der Republik	123 v. Chr. griff er die Pläne seines Bruders auf und ging noch weiter.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-marius	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Marius wird zum ersten Mal Konsul und öffnet das Heer für Besitzlose	-107		Krise der Republik	107 v. Chr. warb Marius Freiwillige ohne Vermögen an.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-sulla88	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Sulla marschiert mit seinem Heer gegen Rom	-88		Krise der Republik	88 v. Chr. setzte erstmals ein Römer sein Heer gegen die eigene Hauptstadt ein.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-sulla82	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Sulla lässt sich zum Diktator ernennen	-82		Krise der Republik	82 v. Chr. hatte Sulla den Bürgerkrieg gewonnen und ordnete den Staat neu.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-tri1	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Caesar, Pompeius und Crassus schließen ihr geheimes Bündnis	-60		Krise der Republik	Das erste Triumvirat von 60 v. Chr. war eine private Absprache.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-pharsalos	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Caesar besiegt Pompeius bei Pharsalos	-48		Krise der Republik	Der Sieg von 48 v. Chr. entschied den Bürgerkrieg weitgehend zu Caesars Gunsten.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-tri2	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Antonius, Octavian und Lepidus erhalten als Triumvirn gesetzliche Vollmachten	-43		Krise der Republik	43 v. Chr. entstand das zweite Triumvirat.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-philippi	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Antonius und Octavian besiegen Brutus und Cassius bei Philippi	-42		Krise der Republik	42 v. Chr. unterlagen die Mörder Caesars.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-alex-koenig	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Alexander wird König von Makedonien	-336		Große Gestalten	336 v. Chr. folgte er seinem ermordeten Vater Philipp II.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-issos	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Alexander siegt bei Issos über den Perserkönig Dareios	-333		Große Gestalten	Der Sieg von 333 v. Chr. öffnete den Weg an die Küste und nach Ägypten.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-alex-tod	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Alexander stirbt in Babylon	-323		Große Gestalten	Nach seinem Tod 323 v. Chr. stritten die Diadochen um das Reich.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-karl-koenig	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Karl der Große wird König der Franken	768		Große Gestalten	768 trat er die Herrschaft an, zunächst gemeinsam mit seinem Bruder Karlmann.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-karl-kaiser	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Papst Leo III. krönt Karl den Großen in Rom zum Kaiser	800		Große Gestalten	Die Krönung am Weihnachtstag 800 knüpfte an das römische Kaisertum an.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:e-karl-tod	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Mit Karls Tod geht die Herrschaft über das Frankenreich an seinen Sohn Ludwig	814		Große Gestalten	Karl starb 814 in Aachen; Ludwig der Fromme folgte ihm.		fach::latein klasse::10 niveau::e

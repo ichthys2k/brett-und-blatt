@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl8-06-merkkaesten","name":"Englisch Klasse 8 – Passive 1 (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl8-06:mk-form	Brett & Blatt::Englisch::Passive 1	Das Passiv bildet man mit einer Form von „{{c1::be}}“ und dem {{c2::past participle::englischer Name der dritten Verbform}}.	Der Bauplan	The room is cleaned.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:mk-zeiten	Brett & Blatt::Englisch::Passive 1	Im simple present steht „is“ oder „{{c1::are}}“, im simple past „was“ oder „{{c2::were}}“ vor dem Partizip.	Zwei Zeiten	The doors are locked. The doors were locked.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:mk-perfect	Brett & Blatt::Englisch::Passive 1	Im present perfect passive steht nach „has“ oder „have“ das Wort „{{c1::been}}“.	Das Perfekt	The match has been cancelled.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-06:mk-agent	Brett & Blatt::Englisch::Passive 1	Will man im Passivsatz sagen, wer etwas getan hat, benutzt man die Präposition „{{c1::by}}“.	Wer war es?	The book was written by a young woman.			fach::englisch klasse::8 niveau::g niveau::m niveau::e
+bub:englisch:kl8-06:mk-wechsel	Brett & Blatt::Englisch::Passive 1	Beim Wechsel vom Aktiv ins Passiv wird das {{c1::Objekt::Satzglied}} zum neuen Subjekt.	Vom Aktiv zum Passiv	They clean the pool. – The pool is cleaned.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-06:mk-zeit	Brett & Blatt::Englisch::Passive 1	Die {{c1::Zeitform / Zeit::zum Beispiel simple past}} des Aktivsatzes bleibt im Passivsatz erhalten.	Was sich nicht ändert	Sue made it. – It was made by Sue.			fach::englisch klasse::8 niveau::m niveau::e
+bub:englisch:kl8-06:mk-ohne	Brett & Blatt::Englisch::Passive 1	Ist die handelnde Person unbekannt oder unwichtig, lässt man die Angabe mit „by“ {{c1::weg}}.	Weniger ist mehr	My bag was stolen.			fach::englisch klasse::8 niveau::g niveau::m niveau::e

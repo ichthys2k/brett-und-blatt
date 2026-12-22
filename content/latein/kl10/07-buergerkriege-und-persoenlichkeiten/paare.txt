@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl10-07-paare","name":"Latein Klasse 10 – Krise der Republik und große Gestalten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-07:p-tiberius	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Tiberius Gracchus	Ackergesetz	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-gaius	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Gaius Gracchus	Getreidegesetz	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-marius	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Marius	siebenmal Konsul	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-sulla	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Sulla	Proskriptionslisten	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-catilina	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Catilina	gescheiterter Umsturz	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-crassus	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Crassus	reicher Triumvir	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-brutus	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Brutus	Verschwörer gegen Caesar	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-antonius	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Marcus Antonius	Verbündeter Kleopatras	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-agrippa	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Agrippa	Flottenführer Octavians	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-bukephalos	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Bukephalos	Alexanders Pferd	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-hamilkar	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Hamilkar Barkas	Hannibals Vater	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-einhard	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Einhard	Vita Karoli	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-iden	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Idus Martiae	Iden des März	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-alea	Brett & Blatt::Latein::Krise der Republik und große Gestalten	alea iacta est	der Würfel ist geworfen	fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:p-veni	Brett & Blatt::Latein::Krise der Republik und große Gestalten	veni, vidi, vici	ich kam, sah und siegte	fach::latein klasse::10 niveau::e

@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl8-04-begriffe","name":"Musik Klasse 8 – Musiktheater und Ballade (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-04:b-oper	Brett & Blatt::Musik::Musiktheater und Ballade	Oper	Bühnenwerk, in dem eine Handlung überwiegend singend und mit großem Orchester dargestellt wird.	Gesang<br>Bühne<br>Orchester<br>Mozart<br>Theater	Man besucht sie oft in einem eigenen Haus			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:b-musical	Brett & Blatt::Musik::Musiktheater und Ballade	Musical	Unterhaltsames Bühnenstück mit Songs, Tanz und gesprochenen Szenen, oft mit Mikrofonen.	Broadway<br>Tanz<br>Songs<br>Bühne<br>Show	Es entstand vor allem in den USA und in England			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:b-ouverture	Brett & Blatt::Musik::Musiktheater und Ballade	Ouvertüre	Instrumentales Stück am Beginn eines Bühnenwerks, das auf die Handlung einstimmt.	Anfang<br>Orchester<br>Oper<br>Einleitung<br>Beginn	Meist hebt sich der Vorhang erst danach		Vorspiel	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:b-arie	Brett & Blatt::Musik::Musiktheater und Ballade	Arie	Ausgestaltetes Gesangsstück für eine Person mit Orchester, das Gefühle zeigt.	Solo<br>Gesang<br>Oper<br>Gefühl<br>Melodie	Oft gibt es danach Applaus			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:b-rezitativ	Brett & Blatt::Musik::Musiktheater und Ballade	Rezitativ	Sprachnahes Singen, das die Handlung schnell voranbringt.	Sprechen<br>Gesang<br>Handlung<br>Oper<br>Text	Es steht häufig vor einem großen Sologesang		Sprechgesang	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:b-finale	Brett & Blatt::Musik::Musiktheater und Ballade	Finale	Großer Abschluss eines Aktes oder Werkes mit oft vielen Beteiligten.	Ende<br>Schluss<br>Chor<br>Oper<br>letzte	Am Ende fällt der Vorhang		Schlussszene	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:b-libretto	Brett & Blatt::Musik::Musiktheater und Ballade	Libretto	Textbuch zu einem vertonten Bühnenwerk.	Text<br>Oper<br>Buch<br>Dichter<br>Worte	Das Wort kommt aus dem Italienischen und bedeutet kleines Buch		Textbuch	fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:b-orchestergraben	Brett & Blatt::Musik::Musiktheater und Ballade	Orchestergraben	Vertiefter Platz vor der Bühne, an dem die Instrumentalisten sitzen.	Bühne<br>Musiker<br>tief<br>Oper<br>Dirigent	Von dort schaut man zu den Sängern hinauf		Graben	fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-04:b-ballade	Brett & Blatt::Musik::Musiktheater und Ballade	Ballade	Erzählgedicht mit spannender Handlung und wörtlicher Rede, oft als Lied vertont.	Gedicht<br>Geschichte<br>Erlkönig<br>Goethe<br>Lied	Ein bekanntes Beispiel handelt von einem Ritt durch die Nacht			fach::musik klasse::8 niveau::e
+bub:musik:kl8-04:b-singspiel	Brett & Blatt::Musik::Musiktheater und Ballade	Singspiel	Deutschsprachige Operngattung mit gesprochenen Dialogen zwischen den Musiknummern.	Oper<br>Dialog<br>sprechen<br>Mozart<br>Zauberflöte	Die Zauberflöte gehört dazu			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-04:b-choreografie	Brett & Blatt::Musik::Musiktheater und Ballade	Choreografie	Festgelegte Folge von Schritten und Bewegungen für eine Tanzszene.	Tanz<br>Schritte<br>Bewegung<br>Musical<br>Proben	Wer sie erfindet, arbeitet eng mit den Tänzern		Tanzfolge	fach::musik klasse::8 niveau::g niveau::m niveau::e

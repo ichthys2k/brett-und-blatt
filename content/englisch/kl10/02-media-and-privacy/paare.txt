@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-02-paare","name":"Englisch Klasse 10 – Media and me (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-02:p-settings	Brett & Blatt::Englisch::Media and me	die Privatsphäre-Einstellungen	privacy settings	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-source	Brett & Blatt::Englisch::Media and me	die Quelle (einer Information)	source	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-copyright	Brett & Blatt::Englisch::Media and me	das Urheberrecht	copyright	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-advertising	Brett & Blatt::Englisch::Media and me	die Werbung (allgemein, als Branche)	advertising	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-news	Brett & Blatt::Englisch::Media and me	die Nachrichten (im Fernsehen, in der Zeitung)	(the) news	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-verify	Brett & Blatt::Englisch::Media and me	überprüfen, ob etwas stimmt (Verb, beginnt mit v)	(to) verify	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:p-quote	Brett & Blatt::Englisch::Media and me	zitieren (wörtlich wiedergeben, beginnt mit q)	(to) quote	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:p-permission	Brett & Blatt::Englisch::Media and me	die Erlaubnis (beginnt mit p)	permission	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-leak	Brett & Blatt::Englisch::Media and me	die Datenpanne, das Datenleck (zwei Wörter, beginnt mit „data“)	data leak / data breach	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:p-mislead	Brett & Blatt::Englisch::Media and me	jemanden irreführen (Verb, beginnt mit m)	(to) mislead	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:p-credible	Brett & Blatt::Englisch::Media and me	glaubwürdig (beginnt mit c)	credible	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:p-subscription	Brett & Blatt::Englisch::Media and me	ein Abonnement	subscription	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:p-paywall	Brett & Blatt::Englisch::Media and me	die Bezahlschranke (auf Nachrichtenseiten)	paywall	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:p-publish	Brett & Blatt::Englisch::Media and me	veröffentlichen	(to) publish	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-influence	Brett & Blatt::Englisch::Media and me	beeinflussen (Verb, beginnt mit i)	(to) influence	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-trademark	Brett & Blatt::Englisch::Media and me	die Marke (rechtlich geschützt, beginnt mit t)	trademark / trade mark	fach::englisch klasse::10 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl10-02-merkkaesten","name":"Latein Klasse 10 – Politik, Geschichte, Briefe (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-02:mk-brief	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Ein römischer Brief beginnt oft mit „salutem {{c1::dicit::er, sie sagt}}“ und endet bei einem Empfänger mit dem Gruß „{{c2::vale::Leb wohl}}“.	Rahmen eines Briefes	Plinius Tacito suo s. heißt: Plinius grüßt seinen Tacitus.			fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:mk-consulere	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Bei „consulere“ entscheidet der Fall: Mit dem {{c1::Dativ}} heißt es „sorgen für“, mit dem {{c2::Akkusativ}} „um Rat fragen“.	Ein Verb, zwei Bedeutungen	Patriae consulere – senatum consulere.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:mk-patronat	Brett & Blatt::Latein::Politik, Geschichte, Briefe	In Rom schützte der {{c1::patronus}} seine Gefolgsleute. Jeder von ihnen hieß {{c2::cliens}} und schuldete ihm Unterstützung.	Geben und Nehmen	Bei Wahlen zählte jede Stimme der Gefolgschaft.			fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:mk-gericht	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Vor Gericht heißt der Angeklagte {{c1::reus}}, der Zeuge {{c2::testis}}, der Vorwurf {{c3::crimen}}.	Wörter aus dem Prozess	Cicero hielt viele Reden als Verteidiger.			fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:mk-tudo	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Aus „magnus“ wird {{c1::magnitudo}}, aus „multus“ wird {{c2::multitudo}}: Solche Substantive sind weiblich.	Von der Eigenschaft zum Hauptwort	Auch fortitudo ist so gebaut.			fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:mk-adverbien	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Das Adverb {{c1::ceterum::so beginnt Catos berühmter Satz}} heißt „übrigens“, das Adverb {{c2::quemadmodum::langes Wort mit qu-}} heißt „auf welche Weise“.	Kleine Wörter in der Prosa	Solche Wörter lenken den Gedankengang eines Textes.			fach::latein klasse::10 niveau::e tippen::genau
+bub:latein:kl10-02:mk-deponentien	Brett & Blatt::Latein::Politik, Geschichte, Briefe	„tueri“ und „interpretari“ sind {{c1::Deponentien}}: Ihre Form ist passiv, ihre Bedeutung {{c2::aktiv}}.	Form und Bedeutung	Interpretor heißt „ich lege aus“.			fach::latein klasse::10 niveau::e

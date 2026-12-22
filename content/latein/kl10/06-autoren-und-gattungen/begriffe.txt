@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-06-begriffe","name":"Latein Klasse 10 – Autoren, Werke, Rezeption (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-06:b-commentarius	Brett & Blatt::Latein::Autoren, Werke, Rezeption	commentarius	Knappe, sachlich wirkende Aufzeichnung von Ereignissen oder Amtsgeschäften, wie sie ein Feldherr über seinen Feldzug verfasst.	Caesar<br>Gallien<br>Bericht<br>Notiz<br>Krieg	Caesar nutzte diese Form		Commentarii<br>Kommentar	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-rede	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Rede	Mündlich vorgetragener Text, mit dem jemand ein Publikum überzeugen will; Cicero war darin ein Meister.	sprechen<br>Cicero<br>Senat<br>Gericht<br>Publikum	Bei Cicero richtet sich eine berühmte gegen Catilina		oratio	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-rhetorik	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Rhetorik	Die Lehre davon, wie man wirkungsvoll und überzeugend vor anderen spricht.	Kunst<br>Cicero<br>überzeugen<br>Vortrag<br>Stil	Ein Wort griechischen Ursprungs		Redekunst	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-epigramm	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Epigramm	Kurzes, oft spöttisches Gedicht, das am Schluss auf einen überraschenden Einfall zuläuft.	Martial<br>Spott<br>kurz<br>Pointe<br>Vers	Ursprünglich eine Aufschrift auf Stein			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-fabel	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Fabel	Kurze Erzählung, in der meist Tiere reden und handeln und aus der eine Lehre gezogen wird.	Phaedrus<br>Tiere<br>Moral<br>Äsop<br>Fuchs	Phaedrus schrieb viele davon		fabula	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-metamorphose	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Metamorphose	Wechsel eines Wesens in eine andere Gestalt, etwa von einem Mädchen in einen Baum.	Ovid<br>Gestalt<br>Mythos<br>Daphne<br>Tier	Das Wort kommt aus dem Griechischen		Verwandlung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-biografie	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Biografie	Darstellung, die das Leben eines einzelnen Menschen nacherzählt.	Nepos<br>Leben<br>Person<br>Feldherr<br>Bericht	Nepos ist dafür bekannt		Biographie<br>Lebensbeschreibung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-elegie	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Elegie	Längeres Gedicht in Paaren aus Hexameter und Pentameter, oft mit Klage oder Liebesleid als Thema.	Ovid<br>Klage<br>Liebe<br>Vers<br>Gedicht	Ovids „Amores“ gehören dazu			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-hexameter	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Hexameter	Vers mit sechs Hebungen, in dem die großen antiken Heldendichtungen verfasst sind.	sechs<br>Vers<br>Epos<br>Vergil<br>Daktylus	Die „Metamorphosen“ sind darin geschrieben			fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-epos	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Epos	Sehr umfangreiche Erzählung in Versen über Helden, Götter oder die Welt.	Vergil<br>Homer<br>Held<br>Aeneis<br>lang	Vergils Werk über Aeneas ist eines		Heldenepos	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-mythos	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Mythos	Überlieferte Erzählung von Göttern und Helden, die etwa die Entstehung von Dingen erklärt.	Götter<br>Sage<br>Ovid<br>Held<br>Erzählung	Ovid sammelte viele solche Stoffe		Sage	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-rezeption	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Rezeption	Das Aufnehmen und Weiterverarbeiten eines Werks durch spätere Leser und Künstler.	Nachleben<br>Wirkung<br>Kunst<br>später<br>Antike	Darin steckt das lateinische Verb recipere		Nachleben<br>Wirkungsgeschichte	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-brief	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Brief	Schriftliche Mitteilung an einen bestimmten Empfänger, mit Gruß am Anfang und am Ende.	Plinius<br>schreiben<br>Post<br>Empfänger<br>Gruß	Plinius und Trajan tauschten solche Texte aus		epistula	fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:b-pointe	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Pointe	Überraschende Wendung am Schluss, die einem Witz oder Spottgedicht seine Wirkung gibt.	Martial<br>Ende<br>Witz<br>Spott<br>Überraschung	Ohne sie zündet ein Witz nicht			fach::latein klasse::10 niveau::e

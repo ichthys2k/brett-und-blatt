@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl6-04-merkkaesten","name":"Musik Klasse 6 – Rondo, Motiv, Artikulation, Ensembles (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl6-04:mk-rondo	Brett & Blatt::Musik::Rondo und Vortrag	Beim {{c1::Rondo}} kehrt ein Hauptteil immer wieder, dazwischen erklingt Neues.	Eine Form mit Rückkehr	Ein Ablauf wie A B A C A gehört dazu.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-04:mk-schema	Brett & Blatt::Musik::Rondo und Vortrag	Schreibt man die Teile eines Rondos mit Buchstaben, steht für den Teil, der zurückkehrt, das {{c1::A::welcher Buchstabe?}}.	Ein Bauplan	Nach dem neuen Teil B folgt wieder der Anfang.			fach::musik klasse::6 niveau::m niveau::e
+bub:musik:kl6-04:mk-motiv	Brett & Blatt::Musik::Rondo und Vortrag	Ein kurzer, einprägsamer Baustein aus wenigen Tönen heißt {{c1::Motiv}}.	Kleine Bausteine	Beethovens Fünfte beginnt mit vier solchen Tönen.			fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:mk-artik	Brett & Blatt::Musik::Rondo und Vortrag	Wie Töne verbunden oder getrennt werden, nennt man {{c1::Artikulation}}.	Die Spielweise	Dieselbe Melodie kann weich oder hüpfend klingen.			fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:mk-legato	Brett & Blatt::Musik::Rondo und Vortrag	{{c1::Legato}} heißt gebunden spielen, {{c2::staccato}} heißt kurz und getrennt spielen.	Zwei Gegensätze	Ein Bogen bindet, ein Punkt trennt.			fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:mk-ensemble	Brett & Blatt::Musik::Rondo und Vortrag	Streicher, Bläser und Schlagwerk spielen gemeinsam im {{c1::Orchester}}; wer nur singt, singt oft im {{c2::Chor}}.	Wer macht Musik zusammen?	Zum Schulkonzert gehören oft beide.			fach::musik klasse::6 niveau::e
+bub:musik:kl6-04:mk-band	Brett & Blatt::Musik::Rondo und Vortrag	Eine {{c1::Band}} besteht oft aus Gesang, E-Gitarre, E-Bass und Schlagzeug.	Rock und Pop	Verstärker machen die elektrischen Instrumente hörbar.			fach::musik klasse::6 niveau::e

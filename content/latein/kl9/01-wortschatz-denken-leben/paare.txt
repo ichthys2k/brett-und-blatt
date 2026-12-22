@@ -1,0 +1,83 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-01-paare","name":"Latein Klasse 9 – Denken und Lebensführung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-01:p-philosophus	Brett & Blatt::Latein::Denken und Lebensführung	der Denker, der nach Weisheit sucht (Person)	philosophus (philosophi, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-philosophia	Brett & Blatt::Latein::Denken und Lebensführung	die Liebe zur Weisheit (griechisches Lehnwort, das Fach)	philosophia (philosophiae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-sapientia	Brett & Blatt::Latein::Denken und Lebensführung	die Weisheit, die Klugheit	sapientia (sapientiae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-ratio	Brett & Blatt::Latein::Denken und Lebensführung	die Vernunft, die Berechnung	ratio (rationis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-mens	Brett & Blatt::Latein::Denken und Lebensführung	der Verstand, die Denkkraft	mens (mentis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-memoria	Brett & Blatt::Latein::Denken und Lebensführung	das Gedächtnis, die Erinnerung	memoria (memoriae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-voluntas	Brett & Blatt::Latein::Denken und Lebensführung	der Wille	voluntas (voluntatis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-voluptas	Brett & Blatt::Latein::Denken und Lebensführung	das Vergnügen, der Genuss	voluptas (voluptatis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-fortuna	Brett & Blatt::Latein::Denken und Lebensführung	das Glück, das Schicksal (Wort mit fo)	fortuna (fortunae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-casus	Brett & Blatt::Latein::Denken und Lebensführung	der Fall, der Zufall	casus (casus, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-sensus	Brett & Blatt::Latein::Denken und Lebensführung	die Wahrnehmung, das Gefühl, der Sinn	sensus (sensus, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-usus	Brett & Blatt::Latein::Denken und Lebensführung	der Gebrauch, die Übung	usus (usus, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-fructus	Brett & Blatt::Latein::Denken und Lebensführung	die Frucht, der Ertrag	fructus (fructus, m)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-species	Brett & Blatt::Latein::Denken und Lebensführung	der Anblick, das Aussehen, der Schein	species (speciei, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-acies	Brett & Blatt::Latein::Denken und Lebensführung	die Schärfe, die Schlachtreihe	acies (aciei, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-dies	Brett & Blatt::Latein::Denken und Lebensführung	der Tag	dies (diei, m/f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-spatium	Brett & Blatt::Latein::Denken und Lebensführung	der Raum, die Strecke, die Zeitspanne	spatium (spatii, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-aetas	Brett & Blatt::Latein::Denken und Lebensführung	das Lebensalter, das Zeitalter	aetas (aetatis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-senectus	Brett & Blatt::Latein::Denken und Lebensführung	das Greisenalter	senectus (senectutis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-salus	Brett & Blatt::Latein::Denken und Lebensführung	das Wohlergehen, die Rettung	salus (salutis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-necessitas	Brett & Blatt::Latein::Denken und Lebensführung	die Notwendigkeit, die Zwangslage	necessitas (necessitatis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-utilitas	Brett & Blatt::Latein::Denken und Lebensführung	der Nutzen (Substantiv auf -tas)	utilitas (utilitatis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-veritas	Brett & Blatt::Latein::Denken und Lebensführung	die Wahrheit	veritas (veritatis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-opinio	Brett & Blatt::Latein::Denken und Lebensführung	die Meinung, die Vermutung (Substantiv auf -io)	opinio (opinionis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-quaestio	Brett & Blatt::Latein::Denken und Lebensführung	die Frage, die Untersuchung	quaestio (quaestionis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-praeceptum	Brett & Blatt::Latein::Denken und Lebensführung	die Vorschrift, die Lehre	praeceptum (praecepti, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-argumentum	Brett & Blatt::Latein::Denken und Lebensführung	der Beweisgrund, das Argument	argumentum (argumenti, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-disciplina	Brett & Blatt::Latein::Denken und Lebensführung	der Unterricht, die Zucht	disciplina (disciplinae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-humanitas	Brett & Blatt::Latein::Denken und Lebensführung	die Menschlichkeit, die Bildung	humanitas (humanitatis, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-amicitia	Brett & Blatt::Latein::Denken und Lebensführung	die Freundschaft	amicitia (amicitiae, f)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-beneficium	Brett & Blatt::Latein::Denken und Lebensführung	die Wohltat	beneficium (beneficii, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-praemium	Brett & Blatt::Latein::Denken und Lebensführung	die Belohnung, der Preis	praemium (praemii, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-malum	Brett & Blatt::Latein::Denken und Lebensführung	das Übel (Substantiv)	malum (mali, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-bonum	Brett & Blatt::Latein::Denken und Lebensführung	das Gut, das Gute (Substantiv)	bonum (boni, n)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-disputare	Brett & Blatt::Latein::Denken und Lebensführung	erörtern, diskutieren	disputare (disputo, disputavi, disputatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-iudicare	Brett & Blatt::Latein::Denken und Lebensführung	urteilen, richten	iudicare (iudico, iudicavi, iudicatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-considerare	Brett & Blatt::Latein::Denken und Lebensführung	betrachten, überlegen	considerare (considero, consideravi, consideratum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-meditari	Brett & Blatt::Latein::Denken und Lebensführung	nachsinnen, über etwas nachdenken (Deponens mit m)	meditari (meditor, meditatus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-arbitrari	Brett & Blatt::Latein::Denken und Lebensführung	meinen, glauben (Deponens mit a)	arbitrari (arbitror, arbitratus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-conari	Brett & Blatt::Latein::Denken und Lebensführung	versuchen (Deponens mit c)	conari (conor, conatus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-hortari	Brett & Blatt::Latein::Denken und Lebensführung	ermahnen, auffordern	hortari (hortor, hortatus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-mirari	Brett & Blatt::Latein::Denken und Lebensführung	sich wundern, bewundern	mirari (miror, miratus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-loqui	Brett & Blatt::Latein::Denken und Lebensführung	sprechen, reden (Deponens)	loqui (loquor, locutus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-sequi	Brett & Blatt::Latein::Denken und Lebensführung	folgen	sequi (sequor, secutus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-pati	Brett & Blatt::Latein::Denken und Lebensführung	erleiden, ertragen, zulassen	pati (patior, passus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-uti	Brett & Blatt::Latein::Denken und Lebensführung	benutzen, gebrauchen	uti (utor, usus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-frui	Brett & Blatt::Latein::Denken und Lebensführung	genießen	frui (fruor, fructus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-fateri	Brett & Blatt::Latein::Denken und Lebensführung	gestehen, bekennen	fateri (fateor, fassus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-vereri	Brett & Blatt::Latein::Denken und Lebensführung	sich scheuen, verehren, fürchten (Deponens)	vereri (vereor, veritus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-proficisci	Brett & Blatt::Latein::Denken und Lebensführung	aufbrechen, abreisen	proficisci (proficiscor, profectus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-nasci	Brett & Blatt::Latein::Denken und Lebensführung	geboren werden	nasci (nascor, natus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-mori	Brett & Blatt::Latein::Denken und Lebensführung	sterben	mori (morior, mortuus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-oriri	Brett & Blatt::Latein::Denken und Lebensführung	entstehen, sich erheben, aufgehen	oriri (orior, ortus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-niti	Brett & Blatt::Latein::Denken und Lebensführung	sich stützen, sich anstrengen	niti (nitor, nixus sum) / niti (nitor, nisus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-oblivisci	Brett & Blatt::Latein::Denken und Lebensführung	vergessen	oblivisci (obliviscor, oblitus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-adipisci	Brett & Blatt::Latein::Denken und Lebensführung	erreichen, erlangen (Deponens mit ad)	adipisci (adipiscor, adeptus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-nancisci	Brett & Blatt::Latein::Denken und Lebensführung	durch Zufall bekommen	nancisci (nanciscor, nactus sum) / nancisci (nanciscor, nanctus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-queri	Brett & Blatt::Latein::Denken und Lebensführung	klagen, sich beschweren	queri (queror, questus sum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-beatus	Brett & Blatt::Latein::Denken und Lebensführung	glückselig, glücklich (Wort mit b)	beatus (beata, beatum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-aeternus	Brett & Blatt::Latein::Denken und Lebensführung	ewig	aeternus (aeterna, aeternum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-brevis	Brett & Blatt::Latein::Denken und Lebensführung	kurz	brevis (breve)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-inanis	Brett & Blatt::Latein::Denken und Lebensführung	leer, nichtig (Wort auf -is)	inanis (inane)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-utilis	Brett & Blatt::Latein::Denken und Lebensführung	nützlich	utilis (utile)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-inutilis	Brett & Blatt::Latein::Denken und Lebensführung	nutzlos	inutilis (inutile)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-praeclarus	Brett & Blatt::Latein::Denken und Lebensführung	ausgezeichnet, hochberühmt	praeclarus (praeclara, praeclarum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-vanus	Brett & Blatt::Latein::Denken und Lebensführung	eitel, vergeblich, grundlos (Wort auf -us)	vanus (vana, vanum)	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-num	Brett & Blatt::Latein::Denken und Lebensführung	Fragewort, das die Antwort „nein“ erwarten lässt („etwa?“)	num	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-nonne	Brett & Blatt::Latein::Denken und Lebensführung	Fragewort, das die Antwort „ja“ erwarten lässt („etwa nicht?“)	nonne	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-utrum-an	Brett & Blatt::Latein::Denken und Lebensführung	ob … oder (zweiteilige Frage)	utrum … an / utrum ... an / utrum an	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-cur-non	Brett & Blatt::Latein::Denken und Lebensführung	warum nicht?	cur non	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-quin-etiam	Brett & Blatt::Latein::Denken und Lebensführung	ja sogar	quin etiam	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-profecto	Brett & Blatt::Latein::Denken und Lebensführung	in der Tat, sicherlich	profecto	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-fortasse	Brett & Blatt::Latein::Denken und Lebensführung	vielleicht	fortasse	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-01:p-quidam	Brett & Blatt::Latein::Denken und Lebensführung	ein gewisser	quidam (quaedam, quoddam)	fach::latein klasse::9 niveau::e tippen::genau

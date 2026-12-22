@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl9-05-paare","name":"Französisch Klasse 9 – Vergangenheit erzählen und Bedingungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-05:p-soudain	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	plötzlich (ein Wort mit s)	soudain / soudainement	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-toutacoup	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	auf einmal (drei Wörter)	tout à coup / tout d’un coup	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-unmatin	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	eines Morgens	un matin	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-cejourla	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	an jenem Tag	ce jour-là	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-momentla	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	in jenem Augenblick, damals (mit „moment“)	à ce moment-là	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-dabord	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	zuerst (beginnt mit „d’“)	d’abord	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-ensuite	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	danach (beginnt mit „en“)	ensuite	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-alafin	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	am Schluss (drei Wörter)	à la fin	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-ensrentrant	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	beim Heimkommen (gérondif von rentrer)	en rentrant	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-enmangeant	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	beim Essen (gérondif von manger)	en mangeant	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-silpleut	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	falls es regnet	s’il pleut	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-sijavais	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	wenn ich Zeit hätte	si j’avais le temps / si j’avais du temps	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-situveux	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	wenn du willst	si tu veux	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-05:p-sinon	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	falls nicht, andernfalls (ein Wort)	sinon	fach::franzoesisch klasse::9 niveau::e tippen::akzente

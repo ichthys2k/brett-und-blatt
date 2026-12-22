@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl9-05-paare","name":"Latein Klasse 9 – Neue Formen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-05:p-hortamur	Brett & Blatt::Latein::Neue Formen	wir ermahnen (mit hortari)	hortamur	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-veretur	Brett & Blatt::Latein::Neue Formen	er fürchtet (mit vereri)	veretur	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-loquuntur	Brett & Blatt::Latein::Neue Formen	sie sprechen (mit loqui)	loquuntur	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-sequimini	Brett & Blatt::Latein::Neue Formen	ihr folgt (mit sequi)	sequimini	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-patimur	Brett & Blatt::Latein::Neue Formen	wir erdulden (mit pati)	patimur	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-conor	Brett & Blatt::Latein::Neue Formen	ich versuche (mit conari)	conor	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-mirabatur	Brett & Blatt::Latein::Neue Formen	er bewunderte (Imperfekt von mirari)	mirabatur	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-secutus	Brett & Blatt::Latein::Neue Formen	ich bin gefolgt (mit sequi, als Mann)	secutus sum	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-acriter	Brett & Blatt::Latein::Neue Formen	Adverb zu acer (heftig)	acriter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-breviter	Brett & Blatt::Latein::Neue Formen	Adverb zu brevis (kurz)	breviter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-longe	Brett & Blatt::Latein::Neue Formen	Adverb zu longus (lang, weit)	longe	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-celeriter	Brett & Blatt::Latein::Neue Formen	Adverb zu celer (schnell)	celeriter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-audacter	Brett & Blatt::Latein::Neue Formen	Adverb zu audax (kühn)	audacter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-diligenter	Brett & Blatt::Latein::Neue Formen	Adverb zu diligens (sorgfältig)	diligenter	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-multum	Brett & Blatt::Latein::Neue Formen	Adverb „viel“ zu multus	multum	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-05:p-male	Brett & Blatt::Latein::Neue Formen	Adverb zu malus (schlecht)	male	fach::latein klasse::9 niveau::e tippen::genau

@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"musik-kl10-05-steckbriefe","name":"Musik Klasse 10 – Religiöse und politische Musik der Kulturen (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-05:st-berimbau	Brett & Blatt::Musik::Glaube, Politik und Kulturen	saiten:berimbau	Saiteninstrumente der Welt			Berimbau		Saiten in üblicher Bauform	1		true																					Ein Musikbogen aus Brasilien, dessen Draht mit einem Stöckchen angeschlagen wird.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:st-tanpura	Brett & Blatt::Musik::Glaube, Politik und Kulturen	saiten:tanpura	Saiteninstrumente der Welt			Tanpura		Saiten in üblicher Bauform	4		true																					Eine indische Langhalslaute für den Bordun; verbreitet ist die viersaitige Bauform.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:st-charango	Brett & Blatt::Musik::Glaube, Politik und Kulturen	saiten:charango	Saiteninstrumente der Welt			Charango		Saiten in üblicher Bauform	10		true																					Eine kleine Laute aus den Anden mit meist fünf Saitenpaaren.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:st-oud	Brett & Blatt::Musik::Glaube, Politik und Kulturen	saiten:oud	Saiteninstrumente der Welt			Oud		Saiten in üblicher Bauform	11		true																					Eine arabische Kurzhalslaute; üblich sind fünf Saitenpaare und eine einzelne Saite.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-05:st-kora	Brett & Blatt::Musik::Glaube, Politik und Kulturen	saiten:kora	Saiteninstrumente der Welt			Kora		Saiten in üblicher Bauform	21		true																					Eine westafrikanische Harfenlaute, traditionell mit 21 Saiten.			fach::musik klasse::10 niveau::m niveau::e

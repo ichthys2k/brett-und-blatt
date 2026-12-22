@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl8-04-paare","name":"Französisch Klasse 8 – Pronomen und Indefinita (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl8-04:p-mecrit	Brett & Blatt::Französisch::Pronomen und Indefinita	Er schreibt mir.	Il m’écrit.	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-leur	Brett & Blatt::Französisch::Pronomen und Indefinita	Ich antworte ihnen.	Je leur réponds.	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-lui	Brett & Blatt::Französisch::Pronomen und Indefinita	Ich telefoniere mit ihm.	Je lui téléphone.	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-parlera	Brett & Blatt::Französisch::Pronomen und Indefinita	mit jemandem sprechen (mit à)	parler à quelqu’un	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-demandera	Brett & Blatt::Französisch::Pronomen und Indefinita	jemanden fragen (mit demander)	demander à quelqu’un	fach::franzoesisch klasse::8 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-onyva	Brett & Blatt::Französisch::Pronomen und Indefinita	Los geht’s! (wörtlich mit „on“)	On y va !	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-marre	Brett & Blatt::Französisch::Pronomen und Indefinita	Ich habe die Nase voll.	J’en ai marre. / J’en ai assez.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-envais	Brett & Blatt::Französisch::Pronomen und Indefinita	Ich gehe weg. (mit s’en aller)	Je m’en vais.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-fiche	Brett & Blatt::Französisch::Pronomen und Indefinita	Das ist mir völlig egal. (umgangssprachlich, mit se ficher)	Je m’en fiche.	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-quelquun	Brett & Blatt::Französisch::Pronomen und Indefinita	jemand	quelqu’un	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-quelquechose	Brett & Blatt::Französisch::Pronomen und Indefinita	etwas (Pronomen für eine Sache)	quelque chose	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-chaque	Brett & Blatt::Französisch::Pronomen und Indefinita	jeder, jede (Begleiter vor einem Nomen)	chaque	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-tout	Brett & Blatt::Französisch::Pronomen und Indefinita	alles	tout	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-touslesjours	Brett & Blatt::Französisch::Pronomen und Indefinita	alle Tage, täglich (mit tout)	tous les jours	fach::franzoesisch klasse::8 niveau::e tippen::akzente
+bub:franzoesisch:kl8-04:p-certaines	Brett & Blatt::Französisch::Pronomen und Indefinita	manche, gewisse (weibliche Mehrzahl)	certaines	fach::franzoesisch klasse::8 niveau::e tippen::akzente

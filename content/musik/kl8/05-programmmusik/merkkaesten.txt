@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl8-05-merkkaesten","name":"Musik Klasse 8 – Musik erzählt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl8-05:mk-begriff	Brett & Blatt::Musik::Musik erzählt	{{c1::Programmmusik}} will mit Tönen etwas darstellen, das außerhalb der Musik liegt. Ihr Gegenstück ist die {{c2::absolute}} Musik.	Zwei Arten von Instrumentalmusik	Ein Stück über einen Fluss erzählt, eine Sonate ohne Überschrift meist nicht.			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:mk-lage	Brett & Blatt::Musik::Musik erzählt	Ein großes, schweres Tier stellt man eher mit {{c1::tiefen::hoch oder tief?}} Tönen dar, ein kleines mit {{c2::hohen::hoch oder tief?}} Tönen.	Tonhöhe als Mittel	Der Kontrabass passt zum Elefanten, die Flöte zum Vogel.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:mk-tempo	Brett & Blatt::Musik::Musik erzählt	Eine Schildkröte klingt durch ein sehr {{c1::langsames::schnell oder langsam?}} Tempo glaubhaft.	Tempo als Mittel	Saint-Saëns bremst dafür einen rasanten Tanz stark ab.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:mk-moldau	Brett & Blatt::Musik::Musik erzählt	In Smetanas „{{c1::Moldau}}“ hört man zuerst zwei Quellen, später eine Jagd und eine Bauern{{c2::hochzeit}}.	Eine Flussreise	Die Bilder folgen aufeinander wie Ausblicke vom Ufer aus.			fach::musik klasse::8 niveau::g niveau::m niveau::e
+bub:musik:kl8-05:mk-mussorgski	Brett & Blatt::Musik::Musik erzählt	Mussorgskis „Bilder einer Ausstellung“ entstanden für {{c1::Klavier::Instrument}}; die bekannte Orchesterfassung stammt von Maurice {{c2::Ravel}}.	Zwei Fassungen	Durch die vielen Instrumente bekommt jedes Bild eigene Klangfarben.			fach::musik klasse::8 niveau::m niveau::e
+bub:musik:kl8-05:mk-artikulation	Brett & Blatt::Musik::Musik erzählt	Kurz abgesetzte Töne heißen {{c1::staccato}}, gebunden gespielte heißen {{c2::legato}}.	Artikulation	Hüpfen klingt anders als Gleiten.			fach::musik klasse::8 niveau::e
+bub:musik:kl8-05:mk-vivaldi	Brett & Blatt::Musik::Musik erzählt	Zu Vivaldis „Jahreszeiten“ gehören {{c1::Gedichte::Textart}}, die Bilder wie Vogelgesang und Gewitter beschreiben.	Text und Klang	So weiß man beim Hören, welche Szene gerade klingt.			fach::musik klasse::8 niveau::m niveau::e

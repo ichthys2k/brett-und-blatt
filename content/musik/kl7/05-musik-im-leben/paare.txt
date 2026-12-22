@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl7-05-paare","name":"Musik Klasse 7 – Musik im Leben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-05:p-fanfare	Brett & Blatt::Musik::Musik im Leben	Festliche Ankündigung mit Trompeten	Fanfare	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-05:p-jagdsignal	Brett & Blatt::Musik::Musik im Leben	Hornruf, der im Wald über weite Strecken eine Nachricht meldet	Jagdsignal	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-marsch	Brett & Blatt::Musik::Musik im Leben	Musik für den Gleichschritt bei Umzug und Parade	Marsch	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-choral	Brett & Blatt::Musik::Musik im Leben	Kirchenlied der Gemeinde im evangelischen Gottesdienst	Choral	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-jingle	Brett & Blatt::Musik::Musik im Leben	Kurze gesungene Melodie im Werbespot	Jingle	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-kaufhaus	Brett & Blatt::Musik::Musik im Leben	Leise Klänge für eine angenehme Einkaufsstimmung	Hintergrundmusik	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-soundlogo	Brett & Blatt::Musik::Musik im Leben	Klangzeichen, an dem man eine Firma wiedererkennt	Soundlogo	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-05:p-disco	Brett & Blatt::Musik::Musik im Leben	Mischt Musik für die Tanzfläche	DJ / DJane	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-staendchen	Brett & Blatt::Musik::Musik im Leben	Musikalischer Gruß an eine einzelne Person, etwa zum Geburtstag	Ständchen	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-05:p-tusch	Brett & Blatt::Musik::Musik im Leben	Kurzer Akkord der Kapelle zur Ehrung bei einer Feier	Tusch	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-05:p-glocken	Brett & Blatt::Musik::Musik im Leben	Klang vom Turm, der in die Kirche ruft	Glockengeläut / Glockenläuten	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-wecker	Brett & Blatt::Musik::Musik im Leben	Signal zum Aufstehen am Morgen	Weckton	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-nachrichten	Brett & Blatt::Musik::Musik im Leben	Musik, an der man den Beginn einer Sendung erkennt	Erkennungsmelodie / Titelmelodie	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-einsingen	Brett & Blatt::Musik::Musik im Leben	Vorbereitung der Stimme auf die Chorprobe	Einsingen	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-05:p-dezibel	Brett & Blatt::Musik::Musik im Leben	Einheit des Schallpegels	Dezibel / dB	fach::musik klasse::7 niveau::g niveau::m niveau::e
