@@ -1,6 +1,6 @@
 import type { CollectionData, CollectionEntry, HudIcon } from '@brett-und-blatt/hud/light';
 import { ANIMAL_KINDS } from './tiere';
-import { KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type ItemKey } from './hud';
+import { KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, isSurvivalItem, type ItemKey } from './hud';
 import { isToolKey } from './werkzeug';
 
 /*
@@ -76,17 +76,21 @@ export interface SammelbuchStand {
   gebastelt: Readonly<Partial<Record<string, number>>>;
   /** Gesehene Tierarten (Merkliste); `null`, wenn es in dieser Welt keine Tiere gibt (dann fehlt der Abschnitt). */
   tiere: ReadonlySet<string> | null;
+  /** Überlebensmodus eingeschaltet (#2230): auch Ausrüstung, Pfeile und Essen zeigen. */
+  ueberleben?: boolean;
 }
 
+const shown = (stand: SammelbuchStand, id: string): boolean => stand.ueberleben === true || !isSurvivalItem(id);
+
 function fundEntries(stand: SammelbuchStand): CollectionEntry[] {
-  return KLOETZCHEN_ITEMS.filter((def) => !MADE.has(def.id) && !isToolKey(def.id) && def.id !== 'brezel').map((def) => {
+  return KLOETZCHEN_ITEMS.filter((def) => shown(stand, def.id) && !MADE.has(def.id) && !isToolKey(def.id) && def.id !== 'brezel').map((def) => {
     const count = stand.gesammelt[def.id] ?? 0;
     return { id: def.id, name: def.name, found: count > 0, ...(count > 0 ? { count } : {}), ...(def.text ? { text: def.text } : {}), icon: iconFor(def.id as ItemKey, def.icon) };
   });
 }
 
 function bastelEntries(stand: SammelbuchStand): CollectionEntry[] {
-  return KLOETZCHEN_ITEMS.filter((def) => MADE.has(def.id)).map((def) => {
+  return KLOETZCHEN_ITEMS.filter((def) => shown(stand, def.id) && MADE.has(def.id)).map((def) => {
     const count = stand.gebastelt[def.id] ?? 0;
     return { id: def.id, name: def.name, found: count > 0, ...(count > 0 ? { count } : {}), ...(def.text ? { text: def.text } : {}), icon: iconFor(def.id as ItemKey, def.icon) };
   });

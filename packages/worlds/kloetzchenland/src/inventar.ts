@@ -1,5 +1,5 @@
 import { inventoryWritable, loadWorldInventory, onInventoryBookChange, saveWorldInventory } from '@brett-und-blatt/hud/store';
-import { KLOETZCHEN_HUD } from './hud';
+import { KLOETZCHEN_HUD, isSurvivalItem } from './hud';
 import { ITEM_BLOCK, ITEM_KEYS, KREISLAUF_STORAGE_KEY, parseKreislauf, serializeKreislauf, type Beutel, type ItemKey, type KreislaufState } from './kreislauf';
 
 /*
@@ -69,18 +69,19 @@ export const LEISTE_KEY = 'brett-und-blatt:kloetzchenland:leiste';
 /** Gegenstände, die als Block gesetzt werden können (nur sie dürfen auf die Leiste). */
 export const LEISTE_ITEMS: readonly ItemKey[] = ITEM_KEYS.filter((k) => ITEM_BLOCK[k] !== undefined);
 
-export function isLeisteItem(item: string): item is ItemKey {
-  return (LEISTE_ITEMS as readonly string[]).includes(item);
+/** `ueberleben` (#2230): auch Ausrüstung und Essen dürfen auf die Leiste, damit man sie in die Hand nimmt. */
+export function isLeisteItem(item: string, ueberleben = false): item is ItemKey {
+  return (LEISTE_ITEMS as readonly string[]).includes(item) || (ueberleben && isSurvivalItem(item) && item !== 'pfeil' && item !== 'broesel');
 }
 
 /** Grundbelegung aus der HudSpec (`KLOETZCHEN_HUD.hotbars[0]`). */
 export const DEFAULT_LEISTE: readonly ItemKey[] = (KLOETZCHEN_HUD.hotbars[0]?.slots ?? []).flatMap((s) => (s?.kind === 'item' && isLeisteItem(s.item) ? [s.item] : []));
 
 /** Liest eine gespeicherte Belegung; Unbekanntes, Doppeltes und falsche Längen fallen auf die Grundbelegung zurück. */
-export function parseLeiste(raw: string | null): ItemKey[] {
+export function parseLeiste(raw: string | null, ueberleben = false): ItemKey[] {
   try {
     const list = raw ? (JSON.parse(raw) as unknown) : null;
-    if (Array.isArray(list) && list.length === DEFAULT_LEISTE.length && list.every((x) => typeof x === 'string' && isLeisteItem(x)) && new Set(list).size === list.length) {
+    if (Array.isArray(list) && list.length === DEFAULT_LEISTE.length && list.every((x) => typeof x === 'string' && isLeisteItem(x, ueberleben)) && new Set(list).size === list.length) {
       return list as ItemKey[];
     }
   } catch {
@@ -99,17 +100,21 @@ export function assignLeiste(leiste: readonly ItemKey[], index: number, item: It
   return next;
 }
 
-export function loadLeiste(): ItemKey[] {
+/** Im Überlebensmodus eine eigene Belegung, damit die gewohnte (nur Blöcke) unberührt bleibt; anfangs gleicht sie ihr. */
+export const LEISTE_KEY_UEBERLEBEN = `${LEISTE_KEY}-ueberleben`;
+
+export function loadLeiste(ueberleben = false): ItemKey[] {
   try {
-    return parseLeiste(window.localStorage.getItem(LEISTE_KEY));
+    const own = ueberleben ? window.localStorage.getItem(LEISTE_KEY_UEBERLEBEN) : null;
+    return own ? parseLeiste(own, true) : parseLeiste(window.localStorage.getItem(LEISTE_KEY));
   } catch {
     return [...DEFAULT_LEISTE];
   }
 }
 
-export function saveLeiste(leiste: readonly ItemKey[]): void {
+export function saveLeiste(leiste: readonly ItemKey[], ueberleben = false): void {
   try {
-    window.localStorage.setItem(LEISTE_KEY, JSON.stringify(leiste));
+    window.localStorage.setItem(ueberleben ? LEISTE_KEY_UEBERLEBEN : LEISTE_KEY, JSON.stringify(leiste));
   } catch {
     // Speicher gesperrt: die Belegung gilt bis zum Neuladen
   }

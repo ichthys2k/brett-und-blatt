@@ -3,8 +3,9 @@
  *
  * Ein Wesen ist ein Datensatz aus Quadern; ein neues kommt als Eintrag in `MOBS` dazu. Gerechnet wird nur auf dem Gerät,
  * das die Welt führt (`authority`), die anderen gleiten zu den zuletzt gemeldeten Lagen. Wechselt die Führung, rechnet das
- * nächste Gerät mit genau diesen Lagen weiter. Wesen ändern nie Blöcke und erzeugen nie Chunks. In Etappe 1 sind sie in
- * jedem Modus friedlich; `courage` und `maxLight` liest erst Etappe 2.
+ * nächste Gerät mit genau diesen Lagen weiter. Wesen ändern nie Blöcke und erzeugen nie Chunks. Ohne `MobNight` sind sie
+ * friedlich (Etappe 1). Mit `MobNight` (Überlebensmodus, Etappe 2) entstehen sie nur im Dunkeln, laufen auf Personen im Dunkeln
+ * zu, holen sichtbar aus und schubsen; ins Licht gehen sie nicht. Getroffen verlieren sie Mut und zerfallen zu Klötzchen.
  */
 import {
   LazyVoxelNavGrid, VOXEL_WATER_LEVEL, createNavAgent, gen2Column, hashVoxelSeed, setNavMode, stepNavAgent, terrainHeightFor,
@@ -37,9 +38,9 @@ export interface MobDef {
   wanderRadius: number;
   /** Pause zwischen zwei Wegen in Sekunden. */
   pause: readonly [number, number];
-  /** Etappe 2: Mut des Wesens in Punkten; bei 0 zerfällt es zu Bröseln. */
+  /** Mut des Wesens in Punkten; bei 0 zerfällt es zu Bröseln. */
   courage: number;
-  /** Etappe 2: Bis zu dieser Helligkeit (0–15) erscheint es im Überlebensmodus; 15 = auch bei Tag. */
+  /** Bis zu dieser Helligkeit (0–15) erscheint es im Überlebensmodus; 15 = auch bei Tag. */
   maxLight: number;
   parts: readonly MobPart[];
 }
@@ -111,6 +112,26 @@ export const MOB_SYNC_MS = 250;
 /** Ohne neuen Stand räumen Gäste nach so vielen Sekunden auf. */
 const MIRROR_TIMEOUT = 8;
 
+/** Überlebensmodus: so weit bemerkt ein Wesen jemanden (Blöcke). */
+export const MOB_HUNT_RANGE = 14;
+/** So nah holt es aus, und so nah trifft der Schubser. */
+export const MOB_REACH = 1.05;
+export const MOB_BUMP_REACH = 1.5;
+/** Ausholen, Schubser und Zurückweichen (Sekunden): genug Zeit zum Ausweichen oder für den Schild. */
+export const MOB_WIND = 0.5;
+export const MOB_BUMP = 0.4;
+export const MOB_REST = 1.6;
+/** So lange dauert das Zerfallen. */
+export const MOB_CRUMBLE = 0.6;
+/** Nachts höchstens so viele je Person. */
+const PER_PLAYER_NIGHT = 5;
+
+/** Was die Wesen im Überlebensmodus wissen müssen; fehlt es, sind sie friedlich. */
+export interface MobNight {
+  /** Helligkeit 0–15 an einer Zelle. */
+  light: (x: number, y: number, z: number) => number;
+}
+
 export interface Mob {
   nr: number;
   /** Stelle in `MOBS`. */
@@ -121,11 +142,54 @@ export interface Mob {
   t: number;
   /** Gast: gemeldete Lage, zu der es gleitet. */
   goal: { pos: Vec3; yaw: number } | null;
+  /** Mut in Punkten; zählt nur das führende Gerät. */
+  courage: number;
+  /** Läuft gerade auf jemanden zu. */
+  hunting: boolean;
+  /** Restzeiten in Sekunden: getroffen, holt aus, schubst, weicht zurück, zerfällt (0 = nicht). */
+  flash: number;
+  wind: number;
+  bump: number;
+  rest: number;
+  gone: number;
+  /** Rutscht nach einem Treffer noch so weit in diese Richtung. */
+  slide: { x: number; z: number; left: number } | null;
 }
 
-/** Ein Wesen im Netz: Nummer, Art, Lage und Blick in Hundertsteln, Zustand (Bit 0 = geht). */
+/** Zustand im Netz: 1 geht, 2 jagt, 4 zerfällt, 8 getroffen, 16 holt aus, 32 schubst. Ältere Stände lesen nur Bit 0. */
+const stateOf = (m: Mob): number => (m.moving ? 1 : 0) | (m.hunting ? 2 : 0) | (m.gone > 0 ? 4 : 0) | (m.flash > 0 ? 8 : 0) | (m.wind > 0 ? 16 : 0) | (m.bump > 0 ? 32 : 0);
+const newMob = (nr: number, kind: number, agent: NavAgent, t: number): Mob => ({ nr, kind, agent, moving: false, t, goal: null, courage: MOBS[kind]!.courage, hunting: false, flash: 0, wind: 0, bump: 0, rest: 0, gone: 0, slide: null });
+
+/** Ein Wesen im Netz: Nummer, Art, Lage und Blick in Hundertsteln, Zustand (`stateOf`). */
 export type MobTuple = readonly [nr: number, kind: number, x: number, y: number, z: number, yaw: number, state: number];
-export type MobNetEvent = { type: 'mobs'; l: MobTuple[]; by: string };
+export type MobNetEvent =
+  | { type: 'mobs'; l: MobTuple[]; by: string }
+  /** Treffer eines Gasts an die Führung der Welt (Etappe 2): Nummer, Kraft in Zehnteln, Richtung in Hundertsteln, Schub in Zehnteln. */
+  | { type: 'mobtreffer'; n: number; k: number; x: number; z: number; s: number; by: string };
+
+/** Mehr Kraft, Schub und Abstand glaubt die Führung niemandem. */
+export const MOB_HIT_MAX_POWER = 90;
+export const MOB_HIT_MAX_PUSH = 40;
+export const MOB_HIT_MAX_DISTANCE = 40;
+
+export function isValidMobHit(ev: Record<string, unknown>): boolean {
+  const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+  return int(ev.n, 1, 1_000_000_000) && int(ev.k, 0, MOB_HIT_MAX_POWER) && int(ev.x, -100, 100) && int(ev.z, -100, 100) && int(ev.s, 0, MOB_HIT_MAX_PUSH);
+}
+
+/** Bremst Treffer je Person: höchstens so viele je Sekunde nimmt die Führung an (ein Rundschwung trifft mehrere). */
+export class HitBudget {
+  private readonly seen = new Map<string, { at: number; n: number }>();
+  take(by: string, nowMs: number, perSecond = 12): boolean {
+    const s = this.seen.get(by);
+    if (!s || nowMs - s.at >= 1000) {
+      this.seen.set(by, { at: nowMs, n: 1 });
+      return true;
+    }
+    s.n += 1;
+    return s.n <= perSecond;
+  }
+}
 
 export function isValidMobList(raw: unknown): raw is MobTuple[] {
   return (
@@ -182,13 +246,13 @@ export class MobWorld {
   }
 
   /** Ein Bild weiter. `authority`: dieses Gerät rechnet; sonst gleiten alle zu den gemeldeten Lagen. */
-  step(dtRaw: number, players: readonly Vec3[], authority: boolean): void {
+  step(dtRaw: number, players: readonly Vec3[], authority: boolean, night: MobNight | null = null): void {
     const dt = Number.isFinite(dtRaw) ? Math.min(0.1, Math.max(0, dtRaw)) : 0;
-    if (authority) this.stepHost(dt, players);
+    if (authority) this.stepHost(dt, players, night);
     else this.stepMirror(dt);
   }
 
-  private stepHost(dt: number, players: readonly Vec3[]): void {
+  private stepHost(dt: number, players: readonly Vec3[], night: MobNight | null): void {
     this.sinceNews = 0;
     this.sinceForget += dt;
     const check = this.sinceForget >= FORGET_INTERVAL;
@@ -199,7 +263,8 @@ export class MobWorld {
     this.sinceSpawn += dt;
     if (this.sinceSpawn >= SPAWN_INTERVAL) {
       this.sinceSpawn = 0;
-      this.spawnNear(players);
+      if (night) this.spawnDark(players, night);
+      else this.spawnNear(players);
     }
     const all = this.list();
     for (const mob of all) {
@@ -208,6 +273,14 @@ export class MobWorld {
       const nav = this.nav(def);
       mob.goal = null;
       mob.t += dt;
+      if (mob.gone > 0) {
+        mob.gone -= dt;
+        mob.moving = false;
+        if (mob.gone <= 0) this.mobs.delete(mob.nr);
+        continue;
+      }
+      this.cool(mob, dt);
+      if (mob.slide) this.slideStep(mob, nav, dt);
       const [cx, cy, cz] = nav.cellOf(agent.pos);
       if (players.every((q) => flat(q, agent.pos) > MOB_DESPAWN) || !nav.loadedAt(cx, cy, cz)) {
         this.mobs.delete(mob.nr);
@@ -224,6 +297,11 @@ export class MobWorld {
         agent.path = [];
         agent.pathIndex = 0;
       }
+      if (night) {
+        this.stepHunter(mob, def, nav, dt, players, all, night);
+        continue;
+      }
+      mob.hunting = false;
       if (agent.mode !== 'wander') setNavMode(agent, 'wander');
       const others: Vec3[] = [];
       for (const q of players) if (flat(q, agent.pos) < 3) others.push(q);
@@ -235,12 +313,151 @@ export class MobWorld {
     }
   }
 
+  private cool(mob: Mob, dt: number): void {
+    mob.flash = Math.max(0, mob.flash - dt);
+    mob.bump = Math.max(0, mob.bump - dt);
+    mob.rest = Math.max(0, mob.rest - dt);
+  }
+
+  /** Nach einem Treffer rutschen: über begehbare Felder, höchstens zwei hinunter, nie durch Wände. */
+  private slideStep(mob: Mob, nav: LazyVoxelNavGrid, dt: number): void {
+    const s = mob.slide!;
+    const { agent } = mob;
+    const step = Math.min(s.left, dt * 9);
+    const x = agent.pos[0] + s.x * step;
+    const z = agent.pos[2] + s.z * step;
+    const base = Math.round(agent.pos[1]);
+    const y = [base, base - 1, base - 2].find((l) => nav.isWalkable(Math.floor(x), l, Math.floor(z)));
+    s.left -= step;
+    if (y === undefined || s.left <= 1e-3) mob.slide = null;
+    if (y !== undefined) agent.pos = [x, y === base ? agent.pos[1] : y, z];
+    agent.path = [];
+    agent.pathIndex = 0;
+    agent.pathGoal = null;
+  }
+
+  /** Ein Wesen im Überlebensmodus: im Dunkeln auf die nächste Person im Dunkeln zu, ausholen, schubsen, zurückweichen; im Hellen wandert es friedlich. */
+  private stepHunter(mob: Mob, def: MobDef, nav: LazyVoxelNavGrid, dt: number, players: readonly Vec3[], all: readonly Mob[], night: MobNight): void {
+    const { agent } = mob;
+    const lightAt = (p: Vec3) => night.light(Math.floor(p[0]), Math.round(p[1]), Math.floor(p[2]));
+    const here = lightAt(agent.pos);
+    let target: Vec3 | null = null;
+    if (here <= def.maxLight && !mob.slide) {
+      let best = MOB_HUNT_RANGE;
+      for (const q of players) {
+        const d = flat(q, agent.pos);
+        if (d < best && Math.abs(q[1] - agent.pos[1]) < 6 && lightAt(q) <= def.maxLight) {
+          best = d;
+          target = q;
+        }
+      }
+    }
+    mob.hunting = target !== null;
+    const near = target !== null && flat(target, agent.pos) <= MOB_REACH && Math.abs(target[1] - agent.pos[1]) < 1.4;
+    if (mob.wind > 0) {
+      mob.wind = Math.max(0, mob.wind - dt);
+      mob.moving = false;
+      if (mob.wind > 0) return;
+      // Ausgeholt: schubst nach vorn (ob es trifft, rechnet jedes Gerät für die eigene Figur) und weicht dann zurück.
+      mob.bump = MOB_BUMP;
+      mob.rest = MOB_REST;
+      const away: Vec3 = [agent.pos[0] - Math.sin(agent.yaw) * 3, agent.pos[1], agent.pos[2] - Math.cos(agent.yaw) * 3];
+      const free = nav.nearestWalkable(away, 1);
+      setNavMode(agent, 'goto', free ? nav.centerOf(...free) : null);
+      return;
+    }
+    if (mob.bump > 0) {
+      mob.moving = false;
+      return;
+    }
+    if (near && mob.rest <= 0) {
+      mob.wind = MOB_WIND;
+      mob.moving = false;
+      agent.yaw = Math.atan2(target![0] - agent.pos[0], target![2] - agent.pos[2]);
+      return;
+    }
+    if (mob.rest > 0 ? agent.mode === 'follow' : agent.mode !== (target ? 'follow' : 'wander')) setNavMode(agent, target && mob.rest <= 0 ? 'follow' : 'wander');
+    const others: Vec3[] = [];
+    for (const q of players) if (q !== target && flat(q, agent.pos) < 3) others.push(q);
+    for (const o of all) if (o !== mob && flat(o.agent.pos, agent.pos) < 2) others.push(o.agent.pos);
+    const before = agent.pos;
+    mob.moving = stepNavAgent(agent, {
+      grid: nav, dt, rand: this.rand, others, followTarget: target,
+      config: {
+        speed: def.speed * (target && mob.rest <= 0 ? 1.4 : 1), followStop: MOB_REACH - 0.15, repathDistance: 0.8, repathInterval: 0.5,
+        wanderRadius: def.wanderRadius, wanderPauseMin: def.pause[0], wanderPauseMax: def.pause[1], avoidRadius: 0.9, maxNodes: MAX_NODES,
+      },
+    });
+    // Licht schützt: kein Schritt vom Dunkeln ins Helle und keiner in noch helleres Licht.
+    const now = lightAt(agent.pos);
+    if (now > def.maxLight && now > here) {
+      agent.pos = before;
+      mob.moving = false;
+      mob.rest = Math.max(mob.rest, 0.8);
+      setNavMode(agent, 'wander');
+      agent.timer = 0.4;
+    }
+  }
+
+  /**
+   * Ein Treffer (nur auf dem führenden Gerät): nimmt Mut, schubst in Richtung `dir` und lässt das Wesen bei null zerfallen.
+   * `power` 0 schubst nur (Schild). `false`, wenn es das Wesen nicht mehr gibt.
+   */
+  hit(nr: number, power: number, dir: readonly [number, number], push: number): boolean {
+    const mob = this.mobs.get(nr);
+    if (!mob || mob.gone > 0) return false;
+    const len = Math.hypot(dir[0], dir[1]);
+    mob.courage -= Math.max(0, power);
+    if (power > 0) mob.flash = 0.3;
+    mob.wind = 0;
+    mob.bump = 0;
+    mob.rest = Math.max(mob.rest, 0.5);
+    if (len > 1e-6 && push > 0) mob.slide = { x: dir[0] / len, z: dir[1] / len, left: Math.min(4, push) };
+    if (mob.courage <= 0) mob.gone = MOB_CRUMBLE;
+    return true;
+  }
+
+  /** Überlebensmodus: Gruppen entstehen nur, wo es dunkel genug ist – unter freiem Himmel oder in der Höhle um eine Person. */
+  private spawnDark(players: readonly Vec3[], night: MobNight): void {
+    if (players.length === 0 || this.mobs.size >= this.options.limit) return;
+    const q = players[Math.min(players.length - 1, Math.floor(this.rand() * players.length))]!;
+    if (this.list().filter((m) => flat(m.agent.pos, q) < MOB_SPAWN_MAX + 4).length >= PER_PLAYER_NIGHT) return;
+    const cave = this.rand() < 0.5;
+    const a = this.rand() * Math.PI * 2;
+    const r = MOB_SPAWN_MIN + this.rand() * ((cave ? MOB_SPAWN_MIN + 8 : MOB_SPAWN_MAX) - MOB_SPAWN_MIN);
+    const x = Math.floor(q[0] + Math.cos(a) * r);
+    const z = Math.floor(q[2] + Math.sin(a) * r);
+    const biome = this.grid.gen === 2 ? gen2Column(x, z, this.seedHash).surface : 'wiese';
+    const fits = MOBS.map((d, i) => [d, i] as const).filter(([d]) => d.biomes.includes(biome));
+    if (fits.length === 0) return;
+    const [def, kind] = fits[Math.min(fits.length - 1, Math.floor(this.rand() * fits.length))]!;
+    const count = def.group[0] + Math.floor(this.rand() * (def.group[1] - def.group[0] + 0.999));
+    for (let i = 0; i < count && this.mobs.size < this.options.limit; i += 1) {
+      const sx = x + Math.floor(this.rand() * 5) - 2;
+      const sz = z + Math.floor(this.rand() * 5) - 2;
+      const pos = cave ? this.caveGround(def, sx, sz, q) : this.freeGround(def, sx, sz, players);
+      if (pos && night.light(sx, Math.round(pos[1]), sz) <= def.maxLight) this.add(kind, pos);
+    }
+  }
+
+  /** Begehbares Feld unter der Oberfläche in der Höhe der Person oder `null`. */
+  private caveGround(def: MobDef, x: number, z: number, q: Vec3): Vec3 | null {
+    const home = this.options.home ?? [8, 8];
+    if (Math.hypot(x - home[0], z - home[1]) < MOB_SAFE_RADIUS) return null;
+    const ground = terrainHeightFor(this.grid.gen, x, z, this.seedHash);
+    const nav = this.nav(def);
+    for (let y = Math.min(ground - 2, Math.floor(q[1]) + 4); y >= Math.max(1, Math.floor(q[1]) - 6); y -= 1) if (nav.isWalkable(x, y, z)) return nav.centerOf(x, y, z);
+    return null;
+  }
+
   private stepMirror(dt: number): void {
     this.sinceNews += dt;
     if (this.sinceNews > MIRROR_TIMEOUT) this.mobs.clear();
     const k = 1 - Math.exp(-dt * 7);
     for (const mob of this.mobs.values()) {
       mob.t += dt;
+      this.cool(mob, dt);
+      if (mob.gone > 0) mob.gone = Math.max(0.001, mob.gone - dt);
       const { agent, goal } = mob;
       if (!goal) continue;
       agent.pos = [agent.pos[0] + (goal.pos[0] - agent.pos[0]) * k, agent.pos[1] + (goal.pos[1] - agent.pos[1]) * k, agent.pos[2] + (goal.pos[2] - agent.pos[2]) * k];
@@ -295,7 +512,7 @@ export class MobWorld {
     const agent = createNavAgent(String(nr), pos, 'wander');
     agent.yaw = this.rand() * Math.PI * 2;
     agent.timer = this.rand() * 2;
-    const mob: Mob = { nr, kind, agent, moving: false, t: this.rand() * 10, goal: null };
+    const mob = newMob(nr, kind, agent, this.rand() * 10);
     this.mobs.set(nr, mob);
     return mob;
   }
@@ -303,7 +520,7 @@ export class MobWorld {
   /** Stand fürs Netz. */
   pack(): MobTuple[] {
     const c = (v: number) => Math.round(v * 100);
-    return this.list().map(({ nr, kind, agent, moving }) => [nr, kind, c(agent.pos[0]), c(agent.pos[1]), c(agent.pos[2]), c(Math.atan2(Math.sin(agent.yaw), Math.cos(agent.yaw))), moving ? 1 : 0]);
+    return this.list().map((m) => [m.nr, m.kind, ...((agent) => [c(agent.pos[0]), c(agent.pos[1]), c(agent.pos[2]), c(Math.atan2(Math.sin(agent.yaw), Math.cos(agent.yaw)))] as const)(m.agent), stateOf(m)]);
   }
 
   /** Stand der Raumleitung übernehmen; unbekannte Arten (neuere Fassung) entfallen. */
@@ -317,12 +534,17 @@ export class MobWorld {
       const pos: Vec3 = [x / 100, y / 100, z / 100];
       let mob = this.mobs.get(nr);
       if (!mob || mob.kind !== kind) {
-        mob = { nr, kind, agent: createNavAgent(String(nr), pos), moving: false, t: hashUnit(nr, 7) * 10, goal: null };
+        mob = newMob(nr, kind, createNavAgent(String(nr), pos), hashUnit(nr, 7) * 10);
         mob.agent.yaw = yaw / 100;
         this.mobs.set(nr, mob);
       } else if (flat(mob.agent.pos, pos) > 6) mob.agent.pos = pos;
       mob.goal = { pos, yaw: yaw / 100 };
       mob.moving = (state & 1) === 1;
+      mob.hunting = (state & 2) !== 0;
+      if ((state & 4) !== 0 && mob.gone <= 0) mob.gone = MOB_CRUMBLE;
+      if ((state & 8) !== 0) mob.flash = 0.3;
+      mob.wind = (state & 16) !== 0 ? MOB_WIND : 0;
+      if ((state & 32) !== 0) mob.bump = MOB_BUMP;
     }
     for (const nr of this.mobs.keys()) if (!live.has(nr)) this.mobs.delete(nr);
     return true;
@@ -337,6 +559,20 @@ export interface MobPartPose {
   sx: number;
   sy: number;
   sz: number;
+}
+
+/** Zerfallen: die Quader purzeln auseinander, werden kleiner und liegen am Ende als Häufchen da; `k` 0 (ganz) bis 1. */
+export function crumblePose(index: number, k: number, calm: boolean, out: MobPartPose): MobPartPose {
+  const a = index * 2.4;
+  const w = calm ? 0 : k * (0.35 + (index % 3) * 0.12);
+  const shrink = 1 - k * 0.75;
+  out.x += Math.cos(a) * w;
+  out.z += Math.sin(a) * w;
+  out.y = Math.max(0.04, out.y * (1 - k) + (calm ? 0 : Math.sin(k * Math.PI) * 0.25));
+  out.sx *= shrink;
+  out.sy *= shrink;
+  out.sz *= shrink;
+  return out;
 }
 
 export function mobPartPose(def: MobDef, part: MobPart, index: number, t: number, moving: boolean, calm: boolean, out: MobPartPose): MobPartPose {

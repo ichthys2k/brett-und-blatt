@@ -119,7 +119,8 @@ describe('Funde, Basteln, Ziel', () => {
     // Dazu zwölf Formblöcke (#1843): je Material Halbstufe und Treppe, Zaun, Zauntor, Tür, Falltür.
     // Dazu die Kiste (3.C): 8 Planken.
     // Dazu Eimer, Kerzenblock und Schild (3.W2).
-    expect(RECIPES.length).toBe(38);
+    // Dazu 15 Stücke Ausrüstung, Pfeile und Beerengebäck des Überlebensmodus (#2230).
+    expect(RECIPES.length).toBe(38 + 17);
   });
 
   it('Setzen braucht einen Fund im Beutel', () => {
