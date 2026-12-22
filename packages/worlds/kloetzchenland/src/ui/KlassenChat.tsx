@@ -8,6 +8,7 @@ import { CHAT_GROUPS, CHAT_MIN_INTERVAL_MS, CHAT_SYMBOLS, CHAT_TEXT_MAX, CHAT_TE
 import { Icon } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { chatSymbolIcon } from '../chatSymbole';
+import './klassenchat.css';
 
 export interface KlassenChatProps {
   entries: readonly ClassChatEntry[];
