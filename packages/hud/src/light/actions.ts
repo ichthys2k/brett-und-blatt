@@ -222,7 +222,7 @@ export function isDpadInput(input: string): boolean {
  * Belegt die Welt eine Eingabe selbst, ersetzt das die Grundbelegung dieser Eingabe (z. B. `V` = Vorlage drehen im Modus „bauen“).
  * In Modi mit `dpad: 'move'` entfallen alle Steuerkreuz-Bindungen (dort bewegt das Steuerkreuz die Figur).
  */
-export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes' | 'deck'>>, mode: string, device: InputDevice): InputBinding[] {
+export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes' | 'deck' | 'withoutDefaults'>>, mode: string, device: InputDevice): InputBinding[] {
   const known = new Set(spec.actions.map((a) => a.id));
   const dpadMoves = spec.modes?.find((m) => m.id === mode)?.dpad === 'move';
   const usable = (x: InputBinding) => !(dpadMoves && isDpadInput(x.input));
@@ -234,7 +234,7 @@ export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partia
   const modeDef = spec.modes?.find((m) => m.id === mode);
   const contextOnLt = known.has('benutzen') && !modeDef?.noContext;
   const ltOk = (x: InputBinding) => x.input !== 'pad:lt' || (x.action === 'benutzen' ? contextOnLt : x.action !== 'secondary' || !contextOnLt);
-  const defaults = DEFAULT_BINDINGS.filter((x) => x.device === device && known.has(x.action) && !taken.has(x.input) && shown(x) && usable(x) && ltOk(x));
+  const defaults = DEFAULT_BINDINGS.filter((x) => x.device === device && known.has(x.action) && !taken.has(x.input) && !spec.withoutDefaults?.includes(x.input) && shown(x) && usable(x) && ltOk(x));
   return [...defaults, ...own];
 }
 
@@ -354,7 +354,10 @@ export interface LegendEntry {
 /** Höchstens so viele Einträge zeigt die Tastenleiste (Styleguide Abschnitt 5). */
 export const KEY_LEGEND_MAX = 5;
 
-/** Vorrang in der Tastenleiste: Springen, Hecht, Benutzen, Sekundär, Beutel, Modus, Radialmenü, dann die übrigen. */
+/** Vorrang an Tastatur und Maus: Der Beutel steht vorn, seinen Knopf kann eine gefangene Maus nicht anklicken (#2211). */
+const LEGEND_ORDER_KEYS = ['jump', 'use', 'bag', 'benutzen', 'hecht', 'secondary', 'mode', 'radial'];
+
+/** Vorrang in der Tastenleiste am Controller: Springen, Hecht, Benutzen, Sekundär, Beutel, Modus, Radialmenü, dann die übrigen. */
 const LEGEND_ORDER = ['jump', 'hecht', 'use', 'benutzen', 'secondary', 'bag', 'mode', 'radial'];
 
 /**
@@ -366,7 +369,8 @@ export function legendEntries(spec: Pick<HudSpec, 'actions' | 'bindings'> & Part
   const pad = device === 'gamepad';
   const dev: InputDevice = pad ? 'gamepad' : 'keyboard';
   const out: LegendEntry[] = pad ? [] : [{ key: spec.deck?.modes.some((m) => m.id === mode) ? 'Pfeile' : 'WASD', verb: 'Laufen', action: null }];
-  const rank = (id: ActionId) => (LEGEND_ORDER.includes(id) ? LEGEND_ORDER.indexOf(id) : LEGEND_ORDER.length);
+  const order = pad ? LEGEND_ORDER : LEGEND_ORDER_KEYS;
+  const rank = (id: ActionId) => (order.includes(id) ? order.indexOf(id) : order.length);
   const actions = [...spec.actions].sort((a, b) => rank(a.id) - rank(b.id));
   const room = Math.max(0, max - (pad ? 1 : 0));
   for (const a of actions) {

@@ -54,6 +54,8 @@ export interface WorldInputManagerOptions {
   hechtKeys?: readonly string[];
   /** Fußleiste aktiv (Strategie-UI): W A S D und Q E gehören dem Tastenraster, bewegt wird nur mit den Pfeiltasten. */
   gridKeys?: boolean;
+  /** Tasten, die die Welt anders belegt und die hier nicht drehen (z. B. `KeyE` = Beutel im Klötzchenland, #2211). */
+  ignoreKeys?: readonly string[];
 }
 
 interface KeyboardEventLike {
@@ -199,7 +201,7 @@ export class WorldInputManager {
 
     const onKeyDown = (ev: unknown) => {
       const e = ev as KeyboardEventLike;
-      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || this.options.ignoreKeys?.includes(e.code)) return;
       this.keys.add(e.code);
       if (!e.repeat) {
         if (e.code === 'Space') this.keyQueued.jump = true;

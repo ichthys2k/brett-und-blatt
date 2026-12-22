@@ -375,7 +375,7 @@ Sicherheitsrand überall: `max(12 px, env(safe-area-inset-*))`, im Konsolenrahme
 +----------------------------------------------------------------------------------+
 ```
 
-- Behälterfenster als `KnsDialog` Größe `m` (80 u) bzw. zwei Behälter nebeneinander in Größe `l` (110 u); die Welt läuft dahinter weiter (kein Anhalten im Mehrspieler), der Mausfang wird gelöst.
+- Behälterfenster als `KnsDialog` Größe `m` (80 u) bzw. zwei Behälter nebeneinander in Größe `l` (110 u); die Welt läuft dahinter weiter (kein Anhalten im Mehrspieler), der Mausfang wird gelöst und kommt nach dem Schließen von selbst zurück (#2211).
 - Mit feinem Zeiger wächst `u` ab 1280 px nur langsam (Styleguide Abschnitt 2); Plätze bleiben damit bei 56–70 px.
 
 ### 3.4 Fernseher und Controller (1920 × 1080, u = 12 px; Steam Deck 1280 × 800)
@@ -442,12 +442,12 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 | Schwimmen, Tauchen, Gleiten, Fliegen (#1823; keine neue Taste) | Leertaste **halten** = gleiten bzw. steigen (im Wasser antippen hüpft heraus), `S`/Pfeil runter sinkt | Sprungknopf halten, Stick zurück sinkt | A halten, Stick links zurück sinkt | A halten, Stick zurück | – (Teleport) |
 | Hecht (Aktionsknopf der Bewegung, #1762/#1822) | **`X`** (Welten ohne Modus-Aktion auch `C`) | Daumenknopf „Hecht“ | X | Griff rechts (seit H3) | – |
 | Platz in der Leiste wählen | `1`–`9`, **Mausrad** (neu) | Platz antippen, Leiste wischen | LB/RB (Bestand `onToolStep`) | Stick rechts hoch/runter bzw. Fächer antippen | Fächer antippen |
-| Beutel öffnen/schließen | **`B`** (neu, siehe 7.1) | Knopf „Beutel“ | **Y** (neu) | Y (links) | Handfläche zum Gesicht, Knopf „Beutel“ |
+| Beutel öffnen/schließen | **`B`** (siehe 7.1); im Klötzchenland nur **`E`** wie in Minecraft (#2211) | Knopf „Beutel“ | **Y** (neu) | Y (links) | Handfläche zum Gesicht, Knopf „Beutel“ |
 | Modus wechseln | **`C`** (neu) | Knopf „Modus“ | Steuerkreuz hoch (bei `dpad: 'hud'`) | X (links) | Knopf am Fächer |
 | Radialmenü (Reaktionen) | **`G`** drücken; Wahl, Ziffer 1–8, `G` oder Esc schließt (nichts halten, Leitplanke 6; H2) | Knopf „Reaktionen“ antippen | Steuerkreuz runter (bei `dpad: 'hud'`; wo das Steuerkreuz die Figur bewegt – Brezelbach 3D, Gipfelhüpfer, Sammelfieber beim Laufen –: Y), Steuerkreuz + A wählt, B schließt | Stick links drücken + neigen | Faust öffnen (H3 klären) |
 | Sprinten | Umschalt (Bestand) | – | **L3** (mit HUD; ohne HUD weiter Y, LT, RT oder L3) | – | – |
 | Karte groß | **`M`** (neu; seit #1964 auch in Klötzchenland) | Karte antippen | **Select** (überall, wo es eine Minikarte gibt; auch Klötzchenland) | – (Tafel ansehen) | – |
-| Menü der Welt (`WorldMenu`, G1 #1966) | Esc (nicht bei gefangener Maus und nicht 400 ms danach) | Knopf „Menü“ oben links | Start (Priorität vor dem Systemmenü) | Menütaste | Menü am Fenster |
+| Menü der Welt (`WorldMenu`, G1 #1966) | Esc; im Vollbild mit Esc-Sperre (#2211) auch bei gefangener Maus, sonst nicht bei gefangener Maus und nicht 400 ms danach | Knopf „Menü“ oben links | Start (Priorität vor dem Systemmenü) | Menütaste | Menü am Fenster |
 | Sprechen im Raum (Sprechtaste) | **`P`** halten (seit G1; `T` bleibt Tisch bzw. Sammelfieber „alle“) | Sprachknopf im Leuteband | – | – | – |
 | Zeiger der Konsole ein/aus | – | – | **R3** (Plattform, seit H2; früher L3/Select) | – | – |
 | **Im Behälterfenster** | | | | | |
@@ -460,7 +460,7 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 | Suchen | Tippen ins Suchfeld | Suchfeld | Suchfeld mit A (Bildschirmtastatur) | – (Reiter genügen) | – |
 | Herstellen | Rezept wählen, Enter | Rezept antippen, „Herstellen“ | A auf Rezept, A auf „Herstellen“ | Abzug | Antippen |
 | Ablegen in die Welt | Knopf „Hinlegen“ (`X` gehört dem Hecht) | Knopf „Hinlegen“ | Knopf „Hinlegen“ mit A (R3 gehört seit H2 dem Zeiger) | Stapel aus dem Fenster ziehen | ebenso |
-| Schließen | Esc, `B` | Tippen daneben, „Schließen“ | B | B | Fenster wegdrehen bzw. „Schließen“ |
+| Schließen | Esc, `B` (Klötzchenland `E`) | Tippen daneben, „Schließen“ | B | B | Fenster wegdrehen bzw. „Schließen“ |
 | **Strategie (H5)** | | | | | |
 | Auswählen, Rahmen | Klick, Ziehen | Tippen, Zwei-Finger-Rahmen bzw. Knopf „Alle hier“ | A, A halten = Kreis wächst | Strahl + Abzug, halten = Kreis | Kneifen |
 | Befehl am Ziel | Rechtsklick lang bzw. Befehlskarte | Befehlskarte, dann Ziel antippen | X auf Ziel | Abzug auf Ziel | Kneifen auf Ziel |

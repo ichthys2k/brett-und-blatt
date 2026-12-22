@@ -1,4 +1,4 @@
-import { applyIntent, beutelToContainer, bindingsFor, hintFor, hudContractChecks, resolveHotbar } from '@brett-und-blatt/hud/light';
+import { applyIntent, beutelToContainer, bindingsFor, hintFor, legendEntries, hudContractChecks, resolveHotbar } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
 import { BEUTEL_ID, KISTE_ID, KISTENBLOCK_ID, KISTE_SIZE, KLOETZCHEN_HUD } from '../src/hud';
 import { ITEM_KEYS, ITEM_NAMES, RECIPES } from '../src/kreislauf';
@@ -29,10 +29,10 @@ describe('HudSpec von Klötzchenland', () => {
     expect(drop).toEqual({ ok: false, reason: 'forbidden' });
   });
 
-  it('B öffnet den Beutel, R setzt immer, X hechtet, V dreht beim Bauen, G öffnet die Reaktionen (H2 #1805)', () => {
+  it('nur E öffnet den Beutel (#2211), R setzt immer, X hechtet, V dreht beim Bauen, G öffnet die Reaktionen (H2 #1805)', () => {
     const laufen = bindingsFor(KLOETZCHEN_HUD, 'laufen', 'keyboard');
     const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'keyboard');
-    expect(laufen.find((b) => b.input === 'key:KeyB')?.action).toBe('bag');
+    expect(laufen.find((b) => b.input === 'key:KeyE')?.action).toBe('bag');
     expect(laufen.find((b) => b.input === 'key:KeyR')?.action).toBe('secondary');
     expect(bauen.filter((b) => b.input === 'key:KeyR').map((b) => b.action)).toEqual(['secondary']);
     expect(bauen.find((b) => b.input === 'key:KeyV')?.action).toBe('drehen');
@@ -40,13 +40,15 @@ describe('HudSpec von Klötzchenland', () => {
     expect(laufen.find((b) => b.input === 'key:KeyG')?.action).toBe('radial');
     expect(laufen.find((b) => b.input === 'key:KeyX')?.action).toBe('hecht');
     expect(bauen.find((b) => b.input === 'key:KeyX')?.action).toBe('hecht');
-    expect(laufen.filter((b) => b.input === 'key:KeyB').map((b) => b.action)).toEqual(['bag']);
+    expect(laufen.filter((b) => b.action === 'bag').map((b) => b.input)).toEqual(['key:KeyE']);
+    expect(laufen.find((b) => b.input === 'key:KeyB')).toBeUndefined();
+    expect(legendEntries(KLOETZCHEN_HUD, 'laufen', 'keyboard').map((e) => `${e.key} ${e.verb}`)).toContain('E Beutel');
     // Keine Taste ist im selben Modus doppelt belegt.
     for (const list of [laufen, bauen]) {
       const inputs = list.filter((b) => (b.gesture ?? 'press') === 'press').map((b) => b.input);
       expect(new Set(inputs).size, inputs.join()).toBe(inputs.length);
     }
-    expect(hintFor(KLOETZCHEN_HUD, 'bag', 'keyboard')).toBe('Drücke B');
+    expect(hintFor(KLOETZCHEN_HUD, 'bag', 'keyboard')).toBe('Drücke E');
     expect(hintFor(KLOETZCHEN_HUD, 'bag', 'gamepad')).toBe('Drücke Y');
     expect(hintFor(KLOETZCHEN_HUD, 'tisch', 'touch')).toBe('Tippe auf „Tischspiel öffnen“');
   });
@@ -84,8 +86,8 @@ describe('HudSpec von Klötzchenland', () => {
 });
 
 describe('Sitzen am Lagerfeuer (L5 #1872)', () => {
-  it('E (am Controller LT „Benutzen“) setzt und steht auf, ohne andere Belegungen zu stören', () => {
-    expect(hintFor(KLOETZCHEN_HUD, 'sitzen', 'keyboard')).toBe('Drücke E');
+  it('O „Benutzen“ (am Controller LT) setzt und steht auf, ohne andere Belegungen zu stören', () => {
+    expect(hintFor(KLOETZCHEN_HUD, 'sitzen', 'keyboard')).toContain('Drücke O');
     const laufen = bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad');
     const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'gamepad');
     expect(laufen.find((b) => b.input === 'pad:dpad-left')).toBeUndefined();
