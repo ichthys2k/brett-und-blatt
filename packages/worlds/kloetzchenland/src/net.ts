@@ -1,3 +1,4 @@
+import { isValidMobList, type MobNetEvent } from './mobs';
 import {
   CHUNK_SIZE,
   STREAMING_VOXEL_WORLD_BOUNDS,
@@ -93,7 +94,9 @@ export type KloetzchenNetEvent =
   /** Gemeinsame Kiste (HUD H4 #1807): Umschlag eines Gasts an die Raumleitung bzw. neuer Stand von ihr. */
   | KisteNetEvent
   /** Gezähmte Tiere (3.G, #1846): Wunsch an die Raumleitung (`tier`), neuer Stand von ihr (`tiere`), Lage folgender Tiere (`tierlage`). */
-  | TierNetEvent;
+  | TierNetEvent
+  /** Klötzchen-Wesen (#2230): Lagen vom Gerät, das die Welt führt, etwa viermal je Sekunde. */
+  | MobNetEvent;
 
 export interface KloetzchenNetSnapshot {
   rev: number;
@@ -215,6 +218,11 @@ export function isValidKloetzchenEvent(
     return isWetterUhr(ev.uhr);
   }
 
+  if (ev.type === 'mobs') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return isValidMobList(ev.l);
+  }
+
   // Tiere (3.G): Wunsch und Lage prüfen nur die Form; den Stand schickt nur die Raumleitung.
   if (ev.type === 'tier') return isValidTierEvent(ev, senderId);
   if (ev.type === 'tierlage') return isValidTierlageEvent(ev, senderId);
@@ -330,6 +338,7 @@ export function applyKloetzchenEvent(
     case 'kiste':
     case 'tier':
     case 'tierlage':
+    case 'mobs':
       return doc;
     case 'tiere': {
       // Neuer Stand der Raumleitung übernimmt die Tiere ganz (sie hat entschieden).
