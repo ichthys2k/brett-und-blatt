@@ -1,6 +1,6 @@
 import type { BotDefinition, BotLevel, Rng } from '@brett-und-blatt/engine';
-import { BENCH_SIZE, COACH_IDS, copiesOf, countBonds, FIELD_COLS, FIELD_SIZE, FIGURES, ITEMS, MAX_LEVEL, SHOP_SIZE, STAR_PERCENT, XP_COST, type BondId, type CoachId, type FigureId, type ItemId, type Role, type Stars } from './data';
-import { actionProblem, applyMove, fieldUnits, sameSpot, unitAt, type OwnedUnit, type PlanAction, type PlayerState, type Spot, type TafelrundeMove, type TafelrundeState } from './rules';
+import { BENCH_SIZE, COACH_IDS, type AugmentId, copiesOf, countBonds, FIELD_COLS, FIELD_SIZE, FIGURES, ITEMS, MAX_LEVEL, SHOP_SIZE, STAR_PERCENT, XP_COST, type BondId, type CoachId, type FigureId, type ItemId, type Role, type Stars } from './data';
+import { actionProblem, applyMove, fieldLimit, fieldUnits, rerollCost, sameSpot, unitAt, type OwnedUnit, type PlanAction, type PlayerState, type Spot, type TafelrundeMove, type TafelrundeState } from './rules';
 import { sampleHidden, type TafelrundeView } from './view';
 
 /*
@@ -106,7 +106,7 @@ function planTurn(view: TafelrundeView, seat: number, level: BotLevel, rng: Rng)
     return true;
   };
   const reserve = style.reserve(view.round, me().courage);
-  const size = (): number => Math.min(me().level, FIELD_SIZE);
+  const size = (): number => Math.min(fieldLimit(me()), FIELD_SIZE);
 
   /** Entbehrliche Bankfigur: nicht in der besten Aufstellung und ohne Partner zum Aufsteigen. */
   const spare = (): OwnedUnit | undefined => {
@@ -119,7 +119,7 @@ function planTurn(view: TafelrundeView, seat: number, level: BotLevel, rng: Rng)
   // Stufe kaufen, bevor der Laden dran ist: Mehr Platz auf dem Feld zählt am meisten.
   const wantsLevel = (): boolean => {
     const p = me();
-    if (p.level >= MAX_LEVEL || p.units.length < p.level) return false;
+    if (p.level >= MAX_LEVEL || p.units.length < fieldLimit(p)) return false;
     if (level === 'easy') return p.gold >= XP_COST + 5 && rng.chance(0.3);
     return p.gold - XP_COST >= Math.max(reserve, view.round < 5 ? 3 : 4);
   };
@@ -163,7 +163,7 @@ function planTurn(view: TafelrundeView, seat: number, level: BotLevel, rng: Rng)
     const pairs = me().units.some((u) => u.stars < 3 && me().units.filter((o) => o.figure === u.figure && o.stars === u.stars).length === 2);
     const p = me();
     const free = p.freeReroll;
-    const spend = style.rerolls && p.actions < 30 && p.gold - 2 >= Math.max(reserve, 4) && (pairs || p.courage < 30) && view.round > 4;
+    const spend = style.rerolls && p.actions < 30 && p.gold - rerollCost(p) >= Math.max(reserve, 4) && (pairs || p.courage < 30) && view.round > 4;
     if ((free || spend) && attempt({ type: 'reroll' })) return actions.length === 1 ? actions[0]! : { type: 'batch', actions };
   }
 
@@ -174,7 +174,7 @@ function planTurn(view: TafelrundeView, seat: number, level: BotLevel, rng: Rng)
 
 /** Beste Figuren aufs Feld, nach Rollen gestaffelt, dazu die Ausrüstung. `sloppy`: stellt ohne Rücksicht auf Rollen auf. */
 function arrange(me: () => PlayerState, attempt: (a: PlanAction) => boolean, bonds: boolean, sloppy: Rng | null): void {
-  const size = me().level;
+  const size = fieldLimit(me());
   const wanted = new Set(bestTeam(me().units, size, bonds).team.map((u) => u.uid));
   const free = (): Spot | null => {
     for (let i = 0; i < BENCH_SIZE; i++) if (!unitAt(me().units, { zone: 'bench', index: i })) return { zone: 'bench', index: i };
@@ -198,7 +198,7 @@ function arrange(me: () => PlayerState, attempt: (a: PlanAction) => boolean, bon
     const unit = me().units.find((u) => u.uid === uid)!;
     const to: Spot = { zone: 'field', index: cell };
     if (sameSpot(unit.at, to)) continue;
-    if (unit.at.zone === 'bench' && fieldUnits(me().units).length >= me().level && !unitAt(me().units, to)) {
+    if (unit.at.zone === 'bench' && fieldUnits(me().units).length >= fieldLimit(me()) && !unitAt(me().units, to)) {
       const leaver = fieldUnits(me().units).find((u) => !wanted.has(u.uid));
       if (leaver) {
         const seatOf = leaver.at;
@@ -230,12 +230,22 @@ function takeTurn(view: TafelrundeView, level: BotLevel, rng: Rng): TafelrundeMo
   if (level === 'easy') return { type: 'take', slot: rng.pick(open).slot };
   const value = (figure: FigureId, item: ItemId): number => {
     const copies = own.units.reduce((n, u) => n + (u.figure === figure ? copiesOf(u.stars) : 0), 0);
-    const gain = bestTeam(withCopy(own.units, figure), own.level, level === 'hard').score - bestTeam(own.units, own.level, level === 'hard').score;
+    const gain = bestTeam(withCopy(own.units, figure), own.fieldMax, level === 'hard').score - bestTeam(own.units, own.fieldMax, level === 'hard').score;
     // Ausrüstung zählt, wenn eine eigene Figur der passenden Rolle sie brauchen kann.
     const fits = FIGURES[figure].role === ITEMS[item].fits || own.units.some((u) => !u.item && FIGURES[u.figure].role === ITEMS[item].fits);
     return gain + worth(figure, 1) + (copies > 0 ? Math.floor(worth(figure, 1) / 2) : 0) + (fits ? 15 : 0);
   };
   return { type: 'take', slot: open.sort((a, b) => value(b.figure, b.item) - value(a.figure, a.item))[0]!.slot };
+}
+
+/** Was der Bot am liebsten nimmt, das Beste zuerst. */
+const AUGMENT_ORDER: readonly AugmentId[] = ['stool', 'pullover', 'training', 'fingers', 'toolbox', 'allowance', 'breath', 'scholar', 'rampart', 'heart', 'windfall', 'piggy', 'lookout', 'bargain'];
+
+function augmentTurn(view: TafelrundeView, level: BotLevel, rng: Rng): TafelrundeMove {
+  const offers = view.own!.augmentOffers;
+  if (level === 'easy') return { type: 'augment', slot: rng.int(offers.length) };
+  const rank = (slot: number): number => AUGMENT_ORDER.indexOf(offers[slot]!);
+  return { type: 'augment', slot: offers.map((_, slot) => slot).sort((a, b) => rank(a) - rank(b))[0]! };
 }
 
 export const tafelrundeBot: BotDefinition<TafelrundeState, TafelrundeMove, TafelrundeView> = {
@@ -246,6 +256,7 @@ export const tafelrundeBot: BotDefinition<TafelrundeState, TafelrundeMove, Tafel
     if (view.phase === 'pick') return { type: 'coach', coach: rng.pick(level === 'hard' ? STARTS : COACH_IDS) };
     if (view.phase === 'fight') return { type: 'next' };
     if (view.phase === 'carousel') return takeTurn(view, level, rng);
+    if (view.phase === 'augment') return augmentTurn(view, level, rng);
     return planTurn(view, seat, level, rng);
   },
   // Kurz und gestaffelt: Bots sind fertig, bevor ein Mensch es ist.

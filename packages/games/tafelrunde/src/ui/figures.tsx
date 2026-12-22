@@ -3,7 +3,7 @@
  * Brustschild = Zunft; so ist jede der dreißig Figuren für sich erkennbar.
  */
 import type { ReactNode } from 'react';
-import { type BondId, type CoachId, type FigureKind, type Guild, type ItemId, type Species } from '../data';
+import { type BondId, type CoachId, type FigureKind, type Guild, type ItemId, type Species, ITEM_IDS, type AugmentId } from '../data';
 import { figureLook, GUILD_COLOR, SPECIES_TONE, type Tone } from './look';
 
 const eyes = (x: number, y: number, gap = 12, line = '#2b2118'): ReactNode => (
@@ -372,4 +372,15 @@ export function Stars({ count }: { count: number }) {
       ))}
     </span>
   );
+}
+
+/** Zeichen je Verstärkung: Münze für alles rund ums Geld, sonst ein passendes Bild aus Ausrüstung oder Bündnissen. */
+const AUGMENT_ART: Readonly<Record<AugmentId, ItemId | BondId | 'coin'>> = {
+  piggy: 'coin', allowance: 'coin', windfall: 'coin', bargain: 'coin', scholar: 'cards', stool: 'chess', heart: 'cap',
+  toolbox: 'sled', pullover: 'scarf', training: 'sling', fingers: 'gloves', breath: 'thermos', rampart: 'blocks', lookout: 'lantern',
+};
+export function AugmentIcon({ augment }: { augment: AugmentId }) {
+  const art = AUGMENT_ART[augment];
+  if (art === 'coin') return <Coin />;
+  return (ITEM_IDS as readonly string[]).includes(art) ? <ItemIcon item={art as ItemId} /> : <BondIcon bond={art as BondId} />;
 }
