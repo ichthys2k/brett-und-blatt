@@ -1,4 +1,4 @@
-import { canonicalJson, computeBotMove, isLegalMove, LocalSession, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
+import { canonicalJson, computeBotMove, isLegalMove, LocalSession, replay, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -350,6 +350,125 @@ describe('Regeln', () => {
   });
 });
 
+describe('Karussell', () => {
+  /** Spielt die Runden 1 bis 5; Platz 1 hat danach am wenigsten Mut. */
+  function atCarousel(seats = 3, options: Record<string, string> = {}): TafelrundeState {
+    let s = gameModule.setup(seats, resolveOptions(gameModule, options), 'karussell');
+    for (let seat = 0; seat < seats; seat++) s = play(s, seat, { type: 'coach', coach: 'bruno' });
+    for (let i = 0; i < 4; i++) s = round(s);
+    s = round(patch(s, 1, { courage: 60 }));
+    return s;
+  }
+  const picker = (s: TafelrundeState): number => s.carousel!.order[s.carousel!.turn]!;
+  const total = (s: TafelrundeState): number => s.pool.reduce((a, b) => a + b, 0) + s.players.reduce((sum, p) => sum + p.units.reduce((n, u) => n + copiesOf(u.stars), 0) + p.shop.filter(Boolean).length, 0) + (s.carousel?.offers.filter((o) => o.takenBy === null).length ?? 0);
+
+  it('kommt vor Runde 6, eine Figur mehr als Plätze, wenig Mut wählt zuerst', () => {
+    const s = atCarousel();
+    expect(s.phase).toBe('carousel');
+    expect(s.round).toBe(5);
+    expect(s.carousel!.offers).toHaveLength(4);
+    expect(s.carousel!.offers.every((o) => FIGURES[o.figure].cost === 2)).toBe(true);
+    expect(picker(s)).toBe(1);
+    expect(gameModule.currentPlayers(s)).toEqual([1]);
+    expect(gameModule.legalMoves(s, 0)).toEqual([]);
+    for (const viewer of [0, 1, 2, 'spectator'] as const) expect(gameModule.playerView(s, viewer).carousel).toEqual(s.carousel);
+    expect(gameModule.describeMove!(gameModule.playerView(s, 1), { type: 'take', slot: 0 })).toContain(FIGURES[s.carousel!.offers[0]!.figure].name);
+  });
+
+  it('reihum nimmt jeder eine Figur samt Ausrüstung, dann beginnt Runde 6; der Vorrat geht auf', () => {
+    let s = atCarousel();
+    const before = total(s);
+    const taken: { seat: number; figure: FigureId }[] = [];
+    while (s.phase === 'carousel') {
+      const seat = picker(s);
+      const slot = s.carousel!.offers.findIndex((o) => o.takenBy === null);
+      const offer = s.carousel!.offers[slot]!;
+      taken.push({ seat, figure: offer.figure });
+      const view = gameModule.playerView(s, seat) as unknown as TafelrundeState;
+      expect(gameModule.isLegal!(view, seat, { type: 'take', slot })).toBe(true);
+      expect(gameModule.isLegal!(view, (seat + 1) % 3, { type: 'take', slot })).toBe(false);
+      s = play(s, seat, { type: 'take', slot });
+      if (s.phase === 'carousel') {
+        expect(gameModule.isLegal!(s, picker(s), { type: 'take', slot })).toBe(false);
+        expect(s.players[seat]!.units.some((u) => u.figure === offer.figure && u.item === offer.item)).toBe(true);
+      }
+    }
+    expect(s).toMatchObject({ phase: 'plan', round: 6, carousel: null });
+    expect(taken).toHaveLength(3);
+    for (const t of taken) expect(s.players[t.seat]!.units.some((u) => u.figure === t.figure)).toBe(true);
+    expect(total(s)).toBe(before);
+  });
+
+  it('volle Bank und volles Feld: Mutscheln und die Ausrüstung; drei gleiche bleiben auf der Bank', () => {
+    const s = atCarousel();
+    const offer = s.carousel!.offers[0]!;
+    const others = FIGURE_IDS.filter((f) => f !== offer.figure);
+    const unit = (uid: number, figure: FigureId, zone: 'bench' | 'field', index: number) => ({ uid, figure, stars: 1 as const, item: null, at: { zone, index } });
+    const bench = (figures: FigureId[]) => figures.map((f, i) => unit(i + 1, f, 'bench', i));
+    const full = patch(s, 1, { level: 1, items: [], units: [...bench(others.slice(0, 8)), unit(9, others[8]!, 'field', 3)], nextUid: 10 });
+    const sold = play(full, 1, { type: 'take', slot: 0 }).players[1]!;
+    expect(sold.units).toHaveLength(9);
+    expect(sold.items).toEqual([offer.item]);
+    expect(sold.gold).toBe(full.players[1]!.gold + FIGURES[offer.figure].cost);
+
+    const pair = patch(s, 1, { level: 1, items: [], units: [...bench([offer.figure, offer.figure, ...others.slice(0, 6)]), unit(9, others[8]!, 'field', 3)], nextUid: 10 });
+    const merged = play(pair, 1, { type: 'take', slot: 0 }).players[1]!.units.find((u) => u.figure === offer.figure)!;
+    expect(merged).toMatchObject({ stars: 2, item: offer.item, at: { zone: 'bench' } });
+    expect(merged.at.index).toBeLessThan(8);
+  });
+
+  it('mit Planungszeit nimmt die Spielleitung nach Ablauf selbst, je Wahl neue Uhr', () => {
+    let s = atCarousel(3, { planTime: '60' });
+    expect(gameModule.currentPlayers(s)).toEqual([1, 'system']);
+    expect(gameModule.systemDelayMs!(s)).toBe(20_000);
+    const key = gameModule.systemTimerKey!(s);
+    s = system(s);
+    expect(gameModule.systemTimerKey!(s)).not.toBe(key);
+    expect(s.carousel!.offers.filter((o) => o.takenBy !== null)).toHaveLength(1);
+    expect(s.players[1]!.units.length).toBeGreaterThan(0);
+  });
+
+  it('Aufgeben während der Wahl: die anderen wählen weiter', () => {
+    let s = atCarousel();
+    const before = total(s);
+    s = play(s, 1, gameModule.resignMove!(s, 1)!);
+    expect(s.phase).toBe('carousel');
+    expect(s.carousel!.order).not.toContain(1);
+    expect(total(s)).toBe(before);
+    s = play(s, picker(s), gameModule.timeoutMove!(s, picker(s)));
+    s = play(s, picker(s), gameModule.timeoutMove!(s, picker(s)));
+    expect(s).toMatchObject({ phase: 'plan', round: 6 });
+  });
+});
+
+describe('Partien von vor dem Karussell', () => {
+  it('gehen mit ihrer Zugliste weiter wie vorher, ohne Karussell', () => {
+    const config = { gameId: 'tafelrunde', options: { planTime: 'none' }, seed: 'alt', seats: [{ kind: 'human' as const, name: 'A' }, { kind: 'human' as const, name: 'B' }], time: { kind: 'none' as const } };
+    const log: { actor: number | 'system'; move: TafelrundeMove }[] = [];
+    let s = gameModule.setup(2, resolveOptions(gameModule, { carousel: 'off' }), 'alt');
+    const step = (actor: number | 'system', move: TafelrundeMove) => {
+      log.push({ actor, move });
+      s = gameModule.applyMove(s, actor, move).state;
+    };
+    for (const seat of [0, 1]) step(seat, { type: 'coach', coach: 'bruno' });
+    for (let i = 0; i < 6; i++) {
+      for (const seat of [0, 1]) step(seat, { type: 'ready' });
+      step('system', close);
+    }
+    expect(s).toMatchObject({ phase: 'plan', round: 7, carousel: null });
+    expect(replay(gameModule, 2, config.options, 'alt', log)).toEqual(s);
+    const restored = LocalSession.restore(gameModule, { version: 1, config, log: log.map((e) => ({ ...e, at: 0, cause: e.actor === 'system' ? ('system' as const) : ('player' as const) })), forfeit: null }, { botRunner: { run: async () => ({ type: 'ready' }) } } as unknown as Parameters<typeof LocalSession.restore>[2]);
+    expect(restored.state).toEqual(s);
+    expect(restored.config.options.carousel).toBe('off');
+    restored.dispose();
+  });
+
+  it('neue Partien haben das Karussell', () => {
+    expect(resolveOptions(gameModule, {}).carousel).toBe('on');
+    expect(replay<TafelrundeState, TafelrundeMove>(gameModule, 2, {}, 'neu', []).withCarousel).toBe(true);
+  });
+});
+
 describe('Geheimnisse', () => {
   it('fremde Läden, Mutscheln, Bänke und Protokolle stehen in keiner Sicht', () => {
     let s = started(4);
@@ -367,7 +486,7 @@ describe('Bot-Partien', () => {
     const total = FIGURE_IDS.reduce((sum, id) => sum + POOL_COPIES[FIGURES[id].cost - 1]!, 0);
     for (let g = 0; g < 4; g++) {
       const s = botGame(Array<BotLevel>(8).fill('hard'), `voll${g}`, (state) => {
-        const held = state.players.reduce((sum, p) => sum + p.units.reduce((n, u) => n + copiesOf(u.stars), 0) + p.shop.filter(Boolean).length, 0);
+        const held = state.players.reduce((sum, p) => sum + p.units.reduce((n, u) => n + copiesOf(u.stars), 0) + p.shop.filter(Boolean).length, 0) + (state.carousel?.offers.filter((o) => o.takenBy === null).length ?? 0);
         expect(state.pool.reduce((a, b) => a + b, 0) + held).toBe(total);
         expect(Math.min(...state.pool)).toBeGreaterThanOrEqual(0);
         expect(JSON.stringify(gameModule.playerView(state, 0)).length).toBeLessThan(40_000);

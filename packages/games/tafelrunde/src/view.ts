@@ -29,7 +29,7 @@ import {
   type ItemId,
 } from './data';
 import { flipFilm, type Film, type Lineup, type SideReport } from './sim';
-import { actionProblem, bondIncome, fieldUnits, rerollCost, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState } from './rules';
+import { actionProblem, bondIncome, fieldUnits, rerollCost, type Carousel, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState } from './rules';
 
 /*
  * Die Sicht eines Platzes: alles, was die Oberfläche zeigt, fertig ausgerechnet. Fremde Läden, Mutscheln, Bänke und der
@@ -139,6 +139,9 @@ export interface TafelrundeView {
   /** Alle Ergebnisse des letzten Wettstreits. */
   results: FightResult[];
   fight: FightView | null;
+  /** Offen für alle; heißt wie im Spielstand, damit `isLegal` auch an der Sicht prüfen kann. */
+  carousel: Carousel | null;
+  withCarousel: boolean;
   own: OwnView | null;
 }
 
@@ -261,6 +264,8 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
     opponent: pair ? { seat: pair.home === me ? pair.away : pair.home, ghost: pair.ghost } : null,
     results: state.fights.map(({ home, away, ghost, winner, loss, loot }) => ({ home, away, ghost, winner, loss, loot })),
     fight: fightView(state, me, ranking),
+    carousel: state.carousel ?? null,
+    withCarousel: state.withCarousel,
     own: me === null || state.players[me]!.place !== null ? null : ownView(state.players[me]!),
   };
 }
@@ -314,5 +319,6 @@ export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): Tafe
     const home = r.home === shown.seat;
     return { ...r, film: shown.film && (home ? shown.film : flipFilm(shown.film)), reports: home ? [shown.report, rival] : [rival, shown.report] };
   });
-  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, planMs: view.planMs, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
+  for (const offer of view.carousel?.offers ?? []) if (offer.takenBy === null) take(offer.figure, 1);
+  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, planMs: view.planMs, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
 }
