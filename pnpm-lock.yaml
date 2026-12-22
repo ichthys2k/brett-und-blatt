@@ -485,6 +485,12 @@ importers:
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../packages/online
+      '@brett-und-blatt/weltbau':
+        specifier: workspace:*
+        version: link:../../packages/weltbau
+      '@brett-und-blatt/world-mutschelbach':
+        specifier: workspace:*
+        version: link:../../packages/worlds/mutschelbach
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 5.20261214.1

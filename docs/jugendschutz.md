@@ -119,6 +119,14 @@ Zwei Strategie-Spiele, Team gegen Team, mit privaten und offenen Räumen (Entsch
 - [x] Gewalt und Druck? **Nein.** Wer getroffen wird, ist nass, läuft heim, trocknet und spielt weiter. Gewertet wird nur das Team; das Ergebnis zeigt den eigenen Beitrag ohne Vergleich, nie eine Rangliste. Keine Käufe, keine Serien, keine Belohnung fürs Wiederkommen.
 - [x] Personenbezogenes gespeichert? **Nein.** Nur Einstellungen und gelesene Hinweise bleiben im Browser des Geräts.
 
+## Geprüft: Gemeinsame Baustelle in Mutschelbach (#2116, 22.12.2026)
+Eingeladene bauen live an der öffentlichen Stadt, alle anderen sehen jede Änderung sofort (Entscheidung Cornelius 22.12.2026, ohne Prüfung vor dem Sichtbarwerden). Schalter `stadtbau`.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Kein Text und keine Sprache.** Aber mit Bauteilen und Gelände lassen sich Formen legen, auch Buchstaben oder Zeichen. Deshalb baut nur, wer persönlich eingeladen ist (Link nur vom Betreiber). Namen sehen nur die Bauenden untereinander (Zeigerliste), Zuschauende sehen keine.
+- [x] Abschaltbar? **Ja:** Schalter, Baustopp, Einladung sperren, alles einer Person aus einem Zeitraum zurücknehmen, Sicherung wiederherstellen.
+- [x] Melden, Ausblenden, Hilfe? **Nur über den Betreiber.** Zuschauende können Gebautes nicht ausblenden. Das ist die offene Schwäche dieser Entscheidung; bei einem größeren oder fremden Bauteam neu prüfen.
+- [x] Ratenbegrenzung und Umkreis? **Ja:** Nachrichten je Verbindung begrenzt, höchstens 24 Bauende, Baubudget je 32-m-Zone, Startplatz, Tore, Portale und Tische sind geschützt.
+- [x] Wird etwas Personenbezogenes gespeichert? **Wenig:** je Einladung ein vergebenes Kürzel und der Prüfwert des Links, 30 Tage lang je Änderung Nummer der Einladung und Zeit. Passnamen und Zeiger werden nicht gespeichert.
+
 ## Geprüft: Rangliste der Tafelrunde (22.12.2026)
 Zahlen (Partien, Siege, Punkte, Plätze) auf dem Gerät, optional im verschlüsselten Freundes-Zettel; Klassen- und öffentliche Liste hinter `tafelrunde-rangliste` und `tafelrunde-rangliste-offen` (Produktion aus).
 - [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Nur Zahlen und der selbst gewählte Name (Leitplanke 1); Klassen- und Profilbild nur in Klasse und Freundeskreis.

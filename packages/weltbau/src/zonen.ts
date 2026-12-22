@@ -1,0 +1,33 @@
+/*
+ * Zonen und Baubudget (#2116): Die Welt ist in Quadrate von 32 m geteilt (so groß wie ein Geländeblock). Jede Zone trägt
+ * nur eine begrenzte Menge gebauter Teile, gewichtet nach Größe, damit auch Handys mitkommen. Erzeugte Teile der Welt
+ * zählen nicht. Später bekommen Zonen Besitzer und eigene Detailstufen.
+ */
+import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
+import type { BauTeil } from './types';
+
+export const ZONE_METER = 32;
+/** Punkte je Zone (geschätzt; nach Messung auf Handys nachstellen). */
+export const ZONE_BUDGET = 400;
+
+export function zoneVon(x: number, z: number): string {
+  return `${Math.floor(x / ZONE_METER)},${Math.floor(z / ZONE_METER)}`;
+}
+
+/** Punkte eines Teils: klein 1, mittel 2, groß 4 (größte Kante der Box, mit Skalierung). */
+export function teilKosten(t: Pick<BauTeil, 'kit' | 'model' | 'pos' | 'rotY' | 'scale'>): number {
+  if (!hasKenneyModel(t)) return 1;
+  const b = placementBox(t);
+  const kante = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
+  return kante <= 1.5 ? 1 : kante <= 4 ? 2 : 4;
+}
+
+/** Verbrauchte Punkte je Zone. */
+export function budgetJeZone(teile: Iterable<BauTeil>): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const t of teile) {
+    const z = zoneVon(t.pos[0], t.pos[2]);
+    m.set(z, (m.get(z) ?? 0) + teilKosten(t));
+  }
+  return m;
+}

@@ -37,3 +37,13 @@ Die Welt füllt das ganze Fenster (`position: fixed`, kein Rahmen). Alles andere
 ## Terraforming (22.12.2026)
 
 `packages/weltbau/src/gelaende.ts`: Änderungen am Gelände liegen als optionales Feld `gelaende` im Dokument (nur Unterschiede zur Höhenfunktion `relief.ts`, Meterraster, Blöcke zu 32 × 32 Punkten, höchstens 1800 Blöcke, Höhe 5-cm-Stufen, Gesamthöhe −20 bis 160 m). Werkzeuge der Pinsel-API: Heben, Senken, Glätten, Einebnen (auf die Höhe unter dem Zeiger), Boden malen/löschen, Rampe zwischen zwei Punkten; Größe, Stärke und weicher Rand sind Parameter, Rückgängig über `Strich`. Die Welt bekommt das Feld über `reliefMitFeld` + `mitRelief`; Bäume (`from: 'wald'`) wachsen mit, Stadt und Bauten bleiben auf ihrer Höhe. Bedienung: Werkzeug 6 bzw. Schublade „Gelände“ (Anheben mit Umschalt zum Absenken, Absenken, Glätten, Einebnen, Rampe, Boden malen), Größe/Stärke/weicher Rand in der schwebenden Leiste, + und − ändern die Größe. Offen: Pflaster, Stadt und gesetzte Teile folgen späteren Geländeänderungen nicht (neu gesetzte Teile stehen auf dem Boden unter dem Zeiger).
+
+## Gemeinsame Baustelle (22.12.2026)
+
+Schüler bauen mit persönlichem Einladungslink live an der öffentlichen Stadt (PC und iPad); alle anderen sehen in der Lobby jede Änderung. Entscheidungen Cornelius 22.12.: direkt in der öffentlichen Stadt ohne Veröffentlichen, rund 10 Bauende, Rücknahme je Person und Zeitraum.
+
+- **Abgleich** (`packages/weltbau`, `live.ts`/`abgleich.ts`): Das Dokument als einzelne Einträge (Teil, entferntes und verändertes Teil, Gruppe, Geländeblock). Geschickt werden nur geänderte Einträge; der Server ordnet sie. Je Eintrag zählt der letzte Schritt, Gelände wird punktweise zusammengeführt. Eigenes Rückgängig nimmt nur zurück, was noch so dasteht.
+- **Server** (`leitung.ts`, Adapter `apps/server/src/baustelle.ts`, Durable Object `BuildSite`): WebSocket `/baustelle` (erste Nachricht `hallo`, mit Einladung bauen, ohne zusehen), Betreiber-Aufrufe `POST /betreiber/baustelle`.
+- **Schutz:** Zonen 32 × 32 m mit 400 Punkten Baubudget (klein 1, mittel 2, groß 4), geschützte Flächen um Startplatz, Tore, Portale und Tische (`world-mutschelbach/bausperren`), wer in einem neuen Teil steht, wird daneben gesetzt.
+- **Spielansicht:** Die Bühne holt die Welt bei Änderungen neu (höchstens alle 1,5 s); `KenneyMerged` baut nur geänderte Zellen.
+- **Offen:** Bauen als Figur im Spiel (Etappe 2, nutzt `BaustellenVerbindung`), Werkbank für Vorlagen (Etappe 3), Klassenstadt als öffentliche Stadt plus eigene Änderungen, Detailstufen für Handys, Messung des Baubudgets auf echten Geräten, Test am echten iPad.

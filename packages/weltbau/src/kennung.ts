@@ -23,23 +23,23 @@ export function basisKennungen(teile: readonly BasisTeil[]): string[] {
   });
 }
 
-/** Nächste freie Kennung für ein neues Teil (`n1`, `n2` …). */
-export function neueKennung(doc: Pick<WeltBau, 'neu' | 'gruppen'>, extra: readonly string[] = []): string {
+/** Nächste freie Kennung mit Buchstabe `art`; beim gemeinsamen Bauen mit Vorsilbe (`e3-n1`), sonst `n1`. */
+function naechste(art: 'n' | 'g', ids: Iterable<string>, praefix?: string): string {
+  const vor = praefix ? `${praefix}-${art}` : art;
   let max = 0;
-  const scan = (id: string) => {
-    const m = /^n(\d+)$/.exec(id);
-    if (m) max = Math.max(max, Number(m[1]));
-  };
-  for (const t of doc.neu) scan(t.id);
-  for (const id of extra) scan(id);
-  return `n${max + 1}`;
+  for (const id of ids) {
+    if (!id.startsWith(vor)) continue;
+    const rest = id.slice(vor.length);
+    if (/^\d+$/.test(rest)) max = Math.max(max, Number(rest));
+  }
+  return `${vor}${max + 1}`;
 }
 
-export function neueGruppenKennung(doc: Pick<WeltBau, 'gruppen'>): string {
-  let max = 0;
-  for (const g of doc.gruppen) {
-    const m = /^g(\d+)$/.exec(g.id);
-    if (m) max = Math.max(max, Number(m[1]));
-  }
-  return `g${max + 1}`;
+/** Nächste freie Kennung für ein neues Teil (`n1`, `n2` …). */
+export function neueKennung(doc: Pick<WeltBau, 'neu' | 'gruppen' | 'praefix'>, extra: readonly string[] = []): string {
+  return naechste('n', [...doc.neu.map((t) => t.id), ...extra], doc.praefix);
+}
+
+export function neueGruppenKennung(doc: Pick<WeltBau, 'gruppen' | 'praefix'>): string {
+  return naechste('g', doc.gruppen.map((g) => g.id), doc.praefix);
 }

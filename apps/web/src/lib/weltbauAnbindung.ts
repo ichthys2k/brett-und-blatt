@@ -1,12 +1,42 @@
-import { setzeWeltBearbeiter } from '@brett-und-blatt/world-mutschelbach';
+import type { WeltBau } from '@brett-und-blatt/weltbau';
+import { setzeWeltBearbeiter, setzeWeltQuelle } from '@brett-und-blatt/world-mutschelbach';
+import { BaustellenVerbindung } from './baustelle';
 import { holeStandardBau } from './weltbauStandard';
 import { bearbeiteteWelt, ladeBau } from './weltbauStore';
 
+/** Höchstens so oft wird die Stadt beim Zuschauen neu aufgebaut. */
+const TAKT = 1500;
+
 /**
- * Lässt die Mehrspieler-Welt Mutschelbach die Standardstadt zeigen, die der Betreiber im Editor veröffentlicht hat (#2116), damit alle dieselbe Stadt
- * sehen. Gibt es keinen veröffentlichten Stand (oder der Server fehlt), gelten die im Editor gespeicherten Änderungen dieses Geräts.
+ * Lässt die Mehrspieler-Welt Mutschelbach die gemeinsame Stadt zeigen (#2116). Läuft die Baustelle, sieht man jede Änderung
+ * live; sonst gilt der veröffentlichte Stand, und ohne den die im Editor gespeicherten Änderungen dieses Geräts.
  */
 export async function anbinden(): Promise<void> {
   const standard = await holeStandardBau();
-  setzeWeltBearbeiter((welt) => bearbeiteteWelt(welt, standard ? standard.doc : ladeBau()));
+  let doc = standard ? standard.doc : null;
+  setzeWeltBearbeiter((welt) => bearbeiteteWelt(welt, doc ?? ladeBau()));
+  setzeWeltQuelle((melde) => {
+    let gezeigt = doc ? JSON.stringify(doc) : '';
+    let neuestes: WeltBau | null = null;
+    let warte: ReturnType<typeof setTimeout> | undefined;
+    let zuletzt = 0;
+    const zeige = () => {
+      warte = undefined;
+      zuletzt = Date.now();
+      const text = JSON.stringify(neuestes);
+      if (text === gezeigt) return;
+      gezeigt = text;
+      doc = neuestes;
+      melde();
+    };
+    const verbindung = new BaustellenVerbindung(null, (s) => {
+      if (s.status !== 'live') return;
+      neuestes = s.doc;
+      warte ??= setTimeout(zeige, Math.max(0, zuletzt + TAKT - Date.now()));
+    });
+    return () => {
+      clearTimeout(warte);
+      verbindung.beende();
+    };
+  });
 }
