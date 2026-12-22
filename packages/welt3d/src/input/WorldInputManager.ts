@@ -110,6 +110,9 @@ function xrBtn(buttons: readonly GamepadButtonLike[] | undefined, index: number)
   return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.35)));
 }
 
+/** Drehwinkel je gezogenem CSS-Pixel beim Umsehen mit dem Finger (rad): einmal quer übers Handy ist gut eine halbe Drehung. */
+const TOUCH_DRAG_SENSITIVITY = 0.006;
+
 export class WorldInputManager {
   private readonly keys = new Set<string>();
   private readonly snapTurner = new SnapTurner();
@@ -351,6 +354,13 @@ export class WorldInputManager {
   setTouchLook(x: number, y: number): void {
     this.touchState.lookX = Number.isFinite(x) ? x : 0;
     this.touchState.lookY = Number.isFinite(y) ? y : 0;
+  }
+
+  /** Umsehen durch Ziehen mit dem Finger (CSS-Pixel): dreht wie die gefangene Maus genau so weit, wie der Finger wandert. */
+  dragLook(dx: number, dy: number): void {
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    this.pointerState.yawDelta -= dx * TOUCH_DRAG_SENSITIVITY;
+    this.pointerState.pitchDelta -= dy * TOUCH_DRAG_SENSITIVITY;
   }
 
   setTouchButton(button: 'jump' | 'primary' | 'secondary' | 'action' | 'sprint' | 'crouch', pressed: boolean): void {
