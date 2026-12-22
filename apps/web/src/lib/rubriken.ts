@@ -55,6 +55,7 @@ export const CATEGORIES: readonly CategorySpec[] = [
       'elevens',
       'market-stalls',
       'drachenspiel',
+      'dragon-egg',
       'color-sorter',
       'solitaire',
       'quartett',

@@ -1,0 +1,24 @@
+{
+  "name": "@brett-und-blatt/buehne2d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Bühne des Karten-Abenteuers (#2184): Figuren als Papiertheater (SVG) und in 3D mit denselben Bewegungen und Stimmungen",
+  "exports": {
+    ".": "./src/index.ts",
+    "./three": "./src/three.ts",
+    "./react": "./src/react/index.ts",
+    "./style.css": "./src/buehne2d.css"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "react": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  }
+}

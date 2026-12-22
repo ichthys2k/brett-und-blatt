@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../../engine/src';
+import {
+  applyMove, botMove, cardDef, CARDS, cardText, createEncounter, createRun, currentSeats, describeRunMove, KEEPSAKES, loadRun, MAP_ROWS, nodeById,
+  OPPONENTS, playerView, RUN_RULES_VERSION, runApplyMove, runBotMove, runLegalMoves, runPlayerView, runResult, sampleHidden, sampleRunHidden, SNACKS,
+  type RunEvent, type RunState,
+} from '../src';
+
+const bears = (count: number) => ({ players: Array.from({ length: count }, () => ({ hero: 'bear' as const })) });
+
+/** Spielt den Lauf zu Ende und prüft dabei jeden Zug; `watch` sieht jeden Stand. */
+function play(count: number, seed: string, watch?: (state: RunState, events: RunEvent[]) => void): RunState {
+  let state = createRun(bears(count), seed);
+  for (let steps = 0; !state.outcome; steps++) {
+    if (steps > 6000) throw new Error('endet nicht');
+    const seat = currentSeats(state)[0]!;
+    const view = runPlayerView(state, seat);
+    const move = runBotMove(view);
+    expect(runLegalMoves(state, seat)).toContainEqual(move);
+    const step = runApplyMove(state, seat, move);
+    state = step.state;
+    watch?.(state, step.events);
+  }
+  return state;
+}
+
+describe('Wegkarte', () => {
+  it('hat zehn Reihen und den Wächter, ohne Sackgassen und ohne Kreuzungen', () => {
+    for (let i = 0; i < 300; i++) {
+      const { map } = createRun(bears(1), `karte-${i}`);
+      expect(map).toHaveLength(MAP_ROWS + 1);
+      expect(map.at(-1)!.map((n) => n.type)).toEqual(['guardian']);
+      expect(map.flat().some((n) => n.type === 'merchant')).toBe(true);
+      map.slice(0, -1).forEach((row, r) => {
+        const next = map[r + 1]!;
+        const edges = row.flatMap((node) => node.next.map((id) => [node.col, nodeById(map, id).col] as const));
+        expect(row.every((n) => n.next.length > 0)).toBe(true);
+        expect(next.every((n) => edges.some(([, to]) => to === n.col))).toBe(true);
+        for (const [a, b] of edges) for (const [c, d] of edges) expect((a - c) * (b - d)).toBeGreaterThanOrEqual(0);
+      });
+    }
+  });
+
+  it('folgt der Mehrheit und lost bei Gleichstand', () => {
+    let state = createRun(bears(3), 'wahl');
+    const [first, second] = state.map[0]!;
+    for (const [seat, node] of [first!, second!, second!].entries()) state = runApplyMove(state, seat, { type: 'vote', node: node.id }).state;
+    expect(state.position).toBe(second!.id);
+    const chosen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      let tie = createRun(bears(2), `gleich-${i}`);
+      tie = runApplyMove(tie, 0, { type: 'vote', node: tie.map[0]![0]!.id }).state;
+      expect(runLegalMoves(tie, 0)).toEqual([]);
+      tie = runApplyMove(tie, 1, { type: 'vote', node: tie.map[0]![1]!.id }).state;
+      chosen.add(tie.position!.split('-')[1]!);
+    }
+    expect([...chosen].sort()).toEqual(['0', '1']);
+  });
+});
+
+describe('Lauf', () => {
+  it('ist bei gleichem Startwert gleich und übersteht JSON an jeder Stelle', () => {
+    for (const count of [1, 3]) {
+      const end = play(count, 'fest');
+      expect(play(count, 'fest')).toEqual(end);
+      let state = createRun(bears(count), 'fest');
+      while (!state.outcome) {
+        const seat = currentSeats(state)[0]!;
+        const loaded = loadRun(JSON.stringify(state));
+        expect(loaded).toEqual({ ok: true, state });
+        state = runApplyMove(loaded.ok ? loaded.state : state, seat, runBotMove(runPlayerView(state, seat))).state;
+      }
+      expect(state).toEqual(end);
+    }
+  });
+
+  it('lehnt fremde Regelstände und Unbrauchbares ab', () => {
+    const state = createRun(bears(1), 'alt');
+    expect(loadRun({ ...state, version: RUN_RULES_VERSION + 1 })).toEqual({ ok: false, reason: 'version' });
+    for (const data of ['{', 'null', '{}', { ...state, players: [] }, { ...state, players: [{ ...state.players[0]!, deck: ['fort'] }] }]) {
+      expect(loadRun(data)).toEqual({ ok: false, reason: 'broken' });
+    }
+  });
+
+  it('verrät weder Zufall noch Ziehfolge, und aus der Sicht entsteht dieselbe Sicht', () => {
+    let checked = 0;
+    play(2, 'sicht', (state) => {
+      for (const seat of [0, 1]) {
+        const view = runPlayerView(state, seat);
+        expect(JSON.stringify(view)).not.toContain('"rng"');
+        expect(runPlayerView(sampleRunHidden(view, Rng.fromSeed('probe')), seat)).toEqual(view);
+        if (state.phase.kind !== 'encounter') continue;
+        const other = structuredClone(state);
+        const encounter = state.phase.encounter;
+        for (const p of (other.phase as typeof state.phase).encounter.players) p.draw.reverse();
+        expect(runPlayerView(other, seat)).toEqual(view);
+        expect(playerView(sampleHidden(playerView(encounter, seat), Rng.fromSeed('probe')), seat)).toEqual(playerView(encounter, seat));
+        checked++;
+      }
+    });
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  it('beschreibt jeden erlaubten Zug eindeutig', () => {
+    for (let i = 0; i < 12; i++) {
+      play((i % 4) + 1, `texte-${i}`, (state) => {
+        for (const seat of currentSeats(state)) {
+          const view = runPlayerView(state, seat);
+          const texts = runLegalMoves(state, seat).map((m) => describeRunMove(view, seat, m));
+          expect(new Set(texts).size).toBe(texts.length);
+        }
+      });
+    }
+  });
+
+  it('weist unerlaubte Züge ab', () => {
+    const state = createRun(bears(1), 'nein');
+    expect(() => runApplyMove(state, 0, { type: 'vote', node: '5-0' })).toThrow();
+    expect(() => runApplyMove(state, 0, { type: 'rest' })).toThrow();
+    expect(() => runApplyMove(state, 1, { type: 'vote', node: '0-0' })).toThrow();
+  });
+
+  it('trägt Mut mit und endet erst, wenn alle leer sind', () => {
+    let state = createRun(bears(2), 'mut');
+    state.players[0]!.courage = 7;
+    for (const seat of [0, 1]) state = runApplyMove(state, seat, { type: 'vote', node: state.map[0]![0]!.id }).state;
+    expect(state.phase.kind).toBe('encounter');
+    if (state.phase.kind !== 'encounter') return;
+    expect(state.phase.encounter.players[0]!.courage).toBe(7);
+    for (const p of state.phase.encounter.players) Object.assign(p, { courage: 1 });
+    for (const foe of state.phase.encounter.foes) Object.assign(foe, { id: 'mushroom', intent: { move: 'damp-mood', target: null } });
+    for (const seat of [0, 1]) state = runApplyMove(state, seat, { type: 'ready' }).state;
+    expect(runResult(state)).toEqual({ outcome: 'lost', row: 0 });
+    expect(currentSeats(state)).toEqual([]);
+  });
+});
+
+describe('Inhalte', () => {
+  it('hat 41 Bärenkarten mit je einer anderen verbesserten Fassung', () => {
+    expect(Object.keys(CARDS)).toHaveLength(41);
+    for (const id of Object.keys(CARDS)) {
+      expect(cardDef(`${id}+`).name).toBe(`${CARDS[id]!.name}+`);
+      expect([cardDef(`${id}+`).cost, cardText(cardDef(`${id}+`))]).not.toEqual([CARDS[id]!.cost, cardText(CARDS[id]!)]);
+    }
+  });
+
+  it('hat rund zehn Andenken, sechs Vorräte und neun Gegenüber mit Aussehen', () => {
+    expect(Object.keys(KEEPSAKES).length).toBeGreaterThanOrEqual(10);
+    expect(Object.keys(SNACKS)).toHaveLength(6);
+    expect(Object.keys(OPPONENTS)).toHaveLength(9);
+    for (const foe of Object.values(OPPONENTS)) {
+      expect(foe.look.length).toBeGreaterThan(20);
+      for (const id of foe.cycle ?? []) expect(foe.moves.map((m) => m.id)).toContain(id);
+    }
+  });
+
+  it('spielt Begegnungen mit allen Karten, Andenken, Vorräten und Gegenübern ohne unerlaubte Züge', { timeout: 60_000 }, () => {
+    const deck = Object.keys(CARDS).flatMap((id) => [id, `${id}+`]);
+    const ids = Object.keys(OPPONENTS) as (keyof typeof OPPONENTS)[];
+    for (let i = 0; i < 200; i++) {
+      const count = (i % 4) + 1;
+      let { state } = createEncounter(
+        {
+          players: Array.from({ length: count }, () => ({ hero: 'bear' as const, deck, keepsakes: Object.keys(KEEPSAKES), snacks: Object.keys(SNACKS).slice(i % 4, (i % 4) + 3) })),
+          opponents: [ids[i % ids.length]!, ids[(i + 3) % ids.length]!],
+        },
+        `voll-${i}`,
+      );
+      for (let steps = 0; !state.outcome; steps++) {
+        expect(steps).toBeLessThan(4000);
+        const seat = state.players.findIndex((p) => !p.out && !p.ready);
+        state = applyMove(state, seat, botMove(playerView(state, seat))).state;
+      }
+    }
+  });
+});
+
+describe('Balance des Laufs', () => {
+  const RUNS = 200;
+  for (const count of [1, 2, 3, 4]) {
+    it(`gewinnt der Bot zu ${count} etwa jeden zweiten Akt`, { timeout: 120_000 }, () => {
+      let won = 0;
+      for (let i = 0; i < RUNS; i++) if (play(count, `balance-${count}-${i}`).outcome === 'won') won++;
+      console.log(`Lauf zu ${count}: ${((won / RUNS) * 100).toFixed(1)} % gewonnen`);
+      expect(won / RUNS).toBeGreaterThan(0.38);
+      expect(won / RUNS).toBeLessThan(0.65);
+    });
+  }
+});
