@@ -98,12 +98,13 @@ function rawTafelLines(game: GameMessage): string[] {
     case 'dragon-egg':
       return dragonEggLines(game, view as unknown as RunView);
     case 'tafelrunde': {
-      const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number } | null; carousel: { order: number[]; turn: number } | null };
+      const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number; question: { question: string; options: string[] } | null } | null; carousel: { order: number[]; turn: number } | null };
       const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : v.phase === 'augment' ? `Verstärkung vor Runde ${v.round + 1}` : v.phase === 'carousel' ? `Karussell vor Runde ${v.round + 1}` : 'Entschieden';
       return [
         phase,
         ...(v.phase === 'carousel' && v.carousel ? [`${name(game, v.carousel.order[v.carousel.turn]!)} wählt`] : []),
         ...(v.own ? [`Mutscheln ${v.own.gold} · Stufe ${v.own.level} · Feld ${v.own.fieldCount}/${v.own.fieldMax}`] : []),
+        ...(v.own?.question ? [`Lernfrage: ${mathToPlain(v.own.question.question)}`, ...v.own.question.options.map((o, i) => `${'ABCD'[i]}: ${mathToPlain(o)}`)] : []),
         ...v.ranking.map((seat, i) => {
           const p = v.players[seat]!;
           return `${i + 1}. ${name(game, seat)}: ${p.place === null ? `Mut ${p.courage}` : `Platz ${p.place}`}`;

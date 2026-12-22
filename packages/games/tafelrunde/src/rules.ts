@@ -1,4 +1,4 @@
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { questionsFromOption, Rng, type Actor, type GameEvent, type MoveResult, type Options, type QuizQuestion, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 import {
   AUGMENT_CHOICES,
   AUGMENT_IDS,
@@ -21,6 +21,8 @@ import {
   interestOf,
   isCarouselRound,
   ITEM_IDS,
+  LEARN_MIN,
+  LEARN_REWARD,
   MAX_ACTIONS,
   MAX_LEVEL,
   NEUTRAL_LINEUPS,
@@ -115,6 +117,8 @@ export type TafelrundeMove =
   /** Im Karussell eine Figur nehmen. */
   | { type: 'take'; slot: number }
   | PlanAction
+  /** Die Lernfrage dieser Runde beantworten (einmal, beim Planen). */
+  | { type: 'answer'; option: number }
   /** Mehrere Handlungen auf einmal (Bots; spart online Nachrichten). */
   | { type: 'batch'; actions: PlanAction[] }
   /** Film gesehen, weiter. */
@@ -155,6 +159,20 @@ export interface PlayerState {
   augments: AugmentId[];
   /** Nur in der Phase „augment“: die eigenen drei Angebote. */
   augmentOffers: AugmentId[];
+  /** Die offene Lernfrage dieser Runde. */
+  question: QuizQuestion | null;
+  /** Die letzte Antwort, zum Anzeigen der Auflösung; gilt bis zur nächsten Runde. */
+  answer: { question: QuizQuestion; chosen: number; right: boolean } | null;
+}
+
+/** Lernstoff der Partie. Die Lösungen stehen nur hier; die Sicht zeigt die offene Frage ohne Lösung. */
+export interface LearnPart {
+  name: string;
+  questions: QuizQuestion[];
+  /** Nächste noch nicht gestellte Frage. */
+  next: number;
+  /** Für den Karteikasten: welche Fragen saßen. */
+  results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
 }
 
 export interface Pairing {
@@ -195,6 +213,8 @@ export interface TafelrundeState {
   withCarousel: boolean;
   /** false: eine vor den Verstärkungen begonnene Partie. */
   withAugments: boolean;
+  /** null: ohne Lernstoff. */
+  learn: LearnPart | null;
   /** null: ohne Uhr. */
   planMs: number | null;
   rng: RngState;
@@ -299,6 +319,8 @@ export function setup(seats: number, options: Options, seed: string): Tafelrunde
       dice: null,
       augments: [],
       augmentOffers: [],
+      question: null,
+      answer: null,
     })),
     pool: FIGURE_IDS.map((id) => POOL_COPIES[FIGURES[id].cost - 1]!),
     pairs: [],
@@ -306,9 +328,15 @@ export function setup(seats: number, options: Options, seed: string): Tafelrunde
     carousel: null,
     withCarousel: options.carousel !== 'off',
     withAugments: options.augments !== 'off',
+    learn: learnFrom(options, seed),
     planMs: seconds === 'none' ? null : Number(seconds) * 1000,
     rng: Rng.fromSeed(seed, 'tafelrunde').state,
   };
+}
+
+function learnFrom(options: Options, seed: string): LearnPart | null {
+  const own = questionsFromOption(options, Rng.fromSeed(seed, 'tafelrunde-lernen'));
+  return own && own.questions.length >= LEARN_MIN ? { name: own.name, questions: own.questions, next: 0, results: [] } : null;
 }
 
 /** Arbeitskopie: Spieler, Vorrat und Listen dürfen verändert werden, der alte Stand bleibt unberührt. */
@@ -486,6 +514,11 @@ function startRound(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
     p.ready = false;
     p.skipFilm = false;
     p.actions = 0;
+    p.answer = null;
+    if (state.learn) {
+      p.question = state.learn.questions[state.learn.next % state.learn.questions.length]!;
+      state.learn = { ...state.learn, next: state.learn.next + 1 };
+    }
     p.dice = null;
     let coach = 0;
     if (p.coach === 'wuerfel') {
@@ -550,6 +583,7 @@ function startFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
   for (const seat of living) {
     const p = state.players[seat]!;
     fillField(p);
+    p.question = null;
     p.lineup = { coach: p.coach, ...(p.augments.length > 0 ? { augments: p.augments } : {}), units: fieldUnits(p.units).map((u) => ({ figure: u.figure, stars: u.stars, item: u.item, cell: u.at.index })) };
     p.ready = p.skipFilm;
   }
@@ -724,7 +758,8 @@ export function legalMoves(state: TafelrundeState, actor: Actor): TafelrundeMove
   if (state.phase === 'fight') return [{ type: 'next' }];
   if (state.phase === 'augment') return state.players[actor]!.augmentOffers.map((_, slot) => ({ type: 'augment' as const, slot }));
   if (state.phase === 'carousel') return state.carousel!.offers.flatMap((o, slot) => (o.takenBy === null ? [{ type: 'take' as const, slot }] : []));
-  return listActions(state.players[actor]!);
+  const answers = state.players[actor]!.question?.options.map((_, option) => ({ type: 'answer' as const, option })) ?? [];
+  return [...listActions(state.players[actor]!), ...answers];
 }
 
 /**
@@ -732,7 +767,7 @@ export function legalMoves(state: TafelrundeState, actor: Actor): TafelrundeMove
  * Hand unter `own`; alles Übrige, was hier gelesen wird (Phase, Bereitschaft, Platz), heißt wie im Spielstand.
  */
 export function isLegal(state: TafelrundeState, actor: Actor, move: TafelrundeMove): boolean {
-  const view = 'own' in state ? (state as unknown as { own: (Hand & { augmentOffers: readonly AugmentId[] }) | null }) : null;
+  const view = 'own' in state ? (state as unknown as { own: (Hand & { augmentOffers: readonly AugmentId[]; question: QuizQuestion | null }) | null }) : null;
   if (!move || typeof move !== 'object') return false;
   if (move.type === 'leave') return actor !== 'system' && state.phase !== 'finished' && state.players[actor]?.place === null;
   if (!currentPlayers(state).includes(actor)) return false;
@@ -752,6 +787,10 @@ export function isLegal(state: TafelrundeState, actor: Actor, move: TafelrundeMo
     case 'next':
     case 'close':
       return false;
+    case 'answer': {
+      const question = view ? view.own?.question : state.players[actor]?.question;
+      return Number.isInteger(move.option) && move.option >= 0 && move.option < (question?.options.length ?? 0);
+    }
     case 'batch': {
       if (!Array.isArray(move.actions) || move.actions.length === 0 || move.actions.length > MAX_ACTIONS + 1) return false;
       // Nach einem Ladenwechsel ist der neue Laden geheim: Er darf nur am Ende stehen, sonst ließe sich hier blind kaufen.
@@ -833,6 +872,18 @@ function perform(state: TafelrundeState, seat: SeatId, action: PlanAction, rng: 
   }
 }
 
+function answer(state: TafelrundeState, seat: SeatId, chosen: number, events: GameEvent[]): void {
+  const p = state.players[seat]!;
+  const question = p.question!;
+  const right = chosen === question.correct;
+  p.question = null;
+  p.answer = { question, chosen, right };
+  if (right) p.gold += LEARN_REWARD;
+  const trap = !right && question.traps?.[chosen] && question.traps[chosen] !== '-' ? question.traps[chosen] : undefined;
+  state.learn = { ...state.learn!, results: [...state.learn!.results, { row: question.id, seat, right, ...(trap ? { trap } : {}) }] };
+  events.push({ type: 'answered', seat, right });
+}
+
 export function applyMove(state: TafelrundeState, actor: Actor, move: TafelrundeMove): MoveResult<TafelrundeState> {
   if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug.');
   const next = draft(state);
@@ -889,6 +940,9 @@ export function applyMove(state: TafelrundeState, actor: Actor, move: Tafelrunde
         break;
       }
       if (!finishIfDecided(next, events) && next.phase !== 'fight' && allReady()) advance();
+      break;
+    case 'answer':
+      answer(next, actor as SeatId, move.option, events);
       break;
     default:
       for (const action of move.type === 'batch' ? move.actions : [move]) perform(next, actor as SeatId, action, rng, events);

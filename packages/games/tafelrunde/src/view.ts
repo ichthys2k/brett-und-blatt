@@ -1,4 +1,4 @@
-import { Rng, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, type QuizQuestion, type SeatId } from '@brett-und-blatt/engine';
 import {
   BASE_INCOME,
   BENCH_SIZE,
@@ -33,7 +33,7 @@ import {
   type ItemId,
 } from './data';
 import { flipFilm, type Film, type Lineup, type SideReport } from './sim';
-import { actionProblem, bondIncome, fieldLimit, fieldUnits, interestMax, rerollCost, type Carousel, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState } from './rules';
+import { actionProblem, bondIncome, fieldLimit, fieldUnits, interestMax, rerollCost, type Carousel, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState, type LearnPart } from './rules';
 
 /*
  * Die Sicht eines Platzes: alles, was die Oberfläche zeigt, fertig ausgerechnet. Fremde Läden, Mutscheln, Bänke und der
@@ -90,6 +90,10 @@ export interface OwnView extends Hand {
   dice: number | null;
   /** Die eigenen Angebote in der Phase „augment“. */
   augmentOffers: readonly AugmentId[];
+  /** Die offene Lernfrage, ohne Lösung (`correct` = −1). */
+  question: QuizQuestion | null;
+  /** Die eigene Antwort dieser Runde mit Auflösung. */
+  answer: PlayerState['answer'];
   /** Gründe für gesperrte Knöpfe; null: erlaubt. */
   problems: { reroll: string | null; xp: string | null; freeze: string | null };
 }
@@ -131,6 +135,8 @@ export interface FightView {
 export interface TafelrundeView {
   seats: number;
   seat: SeatId | null;
+  /** Gewählter Lernstoff und die eigenen Ergebnisse (für den Karteikasten); null: ohne. */
+  learn: { name: string; results: LearnPart['results'] } | null;
   phase: Phase;
   round: number;
   /** Runde gegen Schneefiguren. */
@@ -151,6 +157,12 @@ export interface TafelrundeView {
   withCarousel: boolean;
   withAugments: boolean;
   own: OwnView | null;
+}
+
+/** Die offene Frage ohne alles, was die Lösung verrät. */
+function hideSolution(question: QuizQuestion): QuizQuestion {
+  const { info: _info, traps: _traps, aliases: _aliases, hint: _hint, form: _form, ...rest } = question;
+  return { ...rest, correct: -1 };
 }
 
 export function bondStatus(figures: readonly FigureKind[]): BondStatus[] {
@@ -188,6 +200,8 @@ function ownView(p: PlayerState): OwnView {
     actions: p.actions,
     augments: p.augments,
     augmentOffers: p.augmentOffers,
+    question: p.question && hideSolution(p.question),
+    answer: p.answer,
     xp: p.xp,
     xpNext: XP_TO_NEXT[p.level - 1]!,
     xpCost: XP_COST,
@@ -253,6 +267,7 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
   return {
     seats: state.seats,
     seat: me,
+    learn: state.learn ? { name: state.learn.name, results: state.learn.results.filter((r) => r.seat === me) } : null,
     phase: state.phase,
     round: state.round,
     neutral: state.round >= 1 && state.round <= NEUTRAL_ROUNDS,
@@ -282,6 +297,9 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
     own: me === null || state.players[me]!.place !== null ? null : ownView(state.players[me]!),
   };
 }
+
+/** Steht in geratenen Spielständen für den unbekannten Lernstoff. */
+const PLACEHOLDER_QUESTION: QuizQuestion = { id: 'probe', question: '?', options: ['?', '¿'], correct: 0 };
 
 /** Ein möglicher Spielstand zur Sicht: Eigenes genau, fremde Läden, Mutscheln und Bänke geraten. */
 export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): TafelrundeState {
@@ -324,6 +342,8 @@ export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): Tafe
       income: own?.income ?? null,
       dice: own?.dice ?? null,
       augments: [...pub.augments],
+      question: own?.question ? { ...own.question, correct: rng.int(Math.max(1, own.question.options.length)) } : null,
+      answer: own?.answer ?? null,
       augmentOffers: own ? [...own.augmentOffers] : view.phase === 'augment' && pub.place === null && !pub.ready ? rng.shuffle(AUGMENT_IDS.filter((id) => !pub.augments.includes(id))).slice(0, AUGMENT_CHOICES) : [],
     };
   });
@@ -335,5 +355,5 @@ export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): Tafe
     return { ...r, film: shown.film && (home ? shown.film : flipFilm(shown.film)), reports: home ? [shown.report, rival] : [rival, shown.report] };
   });
   for (const offer of view.carousel?.offers ?? []) if (offer.takenBy === null) take(offer.figure, 1);
-  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, withAugments: view.withAugments, planMs: view.planMs, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
+  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, withAugments: view.withAugments, planMs: view.planMs, learn: view.learn && { name: view.learn.name, questions: [PLACEHOLDER_QUESTION], next: 0, results: view.learn.results.map((r) => ({ ...r })) }, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
 }

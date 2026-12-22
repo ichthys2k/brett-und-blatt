@@ -44,6 +44,10 @@ export function describeMove(view: TafelrundeView, move: TafelrundeMove): string
       const item = own?.items[move.item];
       return `${item ? ITEMS[item].name : 'Ausrüstung'} für ${unit(move.at)} auf ${spotName(move.at)}`;
     }
+    case 'answer': {
+      const text = own?.question?.options[move.option];
+      return text === undefined ? `Antwort ${move.option + 1}` : `Antwort ${'ABCD'[move.option]}: ${text}`;
+    }
     case 'ready':
       return 'Fertig';
     case 'batch':
