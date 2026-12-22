@@ -15,7 +15,7 @@ export const meta: GameInfo = {
   noUndo: true,
   hints: true,
   draft: true,
-  ruleVersion: 1,
+  ruleVersion: 2,
   howToPlay: [
     'Gegenüber haben Grummel. Ist er weg, lachen sie und ziehen mit. Schafft ihr das bei allen, habt ihr gewonnen.',
     'Die Zettel über den Gegenübern zeigen, was sie als Nächstes tun und wen es trifft.',

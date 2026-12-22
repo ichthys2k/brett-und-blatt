@@ -1,7 +1,7 @@
 /** Einfacher gieriger Bot: spielt, was gerade am meisten bringt. Sieht nur die Sicht seines Platzes. */
 import { cardDef } from './cards';
-import { foeMove, grumbleBase, legalMoves, modified } from './encounter';
-import { HEROES } from './heroes';
+import { foeMove, grumbleBase, legalMoves, modified, reserveCap } from './encounter';
+import { snackDef } from './items';
 import type { CardDef, Effect, EncounterView, Move } from './types';
 
 /** Mut, den die Ankündigungen einen Platz kosten würden (ohne Gelassenheit). */
@@ -18,7 +18,7 @@ function incoming(view: EncounterView, seat: number): number {
   return sum;
 }
 
-function effectValue(view: EncounterView, effect: Effect, card: CardDef, target: number | undefined): number {
+function effectValue(view: EncounterView, effect: Effect, card: Pick<CardDef, 'cost' | 'honey'>, target: number | undefined): number {
   const seat = view.seat;
   const me = view.players[seat]!;
   const living = view.foes.flatMap((f, i) => (f.grummel > 0 ? [i] : []));
@@ -47,25 +47,50 @@ function effectValue(view: EncounterView, effect: Effect, card: CardDef, target:
       }
       return value;
     }
-    case 'status':
-      if (effect.status === 'momentum') return effect.amount * rounds * 1.5;
-      if (effect.status === 'giggle') return effect.amount * 1.8;
-      return effect.status === 'touched' ? 3 : 2.5;
+    case 'status': {
+      const many = effect.to === 'foes' ? living.length : effect.to === 'party' ? seats('party').length : 1;
+      if (effect.status === 'momentum') return effect.amount * rounds * 1.5 * many;
+      if (effect.status === 'giggle') return effect.amount * 1.8 * many;
+      return (effect.status === 'touched' ? 3 : 2.5) * many;
+    }
     case 'draw':
       return effect.count * (me.energy > card.cost ? 2 : 0.2);
     case 'energy':
       return effect.amount * 3;
     case 'honey':
-      return Math.min(effect.amount, HEROES[me.hero].reserve.cap - me.honey) * 2;
-    case 'courage': {
-      const p = view.players[seats(effect.to)[0]!]!;
-      return Math.min(effect.amount, p.maxCourage - p.courage) * (p.courage < 15 ? 1.5 : 0.6);
+      return Math.min(effect.amount, reserveCap(me) - me.honey) * 2;
+    case 'courage':
+      return seats(effect.to).reduce((sum, s) => {
+        const p = view.players[s]!;
+        return sum + Math.min(effect.amount, p.maxCourage - p.courage) * (p.courage < 15 ? 1.5 : 0.6);
+      }, 0);
+  }
+}
+
+/** Vorräte hebt der Bot auf, bis es eng wird oder ein großes Gegenüber da ist. */
+function snackMove(view: EncounterView): Move | null {
+  const me = view.players[view.seat]!;
+  const tight = me.courage - Math.max(0, incoming(view, view.seat) - me.calm) < 14;
+  const big = view.foes.some((f) => f.grummel > 30 && (f.id === 'owl' || f.id === 'yawn-dragon'));
+  if (!tight && !big) return null;
+  let best: Move | null = null;
+  let bestValue = 7;
+  for (const move of legalMoves(view, view.seat)) {
+    if (move.type !== 'snack') continue;
+    const snack = snackDef(me.snacks[move.slot]!);
+    const value = snack.effects.reduce((sum, e) => sum + effectValue(view, e, { cost: 0 }, move.target), 0);
+    if (value > bestValue) {
+      best = move;
+      bestValue = value;
     }
   }
+  return best;
 }
 
 export function botMove(view: EncounterView): Move {
   const me = view.players[view.seat]!;
+  const snack = snackMove(view);
+  if (snack) return snack;
   let best: Move = { type: 'ready' };
   let bestScore = 0.4;
   for (const move of legalMoves(view, view.seat)) {

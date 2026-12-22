@@ -9,6 +9,7 @@ export interface StageAction {
 export function stageActions(event: EncounterEvent, playerCount: number): StageAction[] {
   switch (event.type) {
     case 'card':
+    case 'snack':
       return [{ who: { side: 'player', index: event.seat }, action: 'act' }];
     case 'intent':
       return [{ who: { side: 'foe', index: event.foe }, action: 'act' }];

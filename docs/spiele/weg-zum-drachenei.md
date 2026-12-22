@@ -49,3 +49,16 @@ Spielbar als Entwurf unter `#/neu/dragon-egg` (Spiel `packages/games/dragon-egg`
 - **Koop:** Die Hände aller liegen offen, dazu Mut, Tatendrang, Honig und „fertig“ bzw. „setzt aus“. An einem Gerät wechselt man über den Namen.
 - **Bedienung:** Karte wählen, bei Bedarf das Ziel; Escape bzw. B bricht ab.
 - **Offen:** Online erst, wenn `draft` entfällt (Server, VR-Katalog); Klänge, Wappen, Belohnungswahl und Lauf folgen ab E3.
+
+## E3 (Teil 1): Der Lauf
+
+Reine Regeln in `packages/abenteuer` (`run.ts`, `map.ts`, `events.ts`, `items.ts`, Zahlen in `balance.ts`); eine Oberfläche dafür gibt es noch nicht. Der Stand ist JSON mit eigenem Zufallszustand und Regelnummer (`RUN_RULES_VERSION`); `loadRun` lehnt andere Stände ab.
+
+- **Wegkarte:** zehn Reihen mit zwei bis vier Feldern, darüber der Wächter; Wege kreuzen sich nie. Felder: Begegnung, Märchen, Lagerfeuer, Händlerin (mindestens eine), Prüfung, Schatz (Reihe 6), Wächter; Reihe 10 ist immer Lagerfeuer. Die Mehrheit wählt, bei Gleichstand das Los.
+- **Nach einer Begegnung:** 6 Mut zurück, Knappen (22 / 27 / 32 je nach Abschnitt, Prüfung 50 und ein Andenken), in 30 % ein Vorrat, je Person eine von drei Karten oder keine. Start mit 30 Knappen.
+- **Lagerfeuer:** 35 % des höchsten Muts zurück oder eine Karte verbessern (`Name+`).
+- **Händlerin:** drei Karten (45, seltene 75), ein Andenken (110), zwei Vorräte (30), einmal eine Karte ablegen (60).
+- **Schatz:** 25 Knappen und eines von zwei Andenken.
+- **Inhalt:** 41 Bärenkarten, 11 Andenken, 6 Vorräte (höchstens 3, kosten keinen Tatendrang), 6 Märchen; Gegenüber Grummelpilz, Nörgelkrähe, Brummigel, Meckerfrosch, Zickige Ziege, Morgenmuffel-Dachs, Knauserhörnchen, Prüfung Besserwisser-Uhu, Wächter Gähndrache. Neuer Status **müde** (ein Tatendrang weniger in der nächsten Runde). Das Aussehen steht je Gegenüber in `opponents.ts` (`look`) als Vorlage zum Zeichnen.
+- **Scheitern:** Sind in einer Begegnung alle ohne Mut, ist der Lauf verloren; sonst kommen Ausgeschiedene mit 8 Mut zurück.
+- **Bot-Messung** (2500 ganze Akte je Spielerzahl, gieriger Bot): allein 54 %, zu zweit 54 %, zu dritt 49 %, zu viert 55 % gewonnen. Menschen, die planen und sich absprechen, sollten besser abschneiden. Viele verlorene Läufe enden beim Wächter oder spät im Akt.

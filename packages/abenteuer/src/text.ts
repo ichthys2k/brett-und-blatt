@@ -2,10 +2,11 @@
 import { cardDef } from './cards';
 import { foeMove, grumbleBase, modified } from './encounter';
 import { HEROES } from './heroes';
+import { snackDef } from './items';
 import { OPPONENTS } from './opponents';
 import type { CardDef, Effect, FoeState, Move, StatusId } from './types';
 
-export const STATUS_NAMES: Record<StatusId, string> = { touched: 'gerührt', distracted: 'abgelenkt', giggle: 'Kichern', momentum: 'Schwung' };
+export const STATUS_NAMES: Record<StatusId, string> = { touched: 'gerührt', distracted: 'abgelenkt', giggle: 'Kichern', momentum: 'Schwung', sleepy: 'müde' };
 export const TYPE_NAMES: Record<CardDef['type'], string> = { deed: 'Tat', stance: 'Haltung', habit: 'Gewohnheit' };
 
 function effectText(effect: Effect): string {
@@ -28,8 +29,13 @@ function effectText(effect: Effect): string {
     case 'honey':
       return `+${effect.amount} Honig`;
     case 'courage':
-      return `+${effect.amount} Mut${effect.to === 'target' ? ' für die gewählte Person' : ''}`;
+      return `+${effect.amount} Mut${effect.to === 'target' ? ' für die gewählte Person' : effect.to === 'party' ? ' für alle' : ''}`;
   }
+}
+
+/** Regeltext eines Vorrats. */
+export function snackText(id: string): string {
+  return `${snackDef(id).effects.map(effectText).join('. ')}.`;
 }
 
 /** Regeltext einer Karte, ohne Kosten an Tatendrang. */
@@ -66,6 +72,8 @@ export function intentEffects(foe: Pick<FoeState, 'id' | 'intent' | 'loudness'> 
         return `Schwung ${e.amount}`;
       case 'distract':
         return `abgelenkt ${e.amount}${e.all ? ' bei allen' : ''}`;
+      case 'tire':
+        return `müde ${e.amount}${e.all ? ' bei allen' : ''}`;
     }
   });
   return effects.join(', ');
@@ -77,16 +85,24 @@ export function intentText(foe: Parameters<typeof intentEffects>[0]): string {
 }
 
 export interface DescribeSource {
-  players: readonly { hand: readonly { uid: number; card: string }[]; hero: keyof typeof HEROES }[];
+  players: readonly { hand: readonly { uid: number; card: string }[]; snacks: readonly string[]; hero: keyof typeof HEROES }[];
   foes: readonly Pick<FoeState, 'id'>[];
 }
 
 export function describeMove(source: DescribeSource, seat: number, move: Move): string {
   if (move.type === 'ready') return 'Fertig';
-  const instance = source.players[seat]?.hand.find((c) => c.uid === move.uid);
-  if (!instance) throw new Error(`Karte ${move.uid} ist nicht auf der Hand.`);
-  const card = cardDef(instance.card);
-  if (move.target === undefined) return `${card.name} spielen`;
+  let card: { name: string; target: string };
+  if (move.type === 'snack') {
+    const id = source.players[seat]?.snacks[move.slot];
+    if (id === undefined) throw new Error(`Vorratsplatz ${move.slot} ist leer.`);
+    card = snackDef(id);
+    if (move.target === undefined) return `${card.name} naschen`;
+  } else {
+    const instance = source.players[seat]?.hand.find((c) => c.uid === move.uid);
+    if (!instance) throw new Error(`Karte ${move.uid} ist nicht auf der Hand.`);
+    card = cardDef(instance.card);
+    if (move.target === undefined) return `${card.name} spielen`;
+  }
   if (card.target === 'opponent') return `${card.name} bei ${foeName(source.foes, move.target)}`;
   return `${card.name} für ${move.target === seat ? 'dich' : `Platz ${move.target + 1}`}`;
 }

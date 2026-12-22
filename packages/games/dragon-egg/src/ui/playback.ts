@@ -1,10 +1,11 @@
 /** Zieht den Anzeigestand der Begegnung Ereignis für Ereignis nach und sagt, was gerade geschieht (rein, testbar). */
-import { cardDef, foeMove, foeName, OPPONENTS, STATUS_NAMES, type EncounterEvent, type EncounterView } from '@brett-und-blatt/abenteuer';
+import { cardDef, foeMove, foeName, OPPONENTS, snackDef, STATUS_NAMES, type EncounterEvent, type EncounterView } from '@brett-und-blatt/abenteuer';
 
 /** Wie lange ein Ereignis zu sehen ist; 0 wird ohne Pause übernommen. */
 export function eventDuration(event: EncounterEvent): number {
   switch (event.type) {
     case 'card':
+    case 'snack':
       return 320;
     case 'loss':
       return 420;
@@ -86,6 +87,12 @@ export function applyEvent(shown: EncounterView, event: EncounterEvent, view: En
     case 'end':
       next.outcome = event.outcome;
       break;
+    case 'snack': {
+      const snacks = next.players[event.seat]?.snacks;
+      const at = snacks?.indexOf(event.snack) ?? -1;
+      if (at >= 0) snacks!.splice(at, 1);
+      break;
+    }
     case 'card':
       break;
   }
@@ -98,6 +105,8 @@ export function eventText(event: EncounterEvent, view: EncounterView, name: (sea
   switch (event.type) {
     case 'card':
       return `${name(event.seat)} spielt ${cardDef(event.card).name}.`;
+    case 'snack':
+      return `${name(event.seat)} nascht ${snackDef(event.snack).name}.`;
     case 'intent': {
       const move = OPPONENTS[view.foes[event.foe]!.id].moves.find((m) => m.id === event.move) ?? foeMove(view.foes[event.foe]!);
       return `${foeName(view.foes, event.foe)}: ${move.name}.`;

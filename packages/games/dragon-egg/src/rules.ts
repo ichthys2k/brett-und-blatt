@@ -2,14 +2,14 @@
 import {
   applyMove as applyEncounterMove,
   createEncounter,
-  HEROES,
   legalMoves as encounterMoves,
   playerView as encounterView,
+  sampleHidden as sampleEncounter,
   type EncounterState,
   type EncounterView,
   type Move,
 } from '@brett-und-blatt/abenteuer';
-import { Rng, type Actor, type MoveResult, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { type Actor, type Rng, type MoveResult, type Result, type SeatId } from '@brett-und-blatt/engine';
 
 export type DragonEggState = EncounterState;
 export type DragonEggView = EncounterView;
@@ -43,19 +43,7 @@ export function result(state: DragonEggState): Result | null {
   return state.outcome === 'lost' ? { kind: 'loss' } : null;
 }
 
-/**
- * Füllt die Nachziehstapel passend zur Sicht. Die Kennungen (`uid`) werden je Platz fortlaufend aus dem
- * Startdeck vergeben (`createEncounter`), daher steht fest, welche Karten fehlen; nur die Reihenfolge wird gemischt.
- * Kommen später eigene Decks ins Spiel, muss die Deckliste in die Sicht.
- */
+/** Füllt die Nachziehstapel passend zur Deckliste in der Sicht; nur die Reihenfolge wird gemischt. */
 export function sampleHidden(view: DragonEggView, _seat: SeatId, rng: Rng): DragonEggState {
-  let base = 1;
-  const players = view.players.map(({ drawCount: _count, drawCards: _cards, ...player }) => {
-    const deck = HEROES[player.hero].starterDeck;
-    const seen = new Set([...player.hand, ...player.discard, ...player.exhausted, ...player.habits].map((c) => c.uid));
-    const draw = deck.map((card, i) => ({ uid: base + i, card })).filter((c) => !seen.has(c.uid));
-    base += deck.length;
-    return { ...structuredClone(player), draw: rng.shuffle(draw) };
-  });
-  return structuredClone({ round: view.round, foes: view.foes, outcome: view.outcome, players, rng: Rng.fromSeed(String(rng.next()), 'sample').state });
+  return sampleEncounter(view, rng);
 }

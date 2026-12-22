@@ -4,12 +4,18 @@ import type { RngState } from '@brett-und-blatt/engine';
 /**
  * `touched` (gerührt): verliert mehr Grummel. `distracted` (abgelenkt): wirkt schwächer.
  * `giggle` (Kichern): verliert vor dem Handeln Grummel. `momentum` (Schwung): wirkt stärker.
+ * `sleepy` (müde): in der nächsten Runde ein Tatendrang weniger.
  */
-export type StatusId = 'touched' | 'distracted' | 'giggle' | 'momentum';
+export type StatusId = 'touched' | 'distracted' | 'giggle' | 'momentum' | 'sleepy';
 export type Statuses = Partial<Record<StatusId, number>>;
 
 export type HeroId = 'bear';
-export type OpponentId = 'mushroom' | 'crow';
+export type OpponentId =
+  | 'mushroom' | 'crow' | 'hedgehog' | 'frog' | 'goat' | 'badger' | 'squirrel'
+  /** Prüfung. */
+  | 'owl'
+  /** Wächter des Dracheneis. */
+  | 'yawn-dragon';
 
 /** Tat, Haltung, Gewohnheit. */
 export type CardType = 'deed' | 'stance' | 'habit';
@@ -28,7 +34,7 @@ export type Effect =
   | { kind: 'energy'; amount: number; to: 'self' | 'target' }
   /** Füllt den eigenen Vorrat (beim Bären: Honig). */
   | { kind: 'honey'; amount: number }
-  | { kind: 'courage'; amount: number; to: 'self' | 'target' };
+  | { kind: 'courage'; amount: number; to: 'self' | 'target' | 'party' };
 
 export interface HabitTrigger {
   on: 'roundStart' | 'roundEnd';
@@ -50,6 +56,39 @@ export interface CardDef {
   habit?: HabitTrigger;
   /** Nach dem Ausspielen bis zum Ende der Begegnung weg. */
   exhaust?: boolean;
+  /** Fehlt sie, ist die Karte gewöhnlich. */
+  rarity?: 'rare';
+  /** Abweichung der verbesserten Fassung (`id+`); fehlt sie, gilt die allgemeine Regel in `cards.ts`. */
+  upgrade?: Partial<Pick<CardDef, 'cost' | 'honey' | 'effects' | 'habit' | 'exhaust'>>;
+}
+
+/** Vorrat zum Vernaschen: kostet nichts, ist danach weg. */
+export interface SnackDef {
+  id: string;
+  name: string;
+  target: CardTarget;
+  effects: Effect[];
+}
+
+/** Andenken: dauerhafte, stille Regel. */
+export interface KeepsakeDef {
+  id: string;
+  name: string;
+  text: string;
+  /** Wirkt zu Beginn jeder Begegnung. */
+  start?: Effect[];
+  /** Wirkt in jeder `every`-ten Runde. */
+  round?: { every: number; effects: Effect[] };
+  /** Zusätzlicher Platz im Vorrat (Honig). */
+  reserveBonus?: number;
+  /** Mut nach jeder gewonnenen Begegnung. */
+  healAfterWin?: number;
+  /** Knappen nach jeder gewonnenen Begegnung. */
+  coinsAfterWin?: number;
+  /** Zusätzlicher Mut beim Ausruhen am Lagerfeuer. */
+  restBonus?: number;
+  /** Nachlass beim Händler in Prozent. */
+  discount?: number;
 }
 
 export interface HeroDef {
@@ -67,7 +106,8 @@ export type FoeEffect =
   | { kind: 'grumble'; amount: number; times?: number; all?: boolean }
   | { kind: 'calm'; amount: number }
   | { kind: 'momentum'; amount: number }
-  | { kind: 'distract'; amount: number; all?: boolean };
+  | { kind: 'distract'; amount: number; all?: boolean }
+  | { kind: 'tire'; amount: number; all?: boolean };
 
 export interface FoeMove {
   id: string;
@@ -82,7 +122,11 @@ export interface OpponentDef {
   id: OpponentId;
   name: string;
   grummel: number;
+  /** Ein Satz zum Aussehen, Vorlage für die Zeichnung. */
+  look: string;
   moves: FoeMove[];
+  /** Feste Zugfolge statt Auslosung (Kennungen aus `moves`). */
+  cycle?: string[];
 }
 
 export interface CardInstance {
@@ -103,6 +147,9 @@ export interface PlayerState {
   discard: CardInstance[];
   exhausted: CardInstance[];
   habits: CardInstance[];
+  keepsakes: string[];
+  /** Höchstens drei. */
+  snacks: string[];
   ready: boolean;
   /** Mut aufgebraucht: setzt bis zum Ende der Begegnung aus. */
   out: boolean;
@@ -141,17 +188,26 @@ export interface PlayerConfig {
   hero: HeroId;
   /** Aktueller Mut aus dem Lauf; fehlt er, ist er voll. */
   courage?: number;
+  maxCourage?: number;
   deck?: string[];
+  keepsakes?: string[];
+  snacks?: string[];
 }
 
 export interface EncounterConfig {
   players: PlayerConfig[];
   /** Fehlt die Liste, passt die Gruppe zur Spielerzahl. */
   opponents?: OpponentId[];
+  /** Grummel und Lärm in Prozent; fehlen sie, gilt die Tabelle `GROUPS`. */
+  grummelPercent?: number;
+  loudnessPercent?: number;
 }
 
 /** `target` ist je nach Karte die Nummer eines Gegenübers oder ein Platz. */
-export type Move = { type: 'play'; uid: number; target?: number } | { type: 'ready' };
+export type Move =
+  | { type: 'play'; uid: number; target?: number }
+  | { type: 'snack'; slot: number; target?: number }
+  | { type: 'ready' };
 
 export type Side = 'player' | 'foe';
 export interface Actor {
@@ -161,6 +217,7 @@ export interface Actor {
 
 export type EncounterEvent =
   | { type: 'card'; seat: number; card: string; target?: number }
+  | { type: 'snack'; seat: number; snack: string; target?: number }
   | { type: 'intent'; foe: number; move: string; target: number | null }
   /** Grummel (Gegenüber) oder Mut (Spieler) sinkt; `blocked` fing die Gelassenheit ab. */
   | { type: 'loss'; who: Actor; amount: number; blocked: number }
@@ -178,6 +235,8 @@ export interface PlayerView extends Omit<PlayerState, 'draw'> {
   drawCount: number;
   /** Nur beim eigenen Platz: Inhalt des Nachziehstapels, nach Namen sortiert, nie in Ziehfolge. */
   drawCards: string[] | null;
+  /** Alle Karten dieses Platzes, nach Kennung sortiert. Welche Karten jemand besitzt, ist im Koop offen. */
+  deck: CardInstance[];
 }
 
 export interface EncounterView {

@@ -1,6 +1,7 @@
 /** Die Regeln einer Begegnung: aufstellen, Züge, Ergebnis. */
 import { Rng } from '@brett-und-blatt/engine';
 import { cardDef } from './cards';
+import { keepsakeDef, snackDef } from './items';
 import { HEROES } from './heroes';
 import { GROUPS, OPPONENTS } from './opponents';
 import type {
@@ -29,19 +30,27 @@ export function createEncounter(config: EncounterConfig, seed: string): { state:
   const players: PlayerState[] = config.players.map((entry) => {
     const hero = HEROES[entry.hero];
     const deck = (entry.deck ?? hero.starterDeck).map((card) => ({ uid: uid++, card: cardDef(card).id }));
-    const courage = Math.max(0, Math.min(hero.courage, entry.courage ?? hero.courage));
+    const maxCourage = entry.maxCourage ?? hero.courage;
+    const courage = Math.max(0, Math.min(maxCourage, entry.courage ?? maxCourage));
     return {
-      hero: hero.id, courage, maxCourage: hero.courage, calm: 0, energy: hero.energy, honey: 0, statuses: {},
-      draw: rng.shuffle(deck), hand: [], discard: [], exhausted: [], habits: [], ready: false, out: courage === 0,
+      hero: hero.id, courage, maxCourage, calm: 0, energy: hero.energy, honey: 0, statuses: {},
+      draw: rng.shuffle(deck), hand: [], discard: [], exhausted: [], habits: [],
+      keepsakes: (entry.keepsakes ?? []).map((id) => keepsakeDef(id).id), snacks: (entry.snacks ?? []).map((id) => snackDef(id).id),
+      ready: false, out: courage === 0,
     };
   });
   if (players.every((p) => p.out)) throw new Error('Niemand hat noch Mut.');
   const foes: FoeState[] = (config.opponents ?? group.opponents).map((id) => {
-    const grummel = Math.round((OPPONENTS[id].grummel * group.grummelPercent) / 100);
-    return { id, grummel, maxGrummel: grummel, calm: 0, statuses: {}, loudness: group.loudnessPercent, intent: { move: '', target: null }, history: [] };
+    const grummel = Math.round((OPPONENTS[id].grummel * (config.grummelPercent ?? group.grummelPercent)) / 100);
+    const loudness = config.loudnessPercent ?? group.loudnessPercent;
+    return { id, grummel, maxGrummel: grummel, calm: 0, statuses: {}, loudness, intent: { move: '', target: null }, history: [] };
   });
   const ctx: Ctx = { state: { round: 0, players, foes, outcome: null, rng: rng.state }, rng, events: [] };
   startRound(ctx);
+  ctx.state.players.forEach((player, seat) => {
+    if (player.out) return;
+    for (const id of player.keepsakes) for (const effect of keepsakeDef(id).start ?? []) apply(ctx, effect, seat, undefined, 0);
+  });
   ctx.state.rng = rng.state;
   return { state: ctx.state, events: ctx.events };
 }
@@ -49,12 +58,12 @@ export function createEncounter(config: EncounterConfig, seed: string): { state:
 /** Was `legalMoves` braucht; so passt auch die Sicht eines Platzes. */
 export interface MoveSource {
   outcome: EncounterState['outcome'];
-  players: readonly Pick<PlayerState, 'hand' | 'energy' | 'honey' | 'ready' | 'out'>[];
+  players: readonly Pick<PlayerState, 'hand' | 'snacks' | 'energy' | 'honey' | 'ready' | 'out'>[];
   foes: readonly Pick<FoeState, 'grummel'>[];
 }
 
 /** Mögliche Ziele einer Karte; `[undefined]` heißt: ohne Wahl. */
-function targetsOf(source: MoveSource, card: CardDef): (number | undefined)[] {
+function targetsOf(source: MoveSource, card: Pick<CardDef, 'target' | 'effects'>): (number | undefined)[] {
   if (card.target === 'none') return [undefined];
   if (card.target === 'opponent') return source.foes.flatMap((foe, i) => (foe.grummel > 0 ? [i] : []));
   // Wer schon fertig ist, hat von Karten und Tatendrang nichts mehr.
@@ -67,7 +76,7 @@ export function canPay(player: Pick<PlayerState, 'energy' | 'honey'>, card: Card
   return player.energy >= card.cost && player.honey >= honey;
 }
 
-/** Je Kartenart und Ziel ein Zug (gleiche Karten auf der Hand zählen einmal), dazu „fertig“. */
+/** Je Kartenart bzw. Vorrat und Ziel ein Zug (Gleiches zählt einmal), dazu „fertig“. */
 export function legalMoves(source: MoveSource, seat: number): Move[] {
   const player = source.players[seat];
   if (!player || source.outcome || player.out || player.ready) return [];
@@ -80,6 +89,10 @@ export function legalMoves(source: MoveSource, seat: number): Move[] {
     if (!canPay(player, def)) continue;
     for (const target of targetsOf(source, def)) moves.push(target === undefined ? { type: 'play', uid } : { type: 'play', uid, target });
   }
+  player.snacks.forEach((id, slot) => {
+    if (player.snacks.indexOf(id) !== slot) return;
+    for (const target of targetsOf(source, snackDef(id))) moves.push(target === undefined ? { type: 'snack', slot } : { type: 'snack', slot, target });
+  });
   moves.push({ type: 'ready' });
   return moves;
 }
@@ -98,6 +111,8 @@ export function applyMove(previous: EncounterState, seat: number, move: Move): {
     player.ready = true;
     ctx.events.push({ type: 'ready', seat });
     if (state.players.every((p) => p.out || p.ready)) endRound(ctx);
+  } else if (move.type === 'snack') {
+    snack(ctx, seat, move.slot, move.target);
   } else {
     play(ctx, seat, move.uid, move.target);
   }
@@ -124,6 +139,23 @@ function play(ctx: Ctx, seat: number, uid: number, target: number | undefined): 
   else if (card.exhaust) player.exhausted.push(instance);
   else player.discard.push(instance);
   checkWon(ctx);
+}
+
+function snack(ctx: Ctx, seat: number, slot: number, target: number | undefined): void {
+  const player = ctx.state.players[seat]!;
+  const id = player.snacks[slot];
+  if (id === undefined) throw new Error(`Vorratsplatz ${slot} ist leer.`);
+  const def = snackDef(id);
+  if (!targetsOf(ctx.state, def).includes(target)) throw new Error(`${def.name}: unerlaubtes Ziel ${String(target)}.`);
+  player.snacks.splice(slot, 1);
+  ctx.events.push(target === undefined ? { type: 'snack', seat, snack: id } : { type: 'snack', seat, snack: id, target });
+  for (const effect of def.effects) apply(ctx, effect, seat, target, 0);
+  checkWon(ctx);
+}
+
+/** Größe des Vorrats, mit Andenken. */
+export function reserveCap(player: Pick<PlayerState, 'hero' | 'keepsakes'>): number {
+  return player.keepsakes.reduce((sum, id) => sum + (keepsakeDef(id).reserveBonus ?? 0), HEROES[player.hero].reserve.cap);
 }
 
 /** Wert nach Schwung, Ablenkung des Handelnden und Rührung des Ziels. */
@@ -198,7 +230,7 @@ function apply(ctx: Ctx, effect: Effect, seat: number, target: number | undefine
       for (const index of seats(effect.to)) state.players[index]!.energy += effect.amount;
       break;
     case 'honey':
-      self.honey = Math.min(HEROES[self.hero].reserve.cap, self.honey + effect.amount);
+      self.honey = Math.min(reserveCap(self), self.honey + effect.amount);
       break;
     case 'courage':
       for (const index of seats(effect.to)) {
@@ -266,7 +298,7 @@ function endRound(ctx: Ctx): void {
   state.players.forEach((player, seat) => {
     if (player.out) return;
     habits(ctx, seat, 'roundEnd');
-    player.honey = Math.min(HEROES[player.hero].reserve.cap, player.honey + player.energy);
+    player.honey = Math.min(reserveCap(player), player.honey + player.energy);
     player.energy = 0;
     player.discard.push(...player.hand);
     player.hand = [];
@@ -342,15 +374,29 @@ function act(ctx: Ctx, foe: FoeState, index: number): void {
         addStatus(ctx, { side: 'foe', index }, foe.statuses, 'momentum', effect.amount);
         break;
       case 'distract':
-        for (const seat of aimed(effect.all)) addStatus(ctx, { side: 'player', index: seat }, state.players[seat]!.statuses, 'distracted', effect.amount);
+      case 'tire': {
+        const status = effect.kind === 'tire' ? 'sleepy' : 'distracted';
+        for (const seat of aimed(effect.all)) {
+          const player = state.players[seat]!;
+          if (!player.out) addStatus(ctx, { side: 'player', index: seat }, player.statuses, status, effect.amount);
+        }
         break;
+      }
     }
   }
 }
 
 /** Ob ein Zug eine einzelne Person meint (dann wird das Ziel angezeigt). */
 function needsTarget(move: FoeMove): boolean {
-  return move.effects.some((e) => (e.kind === 'grumble' || e.kind === 'distract') && !e.all);
+  return move.effects.some((e) => (e.kind === 'grumble' || e.kind === 'distract' || e.kind === 'tire') && !e.all);
+}
+
+function nextMove(foe: FoeState, round: number, rng: Rng): FoeMove {
+  const { moves, cycle } = OPPONENTS[foe.id];
+  if (cycle) return moves.find((m) => m.id === cycle[(round - 1) % cycle.length])!;
+  const allowed = moves.filter((m) => !(foe.history.length >= m.maxInRow && foe.history.slice(-m.maxInRow).every((id) => id === m.id)));
+  let roll = rng.next() * allowed.reduce((sum, m) => sum + m.weight, 0);
+  return allowed.find((m) => (roll -= m.weight) < 0) ?? allowed[allowed.length - 1]!;
 }
 
 /**
@@ -363,11 +409,7 @@ function planIntents(ctx: Ctx): void {
   let open: number[] = [];
   for (const foe of state.foes) {
     if (foe.grummel <= 0) continue;
-    const allowed = OPPONENTS[foe.id].moves.filter(
-      (m) => !(foe.history.length >= m.maxInRow && foe.history.slice(-m.maxInRow).every((id) => id === m.id)),
-    );
-    let roll = rng.next() * allowed.reduce((sum, m) => sum + m.weight, 0);
-    const move = allowed.find((m) => (roll -= m.weight) < 0) ?? allowed[allowed.length - 1]!;
+    const move = nextMove(foe, state.round, rng);
     let target: number | null = null;
     if (needsTarget(move)) {
       if (open.length === 0) open = rng.shuffle(seats);
@@ -387,8 +429,13 @@ function startRound(ctx: Ctx): void {
     if (player.out) return;
     player.ready = false;
     player.calm = 0;
-    player.energy = HEROES[player.hero].energy;
+    player.energy = HEROES[player.hero].energy - (player.statuses.sleepy ? 1 : 0);
+    tick(player.statuses, 'sleepy');
     drawCards(ctx, player, HAND_SIZE);
     habits(ctx, seat, 'roundStart');
+    for (const id of player.keepsakes) {
+      const every = keepsakeDef(id).round;
+      if (every && state.round % every.every === 0) for (const effect of every.effects) apply(ctx, effect, seat, undefined, 0);
+    }
   });
 }

@@ -5,17 +5,21 @@
  */
 import {
   cardDef, cardText, foeMove, foeName, HEROES, intentEffects, stageActions, STATUS_NAMES, TYPE_NAMES,
-  type EncounterEvent, type EncounterView, type Move, type Statuses,
+  type EncounterEvent, type EncounterView, type Move, type OpponentId, type Statuses,
 } from '@brett-und-blatt/abenteuer';
 import {
   DimensionToggle, Hand, Stage, useEventPlayback, useReducedMotion, useStageDimension,
   type Burst, type HandCard, type Played, type StageUnit,
 } from '@brett-und-blatt/buehne2d/react';
+import { FIGURE_IDS, type FigureId } from '@brett-und-blatt/buehne2d';
 import type { SeatId } from '@brett-und-blatt/engine';
 import { useInputIntent, useInputSource, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyEvent, eventDuration, eventText } from './playback';
 import './styles.css';
+
+/** Noch nicht gezeichnete Gegenüber borgen sich bis dahin die Figur des Pilzes. */
+const figureOf = (id: OpponentId): FigureId => (FIGURE_IDS as readonly string[]).includes(id) ? (id as FigureId) : 'mushroom';
 
 const statusTags = (statuses: Statuses) => Object.entries(statuses).map(([id, n]) => `${STATUS_NAMES[id as keyof typeof STATUS_NAMES]} ${n}`);
 
@@ -155,7 +159,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
       return {
         id,
         side: 'foe',
-        figure: foe.id,
+        figure: figureOf(foe.id),
         name: foeName(shown.foes, i),
         mood: calm ? 'won' : 'normal',
         action: actions.get(id) ?? 'idle',
