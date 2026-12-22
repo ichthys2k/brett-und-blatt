@@ -857,6 +857,16 @@ importers:
 
   packages/brezelbach: {}
 
+  packages/buehne2d:
+    dependencies:
+      three:
+        specifier: 0.187.0
+        version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: 0.187.0
+        version: 0.187.0
+
   packages/dice3d:
     dependencies:
       three:

@@ -39,6 +39,8 @@
     "packages/dice3d/test",
     "packages/figur3d/src",
     "packages/figur3d/test",
+    "packages/buehne2d/src",
+    "packages/buehne2d/test",
     "packages/kenney3d/src",
     "packages/kenney3d/test",
     "packages/strategie/src",
