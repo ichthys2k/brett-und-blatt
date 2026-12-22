@@ -8,6 +8,7 @@ export * from './loop';
 export * from './testing';
 export * from './inputMath';
 export * from './cameraMath';
+export * from './orbitCamera';
 export * from './anim';
 export * from './motionClips';
 export * from './reaction';
