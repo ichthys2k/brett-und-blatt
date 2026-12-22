@@ -21,6 +21,15 @@ describe('Fortschritt der Klassenaufgaben (#1901)', () => {
     expect(taskAnswers({ at: 0, from: 150 }, 'Brüche')).toBe(1);
     expect(taskAnswers({ at: 0 }, 'Römer')).toBe(1);
   });
+  it('zählt unter jedem Namen des Pakets, jede Antwort nur einmal (Thema statt Paketname)', () => {
+    noteAnswers([
+      { kind: 'answerCorrect', at: 10, topic: 'brueche-addieren-und-subtrahieren' },
+      { kind: 'answerCorrect', at: 20, topic: 'mein-paket' },
+    ]);
+    expect(taskAnswers({ at: 0 }, 'Mein Paket')).toBe(1);
+    expect(taskAnswers({ at: 0 }, ['Mein Paket', 'Brüche addieren und subtrahieren', 'Mein Paket'])).toBe(2);
+    expect(taskProgress({ at: 0, count: 2 }, ['Mein Paket', 'Brüche addieren und subtrahieren']).reached).toBe(true);
+  });
   it('Ziel erreicht erst ab der vorgegebenen Anzahl; ohne Ziel nur Zähler', () => {
     noteAnswers(Array.from({ length: 3 }, (_, i) => ({ kind: 'answerCorrect' as const, at: 10 + i, topic: 'brueche' })));
     expect(taskProgress({ at: 0, count: 3 }, 'Brüche')).toEqual({ answers: 3, target: 3, reached: true });

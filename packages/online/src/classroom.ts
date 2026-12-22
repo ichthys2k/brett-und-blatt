@@ -1162,7 +1162,8 @@ export const DUE_REPORT_DAYS = 14;
 /** Erst ab so vielen Meldungen gibt es eine Auswertung, damit niemand aus der Liste erraten kann, wer was fällig hat. */
 export const DUE_MIN_REPORTERS = 3;
 export const DUE_TOP = 100;
-const CARD_KEY = /^[\x21-\x7e]{1,40}$/;
+// Eine guid, höchstens so lang wie `GUID_MAX` der Sammlung.
+const CARD_KEY = /^[\x21-\x7e]{1,100}$/;
 
 /** Prüft die Meldung eines Geräts: nur Kennungen von Karten (die guid der Notiz), keine Namen. */
 export function cleanDueReport(cards: unknown): string[] | null {
