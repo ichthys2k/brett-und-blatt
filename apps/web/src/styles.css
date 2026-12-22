@@ -1018,6 +1018,26 @@ body {
   transform: translateY(-0.8rem) scale(1.14);
   z-index: 50;
 }
+/* Glanzstreifen über der gewählten, gezogenen oder angewählten Karte. */
+.bub-3d-card:is([data-picked], [data-dragged], [data-cursor], [data-playable]:hover)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 48%, rgb(255 214 120 / 0.3) 55%, transparent 68%) 130% 0 / 260% 100%;
+  animation: bub-3d-card-shine 1.6s ease-in-out infinite;
+}
+@keyframes bub-3d-card-shine {
+  to {
+    background-position: -40% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub-3d-card::after {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .bub-3d-card {
     transition: none;
