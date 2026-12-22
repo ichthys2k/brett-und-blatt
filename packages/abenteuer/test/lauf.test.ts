@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/src';
 import {
-  applyMove, botMove, cardDef, CARDS, cardText, createEncounter, createRun, currentSeats, describeRunMove, KEEPSAKES, loadRun, MAP_ROWS, nodeById,
+  applyMove, botMove, cardDef, CARDS, cardText, createEncounter, createRun, currentSeats, describeRunMove, HEROES, KEEPSAKES, loadRun, MAP_ROWS, nodeById,
   OPPONENTS, playerView, RUN_RULES_VERSION, runApplyMove, runBotMove, runLegalMoves, runPlayerView, runResult, sampleHidden, sampleRunHidden, SNACKS,
   type RunEvent, type RunState,
 } from '../src';
@@ -136,12 +136,35 @@ describe('Lauf', () => {
 });
 
 describe('Inhalte', () => {
-  it('hat 41 Bärenkarten mit je einer anderen verbesserten Fassung', () => {
-    expect(Object.keys(CARDS)).toHaveLength(41);
+  it('hat für jeden Helden genug Karten, jede mit einer anderen verbesserten Fassung', () => {
+    for (const hero of Object.values(HEROES)) {
+      const own = Object.values(CARDS).filter((c) => c.hero === hero.id);
+      const starter = new Set(hero.starterDeck);
+      expect(hero.starterDeck).toHaveLength(10);
+      expect(hero.starterDeck.map((id) => CARDS[id]!.hero)).toEqual(hero.starterDeck.map(() => hero.id));
+      const rewards = own.filter((c) => !starter.has(c.id));
+      expect(rewards.filter((c) => !c.rarity).length).toBeGreaterThanOrEqual(12);
+      expect(rewards.filter((c) => c.rarity).length).toBeGreaterThanOrEqual(5);
+    }
     for (const id of Object.keys(CARDS)) {
       expect(cardDef(`${id}+`).name).toBe(`${CARDS[id]!.name}+`);
       expect([cardDef(`${id}+`).cost, cardText(cardDef(`${id}+`))]).not.toEqual([CARDS[id]!.cost, cardText(CARDS[id]!)]);
     }
+  });
+
+  it.each([
+    ['bear', 'leftover'], ['fox', 'status'], ['hare', 'card'], ['beaver', 'stance'],
+  ] as const)('füllt den Vorrat beim Helden %s durch „%s“', (hero, gain) => {
+    expect(HEROES[hero].reserve.gain).toBe(gain);
+    const card = { leftover: 'thick-fur', status: 'fox-riddle', card: 'hare-hop', stance: 'beaver-wall' }[gain];
+    let { state } = createEncounter({ players: [{ hero, deck: Array<string>(10).fill(card) }], opponents: ['mushroom'] }, 'vorrat');
+    const uid = state.players[0]!.hand[0]!.uid;
+    const target = gain === 'status' || gain === 'card' ? 0 : undefined;
+    state = applyMove(state, 0, { type: 'play', uid, ...(target === undefined ? {} : { target }) }).state;
+    expect(state.players[0]!.honey).toBe(gain === 'leftover' ? 0 : 1);
+    state = applyMove(state, 0, { type: 'ready' }).state;
+    // Ungenutzter Tatendrang zählt nur beim Bären; Anlauf verfällt mit der Runde.
+    expect(state.players[0]!.honey).toBe(gain === 'leftover' ? 2 : gain === 'card' ? 0 : 1);
   });
 
   it('hat rund zehn Andenken, sechs Vorräte und neun Gegenüber mit Aussehen', () => {
@@ -161,7 +184,7 @@ describe('Inhalte', () => {
       const count = (i % 4) + 1;
       let { state } = createEncounter(
         {
-          players: Array.from({ length: count }, () => ({ hero: 'bear' as const, deck, keepsakes: Object.keys(KEEPSAKES), snacks: Object.keys(SNACKS).slice(i % 4, (i % 4) + 3) })),
+          players: Array.from({ length: count }, (_, seat) => ({ hero: (['bear', 'fox', 'hare', 'beaver'] as const)[(i + seat) % 4]!, deck, keepsakes: Object.keys(KEEPSAKES), snacks: Object.keys(SNACKS).slice(i % 4, (i % 4) + 3) })),
           opponents: [ids[i % ids.length]!, ids[(i + 3) % ids.length]!],
         },
         `voll-${i}`,

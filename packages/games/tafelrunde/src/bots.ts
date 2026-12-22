@@ -1,5 +1,5 @@
 import type { BotDefinition, BotLevel, Rng } from '@brett-und-blatt/engine';
-import { BENCH_SIZE, COACH_IDS, copiesOf, countBonds, FIELD_COLS, FIELD_SIZE, FIGURES, ITEMS, MAX_LEVEL, SHOP_SIZE, STAR_PERCENT, XP_COST, type BondId, type CoachId, type FigureId, type Role, type Stars } from './data';
+import { BENCH_SIZE, COACH_IDS, copiesOf, countBonds, FIELD_COLS, FIELD_SIZE, FIGURES, ITEMS, MAX_LEVEL, SHOP_SIZE, STAR_PERCENT, XP_COST, type BondId, type CoachId, type FigureId, type ItemId, type Role, type Stars } from './data';
 import { actionProblem, applyMove, fieldUnits, sameSpot, unitAt, type OwnedUnit, type PlanAction, type PlayerState, type Spot, type TafelrundeMove, type TafelrundeState } from './rules';
 import { sampleHidden, type TafelrundeView } from './view';
 
@@ -223,6 +223,21 @@ function arrange(me: () => PlayerState, attempt: (a: PlanAction) => boolean, bon
   }
 }
 
+/** Im Karussell: Was die beste Aufstellung am meisten voranbringt, samt Anwartschaft auf einen Stern. */
+function takeTurn(view: TafelrundeView, level: BotLevel, rng: Rng): TafelrundeMove {
+  const own = view.own!;
+  const open = view.carousel!.offers.flatMap((o, slot) => (o.takenBy === null ? [{ ...o, slot }] : []));
+  if (level === 'easy') return { type: 'take', slot: rng.pick(open).slot };
+  const value = (figure: FigureId, item: ItemId): number => {
+    const copies = own.units.reduce((n, u) => n + (u.figure === figure ? copiesOf(u.stars) : 0), 0);
+    const gain = bestTeam(withCopy(own.units, figure), own.level, level === 'hard').score - bestTeam(own.units, own.level, level === 'hard').score;
+    // Ausrüstung zählt, wenn eine eigene Figur der passenden Rolle sie brauchen kann.
+    const fits = FIGURES[figure].role === ITEMS[item].fits || own.units.some((u) => !u.item && FIGURES[u.figure].role === ITEMS[item].fits);
+    return gain + worth(figure, 1) + (copies > 0 ? Math.floor(worth(figure, 1) / 2) : 0) + (fits ? 15 : 0);
+  };
+  return { type: 'take', slot: open.sort((a, b) => value(b.figure, b.item) - value(a.figure, a.item))[0]!.slot };
+}
+
 export const tafelrundeBot: BotDefinition<TafelrundeState, TafelrundeMove, TafelrundeView> = {
   id: 'tafelrunde',
   name: 'Tafelbot',
@@ -230,6 +245,7 @@ export const tafelrundeBot: BotDefinition<TafelrundeState, TafelrundeMove, Tafel
   chooseMove({ view, seat, level, rng }) {
     if (view.phase === 'pick') return { type: 'coach', coach: rng.pick(level === 'hard' ? STARTS : COACH_IDS) };
     if (view.phase === 'fight') return { type: 'next' };
+    if (view.phase === 'carousel') return takeTurn(view, level, rng);
     return planTurn(view, seat, level, rng);
   },
   // Kurz und gestaffelt: Bots sind fertig, bevor ein Mensch es ist.

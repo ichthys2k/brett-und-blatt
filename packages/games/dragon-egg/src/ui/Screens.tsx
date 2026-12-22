@@ -1,8 +1,8 @@
 /** Die Stationen am Weg außer der Begegnung: Beute, Schatz, Lagerfeuer, Händlerin, Märchen und das Ende. */
-import { EVENTS, BALANCE, keepsakeDef, SNACK_SLOTS, UPGRADE_MARK, type RunMove, type RunView } from '@brett-und-blatt/abenteuer';
+import { BALANCE, cardDef, EVENTS, HEROES, keepsakeDef, SNACK_SLOTS, UPGRADE_MARK, type HeroId, type RunMove, type RunView } from '@brett-und-blatt/abenteuer';
 import { Figure } from '@brett-und-blatt/buehne2d/react';
 import { useState } from 'react';
-import { CardTile, KeepsakeTile, Panel, SnackTile } from './cards';
+import { CardTile, DeckPanel, KeepsakeTile, Panel, SnackTile } from './cards';
 
 export interface ScreenProps {
   view: RunView;
@@ -163,12 +163,53 @@ function Tale(props: ScreenProps & { event: string }) {
   );
 }
 
+function HeroChoice(props: ScreenProps) {
+  const [peek, setPeek] = useState<HeroId | null>(null);
+  return (
+    <>
+      <h2>Wer geht mit?</h2>
+      <div className="degg-heroes">
+        {(Object.keys(HEROES) as HeroId[]).map((id) => {
+          const hero = HEROES[id];
+          const { onPick, hinted } = tile(props, { type: 'hero', hero: id });
+          return (
+            <div key={id} className="degg-hero">
+              <button type="button" className="degg-hero-pick" data-hint={hinted || undefined} onClick={onPick} aria-label={`${hero.name} wählen. ${hero.about} ${hero.courage} Mut.`}>
+                <span className="degg-hero-figure" aria-hidden="true">
+                  <Figure figure={id} mood="normal" action="idle" actionKey={0} dimension="2d" still />
+                </span>
+                <b>{hero.name}</b>
+                <span>{hero.about}</span>
+                <span className="degg-hero-facts">
+                  {hero.courage} Mut · {hero.reserve.unit}
+                </span>
+              </button>
+              <button type="button" className="degg-hero-cards bub-game-button" onClick={() => setPeek(id)} aria-label={`Karten von ${hero.name} ansehen`}>
+                Karten
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {peek && (
+        <DeckPanel
+          player={{ deck: [...HEROES[peek].starterDeck].sort((a, b) => cardDef(a).name.localeCompare(cardDef(b).name, 'de')), keepsakes: [], snacks: [] }}
+          name={HEROES[peek].name}
+          onClose={() => setPeek(null)}
+        />
+      )}
+    </>
+  );
+}
+
 /** Die Station des Platzes; wer schon gewählt hat, wartet. */
 export function Station(props: ScreenProps) {
   const { phase } = props.view;
   if (phase.kind === 'encounter' || phase.kind === 'map' || phase.kind === 'over') return null;
   if (phase.done[props.seat]) return <p className="degg-wait">Fertig. Die anderen überlegen noch.</p>;
   switch (phase.kind) {
+    case 'heroes':
+      return <HeroChoice {...props} />;
     case 'reward':
       return <Reward {...props} cards={phase.cards[props.seat]!} />;
     case 'treasure':

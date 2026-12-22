@@ -6,6 +6,7 @@
  */
 import {
   cardDef, EVENTS, foeName, intentText, NODE_NAMES, nodeById, type RunView,
+  HEROES,
 } from '@brett-und-blatt/abenteuer';
 import { mathToPlain, signImageLines } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
@@ -57,18 +58,20 @@ function dragonEggLines(game: GameMessage, view: RunView): string[] {
         foe.grummel <= 0 ? `${foeName(encounter.foes, i)} lacht mit` : `${foeName(encounter.foes, i)}: Grummel ${foe.grummel} · ${intentText(foe)}`,
       ),
       ...encounter.players.map(
-        (p, i) => `${name(game, i)}: Mut ${p.courage}/${p.maxCourage} · Tatendrang ${p.energy} · Honig ${p.honey}${p.out ? ' · setzt aus' : p.ready ? ' · fertig' : ''}`,
+        (p, i) => `${name(game, i)}: Mut ${p.courage}/${p.maxCourage} · Tatendrang ${p.energy} · ${HEROES[p.hero].reserve.unit} ${p.honey}${p.out ? ' · setzt aus' : p.ready ? ' · fertig' : ''}`,
       ),
       hand.length > 0 ? `Deine Hand: ${hand.map((c) => `${cardDef(c.card).name} (${cardDef(c.card).cost})`).join(', ')}` : '',
     ].filter(Boolean);
   }
-  const party = view.players.map((p, i) => `${name(game, i)}: Mut ${p.courage}/${p.maxCourage} · ${p.coins} Knappen`);
+  const party = view.players.map((p, i) =>
+    phase.kind === 'heroes' && !phase.done[i] ? `${name(game, i)}: wählt noch` : `${name(game, i)}: ${HEROES[p.hero].name} · Mut ${p.courage}/${p.maxCourage} · ${p.coins} Knappen`,
+  );
   const title =
     phase.kind === 'over'
       ? view.outcome === 'won' ? 'Das Drachenei ist erreicht!' : 'Der Mut ist aufgebraucht.'
       : phase.kind === 'event'
         ? EVENTS[phase.event]!.text
-        : { map: 'Wohin? Die Mehrheit entscheidet.', reward: 'Eine neue Karte?', treasure: 'Ein Schatz', campfire: 'Lagerfeuer', merchant: 'Die Händlerin' }[phase.kind];
+        : { heroes: 'Wer geht mit? Jede Person wählt einen Helden.', map: 'Wohin? Die Mehrheit entscheidet.', reward: 'Eine neue Karte?', treasure: 'Ein Schatz', campfire: 'Lagerfeuer', merchant: 'Die Händlerin' }[phase.kind];
   const here = view.position === null ? 'Am Anfang des Weges' : `Reihe ${row} von ${view.map.length}: ${NODE_NAMES[nodeById(view.map, view.position).type]}`;
   return [here, title, ...party];
 }
@@ -80,10 +83,11 @@ function rawTafelLines(game: GameMessage): string[] {
     case 'dragon-egg':
       return dragonEggLines(game, view as unknown as RunView);
     case 'tafelrunde': {
-      const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number } | null };
-      const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : 'Entschieden';
+      const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number } | null; carousel: { order: number[]; turn: number } | null };
+      const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : v.phase === 'carousel' ? `Karussell vor Runde ${v.round + 1}` : 'Entschieden';
       return [
         phase,
+        ...(v.phase === 'carousel' && v.carousel ? [`${name(game, v.carousel.order[v.carousel.turn]!)} wählt`] : []),
         ...(v.own ? [`Mutscheln ${v.own.gold} · Stufe ${v.own.level} · Feld ${v.own.fieldCount}/${v.own.fieldMax}`] : []),
         ...v.ranking.map((seat, i) => {
           const p = v.players[seat]!;

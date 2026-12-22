@@ -243,9 +243,9 @@ import {
   type TournamentPushState,
 } from '@brett-und-blatt/online';
 import { BOT_BUDGET_MS, BOT_PAUSE_MS, BOT_STEP_MS } from './bots';
-import { bibelQuizKatalog } from './bibelquiz';
-import { kompendiumKatalog, kompendiumSonderKataloge } from './kompendium';
-import './schatzleiter';
+import { bibelQuiz } from './bibelquiz';
+import { kompendium } from './kompendium';
+import { ladeKataloge } from './kataloge';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
 import { BuildSite } from './baustelle';
@@ -1168,21 +1168,21 @@ export default {
     if (url.pathname === '/bibelquiz/fragen' && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       // Die Fragen ändern sich selten; fünf Minuten frisch genügt und spart Anfragen.
-      return json(bibelQuizKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+      return json(bibelQuiz().katalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
 
     if (url.pathname === '/kompendium/fragen' && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
-      return json(kompendiumKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+      return json(kompendium().katalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
 
-    const sonderKatalog = kompendiumSonderKataloge[url.pathname];
+    const sonderKatalog = url.pathname.startsWith('/kompendium/') ? kompendium().sonderKataloge[url.pathname] : undefined;
     if (sonderKatalog !== undefined && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       return json(sonderKatalog, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
     }
 
-    const wortspiel = wortspielKataloge[url.pathname];
+    const wortspiel = /^\/(wortspiele|klassenspiele)\//.test(url.pathname) ? wortspielKataloge()[url.pathname] : undefined;
     if (wortspiel !== undefined && request.method === 'GET') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       return json(wortspiel, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
@@ -2153,6 +2153,8 @@ export class GameRoom extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Spielräume, Serien und Turniere brauchen die Fragen der Quizspiele; gelesen wird hier statt beim Start.
+    ladeKataloge();
     ctx.blockConcurrencyWhile(async () => {
       this.klassenCode = (await ctx.storage.get<string>('klasse')) ?? null;
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
@@ -4503,6 +4505,8 @@ export class SeriesRoom extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Spielräume, Serien und Turniere brauchen die Fragen der Quizspiele; gelesen wird hier statt beim Start.
+    ladeKataloge();
     ctx.blockConcurrencyWhile(async () => {
       const record = await ctx.storage.get<SeriesRecord>('series');
       if (record) this.book = SeriesBook.restore(record, this.deps());
@@ -4643,6 +4647,8 @@ export class TournamentRoom extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Spielräume, Serien und Turniere brauchen die Fragen der Quizspiele; gelesen wird hier statt beim Start.
+    ladeKataloge();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       const snapshot = await ctx.storage.get<StoredTournamentSnapshot>('tournament');

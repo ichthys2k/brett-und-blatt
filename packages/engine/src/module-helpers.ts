@@ -12,6 +12,11 @@ export function resolveOptions(module: AnyGameModule, options: Options = {}): Op
   return resolved;
 }
 
+/** Optionen einer Partie, die schon Züge hat: Was ihr fehlt, kommt aus `savedOptions` statt aus dem Standard. */
+export function optionsForLog(module: AnyGameModule, options: Options, moves: number): Options {
+  return resolveOptions(module, moves > 0 ? { ...module.savedOptions, ...options } : options);
+}
+
 /** Die Optionen, wie sie online an die Clients gehen: geheime Optionen (`OptionSpec.redact`) nur in ihrer verkürzten Form. */
 export function publicOptions(module: AnyGameModule | undefined, options: Options): Options {
   if (!module || !module.options.some((spec) => spec.redact)) return options;
@@ -106,7 +111,7 @@ export function replay<S, M>(
   seed: string,
   entries: { actor: Actor; move: M }[],
 ): S {
-  let state = module.setup(seats, resolveOptions(module, options), seed) as S;
+  let state = module.setup(seats, optionsForLog(module, options, entries.length), seed) as S;
   for (const entry of entries) {
     state = module.applyMove(state, entry.actor, entry.move).state as S;
   }

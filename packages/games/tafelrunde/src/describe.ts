@@ -16,6 +16,10 @@ export function describeMove(view: TafelrundeView, move: TafelrundeMove): string
   switch (move.type) {
     case 'coach':
       return `${COACHES[move.coach].name} als Spielleiter wählen`;
+    case 'take': {
+      const offer = view.carousel?.offers[move.slot];
+      return offer ? `${FIGURES[offer.figure].name} mit ${ITEMS[offer.item].name} aus dem Karussell nehmen (Platz ${move.slot + 1})` : `Karussellplatz ${move.slot + 1} nehmen`;
+    }
     case 'buy': {
       const figure = own?.shop[move.slot];
       return figure ? `${FIGURES[figure].name} kaufen (Ladenplatz ${move.slot + 1}, ${shells(FIGURES[figure].cost)})` : `Ladenplatz ${move.slot + 1} kaufen`;

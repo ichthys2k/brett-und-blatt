@@ -133,8 +133,15 @@ function play(ctx: Ctx, seat: number, uid: number, target: number | undefined): 
   const honey = card.honey === 'all' ? player.honey : (card.honey ?? 0);
   player.honey -= honey;
   ctx.events.push(target === undefined ? { type: 'card', seat, card: card.id } : { type: 'card', seat, card: card.id, target });
+  const fills = (c: CardDef) => {
+    const rule = HEROES[player.hero].reserve.gain;
+    if (rule === 'stance') return c.type === 'stance';
+    if (rule === 'status') return c.effects.some((e) => e.kind === 'status' && e.status !== 'momentum' && (e.to === 'foes' || e.to === 'target'));
+    return rule === 'card';
+  };
   // Erst nach der Wirkung ablegen, damit sich eine Karte nicht selbst nachzieht.
   for (const effect of card.effects) apply(ctx, effect, seat, target, honey);
+  if (card.honey === undefined && fills(card)) player.honey = Math.min(reserveCap(player), player.honey + 1);
   if (card.type === 'habit') player.habits.push(instance);
   else if (card.exhaust) player.exhausted.push(instance);
   else player.discard.push(instance);
@@ -298,7 +305,7 @@ function endRound(ctx: Ctx): void {
   state.players.forEach((player, seat) => {
     if (player.out) return;
     habits(ctx, seat, 'roundEnd');
-    player.honey = Math.min(reserveCap(player), player.honey + player.energy);
+    if (HEROES[player.hero].reserve.gain === 'leftover') player.honey = Math.min(reserveCap(player), player.honey + player.energy);
     player.energy = 0;
     player.discard.push(...player.hand);
     player.hand = [];
@@ -431,6 +438,8 @@ function startRound(ctx: Ctx): void {
     player.calm = 0;
     player.energy = HEROES[player.hero].energy - (player.statuses.sleepy ? 1 : 0);
     tick(player.statuses, 'sleepy');
+    // Anlauf hält nur eine Runde.
+    if (HEROES[player.hero].reserve.gain === 'card') player.honey = 0;
     drawCards(ctx, player, HAND_SIZE);
     habits(ctx, seat, 'roundStart');
     for (const id of player.keepsakes) {

@@ -1,6 +1,7 @@
 /** Zugtexte des Laufs. */
 import { cardDef } from './cards';
 import { EVENTS } from './events';
+import { HEROES } from './heroes';
 import { keepsakeDef, snackDef } from './items';
 import { NODE_NAMES } from './map';
 import { nodeById, type RunMove, type RunView } from './run';
@@ -17,6 +18,8 @@ export function describeRunMove(view: RunView, seat: number, move: RunMove): str
     case 'ready':
       if (phase.kind !== 'encounter') throw new Error('Gerade keine Begegnung.');
       return describeEncounterMove(phase.encounter, seat, move);
+    case 'hero':
+      return `${HEROES[move.hero].name} wählen`;
     case 'vote': {
       const node = nodeById(view.map, move.node);
       return `Weg wählen: ${NODE_NAMES[node.type]} (Feld ${node.col + 1})`;

@@ -9,7 +9,7 @@ import type { RngState } from '@brett-und-blatt/engine';
 export type StatusId = 'touched' | 'distracted' | 'giggle' | 'momentum' | 'sleepy';
 export type Statuses = Partial<Record<StatusId, number>>;
 
-export type HeroId = 'bear';
+export type HeroId = 'bear' | 'fox' | 'hare' | 'beaver';
 export type OpponentId =
   | 'mushroom' | 'crow' | 'hedgehog' | 'frog' | 'goat' | 'badger' | 'squirrel'
   /** Prüfung. */
@@ -79,7 +79,9 @@ export interface KeepsakeDef {
   start?: Effect[];
   /** Wirkt in jeder `every`-ten Runde. */
   round?: { every: number; effects: Effect[] };
-  /** Zusätzlicher Platz im Vorrat (Honig). */
+  /** Nur dieser Held findet das Andenken. */
+  hero?: HeroId;
+  /** Zusätzlicher Platz im Vorrat. */
   reserveBonus?: number;
   /** Mut nach jeder gewonnenen Begegnung. */
   healAfterWin?: number;
@@ -96,8 +98,13 @@ export interface HeroDef {
   name: string;
   courage: number;
   energy: number;
-  /** Vorrat aus ungenutztem Tatendrang. */
-  reserve: { name: string; cap: number };
+  /** Ein Satz zur Spielweise, für die Heldenwahl. */
+  about: string;
+  /**
+   * Eigener Vorrat (im Stand immer `honey`). `gain` sagt, wodurch er sich füllt: ungenutzter Tatendrang,
+   * Karten, die Gegenübern einen Status anhängen, jede Karte (verfällt je Runde) oder jede Haltung.
+   */
+  reserve: { name: string; unit: string; cap: number; gain: 'leftover' | 'status' | 'card' | 'stance' };
   starterDeck: string[];
 }
 

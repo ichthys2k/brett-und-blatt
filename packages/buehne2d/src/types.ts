@@ -1,12 +1,12 @@
 /** Gemeinsame Begriffe der Bühne: 2D und 3D benutzen dieselben Namen. */
 
-export const FIGURE_IDS = ['bear', 'mushroom', 'crow', 'hedgehog', 'frog', 'goat', 'badger', 'squirrel', 'owl', 'yawn-dragon'] as const;
+export const FIGURE_IDS = ['bear', 'mushroom', 'crow', 'hedgehog', 'frog', 'goat', 'badger', 'squirrel', 'owl', 'yawn-dragon', 'fox', 'hare', 'beaver'] as const;
 export type FigureId = (typeof FIGURE_IDS)[number];
 
 /**
  * `normal` – Ausgangslage (Gegenüber grummeln).
  * `won` – gewonnen für die gute Laune: Gegenüber lachen mit, der Bär strahlt.
- * `down` – müde und geknickt (Bär: der Mut ist aufgebraucht).
+ * `down` – müde und geknickt (Helden wie der Bär: der Mut ist aufgebraucht).
  */
 export const MOODS = ['normal', 'won', 'down'] as const;
 export type Mood = (typeof MOODS)[number];
@@ -25,6 +25,9 @@ export const FIGURE_NAMES: Record<FigureId, string> = {
   squirrel: 'Knauserhörnchen',
   owl: 'Besserwisser-Uhu',
   'yawn-dragon': 'Gähndrache',
+  fox: 'Fuchs',
+  hare: 'Hase',
+  beaver: 'Biber',
 };
 
 export const MOOD_NAMES: Record<Mood, string> = {
