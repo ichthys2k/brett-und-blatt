@@ -225,6 +225,14 @@ describe('welt3d W1: GamepadSource & WorldInputManager', () => {
     expect(resetSpy).not.toHaveBeenCalled();
   });
 
+  it('lässt Tasten ausgeschaltet, die die Welt anders belegt (E = Beutel)', () => {
+    const win = new FakeEmitter();
+    const manager = new WorldInputManager({ ignoreKeys: ['KeyE'] });
+    manager.attach(new FakeEmitter() as unknown as PointerElementLike, win);
+    win.emit('keydown', { code: 'KeyE', target: null, repeat: false });
+    expect(manager.sample(0.5).input.lookYaw).toBe(0);
+  });
+
   it('verwirft riesige movementX-Sprünge beim Einrasten des Maus-Fangs', () => {
     const win = new FakeEmitter();
     const elEmitter = new FakeEmitter();
