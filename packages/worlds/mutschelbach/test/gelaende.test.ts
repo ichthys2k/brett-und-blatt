@@ -39,3 +39,13 @@ describe('Gelände-Netz', () => {
     expect(breite).toBeGreaterThan(3);
   });
 });
+
+describe('Gelände mit Feinarbeit', () => {
+  it('nimmt das Meterraster nur nahe bearbeitetem Gelände', async () => {
+    const { kachelStufe } = await import('../src/gelaende');
+    const mit = { ...relief, bearbeitet: () => true };
+    expect(kachelStufe(mit, 0, 0, 30)).toBe(1);
+    expect(kachelStufe(mit, 0, 0, 200)).toBe(4);
+    expect(kachelStufe(relief, 0, 0, 30)).toBe(2);
+  });
+});
