@@ -5475,7 +5475,13 @@ export function KloetzchenWorldView({
     return ids.map((id) => actionOf(id)).filter((a): a is ActionDef => Boolean(a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasShield, hudMode, hudSpec, placeItem, survivalActive]);
-  const legend = useMemo(() => legendEntries(hudSpec, hudMode, device), [hudSpec, hudMode, device]);
+  const legend = useMemo(() => {
+    const entries = legendEntries(hudSpec, hudMode, device);
+    // Mit Ausrüstung oder Essen in der Hand nennt die Leiste, was die Taste jetzt tut.
+    if (!survivalActive || !isHandGear(placeItem)) return entries;
+    const verb = isFood(placeItem) ? 'Essen' : placeItem?.startsWith('bogen-') ? 'Spannen' : 'Schlagen';
+    return entries.map((e) => (e.action === 'use' ? { ...e, verb } : e.action === 'secondary' && hasShield ? { ...e, verb: 'Schild' } : e));
+  }, [hudSpec, hudMode, device, survivalActive, placeItem, hasShield]);
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
@@ -6096,7 +6102,8 @@ export function KloetzchenWorldView({
             bagButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
             modeButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('mode')} label={hudMode === 'werkzeuge' ? 'Großbauen' : 'Bauen'} pressed={hudMode !== 'laufen'} onPress={toggleMode} />,
             // Aktive Quest aus dem Quest-Stand (G5 #1970); ohne Quest-Stand bzw. ohne offene Quest die feste Kette aus `goalOf`.
-            goal: quest ? <QuestChip quest={quest} /> : goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
+            // Im Überlebensmodus fehlt sie auf kleinen Handys ganz, statt über Mut und Hunger zu liegen.
+            goal: survivalActive && placement && !placement.rects.goal ? null : quest ? <QuestChip quest={quest} /> : goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
             status: statusBars.length > 0 ? <StatusBars bars={statusBars} /> : null,
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,

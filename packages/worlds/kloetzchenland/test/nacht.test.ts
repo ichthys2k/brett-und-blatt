@@ -174,6 +174,19 @@ describe('Wesen in der Nacht', () => {
     expect(day.mobs.mobs.size).toBe(0);
   });
 
+  it('bleiben schräg an einer Stufe hinab nicht hängen', () => {
+    const { grid, mobs } = arena();
+    // Podest hinter einer Ecke: der kurze Weg führt schräg über die Kante.
+    for (let x = 44; x <= 56; x += 1) for (let z = 24; z <= 56; z += 1) if (x - 44 >= z - 44) grid.setBlock(x, 12, z, BLOCK_STONE);
+    const mob = mobs.add(0, [48.5, 13, 44.5]);
+    let bump = false;
+    for (let t = 0; t < 20 && !bump; t += 0.03) {
+      mobs.step(0.03, [[41.5, 12, 51.5]], true, { light: () => 0 });
+      bump = mob.bump > 0;
+    }
+    expect(bump).toBe(true);
+  });
+
   it('laufen auf jemanden zu, holen aus, schubsen und weichen zurück; friedlich tun sie nichts davon', () => {
     const { grid, mobs } = arena();
     const mob = mobAt(mobs, -8);

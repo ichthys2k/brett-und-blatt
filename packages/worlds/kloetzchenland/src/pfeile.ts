@@ -24,7 +24,7 @@ export const ARROW_LIFE = 5;
 export const ARROW_STUCK = 2.5;
 export const ARROW_MAX = 8;
 /** Freundliche Zielhilfe: so weit (Grad) dreht ein Schuss zum nächsten Wesen in Blickrichtung. */
-export const AIM_ASSIST = 7;
+export const AIM_ASSIST = 10;
 const STEP = 0.2;
 
 /** Mitte des Körpers eines Wesens. */

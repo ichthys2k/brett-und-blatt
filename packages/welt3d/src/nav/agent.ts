@@ -191,7 +191,11 @@ function advance(agent: NavAgent, ctx: NavStepContext, cfg: NavAgentConfig): boo
     const step = Math.min(budget, d > 0.15 ? budget : d);
     const nx = agent.pos[0] + sx * step;
     const nz = agent.pos[2] + sz * step;
-    if (walkableAt(ctx.grid, nx, agent.pos[1], nz, wp)) {
+    // Im eigenen Feld geht es immer weiter: schräg hinab sinkt die Figur vor der Kante schon unter die halbe Stufe, dann gilt weder ihre
+    // Höhe noch die des Wegpunkts als begehbar, und sie bliebe stehen (#2230).
+    const cs = ctx.grid.cellSize;
+    const sameCell = Math.floor(nx / cs) === Math.floor(agent.pos[0] / cs) && Math.floor(nz / cs) === Math.floor(agent.pos[2] / cs);
+    if (sameCell || walkableAt(ctx.grid, nx, agent.pos[1], nz, wp)) {
       const dy = wp[1] - agent.pos[1];
       agent.pos = [nx, agent.pos[1] + Math.sign(dy) * Math.min(Math.abs(dy), step), nz];
       agent.yaw = Math.atan2(sx, sz);

@@ -16,9 +16,9 @@ const PARTS: Readonly<Record<GearKind, readonly Part[]>> = {
   schlaegel: [[0, 0, -0.18, 0.045, 0.045, 0.6, false], [0, 0, -0.52, 0.18, 0.32, 0.18, true]],
   speer: [[0, 0, -0.35, 0.035, 0.035, 1.3, false], [0, 0, -1.08, 0.03, 0.1, 0.2, true]],
   bogen: [[0, 0, 0, 0.045, 0.22, 0.05, false], [0, 0.22, 0.04, 0.035, 0.26, 0.04, true], [0, -0.22, 0.04, 0.035, 0.26, 0.04, true], [0, 0.38, 0.11, 0.03, 0.1, 0.12, true], [0, -0.38, 0.11, 0.03, 0.1, 0.12, true]],
-  schutzschild: [[0, 0, -0.06, 0.46, 0.56, 0.05, false], [0, 0, -0.1, 0.34, 0.08, 0.04, true], [0, 0, -0.1, 0.08, 0.44, 0.04, true]],
+  schutzschild: [[0, 0, -0.06, 0.34, 0.4, 0.04, false], [0, 0.21, -0.06, 0.38, 0.04, 0.06, true], [0, -0.21, -0.06, 0.38, 0.04, 0.06, true], [-0.18, 0, -0.06, 0.04, 0.42, 0.06, true], [0.18, 0, -0.06, 0.04, 0.42, 0.06, true], [0, 0, -0.1, 0.12, 0.12, 0.04, true], [0, 0, -0.02, 0.2, 0.05, 0.04, true]],
 };
-const MAX = 12;
+const MAX = 14;
 const WOOD = new Color('#8a5a2c');
 const STRING = new Color('#f3f0e6');
 const TIER = Object.fromEntries(Object.entries(TOOL_TIER_COLORS).map(([k, v]) => [k, new Color(v)])) as Record<string, Color>;
@@ -27,7 +27,7 @@ const SWING = 0.28;
 
 export function WorldHaende({ night, view }: { night: NightBridge; view: 'first' | 'vr' | null }) {
   const mesh = useMemo(() => {
-    const m = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertMaterial(), MAX);
+    const m = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertMaterial({ emissive: '#3a332c' }), MAX);
     m.name = 'kzl-haende';
     m.setColorAt(0, WOOD);
     m.frustumCulled = false;
@@ -104,7 +104,7 @@ export function WorldHaende({ night, view }: { night: NightBridge; view: 'first'
         }
       }
       if (leftShield && rightKind?.kind !== 'bogen') {
-        if (shield) place(-0.22, -0.22, -0.72, 0, 0.15, 0);
+        if (shield) place(-0.3, -0.26, -0.75, 0, 0.12, 0);
         else place(-0.55, -0.52, -0.8, -0.2, 0.5, 0.15);
         gear('schutzschild', leftShield.tier);
       }
