@@ -272,6 +272,22 @@ describe('Bosse', () => {
     expect(an(hell.find(([, l]) => l < DAME_LICHT)![0])).toBeCloseTo(2);
   });
 
+  it('kommt jemand nach, wächst der Mut im selben Verhältnis mit und schrumpft nie', () => {
+    const p = planOf('wuerfelkeller');
+    const { mobs, night } = setup(p);
+    const ich = mitte(p.arena, p.y);
+    const rast = rastMitte(p);
+    for (let i = 0; i < 30; i += 1) mobs.step(0.05, [ich, rast], true, night);
+    const b = boss(mobs)!;
+    expect(b.courage).toBe(bossMut(b.def, 1));
+    b.courage /= 2;
+    for (let i = 0; i < 30; i += 1) mobs.step(0.05, [ich, ich], true, night);
+    expect(b.courage).toBeCloseTo(bossMut(b.def, 2) / 2, 3);
+    for (let i = 0; i < 30; i += 1) mobs.step(0.05, [ich, rast], true, night);
+    for (let i = 0; i < 30; i += 1) mobs.step(0.05, [ich, ich], true, night);
+    expect(b.courage).toBeCloseTo(bossMut(b.def, 2) / 2, 3);
+  });
+
   it('gehen alle hinaus, zieht er sich zurück und beginnt neu; im Frieden schubst er nie', () => {
     const p = planOf('wuerfelkeller');
     const { mobs, night } = setup(p);

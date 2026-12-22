@@ -14,6 +14,7 @@
 //    Snapshot. Nur dieses Szenario: `--nur kiste`.
 // 7. Überlebensmodus zu dritt (#2230, Etappe 3), nur mit `--nur ueberleben`: Abstimmung, dieselben Wesen auf allen Geräten,
 //    Treffer eines Gasts, gemeinsame Beute, Highfive, Wechsel der Raumleitung und ihre Rückkehr ohne Verlust.
+// 8. Dungeon zu zweit (#2230, Etappe 6), nur mit `--nur dungeon`: derselbe Boss, Truhe erst nach dem Sieg, Fund je Person.
 //
 //   node scripts/welt-net-probe.mjs
 //   node scripts/welt-net-probe.mjs --server http://127.0.0.1:8787 --web http://127.0.0.1:5173
@@ -200,10 +201,12 @@ const summary = {
   sammelfieber: null,
   kiste: null,
   ueberleben: null,
+  dungeon: null,
 };
 const onlySammel = argValue('--nur') === 'sammelfieber';
 const onlyKiste = argValue('--nur') === 'kiste';
 const onlyUeberleben = argValue('--nur') === 'ueberleben';
+const onlyDungeon = argValue('--nur') === 'dungeon';
 
 async function openSammel(context, url, label) {
   const page = await context.newPage();
@@ -402,6 +405,92 @@ async function kisteScenario() {
 const wesenOf = (page) =>
   page.evaluate(() => (window.__kloetzchenNacht?.welt.list() ?? []).map((m) => ({ nr: m.nr, mut: Math.round(m.courage * 10) / 10, x: m.agent.pos[0], z: m.agent.pos[2], gone: m.gone > 0 })));
 
+/**
+ * Alte Backstube der Standardwelt (#2230, Etappe 6), zu zweit in einem Raum aus einer tiefen Welt: Beide sehen denselben Boss, die
+ * Truhe bleibt bis zum Sieg zu, der Sieg kommt als Block bei beiden an, und jede Person findet ihren Inhalt.
+ */
+async function dungeonScenario() {
+  const size = { viewport: { width: 960, height: 540 } };
+  const ctxA = await browser.newContext(size);
+  const ctxB = await browser.newContext(size);
+  for (const ctx of [ctxA, ctxB]) await ctx.addInitScript(() => localStorage.setItem('brett-und-blatt:ueberleben', '1'));
+  // Zwei Blöcke vor der Truhe (128, 13, -61), Blick nach Norden.
+  const query = '?ueberleben=1&start=128,-59,13';
+  const says = (page, text, timeout = 12_000) => page.waitForFunction((t) => document.body.innerText.includes(t), text, { timeout }).catch(async (err) => {
+    console.error(`Dungeon, „${text}“ fehlt:`, await page.evaluate(() => ({ text: document.body.innerText.slice(0, 900), pos: window.__worldContext?.player.pos, wesen: [...(window.__kloetzchenNacht?.welt.mobs.values() ?? [])].map((m) => [m.def.id, m.courage, m.extra, m.gone]) })), errors);
+    throw err;
+  });
+  const boss = (page) => page.evaluate(() => {
+    const m = [...(window.__kloetzchenNacht?.welt.mobs.values() ?? [])].find((x) => x.def.boss);
+    return m ? { nr: m.nr, id: m.def.id, mut: m.courage } : null;
+  });
+  const lookDown = async (page) => {
+    await page.mouse.move(480, 200);
+    await page.mouse.down();
+    await page.mouse.move(480, 330, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+  };
+  try {
+    const a = await openKloetzchen(ctxA, `${webBase}/${query}#/welt/kloetzchenland`, 'DA', { holz: 3 });
+    await menuClick(a, '[data-action="create-room"]');
+    await a.waitForFunction(() => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true, null, { timeout: 25_000 });
+    const b = await openKloetzchen(ctxB, `${webBase}/${query}${await a.evaluate(() => window.location.hash)}`, 'DB', { holz: 3 });
+    for (const p of [a, b]) await p.waitForFunction(() => (window.__worldNet?.peers?.length ?? 0) === 1, null, { timeout: 30_000 });
+    await a.locator('[data-hud-world-menu-open]').first().click();
+    await a.locator('[data-action="spielmodus"]').first().click();
+    await a.getByRole('button', { name: 'Fragen' }).click();
+    await b.locator('[data-action="modus-ja"]').click();
+    for (const p of [a, b]) await p.waitForFunction(() => [...(window.__kloetzchenNacht?.welt.mobs.values() ?? [])].some((m) => m.def.boss), null, { timeout: 20_000 });
+    const seen = [await boss(a), await boss(b)];
+    assert(seen[0].id === 'ofenkoloss' && seen[1].id === 'ofenkoloss' && seen[0].nr === seen[1].nr, `Dungeon: nicht derselbe Boss (${JSON.stringify(seen)})`);
+    await a.waitForFunction(() => [...window.__kloetzchenNacht.welt.mobs.values()].some((m) => m.def.boss && m.courage > 150), null, { timeout: 10_000 });
+    // Er soll beim Prüfen der Truhe nicht stören.
+    await a.evaluate(() => { const w = window.__kloetzchenNacht.welt; w.__step = w.step; w.step = () => {}; });
+
+    await lookDown(b);
+    await b.keyboard.press('KeyO');
+    await says(b, 'versiegelt');
+    await a.evaluate((nr) => {
+      const w = window.__kloetzchenNacht.welt;
+      w.step = w.__step;
+      const m = w.mobs.get(nr);
+      m.courage = 1;
+      m.extra |= 15;
+      w.hit(nr, 50, [0, 1], 0);
+    }, seen[0].nr);
+    await Promise.all([a, b].map((p) => says(p, 'Geschafft! Das Siegel leuchtet')));
+    for (const p of [a, b]) await p.waitForFunction(() => ![...window.__kloetzchenNacht.welt.mobs.values()].some((m) => m.def.boss), null, { timeout: 10_000 });
+    // Wer geschubst wurde, steht nicht mehr genau davor: bis zur Truhe schwenken.
+    await lookDown(a);
+    for (let i = 0; i < 14 && !(await a.evaluate(() => document.body.innerText.includes('Kiste: öffnen'))); i += 1) {
+      await a.mouse.move(480, 300);
+      await a.mouse.down();
+      await a.mouse.move(480 + (i < 5 ? 25 : -25), 300, { steps: 3 });
+      await a.mouse.up();
+      await a.waitForTimeout(300);
+    }
+    const found = {};
+    for (const [k, p] of [['a', a], ['b', b]]) {
+      await p.keyboard.press('KeyO');
+      await p.waitForTimeout(1500);
+      found[k] = await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((x) => /funde/.test(x)).map((x) => [x, localStorage.getItem(x)])));
+      if (process.env.PROBE_BILDER) await p.screenshot({ path: `${process.env.PROBE_BILDER}/dungeon-${k}.png` });
+      assert(Object.values(found[k]).some((v) => v.includes('128,13,-61')), `Dungeon: ${k} hat nichts in der Truhe gefunden`);
+      await p.keyboard.press('Escape');
+    }
+    // Wer neu dazukommt, sieht den Sieg am Block: kein neuer Boss.
+    await b.close();
+    const b2 = await openKloetzchen(ctxB, `${webBase}/${query}${await a.evaluate(() => window.location.hash)}`, 'DB2', {});
+    await b2.waitForFunction(() => Boolean(window.__kloetzchenNacht), null, { timeout: 20_000 });
+    await b2.waitForTimeout(5000);
+    assert((await boss(b2)) === null, 'Dungeon: Nach dem Sieg erscheint der Boss wieder');
+    summary.dungeon = { boss: seen, funde: found, modus: await a.evaluate(() => window.__worldNet.mode) };
+  } finally {
+    for (const ctx of [ctxA, ctxB]) await ctx.close().catch(() => {});
+  }
+}
+
 async function ueberlebenScenario() {
   const size = { viewport: { width: 960, height: 540 } };
   const ctxA = await browser.newContext(size);
@@ -510,6 +599,14 @@ async function ueberlebenScenario() {
 }
 
 try {
+  if (onlyDungeon) {
+    await dungeonScenario();
+    assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
+    console.log(JSON.stringify(summary.dungeon, null, 2));
+    await browser.close();
+    stopChildren();
+    process.exit(0);
+  }
   if (onlyUeberleben) {
     await ueberlebenScenario();
     assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);

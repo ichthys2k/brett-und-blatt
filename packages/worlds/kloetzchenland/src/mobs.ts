@@ -865,7 +865,7 @@ export class MobWorld {
   }
 
   private settle(mob: Mob, plan: DungeonPlan, area: DungeonRaum, max: number): void {
-    mob.hirn = { plan, area, max, uhr: 0, kalt: 0, folge: 0, hop: null };
+    mob.hirn = { plan, area, max, personen: 0, uhr: 0, kalt: 0, folge: 0, hop: null };
     mob.rest = 1.2;
   }
 
@@ -895,6 +895,18 @@ export class MobWorld {
       const name = plan.region.join();
       const bosse = this.list().filter((m) => m.def.boss && m.hirn?.plan === plan);
       if (e.orte.has('arena')) for (const b of bosse) this.besucht.set(`${name}:boss:${b.nr}`, this.uhr);
+      // Meist geht jemand voraus: Kommen weitere dazu, wächst der Mut im selben Verhältnis mit (nie zurück).
+      for (const b of bosse) {
+        const h = b.hirn!;
+        if (b.gone > 0 || e.arena <= h.personen) continue;
+        // 0: eben erst von einer anderen Führung übernommen, der Mut stimmt schon.
+        if (h.personen > 0) {
+          const k = bossMut(b.def, e.arena) / bossMut(b.def, h.personen);
+          b.courage *= k;
+          h.max *= k;
+        }
+        h.personen = e.arena;
+      }
       if (e.arena > 0 && bosse.length === 0 && !dungeonOffen(this.grid, plan)) this.spawnBoss(plan, e.arena);
       plan.raeume.forEach((raum, i) => {
         const key = `${name}:${i}`;
@@ -926,6 +938,7 @@ export class MobWorld {
     mob.agent.yaw = Math.atan2(plan.tor[0] - mob.agent.pos[0], plan.tor[1] - mob.agent.pos[2]);
     mob.courage = bossMut(mob.def, personen);
     this.settle(mob, plan, a, mob.courage);
+    mob.hirn!.personen = personen;
     mob.rest = 2;
     this.besucht.set(`${plan.region.join()}:boss:${mob.nr}`, this.uhr);
   }

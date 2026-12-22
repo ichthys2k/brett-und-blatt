@@ -33,6 +33,8 @@ export interface DungeonHirn {
   area: DungeonRaum;
   /** Höchster Mut dieser Runde (nur Bosse). */
   max: number;
+  /** Für wie viele Personen im Bossraum der Mut gerechnet ist; 0 = nach einer Übergabe noch unbekannt. */
+  personen: number;
   /** Laufzeit des gegenwärtigen Verhaltens und Restzeit, in der der Ofenkoloss kalt ist. */
   uhr: number;
   kalt: number;
