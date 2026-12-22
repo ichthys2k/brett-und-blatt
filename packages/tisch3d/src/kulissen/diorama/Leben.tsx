@@ -62,7 +62,7 @@ function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig }: { doc: Kulisse
     mixer.update(rnd() * 3);
     zustand.current = { mixer, laeufe, ziel: start, pos: [...start], warten: rnd() * 3, rnd, lauf: 'idle' };
     gruppe.current?.position.set(start[0], hoehe(doc, start[0], start[1]), start[1]);
-    gruppe.current?.rotation.set(0, rnd() * Math.PI * 2, 0);
+    gruppe.current?.rotation.set(0, (rnd() - 0.5) * 1.6, 0);
     return () => {
       mixer.stopAllAction();
     };
@@ -83,6 +83,8 @@ function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig }: { doc: Kulisse
     const rest = Math.hypot(dx, dz);
     if (s.warten > 0) {
       s.warten -= d;
+      // Beim Stehen zum Tisch schauen: von vorn sind die Würfeltiere zu erkennen.
+      g.rotation.y += -g.rotation.y * Math.min(1, d * 1.5);
     } else if (rest < 0.2) {
       const w = s.rnd() * Math.PI * 2;
       const q = Math.sqrt(s.rnd()) * r;
@@ -235,7 +237,7 @@ export function Muehle({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {
       </mesh>
       <group ref={rad} position={[0, h * 0.88, h * 0.3]}>
         {fluegel && (
-          <group scale={h * 0.42} rotation={[0, -Math.PI / 2, 0]}>
+          <group scale={h * 0.32} rotation={[0, -Math.PI / 2, 0]}>
             <primitive object={fluegel} />
           </group>
         )}

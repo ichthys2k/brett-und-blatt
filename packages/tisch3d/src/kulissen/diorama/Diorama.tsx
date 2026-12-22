@@ -2,14 +2,14 @@
  * Zeichnet eine Kulissendatei um den Spieltisch: Himmel, Gelände, Teich, Kenney-Teile und Bewegtes. Die Welt beginnt
  * direkt am Brett und kippt in der Ferne weg. Ein Sonnenlicht, keine Schattenkarten, keine Nachbearbeitung.
  */
-import { KenneyParts } from '@brett-und-blatt/kenney3d';
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, BufferGeometry, Color, Float32BufferAttribute, type Mesh } from 'three';
 import { TableBursts } from '../bausteine/Funken';
 import { reducedMotion } from '../bausteine/licht';
 import type { BackdropProps, Footprint } from '../types';
 import { WELT_M, gelaendeNetz, hoehe, platzierungen, type KulisseDoc } from './doc';
+import { FesteTeile } from './Fest';
 import { Gras, Muehle, Rauch, Schmetterlinge, Tiere } from './Leben';
 
 /** Die Welt wächst mit großen Brettern, damit sie unmittelbar dahinter beginnt. */
@@ -100,9 +100,7 @@ export function Diorama({ doc, spec, footprint, worldScale = 1, yOffset = 0 }: B
       <group position={[0, yOffset - 0.012 * s, 0]} scale={k * WELT_M}>
         <Boden doc={doc} />
         {doc.teich && <Teich doc={doc} ruhig={ruhig} />}
-        <Suspense fallback={null}>
-          <KenneyParts placements={teile} />
-        </Suspense>
+        <FesteTeile liste={teile} />
         <Gras doc={doc} ruhig={ruhig} />
         <Tiere doc={doc} ruhig={ruhig} />
         <Schmetterlinge doc={doc} ruhig={ruhig} />

@@ -69,3 +69,5 @@ Stand: 12.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 ## Geplant (#1498)
 
 Auswahl durch Spielerinnen und Spieler (K5). Weitere Kulissen (Schreibstube für Lege- und Wortspiele, Hafen für Spiele mit zwei Plätzen, Drachenhöhle für den Kampftisch): ihre Modelle liegen schon unter `figures/modelle/`, sind aber noch nicht im Katalog (`figures/catalog.ts`).
+
+Zum Ausprobieren ohne Code gibt es den Kulissenmodus unter `#/kulissen/bauen` (Vorlagen, Draufsicht, Sichern als Datei). Eine dort gesicherte Datei hat dasselbe Format wie `bauernhof.json`.
