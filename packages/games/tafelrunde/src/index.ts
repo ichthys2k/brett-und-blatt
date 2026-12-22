@@ -2,7 +2,7 @@ import { randomBot, type BotDefinition, type GameModule } from '@brett-und-blatt
 import { tafelrundeBot } from './bots';
 import { describeMove } from './describe';
 import { meta } from './meta';
-import { applyMove, currentPlayers, eventView, isLegal, legalMoves, resignMove, result, setup, systemDelayMs, systemTimerKey, timeoutMove, type TafelrundeMove, type TafelrundeState } from './rules';
+import { applyMove, currentPlayers, eventView, isLegal, legalMoves, rankedPlaces, resignMove, result, setup, systemDelayMs, systemTimerKey, timeoutMove, type TafelrundeMove, type TafelrundeState } from './rules';
 import { playerView, sampleHidden, type TafelrundeView } from './view';
 
 export * from './data';
@@ -46,6 +46,7 @@ export const gameModule: GameModule<TafelrundeState, TafelrundeMove, TafelrundeV
   publicSystemTimer: true,
   eventView,
   describeMove,
+  rankedPlaces,
   // Kein allgemeiner Suchbot: Bei acht gleichzeitigen Plätzen und langen Partien findet er nichts.
   bots: [tafelrundeBot, randomBot as unknown as BotDefinition<TafelrundeState, TafelrundeMove, TafelrundeView>],
 };

@@ -34,8 +34,7 @@ import {
   type CoachId,
   type FigureId,
   type ItemId,
-  type Stars,
-} from './data';
+  type Stars, RANK_MIN_ROUND } from './data';
 import { simulate, TICKS_PER_SECOND, type Film, type Lineup, type Side, type SideReport } from './sim';
 
 /*
@@ -711,6 +710,10 @@ export function timeoutMove(state: TafelrundeState, seat: SeatId): TafelrundeMov
 export function result(state: TafelrundeState): Result | null {
   if (state.phase !== 'finished') return null;
   return { kind: 'win', winners: state.players.flatMap((p, seat) => (p.place === 1 ? [seat] : [])) };
+}
+
+export function rankedPlaces(state: TafelrundeState): (number | null)[] | null {
+  return state.phase === 'finished' && state.round >= RANK_MIN_ROUND ? state.players.map((p) => p.place) : null;
 }
 
 /** Was jemand kauft und umstellt, geht die anderen nichts an; Ablauf und Ausscheiden sehen alle. */

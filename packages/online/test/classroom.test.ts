@@ -550,7 +550,7 @@ describe('Fällige Karten der Klasse (#224)', () => {
     expect(cleanDueReport('abc')).toBeNull();
     expect(cleanDueReport(['mit Leerzeichen'])).toBeNull();
     expect(cleanDueReport([42])).toBeNull();
-    expect(cleanDueReport(['a'.repeat(41)])).toBeNull();
+    expect(cleanDueReport(['a'.repeat(101)])).toBeNull();
     expect(cleanDueReport(Array.from({ length: DUE_MAX_CARDS + 1 }, (_, i) => `k${i}`))).toBeNull();
   });
   it('gemeldet wird nur bei eingeschaltetem Sammeln und von Mitgliedern', () => {

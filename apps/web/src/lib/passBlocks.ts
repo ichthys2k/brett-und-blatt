@@ -1,11 +1,12 @@
 import { onPassSyncRequest, registerPassBlock } from '@brett-und-blatt/ui/sync';
 import { onFavoritesChanged } from './favorites';
-import { registerFriendsPassBlock } from './friends';
+import { publishNow, registerFriendsPassBlock } from './friends';
+import { registerRankPassBlock, sharesRankWithFriends } from './tafelRank';
 import { passSyncSoon } from './playerPass';
 import { sameChronik, mergeChronik, sanitizeChronik, type Chronik } from './chronik';
 import { CHRONIK_KEY } from './chronikStore';
 import { ALBUM_KEY, mergeAlbum, sameAlbum, sanitizeAlbum, type Album } from './album';
-import { BOOK_KEY, TROPHIES_KEY } from './passRecorder';
+import { BOOK_KEY, onGameRecorded, TROPHIES_KEY } from './passRecorder';
 import { mergeTrophies, sameTrophies, sanitizeTrophies, type Trophy } from './pokale';
 import { emptyBook, mergeBooks, sameBooks, sanitizeBook, type Book } from './partiebuch';
 import { CHILD_PASSES_KEY } from './classPasses';
@@ -87,6 +88,11 @@ export function registerWebPassBlocks(): void {
   registered = true;
   // Freunde (#1120): die Freundesliste wandert mit dem Pass.
   registerFriendsPassBlock();
+  registerRankPassBlock();
+  // Wer seine Tafelrunden-Zahlen mit Freunden teilt, schreibt nach einer Partie den Zettel neu.
+  onGameRecorded(() => {
+    if (sharesRankWithFriends()) void publishNow();
+  });
   registerPassBlock<Items>({
     name: 'einstellungen',
     read: () => collectItems(read, syncedNames(allKeys()), loadKnown(), Date.now()),

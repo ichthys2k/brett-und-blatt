@@ -14,6 +14,7 @@ export const meta: GameInfo = {
   hints: true,
   noUndo: true,
   ruleVersion: 1,
+  ranking: true,
   howToPlay: [
     'Wähle zuerst einen Spielleiter. Jeder hat eine eigene Kraft, die die ganze Partie gilt.',
     'In jeder Runde planen alle gleichzeitig: Kaufe im Laden Figuren und stell sie auf dein Feld. Deine Stufe bestimmt, wie viele aufs Feld dürfen.',
@@ -24,5 +25,6 @@ export const meta: GameInfo = {
     'Jede Runde gibt es Mutscheln, dazu 1 extra je 10 gesparte (höchstens 5) und etwas für Siege und Serien. Damit kaufst du Figuren, neue Läden oder Erfahrung für die nächste Stufe.',
     'Die ersten drei Runden gehen gegen Schneefiguren: Wer gewinnt, bekommt eine Ausrüstung.',
     'Wer als Letzter übrig ist, gewinnt.',
+    'Rangliste: Jede Partie ab Runde 4 gibt Punkte – so viele, wie am Tisch sitzen, weniger dein Platz plus 1. Zu acht bekommt der Sieger 8, der Letzte 1.',
   ],
 };

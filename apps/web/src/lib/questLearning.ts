@@ -1,6 +1,7 @@
 import type { SeatConfig } from '@brett-und-blatt/engine';
-import { learnOptionSummary } from '@brett-und-blatt/engine';
+import { learnOptionSummary, type GameResult } from '@brett-und-blatt/engine';
 import { topicKey, type QuestEvent } from '@brett-und-blatt/quests';
+import { noteTraps } from './classTraps';
 import { passBook } from './passes';
 import { noteAnswers } from './classTaskProgress';
 import { countQuestEvents } from './questStore';
@@ -53,7 +54,7 @@ export function answerEventsFor(rows: readonly { sure: boolean }[], options: Rea
 export function countLearnAnswers(input: {
   seats: readonly SeatConfig[];
   options: Readonly<Record<string, unknown>> | undefined;
-  report: (seat: number) => { sure: boolean }[];
+  report: (seat: number) => ({ sure: boolean } & Partial<GameResult>)[];
   online?: { yourSeat: number | null; tournament: boolean };
   at: number;
 }): void {
@@ -61,9 +62,14 @@ export function countLearnAnswers(input: {
   for (const target of learnAnswerTargets(input.seats, input.online)) {
     if (guestId !== undefined && (target.passId === null || target.passId === guestId)) continue;
     try {
-      const events = answerEventsFor(input.report(target.seat), input.options, input.at);
+      const rows = input.report(target.seat);
+      const events = answerEventsFor(rows, input.options, input.at);
       countQuestEvents(target.passId, events);
       noteAnswers(events);
+      const summary = learnOptionSummary(input.options?.lern);
+      if (summary) noteTraps(topicKey(summary.name), rows);
+      // Eine Lehrkraft, die zuschaut, soll den Stand gleich sehen (`startClassProgressSync`).
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('bub-learn-changed'));
     } catch {
       // Quests sind eine Zugabe und dürfen nie den Tisch stören.
     }
