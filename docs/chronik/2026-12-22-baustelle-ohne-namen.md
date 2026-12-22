@@ -1,0 +1,1 @@
+**22.12.2026 – Baustelle: Wer nur zusieht, nennt keinen Namen (Refs #2116).** `apps/web/src/lib/baustelle.ts` schickt den Passnamen nur noch mit Einladung an den Server; beim Zusehen in der Lobby wurde er vorher mitgeschickt, aber weder angezeigt noch gespeichert.
