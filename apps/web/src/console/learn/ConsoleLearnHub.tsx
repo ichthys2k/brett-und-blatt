@@ -78,7 +78,7 @@ const rememberedDeck = (): string => {
   }
 };
 
-export function ConsoleLearnHub({ part, practice, sheet }: { part: LearnHubPart; practice?: string; sheet?: string }) {
+export function ConsoleLearnHub({ part, practice, sheet, stuff }: { part: LearnHubPart; practice?: string; sheet?: string; stuff?: boolean }) {
   // Der Link einer geteilten Rechenübung (#1777) führt gleich in die Übung, ohne die Reiter des Hubs.
   if (part === 'rechnen' && practice) return <PracticePlay code={practice} />;
   return (
@@ -90,7 +90,7 @@ export function ConsoleLearnHub({ part, practice, sheet }: { part: LearnHubPart;
         {part === 'erstellen' && <CreatePart />}
         {part === 'spielen' && <PlayPart />}
         {part === 'rechnen' && <PracticePart />}
-        {part === 'blaetter' && <WorksheetPart sheetId={sheet} />}
+        {part === 'blaetter' && <WorksheetPart sheetId={sheet} stuff={stuff} />}
         {part === 'klasse' && <ClassPart />}
         {part === 'auswertung' && <StatsPart />}
         {part === 'ausgeben' && <ExportPart />}

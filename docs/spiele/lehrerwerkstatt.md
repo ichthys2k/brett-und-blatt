@@ -5,7 +5,7 @@ Werkzeuge für Lehrkräfte rund um den eigenen Lernstoff: Stoff überblicken und
 ## Etappen
 
 1. **Blatt-Editor** (dieser Stand): Arbeitsblätter aus Lernstoff, Vorschau, Druck bzw. PDF.
-2. **Überblick:** alle Lernstoffe einer Lehrkraft nach Fach, Klasse und Thema, mit Blättern und Spielen dazu.
+2. **Überblick** (umgesetzt): alle Lernstoffe einer Lehrkraft nach Fach, Klasse und Thema, mit den Blättern dazu; Blätter nach Reihe und als Datei.
 3. **Import** von Word- und PDF-Dateien als Lernstoff bzw. Bausteine.
 4. **Vorführen:** Blatt, Rechenverfahren, Kurven und andere Werkzeuge am Beamer.
 5. **Stundenplaner:** eine Unterrichtsstunde aus Blättern, Werkzeugen und Spielen aufbauen.
@@ -30,6 +30,22 @@ Lernen-Hub, Unterreiter **Blätter** (`#/lernstoff/blaetter`, ein geöffnetes Bl
 - Bilddateien und Töne aus Anki-Paketen kommen nicht aufs Blatt (nur erzeugte Bilder `figur:…` und Emoji).
 - PDF entsteht über das Druckfenster des Browsers.
 - Die Vorschau zeigt den Inhalt, nicht die Seitenumbrüche von A4.
+
+## Stand Etappe 2: Werkstatt-Überblick
+
+Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff und Aufgaben** (`#/lernstoff/blaetter?ansicht=stoff`).
+
+- **Stoff und Aufgaben** (`apps/web/src/console/learn/WorksheetStuff.tsx`, Logik `apps/web/src/lib/worksheetOverview.ts`): alle Themen aus offiziellen Paketen, eigener Sammlung, Anki-Paketen und übernommenen Klassenpaketen; Filter Herkunft, Fach, Klasse, Niveau und Lernart; je Thema Anzahl, Lernarten und die Blätter, die es benutzen. Die Pakete werden erst beim Öffnen dieser Ansicht geholt.
+- **Volltextsuche** über die Aufgaben selbst (Fragen, Antworten, Lückentexte, Erklärungen; alle Suchwörter müssen vorkommen). Ein Treffer lässt sich ansehen und auf ein neues oder vorhandenes Blatt legen: in den letzten Aufgaben-Baustein gleicher Übungsform, sonst als neuen (`singleItemForms`, `addItemCommand` in der Engine).
+- **Ordnen:** Feld „Reihe“ je Blatt (optional im Format), die Liste gruppiert danach und lässt sich durchsuchen.
+- **Datei:** „Als Datei sichern“ im Editor schreibt `.bubblatt` (JSON); „Einlesen“ legt daraus immer ein neues Blatt an, nur über `sanitizeWorksheet` (`readWorksheetFile`).
+
+### Grenzen Etappe 2
+
+- Schulbibliothek und noch nicht übernommene Klassenpakete erscheinen nicht.
+- Bei Rechenvorlagen durchsucht die Suche die Vorlage (z. B. „{a} + {b}“), nicht die erzeugten Zahlen.
+- „Benutzt auf“ erkennt Einträge an ihrer Kennung: Ein selbst abgetipptes Doppel zählt nicht.
+- Eine ältere App-Fassung auf einem anderen Gerät verliert die Reihe, wenn sie das Blatt ändert.
 
 ## KI später
 

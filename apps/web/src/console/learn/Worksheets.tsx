@@ -8,14 +8,21 @@ import {
   type Worksheet,
   type WorksheetBlock,
   type WorksheetCommand,
+  readWorksheetFile,
+  WORKSHEET_FILE_EXTENSION,
+  WORKSHEET_FILE_MAX_BYTES,
+  worksheetFileText,
 } from '@brett-und-blatt/engine';
-import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsField, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, math } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsField, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsSubTabs, KnsTextRow, KnsToggleRow, math } from '@brett-und-blatt/ui';
+import { useRef, useState } from 'react';
+import { downloadFile, safeFileName } from '../../lib/download';
 import { navigate, paths } from '../../lib/router';
+import { findSheets, groupBySeries, seriesOf } from '../../lib/worksheetOverview';
 import { addWorksheet, liveWorksheets, randomWorksheetId, removeWorksheet, saveWorksheet, syncedWorksheets, useWorksheets } from '../../lib/worksheetStore';
 import { PrintLayer } from './PrintSheets';
 import { itemPreview, WorksheetExerciseDialog } from './WorksheetExerciseDialog';
 import { WorksheetPage } from './WorksheetPages';
+import { WorksheetStuff } from './WorksheetStuff';
 
 /*
  * Arbeitsblätter im Lernen-Hub (#2247, `#/lernstoff/blaetter`): Liste und Editor mit Vorschau und Druck. Jede Änderung ist ein Befehl für
@@ -24,9 +31,25 @@ import { WorksheetPage } from './WorksheetPages';
 
 const FULL = `Mehr als ${WORKSHEET_LIMITS.sheets} Blätter gehen nicht, oder der Speicher dieses Geräts ist voll. Lösche zuerst ein altes Blatt.`;
 
-export function WorksheetPart({ sheetId }: { sheetId?: string }) {
-  return sheetId ? <Editor id={sheetId} /> : <SheetList />;
+export function WorksheetPart({ sheetId, stuff = false }: { sheetId?: string; stuff?: boolean }) {
+  if (sheetId) return <Editor id={sheetId} />;
+  return (
+    <>
+      <KnsSubTabs
+        tabs={[
+          { id: 'blaetter', label: '📄 Meine Blätter', href: paths.learnHub('blaetter') },
+          { id: 'stoff', label: '🔎 Stoff und Aufgaben', href: paths.worksheetStuff },
+        ]}
+        current={stuff ? 'stoff' : 'blaetter'}
+        label="Werkstatt"
+      />
+      {stuff ? <WorksheetStuff /> : <SheetList />}
+    </>
+  );
 }
+
+const fileName = (sheet: Worksheet) => `${safeFileName(sheet.title, 'arbeitsblatt')}${WORKSHEET_FILE_EXTENSION}`;
+const saveFile = (sheet: Worksheet) => downloadFile(fileName(sheet), worksheetFileText(sheet), 'application/json');
 
 const summary = (sheet: Worksheet): string => {
   const exercises = sheet.blocks.filter((b) => b.type === 'exercise').length;
@@ -38,6 +61,20 @@ function SheetList() {
   const sheets = liveWorksheets(all);
   const synced = new Set(syncedWorksheets(all).map((s) => s.id));
   const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const groups = groupBySeries(findSheets(sheets, query));
+  const grouped = sheets.some((s) => s.series?.trim());
+  const read = async (file: File | undefined) => {
+    if (!file) return;
+    setProblem(null);
+    setNotice(null);
+    const read = file.size > WORKSHEET_FILE_MAX_BYTES ? null : readWorksheetFile(await file.text().catch(() => ''), randomWorksheetId(), Date.now());
+    if (!read) return setProblem(`„${file.name}“ ist keine Arbeitsblatt-Datei (${WORKSHEET_FILE_EXTENSION}).`);
+    if (sheets.length >= WORKSHEET_LIMITS.sheets || !saveWorksheet(read.sheet)) return setProblem(FULL);
+    setNotice(`„${read.sheet.title || 'Arbeitsblatt'}“ eingelesen.${read.dropped > 0 ? ` ${read.dropped} Teile der Datei ließen sich nicht übernehmen.` : ''}`);
+  };
   const create = (copyOf?: Worksheet) => {
     const sheet = addWorksheet(copyOf);
     if (!sheet) return setProblem(FULL);
@@ -56,14 +93,30 @@ function SheetList() {
           {problem}
         </KnsBanner>
       )}
+      {notice && <KnsBanner title={notice} onClose={() => setNotice(null)} />}
       <KnsActionRow label="Neues Arbeitsblatt" action="➕ Anlegen" variant="primary" onAction={() => create()} />
-      {sheets.length === 0 ? (
-        <KnsEmpty icon="📄" title="Noch kein Arbeitsblatt." />
-      ) : (
-        <KnsList>
-          {sheets.map((sheet) => (
+      <KnsActionRow label="Blatt aus einer Datei" hint={`Eine gesicherte ${WORKSHEET_FILE_EXTENSION}-Datei als neues Blatt einlesen.`} action="📂 Einlesen" onAction={() => input.current?.click()} />
+      <input
+        ref={input}
+        type="file"
+        accept={`${WORKSHEET_FILE_EXTENSION},application/json`}
+        hidden
+        onChange={(event) => {
+          const element = event.target;
+          void read(element.files?.[0]).then(() => (element.value = ''));
+        }}
+      />
+      {sheets.length > 0 && <KnsTextRow label="Blätter durchsuchen" type="search" value={query} placeholder="Titel, Reihe oder Inhalt" onChange={setQuery} />}
+      {sheets.length === 0 && <KnsEmpty icon="📄" title="Noch kein Arbeitsblatt." />}
+      {sheets.length > 0 && groups.length === 0 && <KnsEmpty icon="🔎" title="Kein Blatt passt zur Suche." />}
+      {groups.map((group) => (
+        <div key={group.series}>
+          {grouped && <h3 className="kns-ws-series">{group.series || 'Ohne Reihe'}</h3>}
+          <KnsList>
+          {group.sheets.map((sheet) => (
             <KnsListItem
               key={sheet.id}
+              className="kns-ws-item"
               leading={<span aria-hidden="true">📄</span>}
               title={sheet.title || 'Arbeitsblatt'}
               meta={`${summary(sheet)}${synced.has(sheet.id) ? '' : ' · nur auf diesem Gerät (Abgleich voll)'}`}
@@ -80,8 +133,9 @@ function SheetList() {
               }
             />
           ))}
-        </KnsList>
-      )}
+          </KnsList>
+        </div>
+      ))}
     </KnsSection>
   );
 }
@@ -108,7 +162,8 @@ function blockMeta(block: WorksheetBlock): string {
 }
 
 function Editor({ id }: { id: string }) {
-  const stored = useWorksheets().find((s) => s.id === id);
+  const all = useWorksheets();
+  const stored = all.find((s) => s.id === id);
   // Stand, der sich nicht speichern ließ (Speicher voll): Er bleibt hier sichtbar.
   const [draft, setDraft] = useState<Worksheet | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -139,6 +194,7 @@ function Editor({ id }: { id: string }) {
   const rendered = renderWorksheet(sheet);
   const version = rendered.versions.find((v) => v.label === view) ?? rendered.versions[0]!;
   const multi = rendered.versions.length > 1;
+  const series = seriesOf(liveWorksheets(all));
   const edited = sheet.blocks.find((b) => b.id === editing);
   const meta = (patch: Extract<WorksheetCommand, { type: 'setMeta' }>['patch']) => run({ type: 'setMeta', patch });
 
@@ -156,6 +212,8 @@ function Editor({ id }: { id: string }) {
             <KnsTextRow label="Titel" value={sheet.title} maxLength={WORKSHEET_LIMITS.title} onChange={(title) => meta({ title })} />
             <KnsTextRow label="Fach" value={sheet.subject} maxLength={WORKSHEET_LIMITS.short} onChange={(subject) => meta({ subject })} />
             <KnsTextRow label="Klasse" value={sheet.grade} maxLength={WORKSHEET_LIMITS.short} onChange={(grade) => meta({ grade })} />
+            <KnsTextRow label="Reihe" hint="Unterrichtsreihe, nach der die Liste gruppiert." value={sheet.series ?? ''} maxLength={WORKSHEET_LIMITS.short} placeholder="z. B. Brüche" onChange={(series) => meta({ series })} />
+            {series.length > 0 && <KnsChoiceRow label="Vorhandene Reihe" value={sheet.series ?? ''} choices={[{ value: '', label: 'Ohne Reihe' }, ...series.map((s) => ({ value: s, label: s }))]} onChange={(value) => meta({ series: value })} mode="dialog" />}
             <KnsTextRow label="Hinweis oben" value={sheet.intro} maxLength={500} placeholder="z. B. Du hast 20 Minuten." onChange={(intro) => meta({ intro })} />
             <KnsChoiceRow label="Fassungen" hint="Fassung B: andere Zahlen, anders gemischt." value={String(sheet.versions)} choices={[{ value: '1', label: 'Eine' }, { value: '2', label: 'A und B' }]} onChange={(v) => meta({ versions: v === '2' ? 2 : 1 })} />
             <KnsToggleRow label="Zeile für den Namen" checked={sheet.nameLine} onChange={(nameLine) => meta({ nameLine })} />
@@ -204,6 +262,7 @@ function Editor({ id }: { id: string }) {
           </KnsSection>
           <KnsSection title="Ausgeben">
             <KnsActionRow label="Arbeitsblatt und Lösungsblatt" hint="Im Druckfenster „Als PDF speichern“ wählen, um eine Datei zu bekommen." action="🖨️ Drucken / PDF" onAction={() => setPrinting(true)} />
+            <KnsActionRow label="Als Datei sichern" hint="Zum Aufheben oder Weitergeben; in der Liste wieder einlesbar." action="💾 Sichern" onAction={() => saveFile(sheet)} />
           </KnsSection>
         </div>
         <KnsSection title="Vorschau" className="kns-ws-preview">

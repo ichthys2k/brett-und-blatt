@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addItemCommand,
   applyWorksheetCommand,
   createWorksheet,
   deletedWorksheet,
@@ -8,10 +9,13 @@ import {
   fitWorksheets,
   mergeWorksheets,
   paperBlanks,
+  readWorksheetFile,
   renderWorksheet,
   sanitizeWorksheet,
   sanitizeWorksheets,
+  singleItemForms,
   worksheetBytes,
+  worksheetFileText,
   WORKSHEET_LIMITS,
   type ExerciseForm,
   type LearnItem,
@@ -170,5 +174,62 @@ describe('Lücken auf Papier', () => {
     expect(paperBlanks('3 km = _ m')).toBe('3 km = ________ m');
     expect(paperBlanks('2 + 3 = _')).toBe('2 + 3 = ________');
     expect(paperBlanks('$x_1 + x_{2}$')).toBe('$x_1 + x_{2}$');
+  });
+});
+
+describe('Werkstatt-Überblick: Reihe, einzelne Aufgaben und Blatt-Datei (#2247)', () => {
+  it('nimmt die Reihe nur auf, wenn sie angegeben ist', () => {
+    const sheet = createWorksheet('r', 1000);
+    expect('series' in sheet).toBe(false);
+    const named = applyWorksheetCommand(sheet, { type: 'setMeta', patch: { series: 'Brüche' } }, 1001);
+    expect(named.series).toBe('Brüche');
+    expect('series' in applyWorksheetCommand(named, { type: 'setMeta', patch: { series: '' } }, 1002)).toBe(false);
+    expect('series' in sanitizeWorksheet({ ...named, series: 42 })!).toBe(false);
+    expect('series' in deletedWorksheet(named, 2000)).toBe(false);
+  });
+
+  it('legt einen einzelnen Eintrag in den passenden Baustein oder in einen neuen', () => {
+    const forms = singleItemForms(items[3]!, items, 's');
+    expect(forms.map((f) => f.form)).toEqual(['choice', 'term']);
+    // Falschantworten stammen aus dem ganzen Thema, nicht nur aus dem einen Eintrag.
+    expect((forms[0]!.item as { wrong: string[] }).wrong).toHaveLength(3);
+    expect(singleItemForms(task(1), items, 's').map((f) => f.form)).toEqual(['task', 'choice', 'match']);
+
+    let sheet = createWorksheet('e', 1000);
+    const first = singleItemForms(task(1), items, 's')[0]!;
+    sheet = applyWorksheetCommand(sheet, addItemCommand(sheet, first.form, first.item, 'x1')!, 1001);
+    const second = singleItemForms(task(2), items, 's')[0]!;
+    sheet = applyWorksheetCommand(sheet, addItemCommand(sheet, second.form, second.item, 'x2')!, 1002);
+    expect(sheet.blocks).toHaveLength(1);
+    expect(sheet.blocks[0]).toMatchObject({ type: 'exercise', form: 'task', items: [{ id: 't1' }, { id: 't2' }] });
+    expect(addItemCommand(sheet, second.form, second.item, 'x3')).toBeNull();
+    sheet = applyWorksheetCommand(sheet, addItemCommand(sheet, forms[1]!.form, forms[1]!.item, 'x4')!, 1003);
+    expect(sheet.blocks.map((b) => b.id)).toEqual(['x1', 'x4']);
+  });
+
+  it('sichert ein Blatt als Datei und liest es als neues Blatt mit denselben Zahlen wieder ein', () => {
+    const sheet = applyWorksheetCommand(build(['task', 'choice', 'cloze']), { type: 'setMeta', patch: { series: 'Reihe 1' } }, 2000);
+    const read = readWorksheetFile(worksheetFileText(sheet), 'neu', 3000)!;
+    expect(read.dropped).toBe(0);
+    expect(read.sheet).toEqual({ ...sheet, id: 'neu', updatedAt: 3000 });
+    // Die Zahlen hängen an Startwert und Baustein, nicht an der Kennung des Blatts.
+    expect(renderWorksheet(read.sheet)).toEqual(renderWorksheet(sheet));
+  });
+
+  it('behandelt fremde Dateien als Daten', () => {
+    for (const text of ['', 'kein JSON', '[]', 'null', '{"format":"anderes","sheet":{}}', JSON.stringify(createWorksheet('a', 1)), worksheetFileText(deletedWorksheet(createWorksheet('a', 1), 2)), 'x'.repeat(300_000)])
+      expect(readWorksheetFile(text, 'neu', 1)).toBeNull();
+    const dirty = JSON.parse(worksheetFileText(createWorksheet('a', 1))) as { sheet: Record<string, unknown> };
+    dirty.sheet.blocks = [
+      { id: 'ok', type: 'text', text: 'x'.repeat(5000), extra: '<script>' },
+      { id: 'b', type: 'skript' },
+      { id: 'c', type: 'exercise', form: 'choice', items: [{ id: 'i', kind: 'choice', question: 'Bild?', correct: 'ja', image: 'https://boese.example/x.png' }, { kind: 'pair' }] },
+    ];
+    dirty.sheet.__proto__extra = 1;
+    const read = readWorksheetFile(JSON.stringify(dirty), 'neu', 5)!;
+    expect(read.dropped).toBe(2);
+    expect(read.sheet.blocks.map((b) => b.id)).toEqual(['ok', 'c']);
+    expect(JSON.stringify(read.sheet)).not.toMatch(/boese|script|extra/);
+    expect((read.sheet.blocks[0] as { text: string }).text).toHaveLength(WORKSHEET_LIMITS.text);
   });
 });

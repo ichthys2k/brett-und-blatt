@@ -5303,6 +5303,26 @@
 :root[data-shell='console'] .kns-ws > * {
   min-width: 0;
 }
+/* Lange Titel und „benutzt auf …“ umbrechen statt abschneiden, auch auf dem Handy. */
+:root[data-shell='console'] .kns-ws-item .kns-list-title,
+:root[data-shell='console'] .kns-ws-item .kns-list-meta {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+}
+@media (max-width: 480px) {
+  :root[data-shell='console'] .kns-ws-item .kns-list-leading {
+    display: none;
+  }
+}
+:root[data-shell='console'] .kns-ws-series {
+  margin: 1rem 0 0.4rem;
+  padding: 0 1rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
 :root[data-shell='console'] .kns-ws-add {
   display: flex;
   flex-wrap: wrap;
