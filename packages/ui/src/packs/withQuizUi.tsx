@@ -2,7 +2,7 @@ import { ERROR_RULES, errorRuleLabel, quizLearningReport, questionFor, toolDraws
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
-import { isMathFigure, LearnFigure } from '../math/LearnFigure';
+import { QuestionStem } from '../QuestionStem';
 import { LearnPicker } from './LearnPicker';
 import { AnswerInput } from '../answerTools/AnswerInput';
 import { SentenceReview } from '../answerTools/satz/SentenceReview';
@@ -13,11 +13,6 @@ import { speakUiSequence, speakUiTask, speechMode } from '../speech';
  * das Spielfeld darunter bleibt sichtbar, aber ohne Züge. Nach der Antwort zeigt ein Band, ob sie richtig war (mit Erklärung). Sonst ist
  * es das Spielfeld des Spiels selbst, nur mit eingepackten Zügen. Stapelwahl über `LearnPicker`, Lernstand über `quizLearningReport`.
  */
-
-/** Bild der Frage: erzeugte Zeichnung (#1190) oder Emojis. */
-function QuestionImage({ image }: { image: string }) {
-  return isMathFigure(image) ? <LearnFigure code={image} className="bub-quiz-figure" /> : <p className="bub-quiz-image">{image}</p>;
-}
 
 /**
  * Rückmeldung als Einzelteile. Getrennt gesprochen bleibt „A“ ein Buchstabe; zusammengesetzt
@@ -60,8 +55,14 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
           <p className="bub-quiz-kicker">{kicker ?? 'Erst die Frage, dann der Zug – Antwort tippen'}</p>
           {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
         </div>
-        {question.image && !toolDrawsImage(question.tool) && <QuestionImage image={question.image} />}
-        <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
+        <QuestionStem
+          question={question.question}
+          image={toolDrawsImage(question.tool) ? undefined : question.image}
+          figureClassName="bub-quiz-figure"
+          emojiClassName="bub-quiz-image"
+          textClassName="bub-quiz-question"
+          speaking={asking}
+        />
         <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} numeric={question.numeric} tool={question.tool} form={question.form} hint={question.hint} giveUp />
         {footer}
       </section>
@@ -72,8 +73,7 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
         <p className="bub-quiz-kicker">{kicker ?? 'Erst die Frage, dann der Zug'}</p>
         {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
       </div>
-      {question.image && <QuestionImage image={question.image} />}
-      <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
+      <QuestionStem question={question.question} image={question.image} figureClassName="bub-quiz-figure" emojiClassName="bub-quiz-image" textClassName="bub-quiz-question" speaking={asking} />
       <div className="bub-quiz-options">
         {question.options.map((text, i) => (
           <button key={i} type="button" className={`bub-game-button bub-quiz-option${speaking === i ? ' bub-quiz-option-speaking' : ''}`} aria-current={speaking === i ? 'true' : undefined} disabled={disabled} onClick={() => onAnswer?.(i)}>
@@ -189,7 +189,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     ...(inner.seatsAround ? { seatsAround: inner.seatsAround } : {}),
     ...(inner.fullBleed ? { fullBleed: inner.fullBleed } : {}),
     ...(inner.phrases ? { phrases: inner.phrases } : {}),
-    SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={4} images />,
+    SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={4} images="files" />,
     learning: { report: quizLearningReport },
   };
   return ui;

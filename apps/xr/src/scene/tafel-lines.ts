@@ -7,7 +7,7 @@
 import {
   cardDef, EVENTS, foeName, intentText, NODE_NAMES, nodeById, type RunView,
 } from '@brett-und-blatt/abenteuer';
-import { mathToPlain } from '@brett-und-blatt/engine';
+import { mathToPlain, signImageLines } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
 import bibelText from '../../../../content/quartett/bibel.txt';
 import dinosaurierText from '../../../../content/quartett/dinosaurier.txt';
@@ -168,9 +168,9 @@ function rawTafelLines(game: GameMessage): string[] {
       return [`${v.phase === 'night' ? 'Nacht' : 'Tag'} ${v.day}`, role ? `Deine Rolle: ${ROLES[role] ?? role}` : '', `Noch im Spiel: ${v.alive.map((a, s) => (a ? name(game, s) : '')).filter(Boolean).join(', ')}`].filter(Boolean);
     }
     case 'bible-quiz': {
-      const v = view as { currentRound: number; totalRounds: number; currentQuestion: { category: string; emojis: string; shuffledOptions: string[] } | null; scores: number[] };
+      const v = view as { currentRound: number; totalRounds: number; currentQuestion: { category: string; emojis: string; prompt?: string; image?: string; shuffledOptions: string[] } | null; scores: number[] };
       const q = v.currentQuestion;
-      return [`Frage ${v.currentRound} von ${v.totalRounds}${q ? ` · ${q.category}` : ''}`, q ? q.emojis : '', ...(q?.shuffledOptions.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
+      return [`Frage ${v.currentRound} von ${v.totalRounds}${q ? ` · ${q.category}` : ''}`, q ? q.emojis : '', q?.prompt ?? '', ...signImageLines(q?.image), ...(q?.shuffledOptions.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
     }
     case 'who-has': {
       const v = view as { current: string | null; chain: unknown[]; total: number; hand: { answer: string }[] };

@@ -1,4 +1,4 @@
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionStem, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { CLASS_LEARN_MIN, challengerOf, classLearningReport, classSize, type ClassMove, type ClassQuestion, type ClassState } from '../rules';
 import './styles.css';
@@ -188,8 +188,14 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       )}
       <ScoreBoard view={view} names={seatNames} />
 
-      <p className="egk-question bub-speaking-target" data-speaking={(!isReveal && speech.part === 0) || undefined}>{math(question.text)}</p>
-      {speechParts && <SpeakButton speak={speech.speak} label={isReveal ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
+      <QuestionStem
+        question={question.text}
+        image={question.image}
+        compact
+        textClassName="egk-question"
+        speaking={!isReveal && speech.part === 0}
+        speakButton={speechParts && <SpeakButton speak={speech.speak} label={isReveal ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
+      />
       {me !== null && view.behind[me] && view.phase !== 'reveal' && (
         <p className="egk-catchup" role="status">
           🔥 Aufholrunde: Deine richtige Antwort zählt diese Runde doppelt!
@@ -242,7 +248,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         <RoundWall title="🎯 Einer gegen die Klasse" link={invite?.link} onClose={() => setShowWall(false)}>
           <div className="egk egk-wall" data-phase={view.phase}>
             <ScoreBoard view={view} names={seatNames} />
-            <p className="egk-question">{math(question.text)}</p>
+            {/* Beamer: groß zeigen, niemand tippt hier auf das Bild. */}
+            <QuestionStem question={question.text} image={question.image} enlarge={false} wrapClassName="egk-wall-media" textClassName="egk-question" />
             <Options view={view} question={question} mine={null} chosen={view.chosen} onPick={null} showDist={distShown} />
             {view.phase === 'class' && (
               <p className="egk-note" role="status">
@@ -260,7 +267,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 
 export const gameUi: GameUi<ClassState, ClassMove> = {
   Board,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={CLASS_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={CLASS_LEARN_MIN} images="files" />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🎯</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatDetail: (view, seat) => {

@@ -10,6 +10,8 @@ import { Rng, deriveItems, type ChoiceItem, type LearnItem } from '@brett-und-bl
 export interface GipfelRiddle {
   id: string;
   question: string;
+  /** Emoji, Bilddatei oder Zeichnung (`figur:…`) zur Frage (#2216). */
+  image?: string;
   options: readonly [string, string, string, string];
   correctIndex: number;
   sourceLabel?: string;
@@ -170,12 +172,13 @@ function shuffleWithCorrect(
 function fromChoiceItem(item: ChoiceItem, index: number, rng: Rng): GipfelRiddle | null {
   const question = item.question.trim();
   const correct = item.correct.trim();
-  if (!question || !correct) return null;
+  if ((!question && !item.image) || !correct) return null;
   const arranged = shuffleWithCorrect(correct, item.wrong, rng);
   if (!arranged) return null;
   return {
     id: item.id || `learn-${index}`,
     question,
+    ...(item.image ? { image: item.image } : {}),
     options: arranged.options,
     correctIndex: arranged.correctIndex,
     ...(item.deck ? { sourceLabel: item.deck.split('::').pop() ?? item.deck } : item.category ? { sourceLabel: item.category } : {}),

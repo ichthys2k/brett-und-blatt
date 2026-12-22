@@ -7,6 +7,7 @@ export { loadKatex, math, MathText, renderTex, useKatex, type MathTextProps } fr
 export { registerSpeech, registerSpeechSequence, registerSpeechTask, speakUiSequence, speakUiTask, speakUiText, speechMode, type SpeakFn, type SpeakSequenceFn, type SpeakTaskFn } from './speech';
 export { SpeakButton, answerPartKind, answerSpeechParts, optionOfPart, questionSpeechParts, useSpokenParts } from './SpeakButton';
 export { isMathFigure, LearnFigure, type LearnFigureProps } from './math/LearnFigure';
+export { QuestionMedia, QuestionStem, type QuestionMediaProps, type QuestionStemProps } from './QuestionStem';
 export { GridBoard, type GridBoardProps } from './GridBoard';
 export {
   AVATAR_FRAMES,

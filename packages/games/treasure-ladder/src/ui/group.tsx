@@ -1,11 +1,11 @@
 /** Oberfläche der Schatzleiter für viele (#1141): Team auf einer Leiter, Team gegen Team und Klassenmodus (Tafel). */
-import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, isMathFigure, LearnFigure, math, optionOfPart, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { OPTION_LETTERS } from '../describe';
 import { groupLifelines, helpOf, isDeciding, laneIndexOf, speakerOf, type Ballot, type LadderGroupView, type LadderLane } from '../group';
 import { meta } from '../meta';
 import { LIFELINE_NAMES, PRIZES, STAGES, fallbackPrize, formatTaler, prizeBefore, type LadderMove } from '../rules';
 import { lifelineImage, paintImage } from './bilder';
-import { AudienceBars, LIFELINE_ICONS, Ladder, QuestionImage } from './parts';
+import { AudienceBars, LIFELINE_ICONS, Ladder } from './parts';
 import { mathToPlain } from '@brett-und-blatt/engine';
 
 const TEAM_NAMES = meta.teams!.names;
@@ -229,8 +229,8 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
             <span className="sl-category">{q.category}</span>
             <p className="sl-prompt bub-speaking-target" data-speaking={(!revealed && speech.part === 0) || undefined}>{math(q.prompt)}</p>
             <SpeakButton speak={speech.speak} label={revealed ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
-            {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
-            {q.emojis && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
+            <QuestionMedia image={q.image} alt={q.prompt} title={q.category} wrapClassName="sl-q-image-wrap" imgClassName="sl-q-image" />
+            <QuestionMedia image={q.emojis} alt={q.prompt} title={q.category} figureClassName="sl-figure" emojiClassName="sl-emojis" />
           </div>
 
           {hint && <p className="sl-hint" role="status">{hint}</p>}

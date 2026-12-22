@@ -38,6 +38,8 @@ export interface RoundQuestion {
   bibleLink?: string;
   /** Eigener Lernstoff: die Frage als Satz. */
   prompt?: string;
+  /** Eigener Lernstoff (#2216): Zeichnung oder Bilddatei zur Frage. */
+  image?: string;
 }
 
 export interface PlayerAnswer {
@@ -181,6 +183,7 @@ function buildRoundQuestion(raw: BibleQuestion, rng: Rng): RoundQuestion {
     info: raw.info,
     ...(raw.bibleLink ? { bibleLink: raw.bibleLink } : {}),
     ...(raw.prompt ? { prompt: raw.prompt } : {}),
+    ...(raw.image ? { image: raw.image } : {}),
   };
 }
 
@@ -503,7 +506,7 @@ export function sampleHidden(
         if (id === currentQuestion.questionId) {
           const c = currentQuestion.correctOptionIndex;
           const opts = currentQuestion.shuffledOptions;
-          return { id, category: currentQuestion.category, difficulty: currentQuestion.difficulty, emojis: currentQuestion.emojis, options: [opts[c]!, ...opts.filter((_, k) => k !== c)] as unknown as BibleQuestion['options'], info: currentQuestion.info, ...(currentQuestion.prompt ? { prompt: currentQuestion.prompt } : {}) };
+          return { id, category: currentQuestion.category, difficulty: currentQuestion.difficulty, emojis: currentQuestion.emojis, options: [opts[c]!, ...opts.filter((_, k) => k !== c)] as unknown as BibleQuestion['options'], info: currentQuestion.info, ...(currentQuestion.prompt ? { prompt: currentQuestion.prompt } : {}), ...(currentQuestion.image ? { image: currentQuestion.image } : {}) };
         }
         return { id, category: currentQuestion.category, difficulty: 2, emojis: '', options: ['?', '¿', '·', '…'], info: '', prompt: '?' };
       })

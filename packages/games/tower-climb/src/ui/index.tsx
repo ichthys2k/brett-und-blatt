@@ -1,5 +1,5 @@
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, isMathFigure, LearnFigure, LearnPicker, math, optionOfPart, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionMedia, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   CAMP_EVERY,
@@ -234,7 +234,7 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
         <div className="tc-question" data-stage={q.stage}>
           <p className="tc-prompt bub-speaking-target" data-speaking={speech.part === 0 || undefined}>{math(q.prompt)}</p>
           <SpeakButton speak={speech.speak} label="Frage vorlesen" />
-          {q.image && (isMathFigure(q.image) ? <LearnFigure code={q.image} className="tc-figure" /> : <p className="tc-emoji">{q.image}</p>)}
+          <QuestionMedia image={q.image} alt={q.prompt} compact figureClassName="tc-figure" emojiClassName="tc-emoji" />
           <div className="tc-answers" data-count={q.choices.length}>
             {q.choices.map((text, index) => {
               const m = answers.find((a) => a.index === index);
@@ -335,7 +335,7 @@ function SeatSymbol({ seat, className }: { seat: SeatId; seats?: number; classNa
 
 export const gameUi: GameUi<TowerState, TowerMove> = {
   Board,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={TOWER_LEARN_MIN} images />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={TOWER_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   SeatSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,
