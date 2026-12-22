@@ -33,6 +33,7 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Orte | 18, frei gesetzt: 2 `hot` (Ruine Hohenurach, Sägewerk im Tal), 8 `town`, 8 `village`. Echte Namen nur für Bad Urach, Ruine Hohenurach, Uracher Wasserfall und Rutschenfelsen; alle übrigen sind neutral. Häuser sind Kästen und bilden nichts nach |
 | Wege | 23 Linienzüge, aus dem Höhenfeld berechnet (`node scripts/schneegestoeber-wege.mjs`, Ergebnis `src/karten/urach-wege.ts`), keine fremden Wegedaten. Nach Änderungen an den Orten neu rechnen |
 | Lagerfeuer | 13, nahe an den Wegen |
+| Wald | Rund 36 700 Bäume an Hängen und Rändern der Hochfläche, Talboden und Orte frei, mindestens 7 m neben Wegen und 10 m neben Lagerfeuern (`woodAt`, `treesOf` in `src/map.ts`). Sie gehören zur Karte, nicht zum Spielstand: Jedes Gerät berechnet aus Kartenkennung und Höhenfeld dieselbe Liste (einmal je Karte, etwa 0,3 s). Stamm samt dichten Ästen ist ein Zylinder von 1 bis 1,4 m Radius und 6 bis 10 m Höhe |
 | Ausschnitt | Bis 16 Plätze ein zufälliges Quadrat von 2 × 2 km mit mindestens vier Orten (`chooseArea`), darüber die ganze Karte. Route, Funde und Sturmkreise liegen im Ausschnitt, außerhalb stürmt es von Anfang an |
 
 ## Regeln (Zahlen in `src/tuning.ts`)
@@ -49,6 +50,7 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Wärme | 3 Stufen; ein Treffer kostet eine. Kleidung (Schal, Mütze, Jacke) fängt 1–3 Treffer ab, je nach Seltenheit; getragen wird die beste. |
 | Eingeschneit | Bei 0: langsam, kann nicht werfen. Auftauen durch ein Mitglied in 2 m, 5 s ohne Unterbrechung, dann Wärme 1. Nach 30 s ohne Hilfe ausgeschieden (im Sturm doppelt so schnell). Weitere Bälle gehen vorbei. Ist das ganze Squad eingeschneit, scheidet es sofort aus (allein also gleich). |
 | Rückkehr | Nur in Sturmschritt 1–3 bleibt die Mütze liegen. Ein Mitglied hebt sie auf und hält 3 s am Lagerfeuer „Helfen“; Rückkehr im Gleitflug mit Wärme 2 und 3 Bällen. |
+| Bäume | Deckung wie ein Kasten: Würfe bleiben hängen, die Sicht endet, niemand läuft hindurch; an einem Stamm gleitet man seitlich vorbei. |
 | Bälle | Beutel höchstens 12, Start 3, Formen 1 s je Ball im Stehen. Flug als Bogen mit Flugzeit; Treffer als Kugel gegen Kapsel; Kästen geben Deckung; das eigene Squad wird nie getroffen. |
 | Fangen | Fenster 0,35 s, Abklingzeit 1,5 s; nur Bälle von vorn (±72°) wandern in den Beutel. |
 | Wurfgeräte | Hand (17 m/s, Pause 1 s), Schleuder (23, 1,1), Wurfarm (27, 0,95), Ballonschleuder (17, 2 s, 2 Bälle, 2 m Fläche). Je Seltenheitsstufe 6 % schneller. |
@@ -62,27 +64,32 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 
 ## Bots
 
-Sie sehen nur die Sicht ihres Squads (`SquadView`): gemeinsam an einem erreichbaren Ort landen, sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
+Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort landen (bei bis zu vier Squads jedes an einem anderen, notfalls auf freiem Feld an der Route), sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
 
-Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt.
+Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt. Bäume nutzen sie nicht gezielt; die Wegsuche kennt sie nicht, weil man an einem Stamm vorbeigleitet.
+
+Damit sie nicht zwischen zwei Zielen hin und her laufen (so sahen die früher „festhängenden“ Figuren aus), gilt: Wer zum nächsten Kreis aufbricht, läuft bis auf 65 % seines Radius; Funde und Mützen, von denen es gleich zurück in die Zone ginge, bleiben liegen; zur Leitfigur schließen sie ab 25 m auf und bleiben bis 12 m dran; 1,5 m vor dem Ziel bleiben sie stehen.
 
 ## Darstellung und Leistung
 
-`src/gelaende.ts` (rein) und `src/ui/Terrain.tsx`: Kacheln in einem Viererbaum, 800 m in der Ferne bis 50 m vor den Füßen, alle mit 20 × 20 Feldern (Gitterweite 40 bis 2,5 m). Die groben Kacheln stehen von Anfang an und sind zugleich das Übersichtsnetz für Flug und Ferne; geteilt wird erst, wenn alle vier Kinder fertig sind, darum entstehen keine Löcher. Anders als in Mutschelbach (feste 64-m-Kacheln) bleibt so die Zahl der Zeichenaufrufe klein. Farben nach Höhe, Steigung, Wald, Wegen und Orten; bis zu 1100 Tannen um die Kamera als ein Satz Kegel (nur Schmuck, keine Deckung). Sichtweiten in `SICHT`. Das Bild der Minikarte entsteht beim Start aus dem Höhenfeld.
+`src/gelaende.ts` (rein) und `src/ui/Terrain.tsx`: Kacheln in einem Viererbaum, 800 m in der Ferne bis 50 m vor den Füßen, alle mit 20 × 20 Feldern (Gitterweite 40 bis 2,5 m). Die groben Kacheln stehen von Anfang an und sind zugleich das Übersichtsnetz für Flug und Ferne; geteilt wird, wenn eine Kachel näher ist als das 0,75-Fache ihrer Kantenlänge, und erst, wenn alle vier Kinder fertig sind; darum entstehen keine Löcher. Anders als in Mutschelbach (feste 64-m-Kacheln) bleibt so die Zahl der Zeichenaufrufe klein. Farben nach Höhe, Steigung, Wald, Wegen und Orten; die Bäume aus den Regeln bis 260 m um die Kamera (im Flug 320 m) als ein Satz Kegel, höchstens 1100. Die Tannen der flachen Graukarte bleiben reiner Schmuck. Sichtweiten in `SICHT`. Das Bild der Minikarte entsteht beim Start aus dem Höhenfeld.
 
-Gemessen am 22.12.2026 mit `renderer.info` (`__schneegestoeber.leistung()`), 1280 × 720, Rechner ohne Grafikkarte; Richtwert der Quest: 100 Aufrufe, 150 000 Dreiecke.
+Figuren kosten am meisten Zeichenaufrufe. Deshalb sind nur die fünf nächsten zur Kamera (die eigene immer) ausführliche Figuren (`FULL_RIGS`), alle übrigen vier Klötzchen aus gemeinsamen Netzen; Ringe, Schneemänner, Gleit- und Regenschirme, Treffer-Belag und der nächste Sturmkreis sind je ein Netz. Im Haut-Netz von `figur3d` kostet das Gesicht einen Zeichenaufruf statt sechs (gilt für alle Welten ohne Umriss).
 
-| Lage | Zeichenaufrufe | Dreiecke |
-|---|---|---|
-| An Bord des Luftschiffs | 70–81 | 58 000–71 000 |
-| Gleitflug mit anderen Figuren im Bild | 95 | 93 000 |
-| Im Tal | 71 | 54 000 |
-| Im Tal vor der Talmühle mit mehreren Figuren im Bild (höchster Wert, **über dem Richtwert**) | 116 | 57 000 |
-| Ruine Hohenurach, Blick ins Tal | 85 | 76 000 |
-| An der Kante (Rutschenfelsen) | 64 | 50 000 |
-| Handy hochkant, Tal / Flug | 49 / 56 | 29 000 / 48 000 |
+Gemessen am 22.12.2026 mit `renderer.info` (`__schneegestoeber.leistung()`), Rechner ohne Grafikkarte; Richtwert der Quest: 100 Aufrufe, 150 000 Dreiecke. „16 Figuren“: alle vor die eigene gestellt, Sturm weit weg; „alles“ zusätzlich Funde, Mützen, Bälle, Wall, Wolke, Ballon, Zeichen, Glöckchen und Schneemänner.
 
-Bilder je Sekunde sind damit nicht gemessen; echte Handys und eine Brille stehen aus.
+| Lage (1280 × 720) | Aufrufe vorher | Aufrufe jetzt | Dreiecke jetzt |
+|---|---|---|---|
+| Talmühle, 16 Figuren | 188 | 73 | 45 000 |
+| Bad Urach, 16 Figuren | 237 | 72 | 45 000 |
+| Ruine Hohenurach, 16 Figuren | 235 | 75 | 54 000 |
+| Dieselben drei mit „alles“ | – | 88–94 | 53 000–62 000 |
+| An Bord des Luftschiffs | 70–81 | 71 | 72 000 |
+| Gleitflug / kurz danach | 95 | 64 | 45 000 |
+| Wald am Hang (Bäume als Deckung) | – | 67–69 | 53 000 |
+| Handy hochkant (390 × 844), 16 Figuren | – | 55–60 (vor dem gröberen Gelände gemessen) | 25 000–37 000 |
+
+Die Spalte „vorher“ stammt für die 16 Figuren vom Stand mit Bäumen, aber vor dem Bündeln; die Werte an Bord und im Gleitflug aus der ersten Messung der Karte (höchster Wert damals 116 an der Talmühle). Bilder je Sekunde sind nicht gemessen; echte Handys und eine Brille stehen aus.
 
 ## Schnittstelle
 
@@ -135,19 +142,21 @@ Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (St
 
 ### Uracher Kessel
 
-`node scripts/schneegestoeber-runden.mjs 30 mittel uracher-kessel` (16 Plätze, 90 Runden) und `… 4 mittel uracher-kessel 32` (ganze Karte, 12 Runden), 22.12.2026:
+`node scripts/schneegestoeber-runden.mjs 30 mittel uracher-kessel` (16 Plätze, 90 Runden) und `… 4 mittel uracher-kessel 32` (ganze Karte, 12 Runden), 22.12.2026 mit Bäumen:
 
-| Kennzahl | 16 Plätze, 2 × 2 km | 32 Plätze, 6 × 5 km |
-|---|---|---|
-| Dauer allein / zu zweit / zu viert (Mittel) | 13,8 / 14,6 / 13,9 min | 17,3 / 17,3 / 17,3 min |
-| Kürzeste / längste Runde | 6,1 / 15,4 min | 17,2 / 17,3 min |
-| Genau ein Sieger-Squad | 90 von 90 | 12 von 12 |
-| Ausscheiden durch den Sturm | 17 % | 39 % |
-| Rückkehren je Ausscheiden | 1,2 % | 1,1 % |
-| Siegquote `hot` / `town` / `village` / frei | 12,0 / 10,2 / 10,7 / 9,9 % | 5,3 / 2,6 / 5,4 / 11,1 % |
-| Figuren, die über 20 s auf der Stelle liefen | 48 von 1440 (zusammen 464 s) | 7 von 384 (37 s) |
+| Kennzahl | 16 Plätze, 2 × 2 km | vorher | 32 Plätze, 6 × 5 km | vorher |
+|---|---|---|---|---|
+| Dauer allein / zu zweit / zu viert (Mittel) | 13,8 / 14,4 / 14,4 min | 13,8 / 14,6 / 13,9 | 17,3 / 17,3 / 17,3 min | 17,3 / 17,3 / 17,3 |
+| Kürzeste / längste Runde | 10,3 / 15,4 min | 6,1 / 15,4 | 17,1 / 17,3 min | 17,2 / 17,3 |
+| Genau ein Sieger-Squad | 90 von 90 | 90 von 90 | 12 von 12 | 12 von 12 |
+| Ausscheiden durch den Sturm | 17 % | 17 % | 33 % | 39 % |
+| Rückkehren je Ausscheiden | 0,5 % | 1,2 % | 0,8 % | 1,1 % |
+| Siegquote `hot` / `town` / `village` / frei | 10,8 / 12,1 / 10,8 / 7,6 % | 12,0 / 10,2 / 10,7 / 9,9 | 5,3 / 8,0 / 4,5 / 2,4 % | 5,3 / 2,6 / 5,4 / 11,1 |
+| Figuren, die über 20 s nicht vom Fleck kamen | 1 von 1440 (0,1 %), längstens 54 s | 48 (3,3 %) | 0 von 384 | 7 (1,8 %) |
 
-Zum Vergleich: Auf der Graukarte liefen in 36 Runden 156 Figuren zusammen 4579 s auf der Stelle; dort gibt es keine Wegsuche.
+Graukarte (201 Runden mit 32 Figuren) mit den neuen Bot-Regeln: 12,0 / 13,3 / 13,0 min, kürzeste 8,4, längste 13,5 min, 201 Sieger-Squads, niemand hängt fest, Rückkehren 8,3 %.
+
+Die kurze Runde (6,1 min) entstand, weil die Route des Luftschiffs nur an ein oder zwei Orte reichte und alle vier Squads dort landeten.
 
 ## Etappen
 
@@ -169,12 +178,11 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 
 ## Offene Punkte der Karte „Uracher Kessel“
 
-- Eine von 90 Bot-Runden (Squads zu viert, nur vier Squads) endete schon nach 6,1 Minuten; Ziel sind 8 bis 18.
-- Auf der ganzen Karte laufen alle Runden bis zum Ende des Sturms, und 39 % scheiden durch ihn aus: Die Wege sind zu Fuß sehr weit. Die Aufstellung bietet höchstens 16 Plätze, also immer den Ausschnitt.
-- Rückkehren am Lagerfeuer sind selten, weil die Feuer weit auseinanderliegen.
+- Auf der ganzen Karte laufen fast alle Runden bis zum Ende des Sturms, und ein Drittel scheidet durch ihn aus: Die Wege sind zu Fuß sehr weit. Die Aufstellung bietet höchstens 16 Plätze, also immer den Ausschnitt.
+- Rückkehren am Lagerfeuer sind sehr selten, weil die Feuer weit auseinanderliegen.
 - Wasserfall und Höhlen sind bisher nur Orte mit Namen; Ruine und Häuser sind schlichte Kästen.
-- Bäume geben in den Regeln keine Deckung, sehen aber so aus.
-- Mit vielen Figuren in einem Ort liegt die Zahl der Zeichenaufrufe über dem Richtwert (116 statt 100); Figuren und Schilder zusammenfassen oder früher ausblenden.
+- Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
+- Die Bäume kosten beim Öffnen einmal Rechenzeit (auf dem Messrechner 0,3 s); auf Handys nicht gemessen.
 - Online mit der neuen Karte nur in Tests geprüft (Rahmengröße, Übergabe), nicht mit zwei Browsern.
 
 ## Offene Punkte nach S2

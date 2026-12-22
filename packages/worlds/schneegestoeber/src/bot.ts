@@ -16,8 +16,9 @@ export interface BotMind {
   id: number;
   level: BotLevelId;
   rng: Rng;
-  /** Gemeinsamer Startwert des Squads für die Landewahl. */
+  /** Gemeinsame Startwerte für die Landewahl: des Squads und der Runde. */
   squadRoll: number;
+  roundRoll: number;
   nextThink: number;
   held: FigureInput;
   target: Vec2 | null;
@@ -28,13 +29,16 @@ export interface BotMind {
   last: Vec2 | null;
   /** Weg über das Gelände zum Ziel `goal` mit dem nächsten Punkt `at`; `t` ist der Schritt der Suche. */
   way: { goal: Vec2; points: Vec2[]; at: number; t: number } | null;
+  /** Sturmschritt, für den der Bot zum nächsten Kreis aufgebrochen ist, und ob er gerade zur Leitfigur aufschließt. */
+  zone: number;
+  follow: boolean;
   dodged: number;
 }
 
 export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
   return {
-    id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(),
-    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, dodged: -1,
+    id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(), roundRoll: Rng.fromSeed(seed, 'landung').next(),
+    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, zone: -1, follow: false, dodged: -1,
   };
 }
 
@@ -45,24 +49,39 @@ const towards = (from: Vec2, to: Vec2): Vec2 => {
 };
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(to.x - from.x, -(to.z - from.z));
 
+/** Bis zu so vielen Squads wählt jedes einen anderen Landeplatz; freie Plätze liegen mindestens `APART` Meter auseinander. */
+const FEW_SQUADS = 4;
+const APART = 250;
+
 /** Ort, an dem das Squad landet: ein von der Route aus erreichbarer, für alle Mitglieder derselbe. */
-function landingSpot(view: SquadView, roll: number): Vec2 & { jumpAt: number } {
+function landingSpot(view: SquadView, mind: BotMind): Vec2 & { jumpAt: number } {
+  const roll = mind.squadRoll;
   const { ship, map } = view;
   const dx = ship.tx - ship.fx;
   const dz = ship.tz - ship.fz;
   const len2 = dx * dx + dz * dz;
-  const options = map.places
+  const options: (Vec2 & { jumpAt: number })[] = map.places
     .filter((p) => inArea(view.area, p))
     .map((p) => {
       const k = Math.max(0.1, Math.min(0.9, ((p.x - ship.fx) * dx + (p.z - ship.fz) * dz) / len2));
       return { x: p.x, z: p.z, jumpAt: k, far: Math.hypot(ship.fx + dx * k - p.x, ship.fz + dz * k - p.z) };
     })
     .filter((o) => o.far <= glideRange(map, view.area, ship.y - heightAt(map, ship.fx + dx * o.jumpAt, ship.fz + dz * o.jumpAt)));
+  // Wenige Squads verteilen sich: jedes auf einen eigenen Ort, reicht die Route nicht an genug Orte, auf freies Feld an der
+  // Route. Sonst träfen sich alle gleich an einem Ort und die Runde wäre kurz.
+  if (view.squadCount <= FEW_SQUADS) {
+    for (const k of [0.15, 0.85, 0.5, 0.33, 0.67]) {
+      if (options.length >= view.squadCount) break;
+      const free = { x: ship.fx + dx * k, z: ship.fz + dz * k, jumpAt: k };
+      if (inArea(view.area, free) && options.every((o) => dist(o, free) > APART)) options.push(free);
+    }
+  }
   if (options.length === 0) {
     const k = 0.15 + roll * 0.7;
     return { x: ship.fx + dx * k, z: ship.fz + dz * k, jumpAt: k };
   }
-  return options[Math.floor(roll * options.length) % options.length]!;
+  const pick = view.squadCount <= FEW_SQUADS ? Math.floor(mind.roundRoll * options.length) + view.squad : Math.floor(roll * options.length);
+  return options[pick % options.length]!;
 }
 
 function launcher(me: Figure): LauncherDef {
@@ -133,11 +152,16 @@ function leap(view: SquadView, me: Figure, to: Vec2): FigureInput | null {
   return land && dist(land, to) < dist(me, to) - 60 ? { look: yaw, use: slot } : null;
 }
 
+/** So nah am Ziel bleibt ein Bot stehen (kleiner als jede Reichweite zum Aufheben oder Helfen). */
+const ARRIVED = 1.5;
+
 /** Geht zum Ziel; bleibt der Bot an einem Kasten hängen, weicht er eine Weile seitlich aus. */
 function walk(view: SquadView, mind: BotMind, me: Figure, goal: Vec2): Vec2 {
+  // Nah genug: stehen bleiben, statt bei jeder Entscheidung über das Ziel hinaus zu pendeln.
+  if (dist(me, goal) < ARRIVED) return { x: 0, z: 0 };
   const dir = towards(me, via(view, mind, me, goal));
   if (view.tick < mind.detour.until) return { x: -dir.z * mind.detour.side + dir.x * 0.3, z: dir.x * mind.detour.side + dir.z * 0.3 };
-  const ahead = blockedAt(view.map, view.walls, me.x + dir.x * 1.2, me.z + dir.z * 1.2);
+  const ahead = blockedAt(view.map, view.walls, me.x + dir.x * 1.2, me.z + dir.z * 1.2, T.FIGURE_RADIUS, false);
   const stuck = mind.last && mind.held.move && Math.hypot(mind.held.move.x, mind.held.move.z) > 0.5 && dist(mind.last, me) < 0.2;
   if (ahead || stuck) {
     if (stuck) mind.way = null;
@@ -155,8 +179,16 @@ function zoneGoal(view: SquadView, me: Figure): Vec2 {
   return d <= inner ? { x: me.x, z: me.z } : { x: n.x + ((me.x - n.x) / d) * inner, z: n.z + ((me.z - n.z) / d) * inner };
 }
 
-/** Muss die Figur jetzt los, um rechtzeitig in der Zone zu sein? */
-function mustMove(view: SquadView, me: Figure): boolean {
+/** Wer aufgebrochen ist, läuft bis hierher (Anteil des nächsten Kreises), statt an der Grenze hin und her zu pendeln. */
+const ZONE_DONE = 0.65;
+/** Ab diesem Abstand zur Leitfigur schließt ein Bot auf, bis er auf `FOLLOW_DONE` heran ist. */
+const FOLLOW_FAR = 25;
+const FOLLOW_DONE = 12;
+/** Funde, die weiter als so weit von der Leitfigur liegen, lässt er liegen. */
+const FOLLOW_LOOT = 22;
+
+/** Muss, wer an diesem Ort ist, jetzt los, um rechtzeitig in der Zone zu sein? */
+function mustMove(view: SquadView, me: Vec2): boolean {
   const st = view.storm;
   if (st.stage === 'done') return false;
   if (dist(me, st) > st.r - 2) return true;
@@ -211,10 +243,12 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   const returning = view.storm.step < T.RETURN_STEPS;
   const fire = returning && me.caps.length > 0 ? [...view.map.campfires].sort((a, b) => dist(me, a) - dist(me, b))[0] : undefined;
-  const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < 150) : undefined;
+  const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < 150 && !mustMove(view, i)) : undefined;
 
   let goal: Vec2 | null = null;
-  if (mustMove(view, me)) goal = zoneGoal(view, me);
+  if (mustMove(view, me)) mind.zone = view.storm.step;
+  else if (view.storm.stage === 'done' || dist(me, view.storm.next) <= view.storm.next.r * ZONE_DONE + 1) mind.zone = -1;
+  if (mind.zone === view.storm.step) goal = zoneGoal(view, me);
   // Ein fremdes Glöckchen macht neugierig, solange niemand zu sehen ist.
   const bell = !foe ? view.bells.find((b) => !b.own && dist(me, b) > 3 && dist(me, b) < T.BELL_HEAR) : undefined;
   if (!goal && bell) goal = bell;
@@ -253,8 +287,12 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   if (!goal) {
     const leader = view.own.find((f) => f.state === 'up');
-    if (leader && leader.id !== me.id && dist(me, leader) > 25) goal = leader;
-    else if (itemsNear[0]) goal = itemsNear[0];
+    const behind = leader && leader.id !== me.id ? dist(me, leader) : 0;
+    mind.follow = behind > (mind.follow ? FOLLOW_DONE : FOLLOW_FAR);
+    // Funde, von denen es gleich wieder in die Zone ginge oder die weit von der Leitfigur liegen, bleiben liegen.
+    const loot = itemsNear.find((i) => !mustMove(view, i) && (!leader || leader.id === me.id || dist(i, leader) <= FOLLOW_LOOT));
+    if (mind.follow) goal = leader!;
+    else if (loot) goal = loot;
     else {
       if (!mind.target || dist(me, mind.target) < 3 || dist(mind.target, view.storm.next) > view.storm.next.r) {
         const n = view.storm.next;
@@ -278,7 +316,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
   const me = view.own.find((f) => f.id === mind.id);
   if (!me || me.state === 'out' || me.state === 'gliding' || view.phase === 'lobby') return {};
   if (me.state === 'ship') {
-    const spot = landingSpot(view, mind.squadRoll);
+    const spot = landingSpot(view, mind);
     const k = view.phaseT / T.FLIGHT_SECONDS;
     // Ein Mensch oder Mitglied ist schon gesprungen: hinterher.
     const lead = view.own.find((f) => f.state === 'gliding' && f.glide);
