@@ -1,5 +1,5 @@
 import type { GameInfo, SessionSnapshot } from '@brett-und-blatt/engine';
-import { KnsButton, KnsEmpty, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
+import { KnsButton, KnsEmpty, KnsShelf } from '@brett-und-blatt/ui';
 import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import { discardGame } from '../lib/activeGame';
@@ -13,6 +13,7 @@ import { findGame, games } from '../lib/registry';
 import { GAME_SERVER } from '../lib/online';
 import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
+import { WorldTile } from './dreiD/ConsoleThreeD';
 import { featuredWorlds, LOBBY_WORLD_ID, worldGenreLabel, worldSymbol } from '../lib/worlds';
 import { ConsoleFrame } from './ConsoleFrame';
 import { GameTile, useTileScene } from './GameTile';
@@ -126,15 +127,7 @@ export function ConsoleHome() {
               const meta = world.id === LOBBY_WORLD_ID ? 'Stadt und Treffpunkt' : `${worldGenreLabel(world)} · ${world.players.min}–${world.players.max} Spieler`;
               return (
                 <li key={`worlds:${world.id}`}>
-                  <KnsTile
-                    href={paths.world(world.id)}
-                    variant="link"
-                    art={worldSymbol(world)}
-                    title={world.name}
-                    meta={meta}
-                    data-kns-id={`worlds:${world.id}`}
-                    aria-label={`${world.name}. ${meta}`}
-                  />
+                  <WorldTile game={{ id: world.id, name: world.name, symbol: worldSymbol(world), meta, href: paths.world(world.id) }} autoFocus={false} idPrefix="worlds" />
                 </li>
               );
             })}
