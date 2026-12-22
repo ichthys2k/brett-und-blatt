@@ -83,6 +83,11 @@ export const SNOW_HUD: HudSpec = {
   // Handy quer, niedrige Bühne mit großer Schrift: Die Laufleiste (Sturm) bekommt keinen eigenen Platz, `HudRoot` legt sie oben in
   // die Mitte über die Zonen; so passt die Minikarte.
   layouts: [
+    // Breit: „Sätze“ rechts über dem Beutel, damit hohe Hinweise mit Knopf (Absprung) links nach oben wachsen können.
+    ...(['desktop', 'tv'] as const).map((form): HudLayout => ({
+      form,
+      places: DEFAULT_LAYOUTS[form]!.places.map((p) => (p.widget === 'radialButton' ? { ...p, anchor: 'bottom-right', dy: 0.2 } : p)),
+    })),
     { form: 'phone-landscape', places: DEFAULT_LAYOUTS['phone-landscape']!.places.filter((p) => p.widget !== 'run') } satisfies HudLayout,
   ],
   statusBars: 1,

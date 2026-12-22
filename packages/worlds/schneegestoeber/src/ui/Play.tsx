@@ -105,9 +105,8 @@ export function Play(p: PlayProps) {
   const snowedNear = me?.state === 'up' && mates.some((m) => m.state === 'snowed' && Math.hypot(m.x - me.x, m.z - me.z) <= T.THAW_REACH);
   const fireNear = me?.state === 'up' && (me.caps.length ?? 0) > 0 && view!.map.campfires.some((c) => Math.hypot(c.x - me.x, c.z - me.z) <= T.REDEEM_REACH);
   const itemNear = me?.state === 'up' ? view!.items.find((i) => Math.hypot(i.x - me.x, i.z - me.z) <= T.PICKUP_REACH) : undefined;
-  const jumpText = me?.state === 'ship' ? (controller.target ? 'Ziel gewählt' : 'Sprung in Blickrichtung') : null;
   const prompt = !view || !me ? null
-    : me.state === 'ship' ? { text: `${jumpText}. Karte öffnen, um das Ziel zu wählen.`, label: 'Absprung', run: () => controller.jump() }
+    : me.state === 'ship' ? { text: controller.target ? 'Ziel gewählt.' : 'Ziel auf der Karte wählen.', label: 'Absprung', run: () => controller.jump() }
     : me.state === 'gliding' ? { text: 'Gleitflug: Mit den Lauftasten lenkst du.', label: 'Karte', run: () => setMapOpen(true) }
     : me.state === 'out' && view.place === 0 ? { text: `Du fliegst als Eule mit ${watched ? mateName(watched, p.roster) : 'deinem Squad'}. Du darfst weiter zeigen.`, label: 'Nächstes Mitglied', run: () => controller.nextMate() }
     : controller.thawing ? { text: snowedNear ? 'Du taust auf … stehen bleiben.' : 'Du löst die Mütze ein … stehen bleiben.', label: 'Abbrechen', run: () => controller.use() }

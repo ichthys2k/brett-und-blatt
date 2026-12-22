@@ -75,8 +75,10 @@ Gemessen am 22.12.2026 mit `renderer.info` (`__schneegestoeber.leistung()`), 128
 | Lage | Zeichenaufrufe | Dreiecke |
 |---|---|---|
 | An Bord des Luftschiffs | 70–81 | 58 000–71 000 |
-| Gleitflug mit anderen Figuren im Bild (höchster Wert) | 95 | 93 000 |
+| Gleitflug mit anderen Figuren im Bild | 95 | 93 000 |
 | Im Tal | 71 | 54 000 |
+| Im Tal vor der Talmühle mit mehreren Figuren im Bild (höchster Wert, **über dem Richtwert**) | 116 | 57 000 |
+| Ruine Hohenurach, Blick ins Tal | 85 | 76 000 |
 | An der Kante (Rutschenfelsen) | 64 | 50 000 |
 | Handy hochkant, Tal / Flug | 49 / 56 | 29 000 / 48 000 |
 
@@ -172,7 +174,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Rückkehren am Lagerfeuer sind selten, weil die Feuer weit auseinanderliegen.
 - Wasserfall und Höhlen sind bisher nur Orte mit Namen; Ruine und Häuser sind schlichte Kästen.
 - Bäume geben in den Regeln keine Deckung, sehen aber so aus.
-- In niedrigen Fenstern überdeckt der Knopf „Sätze“ im Flug den Hinweis zum Absprung.
+- Mit vielen Figuren in einem Ort liegt die Zahl der Zeichenaufrufe über dem Richtwert (116 statt 100); Figuren und Schilder zusammenfassen oder früher ausblenden.
 - Online mit der neuen Karte nur in Tests geprüft (Rahmengröße, Übergabe), nicht mit zwei Browsern.
 
 ## Offene Punkte nach S2
