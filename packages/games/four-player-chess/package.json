@@ -7,6 +7,7 @@
   "description": "Vierer-Schach",
   "exports": {
     ".": "./src/index.ts",
+    "./figuren": "./src/ui/bilder.ts",
     "./meta": "./src/meta.ts",
     "./tisch": "./src/tisch.ts",
     "./ui": "./src/ui/index.tsx"

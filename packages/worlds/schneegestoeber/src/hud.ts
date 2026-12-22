@@ -1,0 +1,98 @@
+import { DEFAULT_LAYOUTS, symbolIcon, type ActionDef, type HudLayout, type HudSpec, type ItemDef } from '@brett-und-blatt/hud/light';
+
+import { ITEMS, ITEM_TYPES, type ItemType } from './items';
+import * as T from './tuning';
+
+/*
+ * HUD von Schneegestöber als Daten (geprüft von `hudContractChecks`). Belegung wie in allen Welten: RT werfen, LT benutzen
+ * (aufheben, auftauen, Mütze einlösen), A Absprung, Y Beutel, Steuerkreuz runter Sätze, Select Karte. X fängt, Steuerkreuz
+ * hoch formt, links zeigt. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“.
+ */
+
+/** Farbfeld je Gegenstand (das Zeichen allein reicht nicht: Name steht in Leiste und Vorleser-Text). */
+export const ITEM_COLORS: Readonly<Record<ItemType, string>> = {
+  sling: '#8a5a2b', arm: '#6b4423', balloon: '#c94f7c', ice: '#7fd4f5', slush: '#8b7d6b', powder: '#f2f6fa',
+  cocoa: '#7b4a2e', soup: '#e08a2c', bottle: '#c0392b', scarf: '#3f8f4f', beanie: '#2f66c4', jacket: '#8e44ad',
+  spring: '#f2c14e', snowshoes: '#5d6d7e', glider: '#16a085', umbrella: '#e74c3c', wallkit: '#aeb9c4', bell: '#d4a017',
+};
+
+const act = (id: string, label: string, verb: string, icon: string, group: ActionDef['group'], extra: Partial<ActionDef> = {}): ActionDef => ({ id, label, verb, icon: symbolIcon(icon), group, ...extra });
+
+export const HUD_ACTIONS = {
+  throw: 'use',
+  catch: 'secondary',
+  use: 'benutzen',
+  jump: 'jump',
+  pack: 'formen',
+  ping: 'zeigen',
+  radial: 'radial',
+  bag: 'bag',
+  map: 'map',
+} as const;
+
+const ACTIONS: ActionDef[] = [
+  act(HUD_ACTIONS.throw, 'Schneeball werfen', 'Werfen', 'schneeball', 'use', { worldInput: 'primary' }),
+  act(HUD_ACTIONS.catch, 'Schneeball fangen', 'Fangen', 'schild', 'use', { worldInput: 'secondary' }),
+  act(HUD_ACTIONS.use, 'Aufheben und helfen', 'Benutzen', 'teilen', 'use'),
+  act(HUD_ACTIONS.jump, 'Absprung', 'Absprung', 'sprung', 'use', { worldInput: 'jump' }),
+  act(HUD_ACTIONS.pack, 'Schneeball formen', 'Formen', 'hoeher', 'command'),
+  act(HUD_ACTIONS.ping, 'Zeigen', 'Zeigen', 'ping', 'social'),
+  act(HUD_ACTIONS.radial, 'Feste Sätze', 'Sätze', 'sprechblase', 'social'),
+  act(HUD_ACTIONS.bag, 'Beutel ansehen', 'Beutel', 'lager', 'inventory'),
+  act(HUD_ACTIONS.map, 'Karte', 'Karte', 'karte', 'view'),
+];
+
+const ITEM_DEFS: ItemDef[] = ITEM_TYPES.map((t) => ({
+  id: t,
+  name: ITEMS[t].name,
+  category: 'fund',
+  icon: { kind: 'swatch', color: ITEM_COLORS[t] },
+  maxStack: T.STACK_MAX,
+}));
+
+export const SNOW_HUD: HudSpec = {
+  world: 'schneegestoeber',
+  items: ITEM_DEFS,
+  categories: [{ id: 'fund', label: 'Fundstücke' }],
+  containers: [{ id: 'leiste', label: 'Leiste', form: 'grid', size: T.BAR_SLOTS, authority: 'local' }],
+  hotbars: [
+    {
+      id: 'leiste',
+      label: 'Leiste',
+      slots: [
+        ...Array.from({ length: T.BAR_SLOTS }, (_, i) => ({ kind: 'real' as const, ref: { container: 'leiste', index: i } })),
+        { kind: 'action' as const, action: HUD_ACTIONS.pack },
+        { kind: 'action' as const, action: HUD_ACTIONS.ping },
+      ],
+      editable: false,
+    },
+  ],
+  actions: ACTIONS,
+  bindings: [
+    { action: HUD_ACTIONS.catch, device: 'gamepad', input: 'pad:x' },
+    { action: HUD_ACTIONS.pack, device: 'keyboard', input: 'key:KeyT' },
+    { action: HUD_ACTIONS.pack, device: 'gamepad', input: 'pad:dpad-up', modes: ['boden'] },
+    { action: HUD_ACTIONS.ping, device: 'keyboard', input: 'key:KeyV' },
+    { action: HUD_ACTIONS.ping, device: 'gamepad', input: 'pad:dpad-left', modes: ['boden'] },
+    { action: HUD_ACTIONS.use, device: 'keyboard', input: 'key:KeyH' },
+  ],
+  modes: [
+    { id: 'boden', label: 'Am Boden', hotbar: 'leiste', touchActions: [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use], pointer: 'free', crosshair: 'dot', dpad: 'hud' },
+    { id: 'flug', label: 'In der Luft', hotbar: 'leiste', touchActions: [HUD_ACTIONS.jump], pointer: 'free', crosshair: 'none', dpad: 'hud' },
+  ],
+  // Handy quer, niedrige Bühne mit großer Schrift: Die Laufleiste (Sturm) bekommt keinen eigenen Platz, `HudRoot` legt sie oben in
+  // die Mitte über die Zonen; so passt die Minikarte.
+  layouts: [
+    // Breit: „Sätze“ rechts über dem Beutel, damit hohe Hinweise mit Knopf (Absprung) links nach oben wachsen können.
+    ...(['desktop', 'tv'] as const).map((form): HudLayout => ({
+      form,
+      places: DEFAULT_LAYOUTS[form]!.places.map((p) => (p.widget === 'radialButton' ? { ...p, anchor: 'bottom-right', dy: 0.2 } : p)),
+    })),
+    { form: 'phone-landscape', places: DEFAULT_LAYOUTS['phone-landscape']!.places.filter((p) => p.widget !== 'run') } satisfies HudLayout,
+  ],
+  statusBars: 1,
+  widgets: ['menuButton', 'people', 'run', 'status', 'feed', 'minimap', 'hotbar', 'crosshair', 'touchMove', 'touchActions', 'bagButton', 'radialButton', 'keyLegend', 'result'],
+  menu: { sections: ['back', 'view', 'keys', 'layout', 'room', 'restart', 'world'] },
+  transfer: [],
+  allowDrop: false,
+};

@@ -1,0 +1,184 @@
+import { WorldInputManager } from '@brett-und-blatt/welt3d';
+
+import { gliderLanding, launcherOf } from '../sim';
+import type { Held, OneShot } from '../net';
+import * as T from '../tuning';
+import type { Figure, PingKind, Vec2 } from '../types';
+import type { ClientStore } from './store';
+
+/*
+ * Steuerung: liest je Bild Tastatur, Maus, Finger und Controller (`WorldInputManager`), führt die Kamerarichtung und
+ * sammelt die Eingaben, bis die Runde sie abholt. Formen und Auftauen sind Schalter (einmal drücken, Laufen beendet sie).
+ */
+
+export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.cos(yaw) });
+
+export class Controller {
+  readonly manager: WorldInputManager;
+  yaw = 0;
+  pitch = 0;
+  packing = false;
+  thawing = false;
+  /** Auf der Karte gewähltes Absprungziel. */
+  target: Vec2 | null = null;
+  /** Fenster offen: nichts steuern. */
+  frozen = false;
+  private move: Vec2 | null = null;
+  private queue: OneShot = {};
+  private thawT = 0;
+  private glideT = 0;
+
+  constructor(private readonly store: ClientStore) {
+    this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true });
+  }
+
+  private get mine(): Figure | null {
+    return this.store.view?.own.find((f) => f.id === this.store.me) ?? null;
+  }
+
+  /** Neigung des Wurfs aus der Blickneigung. */
+  aimPitch(): number {
+    return Math.max(-0.2, Math.min(0.9, 0.18 + this.pitch));
+  }
+
+  frame(dt: number): void {
+    const { input, lookPitch } = this.manager.sample(dt);
+    const view = this.store.view;
+    if (this.frozen || !view) {
+      this.move = null;
+      return;
+    }
+    // `lookYaw` zählt nach links, die Regeln nach rechts.
+    this.yaw = -input.lookYaw;
+    this.pitch = Math.max(-0.6, Math.min(0.8, lookPitch));
+    const [mx, mz] = input.move;
+    const f = forwardOf(this.yaw);
+    this.move = Math.hypot(mx, mz) >= 0.05 ? { x: Math.cos(this.yaw) * mx + f.x * mz, z: Math.sin(this.yaw) * mx + f.z * mz } : null;
+    const me = this.mine;
+    if (!me) return;
+    if (input.jumpPressed) this.jump();
+    if (input.primaryPressed) this.throwBall();
+    if (input.secondaryPressed || input.actionPressed) this.queue.catch = true;
+    if (this.move) {
+      this.packing = false;
+      this.thawing = false;
+    }
+    if (this.thawing) {
+      this.thawT += dt;
+      if (this.thawT > Math.max(T.THAW_SECONDS, T.REDEEM_SECONDS) + 1) this.thawing = false;
+    }
+    if (me.state === 'gliding' && this.move) {
+      this.glideT -= dt;
+      if (this.glideT <= 0) {
+        this.glideT = 0.2;
+        this.queue.jump = { x: me.x + this.move.x * 60, z: me.z + this.move.z * 60 };
+      }
+    }
+  }
+
+  throwBall(): void {
+    const me = this.mine;
+    if (!me || me.state !== 'up') return;
+    this.packing = false;
+    this.queue.throw = { yaw: this.yaw, pitch: this.aimPitch(), power: 1 };
+  }
+
+  catchBall(): void {
+    this.queue.catch = true;
+  }
+
+  jump(): void {
+    const me = this.mine;
+    if (!me || (me.state !== 'ship' && me.state !== 'gliding')) return;
+    const f = forwardOf(this.yaw);
+    this.queue.jump = this.target ? { ...this.target } : { x: me.x + f.x * 400, z: me.z + f.z * 400 };
+    this.target = null;
+  }
+
+  /** Aufheben, auftauen, Mütze einlösen; als Eule: zum nächsten Mitglied wechseln. */
+  use(): void {
+    const view = this.store.view;
+    const me = this.mine;
+    if (!view || !me) return;
+    if (me.state === 'out') {
+      this.nextMate();
+      return;
+    }
+    if (me.state !== 'up') return;
+    const near = (p: Vec2, r: number): boolean => (p.x - me.x) ** 2 + (p.z - me.z) ** 2 <= r * r;
+    this.queue.pickup = true;
+    const thaw = view.own.some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH));
+    const redeem = me.caps.length > 0 && view.map.campfires.some((c) => near(c, T.REDEEM_REACH));
+    this.thawing = thaw || redeem ? !this.thawing : false;
+    this.thawT = 0;
+  }
+
+  nextMate(): void {
+    const mates = this.store.view?.own.filter((m) => m.state !== 'out') ?? [];
+    if (mates.length === 0) return;
+    const i = mates.findIndex((m) => m.id === this.store.spectate);
+    this.store.spectate = mates[(i + 1) % mates.length]!.id;
+  }
+
+  togglePack(): void {
+    const me = this.mine;
+    this.packing = !this.packing && me?.state === 'up' && me.balls < T.BAG_MAX;
+  }
+
+  useSlot(i: number): void {
+    const me = this.mine;
+    if (i < 0 || i >= T.BAR_SLOTS || !me?.bar[i]) return;
+    // Der Gleitschirm trägt nur von einer Kante; sonst sagt eine Meldung, woran es liegt.
+    if (me.bar[i]!.type === 'glider' && me.state === 'up') {
+      if (me.gliderT > 0) return this.store.hooks.note({ text: `Der Gleitschirm trägt wieder in ${Math.ceil(me.gliderT)} Sekunden.`, tone: 'info' });
+      if (!gliderLanding(this.store.view!.map, me.x, me.z, this.yaw)) return this.store.hooks.note({ text: 'Gleitschirm: Stell dich an eine Kante und schau ins Tal.', tone: 'info' });
+    }
+    this.queue.use = i;
+  }
+
+  /** Zeigen: eine fremde Figur oder einen Fund in Blickrichtung, sonst ein Stück voraus. */
+  ping(at?: Vec2, kind?: PingKind): void {
+    const view = this.store.view;
+    const me = this.mine;
+    if (!view || !me) return;
+    if (at) {
+      this.queue.ping = { x: at.x, z: at.z, kind: kind ?? 'dahin' };
+      return;
+    }
+    if (me.state === 'snowed') {
+      this.queue.ping = { x: me.x, z: me.z, kind: 'hilfe' };
+      return;
+    }
+    const from = me.state === 'out' ? (view.own.find((m) => m.id === this.store.spectate) ?? me) : me;
+    const inSight = <P extends Vec2>(list: readonly P[], range: number, cone: number): P | undefined =>
+      list
+        .filter((p) => {
+          const d = Math.hypot(p.x - from.x, p.z - from.z);
+          const off = Math.atan2(p.x - from.x, -(p.z - from.z)) - this.yaw;
+          return d > 1 && d <= range && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= cone;
+        })
+        .sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0];
+    const stranger = inSight(view.others, 80, 0.15);
+    const item = stranger ? undefined : inSight(view.items, 30, 0.2);
+    const f = forwardOf(this.yaw);
+    const spot = stranger ?? item ?? { x: from.x + f.x * 20, z: from.z + f.z * 20 };
+    this.queue.ping = { x: spot.x, z: spot.z, kind: stranger ? 'gesehen' : item ? 'dahin' : 'hier' };
+  }
+
+  say(phrase: number): void {
+    this.queue.say = phrase;
+  }
+
+  /** Wurfweite des Geräts in der Hand (für die Zielhilfe). */
+  launcher(): ReturnType<typeof launcherOf> | null {
+    const me = this.mine;
+    return me ? launcherOf(me) : null;
+  }
+
+  take(): { held: Held; one: OneShot | undefined } {
+    const one = Object.keys(this.queue).length ? this.queue : undefined;
+    this.queue = {};
+    const held: Held = { look: this.yaw, ...(this.move ? { move: this.move } : {}), ...(this.packing ? { pack: true } : {}), ...(this.thawing ? { thaw: true } : {}) };
+    return { held, one };
+  }
+}

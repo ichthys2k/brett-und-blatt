@@ -206,6 +206,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "six-player-chess": {
+    "focusLost": 1,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 111,
+    "textInput": false,
+    "unreachable": 0
+  },
   "four-player-chess": {
     "focusLost": 0,
     "grade": "carousel",
@@ -508,6 +517,15 @@
     "grade": "direct",
     "left": 0,
     "note": "Eigene Belegung: Stick laufen, rechter Stick zielen, RT werfen, X/Y/B/RB Fähigkeiten",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
+  },
+  "schneegestoeber": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "Eigene Belegung: Stick laufen, rechter Stick umsehen, RT werfen, LT benutzen, X fangen, Y Beutel",
     "presses": 0,
     "textInput": false,
     "unreachable": 0
