@@ -1,3 +1,5 @@
+import { HudIconView } from '@brett-und-blatt/hud';
+import { symbolIcon } from '@brett-und-blatt/hud/light';
 import { TAGESZEITEN, WETTERLAGEN, wirkRadius, WIRKUNGEN, type Stimmung, type Tageszeit, type Wetter, type WirkArt } from '@brett-und-blatt/weltbau';
 import type { CSSProperties } from 'react';
 import { IconKnopf } from './Bausteine';
@@ -8,10 +10,10 @@ import type { WirkWahl } from './typen';
  * an einen Ort setzt.
  */
 const ZEICHEN: Record<Tageszeit | Wetter | WirkArt, string> = {
-  tag: '☀️', morgen: '🌅', abend: '🌇', nacht: '🌙', lauf: '🔁',
-  klar: '🌤️', bewoelkt: '☁️', nebel: '🌫️', regen: '🌧️', schnee: '❄️',
-  schmetterlinge: '🦋', gluehwuermchen: '✨', blaetter: '🍂', rauch: '💨', licht: '💡',
-  voegel: '🐦', grillen: '🦗', froesche: '🐸', bach: '💧',
+  tag: 'sonne', morgen: 'sonnenaufgang', abend: 'sonnenuntergang', nacht: 'mond', lauf: 'drehen',
+  klar: 'wetter', bewoelkt: 'wolke', nebel: 'nebel', regen: 'regen', schnee: 'flocke',
+  schmetterlinge: 'schmetterling', gluehwuermchen: 'stern', blaetter: 'blatt', rauch: 'rauch', licht: 'laterne',
+  voegel: 'vogel', grillen: 'note', froesche: 'frosch', bach: 'welle',
 };
 
 const kachel = (an: boolean): CSSProperties => ({
@@ -35,7 +37,9 @@ const titel: CSSProperties = { margin: '12px 0 6px', fontWeight: 600 };
 function Kachel({ zeichen, name, an, onClick }: { zeichen: string; name: string; an: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-label={name} title={name} aria-pressed={an} style={kachel(an)} onClick={onClick}>
-      <span aria-hidden="true" style={{ fontSize: 24 }}>{zeichen}</span>
+      <span aria-hidden="true" style={{ display: 'grid', width: 26, height: 26 }}>
+        <HudIconView icon={symbolIcon(zeichen)} />
+      </span>
       <span aria-hidden="true" lang="de" style={{ textAlign: 'center', hyphens: 'auto', overflowWrap: 'anywhere', maxWidth: '100%' }}>{name.split(' (')[0]}</span>
     </button>
   );
