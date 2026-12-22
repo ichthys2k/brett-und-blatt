@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-02-paare","name":"Deutsch Klasse 8 – Infinitiv- und Partizipgruppen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-02:p-um	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	um … zu (Zweck)	Er lernt, um zu bestehen.	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-ohne	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	ohne … zu	Sie ging, ohne zu grüßen.	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-statt	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	statt … zu	Er spielt, statt zu üben.	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-nomen	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Infinitivgruppe nach Nomen	der Plan, früh zu starten	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-hinweis	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Infinitivgruppe mit Hinweiswort	Ich denke daran, anzurufen.	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-p1	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Partizip I	singend	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:p-p2	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Partizip II	gesungen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:p-parstrich	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Parenthese mit Strichen	Er kam – endlich! – an.	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-02:p-parkomma	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Einschub mit Kommas	Er kam, wie erwartet, an.	fach::deutsch klasse::8 niveau::e
+bub:deutsch:kl8-02:p-z-doppel	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Zeichen vor angeführtem Satz	Doppelpunkt	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:p-z-zeile	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Angabe (Z. 12)	Zeilennummer	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-02:p-z-vers	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Zeichen für Versende im Zitat	Schrägstrich	fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-02:p-z-quelle	Brett & Blatt::Deutsch::Infinitiv, Partizip und Zitat	Angabe zur Herkunft	Quelle	fach::deutsch klasse::8 niveau::g niveau::m niveau::e

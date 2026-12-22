@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl7-03-merkkaesten","name":"Musik Klasse 7 – Beat, Offbeat und Taktarten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-03:mk-beat	Brett & Blatt::Musik::Beat und Metrum	Der gleichmäßige Grundschlag in Rock und Pop heißt {{c1::Beat::englisches Wort}}.	Der Grundschlag	Viele wippen dazu unwillkürlich mit dem Fuß.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:mk-offbeat	Brett & Blatt::Musik::Beat und Metrum	Die Stellen zwischen den Grundschlägen nennt man {{c1::Offbeat}}. Beim Zählen spricht man dort „{{c2::und::welches Wort?}}“.	Dazwischen	Wer zwischen den Fußtipps klatscht, trifft diese Stellen.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:mk-gerade	Brett & Blatt::Musik::Beat und Metrum	Bei {{c1::geraden::gerade oder ungerade?}} Taktarten lässt sich die Zahl der Zählzeiten durch 2 teilen, bei {{c2::ungeraden::gerade oder ungerade?}} nicht.	Zwei Arten von Takten	2/4 und 4/4 gehören zur ersten Gruppe, 3/4, 5/4 und 7/8 zur zweiten.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:mk-riff	Brett & Blatt::Musik::Beat und Metrum	Ein {{c1::Riff::Fachwort}} ist eine kurze Figur, die immer wiederkehrt.	Ohrwurm der Gitarre	Viele Rocksongs erkennt man schon an den ersten Tönen dieser Figur.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:mk-call	Brett & Blatt::Musik::Beat und Metrum	Beim Prinzip Call and {{c1::Response::englisches Wort}} folgt auf einen Ruf die {{c2::Antwort::deutsches Wort}}.	Wechselgesang	Eine Person singt vor, die Gruppe antwortet.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:mk-impro	Brett & Blatt::Musik::Beat und Metrum	Wer beim Spielen spontan eigene Musik erfindet, {{c1::improvisiert::Verb}}.	Aus dem Augenblick	Jazzsoli entstehen oft so über einer festen Akkordfolge.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:mk-bordun	Brett & Blatt::Musik::Beat und Metrum	Ein {{c1::Bordun}} ist ein tiefer Ton, der unter der Melodie {{c2::gleich::gleich oder verschieden?}} bleibt.	Einfache Begleitung	Dudelsack und Drehleier klingen so.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-03:mk-begleitung	Brett & Blatt::Musik::Beat und Metrum	Zur {{c1::Begleitung}} gehören oft die Bassstimme, Akkorde und ein Rhythmus-{{c2::Pattern::englisches Wort für Muster}}.	Was die Melodie trägt	In einer Band teilen sich mehrere Instrumente diese Aufgabe.			fach::musik klasse::7 niveau::g niveau::m niveau::e

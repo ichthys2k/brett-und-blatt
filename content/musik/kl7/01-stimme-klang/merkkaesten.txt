@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl7-01-merkkaesten","name":"Musik Klasse 7 – Stimme und Klangerzeugung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-01:mk-einatmen	Brett & Blatt::Musik::Stimme und Klangerzeugung	Beim Einatmen senkt sich das {{c1::Zwerchfell}} und die Luft strömt in die {{c2::Lunge}}.	Tief Luft holen	Vor einer langen Liedzeile atmest du ruhig und tief ein.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:mk-ton	Brett & Blatt::Musik::Stimme und Klangerzeugung	Die {{c1::Ausatemluft::welcher Luftstrom?}} versetzt die {{c2::Stimmlippen}} in Schwingung.	So entsteht die Stimme	Ohne Luftstrom bleibt die Stimme stumm.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:mk-hoehe	Brett & Blatt::Musik::Stimme und Klangerzeugung	Straff gespannte Stimmlippen ergeben {{c1::höhere::höhere oder tiefere?}} Töne.	Spannung und Tonhöhe	Wie bei einer Gitarrensaite wirkt die Spannung auf die Höhe.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:mk-resonanz	Brett & Blatt::Musik::Stimme und Klangerzeugung	Rachen, Mundhöhle und Nasenhöhle wirken als {{c1::Resonanzräume}}.	Der Klang wird voller	Bei zugehaltener Nase klingt die Stimme verändert.			fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-01:mk-stimmlagen	Brett & Blatt::Musik::Stimme und Klangerzeugung	Die Frauenstimmen heißen Sopran, Mezzosopran und {{c1::Alt}}, die Männerstimmen Tenor, Bariton und {{c2::Bass}}.	Sechs Stimmlagen	Im Chor singen meist vier davon.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:mk-erzeuger	Brett & Blatt::Musik::Stimme und Klangerzeugung	Ein Klangerzeuger bringt den Ton hervor, der {{c1::Resonanzkörper}} verstärkt ihn.	Zwei Aufgaben	Bei der Geige erzeugen die Saiten den Ton, der Korpus verstärkt ihn.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-01:mk-naturton	Brett & Blatt::Musik::Stimme und Klangerzeugung	Die Frequenzen der Naturtöne sind ganzzahlige {{c1::Vielfache}} der Grundfrequenz.	Die Reihe der Teiltöne	Bei 100 Hz Grundton folgen 200 Hz, 300 Hz und 400 Hz.			fach::musik klasse::7 niveau::e
+bub:musik:kl7-01:mk-beatbox	Brett & Blatt::Musik::Stimme und Klangerzeugung	Beim {{c1::Beatboxing}} ersetzen Mund und Stimme das {{c2::Schlagzeug}}.	Rhythmus ohne Trommeln	Oft begleitet eine Person so den Gesang einer anderen.			fach::musik klasse::7 niveau::g niveau::m niveau::e

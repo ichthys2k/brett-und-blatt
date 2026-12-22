@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl7-04-merkkaesten","name":"Musik Klasse 7 – Mehrstimmigkeit lesen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-04:mk-partitur	Brett & Blatt::Musik::Mehrstimmigkeit lesen	In einer {{c1::Partitur}} stehen alle Stimmen eines Stücks untereinander.	Alles auf einen Blick	Wer ein Orchester leitet, liest darin.			fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:mk-senkrecht	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Was in der Partitur senkrecht übereinander steht, erklingt {{c1::gleichzeitig::wann?}}.	Lesen über die Zeilen	Trompete und Geige setzen dann im selben Moment ein.			fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:mk-auszug	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Der {{c1::Klavierauszug}} fasst die Stimmen eines Orchesters für ein Tasteninstrument zusammen.	Üben im kleinen Rahmen	Der Chor probt damit, bevor das Orchester dazukommt.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:mk-rhythmus	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Eine Rhythmuspartitur zeigt, wann welche Gruppe klatscht oder trommelt, aber keine {{c1::Tonhöhen}}.	Nur Schläge und Pausen	Jede Zeile gehört zu einer Gruppe.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:mk-rollen	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Die {{c1::Melodie}} steht im Vordergrund, die {{c2::Begleitung}} stützt sie.	Zwei Aufgaben im Lied	Gesang oben, Gitarrenakkorde darunter.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:mk-besetzung	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Wenn sich ändert, wer gerade musiziert, spricht man von einem {{c1::Besetzungswechsel}}.	Neuer Klang	Nach dem Solo setzt der ganze Chor ein.			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:mk-homofon	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Bei {{c1::homofonem}} Satz gehen die Stimmen im gleichen Rhythmus, bei {{c2::polyfonem}} Satz läuft jede selbstständig.	Zwei Arten der Mehrstimmigkeit	Ein Choral klingt meist wie Akkorde, ein Kanon wie mehrere Linien.			fach::musik klasse::7 niveau::e

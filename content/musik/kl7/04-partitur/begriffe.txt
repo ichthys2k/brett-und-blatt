@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl7-04-begriffe","name":"Musik Klasse 7 – Mehrstimmigkeit lesen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl7-04:b-partitur	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Partitur	Notenband, der jede Gesangs- und Instrumentalzeile eines Werks übereinander zeigt.	Noten<br>Dirigent<br>Zeilen<br>Orchester<br>alle	Wer ein Ensemble leitet, hat sie vor sich			fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:b-klavierauszug	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Klavierauszug	Verdichtete Fassung eines großen Werks, die eine Person an Tasten spielen kann.	Klavier<br>Oper<br>Proben<br>Orchester<br>Tasten	Solisten üben damit, bevor das Orchester kommt			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:b-rhythmuspartitur	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Rhythmuspartitur	Übereinander notierte Zeilen für Klatschen und Trommeln, ohne Tonhöhen.	Klatschen<br>Trommeln<br>Noten<br>Takt<br>Zeilen	Body-Percussion-Gruppen lesen so etwas			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:b-einzelstimme	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Einzelstimme	Notenblatt, auf dem nur steht, was eine Person oder Instrumentengruppe zu spielen hat.	Blatt<br>Pult<br>Partitur<br>Orchester<br>allein	Es liegt auf dem Notenpult im Orchester		Stimme<br>Stimmheft	fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:b-akkolade	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Akkolade	Geschweifte oder eckige Klammer am linken Rand, die mehrere Notenzeilen zusammenfasst.	Klammer<br>Zeilen<br>links<br>Partitur<br>System	Beim Klavier hält sie zwei Systeme zusammen			fach::musik klasse::7 niveau::m niveau::e
+bub:musik:kl7-04:b-melodie	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Melodie	Zusammenhängende Folge von Tönen, die man leicht nachsingen kann.	singen<br>Töne<br>Lied<br>Ohrwurm<br>Hauptstimme	Sie bleibt oft im Ohr			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:b-begleitung	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Begleitung	Teil der Musik, der den Hauptgesang stützt, zum Beispiel durch Akkorde.	Akkorde<br>Hintergrund<br>Gitarre<br>stützen<br>Sänger	Sie steht nicht im Vordergrund			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:b-besetzungswechsel	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Besetzungswechsel	Änderung dabei, welche Instrumente oder Stimmen im Verlauf eines Stücks mitmachen.	Instrumente<br>Chor<br>Solo<br>Klangfarbe<br>tauschen	Ein Solo, dann alle zusammen			fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:b-homofonie	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Homofonie	Satzweise, in der die Stimmen gemeinsam im Gleichschritt voranschreiten.	Akkorde<br>gleich<br>Rhythmus<br>zusammen<br>Stimmen	Viele Kirchenlieder sind so gesetzt		Homophonie<br>homofon<br>homophon	fach::musik klasse::7 niveau::e
+bub:musik:kl7-04:b-polyfonie	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Polyfonie	Satzweise, in der mehrere selbstständige Linien mit eigenem Verlauf nebeneinander klingen.	selbstständig<br>Stimmen<br>Kanon<br>viele<br>verschieden	Die Stimmen setzen oft nacheinander ein		Polyphonie<br>polyfon<br>polyphon	fach::musik klasse::7 niveau::e
+bub:musik:kl7-04:b-mehrstimmigkeit	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Mehrstimmigkeit	Musizieren, bei dem gleichzeitig verschiedene Töne oder Linien erklingen.	viele<br>gleichzeitig<br>Chor<br>Töne<br>zusammen	Das Gegenteil ist, dass alle nur eine Linie singen		mehrstimmig	fach::musik klasse::7 niveau::g niveau::m niveau::e
+bub:musik:kl7-04:b-einstimmigkeit	Brett & Blatt::Musik::Mehrstimmigkeit lesen	Einstimmigkeit	Alle Mitwirkenden bringen dieselbe Linie zur selben Zeit.	alle<br>gleich<br>allein<br>unisono<br>Linie	Ein italienisches Wort dafür ist Unisono		Unisono<br>einstimmig	fach::musik klasse::7 niveau::g niveau::m niveau::e

@@ -16,10 +16,10 @@ bub:franzoesisch:kl7-07:p-pp-vouloir	Brett & Blatt::Französisch::Passé compos�
 bub:franzoesisch:kl7-07:p-pp-devoir	Brett & Blatt::Französisch::Passé composé	participe passé: devoir	dû	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-07:p-pp-ouvrir	Brett & Blatt::Französisch::Passé composé	participe passé: ouvrir	ouvert	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-07:p-pp-savoir	Brett & Blatt::Französisch::Passé composé	participe passé: savoir	su	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-07:p-pp-recevoir	Brett & Blatt::Französisch::Passé composé	participe passé: recevoir	reçu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-07:p-pp-courir	Brett & Blatt::Französisch::Passé composé	participe passé: courir	couru	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-07:p-pp-vivre	Brett & Blatt::Französisch::Passé composé	participe passé: vivre	vécu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-07:p-pp-naitre	Brett & Blatt::Französisch::Passé composé	participe passé: naître	né	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-07:p-pp-mourir	Brett & Blatt::Französisch::Passé composé	participe passé: mourir	mort	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-07:p-semaine	Brett & Blatt::Französisch::Passé composé	letzte Woche	la semaine dernière	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-recevoir	Brett & Blatt::Französisch::Passé composé	participe passé: recevoir	reçu	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-courir	Brett & Blatt::Französisch::Passé composé	participe passé: courir	couru	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-vivre	Brett & Blatt::Französisch::Passé composé	participe passé: vivre	vécu	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-naitre	Brett & Blatt::Französisch::Passé composé	participe passé: naître	né	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-mourir	Brett & Blatt::Französisch::Passé composé	participe passé: mourir	mort	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-semaine	Brett & Blatt::Französisch::Passé composé	letzte Woche	la semaine dernière / la semaine passée	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-07:p-avanthier	Brett & Blatt::Französisch::Passé composé	vorgestern	avant-hier	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-03-paare","name":"Deutsch Klasse 8 – Getrennt, zusammen, fremd (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-03:p-blaumachen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	ohne Grund nicht zur Schule gehen (umgangssprachlich, ein Wort mit „blau“)	blaumachen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-blau-machen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	eine Wand mit Farbe wie den Himmel anstreichen (blau + machen)	blau machen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-richtigstellen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	eine falsche Behauptung berichtigen (richtig + stellen)	richtigstellen	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-richtig-stellen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	einen Stuhl an den passenden Platz rücken (richtig + stellen)	richtig stellen	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-schwarzarbeiten	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	ohne Anmeldung und Steuern Geld verdienen (schwarz + arbeiten)	schwarzarbeiten	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-kopfstehen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	völlig durcheinander sein: Die ganze Stadt wird … (Kopf + stehen)	kopfstehen	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-schlange	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	in einer langen Reihe warten (Schlange + stehen)	Schlange stehen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-preisgeben	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	ein Geheimnis verraten (Preis + geben)	preisgeben	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-eislaufen	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	auf Schlittschuhen gleiten (Eis + laufen)	eislaufen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-alternative	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	zweite Möglichkeit, zwischen der man wählen kann (Fremdwort mit A)	Alternative	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-orchester	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	großes Ensemble von Musikern (Fremdwort mit O)	Orchester	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-chaos	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	völlige Unordnung (Fremdwort mit Ch)	Chaos	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-pyramide	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	Körper mit eckiger Grundfläche und Spitze (Fremdwort mit P)	Pyramide	fach::deutsch klasse::8 niveau::g niveau::m niveau::e tippen::genau
+bub:deutsch:kl8-03:p-sympathie	Brett & Blatt::Deutsch::Getrennt, zusammen, fremd	Gefühl der Zuneigung zu jemandem (Fremdwort mit S)	Sympathie	fach::deutsch klasse::8 niveau::m niveau::e tippen::genau

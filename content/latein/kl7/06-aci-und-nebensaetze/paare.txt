@@ -12,13 +12,13 @@ bub:latein:kl7-06:p-dum	Brett & Blatt::Latein::AcI und Gliedsätze	dum	während 
 bub:latein:kl7-06:p-antequam	Brett & Blatt::Latein::AcI und Gliedsätze	antequam	bevor / ehe	fach::latein klasse::7 niveau::e
 bub:latein:kl7-06:p-simulac	Brett & Blatt::Latein::AcI und Gliedsätze	simulac	sobald	fach::latein klasse::7 niveau::e
 bub:latein:kl7-06:p-quia	Brett & Blatt::Latein::AcI und Gliedsätze	quia	weil	fach::latein klasse::7 niveau::e
-bub:latein:kl7-06:p-quoniam	Brett & Blatt::Latein::AcI und Gliedsätze	quoniam	da ja	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-quoniam	Brett & Blatt::Latein::AcI und Gliedsätze	quoniam	da ja / weil ja	fach::latein klasse::7 niveau::e
 bub:latein:kl7-06:p-quamquam	Brett & Blatt::Latein::AcI und Gliedsätze	quamquam	obwohl / obgleich	fach::latein klasse::7 niveau::e
 bub:latein:kl7-06:p-si	Brett & Blatt::Latein::AcI und Gliedsätze	si	wenn / falls	fach::latein klasse::7 niveau::e
 bub:latein:kl7-06:p-nisi	Brett & Blatt::Latein::AcI und Gliedsätze	nisi	wenn nicht / falls nicht	fach::latein klasse::7 niveau::e
-bub:latein:kl7-06:p-videre	Brett & Blatt::Latein::AcI und Gliedsätze	videre, audire	Verben der Wahrnehmung	fach::latein klasse::7 niveau::e
-bub:latein:kl7-06:p-dicere	Brett & Blatt::Latein::AcI und Gliedsätze	dicere, nuntiare	Verben des Sagens	fach::latein klasse::7 niveau::e
-bub:latein:kl7-06:p-putare	Brett & Blatt::Latein::AcI und Gliedsätze	putare, existimare	Verben des Meinens	fach::latein klasse::7 niveau::e
-bub:latein:kl7-06:p-gaudere	Brett & Blatt::Latein::AcI und Gliedsätze	gaudere, dolere	Verben des Gefühls	fach::latein klasse::7 niveau::e
-bub:latein:kl7-06:p-iubere	Brett & Blatt::Latein::AcI und Gliedsätze	iubere, vetare	Verben des Befehlens und Verbietens	fach::latein klasse::7 niveau::e
-bub:latein:kl7-06:p-constat	Brett & Blatt::Latein::AcI und Gliedsätze	constat, apparet	unpersönliche Ausdrücke	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-videre	Brett & Blatt::Latein::AcI und Gliedsätze	videre, audire	Wahrnehmung / Verben der Wahrnehmung	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-dicere	Brett & Blatt::Latein::AcI und Gliedsätze	dicere, nuntiare	Sagen / Verben des Sagens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-putare	Brett & Blatt::Latein::AcI und Gliedsätze	putare, existimare	Meinen / Verben des Meinens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-gaudere	Brett & Blatt::Latein::AcI und Gliedsätze	gaudere, dolere	Gefühl / Verben des Gefühls	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-iubere	Brett & Blatt::Latein::AcI und Gliedsätze	iubere, vetare	Befehlen und Verbieten / Verben des Befehlens und Verbietens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-constat	Brett & Blatt::Latein::AcI und Gliedsätze	constat, apparet (es steht fest, es ist klar)	unpersönliche Ausdrücke / unpersönliche Verben	fach::latein klasse::7 niveau::e

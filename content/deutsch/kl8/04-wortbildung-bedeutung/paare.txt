@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl8-04-paare","name":"Deutsch Klasse 8 – Wortbildung und Bedeutung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-04:p-fettnapf	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„ins Fettnäpfchen treten“	sich ungeschickt blamieren	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-schlauch	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„auf dem Schlauch stehen“	etwas nicht sofort begreifen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-wein	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„jemandem reinen Wein einschenken“	die ganze Wahrheit sagen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-korb	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„einen Korb bekommen“	abgewiesen werden	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-oel	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„Öl ins Feuer gießen“	einen Streit verschärfen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-wasser	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„ins kalte Wasser springen“	etwas Neues unvorbereitet wagen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-faden	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„den Faden verlieren“	beim Reden nicht mehr weiterwissen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-decke	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„unter einer Decke stecken“	heimlich zusammenarbeiten	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-katze	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„die Katze im Sack kaufen“	etwas ungeprüft erwerben	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-tomaten	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„Tomaten auf den Augen haben“	Offensichtliches übersehen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-nase	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„die Nase voll haben“	von etwas genug haben	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-stein	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„jemandem fällt ein Stein vom Herzen“	er ist sehr erleichtert	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-ohr	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„jemandem das Ohr abkauen“	endlos auf ihn einreden	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-hutschnur	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„Das geht über die Hutschnur“	Das geht eindeutig zu weit	fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:p-zunge	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	„etwas liegt einem auf der Zunge“	etwas fast wissen, aber nicht herausbringen	fach::deutsch klasse::8 niveau::g niveau::m niveau::e

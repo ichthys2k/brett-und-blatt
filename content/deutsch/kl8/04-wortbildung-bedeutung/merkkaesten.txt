@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl8-04-merkkaesten","name":"Deutsch Klasse 8 – Wortbildung und Bedeutung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl8-04:mk-komposition	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	Werden selbstständige Wörter verbunden, spricht man von {{c1::Komposition::Fachwort}}, wird mit Vor- oder Nachsilben gebildet, von {{c2::Derivation::Fachwort}}.	Zwei Wege der Wortbildung	„Haustür“ ist zusammengesetzt, „häuslich“ ist abgeleitet.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:mk-grundwort	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	Die Wortart eines zusammengesetzten Wortes bestimmt sein {{c1::letzter::erster oder letzter?}} Teil.	Wer legt die Wortart fest?	„hellgrün“ ist ein Adjektiv, „Grünfläche“ ein Nomen.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:mk-suffix	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	Die Nachsilben „-ig“, „-lich“ und „-bar“ bilden {{c1::Adjektive::Wortart im Plural}}, „-ung“ und „-heit“ bilden {{c2::Nomen::Wortart im Plural}}.	Nachsilben und Wortart	„sonnig“, „sportlich“, „essbar“; „Meinung“, „Freiheit“.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:mk-denko	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	Die sachliche Grundbedeutung eines Wortes heißt {{c1::Denotation}}. Mitschwingende Wertungen heißen {{c2::Konnotation}}.	Zwei Seiten der Bedeutung	„Ross“ und „Gaul“ meinen dasselbe Tier, klingen aber verschieden.			fach::deutsch klasse::8 niveau::m niveau::e
+bub:deutsch:kl8-04:mk-definition	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	Eine Definition nennt den {{c1::Oberbegriff}} und die Merkmale, die den Gegenstand von anderen {{c2::unterscheiden::Verb}}.	Gut erklären	Ein Dreieck ist eine Fläche mit drei Ecken und drei Seiten.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:mk-zirkel	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	In einer Erklärung darf das zu erklärende Wort nicht selbst vorkommen, sonst entsteht ein {{c1::Zirkel::Kreis mit Z}}.	Ein typischer Fehler	„Ein Fahrer ist jemand, der fährt“ erklärt wenig.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
+bub:deutsch:kl8-04:mk-redewendung	Brett & Blatt::Deutsch::Wortbildung und Bedeutung	Eine Redewendung meint etwas {{c1::Bildliches::bildlich oder wörtlich?}}, während ein {{c2::Sprichwort}} ein ganzer Satz mit einer Lehre ist.	Bildhafte Sprache im Alltag	„Den Nagel auf den Kopf treffen“ und „Übung macht den Meister“.			fach::deutsch klasse::8 niveau::g niveau::m niveau::e
