@@ -33,7 +33,7 @@ export function resumedRun(value: string | undefined, seats?: number): RunState 
 }
 
 export function setup(seats: number, options: Options, seed: string): DragonEggState {
-  return resumedRun(options.resume, seats) ?? createRun({ players: Array.from({ length: seats }, () => ({ hero: 'bear' as const })) }, seed);
+  return resumedRun(options.resume, seats) ?? createRun({ players: Array.from({ length: seats }, () => ({})) }, seed);
 }
 
 /** Alle, die gerade etwas tun können, sind gleichzeitig am Zug. */
