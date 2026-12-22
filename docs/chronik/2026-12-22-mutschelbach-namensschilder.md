@@ -1,0 +1,1 @@
+**22.12. – Namen über den Figuren in Mutschelbach (#2161):** In der Hauptlobby steht jetzt über jeder anderen Figur in der Nähe (bis 25 m, höchstens 16) der selbst gewählte Name, wie ihn das Leuteband ohnehin zeigt; abschaltbar im Weltmenü unter „Namen anzeigen“ (`packages/worlds/mutschelbach/src/sozial.ts`, `ui/Sozial.tsx`, `ui/WorldStage.tsx`). In VR noch ohne Schilder.

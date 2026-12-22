@@ -1,6 +1,6 @@
 import { isPhraseId } from '@brett-und-blatt/online';
 import { isEmoteId } from '@brett-und-blatt/welt3d/sozial/emotes';
-import { bubbleOpacity, inBubble } from '@brett-und-blatt/welt3d/sozial/schutzblase';
+import { bubbleDistance, bubbleOpacity, inBubble } from '@brett-und-blatt/welt3d/sozial/schutzblase';
 
 /*
  * Soziale Ereignisse und Schutz in Mutschelbach (Lobby-HUD, #2161): Schnellsätze und Emotes laufen wie im Dorf als feste
@@ -58,4 +58,43 @@ export function fremdeDarstellung({ distance, blase, ruhe, versteckt }: FremdeEi
     emotes: !ruhe && !inBubble(distance, blase),
     saetze: !ruhe,
   };
+}
+
+/*
+ * Namensschilder über den Figuren der anderen: nur die selbst gewählten Namen, die das Leuteband ohnehin zeigt
+ * (`docs/jugendschutz.md`). Ausgeblendete stehen nicht mehr im Raum und bekommen darum auch kein Schild.
+ */
+
+/** Bis zu diesem Abstand (Meter) steht ein Name über der Figur. */
+export const NAMEN_REICHWEITE = 25;
+/** So viele Schilder höchstens, die nächsten zuerst. */
+export const NAMEN_MAX = 16;
+/** Schlüssel im localStorage (je Gerät). */
+export const NAMEN_STORAGE_KEY = 'brett-und-blatt:welt:namen';
+
+/** Wessen Name gezeigt wird: die nächsten `NAMEN_MAX` innerhalb der Reichweite. */
+export function namenAuswahl(eigene: readonly number[], andere: readonly { id: string; pos: readonly number[] }[]): string[] {
+  return andere
+    .map((a) => ({ id: a.id, d: bubbleDistance(a.pos, eigene) }))
+    .filter((a) => a.d <= NAMEN_REICHWEITE)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, NAMEN_MAX)
+    .map((a) => a.id);
+}
+
+/** Gespeicherte Einstellung; ohne Eintrag oder bei Fehlern gilt „an“. */
+export function readNamenPref(storage: Pick<Storage, 'getItem'> | null): boolean {
+  try {
+    return storage?.getItem(NAMEN_STORAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function writeNamenPref(storage: Pick<Storage, 'setItem'> | null, on: boolean): void {
+  try {
+    storage?.setItem(NAMEN_STORAGE_KEY, on ? '1' : '0');
+  } catch {
+    // Speicher gesperrt: die Einstellung gilt nur bis zum Neuladen.
+  }
 }
