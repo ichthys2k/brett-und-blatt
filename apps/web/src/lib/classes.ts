@@ -473,5 +473,20 @@ export function updateClassesAfterProfileChange(): void {
   }
 }
 
+let startSynced = false;
+/**
+ * Einmal je Sitzung nach dem Passabgleich (der die Merkliste der Klassen bringt, z. B. nach der Klassen-Anmeldung auf einem neuen Gerät):
+ * Name, Bild und Wappen sowie die Klassenkarte (Stempel usw.) an alle gemerkten Klassen schicken, auch wenn die Klassenseite nicht geöffnet wird.
+ * Sonst kamen Stempel und geänderte Namen erst nach dem nächsten Spiel oder Öffnen der Klassenseite an. Gesendet wird dasselbe wie sonst.
+ */
+export async function syncClassesOnStart(): Promise<void> {
+  if (startSynced || typeof window === 'undefined' || !GAME_SERVER) return;
+  startSynced = true;
+  const classes = loadClasses();
+  if (classes.length === 0) return;
+  await Promise.all(classes.map((item) => classAct(item.code, 'update').catch(() => undefined)));
+  await updateClassCardsNow();
+}
+
 onCrestSaved(updateClassesAfterProfileChange);
 onFrameChanged(updateClassesAfterProfileChange);
