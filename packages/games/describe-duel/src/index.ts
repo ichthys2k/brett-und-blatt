@@ -44,6 +44,7 @@ export const gameModule: GameModule<DuelState, DuelMove> = {
   playerView,
   describeMove,
   sampleHidden,
+  strictTime: true,
   timeoutMove,
   result,
   bots: [duelBot],
