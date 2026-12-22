@@ -1,5 +1,4 @@
 import { DEFAULT_FIGURE, FIGURE_COLORS, FIGURE_SKIN, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import { figureStyle, setFigureStyle } from '@brett-und-blatt/figur3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
@@ -157,6 +156,14 @@ function seedOf(id: string): number {
   return h >>> 0;
 }
 
+/**
+ * Sicherheitsgrenze für volle Instanzen (64 Plätze): eine Klötzchen-Figur ist dank Haut-Netz nur noch etwa 4 (mit Begleiter
+ * etwa 8) Zeichenaufrufe; gezeichnet werden trotzdem höchstens die nächsten `FREMDE_FIGUREN_MAX` im Umkreis `FREMDE_REICHWEITE`,
+ * Begleiter nur bei den nächsten `FREMDE_BEGLEITER_MAX`. Die Auswahl wird zweimal je Sekunde neu getroffen.
+ */
+const FREMDE_FIGUREN_MAX = 40;
+const FREMDE_BEGLEITER_MAX = 24;
+const FREMDE_REICHWEITE = 120;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
@@ -228,6 +235,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const warInVr = useRef(false);
   const sicht = vr.presenting ? SICHT.vr : SICHT.bildschirm;
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
+  const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
+  const naeheAt = useRef(0);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -419,8 +428,22 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip };
       }
     }
-    // Minikarte: höchstens viermal je Sekunde neue Punkte.
+    // Nahbereich: welche fremden Figuren (und Begleiter) gezeichnet werden.
     const jetzt = performance.now();
+    if (jetzt - naeheAt.current > 500) {
+      naeheAt.current = jetzt;
+      const nahe = remotes
+        .map((r) => {
+          const p = poseRefs.current.get(r.id)?.current.pos;
+          return { id: r.id, d: p ? Math.hypot(p[0] - s.pos[0], p[2] - s.pos[2]) : Infinity };
+        })
+        .filter((e) => e.d <= FREMDE_REICHWEITE)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, FREMDE_FIGUREN_MAX);
+      const ids = nahe.map((e) => e.id).sort().join('|') + '#' + nahe.slice(0, FREMDE_BEGLEITER_MAX).map((e) => e.id).sort().join('|');
+      if (ids !== naehe.ids) setNaehe({ ids, fig: new Set(nahe.map((e) => e.id)), pet: new Set(nahe.slice(0, FREMDE_BEGLEITER_MAX).map((e) => e.id)) });
+    }
+    // Minikarte: höchstens viermal je Sekunde neue Punkte.
     if (jetzt - mapAt.current > 250) {
       mapAt.current = jetzt;
       const andere: [number, number][] = [];
@@ -448,14 +471,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={state} maxDistance={sicht.fern} />
         <KenneyMerged placements={vrNah} cellSize={sicht.zelleNah} focusRef={state} maxDistance={sicht.nah} />
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={false} outline={false} />}
-        {remotes.map((r) => {
+        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet outline={false} />}
+        {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
           let ref = poseRefs.current.get(r.id);
           if (!ref) {
             ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
             poseRefs.current.set(r.id, ref);
           }
-          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={false} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
+          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} />
@@ -683,13 +706,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     [bubbles, ownId, push, you],
   );
-
-  // Kenney-Figuren in dieser Welt; beim Verlassen wieder der Stil davor.
-  useEffect(() => {
-    const before = figureStyle();
-    setFigureStyle('kenney');
-    return () => setFigureStyle(before);
-  }, []);
 
   useEffect(() => {
     if (!connection || !you) {
