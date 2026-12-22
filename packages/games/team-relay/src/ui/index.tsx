@@ -114,7 +114,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
                   form={question.form}
                   hint={question.hint}
                   signs={question.signs}
-                  numeric={question.numeric}
+                  numeric={question.numeric} words={question.words}
                   disabled={!canType}
                   onSubmit={(text) => onMove({ type: 'typed', text })}
                 />

@@ -67,6 +67,7 @@ export interface ClassQuestion extends TypedFields {
   /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
   signs?: boolean;
   numeric?: boolean;
+  words?: boolean;
 }
 
 export type ClassPhase = 'class' | 'challenger' | 'reveal' | 'finished';

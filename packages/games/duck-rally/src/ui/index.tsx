@@ -444,7 +444,7 @@ function RacerCockpit({
               form={problem.form}
               hint={problem.hint}
               signs={problem.signs}
-              numeric={problem.numeric}
+              numeric={problem.numeric} words={problem.words}
               disabled={!canPlay}
               onSubmit={onType}
             />

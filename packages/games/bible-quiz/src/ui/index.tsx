@@ -211,7 +211,7 @@ function Board({
           form={view.currentQuestion.form}
           hint={view.currentQuestion.hint}
           signs={view.currentQuestion.signs}
-          numeric={view.currentQuestion.numeric}
+          numeric={view.currentQuestion.numeric} words={view.currentQuestion.words}
           disabled={!canAnswer}
           onSubmit={(text) => onMove({ type: 'typed', text })}
         />

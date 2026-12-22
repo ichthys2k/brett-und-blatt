@@ -64,7 +64,7 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
           textClassName="bub-quiz-question"
           speaking={asking}
         />
-        <AnswerPad questionKey={question.id} tool={question.tool} form={question.form} hint={question.hint} signs={question.signs} numeric={question.numeric} image={question.image} question={question.question} disabled={disabled} onSubmit={onType} />
+        <AnswerPad questionKey={question.id} tool={question.tool} form={question.form} hint={question.hint} signs={question.signs} numeric={question.numeric} words={question.words} image={question.image} question={question.question} disabled={disabled} onSubmit={onType} />
         {footer}
       </section>
     );

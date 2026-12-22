@@ -199,7 +199,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         speakButton={speechParts && <SpeakButton speak={speech.speak} label={isReveal ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
         typed={
           view.typed && canAnswer && !isReveal
-            ? { questionKey: question.id, tool: question.tool, form: question.form, hint: question.hint, signs: question.signs, numeric: question.numeric, onSubmit: (text) => onMove({ type: 'typed', text }) }
+            ? { questionKey: question.id, tool: question.tool, form: question.form, hint: question.hint, signs: question.signs, numeric: question.numeric, words: question.words, onSubmit: (text) => onMove({ type: 'typed', text }) }
             : null
         }
       />
