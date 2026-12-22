@@ -39,6 +39,8 @@ export interface Relief {
   bearbeitet?(x0: number, z0: number, x1: number, z1: number): boolean;
   /** Zählt Änderungen; ändert sie sich, baut die Bühne das Gelände neu. */
   version?: number;
+  /** Stand der jüngsten Änderung im Rechteck; damit baut die Bühne nur betroffene Kacheln neu. */
+  stand?(x0: number, z0: number, x1: number, z1: number): number;
 }
 
 /** Baut das Relief für einen Seed; Ergebnisse sind rein und ohne Zwischenspeicher. */

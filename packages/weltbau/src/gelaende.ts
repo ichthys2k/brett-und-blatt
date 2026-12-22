@@ -179,6 +179,35 @@ export class GelaendeFeld {
   private bloecke = new Map<string, Block>();
   /** Zählt jede Änderung; Zeichner und Zwischenspeicher fragen danach, ob sie neu bauen müssen. */
   version = 0;
+  /** Stand (`version`) der letzten Änderung je Block, auch für gelöschte Blöcke: so baut der Zeichner nur Betroffenes neu. */
+  private staende = new Map<string, number>();
+
+  private merke(k: string): void {
+    this.version += 1;
+    this.staende.set(k, this.version);
+  }
+
+  /** Stand der jüngsten Änderung im Rechteck (Meter, mit Rand für die Interpolation), 0 ohne Änderung. */
+  stand(x0: number, z0: number, x1: number, z1: number): number {
+    const b = G_BLOCK * G_ZELLE;
+    let s = 0;
+    for (let cx = Math.floor((x0 - 2 * G_ZELLE) / b); cx <= Math.floor((x1 + 2 * G_ZELLE) / b); cx += 1) {
+      for (let cz = Math.floor((z0 - 2 * G_ZELLE) / b); cz <= Math.floor((z1 + 2 * G_ZELLE) / b); cz += 1) s = Math.max(s, this.staende.get(key(cx, cz)) ?? 0);
+    }
+    return s;
+  }
+
+  /** Ersetzt den ganzen Inhalt (Rückgängig, Laden): geänderte und verschwundene Blöcke zählen als geändert. */
+  lade(doc: GelaendeDoc | undefined): void {
+    const neu = GelaendeFeld.ausDoc(doc).bloecke;
+    const gleich = (a: Block, b: Block): boolean => a.h.every((v, i) => v === b.h[i]) && a.b.every((v, i) => v === b.b[i]);
+    for (const k of new Set([...this.bloecke.keys(), ...neu.keys()])) {
+      const a = this.bloecke.get(k);
+      const b = neu.get(k);
+      if (!a || !b || !gleich(a, b)) this.merke(k);
+    }
+    this.bloecke = neu;
+  }
 
   get anzahlBloecke(): number {
     return this.bloecke.size;
@@ -258,7 +287,7 @@ export class GelaendeFeld {
     const blk = this.block(cx, cz, strich, true);
     if (!blk) return false;
     blk.h[idx] = wert;
-    this.version += 1;
+    this.merke(key(cx, cz));
     return true;
   }
 
@@ -272,7 +301,7 @@ export class GelaendeFeld {
     const blk = this.block(cx, cz, strich, true);
     if (!blk) return false;
     blk.b[idx] = wert;
-    this.version += 1;
+    this.merke(key(cx, cz));
     return true;
   }
 
@@ -284,8 +313,8 @@ export class GelaendeFeld {
       andere.vorher.set(k, jetzt ? { h: jetzt.h.slice(), b: jetzt.b.slice() } : null);
       if (vorher) this.bloecke.set(k, { h: vorher.h.slice(), b: vorher.b.slice() });
       else this.bloecke.delete(k);
+      this.merke(k);
     }
-    this.version += 1;
     return andere;
   }
 
@@ -479,6 +508,12 @@ export function rampe(feld: GelaendeFeld, basis: Basis, a: readonly [number, num
   return geaendert;
 }
 
+/** Welche Teile folgen dem Gelände? Wald und nicht von Hand verschoben (dessen Höhe steht schon im Dokument). */
+export function folgtDemGelaende(bewegt: readonly { id: string; pos?: unknown }[]): (t: { id?: string; from?: string }) => boolean {
+  const fest = new Set(bewegt.filter((b) => b.pos !== undefined).map((b) => b.id));
+  return (t) => t.from === 'wald' && !(t.id !== undefined && fest.has(t.id));
+}
+
 /** Setzt Teile (Bäume, Pflanzen …) auf das geänderte Gelände: ihre Höhe folgt dem Delta am Fuß. */
 export function folgeGelaende<T extends { pos: readonly [number, number, number] }>(teile: readonly T[], feld: GelaendeFeld, folgt: (t: T) => boolean): T[] {
   if (feld.leer()) return teile as T[];
@@ -498,6 +533,7 @@ export interface ReliefBasis {
 export interface ReliefMitFeld extends ReliefBasis {
   boden(x: number, z: number): BodenArt | null;
   bearbeitet(x0: number, z0: number, x1: number, z1: number): boolean;
+  stand(x0: number, z0: number, x1: number, z1: number): number;
   readonly version: number;
 }
 
@@ -512,6 +548,7 @@ export function reliefMitFeld(relief: ReliefBasis, feld: GelaendeFeld): ReliefMi
     },
     boden: (x, z) => feld.boden(x, z),
     bearbeitet: (x0, z0, x1, z1) => feld.veraendert(x0, z0, x1, z1),
+    stand: (x0, z0, x1, z1) => feld.stand(x0, z0, x1, z1),
     get version() {
       return feld.version;
     },

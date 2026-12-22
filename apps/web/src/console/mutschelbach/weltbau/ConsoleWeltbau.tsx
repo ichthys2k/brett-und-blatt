@@ -3,7 +3,10 @@ import { askConfirm, askText, useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt } from '@brett-und-blatt/world-mutschelbach';
 import {
   HAUS_STANDARD,
-  HEX_ARTEN,
+  BODEN_ARTEN,
+  GelaendeFeld,
+  G_MAX_BLOECKE,
+  PINSEL_RADIUS_MAX,
   LIMITS,
   STUFE,
   ZELLE,
@@ -20,7 +23,9 @@ import {
   festhalten,
   gruppeVon,
   gruppieren,
-  hexTauschen,
+  folgeGelaende,
+  folgtDemGelaende,
+  reliefMitFeld,
   istLeer,
   leeresBau,
   lesenAusText,
@@ -38,6 +43,7 @@ import {
   wiederholen,
   zuruecksetzen,
   type AufgeloestesTeil,
+  type BodenArt,
   type PaletteEintrag,
   type RasterModus,
   type Rechteck,
@@ -56,12 +62,12 @@ import { IconKnopf, PaletteKachel, Schwebe, SCHWEBE, TeilBild } from './Baustein
 import { Szene, useZellen } from './Szene';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
-import { WERKZEUGE, type Aktionen, type EditorZustand, type Werkzeug } from './typen';
+import { WERKZEUGE, type Aktionen, type EditorZustand, type PinselModus, type PinselWahl, type Werkzeug } from './typen';
 import { specsFuer, vorschauFuer } from './werkzeuge';
 
 /*
  * Welt-Editor für Mutschelbach (#2116, E1–E3): Deko setzen und verschieben, Häuser aus Teilen bauen, Stadt umbauen
- * (erzeugte Teile verschieben und löschen, Straßen malen, Hexkacheln tauschen). Nur für den Desktop mit Maus und Tastatur
+ * (erzeugte Teile verschieben und löschen, Straßen malen) und das Gelände formen. Nur für den Desktop mit Maus und Tastatur
  * (Entscheidung 20.12.2026). Gespeichert wird je Gerät ein Änderungsdokument (`@brett-und-blatt/weltbau`); die Welt selbst
  * bleibt Code. Die Stadt läuft mit den Änderungen unter `#/mutschelbach`.
  */
@@ -87,6 +93,8 @@ const TASTEN: ReadonlyArray<[string, string]> = [
   ['Q W E / A S D / Y X C', 'Werkzeuge der Fußleiste (Tastenraster)'],
   ['1 bis 7', 'Werkzeug wählen'],
   ['R', 'Drehen'],
+  ['+ / − (Gelände)', 'Pinselgröße'],
+  ['Umschalt beim Anheben', 'Absenken'],
   ['Bild ↑ / Bild ↓', 'Höher / tiefer um eine halbe Zelle'],
   ['+ / −', 'Größer / kleiner'],
   ['Entf', 'Auswahl löschen'],
@@ -98,7 +106,24 @@ const TASTEN: ReadonlyArray<[string, string]> = [
 
 const glyph = (name: string) => ({ kind: 'glyph' as const, name });
 /** Symbole der Fußleiste je Werkzeug aus dem Symbolsatz „Befehle“. */
-const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', hex: 'gelaende', vorlage: 'vorlage', pipette: 'pipette' };
+const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', gelaende: 'gelaende', vorlage: 'vorlage', pipette: 'pipette' };
+
+const PINSEL_MODI: ReadonlyArray<{ id: PinselModus; name: string; symbol: string }> = [
+  { id: 'heben', name: 'Anheben', symbol: 'hoeher' },
+  { id: 'senken', name: 'Absenken', symbol: 'tiefer' },
+  { id: 'glaetten', name: 'Glätten', symbol: 'glaetten' },
+  { id: 'einebnen', name: 'Einebnen (auf die Höhe am Anfang des Strichs)', symbol: 'einebnen' },
+  { id: 'rampe', name: 'Rampe (von A nach B ziehen)', symbol: 'rampe' },
+  { id: 'boden', name: 'Boden malen', symbol: 'boden' },
+];
+
+const BODEN_FARBEN: Record<BodenArt, { name: string; farbe: string }> = {
+  wiese: { name: 'Wiese', farbe: '#7fc46b' },
+  acker: { name: 'Acker', farbe: '#cfb06a' },
+  sand: { name: 'Sand', farbe: '#d8c690' },
+  fels: { name: 'Fels', farbe: '#908c85' },
+  weg: { name: 'Weg', farbe: '#b99766' },
+};
 
 /** Karten-Ebenen des Editors: je Farbe eine Bedeutung. */
 const EBENEN = [
@@ -147,7 +172,18 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   const welt = useMemo(() => buildWelt(WELT_SEED), []);
   const [verlauf, setVerlauf] = useState(() => neuerVerlauf(ladeBau()));
   const doc = verlauf.jetzt;
-  const angew = useMemo(() => anwenden(welt.teile, welt.blocker, doc), [welt, doc]);
+  // Ein lebendes Höhenfeld: die Fläche malt hinein; Rückgängig, Import und Laden bringen es auf den Stand des Dokuments.
+  const [hoehenFeld] = useState(() => GelaendeFeld.ausDoc(verlauf.jetzt.gelaende));
+  const feldStand = useRef(verlauf.jetzt.gelaende);
+  const relief = useMemo(() => reliefMitFeld(welt.relief, hoehenFeld), [welt, hoehenFeld]);
+  const angew = useMemo(() => {
+    if (doc.gelaende !== feldStand.current) {
+      feldStand.current = doc.gelaende;
+      hoehenFeld.lade(doc.gelaende);
+    }
+    const r = anwenden(welt.teile, welt.blocker, doc);
+    return { ...r, teile: folgeGelaende(r.teile, hoehenFeld, folgtDemGelaende(doc.bewegt)) };
+  }, [welt, doc, hoehenFeld]);
   const boxen = useMemo(() => angew.teile.map((t) => (hasKenneyModel(t) ? placementBox(t) : null)), [angew]);
   const karte = useMemo(() => {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -174,7 +210,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   const [skalaFaktor, setSkalaFaktor] = useState(1);
   const [raster, setRaster] = useState<RasterModus>('zelle');
   const [haus, setHaus] = useState(HAUS_STANDARD);
-  const [hexArt, setHexArt] = useState('grass');
+  const [pinsel, setPinsel] = useState<PinselWahl>({ modus: 'heben', radius: 8, staerke: 0.5, weich: 0.6, boden: 'wiese' });
   const [vorlagen, setVorlagen] = useState<Vorlage[]>(() => ladeVorlagen());
   const [vorlageId, setVorlageId] = useState<string | null>(null);
   const [viertel, setViertel] = useState(0);
@@ -202,7 +238,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   }, [angew, auswahl]);
 
   const zustand = useRef<EditorZustand>(null as unknown as EditorZustand);
-  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, hexArt, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
+  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
   const punkte = useMemo<MinimapPoint[]>(() => {
     const gewaehlt = new Set(auswahl);
     const out: MinimapPoint[] = [];
@@ -277,11 +313,16 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
         }
       }
     },
-    hexAn(id) {
-      const t = neuste.current.angew.teile.find((x) => x.id === id);
-      if (!t) return;
-      const a = hexTauschen(t, zustand.current.hexArt);
-      if (a) wende((d) => aendern(d, t, a));
+    gelaendeFertig() {
+      const g = hoehenFeld.zuDoc();
+      feldStand.current = g;
+      wende((d) => {
+        const next = { ...d };
+        if (g) next.gelaende = g;
+        else delete next.gelaende;
+        return next;
+      });
+      if (hoehenFeld.anzahlBloecke >= G_MAX_BLOECKE) setMeldung('Obergrenze für Geländeänderungen erreicht.');
     },
     pipette(id) {
       const t = neuste.current.angew.teile.find((x) => x.id === id);
@@ -327,7 +368,9 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
     } else setHoehe((h) => Math.max(0, Math.round((h + richtung * STUFE) * 100) / 100));
   };
   const groesserKleiner = (f: number) => {
-    if (zustand.current.werkzeug === 'wahlen') {
+    if (zustand.current.werkzeug === 'gelaende') {
+      setPinsel((p) => ({ ...p, radius: Math.max(1, Math.min(PINSEL_RADIUS_MAX, Math.round((p.radius * f + (f > 1 ? 0.5 : -0.5)) * 2) / 2)) }));
+    } else if (zustand.current.werkzeug === 'wahlen') {
       if (neuste.current.sel.length > 0) wende((d) => skalieren(d, neuste.current.sel, f));
     } else setSkalaFaktor((s) => Math.max(0.25, Math.min(8, Math.round(s * f * 100) / 100)));
   };
@@ -369,6 +412,10 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
       } else {
         const w = WERKZEUGE.find((x) => x.taste === k);
         if (w) setWerkzeug(w.id);
+        if (w?.id === 'gelaende') {
+          setTab('gelaende');
+          setSchublade('gelaende');
+        }
       }
     };
     window.addEventListener('keydown', tasten);
@@ -504,7 +551,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
   };
   const wechsleWerkzeug = (w: Werkzeug) => {
     setWerkzeug(w);
-    const ziel = ({ setzen: 'teile', haus: 'haus', hex: 'gelaende', strasse: 'gelaende', strasseWeg: 'gelaende', flaeche: 'gelaende', vorlage: 'vorlagen' } as Partial<Record<Werkzeug, typeof tab>>)[w];
+    const ziel = ({ setzen: 'teile', haus: 'haus', gelaende: 'gelaende', strasse: 'gelaende', strasseWeg: 'gelaende', flaeche: 'gelaende', vorlage: 'vorlagen' } as Partial<Record<Werkzeug, typeof tab>>)[w];
     if (ziel) {
       setTab(ziel);
       setSchublade(ziel);
@@ -548,7 +595,7 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
     <div data-testid="weltbau" style={{ position: 'fixed', inset: 0, zIndex: 40, background: '#bfe3f2', font: '13px/1.4 system-ui', color: '#2a2118', userSelect: 'none' }}>
       <div style={{ position: 'absolute', inset: 0 }} tabIndex={-1}>
         <Canvas camera={{ fov: 50, near: 0.5, far: 5000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-          <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} />
+          <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} relief={relief} />
         </Canvas>
       </div>
 
@@ -714,25 +761,25 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
                 <IconKnopf symbol="strasse" label="Straße malen" taste="4" aktiv={werkzeug === 'strasse'} onClick={() => setWerkzeug('strasse')} />
                 <IconKnopf symbol="loeschen" label="Straße weg" taste="5" aktiv={werkzeug === 'strasseWeg'} onClick={() => setWerkzeug('strasseWeg')} />
                 <IconKnopf symbol="flaeche" label="Fläche pflastern" taste="8" aktiv={werkzeug === 'flaeche'} onClick={() => setWerkzeug('flaeche')} />
-                <IconKnopf symbol="gelaende" label="Hexkachel tauschen" taste="6" aktiv={werkzeug === 'hex'} onClick={() => setWerkzeug('hex')} />
               </div>
-              <p style={{ opacity: 0.8, margin: '8px 0 4px' }}>Hexkacheln im Umland: Art wählen, dann eine Kachel anklicken.</p>
-              {HEX_ARTEN.map((a) => (
-                <label key={a.id} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '2px 0' }}>
-                  <input
-                    type="radio"
-                    name="hexart"
-                    checked={hexArt === a.id}
-                    onChange={() => {
-                      setHexArt(a.id);
-                      setWerkzeug('hex');
-                    }}
-                  />
-                  {a.name}
-                  {!a.flach && <span style={{ opacity: 0.6 }}> (nicht begehbar)</span>}
-                </label>
-              ))}
-              <div data-testid="weltbau-gelaende-slot" />
+              <div data-testid="weltbau-gelaende-slot" style={{ marginTop: 14 }}>
+                <p style={{ margin: '0 0 6px', fontWeight: 600 }}>Gelände formen</p>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {PINSEL_MODI.map((m) => (
+                    <IconKnopf
+                      key={m.id}
+                      symbol={m.symbol}
+                      label={m.name}
+                      aktiv={werkzeug === 'gelaende' && pinsel.modus === m.id}
+                      onClick={() => {
+                        setPinsel((p) => ({ ...p, modus: m.id }));
+                        setWerkzeug('gelaende');
+                      }}
+                    />
+                  ))}
+                </div>
+                <p style={{ opacity: 0.8, margin: '8px 0 0' }}>Maustaste halten und malen. Größe und Stärke stehen unten.</p>
+              </div>
             </div>
           )}
           {schublade === 'vorlagen' && (
@@ -792,6 +839,41 @@ function Editor({ geteilt, start }: { geteilt?: string; start?: { x: number; z: 
 
       {/* Unten Mitte: Aktionen zum Werkzeug und die Werkzeugleiste */}
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, pointerEvents: 'none' }} data-testid="weltbau-fussleiste">
+        {werkzeug === 'gelaende' && (
+          <Schwebe data-testid="weltbau-pinsel" style={{ pointerEvents: 'auto', padding: '6px 10px', display: 'flex', gap: 14, alignItems: 'center' }}>
+            <span style={{ fontWeight: 600 }}>{PINSEL_MODI.find((m) => m.id === pinsel.modus)?.name.split(' (')[0]}</span>
+            {(
+              [
+                ['radius', 'Größe', 1, PINSEL_RADIUS_MAX, 0.5, `${pinsel.radius} m`],
+                ['staerke', 'Stärke', 0.05, 1, 0.05, `${Math.round(pinsel.staerke * 100)} %`],
+                ['weich', 'Weicher Rand', 0, 1, 0.05, `${Math.round(pinsel.weich * 100)} %`],
+              ] as const
+            ).map(([k, name, min, max, step, wert]) => (
+              <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                {name}
+                <input type="range" aria-label={name} min={min} max={max} step={step} value={pinsel[k]} onChange={(e) => setPinsel((p) => ({ ...p, [k]: Number(e.target.value) }))} style={{ width: 110 }} />
+                <span style={{ minWidth: 42 }}>{wert}</span>
+              </label>
+            ))}
+            {pinsel.modus === 'boden' && (
+              <span style={{ display: 'flex', gap: 4 }}>
+                {[...BODEN_ARTEN, null].map((art) => (
+                  <button
+                    key={art ?? 'original'}
+                    type="button"
+                    aria-label={art ? BODEN_FARBEN[art].name : 'Ursprünglicher Boden'}
+                    aria-pressed={pinsel.boden === art}
+                    title={art ? BODEN_FARBEN[art].name : 'Ursprünglicher Boden'}
+                    onClick={() => setPinsel((p) => ({ ...p, boden: art }))}
+                    style={{ width: 30, height: 30, borderRadius: 8, cursor: 'pointer', background: art ? BODEN_FARBEN[art].farbe : '#fff', border: pinsel.boden === art ? '3px solid #2f7bff' : '1px solid rgba(60,40,20,.35)' }}
+                  >
+                    {art ? '' : '⟲'}
+                  </button>
+                ))}
+              </span>
+            )}
+          </Schwebe>
+        )}
         {zeigeAktionen && (
           <Schwebe data-testid="weltbau-aktionen" style={{ pointerEvents: 'auto', padding: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
             {kopfBild && (

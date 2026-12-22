@@ -88,6 +88,10 @@ const P: Readonly<Record<string, string>> = {
   schlitten: '<path d="M4 10h13v3H4zM6 13v4M15 13v4"/><path d="M3 18h14c3 0 4-2 4-4s-2-3-3-1.5"/>',
   karo: '<path d="M12 3l8 9-8 9-8-9z"/><path d="M12 8l3.5 4-3.5 4-3.5-4z"/>',
   /** Welt-Editor (22.12.2026): Auswahl bearbeiten, Menü, Teilen. */
+  glaetten: '<path d="M3 14c3-6 6-6 9 0s6 6 9 0"/><path d="M3 20h18"/>',
+  einebnen: '<path d="M3 15h18M3 19h18"/><path d="M12 4v7M8 8l4 4 4-4"/>',
+  rampe: '<path d="M3 19h18V7z"/>',
+  boden: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12c4-3 6 3 10 0s4-1 6 0"/>',
   hoeher: '<path d="M12 20V6M6 12l6-6 6 6"/><path d="M5 21h14"/>',
   tiefer: '<path d="M12 4v14M6 12l6 6 6-6"/><path d="M5 3h14"/>',
   groesser: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8v6M8 11h6"/>',
