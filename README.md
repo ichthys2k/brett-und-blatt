@@ -8,7 +8,7 @@ Eine freie Sammlung von Karten-, Brett-, Würfel- und Lernspielen für den Brows
 - **Zu mehreren an einem Gerät** (Hot-Seat)
 - **Online** mit Freunden, der Familie oder der Klasse über einen Raumcode, ohne eigenes Konto (eine Anmeldung mit Google oder Microsoft ist freiwillig)
 
-Die App lässt sich auf dem Handy installieren und funktioniert danach auch ohne Internet. Jedes Spiel hat eine kurze Anleitung und ist mit Finger, Maus, Tastatur und Controller (Steuerkreuz und A) spielbar.
+Die App lässt sich auf dem Handy installieren; was dort schon einmal offen war, geht danach auch ohne Internet. Jedes Spiel hat eine kurze Anleitung und ist mit Finger, Maus, Tastatur und Controller (Steuerkreuz und A) spielbar.
 
 ## Spiele
 

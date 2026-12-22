@@ -13,6 +13,7 @@ import {
   type XrMoveMode,
   type XrTurnMode,
 } from '../light/inputMath';
+import { PinchTracker } from './pinch';
 import { EMPTY_GAMEPAD_READING, pollFirstGamepad, type GamepadButtonLike, type GamepadLayout, type GamepadReading } from './GamepadSource';
 
 export interface XRInputSourceLike {
@@ -40,6 +41,8 @@ export interface WorldInputManagerOptions {
   gamepadActionButton?: number;
   onResetView?: () => void;
   onToolStep?: (delta: -1 | 1) => void;
+  /** Kamerazoom mit Mausrad und zwei Fingern (positiv = hinaus); ist er gesetzt, blättert das Rad nicht mehr durch die Leiste. */
+  onZoom?: (steps: number) => void;
   /** Belegung des Controllers (H2 #1805): mit HUD RT/LT benutzen, Sprint auf L3; Steuerkreuz für das HUD. */
   padLayout?: GamepadLayout;
   /**
@@ -63,6 +66,7 @@ interface KeyboardEventLike {
 }
 
 interface PointerEventLike {
+  pointerType?: string;
   button: number;
   pointerId: number;
   clientX: number;
@@ -159,6 +163,7 @@ export class WorldInputManager {
   private padLatch = false;
   private wheel = 0;
   private wheelAt = 0;
+  private readonly pinch = new PinchTracker();
 
   constructor(options: WorldInputManagerOptions = {}) {
     this.options = {
@@ -172,6 +177,7 @@ export class WorldInputManager {
       ...(options.gamepadProvider !== undefined ? { gamepadProvider: options.gamepadProvider } : {}),
       ...(options.onResetView !== undefined ? { onResetView: options.onResetView } : {}),
       ...(options.onToolStep !== undefined ? { onToolStep: options.onToolStep } : {}),
+      ...(options.onZoom !== undefined ? { onZoom: options.onZoom } : {}),
       ...(options.padLayout !== undefined ? { padLayout: options.padLayout } : {}),
       ...(options.padContext !== undefined ? { padContext: options.padContext } : {}),
       ...(options.hechtKeys !== undefined ? { hechtKeys: options.hechtKeys } : {}),
@@ -214,6 +220,13 @@ export class WorldInputManager {
 
     const onPointerDown = (ev: unknown) => {
       const e = ev as PointerEventLike;
+      if (e.pointerType === 'touch') {
+        this.pinch.down(e.pointerId, e.clientX, e.clientY);
+        if (this.pinch.active) {
+          this.pointerState.dragDistance = Infinity;
+          return;
+        }
+      }
       this.pointerState.downButton = e.button;
       this.pointerState.downX = e.clientX;
       this.pointerState.downY = e.clientY;
@@ -226,6 +239,10 @@ export class WorldInputManager {
 
     const onPointerMove = (ev: unknown) => {
       const e = ev as PointerEventLike;
+      if (e.pointerType === 'touch' && this.pinch.active) {
+        this.zoom(this.pinch.move(e.pointerId, e.clientX, e.clientY));
+        return;
+      }
       const locked = Boolean(element.ownerDocument && element.ownerDocument.pointerLockElement === element);
       if (!this.pointerState.draggingRight && !locked) {
         if (this.pointerState.downButton >= 0) {
@@ -246,6 +263,7 @@ export class WorldInputManager {
 
     const onPointerUp = (ev: unknown) => {
       const e = ev as PointerEventLike;
+      if (e.pointerType === 'touch') this.pinch.up(e.pointerId);
       const wasDragged = this.pointerState.dragDistance > 6;
       if (e.button === 0 && !wasDragged) {
         this.pointerState.primaryQueued = true;
@@ -266,10 +284,16 @@ export class WorldInputManager {
     // Mausrad blättert durch die Schnellleiste (nur, wenn die Welt `onToolStep` nutzt): Rasten sammeln, höchstens ein
     // Schritt je WHEEL_STEP_MS, damit Touchpads nicht durch alle Plätze rasen.
     const onWheel = (ev: unknown) => {
-      if (!this.options.onToolStep) return;
+      if (!this.options.onToolStep && !this.options.onZoom) return;
       const e = ev as WheelEvent;
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      if (this.options.onZoom) {
+        // Eine Rastung (100 px) ist ein Schritt; Touchpads liefern kleine Werte, ihr Zusammendrücken meldet sich mit Strg.
+        this.zoom(Math.max(-3, Math.min(3, (delta / 100) * (e.ctrlKey ? 5 : 1))));
+        return;
+      }
+      if (!this.options.onToolStep) return;
       const now = Date.now();
       // Was innerhalb der Sperrzeit kommt, verfällt (sonst springt die Leiste nach einem Schwung nach).
       if (now - this.wheelAt < WHEEL_STEP_MS) return;
@@ -309,8 +333,14 @@ export class WorldInputManager {
     this.unbind?.();
     this.unbind = null;
     this.keys.clear();
+    this.pinch.clear();
     this.pointerState.draggingRight = false;
     this.pointerState.downButton = -1;
+  }
+
+  /** Zoomschritte aus Mausrad oder zwei Fingern an die Welt weiterreichen. */
+  zoom(steps: number): void {
+    if (steps !== 0 && !this.suspended) this.options.onZoom?.(steps);
   }
 
   setTouchMove(x: number, z: number): void {
