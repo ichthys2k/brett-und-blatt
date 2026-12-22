@@ -96,7 +96,7 @@ export const FEATURES = {
   },
   stadtbau: {
     label: 'Gemeinsame Baustelle in Mutschelbach',
-    detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext: Freigabe ausstehend.',
+    detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext freigegeben am 22.12.2026.',
     issues: [2116],
   },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
