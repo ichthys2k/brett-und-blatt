@@ -661,7 +661,8 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       {menue && (
         <Schwebe data-testid="weltbau-menue" style={{ position: 'absolute', zIndex: 5, left: 10, top: 62, width: 290, padding: 8, maxHeight: 'calc(100% - 200px)', overflowY: 'auto' }}>
           {menuePunkt('stadt', 'Zurück in die Lobby', () => navigate(paths.world('mutschelbach')))}
-          {menuePunkt('ausprobieren', 'Ausprobieren (durch die Stadt gehen)', () => navigate(paths.mutschelbachKenney))}
+          {/* Auf der gemeinsamen Baustelle ist die Lobby selbst der Rundgang: nur sie zeigt, was alle gebaut haben. */}
+          {!bau.gemeinsam && menuePunkt('ausprobieren', 'Ausprobieren (durch die Stadt gehen)', () => navigate(paths.mutschelbachKenney))}
           {bau.gemeinsam ? (
             menuePunkt('kreuz', 'Baustelle verlassen', () => void verlassen())
           ) : (
