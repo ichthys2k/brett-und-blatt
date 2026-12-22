@@ -333,7 +333,7 @@ export function streakBonus(streak: number): number {
   const n = Math.abs(streak);
   return n >= 7 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0;
 }
-export const interestOf = (gold: number): number => Math.min(INTEREST_MAX, Math.floor(gold / INTEREST_STEP));
+export const interestOf = (gold: number, max: number = INTEREST_MAX): number => Math.min(max, Math.floor(gold / INTEREST_STEP));
 /** So viele Einzelfiguren stecken in einem Stern. */
 export const copiesOf = (stars: Stars): number => (stars === 3 ? 9 : stars === 2 ? 3 : 1);
 export const sellValue = (figure: FigureKind, stars: Stars): number => FIGURES[figure].cost * copiesOf(stars) - (stars > 1 ? 1 : 0);
@@ -359,3 +359,36 @@ export const CAROUSEL_EVERY = 6;
 export const isCarouselRound = (round: number): boolean => round % CAROUSEL_EVERY === 0;
 /** Kostenstufe der Figuren je Karussell; ab dem letzten Eintrag bleibt es dabei. */
 export const CAROUSEL_COSTS: readonly Cost[] = [2, 3, 4, 4, 5];
+
+// ---------------------------------------------------------------- Verstärkungen
+
+/** Vor diesen Runden wählt jeder eine von drei Verstärkungen (nie zusammen mit dem Karussell). */
+export const AUGMENT_ROUNDS: readonly number[] = [4, 9, 15];
+export const AUGMENT_CHOICES = 3;
+export const AUGMENT_IDS = ['piggy', 'allowance', 'windfall', 'scholar', 'bargain', 'stool', 'heart', 'toolbox', 'pullover', 'training', 'fingers', 'breath', 'rampart', 'lookout'] as const;
+export type AugmentId = (typeof AUGMENT_IDS)[number];
+/** Alle Zahlen an einer Stelle, damit Text und Regel nicht auseinanderlaufen. */
+export const AUGMENT_VALUES = { piggyMax: 7, allowance: 2, windfall: 12, scholarXp: 2, bargainCost: 1, heartCourage: 15, toolboxItems: 2, pullover: 12, training: 12, fingers: 12, breath: 40, rampart: 25 } as const;
+export interface AugmentDef {
+  id: AugmentId;
+  name: string;
+  /** Die Wirkung in einem Satz. */
+  text: string;
+}
+const augment = (id: AugmentId, name: string, text: string): AugmentDef => ({ id, name, text });
+export const AUGMENTS: Readonly<Record<AugmentId, AugmentDef>> = {
+  piggy: augment('piggy', 'Größeres Sparschwein', `Zinsen gibt es bis zu ${AUGMENT_VALUES.piggyMax} statt ${INTEREST_MAX} Mutscheln.`),
+  allowance: augment('allowance', 'Taschengeld', `Jede Runde ${AUGMENT_VALUES.allowance} Mutscheln extra.`),
+  windfall: augment('windfall', 'Fundgrube', `Sofort ${AUGMENT_VALUES.windfall} Mutscheln.`),
+  scholar: augment('scholar', 'Kluge Köpfe', `Jede Runde ${AUGMENT_VALUES.scholarXp} Erfahrung extra.`),
+  bargain: augment('bargain', 'Stammkundschaft', `Ein neuer Laden kostet nur ${AUGMENT_VALUES.bargainCost} Mutschel.`),
+  stool: augment('stool', 'Noch ein Stuhl', 'Eine Figur mehr darf aufs Feld, als deine Stufe erlaubt.'),
+  heart: augment('heart', 'Frischer Mut', `Sofort ${AUGMENT_VALUES.heartCourage} Mut dazu.`),
+  toolbox: augment('toolbox', 'Werkzeugkiste', `Sofort ${AUGMENT_VALUES.toolboxItems} Stück Ausrüstung.`),
+  pullover: augment('pullover', 'Dicke Pullover', `Deine Figuren haben ${AUGMENT_VALUES.pullover} % mehr Trockenheit.`),
+  training: augment('training', 'Fester Schnee', `Deine Figuren machen mit jedem Wurf ${AUGMENT_VALUES.training} % nasser.`),
+  fingers: augment('fingers', 'Flinke Finger', `Deine Figuren werfen ${AUGMENT_VALUES.fingers} % schneller.`),
+  breath: augment('breath', 'Tief Luft holen', `Deine Figuren starten mit ${AUGMENT_VALUES.breath} % Puste.`),
+  rampart: augment('rampart', 'Schneemauer', `Deine vorderste Reihe startet mit einem Schutz von ${AUGMENT_VALUES.rampart} % ihrer Trockenheit.`),
+  lookout: augment('lookout', 'Hochsitz', 'Deine hinterste Reihe wirft 1 Feld weiter.'),
+};
