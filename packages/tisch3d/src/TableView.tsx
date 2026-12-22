@@ -821,7 +821,9 @@ export interface TableViewProps {
   /** Räumlicher Fokus: Pfeile springen zum nächsten Ziel, „confirm“ tippt an, „cancel“ hebt die Auswahl auf; `{ tap }` tippt eine Stelle an (2D-Leiste). */
   intents?: TableIntents;
   /** Meldet die Auswahl (gewählte Stellen und was gerade leuchtet), z. B. für eine 2D-Leiste der eigenen Hand. */
-  onSelection?: (selection: { path: Spot[]; lit: Spot[] }) => void;
+  onSelection?: (selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }) => void;
+  /** Die eigene Hand nicht in der Szene zeichnen: Die App zeigt sie selbst als 2D-Fächer (Web). */
+  hideOwnHand?: boolean;
   /** Knöpfe ohne feste Lage im Raum zeigen (VR); `false`, wenn die App sie selbst als 2D-Leiste zeigt (Web). */
   floatingButtons?: boolean;
   /** Zug mit diesem Index aus `legalMoves` schicken. */
@@ -849,7 +851,7 @@ function Merged({ version, children }: { version: string; children: ReactNode })
 /** Zonen, deren Netze sich nie von selbst bewegen. */
 const CARD_KINDS = new Set<Zone['kind']>(['hand', 'pile', 'stock', 'row', 'trick', 'seat-hand', 'chips']);
 
-export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events, hideOwnHand = false }: TableViewProps) {
   const cardFlights = useCardFlights(spec, events, passive);
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
@@ -873,12 +875,6 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const { supplies, unordered } = useMemo(() => selectionSets(spec), [spec]);
   const lit = useMemo(() => highlighted(spec.actions, path, supplies, unordered), [spec.actions, path, supplies, unordered]);
   const litKeys = new Set(lit.map(spotKey));
-  const selectionKey = JSON.stringify([path, lit]);
-  useEffect(() => {
-    onSelection?.({ path, lit });
-    // Nur bei geänderter Auswahl melden.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectionKey]);
   const pathKeys = new Set(path.map(spotKey));
   // Feld unter dem Zeiger (nur Bedienung am Bildschirm, #2219).
   const [pointed, setPointed] = useState<string | null>(null);
@@ -1021,6 +1017,13 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       return true;
     });
   });
+  // Auswahl und Zeiger (Tasten, Controller) melden, damit eine 2D-Hand beides zeigen kann.
+  const selectionKey = JSON.stringify([path, lit, cursor]);
+  useEffect(() => {
+    onSelection?.({ path, lit, cursor: cursor ? parse(cursor) : null });
+    // Nur bei geänderter Auswahl melden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectionKey]);
   const cursorPos: Vec3 | null = (() => {
     if (!focusKey) return null;
     const spot = parse(focusKey);
@@ -1227,6 +1230,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
   const zoneNodes = (list: readonly Zone[]) => list.flatMap((z) => {
     switch (z.kind) {
       case 'hand': {
+        if (hideOwnHand) return [];
         const cards = spec.objects.filter(isCard).filter((o) => o.spot.zone === z.id).sort((a, b) => a.spot.at - b.spot.at);
         return cards.map((o) => {
           const slot = fanSlot(o.spot.at, cards.length);

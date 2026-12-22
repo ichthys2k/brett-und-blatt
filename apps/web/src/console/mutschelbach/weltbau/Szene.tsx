@@ -1,10 +1,12 @@
 import type { KenneyBox, KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { KenneyMerged, KenneyParts } from '@brett-und-blatt/kenney3d';
 import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil, type Mitbauer, FLAECHE_ZELLE, eckeVon, zaunZwischen, zellenImKreis } from '@brett-und-blatt/weltbau';
+import type { Wirkung } from '@brett-und-blatt/weltbau';
+import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { WASSER_Y, type Relief } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/gelaende-ui';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, EdgesGeometry, Group, LineBasicMaterial, LineLoop, Raycaster, Vector2 } from 'three';
 import { AREA_MAX_CELLS } from '@brett-und-blatt/hud/light';
 import type { Aktionen, EditorZustand } from './typen';
@@ -161,6 +163,24 @@ function MitbauerZeiger({ leute }: { leute: readonly Mitbauer[] }) {
         ) : null,
       )}
     </>
+  );
+}
+
+const NEBEL = [900, 2600] as const;
+
+/** Wo eine gesetzte Wirkung liegt und wie weit sie reicht (nur beim Setzen sichtbar). */
+function WirkRing({ w }: { w: Wirkung }) {
+  return (
+    <group position={[w.p[0], w.p[1] + 0.2, w.p[2]]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[Math.max(0, w.r - 0.25), w.r, 64]} />
+        <meshBasicMaterial color="#8a4fd6" transparent opacity={0.8} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.8, 0]}>
+        <octahedronGeometry args={[0.5]} />
+        <meshBasicMaterial color="#8a4fd6" />
+      </mesh>
+    </group>
   );
 }
 
@@ -356,6 +376,16 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
         if (!p) return;
         const c = eckeVon(p[0], p[1]);
         zaun.current = { von: c, bis: c };
+      } else if (z.werkzeug === 'stimmung') {
+        // Auf ein Teil geklickt (Schornstein, Dach, Tisch): die Wirkung sitzt dort oben, sonst auf dem Boden.
+        const r = strahl(e);
+        const i = treffer(e);
+        const d = i === null ? null : schnitt(r.origin, r.direction, z.boxen[i]!);
+        const p = gelaendePunkt(e);
+        const boden = p ? Math.hypot(p[0] - r.origin.x, grundHoehe(z, p[0], p[1]) - r.origin.y, p[1] - r.origin.z) : Infinity;
+        const weg = z.wirk.entfernen || e.shiftKey;
+        if (d !== null && d < boden) aktionen.current.wirkungAn(r.origin.x + r.direction.x * d, r.origin.y + r.direction.y * d, r.origin.z + r.direction.z * d, weg);
+        else if (p) aktionen.current.wirkungAn(p[0], grundHoehe(z, p[0], p[1]), p[1], weg);
       } else if (z.werkzeug === 'pipette') {
         const i = treffer(e);
         if (i !== null) aktionen.current.pipette(z.teile[i]!.id);
@@ -672,15 +702,16 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
   function zeigeRinge() {
     const z = zustand.current;
     const p = z.werkzeug === 'gelaende' && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
-    const g = z.werkzeug === 'gebiet' && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
+    const g = (z.werkzeug === 'gebiet' || z.werkzeug === 'stimmung') && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
+    const radius = z.werkzeug === 'stimmung' ? z.wirk.radius : z.gebiet.radius;
     ringe.aussen.visible = !!p || !!g;
     ringe.innen.visible = !!p && z.pinsel.weich < 0.99;
     if (g) {
       const a = ringe.aussen.geometry.getAttribute('position') as BufferAttribute;
       for (let i = 0; i < RING_PUNKTE; i += 1) {
         const w = (i / RING_PUNKTE) * Math.PI * 2;
-        const x = g[0] + Math.cos(w) * z.gebiet.radius;
-        const zz = g[1] + Math.sin(w) * z.gebiet.radius;
+        const x = g[0] + Math.cos(w) * radius;
+        const zz = g[1] + Math.sin(w) * radius;
         a.setXYZ(i, x, grundHoehe(z, x, zz) + 0.15, zz);
       }
       a.needsUpdate = true;
@@ -754,6 +785,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
   }, [z.auswahl, z.boxen, z.indexVonId]);
 
   const fokus = useMemo(() => ({ get current() { return cam.current; } }) as RefObject<{ tx: number; tz: number }>, []);
+  const atmoFokus = useCallback((): [number, number, number] => [cam.current.tx, relief.y(cam.current.tx, cam.current.tz), cam.current.tz], [relief]);
   const hart = vorschau?.hinweise.some((h) => h.art === 'hart') ?? false;
   const weich = vorschau?.hinweise.some((h) => h.art === 'weich') ?? false;
   const vorschauFarbe = hart ? '#e0443b' : weich ? '#e8a13a' : '#3fbf6a';
@@ -761,10 +793,8 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
 
   return (
     <>
-      <color attach="background" args={['#bfe3f2']} />
-      <fog attach="fog" args={['#bfe3f2', 900, 2600]} />
-      <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
-      <directionalLight position={[120, 220, 80]} intensity={1.9} />
+      <Atmosphaere stimmung={zustand.current.doc.stimmung} wirkungen={zustand.current.doc.wirkungen} fokus={atmoFokus} nebel={NEBEL} weite={250} />
+      {zustand.current.werkzeug === 'stimmung' && (zustand.current.doc.wirkungen ?? []).map((w) => <WirkRing key={w.id} w={w} />)}
       {/* Wasserspiegel: Senken unter ihm laufen voll. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />

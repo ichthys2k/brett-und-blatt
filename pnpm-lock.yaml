@@ -2149,6 +2149,9 @@ importers:
       '@brett-und-blatt/rtc':
         specifier: workspace:*
         version: link:../rtc
+      '@brett-und-blatt/weltbau':
+        specifier: workspace:*
+        version: link:../weltbau
       '@react-three/fiber':
         specifier: 9.8.2
         version: 9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
@@ -2381,6 +2384,9 @@ importers:
       '@brett-und-blatt/welt3d':
         specifier: workspace:*
         version: link:../../welt3d
+      '@brett-und-blatt/weltbau':
+        specifier: workspace:*
+        version: link:../../weltbau
       '@brett-und-blatt/world-dorf':
         specifier: workspace:*
         version: link:../dorf
