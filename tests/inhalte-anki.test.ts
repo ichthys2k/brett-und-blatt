@@ -318,6 +318,7 @@ describe('Spiele mit Lernstoff (#793)', () => {
       'quiz-tic-tac-toe',
       'scrabble',
       'symbol-match',
+      'tafelrunde',
       'team-relay',
       'timeline',
       'tower-climb',

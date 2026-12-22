@@ -46,6 +46,10 @@ Am selben Gerät wird vor jedem Zug übergeben. Online läuft alles über die Si
 
 **Kein 3D-Tisch (`tisch.ts`):** Der Tisch-Baukasten verlangt, dass jede Handlung genau ein erlaubter Zug ist. `legalMoves` nennt beim Umstellen je Figur nur ein Beispielfeld (frei gewählte Felder prüft `isLegal`), und der Wettstreit ist ein Film, keine Zugfolge. Ein Tisch könnte so weder frei aufstellen noch den Wettstreit zeigen.
 
+## Lernmodus
+
+Beim Anlegen ist ein Lernstoff wählbar (`LearnPicker`, mindestens 8 Auswahlfragen); ohne Stoff gibt es keine Fragen. Jeder Platz bekommt beim Planen je Runde eine eigene Frage, die Reihenfolge ist aus dem Startwert gemischt. Richtig bringt `LEARN_REWARD` (1) Mutschel, falsch kostet nichts; wer „Fertig“ tippt, ohne zu antworten, lässt sie verfallen. Die Planungszeit läuft dabei weiter. Die Lösung steht nur im Spielstand und erscheint erst nach der eigenen Antwort. Ernste Themen (`calmOnly`) filtert die Stoffauswahl heraus. Bots der Stufen „leicht“ und „mittel“ raten, „schwer“ lässt die Frage liegen (so rechnet auch der Tipp-Knopf). Partien von vorher haben keine Option `lern` und bleiben unverändert.
+
 ## Rangliste
 
 Seite `#/rangliste` (Ich → Rangliste; Knopf in Einrichtung und am Partie-Ende). Punkte je gewerteter Partie ab Runde 4 (mindestens eine Minute): Spieler am Tisch − Platz + 1.
@@ -63,8 +67,7 @@ Vor dem Einschalten offen: Datenschutztext (Klasse, öffentliche Liste, Freundes
 
 ## Offene Etappen
 
-1. **Lernmodus:** Lernstoff bringt Zusatz-Mutscheln (Quiz-Hülle oder eigene Frage in der Planung).
-2. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
+1. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
 
 ## Bekannte Grenzen
 
