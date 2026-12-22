@@ -109,6 +109,7 @@ import {
   type VrForearm,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { DEFAULT_VR_LOCOMOTION, ownReactionClip, vrArmLook, vrLocomotionToggles, vrMoveWorld, type VrLocomotionSettings, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -2669,7 +2670,11 @@ export function GipfelWorldView({
   }, [hud.goalBlocked, hud.runPhase, pin]);
 
   // Weltmenü (G1 #1966): Kurse, Kamera, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
+  const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
+    ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
       items: [
@@ -2717,7 +2722,7 @@ export function GipfelWorldView({
   ];
 
   return (
-    <div className="gpf-shell">
+    <div ref={shellRef} className="gpf-shell">
 
       <div className="gpf-viewport">
         <GipfelStage

@@ -206,6 +206,7 @@ export {
   useInputContext,
   useInputIntent,
   useInputSource,
+  useWorldIntentGuard,
   type DirectGamepadHandler,
   type DirectGamepadSample,
   type HotSeatControllerMode,

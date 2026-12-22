@@ -17,3 +17,4 @@ export { MUTSCHEL_HUD } from './hud';
 export * from './schilder';
 export * from './fahnen';
 export * from './atlas';
+export * from './physik';

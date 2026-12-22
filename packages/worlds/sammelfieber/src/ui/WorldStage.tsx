@@ -103,6 +103,7 @@ import {
   useWorldVrPresenting,
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -1752,7 +1753,11 @@ export function SammelWorldView({
   );
 
   // Weltmenü (G1 #1966): Kamera, Bots, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
+  const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
+    ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     { id: 'view', items: meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })) },
     { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
@@ -1795,7 +1800,7 @@ export function SammelWorldView({
   ];
 
   return (
-    <div className="sfv-shell">
+    <div ref={shellRef} className="sfv-shell">
 
       <div className="sfv-viewport">
         <SammelStage

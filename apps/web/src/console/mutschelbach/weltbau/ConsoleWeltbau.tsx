@@ -1,5 +1,5 @@
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
-import { askConfirm, askText } from '@brett-und-blatt/ui';
+import { askConfirm, askText, useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt } from '@brett-und-blatt/world-mutschelbach';
 import {
   HAUS_STANDARD,
@@ -149,6 +149,7 @@ const knopf = (aktiv = false): React.CSSProperties => ({
 const feld: React.CSSProperties = { padding: '4px 6px', borderRadius: 6, border: '1px solid rgba(128,128,128,.45)', background: 'transparent', color: 'inherit', font: '13px system-ui' };
 
 export function ConsoleWeltbau({ geteilt }: { geteilt?: string } = {}) {
+  useWorldIntentGuard();
   const [desktop, setDesktop] = useState(istDesktop);
   useEffect(() => {
     const mq = window.matchMedia('(pointer: fine) and (min-width: 1024px)');
