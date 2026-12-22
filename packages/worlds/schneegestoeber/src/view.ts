@@ -1,7 +1,7 @@
 import { isWarm } from './sim';
 import { sightLine, type Box, type MapSpec } from './map';
 import * as T from './tuning';
-import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Storm, Vec2 } from './types';
+import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Storm, Vec2 } from './types';
 
 /*
  * Sicht eines Squads: eigene Mitglieder ganz, Fremde nur in Sichtweite und ohne Deckung dazwischen, Gegenstände in der
@@ -38,6 +38,12 @@ export interface SquadView {
   walls: Box[];
   clouds: Cloud[];
   pings: Ping[];
+  says: Say[];
+  /** Geräuschmarken in Hörweite; `own` = vom eigenen Squad. */
+  bells: { x: number; z: number; own: boolean }[];
+  /** Eigene Platzierung, 0 = noch dabei. */
+  place: number;
+  squadCount: number;
   /** Squads, die noch dabei sind. */
   squadsLeft: number;
   winner: number | null;
@@ -106,6 +112,10 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     walls: s.walls.filter((w) => visible(s, eyes, w.x, w.z, T.SIGHT_RANGE, false)).map((w) => ({ ...w })),
     clouds: s.clouds.filter((c) => visible(s, eyes, c.x, c.z, T.SIGHT_RANGE, false)).map((c) => ({ ...c })),
     pings: s.pings.filter((p) => p.squad === squad).map((p) => ({ ...p })),
+    says: s.says.filter((p) => p.squad === squad).map((p) => ({ ...p })),
+    bells: s.bells.filter((b) => b.squad === squad || visible(s, eyes, b.x, b.z, T.BELL_HEAR, false)).map((b) => ({ x: b.x, z: b.z, own: b.squad === squad })),
+    place: s.squads[squad]?.place ?? 0,
+    squadCount: s.squads.length,
     squadsLeft: s.squads.filter((q) => q.place === 0).length,
     winner: s.winner,
   };

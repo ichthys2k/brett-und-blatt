@@ -183,6 +183,9 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   let goal: Vec2 | null = null;
   if (mustMove(view, me)) goal = zoneGoal(view, me);
+  // Ein fremdes Glöckchen macht neugierig, solange niemand zu sehen ist.
+  const bell = !foe ? view.bells.find((b) => !b.own && dist(me, b) > 3 && dist(me, b) < T.BELL_HEAR) : undefined;
+  if (!goal && bell) goal = bell;
 
   // Werfen mit Vorhalt.
   if (foe && armed && me.shield < 0 && near <= tune.range * (launcher(me).maxSpeed / HAND.maxSpeed)) {

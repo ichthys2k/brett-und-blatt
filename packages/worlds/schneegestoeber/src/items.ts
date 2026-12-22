@@ -36,7 +36,6 @@ export const ITEMS: Readonly<Record<ItemType, ItemDef>> = {
   snowshoes: { name: 'Schneeschuhe', category: 'move', weight: 3 },
   umbrella: { name: 'Regenschirm', category: 'trick', weight: 5 },
   wallkit: { name: 'Schneewall-Bausatz', category: 'trick', weight: 3 },
-  // TODO S1: Der Glöckchen-Köder wirkt erst mit Klang und Anzeige.
   bell: { name: 'Glöckchen', category: 'trick', weight: 1 },
 };
 export const ITEM_TYPES = Object.keys(ITEMS) as ItemType[];

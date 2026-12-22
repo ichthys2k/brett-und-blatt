@@ -11,6 +11,8 @@ export type FigureState = 'ship' | 'gliding' | 'up' | 'snowed' | 'out';
 /** Feste Zeig-Zeichen; es gibt keinen Freitext. */
 export type PingKind = 'hier' | 'dahin' | 'gesehen' | 'hilfe';
 export const PING_KINDS: readonly PingKind[] = ['hier', 'dahin', 'gesehen', 'hilfe'];
+/** Feste Sätze fürs eigene Squad (`FigureInput.say` ist die Nummer). Es gibt keinen Freitext. */
+export const PHRASES: readonly string[] = ['Hierhin!', 'Ich brauche Kakao.', 'Vorsicht!', 'Tau mich auf!', 'Danke!'];
 
 export interface Vec2 {
   x: number;
@@ -37,9 +39,11 @@ export interface FigureInput {
   pickup?: boolean;
   /** Helfen: eingeschneites Mitglied auftauen oder am Lagerfeuer eine Mütze einlösen. */
   thaw?: boolean;
-  /** Absprung aus dem Luftschiff mit Zielpunkt. */
+  /** Absprung aus dem Luftschiff mit Zielpunkt; im Gleitflug ein neuer Zielpunkt (Lenken). */
   jump?: Vec2;
   ping?: Vec2 & { kind: PingKind };
+  /** Fester Satz aus `PHRASES`. */
+  say?: number;
 }
 
 export type Inputs = Readonly<Record<number, FigureInput | undefined>>;
@@ -85,7 +89,7 @@ export interface Figure {
   /** Mützen ausgeschiedener Mitglieder (Figuren-Nummern), die diese Figur trägt. */
   caps: number[];
   coldT: number;
-  glide: { fx: number; fz: number; tx: number; tz: number; t: number; d: number; height: number } | null;
+  glide: { fx: number; fz: number; tx: number; tz: number; t: number; d: number; height: number; left: number } | null;
   pingT: number;
   /** Eigene Werte; es wird nirgends festgehalten, wer wen getroffen hat. */
   hits: number;
@@ -163,6 +167,21 @@ export interface Ping {
   t: number;
 }
 
+export interface Say {
+  squad: number;
+  by: number;
+  phrase: number;
+  t: number;
+}
+
+/** Geräuschmarke eines Glöckchens: lockt Bots und ist in Hörweite auf der Karte zu sehen. */
+export interface Bell {
+  squad: number;
+  x: number;
+  z: number;
+  t: number;
+}
+
 export interface RoundStats {
   /** Ausgeschiedene nach Ursache der letzten verlorenen Wärme. */
   outByStorm: number;
@@ -190,6 +209,8 @@ export interface RoundState {
   clouds: Cloud[];
   drops: Drop[];
   pings: Ping[];
+  says: Say[];
+  bells: Bell[];
   nextId: number;
   winner: number | null;
   stats: RoundStats;

@@ -3,7 +3,7 @@ import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/wel
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
 import { GRAUKARTE_1KM, blockedAt, heightAt, insideBox, type Box, type MapSpec } from './map';
 import * as T from './tuning';
-import type { Ball, BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Slot, SquadSize, Vec2 } from './types';
+import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
 
 /*
  * Ablauf einer Runde: Aufbau und ein Rechenschritt. Deterministisch: Zufall nur über den Seed-Rng der Engine (Zustand im
@@ -118,7 +118,7 @@ export function createRound(options: RoundOptions): RoundState {
     storm: { step: 0, stage: 'wait', t: T.STORM_STEPS[0]!.wait, x: 0, z: 0, r: map.size * T.STORM_START_SHARE, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
     figures: Array.from({ length: count }, (_, i) => newFigure(i, players[i] ?? '', Math.floor(i / squadSize))),
     squads: Array.from({ length: Math.ceil(count / squadSize) }, (_, i) => ({ id: i, place: 0 })),
-    items: [], balls: [], walls: [], clouds: [], drops: [], pings: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
+    items: [], balls: [], walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
   };
   withRng(s, (rng) => {
     const angle = rng.next() * Math.PI * 2;
@@ -161,19 +161,40 @@ function startGlide(s: RoundState, f: Figure, from: Vec2, target: Vec2, height: 
     tz = clamp(tz + Math.sin(a) * ring * 0.5, -half, half);
   }
   f.state = 'gliding';
-  f.glide = { fx: from.x, fz: from.z, tx, tz, t: 0, d: Math.max(T.GLIDE_MIN_SECONDS, Math.hypot(tx - from.x, tz - from.z) / T.GLIDE_SPEED), height };
+  f.glide = { fx: from.x, fz: from.z, tx, tz, t: 0, d: Math.max(T.GLIDE_MIN_SECONDS, Math.hypot(tx - from.x, tz - from.z) / T.GLIDE_SPEED), height, left: range };
   f.x = from.x;
   f.z = from.z;
   f.y = heightAt(s.map, from.x, from.z) + height;
 }
 
+/** Lenken im Gleitflug: neues Ziel, höchstens so weit, wie von der Gleitweite übrig ist. */
+function steer(s: RoundState, f: Figure, target: Vec2): void {
+  const g = f.glide;
+  if (!g || !finite(target.x) || !finite(target.z) || (target.x - g.tx) ** 2 + (target.z - g.tz) ** 2 < 9) return;
+  const half = s.map.size / 2 - 1;
+  const d = Math.hypot(target.x - f.x, target.z - f.z);
+  const k = d > g.left ? g.left / d : 1;
+  let tx = clamp(f.x + (target.x - f.x) * k, -half, half);
+  let tz = clamp(f.z + (target.z - f.z) * k, -half, half);
+  for (let ring = 1; blockedAt(s.map, s.walls, tx, tz) && ring <= 40; ring += 1) {
+    const a = ring * 2.4;
+    tx = clamp(tx + Math.cos(a) * ring * 0.5, -half, half);
+    tz = clamp(tz + Math.sin(a) * ring * 0.5, -half, half);
+  }
+  const height = Math.max(0, f.y - heightAt(s.map, f.x, f.z));
+  const least = (T.GLIDE_MIN_SECONDS * height) / T.GLIDE_HEIGHT;
+  Object.assign(g, { fx: f.x, fz: f.z, tx, tz, t: 0, height, d: Math.max(0.3, least, Math.hypot(tx - f.x, tz - f.z) / T.GLIDE_SPEED) });
+}
+
 function glide(s: RoundState, f: Figure): void {
   const g = f.glide!;
   g.t += T.DT;
+  const [ox, oz] = [f.x, f.z];
   const k = Math.min(1, g.t / g.d);
   f.x = g.fx + (g.tx - g.fx) * k;
   f.z = g.fz + (g.tz - g.fz) * k;
   f.y = heightAt(s.map, f.x, f.z) + g.height * (1 - k);
+  g.left = Math.max(0, g.left - Math.hypot(f.x - ox, f.z - oz));
   f.yaw = Math.atan2(g.tx - g.fx, -(g.tz - g.fz));
   if (k >= 1) {
     f.state = 'up';
@@ -447,8 +468,14 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
     if (f.warmth < T.MAX_WARMTH) f.using = { slot: i, t: 0 };
   } else if (slot.type === 'umbrella') f.shield = f.shield === i ? -1 : i;
   else if (slot.type === 'spring') {
-    // TODO S1: richtiger Sprung; im Kern zählt bisher nur der kurze Schub.
+    if (f.springT > 1e-9) return;
     f.springT = T.SPRING_SECONDS;
+    f.using = null;
+    spend();
+  } else if (slot.type === 'bell') {
+    const half = s.map.size / 2 - 1;
+    s.bells = s.bells.filter((b) => b.squad !== f.squad);
+    s.bells.push({ squad: f.squad, x: clamp(f.x + Math.sin(f.yaw) * T.BELL_DISTANCE, -half, half), z: clamp(f.z - Math.cos(f.yaw) * T.BELL_DISTANCE, -half, half), t: T.BELL_SECONDS });
     spend();
   } else if (slot.type === 'wallkit') {
     const [dx, dz] = [Math.sin(f.yaw), -Math.cos(f.yaw)];
@@ -457,6 +484,28 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
     if (s.figures.some((o) => (o.state === 'up' || o.state === 'snowed') && insideBox(wall, o.x, o.z, T.FIGURE_RADIUS))) return;
     s.walls.push(wall);
     spend();
+  }
+}
+
+/** Höhe des laufenden Sprungs über dem Boden (0 ohne Sprung). */
+export const hopHeight = (springT: number): number => (springT > 1e-9 ? T.SPRING_HEIGHT * Math.sin(Math.PI * clamp(1 - springT / T.SPRING_SECONDS, 0, 1)) : 0);
+
+/** Belegt? Im Sprung zählen nur Kästen, die höher als die Figur sind. */
+function solidFor(s: RoundState, f: Figure, x: number, z: number): boolean {
+  const hop = hopHeight(f.springT);
+  if (hop <= 0) return blockedAt(s.map, s.walls, x, z);
+  const half = s.map.size / 2;
+  if (Math.abs(x) > half || Math.abs(z) > half) return true;
+  return [s.map.obstacles, s.walls].some((list) => list.some((b) => b.h > hop && insideBox(b, x, z, T.FIGURE_RADIUS)));
+}
+
+/** Wer in einem Kasten landet, rutscht zum nächsten freien Punkt. */
+function unstick(s: RoundState, f: Figure): void {
+  for (let ring = 1; blockedAt(s.map, s.walls, f.x, f.z) && ring <= 60; ring += 1) {
+    const a = ring * 2.4;
+    const x = f.x + Math.cos(a) * ring * 0.25;
+    const z = f.z + Math.sin(a) * ring * 0.25;
+    if (!blockedAt(s.map, s.walls, x, z)) [f.x, f.z] = [x, z];
   }
 }
 
@@ -475,10 +524,9 @@ function move(s: RoundState, f: Figure, input: FigureInput): boolean {
   const step = (speed * T.DT * Math.min(1, len)) / len;
   const nx = f.x + v.x * step;
   const nz = f.z + v.z * step;
-  if (!blockedAt(s.map, s.walls, nx, nz)) [f.x, f.z] = [nx, nz];
-  else if (!blockedAt(s.map, s.walls, nx, f.z)) f.x = nx;
-  else if (!blockedAt(s.map, s.walls, f.x, nz)) f.z = nz;
-  f.y = heightAt(s.map, f.x, f.z);
+  if (!solidFor(s, f, nx, nz)) [f.x, f.z] = [nx, nz];
+  else if (!solidFor(s, f, nx, f.z)) f.x = nx;
+  else if (!solidFor(s, f, f.x, nz)) f.z = nz;
   return true;
 }
 
@@ -499,14 +547,25 @@ function redeem(s: RoundState, f: Figure): void {
   s.stats.returns += 1;
 }
 
-function act(s: RoundState, f: Figure, input: FigureInput): void {
-  if (finite(input.look)) f.yaw = input.look;
-  if (input.ping && f.pingT <= 0 && finite(input.ping.x) && finite(input.ping.z)) {
+/** Zeichen und feste Sätze: auch ausgeschiedene Mitglieder („Eule“) dürfen zeigen, mit derselben Ratenbegrenzung. */
+function signal(s: RoundState, f: Figure, input: FigureInput): void {
+  if (input.ping && f.pingT <= 0 && finite(input.ping.x) && finite(input.ping.z) && PING_KINDS.includes(input.ping.kind)) {
     const { x, z, kind } = input.ping;
     f.pingT = T.PING_COOLDOWN;
     s.pings = s.pings.filter((p) => p.by !== f.id);
     s.pings.push({ squad: f.squad, by: f.id, x, z, kind, t: T.PING_SECONDS });
   }
+  const phrase = input.say;
+  if (phrase !== undefined && f.pingT <= 0 && Number.isInteger(phrase) && phrase >= 0 && phrase < PHRASES.length) {
+    f.pingT = T.PING_COOLDOWN;
+    s.says = s.says.filter((p) => p.by !== f.id);
+    s.says.push({ squad: f.squad, by: f.id, phrase, t: T.PING_SECONDS / 2 });
+  }
+}
+
+function act(s: RoundState, f: Figure, input: FigureInput): void {
+  if (finite(input.look)) f.yaw = input.look;
+  signal(s, f, input);
   if (f.state === 'snowed') {
     move(s, f, input);
     return;
@@ -678,11 +737,32 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   const n = s.figures.length;
   for (let i = 0; i < n; i += 1) {
     const f = s.figures[(i + s.tick) % n]!;
-    if (f.state === 'out' || f.state === 'ship') continue;
+    if (f.state === 'ship') {
+      // An Bord darf sich das Squad schon absprechen (Zeichen und feste Sätze).
+      f.pingT = Math.max(0, f.pingT - T.DT);
+      signal(s, f, inputs[f.id] ?? {});
+      continue;
+    }
+    if (f.state === 'out') {
+      f.pingT = Math.max(0, f.pingT - T.DT);
+      const input = inputs[f.id];
+      if (input && squadAlive(s, f.squad)) signal(s, f, input);
+      continue;
+    }
     timers(f);
-    if (f.state === 'gliding') glide(s, f);
+    if (f.state === 'gliding') {
+      const target = inputs[f.id]?.jump;
+      if (target) steer(s, f, target);
+      signal(s, f, inputs[f.id] ?? {});
+      glide(s, f);
+    }
     // Auch ohne Eingabe läuft Begonnenes weiter (Aufwärmen), Gehaltenes (Formen, Einlösen) endet.
-    else act(s, f, inputs[f.id] ?? {});
+    else {
+      const hopping = f.springT > 1e-9;
+      act(s, f, inputs[f.id] ?? {});
+      f.y = heightAt(s.map, f.x, f.z) + hopHeight(f.springT);
+      if (hopping && f.springT <= 1e-9) unstick(s, f);
+    }
   }
 
   let alive = 0;
@@ -714,6 +794,10 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
   if (s.clouds.some((c) => c.t <= 0)) s.clouds = s.clouds.filter((c) => c.t > 0);
   for (const p of s.pings) p.t -= T.DT;
   if (s.pings.some((p) => p.t <= 0)) s.pings = s.pings.filter((p) => p.t > 0);
+  for (const p of s.says) p.t -= T.DT;
+  if (s.says.some((p) => p.t <= 0)) s.says = s.says.filter((p) => p.t > 0);
+  for (const b of s.bells) b.t -= T.DT;
+  if (s.bells.some((b) => b.t <= 0)) s.bells = s.bells.filter((b) => b.t > 0);
 
   settleSquads(s, s.phase === 'play');
 }

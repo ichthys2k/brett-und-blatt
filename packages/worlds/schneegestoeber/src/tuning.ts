@@ -89,6 +89,11 @@ export const BAR_SLOTS = 6;
 export const STACK_MAX = 6;
 export const PICKUP_REACH = 2;
 export const SPRING_SECONDS = 1.5;
+/** Höhe des Sprungs mit der Sprungfeder; Kästen darunter werden überflogen. */
+export const SPRING_HEIGHT = 3.4;
+export const BELL_DISTANCE = 14;
+export const BELL_SECONDS = 6;
+export const BELL_HEAR = 90;
 export const SPRING_FACTOR = 1.8;
 export const SNOWSHOE_FACTOR = 1.1;
 export const WALL = { width: 3, depth: 0.6, height: 1.6, distance: 1.5 } as const;
