@@ -44,6 +44,7 @@ export const gameModule: GameModule<WhoState, WhoMove> = {
   playerView,
   describeMove,
   sampleHidden,
+  strictTime: true,
   timeoutMove,
   result,
   bots: [whoBot],

@@ -1791,6 +1791,10 @@
         },
         "expired": {
           "type": "boolean"
+        },
+        "extra": {
+          "type": "boolean",
+          "description": "Es läuft die einmalige Extrazeit (#2212); `leftMs` zählt sie herunter."
         }
       },
       "required": [

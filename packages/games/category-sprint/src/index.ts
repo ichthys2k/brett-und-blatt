@@ -46,6 +46,7 @@ export const gameModule: GameModule<SprintState, SprintMove> = {
   playerView,
   describeMove,
   sampleHidden,
+  strictTime: true,
   timeoutMove,
   result,
   bots: [sprintBot],

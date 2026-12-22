@@ -105,6 +105,8 @@ export interface TournamentSettings {
   rounds?: number;
   /** Tischrunden vor Ort: Punkte im Spiel zählen niedrig (z. B. Strafpunkte); sonst hoch. */
   lowWins?: boolean;
+  /** Späteinstieg (Schweizer System, Bundesliga-Modus, Spieleabend): Auch nach dem Start kann man noch dazukommen. */
+  lateJoin?: boolean;
   /** Anmeldung nur mit Freigabe durch die Leitung (Stufe 5, nur online). */
   approval?: boolean;
   /** Check-in vor dem Start (Stufe 5): Nur wer als anwesend gilt, spielt mit. */
@@ -212,6 +214,8 @@ export interface TournamentStage {
   startedAt?: number;
   /** Liga nach Kalender (Stufe 4): Beginn des Spieltags; online werden die Partien erst dann spielbar. */
   startsAt?: number;
+  /** Nachholspieltag für Spätgekommene im Bundesliga-Modus. */
+  catchUp?: boolean;
 }
 
 export interface TournamentPlayer {
@@ -220,6 +224,8 @@ export interface TournamentPlayer {
   name: string;
   avatar: string;
   withdrawn: boolean;
+  /** Erst nach dem Start dazugekommen. */
+  late?: boolean;
   /** Anmeldung mit Freigabe (Stufe 5): wartet, bis die Leitung zugelassen hat. */
   pending?: boolean;
   /** Check-in (Stufe 5): ist da; wer beim Start fehlt, nimmt nicht teil. */
@@ -294,6 +300,8 @@ export interface TournamentSnapshot {
   disciplineOrder?: string[];
   /** Tischrunden: die Tische aller Runden. */
   tables?: TableGame[];
+  /** Späteinstieg mit Freigabe: Anfragen nach dem Start, noch keine Teilnehmer. */
+  lateRequests?: TournamentPlayer[];
   /** Teams: die Einzelnen vor der Auslosung der Teams (bleiben für die Anzeige erhalten). */
   roster?: TournamentPlayer[];
   /** Übergabe der Hauptleitung auf ein anderes Gerät (#203): Einmalcode, nur eine Übergabe zugleich. */
@@ -433,6 +441,8 @@ export interface TournamentView {
   series: string | null;
   /** Platzierungsspiele: alle Plätze der Reihe nach, sobald sie vergeben sind; sonst leer. */
   ranking: string[];
+  /** Man kann jetzt noch einsteigen (Schalter an und es gibt noch etwas zu spielen). */
+  lateJoinOpen: boolean;
   you: string | null;
   isLeader: boolean;
   /** Dieses Gerät hat das Turnier angelegt und darf es löschen. */

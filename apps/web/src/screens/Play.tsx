@@ -57,6 +57,7 @@ import { boardFocusTarget } from '../lib/turnFocus';
 import { navigate, paths } from '../lib/router';
 import { useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
+import { TurnAlert } from '../components/TurnAlert';
 import { useGameSounds } from '../lib/useGameSounds';
 import { useStammtisch } from '../lib/useStammtisch';
 import { useGameScene } from '../lib/gameScene';
@@ -950,13 +951,14 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             {yourMove && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full border border-surface bg-accent" aria-hidden="true" />}
           </button>
           {collapsedTop && (
-            <p className="min-w-0 flex-1 truncate text-center text-sm font-medium" aria-live="polite">
+            <p className={`text-center text-sm font-medium ${yourMove ? 'bub-turn-compact flex-auto shrink-0 whitespace-nowrap' : 'min-w-0 flex-1 truncate'}`} aria-live="polite">
               {statusContent}
             </p>
           )}
           {collapsedTop && turnClock && (
             <span className="flex-none rounded-full bg-surface-2 px-2 py-0.5 text-sm font-semibold tabular-nums" title={t('play.clock')}>
-              ⏱ {turnClock}
+              {yourMove ? '' : '⏱ '}
+              {turnClock}
             </span>
           )}
           {!collapsedTop && (
@@ -1109,7 +1111,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       </FocusZone>
       </div>
 
-      <FocusZone id="play-board" order={1} label="Spielfeld" className="order-1 flex min-h-0 min-w-0 flex-1 flex-col">
+      <FocusZone id="play-board" order={1} label="Spielfeld" className="relative order-1 flex min-h-0 min-w-0 flex-1 flex-col">
+      <TurnAlert session={session} yourMove={yourMove} seat={actingSeat} own={online ? (online.yourSeat === null || online.display ? [] : [online.yourSeat]) : humans} online={isOnline} />
       {collapsedSide && (
         <div className="flex max-h-[40dvh] flex-none flex-col overflow-y-auto empty:hidden">
           {noticeItems}

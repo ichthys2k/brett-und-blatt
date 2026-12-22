@@ -197,9 +197,11 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
   const [fly, setFly] = useState<Fly | null>(null);
   /** Pixelschlacht (#512): Kampfszenen nach Schlagzügen, nacheinander – schlägt der Bot sofort zurück, wartet sein Kampf. */
   const [battles, setBattles] = useState<Battle[]>([]);
-  const [lastView, setLastView] = useState(view);
-  if (lastView !== view) {
-    setLastView(view);
+  // Nur eine neue Stellung verwirft Auswahl und Umwandlungsmenü: Online kommt auch ohne Zug eine neue Sicht an (#2217).
+  const position = `${view.history.length} ${view.fen}`;
+  const [lastPosition, setLastPosition] = useState(position);
+  if (lastPosition !== position) {
+    setLastPosition(position);
     setSelected(null);
     setPromotion(null);
     setWarning(null);
@@ -531,6 +533,24 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
     </button>
   );
 
+  const promotionMenu = promotion && !view.end && (
+    <PromotionMenu
+      moves={promotion}
+      white={whiteToMove}
+      set={pieceSet}
+      at={toDisplayCoord(promotion[0]?.to ?? 'a8')}
+      anchored={threeD}
+      onPick={(move) => {
+        setPromotion(null);
+        onMove(move);
+      }}
+      onCancel={() => {
+        setPromotion(null);
+        setSelected(null);
+      }}
+    />
+  );
+
   // 8 : 10 – Brett, Leisten darüber und darunter und die Remis-Zeile. In 3D mit Seitenleiste nur das Brett.
   return (
     <EraContext.Provider value={era}>
@@ -570,6 +590,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
               checkedKing={checkedKing}
               winner={view.end && !reviewing && typeof view.winner === 'number' ? (view.winner === 0 ? 'w' : 'b') : null}
               onTap={tap}
+              overlay={promotionMenu && promotion?.[0] ? { square: squareIndex(promotion[0].to), content: promotionMenu } : null}
               squareLabel={(index) => {
                 const piece = board[index];
                 return `${squareName(index)}: ${piece ? `${piece.white ? 'weißer' : 'schwarzer'} ${PIECE_NAMES[piece.type]}` : 'frei'}${targets.has(index) ? ' – Zielfeld' : ''}`;
@@ -690,6 +711,7 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
               <span className="ch-era-osd">PLAY ▶</span>
             </span>
           )}
+          {!threeD && promotionMenu}
         </div>
         {warning && (
           <div className="ch-warning-banner" role="alert" aria-live="polite">
@@ -733,18 +755,45 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
             onClose={() => setShowMoves(false)}
           />
         )}
-        {promotion && (
-          <div className="ch-promotion" role="dialog" aria-modal="true" aria-label="Umwandlung wählen">
-            {promotion.map((m) => (
-              <button key={m.promotion} type="button" onClick={() => onMove(m)} aria-label={PIECE_NAMES[m.promotion ?? 'q']}>
-                <span className={`ch-piece ${whiteToMove ? 'ch-white' : 'ch-black'}`}><PieceFace type={m.promotion ?? 'q'} white={whiteToMove} set={pieceSet} /></span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
     </Frame>
     </EraContext.Provider>
+  );
+}
+
+/**
+ * Wahl der Figur bei der Umwandlung (#2217): Säule am Umwandlungsfeld über dem abgedunkelten Brett. Auf dem flachen Brett
+ * steht sie in der Spalte des Bauern, im 3D-Brett (`anchored`) unter der Lage des Felds, die `Chess3D` als Variablen setzt.
+ */
+function PromotionMenu({ moves, white, set, at, anchored, onPick, onCancel }: { moves: BoardMove[]; white: boolean; set: PieceSetId; at: { col: number; row: number } | null; anchored: boolean; onPick: (move: BoardMove) => void; onCancel: () => void }) {
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancel.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  const style = { '--ch-col': at?.col ?? 0 } as CSSProperties;
+  return (
+    <div className={`ch-promotion-backdrop ${anchored ? 'ch-promotion-3d' : ''} ${(at?.row ?? 0) > 3 ? 'ch-promotion-up' : ''}`} style={style} onClick={onCancel}>
+      <div className="ch-promotion" role="dialog" aria-modal="true" aria-label="Umwandlung wählen" onClick={(event) => event.stopPropagation()}>
+        {moves.map((m) => (
+          <button key={m.promotion} type="button" onClick={() => onPick(m)} aria-label={PIECE_NAMES[m.promotion ?? 'q']}>
+            <span className={`ch-piece ${white ? 'ch-white' : 'ch-black'}`}>
+              <PieceFace type={m.promotion ?? 'q'} white={white} set={set} />
+            </span>
+          </button>
+        ))}
+        <button type="button" className="ch-promotion-cancel" onClick={onCancel} aria-label="Abbrechen" title="Abbrechen (Esc)">
+          ✕
+        </button>
+      </div>
+    </div>
   );
 }
 

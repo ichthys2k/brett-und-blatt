@@ -66,8 +66,9 @@ import { MUTSCHEL_HUD } from '../hud';
 import './mutschelbach.css';
 import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_NAMEN, SCHNELLREISE, karteBauen, schnellreiseZiel } from '../schnellreise';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
-import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, readNamenPref, writeNamenPref, type MutschelEvent } from '../sozial';
-import { HilfeFenster, NamenBehaelter, NamenSchicht, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
+import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
+import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
+import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
 import { panelLage } from './panelLage';
 import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
 import { ORTE, ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
@@ -251,11 +252,11 @@ interface SozialLaufzeit {
   bubbles: PhraseBubbles;
   marks: PointMarks;
   bubbleOverlay: RefObject<HTMLDivElement | null>;
-  namen: boolean;
-  /** Kennungen (im Raum) der anderen aus der eigenen Party. */
+  /** Kennungen (im Raum) der anderen aus der eigenen Party (Stadtplan). */
   partyRef: RefObject<ReadonlySet<string>>;
+  /** Eigene Lage als `{ pos }`, für die Reichweite der Namensschilder. */
+  ownPoseRef: RefObject<{ pos: readonly number[] }>;
   namesRef: RefObject<ReadonlyMap<string, string>>;
-  namenOverlay: RefObject<HTMLDivElement | null>;
   namenHoehe: RefObject<number>;
   ownId: string | null;
   poseOf: (id: string) => readonly [number, number, number] | null;
@@ -549,7 +550,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (tisch) {
         // Blick auf den Tisch: Umsehen dreht um das Brett, das Mausrad holt näher heran.
         const hoch = Math.min(1.45, Math.max(0.55, s.pitch + 0.75));
-        const weg = 1.3 + Math.min(8, zoomRef.current) * 0.16;
+        // Im Hochformat weiter weg, sonst ragt das Brett seitlich aus dem Bild.
+        const schmal = camera instanceof PerspectiveCamera ? Math.max(1, 1 / camera.aspect) : 1;
+        const weg = (1.3 + Math.min(8, zoomRef.current) * 0.16) * schmal;
         const oben = welt.relief.y(tisch.x, tisch.z) + TISCH_HOEHE;
         camera.position.set(tisch.x + Math.sin(s.yaw) * Math.cos(hoch) * weg, oben + Math.sin(hoch) * weg, tisch.z + Math.cos(s.yaw) * Math.cos(hoch) * weg);
         camera.lookAt(tisch.x, oben, tisch.z);
@@ -638,10 +641,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           }
           return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
-        {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} />}
+        {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
-        <NamenSchicht namesRef={sozial.namesRef} poseOf={sozial.poseOf} ownPos={sozial.ownPos} partyRef={sozial.partyRef} show={sozial.namen} overlayRef={sozial.namenOverlay} />
+        <MitspielerNamen
+          members={remotes.map((r) => ({ id: r.id, name: sozial.namesRef.current.get(r.id) ?? '' }))}
+          getPoseRef={(id) => poseRefs.current.get(id) ?? { current: null }}
+          selfPoseRef={sozial.ownPoseRef}
+        />
       </Suspense>
     </>
   );
@@ -865,12 +872,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const bubbles = useMemo(() => new PhraseBubbles(), []);
   const marks = useMemo(() => new PointMarks(), []);
   const bubbleOverlay = useRef<HTMLDivElement>(null);
-  const namenOverlay = useRef<HTMLDivElement>(null);
-  const [namen, setNamenState] = useState(() => readNamenPref(typeof localStorage === 'undefined' ? null : localStorage));
-  const setNamen = (on: boolean) => {
-    setNamenState(on);
-    writeNamenPref(typeof localStorage === 'undefined' ? null : localStorage, on);
-  };
+  const { show: namen, menuItem: namenItem } = useNamensschilder();
   const namenHoehe = useRef(0);
   namenHoehe.current = namen ? 22 : 0;
   const lastEmoteAt = useRef<number | null>(null);
@@ -891,6 +893,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, []);
   const ownId = you ?? 'ich';
   const ownPos = useRef<readonly [number, number, number]>([SPAWN[0], 0, SPAWN[1]]);
+  const ownPoseRef = useMemo<RefObject<{ pos: readonly number[] }>>(() => ({ get current() { return { pos: ownPos.current }; } }), []);
   const ownYaw = useRef(0);
   const poseOf = useCallback(
     (id: string): readonly [number, number, number] | null => (id === ownId ? ownPos.current : poseRefs.current.get(id)?.current.pos ?? null),
@@ -1066,7 +1069,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
         { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
         { id: 'karte', label: 'Stadtplan', hint: 'Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
-        { id: 'namen', label: 'Namen anzeigen', hint: 'Namen über den Figuren in der Nähe', checked: namen, onToggle: setNamen, attrs: { 'data-option': 'namen' } },
+        namenItem,
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
         { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
         // Nur mit VR-fähigem Browser, wie in den anderen Welten; sonst ändert sich das Menü nicht.
@@ -1209,7 +1212,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           manager={manager}
           warpRef={warpRef}
           onMap={onMap}
-          sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, namen, partyRef, namesRef, namenOverlay, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
+          sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, partyRef, ownPoseRef, namesRef, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
           {...(tables ? { tables } : {})}
           blickRef={blickRef}
           onBlickEnde={blickEnde}
@@ -1237,7 +1240,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           </>
         )}
       </Canvas>
-      <NamenBehaelter overlayRef={namenOverlay} />
       <SprechblasenBehaelter overlayRef={bubbleOverlay} plaetze={BUBBLE_MAX} />
       <HudRoot
         spec={MUTSCHEL_HUD}

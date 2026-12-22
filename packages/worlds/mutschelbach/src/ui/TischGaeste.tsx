@@ -5,9 +5,11 @@
  */
 import { figureFromSeed, DEFAULT_FIGURE, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import { AvatarRig3D, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
+import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { CanvasTexture, SRGBColorSpace, Vector3, type Sprite, type SpriteMaterial } from 'three';
 import type { Ort } from '../orte';
+import { schildImBild } from '../tischSchild';
 import { SITZ_HOEHE, TISCH_DREHUNG, TISCH_HOEHE, TISCH_KANTE, tischSitze } from '../tischSitze';
 import type { Welt } from '../welt';
 
@@ -46,7 +48,34 @@ function Gast({ x, y, z, yaw, figur, hocker }: { x: number; y: number; z: number
   );
 }
 
-function Schildchen({ text, turn, position }: { text: string; turn: boolean; position: [number, number, number] }) {
+const SCHILD_BREITE = 0.66;
+const SCHILD_HOEHE = 0.124;
+
+function Schildchen({ text, turn, position, imBlick }: { text: string; turn: boolean; position: [number, number, number]; imBlick: () => boolean }) {
+  const sprite = useRef<Sprite>(null);
+  const punkt = useMemo(() => new Vector3(), []);
+  // Im Blick auf den Tisch bleibt das Schild ganz im Bild, auch wenn die Person selbst außerhalb oder hinter der Kamera sitzt.
+  useFrame(({ camera, size }) => {
+    const s = sprite.current;
+    if (!s) return;
+    const fest = imBlick();
+    (s.material as SpriteMaterial).depthTest = !fest;
+    s.renderOrder = fest ? 10 : 0;
+    s.position.set(...position);
+    s.scale.set(SCHILD_BREITE, SCHILD_HOEHE, 1);
+    if (!fest) return;
+    // `lookAt` der Bühne rechnet die Matrix vor dem Drehen aus: erst nachziehen.
+    camera.updateMatrixWorld();
+    punkt.set(...position).applyMatrix4(camera.matrixWorldInverse);
+    punkt.z = Math.min(punkt.z, -0.4);
+    const tiefe = -punkt.z;
+    const e = camera.projectionMatrix.elements;
+    punkt.applyMatrix4(camera.projectionMatrix);
+    const lage = schildImBild(punkt.x, punkt.y, (SCHILD_BREITE * e[0]!) / (2 * tiefe), (SCHILD_HOEHE * e[5]!) / (2 * tiefe), size.width);
+    s.position.set(lage.x, lage.y, punkt.z).unproject(camera);
+    s.scale.set(SCHILD_BREITE * lage.groesse, SCHILD_HOEHE * lage.groesse, 1);
+  });
+
   const map = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -69,19 +98,21 @@ function Schildchen({ text, turn, position }: { text: string; turn: boolean; pos
   }, [text, turn]);
   useEffect(() => () => map.dispose(), [map]);
   return (
-    <sprite position={position} scale={[0.66, 0.124, 1]} raycast={() => {}}>
+    <sprite ref={sprite} position={position} scale={[SCHILD_BREITE, SCHILD_HOEHE, 1]} raycast={() => {}}>
       <spriteMaterial map={map} toneMapped={false} />
     </sprite>
   );
 }
 
-export function TischGaeste({ welt, tische, watched, fern }: {
+export function TischGaeste({ welt, tische, watched, fern, blickRef }: {
   welt: Welt;
   /** Alle Spieltische der Stadt. */
   tische: readonly Ort[];
   watched: TischRunde | null;
   /** Entfernte Tische mit Runde: Kennung → besetzte Plätze (höchstens wenige, die nächsten). */
   fern: Readonly<Record<string, number>>;
+  /** Kennung des Tischs, auf den gerade geschaut wird. */
+  blickRef: RefObject<string | null | undefined>;
 }) {
   return (
     <>
@@ -102,7 +133,7 @@ export function TischGaeste({ welt, tische, watched, fern }: {
                   <Suspense fallback={null}>
                     <Gast x={s.x} y={y} z={s.z} yaw={s.yaw} figur={figurVon(g)} hocker={s.hocker} />
                   </Suspense>
-                  {nah && <Schildchen text={g.bot ? `${g.name} (Bot)` : g.name} turn={g.turn} position={[s.x, y + 1.72, s.z]} />}
+                  {nah && <Schildchen text={g.bot ? `${g.name} (Bot)` : g.name} turn={g.turn} position={[s.x, y + 1.72, s.z]} imBlick={() => blickRef.current === o.id} />}
                 </group>
               );
             })}

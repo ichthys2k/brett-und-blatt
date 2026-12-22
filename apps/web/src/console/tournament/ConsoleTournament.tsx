@@ -15,7 +15,7 @@ import { ConsoleProfileForm } from '../ConsoleProfileForm';
 import { ConsolePush } from '../ConsolePush';
 import { History, MyMatches, Podium, RoundStart, Schedule, Standings, StandingsTable } from './TournamentDisplay';
 import { ExportSection, FieldBoard, LeaderTools, NextPhase, OfflineBar, TableRounds } from './TournamentPlay';
-import { LocalSignup, OnlineSignup } from './TournamentSetup';
+import { LocalSignup, OnlineSignup, LateJoinPanel, LateRequests } from './TournamentSetup';
 
 type Tab = 'overview' | 'plan' | 'table' | 'history' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', plan: '🗓️', table: '📊', history: '🕘', lead: '🛠' };
@@ -157,7 +157,9 @@ export function ConsoleTournament({ code, claim, helper, leader }: { code: strin
               <RoundStart view={view} send={send} />
               {view.helperRole === 'helper' && <KnsBanner>🤝 {t('tournament.youHelp')}</KnsBanner>}
               {view.helperRole === 'coleader' && <KnsBanner>🛠 {t('tournament.youColead')}</KnsBanner>}
-              {tables ? <TableRounds view={view} send={send} /> : local ? <FieldBoard view={view} send={can(caps, 'enterResult') ? send : null} /> : <MyMatches view={view} send={send} />}
+              {view.phase === 'running' && <LateRequests view={view} send={send} />}
+              {view.phase === 'running' && <LateJoinPanel view={view} send={send} />}
+              {tables ? <TableRounds view={view} send={send} /> : local ? <FieldBoard view={view} send={can(caps, 'enterResult') ? send : null} /> : view.players.some((p) => p.id === view.you && p.pending) ? null : <MyMatches view={view} send={send} />}
               {view.phase === 'running' && push}
               {!leads && <ExportSection view={view} onPrint={setPrinting} mayPrint={can(caps, 'print')} />}
             </>

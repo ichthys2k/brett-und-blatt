@@ -12,15 +12,14 @@ import {
 import { useEffect, useRef } from 'react';
 import { hapticFor, vibrate, vibratePattern } from './haptics';
 import { sound } from './sound';
+import { turnTimeLeft, WAITED_MS, warnAtMs } from './turnAlert';
 
-/** Ab hier warnt die Uhr – aber nur, wenn der Zug mit mehr Zeit begonnen hat. */
-const TIME_WARNING_MS = 10_000;
 /** Züge der Gegner klingen etwas leiser als die eigenen. */
 const OTHERS_VOLUME = 0.6;
 
 /**
  * Vertont eine Partie: Klänge zu den Ereignissen jedes Zugs (aus der Zuordnung des
- * Spiels), dazu Sieg, Niederlage, Zeitwarnung und online „Du bist dran“.
+ * Spiels), dazu Sieg, Niederlage, Zeitwarnung und „Du bist dran“ (online immer, gegen Bots nur nach längerem Warten, #2212).
  * Beim Fortsetzen einer gespeicherten Partie spielt nichts nach.
  */
 export function useGameSounds(
@@ -41,12 +40,18 @@ export function useGameSounds(
     const seats = session.config.seats;
     /** Plätze, die an diesem Gerät gespielt werden. */
     const local: SeatId[] = online ? (yourSeat === null ? [] : [yourSeat]) : seats.flatMap((seat, i) => (seat.kind === 'human' ? [i] : []));
+    /** Wann der einzige Mensch an diesem Gerät zuletzt nicht mehr dran war. */
+    let turnEndedAt = performance.now();
     let before = { current: session.currentSeats(), result: session.result };
 
     return session.subscribe(({ events, entry }) => {
       const now = { current: session.currentSeats(), result: session.result };
       const previous = before;
       before = now;
+      const me = local.length === 1 ? local[0]! : null;
+      const started = me !== null && !now.result && now.current.includes(me) && !previous.current.includes(me);
+      const waited = performance.now() - turnEndedAt >= WAITED_MS;
+      if (me !== null && previous.current.includes(me)) turnEndedAt = performance.now();
       if (events.some((event) => event.type === 'undo')) return;
 
       const movers = entry && typeof entry.actor === 'number' ? [entry.actor] : previous.current;
@@ -78,8 +83,9 @@ export function useGameSounds(
         if (kind) window.setTimeout(() => vibrate(kind), (delay + 0.15) * 1000);
         sound.play(end, { delay: delay + 0.15 });
       }
-      else if (online && yourSeat !== null && !now.result && now.current.includes(yourSeat) && !previous.current.includes(yourSeat)) {
+      else if (started && (online || waited)) {
         sound.play('dein-zug', { volume: 0.8, delay: delay + 0.1 });
+        window.setTimeout(() => vibrate('turn'), (delay + 0.1) * 1000);
       }
     });
   }, [session, online, yourSeat, ownOnly]);
@@ -94,13 +100,19 @@ export function useGameSounds(
       if (session.result) return;
       for (const seat of local) {
         const clock = session.clock(seat);
-        if (!clock.running || clock.leftMs === null) {
+        const left = turnTimeLeft(clock);
+        if (left === null) {
           lastLeft.delete(seat);
           continue;
         }
         const last = lastLeft.get(seat);
-        if (last !== undefined && last > TIME_WARNING_MS && clock.leftMs <= TIME_WARNING_MS) sound.play('zeit-knapp');
-        lastLeft.set(seat, clock.leftMs);
+        const warnAt = warnAtMs(clock);
+        // Die Extrazeit meldet `TurnAlert` selbst.
+        if (!clock.extra && last !== undefined && last > warnAt && left <= warnAt) {
+          sound.play('zeit-knapp');
+          vibrate('turn');
+        }
+        lastLeft.set(seat, left);
       }
     }, 250);
     return () => window.clearInterval(id);

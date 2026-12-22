@@ -1,10 +1,23 @@
-import { describe, expect, it } from 'vitest';
-import { HAPTIC_PATTERNS, hapticFor } from '../apps/web/src/lib/haptics';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HAPTIC_PATTERNS, hapticFor, vibrate } from '../apps/web/src/lib/haptics';
 import { CARDS_DB } from '../packages/games/drachenspiel/src/cards';
 import { CREATURE_HAPTICS, DRACHENSPIEL_HAPTICS, SPELL_HAPTICS } from '../packages/games/drachenspiel/src/ui/haptics';
 import { hapticsForEvents, soundCatalog } from '../packages/ui/src';
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('Vibration (#89)', () => {
+  it('vibriert erst, wenn die Seite einmal berührt wurde (#2212)', () => {
+    const calls = vi.fn(() => true);
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('navigator', { vibrate: calls, userActivation: { hasBeenActive: false } });
+    vibrate('turn');
+    expect(calls).not.toHaveBeenCalled();
+    vi.stubGlobal('navigator', { vibrate: calls, userActivation: { hasBeenActive: true } });
+    vibrate('turn');
+    expect(calls).toHaveBeenCalledWith([...HAPTIC_PATTERNS.turn]);
+  });
+
   it('ordnet Treffer, Fehler, kräftige Stöße und Sieg zu', () => {
     expect(hapticFor('treffer')).toBe('hit');
     expect(hapticFor('quiz-falsch')).toBe('error');

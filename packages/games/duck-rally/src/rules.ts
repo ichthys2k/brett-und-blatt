@@ -1,4 +1,4 @@
-import { QUIZ_BOT_KNOWS, Rng, decodeLearnOption, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { QUIZ_BOT_KNOWS, Rng, decodeLearnOption, stemFromChoice, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
 
 export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'fractions' | 'mix';
 export type RallyDifficulty = 'easy' | 'medium' | 'hard';
@@ -17,6 +17,8 @@ export interface MathProblem {
   answerDen?: number | null;
   /** Nur bei Fragen aus eigenem Stoff (`kind: 'quiz'`, #1139): die Antworten in fester Reihenfolge; `answer` ist der Index der richtigen (in `playerView` `null`). */
   choices?: string[];
+  /** Nur bei Fragen aus eigenem Stoff: Emoji, Bilddatei oder Zeichnung (`figur:…`) zur Frage (#2216). */
+  image?: string;
   /** Nur bei Fragen aus eigenem Stoff: Kennung des Lerneintrags (für den Karteikasten). */
   row?: string;
 }
@@ -25,6 +27,7 @@ export interface MathProblem {
 export interface LearnQuestion {
   row: string;
   question: string;
+  image?: string;
   correct: string;
   wrong: string[];
 }
@@ -37,14 +40,15 @@ export const learnOption = learnOptionSpec(['choice'], DUCK_LEARN_MIN);
 export function learnQuestionsFrom(items: readonly ChoiceItem[]): LearnQuestion[] {
   return items.flatMap((item) => {
     const wrong = [...new Set(item.wrong.filter((w) => w && w !== item.correct))].slice(0, 3);
-    return item.question && item.correct && wrong.length >= 1 ? [{ row: item.id, question: item.question, correct: item.correct, wrong }] : [];
+    const stem = stemFromChoice(item);
+    return (stem.question || stem.image) && item.correct && wrong.length >= 1 ? [{ row: stem.id, question: stem.question, ...(stem.image ? { image: stem.image } : {}), correct: item.correct, wrong }] : [];
   });
 }
 
 /** Macht aus einer Frage eine Aufgabe: Antworten gemischt, `answer` ist der Index der richtigen. */
 export function quizProblem(q: LearnQuestion, rng: Rng, id: string): MathProblem {
   const choices = rng.shuffle([q.correct, ...q.wrong]);
-  return { id, kind: 'quiz', prompt: q.question, options: null, answer: choices.indexOf(q.correct), choices, row: q.row };
+  return { id, kind: 'quiz', prompt: q.question, options: null, answer: choices.indexOf(q.correct), choices, row: q.row, ...(q.image ? { image: q.image } : {}) };
 }
 
 /** Antwort als Zahl oder Bruch `value/den`; ohne `den` (oder mit `den: 1`) eine ganze Zahl. */

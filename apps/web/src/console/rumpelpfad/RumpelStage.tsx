@@ -55,6 +55,7 @@ import {
   type WorldVrWalkApi,
   type WorldVrWalkState,
 } from '@brett-und-blatt/welt3d';
+import { MitspielerNamen } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
@@ -1148,6 +1149,7 @@ export function RumpelStage({
           <AvatarRig3D spec={playerFigure} poseRef={playerPoseRef} clipRef={playerClipRef} hidePerson={viewMode === 'first'} quality={quality} showPet outline={false} />
           <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} instanced hidePets />
           <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
+          <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
         </group>
         <WorldVrWalkScene
           store={vr}

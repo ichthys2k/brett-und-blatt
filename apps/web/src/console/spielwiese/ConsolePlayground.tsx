@@ -6,6 +6,7 @@ import { useVrLocomotionSettings } from '@brett-und-blatt/welt3d/vr-einstellunge
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react';
 import { PeopleBand, WorldMenu, technikOn, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { useFigure } from '../../lib/figureStore';
 import { useWorldPeople } from '../welten/worldPeople';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
@@ -150,10 +151,11 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
   // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode !== 'topdown' && cameraMode !== 'vrDiorama' });
+  const { menuItem: namenItem } = useNamensschilder();
   const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
     ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
-    { id: 'view', items: PLAYGROUND_CAMERA_MODES.map((mode) => ({ id: `cam-${mode}`, label: PLAYGROUND_CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })) },
+    { id: 'view', items: [...PLAYGROUND_CAMERA_MODES.map((mode) => ({ id: `cam-${mode}`, label: PLAYGROUND_CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })), namenItem] },
     {
       id: 'vr',
       title: 'VR',

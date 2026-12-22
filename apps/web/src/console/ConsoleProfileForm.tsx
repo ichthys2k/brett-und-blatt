@@ -31,6 +31,7 @@ export function ConsoleProfileForm({ initial, onSave, submitLabel }: { initial: 
       <KnsSection title={t('online.profile')}>
         <KnsTextRow
           label={t('online.name')}
+          hint={t('online.nameHint')}
           value={name}
           maxLength={MAX_NAME_LENGTH}
           placeholder={t('online.namePlaceholder')}

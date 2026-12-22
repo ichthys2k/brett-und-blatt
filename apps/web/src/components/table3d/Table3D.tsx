@@ -78,11 +78,14 @@ function SceneStatsProbe({ onStats }: { onStats: (stats: SceneStats) => void }) 
 // ---------------------------------------------------------------------------
 // Gastgeber für die Web-App: Greifen mit Maus/Finger, Knöpfe, Schale, kein Umwerfen.
 
-const GRAB_START = 0.004;
+/** So viele Pixel muss sich der Zeiger ab dem Klickpunkt bewegen, bevor aus Antippen Ziehen wird (#2219). */
+const GRAB_START_PX = { mouse: 8, touch: 14 };
 const RETURN_MS = 220;
 
 interface GrabSession {
   id: string;
+  /** Klickpunkt auf dem Bildschirm; unbekannt gilt der erste gemeldete Punkt. */
+  down: { x: number; y: number } | null;
   startX: number;
   startZ: number;
   moved: boolean;
@@ -98,15 +101,17 @@ interface GrabSession {
  * auf erlaubten Zielen ein und gleitet sonst sanft an seinen Ausgangsplatz zurück.
  */
 function useWebGrab(options: GrabOptions): GrabHandle {
-  const [held, setHeld] = useState<{ id: string; x: number; z: number } | null>(null);
+  const [held, setHeld] = useState<GrabHandle['held']>(null);
   const opts = useRef(options);
   opts.current = options;
   const session = useRef<GrabSession | null>(null);
   const begin = (id: string, x: number, z: number, event?: { pointerId?: number }) => {
     // Nur die linke Maustaste bzw. ein Finger greift; die rechte dreht den Blick.
     if ((event as { button?: number } | undefined)?.button !== undefined && (event as { button: number }).button !== 0) return;
+    const native = (event as { nativeEvent?: PointerEvent } | undefined)?.nativeEvent;
     session.current = {
       id,
+      down: native ? { x: native.clientX, y: native.clientY } : null,
       startX: x,
       startZ: z,
       moved: false,
@@ -121,6 +126,16 @@ function useWebGrab(options: GrabOptions): GrabHandle {
   return { held: held && (session.current?.moved || session.current?.returning) ? held : null, begin, layer };
 }
 
+/** Ziel, auf dem der gegriffene Stein beim Loslassen landet: das nächste erlaubte beim Zeiger. */
+function dropTarget(o: GrabOptions, s: GrabSession): string | number | undefined {
+  let best: { id: string | number; d: number } | undefined;
+  for (const t of o.targets(s.id)) {
+    const d = o.plane === 'wall' && o.alongX ? Math.abs(t.x - s.targetX) : Math.hypot(t.x - s.targetX, t.z - s.targetZ);
+    if (d <= o.radius * 1.4 && (!best || d < best.d)) best = { id: t.id, d };
+  }
+  return best?.id;
+}
+
 function GrabFollower({
   held,
   setHeld,
@@ -128,7 +143,7 @@ function GrabFollower({
   opts,
 }: {
   held: { id: string; x: number; z: number };
-  setHeld: (h: { id: string; x: number; z: number } | null) => void;
+  setHeld: (h: GrabHandle['held']) => void;
   session: React.RefObject<GrabSession | null>;
   opts: React.RefObject<GrabOptions>;
 }) {
@@ -152,7 +167,10 @@ function GrabFollower({
       if (!s || s.returning) return;
       const p = point(e);
       if (!p) return;
-      if (!s.moved && Math.hypot(p[0] - s.startX, p[1] - s.startZ) < GRAB_START) return;
+      // Gemessen ab dem Klickpunkt, nicht ab der Mitte des Steins: Der Kopf einer hohen Figur liegt auf der
+      // Brettebene schon ein Feld weiter hinten, ein Zittern beim Antippen zöge sonst sofort (#2219).
+      s.down ??= { x: e.clientX, y: e.clientY };
+      if (!s.moved && Math.hypot(e.clientX - s.down.x, e.clientY - s.down.y) < (e.pointerType === 'touch' ? GRAB_START_PX.touch : GRAB_START_PX.mouse)) return;
       s.moved = true;
       s.targetX = p[0];
       s.targetZ = p[1];
@@ -165,16 +183,11 @@ function GrabFollower({
         setHeld(null);
         return; // ohne Bewegung zählt der Klick (onClick des Steins)
       }
-      const o = opts.current;
-      let best: { id: string | number; d: number } | null = null;
-      for (const t of o.targets(held.id)) {
-        const d = wall && o.alongX ? Math.abs(t.x - s.targetX) : Math.hypot(t.x - s.targetX, t.z - s.targetZ);
-        if (d <= o.radius * 1.4 && (!best || d < best.d)) best = { id: t.id, d };
-      }
-      if (best) {
+      const over = dropTarget(opts.current, s);
+      if (over !== undefined) {
         session.current = null;
         setHeld(null);
-        o.onDrop(held.id, best.id);
+        opts.current.onDrop(held.id, over);
       } else {
         // Kein erlaubtes Ziel: sanft an den Ausgangsplatz zurückgleiten lassen.
         s.returning = { fromX: s.spring.x, fromZ: s.spring.z, startedAt: performance.now() };
@@ -210,7 +223,7 @@ function GrabFollower({
     if (physicsOn && opts.current.plane !== 'wall') {
       knockStore.knockNearby(s.spring.x, s.spring.z, s.spring.vx, s.spring.vz, Math.max(0.032, opts.current.radius * 0.9));
     }
-    setHeld({ id: s.id, x: s.spring.x, z: s.spring.z });
+    setHeld({ id: s.id, x: s.spring.x, z: s.spring.z, over: dropTarget(opts.current, s) });
   });
 
   return null;
@@ -312,7 +325,7 @@ const webSimulateDice: DiceSimulator = async (req: DiceRollRequest) => {
   });
 };
 
-const webHostStatic: TableHost = { useGrab: useWebGrab, Knock: WebKnock, Button: WebButton, Bowl: WebBowl };
+const webHostStatic: TableHost = { useGrab: useWebGrab, Knock: WebKnock, Button: WebButton, Bowl: WebBowl, screenPointer: true };
 const webHostPhysics: TableHost = { ...webHostStatic, simulateDice: webSimulateDice };
 
 // ---------------------------------------------------------------------------

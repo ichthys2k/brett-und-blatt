@@ -178,7 +178,7 @@ Gemessen auf dem Stand vor Umsetzung von #484 ff., Voreinstellungen der Partie, 
   - `main.bub-table` erhält bei eingeklappter Leiste/Schiene (`collapsedSide`, Zustände `bar` und `rail`) `px-1 py-0` (statt `px-3 side:py-2 side:px-4`) sowie Attribut `data-collapsed`.
   - Außenabstand unten `pb` nutzt bei `fullBleed || collapsedSide` nun `pb-[env(safe-area-inset-bottom)]` statt `pb-[max(...,0.75rem)]`.
 - `apps/web/src/styles.css`:
-  - `.bub-table[data-collapsed] .bub-turn-frame`: `inset: 0`, `border-radius: 8px`, `box-shadow: inset 0 0 0 2px var(--color-accent), inset 0 0 16px color-mix(in srgb, var(--color-accent) 40%, transparent)` mit Animation `@keyframes bub-turn-frame-collapsed` (Strichbreite bleibt fest bei höchstens 2 px).
+  - `.bub-table[data-collapsed] .bub-turn-frame`: `inset: 0`, `border-radius: 8px`; seit #2212 (22.12.2026) heller Rahmen aus `--bub-turn` (3 px) mit dunkler Kante (1 px) statt 2 px in Akzentfarbe, weil er auf grünem Filz nicht auffiel.
 - Messung bei 390 × 844:
   - Quadratische Bretter (`chess`, `checkers`, `go`, `mill`, `reversi`, `tic-tac-toe`): von 366 × 366 px auf 382 × 382 px gewachsen (+16 px, Vorgabe ≥ 380 px erfüllt).
   - Spielfeldhöhe (`main.bub-table`): von 796 px auf 800 px gewachsen.

@@ -16,6 +16,7 @@ import {
   decodeLearnOption,
   learnOptionSpec,
   Rng,
+  stemFromChoice,
   type Actor,
   type BotDefinition,
   type ChoiceItem,
@@ -46,6 +47,8 @@ export interface ClassQuestion {
   /** Die zwei Antworten, die der Joker „50:50“ streicht (nur im Spielstand, die Sicht kennt sie über `removed`). */
   fifty: number[];
   info: string;
+  /** Emoji, Bilddatei oder Zeichnung (`figur:…`) zur Frage (#2216). */
+  image?: string;
   /** Karteikarte bei eigenem Lernstoff (#793). */
   row?: string;
   /** Kennung im Fragenkatalog des Wissensrads (für Bots; bei eigenem Stoff leer). */
@@ -104,7 +107,7 @@ export type ClassMove = { type: 'answer'; option: number } | { type: 'joker'; ki
 
 // ---------------------------------------------------------------- Fragen
 
-function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, extra: { row?: string; catalogId?: number } = {}): ClassQuestion {
+function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, extra: { row?: string; catalogId?: number; image?: string } = {}): ClassQuestion {
   const order = rng.shuffle([0, 1, 2, 3]);
   const correct = order.indexOf(0);
   const fifty = rng
@@ -119,8 +122,9 @@ export function classQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng):
   const out: ClassQuestion[] = [];
   for (const item of items) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
-    if (!item.question.trim() || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
-    out.push(makeQuestion(item.id, item.question.trim(), answers, item.info ?? '', rng, { row: item.id }));
+    const stem = stemFromChoice(item);
+    if ((!stem.question.trim() && !stem.image) || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
+    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, { row: stem.id, ...(stem.image ? { image: stem.image } : {}) }));
   }
   return out;
 }
@@ -134,7 +138,7 @@ function pickPool(options: Options, rounds: number, rng: Rng): ClassQuestion[] {
   if (!hasQuestionCatalog()) throw new Error('Einer gegen die Klasse: Fragenkatalog nicht geladen');
   const fromCatalog = questionCatalog().flatMap((q) => {
     const answers = q.options.map((a) => a.trim());
-    return new Set(answers).size === 4 ? [makeQuestion(`k${q.id}`, q.question, answers, q.info, rng, { catalogId: q.id })] : [];
+    return new Set(answers).size === 4 ? [makeQuestion(`k${q.id}`, q.question, answers, q.info, rng, { catalogId: q.id, ...(q.image ? { image: q.image } : {}) })] : [];
   });
   return rng.shuffle(fromCatalog).slice(0, rounds);
 }

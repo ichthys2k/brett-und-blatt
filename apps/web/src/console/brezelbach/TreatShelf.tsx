@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CRIB_FIGURES, RESIDENTS, TREATS, TREAT_PERCENT, buyTreat, canBuyTreat, eventFor, formatPretzels, hasTreat, tick, treatCost, treatCount, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { CRIB_FIGURES, RESIDENTS, TREATS, TREAT_PERCENT, buyTreat, canBuyTreat, eventFor, formatPretzels, hasTreat, tick, treatCost, treatCount, type BrezelbachState, activePastry, pastryText } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
 import { updateBrezelbach } from '../../lib/brezelbachStore';
 import { ALBUM_KEY, sanitizeAlbum } from '../../lib/album';
@@ -66,7 +66,7 @@ export function TreatShelf({ state, now, device }: { state: BrezelbachState; now
               {have ? (
                 <span>Gesammelt ✅</span>
               ) : (
-                <KnsButton disabled={!can} onClick={() => buy(treat.id)} aria-label={`${treat.name} backen für ${formatPretzels(cost)} Mutscheln`}>
+                <KnsButton disabled={!can} onClick={() => buy(treat.id)} aria-label={`${treat.name} backen für ${pastryText(`${formatPretzels(cost)} Mutscheln`, activePastry(state))}`}>
                   {inSeason ? `${formatPretzels(cost)} ✴` : 'Nur in der Saison'}
                 </KnsButton>
               )}

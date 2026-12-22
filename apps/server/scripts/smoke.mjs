@@ -184,6 +184,7 @@ if (!game.result) {
 }
 
 // Zeitablauf über den Wecker des Servers: Tic-Tac-Toe „schnell“ (5 s pro Zug), Anna zieht nicht.
+// Zuerst schenkt der Server ihr einmal 10 s Extrazeit (#2212), dann zieht der Bot.
 await anna.step({ type: 'toLobby' }, (m) => m.phase === 'lobby');
 await anna.step({ type: 'setGame', gameId: 'tic-tac-toe' }, (m) => m.lobby.gameId === 'tic-tac-toe');
 await anna.step({ type: 'setTime', time: 'fast' }, (m) => m.lobby.time === 'fast');
@@ -193,9 +194,12 @@ annaGame = anna.next((m) => m.type === 'game');
 anna.send({ type: 'start' });
 game = await annaGame;
 const waitStarted = Date.now();
-const timedOut = await benAgain.next((m) => m.type === 'game' && m.current.includes(1) && m.legalMoves.length > 0, 10_000);
+await benAgain.next((m) => m.type === 'game' && m.events?.some((e) => e.type === 'extraTime' && e.seat === 0), 10_000);
+const extraAfter = Date.now() - waitStarted;
+check(extraAfter >= 5000 && extraAfter < 8000, `Extrazeit für Anna nach ${extraAfter} ms`);
+const timedOut = await benAgain.next((m) => m.type === 'game' && m.current.includes(1) && m.legalMoves.length > 0, 15_000);
 const waited = Date.now() - waitStarted;
-check(timedOut.current.includes(1) && waited >= 5000 && waited < 8000, `Zeitablauf nach ${waited} ms: Für Anna hat der Bot gezogen`);
+check(timedOut.current.includes(1) && waited >= 15_000 && waited < 19_000, `Zeitablauf nach ${waited} ms: Für Anna hat der Bot gezogen`);
 
 // Emoji-Reaktion kommt beim anderen an.
 const signal = benAgain.next((m) => m.type === 'signal');

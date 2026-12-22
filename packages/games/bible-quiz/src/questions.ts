@@ -1,4 +1,4 @@
-import type { ChoiceItem } from '@brett-und-blatt/engine';
+import { isTextImage, stemFromChoice, type ChoiceItem } from '@brett-und-blatt/engine';
 
 /*
  * Der Fragenkatalog selbst liegt nicht hier, sondern in `content/bibelquiz/fragen.txt` (Anki-Text, #792).
@@ -31,6 +31,8 @@ export interface BibleQuestion {
   bibleLink?: string;
   /** Eigener Lernstoff (#793): die Frage als Satz; die Bibelfragen haben nur Emojis. */
   prompt?: string;
+  /** Eigener Lernstoff (#2216): Zeichnung (`figur:…`) oder Bilddatei; Emoji stehen in `emojis`. */
+  image?: string;
 }
 
 /**
@@ -43,15 +45,17 @@ export function questionsFromLearn(items: readonly ChoiceItem[]): BibleQuestion[
     .filter((item) => item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4)
     .map((item, index) => {
       const difficulty = (item.difficulty !== undefined ? Math.min(3, Math.max(1, Math.round(item.difficulty))) : item.level !== undefined ? (item.level <= 2 ? 1 : item.level === 3 ? 2 : 3) : 2) as QuestionDifficulty;
+      const stem = stemFromChoice(item);
       return {
         id: index + 1,
         category: (item.category ?? 'Eigener Stoff') as QuestionCategory,
         difficulty,
-        emojis: item.image && !/\.(?:webp|png|jpe?g|gif|svg)$/i.test(item.image) ? item.image : '',
+        emojis: isTextImage(stem.image) ? stem.image! : '',
+        ...(stem.image && !isTextImage(stem.image) ? { image: stem.image } : {}),
         options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
         info: item.info ?? '',
         ...(item.source ? { bibleLink: item.source } : {}),
-        prompt: item.question || 'Was zeigt das Bild?',
+        prompt: stem.question || 'Was zeigt das Bild?',
       };
     });
 }

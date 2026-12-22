@@ -52,6 +52,17 @@ export function spotPosition(zone: Zone, at: number, target = false): Vec3 {
   }
 }
 
+/** Kleinster Abstand zweier Punkte einer Zone (m); so weit darf eine runde Trefferfläche höchstens reichen, ohne den Nachbarn zu treffen. */
+export function pointSpacing(points: readonly (readonly [number, number])[]): number {
+  let best = Infinity;
+  for (let i = 0; i < points.length; i++)
+    for (let k = i + 1; k < points.length; k++) {
+      const d = Math.hypot(points[i]![0] - points[k]![0], points[i]![1] - points[k]![1]);
+      if (d > 1e-6 && d < best) best = d;
+    }
+  return best;
+}
+
 /** Zone zu einer Stelle. */
 export const zoneOf = (zones: readonly Zone[], spot: Spot): Zone | undefined => zones.find((z) => z.id === spot.zone);
 

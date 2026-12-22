@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, LearnPicker, math } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DISTANCE_PER_TASK,
@@ -407,7 +407,7 @@ function RacerCockpit({
             className={`dr-problem-box ${flashWrong ? 'dr-problem-box-wrong' : ''} ${flashCorrect ? 'dr-problem-box-correct' : ''}`}
           >
             <div className={`text-center font-extrabold tracking-tight ${compact ? 'text-base' : 'text-lg sm:text-xl'}`}>
-              <ProblemPrompt problem={problem} />
+              {problem.kind === 'quiz' ? <QuestionStem question={problem.prompt} image={problem.image} compact wrapClassName={compact ? 'dr-quiz-media' : undefined} /> : <ProblemPrompt problem={problem} />}
             </div>
             {isFraction && <div className="dr-frac-hint">vollständig gekürzt</div>}
 
@@ -1009,7 +1009,7 @@ export const gameUi: GameUi<DuckRallyState, DuckRallyMove> = {
   keys: [{ keys: '0 bis 9', label: 'Antwort tippen' }, { keys: '/', label: 'Bruchstrich' }, { keys: 'Rücktaste oder Entf', label: 'Letztes Zeichen löschen' }, { keys: 'Enter', label: 'Antwort abgeben' }, { keys: '1 bis 4', label: 'Antwort bei Auswahlfragen wählen' }],
   Board,
   // Eigener Lernstoff (#1139): Auswahlfragen statt Rechenaufgaben, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={DUCK_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={DUCK_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   SeatSymbol: SeatDuckSymbol,
   seatLabel: (seat) => `Ente ${seat + 1}`,
