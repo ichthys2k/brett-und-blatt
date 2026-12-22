@@ -71,7 +71,7 @@ export function duelPackFromLearn(items: readonly TermItem[], name: string): { p
     pack: {
       id: 'lern',
       name,
-      terms: usable.map((t) => ({ name: t.term, hints: t.taboo.slice(0, 8), clues: (t.hints.length ? t.hints : t.explanation ? [t.explanation] : []).slice(0, 4), ...(t.aliases?.length ? { aliases: t.aliases } : {}) })),
+      terms: usable.map((t) => ({ name: t.term, hints: t.taboo.slice(0, 8), clues: (t.hints.length ? t.hints : t.explanation ? [t.explanation] : []).slice(0, 4), ...(t.aliases?.length ? { aliases: t.aliases } : {}), ...(t.image ? { image: t.image } : {}) })),
     },
     rows: usable.map((t) => t.id),
   };

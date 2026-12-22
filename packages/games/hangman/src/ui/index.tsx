@@ -1,10 +1,11 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, LearnPicker, math } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, QuestionMedia } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import {
   ALPHABET,
   HANGMAN_LEARN_MIN,
   hintOf,
+  imageOf,
   learningReport,
   result,
   revealedStats,
@@ -360,6 +361,7 @@ function Board({
 
         {/* Eigener Lernstoff (#795): der Hinweis zum Wort. */}
         {hintOf(view, board) && <p className="hm-hint">💡 {math(hintOf(view, board))}</p>}
+        <QuestionMedia image={imageOf(view, board)} alt={hintOf(view, board) ?? ''} compact />
 
         {/* Gesuchtes Wort als Buchstaben-Slots */}
         <div className="hm-word-box" aria-live="polite">
@@ -415,7 +417,7 @@ export const gameUi: GameUi<HangmanState, HangmanMove> = {
   keys: [{ keys: 'A bis Z', label: 'Buchstaben raten' }],
   Board,
   // Eigener Lernstoff (#795): Begriffe mit Erklärung, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="term" min={HANGMAN_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="term" min={HANGMAN_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   SeatSymbol: HangmanSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,

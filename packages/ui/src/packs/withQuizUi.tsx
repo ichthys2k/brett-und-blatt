@@ -4,14 +4,15 @@ import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { QuestionStem } from '../QuestionStem';
 import { LearnPicker } from './LearnPicker';
-import { AnswerInput } from '../answerTools/AnswerInput';
+import { AnswerPad } from '../QuestionAnswer';
 import { SentenceReview } from '../answerTools/satz/SentenceReview';
 import { speakUiSequence, speakUiTask, speechMode } from '../speech';
 
 /*
- * Oberfläche der Quiz-Hülle (Lernen-Hub #796): Ist der Platz am Zug gefragt, steht über dem Spielfeld die Frage mit ihren Antworten;
- * das Spielfeld darunter bleibt sichtbar, aber ohne Züge. Nach der Antwort zeigt ein Band, ob sie richtig war (mit Erklärung). Sonst ist
- * es das Spielfeld des Spiels selbst, nur mit eingepackten Zügen. Stapelwahl über `LearnPicker`, Lernstand über `quizLearningReport`.
+ * Oberfläche der Quiz-Hülle (Lernen-Hub #796; Etappe 4 von #2216): Das Spielfeld bleibt das des Spiels, nur mit eingepackten Zügen.
+ * Darunter (im Querformat ab 900 px daneben) liegt eine einklappbare Fläche mit der eigenen Frage – auch während andere ziehen. Sie
+ * zeigt, ob ein Zug frei ist, wer schon bereit ist und nach jeder Antwort, ob sie richtig war (mit Lösung und Erklärung).
+ * Stapelwahl über `LearnPicker`, Lernstand über `quizLearningReport`.
  */
 
 /**
@@ -63,7 +64,7 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
           textClassName="bub-quiz-question"
           speaking={asking}
         />
-        <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} numeric={question.numeric} tool={question.tool} form={question.form} hint={question.hint} giveUp />
+        <AnswerPad questionKey={question.id} tool={question.tool} form={question.form} hint={question.hint} signs={question.signs} numeric={question.numeric} image={question.image} question={question.question} disabled={disabled} onSubmit={onType} />
         {footer}
       </section>
     );
@@ -95,14 +96,32 @@ export function quizTrapOf(last: { right: boolean; chosen: number; question: { t
   return rule && ERROR_RULES[rule] ? rule : null;
 }
 
-export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizMove<M>> {
-  function Board(props: BoardProps<QuizView<V>, QuizMove<M>>) {
-    const { view, legalMoves, onMove, hint, humanSeats, ...rest } = props;
-    const seat = props.activeSeat ?? (typeof props.viewer === 'number' ? props.viewer : null);
-    const question = seat !== null ? questionFor(view.quiz, seat) : null;
-    const canAnswer = legalMoves.some((m) => m.type === 'quizAnswer' || m.type === 'quizTyped');
-    const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
-    const last = view.quiz.last;
+export interface QuizDockProps<V, M> {
+  view: QuizView<V>;
+  /** Wessen Frage gezeigt wird (null: niemand, etwa Zuschauen oder Tisch-Bildschirm). */
+  seat: SeatId | null;
+  activeSeat: number | null;
+  seatNames: readonly string[];
+  onMove: (move: QuizMove<M>) => unknown;
+}
+
+/** Die einklappbare Fragefläche der Quiz-Hülle: unter bzw. neben dem Spielfeld und über dem 3D-Tisch (#2216). */
+export function QuizDock<V, M>({ view, seat, activeSeat, seatNames, onMove }: QuizDockProps<V, M>) {
+  const question = seat !== null ? questionFor(view.quiz, seat) : null;
+  const stored = seat !== null && view.quiz.cleared[seat] === true;
+  const last = view.quiz.last;
+    // Nach dem Absenden sperren, bis die neue Sicht da ist (online dauert das einen Moment).
+    const [sent, setSent] = useState(false);
+    useEffect(() => setSent(false), [view]);
+    const [open, setOpen] = useState(true);
+    // Bin ich dran und brauche die Frage, klappt die Fläche auf.
+    const due = question !== null && !view.quiz.free && activeSeat === seat;
+    useEffect(() => {
+      if (due) setOpen(true);
+    }, [due]);
+    const answer = (move: QuizMove<M>) => {
+      if ((onMove(move) as unknown) !== false) setSent(true);
+    };
     const leadSpoken = useRef('');
     // Die Rückmeldung wird gerade vorgelesen: hervorheben.
     const [feedbackSpeaking, setFeedbackSpeaking] = useState(false);
@@ -116,81 +135,130 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     useEffect(() => {
       if (!last || speechMode() !== 'auto') return;
       // Ist eine neue Frage sichtbar, spricht das Fragefeld die Rückmeldung zusammen mit der Frage.
-      if (question) return;
+      if (question && open) return;
       const correct = last.question.options[last.question.correct] ?? '';
       speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: false, onPart: (part) => setFeedbackSpeaking(part !== null) });
     }, [last?.question.id, last?.right]);
+  const title = stored ? 'Zug frei' : question ? (view.quiz.free && activeSeat === seat ? 'Zug ohne Frage möglich' : 'Frage') : 'Fragen';
+  return (
+    <aside className="bub-quiz-dock" data-open={open || undefined} aria-label="Fragen">
+      <div className="bub-quiz-bar">
+        <button type="button" className="bub-game-button bub-quiz-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span aria-hidden="true">{open ? '▾' : '▴'}</span> {stored ? <span className="bub-quiz-badge">✓ {title}</span> : title}
+        </button>
+        <ul className="bub-quiz-ready" aria-label="Wer hat einen Zug frei?">
+          {seatNames.map((name, s) => (
+            <li key={s} className={view.quiz.cleared[s] ? 'bub-quiz-ready-yes' : undefined} aria-label={`${name}: ${view.quiz.cleared[s] ? 'Zug frei' : 'noch keiner'}`} title={name}>
+              <span aria-hidden="true">{view.quiz.cleared[s] ? '✓' : '…'} </span>
+              <span className="bub-quiz-ready-name">{name}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {open && (
+        <div className="bub-quiz-body">
+          <p className="bub-quiz-own">📚 {view.quiz.own}</p>
+          {last && (
+            <p className={`bub-quiz-last bub-speaking-target ${last.right ? 'bub-quiz-right' : 'bub-quiz-wrong'}`} data-speaking={feedbackSpeaking || undefined} role="status">
+              {last.right ? (
+                '✓ Richtig.'
+              ) : (
+                <>
+                  ✗ Falsch – richtig war „{math(last.question.options[last.question.correct] ?? '?')}“.
+                  {quizTrapOf(last) ? <> Das sieht nach diesem Fehler aus: {errorRuleLabel(quizTrapOf(last)!)}.</> : null}
+                </>
+              )}
+              {view.quiz.typed && <SentenceReview spec={last.question.tool} correct={last.question.options[last.question.correct] ?? ''} />}
+              {last.question.info ? <> {math(last.question.info)}</> : null}
+              {speechMode() !== 'off' && (
+                <button
+                  type="button"
+                  className="bub-game-button bub-game-button-icon"
+                  style={{ marginLeft: 8 }}
+                  aria-label="Lösung vorlesen"
+                  title="Lösung vorlesen"
+                  onClick={() => {
+                    const correct = last.question.options[last.question.correct] ?? '';
+                    speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: true, onPart: (part) => setFeedbackSpeaking(part !== null) });
+                  }}
+                >
+                  🔊
+                </button>
+              )}
+            </p>
+          )}
+          {question && (
+            <QuizPanel
+              kicker={view.quiz.free && activeSeat === seat ? 'Dieser Zug geht ohne Frage – oder du antwortest schon für den nächsten' : activeSeat === seat ? undefined : 'Schon mal für deinen Zug'}
+              question={question}
+              disabled={sent}
+              takeLead={takeLead}
+              onFeedbackSpeaking={setFeedbackSpeaking}
+              onAnswer={(option) => answer({ type: 'quizAnswer', option })}
+              {...(view.quiz.typed ? { onType: (text: string) => answer({ type: 'quizTyped', text }) } : {})}
+            />
+          )}
+          {!question && stored && <p className="bub-quiz-stored">✓ Dein nächster Zug ist frei.</p>}
+        </div>
+      )}
+    </aside>
+  );
+}
+
+export function withQuizUi<V, M>(inner: GameUi<V, M>, { optionId = 'lern' }: { optionId?: string } = {}): GameUi<QuizView<V>, QuizMove<M>> {
+  function Board(props: BoardProps<QuizView<V>, QuizMove<M>>) {
+    const { view, legalMoves, onMove, hint, humanSeats, ...rest } = props;
+    // Gefragt wird, wer hier schaut – auch wenn gerade jemand anderes zieht. Am gemeinsamen Gerät schaut nur, wer dran ist.
+    const seat = typeof props.viewer === 'number' && !props.display ? props.viewer : null;
+    const playMoves = legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : []));
+    const board = (
+      <inner.Board
+        {...rest}
+        view={view.inner}
+        legalMoves={playMoves}
+        onMove={(move: M) => onMove({ type: 'play', move })}
+        hint={hint && hint.type === 'play' ? hint.move : null}
+        events={props.events}
+        {...(humanSeats
+          ? { humanSeats: humanSeats.map((h) => ({ seat: h.seat, legalMoves: h.legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : [])), onMove: (move: M) => h.onMove({ type: 'play', move }) })) }
+          : {})}
+      />
+    );
+    // Ohne Stoff spielt sich alles wie das Spiel selbst.
+    if (!view.quiz.own) return board;
     return (
       <div className="bub-quiz-root">
-        {view.quiz.own && <p className="bub-quiz-own">📚 {view.quiz.own}</p>}
-        {last && (
-          <p className={`bub-quiz-last bub-speaking-target ${last.right ? 'bub-quiz-right' : 'bub-quiz-wrong'}`} data-speaking={feedbackSpeaking || undefined} role="status">
-            {`${props.seatNames[last.seat] ?? `Platz ${last.seat + 1}`}: `}
-            {last.right ? (
-              '✓ richtig.'
-            ) : (
-              <>
-                ✗ falsch – richtig war „{math(last.question.options[last.question.correct] ?? '?')}“. Dafür gab es einen Zufallszug.
-                {quizTrapOf(last) ? <> Das sieht nach diesem Fehler aus: {errorRuleLabel(quizTrapOf(last)!)}.</> : null}
-              </>
-            )}
-            {view.quiz.typed && <SentenceReview spec={last.question.tool} correct={last.question.options[last.question.correct] ?? ''} />}
-            {last.question.info ? <> {math(last.question.info)}</> : null}
-            {speechMode() !== 'off' && (
-              <button
-                type="button"
-                className="bub-game-button bub-game-button-icon"
-                style={{ marginLeft: 8 }}
-                aria-label="Lösung vorlesen"
-                title="Lösung vorlesen"
-                onClick={() => {
-                  const correct = last.question.options[last.question.correct] ?? '';
-                  speakUiSequence(feedbackTexts(last.right, correct, last.question.info), { force: true, onPart: (part) => setFeedbackSpeaking(part !== null) });
-                }}
-              >
-                🔊
-              </button>
-            )}
-          </p>
-        )}
-        {question && (
-          <QuizPanel
-            question={question}
-            disabled={!canAnswer}
-            takeLead={takeLead}
-            onFeedbackSpeaking={setFeedbackSpeaking}
-            onAnswer={(option) => onMove({ type: 'quizAnswer', option })}
-            {...(view.quiz.typed ? { onType: (text: string) => onMove({ type: 'quizTyped', text }) } : {})}
-          />
-        )}
-        <inner.Board
-          {...rest}
-          view={view.inner}
-          legalMoves={playMoves}
-          onMove={(move: M) => onMove({ type: 'play', move })}
-          hint={hint && hint.type === 'play' ? hint.move : null}
-          events={props.events}
-          {...(humanSeats
-            ? { humanSeats: humanSeats.map((h) => ({ seat: h.seat, legalMoves: h.legalMoves.flatMap((m) => (m.type === 'play' ? [m.move] : [])), onMove: (move: M) => h.onMove({ type: 'play', move }) })) }
-            : {})}
-        />
+        <div className="bub-quiz-board">{board}</div>
+        <QuizDock view={view} seat={seat} activeSeat={props.activeSeat} seatNames={props.seatNames} onMove={onMove} />
       </div>
     );
   }
-  const ui: GameUi<QuizView<V>, QuizMove<M>> = {
+  /** Funktionen über der Sicht des Spiels bekommen die innere Sicht. */
+  const onView = <A extends unknown[], R>(fn: ((view: V, ...args: A) => R) | undefined) => (fn ? (view: QuizView<V>, ...args: A) => fn(view.inner, ...args) : undefined);
+  const InnerExtra = inner.SetupExtra;
+  const { Board: _Board, album: _album, SetupExtra: _SetupExtra, learning, sounds, seatDetail, seatScore, concealTurns, companionReaction, seriesRoundsDone, seatPlace, musicVariant, figureStrength, endAction, ...same } = inner;
+  return {
+    ...(same as Omit<typeof same, never>),
     Board,
-    SeatSymbol: inner.SeatSymbol,
-    seatLabel: inner.seatLabel,
-    ...(inner.seatDetail ? { seatDetail: (view: QuizView<V>, seat: SeatId) => inner.seatDetail!(view.inner, seat) } : {}),
-    ...(inner.seatScore ? { seatScore: (view: QuizView<V>, seat: SeatId) => inner.seatScore!(view.inner, seat) } : {}),
-    ...(inner.concealTurns ? { concealTurns: (view: QuizView<V>) => inner.concealTurns!(view.inner) } : {}),
-    ...(inner.sounds ? { sounds: { ...inner.sounds, quizRight: 'quiz-richtig', quizWrong: 'quiz-falsch' } as GameUi<QuizView<V>, QuizMove<M>>['sounds'] } : {}),
-    ...(inner.haptics ? { haptics: inner.haptics } : {}),
-    ...(inner.seatsAround ? { seatsAround: inner.seatsAround } : {}),
-    ...(inner.fullBleed ? { fullBleed: inner.fullBleed } : {}),
-    ...(inner.phrases ? { phrases: inner.phrases } : {}),
-    SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={4} images="files" />,
-    learning: { report: quizLearningReport },
+    ...(seatDetail ? { seatDetail: onView(seatDetail) } : {}),
+    ...(seatScore ? { seatScore: onView(seatScore) } : {}),
+    ...(concealTurns ? { concealTurns: onView(concealTurns) } : {}),
+    ...(companionReaction ? { companionReaction: (prev: QuizView<V>, view: QuizView<V>, seat: SeatId) => companionReaction(prev.inner, view.inner, seat) } : {}),
+    ...(seriesRoundsDone ? { seriesRoundsDone: onView(seriesRoundsDone) } : {}),
+    ...(seatPlace ? { seatPlace: onView(seatPlace) } : {}),
+    ...(musicVariant ? { musicVariant: onView(musicVariant) } : {}),
+    ...(figureStrength ? { figureStrength: onView(figureStrength) } : {}),
+    ...(endAction ? { endAction: onView(endAction) } : {}),
+    sounds: { ...sounds, quizRight: 'quiz-richtig', quizWrong: 'quiz-falsch' } as GameUi<QuizView<V>, QuizMove<M>>['sounds'],
+    SetupExtra: (props) => (
+      <>
+        {InnerExtra && <InnerExtra {...props} />}
+        {/* Bringt das Spiel eigenen Lernstoff mit, stehen zwei Auswahlen untereinander: sagen, welche für die Fragen ist. */}
+        {optionId !== 'lern' && <p className="bub-quiz-picker-label">Lernstoff für die Fragen</p>}
+        <LearnPicker options={props.options} setOption={props.setOption} optionId={optionId} kind="choice" min={4} images="files" />
+      </>
+    ),
+    // Neben den Fragen zählt, was das Spiel selbst lernen lässt (etwa Domino mit Paaren).
+    learning: { report: (view: QuizView<V>, seat: SeatId) => [...quizLearningReport(view, seat), ...(learning?.report(view.inner, seat) ?? [])] },
   };
-  return ui;
 }

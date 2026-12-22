@@ -1,10 +1,10 @@
-import { QUIZ_BOT_KNOWS, Rng, decodeLearnOption, stemFromChoice, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { QUIZ_BOT_KNOWS, Rng, answerModeOptions, checkTyped, decodeLearnOption, isTypedText, poolTimeFactor, stemFromChoice, typedFieldsOf, typedQuestionFlags, typedSettingOf, type TextTolerance, type TypedFields, type BotLevel, learnOptionSpec, type Actor, type ChoiceItem, type GameEvent, type MoveResult, type Options, type Result, type SeatId, itemsForAnswerMode } from '@brett-und-blatt/engine';
 
 export type RallyTopic = 'basic' | 'addSub' | 'mulDiv' | 'algebra' | 'percentPrime' | 'fractions' | 'mix';
 export type RallyDifficulty = 'easy' | 'medium' | 'hard';
 export type ProblemKind = 'arith' | 'algebra' | 'percent' | 'prime' | 'fraction' | 'quiz';
 
-export interface MathProblem {
+export interface MathProblem extends TypedFields {
   id: string;
   kind: ProblemKind;
   /** Lesbare Aufgabenstellung, z. B. "14 + 27", "3 · x + 5 = 20  ⇒  x = ?" oder "25 % von 200 = ?". */
@@ -21,10 +21,13 @@ export interface MathProblem {
   image?: string;
   /** Nur bei Fragen aus eigenem Stoff: Kennung des Lerneintrags (für den Karteikasten). */
   row?: string;
+  /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
+  signs?: boolean;
+  numeric?: boolean;
 }
 
 /** Eine Frage aus eigenem Stoff, bevor ihre Antworten gemischt sind (liegt nur im Spielstand, nie in der Sicht). */
-export interface LearnQuestion {
+export interface LearnQuestion extends TypedFields {
   row: string;
   question: string;
   image?: string;
@@ -36,19 +39,21 @@ export interface LearnQuestion {
 export const DUCK_LEARN_MIN = 8;
 export const learnOption = learnOptionSpec(['choice'], DUCK_LEARN_MIN);
 
-/** Auswahlfragen mit einer richtigen und mindestens einer falschen Antwort; nicht mehr als vier Antworten je Frage. */
-export function learnQuestionsFrom(items: readonly ChoiceItem[]): LearnQuestion[] {
-  return items.flatMap((item) => {
+/** Auswahlfragen mit einer richtigen und (außer beim Tippen) mindestens einer falschen Antwort; höchstens vier Antworten je Frage. */
+export function learnQuestionsFrom(items: readonly ChoiceItem[], typed = false): LearnQuestion[] {
+  return itemsForAnswerMode(items, typed, DUCK_LEARN_MIN).flatMap((item) => {
     const wrong = [...new Set(item.wrong.filter((w) => w && w !== item.correct))].slice(0, 3);
     const stem = stemFromChoice(item);
-    return (stem.question || stem.image) && item.correct && wrong.length >= 1 ? [{ row: stem.id, question: stem.question, ...(stem.image ? { image: stem.image } : {}), correct: item.correct, wrong }] : [];
+    return (stem.question || stem.image) && item.correct && (typed || wrong.length >= 1)
+      ? [{ row: stem.id, question: stem.question, ...(stem.image ? { image: stem.image } : {}), correct: item.correct, wrong, ...(typed ? typedFieldsOf(stem) : {}) }]
+      : [];
   });
 }
 
 /** Macht aus einer Frage eine Aufgabe: Antworten gemischt, `answer` ist der Index der richtigen. */
 export function quizProblem(q: LearnQuestion, rng: Rng, id: string): MathProblem {
   const choices = rng.shuffle([q.correct, ...q.wrong]);
-  return { id, kind: 'quiz', prompt: q.question, options: null, answer: choices.indexOf(q.correct), choices, row: q.row, ...(q.image ? { image: q.image } : {}) };
+  return { id, kind: 'quiz', prompt: q.question, options: null, answer: choices.indexOf(q.correct), choices, row: q.row, ...(q.image ? { image: q.image } : {}), ...typedFieldsOf(q) };
 }
 
 /** Antwort als Zahl oder Bruch `value/den`; ohne `den` (oder mit `den: 1`) eine ganze Zahl. */
@@ -107,6 +112,10 @@ export interface DuckRallyState {
   own?: string;
   /** Alle Fragen des Stoffs für Ersatz-Aufgaben nach Fehlern (in `playerView` leer). */
   learnPool?: LearnQuestion[];
+  /** Fragen aus eigenem Stoff werden getippt (#2216); `pace` streckt dann den Takt der Strömung. */
+  typed?: boolean;
+  textLevel?: TextTolerance;
+  pace?: number;
   /** Beantwortete Fragen für den Karteikasten: Eintrag, Platz, richtig (Antworten sind nach dem Zug öffentlich). */
   learned?: { row: string; seat: SeatId; ok: boolean }[];
 }
@@ -116,6 +125,8 @@ export type DuckRallyMove =
   | { type: 'answer'; value: number; den?: number }
   /** Nur bei Fragen aus eigenem Stoff (#1139): Bots kennen die Lösung nicht; die Regeln würfeln je Stufe, ob sie sie wissen (wie `quizBot` der Quiz-Hülle). */
   | { type: 'quizBot'; level: BotLevel }
+  /** Getippte Antwort auf eine Frage aus eigenem Stoff (#2216). */
+  | { type: 'typed'; text: string }
   /** Systemzug der Spielleitung: Alle Enten schwimmen ein Stück mit der Strömung. */
   | { type: 'drift' };
 
@@ -488,8 +499,13 @@ function buildSeatOrder(target: number, seat: SeatId, rng: Rng): number[] {
   return resultOrder;
 }
 
-function maskProblem(problem: MathProblem | null): MathProblem | null {
+function maskProblem(problem: MathProblem | null, typed: boolean): MathProblem | null {
   if (!problem) return null;
+  if (typed && problem.kind === 'quiz') {
+    // Beim Tippen verraten die Antworten die Lösung.
+    const { choices = [], strict: _strict, typing: _typing, aliases: _aliases, ...rest } = problem;
+    return { ...rest, answer: null, ...typedQuestionFlags({ options: choices, correct: problem.answer ?? 0 }) };
+  }
   return problem.answerDen === undefined ? { ...problem, answer: null } : { ...problem, answer: null, answerDen: null };
 }
 
@@ -504,7 +520,8 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
 
   const problemRng = Rng.fromSeed(seed, 'duck-rally-problems');
   const decoded = decodeLearnOption(options.lern, DUCK_LEARN_MIN);
-  const questions = decoded?.kind === 'choice' ? learnQuestionsFrom(decoded.items as ChoiceItem[]) : [];
+  const setting = typedSettingOf(options);
+  const questions = decoded?.kind === 'choice' ? learnQuestionsFrom(decoded.items as ChoiceItem[], setting.typed) : [];
   const own = decoded && questions.length >= DUCK_LEARN_MIN ? { name: decoded.name, questions } : null;
   let baseProblems: MathProblem[];
   if (own) {
@@ -544,6 +561,8 @@ export function setup(seats: number, options: Options, seed: string): DuckRallyS
     finishOrder: [],
     ticks: 0,
     ...(own ? { own: own.name, learnPool: own.questions } : {}),
+    // Getippt wird nur eigener Stoff; die eingebauten Aufgaben haben ihr Zahlenfeld.
+    ...(own && setting.typed ? { ...setting, pace: poolTimeFactor(baseProblems.map((p) => p.tool), true) } : {}),
     learned: [],
   };
 }
@@ -583,7 +602,8 @@ export function currentPlayers(state: DuckRallyState): Actor[] {
 
 /** Wartezeit bis zum nächsten Strömungstakt; der erste kommt erst nach dem Countdown. */
 export function systemDelayMs(state: DuckRallyState): number {
-  return state.ticks === 0 ? COUNTDOWN_MS + DRIFT_TICK_MS : DRIFT_TICK_MS;
+  const tick = DRIFT_TICK_MS * (state.pace ?? 1);
+  return state.ticks === 0 ? COUNTDOWN_MS + tick : tick;
 }
 
 function isFinished(state: DuckRallyState, racer: RacerState): boolean {
@@ -601,6 +621,9 @@ export function legalMoves(state: DuckRallyState, actor: Actor): DuckRallyMove[]
   if (actor < 0 || actor >= state.seats) return [];
   const racer = state.racers[actor];
   if (!racer || isFinished(state, racer) || !racer.currentProblem) return [];
+
+  // Getippt: ein Beispielzug, erlaubt ist jeder kurze Text (isLegal).
+  if (state.typed && racer.currentProblem.kind === 'quiz') return [{ type: 'typed', text: '?' }];
 
   const exactAnswer = solveAnswer(racer.currentProblem);
   const exact = exactAnswer.value;
@@ -631,6 +654,10 @@ export function isLegal(state: DuckRallyState, actor: Actor, move: DuckRallyMove
   if (move.type === 'quizBot') {
     return ['easy', 'medium', 'hard'].includes(move.level) && state.racers[actor]?.currentProblem?.kind === 'quiz' && !isFinished(state, state.racers[actor]!);
   }
+  if (move.type === 'typed') {
+    const r = state.racers[actor];
+    return !!state.typed && r?.currentProblem?.kind === 'quiz' && !isFinished(state, r) && isTypedText(move.text);
+  }
   if (move.type !== 'answer' || typeof move.value !== 'number' || !Number.isInteger(move.value)) {
     return false;
   }
@@ -645,7 +672,7 @@ export function isLegal(state: DuckRallyState, actor: Actor, move: DuckRallyMove
     return racer.currentProblem.options.includes(move.value);
   }
   if (racer.currentProblem.kind === 'quiz') {
-    return move.den === undefined && move.value >= 0 && move.value < (racer.currentProblem.choices?.length ?? 0);
+    return !state.typed && move.den === undefined && move.value >= 0 && move.value < (racer.currentProblem.choices?.length ?? 0);
   }
   return true;
 }
@@ -662,15 +689,16 @@ export function applyMove(
 
   const racer = state.racers[actor]!;
   const problem = racer.currentProblem!;
+  let isCorrect: boolean;
   if (move.type === 'quizBot') {
     // Der Bot kennt die Lösung nicht: je Stufe wird gewürfelt (deterministisch aus Seed und Stand), ob er sie weiß.
     const rng = Rng.fromSeed(state.seedKey || 'fallback', `bot-${actor}-${racer.solvedCount}-${racer.mistakes}`);
-    const count = problem.choices?.length ?? 1;
-    const know = rng.chance(QUIZ_BOT_KNOWS[move.level]);
-    const wrong = [...Array(count).keys()].filter((i) => i !== problem.answer);
-    return applyMove(state, actor, { type: 'answer', value: know || wrong.length === 0 ? (problem.answer as number) : rng.pick(wrong) });
+    isCorrect = rng.chance(QUIZ_BOT_KNOWS[move.level]) || (!state.typed && (problem.choices?.length ?? 1) <= 1);
+  } else if (move.type === 'typed') {
+    isCorrect = checkTyped(move.text, { options: problem.choices ?? [], correct: problem.answer ?? -1, strict: problem.strict, typing: problem.typing, aliases: problem.aliases }, state.textLevel).right;
+  } else {
+    isCorrect = isCorrectAnswer(problem, move);
   }
-  const isCorrect = isCorrectAnswer(problem, move);
 
   const nextRacers = state.racers.slice();
   const nextFinishOrder = state.finishOrder.slice();
@@ -776,7 +804,7 @@ export function playerView(state: DuckRallyState, _seat: SeatId | 'spectator'): 
     ...(state.learnPool ? { learnPool: [] } : {}),
     racers: state.racers.map((r) => ({
       ...r,
-      currentProblem: maskProblem(r.currentProblem),
+      currentProblem: maskProblem(r.currentProblem, !!state.typed),
     })),
   };
 }

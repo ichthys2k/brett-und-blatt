@@ -1,3 +1,4 @@
+import { bildMime, kompendiumBilder } from './kompendiumBilder';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { relative, resolve } from 'node:path';
@@ -81,28 +82,6 @@ async function apkgDeps(): Promise<ApkgDeps> {
     });
   })();
   return sql;
-}
-
-const BILD_MIME: Record<string, string> = {
-  '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-};
-
-function bildMime(name: string): string | undefined {
-  const dot = name.lastIndexOf('.');
-  return dot >= 0 ? BILD_MIME[name.slice(dot).toLowerCase()] : undefined;
-}
-
-/** Alle Bilddateien unter `content/kompendium/bilder/` (ohne `lizenzen.json`). */
-export function kompendiumBilder(root: string): string[] {
-  const dir = resolve(root, 'content/kompendium/bilder');
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((name) => Boolean(bildMime(name)) && statSync(resolve(dir, name)).isFile())
-    .sort();
 }
 
 /** Bilder der Pakete liegen unter `content/quartett/bilder/<set>/` und `content/kompendium/bilder/`. */

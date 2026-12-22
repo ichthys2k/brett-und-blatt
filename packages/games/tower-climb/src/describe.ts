@@ -14,6 +14,8 @@ export function describeMove(view: TowerState, move: TowerMove): string {
       // `describeMoves` macht Formeln selbst lesbar.
       return text ? `Antwort ${String.fromCharCode(65 + move.index)}: ${text}` : `Antwort ${String.fromCharCode(65 + move.index)}`;
     }
+    case 'typed':
+      return `Antwort „${move.text}“ tippen`;
     case 'quizBot':
       return 'Bot antwortet';
     case 'pause':

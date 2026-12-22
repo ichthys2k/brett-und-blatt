@@ -11,6 +11,8 @@ export interface BandCard {
   name: string;
   year: string;
   value: number;
+  /** Bild zum Ereignis (eigener Stoff). */
+  image?: string;
 }
 
 /** Karte des Stapels vor dem Spiel: dazu das Thema für Stufe 2 der Hinweisleiter. */
@@ -109,7 +111,7 @@ export function dealBand(pool: readonly BandSource[], count: number, rng: Rng): 
 
 /** Eigene Ereignisse mit Jahr (Option `lern`) als Stapel fürs Band; Thema ist die Reihe, sonst der Name des Stoffs. */
 export function bandSourcesFromLearn(items: readonly EventItem[], name: string): BandSource[] {
-  return items.flatMap((e) => (e.year === undefined ? [] : [{ name: e.event, year: formatYear(e.year), value: e.year, topic: e.series || name }]));
+  return items.flatMap((e) => (e.year === undefined ? [] : [{ name: e.event, year: formatYear(e.year), value: e.year, topic: e.series || name, ...(e.image ? { image: e.image } : {}) }]));
 }
 
 /** Unschärfe des Bots „Chronist“ in Jahren je Stufe. */

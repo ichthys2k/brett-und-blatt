@@ -1,7 +1,7 @@
 export { impactKindOf } from './TableView';
 export { TableView, TableHostProvider, PieceMesh, PALETTE, GOLD, type TableHost, type TableImpactKind, type TableViewProps, type GrabOptions, type GrabHandle, type GrabTarget, type TableIntent, type TableIntents } from './TableView';
 export * from './layout';
-export { cardBackMaps, cardTexture, ChipStack, chipCount, CARD_W, CARD_H } from './cards';
+export { cardBackMaps, cardImage, cardTexture, ChipStack, chipCount, CARD_W, CARD_H } from './cards';
 export { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 export { BellMesh, CupMesh, DieMesh, DiceZoneGroup, dieSpot, type DiceRollRequest, type DiceRollTrajectory, type DiceSimulator } from './dice';
 export { SignMesh, TileMesh, benchSlot } from './tiles';

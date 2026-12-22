@@ -7,17 +7,18 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
+import { isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { math, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
+import { math, QuestionBody, QuizDock, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
+import { HandBar } from './HandBar';
 
 /** Physik-Welt (Rapier/WASM) erst bei Bedarf im 3D-Modus nachladen (#1455). */
 const LazyPhysicsTable = lazy(() => import('@brett-und-blatt/physik3d'));
@@ -49,6 +50,10 @@ export interface Table3DProps {
   onStats?: (stats: SceneStats) => void;
   /** „Begleiter am Tisch“ (#1583): Spielfigur je Platz; Spiele mit Besitzer-Steinen zeigen dort das Passtier in 3D. */
   seatFigures?: readonly (FigureSpec | null | undefined)[];
+  /** Fassungen „Mit Fragen“ (#2216): wessen Frage über dem Tisch steht (auch außer der Reihe), wer dran ist und die Namen. */
+  quiz?: { seat: number | null; activeSeat: number | null; seatNames: readonly string[] };
+  /** Ereignisse des letzten Zugs für den Bewegungsplan der Karten. */
+  events?: readonly GameEvent[];
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -344,7 +349,11 @@ interface Framing {
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   // Eigener Blick der Kulisse (#1498), z. B. Tabletop-Perspektive des Marktplatzes (#1482).
-  if (camera) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
+  if (camera && !camera.followGame) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
+  if (camera) {
+    const own = framingFor(spec);
+    return { azimuth: 0, polar: Math.max(own.polar, camera.polar), radius: Math.max(own.radius, camera.radius), lookY: own.lookY, lookZ: own.lookZ ?? camera.lookZ };
+  }
   // Kartenspiele: Hände rundum, etwas höher und weiter weg, damit alle Plätze im Bild sind.
   if (spec.zones.some((z) => z.kind === 'hand' || z.kind === 'seat-hand')) return { azimuth: 0, polar: 0.85, radius: 1.15, lookY: 0.02, lookZ: 0.2 };
   const rack = spec.zones.find((z) => z.kind === 'rack');
@@ -364,7 +373,7 @@ export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
 /** Grenzen für Neigen und Zoomen ohne eigene Kamera der Kulisse. */
 const FREE_LIMITS = { minPolar: 0.25, maxPolar: 1.35, minRadius: 0.35, maxRadius: 1.6 };
 
-function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: number; home: Framing; limits?: Pick<BackdropCamera, 'minPolar' | 'maxPolar' | 'minRadius' | 'maxRadius'> }) {
+function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: number; home: Framing; limits?: Pick<BackdropCamera, 'minPolar' | 'maxPolar' | 'minRadius' | 'maxRadius' | 'maxAzimuth'> }) {
   const { camera, gl, size } = useThree();
   const orbit = useRef({ ...home });
   useEffect(() => {
@@ -450,6 +459,9 @@ function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: numbe
   useFrame(() => {
     const o = orbit.current;
     const lz = o.lookZ ?? 0;
+    // Kulissen mit Landschaft erlauben das Drehen nur im Bogen.
+    const bogen = limitsRef.current.maxAzimuth;
+    if (bogen !== undefined) o.azimuth = Math.min(bogen, Math.max(-bogen, o.azimuth));
     // Im Hochformat auf Mobilgeräten schrumpft der waagerechte Bildwinkel; etwas weiter herauszoomen,
     // damit Brett und seitliche Ablagebretter komplett im Bild bleiben.
     const portraitScale =
@@ -515,7 +527,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -548,22 +560,28 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, [physicsOn]);
   useEffect(() => () => knockStore.clear(), []);
 
-  const spec: TableSpec | null = useMemo(() => (table ? table(view, legalMoves, seat) : null), [table, view, legalMoves, seat]);
+  // Bei „Mit Fragen“ liegen Frage und Antwort als 2D-Fläche über dem Tisch (#2216): Der Tisch selbst bekommt nur die Spielzüge.
+  const hull = isQuizHullId(gameId) && Boolean((view as QuizView<unknown> | null)?.quiz?.own);
+  const tableMoves = useMemo(() => {
+    const kept = legalMoves.flatMap((move, i) => (hull && (move as { type?: string }).type !== 'play' ? [] : [i]));
+    return { moves: kept.map((i) => legalMoves[i]), labels: kept.map((i) => labels[i] ?? '') };
+  }, [hull, legalMoves, labels]);
+  const spec: TableSpec | null = useMemo(() => (table ? table(view, tableMoves.moves, seat) : null), [table, view, tableMoves, seat]);
   // Kulisse (#1498): gewählt über die Zuordnung je Tischart bzw. Spiel.
   const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice ?? backdropFromUrl() });
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
-  const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[] }>({ path: [], lit: [] });
+  const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[]; cursor: Spot | null }>({ path: [], lit: [], cursor: null });
   useInputIntent((intent) => {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
-    if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves')) return false;
+    if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves, .bub-3d-question')) return false;
     if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right' || intent === 'confirm' || intent === 'cancel') return hub.emit(intent);
     return false;
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} labels={spec.secretMoves ? [] : labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => legalMoves[i] !== undefined && onMove(set ? withSet(legalMoves[i], set) : legalMoves[i])} />
+      <TableView spec={spec} events={events} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
     </TableHostProvider>
   ) : null;
   return (
@@ -594,8 +612,14 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       )}
       {spec && (
         <div className="bub-3d-bars">
-          <EntryBar spec={spec} onEnter={(move, field, value) => legalMoves[move] !== undefined && onMove(withSet(legalMoves[move], { field, value }))} />
+          {!spec.question?.typed && <EntryBar spec={spec} onEnter={(move, field, value) => tableMoves.moves[move] !== undefined && onMove(withSet(tableMoves.moves[move], { field, value }))} />}
           <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} />
+        </div>
+      )}
+      {(spec?.question || (hull && quiz)) && (
+        <div className="bub-3d-question">
+          {spec?.question && <TableQuestionCard question={spec.question} onTyped={(text) => onMove({ type: spec.question!.typed!.type, text })} />}
+          {hull && quiz && <QuizDock view={view as QuizView<unknown>} seat={quiz.seat} activeSeat={quiz.activeSeat} seatNames={quiz.seatNames} onMove={onMove} />}
         </div>
       )}
       <div className="bub-3d-tools">
@@ -637,15 +661,37 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       </div>
       {/* Zugliste für Bildschirmleser */}
       <ul className="bub-3d-moves sr-only" aria-label="Mögliche Züge">
-        {legalMoves.map((m, i) => (
+        {tableMoves.moves.map((m, i) => (
           <li key={i}>
             <button type="button" onClick={() => onMove(m)}>
-              {spec?.secretMoves ? `Zug ${i + 1}` : (labels[i] ?? `Zug ${i + 1}`)}
+              {spec?.secretMoves ? `Zug ${i + 1}` : tableMoves.labels[i] || `Zug ${i + 1}`}
             </button>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Die Lernfrage über dem Tisch (#2216): Bild und beim Tippen die gemeinsame Eingabe samt Antwort-Werkzeug. */
+function TableQuestionCard({ question, onTyped }: { question: TableQuestion; onTyped: (text: string) => void }) {
+  const [open, setOpen] = useState(true);
+  useEffect(() => setOpen(true), [question.text, question.image]);
+  const { typed } = question;
+  return (
+    <section className="bub-3d-question-card bub-game-panel" aria-label="Frage">
+      <button type="button" className="bub-game-button bub-3d-question-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span aria-hidden="true">{open ? '▾' : '▸'}</span> Frage
+      </button>
+      {open && (
+        <QuestionBody
+          question={question.text}
+          image={question.image}
+          compact
+          typed={typed ? { questionKey: `${question.text}|${question.image ?? ''}`, tool: typed.tool, form: typed.form, hint: typed.hint, signs: typed.signs, numeric: typed.numeric, onSubmit: onTyped } : null}
+        />
+      )}
+    </section>
   );
 }
 
@@ -910,55 +956,3 @@ function TextsEntry({ zone, send }: EntryProps) {
   );
 }
 
-/**
- * Eigene Hand und Knöpfe als 2D-Leiste unter dem Tisch (Plan Abschnitt 2: „Lesbares bleibt 2D“):
- * Karten in voller Schrift, spielbare hervorgehoben; Wahlknöpfe (Wunschfarbe, „Weiter“) daneben.
- */
-/** Ab so vielen Knöpfen (Reizwerte im Skat) zeigt die Leiste nur die ersten und „weitere“ zum Aufklappen. */
-const MANY_CHOICES = 8;
-
-function HandBar({ spec, selection, onTap }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[] }; onTap: (spot: Spot) => void }) {
-  const [allChoices, setAllChoices] = useState(false);
-  const hand = spec.zones.find((z) => z.kind === 'hand');
-  const lit = new Set(selection.lit.map(spotKey));
-  const picked = new Set(selection.path.map(spotKey));
-  const buttons = spec.zones.flatMap((z) => (z.kind === 'buttons' ? z.buttons.map((b, i) => ({ spot: { zone: z.id, at: i }, label: b.label, at: b.at })) : [])).filter((b) => !b.at && lit.has(spotKey(b.spot)));
-  if (!hand && buttons.length === 0 && !spec.hint) return null;
-  const cards = hand ? spec.objects.filter(isCard).filter((o) => o.spot.zone === hand.id).sort((a, b) => a.spot.at - b.spot.at) : [];
-  return (
-    <div className="bub-3d-hand" aria-label="Deine Hand">
-      {spec.hint && <p className="bub-3d-hint">{spec.hint}</p>}
-      <div className="bub-3d-hand-cards">
-        {cards.map((o) => {
-          const key = spotKey(o.spot);
-          const playable = lit.has(key) || picked.has(key);
-          return (
-            <button
-              key={o.id}
-              type="button"
-              className="bub-3d-card"
-              data-playable={playable || undefined}
-              data-picked={picked.has(key) || undefined}
-              disabled={!playable}
-              style={o.face ? { background: o.face.background, color: o.face.color } : undefined}
-              onClick={() => onTap(o.spot)}
-            >
-              <span className="bub-3d-card-corner">{math(o.face?.corner)}</span>
-              <span className="bub-3d-card-center">{math(o.face?.center)}</span>
-            </button>
-          );
-        })}
-        {(allChoices || buttons.length <= MANY_CHOICES ? buttons : buttons.slice(0, MANY_CHOICES - 2)).map((b) => (
-          <button key={spotKey(b.spot)} type="button" className="bub-3d-choice" onClick={() => onTap(b.spot)}>
-            {math(b.label)}
-          </button>
-        ))}
-        {buttons.length > MANY_CHOICES && (
-          <button type="button" className="bub-3d-choice" aria-expanded={allChoices} onClick={() => setAllChoices((a) => !a)}>
-            {allChoices ? 'weniger' : `… weitere (${buttons.length - (MANY_CHOICES - 2)})`}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}

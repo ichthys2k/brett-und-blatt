@@ -154,7 +154,7 @@ const LEVEL_NAMES: Record<string, string> = { '': 'Alle', g: 'G', m: 'M', e: 'E'
 
 /** Spiele mit Lernstoff aus der Bibliothek und die Quiz-Hüllen (#796), die nur im Hub erscheinen. */
 const learnGamesList = () =>
-  [...games.filter((g) => g.learn && !g.learn.hull), ...gameInfos.filter((g) => g.learn?.hull && !g.draft)].filter((g): g is GameInfo & { learn: NonNullable<GameInfo['learn']> } => Boolean(g.learn));
+  [...games.filter((g) => g.learn && !g.learn.hull), ...gameInfos.filter((g) => g.learn?.hull && !g.learn.derived && !g.draft)].filter((g): g is GameInfo & { learn: NonNullable<GameInfo['learn']> } => Boolean(g.learn));
 
 /** Stoffe (#1186): eine Zeile je Thema, gefiltert nach Fach, Klasse und Niveau; das gewählte Thema mit Zahlen, Quellen und Spielen. */
 function StuffPart() {
