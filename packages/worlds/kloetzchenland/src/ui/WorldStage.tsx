@@ -229,6 +229,11 @@ import {
 import { BUCKET_NOTICE_FILLED, BUCKET_NOTICE_NO_WATER, BUCKET_NOTICE_POURED, aimPourCell, aimWaterSource, planBucketFill, planBucketPour } from '../eimer';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
+import { WorldMobs, createMobLink, type MobLink } from './WorldMobs';
+import { ModusLeiste } from './ModusLeiste';
+import { MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
+import { SURVIVAL_SWITCH_KEY, WORLD_MODE_NAMES, survivalEnabled, type WorldMode } from '../ueberleben';
+import { modeOfDoc, withModeInDoc } from '../storage';
 import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
 import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
@@ -602,6 +607,8 @@ export interface KloetzchenStageProps {
   jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
+  /** Klötzchen-Wesen (#2230), nur mit `?ueberleben=1` und nie in öffentlichen Welten. */
+  mobsOn?: boolean;
   /** Schritte und Weltklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?weltklaenge=0`. */
   weltklaengeOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
@@ -1421,6 +1428,7 @@ function VoxelSceneContent({
   animals,
   life = null,
   bewohner = false,
+  mobs = null,
   orte = null,
   gridRef,
   minLight,
@@ -1453,6 +1461,8 @@ function VoxelSceneContent({
   life?: LifeShared | null;
   /** Bewohner im Dorf zeichnen (3.G). */
   bewohner?: boolean;
+  /** Klötzchen-Wesen (#2230); `null` = ausgeschaltet. */
+  mobs?: { link: MobLink; limit: number; home: readonly [number, number] } | null;
   /** Rätsel-Truhe und Brezelstand zeichnen (`orte.ts`); `null` = ausgeschaltet, sonst der Zustand der Truhe. */
   orte?: TruhenZustand | null;
   gridRef: RefObject<VoxelWorldGrid>;
@@ -1660,6 +1670,7 @@ function VoxelSceneContent({
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
+        {mobs && <WorldMobs gridRef={gridRef} playerPoseRef={playerPoseRef} link={mobs.link} limit={mobs.limit} home={mobs.home} />}
         {orte && <WorldOrte gridRef={gridRef} playerPoseRef={playerPoseRef} truhe={orte} />}
         {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {platz && (
@@ -1955,6 +1966,7 @@ export function KloetzchenStage({
   wetterOn = false,
   jahreszeitenOn = true,
   umgebungOn = false,
+  mobsOn = false,
   weltklaengeOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
@@ -1991,6 +2003,10 @@ export function KloetzchenStage({
   // Zähmen und Bewohner (3.G, #1846): `?zaehmen=1` schaltet auch die Tiere ein; nie im Dorf Brezelbach (Lobby).
   const taming = useMemo(() => readSwitch(TAMING_SWITCH_KEY, tamingEnabled), [readSwitch]) && !lobby;
   const animals = animalsSwitch || taming;
+  // Klötzchen-Wesen (#2230): im Raum rechnet nur die Führung der Welt, vor der Verbindung niemand.
+  const mobLink = useMemo(() => createMobLink(), []);
+  const mobsOnRef = useRef(mobsOn);
+  mobsOnRef.current = mobsOn;
   const life = useMemo(() => createLifeShared(), []);
   const voxelLight = useMemo(() => readSwitch(LIGHT_SWITCH_KEY, lightEnabled), [readSwitch]);
   // Fließendes Wasser (3.B, #1848): berechnetes Gleichgewicht im Mesher-Worker, ohne Netzverkehr.
@@ -2136,6 +2152,10 @@ export function KloetzchenStage({
   const kistenRef = useRef<KistenAccess | null>(kisten);
   kistenRef.current = kisten;
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  mobLink.authority = () => (connection ? transportRef.current?.isHost === true : true);
+  mobLink.others = () => [...remotePoseRefs.current.values()].map((r) => r.current.pos);
+  const [homeX, homeZ] = homeProp ?? spawnXZ;
+  const mobs = useMemo(() => (mobsOn ? { link: mobLink, limit: coarsePointer() || /OculusBrowser/.test(navigator.userAgent) ? MOB_LIMIT_SMALL : MOB_LIMIT_DESKTOP, home: [homeX, homeZ] as const } : null), [mobsOn, mobLink, homeX, homeZ]);
   // Tiere (3.G, #1846): Stand, Lage der Besitzer und Nacht für Zeichnung und Ereignisband (lesen immer die aktuellen Refs).
   life.taming = taming;
   life.state = () => docRef.current.tiere;
@@ -3418,6 +3438,11 @@ export function KloetzchenStage({
           if (wetterOnRef.current) wetterSync.receive(ev.uhr, Date.now());
           return;
         }
+        if (ev.type === 'mobs') {
+          // Lagen der Wesen (#2230): nur von der Führung (prüft schon der Filter); ohne Schalter ignorieren.
+          if (mobsOnRef.current && !transport.isHost) mobLink.world?.receive(ev.l);
+          return;
+        }
         if (ev.type === 'kiste-zug' || ev.type === 'kiste') {
           if (ev.pos === undefined) kisteNet?.receive(from, ev);
           else if (!transport.isHost || gridRef.current.getBlock(ev.pos[0], ev.pos[1], ev.pos[2]) === BLOCK_KISTE) {
@@ -3494,6 +3519,10 @@ export function KloetzchenStage({
         sendDay(id);
         sendWetter(id);
       });
+      // Wesen (#2230): die Führung schickt ihre Lagen, sobald noch jemand in der Welt ist; ein leerer Stand räumt bei den anderen auf.
+      const mobTimer = window.setInterval(() => {
+        if (mobsOnRef.current && transport.isHost && mobLink.world && remotePoseRefs.current.size > 0) transport.sendEvent({ type: 'mobs', l: mobLink.world.pack(), by: you });
+      }, MOB_SYNC_MS);
       const wetterTimer = window.setInterval(() => sendWetter(), WETTER_SYNC_INTERVAL_MS);
       const dayTimer = dayNight ? window.setInterval(() => sendDay(), DAY_SYNC_INTERVAL_MS) : null;
       // Folgende Tiere (3.G): der Besitzer meldet ihre Lage etwa einmal je Sekunde, die anderen gleichen damit ab.
@@ -3532,6 +3561,7 @@ export function KloetzchenStage({
         offJoin();
         if (dayTimer !== null) window.clearInterval(dayTimer);
         window.clearInterval(wetterTimer);
+        window.clearInterval(mobTimer);
         window.clearInterval(tierTimer);
         window.clearInterval(rideTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
@@ -3692,6 +3722,7 @@ export function KloetzchenStage({
           teilchen={teilchen}
           animals={animals}
           life={life}
+          mobs={mobs}
           bewohner={taming}
           orte={orte}
           gridRef={gridRef}
@@ -4529,6 +4560,39 @@ export function KloetzchenWorldView({
     },
     [code, isHost, variant],
   );
+
+  // Spielmodus (#2230): allein steht er im Dokument, im Raum führt ihn der Server (Abstimmung). Alles hinter `?ueberleben=1`.
+  const survivalOn = useMemo(() => !variant.lobby && readSwitchValue(SURVIVAL_SWITCH_KEY, survivalEnabled), [variant]);
+  const closedRoom = !code || (roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true);
+  const modeInfo = code ? roomState?.room?.worldMode : undefined;
+  const worldMode: WorldMode = code ? (modeInfo?.mode ?? 'friedlich') : modeOfDoc(doc);
+  const ballotKey = modeInfo?.ballot ? `${modeInfo.ballot.by}:${modeInfo.ballot.until}` : null;
+  const [modeVote, setModeVote] = useState<{ key: string; yes: boolean } | null>(null);
+  const lastModeRef = useRef<{ mode: WorldMode; ballot: boolean } | null>(null);
+  useEffect(() => {
+    if (!survivalOn || (code && !roomState?.room)) return;
+    const before = lastModeRef.current;
+    lastModeRef.current = { mode: worldMode, ballot: ballotKey !== null };
+    if (!before) return;
+    if (before.mode !== worldMode) {
+      showNotice(`Modus: ${WORLD_MODE_NAMES[worldMode]}`, 'info');
+      // Die Raumleitung hält den Modus in ihrem Stand fest, damit er nach dem Raum noch gilt.
+      if (code && isHost) handleDocumentChanged(withModeInDoc(docRef.current, worldMode));
+    } else if (before.ballot && ballotKey === null) showNotice(`Es bleibt beim Modus ${WORLD_MODE_NAMES[worldMode]}.`, 'info');
+  }, [ballotKey, code, handleDocumentChanged, isHost, roomState?.room, showNotice, survivalOn, worldMode]);
+  const askMode = useCallback(async () => {
+    const want: WorldMode = worldMode === 'ueberleben' ? 'friedlich' : 'ueberleben';
+    const ok = await askConfirm({
+      title: `Modus „${WORLD_MODE_NAMES[want]}“?`,
+      text: code
+        ? 'Alle in der Welt stimmen ab. Es zählt die Mehrheit; bei Gleichstand bleibt alles, wie es ist. Deine Bauten bleiben in jedem Modus erhalten.'
+        : 'Du kannst jederzeit zurückwechseln. Deine Bauten bleiben in jedem Modus erhalten.',
+      action: code ? 'Fragen' : 'Wechseln',
+    });
+    if (!ok) return;
+    if (code) connection?.send({ type: 'worldMode', want });
+    else handleDocumentChanged(withModeInDoc(docRef.current, want));
+  }, [code, connection, handleDocumentChanged, worldMode]);
 
   const handleResetWorld = useCallback(async () => {
     if (code && !isHost) {
@@ -5593,6 +5657,9 @@ export function KloetzchenWorldView({
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
+    ...(survivalOn && closedRoom
+      ? [{ id: 'spielmodus', label: 'Spielmodus', value: WORLD_MODE_NAMES[worldMode], hint: 'Noch im Aufbau: Die Klötzchen-Wesen bleiben vorerst in beiden Modi friedlich.', disabled: ballotKey !== null, onSelect: () => void askMode(), attrs: { 'data-action': 'spielmodus' } }]
+      : []),
     ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund im Raum tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
     ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
     ...(kreislaufBridge ? [{ id: 'eigene-kiste', label: 'Eigene Kiste', hint: 'Dein Fach: nur du kommst heran, nichts verfällt', onSelect: () => setEigeneOpen(true), attrs: { 'data-action': 'eigene-kiste' } }] : []),
@@ -5748,6 +5815,7 @@ export function KloetzchenWorldView({
           wetterOn={wetterOn}
           jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
+          mobsOn={survivalOn && closedRoom}
           weltklaengeOn={weltklaengeOn}
           hiddenIds={hiddenPeople}
           calm={calm}
@@ -5876,6 +5944,18 @@ export function KloetzchenWorldView({
               onSend={(id, sym) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id, ...(sym ? { sym } : {}), by: roomState?.you ?? '' } }) })}
               freitext={roomState?.room?.freitext === true}
               onSendText={(txt) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', txt, by: roomState?.you ?? '' } }) })}
+            />
+          )}
+          {connection && survivalOn && closedRoom && (
+            <ModusLeiste
+              info={modeInfo}
+              own={roomState?.you ?? null}
+              nameOf={nameOfPerson}
+              voted={modeVote && modeVote.key === ballotKey ? modeVote.yes : modeInfo?.ballot?.by === roomState?.you ? true : null}
+              onVote={(yes) => {
+                if (ballotKey) setModeVote({ key: ballotKey, yes });
+                connection.send({ type: 'worldModeVote', yes });
+              }}
             />
           )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} grab={grabOn ? grab : undefined} own={roomState?.you ?? null} />}
