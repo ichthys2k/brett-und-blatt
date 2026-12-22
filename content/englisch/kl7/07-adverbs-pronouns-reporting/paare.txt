@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-07-paare","name":"Englisch Klasse 7 – Adverbs, pronouns, simple reporting (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-07:p-unfortunately	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	leider	unfortunately	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-luckily	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	zum Glück	luckily / fortunately / thankfully	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-obviously	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	offensichtlich	obviously	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-fluently	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	fließend (Adverb, eine Sprache sprechen)	fluently	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-carefully	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	sorgfältig, vorsichtig (Adverb)	carefully	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-politely	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	höflich (Adverb)	politely	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-extremely	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	äußerst, extrem	extremely	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-almost	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	fast, beinahe	almost / nearly	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-hardly	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	kaum	hardly / barely / scarcely	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-mine	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	meins	mine	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-ours	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	unseres	ours	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-hers	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	ihres (gehört einer Frau)	hers	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-himself	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	sich selbst (er)	himself	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-ourselves	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	uns selbst	ourselves	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-each-other	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	einander	each other / one another	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-07:p-she-says	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	Sie sagt, dass sie müde ist.	She says (that) she is tired. / She says (that) she’s tired.	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau

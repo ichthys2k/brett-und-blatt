@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl7-03-merkkaesten","name":"Französisch Klasse 7 – Feste, Ferien und Wetter (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-03:mk-saisons	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Man sagt {{c1::au::Präposition + Artikel}} printemps, aber {{c2::en::Präposition}} été.	Vor den Jahreszeiten	Au printemps il pleut, en été il fait chaud.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:mk-wetter-fait	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Ist es schön oder kalt, sagt man auf Französisch: Il {{c1::fait::Verb}} beau, il {{c1::fait::Verb}} froid.	Wetter beschreiben	Aujourd’hui il fait mauvais.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:mk-wetter-ya	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Sonne und Wind nennt man mit il y {{c1::a::Form von avoir}} {{c2::du::de + le}} soleil und il y a du vent.	Was am Himmel los ist	Il y a aussi des nuages.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:mk-rois	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Am Dreikönigstag teilt man die galette: Wer die {{c1::fève::versteckte Figur, französisch}} findet, wird roi oder reine.	Galette des Rois	Der Sieger bekommt eine Papierkrone.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:mk-chandeleur	Brett & Blatt::Französisch::Feste, Ferien und Wetter	An der Chandeleur im {{c1::Februar::Monat}} backt man in Frankreich {{c2::crêpes::Gebäck, französisch}}.	Ein Fest mit der Pfanne	Gefeiert wird am zweiten Tag des Monats.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:mk-einladen	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Zusage: „Oui, avec {{c1::plaisir::Freude}} !“ Absage: „Désolé, je ne {{c2::peux::Form von pouvoir}} pas.“	Auf eine Einladung antworten	Danach kann man noch Merci pour l’invitation sagen.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:mk-uhr	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Beim Verabreden fragt man: „On se retrouve à {{c1::quelle::Fragebegleiter, weiblich}} heure ?“	Uhrzeit ausmachen	Antwort: À trois heures, devant le cinéma.			fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

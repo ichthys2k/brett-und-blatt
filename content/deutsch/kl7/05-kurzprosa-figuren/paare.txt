@@ -14,11 +14,11 @@ bub:deutsch:kl7-05:p-mittel-innen	Brett & Blatt::Deutsch::Kurzprosa und Figuren	
 bub:deutsch:kl7-05:p-mittel-aussen	Brett & Blatt::Deutsch::Kurzprosa und Figuren	„Er schloss das Fenster.“	äußere Handlung	fach::deutsch klasse::7 niveau::e
 bub:deutsch:kl7-05:p-gatt-epik	Brett & Blatt::Deutsch::Kurzprosa und Figuren	erzählende Literatur	Epik	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
 bub:deutsch:kl7-05:p-gatt-lyrik	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Dichtung in Versen	Lyrik	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-05:p-gatt-drama	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Literatur für die Bühne	Dramatik	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:p-gatt-drama	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Literatur für die Bühne	Dramatik / Drama	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
 bub:deutsch:kl7-05:p-hebel	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Johann Peter Hebel	Kalendergeschichte	fach::deutsch klasse::7 niveau::e
 bub:deutsch:kl7-05:p-pointe	Brett & Blatt::Deutsch::Kurzprosa und Figuren	überraschender, witziger Höhepunkt am Ende	Pointe	fach::deutsch klasse::7 niveau::e
 bub:deutsch:kl7-05:p-offen	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Ende ohne Lösung des Konflikts	offener Schluss	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
 bub:deutsch:kl7-05:p-unvermittelt	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Einstieg mitten im Geschehen ohne Einleitung	unvermittelter Anfang	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-05:p-direkt	Brett & Blatt::Deutsch::Kurzprosa und Figuren	„Er war sehr geizig.“	direkte Charakterisierung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-05:p-indirekt	Brett & Blatt::Deutsch::Kurzprosa und Figuren	„Sie teilte ihr letztes Brot.“	indirekte Charakterisierung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:p-direkt	Brett & Blatt::Deutsch::Kurzprosa und Figuren	„Er war sehr geizig“, sagt die Erzählstimme über ihn	direkte Charakterisierung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-05:p-indirekt	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Ihre Großzügigkeit zeigt nur ihr Verhalten: „Sie teilte ihr letztes Brot.“	indirekte Charakterisierung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
 bub:deutsch:kl7-05:p-tempus	Brett & Blatt::Deutsch::Kurzprosa und Figuren	Zeitform der Inhaltsangabe	Präsens	fach::deutsch klasse::7 niveau::g niveau::m niveau::e

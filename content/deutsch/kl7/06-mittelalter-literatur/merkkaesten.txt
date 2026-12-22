@@ -7,7 +7,7 @@
 #deck column:2
 #tags column:8
 #bub paket:{"id":"deutsch-kl7-06-merkkaesten","name":"Deutsch Klasse 7 – Literatur des Mittelalters (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:deutsch:kl7-06:mk-epos	Brett & Blatt::Deutsch::Literatur des Mittelalters	Das Nibelungenlied ist ein {{c1::Heldenepos}}, denn es erzählt in {{c2::Versen::Verse oder Prosa?}} von Helden.	Eine alte Gattung	Die Strophen haben je vier lange Zeilen, die sich paarweise reimen.			fach::deutsch klasse::7 niveau::e
+bub:deutsch:kl7-06:mk-epos	Brett & Blatt::Deutsch::Literatur des Mittelalters	Das Nibelungenlied ist ein {{c1::Heldenepos / Epos}}, denn es erzählt in {{c2::Versen::Verse oder Prosa?}} von Helden.	Eine alte Gattung	Die Strophen haben je vier lange Zeilen, die sich paarweise reimen.			fach::deutsch klasse::7 niveau::e
 bub:deutsch:kl7-06:mk-artus	Brett & Blatt::Deutsch::Literatur des Mittelalters	Die Ritter des Königs {{c1::Artus}} versammeln sich an einer {{c2::runden::Form?}} Tafel.	Ein berühmter Hof	Von dort brechen Erec, Iwein und Parzival zu ihren Abenteuern auf.			fach::deutsch klasse::7 niveau::e
 bub:deutsch:kl7-06:mk-minne	Brett & Blatt::Deutsch::Literatur des Mittelalters	Die Liebeslyrik der höfischen Zeit heißt {{c1::Minnesang}}.	Lieder am Hof	Ein Sänger preist eine Dame, die er nicht erreichen kann.			fach::deutsch klasse::7 niveau::e
 bub:deutsch:kl7-06:mk-manesse	Brett & Blatt::Deutsch::Literatur des Mittelalters	Die berühmte Liederhandschrift mit Bildern der Dichter heißt Codex {{c1::Manesse}}.	Ein Schatz in Heidelberg	Sie wird heute in der Universitätsbibliothek Heidelberg aufbewahrt.			fach::deutsch klasse::7 niveau::e

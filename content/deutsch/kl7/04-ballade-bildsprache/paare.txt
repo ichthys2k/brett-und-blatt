@@ -7,18 +7,18 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"deutsch-kl7-04-paare","name":"Deutsch Klasse 7 – Ballade und Stilmittel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:deutsch:kl7-04:p-person	Brett & Blatt::Deutsch::Ballade und Stilmittel	„Die Wellen tanzen.“	Personifikation	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-allit	Brett & Blatt::Deutsch::Ballade und Stilmittel	„mit Mann und Maus“	Alliteration	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-anapher	Brett & Blatt::Deutsch::Ballade und Stilmittel	„Niemand half. Niemand kam.“	Anapher	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-wdh	Brett & Blatt::Deutsch::Ballade und Stilmittel	„Er lief und lief und lief.“	Wiederholung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-enj	Brett & Blatt::Deutsch::Ballade und Stilmittel	Satz läuft in den nächsten Vers	Enjambement	fach::deutsch klasse::7 niveau::m niveau::e
+bub:deutsch:kl7-04:p-person	Brett & Blatt::Deutsch::Ballade und Stilmittel	„Die Wellen tanzen.“	Personifikation / Vermenschlichung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-allit	Brett & Blatt::Deutsch::Ballade und Stilmittel	„mit Mann und Maus“	Alliteration / Stabreim	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-anapher	Brett & Blatt::Deutsch::Ballade und Stilmittel	„Niemand half. Niemand kam.“ (gleicher Satzanfang)	Anapher	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-wdh	Brett & Blatt::Deutsch::Ballade und Stilmittel	„Er lief und lief und lief.“ (gleiches Wort mitten im Satz)	Wiederholung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-enj	Brett & Blatt::Deutsch::Ballade und Stilmittel	Satz läuft in den nächsten Vers	Enjambement / Zeilensprung	fach::deutsch klasse::7 niveau::m niveau::e
 bub:deutsch:kl7-04:p-parodie	Brett & Blatt::Deutsch::Ballade und Stilmittel	komisch verdrehtes bekanntes Werk	Parodie	fach::deutsch klasse::7 niveau::e
-bub:deutsch:kl7-04:p-atmo	Brett & Blatt::Deutsch::Ballade und Stilmittel	dunkler Wald, Nebel, Käuzchenruf	unheimliche Atmosphäre	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-episch	Brett & Blatt::Deutsch::Ballade und Stilmittel	erzählt eine Handlung	episches Merkmal	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-lyrisch	Brett & Blatt::Deutsch::Ballade und Stilmittel	Strophen, Verse und Reime	lyrisches Merkmal	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-dramatisch	Brett & Blatt::Deutsch::Ballade und Stilmittel	Figuren sprechen in wörtlicher Rede	dramatisches Merkmal	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-zauber	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Besen holt unaufhörlich Wasser	Der Zauberlehrling	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-erlkoenig	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Vater reitet nachts mit seinem Kind	Erlkönig	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-ribbeck	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Gutsherr verschenkt Birnen	Herr von Ribbeck auf Ribbeck im Havelland	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
-bub:deutsch:kl7-04:p-handschuh	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Ritter steigt zu Löwen und Tigern hinab	Der Handschuh	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-atmo	Brett & Blatt::Deutsch::Ballade und Stilmittel	dunkler Wald, Nebel, Käuzchenruf	unheimliche Atmosphäre / unheimliche Stimmung	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-episch	Brett & Blatt::Deutsch::Ballade und Stilmittel	Merkmal: erzählt eine Handlung	episch	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-lyrisch	Brett & Blatt::Deutsch::Ballade und Stilmittel	Merkmal: Strophen, Verse und Reime	lyrisch	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-dramatisch	Brett & Blatt::Deutsch::Ballade und Stilmittel	Merkmal: Figuren sprechen in wörtlicher Rede	dramatisch	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-zauber	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Besen holt unaufhörlich Wasser	(Der) Zauberlehrling	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-erlkoenig	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Vater reitet nachts mit seinem Kind	(Der) Erlkönig	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-ribbeck	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Gutsherr verschenkt Birnen	Herr von Ribbeck (auf Ribbeck im Havelland)	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
+bub:deutsch:kl7-04:p-handschuh	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Ritter steigt zu Löwe, Tiger und Leoparden hinab	(Der) Handschuh	fach::deutsch klasse::7 niveau::g niveau::m niveau::e
 bub:deutsch:kl7-04:p-maynard	Brett & Blatt::Deutsch::Ballade und Stilmittel	Ein Steuermann hält auf brennendem Schiff Kurs	John Maynard	fach::deutsch klasse::7 niveau::g niveau::m niveau::e

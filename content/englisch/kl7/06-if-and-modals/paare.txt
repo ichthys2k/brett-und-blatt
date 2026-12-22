@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-06-paare","name":"Englisch Klasse 7 – If-clauses and modals (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-06:p-could-you	Brett & Blatt::Englisch::If-clauses and modals	Könntest du …? (höfliche Bitte)	Could you …?	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-should	Brett & Blatt::Englisch::If-clauses and modals	du solltest (Rat)	you should	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-shouldnt	Brett & Blatt::Englisch::If-clauses and modals	du solltest nicht (Rat)	you shouldn't / you should not	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-could	Brett & Blatt::Englisch::If-clauses and modals	ich konnte (mit „could“)	I could	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-couldnt	Brett & Blatt::Englisch::If-clauses and modals	ich konnte nicht (mit „could“)	I couldn't / I could not	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-able	Brett & Blatt::Englisch::If-clauses and modals	ich bin in der Lage zu	I am able to / I'm able to	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-able-neg	Brett & Blatt::Englisch::If-clauses and modals	er ist nicht in der Lage zu	he isn't able to / he is not able to / he's not able to	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-able-fut	Brett & Blatt::Englisch::If-clauses and modals	du wirst können (mit „able“)	you will be able to / you'll be able to	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-allowed	Brett & Blatt::Englisch::If-clauses and modals	wir dürfen (mit „allowed“)	we are allowed to / we're allowed to	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-allowed-neg	Brett & Blatt::Englisch::If-clauses and modals	sie darf nicht (Einzahl, mit „allowed“)	she isn't allowed to / she is not allowed to / she's not allowed to	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-allowed-past	Brett & Blatt::Englisch::If-clauses and modals	ich durfte (mit „allowed“)	I was allowed to	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-if-will	Brett & Blatt::Englisch::If-clauses and modals	falls es regnet	if it rains	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-unless	Brett & Blatt::Englisch::If-clauses and modals	außer wenn	unless	fach::englisch klasse::7 niveau::e
+bub:englisch:kl7-06:p-advice	Brett & Blatt::Englisch::If-clauses and modals	der Rat (Ratschlag)	advice / piece of advice	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-hurry	Brett & Blatt::Englisch::If-clauses and modals	sich beeilen	to hurry / hurry up	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-miss	Brett & Blatt::Englisch::If-clauses and modals	den Bus verpassen	to miss the bus	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-pass	Brett & Blatt::Englisch::If-clauses and modals	eine Prüfung bestehen	to pass a test / to pass an exam	fach::englisch klasse::7 niveau::g niveau::m niveau::e

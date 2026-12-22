@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl7-09-paare","name":"Englisch Klasse 7 – Opinion and description (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-09:p-for-example	Brett & Blatt::Englisch::Opinion and description	zum Beispiel (mit „for“)	for example / for instance	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:p-therefore	Brett & Blatt::Englisch::Opinion and description	deshalb (förmlich, ein Wort mit T)	therefore	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-09:p-firstly	Brett & Blatt::Englisch::Opinion and description	erstens	firstly / first of all	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:p-finally	Brett & Blatt::Englisch::Opinion and description	abschließend (letztes Argument, ein Wort mit L)	lastly	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-09:p-however	Brett & Blatt::Englisch::Opinion and description	jedoch (ein Wort mit H)	however	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-09:p-in-conclusion	Brett & Blatt::Englisch::Opinion and description	abschließend gesagt (zwei Wörter mit „in“)	in conclusion	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-09:p-other-hand	Brett & Blatt::Englisch::Opinion and description	andererseits (vier Wörter mit „hand“)	on the other hand	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:p-foreground	Brett & Blatt::Englisch::Opinion and description	im Vordergrund	in the foreground	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:p-top-corner	Brett & Blatt::Englisch::Opinion and description	in der oberen linken Ecke (mit „corner“)	in the top left corner / in the top left-hand corner / in the upper left corner / in the upper left-hand corner	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-09:p-next-to	Brett & Blatt::Englisch::Opinion and description	neben (zwei Wörter)	next to	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:p-minority	Brett & Blatt::Englisch::Opinion and description	Minderheit	minority	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-09:p-decrease	Brett & Blatt::Englisch::Opinion and description	Rückgang (ein Wort mit d)	decrease / decline	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
+bub:englisch:kl7-09:p-sorry-inv	Brett & Blatt::Englisch::Opinion and description	Leider kann ich nicht kommen. (mit „afraid“)	I’m afraid I can’t come. / I am afraid I can’t come. / I’m afraid I cannot come. / I am afraid I cannot come.	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-09:p-well-done	Brett & Blatt::Englisch::Opinion and description	Gut gemacht! (zwei Wörter)	Well done!	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:p-dear	Brett & Blatt::Englisch::Opinion and description	Liebe Grüße (Schluss einer E-Mail an Freunde, ein Wort mit L)	Love	fach::englisch klasse::7 niveau::g niveau::m niveau::e

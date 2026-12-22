@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl7-07-begriffe","name":"Englisch Klasse 7 – Adverbs, pronouns, simple reporting (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-07:b-manner	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	adverb of manner	Wort, das auf die Frage „Auf welche Art geschieht es?“ antwortet, zum Beispiel slowly.	Art<br>Weise<br>slowly<br>wie	Zwei Beispiele sind quietly und carefully		manner adverb	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-degree	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	adverb of degree	Wort, das angibt, wie stark etwas ist, zum Beispiel very, quite oder rather.	very<br>stark<br>ziemlich<br>sehr	Auch too und enough gehören dazu		degree adverb	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-sentence-adverb	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	sentence adverb	Wort, das eine Aussage als Ganzes bewertet, zum Beispiel fortunately.	Satz<br>leider<br>bewerten<br>fortunately	Obviously ist ein Beispiel dafür			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-possessive-pronoun	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	possessive pronoun	Wort wie mine oder yours, das Besitz zeigt und ohne Nomen steht.	mine<br>Besitz<br>yours<br>gehören	His, hers, ours und theirs gehören auch dazu		Possessivpronomen	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-reflexive	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	reflexive pronoun	Wort auf -self oder -selves, das zurück auf das Subjekt zeigt.	self<br>sich<br>myself<br>zurück	Zum Beispiel himself		Reflexivpronomen	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-reciprocal	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	each other	Zwei Wörter dafür, dass Personen etwas gegenseitig tun.	gegenseitig<br>einander<br>zwei<br>themselves	Auf Deutsch: einander		one another	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:b-comparative	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	comparative	Die Steigerungsform, mit der man zwei Dinge vergleicht.	more<br>-er<br>than<br>Vergleich	Faster und better sind solche Formen		Komparativ	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-superlative	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	superlative	Die höchste Steigerungsstufe, wie in „the fastest“.	most<br>-est<br>am<br>Steigerung	Best und worst sind solche Formen		Superlativ	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-direct-speech	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	direct speech	Wörtlich wiedergegebene Worte, die zwischen Anführungszeichen stehen.	Anführungszeichen<br>wörtlich<br>sagen<br>Zitat	Das Gegenteil davon gibt nur den Inhalt weiter		wörtliche Rede	fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-07:b-reported-speech	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	reported speech	Form, in der man weitergibt, was jemand gesagt hat, ohne dessen Worte genau zu zitieren.	sagen<br>weitergeben<br>that<br>Rede	Man beginnt oft mit „He says that …“		indirect speech<br>indirekte Rede	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:b-reporting-verb	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	reporting verb	Tätigkeitswort wie say oder tell, das eine weitergegebene Äußerung einleitet.	say<br>tell<br>einleiten<br>Rede	Ask, think und explain können auch so eines sein			fach::englisch klasse::7 niveau::e
+bub:englisch:kl7-07:b-quite	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	quite	Englisches Wort für „ziemlich“, das mit q beginnt.	ziemlich<br>rather<br>sehr<br>Grad	Es wird leicht mit „quiet“ verwechselt			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-07:b-hardly	Brett & Blatt::Englisch::Adverbs, pronouns, simple reporting	hardly	Englisches Wort für „kaum“.	kaum<br>hart<br>fast nicht<br>schwer	Es sieht aus wie das Adverb zu „hard“, bedeutet aber etwas anderes		barely<br>scarcely	fach::englisch klasse::7 niveau::m niveau::e

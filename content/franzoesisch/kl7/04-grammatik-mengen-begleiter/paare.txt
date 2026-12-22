@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl7-04-paare","name":"Französisch Klasse 7 – Mengen und Begleiter (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-04:p-viele	Brett & Blatt::Französisch::Mengen und Begleiter	viele Freunde	beaucoup d’amis / beaucoup de copains	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-wenig	Brett & Blatt::Französisch::Mengen und Begleiter	wenig Zeit	peu de temps	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-bisschen	Brett & Blatt::Französisch::Mengen und Begleiter	ein bisschen Zucker	un peu de sucre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-genug	Brett & Blatt::Französisch::Mengen und Begleiter	genug Geld	assez d’argent / suffisamment d’argent	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-zuviel	Brett & Blatt::Französisch::Mengen und Begleiter	zu viel Salz	trop de sel	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-mehr	Brett & Blatt::Französisch::Mengen und Begleiter	mehr Arbeit (als vorher)	plus de travail	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-weniger	Brett & Blatt::Französisch::Mengen und Begleiter	weniger Lärm (als vorher)	moins de bruit	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-soviel	Brett & Blatt::Französisch::Mengen und Begleiter	genauso viele Schüler (wie dort)	autant d’élèves	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-tasse	Brett & Blatt::Französisch::Mengen und Begleiter	eine Tasse Tee	une tasse de thé	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-woche	Brett & Blatt::Französisch::Mengen und Begleiter	diese Woche	cette semaine	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-mann	Brett & Blatt::Französisch::Mengen und Begleiter	dieser Mann	cet homme	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-abend	Brett & Blatt::Französisch::Mengen und Begleiter	heute Abend (wörtlich: diesen Abend)	ce soir	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-schuhe	Brett & Blatt::Französisch::Mengen und Begleiter	diese Schuhe	ces chaussures	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-farbe	Brett & Blatt::Französisch::Mengen und Begleiter	Welche Farbe?	Quelle couleur ?	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-dritte	Brett & Blatt::Französisch::Mengen und Begleiter	dritte	troisième	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-04:p-zehnte	Brett & Blatt::Französisch::Mengen und Begleiter	zehnte	dixième	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl7-06-merkkaesten","name":"Englisch Klasse 7 – If-clauses and modals (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl7-06:mk-zeiten	Brett & Blatt::Englisch::If-clauses and modals	Im if-Satz steht bei Typ 1 das simple {{c1::present::Zeit}}, im Hauptsatz oft „{{c2::will::Hilfsverb der Zukunft}}“ mit der Grundform.	Bedingungssatz Typ 1	If you help me, I will help you.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:mk-komma	Brett & Blatt::Englisch::If-clauses and modals	Steht der if-Satz am {{c1::Anfang::Anfang oder Ende?}} des Satzes, folgt danach ein Komma.	Zeichensetzung	If it is sunny, we will swim. – We will swim if it is sunny.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:mk-should	Brett & Blatt::Englisch::If-clauses and modals	Mit „{{c1::should::Modalverb mit s}}“ gibt man einen Rat; danach steht die Grundform ohne „to“.	Ratschläge	You should drink more water.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:mk-could	Brett & Blatt::Englisch::If-clauses and modals	„could“ ist die Vergangenheit von „{{c1::can}}“ und hilft auch bei höflichen Bitten.	Ein Wort, zwei Aufgaben	Could you pass me the salt, please?			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:mk-ersatz	Brett & Blatt::Englisch::If-clauses and modals	Für „können“ gibt es die Umschreibung „to be {{c1::able}} to“, für „dürfen“ die Umschreibung „to be {{c2::allowed}} to“.	Ersatzformen	I will be able to come, but I won’t be allowed to stay long.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:mk-neg	Brett & Blatt::Englisch::If-clauses and modals	Bei „to be allowed to“ verneint man die Form von „{{c1::be::Grundform}}“ und braucht kein „do“.	Verneinen	We aren’t allowed to run here.			fach::englisch klasse::7 niveau::m niveau::e
+bub:englisch:kl7-06:mk-wont	Brett & Blatt::Englisch::If-clauses and modals	Die Kurzform von „will not“ lautet „{{c1::won’t}}“.	Kurzformen	If you don’t ask, you’ll never know.			fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:mk-unless	Brett & Blatt::Englisch::If-clauses and modals	Das Wort „{{c1::unless::ein englisches Wort}}“ bedeutet so viel wie „wenn nicht“.	Außer wenn	I won’t go unless you come with me.			fach::englisch klasse::7 niveau::e

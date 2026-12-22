@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl7-06-merkkaesten","name":"Französisch Klasse 7 – Präsens der Verben auf -ir und -re (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-06:mk-ir-iss	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Nous fin{{c1::issons::Endung zu nous}} le travail.	Verben wie finir	Zwischen Stamm und Endung steht hier ein zusätzliches Stück.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:mk-prendre	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Je prends le bus, mais vous {{c1::prenez::prendre}} le train.	Unterwegs mit prendre	Im Plural fällt bei nous und vous das d weg.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:mk-venir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Je {{c1::viens::venir}} de Lyon, et nous {{c2::venons::venir}} en train.	Woher und wie	Der Stamm ändert sich nur in manchen Personen.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:mk-modal	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Je {{c1::veux::vouloir}} sortir, mais je {{c2::dois::devoir}} d’abord ranger ma chambre.	Wollen und müssen	Nach beiden Verben steht die Grundform.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:mk-pouvoir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Nous {{c1::pouvons::pouvoir}} rester, mais ils ne {{c2::peuvent::pouvoir}} pas.	Können	Bei ils wechselt der Vokal zu eu.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:mk-reflexiv	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Tu {{c1::te::Pronomen}} réveilles tôt et ton frère {{c2::se::Pronomen}} réveille tard.	Pronomen bei sich selbst	Das kleine Wort richtet sich nach der Person.			fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:mk-futur	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Demain, nous {{c1::allons::aller}} visiter un musée.	Pläne für morgen	Eine Form von aller und die Grundform nennen etwas Geplantes.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-06:mk-dire-voir	Brett & Blatt::Französisch::Präsens der Verben auf -ir und -re	Vous {{c1::dites::dire}} bonjour quand vous {{c2::voyez::voir}} la prof.	Grüßen	Dire hat bei vous eine Sonderform.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente

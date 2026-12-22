@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl7-02-paare","name":"Französisch Klasse 7 – Essen und Trinken (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-02:p-pomme	Brett & Blatt::Französisch::Essen und Trinken	der Apfel	la pomme	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-fraise	Brett & Blatt::Französisch::Essen und Trinken	die Erdbeere	la fraise	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-pomme-de-terre	Brett & Blatt::Französisch::Essen und Trinken	die Kartoffel	la pomme de terre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-legumes	Brett & Blatt::Französisch::Essen und Trinken	das Gemüse (Mehrzahl)	les légumes	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-pain	Brett & Blatt::Französisch::Essen und Trinken	das Brot	le pain	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-beurre	Brett & Blatt::Französisch::Essen und Trinken	die Butter	le beurre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-fromage	Brett & Blatt::Französisch::Essen und Trinken	der Käse	le fromage	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-oeuf	Brett & Blatt::Französisch::Essen und Trinken	das Ei	l’œuf / l’oeuf	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-viande	Brett & Blatt::Französisch::Essen und Trinken	das Fleisch	la viande	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-poulet	Brett & Blatt::Französisch::Essen und Trinken	das Hähnchen	le poulet	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-eau	Brett & Blatt::Französisch::Essen und Trinken	das Wasser	l’eau	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-lait	Brett & Blatt::Französisch::Essen und Trinken	die Milch	le lait	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-sel	Brett & Blatt::Französisch::Essen und Trinken	das Salz	le sel	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-sucre	Brett & Blatt::Französisch::Essen und Trinken	der Zucker	le sucre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-oignon	Brett & Blatt::Französisch::Essen und Trinken	die Zwiebel	l’oignon / l’ognon	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-champignon	Brett & Blatt::Französisch::Essen und Trinken	der Pilz (in der Küche)	le champignon	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

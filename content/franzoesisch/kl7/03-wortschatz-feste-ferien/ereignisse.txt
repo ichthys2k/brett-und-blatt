@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl7-03-ereignisse","name":"Französisch Klasse 7 – Feste, Ferien und Wetter (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-03:e-bastille	Brett & Blatt::Französisch::Feste, Ferien und Wetter	In Paris stürmen Aufständische die Bastille	1789		Feste und Ferien in Frankreich	Der Sturm vom 14. Juli 1789 steht für den Beginn der Französischen Revolution.		fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-03:e-federation	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Frankreich feiert in Paris zum ersten Mal ein großes Fest der Föderation als Erinnerung an den Sturm auf die Bastille	1790		Feste und Ferien in Frankreich	Am 14. Juli 1790 kam auf dem Marsfeld eine riesige Menschenmenge zusammen, um die Einheit des Landes zu feiern.		fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-03:e-nationalfeiertag	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Der 14. Juli wird per Gesetz zum französischen Nationalfeiertag	1880		Feste und Ferien in Frankreich	Seit 1880 ist der 14. Juli offiziell der Nationalfeiertag.		fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-03:e-tour	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Das Radrennen Tour de France wird zum ersten Mal ausgetragen	1903		Feste und Ferien in Frankreich	Seit 1903 gehört die Tour zum französischen Sommer.		fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-03:e-chamonix	Brett & Blatt::Französisch::Feste, Ferien und Wetter	In Chamonix finden die ersten Olympischen Winterspiele statt	1924		Feste und Ferien in Frankreich	1924 machte der Ort am Mont Blanc den Wintersport weltweit bekannt.		fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-03:e-conges	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Arbeitnehmer in Frankreich bekommen erstmals gesetzlich zwei Wochen bezahlten Urlaub	1936		Feste und Ferien in Frankreich	Seit 1936 konnten auch viele Arbeiterfamilien in die Ferien fahren.		fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-03:e-dritte	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Der bezahlte Jahresurlaub in Frankreich wird auf drei Wochen verlängert	1956		Feste und Ferien in Frankreich	1956 kam zu den zwei Wochen von 1936 eine dritte hinzu.		fach::franzoesisch klasse::7 niveau::e
+bub:franzoesisch:kl7-03:e-musique	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Am 21. Juni findet in Frankreich zum ersten Mal die Fête de la musique statt	1982		Feste und Ferien in Frankreich	Seit 1982 wird zum Sommerbeginn auf Straßen und Plätzen Musik gemacht.		fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
