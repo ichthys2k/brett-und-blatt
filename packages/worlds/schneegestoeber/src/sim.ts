@@ -1,0 +1,735 @@
+import { Rng } from '@brett-und-blatt/engine';
+import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
+import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
+import { GRAUKARTE_1KM, blockedAt, heightAt, insideBox, type Box, type MapSpec } from './map';
+import * as T from './tuning';
+import type { Ball, BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Slot, SquadSize, Vec2 } from './types';
+
+/*
+ * Ablauf einer Runde: Aufbau und ein Rechenschritt. Deterministisch: Zufall nur über den Seed-Rng der Engine (Zustand im
+ * Spielstand), fester Zeitschritt `DT`, feste Reihenfolge. Gleiche Eingaben ergeben denselben Verlauf.
+ */
+
+export interface RoundOptions {
+  seed: string;
+  squadSize: SquadSize;
+  /** Menschen in Beitrittsreihenfolge; sie füllen die Squads nacheinander, damit Freunde zusammenbleiben. */
+  players?: readonly string[];
+  /** Freie Plätze mit Bots füllen (Standard: ja). */
+  fillWithBots?: boolean;
+  /** Plätze der Runde (höchstens `MAX_SLOTS`). */
+  slots?: number;
+  botLevel?: BotLevelId;
+  map?: MapSpec;
+}
+
+function withRng<R>(s: RoundState, run: (rng: Rng) => R): R {
+  const rng = new Rng(s.rng);
+  const out = run(rng);
+  s.rng = rng.state;
+  return out;
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const dist2 = (a: Vec2, b: Vec2): number => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+
+export const glideRange = (map: MapSpec): number => Math.min(T.GLIDE_RANGE, map.size * T.GLIDE_RANGE_SHARE);
+export const isWarm = (f: Figure): boolean => f.state === 'ship' || f.state === 'gliding' || f.state === 'up';
+export const squadAlive = (s: RoundState, squad: number): boolean => s.squads[squad]!.place === 0;
+
+/* ---------- Aufbau ---------- */
+
+function newFigure(id: number, by: string, squad: number): Figure {
+  return {
+    id, by, squad, state: 'ship', x: 0, y: T.GLIDE_HEIGHT, z: 0, yaw: 0, warmth: T.MAX_WARMTH, clothing: 0, balls: T.START_BALLS,
+    bar: Array.from({ length: T.BAR_SLOTS }, () => null), gear: -1, ammo: -1, shield: -1, cooldown: 0, packT: 0, catchT: 0, catchCooldown: 0,
+    using: null, slowT: 0, springT: 0, snowT: 0, thaw: null, redeemT: 0, caps: [], coldT: 0, glide: null, pingT: 0, hits: 0, thawed: 0,
+  };
+}
+
+function weighted(rng: Rng, weights: readonly number[]): number {
+  let pick = rng.next() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < weights.length; i += 1) {
+    pick -= weights[i]!;
+    if (pick < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+function randomItem(rng: Rng, rarity: Rarity, id: number, x: number, z: number): GroundItem {
+  const type = ITEM_TYPES[weighted(rng, ITEM_TYPES.map((t) => ITEMS[t].weight))]!;
+  return { id, type, rarity, count: foundCount(type, rarity), x, z };
+}
+
+/** Freier Punkt in einer Kreisfläche (nicht in einem Kasten). */
+function freePoint(rng: Rng, map: MapSpec, x: number, z: number, r: number): Vec2 {
+  const half = map.size / 2 - 1;
+  for (let i = 0; i < 40; i += 1) {
+    const a = rng.next() * Math.PI * 2;
+    const d = Math.sqrt(rng.next()) * r;
+    const p = { x: clamp(x + Math.cos(a) * d, -half, half), z: clamp(z + Math.sin(a) * d, -half, half) };
+    if (!blockedAt(map, [], p.x, p.z)) return p;
+  }
+  return { x, z };
+}
+
+/** Verteilt die Ausrüstung aus dem Startwert: dichter und besser an heißen Orten. */
+function placeLoot(s: RoundState): void {
+  const rng = Rng.fromSeed(s.seed, 'loot');
+  const add = (p: Vec2, weights: readonly number[]): void => {
+    s.items.push(randomItem(rng, (weighted(rng, weights) + 1) as Rarity, s.nextId++, p.x, p.z));
+  };
+  for (const place of s.map.places) {
+    for (let i = 0; i < T.LOOT_PER_PLACE[place.class]; i += 1) add(freePoint(rng, s.map, place.x, place.z, place.r), T.RARITY_WEIGHTS[place.class]);
+  }
+  const wild = Math.round(T.LOOT_WILD_PER_KM2 * (s.map.size / 1000) ** 2);
+  const span = s.map.size - 4;
+  for (let i = 0; i < wild; i += 1) {
+    const p = { x: rng.next() * span - span / 2, z: rng.next() * span - span / 2 };
+    if (!blockedAt(s.map, [], p.x, p.z)) add(p, T.RARITY_WEIGHTS.wild);
+  }
+}
+
+/** Neuer Kreis zufällig innerhalb des alten (und möglichst auf der Karte). */
+function nextCircle(rng: Rng, map: MapSpec, old: { x: number; z: number; r: number }, step: number): { x: number; z: number; r: number } {
+  const r = (T.STORM_STEPS[step]!.diameter * map.size) / 2;
+  const room = Math.max(0, old.r - r);
+  const limit = Math.max(0, map.size / 2 - r);
+  for (let i = 0; i < 40; i += 1) {
+    const a = rng.next() * Math.PI * 2;
+    const d = Math.sqrt(rng.next()) * room;
+    const x = old.x + Math.cos(a) * d;
+    const z = old.z + Math.sin(a) * d;
+    if (Math.abs(x) <= limit && Math.abs(z) <= limit) return { x, z, r };
+  }
+  return { x: old.x, z: old.z, r };
+}
+
+export function createRound(options: RoundOptions): RoundState {
+  const map = options.map ?? GRAUKARTE_1KM;
+  const players = options.players ?? [];
+  const slots = clamp(Math.floor(options.slots ?? T.MAX_SLOTS), 1, T.MAX_SLOTS);
+  const count = options.fillWithBots === false ? Math.min(players.length, slots) : slots;
+  const squadSize = options.squadSize;
+  const s: RoundState = {
+    seed: options.seed, rng: Rng.fromSeed(options.seed, 'runde').state, map, squadSize, botLevel: options.botLevel ?? 'mittel',
+    tick: 0, phase: 'lobby', phaseT: 0, ship: { fx: 0, fz: 0, tx: 0, tz: 0, x: 0, z: 0 },
+    storm: { step: 0, stage: 'wait', t: T.STORM_STEPS[0]!.wait, x: 0, z: 0, r: map.size * T.STORM_START_SHARE, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
+    figures: Array.from({ length: count }, (_, i) => newFigure(i, players[i] ?? '', Math.floor(i / squadSize))),
+    squads: Array.from({ length: Math.ceil(count / squadSize) }, (_, i) => ({ id: i, place: 0 })),
+    items: [], balls: [], walls: [], clouds: [], drops: [], pings: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
+  };
+  withRng(s, (rng) => {
+    const angle = rng.next() * Math.PI * 2;
+    const off = (rng.next() * 2 - 1) * T.FLIGHT_OFFSET_SHARE * map.size;
+    const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+    const len = T.FLIGHT_HALF_SHARE * map.size;
+    const [cx, cz] = [-dz * off, dx * off];
+    s.ship = { fx: cx - dx * len, fz: cz - dz * len, tx: cx + dx * len, tz: cz + dz * len, x: cx - dx * len, z: cz - dz * len };
+    s.storm.next = nextCircle(rng, map, s.storm, 0);
+    s.storm.from = { x: s.storm.x, z: s.storm.z, r: s.storm.r };
+    const drops = 1 + rng.int(T.DROP_MAX);
+    for (let i = 0; i < drops; i += 1) {
+      const at = T.DROP_WINDOW[0] + rng.next() * (T.DROP_WINDOW[1] - T.DROP_WINDOW[0]);
+      s.drops.push({ id: i, x: 0, z: 0, at, state: 'planned', t: 0 });
+    }
+  });
+  placeLoot(s);
+  for (const f of s.figures) [f.x, f.z] = [s.ship.x, s.ship.z];
+  return s;
+}
+
+/* ---------- Gleitflug ---------- */
+
+function startGlide(s: RoundState, f: Figure, from: Vec2, target: Vec2, height: number): void {
+  const range = glideRange(s.map);
+  const half = s.map.size / 2 - 1;
+  let tx = finite(target.x) ? target.x : from.x;
+  let tz = finite(target.z) ? target.z : from.z;
+  const d = Math.hypot(tx - from.x, tz - from.z);
+  if (d > range) {
+    tx = from.x + ((tx - from.x) / d) * range;
+    tz = from.z + ((tz - from.z) / d) * range;
+  }
+  tx = clamp(tx, -half, half);
+  tz = clamp(tz, -half, half);
+  // Landet nie in einem Kasten: in kleinen Ringen den nächsten freien Punkt suchen.
+  for (let ring = 1; blockedAt(s.map, s.walls, tx, tz) && ring <= 40; ring += 1) {
+    const a = ring * 2.4;
+    tx = clamp(tx + Math.cos(a) * ring * 0.5, -half, half);
+    tz = clamp(tz + Math.sin(a) * ring * 0.5, -half, half);
+  }
+  f.state = 'gliding';
+  f.glide = { fx: from.x, fz: from.z, tx, tz, t: 0, d: Math.max(T.GLIDE_MIN_SECONDS, Math.hypot(tx - from.x, tz - from.z) / T.GLIDE_SPEED), height };
+  f.x = from.x;
+  f.z = from.z;
+  f.y = heightAt(s.map, from.x, from.z) + height;
+}
+
+function glide(s: RoundState, f: Figure): void {
+  const g = f.glide!;
+  g.t += T.DT;
+  const k = Math.min(1, g.t / g.d);
+  f.x = g.fx + (g.tx - g.fx) * k;
+  f.z = g.fz + (g.tz - g.fz) * k;
+  f.y = heightAt(s.map, f.x, f.z) + g.height * (1 - k);
+  f.yaw = Math.atan2(g.tx - g.fx, -(g.tz - g.fz));
+  if (k >= 1) {
+    f.state = 'up';
+    f.glide = null;
+  }
+}
+
+/* ---------- Ausscheiden ---------- */
+
+function dropAt(s: RoundState, f: Figure, slot: Slot): void {
+  const i = s.items.length % 8;
+  s.items.push({ id: s.nextId++, type: slot.type, rarity: slot.rarity, count: slot.count, x: f.x + Math.cos(i * 0.8) * 0.8, z: f.z + Math.sin(i * 0.8) * 0.8 });
+}
+
+function capItem(s: RoundState, owner: number, x: number, z: number): void {
+  s.items.push({ id: s.nextId++, type: 'cap', rarity: 1, count: 1, x, z, owner });
+}
+
+/** Scheidet eine Figur aus: Ausrüstung bleibt liegen, in den ersten Sturmschritten auch die Mütze. */
+function eliminate(s: RoundState, f: Figure, cause: 'storm' | 'snow'): void {
+  if (f.state === 'out') return;
+  f.state = 'out';
+  f.thaw = null;
+  f.glide = null;
+  f.using = null;
+  f.warmth = 0;
+  for (const slot of f.bar) if (slot) dropAt(s, f, slot);
+  f.bar = f.bar.map(() => null);
+  f.gear = f.ammo = f.shield = -1;
+  f.balls = 0;
+  f.clothing = 0;
+  for (const owner of f.caps) capItem(s, owner, f.x, f.z);
+  f.caps = [];
+  if (s.squadSize > 1 && s.storm.step < T.RETURN_STEPS) capItem(s, f.id, f.x, f.z);
+  if (cause === 'storm') s.stats.outByStorm += 1;
+  else s.stats.outBySnow += 1;
+}
+
+function snowIn(s: RoundState, f: Figure): void {
+  f.state = 'snowed';
+  f.snowT = T.SNOWED_SECONDS;
+  f.thaw = null;
+  f.using = null;
+  f.packT = 0;
+  f.catchT = 0;
+  f.shield = -1;
+  f.redeemT = 0;
+}
+
+/** Nimmt eine Wärmestufe (Kälte des Sturms; Kleidung hilft hier nicht). */
+export function chill(s: RoundState, f: Figure): void {
+  if (f.state !== 'up') return;
+  f.warmth -= 1;
+  if (f.warmth <= 0) snowIn(s, f);
+}
+
+/** Ein Schneeball trifft: erst fängt die Kleidung ab, dann geht Wärme verloren. */
+export function hitFigure(s: RoundState, f: Figure): void {
+  if (f.state !== 'up') return;
+  f.using = null;
+  f.packT = 0;
+  f.redeemT = 0;
+  if (f.clothing > 0) f.clothing -= 1;
+  else chill(s, f);
+}
+
+/** Wertet ausgeschiedene Squads und das Rundenende aus. */
+function settleSquads(s: RoundState, stormCause: boolean): void {
+  const gone: number[] = [];
+  let alive = 0;
+  for (const squad of s.squads) {
+    if (squad.place !== 0) continue;
+    alive += 1;
+    if (!s.figures.some((f) => f.squad === squad.id && isWarm(f))) gone.push(squad.id);
+  }
+  if (gone.length > 0) {
+    // Gleichzeitig Ausgeschiedene: eigene Treffer und Hilfen entscheiden, sonst der Zufall. So gibt es genau ein erstes Squad.
+    const score = withRng(s, (rng) => new Map(gone.map((id) => [id, s.figures.filter((f) => f.squad === id).reduce((n, f) => n + f.hits + f.thawed * 2, 0) + rng.next()])));
+    gone.sort((a, b) => score.get(a)! - score.get(b)!);
+    for (const id of gone) {
+      for (const f of s.figures) if (f.squad === id && f.state === 'snowed') eliminate(s, f, stormCause && outsideZone(s, f) ? 'storm' : 'snow');
+      s.squads[id]!.place = alive;
+      alive -= 1;
+    }
+  }
+  if (alive <= 1) {
+    const last = s.squads.find((q) => q.place === 0);
+    if (last) last.place = 1;
+    s.winner = s.squads.find((q) => q.place === 1)?.id ?? null;
+    s.phase = 'over';
+    s.phaseT = 0;
+  }
+}
+
+export const outsideZone = (s: RoundState, p: Vec2): boolean => dist2(p, s.storm) > s.storm.r * s.storm.r || s.storm.r <= 0;
+
+/* ---------- Handlungen ---------- */
+
+export function launcherOf(f: Figure): { def: LauncherDef; rarity: Rarity } {
+  const slot = f.gear >= 0 ? f.bar[f.gear] : null;
+  const def = slot && slot.type in LAUNCHERS ? LAUNCHERS[slot.type as keyof typeof LAUNCHERS] : null;
+  return def ? { def, rarity: slot!.rarity } : { def: HAND, rarity: 1 };
+}
+
+function clearSlot(f: Figure, i: number): void {
+  f.bar[i] = null;
+  if (f.gear === i) f.gear = -1;
+  if (f.ammo === i) f.ammo = -1;
+  if (f.shield === i) f.shield = -1;
+}
+
+/** Der Wurf-Baustein kennt nur einen Boden bei 0; deshalb rechnet er so viel höher, und den echten Boden prüft `flyBall`. */
+const LIFT = 1000;
+
+function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; power: number }): void {
+  if (f.cooldown > 0 || f.shield >= 0 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
+  const { def, rarity } = launcherOf(f);
+  const ammo = f.ammo >= 0 ? f.bar[f.ammo] : null;
+  const kind: Ball['kind'] = ammo ? (ammo.type as Ball['kind']) : 'snow';
+  if (!ammo && f.balls < def.cost) return;
+  const bonus = 1 + RARITY_BONUS * (rarity - 1);
+  const fast = kind === 'ice' ? T.ICE_SPEED_FACTOR : 1;
+  const flight = launchThrow(
+    [f.x, f.y + T.HAND_HEIGHT + LIFT, f.z],
+    { yaw: 0, pitch: aim.pitch, power: aim.power },
+    { ...SNOWBALL, minSpeed: def.minSpeed * bonus * fast, maxSpeed: def.maxSpeed * bonus * fast },
+  );
+  if (!flight) return;
+  if (ammo) {
+    ammo.count -= 1;
+    if (ammo.count <= 0) clearSlot(f, f.ammo);
+  } else f.balls -= def.cost;
+  f.cooldown = def.cooldown / bonus;
+  f.yaw = aim.yaw;
+  f.using = null;
+  f.packT = 0;
+  // Der Baustein begrenzt den Gierwinkel; hier wird die Bahn in die wahre Richtung gedreht.
+  const flat = -flight.vz;
+  s.balls.push({
+    id: s.nextId++, squad: f.squad, thrower: f.id, kind, splash: def.splash ? T.BALLOON_SPLASH : 0,
+    x: flight.x, y: flight.y - LIFT, z: flight.z, vx: Math.sin(aim.yaw) * flat, vy: flight.vy, vz: -Math.cos(aim.yaw) * flat, steps: 0,
+  });
+}
+
+const angleDiff = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+/** Ein Ball erreicht eine Figur: fangen, Schirm oder Treffer. */
+function touch(s: RoundState, ball: Ball, f: Figure): void {
+  // Richtung, aus der der Ball kommt, im Vergleich zum Blick.
+  const off = angleDiff(Math.atan2(-ball.vx, ball.vz), f.yaw);
+  if (f.catchT > 0 && off <= T.CATCH_CONE) {
+    f.balls = Math.min(T.BAG_MAX, f.balls + 1);
+    f.catchT = 0;
+    return;
+  }
+  const shield = f.shield >= 0 ? f.bar[f.shield] : null;
+  if (shield && off <= T.UMBRELLA_CONE) {
+    shield.count -= 1;
+    if (shield.count <= 0) clearSlot(f, f.shield);
+    return;
+  }
+  const thrower = s.figures[ball.thrower];
+  if (thrower) thrower.hits += 1;
+  if (ball.kind === 'slush') f.slowT = T.SLUSH_SECONDS;
+  hitFigure(s, f);
+}
+
+const targetable = (f: Figure, ball: Ball): boolean => f.state === 'up' && f.squad !== ball.squad;
+
+/** Trifft der Punkt die Kapsel der Figur (mit Zuschlag `extra`)? */
+export function inCapsule(f: { x: number; y: number; z: number }, x: number, y: number, z: number, extra: number): boolean {
+  const reach = T.FIGURE_RADIUS + extra;
+  const dy = y - clamp(y, f.y + T.CAPSULE_LOW, f.y + T.CAPSULE_HIGH);
+  return (x - f.x) ** 2 + (z - f.z) ** 2 + dy * dy <= reach * reach;
+}
+
+const noTargets = () => [];
+
+/** Rechnet einen Ball einen Schritt weiter; `false`, wenn er fertig ist. */
+function flyBall(s: RoundState, ball: Ball): boolean {
+  const sub = Math.round(T.DT / THROW_DT);
+  const speed = Math.hypot(ball.vx, ball.vz);
+  const near = speed * T.DT + 2;
+  const figures = s.figures.filter((f) => targetable(f, ball) && Math.abs(f.x - ball.x) < near && Math.abs(f.z - ball.z) < near);
+  const boxes: Box[] = [];
+  for (const list of [s.map.obstacles, s.walls]) for (const b of list) if (insideBox(b, ball.x, ball.z, near)) boxes.push(b);
+  const flight = { ...ball, y: ball.y + LIFT, phase: 'flying' as 'flying' | 'hit' | 'landed', hitId: null };
+  let done = false;
+  let direct: Figure | null = null;
+  for (let i = 0; i < sub && !done; i += 1) {
+    stepThrow(flight, SNOWBALL, noTargets);
+    const y = flight.y - LIFT;
+    direct = figures.find((f) => inCapsule(f, flight.x, y, flight.z, SNOWBALL.radius)) ?? null;
+    if (direct) done = true;
+    else if (y <= heightAt(s.map, flight.x, flight.z) + SNOWBALL.radius || flight.steps >= SNOWBALL.maxSteps) done = true;
+    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, SNOWBALL.radius) && y <= heightAt(s.map, b.x, b.z) + b.h);
+  }
+  Object.assign(ball, { x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: flight.steps });
+  if (!done) return true;
+  if (direct) touch(s, ball, direct);
+  if (ball.splash > 0) {
+    for (const f of s.figures) if (f !== direct && targetable(f, ball) && inCapsule(f, ball.x, ball.y, ball.z, ball.splash)) touch(s, ball, f);
+  }
+  if (ball.kind === 'powder') s.clouds.push({ x: ball.x, z: ball.z, t: T.CLOUD_SECONDS });
+  return false;
+}
+
+/** Nimmt den Gegenstand auf, wenn er nützt; `true`, wenn er vom Boden verschwindet. */
+function take(s: RoundState, f: Figure, item: GroundItem): boolean {
+  if (item.type === 'cap') {
+    const owner = s.figures[item.owner!];
+    if (!owner || owner.squad !== f.squad || owner.state !== 'out') return false;
+    f.caps.push(owner.id);
+    return true;
+  }
+  const category = ITEMS[item.type].category;
+  if (category === 'clothing') {
+    const hits = clothingHits(item.rarity);
+    if (hits <= f.clothing) return false;
+    f.clothing = hits;
+    return true;
+  }
+  const same = f.bar.findIndex((b) => b?.type === item.type);
+  if (same >= 0) {
+    const have = f.bar[same]!;
+    if (category === 'launcher' || item.type === 'umbrella' || item.type === 'snowshoes') {
+      // Nur eine bessere Ausführung tauscht die alte aus; die alte bleibt liegen.
+      const better = item.type === 'umbrella' ? item.count > have.count : item.rarity > have.rarity;
+      if (!better) return false;
+      dropAt(s, f, have);
+      f.bar[same] = { type: item.type, rarity: item.rarity, count: item.count };
+      return true;
+    }
+    if (have.count >= T.STACK_MAX) return false;
+    have.count = Math.min(T.STACK_MAX, have.count + item.count);
+    return true;
+  }
+  const free = f.bar.indexOf(null);
+  if (free < 0) return false;
+  f.bar[free] = { type: item.type, rarity: item.rarity, count: item.count };
+  // Das erste oder bessere Wurfgerät kommt gleich in die Hand.
+  if (category === 'launcher' && (f.gear < 0 || f.bar[f.gear]!.rarity < item.rarity)) f.gear = free;
+  return true;
+}
+
+function pickup(s: RoundState, f: Figure): void {
+  const reach = T.PICKUP_REACH ** 2;
+  const near = s.items
+    .map((item) => ({ item, d: dist2(item, f) }))
+    .filter((e) => e.d <= reach)
+    .sort((a, b) => a.d - b.d || a.item.id - b.item.id);
+  for (const { item } of near) {
+    if (take(s, f, item)) {
+      s.items.splice(s.items.indexOf(item), 1);
+      return;
+    }
+  }
+}
+
+function useSlot(s: RoundState, f: Figure, i: number): void {
+  const slot = Number.isInteger(i) ? f.bar[i] : null;
+  if (!slot) return;
+  const category = ITEMS[slot.type].category;
+  const spend = (): void => {
+    slot.count -= 1;
+    if (slot.count <= 0) clearSlot(f, i);
+  };
+  if (category === 'launcher') f.gear = f.gear === i ? -1 : i;
+  else if (category === 'ball') f.ammo = f.ammo === i ? -1 : i;
+  else if (category === 'warm') {
+    if (f.warmth < T.MAX_WARMTH) f.using = { slot: i, t: 0 };
+  } else if (slot.type === 'umbrella') f.shield = f.shield === i ? -1 : i;
+  else if (slot.type === 'spring') {
+    // TODO S1: richtiger Sprung; im Kern zählt bisher nur der kurze Schub.
+    f.springT = T.SPRING_SECONDS;
+    spend();
+  } else if (slot.type === 'wallkit') {
+    const [dx, dz] = [Math.sin(f.yaw), -Math.cos(f.yaw)];
+    const across = Math.abs(dz) >= Math.abs(dx);
+    const wall: Box = { x: f.x + dx * T.WALL.distance, z: f.z + dz * T.WALL.distance, w: across ? T.WALL.width : T.WALL.depth, d: across ? T.WALL.depth : T.WALL.width, h: T.WALL.height };
+    if (s.figures.some((o) => (o.state === 'up' || o.state === 'snowed') && insideBox(wall, o.x, o.z, T.FIGURE_RADIUS))) return;
+    s.walls.push(wall);
+    spend();
+  }
+}
+
+function move(s: RoundState, f: Figure, input: FigureInput): boolean {
+  const v = input.move;
+  if (!v || !finite(v.x) || !finite(v.z)) return false;
+  const len = Math.hypot(v.x, v.z);
+  if (len < 0.05) return false;
+  let speed = T.WALK_SPEED;
+  if (f.state === 'snowed') speed = T.SNOWED_SPEED;
+  else {
+    if (f.slowT > 0) speed *= T.SLUSH_FACTOR;
+    if (f.springT > 0) speed *= T.SPRING_FACTOR;
+    if (f.bar.some((b) => b?.type === 'snowshoes')) speed *= T.SNOWSHOE_FACTOR;
+  }
+  const step = (speed * T.DT * Math.min(1, len)) / len;
+  const nx = f.x + v.x * step;
+  const nz = f.z + v.z * step;
+  if (!blockedAt(s.map, s.walls, nx, nz)) [f.x, f.z] = [nx, nz];
+  else if (!blockedAt(s.map, s.walls, nx, f.z)) f.x = nx;
+  else if (!blockedAt(s.map, s.walls, f.x, nz)) f.z = nz;
+  f.y = heightAt(s.map, f.x, f.z);
+  return true;
+}
+
+function redeem(s: RoundState, f: Figure): void {
+  if (f.caps.length === 0 || s.storm.step >= T.RETURN_STEPS) return;
+  const fire = s.map.campfires.find((c) => dist2(c, f) <= T.REDEEM_REACH ** 2);
+  if (!fire) return;
+  f.redeemT += T.DT;
+  if (f.redeemT < T.REDEEM_SECONDS) return;
+  f.redeemT = 0;
+  const back = s.figures[f.caps.shift()!]!;
+  if (back.state !== 'out') return;
+  back.warmth = T.RETURN_WARMTH;
+  back.balls = T.START_BALLS;
+  back.coldT = 0;
+  back.slowT = 0;
+  startGlide(s, back, fire, fire, T.RETURN_HEIGHT);
+  s.stats.returns += 1;
+}
+
+function act(s: RoundState, f: Figure, input: FigureInput): void {
+  if (finite(input.look)) f.yaw = input.look;
+  if (input.ping && f.pingT <= 0 && finite(input.ping.x) && finite(input.ping.z)) {
+    const { x, z, kind } = input.ping;
+    f.pingT = T.PING_COOLDOWN;
+    s.pings = s.pings.filter((p) => p.by !== f.id);
+    s.pings.push({ squad: f.squad, by: f.id, x, z, kind, t: T.PING_SECONDS });
+  }
+  if (f.state === 'snowed') {
+    move(s, f, input);
+    return;
+  }
+  if (f.state !== 'up') return;
+  if (input.use !== undefined) useSlot(s, f, input.use);
+  if (input.catch && f.catchCooldown <= 0 && f.shield < 0) {
+    f.catchT = T.CATCH_WINDOW;
+    f.catchCooldown = T.CATCH_COOLDOWN;
+    f.using = null;
+  }
+  const moved = move(s, f, input);
+  if (input.throw) throwBall(s, f, input.throw);
+  if (input.pickup) pickup(s, f);
+
+  if (moved) {
+    f.using = null;
+    f.redeemT = 0;
+  }
+  if (f.using) {
+    const slot = f.bar[f.using.slot];
+    const warm = slot && slot.type in WARM_ITEMS ? WARM_ITEMS[slot.type as keyof typeof WARM_ITEMS] : null;
+    if (!slot || !warm) f.using = null;
+    else if ((f.using.t += T.DT) >= warm.rest - 1e-9) {
+      f.warmth = Math.min(T.MAX_WARMTH, f.warmth + warm.warmth);
+      slot.count -= 1;
+      if (slot.count <= 0) clearSlot(f, f.using.slot);
+      f.using = null;
+    }
+  }
+
+  if (input.pack && !moved && !input.throw && f.balls < T.BAG_MAX && !f.using) {
+    f.packT += T.DT;
+    if (f.packT >= T.PACK_SECONDS - 1e-9) {
+      f.packT = 0;
+      f.balls += 1;
+    }
+  } else f.packT = 0;
+
+  if (input.thaw && !moved && !f.using) {
+    const mate = s.figures
+      .filter((o) => o.squad === f.squad && o.state === 'snowed' && dist2(o, f) <= T.THAW_REACH ** 2)
+      .sort((a, b) => dist2(a, f) - dist2(b, f) || a.id - b.id)[0];
+    if (mate) {
+      if (!mate.thaw) mate.thaw = { by: f.id, t: 0 };
+    } else redeem(s, f);
+  } else f.redeemT = 0;
+}
+
+/** Auftauen läuft nur, solange die helfende Figur ununterbrochen dabei ist. */
+function thawStep(s: RoundState, f: Figure, inputs: Inputs): void {
+  const thaw = f.thaw;
+  if (!thaw) return;
+  const helper = s.figures[thaw.by]!;
+  const input = inputs[helper.id];
+  const moving = !!input?.move && Math.hypot(input.move.x, input.move.z) >= 0.05;
+  if (helper.state !== 'up' || !input?.thaw || moving || dist2(helper, f) > T.THAW_REACH ** 2) {
+    f.thaw = null;
+    return;
+  }
+  thaw.t += T.DT;
+  if (thaw.t >= T.THAW_SECONDS - 1e-9) {
+    f.state = 'up';
+    f.warmth = T.THAW_WARMTH;
+    f.thaw = null;
+    f.coldT = 0;
+    helper.thawed += 1;
+  }
+}
+
+/* ---------- Sturm, Abwürfe ---------- */
+
+function stormStep(s: RoundState): void {
+  const st = s.storm;
+  if (st.stage === 'done') return;
+  st.t -= T.DT;
+  if (st.stage === 'shrink') {
+    const k = 1 - Math.max(0, st.t) / T.STORM_STEPS[st.step]!.shrink;
+    st.x = st.from.x + (st.next.x - st.from.x) * k;
+    st.z = st.from.z + (st.next.z - st.from.z) * k;
+    st.r = st.from.r + (st.next.r - st.from.r) * k;
+  }
+  if (st.t > 1e-9) return;
+  if (st.stage === 'wait') {
+    st.stage = 'shrink';
+    st.t = T.STORM_STEPS[st.step]!.shrink;
+    st.from = { x: st.x, z: st.z, r: st.r };
+    return;
+  }
+  [st.x, st.z, st.r] = [st.next.x, st.next.z, st.next.r];
+  st.step += 1;
+  if (st.step >= T.STORM_STEPS.length) {
+    st.stage = 'done';
+    st.t = 0;
+    return;
+  }
+  st.stage = 'wait';
+  st.t = T.STORM_STEPS[st.step]!.wait;
+  st.next = withRng(s, (rng) => nextCircle(rng, s.map, st, st.step));
+}
+
+function dropStep(s: RoundState): void {
+  for (const d of s.drops) {
+    if (d.state === 'planned' && s.phaseT >= d.at) {
+      const p = withRng(s, (rng) => freePoint(rng, s.map, s.storm.next.x, s.storm.next.z, s.storm.next.r));
+      Object.assign(d, { x: p.x, z: p.z, state: 'falling', t: T.DROP_FALL_SECONDS });
+    } else if (d.state === 'falling' && (d.t -= T.DT) <= 0) {
+      d.state = 'landed';
+      d.t = 0;
+      withRng(s, (rng) => {
+        for (let i = 0; i < T.DROP_ITEMS; i += 1) {
+          const a = (i / T.DROP_ITEMS) * Math.PI * 2;
+          s.items.push(randomItem(rng, rng.chance(0.4) ? 4 : 3, s.nextId++, d.x + Math.cos(a), d.z + Math.sin(a)));
+        }
+      });
+    }
+  }
+}
+
+/* ---------- Ein Schritt ---------- */
+
+function timers(f: Figure): void {
+  const down = (v: number): number => (v > 1e-9 ? v - T.DT : 0);
+  f.cooldown = down(f.cooldown);
+  f.catchT = down(f.catchT);
+  f.catchCooldown = down(f.catchCooldown);
+  f.slowT = down(f.slowT);
+  f.springT = down(f.springT);
+  f.pingT = down(f.pingT);
+}
+
+export function stepRound(s: RoundState, inputs: Inputs = {}): void {
+  if (s.phase === 'over') return;
+  s.tick += 1;
+  s.phaseT += T.DT;
+  if (s.phase === 'lobby') {
+    if (s.phaseT >= T.LOBBY_SECONDS) {
+      s.phase = 'flight';
+      s.phaseT = 0;
+    }
+    return;
+  }
+
+  if (s.phase === 'flight') {
+    const k = Math.min(1, s.phaseT / T.FLIGHT_SECONDS);
+    s.ship.x = s.ship.fx + (s.ship.tx - s.ship.fx) * k;
+    s.ship.z = s.ship.fz + (s.ship.tz - s.ship.fz) * k;
+    const end = k >= 1;
+    const half = s.map.size / 2;
+    const over = Math.abs(s.ship.x) <= half && Math.abs(s.ship.z) <= half;
+    for (const f of s.figures) {
+      if (f.state !== 'ship') continue;
+      f.x = s.ship.x;
+      f.z = s.ship.z;
+      const jump = inputs[f.id]?.jump;
+      if (jump && over) startGlide(s, f, s.ship, jump, T.GLIDE_HEIGHT);
+      else if (end) startGlide(s, f, s.ship, s.ship, T.GLIDE_HEIGHT);
+    }
+    if (end) {
+      s.phase = 'play';
+      s.phaseT = 0;
+    }
+  } else {
+    stormStep(s);
+    dropStep(s);
+  }
+
+  // Die Reihenfolge rückt je Schritt weiter, damit beim Aufheben niemand immer zuerst dran ist.
+  const n = s.figures.length;
+  for (let i = 0; i < n; i += 1) {
+    const f = s.figures[(i + s.tick) % n]!;
+    if (f.state === 'out' || f.state === 'ship') continue;
+    timers(f);
+    if (f.state === 'gliding') glide(s, f);
+    // Auch ohne Eingabe läuft Begonnenes weiter (Aufwärmen), Gehaltenes (Formen, Einlösen) endet.
+    else act(s, f, inputs[f.id] ?? {});
+  }
+
+  let alive = 0;
+  for (let i = 0; i < s.balls.length; i += 1) {
+    const ball = s.balls[i]!;
+    if (flyBall(s, ball)) s.balls[alive++] = ball;
+  }
+  s.balls.length = alive;
+
+  const step = T.STORM_STEPS[Math.min(s.storm.step, T.STORM_STEPS.length - 1)]!;
+  for (const f of s.figures) {
+    const cold = s.phase === 'play' && (f.state === 'up' || f.state === 'snowed') && outsideZone(s, f);
+    if (f.state === 'up') {
+      if (!cold) f.coldT = 0;
+      else if ((f.coldT += T.DT) >= step.cold) {
+        f.coldT = 0;
+        chill(s, f);
+      }
+    } else if (f.state === 'snowed') {
+      thawStep(s, f, inputs);
+      if (f.state === 'snowed' && !f.thaw) {
+        f.snowT -= T.DT * (cold ? T.STORM_SNOWED_FACTOR : 1);
+        if (f.snowT <= 0) eliminate(s, f, cold ? 'storm' : 'snow');
+      }
+    }
+  }
+
+  for (const c of s.clouds) c.t -= T.DT;
+  if (s.clouds.some((c) => c.t <= 0)) s.clouds = s.clouds.filter((c) => c.t > 0);
+  for (const p of s.pings) p.t -= T.DT;
+  if (s.pings.some((p) => p.t <= 0)) s.pings = s.pings.filter((p) => p.t > 0);
+
+  settleSquads(s, s.phase === 'play');
+}
+
+/** Ergebnis: Platz je Squad und je Figur nur die eigenen Werte. */
+export interface RoundResult {
+  winner: number;
+  squads: { id: number; place: number }[];
+  figures: { id: number; squad: number; hits: number; thawed: number }[];
+}
+
+export function roundResult(s: RoundState): RoundResult | null {
+  if (s.phase !== 'over' || s.winner === null) return null;
+  return {
+    winner: s.winner,
+    squads: s.squads.map((q) => ({ id: q.id, place: q.place })),
+    figures: s.figures.map((f) => ({ id: f.id, squad: f.squad, hits: f.hits, thawed: f.thawed })),
+  };
+}

@@ -1,0 +1,135 @@
+/* Alle Stellschrauben der Regeln an einem Ort. Längen in Metern, Zeiten in Sekunden. Begründungen im Plan. */
+
+/** Fester Rechenschritt (20 je Sekunde). */
+export const TICK_HZ = 20;
+export const DT = 1 / TICK_HZ;
+
+export const MAX_SLOTS = 32;
+export const LOBBY_SECONDS = 5;
+
+/* ---- Luftschiff und Gleitflug ---- */
+export const FLIGHT_SECONDS = 30;
+/** Die Route beginnt und endet so weit (Anteil der Kantenlänge) vor und hinter der Kartenmitte. */
+export const FLIGHT_HALF_SHARE = 0.55;
+/** Größter seitlicher Abstand der Route von der Kartenmitte (Anteil der Kantenlänge). */
+export const FLIGHT_OFFSET_SHARE = 0.2;
+/** Größte Gleitweite auf großen Karten. */
+export const GLIDE_RANGE = 600;
+/** Auf kleinen Karten höchstens dieser Anteil der Kantenlänge (1-km-Karte: 250 m). */
+export const GLIDE_RANGE_SHARE = 0.25;
+export const GLIDE_SPEED = 25;
+export const GLIDE_MIN_SECONDS = 3;
+export const GLIDE_HEIGHT = 80;
+
+/* ---- Sturm ---- */
+export interface StormStep {
+  wait: number;
+  shrink: number;
+  /** Durchmesser nach dem Zuziehen als Anteil der Kantenlänge. */
+  diameter: number;
+  /** Außerhalb geht alle so viele Sekunden eine Wärmestufe verloren. */
+  cold: number;
+}
+export const STORM_STEPS: readonly StormStep[] = [
+  { wait: 120, shrink: 90, diameter: 0.6, cold: 24 },
+  { wait: 80, shrink: 70, diameter: 0.35, cold: 18 },
+  { wait: 70, shrink: 60, diameter: 0.175, cold: 13 },
+  { wait: 60, shrink: 50, diameter: 0.075, cold: 9 },
+  { wait: 45, shrink: 45, diameter: 0.025, cold: 7 },
+  { wait: 30, shrink: 40, diameter: 0, cold: 5 },
+];
+/** Radius vor dem ersten Zuziehen (Anteil der Kantenlänge, deckt die Ecken ab). */
+export const STORM_START_SHARE = 0.75;
+/** Eingeschneite verlieren außerhalb der Zone ihre Wartezeit so viel schneller. */
+export const STORM_SNOWED_FACTOR = 2;
+
+/* ---- Figur ---- */
+export const WALK_SPEED = 5;
+export const SNOWED_SPEED = 1.2;
+export const PACKING_SPEED = 0;
+export const FIGURE_RADIUS = 0.35;
+/** Kapsel für Treffer: Achse von `CAPSULE_LOW` bis `CAPSULE_HIGH` über dem Boden. */
+export const CAPSULE_LOW = 0.35;
+export const CAPSULE_HIGH = 1.45;
+export const HAND_HEIGHT = 1.5;
+export const EYE_HEIGHT = 1.5;
+
+export const MAX_WARMTH = 3;
+export const THAW_SECONDS = 5;
+export const THAW_REACH = 2;
+export const THAW_WARMTH = 1;
+export const SNOWED_SECONDS = 30;
+
+/* ---- Rückkehr ---- */
+/** Nur in den ersten so vielen Sturmschritten. */
+export const RETURN_STEPS = 3;
+export const REDEEM_SECONDS = 3;
+export const REDEEM_REACH = 3;
+export const RETURN_WARMTH = 2;
+export const RETURN_HEIGHT = 40;
+
+/* ---- Schneebälle ---- */
+export const BAG_MAX = 12;
+export const START_BALLS = 3;
+export const PACK_SECONDS = 1;
+export const CATCH_WINDOW = 0.35;
+export const CATCH_COOLDOWN = 1.5;
+/** Fangen geht nur, wenn der Ball höchstens so weit (Bogenmaß) neben der Blickrichtung ankommt. */
+export const CATCH_CONE = 1.25;
+export const UMBRELLA_CONE = 1.05;
+export const SLUSH_SECONDS = 3;
+export const SLUSH_FACTOR = 0.5;
+export const ICE_SPEED_FACTOR = 1.25;
+export const CLOUD_RADIUS = 4;
+export const CLOUD_SECONDS = 6;
+export const BALLOON_SPLASH = 2;
+
+/* ---- Ausrüstung ---- */
+export const BAR_SLOTS = 6;
+export const STACK_MAX = 6;
+export const PICKUP_REACH = 2;
+export const SPRING_SECONDS = 1.5;
+export const SPRING_FACTOR = 1.8;
+export const SNOWSHOE_FACTOR = 1.1;
+export const WALL = { width: 3, depth: 0.6, height: 1.6, distance: 1.5 } as const;
+/** Gegenstände je Ort nach Klasse, dazu lose Funde auf der übrigen Karte (je Quadratkilometer). */
+export const LOOT_PER_PLACE = { hot: 30, town: 22, village: 12 } as const;
+export const LOOT_WILD_PER_KM2 = 45;
+/** Gewichte der Seltenheit 1–4. */
+export const RARITY_WEIGHTS = {
+  hot: [30, 35, 25, 10],
+  town: [45, 33, 17, 5],
+  village: [55, 30, 12, 3],
+  wild: [65, 25, 9, 1],
+} as const;
+
+/* ---- Ballon-Abwurf ---- */
+export const DROP_MAX = 2;
+/** Frühester und spätester Zeitpunkt nach Beginn der Spielphase. */
+export const DROP_WINDOW: readonly [number, number] = [150, 420];
+export const DROP_FALL_SECONDS = 20;
+export const DROP_ITEMS = 4;
+
+/* ---- Sicht und Zeigen ---- */
+export const SIGHT_RANGE = 250;
+export const ITEM_SIGHT = 60;
+export const PING_COOLDOWN = 1.5;
+export const PING_SECONDS = 8;
+
+/* ---- Bots ---- */
+export interface BotTune {
+  /** Abstand zwischen zwei Entscheidungen (Reaktionszeit). */
+  think: number;
+  /** Streuung des Wurfs im Bogenmaß. */
+  spread: number;
+  /** Wahrscheinlichkeit, einen anfliegenden Ball zu fangen bzw. ihm auszuweichen. */
+  catch: number;
+  dodge: number;
+  /** Ab dieser Entfernung wirft der Bot (mit der Hand). */
+  range: number;
+}
+export const BOT_TUNE: Readonly<Record<'leicht' | 'mittel' | 'schwer', BotTune>> = {
+  leicht: { think: 0.7, spread: 0.42, catch: 0.05, dodge: 0.1, range: 12 },
+  mittel: { think: 0.45, spread: 0.34, catch: 0.12, dodge: 0.25, range: 13 },
+  schwer: { think: 0.3, spread: 0.26, catch: 0.2, dodge: 0.4, range: 14 },
+};

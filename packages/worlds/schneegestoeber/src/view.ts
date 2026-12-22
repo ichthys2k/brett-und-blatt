@@ -1,0 +1,112 @@
+import { isWarm } from './sim';
+import { sightLine, type Box, type MapSpec } from './map';
+import * as T from './tuning';
+import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Storm, Vec2 } from './types';
+
+/*
+ * Sicht eines Squads: eigene Mitglieder ganz, Fremde nur in Sichtweite und ohne Deckung dazwischen, Gegenstände in der
+ * Nähe, Sturm, Abwürfe und Luftschiff immer. Kein Zufallszustand, kein Startwert, keine fremden Vorräte.
+ */
+
+export interface Stranger {
+  id: number;
+  squad: number;
+  state: FigureState;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  umbrella: boolean;
+}
+
+export type SeenBall = Pick<Ball, 'id' | 'kind' | 'x' | 'y' | 'z' | 'vx' | 'vy' | 'vz'> & { own: boolean };
+
+export interface SquadView {
+  squad: number;
+  squadSize: number;
+  map: MapSpec;
+  tick: number;
+  phase: Phase;
+  phaseT: number;
+  ship: RoundState['ship'];
+  storm: Storm;
+  drops: Drop[];
+  own: Figure[];
+  others: Stranger[];
+  items: GroundItem[];
+  balls: SeenBall[];
+  walls: Box[];
+  clouds: Cloud[];
+  pings: Ping[];
+  /** Squads, die noch dabei sind. */
+  squadsLeft: number;
+  winner: number | null;
+}
+
+/** Sieht eines der Augen den Punkt? Kästen und Pulverwolken versperren die Sicht. */
+function visible(s: RoundState, eyes: readonly Vec2[], x: number, z: number, range: number, cover: boolean): boolean {
+  return eyes.some((e) => {
+    if ((e.x - x) ** 2 + (e.z - z) ** 2 > range * range) return false;
+    if (!cover) return true;
+    return !s.clouds.some((c) => cloudBetween(c, e.x, e.z, x, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, T.EYE_HEIGHT);
+  });
+}
+
+function cloudBetween(c: Cloud, ax: number, az: number, bx: number, bz: number): boolean {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len2 = dx * dx + dz * dz;
+  const k = len2 > 0 ? Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / len2)) : 0;
+  return (ax + dx * k - c.x) ** 2 + (az + dz * k - c.z) ** 2 <= T.CLOUD_RADIUS ** 2;
+}
+
+/** Kopie, damit niemand über die Sicht den Spielstand ändert. */
+const copyFigure = (f: Figure): Figure => ({
+  ...f,
+  bar: f.bar.map((slot) => (slot ? { ...slot } : null)),
+  using: f.using ? { ...f.using } : null,
+  thaw: f.thaw ? { ...f.thaw } : null,
+  glide: f.glide ? { ...f.glide } : null,
+  caps: [...f.caps],
+});
+
+export function viewFor(s: RoundState, squad: number): SquadView {
+  const own = s.figures.filter((f) => f.squad === squad);
+  const eyes = own.filter((f) => f.state !== 'ship' && (isWarm(f) || f.state === 'snowed'));
+  const others: Stranger[] = [];
+  for (const f of s.figures) {
+    if (f.squad === squad || f.state === 'out' || f.state === 'ship') continue;
+    if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true)) continue;
+    others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0 });
+  }
+  const items = s.items.filter((i) => {
+    if (i.type === 'cap') return s.figures[i.owner!]!.squad === squad;
+    return visible(s, eyes, i.x, i.z, T.ITEM_SIGHT, false);
+  });
+  const balls: SeenBall[] = [];
+  for (const b of s.balls) {
+    if (b.squad !== squad && !visible(s, eyes, b.x, b.z, T.SIGHT_RANGE, true)) continue;
+    balls.push({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, own: b.squad === squad });
+  }
+  return {
+    squad,
+    squadSize: s.squadSize,
+    // Die Karte ist unveränderlich und öffentlich, sie wird nicht mitkopiert.
+    map: s.map,
+    tick: s.tick,
+    phase: s.phase,
+    phaseT: s.phaseT,
+    ship: { ...s.ship },
+    storm: { ...s.storm, from: { ...s.storm.from }, next: { ...s.storm.next } },
+    drops: s.drops.filter((d) => d.state !== 'planned').map((d) => ({ ...d })),
+    own: own.map(copyFigure),
+    others,
+    items: items.map((i) => ({ ...i })),
+    balls,
+    walls: s.walls.filter((w) => visible(s, eyes, w.x, w.z, T.SIGHT_RANGE, false)).map((w) => ({ ...w })),
+    clouds: s.clouds.filter((c) => visible(s, eyes, c.x, c.z, T.SIGHT_RANGE, false)).map((c) => ({ ...c })),
+    pings: s.pings.filter((p) => p.squad === squad).map((p) => ({ ...p })),
+    squadsLeft: s.squads.filter((q) => q.place === 0).length,
+    winner: s.winner,
+  };
+}

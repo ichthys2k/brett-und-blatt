@@ -1,0 +1,15 @@
+{
+  "name": "@brett-und-blatt/world-schneegestoeber",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Schneegestöber: gewaltfreies Battle Royale mit Schneebällen, Regelkern als reine Logik mit Bots (docs/spiele/schneegestoeber.md).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*"
+  }
+}
