@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COMPENDIUM_CATEGORIES, COMPENDIUM_SPECIAL_CATEGORIES } from '../../../packages/engine/src';
-import { kompendiumKatalog, kompendiumSonderKataloge } from '../src/kompendium';
+import { kompendium } from '../src/kompendium';
+
+const { katalog: kompendiumKatalog, sonderKataloge: kompendiumSonderKataloge } = kompendium();
 
 /*
  * Das Fragen-Kompendium (#1094/#1088) liegt auf dem Server, nicht im Browser-Bundle:
