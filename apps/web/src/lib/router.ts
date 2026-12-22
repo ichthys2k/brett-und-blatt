@@ -32,7 +32,7 @@ export type Route =
   /** Lernen-Hub (#794): Stoffe, Erstellen, Spielen, Klasse, Auswertung, Ausgeben. */
   /** `practice`: der Text einer geteilten Rechenübung (#1777), nur beim Teil „rechnen“. */
   /** `sheet`: Kennung des geöffneten Arbeitsblatts (#2247), nur beim Teil „blaetter“. */
-  | { name: 'learnHub'; part: LearnHubPart; practice?: string; sheet?: string; stuff?: boolean }
+  | { name: 'learnHub'; part: LearnHubPart; practice?: string; sheet?: string; stuff?: boolean; show?: boolean; present?: boolean }
   | { name: 'collection'; source: string }
   | { name: 'operator' }
   | { name: 'packView'; key: string; archive?: boolean }
@@ -166,7 +166,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'bibliothek') return { name: 'library', ...(params.rubrik ? { filter: params.rubrik } : {}) };
   if (parts[0] === 'lernstoff') {
     const part = (LEARN_HUB_PARTS as readonly string[]).includes(parts[1] ?? '') ? (parts[1] as LearnHubPart) : 'stoffe';
-    return { name: 'learnHub', part, ...(part === 'rechnen' && params.u ? { practice: params.u.slice(0, 120) } : {}), ...(part === 'blaetter' && params.blatt ? { sheet: params.blatt.slice(0, 40) } : part === 'blaetter' && params.ansicht === 'stoff' ? { stuff: true } : {}) };
+    return { name: 'learnHub', part, ...(part === 'rechnen' && params.u ? { practice: params.u.slice(0, 120) } : {}), ...(part === 'blaetter' ? worksheetView(params) : {}) };
   }
   if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeSafe(parts[1]) } : { name: 'learn' };
   if (parts[0] === 'sammlung') return { name: 'collection', source: decodeSafe(parts[1] ?? 'meine') };
@@ -268,6 +268,13 @@ export function parseRoute(hash: string): Route {
   };
 }
 
+/** Ansicht der Arbeitsblätter aus den Parametern hinter `#/lernstoff/blaetter`. */
+function worksheetView(params: Record<string, string | undefined>): { sheet?: string; present?: boolean; stuff?: boolean; show?: boolean } {
+  if (params.blatt) return { sheet: params.blatt.slice(0, 40), ...(params.vorfuehren === '1' ? { present: true } : {}) };
+  if (params.ansicht === 'stoff') return { stuff: true };
+  return params.ansicht === 'vorfuehren' ? { show: true } : {};
+}
+
 export const paths = {
   /** Hauptmenü (#184). */
   menu: '#/',
@@ -298,6 +305,9 @@ export const paths = {
   worksheet: (id: string) => `#/lernstoff/blaetter?blatt=${encodeURIComponent(id)}`,
   /** Werkstatt-Überblick: alle Stoffe und Aufgaben (#2247). */
   worksheetStuff: '#/lernstoff/blaetter?ansicht=stoff',
+  /** Vorführen am Beamer (#2247): Blätter und Werkzeuge bzw. ein Blatt im Vollbild. */
+  worksheetShow: '#/lernstoff/blaetter?ansicht=vorfuehren',
+  worksheetPresent: (id: string) => `#/lernstoff/blaetter?blatt=${encodeURIComponent(id)}&vorfuehren=1`,
   /** Geteilte Rechenübung (#1777): die Übung steht ganz im Link. */
   practice: (code: string) => `#/lernstoff/rechnen?u=${encodeURIComponent(code)}`,
   /** Notizen, Notiztypen und Stapel bearbeiten (#101, L4): `meine` oder die Kennung eines importierten Anki-Pakets. */

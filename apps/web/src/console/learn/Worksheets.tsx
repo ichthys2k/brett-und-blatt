@@ -14,7 +14,7 @@ import {
   worksheetFileText,
 } from '@brett-und-blatt/engine';
 import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsField, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsSubTabs, KnsTextRow, KnsToggleRow, math } from '@brett-und-blatt/ui';
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { downloadFile, safeFileName } from '../../lib/download';
 import { navigate, paths } from '../../lib/router';
 import { findSheets, groupBySeries, seriesOf } from '../../lib/worksheetOverview';
@@ -25,6 +25,9 @@ import { WorksheetImportDialog } from './WorksheetImport';
 import { WorksheetPage } from './WorksheetPages';
 import { WorksheetStuff } from './WorksheetStuff';
 
+const WorksheetShow = lazy(() => import('./present/PresentTools').then((m) => ({ default: m.WorksheetShow })));
+const PresentSheet = lazy(() => import('./present/PresentSheet').then((m) => ({ default: m.PresentSheet })));
+
 /*
  * Arbeitsblätter im Lernen-Hub (#2247, `#/lernstoff/blaetter`): Liste und Editor mit Vorschau und Druck. Jede Änderung ist ein Befehl für
  * `applyWorksheetCommand` (Engine). Alles bleibt auf dem Gerät bzw. reist verschlüsselt mit dem Spielerpass.
@@ -32,19 +35,28 @@ import { WorksheetStuff } from './WorksheetStuff';
 
 const FULL = `Mehr als ${WORKSHEET_LIMITS.sheets} Blätter gehen nicht, oder der Speicher dieses Geräts ist voll. Lösche zuerst ein altes Blatt.`;
 
-export function WorksheetPart({ sheetId, stuff = false }: { sheetId?: string; stuff?: boolean }) {
-  if (sheetId) return <Editor id={sheetId} />;
+export function WorksheetPart({ sheetId, stuff = false, show = false, present = false }: { sheetId?: string; stuff?: boolean; show?: boolean; present?: boolean }) {
+  if (sheetId) return <Editor id={sheetId} present={present} />;
   return (
     <>
       <KnsSubTabs
         tabs={[
           { id: 'blaetter', label: '📄 Meine Blätter', href: paths.learnHub('blaetter') },
           { id: 'stoff', label: '🔎 Stoff und Aufgaben', href: paths.worksheetStuff },
+          { id: 'vorfuehren', label: '📺 Vorführen', href: paths.worksheetShow },
         ]}
-        current={stuff ? 'stoff' : 'blaetter'}
+        current={stuff ? 'stoff' : show ? 'vorfuehren' : 'blaetter'}
         label="Werkstatt"
       />
-      {stuff ? <WorksheetStuff /> : <SheetList />}
+      {stuff ? (
+        <WorksheetStuff />
+      ) : show ? (
+        <Suspense fallback={<KnsBanner title="Lädt …" />}>
+          <WorksheetShow />
+        </Suspense>
+      ) : (
+        <SheetList />
+      )}
     </>
   );
 }
@@ -165,7 +177,7 @@ function blockMeta(block: WorksheetBlock): string {
   }
 }
 
-function Editor({ id }: { id: string }) {
+function Editor({ id, present }: { id: string; present: boolean }) {
   const all = useWorksheets();
   const stored = all.find((s) => s.id === id);
   // Stand, der sich nicht speichern ließ (Speicher voll): Er bleibt hier sichtbar.
@@ -267,6 +279,7 @@ function Editor({ id }: { id: string }) {
             </div>
           </KnsSection>
           <KnsSection title="Ausgeben">
+            <KnsActionRow label="Am Beamer vorführen" hint="Aufgabe für Aufgabe im Vollbild, Lösungen auf Knopfdruck." action="📺 Vorführen" variant="primary" onAction={() => navigate(paths.worksheetPresent(sheet.id))} />
             <KnsActionRow label="Arbeitsblatt und Lösungsblatt" hint="Im Druckfenster „Als PDF speichern“ wählen, um eine Datei zu bekommen." action="🖨️ Drucken / PDF" onAction={() => setPrinting(true)} />
             <KnsActionRow label="Als Datei sichern" hint="Zum Aufheben oder Weitergeben; in der Liste wieder einlesbar." action="💾 Sichern" onAction={() => saveFile(sheet)} />
           </KnsSection>
@@ -311,6 +324,11 @@ function Editor({ id }: { id: string }) {
             setEditing(null);
           }}
         />
+      )}
+      {present && (
+        <Suspense fallback={null}>
+          <PresentSheet sheet={sheet} onClose={() => navigate(paths.worksheet(sheet.id))} />
+        </Suspense>
       )}
       {printing && (
         <PrintLayer title={sheet.title || 'Arbeitsblatt'} onClose={() => setPrinting(false)}>

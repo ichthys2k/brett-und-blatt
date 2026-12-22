@@ -1,0 +1,225 @@
+/* Vorführen am Beamer (#2247). */
+:root[data-shell='console'] .kns-vf {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: var(--kns-text);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+:root[data-shell='console'] .kns-vf:focus-visible {
+  outline: none;
+}
+:root[data-shell='console'] .kns-vf-top,
+:root[data-shell='console'] .kns-vf-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kns-u);
+  padding: var(--kns-u) var(--kns-gap);
+}
+:root[data-shell='console'] .kns-vf-top {
+  border-bottom: 1px solid var(--color-line);
+}
+:root[data-shell='console'] .kns-vf-nav {
+  justify-content: center;
+  border-top: 1px solid var(--color-line);
+}
+:root[data-shell='console'] .kns-vf-name {
+  flex: 1;
+  min-width: 8rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root[data-shell='console'] .kns-vf-count {
+  min-width: 5ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.kns-vf-clock {
+  font-variant-numeric: tabular-nums;
+}
+.kns-vf-clock[data-over] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.kns-vf-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--kns-gutter);
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.kns-vf-slide {
+  max-width: 34em;
+  margin: 0 auto;
+}
+.kns-vf-center {
+  text-align: center;
+}
+.kns-vf-slide h2 {
+  margin: 0 0 0.5em;
+  font-size: 1.4em;
+}
+.kns-vf-slide p {
+  margin: 0 0 0.6em;
+  white-space: pre-wrap;
+}
+.kns-vf-slide .kns-vf-small {
+  font-size: 0.7em;
+}
+.kns-vf-slide .kns-vf-question {
+  font-size: 1.3em;
+}
+.kns-vf-note {
+  border: 0.12em solid currentColor;
+  border-radius: 0.4em;
+  padding: 0.6em 0.8em;
+}
+.kns-vf-slide ol,
+.kns-vf-slide ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kns-vf-options li {
+  padding: 0.15em 0.4em;
+  border: 0.1em solid transparent;
+  border-radius: 0.3em;
+}
+.kns-vf-options li.kns-vf-right,
+.kns-vf-solution p {
+  border: 0.1em solid #16a34a;
+  border-radius: 0.3em;
+  font-weight: 700;
+}
+.kns-vf-solution p {
+  display: inline-block;
+  padding: 0.2em 0.6em;
+}
+.kns-vf-match {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1.5em;
+}
+.kns-vf-match li {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  min-height: 1.8em;
+}
+.kns-vf-match li > span:not(.kns-vf-box) {
+  flex: 1;
+  min-width: 0;
+}
+.kns-vf-box {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: 0.08em solid currentColor;
+  font-weight: 700;
+}
+.kns-vf-emoji {
+  font-size: 2em;
+}
+.kns-vf .bub-figure svg {
+  max-width: 100%;
+  width: min(100%, 16em);
+  height: auto;
+  max-height: 40vh;
+}
+
+.kns-vf-tool {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+/* Am Beamer bzw. großen Bildschirm werden die Werkzeuge vergrößert. */
+@media (min-width: 1000px) and (min-height: 620px) {
+  .kns-vf-tool {
+    zoom: 1.4;
+  }
+}
+.kns-vf-tool[data-tool='schriftlich'] .bub-wcalc {
+  --wc-size: clamp(2rem, 5vmin, 3.5rem);
+}
+
+.kns-vf-plot {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
+  gap: var(--kns-gap);
+  align-items: start;
+}
+.kns-vf-plot figure {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  background: var(--color-bg);
+}
+.kns-vf-plot figure > svg {
+  width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 11rem);
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
+.kns-vf-plot figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1.5em;
+  font-size: clamp(1rem, 2vw, 1.8rem);
+}
+.kns-vf-grid line {
+  stroke: currentColor;
+  stroke-opacity: 0.18;
+  stroke-width: 1.5;
+}
+.kns-vf-axes line {
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.kns-vf-labels text {
+  fill: currentColor;
+  font-size: 26px;
+}
+.kns-vf-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-u);
+}
+.kns-vf-slider {
+  width: 100%;
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  .kns-vf-plot,
+  .kns-vf-match {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Der Graph bleibt beim Schieben der Regler sichtbar. */
+  .kns-vf-plot figure {
+    top: calc(-1 * var(--kns-gutter));
+    z-index: 1;
+  }
+  .kns-vf-plot figure > svg {
+    max-height: 40dvh;
+  }
+  :root[data-shell='console'] .kns-vf-name {
+    flex-basis: 100%;
+  }
+  .kns-vf-label {
+    display: none;
+  }
+  :root[data-shell='console'] .kns-vf-top,
+  :root[data-shell='console'] .kns-vf-nav {
+    gap: calc(0.5 * var(--kns-u));
+    padding-inline: var(--kns-u);
+  }
+}

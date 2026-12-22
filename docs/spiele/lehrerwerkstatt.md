@@ -7,11 +7,11 @@ Werkzeuge für Lehrkräfte rund um den eigenen Lernstoff: Stoff überblicken und
 1. **Blatt-Editor** (dieser Stand): Arbeitsblätter aus Lernstoff, Vorschau, Druck bzw. PDF.
 2. **Überblick** (umgesetzt): alle Lernstoffe einer Lehrkraft nach Fach, Klasse und Thema, mit den Blättern dazu; Blätter nach Reihe und als Datei.
 3. **Import** (umgesetzt): Word, PDF, Markdown und Text als prüfbarer Entwurf aus Bausteinen.
-4. **Vorführen:** Blatt, Rechenverfahren, Kurven und andere Werkzeuge am Beamer.
+4. **Vorführen** (umgesetzt): Blatt, Rechenverfahren, Kurven und andere Werkzeuge am Beamer.
 5. **Stundenplaner:** eine Unterrichtsstunde aus Blättern, Werkzeugen und Spielen aufbauen.
 6. **Digitales Blatt:** dasselbe Blatt am Gerät bearbeiten.
 
-Nicht in Etappe 1: KI, Import (kam mit Etappe 3), Word-Export, Teilen mit anderen.
+Nicht in Etappe 1: KI, Import (kam mit Etappe 3), Word-Export (kam mit Etappe 4), Teilen mit anderen.
 
 ## Stand Etappe 1
 
@@ -65,6 +65,22 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 - Die Erkennung von Arbeitsaufträgen kennt deutsche Verben.
 - Einzelne Aufgabenzeilen lassen sich nicht umschreiben, weder im Entwurf noch danach auf dem Blatt (nur weglassen).
 - Eine ältere App-Fassung auf einem anderen Gerät verwirft Ankreuzfragen ohne Lösung.
+
+## Stand Etappe 4: Vorführen
+
+### Vorführen am Beamer
+
+- **Blatt:** „Vorführen“ im Editor (`#/lernstoff/blaetter?blatt=…&vorfuehren=1`). Titel, Texte und Merkkästen je als Folie, dazu eine Folie je Teilaufgabe (Zuordnen: eine je Aufgabe); Schreibflächen und Seitenumbrüche entfallen (`worksheetSlides` in `packages/engine/src/anki/presentation.ts`). Lösung auf Knopfdruck, Schrift größer und kleiner, Fassung A/B, Zeitschalter (1 bis 15 Minuten), Vollbild.
+- **Bedienung:** Finger bzw. Maus über die Knöpfe; Tastatur ← → (auch Bild auf/ab, also Präsentationsklicker), Leertaste oder Eingabe decken auf und gehen weiter, Esc beendet; Controller Steuerkreuz bzw. LB/RB blättern, A deckt auf, Y startet die Zeit, B beendet.
+- **Werkzeuge** (Unterreiter „Vorführen“, `?ansicht=vorfuehren`) mit eigener Aufgabe und ohne Wertung: schriftlich rechnen im Zuschauen-Modus, Malkreuz, Waage, Stellenwerttafel, Zahlenstrahl (die vorhandenen Antwort-Werkzeuge) und der Funktionsplotter.
+- **Funktionsplotter:** bis zu drei Terme mit a, b, c als Schieberegler, x von ±5, ±10 oder ±20, gleiche Einheiten auf beiden Achsen. Eigenes SVG ohne Bibliothek; gelesen wird mit dem Ausdrucksleser der Aufgabenvorlagen (`parseExpr`, für den Plotter um sin, cos, tan, exp, ln erweitert), gerechnet mit Gleitkommazahlen in `packages/engine/src/math/plot.ts`.
+- Oberfläche unter `apps/web/src/console/learn/present/`, wird erst beim Vorführen geladen. Keine neue Route: alles liegt unter `learnHub`.
+
+### Grenzen Etappe 4
+
+- Keine Konstruktionsgeometrie; der Plotter zeigt keine Nullstellen, Schnittpunkte oder Wertetabellen.
+- Werkzeuge lassen sich nicht aus einer einzelnen Aufgabe heraus öffnen, die Eingaben werden nicht gespeichert.
+- Waage, Malkreuz, Stellenwerttafel und Zahlenstrahl sind die Übungswerkzeuge: Die Lehrkraft führt sie selbst Schritt für Schritt, nur das schriftliche Rechnen läuft von selbst.
 
 ## KI später
 
