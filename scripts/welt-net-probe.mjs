@@ -361,8 +361,8 @@ async function kisteScenario() {
         throw err;
       });
 
-    // B öffnet den Beutel und legt die Steine per Umschalt-Klick in die gemeinsame Kiste.
-    await pageB.keyboard.press('KeyB');
+    // Seite B öffnet den Beutel (E, #2211) und legt die Steine per Umschalt-Klick in die gemeinsame Kiste.
+    await pageB.keyboard.press('KeyE');
     await pageB.locator('[data-hud-container="kiste"]').first().waitFor({ timeout: 10_000 });
     await pageB.locator('[data-hud-container="beutel"][data-item="stein"]').click({ modifiers: ['Shift'] });
     await pageA

@@ -74,6 +74,44 @@ const fsElement = (): Element | null => {
   return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
 };
 
+/** Merkmal an `<html>`: Im Vollbild gehört ein kurzer Druck auf Esc der Welt; Esc lang beendet das Vollbild (Weltmenü liest es). */
+export const ESC_IM_SPIEL = 'data-esc-im-spiel';
+
+interface TastaturSperre {
+  lock?: (keys: string[]) => Promise<void>;
+  unlock?: () => void;
+}
+const tastatur = (): TastaturSperre | undefined => (navigator as Navigator & { keyboard?: TastaturSperre }).keyboard;
+
+/** Kennt der Browser `requestFullscreen({ keyboardLock })` (Firefox ab 151, Safari ab 26.4)? Zeigt sich daran, dass er den Wert liest. */
+let sperreGelesen = false;
+
+/**
+ * Vollbild mit Esc-Sperre (#2211). Firefox und Safari nehmen sie als Option, Chrome und Edge überlesen die Option und bekommen sie danach
+ * über `navigator.keyboard.lock` (`onVollbild`). Kennt ein Browser nur den Wert nicht, geht es ohne Sperre weiter.
+ */
+function vollbildAnfordern(el: WebkitEl): Promise<void> | undefined {
+  if (!el.requestFullscreen) return el.webkitRequestFullscreen ? Promise.resolve(el.webkitRequestFullscreen()) : undefined;
+  sperreGelesen = false;
+  const optionen = {
+    get keyboardLock() {
+      sperreGelesen = true;
+      return 'browser';
+    },
+  };
+  return Promise.resolve(el.requestFullscreen(optionen as FullscreenOptions)).catch((e: unknown) => {
+    if (!sperreGelesen) throw e;
+    sperreGelesen = false;
+    return el.requestFullscreen();
+  });
+}
+
+const FENSTER = '[aria-modal="true"]';
+/** Ein sichtbares Fenster (`aria-modal`) liegt über der Welt. */
+const fensterOffen = (): boolean => [...document.querySelectorAll<HTMLElement>(FENSTER)].some((el) => el.getClientRects().length > 0);
+/** So lange muss die Seite ohne Fenster sein, bevor die Maus zurückkommt (ein Fenster kann das nächste öffnen). */
+const RUECKKEHR_MS = 80;
+
 export interface VollbildMaus {
   vollbild: boolean;
   /** Vollbild ohne native API (z. B. iPhone): die Welt muss sich selbst über die Seite legen. */
@@ -82,6 +120,8 @@ export interface VollbildMaus {
   /** Genauer Zustand des Maus-Fangs für die Statusanzeige. */
   mausZustand: FangZustand;
   mausMeldung: string;
+  /** Ein Fenster hat die Maus freigegeben; sie kommt nach dem Schließen von selbst zurück. */
+  mausKehrtZurueck: boolean;
   mausMoeglich: boolean;
   toggleVollbild: () => void;
   toggleMaus: () => void;
@@ -117,7 +157,37 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
   useEffect(() => {
     const unsub = fang.subscribe(() => setTick((t) => t + 1));
     const shell = shellRef.current;
-    const onLock = () => fang.lockGeaendert();
+    // Rückkehr der Maus: nur solange ein Fenster sie hält, wird auf dessen Ende gewartet.
+    let wache: MutationObserver | null = null;
+    let warten: ReturnType<typeof setTimeout> | null = null;
+    const wacheEnde = () => {
+      wache?.disconnect();
+      wache = null;
+      if (warten !== null) clearTimeout(warten);
+      warten = null;
+    };
+    const pruefen = () => {
+      warten = null;
+      if (!fang.kehrtZurueck) return wacheEnde();
+      if (fensterOffen()) return;
+      wacheEnde();
+      const a = document.activeElement as HTMLElement | null;
+      const tippt = Boolean(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable));
+      if (!erlaubtRef.current || tippt || document.hidden || !document.hasFocus()) {
+        fang.kehrtZurueck = false;
+        return;
+      }
+      fang.zurueckholen();
+    };
+    const onLock = () => {
+      fang.lockGeaendert(fensterOffen());
+      if (!fang.kehrtZurueck || wache) return;
+      wache = new MutationObserver(() => {
+        if (warten === null) warten = setTimeout(pruefen, RUECKKEHR_MS);
+      });
+      wache.observe(document.body, { childList: true, subtree: true });
+      warten = setTimeout(pruefen, RUECKKEHR_MS);
+    };
     const onError = () => fang.fehlgeschlagen();
     const onFocusIn = (e: Event) => {
       const t = e.target as HTMLElement | null;
@@ -137,9 +207,8 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
       if (startFertig.current) return null;
       startFertig.current = true;
       if (!autoVollbild || !shellRef.current || fsElement()) return null;
-      const el = seite();
       try {
-        return Promise.resolve(el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.()).catch(() => undefined);
+        return Promise.resolve(vollbildAnfordern(seite())).catch(() => undefined);
       } catch {
         return null; // Browser verweigert: bleibt im Fenster
       }
@@ -171,6 +240,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     shell?.addEventListener('pointerdown', onDown, true);
     return () => {
       unsub();
+      wacheEnde();
       document.removeEventListener('pointerlockchange', onLock);
       document.removeEventListener('pointerlockerror', onError);
       document.removeEventListener('visibilitychange', onHidden);
@@ -190,11 +260,38 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
 
   useEffect(() => {
     const sync = () => {
-      setNativ(fsElement() === seite());
+      const an = fsElement() === seite();
+      setNativ(an);
+      const html = document.documentElement;
+      if (!an) {
+        html.removeAttribute(ESC_IM_SPIEL);
+        tastatur()?.unlock?.();
+      } else if (sperreGelesen) html.setAttribute(ESC_IM_SPIEL, '');
+      else
+        void tastatur()
+          ?.lock?.(['Escape'])
+          .then(() => {
+            if (fsElement() === seite()) html.setAttribute(ESC_IM_SPIEL, '');
+          })
+          .catch(() => undefined);
+    };
+    // Safari (und nach der Empfehlung von MDN jeder Browser mit `keyboardLock`) verlässt das Vollbild bei Esc, wenn die Seite die Taste
+    // nicht abfängt. Abgefangen wird ganz zuletzt, damit Fenster, die auf `defaultPrevented` achten, Esc vorher bekommen.
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !document.documentElement.hasAttribute(ESC_IM_SPIEL)) return;
+      const zuletzt = (x: KeyboardEvent) => {
+        if (x === e) x.preventDefault();
+      };
+      window.addEventListener('keydown', zuletzt);
+      setTimeout(() => window.removeEventListener('keydown', zuletzt), 0);
     };
     sync();
+    window.addEventListener('keydown', onEsc, true);
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, sync);
     return () => {
+      window.removeEventListener('keydown', onEsc, true);
+      document.documentElement.removeAttribute(ESC_IM_SPIEL);
+      tastatur()?.unlock?.();
       for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.removeEventListener(ev, sync);
     };
   }, []);
@@ -230,8 +327,8 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     }
     schreibe(KEY_VOLLBILD, null);
     try {
-      const res = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.();
-      if (res === undefined && !el.requestFullscreen) setRueckfall(true);
+      const res = vollbildAnfordern(el);
+      if (res === undefined) setRueckfall(true);
       else void Promise.resolve(res).catch(() => setRueckfall(true));
     } catch {
       setRueckfall(true);
@@ -240,7 +337,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
 
   const toggleMaus = useCallback(() => {
     if (!erlaubtRef.current) return;
-    if (fang.zustand === 'gefangen' || fang.zustand === 'angefragt') {
+    if (fang.zustand === 'gefangen' || fang.zustand === 'angefragt' || fang.kehrtZurueck) {
       schreibe(KEY_MAUSFANG, '0');
       fang.freigeben();
     } else {
@@ -263,7 +360,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     'pointerLockElement' in document &&
     fangErlaubt &&
     (typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches);
-  return { vollbild: nativ || rueckfall, rueckfall, maus: fang.zustand === 'gefangen', mausZustand: fang.zustand, mausMeldung: fang.meldung, mausMoeglich, toggleVollbild, toggleMaus };
+  return { vollbild: nativ || rueckfall, rueckfall, maus: fang.zustand === 'gefangen', mausZustand: fang.zustand, mausMeldung: fang.meldung, mausKehrtZurueck: fang.kehrtZurueck, mausMoeglich, toggleVollbild, toggleMaus };
 }
 
 /** Eintrag für das Weltmenü (strukturgleich zu `WorldMenuItem` aus dem HUD-Paket, das dieses Paket nicht kennt). */
@@ -283,15 +380,17 @@ export interface ImmersionMenuItem {
  */
 export function immersionMenuItems(vm: VollbildMaus, mausHinweis = 'Blick mit der Maus'): ImmersionMenuItem[] {
   if (!vollbildMausEnabled()) return [];
-  const items: ImmersionMenuItem[] = [{ id: 'vollbild', label: 'Vollbild', checked: vm.vollbild, onToggle: () => vm.toggleVollbild(), attrs: { 'data-vollbild': '' } }];
+  const items: ImmersionMenuItem[] = [{ id: 'vollbild', label: 'Vollbild', ...(vm.vollbild && !vm.rueckfall ? { hint: 'Esc lang drücken beendet es auch.' } : {}), checked: vm.vollbild, onToggle: () => vm.toggleVollbild(), attrs: { 'data-vollbild': '' } }];
   if (vm.mausMoeglich) {
     items.push({
       id: 'maus',
-      label: vm.mausZustand === 'gefangen' ? 'Maus freigeben (Esc)' : vm.mausZustand === 'angefragt' ? 'Maus wird gefangen …' : 'Maus fangen',
+      label: vm.mausZustand === 'gefangen' || vm.mausKehrtZurueck ? 'Maus freigeben' : vm.mausZustand === 'angefragt' ? 'Maus wird gefangen …' : 'Maus fangen',
       hint:
-        vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler'
-          ? vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'
-          : `${mausHinweis}. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder.`,
+        vm.mausKehrtZurueck
+          ? `${mausHinweis}. Nach dem Menü ist sie wieder gefangen.`
+          : vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler'
+            ? vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'
+            : `${mausHinweis}. Fenster und Menü geben sie frei.`,
       onSelect: () => vm.toggleMaus(),
       attrs: { 'data-maus-fangen': '', 'data-maus-zustand': vm.mausZustand },
     });
