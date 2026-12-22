@@ -1051,6 +1051,44 @@ export default {
       return json({ error: 'full', message: 'Alle Mutschelbach-Instanzen sind gerade voll.' }, 503, cors);
     }
 
+    // Klassenstadt (Refs Klassenstadt in Mutschelbach): jede Klasse hat eine feste, geschlossene Stadt. Der Raumcode wird beim
+    // ersten Betreten vergeben und in der Klasse gemerkt; hineinkommt nur, wer Mitglied der Klasse ist (Prüfung hier und bei jedem
+    // Verbindungsaufbau im Raum, `GameRoom.klasseDarf`). Keine Daten je Kind außer dem Raumcode in der Klasse.
+    if (url.pathname === '/klassenstadt' && request.method === 'POST') {
+      if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      let body: { classCode?: unknown; token?: unknown };
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        return json({ error: 'body' }, 400, noStore);
+      }
+      const classCode = typeof body.classCode === 'string' ? parseClassCode(body.classCode) : null;
+      const token = typeof body.token === 'string' && body.token.length >= 16 && body.token.length <= 200 ? body.token : null;
+      if (!classCode || !token) return json({ error: 'code' }, 400, noStore);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      const klasse = classStub(env, classCode);
+      let known = await klasse.stadtCode(token);
+      if (known === 'denied') return json({ error: 'notMember', message: 'Du gehörst nicht zu dieser Klasse.' }, 403, noStore);
+      // Den gemerkten Raum wieder anlegen (er verfällt nach langer Pause) oder, beim ersten Mal und bei einer Kollision, einen neuen Code wählen.
+      for (let attempt = 0; attempt < 6; attempt++) {
+        let code = known;
+        if (!code) {
+          const braked = await brakeTake(env, request, 'createRoom', cors);
+          if (braked) return braked;
+          code = randomRoomCode(randomInt);
+          if (isReservedRoomCode(code)) continue;
+        }
+        if ((await roomStub(env, code).openKlassenstadt(code, classCode)) === 'ok') {
+          if (code !== known) await klasse.setStadtCode(token, code);
+          return json({ code }, 200, noStore);
+        }
+        known = null;
+      }
+      return json({ error: 'busy' }, 503, noStore);
+    }
+
     // Schwarzes Brett „Wer hat Lust?“ (#65): live per WebSocket, ohne Upgrade nur die Zahl der Zettel. Die Zahl dürfen auch
     // Programme ohne Webseite mit `?client=` abfragen (Browser-Erweiterung #1027: Chrome schickt bei GET keinen `Origin`).
     if (url.pathname === '/brett' && request.method === 'GET') {
@@ -2038,10 +2076,15 @@ export class GameRoom extends DurableObject<Env> {
   /** Web Push (#242, nur Fernpartien): Abos und Spam-Schutz unter dem eigenen Schlüssel `push`; weg mit dem Raum. */
   private pushState: TournamentPushState | null = null;
   private pushSenderCache: PushSender | null = null;
+  /** Klassenstadt: Code der Klasse, deren Mitglieder allein hinein dürfen (eigener Speicherschlüssel `klasse`). */
+  private klassenCode: string | null = null;
+  /** Verbindungen der Klassenstadt, deren Gerät schon als Mitglied bestätigt ist (nur im Speicher; nach dem Aufwachen zählt `memberId`). */
+  private klasseGeprueft = new Set<string>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
+      this.klassenCode = (await ctx.storage.get<string>('klasse')) ?? null;
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
       if (!snapshot) return;
       this.room = Room.restore(snapshot, this.deps());
@@ -2102,6 +2145,21 @@ export class GameRoom extends DurableObject<Env> {
     return this.room.isDorf() ? this.room.presentCount() : DORF_CAPACITY;
   }
 
+  /**
+   * Klassenstadt: legt den privaten Welt-Raum der Klasse an, falls es ihn nicht (mehr) gibt. `taken`, wenn der Code
+   * einem anderen Raum gehört; dann wählt der Aufrufer einen neuen.
+   */
+  async openKlassenstadt(code: string, classCode: string): Promise<'ok' | 'taken'> {
+    if (this.room) return this.klassenCode === classCode ? 'ok' : 'taken';
+    const room = new Room(code, this.deps(), false);
+    room.makeWorld();
+    this.room = room;
+    this.klassenCode = classCode;
+    await this.ctx.storage.put('klasse', classCode);
+    await this.persist();
+    return 'ok';
+  }
+
   /** Legt den Raum für eine Gruppe vom Schwarzen Brett an: Spiel gewählt, die Verfasserin wird Raumleitung (#65). */
   async createSeeking(code: string, gameId: string, hostToken: string | null): Promise<boolean> {
     if (this.room) return false;
@@ -2149,9 +2207,35 @@ export class GameRoom extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (typeof message !== 'string') return;
     if (!this.withinBudget(ws)) return;
+    if (this.klassenCode && !(await this.klasseDarf(ws, message))) return;
     // Hinweise aufs Gerät (#242) gehören nicht in die Spielleitung: Abos bleiben im Adapter.
     if (message.includes('"push') && (await this.handlePush(this.idOf(ws), message))) return;
     this.room?.receive(this.idOf(ws), message);
+  }
+
+  /**
+   * Klassenstadt: Nur Mitglieder der Klasse kommen hinein. Die erste Nachricht einer Verbindung muss ein `hello` sein, dessen
+   * Gerätekennung zu einem Mitglied der Klasse gehört; alles andere (auch Beamer-Fenster) wird verworfen.
+   */
+  private async klasseDarf(ws: WebSocket, message: string): Promise<boolean> {
+    const id = this.idOf(ws);
+    if (this.klasseGeprueft.has(id) || (ws.deserializeAttachment() as Attachment | null)?.memberId) return true;
+    let token: string | null = null;
+    try {
+      const parsed = JSON.parse(message) as { type?: unknown; token?: unknown };
+      if (parsed.type === 'hello' && typeof parsed.token === 'string') token = parsed.token;
+    } catch {
+      /* unlesbar: verwerfen */
+    }
+    if (token && this.klassenCode && (await classStub(this.env, this.klassenCode).isMember(token).catch(() => false))) {
+      this.klasseGeprueft.add(id);
+      return true;
+    }
+    if (token) {
+      this.send(id, { type: 'error', code: 'notAllowed', message: 'Das ist nicht deine Klassenstadt.' });
+      ws.close(1008, 'Kein Mitglied');
+    }
+    return false;
   }
 
   private pushSender(): PushSender | null {
@@ -2239,6 +2323,8 @@ export class GameRoom extends DurableObject<Env> {
     if (Date.now() >= room.expiresAt() && room.connectionCount === 0) {
       const code = room.code;
       this.room = null;
+      this.klassenCode = null;
+      this.klasseGeprueft.clear();
       this.pushState = null;
       await this.ctx.storage.deleteAll();
       await registryStub(this.env).removeRoom(code);
@@ -3508,6 +3594,25 @@ export class ClassRoom extends DurableObject<Env> {
     tool.used = now;
     await this.save(state);
     return reply(200, { ...classToolView(state, tool, now), ...extra });
+  }
+
+  /** Klassenstadt: Ist `token` Mitglied dieser Klasse? */
+  async isMember(token: string): Promise<boolean> {
+    const state = await this.ctx.storage.get<ClassState>('class');
+    return Boolean(state && !isClassExpired(state, Date.now()) && state.members[token]);
+  }
+
+  /** Klassenstadt: gemerkter Raumcode der Stadt (oder `null`, noch keiner); `'denied'`, wenn `token` kein Mitglied ist. */
+  async stadtCode(token: string): Promise<string | null> {
+    if (!(await this.isMember(token))) return 'denied';
+    return (await this.ctx.storage.get<string>('stadt')) ?? null;
+  }
+
+  /** Klassenstadt: Raumcode merken, nur auf Wunsch eines Mitglieds. Der erste gewinnt, damit zwei Kinder nie zwei Städte anlegen. */
+  async setStadtCode(token: string, code: string): Promise<void> {
+    if (!(await this.isMember(token))) return;
+    if (parseRoomCode(code) === null) return;
+    await this.ctx.storage.put('stadt', code);
   }
 
   /** Rollen eines Geräts in dieser Klasse im Rollenmodell der Organisationen (#232); 'null', wenn es die Klasse nicht gibt. */

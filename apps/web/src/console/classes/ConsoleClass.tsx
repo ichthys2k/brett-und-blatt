@@ -15,6 +15,8 @@ import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
 import { classTables, villageEntry } from '../../lib/klassendorf';
+import { enterKlassenstadt } from '../../lib/klassenstadt';
+import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { classAct, forgetClass, hiddenSections, openClassRoom, openClassVillage, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
@@ -178,6 +180,18 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
   const tables = classTables(view);
   return (
     <>
+      <KnsSection title="Klassenstadt" hint="Eure eigene Stadt in Mutschelbach: immer derselbe Ort, nur für Mitglieder dieser Klasse, ohne Sprache und ohne Freitext. Du findest sie jederzeit wieder, auch wenn die Leitung nicht da ist.">
+        <KnsActionRow
+          label="Zur Klassenstadt"
+          action="🏙️"
+          variant="primary"
+          onAction={() =>
+            void enterKlassenstadt(code)
+              .then((room) => navigate(paths.worldRoom(LOBBY_WORLD_ID, room)))
+              .catch((error: unknown) => onError(error instanceof Error ? error.message : 'Die Klassenstadt ließ sich nicht öffnen.'))
+          }
+        />
+      </KnsSection>
       <KnsSection title="Klassendorf" hint="Ein geschlossenes Dorf nur für diese Klasse, ohne Sprache und ohne Freitext. Der Zugang steht nur hier; die Leitung hat Ruhe-Knopf, Tische und Turnierbühne.">
         {village ? (
           <div className="kns-tournament-list">
