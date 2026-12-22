@@ -880,6 +880,28 @@ body {
   gap: 0.35rem;
   align-items: flex-end;
 }
+.bub-3d-fan {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  padding-top: 0.8rem;
+}
+/* Fächer: Jeder Platz darf schmaler werden als seine Karte, dann überlappen sie sich. */
+.bub-3d-slot {
+  flex: 0 1 3.7rem;
+  min-width: 1.7rem;
+  height: 5.2rem;
+}
+.bub-3d-slot:last-child {
+  flex: 0 0 3.5rem;
+}
+.bub-3d-hand-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
 .bub-3d-card,
 .bub-3d-choice,
 .bub-3d-entry-input {
@@ -889,34 +911,74 @@ body {
 }
 .bub-3d-card {
   position: relative;
-  width: 3.1rem;
-  height: 4.4rem;
+  display: block;
+  width: 3.4rem;
+  height: 5.1rem;
+  padding: 0;
+  border: 0;
   border-radius: 0.45rem;
-  border: 2px solid #3f2a18;
-  background: #fbf5e6;
-  font-weight: 700;
-  opacity: 0.55;
-  transition: transform 120ms ease;
+  background: none;
+  filter: brightness(0.6);
+  transform: translateY(var(--fan-drop, 0)) rotate(var(--fan-turn, 0deg));
+  transform-origin: 50% 100%;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 120ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bub-3d-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: -2px 2px 5px rgb(0 0 0 / 0.45);
+  pointer-events: none;
 }
 .bub-3d-card[data-playable] {
-  opacity: 1;
-  box-shadow: 0 0 0 3px #e6b450;
+  filter: none;
+  cursor: grab;
 }
-.bub-3d-card[data-playable]:hover,
+.bub-3d-card[data-playable] img {
+  box-shadow: 0 0 0 2px #e6b450, -2px 2px 5px rgb(0 0 0 / 0.45);
+}
+/* Niemand ist gerade an der Reihe: Die Hand bleibt gut lesbar. */
+.bub-3d-fan[data-idle] .bub-3d-card {
+  filter: brightness(0.9);
+}
+.bub-3d-card[data-cursor] {
+  outline: 3px solid #fff;
+  transform: translateY(-0.8rem) scale(1.14);
+  z-index: 50;
+}
+/* Neue Karte in der Hand: kommt an, wenn der Flug auf dem Tisch gelandet ist. */
+.bub-3d-slot {
+  animation: bub-3d-card-in 220ms ease-out 260ms backwards;
+}
+@keyframes bub-3d-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem);
+  }
+}
 .bub-3d-card[data-picked] {
-  transform: translateY(-0.4rem);
+  transform: translateY(-0.7rem) scale(1.08);
 }
-.bub-3d-card-corner {
-  position: absolute;
-  top: 0.2rem;
-  left: 0.3rem;
-  font-size: 0.75rem;
+@media (hover: hover) {
+  .bub-3d-card[data-playable]:hover:not([data-dragged]) {
+    transform: translateY(-0.8rem) scale(1.14);
+    z-index: 50;
+  }
 }
-.bub-3d-card-center {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  font-size: 1.05rem;
+.bub-3d-card[data-playable]:focus-visible {
+  transform: translateY(-0.8rem) scale(1.14);
+  z-index: 50;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub-3d-card {
+    transition: none;
+  }
+  .bub-3d-slot {
+    animation: none;
+  }
 }
 .bub-3d-entry-input {
   flex: 1 1 8rem;
