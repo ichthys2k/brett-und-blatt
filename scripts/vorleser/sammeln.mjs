@@ -35,12 +35,28 @@ export const EXTRA_GRUPPEN = {
   klassenspiele: ['klassenspiele'],
   physik: ['physik'],
   biologie: ['biologie'],
+  chemie: ['chemie'],
+  deutsch: ['deutsch'],
+  erdkunde: ['erdkunde'],
+  geschichte: ['geschichte'],
+  musik: ['musik'],
   'mathe-lose': ['mathe/begriffe.txt', 'mathe/fragen.txt', 'mathe/merkkaesten.txt', 'mathe/paare.txt', 'mathe/schaetzen.txt', 'mathe/aufgabenarten.txt'],
 };
+/**
+ * Fremdsprachige Fächer: Die Texte enthalten englische, französische und lateinische Sätze. Sie stehen NICHT in
+ * `ALL_STUFEN`, bis geklärt ist, ob die deutsche Klonstimme sie vernünftig spricht (Sprachprobe, #1444).
+ * Einzeln erreichbar: `texte-sammeln.mjs fremd-englisch`.
+ */
+export const FREMD_GRUPPEN = {
+  'fremd-englisch': ['englisch'],
+  'fremd-franzoesisch': ['franzoesisch'],
+  'fremd-latein': ['latein'],
+};
+Object.assign(EXTRA_GRUPPEN, FREMD_GRUPPEN);
 /** Dateien, die trotz Ordner nicht vorgelesen werden (andere Sprache). */
 export const NOT_SPOKEN = new Set(['content/paare/englisch.txt']);
 /** Standard: alle Mathe-Stufen und alle weiteren Lernstoffe. */
-export const ALL_STUFEN = [...MATHE_STUFEN, ...Object.keys(EXTRA_GRUPPEN)];
+export const ALL_STUFEN = [...MATHE_STUFEN, ...Object.keys(EXTRA_GRUPPEN).filter((k) => !(k in FREMD_GRUPPEN))];
 
 // Spalten, die vorgelesen werden (Frage/Antwort/Inhalt), keine Metadaten.
 export const SPEAKABLE = new Set([
