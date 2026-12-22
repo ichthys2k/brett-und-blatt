@@ -1,6 +1,7 @@
 import { READY_WINDOW_MS } from '@brett-und-blatt/online';
 import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../../i18n';
 import { notifyTurn } from '../../lib/notifications';
 import { navigate, paths } from '../../lib/router';
@@ -27,14 +28,34 @@ export function aktiveTurniere(bekannt: readonly KnownTournament[]): KnownTourna
   return bekannt.filter((k) => !k.archived && !isOfflineCode(k.code) && k.phase !== 'finished').slice(0, 2);
 }
 
+/**
+ * Im Vollbild zeigt der Browser nur das vollbildende Element (die Bühne der Welt); alles daneben, auch Band und Fenster,
+ * bliebe unsichtbar. Darum hängt sich der Inhalt dann an dieses Element.
+ */
+function useVollbildHost(): Element | null {
+  const [host, setHost] = useState<Element | null>(() => (typeof document === 'undefined' ? null : document.fullscreenElement));
+  useEffect(() => {
+    const update = () => setHost(document.fullscreenElement);
+    document.addEventListener('fullscreenchange', update);
+    update();
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+  return host;
+}
+
+function ImVollbild({ children }: { children: ReactNode }) {
+  const host = useVollbildHost();
+  return host ? createPortal(children, host) : <>{children}</>;
+}
+
 export function TurnierBand({ onWeg }: { onWeg: (ankunft: string) => void }) {
   const liste = useMemo(() => aktiveTurniere(storage.loadTournaments()), []);
   return (
-    <>
+    <ImVollbild>
       {liste.map((k, i) => (
         <Band key={k.code} code={k.code} reihe={i} onWeg={onWeg} />
       ))}
-    </>
+    </ImVollbild>
   );
 }
 
