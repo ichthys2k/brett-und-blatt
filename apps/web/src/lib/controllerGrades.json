@@ -736,5 +736,14 @@
     "presses": 0,
     "textInput": false,
     "unreachable": 0
+  },
+  "dragon-egg": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 23,
+    "textInput": false,
+    "unreachable": 0
   }
 }

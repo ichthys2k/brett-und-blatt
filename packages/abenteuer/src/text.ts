@@ -1,6 +1,6 @@
 /** Regel- und Zugtexte, aus den Daten erzeugt. */
 import { cardDef } from './cards';
-import { foeMove, grumbleBase } from './encounter';
+import { foeMove, grumbleBase, modified } from './encounter';
 import { HEROES } from './heroes';
 import { OPPONENTS } from './opponents';
 import type { CardDef, Effect, FoeState, Move, StatusId } from './types';
@@ -50,13 +50,16 @@ export function foeName(foes: readonly Pick<FoeState, 'id'>[], index: number): s
   return `${name} ${foes.slice(0, index + 1).filter((f) => f.id === id).length}`;
 }
 
-/** Ankündigung eines Gegenübers, z. B. „Langes Nörgeln (9 Mut) → Platz 2“. */
-export function intentText(foe: Pick<FoeState, 'id' | 'intent' | 'loudness'>): string {
+/**
+ * Was die Ankündigung bewirkt, z. B. „9 Mut“; der Lärm schon mit Schwung und Ablenkung des Gegenübers,
+ * noch ohne die Gelassenheit des Ziels.
+ */
+export function intentEffects(foe: Pick<FoeState, 'id' | 'intent' | 'loudness'> & Partial<Pick<FoeState, 'statuses'>>): string {
   const move = foeMove(foe);
   const effects = move.effects.map((e) => {
     switch (e.kind) {
       case 'grumble':
-        return `${e.times ? `${e.times} × ` : ''}${grumbleBase(foe, e.amount)} Mut${e.all ? ' bei allen' : ''}`;
+        return `${e.times ? `${e.times} × ` : ''}${modified(grumbleBase(foe, e.amount), foe.statuses ?? {}, {})} Mut${e.all ? ' bei allen' : ''}`;
       case 'calm':
         return `${e.amount} Gelassenheit`;
       case 'momentum':
@@ -65,7 +68,12 @@ export function intentText(foe: Pick<FoeState, 'id' | 'intent' | 'loudness'>): s
         return `abgelenkt ${e.amount}${e.all ? ' bei allen' : ''}`;
     }
   });
-  return `${move.name} (${effects.join(', ')})${foe.intent.target === null ? '' : ` → Platz ${foe.intent.target + 1}`}`;
+  return effects.join(', ');
+}
+
+/** Ankündigung eines Gegenübers, z. B. „Langes Nörgeln (9 Mut) → Platz 2“. */
+export function intentText(foe: Parameters<typeof intentEffects>[0]): string {
+  return `${foeMove(foe).name} (${intentEffects(foe)})${foe.intent.target === null ? '' : ` → Platz ${foe.intent.target + 1}`}`;
 }
 
 export interface DescribeSource {

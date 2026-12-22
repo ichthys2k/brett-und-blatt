@@ -39,3 +39,13 @@ Regelkern in `packages/abenteuer` (ohne Oberfläche, ohne Server); Zahlen sind e
 - **Gegenüber:** Grummelpilz (34) und Nörgelkrähe (28), je Spielerzahl 2 bis 5 Stück; Grummel und Lärm (Mut-Verlust) wachsen mit der Gruppe (`GROUPS` in `opponents.ts`).
 - **Belohnung:** drei verschiedene Karten zur Wahl, Startkarten ausgenommen.
 - **Bot-Messung** (1000 Begegnungen je Spielerzahl, gieriger Bot, nur Startdeck, voller Mut): 93 bis 96 % gewonnen, etwa 6 Runden, im Mittel 11 bis 14 Mut übrig. Für den Lauf (E3/E4) braucht es also Erholung oder sanftere erste Begegnungen.
+
+## E2: Die Begegnung am Bildschirm
+
+Spielbar als Entwurf unter `#/neu/dragon-egg` (Spiel `packages/games/dragon-egg`, noch nicht in Bibliothek und Lobby).
+
+- **Bühne** (`packages/buehne2d/src/react/`): Gegenüber mit Zettel und Grummel-Balken, Bären mit Mut-Balken; Zahlen, Funken, Wackeln; Tipp auf die Bühne überspringt die Wiedergabe. Hochkant stehen die Gegenüber oben, die Gruppe unten.
+- **Darstellung:** Papier oder 3D, jederzeit umschaltbar, je Gerät gemerkt; three.js wird erst für 3D geladen, ohne WebGL bleibt es beim Papiertheater. Bei reduzierter Bewegung wird nichts abgespielt, die Zeile unter der Bühne sagt, was die Gegenüber getan haben.
+- **Koop:** Die Hände aller liegen offen, dazu Mut, Tatendrang, Honig und „fertig“ bzw. „setzt aus“. An einem Gerät wechselt man über den Namen.
+- **Bedienung:** Karte wählen, bei Bedarf das Ziel; Escape bzw. B bricht ab.
+- **Offen:** Online erst, wenn `draft` entfällt (Server, VR-Katalog); Klänge, Wappen, Belohnungswahl und Lauf folgen ab E3.

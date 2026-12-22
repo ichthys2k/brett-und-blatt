@@ -8,12 +8,17 @@
   "exports": {
     ".": "./src/index.ts",
     "./three": "./src/three.ts",
+    "./react": "./src/react/index.ts",
     "./style.css": "./src/buehne2d.css"
   },
   "dependencies": {
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@types/three": "0.187.0"
+    "@types/three": "0.187.0",
+    "react": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
   }
 }
