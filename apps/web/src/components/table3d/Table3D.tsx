@@ -9,7 +9,7 @@
  */
 import { isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
-import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
 import { math, QuestionBody, QuizDock, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -19,6 +19,8 @@ import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
 import { HandBar } from './HandBar';
+import { hatEntwurf, ladeEntwurf } from '../../lib/kulisseStore';
+import { setzeKulisse, useKulisseWahl } from '../../lib/kulisseWahl';
 
 /** Physik-Welt (Rapier/WASM) erst bei Bedarf im 3D-Modus nachladen (#1455). */
 const LazyPhysicsTable = lazy(() => import('@brett-und-blatt/physik3d'));
@@ -568,7 +570,11 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, [hull, legalMoves, labels]);
   const spec: TableSpec | null = useMemo(() => (table ? table(view, tableMoves.moves, seat) : null), [table, view, tableMoves, seat]);
   // Kulisse (#1498): gewählt über die Zuordnung je Tischart bzw. Spiel.
-  const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice ?? backdropFromUrl() });
+  const eigeneWahl = useKulisseWahl();
+  // Eine gewählte eigene Kulisse muss geladen sein, bevor sie gezeichnet wird.
+  useState(() => hatEntwurf() && ladeEntwurf());
+  const [kulissenOffen, setKulissenOffen] = useState(false);
+  const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice ?? backdropFromUrl() ?? eigeneWahl });
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
@@ -622,7 +628,33 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
           {hull && quiz && <QuizDock view={view as QuizView<unknown>} seat={quiz.seat} activeSeat={quiz.activeSeat} seatNames={quiz.seatNames} onMove={onMove} />}
         </div>
       )}
+      {kulissenOffen && backdrop && (
+        <div className="bub-3d-kulissen" role="group" aria-label="Kulisse wählen">
+          {[{ id: null, name: 'Wie vorgesehen' }, ...backdropsForKind(backdrop.kind).filter((b) => b.id !== 'eigene' || hatEntwurf())].map((b) => (
+            <button
+              key={b.id ?? ''}
+              type="button"
+              className="bub-3d-choice"
+              aria-pressed={eigeneWahl === b.id}
+              onClick={() => {
+                setzeKulisse(b.id);
+                setKulissenOffen(false);
+              }}
+            >
+              {b.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="bub-3d-tools">
+        {!backdropChoice && backdrop && backdrop.kind !== 'ohne' && (
+          <button type="button" className="bub-3d-tool bub-3d-scenery" onClick={() => setKulissenOffen((o) => !o)} title="Kulisse wählen" aria-label="Kulisse wählen" aria-expanded={kulissenOffen}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+              <circle cx="17" cy="6.5" r="2.5" />
+              <path d="M2 20 9 8l4.5 7.5L16 12l6 8z" />
+            </svg>
+          </button>
+        )}
         {hasFigureModels && (
           <button
             type="button"
