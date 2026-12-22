@@ -1,3 +1,4 @@
+import { baseGameId } from '@brett-und-blatt/engine';
 /*
  * Rubriken der Startseite als reine Daten (ohne Oberfläche), damit Freischaltregeln (`unlocks.ts`) sie synchron lesen können.
  * Die Startseite (`screens/Home.tsx`) reicht sie unverändert weiter.
@@ -92,5 +93,5 @@ export function familyGameIds(): readonly string[] {
 
 /** Die Rubrik eines Spiels; nicht zugeordnete zählen wie auf der Startseite zur Familie. */
 export function categoryOf(gameId: string): CategoryId {
-  return CATEGORIES.find((category) => category.gameIds.includes(gameId))?.id ?? 'family';
+  return CATEGORIES.find((category) => category.gameIds.includes(baseGameId(gameId)))?.id ?? 'family';
 }

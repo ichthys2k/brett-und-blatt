@@ -10,6 +10,8 @@ export interface DuelTerm {
   aliases?: string[];
   hints: string[];
   clues: string[];
+  /** Bild zum Begriff (eigener Stoff); sieht nur, wer den Begriff sehen darf. */
+  image?: string;
 }
 
 export interface DuelPack {

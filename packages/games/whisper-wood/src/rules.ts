@@ -22,7 +22,10 @@ export interface OwnWoodItem {
   /** Erklärung (bzw. bei Paaren Seite A) – erscheint auf der Wunschkarte im Schloss. */
   clue: string;
   /** Optionales Emoji oder Bild aus der Notiz. */
+  /** Bild zum gesuchten Begriff (Emoji, Zeichnung oder Bilddatei). */
   image?: string;
+  /** Bild, das zur Erklärung gehört (Teil der Frage): steht auch auf der Wunschkarte. */
+  clueImage?: string;
   /** Karteikarten-ID für den Lernstand. */
   row: string;
 }
@@ -35,6 +38,7 @@ export function woodItemsFromLearn(items: readonly LearnItem[]): OwnWoodItem[] {
     let label = '';
     let clue = '';
     let image: string | undefined;
+    let clueImage: string | undefined;
     if (item.kind === 'term') {
       label = item.term.trim();
       clue = (item.explanation ?? item.hints[0] ?? item.term).trim();
@@ -42,13 +46,14 @@ export function woodItemsFromLearn(items: readonly LearnItem[]): OwnWoodItem[] {
     } else if (item.kind === 'pair') {
       label = item.b.trim();
       clue = item.a.trim();
+      clueImage = item.image?.trim() || undefined;
     } else {
       continue;
     }
     const key = label.toLowerCase();
     if (!label || !clue || seen.has(key)) continue;
     seen.add(key);
-    out.push({ label, clue, ...(image ? { image } : {}), row: item.id });
+    out.push({ label, clue, ...(image ? { image } : {}), ...(clueImage ? { clueImage } : {}), row: item.id });
   }
   return out;
 }
@@ -444,7 +449,7 @@ export function playerView(state: WoodState, seat: SeatId | 'spectator'): WoodSt
     if (topWish && topWish !== HIDDEN && !revealed.has(topWish)) {
       const entry = state.ownItems[topWish];
       // Für die aktuelle Wunschkarte nur die Erklärung zeigen, nicht den gesuchten Begriff.
-      if (entry) ownItems[topWish] = { label: '', clue: entry.clue, row: '' };
+      if (entry) ownItems[topWish] = { label: '', clue: entry.clue, ...(entry.clueImage ? { clueImage: entry.clueImage } : {}), row: '' };
     }
   }
   return {

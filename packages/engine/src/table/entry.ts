@@ -4,7 +4,7 @@
  * Aus Sicht und erlaubten Zügen gebaut; die Lösung steht nie darin.
  */
 import { moveButtons } from './buttons';
-import type { EntryZone, TableAction, TableSpec, Zone } from './types';
+import type { EntryZone, TableAction, TableQuestion, TableSpec, Zone } from './types';
 
 export interface EntryTableOptions<M extends { type: string }> {
   moves: readonly M[];
@@ -18,6 +18,8 @@ export interface EntryTableOptions<M extends { type: string }> {
   entry: Omit<EntryZone, 'kind' | 'id'> | null;
   /** Zeilen des Schildes (Frage, Hinweise). */
   sign: string[];
+  /** Bild zur Frage (#2216). */
+  image?: string;
   /** Zugtext der übrigen Züge. */
   label: (move: M, index: number) => string;
   seats?: number;
@@ -41,7 +43,7 @@ export function entryTable<M extends { type: string }>(o: EntryTableOptions<M>):
     if (buttons.zone) zones.push(buttons.zone);
     actions.push(...buttons.actions);
   }
-  return { zones, objects: [], actions, secretMoves: true, seating: { count: o.seats ?? 1, me: o.me }, ...(o.hint ? { hint: o.hint } : {}) };
+  return { zones, objects: [], actions, ...tableQuestion(o.sign[0] ?? '', o.image ? { image: o.image } : null), secretMoves: true, seating: { count: o.seats ?? 1, me: o.me }, ...(o.hint ? { hint: o.hint } : {}) };
 }
 
 /**
@@ -55,4 +57,39 @@ export function parseFractionEntry(text: string): { value: number; den?: number 
   if (m[2] === undefined) return { value };
   const den = Number(m[2]);
   return den === 0 ? null : { value, den };
+}
+
+/**
+ * `{ question }` für eine Tischbeschreibung, wenn die Frage ein Bild hat oder getippt wird; sonst `{}`. `typedType` ist die Zugart
+ * der getippten Antwort und zählt nur, wenn so ein Zug erlaubt ist.
+ */
+export function tableQuestion(
+  text: string,
+  source: { image?: string; tool?: string; form?: string; hint?: string; signs?: boolean; numeric?: boolean } | null | undefined,
+  moves: readonly { type?: string }[] = [],
+  typedType?: string,
+): { question?: TableQuestion } {
+  const typing = typedType !== undefined && moves.some((m) => m.type === typedType);
+  if (!source || (!source.image && !typing)) return {};
+  const { image, tool, form, hint, signs, numeric } = source;
+  return {
+    question: {
+      text,
+      ...(image ? { image } : {}),
+      ...(typing ? { typed: { type: typedType, ...(tool ? { tool } : {}), ...(form ? { form } : {}), ...(hint ? { hint } : {}), ...(signs ? { signs } : {}), ...(numeric ? { numeric } : {}) } } : {}),
+    },
+  };
+}
+
+/**
+ * Getippte Antwort am Tisch (#2216): eine Texteingabe statt des Beispielzugs. Werkzeuge zeigt die Web-App über `TableSpec.question`;
+ * anderswo lässt sich ihre Antwort als Text eingeben. `null`/leer, wenn kein Zug der Art `type` erlaubt ist.
+ */
+export function typedEntry<M extends { type: string }>(moves: readonly M[], type: string, prompt: string): { zone: Zone | null; actions: TableAction[] } {
+  const index = moves.findIndex((m) => m.type === type);
+  if (index < 0) return { zone: null, actions: [] };
+  return {
+    zone: { kind: 'entry', id: 'getippt', mode: 'text', prompt },
+    actions: [{ kind: 'enter', path: [{ zone: 'getippt', at: 0 }], move: index, set: { field: 'text', value: '' } }],
+  };
 }

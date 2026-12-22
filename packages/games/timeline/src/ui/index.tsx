@@ -1,7 +1,7 @@
 import { isBand, parseScaleValue, TIMELINE_SET_SIZE } from '../rules';
 import { BAND_STAGES, bandMaxPoints, type BandCard, correctGaps, gapLabel } from '../band';
 import { mathToPlain, roundLearningReport } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, math, RoundFrame, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, math, RoundFrame, SpeakButton, useSpokenParts, QuestionMedia } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { TimelineMove, TimelineQuestion, TimelineState } from '../rules';
@@ -46,6 +46,7 @@ function Solution({ question, mine, speakingPart = null }: { question: TimelineQ
     <ol className="tl-list">
       {question.order!.map((item, place) => (
         <li key={item} className="tl-row bub-speaking-target" data-speaking={speakingPart === place + 1 || undefined} data-state={mine === null ? undefined : mine[place] === item ? 'right' : 'wrong'}>
+          <QuestionMedia image={question.images?.[item]} alt={question.items[item]} wrapClassName="tl-figure" compact />
           <span className="tl-name">{math(question.items[item])}</span>
           {question.years![item] && <span className="tl-year">{question.years![item]}</span>}
           {mine !== null && <span aria-label={mine[place] === item ? 'richtig' : 'falsch'}>{mine[place] === item ? '✓' : '✗'}</span>}
@@ -64,6 +65,7 @@ function BandCardBox({ question, stage, open, speaking = false }: { question: Ti
       <p className="tl-card-name bub-speaking-target" data-speaking={speaking || undefined}>
         {math(question.items[0])}
       </p>
+      <QuestionMedia image={question.images?.[0]} alt={question.items[0]} compact />
       {!open && question.years?.[0] && <p className="tl-card-year">{question.years[0]}</p>}
       <ol className="tl-ladder" aria-label="Hinweise">
         {hints.map((hint, i) => (
@@ -124,6 +126,7 @@ function BandList({ band, pick, onPick, reveal }: { band: BandCard[]; pick: numb
       {band.flatMap((card, i) => [
         gap(i),
         <li key={`c${i}`} className="tl-row tl-band-card">
+          <QuestionMedia image={card.image} alt={card.name} wrapClassName="tl-figure" compact />
           <span className="tl-name">{math(card.name)}</span>
           <span className="tl-year">{card.year}</span>
         </li>,
@@ -226,8 +229,9 @@ function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boa
           <p className="tl-title">{math(question.title)}</p>
           {view.phase === 'answer' ? (
             <ul className="tl-list">
-              {question.items.map((item) => (
+              {question.items.map((item, i) => (
                 <li key={item} className="tl-row">
+                  <QuestionMedia image={question.images?.[i]} alt={item} wrapClassName="tl-figure" compact />
                   {math(item)}
                 </li>
               ))}
@@ -248,6 +252,7 @@ function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boa
           <ol className="tl-list">
             {order.map((item, place) => (
               <li key={item} className="tl-row bub-speaking-target" data-speaking={speech.part === place + 1 || undefined}>
+                <QuestionMedia image={question.images?.[item]} alt={question.items[item]} wrapClassName="tl-figure" compact />
                 <span className="tl-name">{math(question.items[item])}</span>
                 <button type="button" className="tl-arrow" aria-label={`${mathToPlain(question.items[item]!)} nach oben`} disabled={place === 0} onClick={() => swap(place, place - 1)}>
                   ▲
@@ -276,7 +281,7 @@ function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: Boa
 
 export const gameUi: GameUi<TimelineState, TimelineMove> = {
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="event" min={TIMELINE_SET_SIZE} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="event" min={TIMELINE_SET_SIZE} images="files" />,
   learning: { report: roundLearningReport },
   Board,
   SeatSymbol: ({ className = '' }) => <span className={className}>⏳</span>,

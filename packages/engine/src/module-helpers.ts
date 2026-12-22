@@ -44,21 +44,25 @@ export function seatActors(actors: Actor[]): SeatId[] {
 /**
  * Zugtypen, die ein Platz auch außer der Reihe ins Spiel rufen darf: „Mau!“/„Eins!“ (callMau/callUno),
  * „Gesagt!“ in „Verboten!“ (buzz) und die Glocke in der Obstglocke (ring). Ob der Zug gerade
- * passt, prüft das Spiel mit `isLegal`.
+ * passt, prüft das Spiel mit `isLegal`. Dazu die Antworten der Quiz-Hülle (`quizAnswer`, `quizTyped`, #2216): Man darf vorarbeiten,
+ * während andere ziehen.
  */
-export const SELF_CALL_MOVE_TYPES: readonly string[] = ['callMau', 'callUno', 'buzz', 'ring'];
+export const SELF_CALL_MOVE_TYPES: readonly string[] = ['callMau', 'callUno', 'buzz', 'ring', 'quizAnswer', 'quizTyped'];
 
 /** Ist das ein Zug, der außer der Reihe gerufen werden darf (`SELF_CALL_MOVE_TYPES`)? */
 export function isSelfCallMove(move: unknown): boolean {
-  const type = (move as { type?: unknown } | null)?.type;
+  const { type, move: inner } = (move ?? {}) as { type?: unknown; move?: { type?: unknown } | null };
+  // Die Quiz-Hülle packt Züge in `{ type: 'play', move }`: Ein Zuruf bleibt auch dort ein Zuruf.
+  if (type === 'play' && inner && typeof inner === 'object') return typeof inner.type === 'string' && SELF_CALL_MOVE_TYPES.includes(inner.type);
   return typeof type === 'string' && SELF_CALL_MOVE_TYPES.includes(type);
 }
 
 /**
  * Züge, die nur ein Bot schicken darf: `quizBot` (Quiz-Hülle, Turmbau, Enten-Rallye) lässt die Regeln würfeln, ob der Bot
  * die Antwort weiß. Schickte ein Mensch ihn, träfe er ohne Wissen mit 50–90 % (SPL-2-2, PKG-1); `submit` lehnt sie ab.
+ * `quizTimeout` und `quizSkip` (Quiz-Hülle, #2216) kommen nur von der Spielleitung bei Zeitablauf, sonst ließe sich die Frage überspringen.
  */
-export const BOT_ONLY_MOVE_TYPES: readonly string[] = ['quizBot'];
+export const BOT_ONLY_MOVE_TYPES: readonly string[] = ['quizBot', 'quizTimeout', 'quizSkip'];
 
 /** Ist das ein Zug, den nur ein Bot schicken darf (`BOT_ONLY_MOVE_TYPES`)? */
 export function isBotOnlyMove(move: unknown): boolean {

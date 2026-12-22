@@ -8,7 +8,7 @@ import {
   cardDef, EVENTS, foeName, intentText, NODE_NAMES, nodeById, type RunView,
   HEROES,
 } from '@brett-und-blatt/abenteuer';
-import { mathToPlain, signImageLines } from '@brett-und-blatt/engine';
+import { baseGameId, isQuizHullId, mathToPlain, signImageLines } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
 import bibelText from '../../../../content/quartett/bibel.txt';
 import dinosaurierText from '../../../../content/quartett/dinosaurier.txt';
@@ -80,7 +80,21 @@ function dragonEggLines(game: GameMessage, view: RunView): string[] {
 function rawTafelLines(game: GameMessage): string[] {
   const view = (game.view ?? {}) as Record<string, unknown>;
   const me = game.yourSeat;
+  // „Mit Fragen“ (#2216): die eigene offene Frage, darunter die Tafel des Grundspiels.
+  if (isQuizHullId(game.gameId)) {
+    const { inner, quiz } = view as unknown as { inner: unknown; quiz?: { typed?: boolean; current?: ({ question: string; image?: string; options: string[] } | null)[] } };
+    const q = me === null ? null : quiz?.current?.[me];
+    const asked = q ? [q.question, ...signImageLines(q.image), ...q.options.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`)] : [];
+    return [...asked, ...rawTafelLines({ ...game, gameId: baseGameId(game.gameId), view: inner, legalMoves: [] })];
+  }
   switch (game.gameId) {
+    case 'button-quiz':
+    case 'knowledge-wheel':
+    case 'team-relay': {
+      const v = view as { questions?: ({ text: string; image?: string; options: string[] } | null)[]; round?: number; question?: { text: string; image?: string; options: string[] } | null; pool?: ({ text: string; image?: string; options: string[] } | null)[] };
+      const q = v.question ?? v.questions?.[v.round ?? 0] ?? v.pool?.find((entry) => entry !== null);
+      return [q?.text ?? '', ...signImageLines(q?.image), ...(q?.options.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
+    }
     case 'dragon-egg':
       return dragonEggLines(game, view as unknown as RunView);
     case 'tafelrunde': {

@@ -13,8 +13,15 @@
  * (`choice`) oder dem Kompendium des Wissensrads.
  */
 import {
+  answerModeOptions,
+  answerTimeFactor,
+  checkTyped,
   decodeLearnOption,
+  isTypedText,
   learnOptionSpec,
+  redactTypedQuestion,
+  typedFieldsOf,
+  typedSettingOf,
   Rng,
   stemFromChoice,
   type Actor,
@@ -28,6 +35,10 @@ import {
   type PrepareContext,
   type Result,
   type SeatId,
+  type BotLevel,
+  type TextTolerance,
+  type TypedFields,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 import { meta } from './meta';
@@ -37,7 +48,7 @@ const DEFAULT_ROUNDS = 10;
 const DEFAULT_SECONDS = 30;
 export const REVEAL_MS = 9_000;
 
-export interface ClassQuestion {
+export interface ClassQuestion extends TypedFields {
   id: string;
   text: string;
   /** Vier Antworten in gemischter Reihenfolge. */
@@ -53,6 +64,9 @@ export interface ClassQuestion {
   row?: string;
   /** Kennung im Fragenkatalog des Wissensrads (für Bots; bei eigenem Stoff leer). */
   catalogId?: number;
+  /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
+  signs?: boolean;
+  numeric?: boolean;
 }
 
 export type ClassPhase = 'class' | 'challenger' | 'reveal' | 'finished';
@@ -75,7 +89,12 @@ export interface ClassState {
   phase: ClassPhase;
   /** Herausforderer je Runde (fest Platz 0 oder reihum). */
   challengers: SeatId[];
-  /** Antworten je Platz (Klasse und Herausforderer); die Sicht zeigt nur die eigene. */
+  /** Antworten tippen statt wählen (#2216): keine Joker, die Antworten bleiben bis zur Auflösung verborgen. */
+  typed?: boolean;
+  textLevel?: TextTolerance;
+  /** Nur beim Tippen: Schlüssel für den Würfel der Bots (in der Sicht leer). */
+  botSeed?: string;
+  /** Antworten je Platz (Klasse und Herausforderer); die Sicht zeigt nur die eigene. Beim Tippen −1 für „etwas anderes“. */
   answers: (number | null)[];
   /** Wer in dieser Runde schon abgegeben hat. */
   answered: boolean[];
@@ -103,28 +122,40 @@ export interface ClassState {
   learned?: { row: string; seat: SeatId; sure: boolean }[];
 }
 
-export type ClassMove = { type: 'answer'; option: number } | { type: 'joker'; kind: 'ask' | 'fifty' } | { type: 'close' } | { type: 'next' };
+export type ClassMove =
+  | { type: 'answer'; option: number }
+  | { type: 'typed'; text: string }
+  /** Bots beim Tippen (#2216): Die Regeln würfeln je Stufe, ob sie es wissen. */
+  | { type: 'quizBot'; level: BotLevel }
+  | { type: 'joker'; kind: 'ask' | 'fifty' }
+  | { type: 'close' }
+  | { type: 'next' };
+
+/** Antwortzeit für die laufende Frage; beim Tippen je nach Werkzeug länger. Null: ohne Zeitlimit. */
+export const answerMsOf = (state: Pick<ClassState, 'answerMs' | 'typed' | 'questions' | 'round'>): number | null =>
+  state.answerMs === null ? null : Math.round(state.answerMs * answerTimeFactor(state.questions[state.round]?.tool, !!state.typed));
 
 // ---------------------------------------------------------------- Fragen
 
-function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, extra: { row?: string; catalogId?: number; image?: string } = {}): ClassQuestion {
-  const order = rng.shuffle([0, 1, 2, 3]);
+function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, extra: TypedFields & { row?: string; catalogId?: number; image?: string } = {}): ClassQuestion {
+  const order = rng.shuffle(answers.map((_, i) => i));
   const correct = order.indexOf(0);
   const fifty = rng
-    .shuffle([0, 1, 2, 3].filter((i) => i !== correct))
+    .shuffle(order.map((_, i) => i).filter((i) => i !== correct))
     .slice(0, 2)
     .sort((a, b) => a - b);
   return { id, text, options: order.map((i) => answers[i]!), correct, fifty, info, ...extra };
 }
 
 /** Wandelt Auswahlfragen aus dem Lernstoff (Lernart `choice`) in Klassenfragen um; unbrauchbare fallen weg. */
-export function classQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng): ClassQuestion[] {
+export function classQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng, typed = false): ClassQuestion[] {
   const out: ClassQuestion[] = [];
-  for (const item of items) {
+  for (const item of itemsForAnswerMode(items, typed, CLASS_LEARN_MIN)) {
     const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
     const stem = stemFromChoice(item);
-    if ((!stem.question.trim() && !stem.image) || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
-    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, { row: stem.id, ...(stem.image ? { image: stem.image } : {}) }));
+    // Beim Tippen braucht es keine vier Antworten (z. B. „<“, „=“, „>“).
+    if ((!stem.question.trim() && !stem.image) || (!typed && answers.length !== 4) || answers.some((a) => !a) || new Set(answers).size !== answers.length) continue;
+    out.push(makeQuestion(stem.id, stem.question.trim(), answers, stem.info ?? '', rng, { row: stem.id, ...(stem.image ? { image: stem.image } : {}), ...(typed ? typedFieldsOf(stem) : {}) }));
   }
   return out;
 }
@@ -132,7 +163,7 @@ export function classQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng):
 function pickPool(options: Options, rounds: number, rng: Rng): ClassQuestion[] {
   const decoded = decodeLearnOption(options.lern, CLASS_LEARN_MIN);
   if (decoded?.kind === 'choice') {
-    const own = classQuestionsFromLearn(decoded.items as ChoiceItem[], rng);
+    const own = classQuestionsFromLearn(decoded.items as ChoiceItem[], rng, !!typedSettingOf(options).typed);
     if (own.length >= CLASS_LEARN_MIN) return rng.shuffle(own).slice(0, rounds);
   }
   if (!hasQuestionCatalog()) throw new Error('Einer gegen die Klasse: Fragenkatalog nicht geladen');
@@ -181,6 +212,7 @@ export const options: OptionSpec[] = [
     default: 'auto',
   },
   learnOptionSpec(['choice'], CLASS_LEARN_MIN),
+  ...answerModeOptions('Beim Tippen gibt es keine Joker.'),
 ];
 
 // ---------------------------------------------------------------- Regeln
@@ -204,7 +236,8 @@ export function setup(seats: number, opts: Options, seed: string): ClassState {
     chosen: null,
     removed: [],
     classDist: null,
-    jokers: { ask: new Array(seats).fill(true), fifty: new Array(seats).fill(true) },
+    jokers: { ask: new Array(seats).fill(!typedSettingOf(opts).typed), fifty: new Array(seats).fill(!typedSettingOf(opts).typed) },
+    ...(typedSettingOf(opts).typed ? { ...typedSettingOf(opts), botSeed: seed } : {}),
     used: { ask: false, fifty: false },
     behind: falses(seats),
     classScore: 0,
@@ -250,10 +283,13 @@ export function legalMoves(state: ClassState, actor: Actor): ClassMove[] {
   switch (state.phase) {
     case 'class':
       if (actor === 'system') return state.answerMs === null ? [] : [{ type: 'close' }];
-      return openClassSeats(state).includes(actor) ? [0, 1, 2, 3].map((option) => ({ type: 'answer' as const, option })) : [];
+      if (!openClassSeats(state).includes(actor)) return [];
+      // Getippt: ein Beispielzug, erlaubt ist jeder kurze Text (isLegal).
+      return state.typed ? [{ type: 'typed', text: '?' }] : [0, 1, 2, 3].map((option) => ({ type: 'answer' as const, option }));
     case 'challenger': {
       if (actor === 'system') return state.answerMs === null ? [] : [{ type: 'close' }];
       if (actor !== challengerOf(state)) return [];
+      if (state.typed) return [{ type: 'typed', text: '?' }];
       const moves: ClassMove[] = [0, 1, 2, 3].filter((o) => !state.removed.includes(o)).map((option) => ({ type: 'answer' as const, option }));
       if (state.jokers.ask[actor] && !state.used.ask) moves.push({ type: 'joker', kind: 'ask' });
       if (state.jokers.fifty[actor] && !state.used.fifty) moves.push({ type: 'joker', kind: 'fifty' });
@@ -268,6 +304,11 @@ export function legalMoves(state: ClassState, actor: Actor): ClassMove[] {
 
 export function isLegal(state: ClassState, actor: Actor, move: ClassMove): boolean {
   if (!move || typeof move !== 'object') return false;
+  if (move.type === 'typed' || move.type === 'quizBot') {
+    // Erlaubt, solange der Beispielzug erlaubt ist.
+    if (!state.typed || actor === 'system' || !legalMoves(state, actor).some((m) => m.type === 'typed')) return false;
+    return move.type === 'typed' ? isTypedText(move.text) : ['easy', 'medium', 'hard'].includes(move.level);
+  }
   return legalMoves(state, actor).some((m) => {
     if (m.type !== move.type) return false;
     if (m.type === 'answer') return move.type === 'answer' && m.option === move.option;
@@ -281,10 +322,10 @@ function closeClass(state: ClassState, events: GameEvent[]): ClassState {
   const dist = [0, 0, 0, 0];
   for (const seat of classSeats(state)) {
     const answer = state.answers[seat];
-    if (answer !== null && answer !== undefined) dist[answer]! += 1;
+    if (answer !== null && answer !== undefined && answer >= 0) dist[answer]! += 1;
   }
   events.push({ type: 'classClosed' });
-  return { ...state, phase: 'challenger', classDist: dist };
+  return { ...state, phase: 'challenger', classDist: state.typed ? null : dist };
 }
 
 function reveal(state: ClassState, events: GameEvent[]): ClassState {
@@ -359,12 +400,18 @@ export function applyMove(state: ClassState, actor: Actor, move: ClassMove): Mov
   }
 
   const seat = actor as SeatId;
+  let option: number;
+  if (move.type === 'typed') option = checkTyped(move.text, question, state.textLevel).option;
+  else if (move.type === 'quizBot') {
+    const rng = Rng.fromSeed(state.botSeed ?? meta.id, `bot:${state.round}:${seat}`);
+    option = rng.chance(ACCURACY[move.level]) ? question.correct : -1;
+  } else option = move.option;
   const answers = [...state.answers];
-  answers[seat] = move.option;
+  answers[seat] = option;
   const answered = [...state.answered];
   answered[seat] = true;
   events.push({ type: 'answered', seat });
-  if (state.phase === 'challenger') return { state: reveal({ ...state, answers, answered, chosen: move.option }, events), events };
+  if (state.phase === 'challenger') return { state: reveal({ ...state, answers, answered, chosen: option }, events), events };
   const after = { ...state, answers, answered };
   // Haben alle abgegeben, muss niemand auf die Uhr warten.
   return { state: openClassSeats(after).length === 0 ? closeClass(after, events) : after, events };
@@ -375,8 +422,10 @@ export function playerView(state: ClassState, seat: SeatId | 'spectator'): Class
   const open = state.phase !== 'finished';
   return {
     ...state,
-    questions: state.questions.map((q, i) => (q && i === state.round && open ? { ...q, correct: shown ? q.correct : -1, fifty: [] } : null)),
-    answers: state.answers.map((a, i) => (i === seat ? a : null)),
+    questions: state.questions.map((q, i) => (q && i === state.round && open ? { ...(shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1 }), fifty: [] } : null)),
+    // Beim Tippen verriete „−1“, dass die eigene Antwort sicher falsch ist: Bis zur Auflösung heißt es nur „abgegeben“.
+    answers: state.answers.map((a, i) => (i !== seat || a === null ? null : state.typed && !shown ? -1 : a)),
+    ...(state.typed ? { botSeed: '' } : {}),
     chosen: shown ? state.chosen : null,
     classDist: shown || state.used.ask ? state.classDist : null,
     behind: state.behind.map((b, i) => i === seat && b),
@@ -396,6 +445,10 @@ export function result(state: ClassState): Result | null {
 
 export function describeMove(view: ClassState, move: ClassMove): string {
   switch (move.type) {
+    case 'typed':
+      return `Antwort „${move.text}“ tippen`;
+    case 'quizBot':
+      return 'Bot antwortet';
     case 'close':
       return view.phase === 'class' ? 'Zeit für die Klasse ist um' : 'Zeit zum Antworten ist um';
     case 'next':
@@ -428,6 +481,7 @@ export const classBot: BotDefinition<ClassState, ClassMove> = {
   levels: ['easy', 'medium', 'hard'],
   chooseMove({ view, seat, level, rng }) {
     if (view.phase === 'reveal') return { type: 'next' };
+    if (view.typed) return { type: 'quizBot', level };
     const correct = knownCorrect(view);
     const open = [0, 1, 2, 3].filter((o) => !view.removed.includes(o));
     if (view.phase === 'challenger') {
@@ -445,9 +499,9 @@ export const classBot: BotDefinition<ClassState, ClassMove> = {
   },
   delayMs: ({ view, move, rng }) => {
     if (move.type === 'next') return 1500;
-    const limit = view.answerMs ?? 10_000;
+    const limit = answerMsOf(view) ?? 10_000;
     if (move.type === 'joker') return 1200;
-    return view.phase === 'challenger' ? 1500 + rng.next() * 2500 : 800 + rng.next() * limit * 0.4;
+    return view.phase === 'challenger' ? (1500 + rng.next() * 2500) * answerTimeFactor(view.questions[view.round]?.tool, !!view.typed) : 800 + rng.next() * limit * 0.4;
   },
 };
 
@@ -462,7 +516,7 @@ export const gameModule: GameModule<ClassState, ClassMove> = {
   isLegal,
   applyMove,
   describeMove,
-  systemDelayMs: (state) => (state.phase === 'class' || state.phase === 'challenger' ? (state.answerMs ?? 0) : state.phase === 'reveal' ? state.revealMs : 0),
+  systemDelayMs: (state) => (state.phase === 'class' || state.phase === 'challenger' ? (answerMsOf(state) ?? 0) : state.phase === 'reveal' ? state.revealMs : 0),
   systemTimerKey: (state) => `${state.phase}:${state.round}`,
   playerView,
   sampleHidden: (view) => structuredClone(view),

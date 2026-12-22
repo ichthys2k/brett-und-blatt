@@ -46,9 +46,9 @@ describe('Prüfumfang der CI', () => {
     expect(u.snes).toBe(false);
   });
 
-  it('Regeln eines Spiels: dieses Spiel, seine Quiz-Hülle, der Server und das ROM nur für dieses Spiel', () => {
+  it('Regeln eines Spiels: dieses Spiel, der Server und das ROM nur für dieses Spiel', () => {
     const u = umfang('packages/games/tic-tac-toe/src/rules.ts');
-    expect(u.spiele).toEqual(expect.arrayContaining(['tic-tac-toe', 'quiz-tic-tac-toe']));
+    expect(u.spiele).toEqual(expect.arrayContaining(['tic-tac-toe']));
     expect(u.spiele).not.toContain('chess');
     expect(u.tests).toEqual(expect.arrayContaining(['packages/games/tic-tac-toe/test', 'apps/server/test']));
     expect(u.server).toBe(true);

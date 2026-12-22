@@ -77,7 +77,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
       return;
     }
     if (!remembered || !state.you) return;
-    const info = remembered.lobby.gameId ? games.find((game) => game.id === remembered.lobby.gameId) : undefined;
+    const info = remembered.lobby.gameId ? findGame(remembered.lobby.gameId) : undefined;
     rememberRoom({
       code,
       gameId: remembered.lobby.gameId,
