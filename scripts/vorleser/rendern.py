@@ -261,13 +261,117 @@ def load_whisper(model_name: str):
     return WhisperModel(model_name, device="cpu", compute_type="int8")
 
 
-def transcribe(model, audio_path: Path) -> str:
-    segments, _info = model.transcribe(str(audio_path), language="de", beam_size=5, vad_filter=True)
+def transcribe(model, audio_path: Path, language: str = "de") -> str:
+    segments, _info = model.transcribe(str(audio_path), language=language, beam_size=5, vad_filter=True)
     return " ".join(seg.text for seg in segments).strip()
 
 
 def similar(a: str, b: str) -> bool:
     return similarity(a, b) >= SIMILARITY_THRESHOLD
+
+
+def run_batched(todo, file_of, out, model, prompt, whisper, args):
+    """Gebündelte Aufnahme: mehrere Texte je generate_voice_clone-Aufruf (nach Länge sortiert, damit der längste
+    Text im Stapel nicht alle ausbremst), Whisper-Kontrolle parallel auf der CPU. Fehlgeschlagene Texte eines Stapels
+    werden bis zu dreimal mit anderem Seed neu aufgenommen; bei zu wenig Grafikspeicher wird der Stapel halbiert.
+    Je Eintrag in der Arbeitsliste sind optional `language` (Sprache der Stimme, Standard German) und `whisper`
+    (Sprache der Kontrolle, Standard de) erlaubt."""
+    import torch
+    import soundfile as sf
+    from concurrent.futures import ThreadPoolExecutor
+
+    todo = sorted(todo, key=lambda it: len(it["text"]))
+    batches = [todo[i:i + args.batch] for i in range(0, len(todo), args.batch)]
+    pool = ThreadPoolExecutor(max_workers=args.whisper_threads)
+    rendered = 0
+    failed, mismatches = [], []
+    finished = 0
+
+    def tokens_for(items):
+        longest = max(len(it["text"]) for it in items)
+        return min(MAX_NEW_TOKENS, max(120, int(longest * 2.5) + 100))
+
+    def gen(items, seed):
+        set_seed(seed)
+        oom = False
+        try:
+            wavs, sr = model.generate_voice_clone(
+                text=[it["text"] for it in items],
+                language=[it.get("language", "German") for it in items],
+                voice_clone_prompt=prompt,
+                max_new_tokens=tokens_for(items),
+                do_sample=True, temperature=0.9, top_p=1.0, top_k=50, repetition_penalty=1.05,
+                subtalker_dosample=True, subtalker_temperature=0.9, subtalker_top_p=1.0, subtalker_top_k=50,
+            )
+            return [w.cpu().numpy() if hasattr(w, "cpu") else w for w in wavs], sr
+        except torch.cuda.OutOfMemoryError:
+            oom = True
+        # Erst nach dem except-Block aufräumen: Solange die Ausnahme lebt, hält sie die Tensoren fest.
+        import gc
+        gc.collect()
+        torch.cuda.empty_cache()
+        if oom and len(items) == 1:
+            raise RuntimeError("zu wenig Grafikspeicher für einen einzelnen Text")
+        half = len(items) // 2
+        print(f"  Speicher knapp, Stapel {len(items)} wird geteilt")
+        a, sr = gen(items[:half], seed)
+        b, _ = gen(items[half:], seed)
+        return a + b, sr
+
+    def evaluate(audio, sr, item):
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as td:
+            wav_path = Path(td) / "out.wav"
+            sf.write(str(wav_path), audio, sr)
+            mp3 = Path(td) / "out.mp3"
+            postprocess(wav_path, mp3)
+            data = mp3.read_bytes()
+            try:
+                heard = transcribe(whisper, mp3, item.get("whisper", "de")) if whisper is not None else ""
+            except Exception as e:
+                print(f"  WHISPER-FEHLER hash={item['hash']}: {e}")
+                heard = ""
+        score = 1.0 if whisper is None else (similarity(item["text"], heard) if heard else 0.0)
+        return data, heard, score
+
+    for batch in batches:
+        state = {it["hash"]: {"best": -1.0, "mp3": None, "heard": ""} for it in batch}
+        pending = list(batch)
+        for attempt in range(3):
+            if not pending:
+                break
+            seed = SEED + attempt * 101
+            try:
+                wavs, sr = gen(pending, seed)
+            except Exception as e:
+                print(f"  FEHLER Stapel ({len(pending)} Texte): {e}")
+                for it in pending:
+                    failed.append({"hash": it["hash"], "text": it["text"], "error": str(e)})
+                pending = []
+                break
+            results = list(pool.map(lambda pair: evaluate(pair[0], sr, pair[1]), zip(wavs, pending)))
+            nxt = []
+            for it, (data, heard, score) in zip(pending, results):
+                st = state[it["hash"]]
+                if score > st["best"]:
+                    st["best"], st["mp3"] = score, data
+                st["heard"] = heard
+                if whisper is not None and not (heard and score >= SIMILARITY_THRESHOLD):
+                    print(f"  MISMATCH versuch={attempt+1} hash={it['hash']} score={score:.2f}\n    soll: {it['text']}\n    ist:  {heard}")
+                    nxt.append(it)
+            pending = nxt
+        failed_hashes = {f["hash"] for f in failed}
+        for it in batch:
+            st = state[it["hash"]]
+            if st["mp3"] is not None and it["hash"] not in failed_hashes:
+                (out / f"{file_of(it)}.mp3").write_bytes(st["mp3"])
+                if st["best"] >= SIMILARITY_THRESHOLD or whisper is None:
+                    rendered += 1
+                else:
+                    mismatches.append({"hash": it["hash"], "text": it["text"], "heard": st["heard"], "score": round(st["best"], 3)})
+        finished += len(batch)
+        print(f"[{finished}/{len(todo)}] gerendert={rendered} abweichungen={len(mismatches)}", flush=True)
+    return rendered, failed, mismatches
 
 
 def main() -> int:
@@ -283,6 +387,8 @@ def main() -> int:
     ap.add_argument("--ersatz", default="scripts/vorleser/ersatz.json", help="Neuaufnahmen: Hash -> neuer Dateiname ohne .mp3 (z. B. <hash>-2)")
     ap.add_argument("--nur-ersatz", action="store_true", help="Nur die Texte aus --ersatz rendern (neuer Dateiname fehlt)")
     ap.add_argument("--teil", default="", help="Aufteilen auf mehrere Läufe: k/n rendert nur Hashes mit hash mod n == k (eigener --report je Lauf)")
+    ap.add_argument("--batch", type=int, default=1, help="Texte je Aufnahme-Aufruf (1 = einzeln wie bisher)")
+    ap.add_argument("--whisper-threads", type=int, default=4, help="Parallele Whisper-Kontrollen (nur mit --batch > 1)")
     ap.add_argument("--seed", type=int, default=0, help="Anderer Start-Seed (z. B. 1433 für eine Neuaufnahme)")
     args = ap.parse_args()
     global SEED
@@ -334,7 +440,12 @@ def main() -> int:
     rendered = 0
     failed = []
     mismatches = []
-    for i, item in enumerate(todo, 1):
+    if args.batch > 1:
+        rendered, failed, mismatches = run_batched(todo, file_of, out, model, prompt, whisper, args)
+        todo_single = []
+    else:
+        todo_single = todo
+    for i, item in enumerate(todo_single, 1):
         target = out / f"{file_of(item)}.mp3"
         text = item["text"]
         ok = False
