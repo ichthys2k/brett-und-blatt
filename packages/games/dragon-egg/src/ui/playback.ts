@@ -75,10 +75,12 @@ export function applyEvent(shown: EncounterView, event: EncounterEvent, view: En
       // Ab hier gelten die neuen Ankündigungen.
       next.round = event.round;
       view.foes.forEach((foe, i) => {
-        Object.assign(next.foes[i]!, { intent: { ...foe.intent }, statuses: { ...foe.statuses } });
+        const shownFoe = next.foes[i];
+        if (shownFoe) Object.assign(shownFoe, { intent: { ...foe.intent }, statuses: { ...foe.statuses } });
       });
       view.players.forEach((player, i) => {
-        Object.assign(next.players[i]!, { calm: player.calm, statuses: { ...player.statuses }, ready: false });
+        const shownPlayer = next.players[i];
+        if (shownPlayer) Object.assign(shownPlayer, { calm: player.calm, statuses: { ...player.statuses }, ready: false });
       });
       break;
     case 'ready': {

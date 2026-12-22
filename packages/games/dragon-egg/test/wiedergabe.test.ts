@@ -23,4 +23,12 @@ describe('Wiedergabe', () => {
       }
     }
   });
+
+  it('verträgt Ereignisse, die zu einer Begegnung mit mehr Gegenübern gehören', () => {
+    const view = (seats: number) => playerView(createEncounter({ players: Array.from({ length: seats }, () => ({ hero: 'bear' as const })) }, 'wechsel').state, 0);
+    const small = view(1);
+    const big = view(4);
+    expect(big.foes.length).toBeGreaterThan(small.foes.length);
+    expect(applyEvent(small, { type: 'round', round: 2 }, big).round).toBe(2);
+  });
 });

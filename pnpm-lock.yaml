@@ -308,6 +308,9 @@ importers:
       '@brett-und-blatt/game-drachenspiel':
         specifier: workspace:*
         version: link:../../packages/games/drachenspiel
+      '@brett-und-blatt/game-dragon-egg':
+        specifier: workspace:*
+        version: link:../../packages/games/dragon-egg
       '@brett-und-blatt/game-dragon-towers':
         specifier: workspace:*
         version: link:../../packages/games/dragon-towers
@@ -613,6 +616,9 @@ importers:
 
   apps/xr:
     dependencies:
+      '@brett-und-blatt/abenteuer':
+        specifier: workspace:*
+        version: link:../../packages/abenteuer
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine

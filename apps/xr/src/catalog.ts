@@ -46,6 +46,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['dominoes', 'Domino'],
   ['doppelkopf', 'Doppelkopf'],
   ['drachenspiel', 'Drachenspiel'],
+  ['dragon-egg', 'Der Weg zum Drachenei'],
   ['dragon-towers', 'Drachentürme'],
   ['uno', 'Eins!'],
   ['elevens', 'Elf zuerst!'],

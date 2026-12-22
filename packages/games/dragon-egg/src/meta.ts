@@ -1,6 +1,6 @@
 import type { GameInfo } from '@brett-und-blatt/engine';
 
-/** Steckbrief. Entwurf (#2184, Etappe E3): nur über `#/neu/dragon-egg` erreichbar, noch nicht online. */
+/** Steckbrief (#2184): ein ganzer Akt, allein, an einem Gerät oder online. */
 export const meta: GameInfo = {
   id: 'dragon-egg',
   name: 'Der Weg zum Drachenei',
@@ -14,7 +14,6 @@ export const meta: GameInfo = {
   privateViews: false,
   noUndo: true,
   hints: true,
-  draft: true,
   ruleVersion: 3,
   howToPlay: [
     'Ihr wandert gemeinsam zum Drachenei: Wählt auf der Wegkarte das nächste Feld. Begegnungen, Märchen, Lagerfeuer, Händlerin, Schatz und Prüfung liegen am Weg, ganz oben wartet der Wächter.',

@@ -102,7 +102,10 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
     const outro = view.phase.kind !== 'encounter';
     return (
       <CardInspectProvider>
+        {/* Je Begegnung eine eigene Wiedergabe: Folgt die nächste, bevor die alte zu Ende gezeigt ist
+            (Bots, Zeitablauf), dürfen deren Ereignisse nicht auf die neuen Gegenüber angewandt werden. */}
         <Encounter
+          key={view.position}
           view={encounter}
           seat={seat}
           moves={outro ? [] : (moves as Move[])}
@@ -216,6 +219,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<RunView, RunMove> = {
+  keys: [{ keys: 'Esc', label: 'Fenster schließen oder Zielwahl abbrechen' }],
   Board,
   SeatSymbol,
   SetupExtra: RunSetup,
