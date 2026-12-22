@@ -45,6 +45,8 @@ export interface Shop {
 
 /** In jeder Phase außer der Begegnung wählt jede Person für sich; `done` bzw. `votes` hält das fest. */
 export type RunPhase =
+  /** Vor dem ersten Schritt sucht sich jede Person ihren Helden aus. */
+  | { kind: 'heroes'; done: boolean[] }
   | { kind: 'map'; votes: (string | null)[] }
   | { kind: 'encounter'; fight: FightKind; encounter: EncounterState }
   | { kind: 'reward'; cards: string[][]; done: boolean[] }
@@ -70,6 +72,7 @@ export interface RunState {
 
 export type RunMove =
   | Move
+  | { type: 'hero'; hero: HeroId }
   | { type: 'vote'; node: string }
   | { type: 'take-card'; index: number }
   | { type: 'take-keepsake'; index: number }
@@ -86,6 +89,7 @@ export type RunMove =
 
 export type RunEvent =
   | EncounterEvent
+  | { type: 'picked'; seat: number; hero: HeroId }
   | { type: 'voted'; seat: number; node: string }
   | { type: 'moved'; node: string; nodeType: NodeType }
   | { type: 'coins'; seat: number; amount: number }
@@ -97,7 +101,13 @@ export type RunEvent =
   | { type: 'run-end'; outcome: 'won' | 'lost' };
 
 export interface RunConfig {
-  players: { hero: HeroId }[];
+  /** Fehlt ein Held, beginnt der Lauf mit der Heldenwahl. */
+  players: { hero?: HeroId }[];
+}
+
+function newPlayer(hero: HeroId): RunPlayer {
+  const { courage, starterDeck } = HEROES[hero];
+  return { hero, courage, maxCourage: courage, coins: BALANCE.startCoins, deck: [...starterDeck], keepsakes: [], snacks: [] };
 }
 
 interface Ctx {
@@ -117,14 +127,14 @@ export function createRun(config: RunConfig, seed: string): RunState {
   const count = config.players.length;
   if (count < 1 || count > MAX_PLAYERS) throw new Error(`Spielerzahl muss 1 bis ${MAX_PLAYERS} sein: ${count}`);
   const rng = Rng.fromSeed(seed, 'run');
-  const players: RunPlayer[] = config.players.map(({ hero }) => ({
-    hero, courage: HEROES[hero].courage, maxCourage: HEROES[hero].courage, coins: BALANCE.startCoins,
-    deck: [...HEROES[hero].starterDeck], keepsakes: [], snacks: [],
-  }));
+  // Bis zur Wahl steht der Bär als Platzhalter da.
+  const players = config.players.map(({ hero }) => newPlayer(hero ?? 'bear'));
+  const choosing = config.players.some((p) => p.hero === undefined);
   const map = createMap(rng);
   return {
     version: RUN_RULES_VERSION, rng: rng.state, map, position: null, players, seenEvents: [],
-    phase: { kind: 'map', votes: players.map(() => null) }, outcome: null,
+    phase: choosing ? { kind: 'heroes', done: config.players.map((p) => p.hero !== undefined) } : { kind: 'map', votes: players.map(() => null) },
+    outcome: null,
   };
 }
 
@@ -179,6 +189,8 @@ export function legalMoves(source: RunSource, seat: number): RunMove[] {
   if (phase.kind === 'map') return phase.votes[seat] === null ? openNodes(source).map((n) => ({ type: 'vote', node: n.id })) : [];
   if (phase.done[seat]) return [];
   switch (phase.kind) {
+    case 'heroes':
+      return (Object.keys(HEROES) as HeroId[]).map((hero) => ({ type: 'hero', hero }));
     case 'reward':
       return [...phase.cards[seat]!.map((_, index): RunMove => ({ type: 'take-card', index })), { type: 'skip' }];
     case 'treasure':
@@ -232,8 +244,9 @@ function coins(ctx: Ctx, seat: number, amount: number): void {
 }
 
 function freeKeepsakes(ctx: Ctx, seat: number): string[] {
-  const owned = new Set(ctx.state.players[seat]!.keepsakes);
-  return ctx.rng.shuffle(Object.keys(KEEPSAKES).filter((id) => !owned.has(id)));
+  const { keepsakes, hero } = ctx.state.players[seat]!;
+  const owned = new Set(keepsakes);
+  return ctx.rng.shuffle(Object.keys(KEEPSAKES).filter((id) => !owned.has(id) && (KEEPSAKES[id]!.hero ?? hero) === hero));
 }
 
 function gain(ctx: Ctx, seat: number, what: 'card' | 'keepsake' | 'snack', id: string): void {
@@ -429,6 +442,11 @@ export function applyMove(previous: RunState, seat: number, move: RunMove): RunS
     if (step.state.outcome) afterFight(ctx, phase.fight, step.state);
   } else if (move.type === 'vote') {
     vote(ctx, seat, move.node);
+  } else if (move.type === 'hero' && phase.kind === 'heroes') {
+    state.players[seat] = newPlayer(move.hero);
+    phase.done[seat] = true;
+    ctx.events.push({ type: 'picked', seat, hero: move.hero });
+    if (phase.done.every(Boolean)) toMap(ctx);
   } else if (phase.kind === 'reward' || phase.kind === 'treasure' || phase.kind === 'campfire' || phase.kind === 'merchant' || phase.kind === 'event') {
     const player = state.players[seat]!;
     let finished = true;

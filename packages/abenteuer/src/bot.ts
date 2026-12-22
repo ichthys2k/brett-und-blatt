@@ -98,8 +98,10 @@ export function botMove(view: EncounterView): Move {
     const card = cardDef(me.hand.find((c) => c.uid === move.uid)!.card);
     let value = card.effects.reduce((sum, e) => sum + effectValue(view, e, card, move.target), 0);
     if (card.habit) value += Math.max(0, 5 - view.round) * 3;
-    // Honig nicht für wenig verschwenden.
+    // Den Vorrat nicht für wenig verschwenden.
     if (card.honey === 'all' && me.honey < 2) value *= 0.5;
+    // Anlauf wächst mit jeder Karte: den großen Sprung zuletzt.
+    if (card.honey === 'all' && card.hero === 'hare' && me.energy > card.cost) value *= 0.4;
     const score = value / (card.cost + 0.4);
     if (score > bestScore) {
       best = move;

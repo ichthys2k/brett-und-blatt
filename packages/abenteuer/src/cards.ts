@@ -1,5 +1,6 @@
 /** Die Karten als Daten; die Regeltexte entstehen daraus in `text.ts`. */
-import type { CardDef, Effect } from './types';
+import { BEAVER, FOX, HARE } from './heroCards';
+import type { CardDef, Effect, HeroId } from './types';
 
 type BearCard = Omit<CardDef, 'hero'>;
 
@@ -89,7 +90,10 @@ function upgraded(card: CardDef): CardDef {
 }
 
 /** Alle Grundkarten; verbesserte Fassungen liefert `cardDef`. */
-export const CARDS: Record<string, CardDef> = Object.fromEntries(BEAR.map((card) => [card.id, { ...card, hero: 'bear' }]));
+const DECKS: Record<HeroId, BearCard[]> = { bear: BEAR, fox: FOX, hare: HARE, beaver: BEAVER };
+export const CARDS: Record<string, CardDef> = Object.fromEntries(
+  (Object.keys(DECKS) as HeroId[]).flatMap((hero) => DECKS[hero].map((card) => [card.id, { ...card, hero }])),
+);
 const UPGRADED: Record<string, CardDef> = Object.fromEntries(Object.values(CARDS).map((card) => [`${card.id}${UPGRADE_MARK}`, upgraded(card)]));
 
 export const isUpgraded = (id: string): boolean => id.endsWith(UPGRADE_MARK);

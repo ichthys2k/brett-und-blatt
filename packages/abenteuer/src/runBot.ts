@@ -89,6 +89,12 @@ export function runBotMove(view: RunView): RunMove {
   const moves = legalMoves(view, seat);
   const starter = new Set(HEROES[player.hero].starterDeck);
   switch (phase.kind) {
+    case 'heroes': {
+      // Möglichst jemand, den noch niemand hat.
+      const taken = new Set(view.players.flatMap((p, i) => (phase.done[i] ? [p.hero] : [])));
+      const open = moves.filter((m) => m.type === 'hero' && !taken.has(m.hero));
+      return open[seat % Math.max(1, open.length)] ?? moves[0]!;
+    }
     case 'map':
       return best(moves, (m) => (m.type === 'vote' ? nodeScore(nodeById(view.map, m.node).type, player) : 0));
     case 'reward': {
