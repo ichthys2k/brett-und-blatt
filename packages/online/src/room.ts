@@ -3231,6 +3231,7 @@ export class Room {
         const radius = socialRadius(social);
         if (radius !== null && message.to !== undefined && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to), radius)) return;
       }
+      if (/"type":"welt"/.test(message.payload)) return this.noteDeepWorld(message.payload, member.id);
       this.noteWorldRights(message.payload, member.id);
       this.noteWorldTargets(message.payload, member.id);
       this.noteWorldState(message.payload, now, (payload) => this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload }));
@@ -3637,6 +3638,23 @@ export class Room {
   }
 
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
+  private noteDeepWorld(payload: string, senderId: string): void {
+    // Raum aus der eigenen tiefen Welt heraus (#2230): Ohne `reset` erführe der Raum die Version sonst nie, und wer später kommt,
+    // finge flach an. Nur die Raumleitung, nur solange nichts anderes festliegt; weitergereicht wird es nicht.
+    if (this.deps.worldState === false || senderId !== this.hostId || this.worldGen !== null || this.worldSeed !== null) return;
+    let p: { gen?: unknown; seed?: unknown } | undefined;
+    try {
+      p = (JSON.parse(payload) as { p?: typeof p } | null)?.p;
+    } catch {
+      return;
+    }
+    if (p?.gen !== 3 || typeof p.seed !== 'string' || p.seed.length === 0 || p.seed.length > 100) return;
+    this.worldGen = 3;
+    this.worldSeed = p.seed;
+    this.broadcastRoom();
+    this.deps.changed?.();
+  }
+
   private noteWorldState(payload: string, now: number, notify?: (payload: string) => void): void {
     if (this.deps.worldState === false || !payload.includes('"e"')) return;
     let p: { type?: unknown; seed?: unknown; gen?: unknown; delta?: unknown; deltas?: unknown; pos?: unknown; sync?: unknown } | undefined;

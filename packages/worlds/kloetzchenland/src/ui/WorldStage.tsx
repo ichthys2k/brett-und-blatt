@@ -143,7 +143,7 @@ import {
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ChunkSight, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ChunkSight, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, terrainShift, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -361,6 +361,7 @@ import {
   isValidKloetzchenSnapshot,
   mergeKloetzchenSnapshot,
   resetEventOf,
+  KLOETZCHEN_BLOCK_FORMAT,
   snapshotFromKloetzchenDoc,
   type KloetzchenNetDiagnostics,
   type KloetzchenNetEvent,
@@ -2654,6 +2655,12 @@ export function KloetzchenStage({
         gelaendeRef.current.reset(nextDoc.deltas);
         setGelaendeRev((r) => r + 1);
       }
+      // Dieselbe Landschaft liegt in einer tiefen Welt eine Chunk-Lage höher (#2230): die Figur zieht mit, sonst steckte sie im Fels.
+      const lift = terrainShift(genOfDoc(nextDoc)) - terrainShift(gridRef.current.gen);
+      if (lift !== 0) {
+        const { pos } = charStateRef.current;
+        charStateRef.current = createVoxelCharacterState([pos[0], Math.max(1, pos[1] + lift), pos[2]]);
+      }
       if (streaming) {
         gridRef.current = new VoxelWorldGrid(nextDoc.seed, voxelBoundsFor(genOfDoc(nextDoc), true), nextDoc.deltas, {
           streaming: true,
@@ -4280,6 +4287,7 @@ const freshGenOf = (variant: KloetzchenVariant): 1 | 2 => (!terrainForSeed(varia
  * Tiefe Welten (Version 3, #2230) entstehen nur neu, nur im Überlebensmodus-Schalter und nur mit Streaming. In einem Raum beginnt
  * sie erst mit „Zurücksetzen“ der Raumleitung: vorher weiß niemand sicher, ob dort schon etwas gebaut steht.
  */
+const isHostOf = (st: { you?: string | null; room?: { hostId?: string | null } | null } | null | undefined): boolean => Boolean(st?.you) && st?.room?.hostId === st?.you;
 const newWorldGenOf = (variant: KloetzchenVariant): VoxelGeneratorVersion =>
   freshGenOf(variant) === 2 && !variant.lobby && readSwitchValue(SURVIVAL_SWITCH_KEY, survivalEnabled) && readStoredSwitch(STREAMING_SWITCH_KEY, streamingEnabled) ? 3 : freshGenOf(variant);
 
@@ -4399,6 +4407,20 @@ export function KloetzchenWorldView({
 
   // Tiefe Welt im Raum (#2230): Der Server nennt sie im Raumstand; wer mit flachem Gelände angefangen hat, baut einmal um.
   const roomDeep = Boolean(code) && roomState?.room?.worldGen === 3;
+  // Raum aus der eigenen tiefen Welt heraus: dem Server sagen, sonst finge jeder, der später (wieder) kommt, flach an.
+  const tellDeep = Boolean(code && connection) && isHostOf(roomState) && !roomDeep && genOfDoc(doc) === 3;
+  useEffect(() => {
+    if (!tellDeep || !connection) return undefined;
+    const tell = () => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'welt', gen: 3, seed: docRef.current.seed, v: KLOETZCHEN_BLOCK_FORMAT } }) });
+    tell();
+    // Der Server hört erst zu, wenn die Verbindung in der Welt angemeldet ist: wiederholen, bis der Raumstand es bestätigt.
+    let left = 20;
+    const timer = window.setInterval(() => {
+      tell();
+      if ((left -= 1) <= 0) window.clearInterval(timer);
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [connection, tellDeep]);
   useEffect(() => {
     if (!roomDeep || genOfDoc(docRef.current) === 3) return;
     const next = { ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, 3), rev: docRef.current.rev };

@@ -66,6 +66,25 @@ describe('Tiefe Welt im Raum', () => {
     expect(e.events('c2', 'reset')).toEqual([expect.objectContaining({ gen: 3, v: 5 })]);
   });
 
+  it('erfährt eine mitgebrachte tiefe Welt von der Raumleitung, ohne etwas zu leeren', () => {
+    const e = setup();
+    e.join(e.room, 'c0');
+    e.join(e.room, 'c1');
+    e.raw('c1', { type: 'delta', delta: [0, 3, 0, 5, 3], by: e.you('c1'), v: 5 });
+    e.raw('c1', { type: 'welt', gen: 3, seed: 'x', v: 5 });
+    expect(e.last('c1').worldGen).toBeUndefined();
+    e.raw('c0', { type: 'welt', gen: 3, seed: 'a', v: 5 });
+    expect(e.last('c1').worldGen).toBe(3);
+    expect(e.events('c1', 'welt')).toHaveLength(0);
+    expect(e.room.snapshot().worldState).toMatchObject({ gen: 3, seed: 'a', chunks: { '0,3,0': expect.anything() } });
+    // Eine festgelegte flache Welt bleibt flach.
+    const flat = setup();
+    flat.join(flat.room, 'c0');
+    flat.raw('c0', { type: 'reset', seed: 'a', gen: 2, v: 4, by: flat.you('c0') });
+    flat.raw('c0', { type: 'welt', gen: 3, seed: 'a', v: 5 });
+    expect(flat.room.snapshot().worldState?.gen).toBe(2);
+  });
+
   it('erkennt nur Bauen und Zurücksetzen als veraltet', () => {
     const w = (p: object) => JSON.stringify({ k: 'e', s: 1, p });
     expect(worldEventOutdated(w({ type: 'delta', v: 4 }))).toBe(true);
