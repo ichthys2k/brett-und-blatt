@@ -1,4 +1,4 @@
-import { figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
+import { figureBlocks, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import { AvatarRig3D, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 
 import { ITEM_TYPES, RARITY_BONUS } from '../items';
 import { SICHT } from '../gelaende';
-import { areaOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, slopeAt, type Area, type MapSpec } from '../map';
+import { areaOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import * as T from '../tuning';
 import { ITEM_COLORS } from '../hud';
@@ -309,111 +309,212 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
 /** Platz eines Mitglieds an Deck des Luftschiffs. */
 const deckSpot = (id: number): [number, number] => [((id % 4) - 1.5) * 1.3, (Math.floor(id / 4) % 2) * 1.4 - 0.7];
 
-const FigureView = memo(function FigureView({ id, spec, store, map }: { id: number; spec: FigureSpec; store: ClientStore; map: MapSpec }) {
+/** So viele Figuren werden ausführlich gezeichnet (die nächsten zur Kamera, die eigene immer); alle übrigen als schlichte Klötzchen. */
+export const FULL_RIGS = 5;
+const SEATS = 16;
+
+/** Wo eine Figur gerade gezeichnet wird: an Deck auf festem Platz, sonst wo der Zwischenspeicher sie hat. */
+function spotOf(store: ClientStore, id: number): { x: number; y: number; z: number; aboard: boolean } | null {
+  const a = store.actors.get(id);
+  if (!a) return null;
+  const view = store.view;
+  if (a.state !== 'ship' || !view) return { x: a.x, y: a.y, z: a.z, aboard: false };
+  // An Deck: feste Plätze, mit dem Schiff gedreht.
+  const [dx, dz] = deckSpot(id);
+  const turn = Math.atan2(view.ship.tx - view.ship.fx, view.ship.tz - view.ship.fz);
+  return { x: store.ship.x + Math.cos(turn) * dx + Math.sin(turn) * dz, y: view.ship.y, z: store.ship.z - Math.sin(turn) * dx + Math.cos(turn) * dz, aboard: true };
+}
+
+/** Die ausführliche Figur; sichtbar nur, solange sie zu den nächsten gehört. */
+const FigureView = memo(function FigureView({ id, spec, store, near }: { id: number; spec: FigureSpec; store: ClientStore; near: RefObject<Set<number>> }) {
   const root = useRef<THREE.Group>(null);
-  const person = useRef<THREE.Group>(null);
-  const snowman = useRef<THREE.Group>(null);
-  const chute = useRef<THREE.Group>(null);
-  const brolly = useRef<THREE.Group>(null);
-  const flash = useRef<THREE.Mesh>(null);
-  const ring = useRef<THREE.MeshBasicMaterial>(null);
-  const disc = useRef<THREE.Mesh>(null);
   const pose = useRef<AvatarPoseRefState>({ pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, grounded: true });
   useFrame(() => {
     const g = root.current;
     const a = store.actors.get(id);
+    const at = spotOf(store, id);
     if (!g) return;
-    g.visible = Boolean(a);
-    if (!a) return;
-    let { x, y, z } = a;
-    const aboard = a.state === 'ship';
-    if (aboard) {
-      // An Deck: feste Plätze, mit dem Schiff gedreht.
-      const [dx, dz] = deckSpot(id);
-      const view = store.view!;
-      const turn = Math.atan2(view.ship.tx - view.ship.fx, view.ship.tz - view.ship.fz);
-      x = store.ship.x + Math.cos(turn) * dx + Math.sin(turn) * dz;
-      z = store.ship.z - Math.sin(turn) * dx + Math.cos(turn) * dz;
-      y = view.ship.y;
-    }
-    g.position.set(x, y, z);
+    g.visible = Boolean(a && at) && a!.state !== 'snowed' && near.current.has(id);
+    if (!g.visible) return;
+    g.position.set(at!.x, at!.y, at!.z);
     const p = pose.current;
     p.pos = [0, 0, 0];
-    p.vel = aboard ? [0, 0, 0] : [a.vx, 0, a.vz];
-    p.yaw = Math.PI - a.yaw;
-    p.grounded = a.state !== 'gliding';
-    person.current!.visible = a.state !== 'snowed';
-    snowman.current!.visible = a.state === 'snowed';
-    snowman.current!.rotation.y = Math.PI - a.yaw;
-    chute.current!.visible = a.state === 'gliding';
-    brolly.current!.visible = a.umbrella && a.state === 'up';
-    brolly.current!.rotation.y = Math.PI - a.yaw;
-    flash.current!.visible = a.flash > 0;
-    // Der Ring liegt am Hang schräg auf dem Boden.
-    const lean = a.state === 'up' || a.state === 'snowed' ? slopeAt(map, x, z) : { gx: 0, gz: 0 };
-    disc.current!.quaternion.setFromUnitVectors(FORWARD, normal.set(-lean.gx, 1, -lean.gz).normalize());
-    ring.current!.color.set(a.own ? SQUAD_OWN : SQUAD_OTHER);
+    p.vel = at!.aboard ? [0, 0, 0] : [a!.vx, 0, a!.vz];
+    p.yaw = Math.PI - a!.yaw;
+    p.grounded = a!.state !== 'gliding';
   });
   return (
     <group ref={root}>
-      <group ref={person}>
-        <AvatarRig3D spec={spec} poseRef={pose} quality="einfach" showPet={false} outline={false} seed={id} />
-      </group>
-      <mesh ref={disc} position={[0, 0.14, 0]}>
-        <ringGeometry args={[0.6, 0.78, 24]} />
-        <meshBasicMaterial ref={ring} />
-      </mesh>
-      <group ref={snowman} visible={false}>
-        {[
-          [0.55, 0.55],
-          [1.3, 0.4],
-          [1.9, 0.28],
-        ].map(([y, r]) => (
-          <mesh key={y} position={[0, y!, 0]}>
-            <sphereGeometry args={[r, 16, 12]} />
-            <meshLambertMaterial color="#ffffff" emissive="#667788" emissiveIntensity={0.35} />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.9, 0.38]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.07, 0.3, 8]} />
-          <meshLambertMaterial color="#f08a24" />
-        </mesh>
-        {[-0.1, 0.1].map((x) => (
-          <mesh key={x} position={[x, 2, 0.24]}>
-            <sphereGeometry args={[0.04, 6, 6]} />
-            <meshBasicMaterial color="#222222" />
-          </mesh>
-        ))}
-      </group>
-      <group ref={chute} visible={false}>
-        <mesh position={[0, 3.6, 0]}>
-          <sphereGeometry args={[1.7, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.4]} />
-          <meshLambertMaterial color="#d8432f" side={THREE.DoubleSide} />
-        </mesh>
-        {[-1, 1].map((x) => (
-          <mesh key={x} position={[x * 0.65, 2.9, 0]} rotation={[0, 0, x * 0.5]}>
-            <cylinderGeometry args={[0.02, 0.02, 2, 4]} />
-            <meshBasicMaterial color="#444444" />
-          </mesh>
-        ))}
-      </group>
-      <group ref={brolly} visible={false}>
-        <mesh position={[0, 1.3, 0.8]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.9, 0.35, 12]} />
-          <meshLambertMaterial color="#e74c3c" side={THREE.DoubleSide} />
-        </mesh>
-      </group>
-      <mesh ref={flash} position={[0, 1, 0]} visible={false}>
-        <sphereGeometry args={[0.85, 12, 10]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.55} depthWrite={false} />
-      </mesh>
+      <AvatarRig3D spec={spec} poseRef={pose} quality="einfach" showPet={false} outline={false} seed={id} />
     </group>
   );
 });
 
+/** Farben der schlichten Figur aus demselben Bauplan: je Körperteil die Farbe des größten Klötzchens. */
+function farColors(spec: FigureSpec): { legs: string; torso: string; head: string; top: string } {
+  const blocks = figureBlocks(spec, 'person').blocks.filter((b) => !b.shows);
+  const biggest = (match: (b: (typeof blocks)[number]) => boolean, fallback: string): string =>
+    blocks.filter(match).sort((a, b) => b.size[0] * b.size[1] * b.size[2] - a.size[0] * a.size[1] * a.size[2])[0]?.paint.color ?? fallback;
+  const head = biggest((b) => Boolean(b.paint.face), '#e8b894');
+  return {
+    legs: biggest((b) => b.bone.startsWith('shin') || b.bone.startsWith('leg'), '#44566b'),
+    torso: biggest((b) => b.bone === 'body', '#7d8ea3'),
+    head,
+    top: biggest((b) => b.bone === 'head' && !b.paint.face, head),
+  };
+}
+
+const local = new THREE.Object3D();
+const world = new THREE.Object3D();
+const matrix = new THREE.Matrix4();
+
+/** Setzt Instanz `i` an die Stelle `(x, y, z)` in der um `yaw` gedrehten Lage der Figur (`world`). */
+function part(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0): void {
+  local.position.set(x, y, z);
+  local.scale.set(sx, sy, sz);
+  local.rotation.set(rx, 0, rz);
+  local.updateMatrix();
+  mesh.setMatrixAt(i, matrix.multiplyMatrices(world.matrix, local.matrix));
+}
+
+/** Schneemann: Kugeln von unten nach oben (Höhe, Radius). */
+const SNOW_BALLS = [
+  [0.55, 0.55],
+  [1.3, 0.4],
+  [1.9, 0.28],
+] as const;
+
+/**
+ * Alles um die Figuren in je einem Satz Instanzen, damit auch 16 Figuren wenige Zeichenaufrufe kosten: Ringe, Schneemänner,
+ * Gleitschirme, Regenschirme, Treffer-Belag und die schlichten Figuren jenseits der nächsten. Legt fest, wer ausführlich ist.
+ */
+function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec; specOf: (id: number) => FigureSpec; near: RefObject<Set<number>> }) {
+  const rings = useRef<THREE.InstancedMesh>(null);
+  const snow = useRef<THREE.InstancedMesh>(null);
+  const noses = useRef<THREE.InstancedMesh>(null);
+  const eyes = useRef<THREE.InstancedMesh>(null);
+  const chutes = useRef<THREE.InstancedMesh>(null);
+  const cords = useRef<THREE.InstancedMesh>(null);
+  const brollies = useRef<THREE.InstancedMesh>(null);
+  const flashes = useRef<THREE.InstancedMesh>(null);
+  const legs = useRef<THREE.InstancedMesh>(null);
+  const torsos = useRef<THREE.InstancedMesh>(null);
+  const heads = useRef<THREE.InstancedMesh>(null);
+  const tops = useRef<THREE.InstancedMesh>(null);
+  const colors = useMemo(() => new Map<FigureSpec, ReturnType<typeof farColors>>(), []);
+  useFrame(({ camera }) => {
+    const list = [...store.actors.values()].filter((a) => a.id < SEATS).map((a) => ({ a, at: spotOf(store, a.id)! }));
+    const d2 = (at: { x: number; y: number; z: number }): number => camera.position.distanceToSquared(normal.set(at.x, at.y + 1, at.z));
+    const full = near.current;
+    full.clear();
+    full.add(store.me);
+    for (const e of list.filter((e) => e.a.id !== store.me && e.a.state !== 'snowed').sort((p, q) => d2(p.at) - d2(q.at))) {
+      if (full.size >= FULL_RIGS) break;
+      full.add(e.a.id);
+    }
+    let r = 0;
+    let s = 0;
+    let n = 0;
+    let c = 0;
+    let b = 0;
+    let f = 0;
+    let p = 0;
+    for (const { a, at } of list) {
+      world.position.set(at.x, at.y, at.z);
+      world.rotation.set(0, Math.PI - a.yaw, 0);
+      world.updateMatrix();
+      // Der Ring liegt am Hang schräg auf dem Boden.
+      const lean = a.state === 'up' || a.state === 'snowed' ? slopeAt(map, at.x, at.z) : { gx: 0, gz: 0 };
+      dummy.position.set(at.x, at.y + 0.14, at.z);
+      dummy.scale.set(1, 1, 1);
+      dummy.quaternion.setFromUnitVectors(FORWARD, normal.set(-lean.gx, 1, -lean.gz).normalize());
+      dummy.updateMatrix();
+      rings.current!.setMatrixAt(r, dummy.matrix);
+      rings.current!.setColorAt(r, color.set(a.own ? SQUAD_OWN : SQUAD_OTHER));
+      r += 1;
+      if (a.state === 'snowed') {
+        for (const [y, radius] of SNOW_BALLS) part(snow.current!, s++, 0, y, 0, radius);
+        part(noses.current!, n, 0, 1.9, 0.38, 1, 1, 1, Math.PI / 2);
+        for (const [k, x] of [-0.1, 0.1].entries()) part(eyes.current!, n * 2 + k, x, 2, 0.24);
+        n += 1;
+      } else if (!full.has(a.id)) {
+        const spec = specOf(a.id);
+        let tint = colors.get(spec);
+        if (!tint) colors.set(spec, (tint = farColors(spec)));
+        part(legs.current!, p, 0, 0.23, 0, 0.3, 0.46, 0.2);
+        part(torsos.current!, p, 0, 0.68, 0, 0.46, 0.44, 0.26);
+        part(heads.current!, p, 0, 1.11, 0, 0.42, 0.4, 0.38);
+        part(tops.current!, p, 0, 1.34, -0.02, 0.45, 0.12, 0.42);
+        legs.current!.setColorAt(p, color.set(tint.legs));
+        torsos.current!.setColorAt(p, color.set(tint.torso));
+        heads.current!.setColorAt(p, color.set(tint.head));
+        tops.current!.setColorAt(p, color.set(tint.top));
+        p += 1;
+      }
+      if (a.state === 'gliding') {
+        part(chutes.current!, c, 0, 3.6, 0);
+        for (const [k, x] of [-1, 1].entries()) part(cords.current!, c * 2 + k, x * 0.65, 2.9, 0, 1, 1, 1, 0, x * 0.5);
+        c += 1;
+      }
+      if (a.umbrella && a.state === 'up') part(brollies.current!, b++, 0, 1.3, 0.8, 1, 1, 1, Math.PI / 2);
+      if (a.flash > 0) part(flashes.current!, f++, 0, 1, 0);
+    }
+    finish(rings.current!, r);
+    finish(snow.current!, s);
+    finish(noses.current!, n);
+    finish(eyes.current!, n * 2);
+    finish(chutes.current!, c);
+    finish(cords.current!, c * 2);
+    finish(brollies.current!, b);
+    finish(flashes.current!, f);
+    for (const m of [legs, torsos, heads, tops]) finish(m.current!, p);
+  });
+  return (
+    <>
+      <instancedMesh ref={rings} args={[undefined, undefined, SEATS]} frustumCulled={false}>
+        <ringGeometry args={[0.6, 0.78, 24]} />
+        <meshBasicMaterial />
+      </instancedMesh>
+      <instancedMesh ref={snow} args={[undefined, undefined, SEATS * 3]} frustumCulled={false}>
+        <sphereGeometry args={[1, 16, 12]} />
+        <meshLambertMaterial color="#ffffff" emissive="#667788" emissiveIntensity={0.35} />
+      </instancedMesh>
+      <instancedMesh ref={noses} args={[undefined, undefined, SEATS]} frustumCulled={false}>
+        <coneGeometry args={[0.07, 0.3, 8]} />
+        <meshLambertMaterial color="#f08a24" />
+      </instancedMesh>
+      <instancedMesh ref={eyes} args={[undefined, undefined, SEATS * 2]} frustumCulled={false}>
+        <sphereGeometry args={[0.04, 6, 6]} />
+        <meshBasicMaterial color="#222222" />
+      </instancedMesh>
+      <instancedMesh ref={chutes} args={[undefined, undefined, SEATS]} frustumCulled={false}>
+        <sphereGeometry args={[1.7, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.4]} />
+        <meshLambertMaterial color="#d8432f" side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh ref={cords} args={[undefined, undefined, SEATS * 2]} frustumCulled={false}>
+        <cylinderGeometry args={[0.02, 0.02, 2, 4]} />
+        <meshBasicMaterial color="#444444" />
+      </instancedMesh>
+      <instancedMesh ref={brollies} args={[undefined, undefined, SEATS]} frustumCulled={false}>
+        <coneGeometry args={[0.9, 0.35, 12]} />
+        <meshLambertMaterial color="#e74c3c" side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh ref={flashes} args={[undefined, undefined, SEATS]} frustumCulled={false}>
+        <sphereGeometry args={[0.85, 12, 10]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.55} depthWrite={false} />
+      </instancedMesh>
+      {[legs, torsos, heads, tops].map((ref, i) => (
+        <instancedMesh key={i} ref={ref} args={[undefined, undefined, SEATS]} frustumCulled={false}>
+          <boxGeometry />
+          <meshLambertMaterial />
+        </instancedMesh>
+      ))}
+    </>
+  );
+}
+
 function Figures({ store, roster, seed, own, map }: SceneProps) {
-  const ids = useRef<number[]>([]);
-  const list = useRef<THREE.Group>(null);
+  const near = useRef(new Set<number>());
   const view = store.view;
   const specs = useMemo(() => new Map<string, FigureSpec>(), [seed, roster, own]);
   const specOf = (id: number): FigureSpec => {
@@ -428,12 +529,12 @@ function Figures({ store, roster, seed, own, map }: SceneProps) {
     return spec;
   };
   // Alle Plätze stehen fest bereit; wer nicht zu sehen ist, bleibt unsichtbar. So wird nichts je Rahmen neu gebaut.
-  const count = view ? view.squadCount * view.squadSize : 0;
-  ids.current = Array.from({ length: Math.min(16, count) }, (_, i) => i);
+  const count = view ? Math.min(SEATS, view.squadCount * view.squadSize) : 0;
   return (
-    <group ref={list}>
-      {ids.current.map((id) => (
-        <FigureView key={id} id={id} spec={specOf(id)} store={store} map={map} />
+    <group>
+      <Crowd store={store} map={map} specOf={specOf} near={near} />
+      {Array.from({ length: count }, (_, id) => (
+        <FigureView key={id} id={id} spec={specOf(id)} store={store} near={near} />
       ))}
     </group>
   );
@@ -480,13 +581,23 @@ function Airship({ store }: { store: ClientStore }) {
 
 const RING = 256;
 
-/** Legt den Kreis des nächsten Sturms auf den Boden. */
+/** Höhen über dem Boden, in denen der nächste Kreis mehrfach gezogen ist. */
+const ringLifts = (map: MapSpec): readonly number[] => (isFlat(map) ? [0.4, 1.2, 2] : [0.6, 1.6, 3, 5]);
+
+/** Legt den Kreis des nächsten Sturms auf den Boden; alle Höhen sind Strecken eines einzigen Netzes. */
 function drape(g: THREE.BufferGeometry, map: MapSpec, x: number, z: number, r: number): void {
   const pos = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < RING; i += 1) {
+  const lifts = ringLifts(map);
+  const ring = Array.from({ length: RING }, (_, i) => {
     const a = (i / RING) * Math.PI * 2;
     const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
-    pos.setXYZ(i, px, heightAt(map, px, pz), pz);
+    return [px, heightAt(map, px, pz), pz] as const;
+  });
+  let v = 0;
+  for (const lift of lifts) {
+    for (let i = 0; i < RING; i += 1) {
+      for (const [px, py, pz] of [ring[i]!, ring[(i + 1) % RING]!]) pos.setXYZ(v++, px, py + lift, pz);
+    }
   }
   pos.needsUpdate = true;
 }
@@ -496,9 +607,9 @@ function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: A
   const partial = area.w < whole.w || area.d < whole.d;
   const circle = useMemo(() => {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RING * 3), 3));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ringLifts(map).length * RING * 2 * 3), 3));
     return g;
-  }, []);
+  }, [map]);
   useEffect(() => () => circle.dispose(), [circle]);
   const draped = useRef('');
   const border = useRef<THREE.Group>(null);
@@ -563,11 +674,9 @@ function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: A
         ))}
       </group>
       <group ref={next}>
-        {(isFlat(map) ? [0.4, 1.2, 2] : [0.6, 1.6, 3, 5]).map((y) => (
-          <lineLoop key={y} geometry={circle} position={[0, y, 0]} frustumCulled={false}>
-            <lineBasicMaterial color="#1f4fb8" />
-          </lineLoop>
-        ))}
+        <lineSegments geometry={circle} frustumCulled={false}>
+          <lineBasicMaterial color="#1f4fb8" />
+        </lineSegments>
       </group>
       <mesh ref={route}>
         <boxGeometry args={[1, 0.1, 1]} />
@@ -598,11 +707,12 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     flight.vz = -Math.cos(controller.yaw) * flat;
     let n = 0;
     const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: heightAt(map, b.x, b.z) + b.h }));
+    const trees = [...treesNear(map, actor.x, actor.z, 60)].map((t) => ({ ...t, top: heightAt(map, t.x, t.z) + t.h }));
     for (let i = 0; i < 600 && n < AIM_DOTS; i += 1) {
       stepThrow(flight, SNOWBALL, () => []);
       const y = flight.y - lift;
       const ground = heightAt(map, flight.x, flight.z);
-      const down = y <= ground + 0.12 || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top);
+      const down = y <= ground + 0.12 || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
       if (down) {
         place(mesh, n++, flight.x, Math.max(ground + 0.15, y), flight.z, 0.28);
         break;

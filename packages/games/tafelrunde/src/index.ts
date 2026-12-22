@@ -28,7 +28,11 @@ export const gameModule: GameModule<TafelrundeState, TafelrundeMove, TafelrundeV
       ],
       default: 'none',
     },
+    // Unsichtbar: halten Partien, die vor Karussell bzw. Verstärkungen begonnen wurden, ohne sie (siehe `savedOptions`).
+    { id: 'augments', label: 'Verstärkungen', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
+    { id: 'carousel', label: 'Karussell', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
   ],
+  savedOptions: { carousel: 'off', augments: 'off' },
   // Die Planungszeit regelt die Option; eine Uhr je Zug passt nicht zu vielen kleinen Handlungen.
   timePresets: { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } },
   setup,

@@ -24,6 +24,8 @@ export const meta: GameInfo = {
     'Wer verliert, büßt Mut ein – mehr in späteren Runden und je mehr Gegner trocken blieben. Bei 0 Mut scheidest du aus.',
     'Jede Runde gibt es Mutscheln, dazu 1 extra je 10 gesparte (höchstens 5) und etwas für Siege und Serien. Damit kaufst du Figuren, neue Läden oder Erfahrung für die nächste Stufe.',
     'Die ersten drei Runden gehen gegen Schneefiguren: Wer gewinnt, bekommt eine Ausrüstung.',
+    'Vor Runde 6, 12, 18 und so weiter kommt das Karussell: In der Mitte liegen Figuren mit je einer Ausrüstung. Wer am wenigsten Mut hat, nimmt zuerst.',
+    'Vor Runde 4, 9 und 15 wählt jeder eine von drei Verstärkungen. Sie gilt den Rest der Partie.',
     'Wer als Letzter übrig ist, gewinnt.',
     'Rangliste: Jede Partie ab Runde 4 gibt Punkte – so viele, wie am Tisch sitzen, weniger dein Platz plus 1. Zu acht bekommt der Sieger 8, der Letzte 1.',
   ],

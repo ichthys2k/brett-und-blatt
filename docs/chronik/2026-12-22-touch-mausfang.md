@@ -1,0 +1,1 @@
+**22.12.2026 – Fingerbedienung in den 3D-Welten:** Am Handy und Tablet fängt ein Tipp auf das Spielfeld nicht mehr die Maus (`packages/welt3d/src/input/vollbildMaus.ts`, `zeigerDarfFangen`); davor drehte sich danach der Blick weg und Springen ging nicht. In Klötzchenland dreht `E` (Beutel) außerdem die Figur nicht mehr mit (`WorldInputManager.ignoreKeys`).

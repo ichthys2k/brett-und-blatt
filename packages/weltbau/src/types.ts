@@ -1,3 +1,4 @@
+import type { Flaeche } from './flaechen';
 import type { GelaendeDoc } from './gelaende';
 import type { KenneyPlacement, KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 
@@ -64,6 +65,8 @@ export interface WeltBau {
   gruppen: BauGruppe[];
   /** Terraforming: Änderungen am Gelände (optional, ältere Dokumente haben es nicht). */
   gelaende?: GelaendeDoc;
+  /** Gemalte Gebiete (Pflanzen, Felder, Steine); daraus werden die Teile gerechnet. */
+  flaechen?: Flaeche[];
   /** Nur beim gemeinsamen Bauen (nie gespeichert): Vorsilbe neuer Kennungen, damit sich zwei Personen nicht in die Quere kommen. */
   praefix?: string;
 }
@@ -91,6 +94,8 @@ export const LIMITS = {
   weg: 30000,
   bewegt: 3000,
   gruppen: 300,
+  /** Gebietszellen (je 16 m²). */
+  flaechen: 2500,
   gruppeTeile: 400,
   radius: 1400,
   zeichen: 600_000,
@@ -105,5 +110,5 @@ export function leeresBau(welt: string, basis: string): WeltBau {
 }
 
 export function istLeer(doc: WeltBau): boolean {
-  return doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0 && doc.gelaende === undefined;
+  return doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0 && doc.gelaende === undefined && (doc.flaechen?.length ?? 0) === 0;
 }

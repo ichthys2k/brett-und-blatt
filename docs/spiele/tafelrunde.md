@@ -15,6 +15,8 @@ Eigenes Aufstellspiel (Genre Auto-Battler) in der Welt von Brett & Blatt: Figure
 - **Wettstreit:** Die Figuren werfen von allein mit Schneebällen; wer keine Trockenheit mehr hat, ist nass. Höchstens 30 Sekunden, ab 20 Sekunden schneit es.
 - **Mut:** 100 zu Beginn. Wer verliert, büßt Mut ein; bei 0 ist Schluss, Plätze 1 bis 8.
 - **Runden 1–3** gehen gegen Schneefiguren und bringen Ausrüstung.
+- **Karussell:** Vor Runde 6, 12, 18 … liegen Figuren mit je einer Ausrüstung offen in der Mitte, eine mehr als Plätze im Spiel. Wer am wenigsten Mut hat, nimmt zuerst (bei Gleichstand: weniger Siege, dann das Los). Die Kostenstufe steigt: 2, 3, 4, 4, 5 (`CAROUSEL_COSTS`). Die Figur geht auf die Bank, bei voller Bank aufs Feld; ist beides voll, gibt es ihren Wert in Mutscheln und die Ausrüstung in den Vorrat. Nicht Genommenes geht zurück in den Vorrat. Mit Planungszeit hat jede Wahl 20 Sekunden, danach wählt die Spielleitung; ohne Uhr wird gewartet. Partien, die vor dem Karussell begonnen wurden, laufen ohne es weiter: Ihnen fehlt die verborgene Option `carousel`, `savedOptions` setzt sie auf „aus“.
+- **Verstärkungen:** Vor Runde 4, 9 und 15 (`AUGMENT_ROUNDS`, nie zusammen mit dem Karussell) wählen alle gleichzeitig eine von drei eigenen, dauerhaften Regeln aus 14 (`AUGMENTS`): Geld (Sparschwein, Taschengeld, Fundgrube, Stammkundschaft), Wachstum (Kluge Köpfe, Noch ein Stuhl, Werkzeugkiste, Frischer Mut) und Wettstreit (Pullover, fester Schnee, flinke Finger, Puste, Schneemauer, Hochsitz). Nichts doppelt. Die Angebote sieht nur der eigene Platz, das Gewählte sehen beim Auskundschaften alle. Mit Planungszeit 30 Sekunden, danach gilt das erste Angebot; ohne Uhr wird gewartet. Partien, die davor begonnen wurden, laufen ohne sie weiter (verborgene Option `augments`, `savedOptions`).
 
 Alle Zahlen stehen in `src/data.ts`.
 
@@ -61,10 +63,8 @@ Vor dem Einschalten offen: Datenschutztext (Klasse, öffentliche Liste, Freundes
 
 ## Offene Etappen
 
-1. **Karussell:** gemeinsame Auswahlrunde, Letzte wählen zuerst.
-2. **Verstärkungen:** dauerhafte Vorteile zur Wahl in bestimmten Runden.
-3. **Lernmodus:** Lernstoff bringt Zusatz-Mutscheln (Quiz-Hülle oder eigene Frage in der Planung).
-4. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
+1. **Lernmodus:** Lernstoff bringt Zusatz-Mutscheln (Quiz-Hülle oder eigene Frage in der Planung).
+2. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
 
 ## Bekannte Grenzen
 

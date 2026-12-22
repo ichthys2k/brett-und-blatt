@@ -5,12 +5,12 @@
 import { type SeatId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, GridBoard, useElementSize, useInspect, usePointerDrag, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
+import { AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
 import { describeMove, spotName } from '../describe';
-import { actionProblem, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
+import { actionProblem, takeTarget, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
 import type { FightView, Offer, OwnUnit, TafelrundeView } from '../view';
 import { FilmArena, useFilmClock } from './Film';
-import { BondIcon, CoachArt, Coin, FigureArt, ItemIcon, Stars } from './figures';
+import { AugmentIcon, BondIcon, CoachArt, Coin, FigureArt, ItemIcon, Stars } from './figures';
 import { COST_COLOR, SEAT_COLOR, SEAT_NAME } from './look';
 import { BondStrip, Ranking, Scout, SeatBadge, Standings } from './Panels';
 import { bondLines, reasons } from './report';
@@ -86,6 +86,132 @@ function Pick({ view, legalMoves, onMove, hint, seatNames }: Props) {
         ))}
       </div>
       <p className="tr-muted tr-small">Am Tisch: {seatNames.join(', ')}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Verstärkungen
+
+function AugmentPick({ view, legalMoves, onMove, hint, systemDueAt }: Props) {
+  const own = view.own;
+  const open = legalMoves.some((m) => m.type === 'augment');
+  const countdown = useCountdown(view.planMs === null || systemDueAt == null ? null : view.planMs, `verstaerkung:${view.round}`, systemDueAt ?? null);
+  return (
+    <div className="tr-augments">
+      <div className="tr-head">
+        <span className="tr-round">Verstärkung vor Runde {view.round + 1}</span>
+        {countdown !== null && (
+          <span className={`tr-timer${countdown <= 5 ? ' tr-timer-low' : ''}`} aria-label={`Noch ${countdown} Sekunden`}>
+            {countdown} s
+          </span>
+        )}
+      </div>
+      <p className="tr-muted" role="status">
+        {open ? (hint?.type === 'augment' ? `Tipp: ${describeMove(view, hint)}` : 'Wähle eine. Sie gilt den Rest der Partie.') : 'Gewählt. Die anderen überlegen noch.'}
+      </p>
+      <div className="tr-augment-list">
+        {own?.augmentOffers.map((id, slot) => (
+          <button
+            key={id}
+            type="button"
+            className={`tr-augment${hint?.type === 'augment' && hint.slot === slot ? ' tr-hinted' : ''}`}
+            disabled={!open}
+            onClick={() => onMove({ type: 'augment', slot })}
+            aria-label={`${describeMove(view, { type: 'augment', slot })}: ${AUGMENTS[id].text}`}
+            {...(open && slot === 0 ? { 'data-bub-autofocus': `tr-augment-${view.round}` } : {})}
+          >
+            <span className="tr-augment-art" aria-hidden="true">
+              <AugmentIcon augment={id} />
+            </span>
+            <strong>{AUGMENTS[id].name}</strong>
+            <span>{AUGMENTS[id].text}</span>
+          </button>
+        ))}
+      </div>
+      {own && own.augments.length > 0 && <p className="tr-muted tr-small">Schon gewählt: {own.augments.map((id) => AUGMENTS[id].name).join(', ')}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Karussell
+
+function CarouselTable({ view, legalMoves, onMove, hint, seatNames, systemDueAt }: Props) {
+  const inspect = useInspect();
+  const carousel = view.carousel!;
+  const own = view.own;
+  const picker = carousel.order[carousel.turn]!;
+  const myTurn = legalMoves.some((m) => m.type === 'take');
+  const countdown = useCountdown(view.planMs === null || systemDueAt == null ? null : view.planMs, `karussell:${view.round}:${carousel.turn}`, systemDueAt ?? null);
+  const [message, setMessage] = useState<string | null>(null);
+  const owned = (figure: OwnUnit['figure']): number => own?.units.reduce((n, u) => n + (u.figure === figure ? (u.stars === 1 ? 1 : u.stars === 2 ? 3 : 9) : 0), 0) ?? 0;
+  const firstOpen = carousel.offers.findIndex((o) => o.takenBy === null);
+  const name = (seat: SeatId): string => (seat === view.seat ? 'Du' : (seatNames[seat] ?? `Platz ${seat + 1}`));
+  const place = view.seat === null ? -1 : carousel.order.indexOf(view.seat);
+  return (
+    <div className="tr-carousel">
+      <div className="tr-head">
+        <span className="tr-round">Karussell vor Runde {view.round + 1}</span>
+        {countdown !== null && (
+          <span className={`tr-timer${countdown <= 5 ? ' tr-timer-low' : ''}`} aria-label={`Noch ${countdown} Sekunden`}>
+            {countdown} s
+          </span>
+        )}
+      </div>
+      <p className="tr-carousel-turn" role="status">
+        <SeatBadge seat={picker} />
+        {myTurn ? <strong>Du bist dran: Nimm eine Figur.</strong> : <span>{name(picker)} wählt{place > carousel.turn ? ` – du bist in ${place - carousel.turn === 1 ? 'der nächsten Wahl' : `${place - carousel.turn} Wahlen`} dran` : ''}.</span>}
+      </p>
+      <ol className="tr-order" aria-label="Reihenfolge der Wahl, wer am wenigsten Mut hat, zuerst">
+        {carousel.order.map((seat, i) => (
+          <li key={seat} className={i < carousel.turn ? 'tr-order-done' : i === carousel.turn ? 'tr-order-now' : undefined}>
+            <SeatBadge seat={seat} />
+            <span>{name(seat)}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="tr-offers">
+        {carousel.offers.map((offer, slot) => {
+          const def = FIGURES[offer.figure];
+          const taken = offer.takenBy !== null;
+          const have = owned(offer.figure);
+          const sold = !!own && !taken && takeTarget(own, offer.figure) === 'sold';
+          const label = `${describeMove(view, { type: 'take', slot })}: ${def.species ? BONDS[def.species].name : ''}, ${def.guild ? BONDS[def.guild].name : ''}. ${ITEMS[offer.item].name}: ${ITEMS[offer.item].text}${have > 0 ? ` Du hast schon ${have}.` : ''}${sold ? ' Bank und Feld sind voll: Du bekommst Mutscheln und die Ausrüstung.' : ''}${taken ? ` Schon genommen von ${name(offer.takenBy!)}.` : ''}`;
+          return (
+            <button
+              key={slot}
+              type="button"
+              {...inspect.props(() => unitInfo({ figure: offer.figure, stars: 1, item: offer.item }), {
+                className: ['tr-offer', taken && 'tr-offer-taken', hint?.type === 'take' && hint.slot === slot && 'tr-hinted'].filter(Boolean).join(' '),
+                style: { ['--tr-cost' as string]: COST_COLOR[def.cost - 1] } as CSSProperties,
+                onClick: () => {
+                  if (taken) return;
+                  if (myTurn) onMove({ type: 'take', slot });
+                  else setMessage(`${ITEMS[offer.item].name}: ${ITEMS[offer.item].text}`);
+                },
+              })}
+              aria-label={label}
+              aria-disabled={taken || !myTurn ? true : undefined}
+              {...(myTurn && slot === firstOpen ? { 'data-bub-autofocus': `tr-take-${view.round}` } : {})}
+            >
+              <span className="tr-offer-art">
+                <FigureArt figure={offer.figure} />
+                <ItemIcon item={offer.item} className="tr-worn" />
+              </span>
+              <span className="tr-card-name">{def.name}</span>
+              <span className="tr-card-bonds">
+                {def.species && <BondIcon bond={def.species} />}
+                {def.guild && <BondIcon bond={def.guild} />}
+              </span>
+              <span className="tr-offer-item">{taken ? name(offer.takenBy!) : ITEMS[offer.item].name}</span>
+              {!taken && have > 0 && <span className="tr-card-have">{have}×</span>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="tr-message" role="status">
+        {message ?? (hint?.type === 'take' ? `Tipp: ${describeMove(view, hint)}` : myTurn && own && own.benchFree === 0 && own.fieldCount >= own.fieldMax ? 'Bank und Feld sind voll: Passt die Figur nicht, bekommst du Mutscheln und die Ausrüstung.' : 'Lang drücken zeigt die Figur groß.')}
+      </p>
+      {own && <BondStrip view={view} onPick={setMessage} />}
     </div>
   );
 }
@@ -240,7 +366,7 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
           {countdown} s
         </span>
       )}
-      <button type="button" className="tr-money" aria-label={`${own.gold} Mutscheln, nächste Runde plus ${own.nextIncome.total}`} onClick={() => setMessage(`Nächste Runde sicher ${own.nextIncome.total}: ${own.nextIncome.base} Grundlohn, ${own.nextIncome.interest} Zinsen, ${own.nextIncome.streak} Serie, ${own.nextIncome.orchard} Obstbauern.${own.income?.coach ? ` Diese Runde ${own.income.coach} vom Spielleiter.` : ''} Ein Sieg bringt 1 dazu.`)}>
+      <button type="button" className="tr-money" aria-label={`${own.gold} Mutscheln, nächste Runde plus ${own.nextIncome.total}`} onClick={() => setMessage(`Nächste Runde sicher ${own.nextIncome.total}: ${own.nextIncome.base} Grundlohn, ${own.nextIncome.interest} Zinsen, ${own.nextIncome.streak} Serie, ${own.nextIncome.orchard} Obstbauern.${own.nextIncome.augment ? ` ${own.nextIncome.augment} Taschengeld.` : ''}${own.income?.coach ? ` Diese Runde ${own.income.coach} vom Spielleiter.` : ''} Ein Sieg bringt 1 dazu.`)}>
         <Coin />
         <strong>{own.gold}</strong>
         <small>+{own.nextIncome.total}</small>
@@ -623,6 +749,16 @@ function Table(props: Props) {
             {out && <p className="tr-out-note">Du bist auf Platz {view.players[view.seat!]!.place}. Die Tafelrunde spielt weiter.</p>}
             <Fight {...props} size={wide ? { ...inner } : inner} />
           </>
+        ) : view.phase === 'augment' ? (
+          <>
+            {out && <p className="tr-out-note">Du bist auf Platz {view.players[view.seat!]!.place}. Die Tafelrunde spielt weiter.</p>}
+            <AugmentPick {...props} />
+          </>
+        ) : view.phase === 'carousel' && view.carousel ? (
+          <>
+            {out && <p className="tr-out-note">Du bist auf Platz {view.players[view.seat!]!.place}. Die Tafelrunde spielt weiter.</p>}
+            <CarouselTable {...props} />
+          </>
         ) : view.own ? (
           <Plan {...props} size={inner} onScout={toggle} />
         ) : (
@@ -667,6 +803,7 @@ export const gameUi: GameUi<TafelrundeView, TafelrundeMove> = {
     bought: 'fs-kauf',
     sold: 'fs-verkauf',
     merged: 'kenney-jingle-stern',
+    taken: 'fs-kauf',
     rerolled: 'mischen',
     moved: 'stein-setzen',
     equipped: 'plaettchen-setzen',
