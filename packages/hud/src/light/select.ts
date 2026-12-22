@@ -195,7 +195,7 @@ export interface MinimapBounds {
   maxZ: number;
 }
 
-export type MinimapKind = 'self' | 'player' | 'unit' | 'selected' | 'item' | 'goal' | 'target';
+export type MinimapKind = 'self' | 'player' | 'unit' | 'selected' | 'item' | 'goal' | 'target' | 'friend';
 
 export interface MinimapPoint {
   id: string;
@@ -230,7 +230,7 @@ export function minimapUnproject(bounds: MinimapBounds, size: number, px: number
 export function minimapSpeech(points: readonly MinimapPoint[], names: Partial<Record<MinimapKind, string>> = {}): string {
   const counts = new Map<MinimapKind, number>();
   for (const p of points) counts.set(p.kind, (counts.get(p.kind) ?? 0) + 1);
-  const label: Record<MinimapKind, string> = { self: 'du', player: 'Mitspieler', unit: 'Helfer', selected: 'ausgewählt', item: 'Sammelstücke', goal: 'Ziel', target: 'Befehlsziel', ...names };
+  const label: Record<MinimapKind, string> = { self: 'du', player: 'Mitspieler', unit: 'Helfer', selected: 'ausgewählt', item: 'Sammelstücke', goal: 'Ziel', target: 'Befehlsziel', friend: 'Party', ...names };
   const parts = [...counts.entries()].filter(([kind]) => kind !== 'self').map(([kind, n]) => `${n} ${label[kind]}`);
   return parts.length > 0 ? `Karte: ${parts.join(', ')}` : 'Karte';
 }

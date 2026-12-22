@@ -124,11 +124,12 @@ interface NamenProps {
   poseOf: (id: string) => readonly [number, number, number] | null;
   ownPos: { current: readonly [number, number, number] };
   show: boolean;
+  partyRef: RefObject<ReadonlySet<string>>;
   overlayRef: RefObject<HTMLDivElement | null>;
 }
 
 /** Schiebt die Namensschilder über die Köpfe der anderen (Projektion je Bild, ohne React-Zustand). */
-export function NamenSchicht({ namesRef, poseOf, ownPos, show, overlayRef }: NamenProps) {
+export function NamenSchicht({ namesRef, poseOf, ownPos, show, partyRef, overlayRef }: NamenProps) {
   const camera = useThree((st) => st.camera);
   const size = useThree((st) => st.size);
   const v = useMemo(() => new Vector3(), []);
@@ -153,7 +154,10 @@ export function NamenSchicht({ namesRef, poseOf, ownPos, show, overlayRef }: Nam
         continue;
       }
       const name = namesRef.current?.get(id) ?? '';
-      if (slot.textContent !== name) slot.textContent = name;
+      const party = partyRef.current?.has(id) === true;
+      const text = party ? `★ ${name}` : name;
+      if (slot.textContent !== text) slot.textContent = text;
+      slot.style.color = party ? '#ffd35c' : '#fff4d8';
       slot.style.display = '';
       slot.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.height).toFixed(1)}px) translate(-50%, -100%)`;
     }

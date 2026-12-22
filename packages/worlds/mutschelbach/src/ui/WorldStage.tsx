@@ -203,7 +203,7 @@ interface SceneProps {
   manager: WorldInputManager;
   sozial: SozialLaufzeit;
   warpRef: RefObject<((x: number, z: number, yaw?: number) => void) | null>;
-  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[]) => void;
+  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => void;
   /** VR-Sitzung (#2161): läuft sie, mit den Bausteinen zum Laufen aller Welten. */
   vr: VrSzene;
 }
@@ -229,6 +229,8 @@ interface SozialLaufzeit {
   marks: PointMarks;
   bubbleOverlay: RefObject<HTMLDivElement | null>;
   namen: boolean;
+  /** Kennungen (im Raum) der anderen aus der eigenen Party. */
+  partyRef: RefObject<ReadonlySet<string>>;
   namesRef: RefObject<ReadonlyMap<string, string>>;
   namenOverlay: RefObject<HTMLDivElement | null>;
   namenHoehe: RefObject<number>;
@@ -534,11 +536,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if (jetzt - mapAt.current > 250) {
       mapAt.current = jetzt;
       const andere: [number, number][] = [];
+      const party: [number, number][] = [];
       for (const r of remotes) {
         const p = poseRefs.current.get(r.id)?.current.pos;
-        if (p) andere.push([p[0], p[2]]);
+        if (p) (sozial.partyRef.current.has(r.id) ? party : andere).push([p[0], p[2]]);
       }
-      onMap([s.pos[0], s.pos[2]], andere);
+      onMap([s.pos[0], s.pos[2]], andere, party);
     }
   });
 
@@ -570,7 +573,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         })}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
-        <NamenSchicht namesRef={sozial.namesRef} poseOf={sozial.poseOf} ownPos={sozial.ownPos} show={sozial.namen} overlayRef={sozial.namenOverlay} />
+        <NamenSchicht namesRef={sozial.namesRef} poseOf={sozial.poseOf} ownPos={sozial.ownPos} partyRef={sozial.partyRef} show={sozial.namen} overlayRef={sozial.namenOverlay} />
       </Suspense>
     </>
   );
@@ -753,7 +756,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [overlayOpen, fensterOffen]);
   const warpRef = useRef<((x: number, z: number, yaw?: number) => void) | null>(null);
   const [karte, setKarte] = useState(() => karteBauen([SPAWN[0], SPAWN[1]], []));
-  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere)), []);
+  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere, party)), []);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -784,6 +787,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const lastEmoteAt = useRef<number | null>(null);
   const lastPhraseAt = useRef<number | null>(null);
   const namesRef = useRef(new Map<string, string>());
+  // Party und Raum haben verschiedene Kennungen; wie im Leuteband gilt der Name als Brücke.
+  const partyRef = useRef<ReadonlySet<string>>(new Set());
+  const partyNamen = new Set((people?.people ?? []).filter((p) => p.party).map((p) => p.name));
+  partyRef.current = new Set(remotes.flatMap((r) => (partyNamen.has(namesRef.current.get(r.id) ?? '') ? [r.id] : [])));
   const fades = useRef(new Map<string, RefObject<number>>());
   const fade = useCallback((id: string): RefObject<number> => {
     let ref = fades.current.get(id);
@@ -1113,7 +1120,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           manager={manager}
           warpRef={warpRef}
           onMap={onMap}
-          sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, namen, namesRef, namenOverlay, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
+          sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, namen, partyRef, namesRef, namenOverlay, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
           vr={{ presenting: vrPresenting, walk: vrWalk, turn: vrLoco.turn, vignette: vrLoco.vignette, comfort: vrComfort, triggerSperre }}
         />
         {vrSupported && (
@@ -1156,7 +1163,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         }}
       >
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
-        {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
+        {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
       </HudRoot>

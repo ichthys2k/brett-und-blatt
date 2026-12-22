@@ -797,7 +797,7 @@ const SAMMEL_LAYERS = [
   { id: 'fund', label: 'Mutscheln', color: '#c98644', icon: symbolIcon('sammeln') },
   { id: 'ziele', label: 'Korb und Ziele', color: '#d2562f', icon: symbolIcon('lager') },
 ] as const;
-const LAYER_OF_KIND: Readonly<Record<MinimapPoint['kind'], string>> = { self: 'helfer', player: 'helfer', unit: 'helfer', selected: 'helfer', item: 'fund', goal: 'ziele', target: 'ziele' };
+const LAYER_OF_KIND: Readonly<Record<MinimapPoint['kind'], string>> = { self: 'helfer', player: 'helfer', unit: 'helfer', selected: 'helfer', item: 'fund', goal: 'ziele', target: 'ziele', friend: 'helfer' };
 const MAP_BOUNDS: MinimapBounds = { minX: -ARENA_HALF, maxX: ARENA_HALF, minZ: -ARENA_HALF, maxZ: ARENA_HALF };
 
 interface RemoteMemberAvatar {
