@@ -13,6 +13,7 @@ import { deviceCounterId } from './deviceCounter';
 import { bakeNoteFor, creditBrezelbach } from './brezelbachReward';
 import { stampsFor } from './stamps';
 import { countQuestEvent } from './questStore';
+import { recordRank } from './tafelRank';
 import { countLearnAnswers } from './questLearning';
 import { GARDEN_GAME, noteGardenGame } from './hofGarden';
 
@@ -24,6 +25,8 @@ import { GARDEN_GAME, noteGardenGame } from './hofGarden';
 
 export const BOOK_KEY = 'brett-und-blatt:partiebuch';
 export const TROPHIES_KEY = 'brett-und-blatt:pokale';
+/** Spiele mit dauerhafter Rangliste (`GameInfo.ranking`). */
+const RANKED_GAMES: readonly string[] = ['tafelrunde'];
 
 export interface RecordRow {
   /** Pass, dem die Zeile gehört; null: der aktive. */
@@ -42,6 +45,8 @@ export interface RecordInput {
   durationMs: number;
   /** Punkte je Platz (aus `GameUi.seatScore`), soweit vorhanden. */
   scores?: readonly (number | string | null | undefined)[];
+  /** Plätze je Sitz (nur Spiele mit Rangliste, `GameUi.seatPlace`). */
+  places?: readonly (number | null)[];
   /** Züge im Zuglog der lokalen Sitzung; online unbekannt (dort zählt nur die Dauer). */
   moves?: number;
   /** Schwellen des Spiels für „gewertet“ (`GameInfo.ratedAfter`); sonst die der Plattform. */
@@ -92,7 +97,7 @@ export function rowsFor(input: RecordInput): RecordRow[] {
         mode,
         seats: seats.slice(0, 10).map((seat, i) => ({ name: seat.name, ...(seat.avatar ? { avatar: seat.avatar } : {}), kind: seat.kind, ...(seat.kind === 'bot' && seat.level ? { level: seat.level } : {}), ...(i === index ? { you: true } : {}) })),
         outcome,
-        ...(outcome === 'win' && seats.length > 1 && result.kind === 'win' && result.winners.length === 1 ? { place: 1 } : {}),
+        ...(input.places?.[index] ? { place: input.places[index]! } : outcome === 'win' && seats.length > 1 && result.kind === 'win' && result.winners.length === 1 ? { place: 1 } : {}),
         ...(typeof score === 'number' || typeof score === 'string' ? { score } : {}),
       },
     };
@@ -142,6 +147,10 @@ export function saveRows(rows: readonly RecordRow[], seats: readonly SeatConfig[
       firstHardWin = !stampsFor(book, row.game.gameId).find((stamp) => stamp.kind === 'win-hard')!.earned;
       return JSON.stringify(recordGame(book, row.game, device, level, row.rated));
     });
+    // Rangliste der Tafelrunde: nur gewertete Partien mit bekanntem Platz.
+    if (row.rated && row.game.place && RANKED_GAMES.includes(row.game.gameId)) {
+      recordRank(row.passId, device, { place: row.game.place, players: row.game.seats.length, humans: row.game.seats.filter((seat) => seat.kind === 'human').length });
+    }
     // Quests (#1650): das Partieende zählt für die Quests des Passes dieser Zeile (nie für Gäste, siehe oben).
     try {
       countQuestEvent(row.passId, {
@@ -216,6 +225,8 @@ export function usePassRecorder(options: {
   seatScore?: (view: never, seat: number) => number | string | null;
   /** Serienspiele: beendete Runden (siehe `GameUi.seriesRoundsDone`, #560). */
   seriesRoundsDone?: (view: never) => number;
+  /** Spiele mit Rangliste (`GameUi.seatPlace`). */
+  seatPlace?: (view: never, seat: number) => number | null;
   /** Kapitel des Spiels im Sammelalbum (#148). */
   album?: AlbumSpec<never>;
   /** Lernen beim Spielen (#223): was die Partie über das Wissen des eigenen Platzes zeigt. */
@@ -224,7 +235,7 @@ export function usePassRecorder(options: {
   /** Schwellen für „gewertet“ aus dem Steckbrief (`GameInfo.ratedAfter`). */
   ratedAfter?: { ms: number; moves: number };
 }): { trophy: boolean; reward: string | null; bake: string | null } {
-  const { session, gameId, seatScore, seriesRoundsDone, album, learning, online, ratedAfter } = options;
+  const { session, gameId, seatScore, seatPlace, seriesRoundsDone, album, learning, online, ratedAfter } = options;
   const [trophy, setTrophy] = useState(false);
   const [reward, setReward] = useState<string | null>(null);
   const [bake, setBake] = useState<string | null>(null);
@@ -244,6 +255,7 @@ export function usePassRecorder(options: {
         return null;
       }
     });
+    const places = seatPlace ? seats.map((_, index) => seatPlace(view, index)) : undefined;
     let roundsDone: number | null = null;
     try {
       roundsDone = seriesRoundsDone ? seriesRoundsDone(view) : null;
@@ -262,7 +274,7 @@ export function usePassRecorder(options: {
     } catch {
       // Zugabe, darf nie stören
     }
-    const rows = rowsFor({ gameId, sessionId: session.id, result, seats, endedAt: now, durationMs: now - started.current.at, scores, ...(moves !== undefined ? { moves } : {}), ...(ratedAfter ? { ratedAfter } : {}), ...(online ? { online: { yourSeat: online.yourSeat, tournament: online.tournament } } : {}) });
+    const rows = rowsFor({ gameId, sessionId: session.id, result, seats, endedAt: now, durationMs: now - started.current.at, scores, ...(places ? { places } : {}), ...(moves !== undefined ? { moves } : {}), ...(ratedAfter ? { ratedAfter } : {}), ...(online ? { online: { yourSeat: online.yourSeat, tournament: online.tournament } } : {}) });
     // Lokale Partien: Zugliste für das Anheften in der Chronik merken (online kennt der Browser Seed und Züge nicht, siehe #99).
     // Im Hot-Seat bekommt jeder beteiligte Pass die Zugliste in seine Ablage (#561); ein Gast zeichnet nichts auf (#558).
     try {
@@ -303,7 +315,7 @@ export function usePassRecorder(options: {
     } catch {
       // Das Partiebuch ist eine Zugabe und darf nie den Tisch stören.
     }
-  }, [result, session, gameId, seatScore, seriesRoundsDone, learning, online, ratedAfter]);
+  }, [result, session, gameId, seatScore, seatPlace, seriesRoundsDone, learning, online, ratedAfter]);
   useEffect(() => {
     if (!result) {
       setTrophy(false);

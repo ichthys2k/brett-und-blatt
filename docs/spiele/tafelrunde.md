@@ -44,13 +44,27 @@ Am selben Gerät wird vor jedem Zug übergeben. Online läuft alles über die Si
 
 **Kein 3D-Tisch (`tisch.ts`):** Der Tisch-Baukasten verlangt, dass jede Handlung genau ein erlaubter Zug ist. `legalMoves` nennt beim Umstellen je Figur nur ein Beispielfeld (frei gewählte Felder prüft `isLegal`), und der Wettstreit ist ein Film, keine Zugfolge. Ein Tisch könnte so weder frei aufstellen noch den Wettstreit zeigen.
 
+## Rangliste
+
+Seite `#/rangliste` (Ich → Rangliste; Knopf in Einrichtung und am Partie-Ende). Punkte je gewerteter Partie ab Runde 4 (mindestens eine Minute): Spieler am Tisch − Platz + 1.
+
+| Liste | Woher die Zahlen kommen | Sichtbar |
+|---|---|---|
+| Deine Zahlen, Pässe am Gerät | Gerät (Pass-Block `tafelrunde-rang`) | immer |
+| Freundeskreis | verschlüsselter Freundes-Zettel, vom Gerät des Freundes behauptet | nach Einschalten (Standard aus) |
+| Klasse | Server liest den Spielraum; nur Partien mit mindestens zwei Mitgliedern | Schalter `tafelrunde-rangliste` **und** „Rangliste anzeigen“ der Leitung |
+| Für alle (Top 50) | Server liest den Spielraum; mindestens zwei Menschen | Schalter `tafelrunde-rangliste-offen` **und** Zustimmung je Pass |
+
+Grenzen: Die eigenen Zahlen und die Freundesliste entstehen nur, wenn das Gerät bis zum Ende der Partie dabei ist. Klasse und öffentliche Liste zählen auch früh Gegangene, sobald jemand vom Tisch meldet, bevor der Raum neu startet oder geschlossen wird. Zwei Geräte derselben Person zählen als zwei Mitspieler. Turnierpartien zählen in den Serverlisten nicht.
+
+Vor dem Einschalten offen: Datenschutztext (Klasse, öffentliche Liste, Freundes-Zettel) und für die öffentliche Liste ein Weg zum Melden.
+
 ## Offene Etappen
 
 1. **Karussell:** gemeinsame Auswahlrunde, Letzte wählen zuerst.
 2. **Verstärkungen:** dauerhafte Vorteile zur Wahl in bestimmten Runden.
 3. **Lernmodus:** Lernstoff bringt Zusatz-Mutscheln (Quiz-Hülle oder eigene Frage in der Planung).
-4. **Dauerhafte Rangliste** für Freunde und Klasse (keine öffentliche Rangliste unter Kindern).
-5. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
+4. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
 
 ## Bekannte Grenzen
 

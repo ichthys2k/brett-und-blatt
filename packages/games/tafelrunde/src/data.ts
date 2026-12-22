@@ -350,3 +350,6 @@ export const NEUTRAL_LINEUPS: readonly (readonly { figure: NeutralId; cell: numb
     { figure: 'snowball', cell: 18 },
   ],
 ];
+
+/** Ab dieser Runde zählt eine beendete Partie für die Rangliste; wer sofort aufgibt, sammelt nichts. */
+export const RANK_MIN_ROUND = 4;

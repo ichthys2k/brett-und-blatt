@@ -1,3 +1,4 @@
+import { reportRankedRoom } from '../lib/tafelRankServer';
 import { askConfirm, KnsBanner, KnsButton, KnsEmpty, KnsPage, KnsSeatRow } from '@brett-und-blatt/ui';
 import { TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capability, type OnlineSession, type RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -60,6 +61,12 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
   // Sprachchat (#352): vor allen frühen Rückgaben, wie es React für Hooks verlangt.
   const { voice, voiceState } = useVoice(connection, state);
   // Konsolen-Oberfläche (#623): Die Lobby steht im Rahmen der Konsole, die laufende Partie nicht.
+
+  // Ranglisten auf dem Server (nur mit Freigabe): nach der Partie den Raum nennen; das Ergebnis liest der Server selbst.
+  const rankedDone = state?.room?.phase === 'finished' && state.room.lobby.gameId === 'tafelrunde';
+  useEffect(() => {
+    if (code && rankedDone) void reportRankedRoom(code);
+  }, [code, rankedDone]);
 
   // Meine Partien (#687): Den Raum merken, solange man Mitglied ist; verlassen, entfernt oder nicht mehr da → vergessen.
   const remembered = state?.room;

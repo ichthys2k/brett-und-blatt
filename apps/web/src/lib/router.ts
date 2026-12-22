@@ -19,6 +19,7 @@ export type Route =
   /** Schwarzes Brett „Wer hat Lust?“ (#65). */
   | { name: 'board' }
   | { name: 'friends'; code?: string }
+  | { name: 'rank' }
   /** Party-Bühne (#1878). */
   | { name: 'party' }
   | { name: 'tournaments' }
@@ -153,6 +154,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'online' || parts[0] === 'mehrspieler') return { name: 'online' };
   if (parts[0] === 'brett' || parts[0] === 'spielersuche') return { name: 'board' };
   if (parts[0] === 'party') return { name: 'party' };
+  if (parts[0] === 'rangliste') return { name: 'rank' };
   if (parts[0] === 'freunde') return parts[1] ? { name: 'friends', code: parts[1].slice(0, 20) } : { name: 'friends' };
   if (parts[0] === 'turniere') return { name: 'tournaments' };
   if (parts[0] === 'klassen') return { name: 'classes' };
@@ -273,6 +275,7 @@ export const paths = {
   /** Schwarzes Brett „Wer hat Lust?“ (#65). */
   board: '#/brett',
   friends: '#/freunde',
+  rank: '#/rangliste',
   party: '#/party',
   tournaments: '#/turniere',
   classes: '#/klassen',

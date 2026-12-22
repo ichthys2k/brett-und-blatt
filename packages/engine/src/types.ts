@@ -73,6 +73,8 @@ export interface GameInfo {
    * (Vorgabe der Plattform: 60 Sekunden und 6 Züge, hier kleiner, z. B. `{ ms: 20_000, moves: 3 }`). Online zählt nur die Dauer.
    */
   ratedAfter?: { ms: number; moves: number };
+  /** Das Spiel führt eine dauerhafte Rangliste (`#/rangliste`); Einrichtung und Ende-Bildschirm verweisen dorthin. */
+  ranking?: boolean;
   /** Kurze Anleitung „So geht's“: die wichtigsten Regeln in wenigen Sätzen, je ein Punkt pro Eintrag. */
   howToPlay: string[];
   /**
@@ -312,6 +314,12 @@ export interface GameModule<S, M, V = S> {
    * aus `legalMoves` müssen nicht leer und untereinander verschieden sein (Vertragsprüfung).
    */
   describeMove?(view: V, move: M): string;
+
+  /**
+   * Ranglisten (Tafelrunde): Platz je Sitz einer beendeten, wertbaren Partie, sonst `null`. Der Server liest ihn aus dem
+   * eigenen Spielstand, damit niemand ein Ergebnis behaupten kann.
+   */
+  rankedPlaces?(state: S): (number | null)[] | null;
 
   /** Mindestens einer. Der erste ist der Standard-Bot in der Lobby. */
   bots: BotDefinition<S, M, V>[];
