@@ -1977,10 +1977,13 @@ function WorldChipView({ place, dayNight, daySync, wetterRef, note, onHome }: { 
   };
   const [state, setState] = useState(read);
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const update = () => {
       const next = read();
       setState((cur) => (cur.daypart?.id === next.daypart?.id && cur.weather?.id === next.weather?.id ? cur : next));
-    }, 10_000);
+    };
+    // Sofort, wenn der Tageslauf mit dem Überlebensmodus an- oder ausgeht, danach im Takt.
+    update();
+    const id = window.setInterval(update, 10_000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [daySync, dayNight, wetterRef]);
