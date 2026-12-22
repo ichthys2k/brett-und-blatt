@@ -15,7 +15,7 @@ bub:franzoesisch:kl9-07:p-ilya	Brett & Blatt::Französisch::Einschränken, Adver
 bub:franzoesisch:kl9-07:p-quelques	Brett & Blatt::Französisch::Einschränken, Adverbien und en	ein paar Freunde (männlich)	quelques amis / quelques copains	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-07:p-personne	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Niemand antwortet.	Personne ne répond.	fach::franzoesisch klasse::9 niveau::e tippen::akzente
 bub:franzoesisch:kl9-07:p-rien	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Nichts ändert sich.	Rien ne change.	fach::franzoesisch klasse::9 niveau::e tippen::akzente
-bub:franzoesisch:kl9-07:p-besoin	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Ich brauche welche.	J’en ai besoin.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-07:p-besoin	Brett & Blatt::Französisch::Einschränken, Adverbien und en	Ich brauche welche. (avoir besoin de)	J’en ai besoin.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-07:p-mieux	Brett & Blatt::Französisch::Einschränken, Adverbien und en	am besten (Adverb zu bien)	le mieux	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-07:p-couramment	Brett & Blatt::Französisch::Einschränken, Adverbien und en	fließend (eine Sprache sprechen)	couramment	fach::franzoesisch klasse::9 niveau::e tippen::akzente
 bub:franzoesisch:kl9-07:p-recemment	Brett & Blatt::Französisch::Einschränken, Adverbien und en	kürzlich (Adverb zu récent)	récemment	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

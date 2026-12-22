@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl9-03-ereignisse","name":"Musik Klasse 9 – Zeiten der Musik (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-03:e-orfeo	Brett & Blatt::Musik::Zeiten der Musik	Monteverdis Oper „L’Orfeo“ wird in Mantua zum ersten Mal aufgeführt	1607		Zeiten der Musik	Die Aufführung 1607 gehört zu den Anfängen der Oper und steht am Beginn des Barock.		fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:e-wtk	Brett & Blatt::Musik::Zeiten der Musik	Bach stellt den ersten Teil des „Wohltemperierten Klaviers“ zusammen	1722		Zeiten der Musik	1722 entstand die Sammlung mit Präludien und Fugen in allen Dur- und Molltonarten.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:e-bachtod	Brett & Blatt::Musik::Zeiten der Musik	Mit dem Tod Johann Sebastian Bachs geht nach üblicher Einteilung das Barock zu Ende	1750		Zeiten der Musik	Das Jahr 1750 dient als Merkdatum für den Übergang zur Klassik.		fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:e-haydn	Brett & Blatt::Musik::Zeiten der Musik	Joseph Haydn tritt in den Dienst der Fürsten Esterházy	1761		Zeiten der Musik	Seit 1761 arbeitete Haydn für diese Familie und konnte mit dem Hoforchester viel ausprobieren.		fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:e-beethoven	Brett & Blatt::Musik::Zeiten der Musik	Beethovens fünfte und sechste Sinfonie erklingen in Wien zum ersten Mal	1808		Zeiten der Musik	Das lange Konzert von 1808 zeigt Beethoven an der Schwelle zur Romantik.		fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:e-freischuetz	Brett & Blatt::Musik::Zeiten der Musik	Webers Oper „Der Freischütz“ hat in Berlin Premiere	1821		Zeiten der Musik	1821 wurde das Werk zu einem Muster der deutschen romantischen Oper.		fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:e-passion	Brett & Blatt::Musik::Zeiten der Musik	Mendelssohn führt in Berlin Bachs „Matthäuspassion“ wieder auf	1829		Zeiten der Musik	Die Aufführung von 1829 weckte neues Interesse an Bach.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:e-bayreuth	Brett & Blatt::Musik::Zeiten der Musik	In Bayreuth finden die ersten Festspiele mit Wagners „Ring des Nibelungen“ statt	1876		Zeiten der Musik	1876 eröffnete Wagner sein eigens gebautes Festspielhaus.		fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:e-faun	Brett & Blatt::Musik::Zeiten der Musik	Debussys „Vorspiel zum Nachmittag eines Fauns“ wird uraufgeführt	1894		Zeiten der Musik	Das Werk von 1894 gilt als wichtiger Start einer neuen, farbigen Klangsprache.		fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:e-sacre	Brett & Blatt::Musik::Zeiten der Musik	Strawinskys „Le sacre du printemps“ sorgt bei der Uraufführung in Paris für einen Skandal	1913		Zeiten der Musik	1913 schockierten die harten Rhythmen das Publikum.		fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:e-gershwin	Brett & Blatt::Musik::Zeiten der Musik	Gershwins „Rhapsody in Blue“ erklingt in New York zum ersten Mal	1924		Zeiten der Musik	1924 rückte der Jazz mit diesem Werk in den Konzertsaal.		fach::musik klasse::9 niveau::g niveau::m niveau::e

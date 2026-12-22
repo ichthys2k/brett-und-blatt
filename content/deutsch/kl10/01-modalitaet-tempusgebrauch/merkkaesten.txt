@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl10-01-merkkaesten","name":"Deutsch Klasse 10 – Modalität, Tempus und Stil (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-01:mk-sein-zu	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	„Sein“ oder „{{c1::haben}}“ mit „zu“ und {{c2::Infinitiv::Verbform}} können ein Modalverb ersetzen.	Ersatz für Modalverben	„Die Tür ist zu schließen.“ – „Du hast zu warten.“			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:mk-lassen	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Die Wendung „sich {{c1::lassen}}“ ersetzt „können“ zusammen mit dem {{c2::Passiv}}.	Ein beliebter Ersatz	„Das lässt sich reparieren.“			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:mk-fut	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Beim modalen Futur drückt „{{c1::werden}}“ keine Zukunft, sondern oft eine {{c2::Vermutung}} aus.	Nicht immer Zukunft	„Er wird jetzt im Büro sitzen.“			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:mk-praesens	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Das narrative {{c1::Präsens}} lässt Erzähltes so wirken, als geschehe es {{c2::gerade::wann?}}.	Erzählen in der Gegenwart	„Ich öffne die Tür und sehe das Chaos.“			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:mk-passiv	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Ob das Passiv sachlich oder verschleiernd wirkt, hängt vom {{c1::Kontext::Fremdwort}} ab; der {{c2::Handelnde}} kann ungenannt bleiben.	Passivwirkung	Im Protokoll nützlich, bei Fehlermeldungen oft heikel.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:mk-infinitiv	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Eine Infinitivgruppe kann Subjekt, Objekt oder Adverbiale sein; gehört sie zu einem Nomen, ist sie ein {{c1::Attribut::Satzfunktion}}.	Rollen im Satz	„Er hofft, zu siegen.“ – „die Hoffnung zu siegen“			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-01:mk-partizip	Brett & Blatt::Deutsch::Modalität, Tempus und Stil	Partizipgruppen {{c1::verdichten::knapper oder ausführlicher machen?}} Sätze und müssen sich auf das {{c2::Subjekt}} beziehen, damit sie nicht missverständlich sind.	Knapp formulieren	„Am Ziel angekommen, jubelte sie.“			fach::deutsch klasse::10 niveau::e

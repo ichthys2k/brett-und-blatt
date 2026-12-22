@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl10-02-merkkaesten","name":"Englisch Klasse 10 – Media and me (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-02:mk-news	Brett & Blatt::Englisch::Media and me	The word “news” looks plural, but it takes a singular verb: The news {{c1::is::to be}} good today.	Nachrichten auf Englisch	“This news is surprising”, not “these news are”.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:mk-information	Brett & Blatt::Englisch::Media and me	“Information” is uncountable: you ask for some information or for a {{c1::piece::Stück}} of information.	Auskunft einholen	“An information” is wrong in English.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:mk-check	Brett & Blatt::Englisch::Media and me	Before you believe a story, ask who wrote it, when it appeared and what the {{c1::source::Quelle}} of the claim is.	Nachrichten prüfen	An official report is stronger evidence than a forwarded message.			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:mk-cite	Brett & Blatt::Englisch::Media and me	If you use another person’s words or ideas, you must {{c1::cite / acknowledge::angeben, belegen}} where they come from.	Ehrlich arbeiten	This also applies when you put the idea into your own words.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:mk-sponsored	Brett & Blatt::Englisch::Media and me	Sponsored content is material that a company has {{c1::paid::bezahlt, Partizip}} for, even if it looks like a normal article.	Versteckte Werbung	Labels such as “ad” or “sponsored” help you to spot it.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:mk-cut-down	Brett & Blatt::Englisch::Media and me	Ich versuche, weniger Zeit am Handy zu verbringen: I am trying to cut {{c1::down::Partikel}} on the time I spend on my phone.	Weniger ist mehr	“To cut down on something” means to use or do less of it.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:mk-unsubscribe	Brett & Blatt::Englisch::Media and me	Sich von einem Dienst abmelden heißt „to unsubscribe {{c1::from::Präposition}} a service“.	Abmelden	You can unsubscribe from a newsletter with one click.			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-02:mk-photo	Brett & Blatt::Englisch::Media and me	Ein Foto von anderen stellst du nur online, wenn sie vorher zugestimmt haben: You need their {{c1::permission / consent::Zustimmung}} first.	Fotos im Netz	Ask first, then post.			fach::englisch klasse::10 niveau::g niveau::m niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl9-01-paare","name":"Musik Klasse 9 – Geschichte der Rock- und Popmusik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-01:p-elvis	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	„King of Rock ’n’ Roll“	Elvis Presley	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-aretha	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	„Queen of Soul“	Aretha Franklin	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-brown	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	„Godfather of Soul“	James Brown	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-jackson	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	„King of Pop“	Michael Jackson	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-beatles	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Band aus Liverpool mit John Lennon und Paul McCartney	The Beatles / Beatles	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-marley	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Berühmtester Sänger des Reggae	Bob Marley	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-haley	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Sänger von „Rock Around the Clock“	Bill Haley	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-nirvana	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Band des Grunge mit Kurt Cobain	Nirvana	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-pistols	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Londoner Punkband mit Johnny Rotten	Sex Pistols	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-kraftwerk	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Elektronik-Pioniere aus Düsseldorf	Kraftwerk	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-01:p-woodstock	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Großes Open-Air-Festival in den USA im Sommer 1969	Woodstock	fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:p-loveparade	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Berliner Techno-Umzug ab 1989	Loveparade / Love Parade	fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:p-herc	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	DJ, der in der Bronx den Hip-Hop mit anstieß	DJ Kool Herc / Kool Herc	fach::musik klasse::9 niveau::e
+bub:musik:kl9-01:p-stimme	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Instrument, mit dem im Rap die Verse vorgetragen werden	Stimme	fach::musik klasse::9 niveau::g niveau::m niveau::e

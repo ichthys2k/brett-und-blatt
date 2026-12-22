@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl10-06-merkkaesten","name":"Deutsch Klasse 10 – Sprache und Identität (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-06:mk-identitaet	Brett & Blatt::Deutsch::Sprache und Identität	Sprache zeigt, zu welcher Gruppe man gehört: Sie schafft nach innen {{c1::Zugehörigkeit}} und nach außen {{c2::Abgrenzung}}.	Sprache verbindet und trennt	Wer die Wörter einer Clique kennt, gehört eher dazu.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:mk-varietaet	Brett & Blatt::Deutsch::Sprache und Identität	Regional gebunden ist der {{c1::Dialekt}}, an eine soziale Gruppe gebunden der {{c2::Soziolekt}}.	Zwei Arten von Varietäten	Schwäbisch gehört zu einer Gegend, der Jargon einer Szene zu einer Gruppe.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:mk-mehrsprachig	Brett & Blatt::Deutsch::Sprache und Identität	Mehrere Sprachen zu beherrschen ist äußere, mehrere Varietäten einer Sprache zu beherrschen {{c1::innere}} Mehrsprachigkeit.	Mehrsprachig mit nur einer Sprache?	Wer zu Hause Dialekt und in der Schule Standard spricht, ist es bereits.			fach::deutsch klasse::10 niveau::m niveau::e
+bub:deutsch:kl10-06:mk-kontakt	Brett & Blatt::Deutsch::Sprache und Identität	Treffen Sprachen aufeinander, spricht man von {{c1::Sprachkontakt}}. Er ist eine wichtige Ursache für den {{c2::Sprachwandel::Was geschieht mit der Sprache?}}.	Sprache bleibt in Bewegung	Viele englische Wörter sind so ins Deutsche gelangt.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:mk-genus	Brett & Blatt::Deutsch::Sprache und Identität	Das {{c1::Genus}} ist das grammatische, der {{c2::Sexus}} das natürliche Geschlecht.	Zwei Arten von Geschlecht	„Die Person“ kann auch ein Mann sein.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:mk-gm	Brett & Blatt::Deutsch::Sprache und Identität	Steht eine männliche Form für alle Geschlechter, heißt das generisches {{c1::Maskulinum}}. Ob dabei alle gleich mitgedacht werden, ist {{c2::umstritten::einig oder umstritten?}}.	Eine Form für alle?	Alternativen sind Paarformen und neutrale Bezeichnungen.			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-06:mk-welt	Brett & Blatt::Deutsch::Sprache und Identität	Nach dem Gedanken der sprachlichen {{c1::Relativität}} beeinflusst die Sprache, wie wir die Welt wahrnehmen. Die strenge Fassung, sie lege das Denken ganz fest, gilt als {{c2::widerlegt::bestätigt oder widerlegt?}}.	Prägt Sprache das Denken?	Auch für Dinge ohne eigenes Wort kann man Umschreibungen finden.			fach::deutsch klasse::10 niveau::e

@@ -16,7 +16,7 @@ bub:latein:kl9-07:p-ut-non	Brett & Blatt::Latein::Modus im Satz	ut non (Folgesat
 bub:latein:kl9-07:p-num	Brett & Blatt::Latein::Modus im Satz	num (abhängige Frage)	ob	fach::latein klasse::9 niveau::e
 bub:latein:kl9-07:p-utrum-an	Brett & Blatt::Latein::Modus im Satz	utrum … an	ob … oder	fach::latein klasse::9 niveau::e
 bub:latein:kl9-07:p-cum-primum	Brett & Blatt::Latein::Modus im Satz	cum primum	sobald	fach::latein klasse::9 niveau::e
-bub:latein:kl9-07:p-cum-tum	Brett & Blatt::Latein::Modus im Satz	cum … tum	sowohl … als auch besonders	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:p-cum-tum	Brett & Blatt::Latein::Modus im Satz	cum … tum	sowohl … als auch besonders / sowohl … als auch	fach::latein klasse::9 niveau::e
 bub:latein:kl9-07:p-ut-vides	Brett & Blatt::Latein::Modus im Satz	ut vides	wie du siehst	fach::latein klasse::9 niveau::e
 bub:latein:kl9-07:p-eamus	Brett & Blatt::Latein::Modus im Satz	eamus! (von ire)	lasst uns gehen / gehen wir	fach::latein klasse::9 niveau::e
 bub:latein:kl9-07:p-taceat	Brett & Blatt::Latein::Modus im Satz	taceat!	er soll schweigen / sie soll schweigen	fach::latein klasse::9 niveau::e

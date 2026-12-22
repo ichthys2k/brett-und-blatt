@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"deutsch-kl10-05-begriffe","name":"Deutsch Klasse 10 – Bedeutung im Wandel (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-05:b-verengung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Bedeutungsverengung	Ein Ausdruck passt später auf weniger Dinge oder Fälle als früher.	kleiner<br>spezieller<br>enger<br>Hochzeit	Gegenteil des Ausweitens		Verengung	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-erweiterung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Bedeutungserweiterung	Ein Ausdruck passt später auf mehr Dinge oder Fälle als früher.	größer<br>allgemeiner<br>mehr<br>Sache	Gegenteil des Einschränkens		Erweiterung	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-verschiebung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Bedeutungsverschiebung	Ein Ausdruck wandert auf einen anderen Bereich, etwa vom Gefäß zum Körperteil.	anders<br>Bereich<br>Kopf<br>wechseln	Weder größer noch kleiner, sondern woanders		Verschiebung	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-verbesserung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Bedeutungsverbesserung	Ein Ausdruck gewinnt im Lauf der Zeit an Ansehen und klingt nun lobender.	positiv<br>Aufwertung<br>Marschall<br>besser	Aus Niedrigem wird Höheres		Verbesserung<br>Aufwertung	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-verschlechterung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Bedeutungsverschlechterung	Ein Ausdruck verliert im Lauf der Zeit an Ansehen und klingt nun abfällig.	negativ<br>Abwertung<br>Weib<br>schlecht	Gegenteil des Aufwertens		Verschlechterung<br>Abwertung	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-homonymie	Brett & Blatt::Deutsch::Bedeutung im Wandel	Homonymie	Gleich lautende Formen haben Inhalte, die nichts miteinander zu tun haben.	gleich<br>Kiefer<br>Teekesselchen<br>Klang	Oft Stoff für ein Ratespiel mit Teekesselchen			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-polysemie	Brett & Blatt::Deutsch::Bedeutung im Wandel	Polysemie	Eine einzige Form trägt mehrere Lesarten, die sich auf eine gemeinsame Vorstellung zurückführen lassen.	mehrdeutig<br>Flügel<br>verwandt<br>viele	Der Name stammt aus dem Griechischen und heißt etwa „viele Zeichen“			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-anglizismus	Brett & Blatt::Deutsch::Bedeutung im Wandel	Anglizismus	Sprachliches Element, das aus dem Englischen ins Deutsche gelangt ist.	Englisch<br>Fremdwort<br>Team<br>Entlehnung	Die Gebersprache spricht man in London und New York			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:b-scheinanglizismus	Brett & Blatt::Deutsch::Bedeutung im Wandel	Scheinanglizismus	Sieht englisch aus, wird dort aber so gar nicht gebraucht, wie „Beamer“ für den Projektor.	Handy<br>falsch<br>Englisch<br>Beamer	Nur dem Anschein nach ein Import		Pseudoanglizismus	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:b-mischkompositum	Brett & Blatt::Deutsch::Bedeutung im Wandel	Mischkompositum	Zusammensetzung mit Gliedern aus zwei verschiedenen Sprachen, etwa „Laptoptasche“.	Sprachen<br>englisch<br>deutsch<br>Jobsuche	Halb von hier, halb von dort		Hybridbildung	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:b-lehnbedeutung	Brett & Blatt::Deutsch::Bedeutung im Wandel	Lehnbedeutung	Ein vorhandener Ausdruck übernimmt zusätzlich einen Sinn aus einer anderen Sprache.	realisieren<br>feuern<br>Sinn<br>Englisch	Die Form bleibt, nur der Inhalt wird importiert			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-05:b-wortfeldanalyse	Brett & Blatt::Deutsch::Bedeutung im Wandel	Wortfeldanalyse	Untersuchung, bei der sinnähnliche Ausdrücke nach Merkmalen verglichen werden.	Feld<br>vergleichen<br>Merkmale<br>Synonym	Oft mit einer Tabelle voller Plus- und Minuszeichen			fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-05:b-sem	Brett & Blatt::Deutsch::Bedeutung im Wandel	Sem	Kleinster Baustein eines Sinngehalts, etwa [+schnell] beim Rennen.	Merkmal<br>klein<br>Silbe<br>Feld	Steckt auch im Wort „semantisch“		semantisches Merkmal	fach::deutsch klasse::10 niveau::m niveau::e

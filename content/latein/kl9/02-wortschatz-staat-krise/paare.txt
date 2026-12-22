@@ -73,6 +73,6 @@ bub:latein:kl9-02:p-infestus	Brett & Blatt::Latein::Krise, Heer, Provinz	feindse
 bub:latein:kl9-02:p-incolumis	Brett & Blatt::Latein::Krise, Heer, Provinz	unversehrt, wohlbehalten	incolumis (incolume)	fach::latein klasse::9 niveau::e tippen::genau
 bub:latein:kl9-02:p-quo-eo	Brett & Blatt::Latein::Krise, Heer, Provinz	je …, desto … (vor zwei Komparativen)	quo … eo / quo ... eo / quo eo	fach::latein klasse::9 niveau::e tippen::genau
 bub:latein:kl9-02:p-ne	Brett & Blatt::Latein::Krise, Heer, Provinz	damit nicht, dass nicht (verneinende Konjunktion)	ne	fach::latein klasse::9 niveau::e tippen::genau
-bub:latein:kl9-02:p-neve	Brett & Blatt::Latein::Krise, Heer, Provinz	und damit nicht, oder dass nicht	neve	fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-02:p-neve	Brett & Blatt::Latein::Krise, Heer, Provinz	und damit nicht, oder dass nicht	neve / neu	fach::latein klasse::9 niveau::e tippen::genau
 bub:latein:kl9-02:p-quominus	Brett & Blatt::Latein::Krise, Heer, Provinz	dass (nach Ausdrücken des Hinderns, wörtlich „damit umso weniger“)	quominus	fach::latein klasse::9 niveau::e tippen::genau
 bub:latein:kl9-02:p-priusquam	Brett & Blatt::Latein::Krise, Heer, Provinz	bevor, ehe (mit „prius“ gebildet)	priusquam	fach::latein klasse::9 niveau::e tippen::genau

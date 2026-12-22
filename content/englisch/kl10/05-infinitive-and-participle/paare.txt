@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-05-paare","name":"Englisch Klasse 10 – Infinitive and participle constructions (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-05:p-in-order-to	Brett & Blatt::Englisch::Infinitive and participle constructions	um … zu (drei Wörter, das zweite ist „order“)	in order to	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-05:p-generally	Brett & Blatt::Englisch::Infinitive and participle constructions	allgemein gesprochen (mit „speaking“)	generally speaking	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:p-strictly	Brett & Blatt::Englisch::Infinitive and participle constructions	streng genommen (mit „speaking“)	strictly speaking	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:p-judging	Brett & Blatt::Englisch::Infinitive and participle constructions	nach seinem Akzent zu urteilen (mit „Judging“)	judging by his accent / judging from his accent	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-05:p-to-be-honest	Brett & Blatt::Englisch::Infinitive and participle constructions	ehrlich gesagt (mit „honest“)	to be honest	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-05:p-cut-story	Brett & Blatt::Englisch::Infinitive and participle constructions	um es kurz zu machen (mit „story“)	to cut a long story short / cutting a long story short	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:p-begin-with	Brett & Blatt::Englisch::Infinitive and participle constructions	zunächst einmal (mit „begin“)	to begin with	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:p-make-worse	Brett & Blatt::Englisch::Infinitive and participle constructions	und zu allem Übel (mit „matters“)	to make matters worse	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-05:p-compared	Brett & Blatt::Englisch::Infinitive and participle constructions	verglichen mit (zwei Wörter)	compared with / compared to	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-05:p-considering	Brett & Blatt::Englisch::Infinitive and participle constructions	in Anbetracht seines Alters (mit „Considering“)	considering his age	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-05:p-weather	Brett & Blatt::Englisch::Infinitive and participle constructions	wenn das Wetter es zulässt (mit „permitting“)	weather permitting	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-05:p-provided	Brett & Blatt::Englisch::Infinitive and participle constructions	vorausgesetzt, dass (mit „provided“)	provided that / provided	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:p-talking-of	Brett & Blatt::Englisch::Infinitive and participle constructions	apropos, wo wir gerade davon reden (mit „Speaking“, zwei Wörter)	speaking of / talking of	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-05:p-needless	Brett & Blatt::Englisch::Infinitive and participle constructions	selbstverständlich, man muss es nicht sagen (mit „Needless“)	needless to say	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-05:p-so-to-speak	Brett & Blatt::Englisch::Infinitive and participle constructions	sozusagen (mit „speak“)	so to speak	fach::englisch klasse::10 niveau::m niveau::e

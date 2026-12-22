@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"englisch-kl10-07-paare","name":"Englisch Klasse 10 – Formal letters and mediating (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-07:p-ref-letter	Brett & Blatt::Englisch::Formal letters and mediating	Bezug nehmend auf Ihr Schreiben (mit „reference“ und „letter“)	With reference to your letter	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-further	Brett & Blatt::Englisch::Formal letters and mediating	weitere Informationen (förmlich, mit „further“)	further information	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-soon	Brett & Blatt::Englisch::Formal letters and mediating	so bald wie möglich (ausgeschrieben, mit „soon“)	as soon as possible	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-advance	Brett & Blatt::Englisch::Formal letters and mediating	Vielen Dank im Voraus. (mit „advance“)	Thank you in advance. / Thank you very much in advance. / Many thanks in advance.	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-let-know	Brett & Blatt::Englisch::Formal letters and mediating	Bitte lassen Sie mich wissen, … (mit „let“)	Please let me know	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-confirm	Brett & Blatt::Englisch::Formal letters and mediating	Könnten Sie bitte den Termin bestätigen? (mit „Could“, „confirm“ und „date“)	Could you please confirm the date? / Could you confirm the date, please? / Please could you confirm the date? / Could you confirm the date please?	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-07:p-pleased	Brett & Blatt::Englisch::Formal letters and mediating	Wir freuen uns, Ihnen mitzuteilen, dass … (mit „pleased“ und „inform“)	We are pleased to inform you that / We’re pleased to inform you that	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-07:p-regret	Brett & Blatt::Englisch::Formal letters and mediating	Leider müssen wir Ihnen mitteilen, dass … (mit „regret“ und „inform“)	We regret to inform you that	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-07:p-enclosed	Brett & Blatt::Englisch::Formal letters and mediating	beigelegt (in einem Brief auf Papier, mit „en…“)	enclosed	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-07:p-cancel	Brett & Blatt::Englisch::Formal letters and mediating	einen Termin absagen (mit „appointment“)	cancel an appointment / to cancel an appointment / cancel the appointment	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-doubts	Brett & Blatt::Englisch::Formal letters and mediating	Ich habe da so meine Zweifel. (mit „doubts“)	I have my doubts. / I have some doubts. / I’ve got my doubts.	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-not-sure	Brett & Blatt::Englisch::Formal letters and mediating	Ich bin mir nicht sicher, ob das eine gute Idee ist. (mit „whether“)	I am not sure whether that is a good idea. / I’m not sure whether that’s a good idea. / I’m not sure whether that is a good idea. / I’m not sure whether this is a good idea. / I am not sure whether this is a good idea.	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-07:p-club-life	Brett & Blatt::Englisch::Formal letters and mediating	das Vereinsleben (mit „club“ und „life“)	club life	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-volunteer	Brett & Blatt::Englisch::Formal letters and mediating	ehrenamtlich arbeiten (mit „volunteer“, ein Wort als Verb)	(to) volunteer	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-waste	Brett & Blatt::Englisch::Formal letters and mediating	Mülltrennung (mit „waste“ und „separation“)	waste separation	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-07:p-yours-sinc	Brett & Blatt::Englisch::Formal letters and mediating	Grußformel nach „Dear Ms Weber“ (britisch, zwei Wörter)	Yours sincerely	fach::englisch klasse::10 niveau::g niveau::m niveau::e

@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl9-03-paare","name":"Musik Klasse 9 – Zeiten der Musik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-03:p-generalbass	Brett & Blatt::Musik::Zeiten der Musik	Barocke Begleitpraxis	Generalbass	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:p-klassik-stadt	Brett & Blatt::Musik::Zeiten der Musik	Zentrum der Klassik um Haydn und Mozart	Wien	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:p-monteverdi	Brett & Blatt::Musik::Zeiten der Musik	Claudio Monteverdi	Oper „L’Orfeo“	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:p-haydn	Brett & Blatt::Musik::Zeiten der Musik	Joseph Haydn	Dienst bei den Esterházy	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:p-schubert	Brett & Blatt::Musik::Zeiten der Musik	Franz Schubert	Liederzyklus „Winterreise“	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:p-weber	Brett & Blatt::Musik::Zeiten der Musik	Carl Maria von Weber	Oper „Der Freischütz“	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:p-mendelssohn	Brett & Blatt::Musik::Zeiten der Musik	Felix Mendelssohn Bartholdy	Wiederaufführung der „Matthäuspassion“	fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:p-chopin	Brett & Blatt::Musik::Zeiten der Musik	Frédéric Chopin	Nocturnes für Klavier	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:p-wagner	Brett & Blatt::Musik::Zeiten der Musik	Richard Wagner	Festspiele in Bayreuth	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:p-smetana	Brett & Blatt::Musik::Zeiten der Musik	Bedřich Smetana	Sinfonische Dichtungen über Böhmen	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:p-debussy	Brett & Blatt::Musik::Zeiten der Musik	Claude Debussy	„La Mer“	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:p-ravel	Brett & Blatt::Musik::Zeiten der Musik	Maurice Ravel	„Boléro“	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:p-strawinsky	Brett & Blatt::Musik::Zeiten der Musik	Igor Strawinsky	„Le sacre du printemps“	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:p-schoenberg	Brett & Blatt::Musik::Zeiten der Musik	Arnold Schönberg	Zwölftontechnik	fach::musik klasse::9 niveau::e
+bub:musik:kl9-03:p-gershwin	Brett & Blatt::Musik::Zeiten der Musik	George Gershwin	„Rhapsody in Blue“	fach::musik klasse::9 niveau::g niveau::m niveau::e

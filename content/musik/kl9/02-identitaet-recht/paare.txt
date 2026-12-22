@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl9-02-paare","name":"Musik Klasse 9 – Identität, Markt und Recht (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-02:p-gema	Brett & Blatt::Musik::Identität, Markt und Recht	Rechte für Komposition und Liedtext	GEMA	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:p-gvl	Brett & Blatt::Musik::Identität, Markt und Recht	Rechte ausübender Künstler an Aufnahmen	GVL	fach::musik klasse::9 niveau::e
+bub:musik:kl9-02:p-fsk	Brett & Blatt::Musik::Identität, Markt und Recht	Alterskennzeichen für Kinofilme	FSK	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:p-usk	Brett & Blatt::Musik::Identität, Markt und Recht	Alterskennzeichen für Computerspiele	USK	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:p-dsgvo	Brett & Blatt::Musik::Identität, Markt und Recht	Datenschutzregeln in der Europäischen Union	DSGVO / Datenschutz-Grundverordnung	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-02:p-urhg	Brett & Blatt::Musik::Identität, Markt und Recht	Deutsches Gesetz zum Schutz von Werken	Urheberrechtsgesetz / UrhG	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-02:p-by	Brett & Blatt::Musik::Identität, Markt und Recht	Lizenzbaustein BY	Namensnennung	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-02:p-nc	Brett & Blatt::Musik::Identität, Markt und Recht	Lizenzbaustein NC	nicht kommerziell	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-02:p-nd	Brett & Blatt::Musik::Identität, Markt und Recht	Lizenzbaustein ND	keine Bearbeitung / keine Bearbeitungen	fach::musik klasse::9 niveau::e
+bub:musik:kl9-02:p-sa	Brett & Blatt::Musik::Identität, Markt und Recht	Lizenzbaustein SA	gleiche Bedingungen / Weitergabe unter gleichen Bedingungen	fach::musik klasse::9 niveau::e
+bub:musik:kl9-02:p-label	Brett & Blatt::Musik::Identität, Markt und Recht	Veröffentlicht und bewirbt Aufnahmen	Label / Plattenfirma	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:p-management	Brett & Blatt::Musik::Identität, Markt und Recht	Plant und betreut die Laufbahn einer Band	Management	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:p-sponsoring	Brett & Blatt::Musik::Identität, Markt und Recht	Firma zahlt und wird dafür sichtbar genannt	Sponsoring	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:p-charts	Brett & Blatt::Musik::Identität, Markt und Recht	Rangliste der erfolgreichsten Titel	Charts / Hitparade	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:p-promotion	Brett & Blatt::Musik::Identität, Markt und Recht	Werbeaktion rund um eine Neuerscheinung	Promotion	fach::musik klasse::9 niveau::m niveau::e

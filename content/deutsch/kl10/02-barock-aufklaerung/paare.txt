@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"deutsch-kl10-02-paare","name":"Deutsch Klasse 10 – Barock und Aufklärung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-02:p-vanitas	Brett & Blatt::Deutsch::Barock und Aufklärung	Sanduhr und Totenschädel in einem Stillleben	Vanitas	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-memento	Brett & Blatt::Deutsch::Barock und Aufklärung	Bedenke, dass du sterben musst	Memento mori	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-carpe	Brett & Blatt::Deutsch::Barock und Aufklärung	Nutze den Tag	Carpe diem	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-sapere	Brett & Blatt::Deutsch::Barock und Aufklärung	Wage zu wissen	Sapere aude	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-quartett	Brett & Blatt::Deutsch::Barock und Aufklärung	Strophe mit vier Versen	Quartett	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-terzett	Brett & Blatt::Deutsch::Barock und Aufklärung	Strophe mit drei Versen	Terzett	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-alexandriner	Brett & Blatt::Deutsch::Barock und Aufklärung	Sechshebiger Jambus mit Zäsur	Alexandriner	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-eitel	Brett & Blatt::Deutsch::Barock und Aufklärung	Gryphius: Sonett über Vergänglichkeit	Es ist alles eitel	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-poeterey	Brett & Blatt::Deutsch::Barock und Aufklärung	Martin Opitz: Regelbuch von 1624	Buch von der Deutschen Poeterey	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-nathan	Brett & Blatt::Deutsch::Barock und Aufklärung	Lessing: Drama mit der Ringparabel	Nathan der Weise	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-emilia	Brett & Blatt::Deutsch::Barock und Aufklärung	Trauerspiel um einen Prinzen und eine Oberstentochter	Emilia Galotti	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-kabale	Brett & Blatt::Deutsch::Barock und Aufklärung	Ferdinand und Luise	Kabale und Liebe	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-kant	Brett & Blatt::Deutsch::Barock und Aufklärung	Schrift „Beantwortung der Frage: Was ist Aufklärung?“	Immanuel Kant	fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:p-gottsched	Brett & Blatt::Deutsch::Barock und Aufklärung	„Versuch einer critischen Dichtkunst“	Johann Christoph Gottsched	fach::deutsch klasse::10 niveau::e

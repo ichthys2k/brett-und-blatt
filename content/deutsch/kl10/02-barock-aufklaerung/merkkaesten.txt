@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Deutsch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"deutsch-kl10-02-merkkaesten","name":"Deutsch Klasse 10 – Barock und Aufklärung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:deutsch:kl10-02:mk-motive	Brett & Blatt::Deutsch::Barock und Aufklärung	Drei Leitgedanken des Barock sind die Nichtigkeit aller Dinge ({{c1::Vanitas}}), die Mahnung an den Tod ({{c2::memento mori}}) und die Aufforderung, den Tag zu nutzen ({{c3::carpe diem}}).	Barocke Leitgedanken	Alle drei hängen mit der Erfahrung zusammen, dass das Leben unsicher ist.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:mk-sonett	Brett & Blatt::Deutsch::Barock und Aufklärung	Ein Sonett besteht aus zwei {{c1::Quartetten}} und zwei {{c2::Terzetten}}.	Der Bau des Gedichts	Oft stellen die ersten Strophen ein Problem dar, die letzten ziehen eine Folgerung.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:mk-alexandriner	Brett & Blatt::Deutsch::Barock und Aufklärung	Der Alexandriner hat {{c1::sechs}} Hebungen und in der Mitte eine {{c2::Zäsur}}.	Der Vers des Barock	Die beiden Hälften können Gegensätze aufnehmen.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:mk-vernunft	Brett & Blatt::Deutsch::Barock und Aufklärung	Die Aufklärung vertraut auf die {{c1::Vernunft}} und fordert {{c2::Toleranz}} zwischen den Religionen.	Grundideen des 18. Jahrhunderts	Lessings Drama um Nathan zeigt beides.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:mk-kant	Brett & Blatt::Deutsch::Barock und Aufklärung	Nach Kant ist Aufklärung der Ausgang des Menschen aus seiner selbst verschuldeten {{c1::Unmündigkeit}}.	Kants berühmte Bestimmung	Gemeint ist, sich ohne fremde Leitung des eigenen Verstandes zu bedienen.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:mk-trauerspiel	Brett & Blatt::Deutsch::Barock und Aufklärung	Das bürgerliche {{c1::Trauerspiel}} bricht mit der {{c2::Ständeklausel}}: Auch Menschen ohne Fürstenrang können tragisch sein.	Neue Figuren auf der Bühne	Lessings „Emilia Galotti“ ist ein bekanntes Beispiel.			fach::deutsch klasse::10 niveau::e
+bub:deutsch:kl10-02:mk-epochen	Brett & Blatt::Deutsch::Barock und Aufklärung	Auf das Zeitalter des {{c1::Barock}} folgt im 18. Jahrhundert die {{c2::Aufklärung}}.	Abfolge der Epochen	Die Übergänge sind fließend und lassen sich nicht auf ein Jahr festlegen.			fach::deutsch klasse::10 niveau::e

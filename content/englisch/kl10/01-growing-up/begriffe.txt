@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl10-01-begriffe","name":"Englisch Klasse 10 – Growing up (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-01:b-right	Brett & Blatt::Englisch::Growing up	right	Something that the law or basic fairness allows you to have or to do.	allowed<br>law<br>freedom<br>human<br>duty	Its partner word is “duty”			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-responsibility	Brett & Blatt::Englisch::Growing up	responsibility	The task of looking after something or somebody and answering for what happens.	duty<br>care<br>job<br>adult<br>blame	A long noun that goes with “take”			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-citizen	Brett & Blatt::Englisch::Growing up	citizen	A person who belongs to a state and has its passport or full membership.	country<br>passport<br>vote<br>state<br>people	Every member of a nation is one			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-election	Brett & Blatt::Englisch::Growing up	election	The event in which people choose who will represent or govern them.	vote<br>parliament<br>president<br>ballot<br>party	It often happens every four or five years			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-teenager	Brett & Blatt::Englisch::Growing up	teenager	A young person who is between thirteen and nineteen years old.	young<br>age<br>thirteen<br>adult<br>school	The word has to do with the ending of numbers like fourteen		teen	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-adult	Brett & Blatt::Englisch::Growing up	adult	A fully grown person who the law no longer treats as a child.	grown-up<br>eighteen<br>child<br>age<br>parent	At eighteen you become one in Britain		grown-up	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-independence	Brett & Blatt::Englisch::Growing up	independence	The state of being able to live and decide without help or control from others.	free<br>alone<br>parents<br>money<br>self	Many young people wish for it when they leave home			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-curfew	Brett & Blatt::Englisch::Growing up	curfew	A fixed time in the evening by which a young person has to be home.	night<br>late<br>home<br>parents<br>clock	Parents often set one for weekends			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-generation	Brett & Blatt::Englisch::Growing up	generation	All the people who were born and grew up at about the same time.	age<br>born<br>parents<br>young<br>old	Your grandparents and you belong to different ones			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-01:b-retirement	Brett & Blatt::Englisch::Growing up	retirement	The part of life after someone has stopped working, usually because of age.	old<br>work<br>pension<br>stop<br>job	It often begins in your sixties			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:b-descendant	Brett & Blatt::Englisch::Growing up	descendant	A person who comes from a family line that started long before, for example a great-grandchild.	family<br>child<br>later<br>ancestor<br>history	The opposite is an ancestor			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:b-upbringing	Brett & Blatt::Englisch::Growing up	upbringing	The way in which parents or carers treat and teach a child while it grows up.	parents<br>child<br>raise<br>manners<br>education	It contains the little word “up”			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:b-milestone	Brett & Blatt::Englisch::Growing up	milestone	An important step or event in the development of a person or a project.	step<br>event<br>important<br>road<br>birthday	Originally a marker beside a road			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-01:b-mobility	Brett & Blatt::Englisch::Growing up	mobility	The ability to move easily from one place, job or social class to another.	move<br>travel<br>job<br>social<br>transport	A long noun; it is often used together with “social”			fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-01:b-ceremony	Brett & Blatt::Englisch::Growing up	ceremony	A formal event with fixed actions that marks an important moment.	formal<br>wedding<br>ritual<br>celebrate<br>event	Weddings usually include one			fach::englisch klasse::10 niveau::e

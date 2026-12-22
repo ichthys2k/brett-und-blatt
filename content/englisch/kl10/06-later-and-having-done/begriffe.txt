@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl10-06-begriffe","name":"Englisch Klasse 10 – Future forms and causatives (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl10-06:b-future-progressive	Brett & Blatt::Englisch::Future forms and causatives	future progressive	Die Zeitform mit will be und der -ing-Form für etwas, das zu einem späteren Zeitpunkt gerade läuft.	tense<br>will<br>be<br>-ing	Signal: this time next week		future continuous	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-future-perfect	Brett & Blatt::Englisch::Future forms and causatives	future perfect	Die Zeitform mit will have und der dritten Verbform für etwas, das bis zu einem späteren Zeitpunkt abgeschlossen ist.	tense<br>will<br>have<br>by	Oft zusammen mit „by Friday“			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-deadline	Brett & Blatt::Englisch::Future forms and causatives	deadline	Der späteste Zeitpunkt, zu dem eine Aufgabe erledigt sein muss.	date<br>time<br>finish<br>late	Ein Abgabetermin			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-schedule	Brett & Blatt::Englisch::Future forms and causatives	schedule	A plan that lists what will happen and at what time.	plan<br>time<br>list<br>table	Trains and projects both have one		timetable	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-appointment	Brett & Blatt::Englisch::Future forms and causatives	appointment	A time you have arranged to see a doctor, a hairdresser or another professional.	meet<br>time<br>doctor<br>date	You often make one by phone			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-hairdresser	Brett & Blatt::Englisch::Future forms and causatives	hairdresser	A person whose job is to wash, cut and style what grows on your head.	hair<br>cut<br>salon<br>scissors	Works in a salon		barber	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-optician	Brett & Blatt::Englisch::Future forms and causatives	optician	A person who tests your eyes and sells glasses.	eyes<br>glasses<br>see<br>lenses	Visit this person if the board looks blurred			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:b-mechanic	Brett & Blatt::Englisch::Future forms and causatives	mechanic	Someone whose job is to repair engines and vehicles.	car<br>repair<br>garage<br>engine	Works in a garage			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-tailor	Brett & Blatt::Englisch::Future forms and causatives	tailor	A person who makes or alters clothes, for example by shortening trousers.	clothes<br>sew<br>suit<br>needle	Can make a jacket fit you			fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:b-dry-cleaner	Brett & Blatt::Englisch::Future forms and causatives	dry cleaner’s	A shop that washes coats and suits with special chemicals instead of water.	clothes<br>wash<br>shop<br>suit	Take a delicate jacket there		dry cleaner<br>dry cleaners	fach::englisch klasse::10 niveau::m niveau::e
+bub:englisch:kl10-06:b-plumber	Brett & Blatt::Englisch::Future forms and causatives	plumber	A worker who installs and repairs water pipes, taps and toilets.	water<br>pipe<br>tap<br>bathroom	Call this person if the sink is leaking			fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-06:b-arrangement	Brett & Blatt::Englisch::Future forms and causatives	arrangement	Something that people have agreed and organised for a later time.	plan<br>agree<br>meet<br>organise	“We have made all the … for the trip.”			fach::englisch klasse::10 niveau::m niveau::e

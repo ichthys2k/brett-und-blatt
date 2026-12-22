@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl9-02-merkkaesten","name":"Musik Klasse 9 – Identität, Markt und Recht (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl9-02:mk-identitaet	Brett & Blatt::Musik::Identität, Markt und Recht	Musik kann Menschen verbinden und das Gefühl der {{c1::Zugehörigkeit::Teil einer Gruppe sein}} stärken. Zugleich dient sie der {{c2::Abgrenzung::sich unterscheiden}} von anderen.	Zwei Seiten der Musik	Wer das Lied der eigenen Szene erkennt, fühlt sich dabei; andere bleiben außen vor.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:mk-schutz	Brett & Blatt::Musik::Identität, Markt und Recht	Das Urheberrecht entsteht {{c1::automatisch::mit oder ohne Antrag?}} und endet {{c2::70::Zahl}} Jahre nach dem Tod der Person, die es geschaffen hat.	Wie lange Werke geschützt sind	Danach dürfen alle das Werk nutzen, neue Aufnahmen davon sind aber eigens geschützt.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:mk-privatkopie	Brett & Blatt::Musik::Identität, Markt und Recht	Einzelne Kopien für den {{c1::privaten::nicht öffentlich}} Gebrauch sind erlaubt, das Umgehen eines {{c2::Kopierschutzes::technische Sperre}} aber nicht.	Kopieren	Ein Lied für das eigene Handy zu sichern ist etwas anderes, als es an viele zu verteilen.			fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-02:mk-veroeffentlichen	Brett & Blatt::Musik::Identität, Markt und Recht	Wer fremde Musik ins Netz stellt, braucht in der Regel die {{c1::Erlaubnis::Was geben Rechteinhaber?}} der Rechteinhaber. Die Angabe der {{c2::Quelle::Herkunft}} allein reicht nicht.	Veröffentlichen	Ein eigener Song ist die sicherste Musik für ein eigenes Video.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:mk-bild	Brett & Blatt::Musik::Identität, Markt und Recht	Fotos und Videos, auf denen Personen erkennbar sind, darf man grundsätzlich nur mit ihrer {{c1::Einwilligung::Zustimmung}} veröffentlichen.	Recht am eigenen Bild	Vor dem Hochladen eines Konzertvideos fragt man die Gefilmten.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:mk-daten	Brett & Blatt::Musik::Identität, Markt und Recht	Ein Dienst soll nur so viele Daten erheben, wie er wirklich {{c1::braucht::Verb}}. Du darfst Auskunft und in vielen Fällen die {{c2::Löschung::Daten entfernen}} verlangen.	Datenschutz	Zum Abspielen von Musik muss eine App nicht dein Adressbuch kennen.			fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-02:mk-jugendschutz	Brett & Blatt::Musik::Identität, Markt und Recht	Alterskennzeichen sagen, ab welchem Alter ein Inhalt {{c1::freigegeben::erlaubt, Partizip}} ist. Sie sind keine {{c2::Empfehlung::Ratschlag zum Gefallen}}, ob er sich lohnt.	Altersfreigaben	Ein Film „ab 6“ kann für Sechsjährige trotzdem langweilig sein.			fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-02:mk-streaming	Brett & Blatt::Musik::Identität, Markt und Recht	Beim Streaming erwirbt man meist kein eigenes {{c1::Exemplar::Stück, das einem gehört}}, sondern ein {{c2::Nutzungsrecht::Was darf man damit tun?}} auf Zeit.	Mieten statt besitzen	Endet das Abo, sind auch die gespeicherten Titel des Dienstes nicht mehr abspielbar.			fach::musik klasse::9 niveau::m niveau::e
