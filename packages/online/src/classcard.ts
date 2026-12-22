@@ -22,7 +22,7 @@ export interface ClassCard {
   /** Bot-Wertung je Spiel (nur aggregierte Zahlen). */
   botRating?: { gameId: string; rating?: number; games: number; wins?: number }[];
   /** Das Dorf in Brezelbach (#858): Stufe des Stadtrechts, Zahl der Bewohner und Stempel. */
-  village?: { rank: number; residents: number; stamps: number };
+  village?: { rank: number; residents: number; stamps: number; /** Je gebackene Mutscheln insgesamt (alle Durchläufe). */ produced?: number };
 }
 
 const GAME_ID = /^[a-z0-9-]{1,40}$/;
@@ -76,7 +76,8 @@ export function sanitizeCard(value: unknown, sections: CardSections, now: number
     const rank = count(village.rank, 4);
     const residents = count(village.residents, 100);
     const stamps = count(village.stamps, 100);
-    if (rank !== null && residents !== null && stamps !== null) card.village = { rank, residents, stamps };
+    const produced = typeof village.produced === 'number' && Number.isFinite(village.produced) && village.produced >= 0 && village.produced <= 1e15 ? Math.floor(village.produced) : null;
+    if (rank !== null && residents !== null && stamps !== null) card.village = { rank, residents, stamps, ...(produced !== null ? { produced } : {}) };
   }
   return card;
 }
