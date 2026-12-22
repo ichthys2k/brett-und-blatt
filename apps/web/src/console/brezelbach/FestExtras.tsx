@@ -45,6 +45,8 @@ import {
   rankOf,
   type BrezelbachState,
   type FestId,
+  activePastry,
+  pastryText,
 } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsList, KnsListItem } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -54,7 +56,7 @@ import { loadBook } from '../../lib/chronikStore';
 import { birthdayContext } from '../../lib/brezelbachBirthday';
 import { sharePartners, shareMartinWith } from '../../lib/brezelbachShare';
 import { findGame } from '../../lib/registry';
-import { loadRaceMode, saveRaceMode, type RaceMode } from '../../lib/brezelbachStore';
+import { loadRaceMode, saveRaceMode, type RaceMode, usePastry } from '../../lib/brezelbachStore';
 import { sound } from '../../lib/sound';
 import { classMaibaumTrees, onClassFlags } from '../../lib/classFlags';
 import { takeHofHarvest } from '../../lib/hofBrezelbach';
@@ -95,6 +97,7 @@ function act(change: (s: BrezelbachState) => BrezelbachState): boolean {
  * Tempo, mit Klang und sichtbarem Schlag). Die eigene Bestleistung zählt, Medaillen bleiben für immer.
  */
 function Race({ device }: { device: string; now: number }) {
+  const pastry = usePastry();
   const [mode, setMode] = useState<RaceMode>(loadRaceMode);
   const [phase, setPhase] = useState<'idle' | 'run' | 'done'>('idle');
   const [score, setScore] = useState(0);
@@ -179,7 +182,7 @@ function Race({ device }: { device: string; now: number }) {
           <p>
             {mode === 'rhythm'
               ? `Im Takt: ${RACE_SECONDS} Sekunden lang im Takt des Schlags tippen (${RHYTHM_BPM} Schläge je Minute). Es zählt, wie viele Schläge du triffst – nicht, wie schnell du bist.`
-              : `Schnell: ${RACE_SECONDS} Sekunden lang so viele Mutscheln wie möglich.`}{' '}
+              : pastryText(`Schnell: ${RACE_SECONDS} Sekunden lang so viele Mutscheln wie möglich.`, pastry)}{' '}
             Bronze ab {need[0]}, Silber ab {need[1]}, Gold ab {need[2]}. Es zählt nur gegen dich selbst.
           </p>
           <KnsButton variant="primary" data-kns-id="race-start" onClick={start}>
@@ -205,7 +208,7 @@ function Race({ device }: { device: string; now: number }) {
       {phase === 'done' && (
         <>
           <p role="status">
-            {mode === 'rhythm' ? `${score} Schläge getroffen` : `${score} Mutscheln`} in {RACE_SECONDS} Sekunden.{' '}
+            {mode === 'rhythm' ? `${score} Schläge getroffen` : pastryText(`${score} Mutscheln`, pastry)} in {RACE_SECONDS} Sekunden.{' '}
             {medals.length > 0 ? `Neu: ${medals.map((i) => FESTIVALS.sommer.items[i]?.name).join(', ')}!` : 'Keine neue Medaille – beim nächsten Mal.'}
           </p>
           <KnsButton data-kns-id="race-again" onClick={start}>
@@ -226,7 +229,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
     const rule = foolRule(now);
     return rule ? (
       <p className="bzb-fest-extra">
-        <strong>Narrenregel heute: {rule.name}.</strong> {rule.text}
+        <strong>Narrenregel heute: {rule.name}.</strong> {pastryText(rule.text, activePastry(state))}
       </p>
     ) : null;
   }
@@ -249,7 +252,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
                 trailing={o.delivered ? '✅' : <span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(o.cost)} ✴</span>}
                 disabled={!can}
                 onActivate={() => act((s) => deliverOrder(s, device, o.slot, Date.now()))}
-                label={`${o.requester.name}: ${o.requester.wish}. ${o.delivered ? 'Schon geliefert.' : `Liefern für ${formatPretzels(o.cost)} Mutscheln${can ? '' : ' – noch zu wenig im Vorrat'}.`}`}
+                label={`${o.requester.name}: ${o.requester.wish}. ${o.delivered ? 'Schon geliefert.' : `${pastryText(`Liefern für ${formatPretzels(o.cost)} Mutscheln`, activePastry(state))}${can ? '' : ' – noch zu wenig im Vorrat'}.`}`}
               />
             );
           })}
@@ -399,7 +402,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
           {wreath.length > 0 ? ` · Geburtstagskranz: ${wreath.join(', ')}` : ''}
         </p>
         <p>
-          <strong>Hört, hört! Dein Dorf wird heute {years === 1 ? 'ein Jahr' : `${years} Jahre`} alt.</strong> Der Ausrufer blickt zurück: {formatPretzels(book.totalEarned)} Mutscheln gebacken, {arrivedResidents(state).length} Bewohner im Dorf, {bookStampCount(state)} Striche im Stempelbuch, Stadtrecht Stufe {rankOf(state)}. In dieser Woche hast du {games} Partien gespielt.
+          <strong>Hört, hört! Dein Dorf wird heute {years === 1 ? 'ein Jahr' : `${years} Jahre`} alt.</strong> Der Ausrufer blickt zurück: {pastryText(`${formatPretzels(book.totalEarned)} Mutscheln gebacken`, activePastry(state))}, {arrivedResidents(state).length} Bewohner im Dorf, {bookStampCount(state)} Striche im Stempelbuch, Stadtrecht Stufe {rankOf(state)}. In dieser Woche hast du {games} Partien gespielt.
         </p>
       </div>
     );

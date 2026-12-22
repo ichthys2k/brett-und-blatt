@@ -288,6 +288,9 @@ function StepWho({ d }: { d: TournamentDraft }) {
     <KnsSection hint={d.local ? t('tournament.namesHint') : undefined}>
       {!d.local && <KnsToggleRow label={t('tournament.approval')} hint={t('tournament.approvalHint')} checked={d.approval} onChange={d.setApproval} />}
       <KnsToggleRow label={t('tournament.checkin')} hint={t('tournament.checkinHint')} checked={d.checkin} onChange={d.setCheckin} />
+      {(d.format === 'league' || (d.format === 'swiss' && !d.local)) && (
+        <KnsToggleRow label={t('tournament.lateJoin')} hint={t(d.format === 'swiss' || d.multi ? 'tournament.lateJoinSwiss' : 'tournament.lateJoinLeague')} checked={d.lateJoin} onChange={d.setLateJoin} />
+      )}
       {d.local ? (
         <>
           <KnsToggleRow label={`📴 ${t('tournament.offline')}`} hint={t('tournament.offlineHint')} checked={d.offline} onChange={d.setOffline} />

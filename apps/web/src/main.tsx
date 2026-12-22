@@ -22,9 +22,12 @@ import { passSyncSoon, syncPassEntry } from './lib/playerPass';
 import { disablePinchZoom } from './lib/preventZoom';
 import { disableContextMenu } from './lib/preventContextMenu';
 import { startExtensionBridge } from './lib/extensionBridge';
+import { zeichenflaechePassendHalten } from './lib/webglViewport';
 import './assets/schrift/bub-emoji.css';
 import './styles.css';
 
+// 3D-Ansichten zeigen das ganze Bild, auch wenn der Browser die Zeichenfläche kleiner anlegt (sehr hohe Auflösungen).
+zeichenflaechePassendHalten();
 // Figurstil dieses Geräts (#1851): Klötzchen oder Kenney, aus `?figurstil=` bzw. Speicher.
 initFigureStyle();
 // Spielerpass (#137): Blöcke anmelden und beim Start einmal abgleichen.

@@ -1,9 +1,10 @@
-import { choreFitsToday, formatDuration, formatPretzels, liveStock, liveValue, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { choreFitsToday, formatDuration, formatPretzels, liveStock, liveValue, type BrezelbachState, pastryText } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsLinkRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
-import pretzelUrl from '../../assets/mutschel/mutschel.webp';
 import { seeMissionRewards, unseenSummary, useMissionRewards } from '../../lib/missionRewards';
 import { paths } from '../../lib/router';
 import { announceReward } from '../../lib/rewardFx';
+import { usePastry } from '../../lib/brezelbachStore';
+import { pastryUrl } from './art';
 import { usePendingVouchers } from '../../lib/vouchers';
 
 /*
@@ -23,6 +24,7 @@ const mins = (minutes: number) => formatDuration(minutes * 60);
 export function MissionRewardBanner({ state, device }: { state: BrezelbachState; device: string }) {
   const rewards = useMissionRewards();
   const pending = usePendingVouchers();
+  const pastry = usePastry();
   const unseen = unseenSummary(rewards);
   const now = Date.now();
   const full = pending.filter((entry) => !choreFitsToday(state, entry.minutes, now));
@@ -44,11 +46,11 @@ export function MissionRewardBanner({ state, device }: { state: BrezelbachState;
     <>
       {unseen.count > 0 && (
         <section className="bzb-mission" role="status" aria-live="polite" data-kns-id="mission-reward">
-          <img className="bzb-mission-icon" src={pretzelUrl} alt="" draggable={false} />
+          <img className="bzb-mission-icon" src={pastryUrl(pastry)} alt="" draggable={false} />
           <div className="bzb-mission-text">
             <p className="bzb-mission-kicker">{unseen.count === 1 ? 'Belohnung für deine Mission!' : `Belohnung für ${unseen.count} Missionen!`}</p>
             <p className="bzb-mission-big">✴ +{mins(unseen.minutes)} Backzeit</p>
-            <p className="bzb-mission-detail">{formatPretzels(unseen.pretzels)} Mutscheln sind in deinem Dorf angekommen.</p>
+            <p className="bzb-mission-detail">{pastryText(`${formatPretzels(unseen.pretzels)} Mutscheln sind in deinem Dorf angekommen.`, pastry)}</p>
           </div>
           <KnsButton variant="primary" data-kns-id="mission-collect" onClick={collect}>
             Einsammeln!
@@ -73,6 +75,7 @@ export function MissionRewardBanner({ state, device }: { state: BrezelbachState;
 /** Kleine Liste der letzten Belohnungen (nur, wenn es schon welche gibt). */
 export function MissionRewardList() {
   const rewards = useMissionRewards();
+  const pastry = usePastry();
   if (rewards.length === 0) return null;
   const latest = [...rewards].reverse().slice(0, LIST_MAX);
   return (
@@ -83,7 +86,7 @@ export function MissionRewardList() {
             key={entry.id}
             leading="✴"
             title={`+${mins(entry.minutes)} Backzeit`}
-            meta={`${new Date(entry.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${formatPretzels(entry.pretzels)} Mutscheln${entry.box ? ' · aus dem Briefkasten' : ''}`}
+            meta={`${new Date(entry.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${pastryText(`${formatPretzels(entry.pretzels)} Mutscheln`, pastry)}${entry.box ? ' · aus dem Briefkasten' : ''}`}
           />
         ))}
       </KnsList>

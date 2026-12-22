@@ -1187,7 +1187,7 @@ export function RumpelStage({
                 ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
               },
               mirrored: touchPlacement.mirrored,
-              swipeLook: cameraMode === 'third' && !touchPlacement.rects.touchLook,
+              swipeLook: cameraMode === 'first' || (cameraMode === 'third' && !touchPlacement.rects.touchLook),
               cluster: <TouchCluster actions={RUMPEL_THUMBS} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} />,
             }
           : {})}

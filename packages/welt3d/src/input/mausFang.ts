@@ -31,6 +31,9 @@ export const FANG_TIMEOUT_MS = 2500;
 export class MausFang {
   zustand: FangZustand = 'frei';
   meldung = '';
+  /** Ein Fenster hat die gefangene Maus freigegeben: Sie kommt zurück, sobald kein Fenster mehr offen ist (#2211). */
+  kehrtZurueck = false;
+  private leise = false;
   private retried = false;
   private timer: unknown = null;
   private listeners = new Set<() => void>();
@@ -68,7 +71,21 @@ export class MausFang {
   fangen(): void {
     this.stopTimer();
     this.retried = false;
+    this.leise = false;
+    this.kehrtZurueck = false;
     if (this.locked()) return this.set('gefangen');
+    this.anfragen();
+  }
+
+  /**
+   * Das letzte Fenster ist zu: Maus ohne Klick wieder fangen. Der Browser erlaubt das, weil die Seite selbst sie freigegeben hat
+   * (`exitPointerLock`), nicht Esc. Lehnt er doch ab, bleibt es still beim Klick ins Spiel.
+   */
+  zurueckholen(): void {
+    if (!this.kehrtZurueck) return;
+    this.kehrtZurueck = false;
+    if (this.zustand !== 'bereit') return;
+    this.leise = true;
     this.anfragen();
   }
 
@@ -92,6 +109,11 @@ export class MausFang {
   fehlgeschlagen(): void {
     if (this.zustand !== 'angefragt') return;
     this.stopTimer();
+    if (this.leise) {
+      this.leise = false;
+      this.set('bereit');
+      return;
+    }
     if (!this.retried) {
       this.retried = true;
       this.timer = this.setTimer(() => {
@@ -112,16 +134,22 @@ export class MausFang {
   freigeben(): void {
     this.stopTimer();
     this.retried = false;
+    this.kehrtZurueck = false;
     if (this.locked()) this.deps.doc.exitPointerLock();
     this.set('frei');
   }
 
-  /** `pointerlockchange`. Verlust (Esc, Vollbildwechsel, Fokus) führt zu `bereit`, nie zu hängendem Fang. */
-  lockGeaendert(): void {
+  /**
+   * `pointerlockchange`. Verlust (Esc, Vollbildwechsel, Fokus) führt zu `bereit`, nie zu hängendem Fang. `fensterOffen`: ein Fenster
+   * der Seite hat die Maus freigegeben, dann merkt sich der Fang die Rückkehr.
+   */
+  lockGeaendert(fensterOffen = false): void {
     if (this.locked()) {
       this.stopTimer();
+      this.leise = false;
       this.set('gefangen');
     } else if (this.zustand === 'gefangen') {
+      this.kehrtZurueck = fensterOffen;
       this.set('bereit');
     }
   }

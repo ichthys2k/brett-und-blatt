@@ -107,6 +107,7 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
   useWorldIntentGuard();
   const hud = useHud();
   // In der HUD-Zone entscheidet die Form (Handy: nur Symbole), sonst die Fensterbreite.
+  const showsKeys = Boolean(hud.rects.menuButton) && (hud.device === 'keyboard' || hud.device === 'mouse');
   const small = compact ?? (hud.rects.menuButton ? hud.form === 'phone-portrait' || hud.form === 'phone-landscape' : phone);
 
   // Escape öffnet, wenn kein anderes Fenster offen ist und die Maus nicht gerade gefangen war.
@@ -118,7 +119,9 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.repeat) return;
-      if (latest.current.open || document.pointerLockElement || Date.now() - unlockedAt < LOCK_GRACE_MS) return;
+      // Im Vollbild mit Esc-Sperre (`welt3d/immersion`, #2211) gehört Esc dem Spiel und öffnet das Menü auch bei gefangener Maus.
+      const escImSpiel = document.documentElement.hasAttribute('data-esc-im-spiel');
+      if (latest.current.open || (!escImSpiel && (document.pointerLockElement || Date.now() - unlockedAt < LOCK_GRACE_MS))) return;
       if (typing(event.target) || modalOpen()) return;
       event.preventDefault();
       setOpen(true);
@@ -148,6 +151,11 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
       <button type="button" className="hud-world-menu-btn bub-game-button" data-hud-world-menu-open="" aria-haspopup="dialog" aria-expanded={open} aria-label="Menü (Esc)" title={small ? 'Menü' : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(!open)}>
         <Icon name="menue" className="hud-world-menu-icon" />
         {!small && <span>Menü</span>}
+        {hotkeys && showsKeys && (
+          <kbd className={`hud-key${small ? ' hud-key-corner' : ''}`} aria-hidden="true">
+            Esc
+          </kbd>
+        )}
       </button>
       <button type="button" className="hud-world-menu-btn bub-game-button" data-hud-world-back="" aria-label={backLabel} title={small ? backLabel : undefined} onMouseDown={(e) => e.preventDefault()} onClick={onBack}>
         <Icon name="zurueck" className="hud-world-menu-icon" />

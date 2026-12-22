@@ -18,6 +18,7 @@ import { seededShuffle } from './tournament/pairing';
 import { formTeams, isTeamed, ownsToken } from './tournament/teams';
 import { isLives, livesRows } from './tournament/lives';
 import { dypRows, isDyp } from './tournament/dyp';
+import { lateJoinPossible, seatLatePlayer, supportsLateJoin } from './tournament/late-join';
 import { defaultScoring, standings } from './tournament/scoring';
 import {
   DAY_MS,
@@ -64,6 +65,7 @@ export * from './tournament/best-of';
 export * from './tournament/teams';
 export * from './tournament/lives';
 export * from './tournament/dyp';
+export * from './tournament/late-join';
 export * from './tournament/dispatch';
 export * from './tournament/migrate';
 export * from './tournament/protocol';
@@ -178,7 +180,42 @@ export class Tournament {
   maySee(token: string): boolean {
     if (this.orgCan(token, 'print') || this.orgCan(token, 'enterResult') || this.orgCan(token, 'entrants') || this.orgCan(token, 'checkin')) return true;
     if (isLocal(this.s)) return this.s.settings.spectators === true || this.isLeader(token) || this.helperOf(token) !== undefined;
-    return this.s.phase === 'signup' || token === this.s.leaderToken || this.playerByToken(token) !== undefined;
+    // Solange man noch einsteigen kann, ist die Seite wie bei der Einschreibung für jeden mit dem Link offen.
+    return this.s.phase === 'signup' || this.lateJoinOpen() || this.isMember(token);
+  }
+
+  /** Gehört dieses Gerät zum Turnier (Leitung, Teilnehmer, wartende Anfrage)? */
+  private isMember(token: string): boolean {
+    return token === this.s.leaderToken || this.playerByToken(token) !== undefined || this.lateRequest(token) !== undefined;
+  }
+
+  private lateRequest(token: string): TournamentPlayer | undefined {
+    return token ? this.s.lateRequests?.find((p) => p.token === token) : undefined;
+  }
+
+  private lateJoinOpen(): boolean {
+    return this.s.settings.lateJoin === true && lateJoinPossible(this.s, this.deps.now());
+  }
+
+  /** Späteinstieg ein- oder ausschalten (Leitung), auch während das Turnier läuft. */
+  setLateJoin(token: string, on: boolean): string | null {
+    if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
+    if (this.s.phase === 'finished') return 'Das Turnier ist beendet.';
+    if (!supportsLateJoin(this.s.settings)) return 'Späteinstieg gibt es nur im Schweizer System, im Bundesliga-Modus und am Spieleabend.';
+    if (on) this.s.settings.lateJoin = true;
+    else {
+      delete this.s.settings.lateJoin;
+      delete this.s.lateRequests;
+    }
+    this.touch();
+    return null;
+  }
+
+  /** Nimmt einen Nachzügler auf und setzt seine Partien an. */
+  private admitLate(player: TournamentPlayer): void {
+    this.s.players.push({ ...player, late: true });
+    seatLatePlayer(this.ctx, player.id);
+    this.settle();
   }
 
   /**
@@ -353,15 +390,20 @@ export class Tournament {
 
   join(token: string, name: string, avatar: string): string | null {
     if (isLocal(this.s)) return 'Die Leitung trägt die Teilnehmer ein.';
-    if (this.s.phase !== 'signup') return 'Die Einschreibung ist beendet.';
-    if (this.playerByToken(token)) return null;
+    if (this.playerByToken(token) || this.lateRequest(token)) return null;
+    const late = this.s.phase !== 'signup';
+    if (late && !this.lateJoinOpen()) return 'Die Einschreibung ist beendet.';
     if (this.s.removed?.includes(token)) return 'Die Leitung hat dich aus diesem Turnier entfernt.';
-    if (this.s.players.length >= TOURNAMENT_MAX_PLAYERS) return 'Das Turnier ist voll.';
+    const all = [...this.s.players, ...(this.s.lateRequests ?? [])];
+    if (all.length >= TOURNAMENT_MAX_PLAYERS) return 'Das Turnier ist voll.';
     // Bundesliga online: Jeder gegen jeden wird bei vielen Teilnehmern zu groß (#202).
-    if (this.s.settings.format === 'league' && this.s.players.filter((p) => !p.pair).length >= LEAGUE_ONLINE_MAX_PLAYERS) return `Der Bundesliga-Modus ist online auf ${LEAGUE_ONLINE_MAX_PLAYERS} Teilnehmer begrenzt. Für mehr eignen sich die WM-Form (Gruppen) oder das Schweizer System.`;
+    if (this.s.settings.format === 'league' && all.filter((p) => !p.pair).length >= LEAGUE_ONLINE_MAX_PLAYERS) return `Der Bundesliga-Modus ist online auf ${LEAGUE_ONLINE_MAX_PLAYERS} Teilnehmer begrenzt. Für mehr eignen sich die WM-Form (Gruppen) oder das Schweizer System.`;
     const clean = cleanName(name);
     if (!clean) return 'Bitte einen anderen Spitznamen wählen.';
-    this.s.players.push({ id: `p${this.s.nextPlayer++}`, token, name: clean, avatar: cleanAvatar(avatar), withdrawn: false, ...(this.s.settings.approval ? { pending: true } : {}), ...(this.s.settings.checkin ? { present: false } : {}) });
+    const player: TournamentPlayer = { id: `p${this.s.nextPlayer++}`, token, name: clean, avatar: cleanAvatar(avatar), withdrawn: false };
+    if (!late) this.s.players.push({ ...player, ...(this.s.settings.approval ? { pending: true } : {}), ...(this.s.settings.checkin ? { present: false } : {}) });
+    else if (this.s.settings.approval) (this.s.lateRequests ??= []).push(player);
+    else this.admitLate(player);
     this.touch();
     return null;
   }
@@ -369,6 +411,14 @@ export class Tournament {
   /** Anmeldung mit Freigabe: Die Leitung lässt zu oder lehnt ab (dann ist der Eintrag weg). */
   approve(token: string, playerId: string, ok: boolean): string | null {
     if (!this.mayEntrants(token)) return 'Das darf nur die Leitung.';
+    const request = this.s.phase === 'running' ? this.s.lateRequests?.find((p) => p.id === playerId) : undefined;
+    if (request) {
+      if (ok && !this.lateJoinOpen()) return 'Es gibt keine Runde mehr, in der jemand neu mitspielen kann.';
+      this.s.lateRequests = this.s.lateRequests!.filter((p) => p !== request);
+      if (ok) this.admitLate(request);
+      this.touch();
+      return null;
+    }
     if (this.s.phase !== 'signup') return 'Die Einschreibung ist beendet.';
     const player = this.s.players.find((p) => p.id === playerId);
     if (!player?.pending) return 'Dazu gibt es keine offene Anfrage.';
@@ -402,6 +452,11 @@ export class Tournament {
 
   leave(token: string): string | null {
     if (isLocal(this.s)) return 'Die Leitung trägt die Teilnehmer ein.';
+    if (this.lateRequest(token)) {
+      this.s.lateRequests = this.s.lateRequests!.filter((p) => p.token !== token);
+      this.touch();
+      return null;
+    }
     if (this.s.phase !== 'signup') return 'Das Turnier läuft schon. Die Leitung kann dich zurückziehen.';
     const gone = this.playerByToken(token);
     this.s.players = this.s.players.filter((p) => p.token !== token);
@@ -668,8 +723,8 @@ export class Tournament {
   addEntrants(token: string, names: readonly string[]): string | null {
     if (!this.mayEntrants(token)) return 'Das darf nur die Leitung.';
     if (!isLocal(this.s)) return 'Online schreiben sich die Spieler selbst ein.';
-    // Nachmelden geht nur im Schweizer System: Wer neu ist, wird ab der nächsten Runde mit gepaart.
-    const late = this.s.phase === 'running' && this.s.settings.format === 'swiss';
+    // Nachmelden: im Schweizer System immer (wer neu ist, wird ab der nächsten Runde gepaart), sonst mit Späteinstieg.
+    const late = this.s.phase === 'running' && (this.s.settings.format === 'swiss' || this.lateJoinOpen());
     if (this.s.phase !== 'signup' && !late) return 'Die Einschreibung ist beendet.';
     const clean = names.map((name) => cleanName(name, ENTRANT_NAME_LENGTH));
     if (clean.some((name) => name === null)) return 'Bitte einen anderen Namen wählen.';
@@ -681,7 +736,9 @@ export class Tournament {
     }
     for (const name of clean as string[]) {
       const number = this.s.nextPlayer++;
-      this.s.players.push({ id: `p${number}`, token: '', name, avatar: AVATARS[(number - 1) % AVATARS.length]!, withdrawn: false, ...(this.s.settings.checkin && this.s.phase === 'signup' ? { present: false } : {}) });
+      const player = { id: `p${number}`, token: '', name, avatar: AVATARS[(number - 1) % AVATARS.length]!, withdrawn: false };
+      if (late) this.admitLate(player);
+      else this.s.players.push({ ...player, ...(this.s.settings.checkin ? { present: false } : {}) });
     }
     this.touch();
     return null;
@@ -901,14 +958,18 @@ export class Tournament {
   view(token: string | null): TournamentView {
     const s = this.s;
     const planned = s.schedule && s.phase !== 'signup' ? plannedStarts(s, s.schedule) : null;
-    const you = token ? (this.playerByToken(token)?.id ?? null) : null;
+    const you = token ? ((this.playerByToken(token) ?? this.lateRequest(token))?.id ?? null) : null;
+    const leads = token !== null && this.isLeader(token);
+    // Wer nur wegen des offenen Späteinstiegs mitliest, bekommt keine Raumcodes.
+    const stranger = s.phase === 'running' && !isLocal(s) && (token === null || (!this.isMember(token) && !leads && this.helperOf(token) === undefined && (this.orgRoles.get(token)?.length ?? 0) === 0));
+    const waiting = (s.lateRequests ?? []).filter((p) => leads || p.id === you).map((p) => ({ ...p, pending: true }));
     return {
       code: s.code,
       settings: s.settings,
       leaderName: s.leaderName,
       phase: s.phase,
       // Wer auf Freigabe wartet, sehen nur die Leitung und er selbst.
-      players: s.players.filter((p) => !p.pending || p.id === you || (token !== null && this.isLeader(token))).map(({ id, name, avatar, withdrawn, members, pair, pending, present }) => ({ id, name, avatar, withdrawn, ...(members ? { members: members.map((m) => m.name) } : {}), ...(pair ? { pair: true } : {}), ...(pending ? { pending: true } : {}), ...(present !== undefined ? { present } : {}) })),
+      players: [...s.players, ...(s.phase === 'running' ? waiting : [])].filter((p) => !p.pending || p.id === you || leads).map(({ id, name, avatar, withdrawn, members, pair, pending, present }) => ({ id, name, avatar, withdrawn, ...(members ? { members: members.map((m) => m.name) } : {}), ...(pair ? { pair: true } : {}), ...(pending ? { pending: true } : {}), ...(present !== undefined ? { present } : {}) })),
       groups: s.groups.map((players, group) => ({ players, table: this.groupTable(group), settled: this.groupSettled(group) })),
       swissTable: s.settings.format === 'swiss' && s.phase !== 'signup' ? this.overallTable() : [],
       table: this.tableRows(),
@@ -922,13 +983,14 @@ export class Tournament {
       yourWishes: (you ? s.wishes?.[you] : undefined) ?? [],
       disciplineTables: hasDisciplines(s) && s.phase !== 'signup' ? this.disciplineTables() : [],
       tableGames: (s.tables ?? []).map(({ everReady: _hidden, ...table }) => table),
-      matches: s.matches.map(({ everReady: _hidden, ...match }) => (planned?.has(match.id) ? { ...match, plannedAt: planned.get(match.id)! } : match)),
+      matches: s.matches.map(({ everReady: _hidden, ...match }) => ({ ...match, ...(stranger ? { roomCode: null } : {}), ...(planned?.has(match.id) ? { plannedAt: planned.get(match.id)! } : {}) })),
       schedule: s.schedule ?? null,
       referees: s.referees === true,
       podium: this.podium(),
       ranking: this.ranking(),
       keepLong: s.keepLong === true,
       series: s.series?.code ?? null,
+      lateJoinOpen: this.lateJoinOpen(),
       you,
       isLeader: token !== null && this.isLeader(token),
       mayDelete: token !== null && this.mayDelete(token),

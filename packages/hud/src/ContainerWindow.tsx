@@ -4,7 +4,7 @@ import { AmountBar } from './AmountBar';
 import { Hotbar } from './Hotbar';
 import { useHud } from './HudRoot';
 import { InventoryGrid } from './InventoryGrid';
-import { defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound } from './light';
+import { bindingsFor, defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound } from './light';
 
 /*
  * Behälterfenster (Abschnitt 5, `ContainerWindow`): ein oder zwei Behälter mit Reitern (Kategorien) und Suche, darunter die
@@ -184,11 +184,13 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     return false;
   }, 10);
 
+  const bagKeys = hud.spec?.actions.some((a) => a.id === 'bag') ? bindingsFor(hud.spec, hud.mode ?? '', 'keyboard').flatMap((b) => (b.action === 'bag' ? [b.input.replace(/^key:/, '')] : [])) : ['KeyB'];
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
     if (inField || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === 'KeyB') {
+    // Dieselbe Taste, die den Beutel öffnet, schließt ihn (je Welt, sonst `B`).
+    if (bagKeys.includes(event.code)) {
       event.preventDefault();
       onClose();
       return;

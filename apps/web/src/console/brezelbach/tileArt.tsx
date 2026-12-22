@@ -1,6 +1,7 @@
-import brezelUrl from '../../assets/mutschel/mutschel.webp';
+import { usePastry } from '../../lib/brezelbachStore';
+import { pastryUrl } from './art';
 
-/** Gemalte Brezel für die Kacheln auf Startseite und Bibliothek (#827); die Seite selbst lädt ihre Bilder über `art.tsx`. */
+/** Das gewählte Gebäck für die Kacheln auf Startseite und Bibliothek (#827, #2215). */
 export function BrezelbachTileArt() {
-  return <img src={brezelUrl} alt="" decoding="async" width={96} height={96} />;
+  return <img src={pastryUrl(usePastry())} alt="" decoding="async" width={96} height={96} />;
 }

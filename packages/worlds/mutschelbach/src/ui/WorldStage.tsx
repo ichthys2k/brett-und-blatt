@@ -1251,6 +1251,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           minimap: <Minimap points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />,
           feed: <EventFeed lines={feed.lines} />,
           radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode="laufen" action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
+          modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode="laufen" action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: <KeyLegend entries={legende} />,
         }}
       >
@@ -1262,7 +1263,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       <WorldTouchControls
         manager={manager}
         showLookStick={false}
+        swipeLook
         actions={[
+          { id: 'jump', label: 'Sprung' },
           { id: 'sprint', label: 'Rennen' },
           { id: 'primary', label: 'Benutzen' },
         ]}
@@ -1271,11 +1274,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           ? {
               zones: {
                 ...(placement.rects.touchMove ? { move: placement.rects.touchMove } : {}),
-                ...(placement.rects.touchLook ? { look: placement.rects.touchLook } : {}),
                 ...(placement.rects.touchActions ? { actions: placement.rects.touchActions } : {}),
               },
               mirrored: placement.mirrored,
-              swipeLook: !placement.rects.touchLook,
               cluster: <TouchCluster actions={thumbs} onPress={pressThumb} mirrored={placement.mirrored} factor={placement.factor} />,
             }
           : {})}

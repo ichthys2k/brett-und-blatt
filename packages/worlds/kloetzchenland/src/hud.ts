@@ -283,11 +283,12 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'map', label: 'Karte', verb: 'Karte', icon: { kind: 'glyph', name: 'landkarte' }, group: 'view' },
     { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
-  // Belegung (H2 #1805, einheitlicher Controller #1964): `B` Beutel, `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage
+  // Belegung (H2 #1805, einheitlicher Controller #1964): `E` Beutel (#2211), `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage
   // dreht `V` (früher `R`, das dreifach belegt war: Setzen, Reaktionen, Drehen). `X` und Gamepad-X sind der Hecht (Bewegung hat
   // Vorrang, #1822). Controller wie in allen Welten: A Springen, B Ducken, X Hecht, Y Beutel, RT Abbauen, LT Benutzen (Anlass im
   // Ereignisband, sonst Setzen), Select Karte, Steuerkreuz (`dpad: 'hud'`) hoch Modus, runter Reaktionen, links Drehen (nur „bauen“),
-  // rechts frei. Hinsetzen und Tischspiel liegen auf LT, solange sie möglich sind; auf der Tastatur bleiben `E` und `T`.
+  // rechts frei. Hinsetzen und Tischspiel liegen auf LT, solange sie möglich sind; auf der Tastatur sitzt man mit `O`, Tische bleiben auf `T`.
+  withoutDefaults: ['key:KeyB'],
   bindings: [
     { action: 'mode', device: 'keyboard', input: 'key:KeyK' },
     { action: 'drehen', device: 'keyboard', input: 'key:KeyV', modes: ['bauen'] },
@@ -307,8 +308,9 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { action: 'rueckgaengig', device: 'gamepad', input: 'pad:dpad-left', modes: ['werkzeuge'] },
     { action: 'wiederholen', device: 'gamepad', input: 'pad:select', modes: ['werkzeuge'] },
     { action: 'aufheben', device: 'gamepad', input: 'pad:b', modes: ['werkzeuge'] },
-    // Sitzplätze am Lagerfeuer (L5 #1872) und Angelstellen am See (#1944, dieselbe Taste je nach Ort): `E`, am Controller über LT „Benutzen“.
-    { action: 'sitzen', device: 'keyboard', input: 'key:KeyE' },
+    // Sitzplätze am Lagerfeuer (L5 #1872) und Angelstellen am See (#1944, dieselbe Taste je nach Ort): am Controller über LT „Benutzen“.
+    // Tastatur seit #2211 über `O` „Benutzen“, weil `E` wie in Minecraft den Beutel öffnet (Cornelius 22.12.2026: nur `E`, `B` entfällt).
+    { action: 'bag', device: 'keyboard', input: 'key:KeyE' },
   ],
   // Karte (G4 #1969, #1964): Die Minikarte rund um die eigene Lage öffnet beim Antippen die große Karte; Select und `M` öffnen sie ebenso.
   // Drei Daumenknöpfe je Modus (wie die Bühne vor der HUD-Aufstellung): „laufen“ Springen, Hecht, Abbauen; „bauen“

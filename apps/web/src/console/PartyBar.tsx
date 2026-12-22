@@ -22,9 +22,10 @@ const HIDDEN_ON = new Set(['display', 'tournamentBeamer', 'tournamentEmbed', 'se
 
 /**
  * 3D-Welten (G1 #1966): Dort zeigt das Leuteband oben rechts die Party; die Pille unten links lag über dem Bewegen-Stick
- * (Befund G0). Fenster und Einladung bleiben, das Leuteband öffnet das Fenster über `openPartyDialog`.
+ * (Befund G0). Fenster und Einladung bleiben, das Leuteband öffnet das Fenster über `openPartyDialog`. Im Welt-Editor lag die
+ * Pille auf der Minikarte, dort steht „Party“ im Menü.
  */
-export const PARTY_IN_PEOPLE_BAND = new Set(['world', 'obstacleRace', 'movementLab', 'minigolf', 'snowball', 'playground']);
+export const PARTY_IN_PEOPLE_BAND = new Set(['world', 'obstacleRace', 'movementLab', 'minigolf', 'snowball', 'playground', 'mutschelbachBau']);
 
 let dialogOpen = false;
 const dialogListeners = new Set<() => void>();
