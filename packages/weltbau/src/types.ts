@@ -94,8 +94,8 @@ export const LIMITS = {
   zeichen: 600_000,
   scaleMin: 0.05,
   scaleMax: 60,
-  yMin: -5,
-  yMax: 80,
+  yMin: -25,
+  yMax: 200,
 } as const;
 
 export function leeresBau(welt: string, basis: string): WeltBau {

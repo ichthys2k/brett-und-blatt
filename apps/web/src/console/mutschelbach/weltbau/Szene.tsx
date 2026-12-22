@@ -1,12 +1,14 @@
 import type { KenneyBox, KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { KenneyMerged, KenneyParts } from '@brett-und-blatt/kenney3d';
-import { ZELLE, istHexKachel, zelleVon, zellenZwischen, type AufgeloestesTeil } from '@brett-und-blatt/weltbau';
+import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil } from '@brett-und-blatt/weltbau';
+import { WASSER_Y, type Relief } from '@brett-und-blatt/world-mutschelbach';
+import { Gelaende } from '@brett-und-blatt/world-mutschelbach/gelaende-ui';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { BoxGeometry, EdgesGeometry, Group, Raycaster, Vector2 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, EdgesGeometry, Group, LineBasicMaterial, LineLoop, Raycaster, Vector2 } from 'three';
 import { AREA_MAX_CELLS } from '@brett-und-blatt/hud/light';
 import type { Aktionen, EditorZustand } from './typen';
-import { gerastet, vorschauFuer, type Vorschau } from './werkzeuge';
+import { gerastet, grundHoehe, vorschauFuer, type Vorschau } from './werkzeuge';
 
 /*
  * 3D-Fläche des Welt-Editors (#2116): Kamera von oben (rechte Maustaste dreht, mittlere schiebt, Rad zoomt, WASD/Pfeile
@@ -78,6 +80,9 @@ function ZelleAnsicht({ zelle, fokus }: { zelle: Zelle; fokus: RefObject<{ tx: n
 }
 
 const SICHT = 650;
+const RING_PUNKTE = 96;
+/** Zeitabstand, in dem der gehaltene Pinsel wirkt. */
+const PINSEL_TAKT = 0.06;
 
 const KANTEN = new EdgesGeometry(new BoxGeometry(1, 1, 1));
 
@@ -129,10 +134,34 @@ export interface SzeneProps {
   zellen: readonly Zelle[];
   /** Kamera-Wunsch von außen (Knopf „Stadtmitte“): Ziel und Abstand. */
   kameraZiel: { x: number; z: number; dist: number; nonce: number } | null;
+  /** Gelände samt Änderungen (folgt dem Höhenfeld live). */
+  relief: Relief;
 }
 
-export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
+export function Szene({ zustand, aktionen, zellen, kameraZiel, relief }: SzeneProps) {
   const { camera, gl } = useThree();
+  const pinselZug = useRef<{ x: number; y: number; ziel: number; senken: boolean; start: [number, number] | null; hoeheStart: number; takt: number; version: number } | null>(null);
+  const zeiger = useRef<{ clientX: number; clientY: number } | null>(null);
+  const blick = useRef(0);
+  const fokusFigur = useRef({ pos: [0, 0, 20] as number[] });
+  const ringe = useMemo(() => {
+    const mache = (farbe: string) => {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(RING_PUNKTE * 3), 3));
+      const l = new LineLoop(g, new LineBasicMaterial({ color: farbe, depthTest: false, transparent: true }));
+      l.frustumCulled = false;
+      l.visible = false;
+      l.renderOrder = 10;
+      return l;
+    };
+    const linie = new BufferGeometry();
+    linie.setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
+    const rampenLinie = new LineLoop(linie, new LineBasicMaterial({ color: '#2f7bff', depthTest: false, transparent: true }));
+    rampenLinie.frustumCulled = false;
+    rampenLinie.visible = false;
+    rampenLinie.renderOrder = 10;
+    return { aussen: mache('#ffffff'), innen: mache('#2f7bff'), rampe: rampenLinie };
+  }, []);
   const cam = useRef({ tx: 0, tz: 20, dist: 110, yaw: 0, pitch: 0.95 });
   const keys = useRef(new Set<string>());
   const ray = useMemo(() => new Raycaster(), []);
@@ -169,7 +198,62 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
     return Math.hypot(x, z) > 1500 ? null : [x, z];
   }
 
-  function treffer(e: { clientX: number; clientY: number }, nurHex = false): number | null {
+  /** Schnitt des Zeigerstrahls mit dem Gelände (auch Hügel und Senken). */
+  function gelaendePunkt(e: { clientX: number; clientY: number }): [number, number] | null {
+    const z = zustand.current;
+    const r = strahl(e);
+    const o = r.origin;
+    const d = r.direction;
+    if (d.y > -0.02) return null;
+    const unten = (t: number) => o.y + d.y * t - grundHoehe(z, o.x + d.x * t, o.z + d.z * t);
+    const ende = Math.min(4000, (o.y + 30) / -d.y);
+    const schritt = Math.max(1, Math.min(8, ende / 300));
+    let vor = 0;
+    for (let t = schritt; t <= ende + schritt; t += schritt) {
+      if (unten(t) <= 0) {
+        let a = vor;
+        let b = t;
+        for (let i = 0; i < 10; i += 1) {
+          const m = (a + b) / 2;
+          if (unten(m) <= 0) b = m;
+          else a = m;
+        }
+        const x = o.x + d.x * b;
+        const zz = o.z + d.z * b;
+        return Math.hypot(x, zz) > 1400 ? null : [x, zz];
+      }
+      vor = t;
+    }
+    return null;
+  }
+
+  /** Ein Takt des gehaltenen Pinsels an der Zeigerposition. */
+  function pinseln() {
+    const z = zustand.current;
+    const zug = pinselZug.current;
+    const e = zeiger.current;
+    if (!zug || !e || zug.start) return;
+    const p = gelaendePunkt(e);
+    if (!p) return;
+    const w = z.pinsel.modus === 'rampe' ? 'einebnen' : z.pinsel.modus === 'heben' && zug.senken ? 'senken' : z.pinsel.modus;
+    trage(z.feld, z.basis, w, p[0], p[1], z.pinsel, null, zug.ziel);
+  }
+
+  /** Strich abschließen: Rampe ziehen, ins Dokument übernehmen. */
+  function strichBeenden(e: { clientX: number; clientY: number } | null) {
+    const zug = pinselZug.current;
+    if (!zug) return;
+    pinselZug.current = null;
+    ringe.rampe.visible = false;
+    const z = zustand.current;
+    if (zug.start && e) {
+      const p = gelaendePunkt(e);
+      if (p && Math.hypot(p[0] - zug.start[0], p[1] - zug.start[1]) > 1) rampe(z.feld, z.basis, zug.start, p, z.pinsel, null, zug.hoeheStart);
+    }
+    if (z.feld.version !== zug.version) aktionen.current.gelaendeFertig();
+  }
+
+  function treffer(e: { clientX: number; clientY: number }): number | null {
     const z = zustand.current;
     const r = strahl(e);
     let best = -1;
@@ -178,7 +262,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
       const b = z.boxen[i];
       if (!b) continue;
       const t = z.teile[i]!;
-      if (nurHex ? !istHexKachel(t) : istHexKachel(t)) continue;
+      if (istHexKachel(t)) continue;
       const d = schnitt(r.origin, r.direction, b);
       if (d !== null && d < bestT) {
         best = i;
@@ -231,11 +315,15 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
       } else if (z.werkzeug === 'pipette') {
         const i = treffer(e);
         if (i !== null) aktionen.current.pipette(z.teile[i]!.id);
-      } else if (z.werkzeug === 'hex') {
-        const i = treffer(e, true);
-        if (i !== null) aktionen.current.hexAn(z.teile[i]!.id);
+      } else if (z.werkzeug === 'gelaende') {
+        const p = gelaendePunkt(e);
+        if (!p) return;
+        zeiger.current = { clientX: e.clientX, clientY: e.clientY };
+        const hoehe = grundHoehe(z, p[0], p[1]);
+        pinselZug.current = { x: p[0], y: p[1], ziel: hoehe, senken: e.shiftKey, start: z.pinsel.modus === 'rampe' ? p : null, hoeheStart: hoehe, takt: 0, version: z.feld.version };
+        pinseln();
       } else {
-        const p = boden(e, 0);
+        const p = gelaendePunkt(e);
         if (!p) return;
         const [x, zz] = gerastet(z, p[0], p[1]);
         aktionen.current.setzenAn(x, zz);
@@ -258,6 +346,12 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
           c.tx += (-Math.cos(c.yaw) * dx - Math.sin(c.yaw) * dy) * f;
           c.tz += (Math.sin(c.yaw) * dx - Math.cos(c.yaw) * dy) * f;
         }
+        return;
+      }
+      zeiger.current = { clientX: e.clientX, clientY: e.clientY };
+      if (z.werkzeug === 'gelaende') {
+        const q = gelaendePunkt(e);
+        if (q) aktionen.current.ort(q[0], q[1]);
         return;
       }
       const p = boden(e);
@@ -309,15 +403,15 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
       if (z.werkzeug === 'wahlen' || z.werkzeug === 'pipette') {
         setHover(treffer(e));
         hinweisMelden(null);
-      } else if (z.werkzeug === 'hex') {
-        setHover(treffer(e, true));
       } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg' || z.werkzeug === 'flaeche') {
         if (p) {
           const c = zelleVon(p[0], p[1]);
           setVorschau({ specs: [], boxen: [{ min: [c[0] * ZELLE - ZELLE / 2, 0, c[1] * ZELLE - ZELLE / 2], max: [c[0] * ZELLE + ZELLE / 2, 0.3, c[1] * ZELLE + ZELLE / 2] }], hinweise: [], x: c[0], z: c[1] });
         }
-      } else if (p) {
-        const [x, zz] = gerastet(z, p[0], p[1]);
+      } else {
+        const q = gelaendePunkt(e);
+        if (!q) return;
+        const [x, zz] = gerastet(z, q[0], q[1]);
         const v = vorschauFuer(z, x, zz);
         setVorschau((alt) => (alt && alt.x === x && alt.z === zz && alt.specs.length === v.specs.length ? alt : { ...v, x, z: zz }));
         hinweisMelden(v);
@@ -325,6 +419,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
     };
 
     const up = (e: PointerEvent) => {
+      strichBeenden(e);
       try {
         el.releasePointerCapture(e.pointerId);
       } catch {
@@ -379,6 +474,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
     };
     const ku = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
     const leave = () => {
+      if (!pinselZug.current) zeiger.current = null;
       setHover(null);
       setVorschau(null);
       hinweisMelden(null);
@@ -415,6 +511,34 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [werkzeug, zustand.current.palette, zustand.current.haus, zustand.current.rotY, zustand.current.viertel, zustand.current.raster, zustand.current.hoehe]);
 
+  /** Pinselring (außen: Wirkung, innen: volle Stärke) und Rampenlinie, dem Boden folgend. */
+  function zeigeRinge() {
+    const z = zustand.current;
+    const p = z.werkzeug === 'gelaende' && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
+    ringe.aussen.visible = !!p;
+    ringe.innen.visible = !!p && z.pinsel.weich < 0.99;
+    if (p) {
+      for (const [ring, r] of [[ringe.aussen, z.pinsel.radius], [ringe.innen, z.pinsel.radius * (1 - z.pinsel.weich)]] as const) {
+        const a = ring.geometry.getAttribute('position') as BufferAttribute;
+        for (let i = 0; i < RING_PUNKTE; i += 1) {
+          const w = (i / RING_PUNKTE) * Math.PI * 2;
+          const x = p[0] + Math.cos(w) * r;
+          const zz = p[1] + Math.sin(w) * r;
+          a.setXYZ(i, x, grundHoehe(z, x, zz) + 0.15, zz);
+        }
+        a.needsUpdate = true;
+      }
+    }
+    const zug = pinselZug.current;
+    ringe.rampe.visible = !!zug?.start && !!p;
+    if (zug?.start && p) {
+      const a = ringe.rampe.geometry.getAttribute('position') as BufferAttribute;
+      a.setXYZ(0, zug.start[0], zug.hoeheStart + 0.2, zug.start[1]);
+      a.setXYZ(1, p[0], grundHoehe(z, p[0], p[1]) + 0.2, p[1]);
+      a.needsUpdate = true;
+    }
+  }
+
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const c = cam.current;
@@ -429,8 +553,23 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
     }
     if (k.has(',')) c.yaw += 1.4 * dt;
     if (k.has('.')) c.yaw -= 1.4 * dt;
-    camera.position.set(c.tx + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, Math.sin(c.pitch) * c.dist, c.tz + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist);
-    camera.lookAt(c.tx, 0, c.tz);
+    // Die Kamera folgt der Geländehöhe am Ziel, damit Berge sie nicht verdecken; beim Malen bleibt sie ruhig.
+    const z = zustand.current;
+    if (!pinselZug.current) blick.current += (Math.max(0, grundHoehe(z, c.tx, c.tz)) - blick.current) * Math.min(1, dt * 4);
+    const by = blick.current;
+    camera.position.set(c.tx + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, by + Math.sin(c.pitch) * c.dist, c.tz + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist);
+    camera.lookAt(c.tx, by, c.tz);
+    fokusFigur.current.pos[0] = c.tx;
+    fokusFigur.current.pos[2] = c.tz;
+    const zug = pinselZug.current;
+    if (zug) {
+      zug.takt += dtRaw;
+      if (zug.takt >= PINSEL_TAKT) {
+        zug.takt = 0;
+        pinseln();
+      }
+    }
+    zeigeRinge();
   });
 
   const z = zustand.current;
@@ -458,10 +597,15 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel }: SzeneProps) {
       <fog attach="fog" args={['#bfe3f2', 900, 2600]} />
       <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
       <directionalLight position={[120, 220, 80]} intensity={1.9} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
+      {/* Wasserspiegel: Senken unter ihm laufen voll. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         <meshStandardMaterial color="#63c0a7" />
       </mesh>
+      <Gelaende relief={relief} focusRef={fokusFigur} weite={650} />
+      <primitive object={ringe.aussen} />
+      <primitive object={ringe.innen} />
+      <primitive object={ringe.rampe} />
       <Suspense fallback={null}>
         {zellen.map((zelle) => (
           <ZelleAnsicht key={zelle.key} zelle={zelle} fokus={fokus} />

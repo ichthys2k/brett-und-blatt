@@ -26,6 +26,11 @@ export interface GelaendeProps {
 
 const BAU_BUDGET_MS = 5;
 
+/** Stand der Kachel: ändert er sich, ist sie veraltet. */
+function standVon(relief: Relief, cx: number, cz: number): number {
+  return relief.stand?.(cx * KACHEL, cz * KACHEL, (cx + 1) * KACHEL, (cz + 1) * KACHEL) ?? relief.version ?? 0;
+}
+
 export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
   const gruppe = useRef<Group>(null);
   const kacheln = useRef(new Map<string, Eintrag>());
@@ -71,7 +76,7 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
           gebraucht.add(key);
           const stufe = kachelStufe(relief, cx, cz, dist);
           const alt = kacheln.current.get(key);
-          if (alt?.stufe !== stufe || alt.version !== (relief.version ?? 0)) queue.push({ cx, cz, stufe, dist });
+          if (alt?.stufe !== stufe || alt.version !== standVon(relief, cx, cz)) queue.push({ cx, cz, stufe, dist });
         }
       }
       for (const [key, e] of kacheln.current) {
@@ -103,7 +108,7 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
       g.add(mesh);
-      kacheln.current.set(key, { stufe, mesh, version: relief.version ?? 0 });
+      kacheln.current.set(key, { stufe, mesh, version: standVon(relief, cx, cz) });
     }
   });
 
