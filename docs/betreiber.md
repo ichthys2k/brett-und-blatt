@@ -77,4 +77,18 @@ Einreichungen prüfen unter `#/betreiber` → „Öffentliche Bibliothek“ → 
 
 ## Sicherheits-Kopfzeilen der Web-App (Audit OPS-8, #1917)
 
-GitHub Pages erlaubt keine eigenen Kopfzeilen; die CSP steht deshalb nur als `<meta>` (ohne `frame-ancestors`). Der Build schreibt darum eine `_headers`-Datei (`apps/web/csp.ts`) mit derselben CSP als echter Kopfzeile sowie `X-Content-Type-Options`, `Referrer-Policy` und `Permissions-Policy`. Sie wirkt erst, wenn die Web-App bei Cloudflare liegt (Pages oder Workers-Assets, wie die VR-App im CI-Job „VR-App“): dazu `wrangler pages deploy apps/web/dist`, die Domain `spiele.lipponer.de` dorthin umstellen (DNS) und den GitHub-Pages-Schritt entfernen – das macht Cornelius im Cloudflare-Konto. **Offen:** `frame-ancestors` kann erst gesetzt werden, wenn die Turnier-, Serien- und Beamer-Einbettungen unter eigenen Pfaden statt als Hash-Routen laufen; bis dahin schützt nur `frameGuard.ts` (JavaScript).
+GitHub Pages erlaubt keine eigenen Kopfzeilen; die CSP steht deshalb nur als `<meta>` (ohne `frame-ancestors`). Der Build schreibt darum eine `_headers`-Datei (`apps/web/csp.ts`) mit derselben CSP als echter Kopfzeile sowie `X-Content-Type-Options`, `Referrer-Policy` und `Permissions-Policy`. Sie wirkt erst, wenn die Web-App bei Cloudflare liegt (Ablauf unten unter „Web-App zu Cloudflare Pages umziehen“). **Offen:** `frame-ancestors` kann erst gesetzt werden, wenn die Turnier-, Serien- und Beamer-Einbettungen unter eigenen Pfaden statt als Hash-Routen laufen; bis dahin schützt nur `frameGuard.ts` (JavaScript).
+
+## Web-App zu Cloudflare Pages umziehen (Bremse je IP bei GitHub Pages)
+
+Anlass: Hinter einem Schulanschluss teilen sich alle Geräte eine IP-Adresse; GitHub Pages antwortet dann mit „Rate limit exceeded“. Statische Dateien sind bei Cloudflare Pages kostenlos und unbegrenzt; nur Aufrufe der Funktion für Ton und Video (`apps/web/cloudflare/`) zählen zu den Worker-Anfragen (im Paid-Tarif 10 Millionen je Monat enthalten). Grenzen: 20 000 Dateien je Veröffentlichung (im Paid-Tarif 100 000 mit der Projekt-Variable `PAGES_WRANGLER_MAJOR_VERSION=4`), 25 MiB je Datei.
+
+Die Adresse bleibt `spiele.lipponer.de`, damit Pässe, Spielstände und die installierte App erhalten bleiben (alles hängt an der Herkunft). Das DNS bleibt bei Strato.
+
+1. Repo-Variable setzen: `gh variable set WEB_CLOUDFLARE --body 1`, dann „Run workflow“ auf `main` mit Haken `veroeffentlichen`. Der Job „Web-App auch bei Cloudflare veröffentlichen“ legt das Projekt `brett-und-blatt-web` an. GitHub Pages wird weiter beliefert.
+2. Unter der `pages.dev`-Adresse des Projekts ansehen (Online-Spiele gehen dort nicht, die Herkunft ist nicht freigegeben). Auf einem iPad Ton und ein Avatar-Video prüfen.
+3. Cloudflare → Workers & Pages → `brett-und-blatt-web` → Custom domains → `spiele.lipponer.de` hinzufügen. **Zuerst dort, dann DNS**, sonst Fehler 522.
+4. Strato: den CNAME `spiele` von `ichthys2k.github.io` auf die `pages.dev`-Adresse ändern. Bis das Zertifikat ausgestellt ist, kann die Seite kurz nicht erreichbar sein: außerhalb des Unterrichts umstellen.
+
+**Zurück:** CNAME wieder auf `ichthys2k.github.io`. Das geht sofort und ohne Verlust, weil GitHub Pages weiter beliefert wird. Nach einigen Wochen ohne Probleme den Job „Veröffentlichen auf spiele.lipponer.de“ entfernen (vorher nicht: GitHub kann sein Zertifikat ohne DNS-Eintrag nicht erneuern, ein späterer Rückweg kann dann einige Stunden dauern).
+

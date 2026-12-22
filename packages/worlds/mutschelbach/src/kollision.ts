@@ -33,6 +33,11 @@ export class Kollision {
     return this.nearby(x, z, radius).some((b) => x > b.x0 - radius && x < b.x1 + radius && z > b.z0 - radius && z < b.z1 + radius);
   }
 
+  /** Wie `blocked`, aber nur, wenn das Hindernis bis in die Höhe `y` reicht (Sehstrahl der Kamera über Stände und Zäune hinweg). */
+  blockedAt(x: number, z: number, radius: number, y: number): boolean {
+    return this.nearby(x, z, radius).some((b) => x > b.x0 - radius && x < b.x1 + radius && z > b.z0 - radius && z < b.z1 + radius && (b.y1 === undefined || y < b.y1 + radius));
+  }
+
   /** Bewegt eine Figur um `(dx, dz)` und gleitet achsweise an Hindernissen entlang. */
   move(x: number, z: number, dx: number, dz: number, radius: number): [number, number] {
     let nx = x;
