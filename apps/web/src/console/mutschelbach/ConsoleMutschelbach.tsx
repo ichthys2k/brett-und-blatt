@@ -1,19 +1,24 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { useWorldIntentGuard } from '@brett-und-blatt/ui';
+import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
+import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
 import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Group } from 'three';
+import { navigate, paths } from '../../lib/router';
+import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
 /*
- * Mutschelbach in reiner Kenney-Optik (#2101): Entwurfsansicht zum Herumlaufen. Die Welt (`world-mutschelbach`) ist
- * reine Daten; hier wird sie gezeichnet (KenneyMerged je Zelle) und mit einer einfachen Figur begangen (Pfeile/WASD,
- * Umschalt = rennen, Berührung: Daumen ziehen). Hash-Parameter für Prüfungen: `x`, `z`, `blick` (Grad), `hoehe` (Kamera
- * von oben), `weite` (Sichtweite in Metern). Noch ohne Netz, Tische und Portale (P5).
+ * Mutschelbach in reiner Kenney-Optik (#2101): die Vorschau des Welt-Editors („Ausprobieren“). Sie zeigt den Bau dieses Geräts und
+ * wird wie die Stadt selbst bedient (Cornelius 22.12.2026): Maus gefangen oder Finger ziehen dreht die Ansicht, gelaufen wird in
+ * Blickrichtung, Mausrad und zwei Finger zoomen bis in die Ich-Ansicht, `C` schaltet die Stufen. Dieselben Bausteine wie in den
+ * Welten (`WorldInputManager`, `orbitCamera`, `useVollbildMaus`). Hash-Parameter für Prüfungen: `x`, `z`, `blick` (Grad), `weite`
+ * (Sichtweite in Metern), `technik=1` (Zahlen zur Darstellung). Noch ohne Netz, Tische und Portale.
  */
-
 interface Stats {
   cells: number;
   triangles: number;
@@ -27,77 +32,56 @@ function hashParams(): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(q));
 }
 
-function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stats>) => void; teile: number }) {
+function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager: WorldInputManager; zoomRef: RefObject<number>; onStats: (s: Partial<Stats>) => void; teile: number }) {
   const params = useMemo(hashParams, []);
   const start: [number, number] = [Number(params.x ?? SPAWN[0]), Number(params.z ?? SPAWN[1])];
-  const state = useRef({ pos: [start[0], welt.relief.y(start[0], start[1]), start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180 });
-  const keys = useRef(new Set<string>());
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  // `yaw` zeigt von der Figur zur Kamera, `pitch` ist die Neigung (positiv schaut nach unten).
+  const state = useRef({ pos: [start[0], welt.relief.y(start[0], start[1]), start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180, pitch: ORBIT_ELEVATION_START });
+  const abstand = useRef(zoomRef.current ?? ORBIT_DEFAULT);
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
-  const hoehe = Number(params.hoehe ?? 0);
   const weite = Number(params.weite ?? 800);
   // Kacheln (Kulisse) in großen Zellen weit, alles andere in kleinen Zellen nah: weniger Zeichenaufrufe.
   const [ferne, nah] = useMemo(() => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')], [welt]);
 
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => keys.current.add(e.key.toLowerCase());
-    const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    const el = gl.domElement;
-    let origin: { x: number; y: number } | null = null;
-    const pd = (e: PointerEvent) => {
-      origin = { x: e.clientX, y: e.clientY };
-    };
-    const pm = (e: PointerEvent) => {
-      if (origin && e.buttons) touch.current = { x: (e.clientX - origin.x) / 60, y: (e.clientY - origin.y) / 60 };
-    };
-    const pu = () => {
-      origin = null;
-      touch.current = null;
-    };
-    el.addEventListener('pointerdown', pd);
-    el.addEventListener('pointermove', pm);
-    window.addEventListener('pointerup', pu);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      el.removeEventListener('pointerdown', pd);
-      el.removeEventListener('pointermove', pm);
-      window.removeEventListener('pointerup', pu);
-    };
-  }, [gl]);
+  useEffect(() => manager.attach(gl.domElement), [manager, gl]);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
-    const k = keys.current;
     const s = state.current;
-    let fx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
-    let fz = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
-    if (touch.current) {
-      fx += Math.max(-1, Math.min(1, touch.current.x));
-      fz += Math.max(-1, Math.min(1, touch.current.y));
-    }
-    const len = Math.hypot(fx, fz);
+    const { input } = manager.sample(dt);
+    s.yaw += input.lookDelta[0];
+    s.pitch = clampElevation(s.pitch - input.lookDelta[1]);
+    // Bewegung relativ zur Kamera: vorwärts läuft von ihr weg.
+    const mx = input.move[0];
+    const mz = -input.move[1];
+    const len = Math.hypot(mx, mz);
     if (len > 0.05) {
-      // Kamera blickt entlang −Blickrichtung; Vorwärts ist von der Kamera weg.
-      const sp = (k.has('shift') ? 10 : 5.5) * Math.min(1, len) * dt;
-      const wx = (fx * Math.cos(s.yaw) + fz * Math.sin(s.yaw)) / len;
-      const wz = (-fx * Math.sin(s.yaw) + fz * Math.cos(s.yaw)) / len;
+      const sp = (input.sprintHeld ? 10 : 5.5) * dt;
+      const wx = (mx * Math.cos(s.yaw) + mz * Math.sin(s.yaw)) / Math.max(1, len);
+      const wz = (-mx * Math.sin(s.yaw) + mz * Math.cos(s.yaw)) / Math.max(1, len);
       const [nx, nz] = welt.gehe(s.pos[0], s.pos[2], wx * sp, wz * sp, 0.4);
       s.pos[0] = nx;
       s.pos[2] = nz;
       if (figur.current) figur.current.rotation.y = Math.atan2(wx, wz);
     }
     s.pos[1] = welt.relief.y(s.pos[0], s.pos[2]);
-    if (figur.current) figur.current.position.set(s.pos[0], s.pos[1], s.pos[2]);
-    const dist = Number(params.abstand ?? (hoehe > 0 ? hoehe * 0.35 : 9));
-    const camX = s.pos[0] + Math.sin(s.yaw) * dist;
-    const camZ = s.pos[2] + Math.cos(s.yaw) * dist;
-    const up = Math.max(s.pos[1] + (hoehe > 0 ? hoehe : 6), welt.relief.y(camX, camZ) + 1.2);
-    camera.position.set(camX, up, camZ);
-    camera.lookAt(s.pos[0] - Math.sin(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6), s.pos[1] + (hoehe > 0 && !params.abstand ? 0 : 2), s.pos[2] - Math.cos(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6));
+    abstand.current += ((zoomRef.current ?? ORBIT_DEFAULT) - abstand.current) * (1 - Math.exp(-dt * 14));
+    if (Math.abs((zoomRef.current ?? ORBIT_DEFAULT) - abstand.current) < 0.05) abstand.current = zoomRef.current ?? ORBIT_DEFAULT;
+    const kamera = orbitCamera({
+      feet: s.pos,
+      yaw: s.yaw,
+      elevation: s.pitch,
+      distance: abstand.current,
+      blocked: (x, z, y) => welt.kollision.blockedAt(x, z, 0.2, y),
+      ground: (x, z) => welt.relief.y(x, z),
+    });
+    camera.position.set(...kamera.position);
+    camera.lookAt(...kamera.target);
+    if (figur.current) {
+      figur.current.position.set(s.pos[0], s.pos[1], s.pos[2]);
+      figur.current.visible = !kamera.hideFigure;
+    }
   });
 
   const calls = useRef(0);
@@ -148,16 +132,52 @@ export function ConsoleMutschelbach() {
   const welt = useMemo(() => bearbeiteteWelt(buildWelt(WELT_SEED), ladeBau()), []);
   const [stats, setStats] = useState<Stats>({ cells: 0, triangles: 0, teile: welt.teile.length, calls: 0, drawn: 0 });
   const update = useRef((s: Partial<Stats>) => setStats((o) => ({ ...o, ...s })));
+  const technik = useMemo(() => hashParams().technik === '1', []);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useVollbildMaus(stageRef);
+  useWorldIntentGuard(true);
+  const zoomRef = useRef(ORBIT_DEFAULT);
+  const manager = useMemo(
+    () =>
+      new WorldInputManager({
+        hechtKeys: ['KeyX'],
+        onZoom: (steps) => {
+          zoomRef.current = zoomOrbit(zoomRef.current, steps);
+        },
+      }),
+    [],
+  );
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Im Vollbild gehört ein kurzes Esc der Seite: dann gibt es hier die Maus frei, damit „Zurück“ anklickbar ist.
+      if (e.code === 'Escape' && document.pointerLockElement) document.exitPointerLock();
+      if (e.code === 'KeyC' && !e.repeat && !e.ctrlKey && !e.metaKey) zoomRef.current = cycleOrbit(zoomRef.current);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <ConsoleFrame tab={null}>
-      <div style={{ position: 'relative', height: 'calc(100dvh - 140px)', minHeight: 320, borderRadius: 12, overflow: 'hidden' }}>
-        <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-          <Spiel welt={welt} teile={welt.teile.length} onStats={update.current} />
+      <div ref={stageRef} style={{ position: 'fixed', inset: 0, zIndex: 40, background: '#bfe3f2', userSelect: 'none' }}>
+        <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }} style={{ touchAction: 'none' }}>
+          <Spiel welt={welt} manager={manager} zoomRef={zoomRef} teile={welt.teile.length} onStats={update.current} />
         </Canvas>
-        <div style={{ position: 'absolute', left: 10, top: 10, padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }} data-testid="mutschelbach-stats">
-          Mutschelbach in Kenney-Optik (Entwurf) · {stats.teile} Teile · {stats.cells} Zellen · {Math.round(stats.drawn / 1000)}k Dreiecke gezeichnet (von {Math.round(stats.triangles / 1000)}k) · {stats.calls} Aufrufe
-          <br />
-          Pfeiltasten oder WASD gehen, Umschalt rennt, auf dem Handy mit dem Daumen ziehen.
+        <WorldTouchControls manager={manager} showLookStick={false} swipeLook actions={[{ id: 'sprint', label: 'Rennen' }]} />
+        <div style={{ position: 'absolute', left: 10, top: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', right: 10, pointerEvents: 'none', zIndex: 10 }}>
+          <button type="button" onClick={() => navigate(paths.mutschelbachBau)} style={{ pointerEvents: 'auto', minHeight: 44, padding: '0 14px', borderRadius: 10, border: 0, background: 'rgba(30,22,14,.85)', color: '#fff4d8', font: '600 14px system-ui', cursor: 'pointer' }}>
+            ← Zurück zum Editor
+          </button>
+          <span style={{ padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
+            {touch ? 'Ziehen dreht die Ansicht, links der Stick läuft.' : 'Klicken, dann mit der Maus umschauen. WASD oder Pfeile laufen, Umschalt rennt, Mausrad zoomt, Esc gibt die Maus frei.'}
+          </span>
+          {technik && (
+            <span data-testid="mutschelbach-stats" style={{ padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
+              {stats.teile} Teile · {stats.cells} Zellen · {Math.round(stats.drawn / 1000)}k Dreiecke (von {Math.round(stats.triangles / 1000)}k) · {stats.calls} Aufrufe
+            </span>
+          )}
         </div>
       </div>
     </ConsoleFrame>
