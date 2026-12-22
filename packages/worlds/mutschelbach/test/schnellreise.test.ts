@@ -32,3 +32,11 @@ describe('Minikarte', () => {
     expect(k.filter((p) => p.kind === 'player')).toHaveLength(1);
   });
 });
+
+describe('Party auf der Karte', () => {
+  it('zeichnet Party-Mitglieder als eigene Art, die eigene Figur bleibt zuoberst', () => {
+    const k = karteBauen([0, 0], [[3, 4]], [[5, 6]]);
+    expect(k.filter((p) => p.kind === 'friend')).toEqual([{ id: 'party0', kind: 'friend', x: 5, z: 6 }]);
+    expect(k.at(-1)?.kind).toBe('self');
+  });
+});
