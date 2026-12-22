@@ -1149,6 +1149,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               gameId={info.id}
               view={session.view(viewer)}
               legalMoves={table3DMoves}
+              events={eventsRef.current}
               seat={table3DSeat}
               labels={moveLabels3D}
               seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}

@@ -61,8 +61,11 @@ export interface PointsZone {
   color?: string;
   /** `plate[0]` ≤ 0: keine Platte. Plattenform: Rechteck (Standard), Sechseck (Sternhalma) oder rund (Nicht ärgern!); rund/sechseckig mit Durchmesser `plate[0]`. */
   shape?: 'rect' | 'hex' | 'round';
-  /** Farbige Felder je Punkt (Laufstrecke, Häuser, Ziele): Farbe als CSS-Wert, `ring` nur als Kreis. */
-  spots?: ({ color: string; ring?: boolean } | null)[];
+  /**
+   * Farbige Felder je Punkt (Laufstrecke, Häuser, Ziele): Farbe als CSS-Wert, `ring` nur als Kreis,
+   * `hex` als Sechseck mit diesem Umkreisradius (m), Spitze vorn und hinten (Sechser-Schach).
+   */
+  spots?: ({ color: string; ring?: boolean; hex?: number } | null)[];
   /** Jeder Punkt als Mulde (Sternhalma). */
   holes?: boolean;
   /** Abstand der Punkte (m): Figuren werden danach bemessen (sonst Mühle-Steine). */
@@ -342,7 +345,7 @@ export interface PieceLook {
    */
   shape: 'stone' | 'cross' | 'ring' | 'disc' | 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'checker' | 'marble' | 'peg';
   /** Farbe als Name aus der Palette der Darstellung. */
-  color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'grey';
+  color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'turquoise' | 'grey';
   /** Damestein als Dame (Krone obenauf). */
   crowned?: boolean;
   /** Optionaler Schlüssel im 3D-Figurenkatalog (z. B. `ludo.kegel`, #1458). Ohne Eintrag oder beim Laden: Grundkörper. */
@@ -383,6 +386,11 @@ export interface CardObject {
   mark?: 'win' | 'last';
   /** Im Stich: wer die Karte gespielt hat. */
   from?: number;
+  /**
+   * Kennung der Karte über alle Zonen hinweg (Bewegungsplan, `motion.ts`): Nur setzen, wenn die Vorderseite
+   * in dieser Sicht bekannt ist – sonst verriete die Kennung, welche verdeckte Karte wandert.
+   */
+  card?: string;
 }
 
 /** Sichtbare Fähigkeit einer Figur (Kampftisch): Schild davor, Blase, halb durchsichtig, Funken, Eis, schläft. */
@@ -493,6 +501,8 @@ export function withSet(move: unknown, set: { field: string; value: unknown }): 
 
 /** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */
 export interface TableSpec {
+  /** Der zuletzt eingezogene Stich (liegt für alle offen aus): Der Bewegungsplan zeigt damit die letzte Karte. */
+  lastTrick?: { seat: number; card: string; face: CardFace | null }[];
   zones: Zone[];
   objects: TableObject[];
   actions: TableAction[];
