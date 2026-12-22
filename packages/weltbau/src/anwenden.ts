@@ -1,5 +1,7 @@
 import { hasKenneyModel, placementBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import { streuen } from './flaechen';
 import { basisKennungen } from './kennung';
+import { istFluss } from './linien';
 import type { AufgeloestesTeil, Angewendet, BasisBlocker, BasisTeil, BauTeil, BewegtTeil, WeltBau } from './types';
 
 const EPS = 0.05;
@@ -59,7 +61,7 @@ function mitAenderung(t: AufgeloestesTeil, a: BewegtTeil): AufgeloestesTeil {
  * Teile. Blocker: Fester Teil weg, bewegt oder ersetzt → Blocker, die ganz in seiner alten Box liegen, entfallen (so
  * auch bei Hexkacheln, deren Blocker kleiner ist als die Modellbox); neuer fester Platz → Blocker aus der Box.
  */
-export function anwenden(basis: readonly BasisTeil[], blocker: readonly BasisBlocker[], doc: WeltBau): Angewendet {
+export function anwenden(basis: readonly BasisTeil[], blocker: readonly BasisBlocker[], doc: WeltBau, hoehe: (x: number, z: number) => number = () => 0): Angewendet {
   const ids = basisKennungen(basis);
   const weg = new Set(doc.weg);
   const bewegt = new Map(doc.bewegt.map((b) => [b.id, b]));
@@ -109,8 +111,26 @@ export function anwenden(basis: readonly BasisTeil[], blocker: readonly BasisBlo
   }
 
   const rest = entfernteBoxen.length === 0 ? [...blocker] : ohneBlockerVon(blocker, entfernteBoxen);
+  const fest = [...rest, ...neueBoxen];
+  if (doc.flaechen && doc.flaechen.length > 0) {
+    // Auf Häusern, Straßen und im Wasser wächst nichts.
+    const wege = teile.filter((t) => t.model.startsWith('road') || istFluss(t)).map(grundriss).filter((b): b is BasisBlocker => b !== null);
+    for (const s of streuen(doc.flaechen, hoehe, [...fest, ...wege])) {
+      if (weg.has(s.id)) continue;
+      const a = bewegt.get(s.id);
+      const teil = a ? mitAenderung(s, a) : s;
+      const g = gruppeVon.get(s.id);
+      if (g) teil.gruppe = g;
+      teile.push(teil);
+      if (teil.solid) {
+        const box = grundriss(teil);
+        if (box) fest.push(box);
+      }
+    }
+  }
   const verwaist: string[] = [];
-  for (const id of weg) if (!bekannt.has(id)) verwaist.push(id);
-  for (const b of doc.bewegt) if (!bekannt.has(b.id)) verwaist.push(b.id);
-  return { teile, blocker: [...rest, ...neueBoxen], verwaist };
+  // Gestreute Teile zählen nicht als verwaist: Sie verschwinden auch, wenn dort jetzt ein Haus steht.
+  for (const id of weg) if (!bekannt.has(id) && !id.startsWith('s:')) verwaist.push(id);
+  for (const b of doc.bewegt) if (!bekannt.has(b.id) && !b.id.startsWith('s:')) verwaist.push(b.id);
+  return { teile, blocker: fest, verwaist };
 }

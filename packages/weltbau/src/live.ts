@@ -4,11 +4,12 @@
  * damit zwei Personen im selben 32-m-Block formen können; alles andere gilt je Eintrag („der letzte Schritt zählt“).
  * Rein, ohne DOM, für Browser und Server.
  */
+import type { Flaeche } from './flaechen';
 import { blockAusPunkten, blockPunkte, type GelaendeBlockDoc } from './gelaende';
 import { leeresBau, type BauGruppe, type BauTeil, type BewegtTeil, type WeltBau } from './types';
 
-/** `t:` neues Teil, `w:` entferntes erzeugtes Teil, `b:` verändertes erzeugtes Teil, `g:` Gruppe, `c:` Geländeblock. */
-export type Eintrag = BauTeil | true | BewegtTeil | BauGruppe | GelaendeBlockDoc;
+/** `t:` neues Teil, `w:` entferntes erzeugtes Teil, `b:` verändertes erzeugtes Teil, `g:` Gruppe, `c:` Geländeblock, `f:` Gebietszelle. */
+export type Eintrag = BauTeil | true | BewegtTeil | BauGruppe | GelaendeBlockDoc | Flaeche;
 export type Stand = ReadonlyMap<string, Eintrag>;
 
 /** Ein Schritt an einem Eintrag: von `alt` nach `v` (`null` = gibt es nicht). */
@@ -25,20 +26,24 @@ export function zerlegen(doc: WeltBau): Map<string, Eintrag> {
   for (const b of doc.bewegt) m.set(`b:${b.id}`, b);
   for (const g of doc.gruppen) m.set(`g:${g.id}`, g);
   for (const c of doc.gelaende?.bloecke ?? []) m.set(`c:${c.c[0]},${c.c[1]}`, c);
+  for (const f of doc.flaechen ?? []) m.set(`f:${f.c[0]},${f.c[1]}`, f);
   return m;
 }
 
 export function zusammensetzen(stand: Stand, welt: string, basis: string): WeltBau {
   const doc = leeresBau(welt, basis);
   const bloecke: GelaendeBlockDoc[] = [];
+  const flaechen: Flaeche[] = [];
   for (const [k, v] of stand) {
     if (k.startsWith('t:')) doc.neu.push(v as BauTeil);
     else if (k.startsWith('w:')) doc.weg.push(k.slice(2));
     else if (k.startsWith('b:')) doc.bewegt.push(v as BewegtTeil);
     else if (k.startsWith('g:')) doc.gruppen.push(v as BauGruppe);
     else if (k.startsWith('c:')) bloecke.push(v as GelaendeBlockDoc);
+    else if (k.startsWith('f:')) flaechen.push(v as Flaeche);
   }
   if (bloecke.length > 0) doc.gelaende = { k: 1, bloecke };
+  if (flaechen.length > 0) doc.flaechen = flaechen;
   return doc;
 }
 

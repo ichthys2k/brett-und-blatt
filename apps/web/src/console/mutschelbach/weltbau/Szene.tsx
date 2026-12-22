@@ -1,6 +1,6 @@
 import type { KenneyBox, KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { KenneyMerged, KenneyParts } from '@brett-und-blatt/kenney3d';
-import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil, type Mitbauer } from '@brett-und-blatt/weltbau';
+import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil, type Mitbauer, FLAECHE_ZELLE, eckeVon, zaunZwischen, zellenImKreis } from '@brett-und-blatt/weltbau';
 import { WASSER_Y, type Relief } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/gelaende-ui';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -192,7 +192,8 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
   const keys = useRef(new Set<string>());
   const ray = useMemo(() => new Raycaster(), []);
   const ziehen = useRef<Ziehen | null>(null);
-  const mal = useRef<{ zellen: Map<string, [number, number]>; letzte: [number, number] | null; weg: boolean; start?: [number, number] } | null>(null);
+  const mal = useRef<{ zellen: Map<string, [number, number]>; letzte: [number, number] | null; weg: boolean; start?: [number, number]; art?: 'gebiet' | 'fluss'; punkt?: [number, number] } | null>(null);
+  const zaun = useRef<{ von: [number, number]; bis: [number, number] } | null>(null);
   const lasso = useRef<{ sx: number; sz: number; ex: number; ez: number; px: number; py: number; bewegt: boolean; additiv: boolean } | null>(null);
   const [lassoAnzeige, setLassoAnzeige] = useState<KenneyBox | null>(null);
   const orbit = useRef<{ x: number; y: number; modus: 'dreh' | 'schieb' } | null>(null);
@@ -338,6 +339,23 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
         const c = zelleVon(p[0], p[1]);
         mal.current = { zellen: new Map([[`${c[0]},${c[1]}`, c]]), letzte: c, weg: z.werkzeug === 'strasseWeg' || e.shiftKey, ...(z.werkzeug === 'flaeche' ? { start: c } : {}) };
         setMalenAnzeige([c]);
+      } else if (z.werkzeug === 'gebiet') {
+        const p = gelaendePunkt(e);
+        if (!p) return;
+        const zellen = new Map(zellenImKreis(p[0], p[1], z.gebiet.radius).map((c) => [`${c[0]},${c[1]}`, c] as const));
+        mal.current = { zellen, letzte: null, weg: z.gebiet.entfernen || e.shiftKey, art: 'gebiet', punkt: p };
+        setMalenAnzeige([...zellen.values()]);
+      } else if (z.werkzeug === 'fluss') {
+        const p = gelaendePunkt(e);
+        if (!p) return;
+        const c = zelleVon(p[0], p[1]);
+        mal.current = { zellen: new Map([[`${c[0]},${c[1]}`, c]]), letzte: c, weg: e.shiftKey, art: 'fluss' };
+        setMalenAnzeige([c]);
+      } else if (z.werkzeug === 'zaun') {
+        const p = gelaendePunkt(e);
+        if (!p) return;
+        const c = eckeVon(p[0], p[1]);
+        zaun.current = { von: c, bis: c };
       } else if (z.werkzeug === 'pipette') {
         const i = treffer(e);
         if (i !== null) aktionen.current.pipette(z.teile[i]!.id);
@@ -405,6 +423,30 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
         }
         return;
       }
+      if (zaun.current) {
+        const q = gelaendePunkt(e);
+        if (!q) return;
+        const c = eckeVon(q[0], q[1]);
+        const alt = zaun.current.bis;
+        if (alt[0] === c[0] && alt[1] === c[1]) return;
+        zaun.current.bis = c;
+        const specs = zaunZwischen(z.teile, zaun.current.von, c, (x, zz) => grundHoehe(z, x, zz));
+        setVorschau({ specs, boxen: [], hinweise: [], x: c[0], z: c[1] });
+        return;
+      }
+      if (mal.current?.art === 'gebiet') {
+        const q = gelaendePunkt(e);
+        const m = mal.current;
+        if (!q) return;
+        const von = m.punkt ?? q;
+        const schritte = Math.max(1, Math.ceil(Math.hypot(q[0] - von[0], q[1] - von[1]) / FLAECHE_ZELLE));
+        for (let i = 1; i <= schritte; i += 1) {
+          for (const c of zellenImKreis(von[0] + ((q[0] - von[0]) * i) / schritte, von[1] + ((q[1] - von[1]) * i) / schritte, z.gebiet.radius)) m.zellen.set(`${c[0]},${c[1]}`, c);
+        }
+        m.punkt = q;
+        setMalenAnzeige([...m.zellen.values()]);
+        return;
+      }
       if (mal.current) {
         if (!p) return;
         const c = zelleVon(p[0], p[1]);
@@ -429,7 +471,9 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
       if (z.werkzeug === 'wahlen' || z.werkzeug === 'pipette') {
         setHover(treffer(e));
         hinweisMelden(null);
-      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg' || z.werkzeug === 'flaeche') {
+      } else if (z.werkzeug === 'gebiet' || z.werkzeug === 'zaun') {
+        setVorschau(null);
+      } else if (z.werkzeug === 'strasse' || z.werkzeug === 'strasseWeg' || z.werkzeug === 'flaeche' || z.werkzeug === 'fluss') {
         if (p) {
           const c = zelleVon(p[0], p[1]);
           setVorschau({ specs: [], boxen: [{ min: [c[0] * ZELLE - ZELLE / 2, 0, c[1] * ZELLE - ZELLE / 2], max: [c[0] * ZELLE + ZELLE / 2, 0.3, c[1] * ZELLE + ZELLE / 2] }], hinweise: [], x: c[0], z: c[1] });
@@ -480,11 +524,19 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
         setVersatz(null);
         if (d.bewegt && (d.dx !== 0 || d.dz !== 0)) aktionen.current.verschieben(d.dx, d.dz);
       }
+      if (zaun.current) {
+        const s = zaun.current;
+        zaun.current = null;
+        setVorschau(null);
+        aktionen.current.zaunZiehen(s.von, s.bis);
+      }
       if (mal.current) {
         const m = mal.current;
         mal.current = null;
         setMalenAnzeige([]);
-        aktionen.current.malen([...m.zellen.values()], m.weg);
+        if (m.art === 'gebiet') aktionen.current.gebietMalen([...m.zellen.values()], m.weg);
+        else if (m.art === 'fluss') aktionen.current.flussMalen([...m.zellen.values()], m.weg);
+        else aktionen.current.malen([...m.zellen.values()], m.weg);
       }
     };
 
@@ -523,6 +575,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
       ziehen.current = null;
       lasso.current = null;
       mal.current = null;
+      zaun.current = null;
       setVersatz(null);
       setLassoAnzeige(null);
       setMalenAnzeige([]);
@@ -619,8 +672,19 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
   function zeigeRinge() {
     const z = zustand.current;
     const p = z.werkzeug === 'gelaende' && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
-    ringe.aussen.visible = !!p;
+    const g = z.werkzeug === 'gebiet' && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
+    ringe.aussen.visible = !!p || !!g;
     ringe.innen.visible = !!p && z.pinsel.weich < 0.99;
+    if (g) {
+      const a = ringe.aussen.geometry.getAttribute('position') as BufferAttribute;
+      for (let i = 0; i < RING_PUNKTE; i += 1) {
+        const w = (i / RING_PUNKTE) * Math.PI * 2;
+        const x = g[0] + Math.cos(w) * z.gebiet.radius;
+        const zz = g[1] + Math.sin(w) * z.gebiet.radius;
+        a.setXYZ(i, x, grundHoehe(z, x, zz) + 0.15, zz);
+      }
+      a.needsUpdate = true;
+    }
     if (p) {
       for (const [ring, r] of [[ringe.aussen, z.pinsel.radius], [ringe.innen, z.pinsel.radius * (1 - z.pinsel.weich)]] as const) {
         const a = ring.geometry.getAttribute('position') as BufferAttribute;
@@ -729,8 +793,16 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
       {vorschau && vorschau.boxen.length > 0 && vorschau.specs.length <= 12 && vorschau.boxen.map((b, i) => <BoxLinie key={i} box={b} farbe={vorschauFarbe} />)}
       {vorschau && vorschau.specs.length > 12 && <BoxLinie box={vereinigt(vorschau.boxen)} farbe={vorschauFarbe} />}
       {vorschau && vorschau.specs.length === 0 && vorschau.boxen.map((b, i) => <BoxLinie key={`s${i}`} box={b} farbe="#ffffff" />)}
-      {farbeMalen.map((c) => (
-        <BoxLinie key={`${c[0]},${c[1]}`} farbe={mal.current?.weg ? '#e0443b' : '#3fbf6a'} box={{ min: [c[0] * ZELLE - ZELLE / 2, 0, c[1] * ZELLE - ZELLE / 2], max: [c[0] * ZELLE + ZELLE / 2, 0.3, c[1] * ZELLE + ZELLE / 2] }} />
+      {farbeMalen.slice(0, 200).map((c) => (
+        <BoxLinie
+          key={`${c[0]},${c[1]}`}
+          farbe={mal.current?.weg ? '#e0443b' : '#3fbf6a'}
+          box={
+            mal.current?.art === 'gebiet'
+              ? { min: [c[0] * FLAECHE_ZELLE, grundHoehe(z, c[0] * FLAECHE_ZELLE, c[1] * FLAECHE_ZELLE), c[1] * FLAECHE_ZELLE], max: [(c[0] + 1) * FLAECHE_ZELLE, grundHoehe(z, c[0] * FLAECHE_ZELLE, c[1] * FLAECHE_ZELLE) + 0.3, (c[1] + 1) * FLAECHE_ZELLE] }
+              : { min: [c[0] * ZELLE - ZELLE / 2, 0, c[1] * ZELLE - ZELLE / 2], max: [c[0] * ZELLE + ZELLE / 2, 0.3, c[1] * ZELLE + ZELLE / 2] }
+          }
+        />
       ))}
     </>
   );

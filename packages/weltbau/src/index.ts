@@ -9,6 +9,8 @@ export * from './gebaeude';
 export * from './hex';
 export * from './strassen';
 export * from './katalog';
+export * from './flaechen';
+export * from './linien';
 export * from './gelaende';
 export * from './live';
 export * from './zonen';

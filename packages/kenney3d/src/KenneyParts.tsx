@@ -68,7 +68,8 @@ function matteIfFlatMetal(material: Material): void {
     m.metalness = 0;
     m.roughness = Math.max(m.roughness, 0.85);
     // Die Farben sind für ungelit gedacht; bei den Szenenlichtern (zusammen etwa 2,5) würden sie sonst ausbrennen.
-    m.color.multiplyScalar(0.5);
+    // Wasser bleibt heller, sonst wirken Flüsse grau.
+    m.color.multiplyScalar(m.name === 'water' ? 0.8 : 0.5);
   }
 }
 
