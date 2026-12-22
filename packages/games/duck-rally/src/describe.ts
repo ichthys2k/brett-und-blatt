@@ -3,6 +3,7 @@ import type { DuckRallyMove, DuckRallyState } from './rules';
 
 export function describeMove(view: DuckRallyState, move: DuckRallyMove): string {
   if (move.type === 'quizBot') return 'Bot antwortet';
+  if (move.type === 'typed') return `Antwort „${move.text}“ tippen`;
   if (move.type !== 'answer') return 'Strömung';
   // Eigener Stoff: Antwort Nr. n der Auswahl (der Text der Antwort würde nichts verraten, steht aber nicht in `moves`).
   if (view.own !== undefined) return `Antwort ${move.value + 1} wählen`;

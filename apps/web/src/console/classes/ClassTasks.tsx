@@ -15,7 +15,7 @@ import type { ClassApply } from '../../lib/useClass';
  * Mitglieder sehen die Liste und öffnen das Spiel. Reine Ansage – der Server prüft nichts am Spielergebnis.
  */
 
-const learnGames = gameInfos.filter((g) => g.learn && !g.draft).map((g) => ({ value: g.id, label: g.name }));
+const learnGames = gameInfos.filter((g) => g.learn && !g.learn.derived && !g.draft).map((g) => ({ value: g.id, label: g.name }));
 
 export function ConsoleClassTasks({ code, view, apply }: { code: string; view: ClassView; apply: ClassApply }) {
   const [adding, setAdding] = useState(false);

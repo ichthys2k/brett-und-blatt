@@ -3,9 +3,9 @@
  * Wegen, 13 Bäumen und den Figuren. Würfeln, dann für jeden Würfel ein Ziel antippen. Auf einem
  * Baumfeld hebt sich die Krone nur für den, der schaut, und senkt sich nach ein paar Sekunden.
  */
-import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
+import { isTextImage, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
 import { pawnImage } from '@brett-und-blatt/game-ludo/figuren';
-import { Die3D, FitBox, LearnPicker, TintFilter, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { Die3D, FitBox, LearnPicker, QuestionMedia, TintFilter, tintFilter, usePieceSet, useEventCounter, useInspectProps, useLatestEvent, useRollCounter, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type SVGProps } from 'react';
 import { BOARD_HEIGHT, BOARD_WIDTH, CASTLE, NODES, PATHS_DRAWN, TREE_SPOTS, VILLAGE } from '../board';
 import { fieldName } from '../describe';
@@ -83,9 +83,12 @@ function shortText(text: string, max: number): string {
 
 function itemInspect(item: Item, own?: OwnWoodItem) {
   if (own) {
+    const picture = own.clueImage ?? (own.label ? own.image : undefined);
+    const drawn = picture && !isTextImage(picture) ? picture : undefined;
     return {
       title: own.label || 'Gesuchtes Ding',
-      emoji: own.image && !own.image.includes('.') ? own.image : '📖',
+      emoji: picture && !drawn ? picture : drawn ? undefined : '📖',
+      body: drawn ? <QuestionMedia image={drawn} alt={own.clue} enlarge={false} /> : undefined,
       lines: [own.clue],
     };
   }
@@ -100,7 +103,7 @@ function itemInspect(item: Item, own?: OwnWoodItem) {
 function ItemFace({ item, r, clip, own, mode = 'tile' }: { item: Item; r: number; clip: string; own?: OwnWoodItem; mode?: 'tile' | 'wish' }) {
   if (own) {
     const text = mode === 'wish' ? own.clue : own.label || own.clue;
-    const isEmoji = mode === 'tile' && own.image && !own.image.includes('.') && [...own.image].length <= 4;
+    const isEmoji = mode === 'tile' && isTextImage(own.image) && [...own.image!].length <= 4;
     if (isEmoji) {
       return (
         <>
@@ -490,6 +493,9 @@ function Board({ view, legalMoves, onMove, events, viewer, seatNames }: BoardPro
           <p className="fw-status" aria-live="polite">
             {status}
           </p>
+          {item && view.ownItems?.[item]?.clueImage && (
+            <QuestionMedia image={view.ownItems[item]!.clueImage} alt={view.ownItems[item]!.clue} compact />
+          )}
           <p className="fw-cards">
             Wunschkarten: {view.wishes.length} · {me !== null ? `Deine Karten: ${view.cards[me]!.map((c) => ITEM_EMOJI[c]).join(' ') || '–'}` : `Runde ${view.round}`}
           </p>
@@ -539,7 +545,7 @@ export const gameUi: GameUi<WoodState, WoodMove> = {
   Board,
   // Eigener Lernstoff (#1138): 13 verlorene Begriffe mit Erklärung auf der Wunschkarte, Meldung an den Karteikasten.
   SetupExtra: ({ options, setOption }) => (
-    <LearnPicker options={options} setOption={setOption} kind={WOOD_LEARN_KINDS} min={WOOD_LEARN_MIN} />
+    <LearnPicker options={options} setOption={setOption} kind={WOOD_LEARN_KINDS} min={WOOD_LEARN_MIN} images="files" />
   ),
   learning: { report: learningReport },
   SeatSymbol,

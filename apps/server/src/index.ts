@@ -2458,7 +2458,8 @@ export class GameRoom extends DurableObject<Env> {
     return {
       now: () => Date.now(),
       findGame: (id) => gamesById.get(id),
-      listGames: () => [...gamesById.values()],
+      // „Zufällig“ nach der Partie: ohne die Fassungen „Mit Fragen“ (#2216), sie brauchen Lernstoff und wären sonst jedes zweite Los.
+      listGames: () => [...gamesById.values()].filter((m) => !m.info.learn?.hull),
       botRunner,
       botBudgetMs: BOT_BUDGET_MS,
       botPauseMs: BOT_PAUSE_MS,
@@ -2632,10 +2633,11 @@ async function boardOwnerId(token: string): Promise<string> {
 /** Das Brett kennt nur Spiele, die der Server online anbietet und die mindestens zwei spielen können. */
 function boardDeps(room: (code: string) => { gameId: string } | undefined, keepAway: (owner: string) => boolean) {
   const asGame = (m: (typeof onlineGames)[number]) => ({ id: m.info.id, min: m.info.players.min, max: m.info.players.max });
-  const playable = () => onlineGames.filter((m) => m.info.players.max >= 2).map(asGame);
+  // Die Fassungen „Mit Fragen“ sind spielbar, stehen aber nicht eigens in der Auswahl des Bretts.
+  const playable = () => onlineGames.filter((m) => m.info.players.max >= 2 && !m.info.learn?.derived).map(asGame);
   return {
     now: () => Date.now(),
-    game: (id: string) => playable().find((g) => g.id === id),
+    game: (id: string) => onlineGames.filter((m) => m.info.players.max >= 2 && m.info.id === id).map(asGame)[0],
     games: playable,
     room,
     random: () => Math.random(),

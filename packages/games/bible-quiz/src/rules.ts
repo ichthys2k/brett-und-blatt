@@ -1,7 +1,16 @@
 import {
+  QUIZ_BOT_KNOWS,
   Rng,
+  answerModeOptions,
+  checkTyped,
   decodeLearnOption,
+  isTypedText,
   learnOptionSpec,
+  poolTimeFactor,
+  typedQuestionFlags,
+  typedSettingOf,
+  type BotLevel,
+  type TextTolerance,
   type Actor,
   type ChoiceItem,
   type GameEvent,
@@ -12,12 +21,14 @@ import {
   type RngState,
   type SeatId,
   type TimePresets,
+  itemsForAnswerMode,
 } from '@brett-und-blatt/engine';
 import {
   hasQuestionCatalog,
   questionById,
   questionCatalog,
   questionsFromLearn,
+  usableForQuiz,
   type BibleQuestion,
   type QuestionCategory,
   type QuestionDifficulty,
@@ -40,6 +51,12 @@ export interface RoundQuestion {
   prompt?: string;
   /** Eigener Lernstoff (#2216): Zeichnung oder Bilddatei zur Frage. */
   image?: string;
+  /** Beim Tippen: Antwort-Werkzeug, Form und Hinweis; `signs`/`numeric` nur in der Sicht. */
+  tool?: string;
+  form?: string;
+  hint?: string;
+  signs?: boolean;
+  numeric?: boolean;
 }
 
 export interface PlayerAnswer {
@@ -68,11 +85,17 @@ export interface BibleQuizState {
   own?: string;
   rows?: string[];
   results?: { id: number; correct: (boolean | null)[] }[];
+  /** Eigener Stoff wird getippt (#2216). */
+  typed?: boolean;
+  textLevel?: TextTolerance;
   rng: RngState;
 }
 
 export type BibleQuizMove =
   | { type: 'answer'; optionIndex: number }
+  | { type: 'typed'; text: string }
+  /** Bots beim Tippen: Sie sehen keine Antworten; die Regeln würfeln je Stufe, ob sie die Lösung wissen. */
+  | { type: 'quizBot'; level: BotLevel }
   | { type: 'next' };
 
 /** So viele Auswahlfragen braucht eigener Stoff mindestens. */
@@ -118,13 +141,15 @@ export const options: OptionSpec[] = [
   },
   // Eigener Lernstoff (#793): Auswahlfragen statt der Bibelfragen; Themenbereich und Schwierigkeitsfilter gelten dann nicht.
   learnOptionSpec(['choice'], QUIZ_LEARN_MIN),
+  ...answerModeOptions('Nur bei eigenem Lernstoff.'),
 ];
 
 function ownQuestions(gameOptions: Options): { name: string; questions: BibleQuestion[]; rows: string[] } | null {
   const decoded = decodeLearnOption(gameOptions.lern, QUIZ_LEARN_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const usable = (decoded.items as ChoiceItem[]).filter((item) => item.wrong.length >= 3 && new Set([item.correct, ...item.wrong.slice(0, 3)]).size === 4);
-  const questions = questionsFromLearn(usable);
+  const typed = !!typedSettingOf(gameOptions).typed;
+  const usable = itemsForAnswerMode((decoded.items as ChoiceItem[]).filter((item) => usableForQuiz(item, typed)), typed, QUIZ_LEARN_MIN);
+  const questions = questionsFromLearn(usable, typed);
   return questions.length >= QUIZ_LEARN_MIN ? { name: decoded.name, questions, rows: usable.map((item) => item.id) } : null;
 }
 
@@ -149,6 +174,15 @@ export const PRAISES = [
   'Volltreffer! 🎯',
 ] as const;
 
+/** Beim Tippen mehr Zeit, je nach Werkzeug (#2216). */
+export function timePresetsFor(gameOptions: Options): TimePresets {
+  const own = typedSettingOf(gameOptions).typed ? ownQuestions(gameOptions) : null;
+  if (!own) return timePresets;
+  const factor = poolTimeFactor(own.questions.map((q) => q.tool), true);
+  const scaled = (moveMs: number) => ({ kind: 'perMove' as const, moveMs: Math.round(moveMs * factor) });
+  return { relaxed: scaled(45_000), normal: scaled(30_000), fast: scaled(15_000) };
+}
+
 function filterQuestions(categoryOpt: string): BibleQuestion[] {
   const alle = questionCatalog();
   if (categoryOpt === 'at') {
@@ -170,7 +204,7 @@ function filterQuestions(categoryOpt: string): BibleQuestion[] {
 }
 
 function buildRoundQuestion(raw: BibleQuestion, rng: Rng): RoundQuestion {
-  const perm = rng.shuffle([0, 1, 2, 3]);
+  const perm = rng.shuffle(raw.options.map((_, i) => i));
   const shuffledOptions = perm.map((idx) => raw.options[idx]!);
   const correctOptionIndex = perm.indexOf(0);
   return {
@@ -184,6 +218,9 @@ function buildRoundQuestion(raw: BibleQuestion, rng: Rng): RoundQuestion {
     ...(raw.bibleLink ? { bibleLink: raw.bibleLink } : {}),
     ...(raw.prompt ? { prompt: raw.prompt } : {}),
     ...(raw.image ? { image: raw.image } : {}),
+    ...(raw.tool ? { tool: raw.tool } : {}),
+    ...(raw.form ? { form: raw.form } : {}),
+    ...(raw.hint ? { hint: raw.hint } : {}),
   };
 }
 
@@ -200,6 +237,12 @@ export function solutionOf(question: RoundQuestion, state?: Pick<BibleQuizState,
     info: raw.info,
     ...(raw.bibleLink ? { bibleLink: raw.bibleLink } : {}),
   };
+}
+
+/** Beim Tippen verraten die Antworten die Lösung: Sie bleiben bis zur Auflösung weg. */
+function withoutOptions(question: RoundQuestion): RoundQuestion {
+  const flags = typedQuestionFlags({ options: question.shuffledOptions, correct: question.correctOptionIndex });
+  return { ...withoutSolution(question), shuffledOptions: [], ...flags };
 }
 
 /** Frage ohne Lösung: so sieht sie jeder, bis alle geantwortet haben. */
@@ -278,7 +321,7 @@ export function setup(seats: number, gameOptions: Options, seed: string): BibleQ
   const firstQuestion = buildRoundQuestion(firstQuestionRaw, rng);
 
   return {
-    ...(own ? { custom: own.questions, own: own.name, rows: own.rows, results: [] } : {}),
+    ...(own ? { custom: own.questions, own: own.name, rows: own.rows, results: [], ...typedSettingOf(gameOptions) } : {}),
     seats,
     totalRounds: plannedQuestionIds.length,
     currentRound: 1,
@@ -319,6 +362,8 @@ export function legalMoves(state: BibleQuizState, actor: Actor): BibleQuizMove[]
 
   if (state.phase === 'question') {
     if (state.answers[actor]?.submitted) return [];
+    // Getippt: ein Beispielzug, erlaubt ist jeder kurze Text (isLegal).
+    if (state.typed) return [{ type: 'typed', text: '?' }];
     return [
       { type: 'answer', optionIndex: 0 },
       { type: 'answer', optionIndex: 1 },
@@ -339,8 +384,12 @@ export function isLegal(state: BibleQuizState, actor: Actor, move: BibleQuizMove
   }
 
   if (state.phase === 'question') {
-    if (move.type !== 'answer') return false;
     if (state.answers[actor]?.submitted) return false;
+    if (state.typed) {
+      if (move.type === 'typed') return isTypedText(move.text);
+      return move.type === 'quizBot' && ['easy', 'medium', 'hard'].includes(move.level);
+    }
+    if (move.type !== 'answer') return false;
     return Number.isInteger(move.optionIndex) && move.optionIndex >= 0 && move.optionIndex < 4;
   }
 
@@ -356,8 +405,20 @@ export function applyMove(
     return { state, events: [] };
   }
 
-  if (move.type === 'answer') {
-    const isCorrect = move.optionIndex === state.currentQuestion.correctOptionIndex;
+  if (move.type !== 'next') {
+    const current = state.currentQuestion;
+    let chosenIndex: number;
+    let rngState = state.rng;
+    if (move.type === 'typed') {
+      const raw = rawQuestion(state, current.questionId);
+      const right = !!raw && checkTyped(move.text, { options: raw.options, correct: 0, strict: raw.strict, typing: raw.typing, aliases: raw.aliases }, state.textLevel).right;
+      chosenIndex = right ? current.correctOptionIndex : -1;
+    } else if (move.type === 'quizBot') {
+      const rng = new Rng(state.rng);
+      chosenIndex = rng.chance(QUIZ_BOT_KNOWS[move.level]) ? current.correctOptionIndex : -1;
+      rngState = rng.state;
+    } else chosenIndex = move.optionIndex;
+    const isCorrect = chosenIndex === current.correctOptionIndex;
     const basePoints =
       state.currentQuestion.difficulty === 3 ? 30 : state.currentQuestion.difficulty === 2 ? 20 : 10;
     const currentStreak = state.streaks[actor] ?? 0;
@@ -369,7 +430,7 @@ export function applyMove(
       idx === actor
         ? {
             submitted: true,
-            chosenIndex: move.optionIndex,
+            chosenIndex,
             correct: isCorrect,
             pointsEarned,
           }
@@ -389,7 +450,7 @@ export function applyMove(
     const allAnswered = answers.every((a) => a !== null && a.submitted);
     if (!allAnswered) {
       return {
-        state: { ...state, answers },
+        state: { ...state, answers, rng: rngState },
         events,
       };
     }
@@ -410,6 +471,7 @@ export function applyMove(
     return {
       state: {
         ...state,
+        rng: rngState,
         phase: 'reveal',
         answers,
         scores,
@@ -474,7 +536,7 @@ export function playerView(full: BibleQuizState, viewer: SeatId | 'spectator'): 
   return {
     ...state,
     rng: [0, 0, 0, 0],
-    currentQuestion: withoutSolution(state.currentQuestion),
+    currentQuestion: state.typed ? withoutOptions(state.currentQuestion) : withoutSolution(state.currentQuestion),
     plannedQuestionIds: state.plannedQuestionIds.slice(0, state.currentRound),
     answers: state.answers.map((ans, idx) => {
       if (!ans) return null;
@@ -496,7 +558,9 @@ export function sampleHidden(
 ): BibleQuizState {
   // Eigener Stoff: Die Sicht kennt keine Lösung – die Probe denkt sich eine aus und Platzhalter für die übrigen Fragen.
   const own = view.own !== undefined;
-  const guessed = own && view.phase === 'question' ? { ...view.currentQuestion, correctOptionIndex: rng.int(4) } : null;
+  // Beim Tippen fehlen auch die Antworten: Platzhalter, aus denen dieselben Tastatur-Hinweise folgen.
+  const placeholders = view.currentQuestion.signs ? ['<', '=', '>', '<'] : view.currentQuestion.numeric ? ['1', '2', '3', '4'] : ['?', '¿', '·', '…'];
+  const guessed = own && view.phase === 'question' ? { ...view.currentQuestion, ...(view.typed ? { shuffledOptions: placeholders } : {}), correctOptionIndex: rng.int(4) } : null;
   const currentQuestion =
     guessed ?? (view.phase === 'question' ? { ...view.currentQuestion, ...solutionOf(view.currentQuestion, view) } : view.currentQuestion);
   const anzahl = own ? view.totalRounds : questionCatalog().length || 1;
@@ -506,7 +570,7 @@ export function sampleHidden(
         if (id === currentQuestion.questionId) {
           const c = currentQuestion.correctOptionIndex;
           const opts = currentQuestion.shuffledOptions;
-          return { id, category: currentQuestion.category, difficulty: currentQuestion.difficulty, emojis: currentQuestion.emojis, options: [opts[c]!, ...opts.filter((_, k) => k !== c)] as unknown as BibleQuestion['options'], info: currentQuestion.info, ...(currentQuestion.prompt ? { prompt: currentQuestion.prompt } : {}), ...(currentQuestion.image ? { image: currentQuestion.image } : {}) };
+          return { id, category: currentQuestion.category, difficulty: currentQuestion.difficulty, emojis: currentQuestion.emojis, options: [opts[c]!, ...opts.filter((_, k) => k !== c)] as unknown as BibleQuestion['options'], info: currentQuestion.info, ...(currentQuestion.prompt ? { prompt: currentQuestion.prompt } : {}), ...(currentQuestion.image ? { image: currentQuestion.image } : {}), ...(currentQuestion.tool ? { tool: currentQuestion.tool } : {}), ...(currentQuestion.form ? { form: currentQuestion.form } : {}), ...(currentQuestion.hint ? { hint: currentQuestion.hint } : {}) };
         }
         return { id, category: currentQuestion.category, difficulty: 2, emojis: '', options: ['?', '¿', '·', '…'], info: '', prompt: '?' };
       })
@@ -548,6 +612,7 @@ export function learningReport(state: BibleQuizState, seat: SeatId): { row: stri
 
 export function timeoutMove(state: BibleQuizState, seat: SeatId): BibleQuizMove {
   if (state.phase === 'reveal') return { type: 'next' };
+  if (state.typed) return { type: 'typed', text: '?' };
   return { type: 'answer', optionIndex: 0 };
 }
 

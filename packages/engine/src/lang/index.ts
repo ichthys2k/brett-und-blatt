@@ -4,3 +4,4 @@ export * from './wordForms';
 export { ENGLISH_IRREGULAR, type EnglishIrregular } from './englishVerbs';
 export { englishEd, englishIng, englishPlural, englishS } from './english';
 export { frenchElides, frenchPlural } from './french';
+export * from './formTableTool';

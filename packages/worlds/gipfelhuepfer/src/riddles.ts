@@ -1,4 +1,4 @@
-import { Rng, deriveItems, type ChoiceItem, type LearnItem } from '@brett-und-blatt/engine';
+import { Rng, deriveItems, stemFromChoice, typedFieldsOf, type ChoiceItem, type LearnItem, type TypedFields } from '@brett-und-blatt/engine';
 
 /*
  * Rätseltor-Aufgaben für „Gipfelhüpfer“ (#1618):
@@ -7,7 +7,7 @@ import { Rng, deriveItems, type ChoiceItem, type LearnItem } from '@brett-und-bl
  * Strikt frei von `three`, React, Rapier und DOM.
  */
 
-export interface GipfelRiddle {
+export interface GipfelRiddle extends TypedFields {
   id: string;
   question: string;
   /** Emoji, Bilddatei oder Zeichnung (`figur:…`) zur Frage (#2216). */
@@ -179,6 +179,7 @@ function fromChoiceItem(item: ChoiceItem, index: number, rng: Rng): GipfelRiddle
     id: item.id || `learn-${index}`,
     question,
     ...(item.image ? { image: item.image } : {}),
+    ...typedFieldsOf(stemFromChoice(item)),
     options: arranged.options,
     correctIndex: arranged.correctIndex,
     ...(item.deck ? { sourceLabel: item.deck.split('::').pop() ?? item.deck } : item.category ? { sourceLabel: item.category } : {}),

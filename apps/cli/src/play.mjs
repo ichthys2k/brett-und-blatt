@@ -3,7 +3,7 @@
  * Liste wählen. Getrennt von main.mjs, damit Tests ihn ohne Tastatur steuern können.
  */
 import { Connection, createRoom } from './connection.mjs';
-import { HELP, formatGame, formatMoves, formatResult, formatRoom, moveText } from './format.mjs';
+import { HELP, askedQuestion, formatGame, formatMoves, formatQuestion, formatResult, formatRoom, isTypedMove, moveText } from './format.mjs';
 
 const LEVEL_WORDS = { leicht: 'easy', mittel: 'medium', schwer: 'hard', easy: 'easy', medium: 'medium', hard: 'hard' };
 
@@ -32,6 +32,7 @@ export async function startClient(options, io) {
   /** Einmal-Schritte der Einrichtung, damit sie bei jeder Raum-Nachricht nicht doppelt kommen. */
   const sent = new Set();
   let shownVersion = -1;
+  let shownQuestion = '';
   let finish;
   const done = new Promise((resolve) => (finish = resolve));
 
@@ -72,11 +73,37 @@ export async function startClient(options, io) {
       } else io.print(isHost() ? 'Mit „lobby“ geht es zurück in die Lobby, mit „ende“ ist Schluss.' : 'Warte auf die Raumleitung …');
       return;
     }
-    if (next.legalMoves.length === 0) return;
-    io.print(`\n${formatGame(next)}\nDeine Züge:\n${formatMoves(next)}`);
+    const question = askedQuestion(next);
+    // Außer der Reihe (#2216): Wer „Mit Fragen“ spielt, darf schon antworten; jede Frage nur einmal zeigen.
+    if (next.legalMoves.length === 0) {
+      const key = question?.hull ? formatQuestion(next, question) : '';
+      if (key && key !== shownQuestion && !options.auto) io.print(`\nSchon für deinen nächsten Zug:\n${key}`);
+      shownQuestion = key;
+      return;
+    }
+    shownQuestion = question?.hull ? formatQuestion(next, question) : '';
+    io.print(`\n${formatGame(next)}${question ? `\n${formatQuestion(next, question)}` : ''}\nDeine Züge:\n${formatMoves(next)}`);
     // Automatik: kurz warten (Ratenbegrenzung, 8 Nachrichten je Sekunde) und nur ziehen, wenn das noch der neueste Stand ist.
     if (options.auto) setTimeout(() => game === next && choose(next, 0), options.autoDelayMs ?? 250);
     else io.print('Zug wählen (Zahl), „hilfe“ für Befehle:');
+  }
+
+  /** Lernfrage beantworten: getippt mit Text, sonst (bei „Mit Fragen“) mit dem Buchstaben. */
+  function answer(text) {
+    if (!game || game.result) return io.print('Keine Partie.');
+    const question = askedQuestion(game);
+    const typed = game.legalMoves.find(isTypedMove)?.type ?? (question?.hull && question.typed ? 'quizTyped' : null);
+    const send = (move) => connection.send({ type: 'move', version: game.version, move });
+    if (typed) {
+      if (!text || text.length > 40) return io.print('Bitte 1 bis 40 Zeichen: antwort <Text>');
+      return send({ type: typed, text });
+    }
+    if (question?.hull) {
+      const option = /^[a-z]$/i.test(text) ? text.toUpperCase().charCodeAt(0) - 65 : Number(text) - 1;
+      if (!Number.isInteger(option) || option < 0 || option >= question.options.length) return io.print('Bitte einen Buchstaben: antwort A');
+      return send({ type: 'quizAnswer', option });
+    }
+    return io.print('Hier gibt es nichts zu tippen – wähle einen Zug mit seiner Zahl.');
   }
 
   function choose(current, index) {
@@ -124,11 +151,14 @@ export async function startClient(options, io) {
     const seatArg = () => Number(arg) - 1;
     if (/^\d+$/.test(word)) {
       if (!game || game.result || game.legalMoves.length === 0) return io.print('Du bist gerade nicht am Zug.');
+      if (isTypedMove(game.legalMoves[Number(word) - 1])) return io.print('Tippe deine Antwort: antwort <Text> (antwort ? gibt auf)');
       return choose(game, Number(word) - 1);
     }
     switch (word.toLowerCase()) {
       case '':
         return;
+      case 'antwort':
+        return answer(rest.join(' '));
       case 'hilfe':
       case '?':
         return io.print(HELP);

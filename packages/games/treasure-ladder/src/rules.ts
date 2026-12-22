@@ -14,6 +14,9 @@ import {
   Rng,
   decodeLearnOption,
   learnOptionSpec,
+  poolTimeFactor,
+  stemFromChoice,
+  type BotLevel,
   teamOption,
   type Actor,
   type ChoiceItem,
@@ -25,6 +28,7 @@ import {
   type RngState,
   type SeatId,
   type TimePresets,
+  fitsAnswerMode,
 } from '@brett-und-blatt/engine';
 import {
   LADDER_LEARN_MIN,
@@ -163,7 +167,10 @@ export interface LadderState {
 }
 
 export type LadderMove =
-  | { type: 'answer'; option: number }
+  /** `said`/`key`: nur im Team beim Tippen – der angezeigte Vorschlag und sein Vergleichsschlüssel. */
+  | { type: 'answer'; option: number; said?: string; key?: string }
+  /** Nur im Team beim Tippen: Bots sehen keine Antworten; die Regeln würfeln, ob sie die Lösung wissen. */
+  | { type: 'quizBot'; level: BotLevel }
   /** Antwort getippt (#1129, Option „Antworten: Tippen“); gleichwertige Schreibweisen zählen. */
   | { type: 'typed'; text: string }
   | { type: 'lifeline'; lifeline: Lifeline }
@@ -233,14 +240,16 @@ export const options: OptionSpec[] = [
   {
     id: 'antworten',
     label: 'Antworten',
-    description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt (ohne Joker); gleichwertige Schreibweisen zählen. Gilt nur, wenn du allein spielst.',
+    description: 'Tippen: Die Antwort wird eingegeben statt aus vier Möglichkeiten gewählt (ohne Joker); gleichwertige Schreibweisen zählen. Im Team zählen gleich geprüfte Antworten als dieselbe Stimme.',
     default: 'waehlen',
     choices: [
       { value: 'waehlen', label: 'Wählen (A–D)' },
-      { value: 'tippen', label: 'Tippen (allein, ohne Joker)' },
+      { value: 'tippen', label: 'Tippen (ohne Joker)' },
     ],
   },
   tolerantOption(),
+  // Unsichtbar: Bis #2216 galt „Tippen“ nur allein. Laufende Team- und Klassenpartien wählen weiter aus A–D (siehe `savedOptions`).
+  { id: 'teamTippen', label: 'Tippen im Team', default: 'an', hidden: true, once: true, choices: [{ value: 'an', label: 'an' }, { value: 'aus', label: 'aus' }] },
 ];
 
 /** Eine Frage dieser Partie: aus dem eigenen Stoff im Spielstand oder aus dem Katalog. */
@@ -253,6 +262,16 @@ export const timePresets: TimePresets = {
   normal: { kind: 'perMove', moveMs: 60_000 },
   fast: { kind: 'perMove', moveMs: 30_000 },
 };
+
+/** Beim Tippen mehr Zeit, je nach Werkzeug (#2216). */
+export function timePresetsFor(gameOptions: Options): TimePresets {
+  if (gameOptions.antworten !== 'tippen') return timePresets;
+  const decoded = decodeLearnOption(gameOptions.lern, LADDER_LEARN_MIN);
+  const tools = decoded?.kind === 'choice' ? (decoded.items as ChoiceItem[]).map((item) => stemFromChoice(item).tool) : [];
+  const factor = poolTimeFactor(tools, true);
+  const scaled = (moveMs: number) => ({ kind: 'perMove' as const, moveMs: Math.round(moveMs * factor) });
+  return { relaxed: scaled(90_000), normal: scaled(60_000), fast: scaled(30_000) };
+}
 
 export function toView(raw: LadderQuestion, rng: Rng): LadderQuestionView {
   const perm = rng.shuffle([0, 1, 2, 3]);
@@ -353,7 +372,7 @@ function plan(rng: Rng, pool: readonly LadderQuestion[]): { planned: string[]; s
 function customPool(gameOptions: Options): { name: string; questions: LadderQuestion[] } | null {
   const decoded = decodeLearnOption(gameOptions.lern, LADDER_LEARN_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const questions = ladderQuestionsFromLearn(decoded.items as ChoiceItem[]);
+  const questions = ladderQuestionsFromLearn((decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, gameOptions.antworten === 'tippen')));
   return questions.length >= STAGES ? { name: decoded.name, questions } : null;
 }
 

@@ -1,4 +1,4 @@
-import type { AnyGameModule } from '@brett-und-blatt/engine';
+import { quizEligible, withQuiz, type AnyGameModule } from '@brett-und-blatt/engine';
 import { gameModule as battleship } from '@brett-und-blatt/game-battleship';
 import { gameModule as bibleQuiz } from '@brett-und-blatt/game-bible-quiz';
 import { gameModule as bingo } from '@brett-und-blatt/game-bingo';
@@ -50,10 +50,6 @@ import { gameModule as skat } from '@brett-und-blatt/game-skat';
 import { gameModule as targetNumber } from '@brett-und-blatt/game-target-number';
 import { gameModule as tafelrunde } from '@brett-und-blatt/game-tafelrunde';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
-// Quiz-Hülle (#796): nur im Lernen-Hub, aber online spielbar.
-import { gameModule as quizBattleship } from '@brett-und-blatt/game-quiz-battleship';
-import { gameModule as quizFourInARow } from '@brett-und-blatt/game-quiz-four-in-a-row';
-import { gameModule as quizTicTacToe } from '@brett-und-blatt/game-quiz-tic-tac-toe';
 import { gameModule as treasureLadder } from '@brett-und-blatt/game-treasure-ladder';
 import { gameModule as turnipPatch } from '@brett-und-blatt/game-turnip-patch';
 import { gameModule as whisperWood } from '@brett-und-blatt/game-whisper-wood';
@@ -81,4 +77,7 @@ import { gameModule as wolvesSheep } from '@brett-und-blatt/game-wolves-sheep';
  * Mehrspieler-Spiel muss hier (und in package.json) eingetragen werden – ein Test
  * im Server-Paket erinnert daran. Entwürfe (`draft` im Steckbrief) bleiben draußen.
  */
-export const onlineGames: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonEgg, dragonTowers, duckRally, elevens, estimate, factorGrid, fourInARow, fourPlayerChess, sixPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tafelrunde, tenStages, ticTacToe, timeline, towerClimb, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, monasteryGarden, quizTicTacToe, quizFourInARow, quizBattleship, teamRelay, whoHas, buttonQuiz, einerGegenAlle, mutscheltag];
+const games: AnyGameModule[] = [battleship, bibleQuiz, binokel, bingo, blackPeter, categorySprint, checkers, chess, chineseCheckers, colorAndShape, colorSorter, describeDuel, dominoes, doppelkopf, drachenspiel, dragonEgg, dragonTowers, duckRally, elevens, estimate, factorGrid, fourInARow, fourPlayerChess, sixPlayerChess, fruitBell, go, gomoku, grafschaft, hangman, ludo, ligretto, lowFlight, maexle, majority, marketStalls, marketplace, mauMau, mill, moleTunnels, numberWall, pairs, poker, president, quartett, reversi, schafkopf, scrabble, skat, speed, symbolMatch, targetNumber, tafelrunde, tenStages, ticTacToe, timeline, towerClimb, treasureLadder, turnipPatch, ultimateTicTacToe, uno, whisperWood, wolvesSheep, wordSalad, whoAmI, kniffel, knowledgeWheel, monasteryGarden, teamRelay, whoHas, buttonQuiz, einerGegenAlle, mutscheltag];
+
+/** Die Spiele und zu jedem passenden die Fassung „Mit Fragen“ (`quiz-<id>`, #2216): dieselben Regeln in der Quiz-Hülle. */
+export const onlineGames: AnyGameModule[] = [...games, ...games.filter((module) => quizEligible(module.info)).map((module) => withQuiz(module) as AnyGameModule)];

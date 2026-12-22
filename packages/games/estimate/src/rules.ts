@@ -9,6 +9,10 @@ export interface EstimateQuestion {
   unit: string;
   min: number;
   max: number;
+  /** Erlaubte Nachkommastellen (nur eigener Stoff mit Dezimalzahlen); fehlt: ganze Zahlen. */
+  decimals?: number;
+  /** Bild zur Frage (eigener Stoff). */
+  image?: string;
 }
 
 interface Pack {
@@ -64,6 +68,13 @@ export function scoreEstimate(truth: number, answers: (number | null)[]): number
 /** So viele Schätzfragen braucht eigener Stoff mindestens. */
 export const ESTIMATE_LEARN_MIN = 3;
 
+/** Nachkommastellen einer Zahl, höchstens drei. */
+const decimalsOf = (v: number): number => {
+  for (let d = 0; d < 3; d++) if (Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) < 1e-9) return d;
+  return 3;
+};
+const rounded = (v: number, decimals = 0): number => Math.round(v * 10 ** decimals) / 10 ** decimals;
+
 /**
  * Schätzfragen aus eigenem Stoff (Option `lern`, #793; die Einrichtung leitet sie auch aus Ereignissen und Steckbriefen ab). Fehlen
  * Min und Max, reicht der Bereich von 0 (bzw. dem Doppelten einer negativen Zahl) bis zum Doppelten der Lösung.
@@ -75,7 +86,8 @@ export function estimateQuestionsFromLearn(items: readonly EstimateItem[]): Esti
     let max = Math.ceil(item.max ?? Math.max(v * 2, v + 10));
     if (min > v) min = Math.floor(v);
     if (max < v) max = Math.ceil(v);
-    return { id: `lern:${item.id}`, text: item.question, answer: v, unit: item.unit, min, max };
+    const decimals = decimalsOf(v);
+    return { id: `lern:${item.id}`, text: item.question, answer: v, unit: item.unit, min, max, ...(decimals ? { decimals } : {}), ...(item.image ? { image: item.image } : {}) };
   });
 }
 
@@ -113,9 +125,9 @@ const baseModule = makeRoundGame<EstimateQuestion, number>({
     return rng.shuffle(pool).slice(0, count);
   },
   publicQuestion: (q) => ({ ...q, answer: null }),
-  isValidAnswer: (q, a): a is number => typeof a === 'number' && Number.isInteger(a) && a >= q.min && a <= q.max,
+  isValidAnswer: (q, a): a is number => typeof a === 'number' && rounded(a, q.decimals) === a && a >= q.min && a <= q.max,
   describeAnswer: (q, a) => `${a.toLocaleString('de-DE')} ${q.unit} schätzen`,
-  sampleAnswers: (q) => [q.min, Math.round((q.min + q.max) / 2), q.max],
+  sampleAnswers: (q) => [q.min, rounded((q.min + q.max) / 2, q.decimals), q.max],
   scoreRound: (q, answers) => scoreEstimate(q.answer!, answers),
   learnRow: (q) => (q.id.startsWith('lern:') ? q.id.slice('lern:'.length) : undefined),
   learnSure: (q, a) => (q.answer === 0 ? a === 0 : Math.abs(a - q.answer!) <= Math.abs(q.answer!) * 0.1),
@@ -123,7 +135,7 @@ const baseModule = makeRoundGame<EstimateQuestion, number>({
     // Der Bot kennt die Lösung aus dem Katalog und liegt je nach Stufe mehr oder weniger daneben (bei eigenem Stoff rät er).
     const truth = (catalog ?? []).flatMap((p) => p.questions).find((x) => x.id === q.id)?.answer ?? (q.min + q.max) / 2;
     const guess = truth * (1 + (rng.next() * 2 - 1) * NOISE[level]);
-    return Math.max(q.min, Math.min(q.max, Math.round(guess)));
+    return Math.max(q.min, Math.min(q.max, rounded(guess, q.decimals)));
   },
 });
 

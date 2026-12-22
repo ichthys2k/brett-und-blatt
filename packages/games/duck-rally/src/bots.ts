@@ -1,4 +1,4 @@
-import type { BotDefinition, BotLevel } from '@brett-und-blatt/engine';
+import { answerTimeFactor, type BotDefinition, type BotLevel } from '@brett-und-blatt/engine';
 import { COUNTDOWN_MS, solveAnswer, type DuckRallyMove, type DuckRallyState } from './rules';
 
 /** Bedenkzeit pro Aufgabe in Millisekunden: [Basis, Zufallsspanne]. */
@@ -56,6 +56,6 @@ export const duckRallyBot: BotDefinition<DuckRallyState, DuckRallyMove> = {
     const extra = problem?.kind === 'fraction' ? 1_200 : problem?.kind === 'algebra' || problem?.kind === 'percent' ? 600 : 0;
     // Zu Beginn zählt die Oberfläche „3, 2, 1, los!“ herunter – so lange wartet auch der Bot.
     const fresh = view.ticks === 0 && view.racers.every((r) => r.solvedCount === 0 && r.mistakes === 0);
-    return base + Math.floor(rng.next() * spread) + extra + (fresh ? COUNTDOWN_MS : 0);
+    return (base + Math.floor(rng.next() * spread) + extra) * answerTimeFactor(problem?.tool, !!view.typed && problem?.kind === 'quiz') + (fresh ? COUNTDOWN_MS : 0);
   },
 };

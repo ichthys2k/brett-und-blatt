@@ -43,6 +43,18 @@
   min-width: 0;
 }
 
+/* Bild zum Ereignis: klein in der Zeile, groß beim Antippen. */
+.tl-figure {
+  flex: 0 0 4rem;
+}
+
+.tl-figure > svg,
+.tl-figure img {
+  display: block;
+  width: 100%;
+  max-height: 3.5rem;
+}
+
 .tl-year {
   font-size: 0.85rem;
   font-weight: 700;
