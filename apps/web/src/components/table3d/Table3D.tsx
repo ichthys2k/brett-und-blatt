@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type QuizView, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
+import { isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
@@ -51,6 +51,8 @@ export interface Table3DProps {
   seatFigures?: readonly (FigureSpec | null | undefined)[];
   /** Fassungen „Mit Fragen“ (#2216): wessen Frage über dem Tisch steht (auch außer der Reihe), wer dran ist und die Namen. */
   quiz?: { seat: number | null; activeSeat: number | null; seatNames: readonly string[] };
+  /** Ereignisse des letzten Zugs für den Bewegungsplan der Karten. */
+  events?: readonly GameEvent[];
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -346,7 +348,11 @@ interface Framing {
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   // Eigener Blick der Kulisse (#1498), z. B. Tabletop-Perspektive des Marktplatzes (#1482).
-  if (camera) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
+  if (camera && !camera.followGame) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
+  if (camera) {
+    const own = framingFor(spec);
+    return { azimuth: 0, polar: Math.max(own.polar, camera.polar), radius: Math.max(own.radius, camera.radius), lookY: own.lookY, lookZ: own.lookZ ?? camera.lookZ };
+  }
   // Kartenspiele: Hände rundum, etwas höher und weiter weg, damit alle Plätze im Bild sind.
   if (spec.zones.some((z) => z.kind === 'hand' || z.kind === 'seat-hand')) return { azimuth: 0, polar: 0.85, radius: 1.15, lookY: 0.02, lookZ: 0.2 };
   const rack = spec.zones.find((z) => z.kind === 'rack');
@@ -366,7 +372,7 @@ export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
 /** Grenzen für Neigen und Zoomen ohne eigene Kamera der Kulisse. */
 const FREE_LIMITS = { minPolar: 0.25, maxPolar: 1.35, minRadius: 0.35, maxRadius: 1.6 };
 
-function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: number; home: Framing; limits?: Pick<BackdropCamera, 'minPolar' | 'maxPolar' | 'minRadius' | 'maxRadius'> }) {
+function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: number; home: Framing; limits?: Pick<BackdropCamera, 'minPolar' | 'maxPolar' | 'minRadius' | 'maxRadius' | 'maxAzimuth'> }) {
   const { camera, gl, size } = useThree();
   const orbit = useRef({ ...home });
   useEffect(() => {
@@ -452,6 +458,9 @@ function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: numbe
   useFrame(() => {
     const o = orbit.current;
     const lz = o.lookZ ?? 0;
+    // Kulissen mit Landschaft erlauben das Drehen nur im Bogen.
+    const bogen = limitsRef.current.maxAzimuth;
+    if (bogen !== undefined) o.azimuth = Math.min(bogen, Math.max(-bogen, o.azimuth));
     // Im Hochformat auf Mobilgeräten schrumpft der waagerechte Bildwinkel; etwas weiter herauszoomen,
     // damit Brett und seitliche Ablagebretter komplett im Bild bleiben.
     const portraitScale =
@@ -517,7 +526,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -571,7 +580,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
+      <TableView spec={spec} events={events} labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
     </TableHostProvider>
   ) : null;
   return (

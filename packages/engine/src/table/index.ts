@@ -6,3 +6,4 @@ export * from './routes';
 export * from './buttons';
 export * from './quiz';
 export * from './entry';
+export * from './motion';

@@ -383,6 +383,11 @@ export interface CardObject {
   mark?: 'win' | 'last';
   /** Im Stich: wer die Karte gespielt hat. */
   from?: number;
+  /**
+   * Kennung der Karte über alle Zonen hinweg (Bewegungsplan, `motion.ts`): Nur setzen, wenn die Vorderseite
+   * in dieser Sicht bekannt ist – sonst verriete die Kennung, welche verdeckte Karte wandert.
+   */
+  card?: string;
 }
 
 /** Sichtbare Fähigkeit einer Figur (Kampftisch): Schild davor, Blase, halb durchsichtig, Funken, Eis, schläft. */
@@ -491,7 +496,6 @@ export function withSet(move: unknown, set: { field: string; value: unknown }): 
   return apply(move, 0);
 }
 
-/** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */
 /**
  * Die Lernfrage am Tisch (#2216, Etappe 5): was das Schild nicht zeigen kann. Die Web-App legt Bild und Eingabe als 2D-Fläche über
  * den 3D-Tisch, die VR-App zeichnet das Bild auf eine Tafel. Nur aus der Sicht, nie die Lösung.
@@ -504,8 +508,11 @@ export interface TableQuestion {
   typed?: { type: string; tool?: string; form?: string; hint?: string; signs?: boolean; numeric?: boolean };
 }
 
+/** Was eine Darstellung braucht, um einen Tisch zu zeichnen und bedienbar zu machen. */
 export interface TableSpec {
   question?: TableQuestion;
+  /** Der zuletzt eingezogene Stich (liegt für alle offen aus): Der Bewegungsplan zeigt damit die letzte Karte. */
+  lastTrick?: { seat: number; card: string; face: CardFace | null }[];
   zones: Zone[];
   objects: TableObject[];
   actions: TableAction[];
