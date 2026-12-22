@@ -4,6 +4,7 @@ import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
 import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
 import { createWorldVrStore, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { useVrLocomotionSettings } from '@brett-und-blatt/welt3d/vr-einstellungen';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
@@ -216,7 +217,11 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
         : 'Verbinde...'
     : null;
   // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' || cameraMode === 'first' });
+  const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
+    ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     { id: 'view', items: CAMERAS.map((c) => ({ id: `cam-${c.mode}`, label: c.label, pressed: cameraMode === c.mode, onSelect: () => setCameraMode(c.mode), attrs: { 'data-camera': c.mode } })) },
     {
       id: 'vr',
@@ -262,7 +267,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
 
   return (
     <ConsoleFrame tab={null}>
-      <div className="rmp-shell">
+      <div ref={shellRef} className="rmp-shell">
 
         <div className="rmp-viewport">
           <Suspense fallback={<div className="rmp-loading">Rumpelpfad wird geladen...</div>}>

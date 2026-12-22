@@ -13,7 +13,7 @@ import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearc
 import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
 import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenneyStil';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
-import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
 import {
@@ -3984,7 +3984,6 @@ export function KloetzchenWorldView({
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
   const shellRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(shellRef);
-  const vmEnabled = useMemo(() => vollbildMausEnabled(), []);
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   // Gehen in VR (#1974): je Gerät gespeichert und für alle Welten gemeinsam, in den Welt-Einstellungen wählbar.
   const [vrLoco, setVrLoco] = useVrLocomotionSettings();
@@ -5568,25 +5567,7 @@ export function KloetzchenWorldView({
             : []),
         ]
       : []),
-    ...(vmEnabled
-      ? [
-          { id: 'vollbild', label: 'Vollbild', checked: vm.vollbild, onToggle: () => vm.toggleVollbild(), attrs: { 'data-vollbild': '' } },
-          ...(vm.mausMoeglich
-            ? [
-                {
-                  id: 'maus',
-                  label: vm.mausZustand === 'gefangen' ? 'Maus freigeben (Esc)' : vm.mausZustand === 'angefragt' ? 'Maus wird gefangen …' : 'Maus fangen',
-                  hint:
-                    vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler'
-                      ? vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'
-                      : `Blick mit der Maus${chipOn ? '' : ', links abbauen, rechts setzen'}. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder.`,
-                  onSelect: () => vm.toggleMaus(),
-                  attrs: { 'data-maus-fangen': '', 'data-maus-zustand': vm.mausZustand },
-                },
-              ]
-            : []),
-        ]
-      : []),
+    ...immersionMenuItems(vm, `Blick mit der Maus${chipOn ? '' : ', links abbauen, rechts setzen'}`),
   ];
   const roomItems: WorldMenuItem[] = !code
     ? [

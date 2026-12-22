@@ -79,7 +79,18 @@ export interface VollbildMaus {
   toggleMaus: () => void;
 }
 
-export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): VollbildMaus {
+export interface VollbildMausOptions {
+  /**
+   * Darf die Maus gefangen werden? Standard ja. Eine Welt mit Zeiger-Ansicht (Bauen von oben, Karte, Editor) setzt es dort auf
+   * `false`: dann fängt kein Klick die Maus, ein vorhandener Fang wird gelöst, und der Menüeintrag entfällt.
+   */
+  fangErlaubt?: boolean;
+}
+
+export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options: VollbildMausOptions = {}): VollbildMaus {
+  const fangErlaubt = options.fangErlaubt ?? true;
+  const erlaubtRef = useRef(fangErlaubt);
+  erlaubtRef.current = fangErlaubt;
   const [nativ, setNativ] = useState(false);
   const [rueckfall, setRueckfall] = useState(false);
   const [, setTick] = useState(0);
@@ -112,7 +123,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
     const feinerZeiger = typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches;
     const autoMaus = feinerZeiger && vollbildMausEnabled() && mausfangStandard();
     const autoVollbild = feinerZeiger && vollbildMausEnabled() && vollbildStandard();
-    if (autoMaus) fang.bereitStellen();
+    if (autoMaus && erlaubtRef.current) fang.bereitStellen();
     // Fang und Vollbild in derselben Geste: erst fangen, dann Vollbild (umgekehrt lehnt Chrome den Fang ab, weil die Geste verbraucht ist).
     const ersteGeste = (): Promise<void> | null => {
       if (startFertig.current) return null;
@@ -128,7 +139,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
     // Klick aufs Spielfeld nach Verlust fängt neu und zählt nicht als Abbauen/Setzen.
     const onDown = (e: Event) => {
       const c = canvas();
-      if (c && e.target === c && fang.klickAufsFeld()) e.stopPropagation();
+      if (c && e.target === c && erlaubtRef.current && fang.klickAufsFeld()) e.stopPropagation();
       void ersteGeste();
     };
     // Der angeklickte Knopf behält den Fokus: Leertaste (Springen) würde ihn sonst „drücken“ und die Maus wieder freigeben.
@@ -162,6 +173,12 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
       fang.dispose();
     };
   }, [fang, shellRef, canvas]);
+
+  // Wechselt die Welt in eine Zeiger-Ansicht, wird die Maus freigegeben; kehrt sie zurück, fängt der nächste Klick wieder.
+  useEffect(() => {
+    if (!fangErlaubt) fang.freigeben();
+    else if (vollbildMausEnabled() && mausfangStandard()) fang.bereitStellen();
+  }, [fang, fangErlaubt]);
 
   useEffect(() => {
     const sync = () => {
@@ -205,6 +222,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
   }, [shellRef, nativ, rueckfall]);
 
   const toggleMaus = useCallback(() => {
+    if (!erlaubtRef.current) return;
     if (fang.zustand === 'gefangen' || fang.zustand === 'angefragt') {
       schreibe(KEY_MAUSFANG, '0');
       fang.freigeben();
@@ -226,6 +244,40 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
   const mausMoeglich =
     typeof document !== 'undefined' &&
     'pointerLockElement' in document &&
+    fangErlaubt &&
     (typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches);
   return { vollbild: nativ || rueckfall, maus: fang.zustand === 'gefangen', mausZustand: fang.zustand, mausMeldung: fang.meldung, mausMoeglich, toggleVollbild, toggleMaus };
+}
+
+/** Eintrag für das Weltmenü (strukturgleich zu `WorldMenuItem` aus dem HUD-Paket, das dieses Paket nicht kennt). */
+export interface ImmersionMenuItem {
+  id: string;
+  label: string;
+  hint?: string;
+  checked?: boolean;
+  onToggle?: () => void;
+  onSelect?: () => void;
+  attrs: Record<string, string>;
+}
+
+/**
+ * Die zwei Einträge „Vollbild“ und „Maus fangen“ fürs Weltmenü, in allen 3D-Welten gleich (Cornelius 22.12.2026: eine Bedienung
+ * aus einem Guss). `mausHinweis` ergänzt, was die Maus in der jeweiligen Welt tut (z. B. „links abbauen, rechts setzen“).
+ */
+export function immersionMenuItems(vm: VollbildMaus, mausHinweis = 'Blick mit der Maus'): ImmersionMenuItem[] {
+  if (!vollbildMausEnabled()) return [];
+  const items: ImmersionMenuItem[] = [{ id: 'vollbild', label: 'Vollbild', checked: vm.vollbild, onToggle: () => vm.toggleVollbild(), attrs: { 'data-vollbild': '' } }];
+  if (vm.mausMoeglich) {
+    items.push({
+      id: 'maus',
+      label: vm.mausZustand === 'gefangen' ? 'Maus freigeben (Esc)' : vm.mausZustand === 'angefragt' ? 'Maus wird gefangen …' : 'Maus fangen',
+      hint:
+        vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler'
+          ? vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'
+          : `${mausHinweis}. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder.`,
+      onSelect: () => vm.toggleMaus(),
+      attrs: { 'data-maus-fangen': '', 'data-maus-zustand': vm.mausZustand },
+    });
+  }
+  return items;
 }

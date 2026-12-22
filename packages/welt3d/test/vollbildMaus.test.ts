@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mausfangStandard, vollbildMausEnabled, vollbildStandard } from '../src/ui/vollbildMaus';
+import { mausfangStandard, vollbildMausEnabled, vollbildStandard } from '../src/input/vollbildMaus';
 
 describe('vollbildMausEnabled', () => {
   it('ist standardmäßig an', () => expect(vollbildMausEnabled('')).toBe(true));
