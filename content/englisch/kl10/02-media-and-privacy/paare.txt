@@ -14,7 +14,7 @@ bub:englisch:kl10-02:p-advertising	Brett & Blatt::Englisch::Media and me	die Wer
 bub:englisch:kl10-02:p-news	Brett & Blatt::Englisch::Media and me	die Nachrichten (im Fernsehen, in der Zeitung)	(the) news	fach::englisch klasse::10 niveau::g niveau::m niveau::e
 bub:englisch:kl10-02:p-verify	Brett & Blatt::Englisch::Media and me	überprüfen, ob etwas stimmt (Verb, beginnt mit v)	(to) verify	fach::englisch klasse::10 niveau::e
 bub:englisch:kl10-02:p-quote	Brett & Blatt::Englisch::Media and me	zitieren (wörtlich wiedergeben, beginnt mit q)	(to) quote	fach::englisch klasse::10 niveau::e
-bub:englisch:kl10-02:p-permission	Brett & Blatt::Englisch::Media and me	die Erlaubnis	permission	fach::englisch klasse::10 niveau::g niveau::m niveau::e
+bub:englisch:kl10-02:p-permission	Brett & Blatt::Englisch::Media and me	die Erlaubnis (beginnt mit p)	permission	fach::englisch klasse::10 niveau::g niveau::m niveau::e
 bub:englisch:kl10-02:p-leak	Brett & Blatt::Englisch::Media and me	die Datenpanne, das Datenleck (zwei Wörter, beginnt mit „data“)	data leak / data breach	fach::englisch klasse::10 niveau::e
 bub:englisch:kl10-02:p-mislead	Brett & Blatt::Englisch::Media and me	jemanden irreführen (Verb, beginnt mit m)	(to) mislead	fach::englisch klasse::10 niveau::e
 bub:englisch:kl10-02:p-credible	Brett & Blatt::Englisch::Media and me	glaubwürdig (beginnt mit c)	credible	fach::englisch klasse::10 niveau::e

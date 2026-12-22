@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-06-ereignisse","name":"Latein Klasse 10 – Autoren, Werke, Rezeption (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-06:e-catull	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Um diese Zeit wird der Dichter Catull in Verona geboren	-84		Autoren und Nachleben	Die Lebensdaten sind nicht ganz sicher; meist wird 84 v. Chr. als Geburtsjahr genannt.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-catilina	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Cicero hält als Konsul seine Reden gegen Catilina	-63		Autoren und Nachleben	63 v. Chr. warnte Cicero den Senat vor der Verschwörung.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-gallien	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Caesar beginnt den Krieg in Gallien, über den er später in Buchform berichtet	-58		Autoren und Nachleben	58 v. Chr. zog er zuerst gegen die Helvetier.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-ovid-geburt	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Der Dichter Ovid wird in Sulmo geboren	-43		Autoren und Nachleben	43 v. Chr. kam Ovid zur Welt; im selben Jahr starb Cicero.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-ovid-exil	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Augustus schickt den Dichter Ovid in die Verbannung ans Schwarze Meer	8		Autoren und Nachleben	8 n. Chr. musste Ovid nach Tomis und durfte nie zurückkehren.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-martial	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Martial veröffentlicht Gedichte zur Eröffnung des Kolosseums	80		Autoren und Nachleben	80 n. Chr. feierte sein „Buch der Schauspiele“ die Spiele im neuen Amphitheater.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-petrarca	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Petrarca entdeckt in Verona Briefe Ciceros wieder	1345		Autoren und Nachleben	1345 fand er die Briefe an Atticus. Der Fund beflügelte den Humanismus.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-monteverdi	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Monteverdis Oper über den Sänger Orpheus wird in Mantua uraufgeführt	1607		Autoren und Nachleben	1607 erklang „L’Orfeo“; der Stoff wird auch bei Ovid erzählt.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-bernini	Brett & Blatt::Latein::Autoren, Werke, Rezeption	Der Bildhauer Bernini vollendet seine Marmorgruppe von Apollo und Daphne	1625		Autoren und Nachleben	1625 war das Werk fertig. Es zeigt den Augenblick der Verwandlung nach Ovid.		fach::latein klasse::10 niveau::e
+bub:latein:kl10-06:e-lafontaine	Brett & Blatt::Latein::Autoren, Werke, Rezeption	La Fontaine veröffentlicht seine erste Sammlung von Fabeln in Versen	1668		Autoren und Nachleben	1668 erschien der erste Band, der an Äsop und Phaedrus anknüpft.		fach::latein klasse::10 niveau::e

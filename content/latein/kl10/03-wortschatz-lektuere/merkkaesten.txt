@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl10-03-merkkaesten","name":"Latein Klasse 10 – Häufige Lektürewörter (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-03:mk-polysemie	Brett & Blatt::Latein::Häufige Lektürewörter	Ein Wort mit mehreren Bedeutungen übersetzt man erst, wenn man den {{c1::Zusammenhang / Kontext::Was hilft bei der Wahl?}} geprüft hat.	Die richtige Bedeutung wählen	Bei „iudex aequus“ und „locus aequus“ führt „aequus“ zu verschiedenen Übersetzungen.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-03:mk-substantiv	Brett & Blatt::Latein::Häufige Lektürewörter	Ein Substantiv steht im Wörterbuch mit Nominativ, {{c1::Genitiv::welcher Fall?}} und Genus.	Angaben zum Substantiv	„regio, regionis, f“: So erkennt man Stamm und Geschlecht.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-03:mk-verb	Brett & Blatt::Latein::Häufige Lektürewörter	Bei einem Deponens wie „morari“ sehen die Formen {{c1::passiv::aktiv oder passiv?}} aus, die Bedeutung ist aber aktiv.	Besondere Verben	„moratus sum“ heißt „ich habe gezögert“.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-03:mk-vacare	Brett & Blatt::Latein::Häufige Lektürewörter	Mit Ablativ heißt „vacare“ {{c1::frei::frei oder beschäftigt?}} sein, mit Dativ sich einer Sache widmen.	Ein Verb, zwei Rektionen	„metu vacare“ und „litteris vacare“.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-03:mk-genitiv	Brett & Blatt::Latein::Häufige Lektürewörter	Die Adjektive cupidus, peritus, memor und plenus stehen oft mit dem {{c1::Genitiv::Kasus}}.	Adjektive mit Ergänzung	„laudis cupidus“ heißt „begierig nach Lob“.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-03:mk-haeufigkeit	Brett & Blatt::Latein::Häufige Lektürewörter	„Semel“ heißt {{c1::einmal::Zahl}}, „bis“ heißt zweimal.	Wie oft?	„bis in die“ heißt zweimal am Tag.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-03:mk-totiens	Brett & Blatt::Latein::Häufige Lektürewörter	Auf die Frage „quotiens?“ (wie oft?) antwortet man mit dem Wort für „so oft“: {{c1::totiens::lateinisch}}.	Fragen und Antworten	„Totiens te monui“: So oft habe ich dich ermahnt.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-03:mk-vis	Brett & Blatt::Latein::Häufige Lektürewörter	Von „vis“ lautet der Akkusativ Singular {{c1::vim}}, der Ablativ Singular {{c2::vi}}.	Ein unregelmäßiges Substantiv	Der Plural heißt „vires“.			fach::latein klasse::10 niveau::e

@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl10-07-merkkaesten","name":"Latein Klasse 10 – Krise der Republik und große Gestalten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-07:mk-gracchen	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Die Brüder {{c1::Gracchus}} setzten sich als {{c2::Volkstribunen::Amt}} für Reformen ein. Beide kamen in gewaltsamen Auseinandersetzungen ums Leben.	Reformer in Not	Mit ihnen begann eine lange Zeit innerer Kämpfe.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:mk-marius-sulla	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Im ersten großen Bürgerkrieg kämpften die Anhänger des siebenmaligen Konsuls {{c1::Marius}} gegen die Truppen von {{c2::Sulla}}, der danach {{c3::Diktator::Amt}} wurde.	Heere gegen Rom	Die Feldherren stützten ihre Macht auf ergebene Soldaten.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:mk-triumvirate	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Zum ersten Triumvirat gehörten Caesar, Pompeius und {{c1::Crassus}}, zum zweiten Antonius, Octavian und {{c2::Lepidus}}.	Zwei Dreierbündnisse	Beide Bündnisse hielten nicht auf Dauer.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:mk-iden	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Caesar wurde an den {{c1::Iden}} des März im Jahr {{c2::44}} v. Chr. ermordet.	Ein berühmtes Datum	Die Iden bezeichneten im März den 15. Tag.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:mk-actium	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Bei {{c1::Actium}} besiegte Octavian die Flotte von Antonius und {{c2::Kleopatra}}.	Entscheidung zur See	Danach war Octavian der mächtigste Mann der römischen Welt.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:mk-alexander	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Alexander, König von {{c1::Makedonien}}, eroberte das Reich der {{c2::Perser::Volk}} und starb in {{c3::Babylon}}.	Ein Weltreich in wenigen Jahren	Er wurde nur 32 Jahre alt.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-07:mk-karl	Brett & Blatt::Latein::Krise der Republik und große Gestalten	Karl der Große war König der {{c1::Franken}} und wurde im Jahr {{c2::800}} in Rom zum {{c3::Kaiser::Titel}} gekrönt.	Ein neues Kaisertum	Damit lebte im Westen ein Titel aus der Antike wieder auf.			fach::latein klasse::10 niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-01-begriffe","name":"Latein Klasse 10 – Dichtersprache (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-01:b-supinum	Brett & Blatt::Latein::Dichtersprache	Supinum	Lateinische Verbform auf -um oder -u, etwa nach Verben der Bewegung, um einen Zweck zu nennen.	Verbform<br>-um<br>Zweck<br>vierte<br>Stammform	Manche Wörterbücher nennen sie als vierte Form			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-archaismus	Brett & Blatt::Latein::Dichtersprache	Archaismus	Altertümliches Wort oder eine veraltete Form, die bewusst verwendet wird.	alt<br>veraltet<br>früher<br>feierlich<br>Form	Dichter erzielen damit eine feierliche Wirkung			fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-kurzperfekt	Brett & Blatt::Latein::Dichtersprache	synkopiertes Perfekt	Verkürzte Vergangenheitsform, bei der die Silbe mit v ausfällt, wie amasse statt amavisse.	Silbe<br>verkürzt<br>v<br>Ausfall<br>amasse	Dichter nutzen es gern für das Versmaß		Kurzperfekt<br>Kontraktperfekt<br>Kurzform	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-anastrophe	Brett & Blatt::Latein::Dichtersprache	Anastrophe	Umkehrung der gewöhnlichen Wortfolge, zum Beispiel wenn eine Präposition hinter ihrem Wort steht.	Stellung<br>Präposition<br>nachgestellt<br>umgekehrt<br>mecum	te propter ist ein Beispiel		Umkehrung der Wortstellung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-enklitikon	Brett & Blatt::Latein::Dichtersprache	Enklitikon	Kleines Wörtchen wie -que oder -ne, das an das vorangehende Wort angehängt wird.	angehängt<br>-que<br>-ne<br>und<br>Ende	arma virumque enthält eines		Enklitikum<br>Enklitika	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-apostrophe	Brett & Blatt::Latein::Dichtersprache	Apostrophe	Feierliche oder leidenschaftliche Anrede an eine abwesende Person oder eine Sache.	Anrede<br>Vokativ<br>abwesend<br>Du<br>rufen	Der Dichter wendet sich plötzlich an jemanden		Anrede	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-poeticus	Brett & Blatt::Latein::Dichtersprache	dichterischer Plural	Gebrauch der Mehrzahl, obwohl sachlich nur ein einziges Ding gemeint ist.	Mehrzahl<br>eins<br>Dichter<br>pectora<br>Versmaß	corda steht dann für ein Herz		pluralis poeticus<br>poetischer Plural	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-interjektion	Brett & Blatt::Latein::Dichtersprache	Interjektion	Ausruf, der ein Gefühl ausdrückt und außerhalb des Satzbaus steht.	Ausruf<br>o<br>heu<br>Gefühl<br>Wort	heu und ecce gehören dazu		Ausrufewort	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-lemma	Brett & Blatt::Latein::Dichtersprache	Lemma	Das Stichwort, unter dem ein Eintrag in einem Nachschlagewerk zu finden ist.	Stichwort<br>Wörterbuch<br>Eintrag<br>nachschlagen<br>Grundform	Bei Verben ist es im Lateinischen oft die 1. Person		Stichwort	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-genus	Brett & Blatt::Latein::Dichtersprache	Genus	Grammatisches Geschlecht eines Nomens.	männlich<br>weiblich<br>sächlich<br>Artikel<br>Nomen	Im Wörterbuch mit m, f oder n abgekürzt		grammatisches Geschlecht	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-diminutiv	Brett & Blatt::Latein::Dichtersprache	Diminutiv	Verkleinerungsform, die oft auch Zärtlichkeit ausdrückt.	klein<br>-chen<br>-lein<br>zärtlich<br>Kosewort	Liebesdichter verwenden sie gern		Verkleinerungsform<br>Deminutiv	fach::latein klasse::10 niveau::e
+bub:latein:kl10-01:b-frequentativ	Brett & Blatt::Latein::Dichtersprache	Frequentativum	Abgeleitetes Verb, das ein wiederholtes oder verstärktes Tun ausdrückt.	wiederholt<br>verstärkt<br>cantare<br>abgeleitet<br>oft	cantare gilt als Beispiel		Frequentativ<br>Iterativum	fach::latein klasse::10 niveau::e

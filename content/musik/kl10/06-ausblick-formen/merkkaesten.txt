@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl10-06-merkkaesten","name":"Musik Klasse 10 – Fuge und Sonatenhauptsatz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-06:mk-anfang	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Eine Fuge beginnt mit dem Thema in nur einer Stimme, dem {{c1::Dux}}. Die nächste Stimme antwortet mit dem {{c2::Comes}}.	Frage und Antwort	Setzt das Thema auf c ein, folgt die Antwort meist auf g.			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:mk-einsaetze	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Rücken die Themeneinsätze so dicht zusammen, dass sie sich überlappen, spricht man von {{c1::Engführung}}.	Dichte Einsätze	Die zweite Stimme beginnt schon, während die erste das Thema noch spielt.			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:mk-teile	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Der Sonatenhauptsatz hat drei Hauptteile: Exposition, {{c1::Durchführung}} und {{c2::Reprise}}.	Der Bauplan	Danach kann noch eine Coda folgen.			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:mk-themen	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	In der Exposition steht das Hauptthema in der {{c1::Tonika::Funktion}}, das Seitenthema eines Dur-Satzes meist in der {{c2::Dominante::Funktion}}.	Zwei Tonarten	In einem Satz in D-Dur steht das zweite Thema meist in A-Dur.			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:mk-reprise	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	In der Reprise erklingt auch das Seitenthema in der {{c1::Grundtonart}}.	Ausgleich am Ende	So endet der Satz dort, wo er harmonisch begonnen hat.			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:mk-saetze	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Eine klassische Sinfonie hat meist {{c1::vier::Zahl}} Sätze; der dritte ist ein {{c2::Menuett::Tanz}} oder ein Scherzo.	Aufbau des Orchesterwerks	Der erste Satz ist oft schnell und in Sonatenhauptsatzform.			fach::musik klasse::10 niveau::e zusatz::ausblick
+bub:musik:kl10-06:mk-vergleich	Brett & Blatt::Musik::Fuge und Sonatenhauptsatz	Die Fuge entwickelt sich vor allem aus {{c1::einem::wie viele?}} Thema, der Sonatenhauptsatz lebt vom Gegensatz mindestens {{c2::zweier::wie vieler?}} Themen.	Zwei Bauweisen	Doppelfugen mit mehr Themen sind eine besondere Ausnahme.			fach::musik klasse::10 niveau::e zusatz::ausblick

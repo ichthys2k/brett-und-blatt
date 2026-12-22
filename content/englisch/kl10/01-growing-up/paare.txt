@@ -21,5 +21,5 @@ bub:englisch:kl10-01:p-mature	Brett & Blatt::Englisch::Growing up	reif, vernünf
 bub:englisch:kl10-01:p-minor	Brett & Blatt::Englisch::Growing up	die oder der Minderjährige (Nomen mit mi)	minor	fach::englisch klasse::10 niveau::m niveau::e
 bub:englisch:kl10-01:p-treat	Brett & Blatt::Englisch::Growing up	jemanden behandeln (mit t)	(to) treat	fach::englisch klasse::10 niveau::m niveau::e
 bub:englisch:kl10-01:p-rely	Brett & Blatt::Englisch::Growing up	sich verlassen auf (zwei Wörter, mit r)	(to) rely on	fach::englisch klasse::10 niveau::m niveau::e
-bub:englisch:kl10-01:p-commit	Brett & Blatt::Englisch::Growing up	sich verpflichten (Verb mit c, reflexiv: … oneself)	(to) commit	fach::englisch klasse::10 niveau::e
+bub:englisch:kl10-01:p-commit	Brett & Blatt::Englisch::Growing up	sich verpflichten (Verb mit c, reflexiv: … oneself)	(to) commit / (to) commit oneself	fach::englisch klasse::10 niveau::e
 bub:englisch:kl10-01:p-settle	Brett & Blatt::Englisch::Growing up	sich an einem Ort niederlassen (zwei Wörter, mit s)	(to) settle down	fach::englisch klasse::10 niveau::e

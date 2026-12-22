@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl10-06-paare","name":"Französisch Klasse 10 – Frankophonie, Städte und Persönlichkeiten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-06:p-miserables	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Autor von „Les Misérables“ (Nachname)	Hugo	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-petitprince	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Autor von „Le Petit Prince“ (Nachname)	Saint-Exupéry	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-lieues	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Autor von „Vingt mille lieues sous les mers“ (Nachname)	Verne	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-malade	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Autor der Komödie „Le Malade imaginaire“	Molière	fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-voyage	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Regisseur des frühen Films „Le Voyage dans la Lune“ von 1902 (Nachname)	Méliès	fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-mome	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Schauspielerin mit Oscar für die Rolle der Édith Piaf in „La Môme“ (Nachname)	Cotillard	fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-bolero	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Komponist des „Boléro“ (Nachname)	Ravel	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-djadja	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Sängerin des Hits „Djadja“ (Künstlername)	Aya Nakamura	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-ndour	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	senegalesischer Sänger, bekannt durch „7 Seconds“ (Nachname)	N’Dour	fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-kidjo	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	weltbekannte Sängerin aus Benin (Nachname)	Kidjo	fach::franzoesisch klasse::10 niveau::e
+bub:franzoesisch:kl10-06:p-noah	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Tennisspieler, der 1983 in Roland-Garros siegte (Nachname)	Noah	fach::franzoesisch klasse::10 niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-mbappe	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Stürmer, der 2018 mit Frankreich Fußball-Weltmeister wurde (Nachname)	Mbappé	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-braille	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Erfinder der Blindenschrift mit tastbaren Punkten (Nachname)	Braille	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-pasteur	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Forscher, nach dem das schonende Erhitzen von Milch benannt ist (Nachname)	Pasteur	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl10-06:p-louverture	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Anführer im Freiheitskampf auf der Insel, die heute Haiti heißt (Nachname)	Louverture / Toussaint Louverture	fach::franzoesisch klasse::10 niveau::e
+bub:franzoesisch:kl10-06:p-mariecurie	Brett & Blatt::Französisch::Frankophonie, Städte und Persönlichkeiten	Nationale Ruhmeshalle in Paris, in die Marie Curie und Josephine Baker aufgenommen wurden (französisch, mit Artikel)	le Panthéon	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente

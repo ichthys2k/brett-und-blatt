@@ -20,4 +20,6 @@ bub:musik:kl9-01:p-kraftwerk	Brett & Blatt::Musik::Geschichte der Rock- und Popm
 bub:musik:kl9-01:p-woodstock	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Großes Open-Air-Festival in den USA im Sommer 1969	Woodstock	fach::musik klasse::9 niveau::e
 bub:musik:kl9-01:p-loveparade	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Berliner Techno-Umzug ab 1989	Loveparade / Love Parade	fach::musik klasse::9 niveau::e
 bub:musik:kl9-01:p-herc	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	DJ, der in der Bronx den Hip-Hop mit anstieß	DJ Kool Herc / Kool Herc	fach::musik klasse::9 niveau::e
-bub:musik:kl9-01:p-stimme	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Instrument, mit dem im Rap die Verse vorgetragen werden	Stimme	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-01:p-ebass	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Tiefes Saiteninstrument der Rockband	E-Bass	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-01:p-mischpult	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Regelt im Studio Lautstärke und Klang der einzelnen Spuren	Mischpult	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-01:p-tonabnehmer	Brett & Blatt::Musik::Geschichte der Rock- und Popmusik	Bauteil der E-Gitarre, das Saitenschwingungen in Strom umwandelt	Tonabnehmer / Pickup	fach::musik klasse::9 niveau::g niveau::m niveau::e

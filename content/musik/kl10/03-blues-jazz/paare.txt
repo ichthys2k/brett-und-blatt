@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl10-03-paare","name":"Musik Klasse 10 – Vom Blues zum Jazz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-03:p-armstrong	Brett & Blatt::Musik::Vom Blues zum Jazz	Trompeter aus New Orleans, berühmt für Soli und Scat	Louis Armstrong	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:p-bessie	Brett & Blatt::Musik::Vom Blues zum Jazz	„Kaiserin des Blues“	Bessie Smith	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:p-parker	Brett & Blatt::Musik::Vom Blues zum Jazz	Saxofonist des Bebop mit dem Spitznamen „Bird“	Charlie Parker	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:p-gillespie	Brett & Blatt::Musik::Vom Blues zum Jazz	Bebop-Trompeter mit dem nach oben gebogenen Instrument	Dizzy Gillespie	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:p-goodman	Brett & Blatt::Musik::Vom Blues zum Jazz	Klarinettist, als „King of Swing“ bekannt	Benny Goodman	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:p-ellington	Brett & Blatt::Musik::Vom Blues zum Jazz	Bandleader und Komponist im New Yorker Cotton Club	Duke Ellington	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:p-handy	Brett & Blatt::Musik::Vom Blues zum Jazz	Komponist des „St. Louis Blues“, oft „Vater des Blues“ genannt	W. C. Handy	fach::musik klasse::10 niveau::e
+bub:musik:kl10-03:p-no	Brett & Blatt::Musik::Vom Blues zum Jazz	Stil mit gleichzeitigem Improvisieren der Bläser	New-Orleans-Jazz	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:p-bigband	Brett & Blatt::Musik::Vom Blues zum Jazz	Stil mit arrangierter Tanzmusik großer Orchester	Swing	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:p-bebop	Brett & Blatt::Musik::Vom Blues zum Jazz	Stil mit rasanten Soli zum Zuhören	Bebop	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:p-i	Brett & Blatt::Musik::Vom Blues zum Jazz	Stufe I im Bluesschema	Tonika	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:p-iv	Brett & Blatt::Musik::Vom Blues zum Jazz	Stufe IV im Bluesschema	Subdominante	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:p-v	Brett & Blatt::Musik::Vom Blues zum Jazz	Stufe V im Bluesschema	Dominante	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:p-aab	Brett & Blatt::Musik::Vom Blues zum Jazz	Textmuster einer Bluesstrophe in Buchstaben	AAB	fach::musik klasse::10 niveau::g niveau::m niveau::e

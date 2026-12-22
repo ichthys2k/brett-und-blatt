@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-02-begriffe","name":"Latein Klasse 10 – Politik, Geschichte, Briefe (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-02:b-praeskript	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Präskript	Eröffnungszeile eines antiken Schreibens, die Absender, Empfänger und Gruß nennt.	Brief<br>Anfang<br>Gruß<br>Absender<br>Empfänger	Es steht noch vor dem eigentlichen Inhalt		Briefkopf<br>Praeskript	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-historiografie	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Historiografie	Darstellung vergangener Ereignisse in Büchern durch Autoren, als eigene Art der Literatur.	Vergangenheit<br>schreiben<br>Ereignisse<br>Livius<br>Buch	Livius und Sallust haben sie betrieben		Historiographie<br>Geschichtsschreibung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-annalen	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Annalen	Verzeichnis, das Geschehnisse streng nach der zeitlichen Abfolge festhält.	Jahr<br>Chronik<br>Reihenfolge<br>Tacitus<br>aufschreiben	Der Name kommt vom lateinischen Wort für Jahr		Jahrbücher	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-eloquenz	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Eloquenz	Die Gabe, gewandt und überzeugend zu sprechen.	reden<br>Redner<br>flüssig<br>Sprache<br>überzeugen	Cicero war dafür berühmt		Beredsamkeit<br>Redegewandtheit	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-kandidat	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Kandidat	Person, die sich um ein Amt oder einen Sitz bewirbt und gewählt werden will.	Wahl<br>Bewerber<br>Amt<br>Toga<br>weiß	In Rom erkannte man ihn an der hellen Kleidung		Amtsbewerber<br>Wahlbewerber	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-monument	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Monument	Großes Bauwerk oder Standbild, das an eine Person oder ein Ereignis erinnert.	Denkmal<br>Statue<br>erinnern<br>Stein<br>Bauwerk	Die Trajanssäule ist eines		Denkmal<br>Mahnmal	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-insignien	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Insignien	Sichtbare Zeichen eines Amtes oder einer Würde, etwa Krone und Zepter.	Amt<br>Zeichen<br>Würde<br>Krone<br>Macht	In Rom gehörten die Rutenbündel dazu		Amtszeichen<br>Insignie	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-institution	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Institution	Dauerhafte öffentliche Organisation wie ein Gericht oder ein Parlament.	Einrichtung<br>Staat<br>Behörde<br>Senat<br>Gericht	Der römische Senat war eine		Einrichtung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-interpret	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Interpret	Jemand, der einen Text oder ein Musikstück auslegt oder vorträgt.	auslegen<br>erklären<br>Musik<br>Sänger<br>Text	Das lateinische Verb dazu ist ein Deponens			fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-konsultation	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Konsultation	Das Einholen von Rat bei einer fachkundigen Person oder Stelle.	Rat<br>Arzt<br>fragen<br>Beratung<br>Experte	Das zugehörige Verb nutzte man auch beim Befragen eines Orakels		Beratung<br>Befragung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-edition	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Edition	Herausgegebene Ausgabe eines Werkes, oft wissenschaftlich bearbeitet.	Buch<br>Ausgabe<br>herausgeben<br>Verlag<br>Text	Eine kritische davon vergleicht Handschriften		Ausgabe	fach::latein klasse::10 niveau::e
+bub:latein:kl10-02:b-litoral	Brett & Blatt::Latein::Politik, Geschichte, Briefe	Litoral	Fachwort der Erdkunde und Biologie für die Uferzone eines Sees oder Meeres.	Ufer<br>Küste<br>Strand<br>Meer<br>Zone	Darin steckt das lateinische Wort für Strand		Uferzone<br>Küstenzone	fach::latein klasse::10 niveau::e

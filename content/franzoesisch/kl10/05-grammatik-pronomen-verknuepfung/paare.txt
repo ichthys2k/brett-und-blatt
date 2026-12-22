@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl10-05-paare","name":"Französisch Klasse 10 – Pronomen und Verknüpfungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-05:p-celui	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	derjenige (männlich, Einzahl; Demonstrativpronomen)	celui	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-celle	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	diejenige (weiblich, Einzahl; Demonstrativpronomen)	celle	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-ceux	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	diejenigen (männlich oder gemischt; Demonstrativpronomen)	ceux	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-celles	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	diejenigen (nur weiblich; Demonstrativpronomen)	celles	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-celui-la	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	der dort (männlich, Einzahl, mit -là)	celui-là	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-bien-que	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	obwohl (mit subjonctif)	bien que / quoique	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-pour-que	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	damit (mit subjonctif)	pour que / afin que	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-condition	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	unter der Bedingung, dass	à condition que	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-meme-si	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	auch wenn (mit Indikativ)	même si	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-sans-que	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	ohne dass	sans que	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-malgre	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	trotz (vor einem Nomen)	malgré	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-quand-meme	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	trotzdem (umgangssprachlich, zwei Wörter)	quand même	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-plupart	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	die meisten Leute	la plupart des gens	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-bien-des	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	viele Male (mit bien)	bien des fois	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-05:p-sans-mot	Brett & Blatt::Französisch::Pronomen und Verknüpfungen	ohne ein Wort zu sagen	sans dire un mot	fach::franzoesisch klasse::10 niveau::e tippen::akzente

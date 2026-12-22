@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl10-02-paare","name":"Musik Klasse 10 – Filmmusik und funktionale Musik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-02:p-figur-thema	Brett & Blatt::Musik::Filmmusik und funktionale Musik	wiederkehrendes Erkennungsthema	Leitmotiv	fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:p-stimmung	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Grundstimmung einer ganzen Szene	Mood-Technik	fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:p-synchron	Brett & Blatt::Musik::Filmmusik und funktionale Musik	punktgenaues Nachahmen von Bewegungen	Mickey-Mousing	fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:p-unterlegen	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Begleitung unter dem Dialog	Underscoring	fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:p-radio	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Figuren hören die Musik	On-Screen	fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:p-publikum	Brett & Blatt::Musik::Filmmusik und funktionale Musik	nur das Publikum hört die Musik	Off-Screen	fach::musik klasse::10 niveau::e
+bub:musik:kl10-02:p-tremolo	Brett & Blatt::Musik::Filmmusik und funktionale Musik	zitternde hohe Streicher	Spannung	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-pauken	Brett & Blatt::Musik::Filmmusik und funktionale Musik	strahlende Fanfare mit Pauken	Triumph	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-wiege	Brett & Blatt::Musik::Filmmusik und funktionale Musik	leises, sanft schaukelndes Lied	Geborgenheit	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-puls	Brett & Blatt::Musik::Filmmusik und funktionale Musik	rasender, drängender Puls	Hetze	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-solo	Brett & Blatt::Musik::Filmmusik und funktionale Musik	einzelne langsame Cellomelodie in Moll	Trauer	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-huepf	Brett & Blatt::Musik::Filmmusik und funktionale Musik	hüpfende kurze Holzbläsertöne	Komik	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-marsch	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Marschmusik	Gleichschritt	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-laden	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Musik im Supermarkt	Kaufanreiz	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-02:p-spot	Brett & Blatt::Musik::Filmmusik und funktionale Musik	Musik in der Werbung	Wiedererkennung	fach::musik klasse::10 niveau::g niveau::m niveau::e

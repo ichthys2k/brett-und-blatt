@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl10-02-paare","name":"Französisch Klasse 10 – Über Texte sprechen und schreiben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-02:p-voilapourquoi	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	deshalb (zwei Wörter mit v und p)	voilà pourquoi	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-eneffet	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	nämlich, tatsächlich (bestätigend; zwei Wörter mit e)	en effet	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-enrevanche	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	dagegen (zwei Wörter mit e und r)	en revanche	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-ainsi	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	so, auf diese Weise (ein Wort mit a)	ainsi	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-parexemple	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	zum Beispiel	par exemple	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-pourfinir	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	zum Schluss (zwei Wörter mit p und f)	pour finir	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-image	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	im Bild in der Mitte (zwei Wörter: au …)	au milieu	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-gauche	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	auf der linken Seite (zwei Wörter: à …)	à gauche	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-soutenir	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	eine Meinung unterstützen (Verb mit s)	soutenir	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-resumer	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	kurz zusammenfassen (Verb mit r)	résumer	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-critiquer	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	Kritik üben an (Verb mit c)	critiquer	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-debuter	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	Synonym zu „commencer“ (Verb mit d)	débuter	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-content	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	Synonym zu „content“ (Adjektiv mit h, männlich)	heureux	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-rapidement	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	Synonym zu „rapidement“ (kurzes Adverb mit v)	vite	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-interdire	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	Antonym zu „autoriser“ (Verb mit i)	interdire	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-inconvenient	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	Antonym zu „l’avantage“ (ohne Artikel)	inconvénient / désavantage	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-02:p-pessimiste	Brett & Blatt::Französisch::Über Texte sprechen und schreiben	Antonym zu „optimiste“	pessimiste	fach::franzoesisch klasse::10 niveau::e tippen::akzente

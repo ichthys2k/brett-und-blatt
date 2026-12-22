@@ -22,3 +22,5 @@ bub:musik:kl9-03:p-ravel	Brett & Blatt::Musik::Zeiten der Musik	Maurice Ravel	�
 bub:musik:kl9-03:p-strawinsky	Brett & Blatt::Musik::Zeiten der Musik	Igor Strawinsky	„Le sacre du printemps“	fach::musik klasse::9 niveau::m niveau::e
 bub:musik:kl9-03:p-schoenberg	Brett & Blatt::Musik::Zeiten der Musik	Arnold Schönberg	Zwölftontechnik	fach::musik klasse::9 niveau::e
 bub:musik:kl9-03:p-gershwin	Brett & Blatt::Musik::Zeiten der Musik	George Gershwin	„Rhapsody in Blue“	fach::musik klasse::9 niveau::g niveau::m niveau::e
+bub:musik:kl9-03:p-hensel	Brett & Blatt::Musik::Zeiten der Musik	Fanny Hensel	Klavierzyklus „Das Jahr“	fach::musik klasse::9 niveau::m niveau::e
+bub:musik:kl9-03:p-clara	Brett & Blatt::Musik::Zeiten der Musik	Clara Schumann	Gefeierte Pianistin und Komponistin der Romantik	fach::musik klasse::9 niveau::g niveau::m niveau::e

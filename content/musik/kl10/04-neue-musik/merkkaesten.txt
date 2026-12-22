@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl10-04-merkkaesten","name":"Musik Klasse 10 – Neue Musik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-04:mk-collage	Brett & Blatt::Musik::Neue Musik	Bei einer {{c1::Collage}} werden fertige Klangausschnitte zu einem neuen Werk montiert.	Aus Bruchstücken Neues	Ein Stück kann Radiostimmen, Straßenlärm und alte Melodien übereinanderlegen.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:mk-cluster	Brett & Blatt::Musik::Neue Musik	Dicht benachbarte Töne, die gleichzeitig erklingen, bilden einen {{c1::Cluster}}.	Tontraube	Am Klavier drückt man dafür viele Tasten mit dem Unterarm.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:mk-alea	Brett & Blatt::Musik::Neue Musik	In der {{c1::Aleatorik}} bestimmen Zufall oder freie Wahl den Ablauf mit.	Offene Abläufe	Die Spielenden dürfen die Reihenfolge der Abschnitte selbst wählen.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:mk-seriell	Brett & Blatt::Musik::Neue Musik	Die {{c1::serielle}} Musik ordnet Tonhöhe, Dauer und Lautstärke nach festen {{c2::Reihen}}.	Ordnung bis ins Detail	Sie entwickelte sich nach 1945 aus der Zwölftontechnik.			fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:mk-minimal	Brett & Blatt::Musik::Neue Musik	Die Minimal Music wiederholt kurze {{c1::Muster}} und verändert sie nur sehr {{c2::langsam::Tempo der Veränderung}}.	Kleine Schritte, große Wirkung	„Clapping Music“ kommt mit einem einzigen Rhythmus aus.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:mk-notation	Brett & Blatt::Musik::Neue Musik	Eine {{c1::grafische}} Notation hält Musik mit Formen, Linien und Farben statt mit üblichen Noten fest.	Musik zum Anschauen	Ein dicker schwarzer Balken kann etwa für einen lauten, dichten Klang stehen.			fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:mk-theater	Brett & Blatt::Musik::Neue Musik	Im instrumentalen Theater gehören auch die {{c1::Bewegungen}} der Musiker zur Komposition.	Hören und Sehen	Ein Spieler kann zum Instrument gehen, zögern oder den Mitspieler ansehen.			fach::musik klasse::10 niveau::g niveau::m niveau::e

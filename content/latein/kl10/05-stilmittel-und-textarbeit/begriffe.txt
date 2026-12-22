@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl10-05-begriffe","name":"Latein Klasse 10 – Stilmittel und Textarbeit (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-05:b-alliteration	Brett & Blatt::Latein::Stilmittel und Textarbeit	Alliteration	Benachbarte Wörter beginnen mit demselben Laut.	Anlaut<br>Buchstabe<br>gleich<br>Klang	Betrifft den Wortbeginn		Stabreim	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-anapher	Brett & Blatt::Latein::Stilmittel und Textarbeit	Anapher	Ein Wort wird am Beginn aufeinanderfolgender Satzteile oder Sätze wiederholt.	Wiederholung<br>Anfang<br>Satz<br>nihil	Das Gegenstück am Ende heißt Epipher			fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-antithese	Brett & Blatt::Latein::Stilmittel und Textarbeit	Antithese	Zwei gegensätzliche Gedanken werden gegenübergestellt.	Gegensatz<br>Widerspruch<br>Hass<br>Liebe	Schwarz neben Weiß		Gegenüberstellung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-asyndeton	Brett & Blatt::Latein::Stilmittel und Textarbeit	Asyndeton	Glieder werden ohne Bindewörter aneinandergereiht.	und<br>Konjunktion<br>Aufzählung<br>Komma	Das Gegenteil häuft „et“			fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-chiasmus	Brett & Blatt::Latein::Stilmittel und Textarbeit	Chiasmus	Überkreuzstellung entsprechender Satzteile nach dem Muster a b – b a.	Kreuz<br>Reihenfolge<br>Chi<br>spiegeln	Der Name erinnert an den griechischen Buchstaben X		Kreuzstellung<br>Überkreuzstellung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-hendiadyoin	Brett & Blatt::Latein::Stilmittel und Textarbeit	Hendiadyoin	Ein Gedanke wird durch zwei verbundene Wörter ausgedrückt.	zwei<br>eins<br>et<br>Doppelausdruck	Wörtlich „eins durch zwei“			fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-hyperbaton	Brett & Blatt::Latein::Stilmittel und Textarbeit	Hyperbaton	Zusammengehörige Wörter werden durch andere getrennt.	Trennung<br>Adjektiv<br>Stellung<br>weit	Man nennt es auch Sperrung		Sperrung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-klimax	Brett & Blatt::Latein::Stilmittel und Textarbeit	Klimax	Stufenweise Steigerung in einer Aufzählung.	Höhepunkt<br>Treppe<br>stärker<br>Leiter	Griechisch für „Leiter“		Steigerung	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-metapher	Brett & Blatt::Latein::Stilmittel und Textarbeit	Metapher	Ein Wort wird in übertragener Bedeutung gebraucht, ohne „wie“.	Bild<br>Vergleich<br>übertragen<br>Feuer	Ein verkürztes Bild			fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-parallelismus	Brett & Blatt::Latein::Stilmittel und Textarbeit	Parallelismus	Aufeinanderfolgende Glieder sind im Satzbau gleich angeordnet.	gleich<br>Satzbau<br>Reihenfolge<br>Kreuz	Muster a b – a b			fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-trikolon	Brett & Blatt::Latein::Stilmittel und Textarbeit	Trikolon	Eine Fügung aus drei gleichartig gebauten Gliedern.	drei<br>Glieder<br>Reihe<br>Dreiklang	Im Wort steckt eine Zahl		Dreigliedrigkeit	fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-rhetfrage	Brett & Blatt::Latein::Stilmittel und Textarbeit	rhetorische Frage	Äußerung in Frageform, auf die keine Antwort erwartet wird.	Antwort<br>Redner<br>Publikum<br>Fragezeichen	Die Lösung liegt schon in den Worten			fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-tempusrelief	Brett & Blatt::Latein::Stilmittel und Textarbeit	Tempusrelief	Der Wechsel der Zeitformen, der in einer Erzählung Vordergrund und Hintergrund unterscheidet.	Zeit<br>Perfekt<br>Imperfekt<br>Erzählung	Der zweite Wortteil kommt aus der Bildhauerei			fach::latein klasse::10 niveau::e
+bub:latein:kl10-05:b-dekodieren	Brett & Blatt::Latein::Stilmittel und Textarbeit	lineares Dekodieren	Verstehen eines Satzes Wort für Wort in der gegebenen Reihenfolge.	Reihenfolge<br>Lesen<br>Wort<br>Satz	Man folgt der Zeile von links nach rechts		lineares Lesen	fach::latein klasse::10 niveau::e

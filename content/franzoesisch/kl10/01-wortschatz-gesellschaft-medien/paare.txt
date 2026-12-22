@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl10-01-paare","name":"Französisch Klasse 10 – Gesellschaft, Zukunft, Medien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl10-01:p-solidarite	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	die Solidarität (mit Artikel)	la solidarité	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-respect	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	der Respekt (mit Artikel)	le respect	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-droits	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	die Menschenrechte (mit Artikel)	les droits de l’homme / les droits humains	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-benevolat	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	die ehrenamtliche Tätigkeit (mit Artikel)	le bénévolat	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-journaliste	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	der Journalist (mit Artikel)	le journaliste	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-actualite	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	die aktuellen Nachrichten (Plural, mit Artikel)	les actualités / les informations / les infos	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-emission	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	die Fernsehsendung (mit une)	une émission	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-lecteur	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	der Leser (mit Artikel)	le lecteur	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-argent	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	Geld, umgangssprachlich (mit le oder la)	le fric / le pognon / le blé / la thune	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-voiture	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	Auto, umgangssprachlich (mit la)	la bagnole / la caisse	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-manger	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	essen, umgangssprachlich (Verb)	bouffer	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-enfant	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	das Kind, umgangssprachlich (mit un)	un gosse / un gamin / un môme	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-dingue	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	verrückt, umgangssprachlich (Wort mit d)	dingue	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-chelou	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	seltsam, verlan von „louche“	chelou	fach::franzoesisch klasse::10 niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-femme	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	Frau in der Jugendsprache, verlan (mit une)	une meuf	fach::franzoesisch klasse::10 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl10-01:p-flic	Brett & Blatt::Französisch::Gesellschaft, Zukunft, Medien	der Polizist, umgangssprachlich (mit le)	le flic	fach::franzoesisch klasse::10 niveau::g niveau::m niveau::e tippen::akzente

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl10-03-ereignisse","name":"Musik Klasse 10 – Vom Blues zum Jazz (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-03:e-sklaverei	Brett & Blatt::Musik::Vom Blues zum Jazz	Die Sklaverei wird in den USA durch eine Verfassungsänderung abgeschafft	1865		Vom Blues zum Jazz	Damit endete 1865 rechtlich die Sklaverei, doch Benachteiligung und Unterdrückung gingen weiter.		fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:e-handy	Brett & Blatt::Musik::Vom Blues zum Jazz	W. C. Handy veröffentlicht den „Memphis Blues“ als Noten	1912		Vom Blues zum Jazz	Der 1912 gedruckte Titel half, den Blues über den Süden hinaus bekannt zu machen.		fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:e-odjb	Brett & Blatt::Musik::Vom Blues zum Jazz	Die Original Dixieland Jass Band nimmt die erste Jazzschallplatte auf	1917		Vom Blues zum Jazz	Mit der Aufnahme von 1917 konnte sich die neue Musik weit verbreiten.		fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:e-mamie	Brett & Blatt::Musik::Vom Blues zum Jazz	Mamie Smith landet mit „Crazy Blues“ einen Verkaufserfolg auf Schallplatte	1920		Vom Blues zum Jazz	Der Erfolg von 1920 zeigte den Plattenfirmen, dass es ein großes Publikum für Blues gab.		fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:e-bessie	Brett & Blatt::Musik::Vom Blues zum Jazz	Bessie Smith macht ihre ersten Schallplattenaufnahmen	1923		Vom Blues zum Jazz	Ab 1923 wurde sie zu einer der erfolgreichsten Bluessängerinnen.		fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:e-armstrong	Brett & Blatt::Musik::Vom Blues zum Jazz	Louis Armstrong singt in „Heebie Jeebies“ eine berühmte Scat-Passage	1926		Vom Blues zum Jazz	Die Aufnahme von 1926 machte den Scatgesang populär.		fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:e-cotton	Brett & Blatt::Musik::Vom Blues zum Jazz	Duke Ellington beginnt mit seinem Orchester im New Yorker Cotton Club	1927		Vom Blues zum Jazz	Die Auftritte ab 1927 und Rundfunkübertragungen machten ihn berühmt.		fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-03:e-carnegie	Brett & Blatt::Musik::Vom Blues zum Jazz	Benny Goodman tritt mit seiner Big Band in der Carnegie Hall auf	1938		Vom Blues zum Jazz	Das Konzert von 1938 brachte den Swing in einen großen Konzertsaal.		fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-03:e-bebop	Brett & Blatt::Musik::Vom Blues zum Jazz	Charlie Parker und Dizzy Gillespie nehmen gemeinsam wegweisende Bebop-Stücke auf	1945		Vom Blues zum Jazz	Die Aufnahmen von 1945 machten den neuen Stil bekannt.		fach::musik klasse::10 niveau::g niveau::m niveau::e

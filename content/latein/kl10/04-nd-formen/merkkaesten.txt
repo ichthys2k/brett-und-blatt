@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl10-04-merkkaesten","name":"Latein Klasse 10 – Gerundium und Gerundivum (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl10-04:mk-bildung	Brett & Blatt::Latein::Gerundium und Gerundivum	Gerundium und Gerundivum erkennt man an den Buchstaben {{c1::-nd-}} zwischen Stamm und Endung.	Das Kennzeichen	lauda-nd-i, mone-nd-o, leg-e-nd-um			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:mk-gerundium	Brett & Blatt::Latein::Gerundium und Gerundivum	Das Gerundium hat keinen Nominativ; als Subjekt steht stattdessen der {{c1::Infinitiv}}.	Verbalsubstantiv	Legere iucundum est, aber ars legendi.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:mk-ad	Brett & Blatt::Latein::Gerundium und Gerundivum	Mit der Präposition {{c1::ad}} und dem Akkusativ des Gerundiums gibt man einen Zweck an.	Zweck ausdrücken	Ad discendum venimus.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:mk-causa	Brett & Blatt::Latein::Gerundium und Gerundivum	Der Genitiv des Gerundiums steht {{c1::vor::vor oder hinter?}} causa oder gratia und nennt den {{c2::Zweck}}.	causa und gratia	Discendi causa venimus.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:mk-gerundivum	Brett & Blatt::Latein::Gerundium und Gerundivum	Das Gerundivum richtet sich in Kasus, Numerus und {{c1::Genus}} nach seinem Bezugswort.	Verbaladjektiv	ad urbem condendam, ad libros legendos			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:mk-esse	Brett & Blatt::Latein::Gerundium und Gerundivum	Mit einer Form von esse bedeutet das Gerundivum, dass etwas getan werden {{c1::muss}}; verneint heißt es, dass etwas nicht getan werden {{c2::darf}}.	Notwendigkeit und Verbot	Hoc faciendum est. – Hoc non faciendum est.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:mk-auctoris	Brett & Blatt::Latein::Gerundium und Gerundivum	Wer etwas tun muss, steht beim Gerundivum mit esse im {{c1::Dativ}}.	Die handelnde Person	Nobis eundum est.			fach::latein klasse::10 niveau::e
+bub:latein:kl10-04:mk-unpersoenlich	Brett & Blatt::Latein::Gerundium und Gerundivum	Fehlt ein Subjekt, steht das Gerundivum im {{c1::Neutrum}} Singular.	Unpersönliche Wendung	Pugnandum est: Man muss kämpfen.			fach::latein klasse::10 niveau::e

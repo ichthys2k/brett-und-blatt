@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl10-04-paare","name":"Musik Klasse 10 – Neue Musik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl10-04:p-433	Brett & Blatt::Musik::Neue Musik	Stück ohne gespielte Töne (Cage)	4′33″ / 4'33 / 433	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:p-inc	Brett & Blatt::Musik::Neue Musik	Terry Riley, 1964	In C	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:p-atmo	Brett & Blatt::Musik::Neue Musik	György Ligeti, 1961	Atmosphères	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:p-clap	Brett & Blatt::Musik::Neue Musik	Steve Reich, Stück nur zum Klatschen	Clapping Music	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:p-match	Brett & Blatt::Musik::Neue Musik	Mauricio Kagel, zwei Cellisten und Schlagzeug	Match	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:p-sequenza	Brett & Blatt::Musik::Neue Musik	Luciano Berio, Solostück für Frauenstimme	Sequenza III	fach::musik klasse::10 niveau::e
+bub:musik:kl10-04:p-stripsody	Brett & Blatt::Musik::Neue Musik	Cathy Berberian, Stück aus Comic-Lauten	Stripsody	fach::musik klasse::10 niveau::e
+bub:musik:kl10-04:p-cowell	Brett & Blatt::Musik::Neue Musik	Pionier der Tontrauben am Klavier	Henry Cowell / Cowell	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:p-schaeffer	Brett & Blatt::Musik::Neue Musik	Begründer der Musique concrète	Pierre Schaeffer / Schaeffer	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:p-schoenberg	Brett & Blatt::Musik::Neue Musik	Erfinder der Zwölftontechnik	Arnold Schönberg / Schönberg	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:p-cage	Brett & Blatt::Musik::Neue Musik	Erfinder des präparierten Klaviers	John Cage / Cage	fach::musik klasse::10 niveau::g niveau::m niveau::e
+bub:musik:kl10-04:p-boulez	Brett & Blatt::Musik::Neue Musik	französischer Vertreter der seriellen Musik	Pierre Boulez / Boulez	fach::musik klasse::10 niveau::e
+bub:musik:kl10-04:p-glass	Brett & Blatt::Musik::Neue Musik	amerikanischer Minimalist, Oper „Einstein on the Beach“	Philip Glass / Glass	fach::musik klasse::10 niveau::m niveau::e
+bub:musik:kl10-04:p-alea	Brett & Blatt::Musik::Neue Musik	lateinisch „alea“	Würfel	fach::musik klasse::10 niveau::g niveau::m niveau::e

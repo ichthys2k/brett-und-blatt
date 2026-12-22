@@ -18,4 +18,4 @@ bub:deutsch:kl10-03:p-beleg	Brett & Blatt::Deutsch::Parabel und Textdeutung	Nach
 bub:deutsch:kl10-03:p-analyse	Brett & Blatt::Deutsch::Parabel und Textdeutung	Frage nach dem Wie eines Textes	Analyse	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
 bub:deutsch:kl10-03:p-deutung	Brett & Blatt::Deutsch::Parabel und Textdeutung	Frage nach dem Sinn eines Textes	Interpretation	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
 bub:deutsch:kl10-03:p-massstab	Brett & Blatt::Deutsch::Parabel und Textdeutung	Grundlage eines ästhetischen Urteils	Kriterien	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
-bub:deutsch:kl10-03:p-erzaehler	Brett & Blatt::Deutsch::Parabel und Textdeutung	vermittelnde Instanz zwischen Geschichte und Leser	Erzählstimme	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
+bub:deutsch:kl10-03:p-erzaehler	Brett & Blatt::Deutsch::Parabel und Textdeutung	vermittelnde Instanz zwischen Geschichte und Leser	Erzähler / Erzählstimme	fach::deutsch klasse::10 niveau::g niveau::m niveau::e
