@@ -92,6 +92,8 @@ export async function prepare(context: PrepareContext): Promise<void> {
 export const gameModule: GameModule<LadderAny, LadderMove, LadderView> = {
   info: meta,
   options,
+  // Partien, die vor dem Tippen im Team begonnen wurden, behalten die Auswahlfragen.
+  savedOptions: { teamTippen: 'aus' },
   timePresets,
   timePresetsFor,
   prepare,

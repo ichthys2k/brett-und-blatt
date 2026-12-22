@@ -149,7 +149,7 @@ function newLane(team: number, seats: SeatId[], help: LadderHelp): LadderLane {
 
 export function groupSetup(seats: number, gameOptions: Options, seed: string, mode: GroupMode): LadderGroupState {
   const { rng, custom, own, ...start } = prepareStart(gameOptions, seed);
-  const typed = gameOptions.antworten === 'tippen';
+  const typed = gameOptions.antworten === 'tippen' && gameOptions.teamTippen !== 'aus';
   const start0 = typed ? [] : groupLifelines(mode, start.variant);
   const help = (): LadderHelp => ({ ...emptyHelp(), lifelines: [...start0] });
   let groups: { team: number; seats: SeatId[] }[];

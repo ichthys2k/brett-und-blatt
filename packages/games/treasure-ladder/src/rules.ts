@@ -248,6 +248,8 @@ export const options: OptionSpec[] = [
     ],
   },
   tolerantOption(),
+  // Unsichtbar: Bis #2216 galt „Tippen“ nur allein. Laufende Team- und Klassenpartien wählen weiter aus A–D (siehe `savedOptions`).
+  { id: 'teamTippen', label: 'Tippen im Team', default: 'an', hidden: true, once: true, choices: [{ value: 'an', label: 'an' }, { value: 'aus', label: 'aus' }] },
 ];
 
 /** Eine Frage dieser Partie: aus dem eigenen Stoff im Spielstand oder aus dem Katalog. */
