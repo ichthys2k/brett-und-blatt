@@ -897,6 +897,7 @@ body {
   flex: 0 0 3.5rem;
 }
 .bub-3d-hand-choices {
+  margin-top: 0.9rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
