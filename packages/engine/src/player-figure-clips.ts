@@ -144,6 +144,8 @@ export const FIGURE_CLIPS: readonly FigureClip[] = [
     tracks: { head: [k(0), k(0.25, { rot: -7 }), k(0.5), k(0.75, { rot: 7 }), k(1)], shinR: [k(0), k(0.1, { rot: -14 }), k(0.2), k(0.3, { rot: -14 }), k(0.4), k(1)], tail: swing(10) },
     events: [{ at: 0.1, name: 'tippen' }, { at: 0.3, name: 'tippen' }],
   },
+  // Sitzen (Bank, Lagerfeuer): Oberschenkel nach vorn, Unterschenkel hängen; in 2D (nur `rot`) unverändert die Grundhaltung.
+  { id: 'sitzen', label: 'sitzen', ms: 3200, loops: Infinity, layer: 'ganz', tracks: { head: [k(0), k(0.5, { rot: 3 }), k(1)], legL: still({ rx: -85 }), legR: still({ rx: -85 }), shinL: still({ rx: 85 }), shinR: still({ rx: 85 }), armL: still({ rx: -20 }), armR: still({ rx: -20 }), tail: swing(6) } },
   {
     id: 'gehen',
     label: 'gehen',
