@@ -20,6 +20,8 @@ export interface Einladung {
   kuerzel: string;
   hash: string;
   gesperrt: boolean;
+  /** Gelöscht: ohne Kürzel und Prüfwert; die Nummer bleibt, damit sie nie neu vergeben wird. */
+  geloescht?: boolean;
   angelegt: number;
 }
 
@@ -167,6 +169,13 @@ export class Baustelle {
     return z;
   }
 
+  /** Räumt Abgelaufenes weg, auch wenn gerade niemand baut. Ergibt, ob noch etwas mit Ablaufzeit da ist. */
+  async raeume(): Promise<boolean> {
+    await this.laden();
+    await this.raeumeAuf();
+    return (await this.ablage.list('j:')).size + (await this.ablage.list('s:')).size > 0;
+  }
+
   async sicherungen(): Promise<{ z: number; anzahl: number; teile: number }[]> {
     await this.laden();
     return [...(await this.ablage.list('s:')).values()].map((v) => v as { z: number; anzahl: number; teile: number }).sort((a, b) => b.z - a.z);
@@ -213,8 +222,17 @@ export class Baustelle {
 
   async sperre(id: unknown, gesperrt: boolean): Promise<boolean> {
     await this.laden();
-    if (!this.einladungen.some((e) => e.id === id)) return false;
+    if (!this.einladungen.some((e) => e.id === id && !e.geloescht)) return false;
     this.einladungen = this.einladungen.map((e) => (e.id === id ? { ...e, gesperrt } : e));
+    await this.ablage.put({ einladungen: this.einladungen });
+    return true;
+  }
+
+  /** Löscht Kürzel und Prüfwert einer Einladung. */
+  async loesche(id: unknown): Promise<boolean> {
+    await this.laden();
+    if (!this.einladungen.some((e) => e.id === id)) return false;
+    this.einladungen = this.einladungen.map((e) => (e.id === id ? { id: e.id, kuerzel: `Person ${e.id.slice(1)}`, hash: '', gesperrt: true, geloescht: true, angelegt: e.angelegt } : e));
     await this.ablage.put({ einladungen: this.einladungen });
     return true;
   }

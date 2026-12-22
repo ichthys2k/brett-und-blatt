@@ -80,4 +80,25 @@ describe('Baustelle auf dem Server', () => {
     await zustellen();
     expect(leute[1]!.ansicht().size).toBe(2);
   });
+
+  it('löscht Kürzel und Link einer Einladung, ohne die Nummer neu zu vergeben', async () => {
+    const b = new Baustelle(speicher(), umgebung);
+    const { id, token } = (await b.einladen('CL'))!;
+    expect(await b.loesche(id)).toBe(true);
+    expect(await b.einladungFuer(token)).toBeNull();
+    expect(await b.sperre(id, false)).toBe(false);
+    expect((await b.personen())[0]).toMatchObject({ id, kuerzel: 'Person 1', geloescht: true });
+    expect((await b.einladen('X'))!.id).not.toBe(id);
+  });
+
+  it('räumt Verlauf und Sicherungen nach Ablauf auch ohne neue Änderung weg', async () => {
+    let jetzt = 1_000_000_000_000;
+    const ablage = speicher();
+    const b = new Baustelle(ablage, { ...umgebung, jetzt: () => jetzt });
+    await b.sichere();
+    await ablage.put({ 'j:0000000000001:000000001': { k: 't:x', v: null, alt: null, p: 'e1', z: jetzt } });
+    expect(await b.raeume()).toBe(true);
+    jetzt += 31 * 86_400_000;
+    expect(await b.raeume()).toBe(false);
+  });
 });

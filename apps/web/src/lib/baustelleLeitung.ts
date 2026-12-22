@@ -6,6 +6,7 @@ export interface Person {
   id: string;
   kuerzel: string;
   gesperrt: boolean;
+  geloescht?: boolean;
   angelegt: number;
   schritte: number;
   von: number | null;
