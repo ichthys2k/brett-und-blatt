@@ -134,6 +134,8 @@ export interface HudSpec {
   selection?: SelectionDef;
   /** Weltspezifische Zusätze zu `DEFAULT_BINDINGS` (Abschnitt 4); gleiche Eingabe ersetzt die Grundbelegung. */
   bindings: readonly InputBinding[];
+  /** Eingaben der Grundbelegung, die diese Welt nicht will (z. B. `key:KeyB`, wenn der Beutel dort nur auf `E` liegt, #2211). */
+  withoutDefaults?: readonly string[];
   /** `modes[0]` ist der Startmodus. */
   modes: readonly HudMode[];
   /** Zeilen der Statusleisten (1–3, Standard 1; H5 #1808): bestimmt die Höhe des Bausteins `status`. */

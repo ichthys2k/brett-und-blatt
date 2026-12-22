@@ -569,6 +569,8 @@ export interface KloetzchenStageProps {
   actionTriggerRef: RefObject<KloetzchenActions | null>;
   /** Bietet die Welt gerade eine Kontexthandlung an? Dann ist LT „Benutzen“ und setzt nicht (#1964, `WorldInputManagerOptions.padContext`). */
   padContextRef?: RefObject<boolean>;
+  /** Tasten, die das HUD belegt und die die Figur nicht drehen (`E` = Beutel, #2211). */
+  ignoreKeys?: readonly string[];
   /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
   portals?: readonly DorfPortal[];
   /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
@@ -756,6 +758,7 @@ const TOUCH_ACTIONS_BAUEN = [
 ];
 
 /** Controller in Klötzchenland (H2 #1805): RT/LT bauen ab und setzen, L3 sprintet, das Steuerkreuz gehört dem HUD. */
+const NO_KEYS: readonly string[] = [];
 const PAD_LAYOUT = { hud: true, dpad: 'hud' as const };
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
@@ -1909,6 +1912,7 @@ export function KloetzchenStage({
   forceTouch,
   selectedSlot,
   slotCount,
+  ignoreKeys = NO_KEYS,
   placeBlockId,
   placeItem,
   buildMode = false,
@@ -2471,6 +2475,7 @@ export function KloetzchenStage({
     () =>
       new WorldInputManager({
         padLayout: PAD_LAYOUT,
+        ignoreKeys,
         ...(padContextRef ? { padContext: () => padContextRef.current } : {}),
         onToolStep: (dir) => {
           const n = Math.max(1, slotCountRef.current);
@@ -2481,7 +2486,7 @@ export function KloetzchenStage({
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot, home, padContextRef],
+    [onSelectSlot, home, padContextRef, ignoreKeys],
   );
 
   // „Zurück an meinen Platz“ (D2 #1896): Knopf im Dorf (Touch, Maus, Controller) setzt die eigene Figur an den Startpunkt.
@@ -2985,7 +2990,7 @@ export function KloetzchenStage({
         }
         if (sitRef.current) return false;
         const pos = playerPoseRef.current.pos;
-        // Ein Sitz in Reichweite geht vor (E sitzt wie bisher).
+        // Ein Sitz in Reichweite geht vor (gleiche Taste).
         if (naechsterSitz(pos[0], pos[2])) return false;
         const st = naechste(pos[0], pos[2]);
         const stand = st ? angelKarteRef.current.stand.get(st.id) : undefined;
@@ -3277,7 +3282,7 @@ export function KloetzchenStage({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Ziffern 1–9 und `B` (Beutel) gehören seit H1 (#1804) dem HUD (`useHudKeys` in der Ansicht); Setzen bleibt auf Rechtsklick und `R`.
+  // Ziffern 1–9 und `E` (Beutel, #2211) gehören seit H1 (#1804) dem HUD (`useHudKeys` in der Ansicht); Setzen bleibt auf Rechtsklick und `R`.
 
   // WorldNet-Anbindung (WebRTC-Mesh + automatischer 10-Hz-WebSocket-Fallback)
   const onDocumentChangedRef = useRef(onDocumentChanged);
@@ -3970,6 +3975,7 @@ export function KloetzchenWorldView({
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
   // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
   const hudSpec = variant.hud ?? KLOETZCHEN_HUD;
+  const ignoreKeys = useMemo(() => (hudSpec.bindings.some((b) => b.action === 'bag' && b.input === 'key:KeyE') ? ['KeyE'] : []), [hudSpec]);
   const HOTBAR = hudSpec.hotbars[0] ?? null;
   /** Ortsanzeige statt Kopfzeilen-Ortsname und Tageszeit-Wort (G2 #1967). */
   const chipOn = hudSpec.widgets.includes('world');
@@ -5210,7 +5216,7 @@ export function KloetzchenWorldView({
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
   const { pin } = feed;
-  // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
+  // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (die Taste „Benutzen“ nimmt dann die Tafel), Aufstehen geht allem vor.
   const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
   // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
   const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
@@ -5242,7 +5248,7 @@ export function KloetzchenWorldView({
     else if (contextKind === 'tisch' || contextKind === 'portal' || contextKind === 'ort') onHudAction('tisch');
   };
   /** Taste im Ereignisband: am Controller trägt nur der Anlass der Kontexttaste „LT“, sonst die Taste der Aktion. */
-  const contextKey = (kind: NonNullable<typeof contextKind>, action: string): string | null => (device === 'gamepad' ? (contextKind === kind ? 'LT' : null) : keyHint(hudSpec, hudMode, action, device));
+  const contextKey = (kind: NonNullable<typeof contextKind>, action: string): string | null => (device === 'gamepad' ? (contextKind === kind ? 'LT' : null) : (keyHint(hudSpec, hudMode, action, device) ?? (contextKind === kind ? keyHint(hudSpec, hudMode, 'benutzen', device) : null)));
   /** Beschriftung: „LT Tür öffnen“ am Controller, sonst „Tür öffnen (O)“. */
   const contextLabel = (kind: NonNullable<typeof contextKind>, action: string, text: string): string => {
     const key = contextKey(kind, action);
@@ -5372,7 +5378,7 @@ export function KloetzchenWorldView({
           actions: [{ label: pad('Füttern'), onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
         });
       } else if (tamed.owner === youId) {
-        const rideKey = device === 'gamepad' ? (contextKind === 'leben' ? 'LT' : null) : keyHint(hudSpec, hudMode, 'sitzen', device);
+        const rideKey = device === 'gamepad' ? (contextKind === 'leben' ? 'LT' : null) : (keyHint(hudSpec, hudMode, 'sitzen', device) ?? (contextKind === 'leben' ? keyHint(hudSpec, hudMode, 'benutzen', device) : null));
         const canRide = !reitet && canRideKind(tamed.kind);
         mountTargetRef.current = canRide ? t.id : null;
         lifePrimaryRef.current = canRide ? act({ kind: 'tier', id: t.id, action: 'aufsteigen' }) : petAction;
@@ -5727,6 +5733,7 @@ export function KloetzchenWorldView({
           onNotice={showNotice}
           actionTriggerRef={actionTriggerRef}
           padContextRef={padContextRef}
+          ignoreKeys={ignoreKeys}
           reaction={reaction}
           daySync={daySync}
           wetterAnzeigeRef={wetterRef}

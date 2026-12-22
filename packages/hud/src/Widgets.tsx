@@ -206,8 +206,8 @@ export function HudActionButton({ spec, mode, action, onPress, pressed, label, c
     >
       <HudIconView icon={action.icon} />
       {!compact && <span className="hud-action-label">{children ?? name}</span>}
-      {!compact && key && (
-        <kbd className="hud-key" aria-hidden="true">
+      {key && (
+        <kbd className={`hud-key${compact ? ' hud-key-corner' : ''}`} aria-hidden="true">
           {key}
         </kbd>
       )}
