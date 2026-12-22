@@ -33,7 +33,7 @@ const WORLDS = {
   gipfelhuepfer: { hash: '#/welt/gipfelhuepfer', keys: ['KeyW'], jump: true, watch: ['packages/worlds/gipfelhuepfer'] },
   'brezelbach-3d': { hash: '#/welt/brezelbach-3d', keys: ['KeyW'], jump: false, watch: ['packages/worlds/brezelbach-3d'] },
   sammelfieber: { hash: '#/welt/sammelfieber', keys: ['KeyW'], jump: false, watch: ['packages/worlds/sammelfieber'] },
-  mutschelbach: { hash: '#/welt/mutschelbach', camera: 'third', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach'] },
+  mutschelbach: { hash: '#/welt/mutschelbach', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach'] },
   farbenland: { hash: '#/welt/farbenland', start: '__farbenland', demo: 200, keys: [], jump: false, watch: ['packages/worlds/farbenland', 'packages/strategie'] },
   'schneeball-arena': { hash: '#/welt/schneeball-arena', start: '__arena', demo: 45, keys: [], jump: false, watch: ['packages/worlds/schneeball-arena', 'packages/strategie'] },
   rumpelpfad: { hash: '#/rumpelpfad', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/hindernis', 'packages/physik3d'] },
