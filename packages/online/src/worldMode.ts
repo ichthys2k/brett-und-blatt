@@ -102,23 +102,46 @@ export function restoreWorldMode(raw: unknown): WorldModeState {
 export const WORLD_MOBS_MAX = 32;
 /** So viele Mob-Stände je Sekunde reicht der Raum weiter (eigener Eimer, damit Bauen und Emotes nicht leiden). */
 export const WORLD_MOBS_PER_SECOND = 6;
+/** Treffer auf Wesen (Etappe 3) je Sekunde und Person; ein Rundschwung trifft mehrere, deshalb ein eigener Eimer neben Bauen und Emotes. */
+export const WORLD_MOB_HITS_PER_SECOND = 12;
 
 /** Form eines Mob-Stands `{type:'mobs', l:[[nr, art, x, y, z, gier, zustand], …], by}`: nur endliche Zahlen, höchstens 32 Einträge. */
-export function worldMobsValid(ev: unknown, senderId: string): boolean {
+export function worldMobsValid(ev: unknown, senderId: string, type: 'mobs' | 'mobstand' = 'mobs'): boolean {
   if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
   const e = ev as { type?: unknown; by?: unknown; l?: unknown };
   return (
-    e.type === 'mobs' && e.by === senderId && Array.isArray(e.l) && e.l.length <= WORLD_MOBS_MAX &&
+    e.type === type && e.by === senderId && Array.isArray(e.l) && e.l.length <= WORLD_MOBS_MAX &&
     e.l.every((m) => Array.isArray(m) && m.length === 7 && m.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1_000_000_000))
   );
 }
 
-/** Ist die Nachricht (Umschlag `{k:'e', p:{…}}`) ein Mob-Stand? Gelesen wird der Typ selbst, nicht nur der Text gesucht. */
-export function isWorldMobsPayload(payload: string): boolean {
-  if (!payload.includes('"mobs"')) return false;
+/**
+ * Treffer eines Gasts `{type:'mobtreffer', n, k, x, z, s, by}` (Etappe 3): Nummer des Wesens, Kraft und Schub in Zehnteln, Richtung in
+ * Hundertsteln. Mehr trägt er nicht; Mut, Hunger und Beutel einer Person kommen in keinem Ereignis vor. Abstand prüft die Führung.
+ */
+export function worldMobHitValid(ev: unknown, senderId: string): boolean {
+  if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
+  const e = ev as Record<string, unknown>;
+  const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+  return e.type === 'mobtreffer' && e.by === senderId && int(e.n, 1, 1_000_000_000) && int(e.k, 0, 90) && int(e.x, -100, 100) && int(e.z, -100, 100) && int(e.s, 0, 40);
+}
+
+/** Übergabe an eine neue Führung: ein Mob-Stand, dazu wahlweise die Tageszeit in Zehntausendsteln. */
+export function worldMobHandoverValid(ev: unknown, senderId: string): boolean {
+  if (!worldMobsValid(ev, senderId, 'mobstand')) return false;
+  const { p } = ev as { p?: unknown };
+  return p === undefined || (Number.isInteger(p) && (p as number) >= 0 && (p as number) < 10_000);
+}
+
+export type WorldMobKind = 'mobs' | 'mobtreffer' | 'mobstand';
+
+/** Welches Mob-Ereignis steckt im Umschlag `{k:'e', p:{…}}`? Gelesen wird der Typ selbst, nicht nur der Text gesucht. */
+export function worldMobKind(payload: string): WorldMobKind | null {
+  if (!payload.includes('mob')) return null;
   try {
-    return (JSON.parse(payload) as { p?: { type?: unknown } } | null)?.p?.type === 'mobs';
+    const type = (JSON.parse(payload) as { p?: { type?: unknown } } | null)?.p?.type;
+    return type === 'mobs' || type === 'mobtreffer' || type === 'mobstand' ? type : null;
   } catch {
-    return false;
+    return null;
   }
 }

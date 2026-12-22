@@ -43,7 +43,7 @@ import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } fro
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
-import { WORLD_MOBS_PER_SECOND, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeInfo, worldMobsValid, isWorldMobsPayload, type WorldModeInfo, type WorldModeState } from './worldMode';
+import { WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_MAX_PRESENT, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeInfo, worldMobHandoverValid, worldMobHitValid, worldMobKind, worldMobsValid, type WorldMobKind, type WorldModeInfo, type WorldModeState } from './worldMode';
 import type { RoomReport } from './tournament';
 import type { RankReport } from './rank';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -282,6 +282,9 @@ export function worldEventAllowed(
   if (e.type === 'tiere') return e.by === senderId && (hostId === null || senderId === hostId) && !!e.state && typeof e.state === 'object';
   // Welt-Mobs (#2230): den Stand schickt nur, wer die Welt gerade rechnet; Form und Höchstzahl sind geprüft.
   if (e.type === 'mobs') return (hostId === null || senderId === hostId) && worldMobsValid(e, senderId);
+  // Treffer und Übergabe (Etappe 3): nur gerichtet und nie von der Führung selbst; Ziel, Modus und Takt prüft der Raum.
+  if (e.type === 'mobtreffer') return directed && senderId !== hostId && worldMobHitValid(e, senderId);
+  if (e.type === 'mobstand') return directed && senderId !== hostId && worldMobHandoverValid(e, senderId);
   if (e.type !== 'delta' && e.type !== 'bau' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
   if (e.type !== 'delta' && e.type !== 'bau') return hostId === null || senderId === hostId;
@@ -612,7 +615,7 @@ export class Room {
   private worldDirty = false;
   /** Spielmodus der Welt und Abstimmung (#2230); entsteht erst mit dem ersten Vorschlag, `null` = friedlich. */
   private worldMode: WorldModeState | null = null;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; mobs?: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; itemSpawns?: { tokens: number; at: number }; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; mobs?: Map<string, number[]>; mobHits?: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; itemSpawns?: { tokens: number; at: number }; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   /** Sprungziele, die der Raumleiter gemeldet hat (`checkpoints`, #1940); leer = nur schon besuchte Orte. */
@@ -3126,6 +3129,8 @@ export class Room {
       const after = this.isWorldMember(member);
       if (before !== after) this.broadcastRoom();
       if (before && !after) this.settleModeVote();
+      // Sehr volle Welten bleiben friedlich (kein Lasttest): kommt die 33. Person, endet das Überleben.
+      if (!before && after && this.worldMode?.mode === 'ueberleben' && this.worldPresent().length > WORLD_MODE_MAX_PRESENT) this.applyWorldMode(freshWorldMode());
       if (message.on) {
         this.sendWorldState(connectionId, member);
         this.sendClassChatHistory(connectionId);
@@ -3165,15 +3170,8 @@ export class Room {
       if (!take) return;
       if (grab === 'invite' && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to!), GRAB_INVITE_RADIUS)) return;
     }
-    if (isWorldMobsPayload(message.payload)) {
-      // Welt-Mobs (#2230): eigener Eimer und nur von dem Gerät, das die Welt gerade rechnet; nie in öffentlichen Welten.
-      if (this.publicWorld || this.strangers || message.to !== undefined) return;
-      const recent = (limits.mobs = (limits.mobs ?? []).filter((t) => now - t < 1000));
-      if (recent.length >= WORLD_MOBS_PER_SECOND) return;
-      recent.push(now);
-      if (this.deps.worldChecks !== false && !worldEventAllowed(message.payload, member.id, this.worldHostId(), this.worldAllowGuests, false)) return;
-      return this.relayWorldEvent(member, message.payload);
-    }
+    const mobKind = worldMobKind(message.payload);
+    if (mobKind !== null) return this.handleWorldMobs(member, message, mobKind, limits, now);
     const bauCost = worldBauCost(message.payload);
     if (bauCost > 0) {
       // Bau-Stapel zählen in Blöcken (WA-N): Eimer mit Spitze, füllt sich mit `WORLD_BLOCKS_PER_SECOND`.
@@ -3232,6 +3230,36 @@ export class Room {
       return;
     }
     this.relayWorldEvent(member, message.payload);
+  }
+
+  /**
+   * Klötzchen-Wesen (#2230): eigene Eimer, nie in öffentlichen Welten. Den Stand (`mobs`) schickt nur das Gerät, das die Welt
+   * gerade rechnet, an alle oder (gemischt mit direkten Verbindungen) an Einzelne. Treffer (`mobtreffer`) gehen nur an dieses
+   * Gerät und nur im Überlebensmodus, ebenso die Übergabe (`mobstand`) nach einem Wechsel der Führung.
+   */
+  private handleWorldMobs(member: Member, message: Extract<ClientMessage, { type: 'worldEvent' }>, kind: WorldMobKind, limits: { mobs?: Map<string, number[]>; mobHits?: number[] }, now: number): void {
+    if (this.publicWorld) return;
+    const checks = this.deps.worldChecks !== false;
+    const host = this.worldHostId();
+    if (checks && !worldEventAllowed(message.payload, member.id, host, this.worldAllowGuests, message.to !== undefined)) return;
+    const target = message.to === undefined ? undefined : this.members.get(message.to);
+    if (message.to !== undefined && (!target || target.id === member.id)) return;
+    if (kind === 'mobtreffer') {
+      if (checks && (message.to !== host || this.worldMode?.mode !== 'ueberleben')) return;
+      const recent = (limits.mobHits = (limits.mobHits ?? []).filter((t) => now - t < 1000));
+      if (recent.length >= WORLD_MOB_HITS_PER_SECOND) return;
+      recent.push(now);
+    } else {
+      if (checks && kind === 'mobstand' && message.to !== host) return;
+      const buckets = (limits.mobs ??= new Map());
+      const key = `${kind}:${message.to ?? ''}`;
+      const recent = (buckets.get(key) ?? []).filter((t: number) => now - t < 1000);
+      buckets.set(key, recent);
+      if (recent.length >= (kind === 'mobs' ? WORLD_MOBS_PER_SECOND : 1)) return;
+      recent.push(now);
+    }
+    if (!target) return this.relayWorldEvent(member, message.payload);
+    for (const connection of target.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
   }
 
   /** Form eines Greif-Ereignisses prüfen (gerichtet, Absender, feste Felder). */

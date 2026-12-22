@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PROTOCOL_VERSION, ROOM_EMOJIS, Room, WORLD_MOBS_PER_SECOND, WORLD_MODE_PAUSE_MS, WORLD_MODE_VOTE_MS,
+  PROTOCOL_VERSION, ROOM_EMOJIS, Room, WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_PAUSE_MS, WORLD_MODE_VOTE_MS,
   freshWorldMode, parseClientMessage, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeInfo, worldModeMajority,
   type RoomDeps, type ServerMessage, type WorldModeState,
 } from '../src';
@@ -210,5 +210,61 @@ describe('Welt-Mobs im Raum', () => {
     const e = setup('private', 2);
     e.raw('c0', { type: 'delta', delta: [0, 99_999, 0, 0, 1], by: 'fremd', x: { type: 'mobs' } });
     expect(e.got('c1', 'delta')).toBe(0);
+  });
+
+  const directed = (e: ReturnType<typeof setup>) => (id: string, p: object, target: string) =>
+    e.send(id, { type: 'worldEvent', to: e.memberId(target), payload: JSON.stringify({ k: 'e', s: 1, p }) });
+
+  it('reicht Treffer nur gerichtet an die rechnende Stelle und nur im Überlebensmodus weiter', () => {
+    const e = setup('private', 3);
+    const to = directed(e);
+    const hit = (over: object = {}) => ({ type: 'mobtreffer', n: 5, k: 20, x: 0, z: -100, s: 6, by: e.memberId('c1'), ...over });
+    to('c1', hit(), 'c0');
+    expect(e.got('c0', 'mobtreffer')).toBe(0);
+    e.want('c0');
+    e.vote('c1', true);
+    to('c1', hit(), 'c0');
+    expect(e.got('c0', 'mobtreffer')).toBe(1);
+    // Falsche Form, fremder Absender, an alle, an andere Mitspieler, von der Führung selbst: nichts davon.
+    for (const bad of [{ k: 91 }, { k: -1 }, { n: 0 }, { s: 41 }, { x: 1.5 }, { by: e.memberId('c2') }]) to('c1', hit(bad), 'c0');
+    e.raw('c1', hit());
+    to('c1', hit(), 'c2');
+    to('c0', hit({ by: e.memberId('c0') }), 'c1');
+    expect([e.got('c0', 'mobtreffer'), e.got('c1', 'mobtreffer'), e.got('c2', 'mobtreffer')]).toEqual([1, 0, 0]);
+    // Eigener Eimer: Bauen und Emotes leiden nicht.
+    for (let i = 0; i < 40; i += 1) to('c1', hit(), 'c0');
+    expect(e.got('c0', 'mobtreffer')).toBe(WORLD_MOB_HITS_PER_SECOND);
+    e.raw('c1', { type: 'emote', id: 'winken', by: e.memberId('c1') });
+    expect(e.got('c0', 'emote')).toBe(1);
+    e.advance(1500);
+    to('c1', hit(), 'c0');
+    expect(e.got('c0', 'mobtreffer')).toBe(WORLD_MOB_HITS_PER_SECOND + 1);
+  });
+
+  it('lässt die Übergabe nur an die neue Führung durch und den Stand auch gerichtet', () => {
+    const e = setup('private', 3);
+    const to = directed(e);
+    const stand = { ...mobs(e.memberId('c1')), type: 'mobstand', p: 7000 };
+    to('c1', stand, 'c2');
+    e.raw('c1', stand);
+    to('c1', { ...stand, p: -1 }, 'c0');
+    expect(e.got('c0', 'mobstand') + e.got('c2', 'mobstand')).toBe(0);
+    to('c1', stand, 'c0');
+    expect(e.got('c0', 'mobstand')).toBe(1);
+    for (let i = 0; i < 10; i += 1) for (const t of ['c1', 'c2']) to('c0', mobs(e.memberId('c0')), t);
+    to('c1', mobs(e.memberId('c1')), 'c2');
+    expect([e.got('c1'), e.got('c2')]).toEqual([WORLD_MOBS_PER_SECOND, WORLD_MOBS_PER_SECOND]);
+  });
+
+  it('endet, sobald mehr als 32 in der Welt sind', () => {
+    const e = setup('private', 32);
+    e.want('c0');
+    for (let i = 1; i < 17; i += 1) e.vote(`c${i}`, true);
+    expect(e.last('c0').worldMode?.mode).toBe('ueberleben');
+    e.room.connect('neu');
+    e.send('neu', { type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-neu-0123456789abcdef', name: 'Neu', avatar: '🦊' });
+    e.send('neu', { type: 'world', on: true });
+    expect(e.last('c0').members.filter((m) => m.world)).toHaveLength(33);
+    expect(e.last('c0').worldMode).toBeUndefined();
   });
 });
