@@ -46,7 +46,7 @@ import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { STADT_PORTALE, ankunftMerken, ankunftNehmen, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
-import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
+import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
 import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
@@ -237,10 +237,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     };
   }, [info, webgl, worldId]);
 
+  /** „Zurück“: dorthin, von wo man durch ein Portal kam (Stadt, Dorf), sonst ins Menü – wie in den übrigen 3D-Seiten. */
   const handleBack = useCallback(() => {
     connection?.leave();
-    navigate(paths.menu);
-  }, [connection]);
+    // Nie auf die eigene Welt zurück (liegt der Zettel noch von einem Ausflug aus dieser Welt, ginge „Zurück“ sonst im Kreis).
+    const ziel = worldReturnOr(paths.menu);
+    const eigene = paths.world(worldId);
+    navigate(ziel === eigene || ziel.startsWith(`${eigene}/`) ? paths.menu : ziel);
+  }, [connection, worldId]);
 
   /** Treffpunkt-Tafel (L5 #1872): nur die festen Ziele; der Rückweg in die Welt bleibt gemerkt, der Raum wird verlassen. */
   const handleOpenPortal = useCallback(
