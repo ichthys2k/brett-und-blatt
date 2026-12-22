@@ -1,0 +1,189 @@
+/** Begriffe der Begegnung. Alles im Spielstand ist reines JSON. */
+import type { RngState } from '@brett-und-blatt/engine';
+
+/**
+ * `touched` (gerührt): verliert mehr Grummel. `distracted` (abgelenkt): wirkt schwächer.
+ * `giggle` (Kichern): verliert vor dem Handeln Grummel. `momentum` (Schwung): wirkt stärker.
+ */
+export type StatusId = 'touched' | 'distracted' | 'giggle' | 'momentum';
+export type Statuses = Partial<Record<StatusId, number>>;
+
+export type HeroId = 'bear';
+export type OpponentId = 'mushroom' | 'crow';
+
+/** Tat, Haltung, Gewohnheit. */
+export type CardType = 'deed' | 'stance' | 'habit';
+/** Was beim Ausspielen gewählt wird: nichts, ein Gegenüber oder eine Person (auch man selbst). */
+export type CardTarget = 'none' | 'opponent' | 'player';
+/** `target` ist das gewählte Ziel, `foes` alle Gegenüber, `party` alle, die noch mitmachen. */
+export type Recipient = 'self' | 'target' | 'foes' | 'party';
+
+export type Effect =
+  /** Nimmt Grummel. `perHoney` kommt je ausgegebenem Honig dazu. */
+  | { kind: 'soothe'; amount: number; times?: number; perHoney?: number; to: 'target' | 'foes' }
+  /** Gibt Gelassenheit. */
+  | { kind: 'calm'; amount: number; to: 'self' | 'target' | 'party' }
+  | { kind: 'status'; status: StatusId; amount: number; to: Recipient }
+  | { kind: 'draw'; count: number; to: 'self' | 'target' }
+  | { kind: 'energy'; amount: number; to: 'self' | 'target' }
+  /** Füllt den eigenen Vorrat (beim Bären: Honig). */
+  | { kind: 'honey'; amount: number }
+  | { kind: 'courage'; amount: number; to: 'self' | 'target' };
+
+export interface HabitTrigger {
+  on: 'roundStart' | 'roundEnd';
+  effects: Effect[];
+}
+
+export interface CardDef {
+  id: string;
+  name: string;
+  hero: HeroId;
+  type: CardType;
+  /** Tatendrang. */
+  cost: number;
+  /** Zusätzlich nötiger Honig; `all` gibt den ganzen Vorrat aus (mindestens 1). */
+  honey?: number | 'all';
+  target: CardTarget;
+  effects: Effect[];
+  /** Gewohnheit: wirkt ab jetzt in jeder Runde. */
+  habit?: HabitTrigger;
+  /** Nach dem Ausspielen bis zum Ende der Begegnung weg. */
+  exhaust?: boolean;
+}
+
+export interface HeroDef {
+  id: HeroId;
+  name: string;
+  courage: number;
+  energy: number;
+  /** Vorrat aus ungenutztem Tatendrang. */
+  reserve: { name: string; cap: number };
+  starterDeck: string[];
+}
+
+export type FoeEffect =
+  /** Nimmt Mut. `all` trifft alle, sonst die angezeigte Person. */
+  | { kind: 'grumble'; amount: number; times?: number; all?: boolean }
+  | { kind: 'calm'; amount: number }
+  | { kind: 'momentum'; amount: number }
+  | { kind: 'distract'; amount: number; all?: boolean };
+
+export interface FoeMove {
+  id: string;
+  name: string;
+  weight: number;
+  /** So oft darf der Zug höchstens hintereinander kommen. */
+  maxInRow: number;
+  effects: FoeEffect[];
+}
+
+export interface OpponentDef {
+  id: OpponentId;
+  name: string;
+  grummel: number;
+  moves: FoeMove[];
+}
+
+export interface CardInstance {
+  uid: number;
+  card: string;
+}
+
+export interface PlayerState {
+  hero: HeroId;
+  courage: number;
+  maxCourage: number;
+  calm: number;
+  energy: number;
+  honey: number;
+  statuses: Statuses;
+  draw: CardInstance[];
+  hand: CardInstance[];
+  discard: CardInstance[];
+  exhausted: CardInstance[];
+  habits: CardInstance[];
+  ready: boolean;
+  /** Mut aufgebraucht: setzt bis zum Ende der Begegnung aus. */
+  out: boolean;
+}
+
+export interface Intent {
+  move: string;
+  /** Platz, auf den gezielt wird; `null`, wenn der Zug niemanden oder alle meint. */
+  target: number | null;
+}
+
+export interface FoeState {
+  id: OpponentId;
+  grummel: number;
+  maxGrummel: number;
+  calm: number;
+  statuses: Statuses;
+  /** Prozent auf den Lärm (Mut-Verlust); wächst mit der Spielerzahl. */
+  loudness: number;
+  intent: Intent;
+  /** Letzte Züge, neuester zuletzt. */
+  history: string[];
+}
+
+export type Outcome = 'won' | 'lost';
+
+export interface EncounterState {
+  round: number;
+  players: PlayerState[];
+  foes: FoeState[];
+  outcome: Outcome | null;
+  rng: RngState;
+}
+
+export interface PlayerConfig {
+  hero: HeroId;
+  /** Aktueller Mut aus dem Lauf; fehlt er, ist er voll. */
+  courage?: number;
+  deck?: string[];
+}
+
+export interface EncounterConfig {
+  players: PlayerConfig[];
+  /** Fehlt die Liste, passt die Gruppe zur Spielerzahl. */
+  opponents?: OpponentId[];
+}
+
+/** `target` ist je nach Karte die Nummer eines Gegenübers oder ein Platz. */
+export type Move = { type: 'play'; uid: number; target?: number } | { type: 'ready' };
+
+export type Side = 'player' | 'foe';
+export interface Actor {
+  side: Side;
+  index: number;
+}
+
+export type EncounterEvent =
+  | { type: 'card'; seat: number; card: string; target?: number }
+  | { type: 'intent'; foe: number; move: string; target: number | null }
+  /** Grummel (Gegenüber) oder Mut (Spieler) sinkt; `blocked` fing die Gelassenheit ab. */
+  | { type: 'loss'; who: Actor; amount: number; blocked: number }
+  | { type: 'calm'; who: Actor; amount: number }
+  | { type: 'courage'; seat: number; amount: number }
+  | { type: 'status'; who: Actor; status: StatusId; amount: number }
+  /** Ein Gegenüber lacht und zieht mit. */
+  | { type: 'cheered'; foe: number }
+  | { type: 'out'; seat: number }
+  | { type: 'ready'; seat: number }
+  | { type: 'round'; round: number }
+  | { type: 'end'; outcome: Outcome };
+
+export interface PlayerView extends Omit<PlayerState, 'draw'> {
+  drawCount: number;
+  /** Nur beim eigenen Platz: Inhalt des Nachziehstapels, nach Namen sortiert, nie in Ziehfolge. */
+  drawCards: string[] | null;
+}
+
+export interface EncounterView {
+  seat: number;
+  round: number;
+  players: PlayerView[];
+  foes: FoeState[];
+  outcome: Outcome | null;
+}

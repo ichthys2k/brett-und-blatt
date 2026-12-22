@@ -12,6 +12,7 @@ packages:
   - packages/tisch3d
   - packages/dice3d
   - packages/figur3d
+  - packages/abenteuer
   - packages/buehne2d
   - packages/kenney3d
   - packages/weltbau
