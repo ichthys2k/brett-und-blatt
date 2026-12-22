@@ -1,4 +1,5 @@
-import { randomBot, type BotDefinition, type GameModule } from '@brett-und-blatt/engine';
+import { learnOptionSpec, randomBot, type BotDefinition, type GameModule } from '@brett-und-blatt/engine';
+import { LEARN_MIN } from './data';
 import { tafelrundeBot } from './bots';
 import { describeMove } from './describe';
 import { meta } from './meta';
@@ -28,6 +29,7 @@ export const gameModule: GameModule<TafelrundeState, TafelrundeMove, TafelrundeV
       ],
       default: 'none',
     },
+    learnOptionSpec(['choice'], LEARN_MIN),
     // Unsichtbar: halten Partien, die vor Karussell bzw. Verstärkungen begonnen wurden, ohne sie (siehe `savedOptions`).
     { id: 'augments', label: 'Verstärkungen', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
     { id: 'carousel', label: 'Karussell', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },

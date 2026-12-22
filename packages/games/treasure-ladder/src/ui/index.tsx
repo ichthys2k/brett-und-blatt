@@ -143,7 +143,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         )}
 
         {view.typed && !revealed ? (
-          <AnswerPad questionKey={`${q.id}:${view.stage}`} question={q.prompt} image={q.image} disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} signs={q.signs} numeric={q.numeric} tool={q.tool} form={q.form} hint={q.hint} />
+          <AnswerPad questionKey={`${q.id}:${view.stage}`} question={q.prompt} image={q.image} disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} signs={q.signs} numeric={q.numeric} words={q.words} tool={q.tool} form={q.form} hint={q.hint} />
         ) : (
         <div className="sl-options" role="group" aria-label="Antworten">
           {q.options.map((text, index) => {

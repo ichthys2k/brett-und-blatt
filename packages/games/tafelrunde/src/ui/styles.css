@@ -253,3 +253,19 @@ p.tr-center { padding: 24px; text-align: center; }
 .tr-root-wide .tr-augment-art { grid-row: auto; }
 .tr-root-wide .tr-augment-art svg { width: 56px; height: 56px; }
 .tr-augments .tr-head { justify-content: center; }
+
+/* Lernfrage */
+.tr-learn { display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: safe center; min-height: 100%; overflow-y: auto; padding: 8px 10px; text-align: center; }
+.tr-learn .tr-head { justify-content: center; }
+.tr-learn p { margin: 0; }
+.tr-learn-prompt { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.tr-learn-figure { max-width: 220px; max-height: 26vh; margin: 0; }
+.tr-learn-emoji { font-size: 2rem; }
+.tr-learn-answers { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 420px; }
+.tr-learn-answer { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 6px 12px; border: 2px solid var(--color-line); border-radius: 12px; background: var(--color-surface); color: inherit; text-align: left; }
+.tr-learn-answer:hover:not(:disabled), .tr-learn-answer:focus-visible { border-color: var(--color-accent); }
+.tr-learn-answers .tr-learn-answer[data-state='right']:disabled { opacity: 1; outline: 3px solid #2e7d32; outline-offset: -3px; }
+.tr-learn-answers .tr-learn-answer[data-state='wrong']:disabled { opacity: 1; outline: 3px dashed #c62828; outline-offset: -3px; }
+.tr-learn-letter { font-weight: 700; }
+.tr-learn-result { min-height: 1.4em; font-size: 0.9rem; }
+.tr-learn-foot { display: flex; gap: 8px; align-items: center; }

@@ -315,6 +315,7 @@ describe('Spiele mit Lernstoff (#793)', () => {
       'majority',
       'scrabble',
       'symbol-match',
+      'tafelrunde',
       'team-relay',
       'timeline',
       'tower-climb',

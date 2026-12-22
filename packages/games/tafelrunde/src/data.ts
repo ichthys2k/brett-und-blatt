@@ -392,3 +392,10 @@ export const AUGMENTS: Readonly<Record<AugmentId, AugmentDef>> = {
   rampart: augment('rampart', 'Schneemauer', `Deine vorderste Reihe startet mit einem Schutz von ${AUGMENT_VALUES.rampart} % ihrer Trockenheit.`),
   lookout: augment('lookout', 'Hochsitz', 'Deine hinterste Reihe wirft 1 Feld weiter.'),
 };
+
+// ---------------------------------------------------------------- Lernfrage
+
+/** So viele Auswahlfragen braucht der gewählte Lernstoff mindestens. */
+export const LEARN_MIN = 8;
+/** Mutscheln für eine richtige Antwort; je Runde gibt es eine Frage. */
+export const LEARN_REWARD = 1;

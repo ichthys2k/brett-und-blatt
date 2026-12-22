@@ -46,7 +46,7 @@ export function table(view: MillState, moves: readonly MillMove[], seat: number 
     ...[0, 1].map((s): Zone => ({ kind: 'supply', id: supplyId(s), owner: s, at: [(s === 0 ? 1 : -1) * (BOARD / 2 + 0.03), -BOARD / 2 + 0.02], style: 'row', piece: look(s) })),
   ];
   const objects: TableObject[] = [
-    ...view.cells.flatMap((owner, p) => (owner === null ? [] : [{ id: `muehle-${p}-${owner}`, ...look(owner), spot: { zone: 'brett', at: p } }])),
+    ...view.cells.flatMap((owner, p) => (owner === null ? [] : [{ id: `muehle-${p}-${owner}`, ...look(owner), spot: { zone: 'brett', at: p }, ...(view.lastMove?.to === p ? { mark: 'last' as const } : {}) }])),
     ...[0, 1].flatMap((s) => Array.from({ length: view.inHand[s as 0 | 1] }, (_, k) => ({ id: `vorrat-${s}-${k}`, ...look(s), spot: { zone: supplyId(s), at: k } }))),
   ];
   const actions: TableAction[] = [];

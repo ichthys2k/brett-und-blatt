@@ -244,7 +244,7 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
               form={q.form}
               hint={q.hint}
               signs={q.signs}
-              numeric={q.numeric}
+              numeric={q.numeric} words={q.words}
               disabled={!moves.some((m) => m.type === 'typed')}
               onSubmit={(text) => onMove({ type: 'typed', text })}
             />

@@ -28,6 +28,7 @@ import {
   contentPackCollection,
   deriveItems,
   encodeLearnOption,
+  isSentenceAnswer,
   learnItemsOf,
   readContentPack,
   signImageLines,
@@ -245,6 +246,8 @@ describe('Tippen und Antwort-Werkzeuge in allen Quizspielen', () => {
       const problems: string[] = [];
       for (const [feature, sample] of found) {
         if (NEEDS_FOUR.has(name) && new Set([sample.correct, ...sample.wrong.slice(0, 3)]).size < 4) continue;
+        // Satzantworten werden gewählt statt getippt (`tests/satzantworten.test.ts`).
+        if (isSentenceAnswer(sample)) continue;
         const pack = Array.from({ length: 24 }, (_, i): ChoiceItem => ({ ...sample, id: `probe-${i}` }));
         const options: Options = { lern: encodeLearnOption({ name: 'Probe', kind: 'choice', items: pack }), antworten: 'tippen' };
         try {

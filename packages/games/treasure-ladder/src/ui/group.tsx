@@ -313,7 +313,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
                   form={q.form}
                   hint={q.hint}
                   signs={q.signs}
-                  numeric={q.numeric}
+                  numeric={q.numeric} words={q.words}
                   onSubmit={(text) => onMove({ type: 'typed', text })}
                 />
               )}

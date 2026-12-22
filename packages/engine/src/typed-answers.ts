@@ -67,16 +67,17 @@ export function typedFieldsOf(stem: TypedFields): TypedFields {
 export const isTypedText = (text: unknown): text is string => typeof text === 'string' && text.trim().length > 0 && text.length <= TYPED_MAX;
 
 /** Lässt sich die Lösung überhaupt eintippen? Ohne Werkzeug muss sie (oder eine Alternative) in das Antwortfeld passen. */
-export function canTypeAnswer(item: { correct: string; tool?: string; aliases?: readonly string[] }): boolean {
+export function canTypeAnswer(item: { correct: string; tool?: string; aliases?: readonly string[]; long?: boolean }): boolean {
+  if (item.long) return false;
   if (item.tool && !characterToolLanguage(item.tool)) return true;
   return [item.correct, ...(item.aliases ?? [])].some((answer) => isTypedText(mathToPlain(answer).trim()));
 }
 
 /**
- * Die Einträge, die zur Antwortart passen; beim Tippen ohne solche, deren Lösung länger als `TYPED_MAX` ist (ganze Sätze) – niemand
- * könnte sie richtig beantworten. Bleiben weniger als `min` übrig, kommen auch sie mit.
+ * Die Einträge, die zur Antwortart passen; beim Tippen ohne solche, deren Lösung länger als `TYPED_MAX` oder ein Satz ist (`long`) –
+ * niemand könnte sie richtig beantworten. Bleiben weniger als `min` übrig, kommen auch sie mit.
  */
-export function itemsForAnswerMode<I extends { correct: string; tool?: string; aliases?: readonly string[] }>(items: readonly I[], typed: boolean | undefined, min: number): I[] {
+export function itemsForAnswerMode<I extends { correct: string; tool?: string; aliases?: readonly string[]; long?: boolean }>(items: readonly I[], typed: boolean | undefined, min: number): I[] {
   const fitting = items.filter((item) => fitsAnswerMode(item, typed));
   if (!typed) return fitting;
   const typable = fitting.filter(canTypeAnswer);
@@ -96,13 +97,17 @@ export function checkTyped(text: string, question: TypedChoice, textLevel?: Text
   return { right, option: option === question.correct ? -1 : option };
 }
 
-/** Hinweise für die Tastatur, ohne die Lösung zu verraten: Vergleichszeichen oder Zahl. */
-export function typedQuestionFlags(question: { options: readonly string[]; correct: number; numeric?: boolean }): { signs: boolean; numeric: boolean } {
-  return { signs: isComparisonOptions([...question.options]), numeric: question.numeric ?? isNumberAnswer(question.options[question.correct] ?? '') };
+/** Hinweise für die Tastatur, ohne die Lösung zu verraten: Vergleichszeichen, Zahl oder reine Wörter (dann ohne Ziffernblock). */
+export function typedQuestionFlags(question: { options: readonly string[]; correct: number; numeric?: boolean; words?: boolean }): { signs: boolean; numeric: boolean; words?: boolean } {
+  const solution = question.options[question.correct] ?? '';
+  const signs = isComparisonOptions([...question.options]);
+  const numeric = question.numeric ?? isNumberAnswer(solution);
+  const words = question.words ?? (!signs && !numeric && solution !== '' && !/[\d²³½¼¾]/.test(mathToPlain(solution)));
+  return { signs, numeric, ...(words ? { words } : {}) };
 }
 
 /** Eine offene Frage für die Sicht beim Tippen: ohne Antworten, Lösung, Erklärung, Alternativen und Fehlerregeln. */
-export function redactTypedQuestion<Q extends { options: readonly string[]; correct: number }>(question: Q): Q & { options: string[]; correct: number; signs: boolean; numeric: boolean } {
+export function redactTypedQuestion<Q extends { options: readonly string[]; correct: number }>(question: Q): Q & { options: string[]; correct: number; signs: boolean; numeric: boolean; words?: boolean } {
   const { info: _info, aliases: _aliases, traps: _traps, strict: _strict, typing: _typing, ...rest } = question as Q & Record<string, unknown>;
   return { ...(rest as unknown as Q), ...typedQuestionFlags(question), options: [], correct: -1 };
 }
