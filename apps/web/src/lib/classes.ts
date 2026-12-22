@@ -473,6 +473,28 @@ export function updateClassesAfterProfileChange(): void {
   }
 }
 
+/**
+ * Ausweise, die die Leitung angelegt hat (`createChildPass`), tragen die Klasse nicht in der Merkliste; wer sich per Klassen-Login anmeldet, hat sie
+ * erst nach dem Öffnen der Klassenseite. Darum fragt das Gerät bei den Klassen, die es vom Login kennt, mit dem eigenen Schlüssel nach
+ * und merkt sich nur die, in denen dieser Pass Mitglied ist (`view.me`). Andere Profile am Gerät landen so nie in einer fremden Klasse.
+ */
+async function rememberDeviceClassesOfMe(): Promise<void> {
+  let device: unknown;
+  try {
+    device = JSON.parse(window.localStorage.getItem('brett-und-blatt:geraet-klassen') ?? '[]');
+  } catch {
+    return;
+  }
+  if (!Array.isArray(device)) return;
+  const known = new Set(loadAllClassEntries().map((c) => c.code));
+  for (const item of device.slice(0, 10)) {
+    const code = (item as { code?: unknown })?.code;
+    if (typeof code !== 'string' || known.has(code) || (item as { school?: unknown }).school === true) continue;
+    const reply = await classAct(code, 'view').catch(() => null);
+    if (reply?.ok && reply.view.me) rememberClass({ code, name: reply.view.name });
+  }
+}
+
 let startSynced = false;
 /**
  * Einmal je Sitzung nach dem Passabgleich (der die Merkliste der Klassen bringt, z. B. nach der Klassen-Anmeldung auf einem neuen Gerät):
@@ -482,6 +504,7 @@ let startSynced = false;
 export async function syncClassesOnStart(): Promise<void> {
   if (startSynced || typeof window === 'undefined' || !GAME_SERVER) return;
   startSynced = true;
+  await rememberDeviceClassesOfMe();
   const classes = loadClasses();
   if (classes.length === 0) return;
   await Promise.all(classes.map((item) => classAct(item.code, 'update').catch(() => undefined)));
