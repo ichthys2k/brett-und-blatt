@@ -1,3 +1,4 @@
+import { baseGameId } from '@brett-und-blatt/engine';
 /**
  * Bot-Porträts (#311): Jeder Computergegner ist ein gemaltes Fabeltier mit Namen. Die Zuordnung Spiel → Porträt
  * folgt dem Manifest `scripts/grafik/manifeste/bots.json`; Spiele ohne eigenen Bot (und die allgemeinen Bots der
@@ -131,7 +132,7 @@ const FILES = import.meta.glob<string>('../../../../packages/ui/src/bots/portrai
 const FIGURE_FILES = import.meta.glob<string>('../../../../packages/ui/src/stammtisch/portraits/*.webp', { eager: true, query: '?url', import: 'default' });
 
 /** Kennung des Bot-Porträts eines Spiels (immer eine, notfalls „zufall“). */
-export const botPortraitId = (gameId: string | null | undefined): string => (gameId && BOT_BY_GAME[gameId]) || 'zufall';
+export const botPortraitId = (gameId: string | null | undefined): string => (gameId && BOT_BY_GAME[baseGameId(gameId)]) || 'zufall';
 
 /** Bots, die ein Porträt teilen, aber einen eigenen Namen tragen (#311). */
 const NAME_BY_GAME: Readonly<Record<string, string>> = {
@@ -140,7 +141,7 @@ const NAME_BY_GAME: Readonly<Record<string, string>> = {
 
 /** Name des Bots eines Spiels, z. B. „Admiral“. */
 export const botName = (gameId: string | null | undefined): string =>
-  (gameId && NAME_BY_GAME[gameId]) || BOT_NAMES[botPortraitId(gameId)] || 'Computer';
+  (gameId && NAME_BY_GAME[baseGameId(gameId)]) || BOT_NAMES[botPortraitId(gameId)] || 'Computer';
 
 /** Avatar-Wert für einen Bot-Sitz: `bot:<kennung>`. */
 export const botAvatar = (gameId: string | null | undefined): string => `bot:${botPortraitId(gameId)}`;

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANSWER_TOOLS,
+  withQuiz,
   LEARN_KINDS,
   Rng,
   TYPED_MAX,
@@ -28,7 +29,7 @@ import { gameModule as button } from '../packages/games/button-quiz/src';
 import { gameModule as duck } from '../packages/games/duck-rally/src';
 import { gameModule as einer } from '../packages/games/einer-gegen-alle/src';
 import { gameModule as wheel } from '../packages/games/knowledge-wheel/src';
-import { gameModule as hull } from '../packages/games/quiz-tic-tac-toe/src';
+import { gameModule as ticTacToe } from '../packages/games/tic-tac-toe/src';
 import { wheelPoolFromLearn } from '../packages/games/knowledge-wheel/src/rules';
 import { gameModule as relay } from '../packages/games/team-relay/src';
 import { gameModule as tower } from '../packages/games/tower-climb/src';
@@ -154,6 +155,7 @@ const NEEDS_FOUR = new Set(['treasure-ladder', 'knowledge-wheel']);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyGame = GameModule<any, any, any>;
+const hull = withQuiz(ticTacToe);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const RIGHT: Record<string, (state: any, seat: number) => boolean> = {
   'button-quiz': (s, seat) => s.last?.seat === seat && s.last.ok === true,

@@ -4933,7 +4933,9 @@
   bottom: 84px;
 }
 /* Am vollflächigen Spieltisch läge die Pille auf den Knöpfen des Spiels; ohne laufende Party wird sie dort nicht gebraucht. */
-:root[data-shell='console']:has(.kns-table[data-full-bleed]) .bub-party-pill:not([data-in-party]) {
+:root[data-shell='console']:has(.kns-table[data-full-bleed]) .bub-party-pill:not([data-in-party]),
+/* Ebenso auf den Antwortknöpfen der Fassungen „Mit Fragen“ (#2216). */
+:root[data-shell='console']:has(.bub-quiz-dock) .bub-party-pill:not([data-in-party]) {
   display: none;
 }
 :root[data-shell='console'] .bub-party-pill-members {

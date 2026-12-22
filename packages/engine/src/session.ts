@@ -141,6 +141,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private _log: LogEntry<M>[] = [];
   private _forfeit: Forfeit | null = null;
   private _version = 0;
+  /** Wie viele Nebenzüge (`GameModule.keepsClock`) es gab: Sie verwerfen keinen rechnenden Bot. */
+  private sideCommits = 0;
   private _paused = false;
   /** `holdBots`: Bot-Züge bleiben geparkt, bis die Oberfläche sie freigibt. */
   private botsHeld = false;
@@ -585,7 +587,10 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   }
 
   private handleTimeout(seat: SeatId): void {
-    this.consecutiveTimeouts[seat] = (this.consecutiveTimeouts[seat] ?? 0) + 1;
+    const planned = this.module.timeoutMove?.(this._state, seat) as M | undefined;
+    // Ein Nebenzug bei Zeitablauf (Quiz-Hülle: Frage entfällt) zählt nicht doppelt; der eigentliche Zug folgt.
+    const side = planned !== undefined && this.module.keepsClock?.(planned) === true && isLegalMove(this.module, this._state, seat, planned);
+    if (!side) this.consecutiveTimeouts[seat] = (this.consecutiveTimeouts[seat] ?? 0) + 1;
     const kind = this.config.time.kind;
     if ((kind === 'chessClock' || kind === 'byoyomi') && (this.config.onTimeout ?? 'lose') === 'lose') {
       // Spiele mit `resignMove` lassen nur diesen Platz ausscheiden, sonst endet die Partie.
@@ -599,9 +604,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       return;
     }
     if ((this.consecutiveTimeouts[seat] ?? 0) >= AWAY_AFTER_TIMEOUTS) this.away.add(seat);
-    const fallback = this.module.timeoutMove?.(this._state, seat) as M | undefined;
-    if (fallback !== undefined && isLegalMove(this.module, this._state, seat, fallback)) {
-      this.commit(seat, fallback, 'timeout');
+    if (planned !== undefined && isLegalMove(this.module, this._state, seat, planned)) {
+      this.commit(seat, planned, 'timeout');
     } else {
       this.requestBot(seat, 'timeout');
     }
@@ -621,12 +625,15 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       this.clockMarks.set(this._log.length, this.clocks.state());
       if (this.clockMarks.size > CLOCK_MARKS_KEPT) this.clockMarks.delete(this.clockMarks.keys().next().value!);
     }
+    const side = actor !== 'system' && this.module.keepsClock?.(move) === true;
     const { state, events } = this.module.applyMove(this._state, actor, move);
     this._state = state;
     this.invalidateCache();
     const entry: LogEntry<M> = { actor, move, cause };
     this._log.push(entry);
-    if (actor !== 'system') this.clocks.stop(actor, this.now());
+    // Nebenzüge (Antwort in der Quiz-Hülle) halten keine Uhr an: Sonst begänne die Zugzeit mit jeder Antwort neu.
+    if (side) this.sideCommits++;
+    else if (actor !== 'system') this.clocks.stop(actor, this.now());
     this.bump();
     const systemEvents = this.advance();
     this.notify([...events, ...systemEvents], entry as LogEntry);
@@ -690,6 +697,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private requestBot(seat: SeatId, cause: 'bot' | 'timeout'): void {
     if (this.pendingBots.has(seat)) return;
     const token = this._version;
+    const sides = this.sideCommits;
     this.pendingBots.set(seat, token);
     const seatConfig = this.config.seats[seat];
     const level: BotLevel = seatConfig?.kind === 'bot' ? (seatConfig.level ?? 'medium') : 'medium';
@@ -719,7 +727,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
         return;
       }
       this.pendingBots.delete(seat);
-      if (token !== this._version || this.result || !this.currentSeats().includes(seat)) {
+      // Nebenzüge anderer ändern nichts an der Stellung: Der Zug bleibt gültig.
+      if (token + (this.sideCommits - sides) !== this._version || this.result || !this.currentSeats().includes(seat)) {
         this.advance();
         return;
       }

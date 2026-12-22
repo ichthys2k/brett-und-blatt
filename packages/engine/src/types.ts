@@ -93,6 +93,8 @@ export interface GameLearn {
   min: number;
   variant?: string;
   hull?: boolean;
+  /** Aus der Spielliste abgeleitete Quiz-Hülle (`quiz-hulls.ts`): erreichbar über „Mit Fragen“, nicht eigens aufgelistet. */
+  derived?: boolean;
 }
 
 export interface OptionChoice {
@@ -291,6 +293,11 @@ export interface GameModule<S, M, V = S> {
    * überraschen soll (Reaktionsspiele).
    */
   publicSystemTimer?: boolean;
+  /**
+   * Nebenzug, der die Stellung nicht ändert und keine Uhr anhält (Antworten in der Quiz-Hülle, #2216). Ein rechnender Bot
+   * behält dabei seinen Zug.
+   */
+  keepsClock?(move: M): boolean;
   /** Standardzug bei Zeitablauf; fehlt er, zieht der Bot. */
   timeoutMove?(state: S, seat: SeatId): M;
   /** Pflicht bei verdeckten Informationen: füllt Unbekanntes passend zur Sicht auf. */

@@ -3,7 +3,7 @@
  * nur aus Sicht und erlaubten Zügen). Spiele ohne Eintrag behalten ihr handgebautes Brett bzw. die
  * Spieltafel; mit S3/S4 ziehen die übrigen um.
  */
-import type { TableOf, TableSpec } from '@brett-und-blatt/engine';
+import { baseGameId, isQuizHullId, quizTable, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
 import { table as blackPeter } from '@brett-und-blatt/game-black-peter/tisch';
 import { table as elevens } from '@brett-und-blatt/game-elevens/tisch';
@@ -21,9 +21,6 @@ import { table as poker } from '@brett-und-blatt/game-poker/tisch';
 import { table as mill } from '@brett-und-blatt/game-mill/tisch';
 import { table as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe/tisch';
 import { table as go } from '@brett-und-blatt/game-go/tisch';
-import { table as quizTicTacToe } from '@brett-und-blatt/game-quiz-tic-tac-toe/tisch';
-import { table as quizFourInARow } from '@brett-und-blatt/game-quiz-four-in-a-row/tisch';
-import { table as quizBattleship } from '@brett-und-blatt/game-quiz-battleship/tisch';
 import { table as dragonTowers } from '@brett-und-blatt/game-dragon-towers/tisch';
 import { table as moleTunnels } from '@brett-und-blatt/game-mole-tunnels/tisch';
 import { table as turnipPatch } from '@brett-und-blatt/game-turnip-patch/tisch';
@@ -101,10 +98,6 @@ export const TABLES: Record<string, TableOf> = {
   'symbol-match': symbolMatch as TableOf,
   // Verdecktes und Gesellschaft (S6, #969)
   'who-am-i': whoAmI as TableOf,
-  // Quiz-Hüllen (#974): Tisch des Grundspiels mit der Frage als Schild
-  'quiz-tic-tac-toe': quizTicTacToe as TableOf,
-  'quiz-four-in-a-row': quizFourInARow as TableOf,
-  'quiz-battleship': quizBattleship as TableOf,
   // Familien- und Handelsspiele (S10, #973)
   'dragon-towers': dragonTowers as TableOf,
   'mole-tunnels': moleTunnels as TableOf,
@@ -145,10 +138,22 @@ export const CARD_TABLES: Record<string, TableOf> = {
   poker: poker as TableOf,
 };
 
-export const hasTable = (gameId: string | null | undefined): boolean => gameId != null && gameId in TABLES;
+/* Die Fassungen „Mit Fragen“ (`quiz-<id>`, #2216) sitzen am Tisch des Grundspiels, die Frage steht als Schild darüber. Kartenspiele
+ * mit Fragen zeigt die VR-App auf der Spieltafel. */
+const quizTables = new Map<string, TableOf>();
+function boardTableOf(gameId: string): TableOf | undefined {
+  if (!isQuizHullId(gameId)) return TABLES[gameId];
+  const inner = TABLES[baseGameId(gameId)];
+  if (!inner) return undefined;
+  let table = quizTables.get(gameId);
+  if (!table) quizTables.set(gameId, (table = quizTable(inner) as TableOf));
+  return table;
+}
+
+export const hasTable = (gameId: string | null | undefined): boolean => gameId != null && boardTableOf(gameId) !== undefined;
 
 /** Tisch zur Partie, oder `null`, wenn das Spiel (noch) nicht im Baukasten ist. */
 export function tableFor(game: GameMessage): TableSpec | null {
-  const of = TABLES[game.gameId] ?? CARD_TABLES[game.gameId];
+  const of = boardTableOf(game.gameId) ?? CARD_TABLES[game.gameId];
   return of ? of(game.view, game.legalMoves, game.yourSeat) : null;
 }

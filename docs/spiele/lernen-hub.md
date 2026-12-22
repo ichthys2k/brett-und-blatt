@@ -159,7 +159,7 @@ Ausbau für Mathe insgesamt (Aufgabenvorlagen, Fehlerkatalog, Zahlenstrahl, Hub-
 
 Schach (`chess`), Vierer-Schach (`four-player-chess`), Go (`go`), Sternhalma (`chinese-checkers`), Drachentürme (`dragon-towers`), Skat (`skat`), Schafkopf (`schafkopf`), Doppelkopf (`doppelkopf`), Binokel (`binokel`), Poker (`poker`), Elf zuerst! (`elevens`), Marktstände (`market-stalls`), Drachenspiel (`drachenspiel`), Narrenhof (`color-sorter`), Solitaire (`solitaire`), Kartenblitz (`ligretto`), Speed (`speed`), Präsident (`president`), Zehn Stufen (`ten-stages`), Grafschaft (`grafschaft`), Marktplatz (`marketplace`), Tiefflug (`low-flight`), Obstglocke (`fruit-bell`), Wölfe im Schafspelz (`wolves-sheep`), Plattenjahr (`record-year`, eigener Musikinhalt).
 
-Technisch ließe sich die Quiz-Hülle auch um viele dieser Spiele legen. Lange Partien, Echtzeit und das Bieten bei Stichspielen vertragen aber keine Fragepause. Der Hub bietet sie deshalb nicht an.
+Technisch ließe sich die Quiz-Hülle auch um viele dieser Spiele legen. Der Hub bietet sie nicht eigens an; „Mit Fragen“ gibt es seit Etappe 4 von #2216 trotzdem in der Einrichtung jedes rundenbasierten Spiels (6.4).
 
 **Summe:** 12 + 8 + 16 + 3 + 25 = 64.
 
@@ -184,12 +184,19 @@ Technisch ließe sich die Quiz-Hülle auch um viele dieser Spiele legen. Lange P
 - **Größe:** Online sind 14 000 Zeichen erlaubt, das sind grob 60–100 Fragen. Für größere Stoffe nimmt der Raum eine **Paket-Kennung** und lädt das Paket über den vorhandenen Paketspeicher (R2, `PackageShare`). Die Option trägt dann nur Kennung und Auswahl.
 - **Geheimnis online:** Bei Quiz-Spielen steht die Lösung im Stoff. Heute sehen alle Mitglieder eines Raums die Optionen. **Zu prüfen in `packages/online/src/room.ts`:** Die Lern-Option darf bei Quiz-Spielen nicht an die Clients zurückgehen, nur der Server kennt sie. Die Spiele zeigen Antworten wie bisher erst nach der Auflösung (`playerView`).
 
-### 6.4 Quiz-Hülle `withQuiz(module, settings)`
-- Eine Hülle in der Engine nimmt ein beliebiges `GameModule` und macht daraus ein neues. Sie ändert keine Spielregeln, sondern setzt eine Phase davor.
-- **Ablauf:** Vor dem Zug des Platzes kommt eine Frage (Auswahlfrage oder abgeleitetes Paar). Bei richtiger Antwort zieht der Platz normal. Bei falscher Antwort gilt die Einstellung: aussetzen (`skip`), Zufallszug (`random`) oder Strafe des Spiels, wo es eine gibt.
-- **Spielstand** = `{ inner, quiz }`. `legalMoves`, `playerView`, `result` und `bots` leiten an das innere Spiel weiter. Bots beantworten Fragen mit einer Trefferquote je Stufe.
-- **Bedingung:** Das Spiel braucht einen ruhenden Zug. Echtzeit-Spiele mit `systemDelayMs` sind ausgeschlossen.
-- **Nutzen:** Eine Hülle bringt 16 Spiele, ohne die Spiele selbst anzufassen. Die Vertragsprüfungen laufen auf der gehüllten Fassung mit.
+### 6.4 Quiz-Hülle `withQuiz(spiel)` – „Mit Fragen“ (#796, Etappe 4 von #2216)
+- **Für jedes rundenbasierte Spiel.** In der Einrichtung und in der Online-Lobby gibt es den Schalter „Mit Fragen“. Er wechselt zur Fassung `quiz-<id>`, die beim Laden aus dem Grundspiel entsteht (`packages/engine/src/quiz-hulls.ts`, `quizEligible`, gemeinsam für Web-App, Server und VR-App) – keine eigenen Pakete, keine eigenen Kacheln. Nur Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken stehen zusätzlich im Lernen-Hub.
+- **Ausgenommen** (`QUIZ_EXCLUDED`): Echtzeit (`button-quiz`, `duck-rally`, `einer-gegen-alle`, `estimate`, `fruit-bell`, `majority`, `symbol-match`, `tafelrunde`, `timeline`, `tower-climb`, `who-has`, `wolves-sheep`), Tempospiele um die Wette (`ligretto`, `speed`, `bingo`, `number-wall`, `target-number`, `category-sprint`, `word-salad`, `describe-duel`), Spiele, die selbst bei jedem Zug fragen (`bible-quiz`, `knowledge-wheel`, `team-relay`, `treasure-ladder`), und `drachenspiel` (hat das Lern-Drachenspiel). Entwürfe und unverlinkte Spiele sind nie dabei.
+- **Vorrat:** Eine richtige Antwort speichert genau einen Zug. Antworten darf man jederzeit, auch während andere ziehen; die Antwort hält keine Uhr an und verwirft keinen rechnenden Bot (`GameModule.keepsClock`, `SELF_CALL_MOVE_TYPES`).
+- **Eine Frage je Runde am Zug**, nicht je Einzelzug. Zwangszüge sind frei (Würfeln nicht), Vormerken (`toggle…`) verbraucht nichts. Spielen alle nebeneinander, endet die Runde, wenn der Platz nicht mehr dran ist; im Narrenhof mit der Vorführung, im Weg zum Drachenei mit „Fertig“ (`QUIZ_TURN_MOVES`). Wer allein spielt, braucht je Zug eine Frage. Ein Zusatzzug unmittelbar danach (etwa Aussetzen zu zweit) gehört noch zur selben Runde.
+- **Falsche Antwort:** kein Zufallszug mehr; die Lösung wird gezeigt, dann kommt eine neue Frage. Läuft die Zugzeit ab, zieht der Standardzug des Spiels (`quizTimeout`), sonst entfällt die Frage und der Bot zieht (`quizSkip`); beide kann nur die Spielleitung schicken.
+- **Bots** würfeln je Stufe, ob sie die Antwort wissen (`quizBot`), und versuchen es bis zur richtigen.
+- **Gemeinsames Gerät:** kein Vorarbeiten – nur wer dran ist, sieht eine Frage.
+- **Oberfläche** (`withQuizUi`): Fragefläche unter dem Spielfeld (quer ab 900 px daneben), einklappbar, mit „Zug frei“ und wer schon bereit ist. Jede Sicht enthält nur die eigene Frage, Zuschauende keine.
+
+**Abwägung Wartezeit:** Vorarbeiten während der fremden Züge nimmt die Fragepause weitgehend aus dem Spielablauf; der Vorrat von nur einem Zug verhindert, dass jemand viele Züge auf Halde sammelt und das Lernen vom Spielen trennt. Nachteile: Die Frage konkurriert am Handy mit dem Blick aufs Spielfeld (darum einklappbar), am gemeinsamen Gerät geht es nicht, und falsche Antworten ohne Ersatzzug können die Runde aufhalten (mit Zugzeit begrenzt). Bei Spielen mit vielen Einzelzügen je Runde (Solitaire, allein) fragt die Hülle oft.
+
+**Grenzen:** Im 3D-Modus, in der VR-App und mit fremden Clients antwortet man nur, wenn man dran ist (dort gibt es außer der Reihe keine Zugliste). Der Tipp-Knopf hilft erst, wenn der Zug frei ist. Quiz-Fassungen stehen nicht in Turnieren.
 
 ### 6.5 Lernstand aus jedem Spiel
 - `GameUi.learning.report` gibt es schon (Paare finden). Es wird zur Pflicht für alle Spiele mit `learn`: Jede gestellte Frage meldet sich mit Gut, Schwer oder Nochmal.
@@ -305,9 +312,9 @@ Zuständig für die Rechte ist die Rolle „Lehrkraft“ (#741). Lernen selbst s
 **H6 Quiz-Hülle (#796, 24.11.2026, Pilot):**
 - `withQuiz` und `withQuizUi` stehen. Gebaut sind Tic-Tac-Toe, Vier in einer Reihe und Schiffe versenken als `quiz-…`.
 - Sie erscheinen nur im Hub, sind aber online spielbar (Entscheidung Cornelius).
-- Bei falscher Antwort gibt es einen Zufallszug; „Aussetzen“ geht nicht allgemein, weil nicht jedes Spiel einen Passzug hat.
+- Bei falscher Antwort gab es zunächst einen Zufallszug; seit Etappe 4 von #2216 nicht mehr (6.4).
 - Bots würfeln mit `quizBot`, ob sie die Antwort wissen. Ein Client könnte diesen Zug auch selbst schicken; er umgeht damit die Frage, erfährt aber keine Lösung.
-- Die übrigen 13 Spiele der Stufe H folgen.
+- Seit Etappe 4 von #2216 gilt die Hülle für alle rundenbasierten Spiele, ohne eigene Pakete (6.4).
 
 **H7 Lern-Varianten mit eigenen Regeln (#1139, Teil Claude, 3.12.2026):**
 - Lern-Domino (`dominoes`), Fix gefunden! mit Begriffen (`symbol-match`) und Enten-Rallye mit Fragen (`duck-rally`) nehmen die Option `lern` an; Einzelheiten und Dateien in `docs/CHRONIK.md`.

@@ -18,7 +18,9 @@ export function quizTable<V, M>(inner: TableOf<V, M>): TableOf<QuizView<V>, Quiz
     const zones = [...spec.zones];
     const question = seat === null ? null : (view.quiz.current?.[seat] ?? null);
     let all = actions;
-    if (question) {
+    // Außer der Reihe gibt es am Tisch nichts zu antworten: dann auch kein Schild.
+    const asking = question !== null && moves.some((m) => m.type === 'quizAnswer' || m.type === 'quizTyped');
+    if (question && asking) {
       zones.push({ kind: 'sign', id: 'quiz-frage', lines: [question.question, ...(question.image ? [isTextImage(question.image) ? question.image : '(Bild)'] : [])], at: [0, -0.38] });
       const answers = moveButtons(moves, (m) => `${String.fromCharCode(65 + (m.type === 'quizAnswer' ? m.option : 0))}: ${m.type === 'quizAnswer' ? (question.options[m.option] ?? '') : ''}`, { skip: (m) => m.type !== 'quizAnswer', id: 'quiz-antwort' });
       if (answers.zone) zones.push(answers.zone);
@@ -27,6 +29,6 @@ export function quizTable<V, M>(inner: TableOf<V, M>): TableOf<QuizView<V>, Quiz
       if (typed.zone) zones.push(typed.zone);
       all = [...actions, ...answers.actions, ...typed.actions];
     }
-    return { ...spec, zones, actions: all, ...(question ? { hint: 'Erst die Frage beantworten' } : {}) } satisfies TableSpec;
+    return { ...spec, zones, actions: all, ...(asking ? { hint: 'Erst die Frage beantworten' } : {}) } satisfies TableSpec;
   };
 }

@@ -1,5 +1,5 @@
 import { Icon, KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
-import type { BotLevel } from '@brett-und-blatt/engine';
+import { baseGameId, type BotLevel } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
@@ -98,7 +98,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
       return true;
     }
     if (intent === 'secondary') {
-      toggle(gameId);
+      toggle(baseGameId(gameId));
       return true;
     }
     return false;
@@ -134,7 +134,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const crest = tavern ? crestUrl(info.id) : undefined;
   const grade = controllerGrade(info.id);
   const missing = humansMissing(game, draft);
-  const favorite = favorites.includes(info.id);
+  const favorite = favorites.includes(baseGameId(info.id));
   const summary = seatSummary(draft.seats, (level) => levelLabel(level as BotLevel), {
     duel: (level) => t('console.summary.duel', { level }),
     humans: (n) => (n === 1 ? t('console.summary.human') : t('console.summary.humans', { n })),
@@ -222,7 +222,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
               {t(`console.grade.${grade}` as Parameters<typeof t>[0])}
             </p>
           )}
-          <GameShots gameId={info.id} name={info.name} />
+          <GameShots gameId={baseGameId(info.id)} name={info.name} />
         </section>
 
         <div className="kns-actions">
@@ -318,7 +318,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </span>
           </button>
 
-          <button type="button" className="kns-action" data-kns-id="favorite" aria-pressed={favorite} onClick={() => toggle(info.id)}>
+          <button type="button" className="kns-action" data-kns-id="favorite" aria-pressed={favorite} onClick={() => toggle(baseGameId(info.id))}>
             <span className="kns-action-label">
               <Icon name="stern" size={22} /> {favorite ? t('console.favorite.on') : t('console.favorite.off')}
             </span>

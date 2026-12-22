@@ -2,6 +2,7 @@
  * Was die XR-App über Spiele weiß: nur Namen und welche in 3D erscheinen. Keine Regeln –
  * Spiele ohne eigenen Übersetzer laufen über das 2D-Fenster mit der Zugliste des Servers.
  */
+import { QUIZ_EXCLUDED, quizHullId } from '@brett-und-blatt/engine';
 import { CARD_GAMES } from './scene/card-views';
 
 export const BOARD_GAMES = [
@@ -89,9 +90,6 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['speed', 'Speed'],
   ['chinese-checkers', 'Sternhalma'],
   ['factor-grid', 'Teiler-Duell'],
-  ['quiz-battleship', 'Quiz: Schiffe versenken'],
-  ['quiz-four-in-a-row', 'Quiz: Vier in einer Reihe'],
-  ['quiz-tic-tac-toe', 'Quiz: Tic-Tac-Toe'],
   ['tafelrunde', 'Tafelrunde'],
   ['tic-tac-toe', 'Tic-Tac-Toe'],
   ['low-flight', 'Tiefflug'],
@@ -114,11 +112,13 @@ const ALL_GAMES: [id: string, name: string][] = [
 ];
 
 const IN_3D = new Set<string>([...BOARD_GAMES, ...CARD_GAMES]);
+/** Dazu je passendem Spiel die Fassung „Mit Fragen“ (`quiz-<id>`, #2216; dieselbe Liste wie auf dem Server). */
+const WITH_QUIZ: [id: string, name: string][] = [...ALL_GAMES, ...ALL_GAMES.filter(([id]) => !(id in QUIZ_EXCLUDED)).map(([id, name]): [string, string] => [quizHullId(id), `Quiz: ${name}`])];
 
 /** Auswahl in der Lobby (#358): zuerst die Spiele mit 3D-Tisch, dann die übrigen über das 2D-Fenster. */
 export const GAME_CHOICES: { id: string; name: string; board: boolean }[] = [
-  ...ALL_GAMES.filter(([id]) => IN_3D.has(id)),
-  ...ALL_GAMES.filter(([id]) => !IN_3D.has(id)),
+  ...WITH_QUIZ.filter(([id]) => IN_3D.has(id)),
+  ...WITH_QUIZ.filter(([id]) => !IN_3D.has(id)),
 ].map(([id, name]) => ({ id, name, board: IN_3D.has(id) }));
 
 export function gameName(id: string | null | undefined): string {

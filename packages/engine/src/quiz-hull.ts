@@ -1,18 +1,30 @@
-import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
+import { decodeLearnOption, LEARN_OPTION_ID, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import type { TextTolerance } from './math/textAnswer';
 import { stemFromChoice, type QuestionStem } from './question-stem';
 import { QUIZ_BOT_KNOWS, TYPED_MAX, checkTyped, isTypedText, redactTypedQuestion, typedOption, typedSettingOf, answerModeOptions } from './typed-answers';
-import { isLegalMove } from './module-helpers';
+import { isLegalMove, isSelfCallMove } from './module-helpers';
 import { Rng, type RngState } from './random';
-import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, SeatId } from './types';
+import type { Actor, BotDefinition, BotLevel, GameInfo, GameModule, MoveResult, Options, SeatId } from './types';
 
 /*
- * Quiz-Hülle (Lernen-Hub #790, H6 #796; Konzept `docs/spiele/lernen-hub.md`, Abschnitt 6.4): `withQuiz(spiel)` macht aus einem
- * rundenbasierten Spiel ein Lernspiel, ohne seine Regeln anzufassen. Bevor ein Platz zieht, beantwortet er eine Auswahlfrage aus dem
- * eigenen Stoff (Option `lern`). Richtig: Er zieht wie gewohnt. Falsch (oder Zeit um): Für ihn geschieht ein Zufallszug. Spielstand ist
- * `{ inner, quiz }`; Sicht, Ergebnis, Zugtexte und Bots kommen vom inneren Spiel. Die Lösungen stehen nur im Spielstand, die Sicht zeigt
- * die gestellten Fragen ohne Lösung. Bots kennen die Lösung nicht: Ihr Zug `quizBot` lässt die Regeln je Stufe würfeln, ob sie es wissen.
- * Echtzeit-Spiele (`systemDelayMs`) passen nicht und werden abgelehnt.
+ * Quiz-Hülle (Lernen-Hub #790, H6 #796; Etappe 4 von #2216; Konzept `docs/spiele/lernen-hub.md`, Abschnitt 6.4): `withQuiz(spiel)`
+ * macht aus einem rundenbasierten Spiel ein Lernspiel, ohne seine Regeln anzufassen. Welche Spiele das sind, steht in `quiz-hulls.ts`.
+ *
+ * - Eine richtige Antwort gibt **einen Zug** frei (`cleared`, höchstens einer auf Vorrat). Beantwortet werden darf jederzeit, auch
+ *   während andere ziehen (`keepsClock`: Antworten sind Nebenzüge, sie halten keine Uhr an; außer der Reihe über
+ *   `SELF_CALL_MOVE_TYPES`).
+ * - Eine Frage je Runde am Zug, nicht je Einzelzug: Wer nach seinem Zug weiter dran ist (Ziehen und Ablegen, Mehrfachsprung), braucht
+ *   keine neue. Ein Zwangszug (genau ein erlaubter Zug, etwa Passen) ist frei; Würfeln zählt nicht als Zwangszug, bloßes Vormerken
+ *   (`toggle…`) verbraucht nichts. Wo alle nebeneinander spielen, endet die eigene Runde, wenn der Platz nicht mehr dran ist; wo das
+ *   nie geschieht, nennt `QUIZ_TURN_MOVES` die Züge, die eine Runde beenden. Wer allein spielt, hat keine Runden: Dort kostet (ohne
+ *   Eintrag in `QUIZ_TURN_MOVES`) jeder Zug.
+ * - Falsche Antwort: kein Ersatzzug, die Lösung wird gezeigt und eine neue Frage gestellt.
+ * - Läuft die Zugzeit ab, zieht `quizTimeout` ohne Frage den Standardzug des Spiels; gibt es keinen erlaubten, lässt `quizSkip` die
+ *   Frage entfallen und der Bot zieht.
+ *
+ * Spielstand ist `{ inner, quiz }`; Ergebnis, Zugtexte und Bots kommen vom inneren Spiel. Die Lösungen stehen nur im Spielstand; jede
+ * Sicht zeigt nur die eigene offene Frage (Zuschauende keine). Bots kennen die Lösung nicht: Ihr Zug `quizBot` lässt die Regeln je
+ * Stufe würfeln, ob sie es wissen. Echtzeit-Spiele (`systemDelayMs`) passen nicht und werden abgelehnt.
  */
 
 /** So viele Auswahlfragen braucht eine gehüllte Partie mindestens. */
@@ -46,11 +58,18 @@ export interface QuizPart {
   asked: number[];
   /** Nächste freie Frage (in der Sicht 0). */
   next: number;
-  /** Je Platz: Frage richtig beantwortet, jetzt darf er ziehen. */
+  /** Je Platz: Frage richtig beantwortet, ein Zug ist frei (höchstens einer). Öffentlich. */
   cleared: boolean[];
+  /** Je Platz: Der freie Zug ist angebrochen; endet die Runde am Zug, ist er verbraucht. */
+  used: boolean[];
   /** Nur in der Sicht: je Platz die gestellte Frage ohne Lösung (null, wenn er gerade ziehen darf). */
   current?: (QuizQuestion | null)[];
-  last: QuizLast | null;
+  /** Je Platz die letzte Antwort; in der Sicht leer (dafür `last`). */
+  lasts: (QuizLast | null)[];
+  /** Nur in der Sicht: die eigene letzte Antwort. */
+  last?: QuizLast | null;
+  /** Nur in der Sicht: Der eigene Zug ist gerade ein Zwangszug und braucht keine Frage. */
+  free?: boolean;
   /** Für den Karteikasten: je beantwortete Frage, wer und ob richtig. */
   results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
   /** Antworten tippen statt wählen (#1129, Option `antworten`); dann zeigt die Sicht die Antworten der offenen Frage nicht. */
@@ -70,7 +89,32 @@ export interface QuizView<V> {
   quiz: QuizPart;
 }
 
-export type QuizMove<M> = { type: 'play'; move: M } | { type: 'quizAnswer'; option: number } | { type: 'quizTyped'; text: string } | { type: 'quizBot'; level: BotLevel };
+export type QuizMove<M> =
+  | { type: 'play'; move: M }
+  | { type: 'quizAnswer'; option: number }
+  | { type: 'quizTyped'; text: string }
+  | { type: 'quizBot'; level: BotLevel }
+  /** Nur von der Spielleitung bei Zeitablauf (`BOT_ONLY_MOVE_TYPES`): Menschen können damit keine Frage überspringen. */
+  | { type: 'quizTimeout' }
+  /** Wie `quizTimeout`, wenn das Spiel keinen erlaubten Standardzug hat: Die Frage entfällt, danach zieht der Bot. */
+  | { type: 'quizSkip' };
+
+/** Züge, die nie Zwangszüge sind, auch wenn nur einer aufgelistet ist: Würfeln ist der Zug selbst, die Flotte ist nur ein Beispiel. */
+const NEVER_FORCED = new Set(['roll', 'placeFleet']);
+
+/**
+ * Spiele, in denen nur diese Züge eine Runde beenden: Im Narrenhof führen alle nebeneinander vor und sind fast die ganze Partie
+ * dran (eine Frage je Vorführung), im Weg zum Drachenei spielt man mehrere Karten und meldet sich dann fertig.
+ */
+export const QUIZ_TURN_MOVES: Readonly<Record<string, readonly string[]>> = {
+  'color-sorter': ['play'],
+  'dragon-egg': ['ready'],
+};
+
+const moveType = (move: unknown): string => {
+  const type = (move as { type?: unknown } | null)?.type;
+  return typeof type === 'string' ? type : '';
+};
 
 /** Höchstlänge einer getippten Antwort (#1129). */
 export const QUIZ_TYPED_MAX = TYPED_MAX;
@@ -81,8 +125,8 @@ const HIDDEN_RNG: RngState = [0, 0, 0, 0];
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
 
 /** Auswahlfragen aus der Option `lern`, mit gemischten Antworten. */
-export function questionsFromOption(options: Options, rng: Rng): { name: string; questions: QuizQuestion[] } | null {
-  const decoded = decodeLearnOption(options.lern, QUIZ_HULL_MIN);
+export function questionsFromOption(options: Options, rng: Rng, optionId: string = LEARN_OPTION_ID): { name: string; questions: QuizQuestion[] } | null {
+  const decoded = decodeLearnOption(options[optionId], QUIZ_HULL_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
   const questions = rng.shuffle(decoded.items as ChoiceItem[]).flatMap((item): QuizQuestion[] => {
     const answers = [item.correct, ...item.wrong.slice(0, 3)];
@@ -101,7 +145,12 @@ export function questionsFromOption(options: Options, rng: Rng): { name: string;
   return questions.length >= QUIZ_HULL_MIN ? { name: decoded.name, questions } : null;
 }
 
-/** Braucht dieser Platz vor seinem nächsten Zug eine Frage? */
+/** Unter welchem Namen die Hülle den Lernstoff führt: Spiele mit eigener Option `lern` (etwa Domino) behalten diese für sich. */
+export function quizOptionId(options: readonly { id: string }[]): string {
+  return options.some((o) => o.id === LEARN_OPTION_ID) ? 'fragen' : LEARN_OPTION_ID;
+}
+
+/** Braucht dieser Platz vor seinem nächsten Zug eine Frage? (Auch wer noch nicht dran ist: Er darf vorarbeiten.) */
 export function needsQuestion(quiz: QuizPart, seat: Actor): boolean {
   return quiz.own !== null && typeof seat === 'number' && !quiz.cleared[seat];
 }
@@ -135,73 +184,116 @@ export function quizHullInfo(info: GameInfo, hull: QuizHullInfo): GameInfo {
     emoji: hull.emoji ?? info.emoji,
     unlisted: true,
     draft: false,
+    // Zurücknehmen ließe eine Frage mit bekannter Lösung noch einmal beantworten.
+    noUndo: true,
+    takeBack: false,
     learn: { kinds: ['choice'], min: QUIZ_HULL_MIN, hull: true },
-    howToPlay: ['Vor jedem Zug kommt eine Frage aus deinem Lernstoff. Richtig beantwortet: Du ziehst. Falsch: Für dich geschieht ein Zufallszug.', ...info.howToPlay],
+    howToPlay: [
+      'Vor deinem Zug kommt eine Frage aus deinem Lernstoff. Richtig beantwortet: Du ziehst. Falsch: Du siehst die Lösung und bekommst eine neue Frage.',
+      'Du darfst schon antworten, während die anderen ziehen – höchstens ein Zug liegt für dich bereit.',
+      ...info.howToPlay,
+    ],
   };
+}
+
+/** Name und Beschreibung der gehüllten Fassung, wenn nichts anderes angegeben ist. */
+export function defaultQuizHull(info: GameInfo): QuizHullInfo {
+  return { id: `quiz-${info.id}`, name: `Quiz: ${info.name}`, description: `${info.name} mit Lernstoff: Vor jedem Zug eine Frage.` };
 }
 
 /**
  * Die gehüllte Fassung eines Spiels: eigenes `id` (z. B. `quiz-tic-tac-toe`), nur im Lernen-Hub (`unlisted`, `learn.hull`), Optionen des
  * Spiels plus `lern`. Ohne Stoff spielt sie sich wie das Spiel selbst.
  */
-export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInfo): GameModule<QuizState<S>, QuizMove<M>, QuizView<V>> {
+export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInfo = defaultQuizHull(module.info)): GameModule<QuizState<S>, QuizMove<M>, QuizView<V>> {
   if (module.systemDelayMs) throw new Error(`Quiz-Hülle: ${module.info.id} läuft in Echtzeit und passt nicht in die Hülle.`);
   type State = QuizState<S>;
   type Move = QuizMove<M>;
   type View = QuizView<V>;
 
+  const optionId = quizOptionId(module.options);
   const play = (move: M): Move => ({ type: 'play', move });
   const innerView = (state: State, seat: SeatId | 'spectator'): V => module.playerView(state.inner, seat);
+  const seatsNow = (inner: S): SeatId[] => module.currentPlayers(inner).filter((a): a is SeatId => typeof a === 'number');
 
-  /** Nach einer Antwort: nächste Frage für diesen Platz, Ergebnis merken, bei falsch ein Zufallszug. */
+  /** Der einzige erlaubte Zug dieses Platzes, der deshalb ohne Frage geht; sonst null. */
+  const forcedMove = (inner: S, actor: Actor): M | null => {
+    if (!module.currentPlayers(inner).includes(actor)) return null;
+    const moves = module.legalMoves(inner, actor);
+    return moves.length === 1 && !NEVER_FORCED.has(moveType(moves[0])) ? moves[0]! : null;
+  };
+
+  const turnMoves = QUIZ_TURN_MOVES[module.info.id];
+
+  /**
+   * Nach einem Spielzug: Wessen Runde am Zug vorbei ist, hat seinen angebrochenen freien Zug verbraucht. `spent`: Der Zug des
+   * Platzes `mover` kostet den freien Zug.
+   */
+  const settle = (quiz: QuizPart, before: S, inner: S, mover: Actor, spent: boolean, type: string): QuizPart => {
+    const current = seatsNow(inner);
+    const used = quiz.used.map((u, seat) => u || (seat === mover && spent && quiz.cleared[seat] === true));
+    // Selbst beendet: mit einem Zug aus `QUIZ_TURN_MOVES`, allein mit jedem Zug, oder die Reihe ist weitergegangen, obwohl man
+    // neben anderen noch dran ist (Dazwischenlegen).
+    const passed = seatsNow(before)[0] === mover && current.length > 1 && current[0] !== mover;
+    const done = turnMoves ? turnMoves.includes(type) : spent && (quiz.cleared.length === 1 || passed);
+    const over = (seat: number) => (seat === mover && done) || !current.includes(seat);
+    return { ...quiz, cleared: quiz.cleared.map((c, seat) => c && !(used[seat] && over(seat))), used: used.map((u, seat) => u && !over(seat)) };
+  };
+
+  /** Der Standardzug des Spiels, falls es gerade einen erlaubten hat. */
+  const innerTimeout = (inner: S, actor: Actor): M | null => {
+    if (!module.timeoutMove || typeof actor !== 'number' || !module.currentPlayers(inner).includes(actor)) return null;
+    const move = module.timeoutMove(inner, actor);
+    return isLegalMove(module, inner, actor, move) ? move : null;
+  };
+
+  /** Nach einer Antwort: nächste Frage für diesen Platz, Ergebnis merken, bei richtig den Zug freigeben. */
   const answer = (state: State, seat: SeatId, right: boolean, chosen: number): MoveResult<State> => {
     const quiz = state.quiz;
-    const rng = new Rng(quiz.rng);
     const question = quiz.questions[quiz.asked[seat]! % quiz.questions.length]!;
-    const events: GameEvent[] = [{ type: right ? 'quizRight' : 'quizWrong', seat }];
-    const asked = quiz.asked.map((a, s) => (s === seat ? quiz.next : a));
-    let next: State = {
-      ...state,
-      quiz: {
-        ...quiz,
-        asked,
-        next: quiz.next + 1,
-        cleared: quiz.cleared.map((c, s) => (s === seat ? right : c)),
-        last: { seat, question, chosen, right },
-        results: [...quiz.results, { row: question.id, seat, right, ...(!right && question.traps?.[chosen] && question.traps[chosen] !== '-' ? { trap: question.traps[chosen] } : {}) }],
-        rng: rng.state,
+    const trap = question.traps?.[chosen];
+    return {
+      state: {
+        ...state,
+        quiz: {
+          ...quiz,
+          asked: quiz.asked.map((a, s) => (s === seat ? quiz.next : a)),
+          next: quiz.next + 1,
+          cleared: quiz.cleared.map((c, s) => (s === seat ? right : c)),
+          used: quiz.used.map((u, s) => (s === seat ? false : u)),
+          lasts: quiz.lasts.map((l, s) => (s === seat ? { seat, question, chosen, right } : l)),
+          results: [...quiz.results, { row: question.id, seat, right, ...(!right && trap && trap !== '-' ? { trap } : {}) }],
+        },
       },
+      events: [{ type: right ? 'quizRight' : 'quizWrong', seat }],
     };
-    if (!right) {
-      // Falsch: ein Zufallszug des inneren Spiels für diesen Platz – das Spiel geht weiter, die Chance ist vertan.
-      const moves = module.legalMoves(state.inner, seat);
-      if (moves.length > 0) {
-        const result = module.applyMove(state.inner, seat, rng.pick(moves));
-        events.push({ type: 'quizRandomMove', seat }, ...result.events);
-        next = { ...next, inner: result.state, quiz: { ...next.quiz, rng: rng.state } };
-      }
-    }
-    return { state: next, events };
   };
 
   const hullModule: GameModule<State, Move, View> = {
     info: quizHullInfo(module.info, hull),
-    options: [...module.options, learnOptionSpec(['choice'], QUIZ_HULL_MIN), ...answerModeOptions()],
+    options: [
+      ...module.options,
+      { ...learnOptionSpec(['choice'], QUIZ_HULL_MIN), id: optionId, ...(optionId === LEARN_OPTION_ID ? {} : { label: 'Lernstoff für die Fragen' }) },
+      ...answerModeOptions().filter((spec) => !module.options.some((o) => o.id === spec.id)),
+    ],
     timePresets: module.timePresets,
     ...(module.prepare ? { prepare: module.prepare.bind(module) } : {}),
     ...(module.timePresetsFor ? { timePresetsFor: module.timePresetsFor.bind(module) } : {}),
     setup(seats, options, seed) {
       const rng = Rng.fromSeed(seed, 'quiz-huelle');
-      const own = questionsFromOption(options, rng);
+      const own = questionsFromOption(options, rng, optionId);
+      // Bei `joinMidGame` kommen später Plätze hinzu: die Reihen gleich für alle anlegen.
+      const size = module.info.joinMidGame ? module.info.players.max : seats;
       return {
         inner: module.setup(seats, options, seed),
         quiz: {
           own: own?.name ?? null,
           questions: own?.questions ?? [],
-          asked: Array.from({ length: seats }, (_, s) => s),
-          next: seats,
-          cleared: Array.from({ length: seats }, () => false),
-          last: null,
+          asked: Array.from({ length: size }, (_, s) => s),
+          next: size,
+          cleared: Array.from({ length: size }, () => false),
+          used: Array.from({ length: size }, () => false),
+          lasts: Array.from({ length: size }, () => null),
           results: [],
           ...typedSettingOf(options),
           rng: rng.state,
@@ -210,19 +302,29 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     },
     currentPlayers: (state) => module.currentPlayers(state.inner),
     legalMoves(state, actor) {
-      if (needsQuestion(state.quiz, actor)) {
-        if (!module.currentPlayers(state.inner).includes(actor)) return [];
-        const q = questionFor(state.quiz, actor as SeatId);
-        // Getippt (#1129): ein Beispielzug; erlaubt ist jeder kurze Text (isLegal). Die Antworten selbst stehen nicht in den Zügen.
-        if (state.quiz.typed) return q ? [{ type: 'quizTyped', text: '?' }] : [];
-        return (q?.options ?? []).map((_, option): Move => ({ type: 'quizAnswer', option }));
-      }
-      return module.legalMoves(state.inner, actor).map(play);
+      if (!needsQuestion(state.quiz, actor)) return module.legalMoves(state.inner, actor).map(play);
+      if (!module.currentPlayers(state.inner).includes(actor)) return [];
+      const q = questionFor(state.quiz, actor as SeatId);
+      const forced = forcedMove(state.inner, actor);
+      // Ohne Frage gehen der Zwangszug und Zurufe außer der Reihe („Eins!“).
+      const free = (forced === null ? module.legalMoves(state.inner, actor).filter(isSelfCallMove) : [forced]).map(play);
+      // Getippt (#1129): ein Beispielzug; erlaubt ist jeder kurze Text (isLegal). Die Antworten selbst stehen nicht in den Zügen.
+      if (state.quiz.typed) return q ? [...free, { type: 'quizTyped', text: '?' }] : free;
+      return [...free, ...(q?.options ?? []).map((_, option): Move => ({ type: 'quizAnswer', option }))];
     },
     isLegal(state, actor, move) {
       if (!move || typeof move !== 'object') return false;
-      if (move.type === 'play') return !needsQuestion(state.quiz, actor) && isLegalMove(module, state.inner, actor, move.move);
-      if (!needsQuestion(state.quiz, actor) || !module.currentPlayers(state.inner).includes(actor)) return false;
+      if (move.type === 'play') {
+        if (needsQuestion(state.quiz, actor) && !isSelfCallMove(move)) {
+          const forced = forcedMove(state.inner, actor);
+          if (forced === null || JSON.stringify(forced) !== JSON.stringify(move.move)) return false;
+        }
+        return isLegalMove(module, state.inner, actor, move.move);
+      }
+      if (move.type === 'quizTimeout') return innerTimeout(state.inner, actor) !== null;
+      if (move.type === 'quizSkip') return needsQuestion(state.quiz, actor) && module.currentPlayers(state.inner).includes(actor);
+      // Antworten darf, wer noch keinen Zug frei hat – auch wenn gerade andere dran sind.
+      if (!needsQuestion(state.quiz, actor)) return false;
       const q = questionFor(state.quiz, actor as SeatId);
       if (move.type === 'quizAnswer') return Number.isInteger(move.option) && move.option >= -1 && (state.quiz.typed ? move.option === -1 : move.option < (q?.options.length ?? 0));
       if (move.type === 'quizTyped') return !!state.quiz.typed && isTypedText(move.text);
@@ -231,12 +333,22 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     },
     applyMove(state, actor, move) {
       if (move.type === 'play') {
+        const forced = typeof actor === 'number' ? forcedMove(state.inner, actor) : null;
+        const type = moveType(move.move);
+        const spent = !isSelfCallMove(move) && !type.startsWith('toggle') && (forced === null || JSON.stringify(forced) !== JSON.stringify(move.move));
         const result = module.applyMove(state.inner, actor, move.move);
-        // Jeder Zug kostet eine neue Frage.
-        const cleared = typeof actor === 'number' ? state.quiz.cleared.map((c, s) => (s === actor ? false : c)) : state.quiz.cleared;
-        return { state: { inner: result.state, quiz: { ...state.quiz, cleared } }, events: result.events };
+        return { state: { inner: result.state, quiz: settle(state.quiz, state.inner, result.state, actor, spent, type) }, events: result.events };
       }
       const seat = actor as SeatId;
+      if (move.type === 'quizSkip') {
+        return { state: { ...state, quiz: { ...state.quiz, cleared: state.quiz.cleared.map((c, s) => (s === seat ? true : c)) } }, events: [] };
+      }
+      if (move.type === 'quizTimeout') {
+        // Zeit um: der Standardzug ohne Frage.
+        const inner = module.timeoutMove!(state.inner, seat);
+        const result = module.applyMove(state.inner, seat, inner);
+        return { state: { inner: result.state, quiz: settle(state.quiz, state.inner, result.state, seat, false, moveType(inner)) }, events: result.events };
+      }
       const q = state.quiz.questions[state.quiz.asked[seat]! % state.quiz.questions.length]!;
       if (move.type === 'quizAnswer') return answer(state, seat, move.option === q.correct, move.option);
       if (move.type === 'quizTyped') {
@@ -247,6 +359,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const right = rng.chance(QUIZ_BOT_KNOWS[move.level]);
       return answer({ ...state, quiz: { ...state.quiz, rng: rng.state } }, seat, right, right ? q.correct : -1);
     },
+    keepsClock: (move) => move.type === 'quizAnswer' || move.type === 'quizTyped' || move.type === 'quizBot' || move.type === 'quizSkip',
     playerView(state, seat) {
       const quiz = state.quiz;
       const hide = (q: QuizQuestion): QuizQuestion => {
@@ -254,11 +367,13 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
         return { ...rest, correct: -1 };
       };
       const current = quiz.asked.map((_, s) => {
-        const q = needsQuestion(quiz, s) ? quiz.questions[quiz.asked[s]! % quiz.questions.length] : undefined;
+        const q = s === seat && needsQuestion(quiz, s) ? quiz.questions[quiz.asked[s]! % quiz.questions.length] : undefined;
         // Beim Tippen bleiben die Antworten verborgen, sonst ließen sie sich abschreiben; ob es Vergleichszeichen sind, verrät nichts.
         return q ? (quiz.typed ? redactTypedQuestion(q) : hide(q)) : null;
       });
-      return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, current, rng: HIDDEN_RNG } };
+      const free = seat !== 'spectator' && needsQuestion(quiz, seat) && forcedMove(state.inner, seat) !== null;
+      const last = seat === 'spectator' ? null : (quiz.lasts[seat] ?? null);
+      return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, lasts: [], current, last, free, rng: HIDDEN_RNG } };
     },
     result: (state) => module.result(state.inner),
     ...(module.resignMove ? { resignMove: (state: State, seat: SeatId, reason?: 'resign' | 'time') => {
@@ -270,10 +385,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       return move === null ? null : play(move);
     } } : {}),
     ...(module.systemTimerKey ? { systemTimerKey: (state: State) => module.systemTimerKey!(state.inner) } : {}),
-    timeoutMove(state, seat) {
-      if (needsQuestion(state.quiz, seat)) return { type: 'quizAnswer', option: -1 };
-      return module.timeoutMove ? play(module.timeoutMove(state.inner, seat)) : play(module.legalMoves(state.inner, seat)[0]!);
-    },
+    // Ist auch `quizSkip` nicht (mehr) erlaubt, lässt die Spielleitung den Bot ziehen.
+    timeoutMove: (state, seat) => ({ type: innerTimeout(state.inner, seat) === null ? 'quizSkip' : 'quizTimeout' }),
     sampleHidden(view, seat, rng) {
       const inner = module.sampleHidden ? module.sampleHidden(view.inner, seat, rng) : (view.inner as unknown as S);
       // Lösungen der gestellten Fragen werden geraten, die übrigen Fragen sind Platzhalter.
@@ -284,15 +397,17 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
         const shown = quiz.current?.[s];
         if (shown) questions[a] = { ...shown, correct: rng.int(Math.max(1, shown.options.length)) };
       });
-      const { current: _current, ...rest } = quiz;
-      return { inner, quiz: { ...rest, questions, next: size, rng: rng.state } };
+      const { current: _current, last, free: _free, ...rest } = quiz;
+      const lasts = quiz.cleared.map((_, s) => (s === seat ? (last ?? null) : null));
+      return { inner, quiz: { ...rest, lasts, questions, next: size, rng: rng.state } };
     },
     ...(module.sampleHiddenApproximate ? { sampleHiddenApproximate: module.sampleHiddenApproximate } : {}),
     ...(module.evaluate ? { evaluate: (state: State, seat: SeatId) => module.evaluate!(state.inner, seat) } : {}),
     ...(module.eventView ? { eventView: module.eventView.bind(module) } : {}),
     describeMove(view, move) {
+      if (move.type === 'quizTimeout' || move.type === 'quizSkip') return 'Zeit abgelaufen';
       if (move.type === 'quizAnswer') {
-        // Die Sicht gehört dem Platz, der antwortet; gleichzeitig gefragt wird nur in Spielen mit mehreren Plätzen am Zug.
+        // Die Sicht gehört dem Platz, der antwortet; nur seine Frage steht darin.
         const text = view.quiz.current?.find((c) => c)?.options[move.option];
         if (view.quiz.typed && move.option < 0) return 'Keine Antwort';
         return move.option < 0 ? 'Keine Antwort' : `Antwort ${String.fromCharCode(65 + move.option)}${text ? `: ${text}` : ''}`;
@@ -308,7 +423,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
         levels: bot.levels,
         ...(bot.selectable ? { selectable: bot.selectable } : {}),
         chooseMove(ctx) {
-          if (needsQuestion(ctx.view.quiz, ctx.seat)) return { type: 'quizBot', level: ctx.level };
+          // Ein Zwangszug geht ohne Frage.
+          if (needsQuestion(ctx.view.quiz, ctx.seat) && !ctx.view.quiz.free) return { type: 'quizBot', level: ctx.level };
           return play(bot.chooseMove({ ...ctx, module, view: ctx.view.inner }));
         },
         ...(bot.delayMs
