@@ -88,6 +88,24 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
     }
   }, [view, ich, meine]);
 
+  // Taste T öffnet das Fenster, auch bei eingefangener Maus (der Zeiger wird dafür freigegeben).
+  useEffect(() => {
+    if (reihe !== 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyT' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      setOffen((o) => !o);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reihe]);
+  // Wird das Fenster automatisch geöffnet, den Zeiger freigeben, sonst ist es nicht bedienbar.
+  useEffect(() => {
+    if (offen && document.pointerLockElement) document.exitPointerLock();
+  }, [offen]);
+
   const hinein = (raum: string) => {
     onWeg(stadtFensterAnkunft('turniertafel'));
     navigate(paths.room(raum));
@@ -133,7 +151,7 @@ function Band({ code, reihe, onWeg }: { code: string; reihe: number; onWeg: (ank
         }}
       >
         🏆 {view.settings.name}
-        {stand ? ` · ${stand}` : ''} · {text}
+        {stand ? ` · ${stand}` : ''} · {text} (T)
       </button>
       {offen && (
         <KnsDialog

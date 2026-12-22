@@ -24,6 +24,7 @@ import { TakeBackBar } from '../components/TakeBackBar';
 import { Avatar } from '../components/Avatar';
 import { VoiceMenu } from '../components/VoiceMenu';
 import { useVoice } from '../lib/voice';
+import { worldReturnOr } from '../console/ConsoleFrame';
 import { forgetRoom, rememberRoom } from '../lib/myRooms';
 import { takePendingRoomGame } from '../lib/pendingRoomGame';
 import { seatMember } from '../lib/seatIdentity';
@@ -165,7 +166,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
     if (!(await askConfirm(t('online.leaveConfirm')))) return;
     forgetRoom(room.code);
     connection.leave();
-    navigate(room.match ? paths.tournament(room.match.tournament) : paths.online);
+    navigate(room.match ? worldReturnOr(paths.tournament(room.match.tournament)) : paths.online);
   };
   /** Name am Lobby-Platz, für den Stand einer Serie. */
   const seatName = (index: number) => {
@@ -180,8 +181,8 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
       </div>
     ) : null;
   const toTournament = room.match && (
-    <Button className="w-full" onClick={() => navigate(paths.tournament(room.match!.tournament))}>
-      🏆 {t('tournament.backToPage')}
+    <Button className="w-full" onClick={() => navigate(worldReturnOr(paths.tournament(room.match!.tournament)))}>
+      {worldReturnOr('') ? '🏙️ Zurück in die Stadt' : `🏆 ${t('tournament.backToPage')}`}
     </Button>
   );
   const banner = state.status === 'reconnecting' && (
@@ -308,7 +309,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
               })}
             </div>
             {room.match && (
-              <KnsButton onClick={() => navigate(paths.tournament(room.match!.tournament))}>🏆 {t('tournament.backToPage')}</KnsButton>
+              <KnsButton onClick={() => navigate(worldReturnOr(paths.tournament(room.match!.tournament)))}>{worldReturnOr('') ? '🏙️ Zurück in die Stadt' : `🏆 ${t('tournament.backToPage')}`}</KnsButton>
             )}
           </KnsPage>
         </ConsoleFrame>
