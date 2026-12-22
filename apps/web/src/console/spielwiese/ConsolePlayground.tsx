@@ -3,7 +3,8 @@ import { AVATARS } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
 import { createWorldVrStore, vrLocomotionToggles, type WorldCameraMode, type WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
 import { useVrLocomotionSettings } from '@brett-und-blatt/welt3d/vr-einstellungen';
-import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react';
 import { PeopleBand, WorldMenu, technikOn, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { useFigure } from '../../lib/figureStore';
 import { useWorldPeople } from '../welten/worldPeople';
@@ -147,7 +148,11 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
         : 'Verbinde...'
     : null;
   // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode !== 'topdown' && cameraMode !== 'vrDiorama' });
+  const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
+    ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     { id: 'view', items: PLAYGROUND_CAMERA_MODES.map((mode) => ({ id: `cam-${mode}`, label: PLAYGROUND_CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })) },
     {
       id: 'vr',
@@ -202,7 +207,7 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
 
   return (
     <ConsoleFrame tab={null}>
-      <div className="spw-shell">
+      <div ref={shellRef} className="spw-shell">
 
         <div className="spw-viewport">
           <WorldMenu title="Spielwiese" onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} fixed />

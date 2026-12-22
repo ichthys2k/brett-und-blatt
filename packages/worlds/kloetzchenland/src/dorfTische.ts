@@ -40,6 +40,8 @@ export interface DorfPortal {
   symbol: string;
   /** Kurzzeile fürs Schild, z. B. „3D-Jump’n’Run · 2 Spielende in offenen Runden“. */
   text: string;
+  /** Vorschaubild des Ziels (Adresse), falls aufgenommen. */
+  image?: string;
 }
 
 /**

@@ -17,6 +17,7 @@
     "@brett-und-blatt/ui": "workspace:*",
     "@brett-und-blatt/kenney3d": "workspace:*",
     "@brett-und-blatt/online": "workspace:*",
+    "@brett-und-blatt/physik3d": "workspace:*",
     "@brett-und-blatt/welt3d": "workspace:*",
     "@brett-und-blatt/world-dorf": "workspace:*",
     "@react-three/fiber": "9.8.2",

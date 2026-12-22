@@ -5258,3 +5258,10 @@
   margin: 0;
   font-size: var(--kns-text);
 }
+
+/* 3D-Welt im Vollbild (`data-welt-vollbild`, packages/welt3d): ohne Kopfleiste und Reiter, die Welt füllt den Schirm. */
+:root[data-shell='console'][data-welt-vollbild] .kns-bar,
+:root[data-shell='console'][data-welt-vollbild] .kns-subbar,
+:root[data-shell='console'][data-welt-vollbild] .kns-nav {
+  display: none;
+}

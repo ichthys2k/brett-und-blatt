@@ -109,3 +109,4 @@ export {
 } from './avatar/heldBlock';
 
 export const WELT3D_VERSION = 1;
+export * from './input/immersion';

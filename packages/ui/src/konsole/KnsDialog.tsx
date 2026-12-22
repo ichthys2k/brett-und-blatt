@@ -28,6 +28,10 @@ export function KnsDialog({ title, onClose, actions, size = 'm', layerClassName 
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+  // Ein offenes Fenster braucht den Zeiger: Hat eine 3D-Welt die Maus gefangen (Pointer Lock), gibt sie das Fenster frei (wie Minecraft).
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
+  }, []);
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented || event.key !== 'Escape') return;

@@ -355,6 +355,26 @@ export function useInputIntent(handler: InputIntentHandler, priority = 0): void 
   }, [ctx, priority]);
 }
 
+/** Absichten, die in einer 3D-Welt nichts auf der Seite auslösen dürfen (Fokus springt nicht über Knöpfe der Webseite). */
+const WELT_GESPERRT: ReadonlySet<InputIntent> = new Set(['up', 'down', 'left', 'right', 'confirm', 'cancel', 'secondary', 'inspect', 'zonePrev', 'zoneNext', 'scrollUp', 'scrollDown']);
+
+function weltFensterOffen(): boolean {
+  if (typeof document === 'undefined') return false;
+  const sichtbar = (el: Element) => el.getClientRects().length > 0;
+  if ([...document.querySelectorAll('[aria-modal="true"]')].some(sichtbar)) return true;
+  // Liegt der Fokus in einem aufgeklappten Menü oder einer Liste, bedient die Tastatur sie weiter.
+  return Boolean(document.activeElement?.closest('[role="menu"],[role="listbox"],[role="dialog"]'));
+}
+
+/**
+ * In einer 3D-Welt oder im Welt-Editor gehören die Pfeiltasten (und Bestätigen, Zurück, Controller-Kreuz) der Welt: Solange kein
+ * Fenster offen ist, springt der Fokus nicht über die Knöpfe der Seite und umrahmt nichts. Fenster und Menüs der Welt
+ * (`aria-modal`, `role=menu|listbox|dialog`) bleiben mit Tastatur und Controller bedienbar. Läuft mit hoher Priorität.
+ */
+export function useWorldIntentGuard(enabled = true): void {
+  useInputIntent((intent) => enabled && WELT_GESPERRT.has(intent) && !weltFensterOffen(), 20);
+}
+
 export function useDirectGamepad(handler: DirectGamepadHandler): void {
   const ctx = useContext(InputContext);
   const handlerRef = useRef(handler);
