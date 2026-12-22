@@ -141,6 +141,7 @@ export interface TafelrundeView {
   fight: FightView | null;
   /** Offen für alle; heißt wie im Spielstand, damit `isLegal` auch an der Sicht prüfen kann. */
   carousel: Carousel | null;
+  withCarousel: boolean;
   own: OwnView | null;
 }
 
@@ -264,6 +265,7 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
     results: state.fights.map(({ home, away, ghost, winner, loss, loot }) => ({ home, away, ghost, winner, loss, loot })),
     fight: fightView(state, me, ranking),
     carousel: state.carousel ?? null,
+    withCarousel: state.withCarousel,
     own: me === null || state.players[me]!.place !== null ? null : ownView(state.players[me]!),
   };
 }
@@ -318,5 +320,5 @@ export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): Tafe
     return { ...r, film: shown.film && (home ? shown.film : flipFilm(shown.film)), reports: home ? [shown.report, rival] : [rival, shown.report] };
   });
   for (const offer of view.carousel?.offers ?? []) if (offer.takenBy === null) take(offer.figure, 1);
-  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, planMs: view.planMs, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
+  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, planMs: view.planMs, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
 }

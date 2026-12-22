@@ -1,4 +1,4 @@
-import { canonicalJson, computeBotMove, isLegalMove, LocalSession, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
+import { canonicalJson, computeBotMove, isLegalMove, LocalSession, replay, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -438,6 +438,34 @@ describe('Karussell', () => {
     s = play(s, picker(s), gameModule.timeoutMove!(s, picker(s)));
     s = play(s, picker(s), gameModule.timeoutMove!(s, picker(s)));
     expect(s).toMatchObject({ phase: 'plan', round: 6 });
+  });
+});
+
+describe('Partien von vor dem Karussell', () => {
+  it('gehen mit ihrer Zugliste weiter wie vorher, ohne Karussell', () => {
+    const config = { gameId: 'tafelrunde', options: { planTime: 'none' }, seed: 'alt', seats: [{ kind: 'human' as const, name: 'A' }, { kind: 'human' as const, name: 'B' }], time: { kind: 'none' as const } };
+    const log: { actor: number | 'system'; move: TafelrundeMove }[] = [];
+    let s = gameModule.setup(2, resolveOptions(gameModule, { carousel: 'off' }), 'alt');
+    const step = (actor: number | 'system', move: TafelrundeMove) => {
+      log.push({ actor, move });
+      s = gameModule.applyMove(s, actor, move).state;
+    };
+    for (const seat of [0, 1]) step(seat, { type: 'coach', coach: 'bruno' });
+    for (let i = 0; i < 6; i++) {
+      for (const seat of [0, 1]) step(seat, { type: 'ready' });
+      step('system', close);
+    }
+    expect(s).toMatchObject({ phase: 'plan', round: 7, carousel: null });
+    expect(replay(gameModule, 2, config.options, 'alt', log)).toEqual(s);
+    const restored = LocalSession.restore(gameModule, { version: 1, config, log: log.map((e) => ({ ...e, at: 0, cause: e.actor === 'system' ? ('system' as const) : ('player' as const) })), forfeit: null }, { botRunner: { run: async () => ({ type: 'ready' }) } } as unknown as Parameters<typeof LocalSession.restore>[2]);
+    expect(restored.state).toEqual(s);
+    expect(restored.config.options.carousel).toBe('off');
+    restored.dispose();
+  });
+
+  it('neue Partien haben das Karussell', () => {
+    expect(resolveOptions(gameModule, {}).carousel).toBe('on');
+    expect(replay<TafelrundeState, TafelrundeMove>(gameModule, 2, {}, 'neu', []).withCarousel).toBe(true);
   });
 });
 

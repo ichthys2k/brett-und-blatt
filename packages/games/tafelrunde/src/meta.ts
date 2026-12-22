@@ -13,7 +13,7 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   hints: true,
   noUndo: true,
-  ruleVersion: 2,
+  ruleVersion: 1,
   ranking: true,
   howToPlay: [
     'Wähle zuerst einen Spielleiter. Jeder hat eine eigene Kraft, die die ganze Partie gilt.',

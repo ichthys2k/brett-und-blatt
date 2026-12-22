@@ -178,6 +178,8 @@ export interface TafelrundeState {
   fights: Fight[];
   /** Nur in der Phase „carousel“. */
   carousel: Carousel | null;
+  /** false: eine vor dem Karussell begonnene Partie. */
+  withCarousel: boolean;
   /** null: ohne Uhr. */
   planMs: number | null;
   rng: RngState;
@@ -279,6 +281,7 @@ export function setup(seats: number, options: Options, seed: string): Tafelrunde
     pairs: [],
     fights: [],
     carousel: null,
+    withCarousel: options.carousel !== 'off',
     planMs: seconds === 'none' ? null : Number(seconds) * 1000,
     rng: Rng.fromSeed(seed, 'tafelrunde').state,
   };
@@ -607,7 +610,7 @@ function endFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
   if (out.length > 0) eliminate(state, out, rng, events);
   if (finishIfDecided(state, events)) return;
   state.fights = state.fights.map((f) => ({ ...f, film: null }));
-  if (isCarouselRound(state.round + 1)) openCarousel(state, rng, events);
+  if (state.withCarousel && isCarouselRound(state.round + 1)) openCarousel(state, rng, events);
   else startRound(state, rng, events);
 }
 
