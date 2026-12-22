@@ -2,6 +2,7 @@ import { Rng } from '@brett-und-blatt/engine';
 import {
   abilityAmount,
   abilityTicks,
+  AUGMENT_VALUES,
   AURA_RADIUS,
   BONDS,
   CHEER_HASTE,
@@ -13,6 +14,7 @@ import {
   ICE_SLOW,
   ITEMS,
   STAR_PERCENT,
+  type AugmentId,
   type BondId,
   type CoachId,
   type FigureKind,
@@ -54,6 +56,8 @@ export interface LineupUnit {
 export interface Lineup {
   units: LineupUnit[];
   coach: CoachId | null;
+  /** Verstärkungen mit Wirkung im Wettstreit; fehlt, wenn es keine gibt. */
+  augments?: readonly AugmentId[];
 }
 
 /** Eine Figur zu Beginn des Films; ihr Platz in `Film.units` ist ihre Nummer in den Ereignissen. */
@@ -224,12 +228,14 @@ export function simulate(home: Lineup, away: Lineup, seed: string): SimResult {
       const item = u.item;
       const has = (id: ItemId): number => (item === id ? ITEMS[id].value : 0);
       const starPercent = STAR_PERCENT[u.stars];
-      const morePercent = 100 + has('cap') + (lineup.coach === 'bruno' ? COACH_VALUES.brunoDry : 0);
+      const aug = (id: AugmentId): boolean => lineup.augments?.includes(id) === true;
+      const row = Math.floor(u.cell / FIELD_COLS);
+      const morePercent = 100 + has('cap') + (lineup.coach === 'bruno' ? COACH_VALUES.brunoDry : 0) + (aug('pullover') ? AUGMENT_VALUES.pullover : 0);
       const max = pct(pct(def.dry, starPercent), morePercent);
       let wet = pct(def.wet, starPercent);
-      wet += pct(wet, has('sling') + has('sled'));
+      wet += pct(wet, has('sling') + has('sled') + (aug('training') ? AUGMENT_VALUES.training : 0));
       const more = 100 + has('thermos');
-      const shield = pct(max, bondValue(side, 'blocks'));
+      const shield = pct(max, bondValue(side, 'blocks')) + (row === 0 && aug('rampart') ? pct(max, AUGMENT_VALUES.rampart) : 0);
       const id = all.length;
       all.push({
         id,
@@ -239,12 +245,12 @@ export function simulate(home: Lineup, away: Lineup, seed: string): SimResult {
         max,
         dry: max,
         shield,
-        puste: def.guild === 'juggler' ? bondValue(side, 'juggler') : 0,
+        puste: Math.min(FULL_PUSTE, (def.guild === 'juggler' ? bondValue(side, 'juggler') : 0) + (aug('breath') ? AUGMENT_VALUES.breath : 0)),
         gain: [pct(PUSTE_PER_THROW, more), pct(PUSTE_PER_HIT, more)],
         wet,
-        range: def.range + has('lantern'),
+        range: def.range + has('lantern') + (row === FIELD_ROWS - 1 && aug('lookout') ? 1 : 0),
         every: def.every,
-        haste: has('gloves') + (item === 'lantern' ? 10 : 0),
+        haste: has('gloves') + (item === 'lantern' ? 10 : 0) + (aug('fingers') ? AUGMENT_VALUES.fingers : 0),
         stepTicks: item === 'sled' ? Math.ceil(STEP_TICKS / 2) : STEP_TICKS,
         resist: has('boots'),
         amount: abilityAmount(u.figure, u.stars),
@@ -547,7 +553,7 @@ export function simulate(home: Lineup, away: Lineup, seed: string): SimResult {
     const figures = all.filter((f) => f.side === side).map((f) => f.report);
     const total = (key: 'wet' | 'taken' | 'shielded' | 'dried'): number => figures.reduce((s, f) => s + f[key], 0);
     // Schutz aus Bauklötzen: die Summe zu Beginn; Mutscheln der Obstbauern stehen fest.
-    const blocks = units.filter((u) => u.side === side).reduce((s, u) => s + u.shield, 0);
+    const blocks = units.filter((u) => u.side === side).reduce((s, u) => s + pct(u.max, bondValue(side, 'blocks')), 0);
     return {
       figures,
       bonds: [...steps[side]!].map(([bond, step]) => ({

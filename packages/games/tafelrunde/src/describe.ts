@@ -1,4 +1,4 @@
-import { COACHES, FIELD_COLS, FIGURES, ITEMS, XP_COST, XP_STEP } from './data';
+import { AUGMENTS, COACHES, FIELD_COLS, FIGURES, ITEMS, XP_COST, XP_STEP } from './data';
 import { sameSpot, type Spot, type TafelrundeMove } from './rules';
 import type { TafelrundeView } from './view';
 
@@ -16,6 +16,10 @@ export function describeMove(view: TafelrundeView, move: TafelrundeMove): string
   switch (move.type) {
     case 'coach':
       return `${COACHES[move.coach].name} als Spielleiter wählen`;
+    case 'augment': {
+      const id = own?.augmentOffers[move.slot];
+      return id ? `Verstärkung ${AUGMENTS[id].name} wählen (Angebot ${move.slot + 1})` : `Angebot ${move.slot + 1} wählen`;
+    }
     case 'take': {
       const offer = view.carousel?.offers[move.slot];
       return offer ? `${FIGURES[offer.figure].name} mit ${ITEMS[offer.item].name} aus dem Karussell nehmen (Platz ${move.slot + 1})` : `Karussellplatz ${move.slot + 1} nehmen`;
