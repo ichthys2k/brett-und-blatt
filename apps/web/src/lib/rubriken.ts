@@ -35,6 +35,7 @@ export const CATEGORIES: readonly CategorySpec[] = [
       'four-in-a-row',
       'ultimate-tic-tac-toe',
       'tic-tac-toe',
+      'tafelrunde',
     ],
   },
   {

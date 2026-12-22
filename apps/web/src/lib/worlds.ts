@@ -42,6 +42,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Mutschelbach: Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
+  chatSlot?: ReactNode;
   /** Leuteband oben rechts (G1 #1966): Party und Mitspieler mit Stumm, Ausblenden, Melden und dem Sprachknopf des Raums. */
   people?: PeopleBandProps;
   /** Weitere Einträge der Plattform für den Weltabschnitt des Weltmenüs (G1 #1966), z. B. die Welt-Plätze. */

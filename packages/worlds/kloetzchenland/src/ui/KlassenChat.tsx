@@ -4,10 +4,11 @@
  * Spielansicht nicht (einklappbar, klein am Rand) und ist mit Finger, Maus und Controller bedienbar (große Ziele,
  * natürliche Fokusreihenfolge: Kopf, Verlauf, Symbole, Gruppen, Bausteine).
  */
-import { CHAT_GROUPS, CHAT_MIN_INTERVAL_MS, CHAT_SYMBOLS, chatBlockText, chatBlocksOfGroup, chatSymbolLabel, type ChatGroup, type ClassChatEntry } from '@brett-und-blatt/online';
+import { CHAT_GROUPS, CHAT_MIN_INTERVAL_MS, CHAT_SYMBOLS, CHAT_TEXT_MAX, CHAT_TEXT_REFUSAL_MESSAGES, checkChatText, chatBlockText, chatBlocksOfGroup, chatSymbolLabel, type ChatGroup, type ClassChatEntry } from '@brett-und-blatt/online';
 import { Icon } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { chatSymbolIcon } from '../chatSymbole';
+import './klassenchat.css';
 
 export interface KlassenChatProps {
   entries: readonly ClassChatEntry[];
@@ -20,6 +21,9 @@ export interface KlassenChatProps {
   /** Für mich ausgeblendete Personen: ihre Nachrichten stehen nicht im Verlauf. */
   hidden: ReadonlySet<string>;
   onSend: (id: string, sym?: string) => void;
+  /** Freitext erlaubt (Klassenstadt mit Schalter `klassenstadt-freitext`): zeigt das Eingabefeld; ohne bleibt es bei den Bausteinen. */
+  freitext?: boolean;
+  onSendText?: (text: string) => void;
 }
 
 function timeOf(at: number): string {
@@ -28,7 +32,7 @@ function timeOf(at: number): string {
 
 /** Eine Zeile des Verlaufs: Name, Symbol, Baustein, Uhrzeit. Unbekannte Kennungen (neuere Version) entfallen. */
 function ChatLine({ entry, own }: { entry: ClassChatEntry; own: boolean }) {
-  const text = chatBlockText(entry.id);
+  const text = entry.txt ?? chatBlockText(entry.id);
   if (text === null) return null;
   const icon = chatSymbolIcon(entry.sym);
   const symLabel = chatSymbolLabel(entry.sym);
@@ -45,11 +49,13 @@ function ChatLine({ entry, own }: { entry: ClassChatEntry; own: boolean }) {
   );
 }
 
-export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend }: KlassenChatProps) {
+export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freitext = false, onSendText }: KlassenChatProps) {
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<ChatGroup>(CHAT_GROUPS[0].id);
   const [sym, setSym] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [refusal, setRefusal] = useState<string | null>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const visible = entries.filter((e) => !hidden.has(e.from));
   const blocked = quiet && !isHost;
@@ -81,6 +87,16 @@ export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend }: Kla
     setWaiting(true);
   };
 
+  const sendText = () => {
+    if (blocked || waiting || !onSendText) return;
+    const checked = checkChatText(draft);
+    if (!checked.ok) return setRefusal(CHAT_TEXT_REFUSAL_MESSAGES[checked.reason]);
+    onSendText(checked.text);
+    setDraft('');
+    setRefusal(null);
+    setWaiting(true);
+  };
+
   return (
     <section className="kzl-chat" role="region" aria-label="Klassenchat" data-kzl-chat="">
       <header className="kzl-chat-kopf">
@@ -101,6 +117,39 @@ export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend }: Kla
         </p>
       ) : (
         <>
+          {freitext && onSendText && (
+            <form
+              className="kzl-chat-eingabe"
+              onSubmit={(event) => {
+                event.preventDefault();
+                sendText();
+              }}
+            >
+              <input
+                type="text"
+                className="kzl-chat-feld"
+                data-action="klassenchat-text"
+                aria-label="Nachricht schreiben"
+                maxLength={CHAT_TEXT_MAX}
+                autoComplete="off"
+                value={draft}
+                disabled={waiting}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setRefusal(null);
+                }}
+              />
+              <button type="submit" className="kzl-btn kzl-chat-knopf" data-action="klassenchat-text-senden" disabled={waiting || draft.trim() === ''}>
+                Senden
+              </button>
+              {refusal && (
+                <p role="alert" className="kzl-chat-ruhe" data-kzl-chat-abgewiesen="">
+                  {refusal}
+                </p>
+              )}
+              <p className="kzl-chat-hinweis">Das sehen alle in deiner Klasse, auch die Lehrkraft. Bleib freundlich. Wer stört, kann gemeldet werden.</p>
+            </form>
+          )}
           <div className="kzl-chat-symbole" role="group" aria-label="Symbol dazu (freiwillig)">
             {CHAT_SYMBOLS.map((s) => {
               const icon = chatSymbolIcon(s.id);

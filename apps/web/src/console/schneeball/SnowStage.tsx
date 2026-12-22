@@ -1,3 +1,4 @@
+import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 /*
  * Lazy-geladene 3D-Bühne für `#/schneeball` (#2107, A2): verschneite Wiese, Schneemänner, wandernde Zielscheiben und ein
  * goldener Schneemann. Eingabe wie eine Schleuder (nach unten ziehen = Stärke, zur Seite ziehen = lenken, Loslassen =
@@ -245,6 +246,7 @@ function Camera() {
 }
 
 export function SnowStage(props: SnowStageProps) {
+  useWorldIntentGuard();
   return (
     <Canvas dpr={[1, 2]} camera={{ fov: 62, near: 0.1, far: 120 }} style={{ touchAction: 'none' }}>
       <Camera />

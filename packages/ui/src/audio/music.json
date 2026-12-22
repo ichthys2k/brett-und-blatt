@@ -9,7 +9,7 @@
     { "id": "patience", "title": "Patience", "mood": "gemütlich und verträumt", "games": ["solitaire"] },
     { "id": "schatzleiter", "title": "Schatzleiter", "mood": "spannend und feierlich", "games": ["treasure-ladder"] },
     { "id": "schatzleiter-hoch", "title": "Schatzleiter – Hohe Stufen", "mood": "dramatisch und gespannt", "games": [], "variant": { "game": "treasure-ladder", "key": "high" } },
-    { "id": "spielabend", "title": "Spielabend", "mood": "fröhlich und verspielt", "games": ["bible-quiz", "hangman", "word-salad", "maexle", "mutscheltag", "battleship", "tic-tac-toe", "four-in-a-row", "ultimate-tic-tac-toe", "bingo", "dominoes", "color-and-shape", "ludo", "ligretto", "scrabble", "kniffel", "low-flight", "symbol-match", "wolves-sheep", "chinese-checkers", "turnip-patch", "whisper-wood", "mole-tunnels", "marketplace", "estimate", "majority", "timeline"] },
+    { "id": "spielabend", "title": "Spielabend", "mood": "fröhlich und verspielt", "games": ["bible-quiz", "hangman", "word-salad", "maexle", "mutscheltag", "battleship", "tic-tac-toe", "four-in-a-row", "ultimate-tic-tac-toe", "bingo", "dominoes", "color-and-shape", "ludo", "ligretto", "scrabble", "kniffel", "low-flight", "symbol-match", "wolves-sheep", "chinese-checkers", "turnip-patch", "whisper-wood", "mole-tunnels", "marketplace", "estimate", "majority", "timeline", "tafelrunde"] },
     { "id": "warteraum", "title": "Warteraum", "mood": "erwartungsvoll und partytauglich", "games": [] },
     { "id": "weihnachtsbaeckerei", "title": "Weihnachtsbäckerei", "mood": "festlich und gemütlich", "games": [], "season": "weihnacht" }
   ],

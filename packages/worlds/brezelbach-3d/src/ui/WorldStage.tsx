@@ -90,6 +90,7 @@ import {
   useWorldVrPresenting,
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
+import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -2014,7 +2015,11 @@ export function Brezel3dWorldView({
   const legend = useMemo(() => legendEntries(BREZEL3D_HUD, hudMode, device), [hudMode, device]);
 
   // Weltmenü (G1 #1966): Ansichten, Modus, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef, { fangErlaubt: cameraMode === 'third' });
+  const bildschirm = immersionMenuItems(vm, 'Blick mit der Maus');
   const menuSections: WorldMenuSection[] = [
+    ...(bildschirm.length > 0 ? [{ id: 'bildschirm', items: bildschirm }] : []),
     {
       id: 'view',
       items: [
@@ -2077,7 +2082,7 @@ export function Brezel3dWorldView({
   ];
 
   return (
-    <div className="b3d-shell">
+    <div ref={shellRef} className="b3d-shell">
 
       <div className="b3d-viewport">
         <Brezel3dStage

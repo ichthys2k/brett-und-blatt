@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { clampStickVector } from '../light/inputMath';
+import { PinchTracker } from './pinch';
 import type { WorldInputManager } from './WorldInputManager';
 import './touch-controls.css';
 
@@ -110,10 +111,13 @@ function TouchStick({
   );
 }
 
-/** Wischen = Umsehen: Wo der Finger aufsetzt, entsteht ein unsichtbarer Stick (Rate wie beim Blick-Stick). */
+/** Wischen = Umsehen: Wo der Finger aufsetzt, entsteht ein unsichtbarer Stick (Rate wie beim Blick-Stick). Zwei Finger zoomen. */
 function SwipeLook({ manager }: { manager: WorldInputManager }) {
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
-  const end = () => {
+  const pinch = useRef(new PinchTracker());
+  const end = (e: ReactPointerEvent<HTMLDivElement>) => {
+    pinch.current.up(e.pointerId);
+    if (start.current && start.current.id !== e.pointerId) return;
     start.current = null;
     manager.setTouchLook(0, 0);
   };
@@ -122,11 +126,22 @@ function SwipeLook({ manager }: { manager: WorldInputManager }) {
       className="w3d-touch-swipe"
       aria-hidden="true"
       onPointerDown={(e) => {
-        if (e.pointerType === 'mouse' || start.current) return;
-        start.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        if (e.pointerType === 'mouse') return;
+        pinch.current.down(e.pointerId, e.clientX, e.clientY);
         e.currentTarget.setPointerCapture?.(e.pointerId);
+        if (pinch.current.active) {
+          manager.setTouchLook(0, 0);
+          return;
+        }
+        if (start.current) return;
+        start.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       }}
       onPointerMove={(e) => {
+        const steps = pinch.current.move(e.pointerId, e.clientX, e.clientY);
+        if (pinch.current.active) {
+          manager.zoom(steps);
+          return;
+        }
         const s0 = start.current;
         if (!s0 || s0.id !== e.pointerId) return;
         const v = clampStickVector(e.clientX - s0.x, e.clientY - s0.y, TOUCH_STICK_RADIUS * 1.5);

@@ -14,7 +14,7 @@ export class Bau {
     this.teile.push(teil);
     if (solid) {
       const b = placementBox(teil);
-      this.blocker.push({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2], from: this.from });
+      this.blocker.push({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2], from: this.from, y0: b.min[1], y1: b.max[1] });
     }
     return teil;
   }

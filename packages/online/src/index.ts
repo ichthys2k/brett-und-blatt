@@ -5,6 +5,7 @@ export * from './worldChest';
 export * from './worldTrade';
 export * from './phrases';
 export * from './chatBlocks';
+export * from './chatFilter';
 export * from './social';
 export * from './grab';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';

@@ -1,4 +1,4 @@
-import { Icon, KnsDialog, KnsSection, useInputIntent } from '@brett-und-blatt/ui';
+import { Icon, KnsDialog, KnsSection, useInputIntent, useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LayoutPicker } from './LayoutPicker';
@@ -104,6 +104,7 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
     mq.addEventListener?.('change', on);
     return () => mq.removeEventListener?.('change', on);
   }, []);
+  useWorldIntentGuard();
   const hud = useHud();
   // In der HUD-Zone entscheidet die Form (Handy: nur Symbole), sonst die Fensterbreite.
   const small = compact ?? (hud.rects.menuButton ? hud.form === 'phone-portrait' || hud.form === 'phone-landscape' : phone);

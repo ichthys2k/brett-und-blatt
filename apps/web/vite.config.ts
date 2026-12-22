@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { ankiText } from './ankitext.ts';
+import { isShellFile, shellReferences } from './precache.ts';
 import { inhaltsbilder } from './inhaltsbilder.ts';
 import { kataloge } from './kataloge.ts';
 import { csp } from './csp.ts';
@@ -10,15 +11,18 @@ import { kenney } from './kenney.ts';
 import { klaenge } from './klaenge.ts';
 import { snes } from './snes.ts';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 /** Kennung dieses Builds (Commit-Kurzform aus der CI, sonst „dev“) und Zeitpunkt – für die Versionsanzeige (#175). */
 const buildId = (process.env.GITHUB_SHA ?? 'dev').slice(0, 7);
 const buildTime = Date.now();
 
+const base = process.env.BASE_PATH ?? '/';
+
 export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(buildId), __BUILD_TIME__: buildTime },
   // Unter einer Unteradresse (z. B. GitHub Pages) mit BASE_PATH=/brett-und-blatt/ bauen.
-  base: process.env.BASE_PATH ?? '/',
+  base,
   plugins: [
     {
       // `version.json` liegt neben der App und wird nicht vorab gespeichert: Die App fragt damit nach, ob die
@@ -61,8 +65,16 @@ export default defineConfig({
       workbox: {
         // Hinweise aufs Gerät (Web Push, #242): kleines Zusatzskript im selben Service Worker, kein Umbau auf injectManifest.
         importScripts: ['push-sw.js'],
-        // Alles vorab speichern: Solo und Hot-Seat funktionieren dann ohne Internet (Effekte zusammen etwa 1 MB).
+        // Vorab nur die Startschale (`precache.ts`): In der Schule teilen sich alle Geräte eine IP-Adresse, das ganze
+        // Bundle vorab zu laden sprengte die Bremse von GitHub Pages. Der Rest kommt beim ersten Gebrauch (unten)
+        // und ist danach ohne Internet da.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,mp3,json,woff2}'],
+        manifestTransforms: [
+          (entries) => {
+            const refs = shellReferences(readFileSync(new URL('./dist/index.html', import.meta.url), 'utf8'), base);
+            return { manifest: entries.filter((entry) => isShellFile(entry.url, refs)), warnings: [] };
+          },
+        ],
         // Musik, Tierstimmen (Drachenspiel, rund 14 MB), Avatar-Ansagen (gut 5 MB), Enten-Rallye-Ton und die Stimmen
         // des Märchenstammtischs (gut 30 MB) sind zu groß zum Vorab-Speichern: Sie kommen beim ersten Abspielen in einen eigenen Speicher.
         // Der Vorleser (#1444) liegt gar nicht erst im Bundle, sondern kommt vom Spieleserver (R2).
@@ -194,6 +206,34 @@ export default defineConfig({
               cacheableResponse: { statuses: [200] },
             },
           },
+          // Ab hier das Allgemeine (die erste passende Regel gewinnt).
+          {
+            // Effekte: feste Namen, darum höchstens 30 Tage alt.
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/klaenge/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'effekte',
+              expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Programmstücke, Stile, Schriften, Bilder mit Prüfsumme im Namen. Ohne Videos (`assets/media/`): Die
+            // fragt der Browser stückweise an.
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/assets/') && !url.pathname.includes('/assets/media/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'stuecke',
+              expiration: { maxEntries: 2500, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Wörterlisten und Kataloge ohne Prüfsumme: sofort aus dem Speicher, im Hintergrund erneuern.
+            urlPattern: ({ url }) => url.origin === self.location.origin && /\/(?:wortspiele|kompendium|klassenspiele|inhalte|bibelquiz)\//.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'kataloge', expiration: { maxEntries: 300, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
+          },
         ],
       },
     }),
@@ -203,8 +243,11 @@ export default defineConfig({
     chunkSizeWarningLimit: 2400,
     rollupOptions: {
       output: {
+        // Videos in einen eigenen Ordner: Der Service Worker lässt sie durch, und bei Cloudflare beantwortet nur
+        // dort eine Funktion die Teilanfragen von Safari (`apps/web/cloudflare/`).
+        assetFileNames: (asset) => (/\.(?:mp4|webm)$/.test(asset.names[0] ?? '') ? 'assets/media/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'),
         // Fragen-Import (#1767): die Leser und jszip liegen zusammen in einem eigenen, nachgeladenen Stück.
-        manualChunks: (id) => (/node_modules\/(?:\.pnpm\/)?(?:@teacherdotdev|jszip|lie@|pako|readable-stream|setimmediate|immediate)/.test(id) ? 'fragenimport' : undefined),
+        manualChunks: (id) => (/packages\/games\/[^/]+\/src\/meta\.ts$/.test(id) ? 'katalog' : /node_modules\/(?:\.pnpm\/)?(?:@teacherdotdev|jszip|lie@|pako|readable-stream|setimmediate|immediate)/.test(id) ? 'fragenimport' : undefined),
       },
     },
   },

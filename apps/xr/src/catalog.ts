@@ -92,6 +92,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['quiz-battleship', 'Quiz: Schiffe versenken'],
   ['quiz-four-in-a-row', 'Quiz: Vier in einer Reihe'],
   ['quiz-tic-tac-toe', 'Quiz: Tic-Tac-Toe'],
+  ['tafelrunde', 'Tafelrunde'],
   ['tic-tac-toe', 'Tic-Tac-Toe'],
   ['low-flight', 'Tiefflug'],
   ['tower-climb', 'Turmbau'],

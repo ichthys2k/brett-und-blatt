@@ -1,0 +1,1 @@
+**22.12.2026 – Mutschelbach: Sprung und Hecht gehen bei hoher Bildrate nicht mehr verloren** (`packages/worlds/mutschelbach/src/ui/WorldStage.tsx`): Die gemerkten Tastendrücke wurden noch im selben Bild gelöscht, auch wenn die Physik mit ihrem festen 60-Hz-Schritt noch nicht gerechnet hatte; jetzt bleiben sie wie in den anderen Welten stehen, bis ein neuer Physikstand da ist.

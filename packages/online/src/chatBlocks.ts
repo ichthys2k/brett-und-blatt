@@ -88,8 +88,10 @@ export interface ClassChatEntry {
   from: string;
   /** Mitgliedsname im Raum (`member.name`), nie ein erfundener Name. */
   name: string;
-  /** Kennung des Textbausteins. */
+  /** Kennung des Textbausteins; bei einer Freitext-Nachricht (`txt`) leer. */
   id: string;
+  /** Freitext der Klassenstadt (Schalter `klassenstadt-freitext`), vom Server geprüft (`chatFilter.ts`); fehlt bei Bausteinen. */
+  txt?: string;
   /** Kennung des Symbols, falls eines dabei ist. */
   sym?: string;
   /** Serverzeit in Millisekunden. */
@@ -124,7 +126,10 @@ export function chatBlocksOfGroup(group: ChatGroup): ChatBlockDef[] {
 
 /** Ereignis `chat` im Weltformat: nur Baustein und optional ein Symbol, Absender muss stimmen, nie gerichtet. */
 export function chatEventValid(e: Record<string, unknown>, senderId: string, directed: boolean): boolean {
-  return e.by === senderId && !directed && isChatBlockId(e.id) && (e.sym === undefined || isChatSymbolId(e.sym));
+  if (e.by !== senderId || directed) return false;
+  // Freitext (nur mit Schalter, der Raum prüft Text und Erlaubnis selbst): kein Baustein, kein Symbol.
+  if (e.txt !== undefined) return typeof e.txt === 'string' && e.txt.length <= 400 && e.id === undefined && e.sym === undefined;
+  return isChatBlockId(e.id) && (e.sym === undefined || isChatSymbolId(e.sym));
 }
 
 /** Frühester Abstand zweier Nachrichten eines Absenders (ms). */
