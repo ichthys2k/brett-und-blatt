@@ -353,3 +353,9 @@ export const NEUTRAL_LINEUPS: readonly (readonly { figure: NeutralId; cell: numb
 
 /** Ab dieser Runde zählt eine beendete Partie für die Rangliste; wer sofort aufgibt, sammelt nichts. */
 export const RANK_MIN_ROUND = 4;
+
+/** Alle so viele Runden kommt vor dem Planen das Karussell (6, 12, 18 …). */
+export const CAROUSEL_EVERY = 6;
+export const isCarouselRound = (round: number): boolean => round % CAROUSEL_EVERY === 0;
+/** Kostenstufe der Figuren je Karussell; ab dem letzten Eintrag bleibt es dabei. */
+export const CAROUSEL_COSTS: readonly Cost[] = [2, 3, 4, 4, 5];

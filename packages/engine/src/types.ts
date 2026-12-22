@@ -234,6 +234,12 @@ export interface GameModule<S, M, V = S> {
   /** Zeitvorgaben, die von den Optionen abhängen (z. B. Brettgröße bei Go). Fehlt sie, gilt `timePresets`. */
   timePresetsFor?(options: Options): TimePresets;
 
+  /**
+   * Optionswerte für gespeicherte Partien, denen die Option noch fehlt, weil sie erst später dazukam: Eine Zugliste
+   * muss auch nach dem Update so ausgehen wie beim Spielen. Neue Partien nehmen den Standard der Option.
+   */
+  savedOptions?: Options;
+
   setup(seats: number, options: Options, seed: string): S;
   /** Wer gerade handeln darf – auch mehrere Plätze gleichzeitig oder 'system'. */
   currentPlayers(state: S): Actor[];

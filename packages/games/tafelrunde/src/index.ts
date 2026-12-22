@@ -28,7 +28,10 @@ export const gameModule: GameModule<TafelrundeState, TafelrundeMove, TafelrundeV
       ],
       default: 'none',
     },
+    // Unsichtbar: hält Partien, die vor dem Karussell begonnen wurden, ohne Karussell (siehe `savedOptions`).
+    { id: 'carousel', label: 'Karussell', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },
   ],
+  savedOptions: { carousel: 'off' },
   // Die Planungszeit regelt die Option; eine Uhr je Zug passt nicht zu vielen kleinen Handlungen.
   timePresets: { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } },
   setup,

@@ -1,4 +1,4 @@
-import { resolveOptions } from './module-helpers';
+import { optionsForLog } from './module-helpers';
 import type { Actor, AnyGameModule, GameEvent, Options, Result } from './types';
 
 /**
@@ -28,7 +28,7 @@ export interface ReplayFrame<S = unknown> {
  * `frames[n]` der Stand nach dem n-ten Zug.
  */
 export function replayFrames<S>(module: AnyGameModule, data: ReplayData): ReplayFrame<S>[] {
-  let state = module.setup(data.seats, resolveOptions(module, data.options), data.seed) as S;
+  let state = module.setup(data.seats, optionsForLog(module, data.options, data.log.length), data.seed) as S;
   const frames: ReplayFrame<S>[] = [{ state, events: [] }];
   for (const entry of data.log) {
     const step = module.applyMove(state, entry.actor, entry.move);
