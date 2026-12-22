@@ -3,6 +3,8 @@
  * (`Backdrop`) anlegen, hier in `BACKDROPS` eintragen und in `zuordnung.json` einer Tischart oder einem
  * Spiel zuordnen. Anleitung: `docs/grafik/kulisse-entwerfen.md`.
  */
+import { bauernhof } from './diorama';
+import { eigene } from './diorama/eigene';
 import { landschaft } from './landschaft';
 import { marktplatz } from './marktplatz';
 import { schlicht } from './schlicht';
@@ -12,7 +14,7 @@ import type { Backdrop, BackdropOptions, Footprint, TableKind } from './types';
 import zuordnung from './zuordnung.json';
 
 /** Alle Kulissen, nach Kennung. */
-export const BACKDROPS: Readonly<Record<string, Backdrop>> = Object.fromEntries([schlicht, marktplatz, wirtsstube, wunderland, landschaft].map((b) => [b.id, b]));
+export const BACKDROPS: Readonly<Record<string, Backdrop>> = Object.fromEntries([schlicht, marktplatz, wirtsstube, wunderland, landschaft, bauernhof, eigene].map((b) => [b.id, b]));
 
 /** Kulisse, die gilt, wenn nichts anderes passt. */
 export const FALLBACK_BACKDROP = 'schlicht';

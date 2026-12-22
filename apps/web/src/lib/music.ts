@@ -1,3 +1,4 @@
+import { baseGameId } from '@brett-und-blatt/engine';
 import { DEFAULT_MUSIC_PREFS, defaultPlaylist, lobbyTracks, MusicPlayer, type MusicPrefs, type MusicTrack, playlistTracks, playlists, seasonTracks, variantPlaylist } from '@brett-und-blatt/ui';
 import { useEffect, useSyncExternalStore } from 'react';
 import { getSoundSettings, sound, subscribeSoundSettings } from './sound';
@@ -88,7 +89,7 @@ export function useCurrentTrack(): MusicTrack | null {
 /** Musik zur Partie: die Playlist des Spiels, solange die Komponente da ist. */
 export function useGameMusic(gameId: string, enabled = true, variant: string | null = null): void {
   const settings = useMusicPrefs();
-  const playlistId = playlistFor(gameId, settings, variant);
+  const playlistId = playlistFor(baseGameId(gameId), settings, variant);
   useEffect(() => () => music.stop(), []);
   useEffect(() => {
     if (!enabled) {

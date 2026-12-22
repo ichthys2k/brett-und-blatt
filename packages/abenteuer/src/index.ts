@@ -12,7 +12,7 @@ export { botMove } from './bot';
 export { KEEPSAKES, keepsakeDef, SNACKS, snackDef, SNACK_SLOTS } from './items';
 export { EVENTS, type Boon, type EventDef, type EventOption } from './events';
 export { MAP_ROWS, NODE_NAMES, type MapNode, type NodeType } from './map';
-export { BALANCE, FIGHTS, type FightKind } from './balance';
+export { ACTS, BALANCE, FIGHTS, FIGHTS_ACT2, type FightKind } from './balance';
 export {
   createRun, loadRun, openNodes, nodeById, currentSeats, fightKind, sampleRunHidden, MAX_PLAYERS, RUN_RULES_VERSION,
   legalMoves as runLegalMoves, applyMove as runApplyMove, playerView as runPlayerView, result as runResult,

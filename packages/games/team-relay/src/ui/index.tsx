@@ -1,6 +1,6 @@
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, QuestionStem, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { AnswerPad, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, QuestionStem, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { RELAY_LEARN_MIN, relayLearningReport, type RelayGroup, type RelayMove, type RelayState } from '../rules';
+import { RELAY_LEARN_MIN, relayLearningReport, writerOf, type RelayGroup, type RelayMove, type RelayState } from '../rules';
 import './styles.css';
 
 const groupName = (g: number) => `Gruppe ${g + 1}`;
@@ -45,13 +45,17 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const step = group?.step ?? 0;
   useEffect(() => setChosen(null), [step, group?.phase]);
   const canPick = group?.phase === 'ask' && legalMoves.some((m) => m.type === 'pick');
+  const writer = view.typed && group ? writerOf(group) : null;
+  const writes = writer !== null && writer === me;
+  const canType = legalMoves.some((m) => m.type === 'typed');
+  const writerName = writer === null ? '' : (seatNames[writer] ?? `Platz ${writer + 1}`);
   const canNext = legalMoves.some((m) => m.type === 'next');
   // Vorlesen (#1508): beim Fragen nur die Frage (die Antworten sind auf die Gruppe verteilt, nichts davon verraten),
   // in der Auflösung Urteil, richtige Antwort und Erklärung.
   const asking = group?.phase === 'ask';
   const showsQuestion = Boolean(question) && !view.over && group?.phase !== 'done';
   const resolvedOk = group?.pick?.ok === true;
-  const speechParts = !showsQuestion || !question ? null : asking ? [question.text] : answerSpeechParts(resolvedOk, question.options[question.correct] ?? '', question.info);
+  const speechParts = !showsQuestion || !question ? null : asking ? (question.text ? [question.text] : null) : answerSpeechParts(resolvedOk, question.options[question.correct] ?? '', question.info);
   const speech = useSpokenParts(speechParts, `${asking ? 'q' : 'a'}:${index}:${step}`);
   const revealKind = !asking && question ? answerPartKind(speech.part, resolvedOk, Boolean(question.info)) : null;
 
@@ -92,7 +96,31 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
             speaking={asking && speech.part === 0}
             speakButton={speechParts && <SpeakButton speak={speech.speak} label={asking ? 'Frage vorlesen' : 'Auflösung vorlesen'} />}
           />
-          {group?.phase === 'ask' ? (
+          {group?.phase === 'ask' && view.typed ? (
+            <>
+              <p className="trl-hint">
+                {writes
+                  ? group.members.length === 1
+                    ? 'Tippe deine Antwort.'
+                    : 'Du tippst für deine Gruppe. Die anderen sehen die Frage: Lass sie dir vorlesen!'
+                  : `${writerName} tippt und sieht die Frage nicht. Lies sie vor und rechnet gemeinsam!`}
+              </p>
+              {writes && (
+                <AnswerPad
+                  questionKey={`${question.id}:${step}`}
+                  question={question.text}
+                  image={question.image}
+                  tool={question.tool}
+                  form={question.form}
+                  hint={question.hint}
+                  signs={question.signs}
+                  numeric={question.numeric}
+                  disabled={!canType}
+                  onSubmit={(text) => onMove({ type: 'typed', text })}
+                />
+              )}
+            </>
+          ) : group?.phase === 'ask' ? (
             <>
               <p className="trl-hint">
                 Du hast {hand.length === 1 ? 'eine Antwort' : `${hand.length} Antworten`}. Die anderen Antworten haben deine Mitspieler: Sprecht darüber!

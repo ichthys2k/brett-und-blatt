@@ -1,6 +1,6 @@
 import { ESTIMATE_LEARN_MIN } from '../rules';
 import { roundLearningReport } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, math, RoundFrame, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, math, RoundFrame, SpeakButton, useSpokenParts, QuestionMedia } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { EstimateMove, EstimateQuestion, EstimateState } from '../rules';
@@ -32,7 +32,7 @@ function Reveal({ question, answers, me, gained }: { question: EstimateQuestion;
   return (
     <>
       <p className="est-solution">
-        Richtig: <strong>{question.answer}</strong> {question.unit}
+        Richtig: <strong>{question.answer?.toLocaleString('de-DE')}</strong> {question.unit}
       </p>
       <Scale question={question} answers={answers} me={me} />
       {me !== null && <p className="est-mine">{mine === null || mine === undefined ? 'Du hast nichts abgegeben.' : `Dein Tipp: ${mine} · +${gained ?? 0} Punkte`}</p>}
@@ -45,8 +45,10 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const question = view.questions[view.round]!;
   const [text, setText] = useState('');
   useEffect(() => setText(''), [view.round]);
-  const value = Number(text);
-  const valid = text !== '' && Number.isInteger(value) && value >= question.min && value <= question.max;
+  const decimals = question.decimals ?? 0;
+  // Dezimalfragen nehmen auch das Komma.
+  const value = Number(text.replace(',', '.'));
+  const valid = text.trim() !== '' && Number.isFinite(value) && Math.round(value * 10 ** decimals) / 10 ** decimals === value && value >= question.min && value <= question.max;
   const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
   const submit = () => valid && onMove({ type: 'answer', answer: value });
   // Vorlesen (#1508): die Frage (die Einheit steht schon im Fragetext); die Lösung wird nicht gesprochen.
@@ -63,6 +65,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       wall={
         <>
           <p className="est-question">{math(question.text)}</p>
+          <QuestionMedia image={question.image} alt={question.text} />
           {view.phase !== 'answer' && <Reveal question={question} answers={view.answers} me={null} />}
         </>
       }
@@ -70,6 +73,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       <p className="est-question bub-speaking-target" data-speaking={speech.part === 0 || undefined}>
         {math(question.text)}
       </p>
+      <QuestionMedia image={question.image} alt={question.text} />
       <SpeakButton speak={speech.speak} label="Frage vorlesen" />
       {view.phase === 'answer' && canAnswer && (
         <form
@@ -81,8 +85,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         >
           <input
             className="est-input"
-            type="number"
-            inputMode="numeric"
+            type={decimals ? 'text' : 'number'}
+            inputMode={decimals ? 'decimal' : 'numeric'}
             aria-label="Deine Schätzung"
             min={question.min}
             max={question.max}
@@ -105,7 +109,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
 
 export const gameUi: GameUi<EstimateState, EstimateMove> = {
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="estimate" min={ESTIMATE_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="estimate" min={ESTIMATE_LEARN_MIN} images="files" />,
   learning: { report: roundLearningReport },
   Board,
   SeatSymbol: ({ className = '' }) => <span className={className}>🎯</span>,

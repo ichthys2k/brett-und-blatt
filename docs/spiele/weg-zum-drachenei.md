@@ -98,3 +98,11 @@ Vor dem ersten Schritt wählt jede Person ihren Helden (Phase `heroes`, gleichze
 
 Karten, die den Vorrat ausgeben, füllen ihn nicht. **Bot-Messung** (ganzer Akt, gieriger Bot): allein Bär 55 %, Fuchs 63 %, Hase 59 %, Biber 51 %; gemischte Gruppen 48 bis 69 %. Mit Menschen noch nicht erprobt.
 
+
+## E5 (Teil 2): Zweiter Akt (22.12.2026)
+
+Nach dem Gähndrachen kullert das Ei den Berg hinauf: neue Wegkarte, voller Mut, je Person ein Andenken und eine seltene Karte zur Wahl. Neue Gegenüber (`FIGHTS_ACT2`): Schmollschnecke, Zetergans, Maulender Maulwurf, Jammerschaf, Prüfung Angeberpfau, Wächter Trotzküken. Dazu drei Märchen (Echohöhle, Drachen im Baum, müde Bäckerin). `BALANCE.act2` regelt Grummel und Lärm je Spielerzahl.
+
+Gespeicherte Läufe: Regelnummer 2 für neue Läufe (`act`, `acts`). Läufe der Fassung 1 bleiben lesbar, haben weiter einen Akt und werden nicht umgeschrieben.
+
+**Bot-Messung** (300 ganze Läufe je Spielerzahl, gieriger Bot, gemischte Helden): allein 49 %, zu zweit 44 %, zu dritt 53 %, zu viert etwa 60 % gewonnen (nur Bären: 34 bis 47 %); den zweiten Akt erreichen 50 bis 70 %. Mit Menschen noch nicht erprobt.

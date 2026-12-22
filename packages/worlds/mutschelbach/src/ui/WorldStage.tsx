@@ -67,6 +67,8 @@ import './mutschelbach.css';
 import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_NAMEN, SCHNELLREISE, karteBauen, schnellreiseZiel } from '../schnellreise';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
+import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
+import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
 import { panelLage } from './panelLage';
@@ -121,7 +123,7 @@ export interface MutschelbachWorldViewProps {
   forceFallback?: boolean;
   onBack: () => void;
   /** Schrittklänge je Untergrund (Katalogklänge `schritt-…`); ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName, opts?: { volume?: number }) => void;
+  onSound?: (name: SchrittKlangName | WirkKlangName, opts?: { volume?: number }) => void;
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
@@ -285,6 +287,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     [welt],
   );
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
+  const atmoFokus = useCallback(() => state.current.pos, []);
+  const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
   const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
@@ -617,10 +621,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
 
   return (
     <>
-      <color attach="background" args={['#bfe3f2']} />
-      <fog attach="fog" args={['#bfe3f2', sicht.nebel[0], sicht.nebel[1]]} />
-      <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
-      <directionalLight position={[120, 220, 80]} intensity={1.9} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} />

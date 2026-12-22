@@ -1,4 +1,4 @@
-import type { BotDefinition, BotLevel } from '@brett-und-blatt/engine';
+import { answerTimeFactor, type BotDefinition, type BotLevel } from '@brett-und-blatt/engine';
 import { COUNTDOWN_MS, type Stage, type TowerMove, type TowerState } from './rules';
 
 /** Bedenkzeit je Frage in Millisekunden: [Basis, Zufallsspanne]; die Stufenwahl geht schneller. */
@@ -39,7 +39,8 @@ export const towerBot: BotDefinition<TowerState, TowerMove> = {
   delayMs({ view, seat, level, rng, move }) {
     const fresh = view.ticks === 0 && view.climbers.every((c) => c.asked === 0);
     const [base, spread] = THINK_MS[level];
-    const think = move.type === 'pick' ? 600 + Math.floor(rng.next() * 900) : base + Math.floor(rng.next() * spread);
+    const factor = answerTimeFactor(view.climbers[seat]?.question?.tool, !!view.typed);
+    const think = move.type === 'pick' ? 600 + Math.floor(rng.next() * 900) : (base + Math.floor(rng.next() * spread)) * factor;
     return think + (fresh ? COUNTDOWN_MS : 0) + (view.climbers[seat]?.question?.stage === 3 ? 800 : 0);
   },
 };

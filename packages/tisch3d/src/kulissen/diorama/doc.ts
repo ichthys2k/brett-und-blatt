@@ -1,0 +1,213 @@
+/*
+ * Kulissendatei (Probe): eine kleine Welt als reine Daten, daraus Gelände, Teile und Pflanzen. Ohne three, React und DOM.
+ * Längen in „Weltmetern“ (Ursprung = Tischmitte, +z zum eigenen Platz); am Tisch ist 1 m = `WELT_M` Meter. Gespeichert
+ * werden Absichten (Fläche, Streuung, Reihe, Zaunlinie), nicht jedes einzelne Teil.
+ */
+import { hasKenneyModel, type KenneyPlacement, type KenneyRotY } from '@brett-und-blatt/kenney3d/light';
+
+/** Meter am Tisch je Weltmeter. */
+export const WELT_M = 0.03;
+
+export type Punkt = readonly [number, number];
+export type FlaechenArt = 'wiese' | 'weide' | 'acker' | 'matsch' | 'hof' | 'weizen';
+
+export interface Ellipse {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+}
+
+export interface KulisseDoc {
+  v: 1;
+  id: string;
+  name: string;
+  himmel: { oben: string; horizont: string };
+  /** Ebene Mitte, halbe Kantenlänge des Geländes, Beginn und Stärke der Krümmung (die Ferne kippt weg, so wird Himmel sichtbar). */
+  gelaende: { frei: number; halb: number; kruemmungAb: number; kruemmung: number; huegel: [number, number, number, number][]; farben: Record<FlaechenArt, string> };
+  flaechen: (Ellipse & { art: FlaechenArt })[];
+  wege: { breite: number; punkte: Punkt[] }[];
+  teich?: Ellipse;
+  /** Zufällig verteilte Teile in einem Ring oder einer Ellipse, mit fester Saat. */
+  streu: { modelle: string[]; anzahl: number; groesse: [number, number]; saat: number; ring?: [number, number]; in?: Ellipse }[];
+  /** Feldfrüchte in Reihen. */
+  reihen: { modell: string; x: number; z: number; reihen: number; je: number; dx: number; dz: number; groesse: number }[];
+  /** Zäune entlang einer Linie (`laenge` = Meter je Zaunstück). */
+  zaeune: { modell: string; laenge: number; hoehe: number; punkte: Punkt[] }[];
+  /** Zusammengehörige Teile (Haus, Scheune): y relativ zum Boden an (x, z). */
+  gruppen: { x: number; z: number; teile: KenneyPlacement[] }[];
+  tiere: { art: string; x: number; z: number; r: number; groesse: number; tempo: number; anzahl: number }[];
+  muehle?: { x: number; z: number; hoehe: number };
+  rauch: [number, number, number][];
+  /** Grasbüschel im Wind zwischen `frei` und `bis`. */
+  gras: { anzahl: number; bis: number; farbe: string };
+}
+
+export function zufall(saat: number): () => number {
+  let a = saat >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const glatt = (t: number): number => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+export const inEllipse = (e: Ellipse, x: number, z: number, rand = 0): boolean => ((x - e.x) / (e.rx + rand)) ** 2 + ((z - e.z) / (e.rz + rand)) ** 2 <= 1;
+
+export function wegAbstand(punkte: readonly Punkt[], x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 1; i < punkte.length; i += 1) {
+    const [ax, az] = punkte[i - 1]!;
+    const [bx, bz] = punkte[i]!;
+    const dx = bx - ax;
+    const dz = bz - az;
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return best;
+}
+
+/** Bodenhöhe: eben um das Brett, Hügel außen, Teich vertieft, die Ferne kippt weg. */
+export function hoehe(doc: KulisseDoc, x: number, z: number): number {
+  const g = doc.gelaende;
+  const d = Math.hypot(x, z);
+  let h = 0;
+  for (const [hx, hz, r, hh] of g.huegel) {
+    const t = 1 - Math.hypot(x - hx, z - hz) / r;
+    if (t > 0) h += hh * glatt(t);
+  }
+  h *= glatt((d - g.frei) / 8);
+  if (doc.teich) {
+    const e = Math.hypot((x - doc.teich.x) / doc.teich.rx, (z - doc.teich.z) / doc.teich.rz);
+    h -= 1.1 * glatt((1.25 - e) / 0.5);
+  }
+  const fern = Math.max(0, d - g.kruemmungAb);
+  return h - g.kruemmung * fern * fern;
+}
+
+export function bodenArt(doc: KulisseDoc, x: number, z: number): FlaechenArt {
+  if (doc.wege.some((w) => wegAbstand(w.punkte, x, z) <= w.breite / 2)) return 'hof';
+  for (let i = doc.flaechen.length - 1; i >= 0; i -= 1) if (inEllipse(doc.flaechen[i]!, x, z)) return doc.flaechen[i]!.art;
+  return 'wiese';
+}
+
+export interface Netz {
+  positions: Float32Array;
+  /** sRGB je Eckpunkt, 0 … 1. */
+  farben: Float32Array;
+}
+
+/** Facettiertes Geländenetz (jedes Dreieck eine Farbe), Kante `zelle` Meter. */
+export function gelaendeNetz(doc: KulisseDoc, zelle = 2): Netz {
+  const halb = doc.gelaende.halb;
+  const n = Math.ceil((halb * 2) / zelle);
+  const rnd = zufall(7);
+  const pos: number[] = [];
+  const col: number[] = [];
+  const ecke = (i: number, j: number): [number, number, number] => {
+    // Leicht verschobene Eckpunkte brechen das Raster auf.
+    const r = zufall(i * 7919 + j * 104729);
+    const x = -halb + i * zelle + (r() - 0.5) * zelle * 0.5;
+    const z = -halb + j * zelle + (r() - 0.5) * zelle * 0.5;
+    return [x, hoehe(doc, x, z), z];
+  };
+  const dreieck = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
+    const x = (a[0] + b[0] + c[0]) / 3;
+    const z = (a[2] + b[2] + c[2]) / 3;
+    if (Math.hypot(x, z) > halb) return;
+    const hex = doc.gelaende.farben[bodenArt(doc, x, z)];
+    // Um das Brett ruhig, außen etwas lebhafter.
+    const k = 1 + (rnd() - 0.5) * (Math.hypot(x, z) < doc.gelaende.frei ? 0.04 : 0.12);
+    for (const p of [a, b, c]) {
+      pos.push(...p);
+      for (let o = 1; o < 6; o += 2) col.push(Math.min(1, (parseInt(hex.slice(o, o + 2), 16) / 255) * k));
+    }
+  };
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      const a = ecke(i, j);
+      const b = ecke(i + 1, j);
+      const c = ecke(i + 1, j + 1);
+      const d = ecke(i, j + 1);
+      dreieck(a, c, b);
+      dreieck(a, d, c);
+    }
+  }
+  return { positions: new Float32Array(pos), farben: new Float32Array(col) };
+}
+
+const teil = (name: string): { kit: string; model: string } => {
+  const [kit, model] = name.split('/') as [string, string];
+  return { kit, model };
+};
+
+/** Frei für Gestreutes: nicht am Brett, nicht im Teich, auf Weg, Acker oder Hof. */
+function frei(doc: KulisseDoc, x: number, z: number): boolean {
+  if (Math.hypot(x, z) < doc.gelaende.frei) return false;
+  if (doc.teich && inEllipse(doc.teich, x, z, 1)) return false;
+  return bodenArt(doc, x, z) === 'wiese' || bodenArt(doc, x, z) === 'weide';
+}
+
+/** Alle festen Teile der Kulisse als Kenney-Platzierungen. */
+export function platzierungen(doc: KulisseDoc): KenneyPlacement[] {
+  const out: KenneyPlacement[] = [];
+  const setze = (name: string, x: number, z: number, scale: number | [number, number, number], rotY: KenneyRotY) => out.push({ ...teil(name), pos: [x, hoehe(doc, x, z), z], rotY, scale });
+  for (const s of doc.streu) {
+    const rnd = zufall(s.saat);
+    let gesetzt = 0;
+    for (let versuch = 0; versuch < s.anzahl * 8 && gesetzt < s.anzahl; versuch += 1) {
+      let x: number;
+      let z: number;
+      if (s.in) {
+        const w = rnd() * Math.PI * 2;
+        const r = Math.sqrt(rnd());
+        x = s.in.x + Math.cos(w) * r * s.in.rx;
+        z = s.in.z + Math.sin(w) * r * s.in.rz;
+      } else {
+        const [a, b] = s.ring!;
+        const w = rnd() * Math.PI * 2;
+        const r = Math.sqrt(a * a + rnd() * (b * b - a * a));
+        x = Math.cos(w) * r;
+        z = Math.sin(w) * r;
+      }
+      const groesse = s.groesse[0] + rnd() * (s.groesse[1] - s.groesse[0]);
+      const name = s.modelle[Math.floor(rnd() * s.modelle.length)]!;
+      const rot = (Math.floor(rnd() * 4) * 90) as KenneyRotY;
+      // Vorn (zum eigenen Platz) bleibt alles niedrig, damit nichts das Brett verdeckt.
+      if (!frei(doc, x, z) || (z > 8 && Math.abs(x) < 26 && groesse > 2.5 && name.includes('/tree'))) continue;
+      setze(name, x, z, groesse, rot);
+      gesetzt += 1;
+    }
+  }
+  for (const r of doc.reihen) {
+    const rnd = zufall(r.x * 31 + r.z);
+    for (let i = 0; i < r.reihen; i += 1) for (let j = 0; j < r.je; j += 1) setze(r.modell, r.x + j * r.dx + (rnd() - 0.5) * 0.4, r.z + i * r.dz, r.groesse * (0.85 + rnd() * 0.3), (Math.floor(rnd() * 4) * 90) as KenneyRotY);
+  }
+  for (const z of doc.zaeune) {
+    for (let i = 1; i < z.punkte.length; i += 1) {
+      const [ax, az] = z.punkte[i - 1]!;
+      const [bx, bz] = z.punkte[i]!;
+      // Nur achsparallele Strecken (die Teile drehen nur in rechten Winkeln).
+      const quer = Math.abs(bx - ax) >= Math.abs(bz - az);
+      const lang = quer ? Math.abs(bx - ax) : Math.abs(bz - az);
+      const stueck = Math.max(1, Math.round(lang / z.laenge));
+      for (let k = 0; k < stueck; k += 1) {
+        const t = (k + 0.5) / stueck;
+        // nature-kit: Zaunstücke liegen längs x.
+        setze(z.modell, ax + (bx - ax) * t, az + (bz - az) * t, [lang / stueck, z.hoehe, z.hoehe], quer ? 0 : 90);
+      }
+    }
+  }
+  for (const g of doc.gruppen) {
+    const y = hoehe(doc, g.x, g.z);
+    for (const t of g.teile) out.push({ ...t, pos: [g.x + t.pos[0], y + t.pos[1], g.z + t.pos[2]] });
+  }
+  return out.filter(hasKenneyModel);
+}

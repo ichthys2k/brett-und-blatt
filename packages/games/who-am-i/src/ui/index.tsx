@@ -1,4 +1,4 @@
-import { LearnPicker, math } from '@brett-und-blatt/ui';
+import { LearnPicker, math, QuestionMedia } from '@brett-und-blatt/ui';
 import { WHO_LEARN_MIN, learningReport } from '../rules';
 /**
  * Oberfläche von „Wer bin ich?“: Begriffe der anderen (der eigene bleibt verdeckt), Fragen,
@@ -76,6 +76,7 @@ function Players({ view, viewer, names }: { view: WhoState; viewer: SeatId | 'sp
               <span className="wbi-emoji" aria-hidden="true">
                 {term ? term.emoji : '❓'}
               </span>
+              {term?.image && <QuestionMedia image={term.image} alt={term.name} compact />}
               <span className="wbi-term">{term ? math(term.name) : seat === viewer ? 'Das bist du!' : 'verdeckt'}</span>
             </span>
             <span className="wbi-name">
@@ -136,6 +137,8 @@ function AskPanel({ view, seat, legal, onMove, turnName }: { view: WhoState; sea
                 onClick={() => onMove({ type: 'guess', term: term.id })}
               >
                 <span aria-hidden="true">{term.emoji}</span> {math(term.name)}
+                {/* Die Kachel ist selbst ein Knopf: hier ohne Großansicht. */}
+                {term.image && <QuestionMedia image={term.image} alt={term.name} compact enlarge={false} sound={false} />}
               </button>
             ))}
           </div>
@@ -162,6 +165,7 @@ function AnswerPanel({ view, names, legal, onMove }: { view: WhoState; names: st
           {names[view.turn]} ist: {term.emoji} <strong>{math(term.name)}</strong>
         </p>
       )}
+      {term?.image && <QuestionMedia image={term.image} alt={term.name} compact />}
       {legal.length > 0 ? (
         <div className="wbi-answers">
           {([YES, NO, MAYBE] as Answer[]).map((value) => (
@@ -197,7 +201,7 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<WhoSt
 
 export const gameUi: GameUi<WhoState, WhoMove> = {
   // Eigener Lernstoff (#795): Begriffe mit Hinweisen oder Steckbriefe; der erratene Begriff geht an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind={['term', 'profile']} min={WHO_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind={['term', 'profile']} min={WHO_LEARN_MIN} images="files" />,
   learning: { report: learningReport },
   Board,
   SeatSymbol,

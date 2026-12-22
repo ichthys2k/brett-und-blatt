@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { encodeLearnOption, resolveOptions, type ChoiceItem, type GameModule, type Options } from '../packages/engine/src';
+import { encodeLearnOption, resolveOptions, type ChoiceItem, type GameModule, type Options, withQuiz } from '../packages/engine/src';
 import { gameModule as drachenspiel } from '../packages/games/drachenspiel/src';
 import { gameModule as knowledgeWheel } from '../packages/games/knowledge-wheel/src';
-import { gameModule as quizTicTacToe } from '../packages/games/quiz-tic-tac-toe/src';
+import { gameModule as ticTacToe } from '../packages/games/tic-tac-toe/src';
 import { gameModule as treasureLadder } from '../packages/games/treasure-ladder/src';
+
+const quizTicTacToe = withQuiz(ticTacToe);
 
 /*
  * Alternativen aus „Auch richtig“ beim Tippen, in jedem Spiel mit getippten Antworten vom Wert der Option `lern` bis zur Wertung: Die
@@ -33,7 +35,7 @@ interface Case {
 }
 
 const cases: Case[] = [
-  { name: 'Quiz-Hülle', module: quizTicTacToe, seats: 2, typed: 'quizTyped', right: (s: { quiz: { last: { right: boolean } } }) => s.quiz.last.right },
+  { name: 'Quiz-Hülle', module: quizTicTacToe, seats: 2, typed: 'quizTyped', right: (s: { quiz: { lasts: ({ right: boolean } | null)[] } }) => s.quiz.lasts.some((l) => l?.right === true) },
   { name: 'Drachenspiel', module: drachenspiel, seats: 2, options: { knappen: 'quiz', deckSelection: 'forest' }, typed: 'learnTyped', right: (s: { learn: { last: { right: boolean } } }) => s.learn.last.right },
   { name: 'Wissensrad', module: knowledgeWheel, seats: 2, typed: 'typed', right: (s: { last: { right: boolean } }) => s.last.right },
   { name: 'Schatzleiter', module: treasureLadder, seats: 1, typed: 'typed', right: (s: { outcome: string | null }) => s.outcome !== 'lost' },

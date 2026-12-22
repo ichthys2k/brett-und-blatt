@@ -4,6 +4,7 @@
  * zählen nicht. Später bekommen Zonen Besitzer und eigene Detailstufen.
  */
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
+import { WIRKUNGEN, type Wirkung } from './atmosphaere';
 import { FLAECHE_ZELLE, flaechenKosten, type Flaeche } from './flaechen';
 import type { BauTeil } from './types';
 
@@ -24,7 +25,7 @@ export function teilKosten(t: Pick<BauTeil, 'kit' | 'model' | 'pos' | 'rotY' | '
 }
 
 /** Verbrauchte Punkte je Zone. */
-export function budgetJeZone(teile: Iterable<BauTeil>, flaechen: Iterable<Flaeche> = []): Map<string, number> {
+export function budgetJeZone(teile: Iterable<BauTeil>, flaechen: Iterable<Flaeche> = [], wirkungen: Iterable<Wirkung> = []): Map<string, number> {
   const m = new Map<string, number>();
   for (const t of teile) {
     const z = zoneVon(t.pos[0], t.pos[2]);
@@ -33,6 +34,10 @@ export function budgetJeZone(teile: Iterable<BauTeil>, flaechen: Iterable<Flaech
   for (const f of flaechen) {
     const z = zoneVon(f.c[0] * FLAECHE_ZELLE, f.c[1] * FLAECHE_ZELLE);
     m.set(z, (m.get(z) ?? 0) + flaechenKosten(f));
+  }
+  for (const w of wirkungen) {
+    const z = zoneVon(w.p[0], w.p[2]);
+    m.set(z, (m.get(z) ?? 0) + WIRKUNGEN[w.a].kosten);
   }
   return m;
 }

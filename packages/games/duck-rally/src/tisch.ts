@@ -3,7 +3,7 @@
  * das Zahlenfeld, bei Fragen aus eigenem Stoff und Primzahl-Aufgaben als Knöpfe mit den Auswahlzahlen. Bruchaufgaben (Zähler und Nenner) haben ein
  * eigenes Feld (`fraction`). Die Lösung steht nie in der Sicht.
  */
-import { signImageLines, type TableAction, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { signImageLines, typedEntry, type TableAction, type TableSpec, type Zone, tableQuestion } from '@brett-und-blatt/engine';
 import type { DuckRallyMove, DuckRallyState } from './rules';
 
 export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], seat: number | null): TableSpec {
@@ -13,6 +13,11 @@ export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], sea
   const actions: TableAction[] = [];
   const answer = moves.findIndex((m) => m.type === 'answer');
   if (problem) zones.push({ kind: 'sign', id: 'aufgabe', lines: [problem.prompt, ...signImageLines(problem.image)], at: [0, -0.12] });
+  const typed = seat === null ? { zone: null, actions: [] } : typedEntry(moves, 'typed', problem?.prompt ?? 'Antwort');
+  if (problem && typed.zone) {
+    zones.push(typed.zone);
+    actions.push(...typed.actions);
+  }
   if (problem && answer >= 0) {
     if (problem.choices) {
       // Eigener Lernstoff (#1139): Auswahl statt Zahl – die Antworten als Knöpfe, gesetzt wird der Index.
@@ -30,5 +35,5 @@ export function table(view: DuckRallyState, moves: readonly DuckRallyMove[], sea
       actions.push({ kind: 'enter', path: [{ zone: 'eingabe', at: 0 }], move: answer, set: { field: 'value', value: 0 } });
     }
   }
-  return { zones, objects: [], actions, secretMoves: true, seating: { count: view.seats, me: seat } };
+  return { zones, objects: [], actions, ...(problem ? tableQuestion(problem.prompt, problem, moves, 'typed') : {}), secretMoves: true, seating: { count: view.seats, me: seat } };
 }

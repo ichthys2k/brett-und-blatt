@@ -9,3 +9,6 @@ export { TableBursts, boardPieces, detectBursts, type BoardPieces } from './baus
 export { MARKET_FREE_RADIUS, MARKET_SQUARE_BUILDINGS, Marktplatz, marketCamera, marketSpread, trayX, vrTablePosition, type MarketBuildingKind, type MarketBuildingPlacement } from './marktplatz/Marktplatz';
 export { useBackdrop, type StagedBackdrop } from './useBackdrop';
 export { BACKDROP_SAMPLE_GAMES } from './beispiele';
+export { eigeneKulisse } from './diorama/eigene';
+export { PLAN_HALB, STIMMUNGEN, VORLAGEN, WERKZEUGE, entferne, griffe, lesen, mitStimmung, setze, skaliere, stimmungVon, vergroesserbar, verschiebe, type Griff, type GriffRef } from './diorama/bauen';
+export type { KulisseDoc } from './diorama/doc';

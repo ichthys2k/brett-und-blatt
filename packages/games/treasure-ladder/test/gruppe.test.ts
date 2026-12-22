@@ -55,6 +55,30 @@ describe('Schatzleiter – Spielarten nach Platzzahl und Option', () => {
   });
 });
 
+describe('Schatzleiter – Tippen im Team: laufende Partien von vorher (#2216)', () => {
+  const stored: Options = { antworten: 'tippen' };
+  /** Wie die Spielleitung beim Wiederherstellen: Fehlendes kommt bei begonnenen Partien aus `savedOptions`. */
+  const optionsForLog = (_module: unknown, options: Options, moves: number) => resolved(moves > 0 ? { ...gameModule.savedOptions, ...options } : options);
+
+  it('eine begonnene Teampartie ohne die neue Option wählt weiter aus A–D, mit denselben Zügen', () => {
+    let state = gameModule.setup(3, optionsForLog(gameModule, stored, 1), 'alt') as LadderGroupState;
+    expect(state.typed).toBeUndefined();
+    expect(state.lanes[0]!.help.lifelines.length).toBeGreaterThan(0);
+    for (const seat of [0, 1, 2]) state = play(state, seat, right(state));
+    expect(state.phase).toBe('reveal');
+  });
+
+  it('neue Teampartien tippen, auch nach dem Wiederherstellen', () => {
+    const fresh = optionsForLog(gameModule, stored, 0);
+    expect((gameModule.setup(3, fresh, 'neu') as LadderGroupState).typed).toBe(true);
+    expect((gameModule.setup(3, optionsForLog(gameModule, fresh, 5), 'neu') as LadderGroupState).typed).toBe(true);
+  });
+
+  it('das Einzelspiel tippt wie bisher', () => {
+    expect((gameModule.setup(1, optionsForLog(gameModule, stored, 4), 'solo') as LadderState).typed).toBe(true);
+  });
+});
+
 describe('Schatzleiter – Team auf einer Leiter (#766)', () => {
   it('Mehrheit: alle schlagen vor, die meisten Stimmen loggen ein', () => {
     let state = group(3);

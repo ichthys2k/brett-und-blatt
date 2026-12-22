@@ -60,5 +60,5 @@ Wie beim Vierer-Schach: aus, 30 s je Zug + 60 s Bank, Schachuhr 5 Minuten + 3 s.
 
 ## Offene Punkte
 
-- Kein 3D-Tisch (`tisch.ts`); in VR läuft das Spiel über die Spieltafel.
+- **3D-Tisch** (`src/tisch.ts`, Web-3D und VR): Sternbrett aus Sechseckfeldern auf einer Sechseckplatte, eigene Armee vorn, Ziele grün. Die Figuren sind die einfachen Grundkörper des Tisch-Baukastens.
 - Chronik, Rückblick und Vorziehen wie beim Vierer-Schach fehlen.

@@ -1,4 +1,4 @@
-import type { BotDefinition } from '@brett-und-blatt/engine';
+import { answerTimeFactor, type BotDefinition } from '@brett-und-blatt/engine';
 import { solutionOf, type BibleQuizMove, type BibleQuizState } from './rules';
 
 export const quizBot: BotDefinition<BibleQuizState, BibleQuizMove> = {
@@ -9,6 +9,7 @@ export const quizBot: BotDefinition<BibleQuizState, BibleQuizMove> = {
     if (ctx.view.phase === 'reveal') {
       return { type: 'next' };
     }
+    if (ctx.view.typed) return { type: 'quizBot', level: ctx.level };
 
     // Die Sicht verbirgt die Lösung bis zur Auflösung – der Bibelkenner kennt den Katalog.
     // Bei eigenem Stoff (#793) steht die Lösung nicht im Katalog (-1): dann rät er.
@@ -28,6 +29,6 @@ export const quizBot: BotDefinition<BibleQuizState, BibleQuizMove> = {
     if (ctx.view.phase === 'reveal') {
       return 1500;
     }
-    return 600 + ctx.rng.int(600);
+    return (600 + ctx.rng.int(600)) * answerTimeFactor(ctx.view.currentQuestion.tool, !!ctx.view.typed);
   },
 };

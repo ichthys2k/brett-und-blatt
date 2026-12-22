@@ -675,7 +675,330 @@ function beaver(mood: Mood): string {
   ].join('');
 }
 
-const FIGURES: Record<FigureId, (mood: Mood) => string> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver };
+function snail(mood: Mood): string {
+  const skin = '#8fa6bd';
+  const dark = '#66809a';
+  const belly = '#c3d2df';
+  const shell = '#c98b5a';
+  const stripe = '#8c4f3b';
+  const cream = '#f6e3b4';
+  const stalk = (d: string) => line(d, skin, 11, { class: 'bn2-limb' });
+  // Fühleraugen: aufrecht, lachend hüpfend oder schlaff nach außen.
+  const tips: [[number, number], [number, number]] = mood === 'down' ? [[22, 112], [112, 114]] : mood === 'won' ? [[36, 40], [98, 36]] : [[40, 52], [94, 50]];
+  const face = {
+    normal: [
+      line('M27 44 L53 54', INK, 5),
+      line('M107 42 L81 52', INK, 5),
+      // Schmolllippe: unten vorgeschoben.
+      ellipse(60, 151, 16, 8, '#d9808c'),
+      line('M45 147 Q60 136 76 147', INK, 3.5),
+    ],
+    won: [path('M42 138 Q60 144 80 136 Q76 162 61 162 Q46 160 42 138Z', '#7a3b52'), ellipse(62, 156, 8, 4.5, '#ff8f8a'), cheek(34, 135, true), cheek(90, 133, true)],
+    down: [line('M46 151 Q60 141 75 151', INK, 3.5), ellipse(60, 156, 9, 4, '#d9808c')],
+  }[mood];
+  const head = [
+    stalk(mood === 'down' ? 'M50 110 Q36 84 22 112' : `M50 112 Q34 82 ${tips[0][0]} ${tips[0][1]}`),
+    stalk(mood === 'down' ? 'M76 108 Q100 82 112 114' : `M76 110 Q94 82 ${tips[1][0]} ${tips[1][1]}`),
+    ellipse(61, 132, 34, 34, skin),
+    ...tips.flatMap(([x, y]) => [circle(x, y, 17, skin), mood === 'won' ? happyEye(x, y, 10) : mood === 'down' ? tiredEye(x, y, 11, skin) : openEye(x, y, 11)]),
+    ...face,
+  ];
+  const house = [
+    circle(142, 146, 62, shell),
+    circle(142, 146, 62, 'none', { stroke: stripe, 'stroke-width': 4 }),
+    line('M142 146 q14 0 12 14 q-3 18 -24 14 q-24 -7 -18 -34 q8 -30 40 -28 q38 6 34 46 q-4 38 -44 44', stripe, 11),
+    line('M108 112 Q128 92 154 94', cream, 7),
+    line('M184 126 Q196 146 190 168', cream, 7),
+  ];
+  const leaf = [
+    line(mood === 'won' ? 'M112 172 L150 112' : 'M112 196 L152 152', '#4f8a3a', 5),
+    path(mood === 'won' ? 'M150 112 Q146 78 190 76 Q188 112 150 112Z' : 'M152 152 Q150 124 188 122 Q188 154 152 152Z', '#7fbf4f'),
+    line(mood === 'won' ? 'M150 112 L176 90' : 'M152 152 L176 134', '#4f8a3a', 2.5),
+  ];
+  const armD = mood === 'won' ? 'M82 178 Q112 184 124 154' : 'M82 180 Q102 196 122 186';
+  const arm = line(armD, dark, 18) + line(armD, skin, 13, { class: 'bn2-limb' }) + circle(mood === 'won' ? 124 : 122, mood === 'won' ? 154 : 186, 9, dark);
+  return [
+    group('arm-h', path('M110 196 Q180 190 208 224 Q160 230 110 224Z', skin)),
+    group('feet', path('M22 214 Q22 196 60 198 L164 204 Q190 212 180 226 L40 228 Q20 228 22 214Z', skin), line('M34 224 L170 223', dark, 4)),
+    group('body', ...house, path('M38 214 Q44 176 36 144 L88 138 Q86 184 118 214Z', skin), path('M48 212 Q56 184 54 164 Q72 174 90 208Z', belly)),
+    group('head', mood === 'down' ? posed('translate(-2 18) rotate(-6 61 140)', ...head) : head.join('')),
+    group('arm-v', mood === 'down' ? posed('rotate(22 112 190)', arm, ...leaf) : arm, mood === 'down' ? '' : leaf.join('')),
+  ].join('');
+}
+
+function goose(mood: Mood): string {
+  const white = '#fbfaf5';
+  const shade = '#d5d6de';
+  const orange = '#ee8a2b';
+  const red = '#d0383f';
+  const edge = { stroke: shade, 'stroke-width': 2.5, 'stroke-linejoin': 'round' };
+  const neck =
+    mood === 'down' ? 'M104 164 Q96 112 66 112 Q50 114 48 132' : mood === 'won' ? 'M100 162 Q112 110 92 82 Q80 66 82 52' : 'M96 164 Q98 120 76 94 Q64 76 66 58';
+  const [hx, hy] = mood === 'down' ? [50, 132] : mood === 'won' ? [82, 48] : [66, 52];
+  const face = {
+    normal: [
+      // Weit offener, zeternder Schnabel.
+      path('M48 44 L6 36 Q4 48 16 49 L50 56Z', orange),
+      path('M50 62 L14 74 Q14 84 28 80 L58 70Z', '#d06f1c'),
+      path('M47 58 L22 66 L52 66Z', '#7a3b52'),
+      openEye(68, 45, 8),
+      line('M55 30 L80 40', INK, 4.5),
+    ],
+    won: [
+      path('M66 52 Q52 70 34 72 Q56 86 78 64Z', '#d06f1c'),
+      path('M66 42 Q42 40 24 52 Q50 66 76 56Z', orange),
+      line('M70 62 Q80 62 85 55', INK, 3),
+      happyEye(86, 40, 9),
+      cheek(94, 58, true),
+    ],
+    down: [
+      path('M36 128 Q16 136 14 160 Q34 154 50 144Z', orange),
+      tiredEye(54, 125, 8, white),
+      line('M44 112 L66 108', INK, 3.5),
+    ],
+  }[mood];
+  const head = [
+    line(neck, shade, 33),
+    line(neck, white, 28),
+    ellipse(hx, hy, 27, 23, white, edge),
+    ...face,
+  ];
+  const kerchief = mood === 'down' ? [path('M86 111 Q108 120 112 140 L100 146 Q96 130 80 126Z', red), path('M94 138 L114 134 L112 170Z', red), circle(105, 139, 6, '#a9272f')] : [path('M78 122 Q96 134 114 122 L112 138 Q98 146 82 140Z', red), path('M84 138 L96 170 L108 140Z', red), circle(96, 140, 6, '#a9272f')];
+  const dots = mood === 'down' ? [] : [circle(92, 132, 2.5, '#fff'), circle(104, 134, 2.5, '#fff'), circle(96, 152, 2.5, '#fff')];
+  const wingD = {
+    normal: 'M124 160 Q148 112 210 92 Q204 108 210 112 Q192 118 200 130 Q182 136 188 148 Q170 152 172 166 Q150 184 126 182Z',
+    won: 'M122 160 Q128 96 184 56 Q184 72 198 72 Q182 86 196 92 Q176 104 188 114 Q166 122 176 134 Q152 166 128 180Z',
+    down: 'M122 156 Q184 160 204 224 Q188 216 184 226 Q174 212 164 220 Q156 204 126 192Z',
+  }[mood];
+  const leg = (x: number) => line(`M${x} 200 L${x} 222`, orange, 9) + path(`M${x - 3} 218 L${x - 22} 228 L${x + 14} 228Z`, orange);
+  return [
+    group('feet', leg(92), leg(130)),
+    group('arm-h', path(mood === 'down' ? 'M150 190 L196 214 L156 208Z' : 'M150 162 L200 148 L188 168 L196 178 L154 190Z', white, edge)),
+    group('body', ellipse(112, 176, 54, 36, white, edge), line('M84 192 Q112 208 144 192', shade, 4)),
+    group('arm-h', path(mood === 'won' ? 'M74 166 Q30 156 12 112 Q42 134 86 150Z' : 'M76 160 Q40 170 34 200 Q62 196 92 186Z', white, edge)),
+    group('head', ...head),
+    group('body', ...kerchief, ...dots),
+    group('arm-v', path(wingD, white, edge), line(mood === 'down' ? 'M140 176 Q170 190 184 214' : mood === 'won' ? 'M136 158 Q150 120 176 94' : 'M138 164 Q160 134 190 118', shade, 3.5)),
+  ].join('');
+}
+
+function mole(mood: Mood): string {
+  const fur = '#55525e';
+  const dark = '#3a3743';
+  const nose = '#f2a0ac';
+  const paw = '#f0b3a6';
+  const soil = '#8a5a36';
+  const face = {
+    normal: [eyes(mood, [78, 92], [122, 92], 7, fur), line('M62 74 L90 82', INK, 5), line('M138 74 L110 82', INK, 5), path('M84 142 Q100 126 118 142 Q101 137 84 142Z', '#7a3b52', { stroke: INK, 'stroke-width': 3, 'stroke-linejoin': 'round' })],
+    won: [eyes(mood, [78, 92], [122, 92], 8, fur), path('M82 130 Q101 138 120 130 Q116 154 101 154 Q86 153 82 130Z', '#7a3b52'), ellipse(102, 148, 8, 4.5, '#ff8f8a'), cheek(62, 116, true), cheek(140, 116, true)],
+    down: [eyes(mood, [78, 96], [122, 96], 7, fur), line('M66 80 L88 74', INK, 4), line('M112 74 L134 80', INK, 4), line('M90 142 q11 -6 22 0', INK, 3.5)],
+  }[mood];
+  const frame = { stroke: '#d9a62e', 'stroke-width': 4 };
+  const glasses = [
+    circle(78, 92, 17, 'none', frame),
+    circle(122, 92, 17, 'none', frame),
+    line('M94 90 Q100 85 106 90', '#d9a62e', 4),
+    line('M62 90 L48 84 M138 90 L152 84', '#d9a62e', 4),
+    line('M68 84 q4 -5 9 -5', '#fff', 2.5),
+  ];
+  const head = [
+    ellipse(100, 108, 56, 60, fur),
+    path('M92 52 q4 -18 10 -4 q8 -16 10 4Z', dark),
+    ...face,
+    ...(mood === 'down' ? [posed('translate(0 9) rotate(7 100 92)', ...glasses)] : glasses),
+    ellipse(101, 118, 17, 12, nose),
+    circle(95, 114, 3.5, '#fff', { opacity: 0.7 }),
+    line('M80 122 L52 118 M80 128 L56 134 M122 122 L150 118 M122 128 L146 134', '#cfcbd8', 2),
+  ];
+  // Grabeschaufel: breite Pfote mit Krallen.
+  const shovel = (x: number, y: number, rot: number) =>
+    posed(
+      `rotate(${rot} ${x} ${y})`,
+      ellipse(x, y, 20, 17, paw),
+      ...[-14, -5, 5, 14].map((dx) => path(`M${x + dx - 4} ${y - 13} L${x + dx * 1.35} ${y - 28} L${x + dx + 5} ${y - 13}Z`, '#fff4e0', { stroke: '#c9a57c', 'stroke-width': 1.5 })),
+    );
+  const arm = (d: string) => line(d, fur, 19, { class: 'bn2-limb' });
+  const lumps = [
+    [42, 208, 16],
+    [164, 210, 14],
+    [70, 222, 10],
+    [134, 221, 11],
+  ].map(([x, y, r]) => circle(x!, y!, r!, '#a2704a'));
+  return [
+    group('body', ellipse(100, 176, 52, 46, fur), ellipse(100, 186, 30, 32, '#77737f')),
+    group('head', mood === 'down' ? posed('translate(0 16) rotate(-7 100 140)', ...head) : head.join('')),
+    group('feet', path('M8 228 Q24 196 54 190 Q78 178 100 188 Q124 176 148 190 Q182 196 196 228Z', soil), ...lumps, circle(98, 208, 5, '#6b4326'), circle(120, 200, 4, '#6b4326'), circle(78, 200, 4, '#6b4326')),
+    group('arm-h', mood === 'won' ? arm('M64 164 Q36 158 34 130') + shovel(34, 126, -22) : mood === 'down' ? arm('M62 170 Q38 180 40 198') + shovel(40, 196, 190) : arm('M62 168 Q40 182 54 190') + shovel(56, 190, -10)),
+    group('arm-v', mood === 'won' ? arm('M136 164 Q164 158 166 130') + shovel(166, 126, 22) : mood === 'down' ? arm('M138 170 Q162 180 160 198') + shovel(160, 196, 170) : arm('M138 166 Q168 170 166 154') + shovel(166, 150, 14)),
+  ].join('');
+}
+
+function sheep(mood: Mood): string {
+  const wool = '#fbf3df';
+  const shade = '#ddcfae';
+  const face = '#4b4048';
+  const scarf = '#5b86c4';
+  const eye = (x: number) =>
+    mood === 'won'
+      ? line(`M${x - 8} 96 Q${x} 82 ${x + 8} 96`, '#fff', 5)
+      : mood === 'down'
+        ? tiredEye(x, 93, 9, face)
+        : openEye(x, 92, 10);
+  const expression = {
+    normal: [eye(84), eye(118), line('M70 80 L92 70', '#fff', 4), line('M132 80 L110 70', '#fff', 4), line('M86 128 q7 -9 14 -1 q7 -9 14 1', '#fff', 3.5), path('M78 104 q-6 10 0 14 q6 -4 0 -14Z', '#8fd0f0')],
+    won: [eye(84), eye(118), path('M84 118 Q101 124 118 118 Q114 138 101 138 Q88 137 84 118Z', '#c9687c'), cheek(74, 112, true), cheek(128, 112, true)],
+    down: [eye(84), eye(118), line('M72 78 L92 72', '#fff', 3.5), line('M110 72 L130 78', '#fff', 3.5), line('M90 127 q11 -7 22 0', '#fff', 3.5)],
+  }[mood];
+  const ear = (x: number, rot: number) => ellipse(x, 98, 27, 11, face, { transform: `rotate(${rot} ${x} 98)` }) + ellipse(x, 98, 16, 5, '#c98f95', { transform: `rotate(${rot} ${x} 98)` });
+  const droop = mood === 'down' ? 76 : mood === 'won' ? 18 : 52;
+  const puffs = (list: number[][]) => list.map(([x, y, r]) => circle(x!, y!, r!, wool, { stroke: shade, 'stroke-width': 2 })).join('');
+  const head = [
+    ear(58, -droop),
+    ear(144, droop),
+    ellipse(101, 98, 39, 46, face),
+    ellipse(101, 110, 7, 5, '#c98f95'),
+    ...expression,
+    puffs([
+      [70, 62, 17],
+      [132, 62, 17],
+      [87, 49, 20],
+      [115, 49, 20],
+      [101, 56, 18],
+    ]),
+  ];
+  const leg = (x: number) => rect(x - 7, 196, 14, 28, 5, face) + ellipse(x, 224, 12, 6, '#2c2530');
+  const hanky = (x: number, y: number) => path(`M${x - 4} ${y - 6} Q${x + 16} ${y - 4} ${x + 24} ${y + 12} Q${x + 14} ${y + 10} ${x + 14} ${y + 26} Q${x + 2} ${y + 16} ${x - 10} ${y + 22} Q${x - 12} ${y + 6} ${x - 4} ${y - 6}Z`, '#fff', { stroke: '#8fb4d8', 'stroke-width': 2.5 });
+  const arm = (d: string, x: number, y: number) => line(d, face, 14, { class: 'bn2-limb' }) + circle(x, y, 9, face);
+  return [
+    group('feet', leg(78), leg(126)),
+    group(
+      'body',
+      puffs([
+        [68, 150, 24],
+        [134, 150, 24],
+        [54, 176, 23],
+        [148, 176, 23],
+        [70, 198, 22],
+        [132, 198, 22],
+        [101, 204, 22],
+      ]),
+      ellipse(101, 172, 48, 40, wool),
+    ),
+    group('head', mood === 'down' ? posed('translate(0 14) rotate(-9 101 135)', ...head) : head.join('')),
+    group('body', path('M62 134 Q101 160 142 134 L146 150 Q101 178 58 150Z', scarf), path('M74 154 L62 198 L84 200 L92 162Z', scarf), line('M66 188 L86 190 M68 178 L88 181', '#fffaf0', 3.5)),
+    group('arm-h', mood === 'won' ? arm('M58 170 Q30 164 28 138', 28, 136) : arm('M60 170 Q48 190 66 196', 68, 197)),
+    group('arm-v', mood === 'won' ? hanky(166, 108) + arm('M144 168 Q170 160 168 134', 167, 132) : mood === 'down' ? arm('M144 170 Q162 190 154 204', 154, 204) + hanky(150, 204) : arm('M144 170 Q160 180 138 146', 134, 138) + hanky(128, 128)),
+  ].join('');
+}
+
+function peacock(mood: Mood): string {
+  const blue = '#2563a8';
+  const dark = '#1b4478';
+  const teal = '#1f9184';
+  const green = '#3f9d5a';
+  const gold = '#e8b93a';
+  // Ein Augenfleck auf der Feder.
+  const spot = (x: number, y: number, size: number) => ellipse(x, y, 11 * size, 13 * size, gold) + ellipse(x, y + size, 8 * size, 9 * size, teal) + circle(x, y + 2 * size, 4.5 * size, '#1d2350');
+  // Federrad um (101, 150): Winkel in Grad, 0 = rechts, 270 = oben.
+  const feather = (deg: number, length: number, color: string, size: number) => {
+    const rad = (deg * Math.PI) / 180;
+    const x = Math.round(101 + Math.cos(rad) * length);
+    const y = Math.round(150 + Math.sin(rad) * length);
+    return posed(`rotate(${deg + 90} ${x} ${y})`, ellipse(x, y + 16 * size, 19 * size, 36 * size, color)) + line(`M101 150 L${x} ${y}`, '#7fbf6a', 2.5) + spot(x, y, size);
+  };
+  const outer = mood === 'down' ? [8, 26, 44, 136, 154, 172] : mood === 'won' ? [170, 196, 222, 248, 270, 292, 318, 344, 10] : [178, 201, 224, 247, 270, 293, 316, 339, 2];
+  const inner = mood === 'down' ? [] : [190, 217, 244, 270, 296, 323, 350];
+  const fan = [
+    ...outer.map((deg) => feather(deg, mood === 'down' ? 76 : mood === 'won' ? 100 : 92, green, mood === 'down' ? 0.75 : 1)),
+    ...inner.map((deg) => feather(deg, 64, teal, 0.85)),
+  ];
+  const face = {
+    normal: [eyes(mood, [90, 76], [113, 76], 7, blue), line('M79 64 L97 68', INK, 3.5), line('M124 62 L107 64', INK, 3.5), path('M92 86 L110 86 L101 104Z', '#e0a03c'), line('M94 90 L108 90', '#a96f1c', 2)],
+    won: [eyes(mood, [90, 76], [113, 76], 8, blue), path('M92 84 L110 84 L101 92Z', '#e0a03c'), path('M93 93 Q101 112 109 93Z', '#7a3b52'), path('M97 101 L105 101 L101 107Z', '#c4842a'), cheek(82, 90, true), cheek(121, 90, true)],
+    down: [eyes(mood, [90, 77], [113, 77], 7, blue), line('M81 68 L96 63', INK, 3), line('M107 63 L122 68', INK, 3), path('M92 87 L110 87 L101 106Z', '#e0a03c')],
+  }[mood];
+  const crown = [path('M82 52 L78 24 L91 36 L101 16 L111 36 L124 24 L120 52Z', gold, { stroke: '#b98a1f', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }), circle(78, 23, 4, '#e2574c'), circle(101, 15, 4.5, '#e2574c'), circle(124, 23, 4, '#e2574c'), circle(101, 43, 4, '#3f8fc4')];
+  const head = [
+    line('M101 160 Q94 128 101 92', blue, 27),
+    ellipse(101, 78, 28, 28, blue),
+    ellipse(89, 77, 11, 10, '#f4f7fb'),
+    ellipse(114, 77, 11, 10, '#f4f7fb'),
+    ...face,
+    ...(mood === 'down' ? [posed('translate(-14 8) rotate(-24 101 52)', ...crown)] : crown),
+  ];
+  const wing = (side: number, lift: boolean) => {
+    const d = lift ? 'M130 150 Q176 140 190 96 Q190 120 200 122 Q186 132 192 144 Q170 176 132 184Z' : 'M128 146 Q170 158 156 208 Q144 188 126 190Z';
+    return side > 0 ? path(d, dark) : posed('translate(202 0) scale(-1 1)', path(d, dark));
+  };
+  const leg = (x: number) => line(`M${x} 202 L${x} 224 M${x - 11} 228 L${x} 220 L${x + 11} 228`, '#c99a5a', 6);
+  return [
+    group('arm-h', ...fan),
+    group('feet', leg(88), leg(116)),
+    group('body', ellipse(101, 176, 36, 40, blue), ellipse(101, 186, 22, 26, teal), line('M90 176 q5 7 11 0 q6 7 11 0 M95 190 q6 7 12 0', '#7fd0c0', 3)),
+    group('arm-h', wing(-1, mood === 'won')),
+    group('head', mood === 'down' ? posed('translate(0 18) rotate(-9 101 140)', ...head) : head.join('')),
+    group('arm-v', wing(1, mood !== 'down')),
+  ].join('');
+}
+
+function hatchling(mood: Mood): string {
+  const sage = '#9cc298';
+  const dark = '#668f68';
+  const belly = '#eae5b8';
+  const shell = '#fbf0d4';
+  const rim = { stroke: '#d9c496', 'stroke-width': 3, 'stroke-linejoin': 'round' };
+  const eye = (x: number) => (mood === 'won' ? happyEye(x, 88, 13) : mood === 'down' ? tiredEye(x, 90, 14, sage) : openEye(x, 88, 15));
+  const face = {
+    normal: [eye(73), eye(129), line('M54 66 L90 78', INK, 6), line('M148 66 L112 78', INK, 6), ellipse(101, 128, 13, 6, '#d9808c'), line('M86 125 Q101 112 116 125', INK, 4), cheek(56, 112), cheek(146, 112)],
+    won: [eye(73), eye(129), path('M78 110 Q101 118 124 110 Q120 140 101 140 Q82 139 78 110Z', '#5a2440'), ellipse(101, 133, 11, 5, '#ff8f8a'), path('M88 113 l5 9 l5 -8Z', '#fff'), cheek(54, 110, true), cheek(148, 110, true)],
+    down: [eye(73), eye(129), line('M58 74 L86 66', INK, 4.5), line('M116 66 L144 74', INK, 4.5), line('M88 126 Q101 117 114 126', INK, 3.5), ellipse(62, 112, 5, 8, '#cfe6f2')],
+  }[mood];
+  const speckles = (list: [number, number, number, string][]) => list.map(([x, y, r, c]) => circle(x, y, r, c)).join('');
+  const hat = [
+    path('M56 56 Q58 2 108 0 Q152 4 154 52 L140 40 L128 58 L112 40 L96 56 L82 40 L70 60Z', shell, rim),
+    speckles([
+      [82, 22, 6, '#d98c4a'],
+      [118, 16, 4.5, '#7fb0c4'],
+      [136, 34, 5, '#d98c4a'],
+      [103, 30, 3.5, '#7fb0c4'],
+    ]),
+  ].join('');
+  const head = [
+    // Flossenohren.
+    path('M52 80 L8 60 L24 86 L6 100 L52 108Z', dark),
+    path('M150 80 L194 60 L178 86 L196 100 L150 108Z', dark),
+    ellipse(101, 94, 58, 50, sage),
+    ellipse(101, 114, 36, 24, '#b3d3ac'),
+    circle(92, 105, 3, dark),
+    circle(110, 105, 3, dark),
+    ...face,
+    mood === 'down' ? posed('translate(10 12) rotate(17 101 40)', hat) : mood === 'won' ? posed('translate(0 -4) rotate(-9 101 40)', hat) : hat,
+  ];
+  const wing = (d: string) => path(d, dark, { stroke: '#4d7252', 'stroke-width': 3, 'stroke-linejoin': 'round' });
+  const arm = (d: string, x: number, y: number) => line(d, dark, 21) + line(d, sage, 16, { class: 'bn2-limb' }) + circle(x, y, 11, sage, { stroke: dark, 'stroke-width': 2.5 });
+  return [
+    group('arm-h', wing(mood === 'won' ? 'M58 148 Q30 96 -2 108 Q12 118 6 132 Q22 130 22 148 Q38 144 52 168Z' : mood === 'down' ? 'M56 154 Q16 162 8 202 Q24 192 28 204 Q38 190 58 188Z' : 'M56 150 Q32 116 4 130 Q16 138 10 152 Q26 148 28 164 Q42 160 56 174Z')),
+    group('arm-h', wing(mood === 'won' ? 'M144 148 Q172 96 204 108 Q190 118 196 132 Q180 130 180 148 Q164 144 150 168Z' : mood === 'down' ? 'M146 154 Q186 162 194 202 Q178 192 174 204 Q164 190 144 188Z' : 'M146 150 Q170 116 198 130 Q186 138 192 152 Q176 148 174 164 Q160 160 146 174Z')),
+    group('body', ellipse(101, 162, 46, 40, sage), ellipse(101, 164, 30, 30, belly), line('M80 154 Q101 162 122 154', '#cfc88e', 3.5)),
+    group('head', mood === 'down' ? posed('translate(0 12) rotate(-6 101 130)', ...head) : head.join('')),
+    group(
+      'feet',
+      path('M36 176 L52 192 L66 174 L82 193 L100 176 L118 194 L134 175 L150 192 L166 176 Q168 228 101 230 Q34 228 36 176Z', shell, rim),
+      speckles([
+        [58, 206, 7, '#d98c4a'],
+        [86, 214, 4.5, '#7fb0c4'],
+        [112, 207, 5.5, '#d98c4a'],
+        [142, 210, 6, '#7fb0c4'],
+        [76, 198, 3.5, '#d98c4a'],
+        [146, 196, 3.5, '#d98c4a'],
+      ]),
+    ),
+    group('arm-h', mood === 'won' ? arm('M66 152 Q36 148 32 120', 32, 118) : mood === 'down' ? arm('M70 152 Q56 170 66 184', 68, 186) : arm('M66 150 Q86 180 130 162', 132, 160)),
+    group('arm-v', mood === 'won' ? arm('M136 152 Q166 148 170 120', 170, 118) : mood === 'down' ? arm('M132 152 Q146 170 136 184', 134, 186) : arm('M136 154 Q114 190 72 168', 70, 166)),
+  ].join('');
+}
+
+const FIGURES: Record<FigureId, (mood: Mood) => string> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling };
 
 /**
  * Eine Figur als SVG-Text (ViewBox 218 × 246, Boden bei y = 228). Die Stile liegen in
@@ -686,7 +1009,7 @@ export function figureSvg(id: FigureId, mood: Mood = 'normal', action: Action = 
   const label = `${FIGURE_NAMES[id]}, ${MOOD_NAMES[mood]}`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" class="bn2-fig bn2-fig-${id} bn2-mood-${mood} bn2-${action}" viewBox="-6 -6 218 246" role="img" aria-label="${label}">` +
-    ellipse(101, 228, id === 'yawn-dragon' ? 100 : 66, 9, '#000', { class: 'bn2-shadow', opacity: 0.18 }) +
+    ellipse(101, 228, id === 'yawn-dragon' || id === 'hatchling' ? 100 : 66, 9, '#000', { class: 'bn2-shadow', opacity: 0.18 }) +
     group('rig', FIGURES[id](mood)) +
     '</svg>'
   );

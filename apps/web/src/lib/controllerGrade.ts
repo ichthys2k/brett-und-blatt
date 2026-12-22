@@ -1,3 +1,4 @@
+import { baseGameId } from '@brett-und-blatt/engine';
 import grades from './controllerGrades.json';
 
 /*
@@ -17,5 +18,6 @@ const table = grades as Record<string, GradeEntry>;
 
 /** Gemessene Controller-Eignung eines Spiels (K0, #607); `undefined`, wenn noch nicht gemessen. */
 export function controllerGrade(gameId: string): ControllerGrade | undefined {
-  return table[gameId]?.grade;
+  // „Mit Fragen“ (#2216) bedient sich wie das Grundspiel, die Antwortknöpfe liegen darunter.
+  return table[gameId]?.grade ?? table[baseGameId(gameId)]?.grade;
 }
