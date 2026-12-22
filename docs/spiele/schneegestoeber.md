@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0** (Regelkern als reine Logik) in `packages/worlds/schneegestoeber`; noch ohne Oberfläche, Route und Bibliothekseintrag.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 16 Plätzen. Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -46,7 +46,37 @@ Sie sehen nur die Sicht ihres Squads (`SquadView`): gemeinsam an einem erreichba
 
 ## Schnittstelle
 
-`createRound(Optionen)`, `stepRound(Stand, Eingaben)`, `viewFor(Stand, Squad)`, `roundResult(Stand)`, `createBots(Stand)`, `botInputs(Stand, Bots)`, `playBotRound(Stand)`. Der Vertrag `StratGame` aus `packages/strategie` passt noch nicht (zwei feste Teams); die Anbindung ans Netz folgt in einer späteren Etappe.
+`createRound(Optionen)`, `stepRound(Stand, Eingaben)`, `viewFor(Stand, Squad)`, `roundResult(Stand)`, `createBots(Stand)`, `botInputs(Stand, Bots)`, `playBotRound(Stand)`, `RoundHost` (`src/net.ts`). Oberfläche in `src/ui/` (Einstieg `worldUi`), HUD als Daten in `src/hud.ts`.
+
+## Netz
+
+Eigene, schlanke Runde (`src/net.ts`, `src/ui/useRound.ts`) statt `useMatch`/`StratGame`: Die Strategie-Spiele setzen zwei feste Teams mit Teamwahl voraus, hier sind es bis zu 16 Squads ohne Teamwahl. Das Prinzip ist dasselbe.
+
+- Nur die Raumleitung rechnet `stepRound` (20 Schritte je Sekunde). Gäste schicken gehaltene und einmalige Eingaben höchstens zehnmal je Sekunde; jede wird geprüft und wirkt nur auf die eigene Figur.
+- Jedes Mitglied bekommt nur die Sicht seines Squads als gepackten Rahmen (unter 8000 Byte): direkt zehnmal je Sekunde, über den Raum-Server reihum sechs Rahmen je Sekunde für alle zusammen.
+- Squads entstehen nach der Beitrittsreihenfolge; freie Plätze spielen Bots. Wer geht, wird von einem Bot übernommen; wer dazukommt, übernimmt eine Bot-Figur.
+- Übergabe: Alle 5 s geht der Stand in Teilen an alle. Verlässt die Raumleitung den Raum, rechnet die nächste weiter (fliegende Bälle und Zeichen gehen verloren).
+
+## Steuerung
+
+| Handlung | Tastatur und Maus | Controller | Finger |
+|---|---|---|---|
+| Laufen, Umsehen | W A S D; rechte Taste ziehen oder Zeiger fangen, Q/E | linker, rechter Stick | Stick, Wischen |
+| Werfen | Linksklick, F | RT | Werfen-Knopf |
+| Fangen | R, Rechtsklick | X | Fangen-Knopf |
+| Aufheben, Auftauen, Mütze einlösen | H | LT | Benutzen-Knopf, Knopf in der Meldung |
+| Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
+| Zeigen | V, Leistenplatz | Steuerkreuz links | Beutel bzw. Karte antippen |
+| Feste Sätze, Beutel, Karte | G, B, M | Steuerkreuz runter, Y, Select | Knöpfe |
+| Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |
+
+## Jugendschutz: Prüfliste
+
+Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
+
+## Prüfen
+
+`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild.
 
 ## Kennzahlen der Bot-Runden
 
@@ -70,8 +100,8 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 | Etappe | Inhalt | Stand |
 |---|---|---|
 | S0 | Regelkern als reine Logik mit Bots, Tests und Bot-Runden | umgesetzt |
-| S1 | Graukarte 1 × 1 km in 3D, Würfe treffen Figuren, Sturm sichtbar, HUD aus Bausteinen, bis 16 Plätze | offen |
-| S2 | Luftschiff, Absprung, Gleitflug, Zeigen in 3D, Auswahlrad, Eule | offen |
+| S1 | Graukarte 1 × 1 km in 3D, Würfe treffen Figuren, Sturm sichtbar, HUD aus Bausteinen, bis 16 Plätze (auch online) | umgesetzt |
+| S2 | Luftschiff, Absprung, Gleitflug, Zeigen in 3D, Auswahlrad, Eule, Glöckchen und Sprungfeder | umgesetzt |
 | S3 | Ausrüstung mit Grafik und Klang (Sprung der Feder, Glöckchen-Köder) | Vorschlag |
 | S4 | Online: Raumleitung rechnet, jedes Squad bekommt seine Sicht, Wiedereinstieg | Vorschlag |
 | S5 | Squads in der Party, Auftauen und Rückkehr in 3D, Zuschauen nach dem Ausscheiden | Vorschlag |
@@ -81,8 +111,12 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 | S9 | Fahrzeuge (Schlitten) und größere Karte | Vorschlag |
 | S10 | Feinschliff, Balance mit Spieltests, Freischaltung in der Bibliothek | Vorschlag |
 
-## Offen aus S0
+## Offene Punkte nach S2
 
-- `TODO S1`: Glöckchen-Köder ohne Wirkung; die Sprungfeder ist nur ein kurzer Schub.
-- Bots nutzen Sprungfeder, Wandbausatz, Ballonschleuder gezielt und Zeig-Zeichen noch nicht.
-- Ohne Menschen landen Bot-Squads nur an Orten; Wegfindung ist einfaches Ausweichen an Kästen.
+- Noch nicht mit mehreren Menschen an echten Geräten gespielt; die Online-Probe lief mit zwei Browsern auf einem Rechner (privat und offen, samt Übergabe).
+- Gäste sagen nichts voraus: Ihre Figur folgt dem Rahmen der Raumleitung, ohne direkte Verbindung spürbar verzögert.
+- Die Figuren haben keine Wurf- oder Auftau-Bewegung; Glöckchen und Sprungfeder keinen eigenen Klang.
+- Allein gibt es nach dem Ausscheiden niemanden zum Mitfliegen; die Karte bietet „Neue Runde“ oder „Zur Aufstellung“.
+- Am Handy hochkant zeigt die Leiste nur drei Plätze, der Rest liegt im Beutel.
+- Die Graukarte ist flach und schlicht; keine VR-Ansicht; Leistung auf Handys nicht gemessen.
+- Bots nutzen Sprungfeder, Wandbausatz, Ballonschleuder und Zeig-Zeichen nicht gezielt; Wegfindung ist einfaches Ausweichen.
