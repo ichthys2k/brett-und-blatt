@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl7-05-merkkaesten","name":"Latein Klasse 7 – Pronomen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-05:mk-is-zwei	Brett & Blatt::Latein::Pronomen	Als Begleiter eines Nomens ist is, ea, id ein {{c1::Demonstrativpronomen::Art des Pronomens}}; allein ersetzt es das {{c2::Personalpronomen::Art des Pronomens}} der 3. Person.	Zwei Aufgaben von is, ea, id	is vir bedeutet „dieser Mann“, is venit bedeutet „er kommt“.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:mk-relativ	Brett & Blatt::Latein::Pronomen	Das Relativpronomen übernimmt Genus und Numerus vom {{c1::Bezugswort::Fachwort}}, den Kasus bestimmt seine Aufgabe im {{c2::Relativsatz::Fachwort}}.	Wonach sich qui richtet	Puella, quam video: quam ist feminin wie puella, aber Akkusativ wegen video.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:mk-quis	Brett & Blatt::Latein::Pronomen	Nach Personen fragt man mit {{c1::quis::lateinisches Wort}}, nach Sachen mit {{c2::quid::lateinisches Wort}}.	Fragen auf Latein	Quis venit? Quid vides?			fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:mk-suus-eius	Brett & Blatt::Latein::Pronomen	Gehört etwas dem Subjekt, steht {{c1::suus::reflexiv}}; gehört es jemand anderem, steht {{c2::eius::Genitiv von is}}.	Wem gehört es?	Marcus suum librum legit, aber Iulia librum eius videt.			fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:mk-possessiv	Brett & Blatt::Latein::Pronomen	Possessivpronomen richten sich wie ein {{c1::Adjektiv::Wortart}} in Kasus, Numerus und Genus nach dem {{c2::Besitz::Gegenstand oder Besitzer?}}.	Übereinstimmung bei meus und tuus	In „cum matre mea“ passt mea zu matre.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-05:mk-cum	Brett & Blatt::Latein::Pronomen	Die Präposition cum wird an manche Pronomen angehängt: statt cum se heißt es {{c1::secum}}.	cum am Ende	Ebenso: mecum, tecum, nobiscum, vobiscum.			fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-05:mk-reflexiv	Brett & Blatt::Latein::Pronomen	Das Reflexivpronomen hat keinen {{c1::Nominativ::Kasus}}; im Dativ heißt es {{c2::sibi}}, im Akkusativ und Ablativ {{c3::se}}.	Die Formen von se	Puer se lavat.			fach::latein klasse::7 niveau::e tippen::genau

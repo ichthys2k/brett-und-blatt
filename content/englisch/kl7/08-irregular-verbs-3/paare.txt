@@ -7,31 +7,31 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"englisch-kl7-08-paare","name":"Englisch Klasse 7 – Irregular verbs 3 (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:kl7-08:p-bend	Brett & Blatt::Englisch::Irregular verbs 3	bend (biegen)	bent – bent	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-bite	Brett & Blatt::Englisch::Irregular verbs 3	bite (beißen)	bit – bitten	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-burn	Brett & Blatt::Englisch::Irregular verbs 3	burn (brennen)	burnt – burnt / burned – burned	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-cost	Brett & Blatt::Englisch::Irregular verbs 3	cost (kosten)	cost – cost	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-deal	Brett & Blatt::Englisch::Irregular verbs 3	deal (handeln, umgehen mit)	dealt – dealt	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-dig	Brett & Blatt::Englisch::Irregular verbs 3	dig (graben)	dug – dug	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-dream	Brett & Blatt::Englisch::Irregular verbs 3	dream (träumen)	dreamt – dreamt / dreamed – dreamed	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-freeze	Brett & Blatt::Englisch::Irregular verbs 3	freeze (frieren, gefrieren)	froze – frozen	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-hang	Brett & Blatt::Englisch::Irregular verbs 3	hang (hängen)	hung – hung	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-lay	Brett & Blatt::Englisch::Irregular verbs 3	lay (legen)	laid – laid	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-lead	Brett & Blatt::Englisch::Irregular verbs 3	lead (führen)	led – led	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-lend	Brett & Blatt::Englisch::Irregular verbs 3	lend (verleihen)	lent – lent	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-let	Brett & Blatt::Englisch::Irregular verbs 3	let (lassen)	let – let	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-lie	Brett & Blatt::Englisch::Irregular verbs 3	lie (liegen)	lay – lain	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-light	Brett & Blatt::Englisch::Irregular verbs 3	light (anzünden)	lit – lit / lighted – lighted	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-set	Brett & Blatt::Englisch::Irregular verbs 3	set (setzen, stellen)	set – set	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-shake	Brett & Blatt::Englisch::Irregular verbs 3	shake (schütteln)	shook – shaken	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-shine	Brett & Blatt::Englisch::Irregular verbs 3	shine (scheinen, leuchten)	shone – shone	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-shoot	Brett & Blatt::Englisch::Irregular verbs 3	shoot (schießen)	shot – shot	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-smell	Brett & Blatt::Englisch::Irregular verbs 3	smell (riechen)	smelt – smelt / smelled – smelled	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-spell	Brett & Blatt::Englisch::Irregular verbs 3	spell (buchstabieren)	spelt – spelt / spelled – spelled	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-spill	Brett & Blatt::Englisch::Irregular verbs 3	spill (verschütten)	spilt – spilt / spilled – spilled	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-stick	Brett & Blatt::Englisch::Irregular verbs 3	stick (kleben)	stuck – stuck	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-sting	Brett & Blatt::Englisch::Irregular verbs 3	sting (stechen (Insekt))	stung – stung	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-swear	Brett & Blatt::Englisch::Irregular verbs 3	swear (schwören, fluchen)	swore – sworn	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-sweep	Brett & Blatt::Englisch::Irregular verbs 3	sweep (fegen)	swept – swept	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-swing	Brett & Blatt::Englisch::Irregular verbs 3	swing (schwingen, schaukeln)	swung – swung	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-08:p-tear	Brett & Blatt::Englisch::Irregular verbs 3	tear (zerreißen)	tore – torn	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-bend	Brett & Blatt::Englisch::Irregular verbs 3	bend (biegen) – … – …	bent – bent	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-bite	Brett & Blatt::Englisch::Irregular verbs 3	bite (beißen) – … – …	bit – bitten	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-burn	Brett & Blatt::Englisch::Irregular verbs 3	burn (brennen) – … – …	burnt – burnt / burned – burned	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-cost	Brett & Blatt::Englisch::Irregular verbs 3	cost (kosten) – … – …	cost – cost	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-deal	Brett & Blatt::Englisch::Irregular verbs 3	deal (handeln, umgehen mit) – … – …	dealt – dealt	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-dig	Brett & Blatt::Englisch::Irregular verbs 3	dig (graben) – … – …	dug – dug	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-dream	Brett & Blatt::Englisch::Irregular verbs 3	dream (träumen) – … – …	dreamt – dreamt / dreamed – dreamed	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-freeze	Brett & Blatt::Englisch::Irregular verbs 3	freeze (frieren, gefrieren) – … – …	froze – frozen	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-hang	Brett & Blatt::Englisch::Irregular verbs 3	hang (hängen) – … – …	hung – hung	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-lay	Brett & Blatt::Englisch::Irregular verbs 3	lay (legen) – … – …	laid – laid	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-lead	Brett & Blatt::Englisch::Irregular verbs 3	lead (führen) – … – …	led – led	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-lend	Brett & Blatt::Englisch::Irregular verbs 3	lend (verleihen) – … – …	lent – lent	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-let	Brett & Blatt::Englisch::Irregular verbs 3	let (lassen) – … – …	let – let	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-lie	Brett & Blatt::Englisch::Irregular verbs 3	lie (liegen) – … – …	lay – lain	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-light	Brett & Blatt::Englisch::Irregular verbs 3	light (anzünden) – … – …	lit – lit / lighted – lighted	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-set	Brett & Blatt::Englisch::Irregular verbs 3	set (setzen, stellen) – … – …	set – set	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-shake	Brett & Blatt::Englisch::Irregular verbs 3	shake (schütteln) – … – …	shook – shaken	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-shine	Brett & Blatt::Englisch::Irregular verbs 3	shine (scheinen, leuchten) – … – …	shone – shone	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-shoot	Brett & Blatt::Englisch::Irregular verbs 3	shoot (schießen) – … – …	shot – shot	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-smell	Brett & Blatt::Englisch::Irregular verbs 3	smell (riechen) – … – …	smelt – smelt / smelled – smelled	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-spell	Brett & Blatt::Englisch::Irregular verbs 3	spell (buchstabieren) – … – …	spelt – spelt / spelled – spelled	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-spill	Brett & Blatt::Englisch::Irregular verbs 3	spill (verschütten) – … – …	spilt – spilt / spilled – spilled	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-stick	Brett & Blatt::Englisch::Irregular verbs 3	stick (kleben) – … – …	stuck – stuck	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-sting	Brett & Blatt::Englisch::Irregular verbs 3	sting (stechen, Insekt) – … – …	stung – stung	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-swear	Brett & Blatt::Englisch::Irregular verbs 3	swear (schwören, fluchen) – … – …	swore – sworn	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-sweep	Brett & Blatt::Englisch::Irregular verbs 3	sweep (fegen) – … – …	swept – swept	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-swing	Brett & Blatt::Englisch::Irregular verbs 3	swing (schwingen, schaukeln) – … – …	swung – swung	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-08:p-tear	Brett & Blatt::Englisch::Irregular verbs 3	tear (zerreißen) – … – …	tore – torn	fach::englisch klasse::7 niveau::g niveau::m niveau::e

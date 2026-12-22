@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl7-07-paare","name":"Französisch Klasse 7 – Passé composé (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-07:p-pp-lire	Brett & Blatt::Französisch::Passé composé	participe passé: lire	lu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-ecrire	Brett & Blatt::Französisch::Passé composé	participe passé: écrire	écrit	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-dire	Brett & Blatt::Französisch::Passé composé	participe passé: dire	dit	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-boire	Brett & Blatt::Französisch::Passé composé	participe passé: boire	bu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-pouvoir	Brett & Blatt::Französisch::Passé composé	participe passé: pouvoir	pu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-vouloir	Brett & Blatt::Französisch::Passé composé	participe passé: vouloir	voulu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-devoir	Brett & Blatt::Französisch::Passé composé	participe passé: devoir	dû	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-ouvrir	Brett & Blatt::Französisch::Passé composé	participe passé: ouvrir	ouvert	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-savoir	Brett & Blatt::Französisch::Passé composé	participe passé: savoir	su	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-recevoir	Brett & Blatt::Französisch::Passé composé	participe passé: recevoir	reçu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-courir	Brett & Blatt::Französisch::Passé composé	participe passé: courir	couru	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-vivre	Brett & Blatt::Französisch::Passé composé	participe passé: vivre	vécu	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-naitre	Brett & Blatt::Französisch::Passé composé	participe passé: naître	né	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-pp-mourir	Brett & Blatt::Französisch::Passé composé	participe passé: mourir	mort	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-semaine	Brett & Blatt::Französisch::Passé composé	letzte Woche	la semaine dernière	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-07:p-avanthier	Brett & Blatt::Französisch::Passé composé	vorgestern	avant-hier	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

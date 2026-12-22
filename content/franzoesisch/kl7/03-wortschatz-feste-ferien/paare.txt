@@ -19,9 +19,11 @@ bub:franzoesisch:kl7-03:p-neige	Brett & Blatt::Französisch::Feste, Ferien und W
 bub:franzoesisch:kl7-03:p-nuages	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Es ist bewölkt. (mit „Il y a …“, Wolken)	Il y a des nuages.	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-03:p-inviter	Brett & Blatt::Französisch::Feste, Ferien und Wetter	einladen (Verb)	inviter	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-03:p-feter	Brett & Blatt::Französisch::Feste, Ferien und Wetter	feiern (Verb)	fêter / célébrer	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-03:p-offrir	Brett & Blatt::Französisch::Feste, Ferien und Wetter	schenken (Verb)	offrir	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:p-offrir	Brett & Blatt::Französisch::Feste, Ferien und Wetter	schenken (Verb, beginnt mit o)	offrir	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-03:p-accord	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Einverstanden! (beim Verabreden)	D’accord ! / D’ac !	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-03:p-dommage	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Schade!	Dommage ! / Quel dommage !	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-03:p-bientot	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Bis bald!	À bientôt !	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:p-dommage	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Schade!	Dommage ! / Quel dommage ! / C’est dommage !	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-03:p-mer	Brett & Blatt::Französisch::Feste, Ferien und Wetter	ans Meer fahren (mit „aller“)	aller à la mer / aller au bord de la mer	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-03:p-partir	Brett & Blatt::Französisch::Feste, Ferien und Wetter	in die Ferien fahren (mit „partir“)	partir en vacances	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:p-fete	Brett & Blatt::Französisch::Feste, Ferien und Wetter	das Fest, die Party	la fête	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:p-je-t-invite	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Ich lade dich ein.	Je t’invite.	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-03:p-paques	Brett & Blatt::Französisch::Feste, Ferien und Wetter	Frohe Ostern!	Joyeuses Pâques !	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente

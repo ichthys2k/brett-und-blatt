@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl7-07-begriffe","name":"Latein Klasse 7 – Götter, Religion und Mythen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-07:b-augur	Brett & Blatt::Latein::Götter, Religion und Mythen	Augur	Römischer Priester, der aus den Zeichen der Vögel erschloss, ob die Götter ein Vorhaben billigten.	Vogel<br>Zeichen<br>Priester<br>Götter<br>Zukunft	Sein Krummstab half ihm, den Himmel einzuteilen			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-haruspex	Brett & Blatt::Latein::Götter, Religion und Mythen	Haruspex	Deuter, der aus den Eingeweiden geschlachteter Tiere, vor allem aus der Leber, den Götterwillen las.	Leber<br>Eingeweide<br>Opfer<br>Etrusker<br>Priester	Seine Kunst stammt aus Etrurien		Opferschauer	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-vestalin	Brett & Blatt::Latein::Götter, Religion und Mythen	Vestalin	Priesterin aus vornehmer Familie, die viele Jahre lang das heilige Herdfeuer der Stadt hütete.	Feuer<br>Priesterin<br>Herd<br>Tempel<br>Jungfrau	Sechs von ihnen dienten gleichzeitig			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-orakel	Brett & Blatt::Latein::Götter, Religion und Mythen	Orakel	Heiliger Ort oder Spruch, mit dem eine Gottheit auf Fragen nach der Zukunft antwortet.	Delphi<br>Zukunft<br>Apollo<br>Spruch<br>Pythia	Die Antworten sind oft rätselhaft		Orakelstätte	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-pythia	Brett & Blatt::Latein::Götter, Religion und Mythen	Pythia	Priesterin in Delphi, die im Namen Apollos die Antworten verkündete.	Delphi<br>Apollo<br>Dreifuß<br>Spruch<br>Priesterin	Sie saß auf einem Dreifuß			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-flamen	Brett & Blatt::Latein::Götter, Religion und Mythen	Flamen	Priester, der dem Dienst an einer einzigen Gottheit zugeordnet war, etwa an Iuppiter.	Priester<br>Gottheit<br>Dienst<br>Iuppiter<br>Opfer	Er trug eine besondere Kappe mit Spitze			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-penaten	Brett & Blatt::Latein::Götter, Religion und Mythen	Penaten	Götter, die besonders den Vorratsraum und damit den Wohlstand des Hauses schützten.	Haus<br>Vorrat<br>Laren<br>Schutz<br>Familie	Aeneas rettete ihre Bilder aus Troja			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-cella	Brett & Blatt::Latein::Götter, Religion und Mythen	Cella	Innenraum eines antiken Tempels, in dem das Götterbild stand.	Tempel<br>Raum<br>Statue<br>Säulen<br>Innen	Er liegt hinter den Säulen der Vorhalle			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-votivgabe	Brett & Blatt::Latein::Götter, Religion und Mythen	Votivgabe	Geschenk an eine Gottheit, das man aus Dank für die Erfüllung eines Versprechens stiftet.	Gelübde<br>Geschenk<br>Dank<br>Tempel<br>Opfer	Man stellte es im Heiligtum auf		Weihegeschenk<br>Weihgabe	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-aegis	Brett & Blatt::Latein::Götter, Religion und Mythen	Aegis	Schützender Überwurf mit dem Haupt der Medusa, den Minerva und Iuppiter tragen.	Schild<br>Medusa<br>Minerva<br>Panzer<br>Schutz	Homer beschreibt sie mit Quasten		Ägis	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-dreizack	Brett & Blatt::Latein::Götter, Religion und Mythen	Dreizack	Stange mit spitzen Zinken, die der Meeresgott führt.	Neptun<br>Meer<br>Gabel<br>Spitzen<br>Waffe	Fischer benutzten so etwas			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-epos	Brett & Blatt::Latein::Götter, Religion und Mythen	Epos	Lange Erzählung in Versen über Helden und Götter, wie die Aeneis.	Gedicht<br>Held<br>Vers<br>Vergil<br>Homer	Die Ilias gehört auch dazu		Heldenepos	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-trias	Brett & Blatt::Latein::Götter, Religion und Mythen	Trias	Gruppe von drei Gottheiten, die gemeinsam verehrt werden.	Kapitol<br>Iuppiter<br>Iuno<br>Minerva<br>Götter	Auf dem Kapitol stand ein Tempel für eine solche Gruppe		Dreiheit	fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:b-heros	Brett & Blatt::Latein::Götter, Religion und Mythen	Heros	Held halbgöttlicher Herkunft, dem die Menschen auch Verehrung entgegenbrachten.	Held<br>Halbgott<br>Hercules<br>Kraft<br>Sage	Hercules ist das bekannteste Beispiel		Halbgott	fach::latein klasse::7 niveau::e

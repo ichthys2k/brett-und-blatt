@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl7-02-merkkaesten","name":"Latein Klasse 7 – Krieg und Frieden (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-02:mk-lautwechsel	Brett & Blatt::Latein::Krieg und Frieden	Aus „facere“ wird im Kompositum „per{{c1::fi::zwei Buchstaben}}cere“.	Vokal im Wortinneren	Ebenso entsteht aus capere das Kompositum excipere.			fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:mk-claudere	Brett & Blatt::Latein::Krieg und Frieden	Der Doppellaut au in „claudere“ wird im Kompositum zu {{c1::u::ein Buchstabe}}.	Aus zwei Lauten wird einer	Includere heißt „einschließen“, excludere „ausschließen“.			fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:mk-plural	Brett & Blatt::Latein::Krieg und Frieden	Das Nomen „moenia“ kommt nur im {{c1::Plural::Numerus}} vor und bedeutet {{c2::Stadtmauern::auf Deutsch}}.	Nur in der Mehrzahl	Genauso verhalten sich arma und castra.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:mk-copia	Brett & Blatt::Latein::Krieg und Frieden	Im Singular bedeutet „copia“ die Menge, im Plural „copiae“ meist die {{c1::Truppen::Soldaten}}.	Einzahl und Mehrzahl	Caesar copias ducit: Caesar führt die Truppen.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:mk-akkusativ	Brett & Blatt::Latein::Krieg und Frieden	Die Präpositionen contra, ob, propter und circum stehen mit dem {{c1::Akkusativ::Kasus}}.	Fälle nach Präpositionen	Contra hostes heißt „gegen die Feinde“.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:mk-nisi	Brett & Blatt::Latein::Krieg und Frieden	Die Subjunktion „{{c1::nisi::lateinisch}}“ bedeutet „wenn nicht“, „antequam“ bedeutet „{{c2::bevor::deutsch}}“.	Kleine Wörter im Satzbau	Si verneint sich zu nisi.			fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:mk-iubere	Brett & Blatt::Latein::Krieg und Frieden	Bei „imperare“ steht die Person im Dativ, bei „iubere“ im {{c1::Akkusativ::Kasus}}.	Zweimal befehlen	Dux milites venire iubet, aber militibus imperat.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-02:mk-praefix	Brett & Blatt::Latein::Krieg und Frieden	Die Vorsilbe in „discedere“ bedeutet so viel wie {{c1::auseinander::Richtung}}.	Weggehen	Discedere heißt „weggehen, auseinandergehen“.			fach::latein klasse::7 niveau::e

@@ -77,6 +77,9 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'zehneruebergang': { label: 'Zehnerübergang nicht beachtet', topics: ['Rechnen'] },
   'nachbaraufgabe': { label: 'Ergebnis der Nachbaraufgabe im Einmaleins', topics: ['Einmaleins'] },
   'plus-statt-mal': { label: 'Addiert statt multipliziert', topics: ['Einmaleins'] },
+  'rueckgeld-addiert': { label: 'Beim Wechselgeld den Preis addiert statt abgezogen', topics: ['Größen'] },
+  'ausgabe-statt-rest': { label: 'Den ausgegebenen Betrag statt des übrigen Geldes genannt', topics: ['Größen'] },
+  'restgeld-nur-ein-stueck': { label: 'Beim Restgeld nur den Preis eines einzigen Stücks abgezogen', topics: ['Größen'] },
   'rest-zu-gross': { label: 'Rest größer als der Teiler', topics: ['Division'] },
   'stunde-100-minuten': { label: 'Mit 100 statt 60 Minuten je Stunde gerechnet', topics: ['Größen'] },
   // Natürliche Zahlen und schriftliches Rechnen (#1189)

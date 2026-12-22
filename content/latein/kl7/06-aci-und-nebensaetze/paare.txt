@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-06-paare","name":"Latein Klasse 7 – AcI und Gliedsätze (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-06:p-postquam	Brett & Blatt::Latein::AcI und Gliedsätze	postquam	nachdem	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-dum	Brett & Blatt::Latein::AcI und Gliedsätze	dum	während / solange	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-antequam	Brett & Blatt::Latein::AcI und Gliedsätze	antequam	bevor / ehe	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-simulac	Brett & Blatt::Latein::AcI und Gliedsätze	simulac	sobald	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-quia	Brett & Blatt::Latein::AcI und Gliedsätze	quia	weil	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-quoniam	Brett & Blatt::Latein::AcI und Gliedsätze	quoniam	da ja	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-quamquam	Brett & Blatt::Latein::AcI und Gliedsätze	quamquam	obwohl / obgleich	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-si	Brett & Blatt::Latein::AcI und Gliedsätze	si	wenn / falls	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-nisi	Brett & Blatt::Latein::AcI und Gliedsätze	nisi	wenn nicht / falls nicht	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-videre	Brett & Blatt::Latein::AcI und Gliedsätze	videre, audire	Verben der Wahrnehmung	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-dicere	Brett & Blatt::Latein::AcI und Gliedsätze	dicere, nuntiare	Verben des Sagens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-putare	Brett & Blatt::Latein::AcI und Gliedsätze	putare, existimare	Verben des Meinens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-gaudere	Brett & Blatt::Latein::AcI und Gliedsätze	gaudere, dolere	Verben des Gefühls	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-iubere	Brett & Blatt::Latein::AcI und Gliedsätze	iubere, vetare	Verben des Befehlens und Verbietens	fach::latein klasse::7 niveau::e
+bub:latein:kl7-06:p-constat	Brett & Blatt::Latein::AcI und Gliedsätze	constat, apparet	unpersönliche Ausdrücke	fach::latein klasse::7 niveau::e

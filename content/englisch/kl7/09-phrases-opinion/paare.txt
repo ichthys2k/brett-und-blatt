@@ -20,5 +20,5 @@ bub:englisch:kl7-09:p-next-to	Brett & Blatt::Englisch::Opinion and description	n
 bub:englisch:kl7-09:p-minority	Brett & Blatt::Englisch::Opinion and description	Minderheit	minority	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
 bub:englisch:kl7-09:p-decrease	Brett & Blatt::Englisch::Opinion and description	Rückgang (ein Wort mit d)	decrease / decline	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
 bub:englisch:kl7-09:p-sorry-inv	Brett & Blatt::Englisch::Opinion and description	Leider kann ich nicht kommen. (mit „afraid“)	I’m afraid I can’t come. / I am afraid I can’t come. / I’m afraid I cannot come. / I am afraid I cannot come.	fach::englisch klasse::7 niveau::m niveau::e
-bub:englisch:kl7-09:p-well-done	Brett & Blatt::Englisch::Opinion and description	Gut gemacht! (zwei Wörter)	Well done!	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-09:p-well-done	Brett & Blatt::Englisch::Opinion and description	Gut gemacht! (zwei Wörter, das erste mit W)	Well done!	fach::englisch klasse::7 niveau::g niveau::m niveau::e
 bub:englisch:kl7-09:p-dear	Brett & Blatt::Englisch::Opinion and description	Liebe Grüße (Schluss einer E-Mail an Freunde, ein Wort mit L)	Love	fach::englisch klasse::7 niveau::g niveau::m niveau::e

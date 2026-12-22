@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl7-08-merkkaesten","name":"Französisch Klasse 7 – Paris und weitere Städte (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl7-08:mk-paris	Brett & Blatt::Französisch::Paris und weitere Städte	Die Hauptstadt Frankreichs ist {{c1::Paris}}. Durch die Stadt fließt die {{c2::Seine::Fluss}}.	Die Hauptstadt	Vom Eiffelturm aus sieht man den Fluss und seine vielen Brücken.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:mk-museen	Brett & Blatt::Französisch::Paris und weitere Städte	Die „Mona Lisa“ hängt im {{c1::Louvre}}. Vor dem Eingang steht eine Pyramide aus {{c2::Glas::Material}}.	Kunst in Paris	Der Bau war früher das Schloss der Könige.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:mk-achse	Brett & Blatt::Französisch::Paris und weitere Städte	Die {{c1::Champs-Élysées}} verbinden die Place de la Concorde mit dem {{c2::Arc de Triomphe::Bauwerk}}.	Eine berühmte Achse	Am 14 juillet findet hier die große Parade statt.			fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-08:mk-lyon	Brett & Blatt::Französisch::Paris und weitere Städte	In Lyon fließt die {{c1::Saône}} in die Rhône. Die Altstadt heißt {{c2::Vieux Lyon::französisch}}.	Zwei Flüsse, eine Stadt	Zwischen den Flüssen liegt die Halbinsel Presqu’île.			fach::franzoesisch klasse::7 niveau::m niveau::e
+bub:franzoesisch:kl7-08:mk-marseille	Brett & Blatt::Französisch::Paris und weitere Städte	Marseille liegt am {{c1::Mittelmeer}}. Sein alter Hafen heißt auf Französisch {{c2::Vieux-Port}}.	Die Hafenstadt	Am Kai verkaufen Fischer morgens ihren Fang.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:mk-strasbourg	Brett & Blatt::Französisch::Paris und weitere Städte	Strasbourg liegt im {{c1::Elsass::Region}}, nahe am {{c2::Rhein::Fluss}}.	An der Grenze	Am anderen Ufer liegt die deutsche Stadt Kehl.			fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl7-08:mk-europa	Brett & Blatt::Französisch::Paris und weitere Städte	In Strasbourg haben der {{c1::Europarat::Organisation, die für Menschenrechte eintritt}} und das Europäische {{c2::Parlament}} ihren Sitz.	Europa in der Stadt	Deshalb wehen dort viele Flaggen europäischer Staaten.			fach::franzoesisch klasse::7 niveau::m niveau::e

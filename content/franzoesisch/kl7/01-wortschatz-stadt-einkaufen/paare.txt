@@ -9,15 +9,15 @@
 #bub paket:{"id":"franzoesisch-kl7-01-paare","name":"Französisch Klasse 7 – Stadt, Wege und Einkaufen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:franzoesisch:kl7-01:p-boulangerie	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	die Bäckerei	la boulangerie	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-supermarche	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	der Supermarkt	le supermarché	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-01:p-poste	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	das Postamt	la poste	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-01:p-poste	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	das Postamt	la poste / le bureau de poste	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-magasin	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	das Geschäft, der Laden	le magasin / la boutique	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-rue	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	die Straße (in der Stadt)	la rue	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-01:p-feu	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	die Verkehrsampel	le feu / les feux	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-01:p-feu	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	die Verkehrsampel	le feu / les feux / le feu rouge	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-rond-point	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	der Kreisverkehr	le rond-point / le rondpoint / le giratoire	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-metro	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	die U-Bahn	le métro	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-01:p-voiture	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	das Auto	la voiture	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-01:p-cote	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	neben	à côté de	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-01:p-coin	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	an der Ecke von	au coin de	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-01:p-voiture	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	das Auto	la voiture / l’auto	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-01:p-cote	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	neben	à côté (de)	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-01:p-coin	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	an der Ecke von	au coin de / à l’angle de	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-pantalon	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	die Hose	le pantalon	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-robe	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	das Kleid	la robe	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-chemise	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	das Hemd	la chemise	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
@@ -25,3 +25,5 @@ bub:franzoesisch:kl7-01:p-chaussures	Brett & Blatt::Französisch::Stadt, Wege un
 bub:franzoesisch:kl7-01:p-prix	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	der Preis (Betrag)	le prix	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-vendeuse	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	die Verkäuferin	la vendeuse	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-01:p-acheter	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	kaufen	acheter	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-01:p-train	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	der Zug (Verkehrsmittel)	le train	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-01:p-place	Brett & Blatt::Französisch::Stadt, Wege und Einkaufen	der Platz (in der Stadt)	la place	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente

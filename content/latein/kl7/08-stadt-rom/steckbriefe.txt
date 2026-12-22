@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"latein-kl7-08-steckbriefe","name":"Latein Klasse 7 – Topographie und Freizeit (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-08:st-appia	Brett & Blatt::Latein::Topographie und Freizeit	wasserleitungen:appia	Wasserleitungen Roms			Aqua Appia		Länge der Leitung	16	km	true																					Die älteste Fernleitung Roms von 312 v. Chr., größtenteils unterirdisch.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:st-anio-vetus	Brett & Blatt::Latein::Topographie und Freizeit	wasserleitungen:anio-vetus	Wasserleitungen Roms			Anio Vetus		Länge der Leitung	64	km	true																					Sie führte ab dem 3. Jahrhundert v. Chr. Wasser aus dem Fluss Anio in die Stadt.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:st-marcia	Brett & Blatt::Latein::Topographie und Freizeit	wasserleitungen:marcia	Wasserleitungen Roms			Aqua Marcia		Länge der Leitung	91	km	true																					Berühmt für ihr kühles und klares Wasser, gebaut im 2. Jahrhundert v. Chr.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:st-virgo	Brett & Blatt::Latein::Topographie und Freizeit	wasserleitungen:virgo	Wasserleitungen Roms			Aqua Virgo		Länge der Leitung	21	km	true																					Unter Augustus angelegt, speist sie noch heute Brunnen wie den Trevi-Brunnen.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:st-alsietina	Brett & Blatt::Latein::Topographie und Freizeit	wasserleitungen:alsietina	Wasserleitungen Roms			Aqua Alsietina		Länge der Leitung	33	km	true																					Ihr wenig gutes Wasser diente vor allem Gärten und Schauspielen.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:st-claudia	Brett & Blatt::Latein::Topographie und Freizeit	wasserleitungen:claudia	Wasserleitungen Roms			Aqua Claudia		Länge der Leitung	69	km	true																					Begonnen unter Caligula und vollendet unter Claudius, mit langen Bogenreihen.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-08:st-anio-novus	Brett & Blatt::Latein::Topographie und Freizeit	wasserleitungen:anio-novus	Wasserleitungen Roms			Anio Novus		Länge der Leitung	87	km	true																					Zusammen mit der Aqua Claudia vollendet, führte sie viel Wasser vom Anio heran.			fach::latein klasse::7 niveau::e

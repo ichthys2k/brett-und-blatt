@@ -18,9 +18,9 @@ bub:englisch:kl7-06:p-able-fut	Brett & Blatt::Englisch::If-clauses and modals	du
 bub:englisch:kl7-06:p-allowed	Brett & Blatt::Englisch::If-clauses and modals	wir dürfen (mit „allowed“)	we are allowed to / we're allowed to	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl7-06:p-allowed-neg	Brett & Blatt::Englisch::If-clauses and modals	sie darf nicht (Einzahl, mit „allowed“)	she isn't allowed to / she is not allowed to / she's not allowed to	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
 bub:englisch:kl7-06:p-allowed-past	Brett & Blatt::Englisch::If-clauses and modals	ich durfte (mit „allowed“)	I was allowed to	fach::englisch klasse::7 niveau::m niveau::e tippen::genau
-bub:englisch:kl7-06:p-if-will	Brett & Blatt::Englisch::If-clauses and modals	falls es regnet	if it rains	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
-bub:englisch:kl7-06:p-unless	Brett & Blatt::Englisch::If-clauses and modals	außer wenn	unless	fach::englisch klasse::7 niveau::e
-bub:englisch:kl7-06:p-advice	Brett & Blatt::Englisch::If-clauses and modals	der Rat (Ratschlag)	advice / piece of advice	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-06:p-hurry	Brett & Blatt::Englisch::If-clauses and modals	sich beeilen	to hurry / hurry up	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-06:p-miss	Brett & Blatt::Englisch::If-clauses and modals	den Bus verpassen	to miss the bus	fach::englisch klasse::7 niveau::g niveau::m niveau::e
-bub:englisch:kl7-06:p-pass	Brett & Blatt::Englisch::If-clauses and modals	eine Prüfung bestehen	to pass a test / to pass an exam	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-if-will	Brett & Blatt::Englisch::If-clauses and modals	falls es regnet	if it rains / if it is raining / if it's raining	fach::englisch klasse::7 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl7-06:p-unless	Brett & Blatt::Englisch::If-clauses and modals	außer wenn (ein Wort)	unless	fach::englisch klasse::7 niveau::e
+bub:englisch:kl7-06:p-advice	Brett & Blatt::Englisch::If-clauses and modals	der Rat (Ratschlag)	advice / (a) piece of advice	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-hurry	Brett & Blatt::Englisch::If-clauses and modals	sich beeilen	(to) hurry / (to) hurry up	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-miss	Brett & Blatt::Englisch::If-clauses and modals	den Bus verpassen	(to) miss the bus	fach::englisch klasse::7 niveau::g niveau::m niveau::e
+bub:englisch:kl7-06:p-pass	Brett & Blatt::Englisch::If-clauses and modals	eine Prüfung bestehen	(to) pass a test / (to) pass an exam	fach::englisch klasse::7 niveau::g niveau::m niveau::e

@@ -23,3 +23,4 @@ bub:franzoesisch:kl7-02:p-sel	Brett & Blatt::Französisch::Essen und Trinken	das
 bub:franzoesisch:kl7-02:p-sucre	Brett & Blatt::Französisch::Essen und Trinken	der Zucker	le sucre	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-02:p-oignon	Brett & Blatt::Französisch::Essen und Trinken	die Zwiebel	l’oignon / l’ognon	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-02:p-champignon	Brett & Blatt::Französisch::Essen und Trinken	der Pilz (in der Küche)	le champignon	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-02:p-dejeuner	Brett & Blatt::Französisch::Essen und Trinken	das Mittagessen	le déjeuner	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente

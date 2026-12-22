@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-04-paare","name":"Latein Klasse 7 – Tempora und Passiv (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-04:p-monuerat	Brett & Blatt::Latein::Tempora und Passiv	er hatte ermahnt (monere)	monuerat	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-audiveratis	Brett & Blatt::Latein::Tempora und Passiv	ihr hattet gehört (audire)	audiveratis	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-potuerant	Brett & Blatt::Latein::Tempora und Passiv	sie hatten gekonnt (posse)	potuerant	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-portabo	Brett & Blatt::Latein::Tempora und Passiv	ich werde tragen (portare)	portabo	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-monebunt	Brett & Blatt::Latein::Tempora und Passiv	sie werden ermahnen (monere)	monebunt	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-audiemus	Brett & Blatt::Latein::Tempora und Passiv	wir werden hören (audire)	audiemus	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-eris	Brett & Blatt::Latein::Tempora und Passiv	du wirst sein	eris	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-ducimur	Brett & Blatt::Latein::Tempora und Passiv	wir werden geführt (Präsens)	ducimur	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-capiuntur	Brett & Blatt::Latein::Tempora und Passiv	sie werden gefangen (capere, Präsens)	capiuntur	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-audiebar	Brett & Blatt::Latein::Tempora und Passiv	ich wurde gehört (Imperfekt)	audiebar	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-victi-sunt	Brett & Blatt::Latein::Tempora und Passiv	sie sind besiegt worden (Männer, vincere)	victi sunt	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-ducta-erat	Brett & Blatt::Latein::Tempora und Passiv	sie war geführt worden (eine Frau, ducere)	ducta erat	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-moneri	Brett & Blatt::Latein::Tempora und Passiv	ermahnt werden (monere)	moneri	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-missum-esse	Brett & Blatt::Latein::Tempora und Passiv	geschickt worden sein (Akkusativ Singular m, mittere)	missum esse	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-volumus	Brett & Blatt::Latein::Tempora und Passiv	wir wollen	volumus	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-04:p-nolunt	Brett & Blatt::Latein::Tempora und Passiv	sie wollen nicht	nolunt	fach::latein klasse::7 niveau::e tippen::genau

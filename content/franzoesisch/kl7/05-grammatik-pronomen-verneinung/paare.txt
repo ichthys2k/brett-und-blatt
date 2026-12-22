@@ -15,9 +15,9 @@ bub:franzoesisch:kl7-05:p-nichts	Brett & Blatt::Französisch::Ersetzen, verneine
 bub:franzoesisch:kl7-05:p-nie	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	nie (zweiter Teil nach ne)	jamais	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-05:p-nicht-mehr	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	nicht mehr (zweiter Teil nach ne)	plus	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-05:p-noch-nicht	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	noch nicht (zweiter Teil nach ne)	pas encore	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-05:p-man-muss	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	man muss	il faut	fach::franzoesisch klasse::7 niveau::e tippen::akzente
+bub:franzoesisch:kl7-05:p-man-muss	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	man muss (Ausdruck mit il)	il faut	fach::franzoesisch klasse::7 niveau::e tippen::akzente
 bub:franzoesisch:kl7-05:p-ich-suche-sie	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	Ich suche sie. (mehrere)	Je les cherche.	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-05:p-ich-liebe-dich	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	Ich liebe dich.	Je t’aime.	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-05:p-er-sieht-mich	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	Er sieht mich.	Il me voit.	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl7-05:p-nie-wieder	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	Nie wieder!	Plus jamais !	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl7-05:p-nie-wieder	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	Nie wieder!	Plus jamais ! / Jamais plus !	fach::franzoesisch klasse::7 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl7-05:p-gar-nichts-mehr	Brett & Blatt::Französisch::Ersetzen, verneinen, anschließen	nichts mehr (nach ne)	plus rien	fach::franzoesisch klasse::7 niveau::m niveau::e tippen::akzente

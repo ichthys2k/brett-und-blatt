@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl7-07-merkkaesten","name":"Latein Klasse 7 – Götter, Religion und Mythen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-07:mk-trias	Brett & Blatt::Latein::Götter, Religion und Mythen	Auf dem Kapitol verehrte man gemeinsam {{c1::Iuppiter::höchster Gott}}, {{c2::Iuno::seine Gemahlin}} und {{c3::Minerva::Göttin der Weisheit}}.	Der Staatskult	Ihr gemeinsamer Tempel war das wichtigste Heiligtum Roms.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:mk-opfer	Brett & Blatt::Latein::Götter, Religion und Mythen	Vor dem Schlachten bestreute man das Opfertier mit {{c1::Salzschrot::Mischung aus Getreide und Salz}}; die {{c2::Eingeweide}} gehörten den Göttern, das Fleisch wurde oft gegessen.	Das Opfer	Die Mischung hieß mola salsa; daher kommt das Wort „immolare“.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:mk-deutung	Brett & Blatt::Latein::Götter, Religion und Mythen	Ein {{c1::Augur}} achtete auf den Flug der Vögel, ein {{c2::Haruspex}} untersuchte die Leber der Opfertiere.	Zeichen deuten	Ohne günstige Zeichen begann man wichtige Vorhaben ungern.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:mk-vesta	Brett & Blatt::Latein::Götter, Religion und Mythen	Die sechs {{c1::Vestalinnen}} hüteten im Tempel der {{c2::Vesta}} das Feuer.	Das heilige Feuer	Ihr Amt brachte hohes Ansehen und strenge Regeln mit sich.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:mk-aeneas	Brett & Blatt::Latein::Götter, Religion und Mythen	Aeneas floh aus dem brennenden {{c1::Troja}} und kam nach langen Irrfahrten nach {{c2::Italien}}.	Die Flucht	Vergil erzählt davon in der Aeneis.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:mk-zwillinge	Brett & Blatt::Latein::Götter, Religion und Mythen	Die Zwillinge Romulus und {{c1::Remus}} wurden am {{c2::Tiber::Fluss}} ausgesetzt und von einer Wölfin genährt.	Die Gründungssage	Der Hirte Faustulus zog sie auf.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-07:mk-delphi	Brett & Blatt::Latein::Götter, Religion und Mythen	Die {{c1::Pythia}} verkündete in {{c2::Delphi}} die Antworten des Gottes {{c3::Apollo}}.	Das Orakel	Die Sprüche konnte man oft verschieden verstehen.			fach::latein klasse::7 niveau::e

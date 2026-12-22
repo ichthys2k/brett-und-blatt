@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl7-03-merkkaesten","name":"Latein Klasse 7 – Reden, Denken, Fühlen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-03:mk-tas	Brett & Blatt::Latein::Reden, Denken, Fühlen	Mit der Nachsilbe {{c1::-tas::-tas, -tio oder -or?}} entstehen aus Adjektiven Substantive für Eigenschaften.	Eigenschaften benennen	Aus carus (lieb) wird caritas.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:mk-tas-genus	Brett & Blatt::Latein::Reden, Denken, Fühlen	Substantive auf -tas haben im Genitiv die Endung -tatis und das Genus {{c1::Femininum::grammatisches Geschlecht}}.	Ein festes Muster	Veritas, veritatis heißt „die Wahrheit“.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:mk-tio	Brett & Blatt::Latein::Reden, Denken, Fühlen	Aus einem Verb wird mit der Nachsilbe {{c1::-tio::-tas, -tio oder -or?}} oft ein Substantiv für den Vorgang.	Vom Tun zum Vorgang	Narrare führt zu narratio.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:mk-or	Brett & Blatt::Latein::Reden, Denken, Fühlen	Gefühle wie Furcht und Schmerz heißen auf Latein {{c1::timor}} und {{c2::dolor}}, beide mit dem Genus {{c3::Maskulinum::grammatisches Geschlecht}}.	Wörter auf -or	Auch clamor gehört in diese Gruppe.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:mk-licet	Brett & Blatt::Latein::Reden, Denken, Fühlen	Die Form {{c1::licet}} bedeutet „es ist erlaubt“; die Person, die etwas darf, steht im {{c2::Dativ::welcher Fall?}}.	Erlaubnis ausdrücken	Mihi licet heißt „ich darf“.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:mk-cum-quod	Brett & Blatt::Latein::Reden, Denken, Fühlen	Die Subjunktion {{c1::quod}} heißt „weil“, und {{c2::cum}} kann mit Indikativ „als“ oder „wenn“ bedeuten.	Zwei Bindewörter	Gaudeo, quod ades.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:mk-tradition	Brett & Blatt::Latein::Reden, Denken, Fühlen	Aus dem Verb {{c1::tradere}} entstand über „traditio“ unser Wort Tradition.	Weitergeben	Bräuche werden von den Älteren an die Jüngeren gereicht.			fach::latein klasse::7 niveau::e
+bub:latein:kl7-03:mk-franz-te	Brett & Blatt::Latein::Reden, Denken, Fühlen	Die lateinische Endung -tas wird im Französischen meist zur Endung {{c1::-té}}.	Latein lebt weiter	So wurde auch aus libertas das französische Wort für Freiheit.			fach::latein klasse::7 niveau::e

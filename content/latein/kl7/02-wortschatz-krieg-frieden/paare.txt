@@ -1,0 +1,77 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"latein-kl7-02-paare","name":"Latein Klasse 7 – Krieg und Frieden (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl7-02:p-bellum	Brett & Blatt::Latein::Krieg und Frieden	der Krieg	bellum (belli, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-pax	Brett & Blatt::Latein::Krieg und Frieden	der Friede	pax (pacis, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-miles	Brett & Blatt::Latein::Krieg und Frieden	der Soldat	miles (militis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-dux	Brett & Blatt::Latein::Krieg und Frieden	der Anführer	dux (ducis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-exercitus	Brett & Blatt::Latein::Krieg und Frieden	das Heer	exercitus (exercitus, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-legio	Brett & Blatt::Latein::Krieg und Frieden	die Legion	legio (legionis, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-hostis	Brett & Blatt::Latein::Krieg und Frieden	der Feind (im Krieg)	hostis (hostis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-arma	Brett & Blatt::Latein::Krieg und Frieden	die Waffen, das Kriegsgerät	arma (armorum, n Pl.)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-gladius	Brett & Blatt::Latein::Krieg und Frieden	das Schwert	gladius (gladii, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-telum	Brett & Blatt::Latein::Krieg und Frieden	das Geschoss, die Angriffswaffe	telum (teli, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-castra	Brett & Blatt::Latein::Krieg und Frieden	das Lager	castra (castrorum, n Pl.)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-proelium	Brett & Blatt::Latein::Krieg und Frieden	die Schlacht, das Gefecht	proelium (proelii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-victoria	Brett & Blatt::Latein::Krieg und Frieden	der Sieg	victoria (victoriae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-victor	Brett & Blatt::Latein::Krieg und Frieden	der Sieger	victor (victoris, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-praeda	Brett & Blatt::Latein::Krieg und Frieden	die Beute	praeda (praedae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-imperium	Brett & Blatt::Latein::Krieg und Frieden	der Befehl, die Herrschaft, das Reich	imperium (imperii, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-imperator	Brett & Blatt::Latein::Krieg und Frieden	der Feldherr, der Kaiser	imperator (imperatoris, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-legatus	Brett & Blatt::Latein::Krieg und Frieden	der Gesandte, der Unterfeldherr	legatus (legati, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-socius	Brett & Blatt::Latein::Krieg und Frieden	der Verbündete, der Gefährte	socius (socii, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-eques	Brett & Blatt::Latein::Krieg und Frieden	der Reiter, der Ritter	eques (equitis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-pedes	Brett & Blatt::Latein::Krieg und Frieden	der Fußsoldat	pedes (peditis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-copia	Brett & Blatt::Latein::Krieg und Frieden	die Menge, der Vorrat (im Plural: die Truppen)	copia (copiae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-virtus	Brett & Blatt::Latein::Krieg und Frieden	die Tapferkeit, die Tüchtigkeit	virtus (virtutis, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-gloria	Brett & Blatt::Latein::Krieg und Frieden	der Ruhm	gloria (gloriae, f)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-vulnus	Brett & Blatt::Latein::Krieg und Frieden	die Wunde	vulnus (vulneris, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-captivus	Brett & Blatt::Latein::Krieg und Frieden	der Kriegsgefangene	captivus (captivi, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-moenia	Brett & Blatt::Latein::Krieg und Frieden	die Stadtmauern (nur Plural)	moenia (moenium, n Pl.)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-oppidum	Brett & Blatt::Latein::Krieg und Frieden	die kleinere befestigte Stadt	oppidum (oppidi, n)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-finis	Brett & Blatt::Latein::Krieg und Frieden	die Grenze, das Ende	finis (finis, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-impetus	Brett & Blatt::Latein::Krieg und Frieden	der Angriff, der Ansturm	impetus (impetus, m)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-oppugnare	Brett & Blatt::Latein::Krieg und Frieden	bestürmen, angreifen	oppugnare (oppugno, oppugnavi, oppugnatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-expugnare	Brett & Blatt::Latein::Krieg und Frieden	erobern (im Sturm)	expugnare (expugno, expugnavi, expugnatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-vastare	Brett & Blatt::Latein::Krieg und Frieden	verwüsten	vastare (vasto, vastavi, vastatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-imperare	Brett & Blatt::Latein::Krieg und Frieden	befehlen (mit Dativ), herrschen	imperare (impero, imperavi, imperatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-nuntiare	Brett & Blatt::Latein::Krieg und Frieden	melden	nuntiare (nuntio, nuntiavi, nuntiatum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-vulnerare	Brett & Blatt::Latein::Krieg und Frieden	verwunden	vulnerare (vulnero, vulneravi, vulneratum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-defendere	Brett & Blatt::Latein::Krieg und Frieden	verteidigen, abwehren	defendere (defendo, defendi, defensum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-gerere	Brett & Blatt::Latein::Krieg und Frieden	tragen, ausführen, (Krieg) führen	gerere (gero, gessi, gestum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-pellere	Brett & Blatt::Latein::Krieg und Frieden	stoßen, schlagen, vertreiben	pellere (pello, pepuli, pulsum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-cedere	Brett & Blatt::Latein::Krieg und Frieden	weichen, nachgeben	cedere (cedo, cessi, cessum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-discedere	Brett & Blatt::Latein::Krieg und Frieden	weggehen, auseinandergehen	discedere (discedo, discessi, discessum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-contendere	Brett & Blatt::Latein::Krieg und Frieden	sich anstrengen, eilen, kämpfen	contendere (contendo, contendi, contentum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-caedere	Brett & Blatt::Latein::Krieg und Frieden	fällen, niederhauen	caedere (caedo, cecidi, caesum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-convenire	Brett & Blatt::Latein::Krieg und Frieden	zusammenkommen, sich versammeln	convenire (convenio, conveni, conventum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-instruere	Brett & Blatt::Latein::Krieg und Frieden	aufstellen, ausrüsten	instruere (instruo, instruxi, instructum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-claudere	Brett & Blatt::Latein::Krieg und Frieden	schließen	claudere (claudo, clausi, clausum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-iubere	Brett & Blatt::Latein::Krieg und Frieden	anordnen, befehlen (mit Akkusativ)	iubere (iubeo, iussi, iussum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-prohibere	Brett & Blatt::Latein::Krieg und Frieden	abhalten, hindern	prohibere (prohibeo, prohibui, prohibitum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-tenere	Brett & Blatt::Latein::Krieg und Frieden	halten, festhalten	tenere (teneo, tenui, tentum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-obtinere	Brett & Blatt::Latein::Krieg und Frieden	in Besitz halten, behaupten	obtinere (obtineo, obtinui, obtentum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-acer	Brett & Blatt::Latein::Krieg und Frieden	scharf, heftig	acer (acris, acre)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-audax	Brett & Blatt::Latein::Krieg und Frieden	kühn, waghalsig	audax (audacis)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-gravis	Brett & Blatt::Latein::Krieg und Frieden	schwer, ernst	gravis (grave)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-celer	Brett & Blatt::Latein::Krieg und Frieden	schnell	celer (celeris, celere)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-ingens	Brett & Blatt::Latein::Krieg und Frieden	riesig, gewaltig	ingens (ingentis)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-dexter	Brett & Blatt::Latein::Krieg und Frieden	rechts, der rechte	dexter (dextra, dextrum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-sinister	Brett & Blatt::Latein::Krieg und Frieden	links, der linke	sinister (sinistra, sinistrum)	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-contra	Brett & Blatt::Latein::Krieg und Frieden	gegen (mit Akkusativ)	contra	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-propter	Brett & Blatt::Latein::Krieg und Frieden	wegen; nahe bei (mit Akkusativ)	propter	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-circum	Brett & Blatt::Latein::Krieg und Frieden	um … herum (mit Akkusativ)	circum	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-ob	Brett & Blatt::Latein::Krieg und Frieden	wegen (mit Akkusativ; kurzes Wort mit zwei Buchstaben)	ob	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-postquam	Brett & Blatt::Latein::Krieg und Frieden	nachdem	postquam	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-dum	Brett & Blatt::Latein::Krieg und Frieden	während, solange	dum	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-quamquam	Brett & Blatt::Latein::Krieg und Frieden	obwohl	quamquam	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-quia	Brett & Blatt::Latein::Krieg und Frieden	weil	quia	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-si	Brett & Blatt::Latein::Krieg und Frieden	wenn, falls	si	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-nisi	Brett & Blatt::Latein::Krieg und Frieden	wenn nicht	nisi	fach::latein klasse::7 niveau::e tippen::genau
+bub:latein:kl7-02:p-antequam	Brett & Blatt::Latein::Krieg und Frieden	bevor, ehe	antequam	fach::latein klasse::7 niveau::e tippen::genau
