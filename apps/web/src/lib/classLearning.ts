@@ -7,6 +7,7 @@ import { currentArchiveLink, fetchArchive, publishArchive } from './archiveShare
 import { generateLeadKeys, openProgress, sealProgress, type LeadKeyPair } from './classCrypto';
 import { classAct, classData, loadClasses } from './classes';
 import { taskAnswers } from './classTaskProgress';
+import { packTaskNames } from './classTaskTopics';
 import { loadTraps, localMidnight } from './learnStore';
 import { withoutScheduling } from '@brett-und-blatt/engine';
 import { featureOn, loadFeatures } from './features';
@@ -197,10 +198,10 @@ export async function buildProgress(code: string, packs: readonly ClassPack[], n
       weak,
     });
   }
-  const names = new Map(packs.map((p) => [p.id, p.name]));
+  const names = await packTaskNames(links, packs);
   const taskRows = tasks.flatMap((t): [string, number][] => {
-    const name = names.get(t.pack);
-    return name ? [[t.id, taskAnswers(t, name)]] : [];
+    const list = names[t.pack];
+    return list ? [[t.id, taskAnswers(t, list)]] : [];
   });
   const trapRows = Object.entries(loadTraps())
     .filter(([, n]) => Number.isFinite(n) && n > 0)
@@ -275,7 +276,7 @@ export async function buildDue(code: string, packs: readonly ClassPack[], now = 
     const guids = new Map(pack.collection.notes.map((n) => [n.id, n.guid]));
     for (const card of reconcileCards(pack.collection, pack.cards)) {
       const guid = guids.get(card.nid);
-      if (guid && card.type > 0 && isDue(card, crt, now) && /^[\x21-\x7e]{1,40}$/.test(guid)) out.add(guid);
+      if (guid && card.type > 0 && isDue(card, crt, now) && /^[\x21-\x7e]{1,100}$/.test(guid)) out.add(guid);
     }
   }
   return [...out].slice(0, 300);

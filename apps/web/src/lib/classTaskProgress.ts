@@ -4,8 +4,9 @@ import type { ClassTask } from '@brett-und-blatt/online';
 /*
  * Fortschritt der Klassenaufgaben (#1901): Jede richtige Antwort mit Lernstoff (Partie am Partieende, Karteikasten) trägt hier nur Zeit
  * und Themen-Schlüssel ein, nie Frage oder Antwort. Das Strichbuch bleibt auf diesem Gerät (localStorage); an die Klasse geht nichts, die
- * Auswertung je Kind ist eine eigene Phase hinter dem Schalter `auswertung` (#1902). Ein Thema ist der `topicKey` des Paketnamens, so wie
- * bei den Quests; die Aufgabe zählt die Antworten seit ihrer Freischaltung (bzw. dem Anlegen).
+ * Auswertung je Kind ist eine eigene Phase hinter dem Schalter `auswertung` (#1902). Ein Thema ist der `topicKey` des Namens, unter dem
+ * gespielt wurde – das ist ein Thema aus dem Paket (Stoffauswahl im Spiel) oder der Paketname (Karteikasten), siehe `classTaskTopics.ts`.
+ * Die Aufgabe zählt die Antworten zu allen diesen Namen seit ihrer Freischaltung (bzw. dem Anlegen).
  */
 
 const KEY = 'brett-und-blatt:aufgaben-zaehler';
@@ -42,15 +43,16 @@ export function noteAnswers(events: readonly QuestEvent[]): void {
 }
 
 /** Richtige Antworten zum Paket seit der Freischaltung der Aufgabe. */
-export function taskAnswers(task: Pick<ClassTask, 'from' | 'at'>, packName: string, ledger: Ledger = read()): number {
-  const topic = topicKey(packName);
-  if (!topic) return 0;
+export function taskAnswers(task: Pick<ClassTask, 'from' | 'at'>, names: string | readonly string[], ledger: Ledger = read()): number {
+  const topics = new Set((typeof names === 'string' ? [names] : names).map(topicKey));
   const since = task.from ?? task.at;
-  return (ledger[topic] ?? []).filter((at) => at >= since).length;
+  let answers = 0;
+  for (const topic of topics) if (topic) answers += (ledger[topic] ?? []).filter((at) => at >= since).length;
+  return answers;
 }
 
 /** Stand der Aufgabe: Antworten, Ziel (falls vorgegeben) und ob das Ziel erreicht ist. Ohne Ziel gibt es nur den Zähler. */
-export function taskProgress(task: Pick<ClassTask, 'from' | 'at' | 'count'>, packName: string, ledger?: Ledger): { answers: number; target?: number; reached: boolean } {
-  const answers = taskAnswers(task, packName, ledger);
+export function taskProgress(task: Pick<ClassTask, 'from' | 'at' | 'count'>, names: string | readonly string[], ledger?: Ledger): { answers: number; target?: number; reached: boolean } {
+  const answers = taskAnswers(task, names, ledger);
   return task.count ? { answers, target: task.count, reached: answers >= task.count } : { answers, reached: false };
 }
