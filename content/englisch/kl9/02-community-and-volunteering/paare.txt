@@ -11,11 +11,11 @@ bub:englisch:kl9-02:p-community	Brett & Blatt::Englisch::Making a difference	die
 bub:englisch:kl9-02:p-volunteer-v	Brett & Blatt::Englisch::Making a difference	ehrenamtlich helfen (Verb)	(to) volunteer	fach::englisch klasse::9 niveau::g niveau::m niveau::e
 bub:englisch:kl9-02:p-donate	Brett & Blatt::Englisch::Making a difference	spenden (Verb)	(to) donate	fach::englisch klasse::9 niveau::g niveau::m niveau::e
 bub:englisch:kl9-02:p-donation	Brett & Blatt::Englisch::Making a difference	die Spende	donation	fach::englisch klasse::9 niveau::g niveau::m niveau::e
-bub:englisch:kl9-02:p-charity	Brett & Blatt::Englisch::Making a difference	die Hilfsorganisation	charity	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-charity	Brett & Blatt::Englisch::Making a difference	die Hilfsorganisation	charity / aid organisation / aid organization / relief organisation	fach::englisch klasse::9 niveau::g niveau::m niveau::e
 bub:englisch:kl9-02:p-fundraising	Brett & Blatt::Englisch::Making a difference	das Spendensammeln	fundraising / fund-raising	fach::englisch klasse::9 niveau::m niveau::e
 bub:englisch:kl9-02:p-support	Brett & Blatt::Englisch::Making a difference	unterstützen (nicht: help)	(to) support	fach::englisch klasse::9 niveau::g niveau::m niveau::e
-bub:englisch:kl9-02:p-neighbourhood	Brett & Blatt::Englisch::Making a difference	die Nachbarschaft, das Viertel	neighbourhood / neighborhood	fach::englisch klasse::9 niveau::g niveau::m niveau::e
-bub:englisch:kl9-02:p-elderly	Brett & Blatt::Englisch::Making a difference	ältere Menschen (höflich, zwei Wörter)	the elderly / elderly people / older people	fach::englisch klasse::9 niveau::m niveau::e
+bub:englisch:kl9-02:p-neighbourhood	Brett & Blatt::Englisch::Making a difference	die Nachbarschaft	neighbourhood / neighborhood	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-02:p-elderly	Brett & Blatt::Englisch::Making a difference	ältere Menschen (höflich, zwei Wörter)	the elderly / elderly people / older people / senior citizens	fach::englisch klasse::9 niveau::m niveau::e
 bub:englisch:kl9-02:p-homeless	Brett & Blatt::Englisch::Making a difference	obdachlos	homeless	fach::englisch klasse::9 niveau::g niveau::m niveau::e
 bub:englisch:kl9-02:p-need	Brett & Blatt::Englisch::Making a difference	Menschen in Not (drei Wörter)	people in need	fach::englisch klasse::9 niveau::m niveau::e
 bub:englisch:kl9-02:p-committed	Brett & Blatt::Englisch::Making a difference	engagiert (Adjektiv, beginnt mit c)	committed	fach::englisch klasse::9 niveau::e

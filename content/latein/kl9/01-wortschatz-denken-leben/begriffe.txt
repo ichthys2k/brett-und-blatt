@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl9-01-begriffe","name":"Latein Klasse 9 – Denken und Lebensführung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-01:b-stoa	Brett & Blatt::Latein::Denken und Lebensführung	Stoa	Philosophische Schule in Athen, die Tugend und Gelassenheit lehrte und nach einer bunt bemalten Säulenhalle benannt ist.	Zenon<br>Seneca<br>Gelassenheit<br>Halle<br>Tugend	Seneca gehörte ihr an		Stoizismus	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-epikureer	Brett & Blatt::Latein::Denken und Lebensführung	Epikureer	Anhänger eines Denkers, der Seelenruhe und ein maßvolles, freudiges Leben als Ziel nannte.	Lust<br>Garten<br>Freude<br>Grieche<br>Ruhe	Der Name kommt vom Gründer		Anhänger Epikurs	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-ethik	Brett & Blatt::Latein::Denken und Lebensführung	Ethik	Teil der Philosophie, der fragt, was gutes und richtiges Handeln ist.	gut<br>böse<br>Moral<br>Handeln<br>Werte	Das Wort kommt aus dem Griechischen		Moralphilosophie	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-logik	Brett & Blatt::Latein::Denken und Lebensführung	Logik	Lehre davon, wie man folgerichtig denkt und Schlüsse zieht.	Denken<br>Schluss<br>Vernunft<br>Beweis<br>richtig	Wichtig für jede Beweisführung			fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-etymologie	Brett & Blatt::Latein::Denken und Lebensführung	Etymologie	Lehre von der Herkunft und Entwicklung der Wörter.	Herkunft<br>Wort<br>Ursprung<br>Stamm<br>Geschichte	Sie fragt, woher ein Ausdruck kommt		Wortherkunft	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-maxime	Brett & Blatt::Latein::Denken und Lebensführung	Maxime	Knapp formulierter Leitsatz, nach dem jemand sein Leben ausrichtet.	Regel<br>Leitsatz<br>Grundsatz<br>Leben<br>Weisheit	Von lateinisch maximus		Leitsatz<br>Grundsatz	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-doppelfrage	Brett & Blatt::Latein::Denken und Lebensführung	Doppelfrage	Man bietet dem Gegenüber zwei Möglichkeiten an, von denen eine gewählt werden soll, etwa mit utrum und an.	oder<br>zwei<br>utrum<br>an<br>wählen	Auf Latein steht vor der ersten Möglichkeit utrum		Alternativfrage	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-fragepartikel	Brett & Blatt::Latein::Denken und Lebensführung	Fragepartikel	Unveränderlicher kleiner Ausdruck wie num oder nonne, der zeigt, dass man eine Auskunft haben will.	num<br>nonne<br>Satzzeichen<br>Frage<br>klein	Im Deutschen dient dafür oft die Wortstellung		Fragewörtchen	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-modalwort	Brett & Blatt::Latein::Denken und Lebensführung	Modalwort	Ausdruck wie fortasse oder profecto, der angibt, wie sicher der Sprecher etwas behauptet.	vielleicht<br>sicher<br>Haltung<br>fortasse<br>Sprecher	Es drückt eine Einschätzung aus		Satzadverb	fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-akademie	Brett & Blatt::Latein::Denken und Lebensführung	Akademie	Die von Platon in Athen gegründete Schule, in der man über Fragen der Philosophie sprach.	Platon<br>Schule<br>Athen<br>Hain<br>Gelehrte	Heute nennt man so auch eine Gelehrtengesellschaft			fach::latein klasse::9 niveau::e
+bub:latein:kl9-01:b-skeptiker	Brett & Blatt::Latein::Denken und Lebensführung	Skeptiker	Denker, der daran zweifelt, dass man etwas ganz sicher wissen kann.	Zweifel<br>Wissen<br>sicher<br>prüfen<br>Grieche	Cicero stand einer solchen Richtung nahe		Zweifler	fach::latein klasse::9 niveau::e

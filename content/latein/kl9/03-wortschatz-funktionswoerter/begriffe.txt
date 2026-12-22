@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl9-03-begriffe","name":"Latein Klasse 9 – Funktionswörter und häufige Verben (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-03:b-postposition	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Postposition	Ein Verhältniswort, das erst hinter dem Wort steht, zu dem es gehört.	nachgestellt<br>Verhältniswort<br>causa<br>gratia<br>hinter	Im Deutschen ist „halber“ ein Beispiel			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-indefinit	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Indefinitpronomen	Ein Fürwort für Personen oder Dinge, die nicht näher bestimmt werden, etwa „irgendwer“.	unbestimmt<br>irgendwer<br>quisque<br>jemand<br>Fürwort	Auch „jemand“ und „manche“ gehören dazu		unbestimmtes Fürwort	fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-distributiv	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Distributivzahl	Ein Zahlwort, das angibt, wie viel auf jeden Einzelnen entfällt.	je<br>verteilen<br>singuli<br>Zahl<br>jeder	Lateinisch zum Beispiel „bini“, je zwei		Distributivum<br>Verteilungszahl	fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-fachsprache	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Fachsprache	Die besondere Ausdrucksweise eines Berufs oder einer Wissenschaft mit genau festgelegten Wörtern.	Beruf<br>Wissenschaft<br>Medizin<br>Jargon<br>Experten	Medizin und Recht nutzen dafür viel Latein			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-mutation	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Mutation	Eine bleibende Veränderung im Erbgut eines Lebewesens.	Gen<br>Veränderung<br>mutare<br>Erbgut<br>Biologie	Das Wort gehört zu „mutare“			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-identitaet	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Identität	Die völlige Übereinstimmung mit sich selbst; das, was eine Person unverwechselbar macht.	Ausweis<br>Person<br>idem<br>gleich<br>Ich	Zum Stamm gehört das Wort für „derselbe“			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-reliquie	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Reliquie	Ein Überrest eines Heiligen oder ein Gegenstand von ihm, der verehrt wird.	Heilige<br>Knochen<br>Überrest<br>Kirche<br>Schrein	Sie wird oft in einem Schrein aufbewahrt			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-tangente	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Tangente	Eine Gerade, die einen Kreis in genau einem Punkt berührt.	Kreis<br>Gerade<br>berühren<br>Punkt<br>Mathe	Das Gegenstück schneidet den Kreis zweimal			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-partikel	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Partikel	Ein kleines, unveränderliches Wort, das etwa verneint, fragt oder etwas betont.	unveränderlich<br>klein<br>Wort<br>num<br>betonen	Num und nonne werden oft so genannt			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-quote	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Quote	Der Anteil, der im Verhältnis auf ein Ganzes entfällt, zum Beispiel bei Wahlen oder im Fernsehen.	Anteil<br>Prozent<br>quot<br>Fernsehen<br>Frauen	Dahinter steckt die Frage „der wievielte Teil?“			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-neutralitaet	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Neutralität	Die Haltung, bei einem Streit keine der Seiten zu unterstützen.	Schweiz<br>Krieg<br>Partei<br>neuter<br>Schiedsrichter	Zum Stamm gehört „keiner von beiden“		Unparteilichkeit	fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-konsistenz	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Konsistenz	Die Beschaffenheit eines Stoffes, also wie fest, zäh oder flüssig er ist.	fest<br>flüssig<br>Teig<br>zäh<br>Stoff	Beim Pudding wird sie geprüft			fach::latein klasse::9 niveau::e
+bub:latein:kl9-03:b-favorit	Brett & Blatt::Latein::Funktionswörter und häufige Verben	Favorit	Wer vor einem Wettkampf die besten Aussichten auf den Sieg hat oder besonders bevorzugt wird.	Liebling<br>Sieg<br>Wette<br>bevorzugt<br>favere	Das Wort gehört zu „favere“			fach::latein klasse::9 niveau::e

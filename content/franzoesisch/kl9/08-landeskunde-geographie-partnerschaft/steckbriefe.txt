@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"franzoesisch-kl9-08-steckbriefe","name":"Französisch Klasse 9 – Geografie und Partnerschaft (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-08:st-alpen	Brett & Blatt::Französisch::Geografie und Partnerschaft	gebirge-fr:alpen	Gebirge Frankreichs			Alpen (les Alpes)		Höchster Gipfel in Frankreich in m	4806	m	true																					Mont Blanc, an der Grenze zu Italien.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:st-pyrenaeen	Brett & Blatt::Französisch::Geografie und Partnerschaft	gebirge-fr:pyrenaeen	Gebirge Frankreichs			Pyrenäen (les Pyrénées)		Höchster Gipfel in Frankreich in m	3298	m	true																					Der Vignemale ist der höchste französische Gipfel dieser Kette.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:st-korsika	Brett & Blatt::Französisch::Geografie und Partnerschaft	gebirge-fr:korsika	Gebirge Frankreichs			Gebirge Korsikas		Höchster Gipfel in Frankreich in m	2706	m	true																					Der Monte Cinto ist der höchste Berg der Insel.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:st-zentral	Brett & Blatt::Französisch::Geografie und Partnerschaft	gebirge-fr:zentral	Gebirge Frankreichs			Zentralmassiv (le Massif central)		Höchster Gipfel in Frankreich in m	1885	m	true																					Der Puy de Sancy ist ein alter Vulkan.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:st-jura	Brett & Blatt::Französisch::Geografie und Partnerschaft	gebirge-fr:jura	Gebirge Frankreichs			Jura		Höchster Gipfel in Frankreich in m	1720	m	true																					Der Crêt de la Neige liegt nahe der Schweizer Grenze.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-08:st-vogesen	Brett & Blatt::Französisch::Geografie und Partnerschaft	gebirge-fr:vogesen	Gebirge Frankreichs			Vogesen (les Vosges)		Höchster Gipfel in Frankreich in m	1424	m	true																					Der Grand Ballon überragt das südliche Elsass.			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"franzoesisch-kl9-06-merkkaesten","name":"Französisch Klasse 9 – Relativsätze, Hervorhebung, Fragen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-06:mk-ce-qui	Brett & Blatt::Französisch::Relativsätze und Fragen	Ist „was“ im Nebensatz Subjekt, sagt man ce {{c1::qui::qui oder que?}}.	ce als Subjekt	Je vois ce qui brille.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:mk-ce-que	Brett & Blatt::Französisch::Relativsätze und Fragen	Ist „was“ im Nebensatz direktes Objekt, sagt man ce {{c1::que::qui oder que?}}.	ce als Objekt	Je fais ce que je peux.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:mk-vorangestellt	Brett & Blatt::Französisch::Relativsätze und Fragen	Stellt man „Ce qui …“ an den Anfang, nimmt man den Gedanken nach dem Komma mit {{c1::c’est}} wieder auf.	Voranstellen	Ce qui me plaît, c’est la musique.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:mk-praep-qui	Brett & Blatt::Französisch::Relativsätze und Fragen	Bei Personen steht die Präposition {{c1::vor::vor oder hinter?}} qui: avec qui, à qui, de qui.	Präposition und Person	C’est le copain avec qui je joue.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:mk-dont	Brett & Blatt::Französisch::Relativsätze und Fragen	Ein Ausdruck mit der Präposition de wird im Relativsatz oft durch {{c1::dont::ein Wort}} ersetzt.	Von dem, dessen	C’est le livre dont j’ai besoin.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:mk-cest	Brett & Blatt::Französisch::Relativsätze und Fragen	Soll das Subjekt auffallen, rahmt man es mit c’est … {{c1::qui}} ein, alles andere mit c’est … {{c2::que}}.	Hervorheben	C’est Lina qui chante. C’est ici que j’habite.			fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:mk-inversion	Brett & Blatt::Französisch::Relativsätze und Fragen	In der Frage mit Umstellung steht das Pronomen {{c1::hinter::vor oder hinter?}} dem Verb, verbunden durch einen Bindestrich.	Fragen ohne est-ce que	Aimez-vous le sport ?			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:mk-aufforderung	Brett & Blatt::Französisch::Relativsätze und Fragen	Eine weitergegebene Bitte bildet man mit dire oder demander, der Präposition {{c1::de}} und dem {{c2::Infinitiv::Fachwort}}.	Bitten weitergeben	Il me demande de fermer la porte.			fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

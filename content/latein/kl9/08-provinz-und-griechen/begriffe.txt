@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl9-08-begriffe","name":"Latein Klasse 9 – Provinz und Kulturkontakt (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-08:b-provinz	Brett & Blatt::Latein::Provinz und Kulturkontakt	Provinz	Erobertes Gebiet außerhalb Italiens, das ein Beauftragter Roms verwaltete und das Abgaben leistete.	Gebiet<br>Statthalter<br>Italien<br>Steuern	Sizilien war das erste Beispiel		provincia	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-statthalter	Brett & Blatt::Latein::Provinz und Kulturkontakt	Statthalter	Oberster Vertreter Roms in einem unterworfenen Gebiet, zuständig für Heer, Gericht und Abgaben.	Provinz<br>Prokonsul<br>verwalten<br>Verres	Pontius Pilatus war einer davon			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-kontrapost	Brett & Blatt::Latein::Provinz und Kulturkontakt	Kontrapost	Haltung einer Figur, bei der ein Bein das Gewicht trägt und das andere locker entlastet ist.	Standbein<br>Spielbein<br>Statue<br>Haltung	Der Speerträger zeigt sie vorbildlich		contrapposto	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-legion	Brett & Blatt::Latein::Provinz und Kulturkontakt	Legion	Größter Verband des römischen Heeres aus schwer bewaffneten Bürgern zu Fuß.	Soldaten<br>Heer<br>Kohorte<br>Adler	Sie bestand aus zehn Kohorten		legio	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-saeulenordnung	Brett & Blatt::Latein::Provinz und Kulturkontakt	Säulenordnung	Festes griechisches Gestaltungssystem für Stützen und Gebälk, etwa dorisch oder ionisch.	Kapitell<br>dorisch<br>Tempel<br>korinthisch	Das Kapitell verrät, welche vorliegt			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-toleranz	Brett & Blatt::Latein::Provinz und Kulturkontakt	Toleranz	Bereitschaft, fremde Bräuche und Glaubensformen gelten zu lassen.	dulden<br>Religion<br>fremd<br>Freiheit	Das lateinische Wort bedeutet „Ertragen“		tolerantia<br>Duldung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-limes	Brett & Blatt::Latein::Provinz und Kulturkontakt	Limes	Überwachte Grenzlinie des Reiches mit Wachtürmen, Palisaden oder Mauern.	Grenze<br>Wall<br>Germanen<br>Türme	Ein Abschnitt verlief durch Baden-Württemberg			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-romanisierung	Brett & Blatt::Latein::Provinz und Kulturkontakt	Romanisierung	Allmähliche Übernahme von Sprache, Lebensweise und Bräuchen der Eroberer durch die Unterworfenen.	Rom<br>Sprache<br>Kultur<br>anpassen	Thermen und Latein in Gallien gehören dazu			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-hellenismus	Brett & Blatt::Latein::Provinz und Kulturkontakt	Hellenismus	Zeitalter nach Alexander dem Großen, in dem sich griechische Kultur weit über den Osten verbreitete.	Griechen<br>Alexander<br>Kultur<br>Osten	Der Name kommt vom griechischen Wort für Griechen			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-stoa	Brett & Blatt::Latein::Provinz und Kulturkontakt	Stoa	Philosophenschule des Zenon, benannt nach einer Säulenhalle in Athen.	Zenon<br>Seneca<br>Tugend<br>Gelassenheit	Mark Aurel gehörte zu ihren Anhängern			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-tragoedie	Brett & Blatt::Latein::Provinz und Kulturkontakt	Tragödie	Ernstes Bühnenstück, in dem die Hauptfigur meist ins Unglück gerät.	Theater<br>ernst<br>Unglück<br>Bühne	Seneca schrieb mehrere davon		tragoedia	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-orchestra	Brett & Blatt::Latein::Provinz und Kulturkontakt	Orchestra	Halbrunde Fläche zwischen Bühne und Sitzreihen im antiken Theater.	Theater<br>Chor<br>halbrund<br>Zuschauer	Bei den Griechen tanzte dort der Chor			fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-mysterien	Brett & Blatt::Latein::Provinz und Kulturkontakt	Mysterienkult	Geheime religiöse Gemeinschaft, in die man durch besondere Weihen aufgenommen wurde.	geheim<br>Weihe<br>Mithras<br>Isis	Außenstehende durften nichts davon erfahren		Mysterienreligion	fach::latein klasse::9 niveau::e
+bub:latein:kl9-08:b-kopie	Brett & Blatt::Latein::Provinz und Kulturkontakt	Kopie	Nachbildung eines berühmten Werkes, oft Jahrhunderte später in anderem Material angefertigt.	Original<br>Nachahmung<br>Marmor<br>Statue	Viele griechische Figuren kennen wir nur so		Nachbildung<br>Replik	fach::latein klasse::9 niveau::e

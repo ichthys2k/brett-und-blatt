@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"franzoesisch-kl9-06-paare","name":"Französisch Klasse 9 – Relativsätze, Hervorhebung, Fragen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-06:p-was-willst	Brett & Blatt::Französisch::Relativsätze und Fragen	Was willst du? (mit est-ce que)	Qu’est-ce que tu veux ?	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-weiss-was-willst	Brett & Blatt::Französisch::Relativsätze und Fragen	Ich weiß, was du willst.	Je sais ce que tu veux.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-was-passiert	Brett & Blatt::Französisch::Relativsätze und Fragen	Sag mir, was passiert. (se passer)	Dis-moi ce qui se passe.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-was-nervt	Brett & Blatt::Französisch::Relativsätze und Fragen	Was mich nervt, ist der Lärm. (énerver)	Ce qui m’énerve, c’est le bruit.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-was-mag	Brett & Blatt::Französisch::Relativsätze und Fragen	Was ich mag, ist Schokolade. (aimer)	Ce que j’aime, c’est le chocolat.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-mit-wem	Brett & Blatt::Französisch::Relativsätze und Fragen	Mit wem sprichst du? (parler à, mit est-ce que)	À qui est-ce que tu parles ?	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-wovon	Brett & Blatt::Französisch::Relativsätze und Fragen	Wovon sprichst du? (parler de, mit est-ce que)	De quoi est-ce que tu parles ?	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-fuer-wen	Brett & Blatt::Französisch::Relativsätze und Fragen	Für wen ist das? (c’est, Frage mit est-ce que)	Pour qui est-ce que c’est ?	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-woran	Brett & Blatt::Französisch::Relativsätze und Fragen	Woran denkst du? (penser à, Inversion)	À quoi penses-tu ?	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-kommst-du	Brett & Blatt::Französisch::Relativsätze und Fragen	Kommst du? (Inversion)	Viens-tu ?	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-er-sagt-warte	Brett & Blatt::Französisch::Relativsätze und Fragen	Er sagt mir, ich soll warten.	Il me dit d’attendre.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-sie-bat	Brett & Blatt::Französisch::Relativsätze und Fragen	Sie hat mich gebeten zu kommen. (demander)	Elle m’a demandé de venir.	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-paul-hat	Brett & Blatt::Französisch::Relativsätze und Fragen	Paul hat angerufen. (betont: Paul war es)	C’est Paul qui a téléphoné.	fach::franzoesisch klasse::9 niveau::e tippen::akzente
+bub:franzoesisch:kl9-06:p-dich-suche	Brett & Blatt::Französisch::Relativsätze und Fragen	Dich suche ich. (mit c’est)	C’est toi que je cherche.	fach::franzoesisch klasse::9 niveau::e tippen::akzente

@@ -21,5 +21,5 @@ bub:franzoesisch:kl9-01:p-chercher	Brett & Blatt::Französisch::Berufswelt	eine 
 bub:franzoesisch:kl9-01:p-devenir	Brett & Blatt::Französisch::Berufswelt	werden (Infinitiv, bei einem Berufswunsch)	devenir	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-01:p-embaucher	Brett & Blatt::Französisch::Berufswelt	jemanden einstellen (Infinitiv)	embaucher / engager / recruter	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-01:p-etudes	Brett & Blatt::Französisch::Berufswelt	studieren (Ausdruck mit „faire“)	faire des études	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl9-01:p-mitemps	Brett & Blatt::Französisch::Berufswelt	in Teilzeit (halbe Stelle) arbeiten	travailler à mi-temps	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-01:p-mitemps	Brett & Blatt::Französisch::Berufswelt	halbtags arbeiten, mit halber Stelle (Ausdruck mit „travailler“)	travailler à mi-temps	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-01:p-chomage	Brett & Blatt::Französisch::Berufswelt	die Arbeitslosigkeit (mit Artikel)	le chômage	fach::franzoesisch klasse::9 niveau::m niveau::e tippen::akzente

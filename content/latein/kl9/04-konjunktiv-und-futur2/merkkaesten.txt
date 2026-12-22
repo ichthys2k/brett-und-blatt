@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"latein-kl9-04-merkkaesten","name":"Latein Klasse 9 – Konjunktiv und Futur II (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-04:mk-praes	Brett & Blatt::Latein::Konjunktiv und Futur II	Im Konjunktiv Präsens hat die a-Konjugation das Moduszeichen {{c1::e}}, die übrigen regelmäßigen Konjugationen haben ein {{c2::a}}.	Konjunktiv Präsens	laudet, aber moneat, mittat, capiat, audiat.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:mk-impf	Brett & Blatt::Latein::Konjunktiv und Futur II	Der Konjunktiv Imperfekt sieht aus wie der {{c1::Infinitiv Präsens::welche Form?}} Aktiv mit angehängter Personalendung.	Konjunktiv Imperfekt	laudare-m, mittere-t, esse-nt, ferre-mus.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:mk-perf	Brett & Blatt::Latein::Konjunktiv und Futur II	Den Konjunktiv Perfekt Aktiv bildet man aus Perfektstamm, {{c1::-eri-}} und Personalendung.	Konjunktiv Perfekt	laudav-eri-m, fu-eri-s, tul-eri-nt.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:mk-plqpf	Brett & Blatt::Latein::Konjunktiv und Futur II	Den Konjunktiv Plusquamperfekt Aktiv bildet man aus Perfektstamm, {{c1::-isse-}} und Personalendung.	Konjunktiv Plusquamperfekt	laudav-isse-m, fec-isse-t.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:mk-passiv	Brett & Blatt::Latein::Konjunktiv und Futur II	Im Passiv steht beim Konjunktiv Perfekt neben dem PPP {{c1::sim::Form von esse, 1. Sg.}}, beim Konjunktiv Plusquamperfekt dagegen {{c2::essem::Form von esse, 1. Sg.}}.	Zusammengesetzte Formen	laudatus sim und laudatus essem.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:mk-fut2	Brett & Blatt::Latein::Konjunktiv und Futur II	Das Futur II Aktiv hat am {{c1::Perfektstamm}} in der 1. Person Singular die Endung -ero und in der 3. Person Plural {{c2::-erint}}.	Futur II	fecero, fecerint.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:mk-esse-gruppe	Brett & Blatt::Latein::Konjunktiv und Futur II	Die Verben esse und velle zeigen im Konjunktiv Präsens den Vokal {{c1::i}}: s-i-m und vel-i-m.	Besondere Konjunktive	Ebenso possim, nolim und prosim.			fach::latein klasse::9 niveau::e tippen::genau
+bub:latein:kl9-04:mk-prodesse	Brett & Blatt::Latein::Konjunktiv und Futur II	Bei prodesse steht vor Formen von esse, die mit e beginnen, ein {{c1::d}}.	prodesse	prodest und prodessem, aber prosum und prosit.			fach::latein klasse::9 niveau::e tippen::genau

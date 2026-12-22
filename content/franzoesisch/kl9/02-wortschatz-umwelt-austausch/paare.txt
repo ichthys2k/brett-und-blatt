@@ -9,7 +9,7 @@
 #bub paket:{"id":"franzoesisch-kl9-02-paare","name":"Französisch Klasse 9 – Umwelt, Austausch, Alltagskultur (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:franzoesisch:kl9-02:p-dechet	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	der Abfall, ein Stück Müll (Einzahl, mit Artikel)	le déchet	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-02:p-environnement	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	die Umwelt (mit Artikel)	l’environnement	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
-bub:franzoesisch:kl9-02:p-proteger	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	schützen (Verb)	protéger	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
+bub:franzoesisch:kl9-02:p-proteger	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	schützen (Verb)	protéger / préserver	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-02:p-recycler	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	wiederverwerten, recyceln (Verb)	recycler	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-02:p-economiser	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	sparen (Verb, z. B. Energie)	économiser	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente
 bub:franzoesisch:kl9-02:p-verre	Brett & Blatt::Französisch::Umwelt, Austausch, Alltagskultur	das Glas als Material (mit Artikel)	le verre	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e tippen::akzente

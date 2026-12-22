@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl9-05-begriffe","name":"Latein Klasse 9 – Neue Formen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-05:b-deponens	Brett & Blatt::Latein::Neue Formen	Deponens	Verb wie hortari oder loqui: Seine Form sieht passiv aus, der Sinn ist aktiv.	Passiv<br>aktiv<br>Form<br>hortari<br>Endung	Beispiele sind loqui und sequi		Deponentium	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-e-dekl	Brett & Blatt::Latein::Neue Formen	e-Deklination	Gruppe von Nomen wie res und dies, deren Genitiv Singular auf -ei ausgeht.	res<br>dies<br>Beugung<br>Vokal<br>fünfte	Sie wird auch als fünfte Gruppe gezählt		fünfte Deklination	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-identitaet	Brett & Blatt::Latein::Neue Formen	Identitätspronomen	Fürwort mit der Bedeutung „derselbe, dieselbe, dasselbe“.	derselbe<br>gleich<br>idem<br>is<br>eadem	Es heißt idem, eadem, idem			fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-interrogativadjektiv	Brett & Blatt::Latein::Neue Formen	Interrogativadjektiv	Fragendes Fürwort, das ein Substantiv begleitet, etwa in „welches Buch?“.	Frage<br>welcher<br>Begleiter<br>qui<br>Substantiv	Lateinisch qui, quae, quod		adjektivisches Interrogativpronomen<br>adjektivisches Fragepronomen	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-flexion	Brett & Blatt::Latein::Neue Formen	Flexion	Oberbegriff für das Beugen von Wörtern, also für die Änderung ihrer Form nach Fall, Zahl oder Person.	Beugung<br>Endung<br>konjugieren<br>deklinieren<br>Form	Konjugieren und Deklinieren gehören dazu		Beugung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-kennvokal	Brett & Blatt::Latein::Neue Formen	Kennvokal	Selbstlaut am Ende des Stamms, der die Beugungsklasse anzeigt, etwa a, e oder i.	Selbstlaut<br>Stamm<br>Konjugation<br>a<br>e	Man erkennt an ihm die Konjugation		Stammvokal	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-formenbestimmung	Brett & Blatt::Latein::Neue Formen	Formenbestimmung	Angabe von Fall, Zahl und Geschlecht oder von Person, Zeit und Genus verbi zu einem Wort im Text.	Kasus<br>Numerus<br>Genus<br>Person<br>Tempus	Erster Schritt vor dem Übersetzen			fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-abwertung	Brett & Blatt::Latein::Neue Formen	Abwertung	Verächtlicher Ton, den ein Redner etwa mit iste gegenüber einem Gegner anschlagen kann.	verächtlich<br>Spott<br>iste<br>Gegner<br>negativ	Das Gegenstück ist Lob		Geringschätzung	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-femininum	Brett & Blatt::Latein::Neue Formen	Femininum	Weibliches grammatisches Geschlecht, zum Beispiel bei manus und res.	weiblich<br>Geschlecht<br>Maskulinum<br>Neutrum<br>die	Im Deutschen gehört der Artikel „die“ dazu		feminin	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-paradigma	Brett & Blatt::Latein::Neue Formen	Paradigma	Musterwort, an dem man alle Formen einer Gruppe ablesen kann.	Muster<br>Tabelle<br>Beispielwort<br>lernen<br>Formen	Für die e-Gruppe dient oft res		Musterwort	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-maskulinum	Brett & Blatt::Latein::Neue Formen	Maskulinum	Männliches grammatisches Geschlecht, zum Beispiel bei exercitus und dies (Tag).	männlich<br>Geschlecht<br>Femininum<br>Neutrum<br>der	Im Deutschen gehört der Artikel „der“ dazu		maskulin	fach::latein klasse::9 niveau::e
+bub:latein:kl9-05:b-morphologie	Brett & Blatt::Latein::Neue Formen	Morphologie	Teil der Grammatik, der den Bau der Wörter und ihre Formen untersucht.	Formenlehre<br>Wort<br>Endung<br>Stamm<br>Syntax	Das Gegenstück für den Satzbau ist die Syntax		Formenlehre	fach::latein klasse::9 niveau::e

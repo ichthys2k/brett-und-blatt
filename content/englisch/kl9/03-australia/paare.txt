@@ -16,10 +16,10 @@ bub:englisch:kl9-03:p-tas	Brett & Blatt::Englisch::Australia	Capital of Tasmania
 bub:englisch:kl9-03:p-nt	Brett & Blatt::Englisch::Australia	Capital of the Northern Territory	Darwin	fach::englisch klasse::9 niveau::m niveau::e
 bub:englisch:kl9-03:p-arvo	Brett & Blatt::Englisch::Australia	AusE: arvo	afternoon	fach::englisch klasse::9 niveau::g niveau::m niveau::e
 bub:englisch:kl9-03:p-barbie	Brett & Blatt::Englisch::Australia	AusE: barbie	barbecue / barbeque / BBQ	fach::englisch klasse::9 niveau::g niveau::m niveau::e
-bub:englisch:kl9-03:p-mate	Brett & Blatt::Englisch::Australia	AusE: mate	friend	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-mate	Brett & Blatt::Englisch::Australia	AusE: mate	friend / buddy / pal	fach::englisch klasse::9 niveau::g niveau::m niveau::e
 bub:englisch:kl9-03:p-mozzie	Brett & Blatt::Englisch::Australia	AusE: mozzie	mosquito	fach::englisch klasse::9 niveau::m niveau::e
 bub:englisch:kl9-03:p-sunnies	Brett & Blatt::Englisch::Australia	AusE: sunnies	sunglasses	fach::englisch klasse::9 niveau::m niveau::e
-bub:englisch:kl9-03:p-servo	Brett & Blatt::Englisch::Australia	AusE: servo	petrol station / service station	fach::englisch klasse::9 niveau::e
-bub:englisch:kl9-03:p-footy	Brett & Blatt::Englisch::Australia	AusE: footy	football	fach::englisch klasse::9 niveau::g niveau::m niveau::e
+bub:englisch:kl9-03:p-servo	Brett & Blatt::Englisch::Australia	AusE: servo	petrol station / service station / gas station	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:p-footy	Brett & Blatt::Englisch::Australia	AusE: footy	football / Australian football / Australian rules football / rugby	fach::englisch klasse::9 niveau::g niveau::m niveau::e
 bub:englisch:kl9-03:p-ute	Brett & Blatt::Englisch::Australia	AusE: ute	pick-up truck / pickup / pickup truck / pick-up	fach::englisch klasse::9 niveau::e
-bub:englisch:kl9-03:p-esky	Brett & Blatt::Englisch::Australia	AusE: esky	cool box / cooler	fach::englisch klasse::9 niveau::e
+bub:englisch:kl9-03:p-esky	Brett & Blatt::Englisch::Australia	AusE: esky	cool box / cooler / cooler box / ice box	fach::englisch klasse::9 niveau::e

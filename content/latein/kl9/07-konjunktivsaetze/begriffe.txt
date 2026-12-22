@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Latein
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"latein-kl9-07-begriffe","name":"Latein Klasse 9 – Modus im Satz (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:latein:kl9-07:b-begehrsatz	Brett & Blatt::Latein::Modus im Satz	Begehrsatz	Untergeordneter Teil, der den Inhalt eines Wunsches, einer Bitte oder eines Befehls nennt.	Wunsch<br>Befehl<br>ut<br>bitten	Er folgt auf Verben wie imperare oder rogare		abhängiger Begehrsatz	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-finalsatz	Brett & Blatt::Latein::Modus im Satz	Finalsatz	Untergeordneter Teil, der Zweck oder Absicht einer Handlung nennt.	Zweck<br>Absicht<br>damit<br>ut	Die deutsche Frage lautet „wozu?“		Zwecksatz<br>Absichtssatz	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-konsekutivsatz	Brett & Blatt::Latein::Modus im Satz	Konsekutivsatz	Untergeordneter Teil, der angibt, was sich aus der Handlung des Hauptteils ergibt.	Folge<br>sodass<br>tam<br>ut	Oft steht davor ein Wort wie tantus oder sic		Folgesatz	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-indirekte-frage	Brett & Blatt::Latein::Modus im Satz	indirekte Frage	Von einem Verb wie „wissen“ oder „fragen“ abhängiger Teil, der mit einem Fragewort beginnt.	Fragewort<br>num<br>quis<br>abhängig	Im Lateinischen steht darin der Konjunktiv		indirekter Fragesatz<br>abhängige Frage<br>abhängiger Fragesatz	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-irrealis	Brett & Blatt::Latein::Modus im Satz	Irrealis	Form der Aussage für etwas, das nicht wirklich ist oder war.	Wirklichkeit<br>Bedingung<br>hätte<br>wäre	Im Deutschen erkennt man ihn an „hätte“ oder „wäre“			fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-hortativ	Brett & Blatt::Latein::Modus im Satz	Hortativ	Aufforderung, bei der sich der Sprecher selbst einschließt, in der 1. Person Plural.	wir<br>lasst uns<br>Aufforderung<br>gaudeamus	Beispiel: Eamus!		coniunctivus hortativus	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-jussiv	Brett & Blatt::Latein::Modus im Satz	Jussiv	Aufforderung an eine dritte Person mit einer Verbform im Möglichkeitsmodus.	soll<br>er<br>Befehl<br>Aufforderung	Beispiel: Taceat!		coniunctivus iussivus<br>Iussiv	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-zeitenfolge	Brett & Blatt::Latein::Modus im Satz	Consecutio temporum	Regel, die das Tempus im abhängigen Konjunktiv vom Tempus des Hauptteils abhängig macht.	Tempus<br>Zeit<br>Haupttempus<br>Regel	Der deutsche Name bedeutet Folge der Zeiten		Zeitenfolge	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-nebentempus	Brett & Blatt::Latein::Modus im Satz	Nebentempus	Gruppe von Vergangenheitsformen wie Imperfekt und Perfekt, nach denen im Konjunktiv-Nebenteil Imperfekt oder Plusquamperfekt steht.	Vergangenheit<br>Perfekt<br>Imperfekt<br>Haupttempus	Das Gegenstück ist das Haupttempus		Nebentempora<br>historisches Tempus	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-haupttempus	Brett & Blatt::Latein::Modus im Satz	Haupttempus	Gruppe von Zeitformen wie Präsens und Futur, nach denen im abhängigen Konjunktiv Präsens oder Perfekt steht.	Präsens<br>Futur<br>Nebentempus<br>Gegenwart	Das Gegenstück ist das Nebentempus		Haupttempora<br>Primärtempus	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-cum-causale	Brett & Blatt::Latein::Modus im Satz	cum causale	Gebrauch einer Subjunktion mit Konjunktiv, der den Grund angibt und mit „weil“ oder „da“ übersetzt wird.	weil<br>da<br>Grund<br>Ursache	Verwandt mit quia in der Bedeutung		kausales cum	fach::latein klasse::9 niveau::e
+bub:latein:kl9-07:b-cum-historicum	Brett & Blatt::Latein::Modus im Satz	cum historicum	Gebrauch einer Subjunktion mit Konjunktiv, der in Erzählungen Umstände als „als“ oder „nachdem“ schildert.	nachdem<br>als<br>Erzählung<br>Konjunktiv	Meist steht Imperfekt oder Plusquamperfekt		erzählendes cum	fach::latein klasse::9 niveau::e

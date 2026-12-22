@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Französisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"franzoesisch-kl9-05-begriffe","name":"Französisch Klasse 9 – Vergangenheit erzählen und Bedingungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (22.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:franzoesisch:kl9-05:b-kette	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Handlungskette	Mehrere Ereignisse, die in einer Erzählung nacheinander geschehen.	Reihe<br>nacheinander<br>Schritte<br>Geschichte	Dafür nimmt man das passé composé		Ereigniskette	fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-05:b-unterbrechung	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Unterbrechung	Ein neues Ereignis platzt in etwas hinein, das gerade läuft.	plötzlich<br>stören<br>dazwischen<br>quand	Oft mit quand eingeleitet			fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-05:b-gleichzeitig	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Gleichzeitigkeit	Zwei Handlungen laufen im selben Augenblick ab.	zusammen<br>während<br>zugleich<br>gérondif	Das gérondif kann sie ausdrücken			fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-05:b-folge	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Folge	Das, was geschieht, wenn etwas Vorausgesetztes erfüllt ist.	Ergebnis<br>dann<br>Hauptsatz<br>Wirkung	Im Bedingungssatz steht sie im Hauptsatz		Konsequenz	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-05:b-urheber	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Urheber	Wer im Satz mit par genannt wird und die Handlung ausführt.	par<br>Täter<br>Passiv<br>handeln	Steht nach einem kleinen Wort mit p		Handelnder<br>Agens	fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-05:b-bedingung	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Bedingung	Das, was erfüllt sein muss, damit etwas anderes geschieht.	wenn<br>falls<br>Voraussetzung<br>si	Sie steht oft im Nebensatz mit si		Voraussetzung	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-05:b-sisatz	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	si-Satz	Französischer Nebensatz, der mit „wenn, falls“ eingeleitet wird.	wenn<br>falls<br>Hauptsatz<br>Nebensatz	Direkt danach steht nie das futur		si-Nebensatz	fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-05:b-hauptsatz	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Hauptsatz	Der Teil eines Satzgefüges, der auch allein stehen kann und die Folge nennt.	Folge<br>Nebensatz<br>allein<br>Komma	In ihm steht oft futur oder conditionnel			fach::franzoesisch klasse::9 niveau::g niveau::m niveau::e
+bub:franzoesisch:kl9-05:b-gerondif	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	gérondif	Verbform aus en und -ant, die sagt, wie oder wobei etwas geschieht.	en<br>-ant<br>gleichzeitig<br>wobei	Beispiel: en riant			fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-05:b-partpresent	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	participe présent	Die Verbform auf -ant, die man aus der nous-Form bildet.	-ant<br>nous<br>chantant<br>Partizip	Sie folgt im gérondif auf en			fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-05:b-passiv	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Passiv	Satzform, in der das Subjekt nicht selbst handelt, sondern etwas mit ihm geschieht.	par<br>être<br>Aktiv<br>erleiden	Gegenteil: Aktiv		Leideform	fach::franzoesisch klasse::9 niveau::e
+bub:franzoesisch:kl9-05:b-aktiv	Brett & Blatt::Französisch::Vergangenheit erzählen und Bedingungen	Aktiv	Satzform, in der das Subjekt selbst etwas tut.	handeln<br>Passiv<br>Täter<br>Subjekt	Gegenteil: Passiv		Tätigkeitsform	fach::franzoesisch klasse::9 niveau::e
