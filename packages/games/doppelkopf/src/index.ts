@@ -77,6 +77,7 @@ export const gameModule: GameModule<DokoState, DokoMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [dokoBot, ...generalBots<DokoState, DokoMove, DokoState>()],

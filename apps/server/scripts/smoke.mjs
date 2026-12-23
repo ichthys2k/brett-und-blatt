@@ -102,8 +102,10 @@ const anna = await client(code, 'Anna');
 const ben = await client(code, 'Ben');
 check(anna.you === 'm1' && ben.you === 'm2', 'beide angemeldet, Anna leitet den Raum');
 
-// Lobby: Tic-Tac-Toe, beide setzen sich – Ben erst, wenn das Spiel gewählt ist (sonst gibt es Platz 2 noch nicht).
-await anna.step({ type: 'setGame', gameId: 'tic-tac-toe' }, (m) => m.lobby.gameId === 'tic-tac-toe' && m.lobby.seats.length === 2);
+// Lobby: Tic-Tac-Toe. Mit der Spielwahl sitzen beide von selbst; Ben steht für die Proben der offenen Liste noch einmal auf.
+await anna.step({ type: 'setGame', gameId: 'tic-tac-toe' }, (m) => m.lobby.gameId === 'tic-tac-toe' && m.lobby.seats.length === 2 && m.lobby.seats[0]?.memberId === 'm1' && m.lobby.seats[1]?.memberId === 'm2');
+check(true, 'bei der Spielwahl sitzen beide sofort');
+await ben.step({ type: 'leaveSeat' }, (m) => m.lobby.seats[1]?.memberId === null);
 const openWithGame = await (await fetch(`${base}/rooms/open`, { headers: { Origin: origin } })).json();
 check(openWithGame.some((r) => r.code === code && r.gameId === 'tic-tac-toe'), 'öffentlicher Raum mit Spiel erscheint in /rooms/open');
 

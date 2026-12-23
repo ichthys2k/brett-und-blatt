@@ -67,6 +67,7 @@ export const gameModule: GameModule<MaexleState, MaexleMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [maexleBot, ...maexleFigureBots, ...generalBots<MaexleState, MaexleMove, MaexleState>()],

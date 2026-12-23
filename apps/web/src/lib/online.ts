@@ -50,6 +50,15 @@ export async function roomExists(code: string): Promise<boolean> {
   return response.ok && ((await response.json()) as { exists: boolean }).exists;
 }
 
+/** Gibt es eine Party bzw. ein Turnier mit diesem Code? Dieselbe Bremse wie beim Raum. */
+async function codeExists(path: 'parties' | 'turniere', code: string): Promise<boolean> {
+  const response = await fetch(`${GAME_SERVER}/${path}/${encodeURIComponent(code)}`);
+  if (response.status === 429) throw new TooManyAttemptsError();
+  return response.ok && ((await response.json()) as { exists: boolean }).exists;
+}
+export const partyExists = (code: string): Promise<boolean> => codeExists('parties', code);
+export const tournamentCodeExists = (code: string): Promise<boolean> => codeExists('turniere', code);
+
 /** Wie oft ein Lebenszeichen geht, damit Netz und Proxys die stille Verbindung nicht kappen. */
 const OPEN_ROOMS_PING_MS = 30_000;
 

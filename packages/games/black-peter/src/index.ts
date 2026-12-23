@@ -67,6 +67,7 @@ export const gameModule: GameModule<BlackPeterState, BlackPeterMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [blackPeterBot, ...generalBots<BlackPeterState, BlackPeterMove, BlackPeterState>()],

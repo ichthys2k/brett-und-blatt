@@ -510,7 +510,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       else if (actionId === 'runden') gehe(paths.online);
       else if (actionId === 'spiegel') setFigureDialog({ start: 'haare', shop: false });
       else if (actionId.startsWith('laden:')) setFigureDialog({ start: actionId.slice('laden:'.length), shop: true });
-      else if (actionId === 'heute' && placeId === 'brett') openDorfFenster('heute');
+      else if (actionId === 'gesuche' && placeId === 'brett') {
+        stadtRueckwegMerken('ort-brett');
+        connection?.leave();
+        navigate(paths.board);
+      } else if (actionId === 'heute' && placeId === 'brett') openDorfFenster('heute');
     },
     [connection, openDorfFenster, stadtFenster.open],
   );
@@ -775,7 +779,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
       />
-      {dorfFenster.art && <DorfFenster art={dorfFenster.art} onClose={dorfFenster.close} daten={dorfDaten} />}
+      {dorfFenster.art && <DorfFenster art={dorfFenster.art} onClose={dorfFenster.close} daten={dorfDaten} {...(stadt ? { heuteTitel: 'Ausrufer' } : {})} />}
       {stadtFenster.ziel && stadt && (
         <StadtFenster
           ziel={stadtFenster.ziel}

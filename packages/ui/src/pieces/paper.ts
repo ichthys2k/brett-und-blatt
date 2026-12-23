@@ -5,8 +5,9 @@
  * Figuren-Ordner der Spiele, Spiele mit vielen Spielerfarben (Vierer- und Sechser-Schach, Sternhalma, Ludo,
  * Flüsterwald) zeichnen sie zur Laufzeit in der Platzfarbe. Ohne Importe, damit Node sie direkt lesen kann.
  *
- * Der weiße Rand ist in Bildschirm-Pixeln angegeben (`non-scaling-stroke`): Er wächst nicht mit der Figur mit
- * und ist deshalb bei kleinen Figuren im Verhältnis am breitesten. Ohne Filter, damit auch alte Handys mitkommen.
+ * Der weiße Rand ist in Zeichnungseinheiten angegeben und wächst mit der Figur. Kein `non-scaling-stroke`:
+ * Safari rechnet es in einem `<image>` innerhalb eines SVG falsch und malt große weiße Kästen. Ohne Filter,
+ * damit auch alte Handys mitkommen.
  */
 
 export const PAPER_INK = '#2b2233';
@@ -14,13 +15,16 @@ const INK = PAPER_INK;
 const GOLD = '#f0b429';
 const LINE = `stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"`;
 
-/** Verpackt eine Zeichnung als Aufkleber: Schatten, weißer Rand, Zeichnung. */
-export function paperSvg(body: string, width = 100, height = 100): string {
+/**
+ * Verpackt eine Zeichnung als Aufkleber: Schatten, weißer Rand, Zeichnung. `rim` ist die Strichbreite des Rands in
+ * Zeichnungseinheiten (die Hälfte steht außen), für volle Bretter wie die Mehrspieler-Schachs schmaler wählen.
+ */
+export function paperSvg(body: string, width = 100, height = 100, rim = 11): string {
   const box = `-7 -6 ${width + 14} ${height + 10}`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${width + 14}" height="${height + 10}">` +
-    `<style>.r *,.s *{vector-effect:non-scaling-stroke;stroke-width:7px;stroke-linejoin:round;stroke-linecap:round}` +
-    `.r *{fill:#fffdf6;stroke:#fffdf6}.s *{fill:${INK};stroke:${INK}}@media (max-width:24px){.r *,.s *{stroke-width:3.5px}}</style>` +
+    `<style>.r *,.s *{stroke-width:${rim}px;stroke-linejoin:round;stroke-linecap:round}` +
+    `.r *{fill:#fffdf6;stroke:#fffdf6}.s *{fill:${INK};stroke:${INK}}</style>` +
     `<g class="s" opacity=".4" transform="translate(2 3)">${body}</g><g class="r">${body}</g>${body}</svg>`
   );
 }

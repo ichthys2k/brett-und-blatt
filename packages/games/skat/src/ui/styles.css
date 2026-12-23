@@ -59,3 +59,4 @@
   outline: 3px dashed var(--color-warning);
   outline-offset: 2px;
 }
+.skat-quiet-score { margin-left: 0.6rem; min-height: 1.6rem; font-size: 0.7rem; }

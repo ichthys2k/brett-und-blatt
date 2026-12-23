@@ -84,6 +84,14 @@ export interface DokoSummary {
   calls?: { team: 're' | 'kontra'; call: DokoAnnouncement }[];
   /** Sonderpunkte je Partei inklusive „Gegen die Alten“ (nur Normalspiel und Hochzeit mit Partner). */
   extra?: { re: number; kontra: number };
+  /** Spielzettel (#2338): jeder einzelne Punkt mit Partei und Grund; fehlt in älteren Spielständen. */
+  items?: DokoScoreItem[];
+}
+
+export interface DokoScoreItem {
+  team: 're' | 'kontra';
+  label: string;
+  points: number;
 }
 
 export interface DokoState {
@@ -571,17 +579,21 @@ type Party = 're' | 'kontra';
  * Gegenpartei) gefangen, Doppelkopf (Stich ab 40 Augen), Karlchen (Kreuz-Bube macht den letzten Stich).
  * So zählen bei einer Hochzeit auch die Stiche vor dem Klärungsstich für die richtige Partei.
  */
-export function specialPoints(tricks: DokoState['completedTricks'], reTeam: readonly number[]): Record<Party, number> {
+export function specialPoints(tricks: DokoState['completedTricks'], reTeam: readonly number[], items?: DokoScoreItem[]): Record<Party, number> {
   const extra: Record<Party, number> = { re: 0, kontra: 0 };
+  const count = (team: Party, label: string) => {
+    extra[team]++;
+    items?.push({ team, label, points: 1 });
+  };
   const party = (seat: number): Party => (reTeam.includes(seat) ? 're' : 'kontra');
   tricks.forEach((t, i) => {
     const w = party(t.winner);
     for (const pc of t.cards) {
-      if (cardSuit(pc.card) === 'D' && cardRank(pc.card) === 1 && party(pc.player) !== w) extra[w]++;
+      if (cardSuit(pc.card) === 'D' && cardRank(pc.card) === 1 && party(pc.player) !== w) count(w, 'Fuchs gefangen');
     }
-    if (t.points >= 40) extra[w]++;
+    if (t.points >= 40) count(w, 'Doppelkopf (Stich ab 40 Augen)');
     const winning = t.cards.find((pc) => pc.player === t.winner)?.card;
-    if (i === 11 && winning !== undefined && cardSuit(winning) === 'C' && cardRank(winning) === 11) extra[w]++;
+    if (i === 11 && winning !== undefined && cardSuit(winning) === 'C' && cardRank(winning) === 11) count(w, 'Karlchen');
   });
   return extra;
 }
@@ -602,7 +614,7 @@ const AGAINST_BONUS = [0, 120, 90, 60, 30];
  * (positiv: Re bekommt Punkte), den Gewinner (oder `null`, wenn keine Partei ihr Ziel erreicht hat)
  * und die Sonderpunkte.
  */
-export function scoreGame(state: DokoState): { winner: Party | null; value: number; extra: Record<Party, number> | null } {
+export function scoreGame(state: DokoState): { winner: Party | null; value: number; extra: Record<Party, number> | null; items: DokoScoreItem[] } {
   const isSolo = state.contract.type !== 'normal' && state.contract.type !== 'hochzeit';
   // Stille Hochzeit und Hochzeit ohne Partner werden wie ein Solo abgerechnet (TSR 4.4.3, 7.2.4).
   const teamGame = !isSolo && state.reTeam.length === 2;
@@ -625,31 +637,43 @@ export function scoreGame(state: DokoState): { winner: Party | null; value: numb
   };
   const winner: Party | null = wins('re') ? 're' : wins('kontra') ? 'kontra' : null;
 
+  const items: DokoScoreItem[] = [];
+  const add = (team: Party, label: string, points: number) => {
+    if (points > 0) items.push({ team, label, points });
+  };
   /** „unter 90/60/30 gespielt“, „schwarz gespielt“ für die Partei p gegen die andere. */
   const under = (p: Party) => {
     const o = other(p);
-    return Number(eyes[o] < 90) + Number(eyes[o] < 60) + Number(eyes[o] < 30) + Number(tricks[o] === 0);
+    for (const limit of [90, 60, 30]) if (eyes[o] < limit) add(p, `Gegner unter ${limit}`, 1);
+    if (tricks[o] === 0) add(p, 'Schwarz gespielt', 1);
   };
   /** „120 gegen keine 90“ usw.: Zusatzpunkte gegen die Absagen der Gegenpartei. */
   const against = (p: Party) => {
-    let n = 0;
-    for (let j = 1; j <= calls[other(p)].level; j++) if (eyes[p] >= AGAINST_BONUS[j]!) n++;
-    return n;
+    for (let j = 1; j <= calls[other(p)].level; j++) if (eyes[p] >= AGAINST_BONUS[j]!) add(p, `${AGAINST_BONUS[j]} gegen Absage erreicht`, 1);
   };
-  const points = (p: Party): number => {
-    if (winner === null) return under(p) + against(p);
-    if (winner !== p) return against(p);
-    return 1 + under(p) + (calls.re.announced ? 2 : 0) + (calls.kontra.announced ? 2 : 0) + calls.re.level + calls.kontra.level + against(p);
-  };
-  let value = points('re') - points('kontra');
+  for (const p of ['re', 'kontra'] as const) {
+    if (winner === null) under(p);
+    else if (winner === p) {
+      add(p, 'Gewonnen', 1);
+      under(p);
+      if (calls.re.announced) add(p, 'Re angesagt', 2);
+      if (calls.kontra.announced) add(p, 'Kontra angesagt', 2);
+      add(p, 'Absagen von Re', calls.re.level);
+      add(p, 'Absagen von Kontra', calls.kontra.level);
+    }
+    against(p);
+  }
 
   let extra: Record<Party, number> | null = null;
   if (teamGame) {
-    extra = specialPoints(state.completedTricks, state.reTeam);
-    if (winner === 'kontra') extra.kontra++; // Gegen die Alten
-    value += extra.re - extra.kontra;
+    extra = specialPoints(state.completedTricks, state.reTeam, items);
+    if (winner === 'kontra') {
+      extra.kontra++;
+      add('kontra', 'Gegen die Alten', 1);
+    }
   }
-  return { winner, value, extra };
+  const value = items.reduce((sum, item) => sum + (item.team === 're' ? item.points : -item.points), 0);
+  return { winner, value, extra, items };
 }
 
 function finishGame(state: DokoState): DokoState {
@@ -658,7 +682,7 @@ function finishGame(state: DokoState): DokoState {
   const lone = !isSolo && state.reTeam.length === 1;
   const soloist = state.contract.soloist ?? (lone ? state.reTeam[0] : undefined);
 
-  const { winner, value, extra } = scoreGame(state);
+  const { winner, value, extra, items } = scoreGame(state);
   const won = winner === 're';
   const scoreDiffs: Record<number, number> = {};
   for (const s of state.activeSeats) scoreDiffs[s] = 0;
@@ -687,6 +711,7 @@ function finishGame(state: DokoState): DokoState {
     calls: state.announcements.map((a) => ({ team: a.team, call: a.call })),
     ...(winner === null ? { noWinner: true } : {}),
     ...(extra ? { extra: { ...extra } } : {}),
+    items,
     ...(state.contract.mandatory ? { mandatory: true } : {}),
     ...(state.forcedSeat != null ? { forced: true } : {}),
   };

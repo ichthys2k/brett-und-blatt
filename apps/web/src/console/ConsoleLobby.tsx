@@ -17,6 +17,7 @@ import {
 } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { countdownLeft } from '../lib/partyLobby';
+import { canFillWithBots, fillWithBotsAndStart } from '../lib/botFill';
 import { QuizToggle } from './QuizToggle';
 
 /**
@@ -32,7 +33,7 @@ import { ConsoleCustomCards } from './lobby/ConsoleCustomCards';
 import { parseCatalogOption } from '../components/LobbyParts';
 import { ConsoleCardSetRow, ConsoleMemberRow, ConsolePinRoomRow, ConsoleSeatRow, ConsoleTeamSummary } from './lobby/LobbyRows';
 import { ConsolePush } from './ConsolePush';
-import { QrCode } from '../components/OnlineParts';
+import { InviteBlock } from './InviteBlock';
 import { t } from '../i18n';
 import { crestUrl } from '../lib/crest';
 import { describeTime } from '../lib/format';
@@ -63,6 +64,8 @@ export function ConsoleLobby({
   isHost,
   onLeave,
   voiceMenu,
+  inviteOpen = false,
+  onInviteShown,
 }: {
   room: RoomMessage;
   state: RoomState;
@@ -70,11 +73,19 @@ export function ConsoleLobby({
   isHost: boolean;
   onLeave: () => void;
   voiceMenu?: ReactNode;
+  /** Frisch von der Spielseite eröffnet: die Einladung gleich zeigen. */
+  inviteOpen?: boolean;
+  onInviteShown?: () => void;
 }) {
   const l = useLobby(room, state, connection, isHost);
   const { lobby, game, teams, send } = l;
   const tavern = useActiveLook() === 'tavern';
   const [dialog, setDialog] = useState<null | 'invite' | 'game'>(null);
+  useEffect(() => {
+    if (!inviteOpen) return;
+    setDialog('invite');
+    onInviteShown?.();
+  }, [inviteOpen, onInviteShown]);
   const crest = game && tavern ? crestUrl(game.info.id) : undefined;
   const seatRange = game ? { min: game.info.players.min, max: Math.min(game.info.players.max, MAX_SEATS) } : null;
   const visibleOptions = game
@@ -131,6 +142,11 @@ export function ConsoleLobby({
             <KnsButton variant="primary" size="l" disabled={!l.ready} data-kns-autofocus="" data-kns-id="lobby:start" onClick={() => send({ type: 'start' })}>
               ▶ {t('online.start')}
             </KnsButton>
+            {canFillWithBots(isHost, game?.info, game?.module.bots.length ?? 0, l) && (
+              <KnsButton size="l" data-kns-id="lobby:bots" onClick={() => fillWithBotsAndStart(lobby.seats, send)}>
+                🤖 {t('console.lobby.botsStart')}
+              </KnsButton>
+            )}
             {game && l.humansMissing > 0 && <p className="kns-lobby-meta">{t('setup.needHumans', { n: game.info.minHumans ?? 1 })}</p>}
             {l.ready && l.openSeats > 0 && <p className="kns-lobby-meta">{t('online.openSeatsDropped', { n: l.openSeats })}</p>}
           </div>
@@ -274,16 +290,7 @@ export function ConsoleLobby({
       {dialog === 'invite' && (
         <KnsDialog title={t('console.lobby.invite')} size="m" onClose={() => setDialog(null)}>
           <div className="kns-lobby-invite">
-            <KnsCode value={room.code} label={t('online.room')} copy={false} />
-            <div className="kns-lobby-buttons">
-              <KnsButton variant="primary" data-bub-autofocus="" onClick={() => void l.copy()}>
-                🔗 {l.copied ? t('online.copied') : t('online.copyLink')}
-              </KnsButton>
-              {'share' in navigator && (
-                <KnsButton onClick={() => navigator.share({ title: 'Brett & Blatt', text: t('online.shareText', { code: room.code }), url: l.link }).catch(() => {})}>📤 {t('online.share')}</KnsButton>
-              )}
-            </div>
-            <QrCode text={l.link} label={`${t('online.qr')}: ${l.link}`} />
+            <InviteBlock code={room.code} codeLabel={t('online.room')} link={l.link} shareText={t('online.shareText', { code: room.code })} />
             <KnsSection title={t('display.open')} hint={t('display.openHint')}>
               <KnsActionRow label={t('display.open')} action="📺" onAction={() => window.open(l.displayLink, '_blank', 'noopener')} />
               <KnsActionRow label={t('display.copyLink')} action="🔗" onAction={() => void navigator.clipboard?.writeText(l.displayLink).catch(() => undefined)} />

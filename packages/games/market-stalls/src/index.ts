@@ -46,6 +46,7 @@ export const gameModule: GameModule<MarketStallsState, MarketStallsMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: (move) => move.type !== 'choose',
   sampleHidden,
   result,
   timeoutMove,

@@ -1,13 +1,14 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../i18n';
-import { createRoom, onlineErrorKey, roomExists, useOpenRooms, type OpenRoomListing } from './online';
+import { createRoom, onlineErrorKey, partyExists, roomExists, tournamentCodeExists, useOpenRooms, type OpenRoomListing } from './online';
 import { saveOwnProfile } from './playerPass';
-import { roomCodeFromInput } from './roomCodeInput';
+import { findCodeTarget, readCode } from './codeTarget';
 import { navigate, paths } from './router';
 import { storage, type Profile } from './storage';
 
 /**
- * Zustand und Aktionen der Seite „Online spielen“ (#641): Profil, Raum eröffnen, mit Code beitreten, offene Runden.
+ * Zustand und Aktionen der Seite „Online spielen“ (#641): Profil, Raum eröffnen, mit Code beitreten (Raum, Party, Turnier), offene Runden.
  * Die klassische Seite (`screens/Online.tsx`) und die Konsole (`console/ConsoleOnline.tsx`) nutzen beide diesen Hook.
  */
 export function useOnlineHome() {
@@ -34,12 +35,16 @@ export function useOnlineHome() {
   };
 
   const join = async (input: string) => {
-    const code = roomCodeFromInput(input);
-    if (!code) return setError(t('online.notFound'));
+    const read = readCode(input);
+    if (!read) return setError(t('online.codeUnknown'));
     setError(null);
     try {
-      if (await roomExists(code)) navigate(paths.room(code));
-      else setError(t('online.notFound'));
+      const target = await findCodeTarget(read, { room: roomExists, party: partyExists, tournament: tournamentCodeExists });
+      if (!target) setError(t('online.codeUnknown'));
+      else if (target.kind === 'room') navigate(paths.room(target.code));
+      else if (target.kind === 'tournament') navigate(paths.tournament(target.code));
+      // Ein Party-Link sagt selbst, was er ist; bei einem bloßen Code wird erst gefragt.
+      else if (read.linked || (await askConfirm({ title: t('online.partyCode'), text: t('online.partyCodeText'), action: t('party.offerYes') }))) navigate(paths.partyJoin(target.code));
     } catch (e) {
       setError(t(onlineErrorKey(e)));
     }

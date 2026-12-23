@@ -15,7 +15,7 @@ const NAMES: Record<Color, string> = { r: 'Rot', b: 'Blau', y: 'Gelb', g: 'Grün
 /** Figur als Zeichen oder – bei einem gemalten Satz – als getöntes Bild (1em = Figurengröße). */
 function PieceFace({ t, c, dead, set }: { t: Piece['t']; c: Color; dead?: boolean; set: PieceSetId }) {
   // Papierfiguren werden gleich in der Platzfarbe gezeichnet (Tönen würde auch den weißen Rand einfärben).
-  if (set === 'paper') return <img className="fc-piece-img" src={paperUri(paperSvg(paperChess(t.toLowerCase() as PaperChessType, TINTS[(dead ? 'dead' : c) as keyof typeof TINTS])))} alt="" draggable={false} />;
+  if (set === 'paper') return <img className="fc-piece-img" src={paperUri(paperSvg(paperChess(t.toLowerCase() as PaperChessType, TINTS[(dead ? 'dead' : c) as keyof typeof TINTS]), 100, 100, 9))} alt="" draggable={false} />;
   const url = pieceImage(set, t);
   if (!url) return <>{GLYPHS[t]}</>;
   return <img className="fc-piece-img" src={url} alt="" draggable={false} style={{ filter: tintFilter(dead ? TINTS.dead : TINTS[c as keyof typeof TINTS]) }} />;

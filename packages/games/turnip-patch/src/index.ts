@@ -86,6 +86,7 @@ export const gameModule: GameModule<TurnipState, TurnipMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   timeoutMove,
   sampleHidden,

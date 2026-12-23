@@ -313,7 +313,8 @@ export function royaleModeOf(question: BoardQuestion): AskMode | null {
 /** Die Fragen einer eigenen Tafel für die Battle Royale; der Punktwert ist die Stufe. */
 const boardSource = (board: PrizeBoard): SourceQuestion[] =>
   board.categories.flatMap((category, column) =>
-    category.entries.flatMap((entry, row) => (entry.joker ? [] : [{ ...boardEntryQuestion(entry, column, row), level: entry.points / 20 }])),
+    // Fragen mit Datei fallen weg: Die Handys haben sie nicht.
+    category.entries.flatMap((entry, row) => (entry.joker || entry.media ? [] : [{ ...boardEntryQuestion(entry, column, row), level: entry.points / 20 }])),
   );
 
 const boardEntryQuestion = (entry: PrizeBoard['categories'][number]['entries'][number], column: number, row: number): PrizeQuestion => ({
@@ -323,6 +324,8 @@ const boardEntryQuestion = (entry: PrizeBoard['categories'][number]['entries'][n
   ...(entry.order ? { order: entry.order } : {}),
   ...(entry.wrong.length ? { wrong: entry.wrong } : {}),
   ...(entry.info ? { info: entry.info } : {}),
+  ...(entry.media ? { media: entry.media } : {}),
+  ...(entry.spot ? { spot: true } : {}),
 });
 
 /** Fragen für die Battle Royale: zufällig gezogen, dann nach Stufe aufsteigend. */
@@ -462,6 +465,8 @@ export function askModes(state: PrizeState): AskMode[] {
 
 function modesOf(question: BoardQuestion): AskMode[] {
   const typable = canTypeAnswer({ correct: question.answer, ...(question.tool ? { tool: question.tool } : {}), ...(question.aliases ? { aliases: question.aliases } : {}) });
+  // „Stelle im Bild zeigen“: Die Handys haben das Bild nicht, geantwortet wird mündlich.
+  if (question.spot) return ['buzz'];
   return [
     ...(question.options ? (['choice'] as const) : []),
     ...(typable ? (['typed'] as const) : []),
@@ -766,13 +771,15 @@ export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): Mov
 
 /** Die offene Frage für alle außer der Leitung: ohne Lösung, bis aufgedeckt ist. */
 function hiddenQuestion(state: PrizeState, question: BoardQuestion): BoardQuestion {
-  const { id, question: text, image, tool, form, hint, options: answers, input } = question;
+  const { id, question: text, image, media, tool, form, hint, options: answers, input } = question;
   const collecting = state.phase === 'collect' ? state.ask!.mode : null;
   return {
     id,
     question: text,
     answer: '',
     ...(image ? { image } : {}),
+    // Nur die zufällige Kennung: Andere Geräte zeigen damit den Hinweis.
+    ...(media ? { media } : {}),
     ...(tool ? { tool } : {}),
     ...(collecting === 'typed' ? { ...(form ? { form } : {}), ...(hint ? { hint } : {}), ...(input ? { input } : {}) } : {}),
     ...(collecting === 'choice' && answers ? { options: answers, correct: -1 } : {}),

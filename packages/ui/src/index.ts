@@ -162,6 +162,7 @@ export {
   type RoundSummaryPlayer,
   type RoundSummaryProps,
 } from './RoundSummary';
+export { LastScoreButton, ScoreSheet, signed, type ScoreRow, type ScoreSection } from './ScoreSheet';
 export { useLongPress } from './dnd/useLongPress';
 export {
   CardInspectProvider,

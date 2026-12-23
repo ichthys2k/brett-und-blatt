@@ -93,6 +93,7 @@ export const gameModule: GameModule<DominoState, DominoMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   eventView,

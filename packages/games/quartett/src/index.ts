@@ -74,6 +74,7 @@ export const gameModule: GameModule<QuartettState, QuartettMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [quartettBot, ...generalBots<QuartettState, QuartettMove, QuartettState>()],

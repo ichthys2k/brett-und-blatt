@@ -73,6 +73,13 @@ export interface GameSummary {
   overbid: boolean;
   declarerScoreDiff: number;
   opponentScoreDiff: number;
+  /** Für den Spielzettel (#2338); fehlt in älteren Spielständen. */
+  spitzen?: { mit: boolean; count: number };
+  schneiderMade?: boolean;
+  schwarzMade?: boolean;
+  /** Der Skat beim Geben und im Alleinspieler-Fall die gedrückten Karten – erst nach dem Spiel sichtbar. */
+  dealtSkat?: CardId[];
+  pressed?: CardId[];
 }
 
 export interface SkatState {
@@ -89,6 +96,8 @@ export interface SkatState {
   hands: Record<number, CardId[]>; // seat -> Karten
   skat: CardId[]; // die 2 Skat-Karten
   discardedCards: CardId[]; // vom Alleinspieler gedrückt
+  /** Der Skat vor dem Aufnehmen (#2338) – nur für die Abrechnung, in keiner Sicht. */
+  dealtSkat?: CardId[];
   declarerSeat: number | null; // Sitzplatz des Alleinspielers
   highestBid: number;
 
@@ -475,6 +484,7 @@ function applySkatMove(state: SkatState, move: SkatMove, player: number): SkatSt
     const newHand = [...(state.hands[player] || []), ...state.skat];
     return {
       ...state,
+      dealtSkat: [...state.skat],
       hands: { ...state.hands, [player]: newHand },
       phase: 'discard',
     };
@@ -793,6 +803,9 @@ function finishGame(
     overbid,
     declarerScoreDiff,
     opponentScoreDiff,
+    ...(decl.gameType === 'null' ? {} : { spitzen: countSpitzen(allCards, decl.gameType), schneiderMade, schwarzMade }),
+    dealtSkat: state.dealtSkat ?? state.skat,
+    pressed: state.discardedCards,
   };
 
   return {
@@ -832,8 +845,9 @@ function advanceToNextGame(state: SkatState): SkatState {
     idx += 3;
   }
 
+  const { dealtSkat: _dealtSkat, ...previous } = state;
   return {
-    ...state,
+    ...previous,
     dealRng: rng.state,
     gameNumber: nextGameNum,
     dealerSeat: nextDealer,
@@ -892,8 +906,9 @@ export function playerView(state: SkatState, seat: SeatId | 'spectator'): SkatSt
   const declarerEyes = state.countEyes || state.phase === 'roundOver' ? state.declarerEyes : 0;
   const opponentEyes = state.countEyes || state.phase === 'roundOver' ? state.opponentEyes : 0;
 
+  const { dealtSkat: _dealtSkat, ...open } = state;
   return {
-    ...state,
+    ...open,
     hands: maskedHands,
     skat: visibleSkat,
     discardedCards: isDeclarer || state.phase === 'roundOver' ? state.discardedCards : [],

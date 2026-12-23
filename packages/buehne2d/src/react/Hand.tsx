@@ -1,5 +1,5 @@
 /** Die Hand als Fächer. Gewählt wird mit Tipp oder A; das Ziel wählt man auf der Bühne. */
-import type { CSSProperties, HTMLAttributes } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import './stage.css';
 
 export interface HandCard {
@@ -15,6 +15,8 @@ export interface HandCard {
   blocked?: boolean;
   selected?: boolean;
   hinted?: boolean;
+  /** Eigene Kartenoptik des Spiels; ersetzt den schlichten Aufbau aus Zahl, Bild und Text. */
+  face?: ReactNode;
 }
 
 export interface HandProps {
@@ -33,7 +35,7 @@ export function Hand({ cards, onPick, label, extend = (_key, props) => props }: 
         <button
           key={card.key}
           type="button"
-          className="bn2-card"
+          className={card.face ? 'bn2-card bn2-card-face' : 'bn2-card'}
           data-tone={card.tone}
           data-key={card.key}
           data-hint={card.hinted || undefined}
@@ -44,11 +46,15 @@ export function Hand({ cards, onPick, label, extend = (_key, props) => props }: 
           style={{ '--bn2-i': i - middle } as CSSProperties}
           {...extend(card.key, { onClick: () => onPick(card.key) })}
         >
-          <span className="bn2-cost">{card.cost}</span>
-          <span className="bn2-kind">{card.kind}</span>
-          {card.art && <img className="bn2-art" src={card.art} alt="" draggable={false} />}
-          <span className="bn2-title">{card.title}</span>
-          <span className="bn2-text">{card.text}</span>
+          {card.face ?? (
+            <>
+              <span className="bn2-cost">{card.cost}</span>
+              <span className="bn2-kind">{card.kind}</span>
+              {card.art && <img className="bn2-art" src={card.art} alt="" draggable={false} />}
+              <span className="bn2-title">{card.title}</span>
+              <span className="bn2-text">{card.text}</span>
+            </>
+          )}
         </button>
       ))}
     </div>

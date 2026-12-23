@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SeatId } from '@brett-und-blatt/engine';
-import { arrangeLabel, HandSortBar, RoundSummary, useHandOrder, useMovedFocus, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { arrangeLabel, HandSortBar, RoundSummary, ScoreSheet, useHandOrder, useMovedFocus, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { COLOR_SYMBOLS, cardName, colorOf, compareByColor, compareByValue, isJoker, isSkip, valueOf } from '../cards';
 import { describeMove, meldLabel } from '../describe';
 import { checkStage, hitEnds, requirementLabel, stageLabel, type HitEnd, type Meld } from '../melds';
 import { currentStage, type TenStagesMove, type TenStagesView } from '../rules';
 import './styles.css';
+import { tenStagesBreakdown } from '../breakdown';
 
 // ── Karte ────────────────────────────────────────────────────────────────────
 
@@ -413,6 +414,7 @@ export function TenStagesBoard({ view, legalMoves, onMove, viewer, activeSeat, s
           title={view.phase === 'gameEnd' ? 'Partie zu Ende' : `Hand ${view.lastHand.hand} beendet`}
           subtitle={view.lastHand.out !== null ? `${name(seatNames, view.lastHand.out)} ist alle Karten los.` : 'Der Stapel ist leer – niemand ist rausgekommen.'}
           sortDirection="asc"
+          roundDetail={view.lastHand.rest ? <ScoreSheet sections={tenStagesBreakdown(view.lastHand, (seat) => name(seatNames, seat))} /> : null}
           players={view.players.map((p, seat) => {
             const change = view.lastHand!.points[seat]!;
             const st = view.lastHand!.stage[seat];
