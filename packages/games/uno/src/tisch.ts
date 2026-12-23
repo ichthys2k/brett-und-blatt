@@ -16,7 +16,7 @@ interface Card {
 export function unoFace(card: Card, side: string): CardFace {
   const face = side === 'dark' && card.back ? card.back : card.front;
   const sign = SIGNS[face.type] ?? face.type;
-  return { center: sign, corner: sign, color: '#fbf5e6', background: COLORS[face.color] ?? '#1d1510' };
+  return { center: sign, corner: sign, color: '#fbf5e6', background: COLORS[face.color] ?? '#1d1510', ...(/^\d+$/.test(face.type) ? {} : { special: true }) };
 }
 
 export function table(state: UnoState, moves: readonly UnoMove[], seat: number | null): TableSpec {
