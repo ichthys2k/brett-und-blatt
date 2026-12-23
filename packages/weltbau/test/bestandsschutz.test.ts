@@ -170,6 +170,64 @@ describe('Bestandsschutz an der Echaz (#2249)', () => {
     }
   });
 
+  it('der Umbau schreibt keinen Eintrag, auch später nicht: der Schutz steht nur unter `schutz`', async () => {
+    const eintraege = {
+      'e:t:n1': kiste(UX, alt.y(UX, UZ), UZ),
+      'e:t:n2': kiste(-30, 0, -30, 'n2'),
+      // Schon vor dem Umbau gelöscht: braucht beim Laden keinen Schutz.
+      'j:0000000000500:000000001': { k: 't:n3', v: null, alt: kiste(UX + 200, alt.y(UX + 200, UZ), UZ, 'n3'), p: 'e9', z: 500 },
+    };
+    const { daten, uhr, neu: neuStart, site } = baustelle({ meta: { zaehler: 1 }, ...eintraege });
+    const speicher = () => JSON.stringify([...daten].filter(([k]) => k.startsWith('e:')).sort(([a], [b]) => (a < b ? -1 : 1)));
+    const vorher = speicher();
+    await site.laden();
+    expect(speicher()).toBe(vorher);
+    const zellen = schutz(site).sort();
+    expect(zellen.length).toBeGreaterThan(0);
+    expect((daten.get('schutz') as [number, number][]).map(([i, j]) => `h:${i},${j}`).sort()).toEqual(zellen);
+    expect(site.alles().filter(([k]) => k.startsWith('h:'))).toHaveLength(zellen.length);
+
+    // Neustart: derselbe Stand, ohne neu zu rechnen.
+    const zweite = neuStart();
+    await zweite.laden();
+    expect(schutz(zweite).sort()).toEqual(zellen);
+    expect(speicher()).toBe(vorher);
+
+    // Bauen (auch mit dem Schutz selbst als Schritt), Sichern, Wiederherstellen, Zurücknehmen, Widerrufen.
+    const ohneSchutzEintrag = () => expect([...daten.keys()].filter((k) => k.startsWith('e:h:'))).toEqual([]);
+    const { id } = (await zweite.einladen('a'))!;
+    uhr.z = 2000;
+    await zweite.baue(id, [setze(zellen[0]!, true), setze(zellen[1]!, null, true), setze('t:n4', kiste(-60, 0, -30, 'n4'))]);
+    ohneSchutzEintrag();
+    const z = await zweite.sichere();
+    expect((daten.get(`sd:${String(z).padStart(13, '0')}:0`) as [string, unknown][]).some(([k]) => k.startsWith('h:'))).toBe(false);
+    uhr.z = 3000;
+    expect(await zweite.wiederherstellen(z)).toBe(true);
+    expect(schutz(zweite).sort()).toEqual(zellen);
+    expect(speicher()).toBe(JSON.stringify([...JSON.parse(vorher), ['e:t:n4', kiste(-60, 0, -30, 'n4')]]));
+    const r = await zweite.nimmZurueck(id, 0, 9000, false);
+    expect(speicher()).toBe(vorher);
+    await zweite.widerrufe(r.z!);
+    ohneSchutzEintrag();
+    expect(schutz(zweite).sort()).toEqual(zellen);
+
+    // Eine Sicherung von vor dem Umbau: Was schon geschützt ist, wird auch dabei kein Eintrag.
+    daten.set('s:0000000000600', { z: 600, anzahl: 1, teile: 1 });
+    daten.set('sd:0000000000600:0', [['t:n1', eintraege['e:t:n1']]]);
+    expect(await zweite.wiederherstellen(600)).toBe(true);
+    ohneSchutzEintrag();
+    expect(schutz(zweite).sort()).toEqual(zellen);
+
+    // Hat der alte Code den Vermerk überschrieben, rechnet der neue noch einmal und behält den bisherigen Schutz.
+    daten.delete('e:t:n1');
+    daten.set('meta', { zaehler: 99 });
+    const stand = speicher();
+    const dritte = neuStart();
+    await dritte.laden();
+    expect(schutz(dritte).sort()).toEqual(zellen);
+    expect(speicher()).toBe(stand);
+  });
+
   it('eine Sicherung von vor dem Umbau kommt mit Schutz zurück', async () => {
     const { daten, uhr, site } = baustelle();
     await site.laden();
