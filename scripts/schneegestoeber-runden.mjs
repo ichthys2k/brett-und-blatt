@@ -1,6 +1,8 @@
 /*
  * Viele reine Bot-Runden von „Schneegestöber“ mit Kennzahlen (docs/spiele/schneegestoeber.md).
- * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze] [Squad-Größen, z. B. 2,4]
+ * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze] [Squad-Größen, z. B. 2,4] [Spielart] [Menschen]
+ * Spielarten: klassisch (Standard), kurz, koop. „Menschen“ zählt nur bei koop (Standard 1): So viele Figuren gelten als Menschen, gespielt von Bots der Stufe „mittel“; die Stufe gilt den Bot-Squads.
+ * ZEITEN=1 nennt die Dauer jeder Runde, ORTE=1 die Stellen, an denen jemand festhängt.
  * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge).
  */
 import { readFileSync } from 'node:fs';
@@ -18,8 +20,16 @@ const level = process.argv[3] ?? 'mittel';
 const map = G.mapById(process.argv[4] ?? 'graukarte-1km');
 if (!map) throw new Error('Unbekannte Karte');
 if (map.relief) await G.installRelief(map.relief, readFileSync(`${root}packages/worlds/schneegestoeber/data/${map.relief}.bin`));
-const slots = Number(process.argv[5] ?? (map.relief ? 16 : 32));
-console.log(`Karte ${map.name}, ${slots} Plätze, Stufe ${level}`);
+const wanted = Number(process.argv[5] ?? (map.relief ? 16 : 32));
+const mode = process.argv[7] ?? 'klassisch';
+if (!G.isMode(mode)) throw new Error('Unbekannte Spielart');
+const coop = mode === 'koop';
+const people = coop ? Number(process.argv[8] ?? 1) : 0;
+/** Gemeinsam gegen Bots bestimmt die Aufstellung Squad-Größe und Plätze (`planOf`). */
+const plan = G.planOf({ mode, squadSize: 1, botLevel: level, slots: wanted, map: map.id }, people);
+const slots = coop ? plan.slots : wanted;
+console.log(`${G.MODES[mode].name}${coop ? `, ${people} Menschen` : ''}, Karte ${map.name}, ${slots} Plätze, Stufe ${level}`);
+let teamWins = 0;
 /** Festhängen: Ein Bot will 20 s am Stück laufen und kommt dabei keine 3 m weit. */
 const stuck = { figures: 0, seconds: 0, total: 0, longest: 0 };
 const started = performance.now();
@@ -28,13 +38,13 @@ const total = { rounds: 0, winners: 0, out: 0, storm: 0, returns: 0, caps: 0 };
 const landing = {};
 /** Schlitten: Figuren, die gefahren sind, Squads mit Fahrt, Fahrzeit und -strecke, Rempler (Stürze); `found` = Squads, die einem Schlitten auf 60 m nahe kamen. */
 const sleds = { placed: 0, figures: 0, squads: 0, of: 0, ofSquads: 0, seconds: 0, metres: 0, rides: 0, bumps: 0, pairs: 0, found: 0 };
-for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
+for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').map(Number)) {
   const times = [];
   /** Rückkehr: Ausgeschiedene in den Sturmschritten 1–3, liegen gebliebene Mützen, eingesammelte Mützen, Rückkehren. */
   const back = { early: 0, left: 0, caps: 0, returns: 0 };
   for (let i = 0; i < per; i += 1) {
-    const s = G.createRound({ seed: `lauf-${squadSize}-${i}`, squadSize, botLevel: level, map, slots });
-    const bots = G.createBots(s);
+    const s = G.createRound({ seed: `lauf-${squadSize}-${i}`, squadSize, botLevel: level, map, slots, mode, ...(coop ? { players: Array.from({ length: plan.people }, (_, m) => `m${m}`) } : {}) });
+    const bots = s.figures.map((f) => G.botFor(s, f));
     const marks = new Map();
     const hung = new Set();
     const spots = new Map();
@@ -69,7 +79,7 @@ for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
       for (const f of s.figures) {
         const b = was[f.id];
         const out = f.state === 'out';
-        if (out && !b.out && s.storm.step < G.RETURN_STEPS) {
+        if (out && !b.out && s.storm.step < G.MODES[mode].returnSteps) {
           back.early += 1;
           if (s.figures.some((m) => m.squad === f.squad && m.state !== 'out')) back.left += 1;
         }
@@ -97,8 +107,10 @@ for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
     stuck.total += bots.length;
     spent += seconds;
     times.push(seconds);
+    if (process.env.ZEITEN) console.log(`  ${s.seed}: ${(seconds / 60).toFixed(1)} min, Sturmschritt ${s.storm.step + 1}, Ausschnitt ${s.area.x}/${s.area.z}`);
     total.rounds += 1;
     if (s.winner !== null && s.squads.filter((q) => q.place === 1).length === 1) total.winners += 1;
+    if (coop && s.winner === 0) teamWins += 1;
     total.out += s.stats.outByStorm + s.stats.outBySnow;
     total.storm += s.stats.outByStorm;
     total.returns += s.stats.returns;
@@ -115,7 +127,8 @@ for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
   if (squadSize > 1) console.log(`  Ausgeschieden in Sturmschritt 1–3: ${back.early}, davon mit Squad ${back.left}; Mützen eingesammelt ${back.caps}, zurückgekehrt ${back.returns} (${((100 * back.returns) / Math.max(1, back.early)).toFixed(1)} %)`);
 }
 const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(1)} %`;
-console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);
+if (coop) console.log(`Team geschafft: ${teamWins}/${total.rounds} (${pct(teamWins, total.rounds)})`);
+else console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);
 console.log(`Ausscheiden durch Sturm: ${pct(total.storm, total.out)} (${total.storm} von ${total.out})`);
 console.log(`Rückkehrquote (Rückkehren je Ausscheiden, alle Größen): ${pct(total.returns, total.out)} (${total.returns})`);
 for (const [kind, v] of Object.entries(landing)) console.log(`Landeort ${kind}: ${v.squads} Squads, Siegquote ${pct(v.wins, v.squads)}`);

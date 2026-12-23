@@ -1,0 +1,210 @@
+/*
+ * Brettstile passend zu den Papierfiguren (`pieces/boardStyle.ts`). Alles hängt an `:root[data-board-style]`;
+ * ohne das Attribut sehen die Bretter aus wie früher. Gestaltet werden nur Flächen und Linien, nie Markierungen
+ * für Züge: Die bleiben, wie die Spiele sie zeichnen.
+ */
+:root[data-board-style] {
+  --brett-tisch: #e3c592;
+  --brett-platte: #fdf3dc;
+  --brett-hell: #fdf3dc;
+  --brett-dunkel: #8fbf8a;
+  --brett-linie: #2b2233;
+  --brett-wasser: #bfe3f2;
+  --brett-aufkleber: 0 0 0 4px #fffdf6, 0 0 0 6px #2b2233, 3px 6px 0 6px rgb(43 34 51 / 0.25);
+}
+
+:root[data-board-style='wood'] {
+  --brett-tisch: #d9b37a;
+  --brett-platte: #c98b4b;
+  --brett-hell: #f0d9ac;
+  --brett-dunkel: #b06a3c;
+  --brett-linie: #4a2a10;
+}
+
+/* Tisch: etwas Luft für den Aufkleberrand. */
+:root[data-board-style] .bub-fit:has(:is(.ch-board, .dk-board, .ml-board, .rv-board, .go-board, .gomoku-board, .c4-board, .ttt-board, .ut-board, .ludo-board-svg, .chk-board)) {
+  padding: 9px;
+  border-radius: 14px;
+  background: var(--brett-tisch);
+}
+
+/* Mischung: Deko nur am Tischrand (Denkspiele) oder eine kleine Landschaft (Laufspiele). Liegt hinter dem Brett. */
+:root[data-board-style='mix'] .bub-fit:has(:is(.ch-board, .dk-board, .ml-board, .rv-board, .go-board, .gomoku-board, .c4-board, .ttt-board, .ut-board)) {
+  background:
+    var(--brett-rand-oben) center top / min(100%, 390px) no-repeat,
+    var(--brett-rand-unten) center bottom / min(100%, 390px) no-repeat,
+    var(--brett-tisch);
+}
+
+:root[data-board-style='mix'] .bub-fit:has(:is(.ludo-board-svg, .chk-board)) {
+  background:
+    var(--brett-welt-oben) center top / min(100%, 390px) no-repeat,
+    var(--brett-welt-unten) center bottom / min(100%, 390px) no-repeat,
+    #a9cf6f;
+}
+
+:root[data-board-style] :is(.ch-board, .dk-board, .ml-board, .rv-board, .go-board, .gomoku-board, .c4-board, .ttt-board, .ut-board) {
+  box-shadow: var(--brett-aufkleber);
+}
+
+/* Schach und Dame. Zeitreise-Jahrgänge behalten ihre eigenen Farben. */
+:root[data-board-style] .ch-wrap:not([data-ch-era]) .ch-board {
+  --ch-era-light: var(--brett-hell);
+}
+
+:root[data-board-style] .ch-wrap:not([data-ch-era]) .ch-board .bub-cell.ch-light {
+  background: var(--brett-hell);
+}
+
+:root[data-board-style] .ch-wrap:not([data-ch-era]) .ch-board .bub-cell.ch-dark {
+  background: var(--brett-dunkel);
+}
+
+:root[data-board-style] .ch-wrap:not([data-ch-era]) .ch-board .bub-cell.ch-check {
+  background: radial-gradient(circle, #ff4d4d 0%, rgb(214 40 40 / 0.6) 45%, transparent 75%), var(--brett-dunkel);
+}
+
+:root[data-board-style] .dk-board {
+  --color-board-light: var(--brett-hell);
+  --color-board-dark: var(--brett-dunkel);
+}
+
+/* Mühle */
+:root[data-board-style] .ml-board {
+  background: var(--brett-platte);
+  color: var(--brett-linie);
+}
+
+/* Reversi */
+:root[data-board-style] .rv-board {
+  background: var(--brett-platte);
+}
+
+:root[data-board-style] .rv-board .bub-cell {
+  border-radius: 7px;
+  background: var(--brett-dunkel);
+}
+
+/* Go und Fünf in einer Reihe: helle Platte, dunkle Linien. */
+:root[data-board-style] :is(.go-board, .gomoku-board) {
+  background: #f6dfa8;
+}
+
+:root[data-board-style='wood'] :is(.go-board, .gomoku-board) {
+  background: #dca968;
+}
+
+:root[data-board-style] :is(.go-board, .gomoku-board) .bub-cell:is(::before, ::after) {
+  background: var(--brett-linie);
+}
+
+/* Vier in einer Reihe */
+:root[data-board-style] .c4-board.c4-board {
+  background: #6f9fd8;
+}
+
+:root[data-board-style='wood'] .c4-board.c4-board {
+  background: var(--brett-platte);
+}
+
+:root[data-board-style] .c4-board.c4-board .c4-hole {
+  background: var(--brett-hell);
+  box-shadow: inset 0 0 0 2px var(--brett-linie);
+}
+
+/* Tic-Tac-Toe und das große Tic-Tac-Toe */
+:root[data-board-style] .ttt-board {
+  background: var(--brett-dunkel);
+}
+
+:root[data-board-style] .ttt-board .bub-cell {
+  background: var(--brett-hell);
+  box-shadow: inset 0 0 0 2px var(--brett-linie);
+}
+
+:root[data-board-style] .ut-board {
+  --color-surface: var(--brett-hell);
+  --color-ink: var(--brett-linie);
+}
+
+/* Schiffe versenken: Wasserfelder als kleine Kärtchen. */
+:root[data-board-style] .bs-cell {
+  border-radius: 4px;
+  background: var(--brett-wasser);
+  box-shadow: inset 0 0 0 1px rgb(43 34 51 / 0.35);
+}
+
+/* Nicht ärgern */
+:root[data-board-style] .ludo-grain,
+:root[data-board-style] .ludo-inlay {
+  display: none;
+}
+
+:root[data-board-style] .ludo-plate {
+  fill: var(--brett-platte);
+}
+
+:root[data-board-style='mix'] .ludo-plate {
+  fill: #bfdd85;
+}
+
+:root[data-board-style] .ludo-frame {
+  stroke: #fffdf6;
+}
+
+:root[data-board-style] .ludo-panel {
+  fill-opacity: 1;
+  stroke: #fffdf6;
+  stroke-width: 12;
+}
+
+:root[data-board-style] .ludo-well {
+  fill: rgb(0 0 0 / 0.2);
+  stroke: #2b2233;
+  stroke-width: 2;
+}
+
+:root[data-board-style] .ludo-field {
+  stroke: #2b2233;
+  stroke-width: 3;
+}
+
+:root[data-board-style] .ludo-field:not(.ludo-field-start) {
+  fill: #fffdf6;
+}
+
+:root[data-board-style] .ludo-goal {
+  stroke: #2b2233;
+  stroke-width: 3;
+}
+
+/* Sternhalma */
+:root[data-board-style] .chk-hex {
+  fill: var(--brett-platte);
+  stroke: #2b2233;
+  stroke-width: 0.12;
+}
+
+:root[data-board-style='mix'] .chk-hex {
+  fill: #bfdd85;
+}
+
+:root[data-board-style] .chk-arm {
+  stroke: #fffdf6;
+  stroke-width: 0.16;
+  opacity: 1;
+}
+
+:root[data-board-style] .chk-hole {
+  fill: #2b2233;
+}
+
+/* Schach schneidet am Rand ab, sonst verschwände der Aufkleberrand. */
+:root[data-board-style] .ch-wrap:not([data-ch-era]) {
+  overflow: visible;
+}
+
+/* Go liegt in einem Zoom-Rahmen, der außen abschneidet: Rand nach innen. */
+:root[data-board-style] .go-board {
+  box-shadow: inset 0 0 0 3px #fffdf6, inset 0 0 0 5px #2b2233;
+}

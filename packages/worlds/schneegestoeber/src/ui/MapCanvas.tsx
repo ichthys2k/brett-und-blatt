@@ -10,7 +10,7 @@ import type { ClientStore } from './store';
 
 /*
  * Karte als Zeichenfläche: Orte, Lagerfeuer, Route des Luftschiffs, Sturmkreis und nächster Kreis, eigenes Squad,
- * gesehene Fremde, Marken, Glöckchen und Absprungziel. Norden ist oben (-z).
+ * Verbündete, gesehene Fremde, Marken, Glöckchen und Absprungziel. Norden ist oben (-z).
  */
 
 /** Orte, einzelne Kästen und die Umrisse der Bauten; steht fest, wird also nur einmal gezeichnet. */
@@ -35,6 +35,9 @@ function drawPlan(g: CanvasRenderingContext2D, map: MapSpec, x: number, z: numbe
     }
   }
 }
+
+/** Verbündete Squads (gemeinsam gegen Bots). */
+const FRIEND = '#1b9aaa';
 
 /** Reliefbild des gezeigten Quadrats, einmal aus dem Höhenfeld berechnet. */
 const pictures = new Map<string, HTMLCanvasElement>();
@@ -146,6 +149,7 @@ export function MapCanvas({ map, store, controller, size, names = false, onPick,
       for (const b of view.bells) dot(b.x, b.z, unit * 3, '#d4a017', '#5b4300');
       for (const s of view.sleds) if (s.riders.length === 0) dot(s.x, s.z, unit * 2.8, '#7a4a21', '#ffe9c9');
       for (const o of view.others) dot(o.x, o.z, unit * 2.8, '#c2562f', '#ffffff');
+      for (const f of view.friends) if (f.state !== 'out') dot(f.x, f.z, unit * (f.state === 'snowed' ? 4.5 : 3), f.state === 'snowed' ? '#e0444a' : FRIEND, '#ffffff');
       for (const p of view.pings) dot(p.x, p.z, unit * 4.5, p.kind === 'hilfe' ? '#e0444a' : '#2f8fe0', '#ffffff');
       for (const i of view.items) if (i.type === 'cap') dot(i.x, i.z, unit * 4, '#ffb347', '#7a3d0a');
       for (const f of view.own) if (f.state !== 'out') dot(f.x, f.z, unit * (f.id === store.me ? 4.5 : f.state === 'snowed' ? 5 : 3.5), f.state === 'snowed' ? '#e0444a' : f.id === store.me ? '#14663a' : '#3fbf6f', '#ffffff');

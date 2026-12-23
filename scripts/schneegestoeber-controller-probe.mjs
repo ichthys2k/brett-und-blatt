@@ -5,7 +5,7 @@
  *
  * Nach `corepack pnpm build`: node scripts/schneegestoeber-controller-probe.mjs [--bilder <Ordner>]
  * PROBE_URL=http://localhost:5173 nimmt den laufenden Dev-Server, PROBE_DIST einen anderen Bau-Ordner,
- * RAUCHTEST_CHROMIUM ein vorhandenes Chromium.
+ * PROBE_BREITE und PROBE_HOEHE eine andere Bildgröße, RAUCHTEST_CHROMIUM ein vorhandenes Chromium.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -40,7 +40,7 @@ const browser = await chromium.launch({
 const errors = [];
 let step = 'Start';
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: Number(process.env.PROBE_BREITE ?? 1280), height: Number(process.env.PROBE_HOEHE ?? 720) } });
   page.on('pageerror', (e) => errors.push(e.message));
   await installVirtualPad(page);
   const press = (i) => pressPad(page, i, 90, 120);
@@ -74,6 +74,25 @@ try {
     }
     if (!want.test(await focused())) throw new Error(`Fokus kommt nicht zu ${want}, steht auf „${await focused()}“`);
   };
+  // Mit dem Steuerkreuz hinunter und wieder hinauf darf in keiner Spielart eine Zeile fehlen.
+  const row = () => page.evaluate(() => { const el = document.activeElement?.closest('.sng-lobby [role="group"]'); return el ? document.getElementById(el.getAttribute('aria-labelledby'))?.textContent ?? '' : ''; });
+  for (const [mode, rows] of [['Klassisch', ['Spielart', 'Karte', 'Squad-Größe', 'Bots', 'Plätze']], ['Kurze Runde', ['Spielart', 'Karte', 'Squad-Größe', 'Bots', 'Plätze']], ['Gemeinsam gegen Bots', ['Spielart', 'Karte', 'Bot-Squads', 'Plätze']]]) {
+    const button = page.getByRole('button', { name: mode, exact: true });
+    await button.focus();
+    await press(A);
+    for (const [key, order] of [[DOWN, rows], [UP, [...rows].reverse()]]) {
+      const seen = [await row()];
+      for (let i = 0; i < 12 && seen.at(-1) !== order.at(-1); i += 1) {
+        await press(key);
+        const now = await row();
+        if (now !== seen.at(-1)) seen.push(now);
+      }
+      if (seen.join() !== order.join()) throw new Error(`${mode}: Steuerkreuz ging über „${seen.join(', ')}“ statt „${order.join(', ')}“`);
+    }
+  }
+  await page.getByRole('button', { name: 'Klassisch', exact: true }).focus();
+  await press(A);
+  await done('Alle Zeilen der Aufstellung in jeder Spielart erreichbar');
   await go(/Zu zweit/, [DOWN, DOWN, RIGHT, RIGHT, LEFT, LEFT]);
   await press(A);
   await go(/start-round/, [DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN]);

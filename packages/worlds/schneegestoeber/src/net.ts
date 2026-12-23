@@ -6,13 +6,13 @@
  * bis zu 32 Squads ohne Teamwahl (Plan, Abschnitt „Netz“).
  */
 import { bytesToText, textToBytes } from './bytes';
-import { createBot, createBots, botInputs, type BotMind } from './bot';
+import { botFor, createBots, botInputs, type BotMind } from './bot';
 import { ITEM_TYPES, type ItemType, type Rarity } from './items';
 import { MAP_IDS, mapById, type MapId } from './karten';
 import { GRAUKARTE_1KM, heightAt, type MapSpec } from './map';
 import { SLED_KINDS } from './schlitten';
-import { createRound, stepRound } from './sim';
-import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
+import { allied, createRound, stepRound, type RoundOptions } from './sim';
+import { viewFor, type Friend, type SeenBall, type SquadView, type Stranger } from './view';
 import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, FigureState, GroundItem, Inputs, Phase, RoundState, Sled, SquadSize } from './types';
 
@@ -47,6 +47,26 @@ export interface RoundSetup {
   botLevel: BotLevelId;
   slots: (typeof SLOT_CHOICES)[number];
   map: MapId;
+  /** Spielart; fehlt sie (älterer Client), gilt „Klassisch“. */
+  mode?: T.ModeId;
+}
+
+/** Spielart der Aufstellung; ein fehlendes Feld heißt „Klassisch“. */
+export const modeOf = (setup: RoundSetup): T.ModeId => setup.mode ?? 'klassisch';
+
+/** So viele Menschen haben gemeinsam gegen Bots höchstens Platz; die übrigen schauen zu. */
+export const COOP_PEOPLE = T.MAX_SLOTS * T.COOP_TEAM_SHARE;
+
+/**
+ * Was wirklich gespielt wird. Gemeinsam gegen Bots gibt es nur Squads zu viert, und wenn das Team mehr als `COOP_TEAM_SHARE` der Plätze
+ * belegt, wächst die Runde auf die nächste Größe, damit genug Bot-Squads bleiben.
+ */
+export function planOf(setup: RoundSetup, people: number): { mode: T.ModeId; squadSize: SquadSize; slots: RoundSetup['slots']; people: number } {
+  const mode = modeOf(setup);
+  if (mode !== 'koop') return { mode, squadSize: setup.squadSize, slots: setup.slots, people: Math.min(people, setup.slots) };
+  const team = Math.min(COOP_PEOPLE, Math.max(1, Math.ceil(people / T.COOP_SQUAD)) * T.COOP_SQUAD);
+  const slots = SLOT_CHOICES.find((n) => n >= setup.slots && team <= n * T.COOP_TEAM_SHARE) ?? T.MAX_SLOTS;
+  return { mode, squadSize: T.COOP_SQUAD, slots, people: Math.min(people, team) };
 }
 
 export const DEFAULT_SETUP: RoundSetup = { squadSize: 1, botLevel: 'mittel', slots: 16, map: 'uracher-kessel' };
@@ -83,7 +103,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const shortText = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 
 export function validSetup(v: unknown): v is RoundSetup {
-  return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && SLOT_CHOICES.includes(v.slots as (typeof SLOT_CHOICES)[number]) && MAP_IDS.includes(v.map as MapId);
+  return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && SLOT_CHOICES.includes(v.slots as (typeof SLOT_CHOICES)[number]) && MAP_IDS.includes(v.map as MapId) && (v.mode === undefined || T.isMode(v.mode));
 }
 
 export function validLobby(v: unknown): v is LobbyState {
@@ -187,7 +207,10 @@ const merged = (before: Fields, patch: Fields): Fields => {
   return out;
 };
 
+/** Verbündete: wie Fremde, dazu Wärme, Restzeit im Schnee (auf 0,1 s) und Auftauen. Wer dahinter steckt, steht in `crew`. */
+const packFriend = (o: Friend): number[] => [...packStranger(o), o.warmth, d(o.snowT), ...(o.thaw ? [o.thaw.by, d(o.thaw.t)] : [])];
 const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0, o.busy];
+const readStranger = (o: readonly number[]): Stranger => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : 0 });
 /*
  * Schlitten in drei Listen, damit ein fahrender nicht alle stehenden mitschickt: vom eigenen Squad besetzte genau (für die Vorhersage),
  * fremde fahrende und stehende grob. Die Höhe fehlt, denn Schlitten stehen immer auf dem Gelände.
@@ -208,7 +231,7 @@ export class FrameWriter {
   private last: Fields | null = null;
   private who = '';
   private fullAt = 0;
-  private far: { ids: string; tick: number; list: number[][] } | null = null;
+  private far: { ids: string; tick: number; list: number[][]; pals: number[][] } | null = null;
 
   /** `index` versetzt die ganzen Rahmen der Mitglieder gegeneinander, damit sie nicht alle im selben Augenblick hinausgehen. */
   constructor(private readonly index = 0) {}
@@ -235,16 +258,20 @@ export class FrameWriter {
 
   private fields(view: SquadView, me: number, limit: (typeof FRAME_LIMITS)[number]): Fields {
     const mine = view.own.find((f) => f.id === me) ?? view.own[0];
-    const { map: _map, own, others, items, balls, sleds, ...rest } = view;
+    const { map: _map, own, others, friends, items, balls, sleds, mode, allies, team, ...rest } = view;
     const ours = new Set(own.map((f) => f.sled));
     const eyes = own.filter((f) => f.state !== 'out');
     const isFar = (o: Stranger): boolean => eyes.every((e) => (e.x - o.x) ** 2 + (e.z - o.z) ** 2 > FAR_FROM ** 2);
     const distant = others.filter(isFar);
     // Die Fernen behalten zwischen zwei Auffrischungen ihren Wert; kommt oder geht jemand, wird sofort aufgefrischt.
-    const ids = distant.map((o) => `${o.id}${o.state}`).join();
-    if (!this.far || this.far.ids !== ids || view.tick - this.far.tick >= FAR_EVERY || view.tick < this.far.tick) this.far = { ids, tick: view.tick, list: distant.map(packStranger) };
+    const remote = friends.filter(isFar);
+    const ids = [...distant, ...remote].map((o) => `${o.id}${o.state}`).join();
+    if (!this.far || this.far.ids !== ids || view.tick - this.far.tick >= FAR_EVERY || view.tick < this.far.tick) this.far = { ids, tick: view.tick, list: distant.map(packStranger), pals: remote.map(packFriend) };
     const fields = {
       ...rest,
+      // „Klassisch“ kommt ohne diese Felder aus; so liest auch ein älterer Client den Rahmen.
+      ...(mode === 'klassisch' ? {} : { mode }),
+      ...(allies > 0 ? { allies, team, crew: Object.fromEntries(friends.filter((f) => f.by).map((f) => [f.id, f.by])), pals: friends.filter((f) => !isFar(f)).map(packFriend), palsFar: this.far.pals } : {}),
       me,
       own: Object.fromEntries(own.map((f) => [f.id, f])),
       near: others.filter((o) => !isFar(o)).map(packStranger),
@@ -274,9 +301,10 @@ export class FrameReader {
       if (!isObj(frame) || !isObj(frame.v)) return null;
       if (frame.k !== 1 && !this.last) return null;
       const all = frame.k === 1 ? frame.v : merged(this.last!, frame.v);
-      const { me, own, near, far, items: packedItems, balls: packedBalls, rides, runs, parked, ...rest } = all as Fields & { rides: number[][]; runs: number[][]; parked: number[][]; me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
+      const { me, own, near, far, mode, allies, team, crew, pals, palsFar, items: packedItems, balls: packedBalls, rides, runs, parked, ...rest } = all as Fields & { crew?: Record<string, string>; pals?: number[][]; palsFar?: number[][]; rides: number[][]; runs: number[][]; parked: number[][]; me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
       if (!Number.isInteger(me) || !isObj(own) || !Array.isArray(near) || !Array.isArray(far) || !PHASES.includes(rest.phase as Phase) || !isObj(rest.storm) || !isObj(rest.ship)) return null;
-      const others: Stranger[] = [...near, ...far].map((o) => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : 0 }));
+      const others: Stranger[] = [...near, ...far].map(readStranger);
+      const friends = [...(pals ?? []), ...(palsFar ?? [])].map((o): Friend => ({ ...readStranger(o), by: crew?.[o[0]!] ?? '', warmth: o[9]!, snowT: o[10]! / 10, thaw: o.length > 12 ? { by: o[11]!, t: o[12]! / 10 } : null })).sort((a, b) => a.id - b.id);
       const items: GroundItem[] = packedItems.map((i) => ({
         id: i[0]!, type: (i[1]! < 0 ? 'cap' : ITEM_TYPES[i[1]!]!) as ItemType | 'cap', rarity: i[2] as Rarity, count: i[3]!, x: i[4]! / 10, z: i[5]! / 10,
         ...(i[1]! < 0 ? { owner: i[6]! } : {}),
@@ -285,7 +313,7 @@ export class FrameReader {
       const balls: SeenBall[] = packedBalls.map((b) => ({ id: b[0]!, kind: BALL_KINDS[b[1]!] ?? 'snow', own: b[2] === 1, x: b[3]! / 10, y: b[4]! / 10, z: b[5]! / 10, vx: b[6]! / 10, vy: b[7]! / 10, vz: b[8]! / 10 }));
       const sleds = [...(rides ?? []).map((s) => readSled(map, s, 100)), ...[...(runs ?? []), ...(parked ?? [])].map((s) => readSled(map, s, 10))].sort((a, b) => a.id - b.id);
       this.last = all;
-      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'others' | 'items' | 'balls' | 'sleds'>), map, own: Object.values(own), others, items, balls, sleds } };
+      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'friends' | 'others' | 'mode' | 'allies' | 'team' | 'items' | 'balls' | 'sleds'>), map, mode: T.isMode(mode) ? mode : 'klassisch', allies: Number.isInteger(allies) ? (allies as number) : 0, team: isObj(team) ? (team as SquadView['team']) : null, own: Object.values(own), friends, others, items, balls, sleds } };
     } catch {
       return null;
     }
@@ -375,7 +403,8 @@ export class RoundHost {
   }
 
   static create(setup: RoundSetup, roster: readonly RosterEntry[], seed: string): RoundHost {
-    return new RoundHost(createRound({ seed, squadSize: setup.squadSize, botLevel: setup.botLevel, slots: setup.slots, map: mapById(setup.map)!, players: roster.slice(0, setup.slots).map((r) => r.id) }));
+    const plan = planOf(setup, roster.length);
+    return new RoundHost(createRound({ seed, mode: plan.mode, squadSize: plan.squadSize, botLevel: setup.botLevel, slots: plan.slots, map: mapById(setup.map)!, players: roster.slice(0, plan.people).map((r) => r.id) }));
   }
 
   figureOf(memberId: string): number {
@@ -390,12 +419,13 @@ export class RoundHost {
         f.by = '';
         this.held.delete(f.id);
         this.queued.delete(f.id);
-        this.bots.push(createBot(this.state.seed, f.id, f.squad, this.state.botLevel));
+        this.bots.push(botFor(this.state, f));
       }
     }
     for (const r of roster) {
       if (this.figureOf(r.id) >= 0) continue;
-      const free = this.state.figures.find((f) => !f.by && f.state !== 'out');
+      // Gemeinsam gegen Bots nur im eigenen Team; ist dort alles besetzt, schaut die Person zu.
+      const free = this.state.figures.find((f) => !f.by && f.state !== 'out' && (this.state.allies === 0 || f.squad < this.state.allies));
       if (!free) continue;
       free.by = r.id;
       this.bots = this.bots.filter((b) => b.id !== free.id);
@@ -439,7 +469,7 @@ export class RoundHost {
 
   /** Für Proben und Vorschaubilder: `seconds` vorspulen, dabei spielen Bots alle Figuren. */
   fastForward(seconds: number): void {
-    const all = this.state.figures.map((f) => createBot(this.state.seed, f.id, f.squad, this.state.botLevel));
+    const all = this.state.figures.map((f) => botFor(this.state, f));
     for (let i = 0; i < seconds * T.TICK_HZ && this.state.phase !== 'over'; i += 1) stepRound(this.state, botInputs(this.state, all));
   }
 
@@ -457,7 +487,7 @@ export class RoundHost {
     const me = this.state.figures[this.figureOf(memberId)];
     if (!me || me.state === 'out' || this.state.phase === 'over' || this.state.phase === 'lobby') return 0.25;
     if (me.state !== 'up') return 1;
-    return this.state.figures.some((f) => f.squad !== me.squad && f.state === 'up' && (f.x - me.x) ** 2 + (f.z - me.z) ** 2 < CLOSE ** 2) ? 4 : 1.5;
+    return this.state.figures.some((f) => !allied(this.state, f.squad, me.squad) && f.state === 'up' && (f.x - me.x) ** 2 + (f.z - me.z) ** 2 < CLOSE ** 2) ? 4 : 1.5;
   }
 
   /**
@@ -468,7 +498,7 @@ export class RoundHost {
     const s = this.state;
     const present = new Set(s.items.map((i) => i.id));
     const data = {
-      seed: s.seed, map: s.map.id, squadSize: s.squadSize, botLevel: s.botLevel, slots: s.figures.length,
+      seed: s.seed, map: s.map.id, squadSize: s.squadSize, mode: s.mode, allies: s.allies, botLevel: s.botLevel, slots: s.figures.length,
       tick: s.tick, phase: s.phase, phaseT: s.phaseT, rng: s.rng, nextId: s.nextId, winner: s.winner,
       ship: s.ship, storm: s.storm, drops: s.drops, walls: s.walls, sleds: s.sleds, squads: s.squads, stats: s.stats,
       figures: s.figures,
@@ -486,7 +516,9 @@ export class RoundHost {
       const data = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown> & { removed: number[]; added: GroundItem[]; figures: Figure[] };
       const map = mapById(data.map);
       if (!map) return null;
-      const s = createRound({ map, seed: String(data.seed), squadSize: data.squadSize as SquadSize, botLevel: data.botLevel as BotLevelId, slots: Number(data.slots), players: data.figures.map((f) => f.by) });
+      const options: RoundOptions = { map, seed: String(data.seed), squadSize: data.squadSize as SquadSize, botLevel: data.botLevel as BotLevelId, slots: Number(data.slots), players: data.figures.map((f) => f.by), mode: T.isMode(data.mode) ? data.mode : 'klassisch' };
+      const s = createRound(options);
+      if (Number.isInteger(data.allies)) s.allies = data.allies as number;
       const initial = new Set(s.items.map((i) => i.id));
       const gone = new Set(data.removed);
       for (const key of ['tick', 'phase', 'phaseT', 'rng', 'nextId', 'winner', 'ship', 'storm', 'drops', 'walls', 'squads', 'stats', 'figures'] as const) {

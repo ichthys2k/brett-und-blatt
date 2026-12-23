@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
+import { classSheetAnswers, classSheetChange, sweepClassSheets } from './classSheets';
 import { handleMailbox, type DepositOutcome } from './mailbox';
 import { ackNotes, ackQuestItems, addNote, addQuestConfirmation, addQuestOffer, applyQuestSetting, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxQuest, type MailboxSettings, type MailboxStand, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
@@ -79,6 +80,8 @@ import {
   mayStoreProgress,
   removeClassPack,
   addClassTask,
+  nextSheetExpiry,
+  SHEET_BLOB_MAX_CHARS,
   removeClassTask,
   setClassPackWindow,
   PUBLIC_PACK_MAX_BYTES,
@@ -1676,7 +1679,9 @@ export default {
         body = JSON.parse(text) as Record<string, unknown>;
         if (text.length > 70_000 && body.action !== 'worldSave') return json({ error: 'size' }, 413, noStore);
         // Nur der verschlüsselte Lernstand (Aktion `progress`) darf groß sein.
-        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses' && body.action !== 'runSubmit' && body.action !== 'worldSave') return json({ error: 'size' }, 413, noStore);
+        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses' && body.action !== 'runSubmit' && body.action !== 'worldSave' && body.action !== 'sheetSubmit') return json({ error: 'size' }, 413, noStore);
+        // Arbeitsblatt-Abgabe (#2247): der verschlüsselte Block plus Hülle.
+        if (text.length > SHEET_BLOB_MAX_CHARS + 2000 && body.action === 'sheetSubmit') return json({ error: 'size' }, 413, noStore);
         // Speedrun-Meldung (#1765): Aufzeichnung höchstens 32 000 Zeichen.
         if (text.length > 36_000 && body.action === 'runSubmit') return json({ error: 'size' }, 413, noStore);
       } catch {
@@ -3415,7 +3420,10 @@ export class ClassRoom extends DurableObject<Env> {
     // Passtiere der Klasse (#1771): ohne Schalter wird nichts gemerkt, nichts gesendet; frühere Reste verschwinden beim nächsten Speichern.
     const companions = featureOn(this.env, 'stillarbeit-klassentiere', state.code);
     if (!companions) clearSeen(state);
-    const viewOf = (blockedLeads: readonly string[]) => classView(state, token, now, blockedLeads, companions);
+    // Arbeitsblatt-Abgaben (#2247): abgelaufene zuerst löschen, damit sie nie mehr gelesen werden.
+    await sweepClassSheets(state, this.ctx.storage, now);
+    const sheetsOn = featureOn(this.env, 'blatt-abgabe', state.code);
+    const viewOf = (blockedLeads: readonly string[]) => classView(state, token, now, blockedLeads, companions, sheetsOn);
     // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
     const blocked = await this.blockedLeads(state);
     // Mit der Rolle ruhen auch alle übrigen Leitungsrechte (SRV-A-7); ansehen und die Klasse verlassen bleibt möglich.
@@ -3564,6 +3572,17 @@ export class ClassRoom extends DurableObject<Env> {
       case 'leadKey':
         outcome = setLeadKey(state, token, body.key);
         break;
+      // Arbeitsblätter mit Abgabe (#2247, Weg C, Schalter `blatt-abgabe` über `classFeatureBlocked`), Logik in `classSheets.ts`.
+      case 'sheetAdd':
+      case 'sheetRemove':
+      case 'sheetSubmit':
+      case 'sheetWithdraw':
+        outcome = await classSheetChange(state, body, this.ctx.storage, now);
+        break;
+      case 'sheetAnswers': {
+        const answers = await classSheetAnswers(state, body, this.ctx.storage);
+        return reply(answers.status, answers.value);
+      }
       case 'progress': {
         // Mitglied legt seinen verschlüsselten Lernstand ab (leerer Wert: widerrufen und löschen).
         if (typeof token !== 'string') return reply(400, { error: 'token' });
@@ -3673,6 +3692,8 @@ export class ClassRoom extends DurableObject<Env> {
     if (!state.passes) await this.ctx.storage.delete('passes');
     // Wer die Leitung abgibt oder geht, nimmt die eigenen Werkzeug-Zugänge mit (#1145).
     pruneClassTools(state);
+    // Wer geht oder entfernt wird, nimmt seine Abgaben mit (#2247).
+    await sweepClassSheets(state, this.ctx.storage, now);
     await this.save(state);
     return reply(200, { view: viewOf(blocked) });
   }
@@ -3789,12 +3810,13 @@ export class ClassRoom extends DurableObject<Env> {
       await this.ctx.storage.deleteAll();
       return;
     }
-    await this.ctx.storage.setAlarm(state.lastActive + CLASS_TTL_MS);
+    await sweepClassSheets(state, this.ctx.storage, Date.now());
+    await this.save(state);
   }
 
   private async save(state: ClassState): Promise<void> {
     await this.ctx.storage.put('class', state);
-    await this.ctx.storage.setAlarm(state.lastActive + CLASS_TTL_MS);
+    await this.ctx.storage.setAlarm(Math.min(state.lastActive + CLASS_TTL_MS, nextSheetExpiry(state) ?? Infinity));
   }
 }
 

@@ -3,7 +3,7 @@
  * ein markiertes Ziel; Sprungketten laufen Loch für Loch ab.
  */
 import type { SeatId } from '@brett-und-blatt/engine';
-import { FitBox, TintFilter, svgDelta, tintFilter, useLatestEvent, usePieceSet, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { paperMarble, paperSvg, paperUri, FitBox, TintFilter, svgDelta, tintFilter, useLatestEvent, usePieceSet, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   CELLS,
@@ -55,7 +55,9 @@ function armPolygon(arm: number): string {
 }
 
 function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, seatNames }: BoardProps<ChineseCheckersState, ChineseCheckersMove>) {
-  const marble = marbleImage(usePieceSet('chinese-checkers'));
+  const pieceSet = usePieceSet('chinese-checkers');
+  const marble = marbleImage(pieceSet);
+  const paper = pieceSet === 'paper';
   const [selected, setSelected] = useState<number | null>(null);
   const pieceRefs = useRef(new Map<number, SVGGElement>());
   const movers = useMemo(
@@ -241,7 +243,12 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
                   className={`chk-piece${isSelected ? ' chk-piece-selected' : ''}${movers.has(cell) ? ' chk-piece-movable' : ''}${view.out[owner] ? ' chk-piece-out' : ''}${cell === dragged ? ' bub-dragging' : ''}`}
                   onClick={movers.has(cell) ? () => click(cell) : undefined}
                 >
-                  {marble ? (
+                  {paper ? (
+                    <>
+                      <circle cx={p.x} cy={p.y} r={0.4} fill="transparent" />
+                      <image href={paperUri(paperSvg(paperMarble(style.fill)))} x={p.x - 0.5} y={p.y - 0.49} width={1} height={0.98} pointerEvents="none" />
+                    </>
+                  ) : marble ? (
                     <>
                       {/* Unsichtbarer Kreis behält die Klickfläche; das Bild liefert das Aussehen. */}
                       <circle cx={p.x} cy={p.y} r={0.4} fill="transparent" />

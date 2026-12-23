@@ -1,6 +1,6 @@
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import type { FigureSpec } from '@brett-und-blatt/engine';
-import { DIE_ROLL_MS, Die3D, FitBox, PlayerFigure, TintFilter, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { DIE_ROLL_MS, Die3D, FitBox, PlayerFigure, TintFilter, paperPawn, paperSvg, paperUri, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import {
   colorIndex,
@@ -308,10 +308,12 @@ function PiecePin({
   shadow?: boolean;
 }) {
   const gradId = useId();
-  const pawn = pawnImage(usePieceSet('ludo'));
+  const set = usePieceSet('ludo');
+  const pawn = pawnImage(set);
 
   // Avatar als Stein: Sockel und Zeichen in der Spielerfarbe bleiben, damit die Mannschaft auch ohne Farbe erkennbar ist.
-  if (avatar) {
+  // „Papier“ ist nie Standard, also ausdrücklich gewählt – dann gehen die Papierfiguren vor.
+  if (avatar && set !== 'paper') {
     return (
       <g
         className={`ludo-piece ${isMovable ? 'ludo-piece-movable' : 'ludo-piece-static'}`}
@@ -336,6 +338,35 @@ function PiecePin({
           <PlayerFigure spec={avatar} view="pet" who="pet" person={false} size={60} clip="stehen" loop={false} />
         </foreignObject>
         <text x="0" y="17.5" textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontSize="11" fontWeight="bold" stroke="rgba(0,0,0,0.65)" strokeWidth="1" paintOrder="stroke">
+          {style.symbol}
+        </text>
+      </g>
+    );
+  }
+
+  // Papierfigur: Aufkleber in der Spielerfarbe. Der Rand ist in Bildschirm-Pixeln, klein bleibt er also gut sichtbar.
+  if (set === 'paper') {
+    return (
+      <g
+        className={`ludo-piece ${isMovable ? 'ludo-piece-movable' : 'ludo-piece-static'}`}
+        onClick={onClick}
+        role={isMovable ? 'button' : undefined}
+        tabIndex={isMovable ? 0 : undefined}
+        aria-label={isMovable ? 'Figur ziehen' : undefined}
+        onKeyDown={
+          isMovable
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onClick?.();
+                }
+              }
+            : undefined
+        }
+      >
+        {shadow && <ellipse cx="0" cy="19" rx="23" ry="8" fill="rgba(0, 0, 0, 0.25)" />}
+        <image href={paperUri(paperSvg(paperPawn(style.fill)))} x={-43} y={-57} width={86} height={83} />
+        <text x="0" y="3" textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontSize="17" fontWeight="bold" stroke="rgba(0,0,0,0.55)" strokeWidth="0.8" paintOrder="stroke">
           {style.symbol}
         </text>
       </g>
@@ -433,7 +464,7 @@ function LastRollBadge({ seat, seats, dice }: { seat: SeatId; seats: number; dic
 function HomePanelShape({ geo, corner, color }: { geo: BoardGeometry; corner: number; color: number | null }) {
   const panel = geo.panels[corner];
   const style = color === null ? FREE_STYLE : PLAYER_STYLES[color];
-  const common = { fill: style.fill, fillOpacity: color === null ? 0.35 : 0.55, opacity: color === null ? 0.6 : 1, stroke: 'url(#ludo-gold)', strokeWidth: 5 };
+  const common = { className: 'ludo-panel', fill: style.fill, fillOpacity: color === null ? 0.35 : 0.55, opacity: color === null ? 0.6 : 1, stroke: 'url(#ludo-gold)', strokeWidth: 5 };
   if (panel.kind === 'rect') {
     return <rect x={panel.x} y={panel.y} width={panel.size} height={panel.size} rx="28" {...common} />;
   }
@@ -545,10 +576,10 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
             </linearGradient>
           </defs>
           {/* Hintergrund-Brett: warme Holzplatte mit Goldleiste */}
-          <rect width={size} height={size} rx="32" fill="#C79A5E" />
-          <rect width={size} height={size} rx="32" filter="url(#ludo-wood)" opacity="0.55" />
-          <rect x="5" y="5" width={size - 10} height={size - 10} rx="28" fill="none" stroke="#5A3A1C" strokeWidth="10" />
-          <rect x="16" y="16" width={size - 32} height={size - 32} rx="22" fill="none" stroke="url(#ludo-gold)" strokeWidth="4" />
+          <rect className="ludo-plate" width={size} height={size} rx="32" fill="#C79A5E" />
+          <rect className="ludo-grain" width={size} height={size} rx="32" filter="url(#ludo-wood)" opacity="0.55" />
+          <rect className="ludo-frame" x="5" y="5" width={size - 10} height={size - 10} rx="28" fill="none" stroke="#5A3A1C" strokeWidth="10" />
+          <rect className="ludo-inlay" x="16" y="16" width={size - 32} height={size - 32} rx="22" fill="none" stroke="url(#ludo-gold)" strokeWidth="4" />
 
           {/* Häuser (Hintergrund-Flächen) */}
           {geo.panels.map((_, corner) => (
@@ -562,6 +593,7 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
             return homeSet.map((hc, slotIdx) => (
               <circle
                 key={`home-${corner}-${slotIdx}`}
+                className="ludo-well"
                 cx={hc.x}
                 cy={hc.y}
                 r="30"
@@ -584,6 +616,7 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
                   cx={tc.x}
                   cy={tc.y}
                   r="30"
+                  className={style ? 'ludo-field ludo-field-start' : 'ludo-field'}
                   fill={style ? style.fill : 'url(#ludo-pit)'}
                   stroke={style ? '#F3D98B' : '#5A3A1C'}
                   strokeWidth={style ? 5 : 3.5}
@@ -613,7 +646,7 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
             const labels = ['a', 'b', 'c', 'd'];
             return goalSet.map((gc, slotIdx) => (
               <g key={`goal-${corner}-${slotIdx}`} opacity={color === null ? 0.5 : 1}>
-                <circle cx={gc.x} cy={gc.y} r="28" fill={style.light} stroke={style.border} strokeWidth="4.5" />
+                <circle className="ludo-goal" cx={gc.x} cy={gc.y} r="28" fill={style.light} stroke={style.border} strokeWidth="4.5" />
                 <circle cx={gc.x} cy={gc.y} r="22" fill="none" stroke="url(#ludo-gold)" strokeWidth="2" />
                 <text
                   x={gc.x}

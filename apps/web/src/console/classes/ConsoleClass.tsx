@@ -27,6 +27,7 @@ import { storage } from '../../lib/storage';
 import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
+import { ConsoleClassSheets } from './ClassSheets';
 import { ConsoleClassTasks } from './ClassTasks';
 import { ConsoleClassLesson } from './ClassLesson';
 import { ConsoleClassOfficialTopic } from './ClassOfficialTopic';
@@ -117,6 +118,7 @@ export function ConsoleClass({ code }: { code: string }) {
             <>
               <ConsoleClassPacks code={code} view={view} apply={apply} />
               <ConsoleClassTasks code={code} view={view} apply={apply} />
+              <ConsoleClassSheets code={code} view={view} apply={apply} />
               <ConsoleLearningMember code={code} view={view} />
               <ConsoleDueMember code={code} view={view} />
               {view.lead && <ConsoleLearningLead code={code} view={view} apply={apply} />}
@@ -124,7 +126,7 @@ export function ConsoleClass({ code }: { code: string }) {
               <ConsoleSubtractionClass view={view} apply={apply} />
               <ConsoleAiClass view={view} apply={apply} />
               <ConsoleClassTools code={code} view={view} apply={apply} />
-              {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && view.aiPerWeek <= 0 && !view.subtraction && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
+              {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && view.aiPerWeek <= 0 && !view.subtraction && !view.sheets?.length && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
             </>
           )}
           {current === 'lesson' && view.lead && (

@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 /*
  * Antworten beim Lösen eines Arbeitsblatts bleiben auf dem Gerät (#2247, Etappe 6): nicht in Pass-Blöcke, nicht in die Übertragung eines
  * Passes, nicht an den Server, nicht in Lernstand, Statistik oder Quests.
+ * Einzige Ausnahme (Weg C, Schalter `blatt-abgabe`): Bei einem Blatt der Klasse gibt `console/classes/SheetSubmit.tsx` sie auf Knopfdruck
+ * verschlüsselt ab (`test/classSheets.test.ts`); die Dateien unter `learn/solve/` selbst sprechen weiter mit keinem Server.
  */
 
 const sources = import.meta.glob<string>('../src/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' });

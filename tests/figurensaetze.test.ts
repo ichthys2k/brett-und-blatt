@@ -29,10 +29,10 @@ async function lade(store: Record<string, string>, opts: { contrast?: boolean; l
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Figurensätze (#325)', () => {
-  it('ohne Wahl gilt der Standard des Spiels: überall Holz, unbekannte Spiele klassisch', async () => {
+  it('ohne Wahl gilt der Standard des Spiels: überall Papier, unbekannte Spiele klassisch', async () => {
     const p = await lade({});
-    expect(p.resolvePieceSet('chess')).toBe('wood');
-    expect(p.resolvePieceSet('battleship')).toBe('wood');
+    expect(p.resolvePieceSet('chess')).toBe('paper');
+    expect(p.resolvePieceSet('battleship')).toBe('paper');
     expect(p.resolvePieceSet('unbekannt')).toBe('classic');
     expect(p.chosenPieceSet('chess')).toBeNull();
   });
@@ -44,22 +44,22 @@ describe('Figurensätze (#325)', () => {
     expect(p.resolvePieceSet('chess')).toBe('wood');
     p.setPieceSet('chess', 'metal');
     expect(p.resolvePieceSet('chess')).toBe('metal');
-    expect(p.resolvePieceSet('checkers')).toBe('wood');
+    expect(p.resolvePieceSet('checkers')).toBe('paper');
     expect(JSON.parse(store[KEY]!)).toEqual({ chess: 'metal' });
     expect(attributes['data-pieces-chess']).toBe('metal');
     p.setPieceSet('chess', 'classic');
     expect(p.resolvePieceSet('chess')).toBe('classic');
     expect(attributes['data-pieces-chess']).toBeUndefined();
     p.setPieceSet('chess', null);
-    expect(p.resolvePieceSet('chess')).toBe('wood');
-    expect(attributes['data-pieces-chess']).toBe('wood');
+    expect(p.resolvePieceSet('chess')).toBe('paper');
+    expect(attributes['data-pieces-chess']).toBe('paper');
   });
 
   it('ignoriert ungültige gespeicherte Werte', async () => {
     const p = await lade({ [KEY]: JSON.stringify({ chess: 'gold', go: 'metal', ludo: 5 }) });
-    expect(p.resolvePieceSet('chess')).toBe('wood');
+    expect(p.resolvePieceSet('chess')).toBe('paper');
     expect(p.resolvePieceSet('go')).toBe('metal');
-    expect(p.resolvePieceSet('ludo')).toBe('wood');
+    expect(p.resolvePieceSet('ludo')).toBe('paper');
   });
 
   it('bei erhöhtem Kontrast und im Aussehen „Schlicht“ bleibt es klassisch, eine eigene Wahl gewinnt', async () => {
@@ -84,6 +84,36 @@ describe('Figurensätze (#325)', () => {
       for (const c of 'wb') if (!existsSync(new URL(`classic-${t}-${c}.svg`, chessDir))) fehlt.push(`chess/classic-${t}-${c}.svg`);
       if (!existsSync(new URL(`classic-${t}-n.svg`, fcDir))) fehlt.push(`four-player-chess/classic-${t}-n.svg`);
     }
+    expect(fehlt).toEqual([]);
+  });
+
+  it('„Papier“ schaltet bei Schach und Dame auf das flache Brett', async () => {
+    const store: Record<string, string> = {};
+    const p = await lade(store);
+    p.setPieceSet('checkers', 'paper');
+    expect(p.resolvePieceSet('checkers')).toBe('paper');
+    expect(store['brett-und-blatt:brett-3d:checkers']).toBe('0');
+    p.setPieceSet('ludo', 'paper');
+    expect(store['brett-und-blatt:brett-3d:ludo']).toBeUndefined();
+  });
+
+  it('den Satz „Papier“ gibt es vollständig für jedes Spiel mit Figurensätzen', () => {
+    const fehlt: string[] = [];
+    const braucht = {
+      chess: [...'kqrbnp'].flatMap((t) => [`${t}-w`, `${t}-b`]),
+      checkers: ['man-w', 'man-b', 'king-w', 'king-b'],
+      mill: ['stone-w', 'stone-b'],
+      reversi: ['disc-w', 'disc-b'],
+      go: ['stone-w', 'stone-b'],
+      'four-in-a-row': ['disc-w', 'disc-b'],
+      'tic-tac-toe': ['x', 'o'],
+      battleship: ['hit', 'miss', 'ship-2', 'ship-3', 'ship-4', 'ship-5'],
+      'four-player-chess': ['q-n'],
+      ludo: ['pawn-n'],
+      'chinese-checkers': ['marble-n'],
+    };
+    for (const [game, namen] of Object.entries(braucht))
+      for (const name of namen) if (!existsSync(new URL(`../packages/games/${game}/src/ui/figuren/paper-${name}.svg`, import.meta.url))) fehlt.push(`${game}/${name}`);
     expect(fehlt).toEqual([]);
   });
 

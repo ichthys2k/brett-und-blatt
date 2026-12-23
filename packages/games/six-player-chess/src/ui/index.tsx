@@ -5,7 +5,7 @@
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { pieceImage } from '@brett-und-blatt/game-four-player-chess/figuren';
-import { FitBox, TintFilter, tintFilter, useElementSize, useLatestEvent, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { paperChess, paperSvg, paperUri, type PaperChessType, FitBox, TintFilter, tintFilter, useElementSize, useLatestEvent, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CELLS, ROTATED, SEATS, cellName } from '../board';
 import { describeMove } from '../describe';
@@ -168,7 +168,8 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
                     if (!piece) return null;
                     const p = point(i);
                     const style = PLAYERS[piece.s]!;
-                    const url = pieceImage(pieceSet, piece.t);
+                    const paper = pieceSet === 'paper';
+                    const url = paper ? paperUri(paperSvg(paperChess(piece.t.toLowerCase() as PaperChessType, style.fill))) : pieceImage(pieceSet, piece.t);
                     // Die gemalten Sätze bringen mehr Rand mit als die gezeichneten.
                     const width = R * (pieceSet === 'classic' ? 1.75 : 2.5);
                     return (
@@ -181,7 +182,7 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
                       >
                         <g transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`}>
                           {url ? (
-                            <image href={url} x={-width / 2} y={-width * (pieceSet === 'classic' ? 0.52 : 0.58)} width={width} height={width} filter={tintFilter(style.fill)} />
+                            <image href={url} x={-width / 2} y={-width * (pieceSet === 'classic' ? 0.52 : 0.58)} width={width} height={width} filter={paper ? undefined : tintFilter(style.fill)} />
                           ) : (
                             <text className="sxc-glyph" y={R * 0.45} fill={style.fill}>
                               {GLYPHS[piece.t]}
