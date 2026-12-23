@@ -40,7 +40,7 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
     {
       id: 'tatendrang',
       label: 'Tatendrang',
-      description: 'Mit Aufgaben beginnt jede Runde mit einem Tatendrang weniger. Bis zu zwei Aufgaben laden nach: leicht +1, knifflig +2. Gilt für neue Läufe.',
+      description: 'Mit Aufgaben beginnt jede Runde mit einem Tatendrang weniger. Bis zu zwei Aufgaben laden nach: leicht +1, knifflig +2. Gilt für neue Läufe. Wähle dazu ein Thema bei „Eigener Lernstoff“, sonst bleibt alles wie immer.',
       choices: [
         { value: '', label: 'Wie immer' },
         { value: 'aufgaben', label: 'Durch Aufgaben laden' },
