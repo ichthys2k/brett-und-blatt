@@ -27,7 +27,7 @@ export function itemPreview(item: LearnItem): string {
     case 'task':
       return taskInstances(item, Rng.fromSeed(item.id, 'beispiel'), 1)[0]?.task.prompt ?? item.prompt;
     case 'choice':
-      return `${item.question} ${item.image && !item.image.startsWith('figur:') ? item.image : ''} → ${item.correct}`;
+      return `${item.question} ${item.image && !item.image.startsWith('figur:') ? item.image : ''} → ${item.correct || '(ohne Lösung)'}`;
     case 'cloze':
       return item.text.replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, '[$1]');
     case 'pair':
