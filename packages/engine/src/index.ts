@@ -12,7 +12,7 @@ export * from './teams';
 export * from './round-game';
 export { loadCatalog, type CatalogSource } from './catalog';
 export { prefillLog } from './prefill';
-export { BOT_ONLY_MOVE_TYPES, describeMoves, isBotOnlyMove, isLegalMove, isSelfCallMove, publicOptions, SELF_CALL_MOVE_TYPES, replay, resolveOptions, seatActors, settleSystemMoves, timePresetsOf } from './module-helpers';
+export { BOT_ONLY_MOVE_TYPES, describeMoves, isBotOnlyMove, isLegalMove, isSelfCallMove, publicOptions, optionsForLog, SELF_CALL_MOVE_TYPES, replay, resolveOptions, seatActors, settleSystemMoves, timePresetsOf } from './module-helpers';
 export { REPLAY_MAX_STEPS, replayFrames, replayPlayerSteps, replayResult, type ReplayData, type ReplayFrame } from './replay-frames';
 export { Clocks, EXTRA_TIME_MS, type ClockReading, type ClocksState } from './clock';
 export type { GameSession, PublicSessionConfig } from './game-session';

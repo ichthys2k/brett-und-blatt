@@ -91,6 +91,7 @@ export const gameModule: GameModule<PokerState, PokerMove, PokerView> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   resignMove,
   seatChangeMove,

@@ -57,6 +57,7 @@ export const gameModule: GameModule<ElevensState, ElevensMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   sampleHidden,
   result,
   timeoutMove,

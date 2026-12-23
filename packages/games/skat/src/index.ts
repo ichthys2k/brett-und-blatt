@@ -93,5 +93,6 @@ export const gameModule: GameModule<SkatState, SkatMove> = {
   sampleHidden,
   // Kurzer Text je Zug für fremde Clients und den Bildschirmleser (#335).
   describeMove,
+  publicMove: (move) => move.type !== 'discard',
   bots: [skatBot, ...skatFigureBots, ...generalBots<SkatState, SkatMove, SkatState>()],
 };

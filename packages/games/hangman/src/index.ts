@@ -144,6 +144,7 @@ export const gameModule: GameModule<HangmanState, HangmanMove> = {
   playerView,
   eventView,
   describeMove,
+  publicMove: () => true,
   result,
   bots: [hangmanBot],
 };

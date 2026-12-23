@@ -1,5 +1,5 @@
 import { Rng, type CardId, type SeatId } from '@brett-und-blatt/engine';
-import { ChatText, PlayingCard, SEAT_RING_POKER_CROWDED_MIN_WIDTH, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi, type SoundName } from '@brett-und-blatt/ui';
+import { ChatText, ScoreSheet, PlayingCard, SEAT_RING_POKER_CROWDED_MIN_WIDTH, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi, type SoundName } from '@brett-und-blatt/ui';
 import { handStrength } from '../bots';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
@@ -9,6 +9,7 @@ import { QuietTableBoard } from './quiet';
 import { HAND_RANKINGS } from './rankings';
 import './styles.css';
 import { unitImage } from './bilder';
+import { pokerBreakdown } from '../breakdown';
 
 const SEAT_COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5'];
 
@@ -381,19 +382,14 @@ function ClassicBoard({
               ✕
             </button>
           </div>
-          <div className="mt-1 flex flex-wrap gap-2">
-            {view.lastHand.pots.map((p) => (
-              <span key={p.potIndex} className="rounded bg-bg px-2 py-0.5">
-                {p.potIndex === 0 ? 'Pot' : `Side-Pot ${p.potIndex}`}: <strong>{p.amount} {unit.icon}</strong> →{' '}
-                {p.winners.map((w) => seatNames[w] ?? `Platz ${w + 1}`).join(', ')}
-              </span>
-            ))}
+          <div className="mt-1">
+            <ScoreSheet sections={pokerBreakdown(view.lastHand, (w) => seatNames[w] ?? `Platz ${w + 1}`, unit.name)} />
           </div>
           {view.lastHand.shownHands.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-3 text-muted">
               {view.lastHand.shownHands.map((sh) => (
                 <span key={sh.seat}>
-                  <strong>{seatNames[sh.seat] ?? `Platz ${sh.seat + 1}`}:</strong> {sh.handName} ({sh.cards.join(' ')})
+                  <strong>{seatNames[sh.seat] ?? `Platz ${sh.seat + 1}`}:</strong> {sh.cards.join(' ')}
                 </span>
               ))}
             </div>

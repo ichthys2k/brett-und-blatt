@@ -73,6 +73,7 @@ export const gameModule: GameModule<BattleshipState, BattleshipMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [battleshipBot],

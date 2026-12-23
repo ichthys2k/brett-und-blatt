@@ -11,6 +11,8 @@ import {
   TRICK_HAND_MIN_STEP,
   SuitShape,
   SeatRing,
+  LastScoreButton,
+  ScoreSheet,
   LastTrickButton,
   TrickTable,
   trickHandCardWidth,
@@ -23,6 +25,7 @@ import { useState } from 'react';
 import { binokelContract, SUIT_NAMES, SUITS } from '../cards';
 import { findMelds, meldPoints } from '../melds';
 import { activeSeats, seatCount, teamOf, type BinokelMove, type BinokelState } from '../rules';
+import { binokelBreakdown } from '../breakdown';
 
 const panel = 'rounded-xl border border-line bg-surface p-3 shadow-sm';
 const button = 'rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40';
@@ -109,6 +112,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
           nameOf={name}
           deckStyle={view.deckStyle}
         />
+        {view.phase !== 'roundOver' && view.lastRound && view.lastRound.kind !== 'passedOut' && <LastScoreButton sections={binokelBreakdown(view.lastRound, allSeats, name)} />}
         <span className="text-muted">
           Geber: {name(view.dealer)}
           {!playing.includes(view.dealer) ? ' (setzt aus)' : ''}
@@ -291,6 +295,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
               ? 'Partner zählen zusammen: Beide bekommen die Punkte ihrer Partei.'
               : null
           }
+          roundDetail={round.kind !== 'passedOut' ? <ScoreSheet sections={binokelBreakdown(round, allSeats, name, view.melds)} /> : null}
           players={roundPlayers}
           actions={
             legalMoves.some((m) => m.type === 'nextGame') && (

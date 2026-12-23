@@ -17,6 +17,8 @@ interface ReplayProps {
   startViewer: SeatId | 'spectator';
   /** Auf dem Tisch-Bildschirm (#215): alle Plätze gleich, keine eigene Hand. */
   display?: boolean;
+  /** Stellung, mit der es losgeht (Verlauf, #2338); sonst der Anfang. */
+  startStep?: number;
   onClose(): void;
 }
 
@@ -25,7 +27,7 @@ interface ReplayProps {
  * Die Zustände werden aus Seed und Zugliste neu gerechnet; gewählt wird, aus wessen Sicht man schaut
  * (bei Spielen mit Verdecktem also auch jede einzelne Hand).
  */
-export function Replay({ game, data, seatNames, startViewer, display, onClose }: ReplayProps) {
+export function Replay({ game, data, seatNames, startViewer, display, startStep = 0, onClose }: ReplayProps) {
   const { ui, info, module } = game;
   const frames = useMemo(() => replayFrames<unknown>(module, data), [module, data]);
   const last = frames.length - 1;
@@ -39,11 +41,12 @@ export function Replay({ game, data, seatNames, startViewer, display, onClose }:
     previous.current = step;
   }, [step]);
 
-  // Beginnt am Anfang der Partie, nicht am Ende.
+  // Beginnt am Anfang der Partie (oder beim gewünschten Zug), nicht am Ende.
   useEffect(() => {
-    setStep(0);
-    previous.current = 0;
-  }, [frames]);
+    const start = Math.max(0, Math.min(startStep, frames.length - 1));
+    setStep(start);
+    previous.current = start;
+  }, [frames, startStep]);
 
   useEffect(() => {
     if (!playing) return;

@@ -53,6 +53,8 @@ export interface HandSummary {
   /** Welche Stufe jeder in dieser Hand gespielt hat und ob er sie geschafft hat. */
   stage: (number | null)[];
   advanced: boolean[];
+  /** Restkarten je Platz als Anzahl [1–9, 10–12, Aussetzen, Joker] für den Spielzettel (#2338); fehlt in alten Ständen. */
+  rest?: number[][];
 }
 
 export interface TenStagesState {
@@ -433,7 +435,12 @@ function endHand(state: TenStagesState, out: SeatId | null, events: GameEvent[])
     if (p.laid && stage[s] !== null && !p.cleared.includes(stage[s]!)) p.cleared.push(stage[s]!);
     p.ready = false;
   });
-  state.lastHand = { hand: state.hand, out, points, stage, advanced };
+  const rest = state.players.map((p) => {
+    const counts = [0, 0, 0, 0];
+    for (const id of [...p.hand, ...(p.saved !== null ? [p.saved] : [])]) counts[[5, 10, 15, 25].indexOf(penaltyOf(id))]!++;
+    return counts;
+  });
+  state.lastHand = { hand: state.hand, out, points, stage, advanced, rest };
   const finished = state.players.some((p) => p.cleared.length >= state.ladder.length);
   const over = state.options.length === 'hands' ? state.hand >= state.ladder.length : finished || state.hand >= state.maxHands;
   state.phase = over ? 'gameEnd' : 'handEnd';

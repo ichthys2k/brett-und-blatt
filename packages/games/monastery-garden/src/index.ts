@@ -56,6 +56,7 @@ export const gameModule: GameModule<GardenState, GardenMove> = {
   playerView,
   result,
   describeMove,
+  publicMove: () => true,
   evaluate,
   timeoutMove,
   sampleHidden,

@@ -86,6 +86,7 @@ export const gameModule: GameModule<BinokelState, BinokelMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: (move) => move.type !== 'discard',
   result,
   sampleHidden,
   bots: [binokelBot],
