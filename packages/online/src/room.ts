@@ -42,6 +42,7 @@ import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports 
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
 import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } from './worldTrade';
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
+import { MUTSCHELBACH_TRAVEL_TARGETS } from './mutschelbach';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
@@ -3083,6 +3084,8 @@ export class Room {
       this.reportFlags(connectionId);
       const after = this.isWorldMember(member);
       if (before !== after) this.broadcastRoom();
+      // Wer bisher allein war, hat keine Posen gesendet: seine letzte Lage hier ist veraltet (#2251).
+      if (!before && after) this.forgetLonelyPosition(member);
       if (message.on) {
         this.sendWorldState(connectionId, member);
         this.sendClassChatHistory(connectionId);
@@ -3531,12 +3534,20 @@ export class Room {
     const motion = worldPoseMotion(packet);
     if (!motion) return false; // unlesbar oder zu kurz: verwerfen (SRV-B-13)
     const tracker = (limits.motion ??= new WorldMotionTracker());
-    const verdict = tracker.check(motion.pos, motion.flags, now, this.worldTargets);
+    // Feste Reiseziele der Stadt gelten nur, solange die Raumleitung keine eigenen Ziele gemeldet hat (andere Welten).
+    const travel = this.worldTargets.length === 0 ? MUTSCHELBACH_TRAVEL_TARGETS : [];
+    const verdict = tracker.check(motion.pos, motion.flags, now, this.worldTargets, travel);
     if (verdict.ok) return true;
     if (verdict.restore) {
       this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: JSON.stringify({ k: 'c', p: verdict.restore.map((n) => Math.round(n * 1000) / 1000) }) });
     }
     return false;
+  }
+
+  /** Kommt ein zweites Mitglied in die Welt, gilt die nächste Pose des bisher einzigen als neuer Ausgangspunkt (#2251). */
+  private forgetLonelyPosition(joined: Member): void {
+    const others = [...this.members.values()].filter((m) => m.id !== joined.id && this.isWorldMember(m));
+    if (others.length === 1) this.worldLimits.get(others[0]!.id)?.motion?.forgetPosition();
   }
 
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */

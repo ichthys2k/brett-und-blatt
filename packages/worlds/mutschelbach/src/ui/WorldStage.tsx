@@ -58,7 +58,7 @@ import { emoteById, emoteDuration, emoteReady, emoteText, RemoteEmotes } from '@
 import { BUBBLE_MAX, PhraseBubbles, phraseReady, readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
 import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } from '@brett-und-blatt/welt3d/sozial/schutzblase';
 import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
-import { phraseText } from '@brett-und-blatt/online';
+import { MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
@@ -208,6 +208,11 @@ const TISCHE: readonly Ort[] = ORTE.filter((o) => o.art === 'tisch');
 const FREMDE_FIGUREN_MAX = 40;
 const FREMDE_BEGLEITER_MAX = 24;
 const FREMDE_REICHWEITE = 120;
+/**
+ * So lange tragen Posen nach einem Sprung (und nach dem Betreten) das Sprung-Merkmal (#2251): länger als der Mindestabstand
+ * zweier Sprünge (2 s) und als der Takt, in dem Ferne Posen bekommen (2 s).
+ */
+const SPRUNG_MELDEN_MS = 2500;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
@@ -369,6 +374,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const eingabeRef = useRef<CharacterMoveInput | null>(null);
   const teleportRef = useRef<[number, number, number] | null>(null);
   const teleportBis = useRef(0);
+  const meldeSprungBis = useRef(0);
+  const gemeldetFuer = useRef<object | null>(null);
   const sprungLatch = useRef(false);
   const aktionLatch = useRef(false);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
@@ -382,6 +389,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       teleportRef.current = [x, y + 0.05, z];
       onAufstehen();
       teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
       if (yaw !== undefined) state.current.yaw = yaw;
     };
     w.__mutschelWarp = warp;
@@ -477,6 +485,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       s.pos = [x, y, z];
       teleportRef.current = [x, y + 0.05, z];
       teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
     }
     if (phys && performance.now() > teleportBis.current) {
       const vorher: [number, number] = [s.pos[0], s.pos[2]];
@@ -645,10 +654,15 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     const transport = transportRef.current;
     if (transport) {
       const now = performance.now();
+      // Neu verbunden (Betreten, Neuladen): Die Figur steht am Start, der Raum kennt vielleicht noch eine ferne Lage.
+      if (gemeldetFuer.current !== transport) {
+        gemeldetFuer.current = transport;
+        meldeSprungBis.current = now + SPRUNG_MELDEN_MS;
+      }
       if (clip !== lastClip.current || ((clip !== 'stehen' || !grounded) && now - lastSent.current > 100) || now - lastSent.current > 250) {
         lastSent.current = now;
         lastClip.current = clip;
-        const flags = (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < teleportBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
+        const flags = (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < meldeSprungBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
         transport.sendPose({ seat: 0, pos: pose.current.pos, vel: pose.current.vel, yaw: pose.current.yaw, clip, flags, seq: 0 });
       }
       for (const [id, remote] of transport.sampleRemotePoses(Date.now())) {
@@ -1048,7 +1062,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         localMemberId: you,
         serverUrl: iceServerUrl ?? undefined,
         forceFallback: Boolean(forceFallback),
-        plausibility: { bounds: { minX: -WELT_R, maxX: WELT_R, minY: -20, maxY: 200, minZ: -WELT_R, maxZ: WELT_R } },
+        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: WORLD_NET_RADIUS, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS } },
+        travelTargets: MUTSCHELBACH_TRAVEL_TARGETS,
         // Nur Emotes und Schnellsätze mit fester Kennung; der Absender kommt vom Transport und ist nicht fälschbar.
         eventFilter: (from, ev) => isValidMutschelEvent(ev, from),
         snapshotProvider: () => null,
