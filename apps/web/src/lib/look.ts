@@ -101,7 +101,7 @@ export function activeRoom(): RoomScene {
 const BAR_COLORS: Record<Look, { light: string; dark: string }> = {
   plain: { light: '#1f6f5c', dark: '#121417' },
   tavern: { light: '#5a3b22', dark: '#1d1510' },
-  sticker: { light: '#fbf5e8', dark: '#1e1a26' },
+  sticker: { light: '#f3efe6', dark: '#1c1916' },
 };
 
 /** Vorab-Laden der gewählten Tisch-Textur (#313). */
