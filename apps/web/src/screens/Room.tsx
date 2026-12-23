@@ -27,7 +27,7 @@ import { VoiceMenu } from '../components/VoiceMenu';
 import { useVoice } from '../lib/voice';
 import { worldReturnOr } from '../console/ConsoleFrame';
 import { forgetRoom, rememberRoom } from '../lib/myRooms';
-import { takePendingRoomGame } from '../lib/pendingRoomGame';
+import { takePendingRoomSetup } from '../lib/pendingRoomGame';
 import { seatMember } from '../lib/seatIdentity';
 
 function Notice({ text, action, loading = false }: { text: string; action?: React.ReactNode; loading?: boolean }) {
@@ -93,8 +93,10 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
   const hostReady = Boolean(code && connection && remembered && state?.you && remembered.hostId === state.you && remembered.phase === 'lobby');
   useEffect(() => {
     if (!hostReady || !code || !connection) return;
-    const gameId = takePendingRoomGame(code);
-    if (gameId && remembered?.lobby.gameId !== gameId) connection.send({ type: 'setGame', gameId });
+    const setup = takePendingRoomSetup(code);
+    if (!setup) return;
+    if (remembered?.lobby.gameId !== setup.gameId) connection.send({ type: 'setGame', gameId: setup.gameId });
+    for (const [id, value] of Object.entries(setup.options)) connection.send({ type: 'setOption', id, value });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hostReady, code]);
 
