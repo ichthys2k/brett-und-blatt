@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { ClientMessage } from '@brett-und-blatt/online';
 import { FIGURE_COLORS } from '@brett-und-blatt/engine';
 import { WorldItemsFx, prefersReducedMotion } from '@brett-und-blatt/welt3d';
-import { WorldItemsView, type ItemEntry, type ItemViewer, type WorldItemsMessage } from '@brett-und-blatt/welt3d/light';
-import { BeuteZettel, BEUTE_KEY, BEUTE_SWITCH_KEY, EigeneBeute, beuteEnabled } from '../beute';
+import { WorldItemsView, type Vec3, type ItemEntry, type ItemViewer, type WorldItemsMessage } from '@brett-und-blatt/welt3d/light';
+import { BeuteZettel, BEUTE_KEY, BEUTE_SWITCH_KEY, EigeneBeute, beuteEnabled, fundFaellt, fundStelle, settleAwaiting } from '../beute';
 import { groundModel } from '../bodenmodelle';
 import { ITEM_KEYS, ITEM_NAMES, collectDrops, type Drop, type ItemKey, type KreislaufState } from '../kreislauf';
 import type { MiningFx } from './miningFx';
@@ -19,7 +19,9 @@ export interface ItemsBridge {
   fx: WorldItemsFx;
   viewer: () => ItemViewer;
   /** Abgebautes fällt an dieser Stelle zu Boden. */
-  drop: (drops: readonly Drop[], pos: [number, number, number]) => void;
+  drop: (drops: readonly Drop[], pos: Vec3) => void;
+  /** Fund eines aufgelösten Wesens; `false`, wenn er direkt in den Beutel gehört (im Raum zu weit weg). */
+  find: (drops: readonly Drop[], pos: Vec3, feet: Vec3) => boolean;
   /** Vorgang an die buchende Stelle (Server oder `EigeneBeute`). */
   send: (message: ClientMessage) => void;
   /** Gemeldete Beute, deren Erscheinen noch aussteht (Rückfall: nach 3 s direkt in den Beutel). */
@@ -121,12 +123,18 @@ export function useBeute({ kreislauf, room, connection, viewer, ownColor, onSoun
     };
 
     function runInRoom(conn: Connection): () => void {
+      const spawn = (drops: readonly Drop[], pos: Vec3, src: 'mine' | 'find') => {
+        for (const d of drops) bridge.awaiting.push({ item: d.item, count: d.count, at: performance.now() });
+        conn.send({ type: 'worldItemSpawn', items: drops.map((d, i) => ({ item: d.item, count: d.count, pos: src === 'find' ? fundStelle(pos, live.current.viewer().id, i) : [...pos], src })) });
+      };
       const bridge: ItemsBridge = {
         ...base,
         send: (m) => conn.send(m),
-        drop: (drops, pos) => {
-          for (const d of drops) bridge.awaiting.push({ item: d.item, count: d.count, at: performance.now() });
-          conn.send({ type: 'worldItemSpawn', items: drops.map((d) => ({ item: d.item, count: d.count, pos, src: 'mine' as const })) });
+        drop: (drops, pos) => spawn(drops, pos, 'mine'),
+        find: (drops, pos, feet) => {
+          if (!fundFaellt(true, feet, pos)) return false;
+          spawn(drops, pos, 'find');
+          return true;
         },
         collectAll: () => undefined,
       };
@@ -134,8 +142,9 @@ export function useBeute({ kreislauf, room, connection, viewer, ownColor, onSoun
       const off = conn.onWorldItems!((message) => {
         const self = live.current.viewer().id;
         view.selfId = self;
+        const known = new Map(view.list().map((e) => [e.data.id, e.data.count]));
         const out = view.receive(message, performance.now());
-        for (const it of message.appear ?? []) if (it.ownerId === self) bridge.awaiting = bridge.awaiting.filter((a) => a.item !== it.item);
+        for (const it of message.appear ?? []) if (it.ownerId === self) bridge.awaiting = settleAwaiting(bridge.awaiting, it.item, it.count - (known.get(it.id) ?? 0));
         for (const b of out.booked) bridge.onBooked(b.item, b.count);
       });
       return () => {
@@ -148,10 +157,15 @@ export function useBeute({ kreislauf, room, connection, viewer, ownColor, onSoun
     function runAlone(): () => void {
       const own = new EigeneBeute(Math.random().toString(36).slice(2, 10), zettel, book);
       const collectAll = () => view.receive(own.collectAll(performance.now()).message, performance.now());
+      const drop = (drops: readonly Drop[], pos: Vec3) => void view.receive(own.spawn(drops, pos, performance.now()), performance.now());
       kreislauf!.items = {
         ...base,
         viewer: () => ({ id: 'lokal', group: null, publicWorld: false }),
-        drop: (drops, pos) => void view.receive(own.spawn(drops, pos, performance.now()), performance.now()),
+        drop,
+        find: (drops, pos) => {
+          drops.forEach((d, i) => drop([d], fundStelle(pos, 'lokal', i)));
+          return true;
+        },
         send: (m) => {
           if (m.type !== 'worldItemPickup') return;
           const { message, drops } = own.pickup(m.id, m.op, performance.now());

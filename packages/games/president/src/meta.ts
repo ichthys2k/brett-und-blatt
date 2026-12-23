@@ -12,6 +12,7 @@ export const meta: GameInfo = {
   emoji: '👑',
   players: { min: 3, max: 8 },
   modes: ['solo', 'hotseat', 'online'],
+  hints: true,
   patterns: ['hidden'],
   hiddenInformation: true,
   ruleVersion: 1,

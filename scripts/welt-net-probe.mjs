@@ -20,6 +20,9 @@
 // 9. Beute am Boden, nur mit `--nur beute`: allein abbauen, darüberlaufen, mit `O` und per Antippen aufheben, Neuladen, Absturz und
 //    Wechsel in einen Raum ohne Verlust; dort sieht B die Beute von A und darf sie nach 5 s nehmen (gebucht genau einmal).
 //    Mit `--bild <Datei>` zusätzlich ein Bildschirmfoto mit vielen Arten.
+// 10. Werkzeuge bei Mitspielern und Beute der Wesen, nur mit `--nur haende`: B sieht das Werkzeug von A, auch als Nachzügler,
+//    und dass die Hand wieder leer ist; ein Wesen lässt je Person einen Fund fallen. Mit `--alt <Adresse>` spielt zusätzlich ein
+//    älterer Stand der Web-App mit (muss die neuen Meldungen still übergehen), mit `--bild <Datei>` ein Bildschirmfoto.
 //
 //   node scripts/welt-net-probe.mjs
 //   node scripts/welt-net-probe.mjs --server http://127.0.0.1:8787 --web http://127.0.0.1:5173
@@ -208,12 +211,14 @@ const summary = {
   ueberleben: null,
   dungeon: null,
   beute: null,
+  haende: null,
 };
 const onlySammel = argValue('--nur') === 'sammelfieber';
 const onlyKiste = argValue('--nur') === 'kiste';
 const onlyUeberleben = argValue('--nur') === 'ueberleben';
 const onlyDungeon = argValue('--nur') === 'dungeon';
 const onlyBeute = argValue('--nur') === 'beute';
+const onlyHaende = argValue('--nur') === 'haende';
 
 async function openSammel(context, url, label) {
   const page = await context.newPage();
@@ -657,11 +662,11 @@ async function ueberlebenScenario() {
     assert(hit !== null && hit < 8, `Überleben: Treffer von B kam bei der Führung nicht an (Mut ${hit})`);
     await until('Mut bei C', pages.c, ([n, v]) => Math.abs((window.__kloetzchenNacht.welt.mobs.get(n)?.courage ?? -1) - v) < 0.11, [nr, hit]);
 
-    // Gemeinsame Beute: Das Wesen zerfällt neben allen dreien, jede Person findet Brösel.
-    const loot = await put(0, 1, 1);
+    // Gemeinsame Beute: Das Wesen zerfällt neben allen dreien, für jede Person fällt ein eigener Fund zu Boden.
+    const loot = await put(0, 2, 2);
     await until('Beutewesen', pages.c, (n) => window.__kloetzchenNacht.welt.mobs.has(n), loot);
     await pages.a.evaluate((n) => window.__kloetzchenNacht.welt.hit(n, 99, [0, -1], 0), loot);
-    for (const p of Object.values(pages)) await until('Fund', p, () => document.body.innerText.includes('Gefunden: 1× '), null, 10_000);
+    for (const p of Object.values(pages)) await until('Fund', p, () => new Set(window.__kloetzchenBeute().liegt.filter((i) => i.item === 'broesel').map((i) => i.ownerId)).size === 3, null, 10_000);
 
     // Highfive über das Reaktionsrad: C (wenig Mut, hungrig, also ohne Erholung) wird von B aufgemuntert.
     const vitals = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('brett-und-blatt:kloetzchenland:mut') ?? '{}').mut ?? null);
@@ -874,7 +879,114 @@ async function beuteScenario() {
   }
 }
 
+/** Zu zweit (und mit Nachzügler): Werkzeuge in fremden Händen, danach der Fund eines Wesens am Boden. */
+async function haendeScenario() {
+  const size = { viewport: { width: 1280, height: 720 } };
+  const ctxA = await browser.newContext(size);
+  const ctxB = await browser.newContext(size);
+  const ctxAlt = await browser.newContext(size);
+  const haende = (page) => page.evaluate(() => window.__kloetzchenHaende ?? null);
+  const until = (label, page, fn, arg, timeout = 15_000) =>
+    page.waitForFunction(fn, arg, { timeout }).catch(async (err) => {
+      console.error(`Hände, ${label}:`, JSON.stringify({ haende: await haende(page), beute: await beuteOf(page), net: await page.evaluate(() => window.__worldNet), errors }));
+      throw err;
+    });
+  try {
+    // Freies Feld neben dem Startplatz.
+    const query = argValue('--start') ?? '?start=40,40';
+    const a = await openKloetzchen(ctxA, `${webBase}/${query}#/welt/kloetzchenland`, 'HA', { 'schaufel-stein': 1 });
+    await menuClick(a, '[data-action="create-room"]');
+    await a.waitForFunction(() => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true, null, { timeout: 25_000 });
+    const hash = await a.evaluate(() => window.location.hash);
+    const idA = await a.evaluate(() => window.__worldNet.localMemberId);
+    // A gräbt, bevor B kommt: B erfährt es als Nachzügler.
+    await blickSenken(a, 195);
+    await a.keyboard.down('KeyF');
+    await a.waitForTimeout(2500);
+    await a.keyboard.up('KeyF');
+    const altBase = argValue('--alt')?.replace(/\/+$/, '');
+    const alt = altBase ? await openKloetzchen(ctxAlt, `${altBase}/${query}${hash}`, 'HAlt', {}) : null;
+    const b = await openKloetzchen(ctxB, `${webBase}/${query}${hash}`, 'HB', { 'axt-erz': 1, 'schaufel-erz': 1 });
+    const idB = await b.evaluate(() => window.__worldNet?.localMemberId ?? null) ?? (await b.waitForFunction(() => window.__worldNet?.localMemberId, null, { timeout: 25_000 }).then((h) => h.jsonValue()));
+    await until('Nachzügler', b, (id) => window.__kloetzchenHaende?.andere[id] === 'schaufel-stein' && window.__kloetzchenHaende.figuren === 1, idA);
+    // Leistenplatz gewählt: Die Hand ist wieder leer.
+    await a.keyboard.press('Digit2');
+    await until('leere Hand', b, (id) => !(id in window.__kloetzchenHaende.andere) && window.__kloetzchenHaende.quader === 0, idA);
+    // B gräbt, A sieht es.
+    await blickSenken(b, 175, 150);
+    await b.bringToFront();
+    await b.keyboard.down('KeyF');
+    await until('Wechsel', a, (id) => window.__kloetzchenHaende?.andere[id] === 'schaufel-erz', idB);
+    await b.keyboard.up('KeyF');
+
+    // Überleben: Ein Wesen zerfällt, je Person fällt ein eigener Fund, und A hebt den eigenen gezielt auf.
+    await a.evaluate(() => document.exitPointerLock());
+    await a.locator('[data-hud-world-menu-open]').first().click();
+    await a.locator('[data-action="spielmodus"]').first().click();
+    await a.getByRole('button', { name: 'Fragen' }).click();
+    for (const p of [b, alt]) if (p) await p.locator('[data-action="modus-ja"]').click({ timeout: 10_000 }).catch(() => {});
+    for (const p of [a, b]) await until('Modus', p, () => Boolean(window.__kloetzchenNacht), null, 30_000);
+    const at = await a.evaluate(() => window.__worldContext.player.pos);
+    const vorher = await imBeutel(a, 'broesel');
+    await a.evaluate(([x, y, z]) => {
+      const w = window.__kloetzchenNacht.welt;
+      w.hit(w.add(0, [x + 2, y, z + 2]).nr, 99, [0, 0], 0);
+    }, at);
+    for (const p of [a, b]) await until('Fund je Person', p, (ids) => ids.every((id) => window.__kloetzchenBeute().liegt.some((i) => i.item === 'broesel' && i.ownerId === id && i.src === 'find')), [idA, idB]);
+    assert((await imBeutel(a, 'broesel')) === vorher, 'Hände: Der Fund lag am Boden und war trotzdem schon im Beutel');
+    const bild = argValue('--bild');
+    if (bild) await haendeBild(a, b, bild);
+    for (const p of [a, b]) await p.evaluate(() => (window.__kloetzchenNacht.welt.step = () => {}));
+    await laufeHin(a);
+    const nachher = await imBeutel(a, 'broesel');
+    assert(nachher > vorher, `Hände: A hat den Fund nicht aufgehoben (${vorher} -> ${nachher})`);
+    if (alt) assert((await alt.evaluate(() => window.__worldNet.peers.length)) === 2, 'Hände: Der ältere Stand hat die Verbindung verloren');
+    summary.haende = { nachzuegler: 'schaufel-stein', wechsel: 'schaufel-erz', broesel: [vorher, nachher], aeltererStand: alt ? 'spielt mit' : 'nicht geprüft' };
+  } finally {
+    for (const ctx of [ctxA, ctxB, ctxAlt]) await ctx.close().catch(() => {});
+  }
+}
+
+/** A schaut auf B mit dem Werkzeug in der Hand, davor liegen Funde. */
+async function haendeBild(a, b, datei) {
+  await blickSenken(a, -150);
+  await blickSenken(b, -190, 330);
+  await b.keyboard.down('KeyA');
+  await b.waitForTimeout(900);
+  await b.keyboard.up('KeyA');
+  await b.keyboard.down('KeyS');
+  await b.waitForTimeout(150);
+  await b.keyboard.up('KeyS');
+  // Ein Schritt zurück: Die Figur schaut zu A.
+  await b.keyboard.down('KeyD');
+  await b.waitForTimeout(100);
+  await b.keyboard.up('KeyD');
+  await a.evaluate(() => {
+    const w = window.__kloetzchenNacht.welt;
+    const [x, y, z] = window.__worldContext.player.pos;
+    [[4, 0.1], [6, 1.3], [0, 0.7]].forEach(([art, dx], i) => w.hit(w.add(art, [x + dx, y, z - 2 - (i % 2) * 0.8]).nr, 99, [0, 0], 0));
+  });
+  await a.waitForTimeout(1500);
+  // Kein Wesen soll vor der Figur stehen.
+  await a.evaluate(() => { const w = window.__kloetzchenNacht.welt; w.step = () => {}; w.mobs.clear(); });
+  // Tastenhilfe und Reaktionsknopf verdecken sonst die Werkzeughand.
+  await a.evaluate(() => {
+    for (const el of document.querySelectorAll('*')) if (/^(WASDLaufen.*Benutzen|ReaktionenG)$/.test(el.textContent ?? '')) el.style.visibility = 'hidden';
+  });
+  await a.waitForTimeout(400);
+  await a.screenshot({ path: datei });
+  await b.screenshot({ path: datei.replace(/(\.\w+)$/, '-b$1') });
+}
+
 try {
+  if (onlyHaende) {
+    await haendeScenario();
+    assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
+    console.log(JSON.stringify(summary.haende, null, 2));
+    await browser.close();
+    stopChildren();
+    process.exit(0);
+  }
   if (onlyBeute) {
     await beuteScenario();
     assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);

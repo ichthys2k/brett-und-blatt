@@ -319,3 +319,9 @@
     animation: none !important;
   }
 }
+
+/* Tipp: der vorgeschlagene Knopf. */
+.dt-hint-button {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 2px;
+}

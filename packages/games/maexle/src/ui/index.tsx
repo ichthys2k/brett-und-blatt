@@ -129,7 +129,7 @@ function Cup({ dice, canPeek, holder, revealed, rollKey }: { dice: [number, numb
 }
 
 /** Die Leiter aller Werte in Rangfolge; nur höhere Ansagen sind wählbar. */
-function Ladder({ allowed, onPick, label }: { allowed: Set<number>; onPick: (value: number) => void; label: string }) {
+function Ladder({ allowed, onPick, label, hinted }: { allowed: Set<number>; onPick: (value: number) => void; label: string; hinted: number | null }) {
   const groups = [
     { name: 'normal', values: RANKING.filter((v) => !isDouble(v) && v !== MAEXLE) },
     { name: 'pasch', values: RANKING.filter(isDouble) },
@@ -140,7 +140,7 @@ function Ladder({ allowed, onPick, label }: { allowed: Set<number>; onPick: (val
       {groups.map((group) => (
         <div key={group.name} className={`mx-rung-group mx-${group.name}`}>
           {group.values.map((value) => (
-            <button key={value} type="button" className="mx-rung" disabled={!allowed.has(value)} onClick={() => onPick(value)}>
+            <button key={value} type="button" className={`mx-rung${hinted === value ? ' mx-hint' : ''}`} disabled={!allowed.has(value)} onClick={() => onPick(value)}>
               {value === MAEXLE ? 'Mäxle' : value}
             </button>
           ))}
@@ -261,7 +261,7 @@ function QuietMaexle({ view, legalMoves, onMove, viewer, seatNames, events, hint
   ) : announceValues.size > 0 ? (
     <div className="mx-quiet-pick">
       <p className="mx-quiet-help">{last ? `Sag etwas Höheres an als ${valueLabel(last.value)}:` : 'Freie Ansage – was liegt unter dem Becher?'}</p>
-      <Ladder allowed={announceValues} label="Ansage wählen" onPick={(value) => onMove({ type: 'announce', value })} />
+      <Ladder allowed={announceValues} label="Ansage wählen" hinted={hint?.type === 'announce' ? hint.value : null} onPick={(value) => onMove({ type: 'announce', value })} />
     </div>
   ) : canRespond && last ? (
     <div className="mx-quiet-pick">
@@ -277,12 +277,12 @@ function QuietMaexle({ view, legalMoves, onMove, viewer, seatNames, events, hint
           <PaintedIcon name="maexle-zweifel" /> Anzweifeln
         </button>
         {blindValues.size > 0 && (
-          <button type="button" className="mx-quiet-btn bub-game-button" aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
+          <button type="button" className={`mx-quiet-btn bub-game-button${hint?.type === 'passBlind' ? ' mx-hint' : ''}`} aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
             🙈 Blind
           </button>
         )}
       </div>
-      {blindOpen && <Ladder allowed={blindValues} label="Blind ansagen" onPick={(value) => onMove({ type: 'passBlind', value })} />}
+      {blindOpen && <Ladder allowed={blindValues} label="Blind ansagen" hinted={hint?.type === 'passBlind' ? hint.value : null} onPick={(value) => onMove({ type: 'passBlind', value })} />}
     </div>
   ) : (
     <span className="mx-quiet-wait">{turnName && !table.dealPending ? `${turnName} ist dran …` : ' '}</span>
@@ -396,7 +396,7 @@ function ClassicBoard({ view, legalMoves, onMove, viewer, seatNames, events, hin
         {announceValues.size > 0 && (
           <>
             <p className="mx-help">{last ? `Sag etwas Höheres an als ${valueLabel(last.value)}:` : 'Freie Ansage – was liegt unter dem Becher?'}</p>
-            <Ladder allowed={announceValues} label="Ansage wählen" onPick={(value) => onMove({ type: 'announce', value })} />
+            <Ladder allowed={announceValues} label="Ansage wählen" hinted={hint?.type === 'announce' ? hint.value : null} onPick={(value) => onMove({ type: 'announce', value })} />
           </>
         )}
 
@@ -414,12 +414,12 @@ function ClassicBoard({ view, legalMoves, onMove, viewer, seatNames, events, hin
                 <PaintedIcon name="maexle-zweifel" /> Anzweifeln
               </button>
               {blindValues.size > 0 && (
-                <button type="button" className="mx-button bub-game-button" aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
+                <button type="button" className={`mx-button bub-game-button${hint?.type === 'passBlind' ? ' mx-hint' : ''}`} aria-expanded={blindOpen} onClick={() => setBlindOpen((open) => !open)}>
                   🙈 Blind weitergeben
                 </button>
               )}
             </div>
-            {blindOpen && <Ladder allowed={blindValues} label="Blind ansagen" onPick={(value) => onMove({ type: 'passBlind', value })} />}
+            {blindOpen && <Ladder allowed={blindValues} label="Blind ansagen" hinted={hint?.type === 'passBlind' ? hint.value : null} onPick={(value) => onMove({ type: 'passBlind', value })} />}
           </>
         )}
       </div>
