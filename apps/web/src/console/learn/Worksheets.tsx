@@ -19,7 +19,9 @@ import { downloadFile, safeFileName } from '../../lib/download';
 import { navigate, paths } from '../../lib/router';
 import { findSheets, groupBySeries, seriesOf } from '../../lib/worksheetOverview';
 import { addWorksheet, liveWorksheets, randomWorksheetId, removeWorksheet, saveWorksheet, syncedWorksheets, useWorksheets } from '../../lib/worksheetStore';
+import { stopWorksheetShare } from '../../lib/worksheetShare';
 import { PrintLayer } from './PrintSheets';
+import { ShareSheetDialog } from './ShareSheetDialog';
 import { itemPreview, WorksheetExerciseDialog } from './WorksheetExerciseDialog';
 import { WorksheetImportDialog } from './WorksheetImport';
 import { WorksheetPage } from './WorksheetPages';
@@ -97,7 +99,9 @@ function SheetList() {
   };
   const remove = async (sheet: Worksheet) => {
     if (await askConfirm({ title: `„${sheet.title || 'Arbeitsblatt'}“ löschen?`, text: 'Das Blatt verschwindet auch auf deinen anderen Geräten.', action: 'Löschen', danger: true })) {
-      if (!removeWorksheet(sheet.id)) setProblem('Der Speicher ließ sich nicht schreiben.');
+      if (!removeWorksheet(sheet.id)) return setProblem('Der Speicher ließ sich nicht schreiben.');
+      // Ein weitergegebenes Blatt verschwindet auch vom Server.
+      void stopWorksheetShare(sheet.id).catch(() => setProblem('Das Blatt ist gelöscht, aber der Link ließ sich ohne Verbindung nicht abschalten.'));
     }
   };
   return (
@@ -187,6 +191,7 @@ function Editor({ id, present }: { id: string; present: boolean }) {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [word, setWord] = useState<'idle' | 'busy'>('idle');
   const [notice, setNotice] = useState<string | null>(null);
   const [view, setView] = useState<'A' | 'B'>('A');
@@ -295,6 +300,10 @@ function Editor({ id, present }: { id: string; present: boolean }) {
               <KnsButton onClick={() => add({ id: randomWorksheetId(), type: 'break' })}>✂️ Seitenumbruch</KnsButton>
             </div>
           </KnsSection>
+          <KnsSection title="Am Gerät">
+            <KnsActionRow label="Am Gerät lösen" hint="Selbst ausprobieren, wie Kinder das Blatt sehen." action="Ausprobieren" onAction={() => navigate(paths.sheetSolve(sheet.id))} />
+            <KnsActionRow label="An Kinder geben" hint="Als Link oder QR-Code; die Antworten bleiben auf den Geräten der Kinder." action="Link und QR-Code" variant="primary" onAction={() => setSharing(true)} />
+          </KnsSection>
           <KnsSection title="Ausgeben">
             <KnsActionRow label="Am Beamer vorführen" hint="Aufgabe für Aufgabe im Vollbild, Lösungen auf Knopfdruck." action="📺 Vorführen" variant="primary" onAction={() => navigate(paths.worksheetPresent(sheet.id))} />
             <KnsActionRow label="Arbeitsblatt und Lösungsblatt" hint="Im Druckfenster „Als PDF speichern“ wählen, um eine Datei zu bekommen." action="🖨️ Drucken / PDF" onAction={() => setPrinting(true)} />
@@ -324,6 +333,7 @@ function Editor({ id, present }: { id: string; present: boolean }) {
           }}
         />
       )}
+      {sharing && <ShareSheetDialog sheet={sheet} onClose={() => setSharing(false)} />}
       {importing && (
         <WorksheetImportDialog
           target={sheet}

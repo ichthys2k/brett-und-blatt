@@ -492,6 +492,11 @@ export interface RenderedQuestion {
   options?: string[];
   correct?: number;
   points: number;
+  /** Nur zum Lösen am Gerät: Lücken einzeln, Regeln der Vorlage für die getippte Antwort und ihr Antwort-Werkzeug. */
+  gaps?: string[];
+  strict?: boolean;
+  tolerance?: string;
+  tool?: string;
 }
 
 export interface RenderedMatch {
@@ -548,7 +553,7 @@ function blankCloze(text: string): { blanked: string; filled: string; answers: s
   return { blanked, filled: replaceClozes(text, (c) => c.answer), answers };
 }
 
-type Instance = { prompt: string; figure?: string; answer: string; source: ReturnType<typeof taskInstances>[number] };
+type Instance = { prompt: string; figure?: string; answer: string; strict?: boolean; tolerance?: string; tool?: string; source: ReturnType<typeof taskInstances>[number] };
 
 /** `count` Aufgaben einer Vorlage; Fassung B weicht, wenn die Vorlage es zulässt, von A ab. */
 function instancesFor(item: TaskItem, seed: string, count: number, avoid: ReadonlySet<string> = new Set()): Instance[] {
@@ -558,7 +563,8 @@ function instancesFor(item: TaskItem, seed: string, count: number, avoid: Readon
   for (let round = 0; round < 6 && out.length < count; round++) {
     for (const source of taskInstances(item, Rng.fromSeed(seed, `runde-${round}`), count)) {
       const { task } = source;
-      const instance = { prompt: task.prompt, ...(task.figure ? { figure: task.figure } : {}), answer: fractionToTex(task.answer), source };
+      const rules = { ...(task.strict ? { strict: true } : {}), ...(task.tolerance !== undefined ? { tolerance: task.tolerance } : {}), ...(task.tool ? { tool: task.tool } : {}) };
+      const instance = { prompt: task.prompt, ...(task.figure ? { figure: task.figure } : {}), answer: fractionToTex(task.answer), ...rules, source };
       const key = `${task.prompt}|${task.figure ?? ''}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -617,7 +623,7 @@ function renderExercise(sheet: Worksheet, block: ExerciseBlock, label: 'A' | 'B'
       }
       case 'cloze': {
         const { blanked, filled, answers } = blankCloze(item.text);
-        add({ prompt: item.title ? `${item.title}: ${blanked}` : blanked, answer: answers.join(', ') || filled }, block.points * answers.length);
+        add({ prompt: item.title ? `${item.title}: ${blanked}` : blanked, answer: answers.join(', ') || filled, gaps: answers }, block.points * answers.length);
         break;
       }
       case 'pair':
