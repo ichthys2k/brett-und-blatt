@@ -1,9 +1,10 @@
 import type { Landschaft } from '@brett-und-blatt/weltbau';
 import { AUE_GEBIET } from './auen';
+import { BIOME } from './biome/index';
 
 /*
  * Landschaften rund um Mutschelbach (#2252, Vorhaben Tier-Biome #2248) als Daten; Mischregeln in `weltbau/landschaft`.
- * Die Echaz-Auen (#2253) sind die erste; ihre Pflanzen und Tiere stehen in `auen.ts`. Das Testbiom zum Ansehen liegt
+ * Die Echaz-Auen (#2253) sind die erste; ihre Pflanzen und Tiere stehen in `auen.ts`, die übrigen (#2256) in `biome/`. Das Testbiom zum Ansehen liegt
  * südlich der Stadtmauer und ist nur mit `?testbiom=1` an der Adresse zu sehen.
  */
 
@@ -19,7 +20,11 @@ export const ECHAZ_AUEN: Landschaft = {
   sicht: 0.6,
 };
 
-export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN];
+export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...BIOME.map((b) => b.landschaft)];
+
+/** Die Landschaft, in der `(x, z)` liegt (nur ihr Gebiet, ohne Mischrand). */
+export const landschaftAn = (x: number, z: number): Landschaft | null =>
+  LANDSCHAFTEN.find(({ gebiet: g }) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1) ?? null;
 
 /** Grünlicher Dunst: beginnt am Südrand der Stadt (z = 60) und ist ab z = 140 voll da. */
 export const TEST_LANDSCHAFT: Landschaft = {

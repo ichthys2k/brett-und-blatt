@@ -16,6 +16,7 @@ import type { PianoKeysProps } from './taste/PianoKeys';
 import type { SentenceToolProps } from './satz/SentenceTool';
 import type { EquationProps } from './gleichung/Equation';
 import type { FormTableToolProps } from './formen/FormTableTool';
+import type { OrderToolProps } from './reihenfolge/OrderTool';
 
 /*
  * Anmeldung der mitgelieferten Werkzeuge (#1776): „Schriftlich rechnen“ wird erst geladen, wenn eine Aufgabe es braucht (das Raster, die
@@ -214,3 +215,16 @@ export function FormTableToolLazy(props: FormTableToolProps) {
 }
 
 registerAnswerTool('formen', (props: AnswerToolProps) => <FormTableToolLazy {...props} />);
+
+const OrderToolInner = lazy(() => import('./reihenfolge/OrderTool').then((m) => ({ default: m.OrderTool })));
+
+/** „Reihenfolge legen“ (#2297), nachgeladen. */
+export function OrderToolLazy(props: OrderToolProps) {
+  return (
+    <Suspense fallback={<div className="bub-ord-loading" role="status">Teile werden geladen …</div>}>
+      <OrderToolInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('reihenfolge', (props: AnswerToolProps) => <OrderToolLazy {...props} />);

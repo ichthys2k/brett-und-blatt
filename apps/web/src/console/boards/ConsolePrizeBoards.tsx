@@ -1,3 +1,4 @@
+import { ORDER_MAX, ORDER_MIN, ORDER_PART_MAX } from '@brett-und-blatt/engine';
 import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useRef, useState } from 'react';
 import {
@@ -182,7 +183,7 @@ function BoardEditor({ board, onChange, onBack, onShare }: { board: PrizeBoard; 
                     key={row}
                     leading={<strong>{entry.points}</strong>}
                     title={entry.joker ? '🃏 Joker-Feld' : entry.question || 'Noch ohne Frage'}
-                    meta={entry.joker ? 'Die Punkte gehen an das Team an der Reihe.' : `${entry.answer ? `Lösung: ${entry.answer}` : 'Lösung fehlt'}${entry.wrong.length ? ` · ${plural(entry.wrong.length, 'falsche Antwort', 'falsche Antworten')}` : ''}`}
+                    meta={entry.joker ? 'Die Punkte gehen an das Team an der Reihe.' : entry.order ? `Reihenfolge: ${entry.order.join(' → ')}` : `${entry.answer ? `Lösung: ${entry.answer}` : 'Lösung fehlt'}${entry.wrong.length ? ` · ${plural(entry.wrong.length, 'falsche Antwort', 'falsche Antworten')}` : ''}`}
                     label={`${category.name || `Kategorie ${column + 1}`}, ${entry.points} Punkte bearbeiten`}
                     onActivate={() => setEditing({ column, row })}
                   />
@@ -228,7 +229,9 @@ function EntryDialog({ category, row, onClose, onSave }: { category: BoardCatego
   const save = () => {
     const clean: BoardEntry = entry.joker
       ? { ...emptyEntry(entry.points), joker: true }
-      : { points: entry.points, question: entry.question.trim(), answer: entry.answer.trim(), wrong: [...new Set(entry.wrong.map((w) => w.trim()).filter((w) => w && w !== entry.answer.trim()))], info: entry.info.trim() };
+      : entry.order
+        ? { ...emptyEntry(entry.points), question: entry.question.trim(), info: entry.info.trim(), order: entry.order.map((p) => p.trim()).filter(Boolean) }
+        : { points: entry.points, question: entry.question.trim(), answer: entry.answer.trim(), wrong: [...new Set(entry.wrong.map((w) => w.trim()).filter((w) => w && w !== entry.answer.trim()))], info: entry.info.trim() };
     onSave(row === null ? [...category.entries, clean] : category.entries.map((e, i) => (i === row ? clean : e)));
   };
   return (
@@ -252,7 +255,19 @@ function EntryDialog({ category, row, onClose, onSave }: { category: BoardCatego
     >
       <KnsSection>
         <KnsChoiceRow<string> label="Punkte" mode="inline" value={String(entry.points)} choices={POINTS.map((p) => ({ value: String(p), label: String(p) }))} onChange={(value) => set({ points: toPoints(Number(value)) })} />
-        <KnsToggleRow label="Joker-Feld" hint="Ohne Frage: Das Team an der Reihe bekommt die Punkte." checked={!!entry.joker} onChange={(joker) => set({ joker })} />
+        <KnsChoiceRow<string>
+          label="Art"
+          hint="Reihenfolge: 3 bis 6 Teile werden gemischt gezeigt und müssen sortiert werden."
+          mode="inline"
+          value={entry.joker ? 'joker' : entry.order ? 'order' : 'frage'}
+          choices={[
+            { value: 'frage', label: 'Frage' },
+            { value: 'order', label: 'Reihenfolge' },
+            { value: 'joker', label: 'Joker-Feld' },
+          ]}
+          onChange={(art) => set({ joker: art === 'joker', order: art === 'order' ? (entry.order ?? ['', '', '']) : art === 'joker' ? entry.order : undefined })}
+        />
+        {entry.joker && <KnsInfoRow label="Ohne Frage: Das Team an der Reihe bekommt die Punkte." value="🃏" />}
       </KnsSection>
       {!entry.joker && (
         <KnsSection>
@@ -261,6 +276,23 @@ function EntryDialog({ category, row, onClose, onSave }: { category: BoardCatego
               <textarea rows={3} value={entry.question} maxLength={QUESTION_MAX} onChange={(event) => set({ question: event.target.value })} />
             </KnsField>
           </div>
+          {entry.order ? (
+            <>
+              {Array.from({ length: entry.order.length }, (_, i) => (
+                <KnsTextRow
+                  key={i}
+                  label={`${i + 1}. Teil`}
+                  hint={i === 0 ? `In der richtigen Reihenfolge eintragen (${ORDER_MIN} bis ${ORDER_MAX} Teile).` : undefined}
+                  value={entry.order![i]!}
+                  maxLength={ORDER_PART_MAX}
+                  onChange={(value) => set({ order: entry.order!.map((part, n) => (n === i ? value : part)) })}
+                />
+              ))}
+              <KnsActionRow label="Teil hinzufügen" action="➕" disabled={entry.order.length >= ORDER_MAX} onAction={() => set({ order: [...entry.order!, ''] })} />
+              <KnsActionRow label="Letzten Teil entfernen" action="➖" disabled={entry.order.length <= ORDER_MIN} onAction={() => set({ order: entry.order!.slice(0, -1) })} />
+            </>
+          ) : (
+            <>
           <KnsTextRow label="Lösung" value={entry.answer} maxLength={ANSWER_MAX} onChange={(answer) => set({ answer })} />
           {[0, 1, 2].map((i) => (
             <KnsTextRow
@@ -272,6 +304,8 @@ function EntryDialog({ category, row, onClose, onSave }: { category: BoardCatego
               onChange={(value) => set({ wrong: Array.from({ length: Math.max(entry.wrong.length, i + 1) }, (_, n) => (n === i ? value : (entry.wrong[n] ?? ''))) })}
             />
           ))}
+            </>
+          )}
           <KnsTextRow label="Zusatz zur Lösung" hint="Freiwillig, erscheint mit der Lösung." value={entry.info} maxLength={INFO_MAX} onChange={(info) => set({ info })} />
         </KnsSection>
       )}

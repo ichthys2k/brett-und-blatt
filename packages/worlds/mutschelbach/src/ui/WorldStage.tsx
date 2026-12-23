@@ -80,7 +80,9 @@ import { WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
 import { echazAuen } from '../auen';
 import { DAMM_STUFEN, auenOrtAn, auenOrte, dammTeile, rutscht, type AuenOrtId } from '../auenOrte';
 import { Rutschbahn } from './Rutschbahn';
-import { landschaftenFuer } from '../landschaften';
+import { landschaftAn, landschaftenFuer } from '../landschaften';
+import { baueBiome } from '../biome';
+import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
@@ -343,10 +345,13 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
   const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
   const boden = useCallback((x: number, z: number) => welt.relief.y(x, z), [welt]);
-  const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
+  const biome = useMemo(() => baueBiome(welt, BIOME), [welt]);
+  const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker), [welt, biome]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   const plaetze = useMemo(() => auenOrte(welt), [welt]);
-  const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile], [auen, plaetze]);
+  const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile, ...biome.klein], [auen, plaetze, biome]);
+  const zierWesen = useMemo(() => [...auen.wesen, ...biome.wesen], [auen, biome]);
+  const zierWirkungen = useMemo(() => [...auen.wirkungen, ...biome.wirkungen], [auen, biome]);
   const damm = useMemo(() => (plaetze.orte.some((o) => o.id === 'biberdamm') ? dammTeile(dammStufe) : []), [plaetze, dammStufe]);
   const auenOrtRef = useRef<AuenOrtId | null>(null);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
@@ -361,7 +366,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
   // Am Handy (Finger statt Maus) Gepflanztes in eigenen Schichten mit kürzerer Sicht (`../sicht.ts`); in VR und am Rechner nicht.
   const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
-  const handy = useMemo(() => (amFinger && !vr.presenting ? handyTeile(nah) : null), [amFinger, nah, vr.presenting]);
+  const handy = useMemo(() => (amFinger && !vr.presenting ? handyTeile([...nah, ...biome.gross]) : null), [amFinger, nah, biome, vr.presenting]);
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
   const naeheAt = useRef(0);
 
@@ -389,8 +394,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
       colliders: [...dauerColliders(welt), ...plaetze.colliders, ...parcoursColliders()],
       platforms: PLATTFORMEN,
-      sections: weltAbschnitte(welt),
-      sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN],
+      sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker] }),
+      sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -405,7 +410,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const [plattenWeg, setPlattenWeg] = useState<readonly string[]>([]);
   const uhrRef = useRef<() => number>(() => Date.now() / 1000);
   // Bänke der gerade gültigen Welt (auch nach Änderungen aus dem Welt-Editor).
-  const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile]), [welt, plaetze]);
+  const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile, ...biome.gross]), [welt, plaetze, biome]);
   const bankId = useRef('');
   const bankAt = useRef(0);
   useEffect(() => {
@@ -591,7 +596,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     pose.current.clip = clip;
     const eigenEmote = sozial.ownEmote.current;
     pose.current.action = eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz || gleitet ? 'sitzen' : null;
-    const teil = stadtteilAt(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren';
+    const teil = stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren';
     if (teil !== districtId.current) {
       districtId.current = teil;
       onDistrict(teil);
@@ -772,8 +777,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           }}
         />
       )}
-      <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={auen.wesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} zierde={auen.wirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
+      <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} zierde={zierWirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
@@ -797,7 +802,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       />
       <Gelaende relief={welt.relief} focusRef={state} weite={sicht.gelaende} />
       <Suspense fallback={null}>
-        <OrteZeichnung relief={welt.relief} tag={tag} />
+        <OrteZeichnung relief={welt.relief} tag={tag} schilder={biome.schilder} />
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={state} maxDistance={sicht.fern} />
         <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={state} maxDistance={sicht.nah} />
         {handy && (
@@ -808,6 +813,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           </>
         )}
         <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />
+        {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.nah} />}
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}

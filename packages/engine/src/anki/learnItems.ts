@@ -7,7 +7,6 @@ import { figureFromFileName, isMusicFigure } from '../math/figures';
 import { musicAnswerForm } from '../music/formats';
 import { zoneBoard, zoneBoardOfImage, zoneCount } from '../math/zoneBoards';
 import { isChemFormat, isFormulaFormat } from '../chem/formats';
-import { answerToolError } from '../math/tools';
 import { formulaCards, formulaTasks, parseFormula } from '../math/formula';
 import { Rng } from '../random';
 import type { LearnKind, OptionSpec } from '../types';
@@ -29,6 +28,8 @@ import {
 } from './gameNotetypes';
 import { parseOcclusion } from './occlusion';
 import { characterTool } from '../lang/characters';
+import { isOrderTool, orderAnswer, orderProblem, orderToolCode, shuffleOrder, wrongOrders } from '../order';
+import { answerToolError, splitToolCall } from '../math/tools';
 import { isFormTableTool } from '../lang/formTableTool';
 import { readWordForms, wordFormQuestions, type WordFormSource } from '../lang/wordForms';
 import { WordFormError } from '../lang/paradigm';
@@ -666,6 +667,15 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       const image = imageOf(raw('image'));
       const correct = text('correct');
       if ((!question && !image) || !correct) return null;
+      // „Reihenfolge legen“ (#2297): Im Feld „Richtig“ steht `reihenfolge(erstes; zweites; drittes)` in der richtigen Reihenfolge.
+      if (isOrderTool(correct)) {
+        const parts = splitToolCall(correct)?.args ?? [];
+        if (orderProblem(parts) !== null) return null;
+        // Gemischt wird fest je Notiz, damit alle Geräte dasselbe zeigen; die Lösung steht nicht im Aufruf.
+        const rng = Rng.fromSeed(note.guid, 'reihenfolge');
+        const tool = orderToolCode(shuffleOrder(parts, rng));
+        return { ...base, kind: 'choice', question, correct: orderAnswer(parts), wrong: wrongOrders(parts, rng), tool, ...extra({ info: opt('info'), source: opt('source'), image, difficulty: num('difficulty') }) };
+      }
       // Fehlvorstellungen (#1859) aus den Schlagwörtern; leere und doppelte Falschantworten fallen aus beiden Listen gleich weg.
       const trapIds = trapTagsOf(note.tags);
       const kept: { text: string; trap: string }[] = [];
@@ -1103,7 +1113,12 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
   /** Fehlende Wörter anderer Lücken: die besten Falschantworten für eine Lückenfrage. */
   const gapWords = items.flatMap((i) => (i.kind === 'cloze' ? gapGroups(i).map((g) => ({ note: i.id, category: i.category, text: g.answer })) : []));
   for (const item of items) {
-    if (item.kind === 'choice') drafts.push({ ...item, ...typingFields(item) });
+    if (item.kind === 'choice') {
+      const draft = { ...item, ...typingFields(item) };
+      drafts.push(draft);
+      // Reihenfolge-Fragen: Falschantworten sind nur andere Reihenfolgen derselben Teile.
+      if (isOrderTool(item.tool)) closed.add(draft);
+    }
     else if (item.kind === 'task') {
       // Erst typische Fehler aus den Fehlerregeln (#1128), dann Antworten aus der Nähe der Lösung im selben Format; nie aus anderen Aufgaben.
       for (const { base, task, compiled } of taskInstances(item, rng)) {
@@ -1184,7 +1199,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
     if (others.length) Object.assign(d, { correct: first, aliases: [...new Set([...(d.aliases ?? []), ...others])] });
     if (d.wrong.length) d.wrong = d.wrong.map((w) => variantsOf(w)[0]!);
   }
-  const pool: (DistractorCandidate & { aliases?: string[] })[] = drafts.map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}), ...(d.aliases ? { aliases: d.aliases } : {}) }));
+  const pool: (DistractorCandidate & { aliases?: string[] })[] = drafts.filter((d) => !isOrderTool(d.tool)).map((d) => ({ text: d.correct, ...(d.category ? { category: d.category } : {}), ...(d.aliases ? { aliases: d.aliases } : {}) }));
   // „Auch richtig“ gilt in beide Richtungen: Ein Begriff, der Alternative des anderen ist, wäre keine falsche Antwort.
   const synonym = (d: ChoiceItem, p: { text: string; aliases?: string[] }): boolean => !!d.aliases?.some((a) => key(a) === key(p.text)) || !!p.aliases?.some((a) => key(a) === key(d.correct));
   return drafts.map((d) => {
@@ -1222,7 +1237,7 @@ function toTerms(items: readonly LearnItem[]): TermItem[] {
   for (const item of items) {
     if (item.kind === 'term') out.push(item);
     else if (item.kind === 'pair') out.push({ ...baseOf(item), kind: 'term', term: item.a, explanation: item.b, taboo: [], hints: [], ...imageField(item.image) });
-    else if (item.kind === 'choice' && item.question && !isFormTableTool(item.tool)) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: withTextImage(item).question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
+    else if (item.kind === 'choice' && item.question && !isFormTableTool(item.tool) && !isOrderTool(item.tool)) out.push({ ...baseOf(item), kind: 'term', term: item.correct, explanation: withTextImage(item).question, taboo: [], hints: [], ...(item.image ? { image: item.image } : {}) });
     // Lückentext: die Lücke ist der Begriff, der Satz mit der Lücke erklärt ihn (Galgenmännchen, #795).
     else if (item.kind === 'cloze') for (const gap of item.gaps) out.push({ ...baseOf(item, item.gaps.length > 1 ? `#c${gap.n}` : ''), kind: 'term', term: gap.answer, explanation: clozeLead(item) + clozeQuestion(item.text, gap.n), taboo: [], hints: [] });
   }
@@ -1295,7 +1310,7 @@ export function learnWords(items: readonly LearnItem[]): LearnWord[] {
     if (item.kind === 'cloze') for (const g of item.gaps) single(g.answer) && out.push({ id: `${item.id}#c${g.n}`, word: g.answer, hint: clozeQuestion(item.text, g.n) });
     else if (item.kind === 'term' && single(item.term) && (item.explanation || item.hints[0])) out.push({ id: item.id, word: item.term, hint: item.explanation ?? item.hints[0]!, ...imageField(item.image) });
     else if (item.kind === 'pair' && single(item.b)) out.push({ id: item.id, word: item.b, hint: item.a, ...imageField(item.image) });
-    else if (item.kind === 'choice' && single(item.correct) && item.question && !isFormTableTool(item.tool)) {
+    else if (item.kind === 'choice' && single(item.correct) && item.question && !isFormTableTool(item.tool) && !isOrderTool(item.tool)) {
       const shown = withTextImage(item);
       out.push({ id: item.id, word: item.correct, hint: shown.question, ...imageField(shown.image) });
     }

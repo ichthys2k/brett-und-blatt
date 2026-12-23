@@ -1,0 +1,160 @@
+/*
+ * Landschaften mit Pflanzen, Orten und Tieren als Daten (#2256, Etappe 8 der Tier-Biome, #2248). Jede Landschaft ist ein
+ * `Biom` (eine Datei je Landschaft); hier steht, wie daraus Zierde wird. Wie in den Echaz-Auen (`auen.ts`) gilt: Nichts steht
+ * in `Welt.teile` oder wird gespeichert, das Gelände bleibt unverändert, und was Spielende bauen, setzen oder formen, hat
+ * Vorrang. Dicke Stämme und Felsen haben eigene Blocker für Physik und Tiere. Kennungen folgen aus dem festen Raster.
+ * Rein, ohne three und DOM.
+ */
+import type { KenneyPlacement, KenneyRotY } from '@brett-und-blatt/kenney3d/light';
+import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
+import { belegt, type AuenWelt } from './auen';
+import { ACHALM, aufLandstrasse, burgwegDistance, echazDistance } from './geografie';
+import { WASSER_Y } from './relief';
+import { hash2, seedNumber } from './rng';
+import type { Schild } from './schilder';
+import { STADT_R, type Blocker } from './spec';
+
+export type BiomTeil = KenneyPlacement & { id: string; from: string };
+
+/** Eine Pflanze oder ein Stein aus der Streuung. */
+export interface Pflanze {
+  model: string;
+  scale: number;
+  /** Fester Kern: halbe Breite und Höhe in Metern. */
+  kern?: readonly [halb: number, hoch: number];
+}
+
+export interface Schicht {
+  /** Rasterweite in Metern; je Feld höchstens eine Pflanze. */
+  raster: number;
+  /** Abstand zu Gebautem in Metern. */
+  abstand: number;
+  /** Große Dinge bleiben weiter sichtbar. */
+  gross?: boolean;
+  /** `w(k)` sind feste Zufallszahlen 0..1 des Felds. */
+  waehle(w: (k: number) => number, x: number, z: number): Pflanze | null;
+}
+
+/** Ein Teil eines Orts, an seinem Platz `(x, z)` auf dem Boden. */
+export interface OrtTeil {
+  kit?: string;
+  model: string;
+  x: number;
+  z: number;
+  /** Höhe über dem Boden. */
+  dy?: number;
+  rotY?: KenneyRotY;
+  scale?: number | [number, number, number];
+  kern?: readonly [halbX: number, hoch: number, halbZ: number];
+}
+
+/** Ein kleiner Ort: fällt ganz weg, wenn auf seiner Fläche etwas gebaut, geformt oder gesetzt ist. */
+export interface Ort {
+  id: string;
+  flaeche: readonly [x0: number, z0: number, x1: number, z1: number];
+  teile: readonly OrtTeil[];
+}
+
+export interface Biom {
+  landschaft: Landschaft;
+  /** Bodenfarbe (RGB 0..255), die Wiese, Acker und Fels zur Mitte hin annehmen; `staerke` 0..1. */
+  boden: { farbe: readonly [number, number, number]; staerke: number };
+  schichten: readonly Schicht[];
+  orte: readonly Ort[];
+  /** Schilder mit dem Namen der Landschaft, zwei Pfosten stehen darunter. */
+  schilder: readonly Schild[];
+  wirkungen: readonly (Omit<Wirkung, 'p'> & { x: number; z: number })[];
+  wesen: readonly (Omit<ZierWesen, 'p'> & { x: number; z: number })[];
+}
+
+export interface BiomInhalt {
+  /** Bäume, Felsen und Orte. */
+  gross: BiomTeil[];
+  /** Gras, Blumen und Kleinzeug: nur in der Nähe. */
+  klein: BiomTeil[];
+  blocker: Blocker[];
+  wirkungen: Wirkung[];
+  wesen: ZierWesen[];
+  schilder: Schild[];
+}
+
+/** Liegt `(x, z)` auf etwas, das frei bleiben muss: Stadt, Wege, Wasser, Burg? */
+export function gesperrt(x: number, z: number): boolean {
+  if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
+  if (echazDistance(x, z) < 22 || burgwegDistance(x, z) < 6) return true;
+  for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;
+  return Math.hypot(x - ACHALM.x, z - ACHALM.z) < 20;
+}
+
+export function baueBiome(welt: AuenWelt, biome: readonly Biom[]): BiomInhalt {
+  const out: BiomInhalt = { gross: [], klein: [], blocker: [], wirkungen: [], wesen: [], schilder: [] };
+  const { relief } = welt;
+  const bearbeitet = (x0: number, z0: number, x1: number, z1: number) => Boolean(relief.bearbeitet?.(x0 - 2, z0 - 2, x1 + 2, z1 + 2));
+  for (const biom of biome) {
+    const { id, gebiet } = biom.landschaft;
+    const seed = seedNumber(id);
+    const gebaut = belegt(welt, gebiet);
+    const frei = (x: number, z: number, abstand: number) => !gebaut.blocked(x, z, abstand) && !relief.boden?.(x, z) && !bearbeitet(x, z, x, z);
+    const block = (x: number, z: number, hx: number, hoch: number, hz: number) => {
+      const y = relief.y(x, z);
+      out.blocker.push({ x0: x - hx, z0: z - hz, x1: x + hx, z1: z + hz, from: 'biom', y0: y - 0.3, y1: y + hoch });
+    };
+    const teil = (liste: BiomTeil[], tid: string, t: OrtTeil) =>
+      liste.push({ id: `biom-${tid}`, kit: t.kit ?? 'nature-kit', model: t.model, pos: [t.x, relief.y(t.x, t.z) + (t.dy ?? 0), t.z], rotY: t.rotY ?? 0, scale: t.scale ?? 1, from: 'biom' });
+
+    // Orte zuerst: Die Streuung hält Abstand zu ihnen.
+    const belegteOrte: Ort['flaeche'][] = [];
+    for (const ort of biom.orte) {
+      const [x0, z0, x1, z1] = ort.flaeche;
+      belegteOrte.push(ort.flaeche);
+      let ok = !bearbeitet(x0, z0, x1, z1);
+      for (let x = x0; ok && x <= x1; x += 1) for (let z = z0; ok && z <= z1; z += 1) ok = !gebaut.blocked(x, z, 0.6) && !relief.boden?.(x, z);
+      if (!ok) continue;
+      ort.teile.forEach((t, i) => {
+        teil(out.gross, `${id}-${ort.id}-${i}`, t);
+        if (t.kern) block(t.x, t.z, t.kern[0], t.kern[1], t.kern[2]);
+      });
+    }
+    for (const s of biom.schilder) {
+      if (!frei(s.x, s.z, 1.5)) continue;
+      out.schilder.push(s);
+      const r = (s.drehung * Math.PI) / 180;
+      for (const seite of [-1, 1]) {
+        const d = seite * (s.breite / 2 - 0.25);
+        const [x, z] = [s.x + Math.cos(r) * d, s.z - Math.sin(r) * d];
+        teil(out.gross, `${s.id}-pfosten${seite}`, { kit: 'fantasy-town-kit', model: 'pillar-wood', x, z, scale: [0.6, s.y + s.hoehe / 2, 0.6] });
+        block(x, z, 0.15, s.y, 0.15);
+      }
+    }
+    const nahOrt = (schicht: Schicht, x: number, z: number) =>
+      belegteOrte.some(([x0, z0, x1, z1]) => x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1) || biom.schilder.some((s) => Math.hypot(s.x - x, s.z - z) < (schicht.gross ? 9 : 4));
+
+    biom.schichten.forEach((schicht, nr) => {
+      const r = schicht.raster;
+      for (let i = Math.ceil(gebiet.x0 / r); i <= gebiet.x1 / r; i += 1) {
+        for (let j = Math.ceil(gebiet.z0 / r); j <= gebiet.z1 / r; j += 1) {
+          const w = (k: number) => hash2(seed + nr * 100 + k, i, j);
+          const x = (i + (w(1) - 0.5) * 0.8) * r;
+          const z = (j + (w(2) - 0.5) * 0.8) * r;
+          if (gesperrt(x, z) || nahOrt(schicht, x, z)) continue;
+          const y = relief.y(x, z);
+          if (y < WASSER_Y + 0.6 || relief.steigung(x, z) > 0.65) continue;
+          const p = schicht.waehle(w, x, z);
+          if (!p || !frei(x, z, schicht.abstand)) continue;
+          teil(schicht.gross ? out.gross : out.klein, `${id}-${nr}-${i}_${j}`, { model: p.model, x, z, dy: -0.05, rotY: (Math.floor(w(3) * 4) * 90) as KenneyRotY, scale: p.scale });
+          if (p.kern) block(x, z, p.kern[0], p.kern[1], p.kern[0]);
+        }
+      }
+    });
+
+    const punkt = (x: number, z: number): [number, number, number] => [x, relief.y(x, z), z];
+    for (const { x, z, ...w } of biom.wirkungen) if (frei(x, z, 1.2)) out.wirkungen.push({ ...w, p: punkt(x, z) });
+    for (const { x, z, ...w } of biom.wesen) if (frei(x, z, 0.8)) out.wesen.push({ ...w, p: punkt(x, z) });
+  }
+  return out;
+}
+
+/** Ein Namensschild aus Holz auf zwei Pfosten. */
+export function namensSchild(id: string, text: string, sub: string, x: number, z: number, drehung: number): Schild {
+  return { id: `biom-${id}`, text, sub, x, y: 2.3, z, drehung, breite: 4.4, hoehe: 1.3, stil: '#4f9d5d' };
+}

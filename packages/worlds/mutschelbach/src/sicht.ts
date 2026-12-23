@@ -25,7 +25,7 @@ export function handyTeile<T extends { from: string; model: string }>(teile: rea
   const out: HandyTeile<T> = { rest: [], klein: [], baumNah: [], baumFern: [] };
   let baum = 0;
   for (const t of teile) {
-    const gepflanzt = t.from === 'streu' || t.from === 'wald';
+    const gepflanzt = t.from === 'streu' || t.from === 'wald' || t.from === 'biom';
     if (gepflanzt && KLEIN.test(t.model)) out.klein.push(t);
     else if (gepflanzt && BAUM.test(t.model)) (baum++ % 3 === 0 ? out.baumFern : out.baumNah).push(t);
     else out.rest.push(t);

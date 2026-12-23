@@ -12,7 +12,7 @@ const auen = echazAuen(welt);
 
 describe('Echaz-Auen (#2253)', () => {
   it('sind die erste Landschaft und decken die Zierde ab', () => {
-    expect(LANDSCHAFTEN.map((l) => l.id)).toEqual(['echaz-auen']);
+    expect(LANDSCHAFTEN[0]!.id).toBe('echaz-auen');
     expect(LANDSCHAFTEN[0]!.gebiet).toEqual(AUE_GEBIET);
   });
 

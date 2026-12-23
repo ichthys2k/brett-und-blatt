@@ -5,7 +5,7 @@
  */
 import { figureFromSeed } from '@brett-und-blatt/engine';
 import { ladeKenneyAnimiert } from '@brett-und-blatt/kenney3d';
-import { lageAuf, SAETZE, taktBei, TIERE, wegBei, type Lage, type LebensRaum, type Weg, type Wesen as WesenDoc } from '@brett-und-blatt/weltbau';
+import { lageAuf, SAETZE, taktBei, tierInfo, wegBei, type Lage, type LebensRaum, type TierArt, type Weg, type ZierArt, type ZierWesen as WesenDoc } from '@brett-und-blatt/weltbau';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AnimationMixer, type AnimationAction, type Group, type Sprite } from 'three';
@@ -45,7 +45,7 @@ function useLage(w: WesenDoc, i: number, umg: LebensRaum): () => Lage {
 }
 
 function Tier({ w, i, umgebung, boden, fokus, reagiert }: Kopf & Pick<WesenProps, 'umgebung' | 'boden' | 'fokus' | 'reagiert'>) {
-  const art = TIERE[w.a as keyof typeof TIERE];
+  const art = tierInfo(w.a as TierArt | ZierArt);
   const lage = useLage(w, i, umgebung);
   const gruppe = useRef<Group>(null);
   const [modell, setModell] = useState<{ scene: Group; mixer: AnimationMixer; aktionen: Map<string, AnimationAction> } | null>(null);
@@ -90,7 +90,7 @@ function Tier({ w, i, umgebung, boden, fokus, reagiert }: Kopf & Pick<WesenProps
     const zielYaw = flieht && nochUnterwegs ? Math.atan2(dx - o.x, dz - o.z) : l.yaw;
     o.yaw = o.yaw === null ? zielYaw : o.yaw + Math.atan2(Math.sin(zielYaw - o.yaw), Math.cos(zielYaw - o.yaw)) * Math.min(1, dt * 8);
     const [x, z] = [l.x + o.x, l.z + o.z];
-    g.position.set(x, boden(x, z) + (w.a === 'biene' ? 1 + Math.sin(Date.now() / 300 + i) * 0.25 : 0), z);
+    g.position.set(x, boden(x, z) + (art.flug ? art.flug + Math.sin(Date.now() / 300 + i) * 0.25 : 0), z);
     g.rotation.y = o.yaw;
     const name = nochUnterwegs ? 'run' : l.tut === 'gehen' ? 'walk' : l.tut === 'fressen' ? 'eat' : 'idle';
     const a = modell.aktionen.get(name) ?? null;
