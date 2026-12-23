@@ -83,6 +83,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:freunde',
   'brett-und-blatt:anwesenheit',
   'brett-und-blatt:partiebuch',
+  // Eigene Bestwerte fester Blätter (#2369), nur auf diesem Gerät.
+  'brett-und-blatt:blattwerte',
   // Rangliste der Tafelrunde: Zahlen und die beiden Zustimmungen gehören zum Pass.
   'brett-und-blatt:tafelrunde-rang',
   'brett-und-blatt:tafelrunde-freunde',

@@ -66,6 +66,7 @@ export const gameModule: GameModule<SolitaireState, SolitaireMove> = {
   applyMove,
   playerView,
   result,
+  dailyScore: (state) => (result(state)?.kind === 'win' ? state.moveCount : null),
   sampleHidden,
   // Die allgemeine Monte-Carlo-Suche hilft bei Patiencen wenig; der Zufallsbot bleibt zum Testen.
   bots: [solitaireBot, randomBot as unknown as BotDefinition<SolitaireState, SolitaireMove>],

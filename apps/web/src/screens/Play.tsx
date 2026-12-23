@@ -43,12 +43,14 @@ import { MoveHistory } from '../components/MoveHistory';
 import { hasHistory, isOpenGame, moveHistory } from '../lib/moveHistory';
 import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
+import { markResigned } from '../lib/resigned';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
 import { BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
+import { LinkDialog } from '../console/LinkDialog';
 import { SystemMenu } from '../console/SystemMenu';
 import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
@@ -70,6 +72,7 @@ import { ConfirmBar, useMoveConfirm } from '../components/MoveConfirm';
 import { StartCountdown } from '../components/StartCountdown';
 import { TurnAlert } from '../components/TurnAlert';
 import { useGameSounds } from '../lib/useGameSounds';
+import { useSheet } from '../lib/useSheet';
 import { useStammtisch } from '../lib/useStammtisch';
 import { useGameScene } from '../lib/gameScene';
 import { seatIdentity } from '../lib/seatIdentity';
@@ -110,16 +113,18 @@ function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (gam
     setOwnPresence({ where: 'partie', game: presenceGame });
     return () => setOwnPresence(null);
   }, [presenceGame]);
-  const restart = async (rotate: boolean) => {
-    const config = active.session.config;
+  const restart = async (rotate: boolean, sameSheet = false) => {
+    // Festes Blatt (#2369): „Neu starten“ und „Gleiches Blatt“ behalten den Startwert, „Revanche“ teilt neu aus.
+    const { sheet, attempt: _attempt, assisted: _assisted, ...config } = active.session.config;
+    const keep = sameSheet || Boolean(sheet && !rotate);
     // Rundenserie (#2358): nach der Partie weiterzählen bzw. eine neue Serie beginnen; „Neustart“ behält die Runde.
     const result = active.session.result;
     const series = config.series && rotate && result ? (config.series.round < config.series.rounds ? nextRound(config.series, result) : newRoundSeries(config.series.rounds, config.seats.length)) : config.series;
-    const nextSeats = rotate ? [...config.seats.slice(1), config.seats[0]!] : config.seats;
+    const nextSeats = rotate && !sameSheet ? [...config.seats.slice(1), config.seats[0]!] : config.seats;
     // Einmal-Optionen (`OptionSpec.once`, etwa ein fortgesetzter Lauf) gelten nicht noch einmal.
     const once = new Set(active.game.module.options.filter((o) => o.once).map((o) => o.id));
     const options = Object.fromEntries(Object.entries(config.options).filter(([id]) => !once.has(id)));
-    onRestart(await startGame({ ...config, options, seats: nextSeats, seed: randomSeed(), ...(series ? { series } : {}) }));
+    onRestart(await startGame({ ...config, options, seats: nextSeats, seed: keep ? config.seed : randomSeed(), ...(keep ? { sheet: true as const } : {}), ...(series ? { series } : {}) }));
   };
   return <GameTable session={active.session} game={active.game} local={{ onChange: () => { if (!active.demo) saveProgress(active.session); }, onRestart: restart, ...(active.demo ? { demo: true } : {}) }} />;
 }
@@ -178,7 +183,7 @@ interface GameTableProps {
   session: GameSession;
   game: LoadedGame;
   /** `demo`: Zuschauen ohne Menschen (#720) – der Tisch zeigt die Sicht von Platz 1. */
-  local?: { onChange(): void; onRestart(rotate: boolean): void; demo?: boolean };
+  local?: { onChange(): void; onRestart(rotate: boolean, sameSheet?: boolean): void; demo?: boolean };
   online?: OnlineTableProps;
 }
 
@@ -218,6 +223,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   /** Fenster der Leitung bzw. der Nachlese (#2346). */
   const [leadOpen, setLeadOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  /** Link zum selben Blatt (#2369). */
+  const [shareOpen, setShareOpen] = useState(false);
   /** Anki-Kartenset Modal geöffnet. */
   const [showCustomCards, setShowCustomCards] = useState(false);
 
@@ -411,8 +418,16 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     checksumOf(session.config.options as CardSetView | undefined) ??
     (customCatalog?.checksum || undefined);
 
+  /** Tipp und Zurücknehmen: Die Partie zählt dann nicht als Bestwert (#2369). */
+  const markAssisted = () => {
+    if (!(session instanceof LocalSession) || !info.daily) return;
+    session.markAssisted();
+    localRef.current?.onChange();
+    setTick((n) => n + 1);
+  };
   const askHint = async () => {
     if (actingSeat === undefined) return;
+    markAssisted();
     const move = await session.hint(actingSeat);
     setHint(move);
     setHintMissing(move === null);
@@ -499,7 +514,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     const resignName = seats[resignSeat]; const resignLabel = resignName ? (resignName.avatar ? `${resignName.avatar} ${resignName.name}` : resignName.name) : '';
     const question = humans.length > 1 && !online ? t('play.resignConfirmNamed', { name: resignLabel }) : t('play.resignConfirm');
     void askConfirm({ title: question, action: t('play.resign'), danger: true }).then((ok) => {
-      if (ok) session.resign(resignSeat);
+      if (!ok) return;
+      // Vor dem Aufgeben merken, weil das Partieende sofort folgen kann (#2378).
+      markResigned(session.id, resignSeat);
+      session.resign(resignSeat);
     });
   };
 
@@ -609,11 +627,15 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       )
     ) : null;
+  // Festes Blatt und eigene Bestwerte (#2369), nur auf diesem Gerät.
+  const sheet = useSheet({ session: local && !local.demo && session instanceof LocalSession ? session : null, game });
   const review = useMemo(() => (result ? (session.review?.() ?? []) : []), [session, session.version, Boolean(result)]); // eslint-disable-line react-hooks/exhaustive-deps
   const leadState = online?.display ? null : (session.leadState?.() ?? null);
   const resultActions = (
     <>
       {review.length > 0 && !online?.display && <Button onClick={() => setReviewOpen(true)}>📋 {t('review.title')}</Button>}
+      {sheet.canRepeat && <Button onClick={() => local?.onRestart(false, true)}>🔁 {t('sheet.again')}</Button>}
+      {sheet.link && <Button onClick={() => setShareOpen(true)}>🔗 {t('sheet.share')}</Button>}
       {replayButton}
       {info.ranking && <Button onClick={() => navigate(paths.rank)}>{t('rank.open')}</Button>}
       {resultActionsBase}
@@ -917,7 +939,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {leadState && <Button onClick={() => setLeadOpen(true)}>🎓 {t('lead.title')}</Button>}
       {notesButton}
       {!online && humans.length > 0 && !info.noUndo && (
-        <Button disabled={!session.canUndo()} onClick={() => session.undo()}>
+        <Button
+          disabled={!session.canUndo()}
+          onClick={() => {
+            if (session.undo()) markAssisted();
+          }}
+        >
           <Icon name="zurueck" size={18} /> {t('play.undo')}
         </Button>
       )}
@@ -988,6 +1015,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const noticeItems = (
     <>
         {seriesBoard && <div className={`bub-play-notice flex-none px-3 py-1 ${noticeOrder}`}>{seriesBoard}</div>}
+        {sheet.notice && !result && <p className={`bub-play-notice flex-none px-3 py-1 text-center text-sm text-muted ${noticeOrder}`}>{sheet.notice}</p>}
         {badges.length > 0 && !result && <div className={`bub-play-notice flex-none px-3 py-1 ${noticeOrder}`}><RuleBadges badges={badges} /></div>}
         {hintMissing && <p className={`bub-play-notice flex-none pt-2 text-center text-sm text-muted ${noticeOrder}`}>{t('play.noHint')}</p>}
 
@@ -1277,7 +1305,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             game={game}
             view={session.view(viewer)}
             legalMoves={legalMoves}
-            onMove={(move) => void playMove(moveSeat, move)}
+            onMove={(move) => {
+              if (info.daily?.movesReveal) markAssisted();
+              void playMove(moveSeat, move);
+            }}
           />
         )}
         {table3D ? (
@@ -1374,7 +1405,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             trophyNote={trophyLaid}
             rewardNote={rewardNote}
             bakeNote={bakeNote}
-            extra={seriesBoard}
+            extra={sheet.note || seriesBoard ? (
+              <>
+                {sheet.note && <p className="text-sm font-medium" role="status">{sheet.note}</p>}
+                {seriesBoard}
+              </>
+            ) : null}
             onClose={() => setCeremonyClosed(true)}
           />
         )}
@@ -1408,6 +1444,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             ▶ {t('play.resume')}
           </button>
           )
+        )}
+        {shareOpen && sheet.link && (
+          <LinkDialog title={t('sheet.share')} link={sheet.link} onClose={() => setShareOpen(false)}>
+            <p className="kns-game-meta">{t('sheet.shareHint')}</p>
+          </LinkDialog>
         )}
         {leadOpen && leadState && <LeadDialog session={session} seatNames={seats.map((seat) => seat.name)} onClose={() => setLeadOpen(false)} />}
         {reviewOpen && review.length > 0 && <ReviewDialog items={review} onClose={() => setReviewOpen(false)} />}

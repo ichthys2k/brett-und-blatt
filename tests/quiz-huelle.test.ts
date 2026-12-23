@@ -364,6 +364,32 @@ describe('quiz-tic-tac-toe: Vergleichsaufgaben beim Tippen (#1392)', () => {
   });
 });
 
+describe('quiz-tic-tac-toe: Antwortart „gemischt“', () => {
+  const items: ChoiceItem[] = Array.from({ length: 8 }, (_, i) => ({ kind: 'choice', id: `g-${i}`, question: `Frage ${i}`, correct: String(i + 1), wrong: ['11', '12', '13'], ...(i % 2 === 0 ? { tool: `zahlenstrahl(einordnen; 0; 10; 1; ${i + 1})` } : {}) }));
+  const options = resolveOptions(gameModule, { lern: encodeLearnOption({ name: 'Gemischt', kind: 'choice', items }), antworten: 'gemischt' });
+
+  it('gibt Aufgaben mit Werkzeug ein und lässt die übrigen wählen', () => {
+    let state = gameModule.setup(2, options, 'gemischt');
+    expect(state.quiz.typed).toBeUndefined();
+    expect(state.quiz.questions.filter((q) => q.typed)).toHaveLength(4);
+    const seat = gameModule.currentPlayers(state).find((a): a is number => typeof a === 'number')!;
+    const seen = new Set<boolean>();
+    for (let i = 0; i < 8; i++) {
+      const q = state.quiz.questions[state.quiz.asked[seat]! % 8]!;
+      const view = gameModule.playerView(state, seat).quiz.current![seat]!;
+      const moves = gameModule.legalMoves(state, seat);
+      seen.add(!!q.typed);
+      expect(view.options).toHaveLength(q.typed ? 0 : 4);
+      expect(view.correct).toBe(-1);
+      expect(moves.some((m) => m.type === 'quizTyped')).toBe(!!q.typed);
+      expect(moves.some((m) => m.type === 'quizAnswer')).toBe(!q.typed);
+      // Absichtlich falsch: Dann kommt gleich die nächste Frage.
+      state = gameModule.applyMove(state, seat, q.typed ? { type: 'quizTyped', text: '99' } : { type: 'quizAnswer', option: (q.correct + 1) % 4 }).state;
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  });
+});
+
 describe('Durchsicht vor der Veröffentlichung (#2216)', () => {
   const stuff = (answers: string[]) => encodeLearnOption({ name: 'Stoff', kind: 'choice', items: answers.map((correct, i): ChoiceItem => ({ kind: 'choice', id: `n-${i}`, question: `Frage ${i}`, correct, wrong: ['nein', 'nie', 'kaum'] })) });
   const long = (i: number) => `Eine Erklärung, die viel zu lang zum Eintippen ist, Nummer ${i}`;

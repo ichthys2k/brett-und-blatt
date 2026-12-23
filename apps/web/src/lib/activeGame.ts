@@ -1,4 +1,4 @@
-import { LocalSession, prefillLog, type SessionConfig } from '@brett-und-blatt/engine';
+import { LocalSession, prefillLog, randomSeed, type SessionConfig } from '@brett-und-blatt/engine';
 import { CARD_SET_GAMES, catalogOptionFor, loadActiveCatalog } from './activeCardSet';
 import { createBotRunner } from './botRunner';
 import { loadGame, type LoadedGame } from './registry';
@@ -42,6 +42,11 @@ export async function startGame(config: SessionConfig, { prefill = 0, demo = fal
   if (CARD_SET_GAMES[config.gameId] && !config.options.customCardCatalog) {
     const catalog = await catalogOptionFor(config.gameId, await loadActiveCatalog());
     if (catalog) config = { ...config, options: { ...config.options, customCardCatalog: catalog } };
+  }
+  // Jeder Versuch eines festen Blatts (#2369) ist eine eigene Partie: eigene Kennung, wieder ohne Hilfe.
+  if (config.sheet) {
+    const { assisted: _assisted, ...rest } = config;
+    config = { ...rest, attempt: randomSeed().slice(0, 8) };
   }
   active?.session.dispose();
   const log = prefill > 0 ? prefillLog(game.module, config, prefill) : [];

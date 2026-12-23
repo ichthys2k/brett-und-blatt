@@ -80,5 +80,6 @@ export const gameModule: GameModule<TargetNumberState, TargetNumberMove> = {
   describeMove,
   sampleHidden,
   result,
+  dailyScore: (state, seat) => (state.phase === 'done' ? (state.scores[seat] ?? null) : null),
   bots: [targetNumberBot],
 };

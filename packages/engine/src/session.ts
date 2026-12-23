@@ -1,3 +1,4 @@
+import type { SheetRun } from './daily';
 import { seriesTally, type RoundSeries, type SeriesTally } from './round-series';
 import { Clocks, type ClockReading, type ClocksState } from './clock';
 import type { GameSession } from './game-session';
@@ -34,6 +35,12 @@ export interface SessionConfig {
   onTimeout?: 'bot' | 'lose';
   /** Rundenserie (#2358): Stand vor dieser Runde; fehlt bei einer einzelnen Partie. */
   series?: RoundSeries;
+  /** Festes Blatt (#2369: Tagesaufgabe, geteilter Link, „Gleiches Blatt“): „Neu starten“ behält den Startwert. */
+  sheet?: true;
+  /** Unterscheidet Versuche desselben Blatts, damit jede Partie ihre eigene Kennung hat (`LocalSession.id`). */
+  attempt?: string;
+  /** Tipp oder Zurücknehmen benutzt: Die Partie zählt nicht als Bestwert. */
+  assisted?: true;
 }
 
 export type MoveCause = 'player' | 'bot' | 'timeout' | 'system';
@@ -243,7 +250,17 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   }
 
   get id(): string {
-    return this.config.seed;
+    return this.config.attempt ? `${this.config.seed}.${this.config.attempt}` : this.config.seed;
+  }
+
+  /** Vermerkt eine Hilfe von außen (Tipp, Zurücknehmen); steht im Schnappschuss und übersteht das Neuladen. */
+  markAssisted(): void {
+    this.config.assisted = true;
+  }
+
+  /** Das Ergebnis samt allem, was für Bestwerte zählt (#2369, `sheetScore`). */
+  sheetRun(): SheetRun {
+    return { config: this.config, log: this._log, result: this.result, forfeit: this._forfeit, state: this._state };
   }
 
   get state(): S {

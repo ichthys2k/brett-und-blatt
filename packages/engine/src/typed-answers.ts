@@ -29,14 +29,31 @@ export const ANSWER_MODE_OPTION = {
   default: 'waehlen',
 } as const;
 
+/** Dritte Antwortart „gemischt“: je Aufgabe ihr Antwort-Werkzeug, ohne Werkzeug Auswahlknöpfe. Nur, wo ein Spiel sie anbietet. */
+export const MIXED_ANSWERS = 'gemischt';
+
 /** Option „Tippfehler“, nur sichtbar, wenn getippt wird (#2010). */
 export function tolerantOption() {
-  return { ...TEXT_TOLERANCE_OPTION, choices: [...TEXT_TOLERANCE_OPTION.choices], when: { antworten: ['tippen'] } };
+  return { ...TEXT_TOLERANCE_OPTION, choices: [...TEXT_TOLERANCE_OPTION.choices], when: { antworten: ['tippen', MIXED_ANSWERS] } };
 }
 
 /** Beide Optionen für ein Quizspiel; `note` ergänzt die Erklärung (z. B. „Nur bei eigenem Lernstoff.“). */
-export function answerModeOptions(note?: string): OptionSpec[] {
-  return [{ ...ANSWER_MODE_OPTION, choices: [...ANSWER_MODE_OPTION.choices], description: note ? `${ANSWER_MODE_OPTION.description} ${note}` : ANSWER_MODE_OPTION.description }, tolerantOption()];
+export function answerModeOptions(note?: string, mixed = false): OptionSpec[] {
+  const choices: { value: string; label: string }[] = [...ANSWER_MODE_OPTION.choices];
+  const texts: string[] = [ANSWER_MODE_OPTION.description];
+  if (mixed) {
+    choices.splice(1, 0, { value: MIXED_ANSWERS, label: 'Gemischt' });
+    texts.push('Gemischt: Gehört zur Aufgabe ein Werkzeug (etwa Zahlenstrahl oder Waage), benutzt du es, sonst wählst du aus.');
+  }
+  if (note) texts.push(note);
+  return [{ ...ANSWER_MODE_OPTION, choices, description: texts.join(' ') }, tolerantOption()];
+}
+
+/**
+ * Wird diese Aufgabe bei „gemischt“ eingegeben? Nur mit eigenem Werkzeug und nur, wenn sich die Lösung eingeben lässt.
+ */
+export function typedWhenMixed(item: { correct: string; tool?: string; aliases?: readonly string[]; long?: boolean }): boolean {
+  return !!item.tool && canTypeAnswer(item);
 }
 
 /** Die optionalen Felder im Spielstand; alte Stände haben keines davon. */
