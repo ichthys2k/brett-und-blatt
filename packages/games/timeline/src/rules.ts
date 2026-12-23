@@ -1,6 +1,6 @@
 import { decodeLearnOption, formatYear, learnOptionSpec, loadCatalog, makeRoundGame, type BotLevel, type EventItem, type Options, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
-import { BAND_ANCHORS, BAND_STAGES, type BandCard, type BandSource, bandSourcesFromLearn, botGap, centuryHint, dealBand, gapLabel, insertCard, parseYear, scoreBandGap } from './band';
+import { BAND_ANCHORS, BAND_STAGES, type BandCard, type BandSource, bandSourcesFromLearn, botGap, centuryHint, correctGaps, dealBand, gapLabel, insertCard, parseYear, scoreBandGap } from './band';
 
 /**
  * Ein Satz Ereignisse. `items` steht durcheinander und ohne Jahreszahl, sonst verriete die
@@ -22,6 +22,8 @@ export interface TimelineQuestion {
   band?: BandCard[];
   /** Zeitband: Jahr der neuen Karte als Zahl; während der Antwortzeit null. */
   value?: number | null;
+  /** Zeitband „ohne Tempo“ (#2346): Die Stufe beim Festlegen zählt nicht. */
+  flat?: true;
   /** Zeitband: Stufe 2 und 3 der Hinweisleiter (Thema, Jahrhunderthälfte); noch nicht offene Stufen null. */
   hints?: (string | null)[];
 }
@@ -263,12 +265,23 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
       ],
       default: 'all',
     },
+    {
+      id: 'punkte',
+      label: 'Punkte',
+      description: 'Ohne Tempo zählt nur, ob die Lücke stimmt – wann festgelegt wird, ist egal.',
+      when: { modus: [BAND_MODE] },
+      choices: [
+        { value: 'tempo', label: 'Früh festlegen bringt mehr' },
+        { value: 'ohne', label: 'Ohne Tempo' },
+      ],
+      default: 'tempo',
+    },
     // Eigener Lernstoff (#793): Ereignisse mit Jahr oder Rang statt der Pakete.
     learnOptionSpec(['event'], TIMELINE_SET_SIZE),
   ],
   stages: (options) => (options.modus === BAND_MODE ? BAND_STAGES : 1),
   pickQuestions(options, count, rng) {
-    if (options.modus === BAND_MODE) return bandQuestions(options, count, rng);
+    if (options.modus === BAND_MODE) return bandQuestions(options, count, rng).map((q) => (options.punkte === 'ohne' ? { ...q, flat: true } : q));
     const own = ownSets(options, count, rng);
     if (own) return own.map((set) => buildQuestion(set, rng));
     if (!catalog) throw new Error('Zeitstrahl: Katalog nicht geladen');
@@ -289,7 +302,13 @@ const baseModule = makeRoundGame<TimelineQuestion, number[]>({
   describeAnswer: (q, a) => (isBand(q) ? `„${q.items[0]}“ ${gapLabel(q.band, a[0]!)}` : `Reihenfolge: ${a.map((i) => q.items[i] ?? '?').join(' → ')}`),
   sampleAnswers: (q) => (isBand(q) ? q.band.map((_, i) => [i]).concat([[q.band.length]]) : [q.items.map((_, i) => i), q.items.map((_, i) => q.items.length - 1 - i)]),
   scoreRound: (q, answers, stages) =>
-    isBand(q) ? answers.map((a, seat) => (a === null ? 0 : scoreBandGap(q.band, q.value!, a[0]!, stages[seat] ?? 0))) : scoreTimeline(q.order!, answers),
+    isBand(q) ? answers.map((a, seat) => (a === null ? 0 : scoreBandGap(q.band, q.value!, a[0]!, q.flat ? 0 : (stages[seat] ?? 0)))) : scoreTimeline(q.order!, answers),
+  review: (q) => {
+    if (isBand(q)) {
+      return q.value === null || q.value === undefined ? null : { question: `Wann war „${q.items[0]}“?`, answer: q.years?.[0] ?? String(q.value), right: (a) => correctGaps(q.band, q.value!).includes(a[0]!) };
+    }
+    return q.order ? { question: `${q.title}: in die richtige Reihenfolge`, answer: q.order.map((i) => q.items[i]).join(' → '), right: (a) => a.every((item, place) => q.order![place] === item) } : null;
+  },
   botAnswer(q, level, rng) {
     if (isBand(q)) return [botGap(q.band, catalogValueOf(q.items[0]!), level, rng)];
     // Der Bot kennt die Reihenfolge aus dem Katalog und vertauscht je nach Stufe ein paar Einträge.

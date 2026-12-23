@@ -1,5 +1,6 @@
 import type { ClockReading } from './clock';
 import type { BotLevel, SeatId, Result } from './types';
+import type { LeadCommand, LeadState, ReviewItem } from './lead';
 import type { ReplayData } from './replay-frames';
 import type { SeatKind, SessionChange, SessionConfig } from './session';
 
@@ -46,6 +47,11 @@ export interface GameSession<M = unknown, V = unknown> {
    * geparkt und nach dem Freigeben ausgeführt; Uhren und Menschen laufen weiter. Nur lokal; online fehlt es.
    */
   holdBots?(held: boolean): void;
+  /** Leitung der Partie (#2346): was zur Wahl steht (null: nichts zu leiten bzw. nicht die Leitung) und die Befehle. */
+  leadState?(): LeadState | null;
+  lead?(command: LeadCommand): boolean;
+  /** Nachlese „Das üben wir noch“ (#2346): leer, solange die Partie läuft. */
+  review?(): ReviewItem[];
   returnSeat(seat: SeatId): void;
   canUndo(): boolean;
   undo(): boolean;

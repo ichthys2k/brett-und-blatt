@@ -1,5 +1,5 @@
 import type { CompanionReaction } from '@brett-und-blatt/engine';
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionBody, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { SharedGoalBar, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionBody, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { answerMsOf, BUTTON_LEARN_MIN, buttonLearningReport, type ButtonMove, type ButtonState } from '../rules';
 import './styles.css';
@@ -39,12 +39,15 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
   const revealKind = revealed && question ? answerPartKind(speech.part, view.solver !== null, Boolean(question.info)) : null;
   const timerMs = view.phase === 'ask' ? view.askMs : view.phase === 'answer' ? answerMsOf(view) : 0;
 
+  const goal = (over: boolean) => (view.shared === undefined ? null : <SharedGoalBar done={view.solvedCount ?? 0} max={view.askedCount ?? 0} target={view.shared} label="Gelöste Fragen" over={over} />);
+
   if (view.phase === 'finished' || !question) {
     const best = Math.max(...view.scores);
     return (
       <div className="bqz" data-phase="finished">
         <div className="bqz-over" role="status">
-          <h2>{view.scores.flatMap((s, i) => (s === best ? [nameOf(seatNames, i)] : [])).join(' und ')} gewinnt!</h2>
+          <h2>{view.shared === undefined ? `${view.scores.flatMap((s, i) => (s === best ? [nameOf(seatNames, i)] : [])).join(' und ')} gewinnt!` : 'Alle Fragen sind durch.'}</h2>
+          {goal(true)}
         </div>
         <Scores view={view} names={seatNames} mine={mine} />
       </div>
@@ -53,6 +56,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
 
   return (
     <div className="bqz" data-phase={view.phase}>
+      {goal(false)}
       <div className="bqz-top">
         <span>
           Frage {view.round + 1} von {view.questions.length}

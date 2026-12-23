@@ -4,7 +4,7 @@ import { describe, expect, it, test } from 'vitest';
 import { frequencyCsv, frequencyTable, gameModule, scoreMajority } from '../src';
 
 describe('majority: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('poll', 6)] })) test(check.name, check.run, 120_000);
+  for (const check of gameContractChecks(gameModule, { randomGames: 8, extraOptionSets: [sampleLearnOptions('poll', 6), { scoring: 'shared', classGoal: '40' }, { ownWords: 'Lieblingsfarbe? Rot; Blau\nLieblingstier: Hund; Katze; Maus' }] })) test(check.name, check.run, 120_000);
 });
 
 describe('majority: Regeln', () => {

@@ -107,7 +107,7 @@ describe('Galgenmännchen – Regeln & Bot', () => {
 });
 
 describe('Galgenmännchen – Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('term', 6)] })) {
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('term', 6), { ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }] })) {
     test(check.name, check.run, 60_000);
   }
 });

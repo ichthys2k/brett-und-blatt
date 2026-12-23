@@ -21,6 +21,7 @@ export const meta: GameInfo = {
     'Jeder bekommt geheim eine Rolle: Wolf, Prüfer oder Schaf. Die Wölfe kennen einander.',
     'Nachts wählen die Wölfe ein Schaf, das versprengt wird, und der Prüfer sieht die Rolle einer Person. Alle anderen tippen an, wer ihnen verdächtig ist, damit niemand auffällt.',
     'Tags beratet ihr und stimmt geheim ab. Wer die meisten Stimmen hat, verlässt die Herde. Bei Gleichstand bleibt alles, wie es ist.',
+    'Mit der Wahl „Geistertipps“ darf, wer ausgeschieden ist, nachts als Geist tippen, wer ein Wolf ist. Das ändert nichts und wird erst am Ende gezeigt.',
     'Wer ausscheidet, deckt seine Karte auf und schweigt ab jetzt.',
     'Weitere Rollen schaltet ihr beim Einrichten zu: Hirte, Hütehund, Bandstifter, Neugieriges Lamm, Zugelaufenes Schaf und Leithammel. Die Rollenkarte erklärt jeweils, was sie kann.',
     'Mit einem Erzähler (ab 9 Plätzen) leitet Platz 1, ohne mitzuspielen. Das passt gut zur Lehrkraft am Beamer: Die Tafel zeigt nur, was alle wissen dürfen.',

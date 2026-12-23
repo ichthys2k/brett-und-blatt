@@ -762,3 +762,17 @@
     animation: none;
   }
 }
+
+/* Mit Klassenziel (#2346) steht der Balken über der Ansage; die Karte nimmt den Rest. */
+.bg-table:has(> .bub-shared-goal) {
+  display: flex;
+  flex-direction: column;
+}
+.bg-table:has(> .bub-shared-goal) > .bg-layout {
+  flex: 1;
+  height: auto;
+}
+.bg-table > .bub-shared-goal {
+  padding: 0.6rem 4.5rem 0;
+  font-size: 0.85rem;
+}

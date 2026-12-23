@@ -5,7 +5,7 @@ import { DUEL_LEARN_MIN, learningReport } from '../rules';
  * das andere Team sehen Begriff und Sperrwörter, das ratende Team und die Tafel nicht.
  */
 import { teamMembers, type SeatId } from '@brett-und-blatt/engine';
-import { WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { RoundClock, WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { meta } from '../meta';
 import { MAX_BLOCKED, MAX_CLUE_LENGTH, MAX_CLUES, blockers, clueProblem, guessers, termOf, type DuelMove, type DuelState } from '../rules';
@@ -162,7 +162,37 @@ function Clues({ view, names }: { view: DuelState; names: string[] }) {
   );
 }
 
-function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelState, DuelMove>) {
+/** Rückblick der Zeitrunde: jede Runde mit ihren Begriffen und wie sie ausgingen. */
+function RoundReview({ view }: { view: DuelState }) {
+  const log = view.time?.log ?? [];
+  const rounds = [...new Set(log.map((e) => e.round))];
+  // Während der Runde steht nur die letzte Zeile oben; der Rückblick kommt dazwischen und am Ende.
+  if (rounds.length === 0 || view.phase === 'explain') return null;
+  const shown = view.phase === 'done' ? rounds : rounds.slice(-1);
+  const mark = { guessed: '✅ erraten', skipped: '⏭️ übersprungen', buzzed: '🚫 Sperrwort gesagt', open: '⌛ Zeit um' };
+  return (
+    <div className="ud-clues">
+      {shown.map((round) => (
+        <section key={round}>
+          <h3>
+            Rückblick Runde {round + 1} · {TEAM_NAMES[log.find((e) => e.round === round)!.team]}
+          </h3>
+          <ul>
+            {log
+              .filter((e) => e.round === round)
+              .map((e, i) => (
+                <li key={i}>
+                  {math(e.term)} <span className="ud-muted">{mark[e.outcome]}</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Board({ view, viewer, legalMoves, onMove, seatNames, systemDueAt }: BoardProps<DuelState, DuelMove>) {
   const names = seatNames.length === view.seats ? seatNames : Array.from({ length: view.seats }, (_, i) => `Platz ${i + 1}`);
   const can = (type: DuelMove['type']) => legalMoves.some((m) => m.type === type);
   const isExplainer = viewer === view.explainer;
@@ -176,8 +206,20 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelS
       <Scoreboard view={view} />
       {view.phase !== 'done' && (
         <p className="ud-status">
-          Begriff {view.turnIndex + 1} von {view.totalTurns} · {TEAM_ICONS[view.team]} {explainTeam} ist dran, <strong>{names[view.explainer]}</strong> erklärt.
+          {view.time ? 'Zeitrunde' : 'Begriff'} {view.turnIndex + 1} von {view.totalTurns} · {TEAM_ICONS[view.team]} {explainTeam} ist dran, <strong>{names[view.explainer]}</strong> erklärt.
         </p>
+      )}
+      {view.time && view.phase === 'explain' && <RoundClock dueAt={systemDueAt} seconds={view.time.seconds} />}
+      {view.phase === 'ready' && (
+        <div className="ud-panel">
+          {can('start') ? (
+            <button type="button" className="ud-button ud-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'start' })}>
+              ▶️ Los! ({view.time?.seconds} Sekunden)
+            </button>
+          ) : (
+            <p className="ud-call">{names[view.explainer]} startet gleich die Runde …</p>
+          )}
+        </div>
       )}
       {last && (
         <p className={`ud-last is-${last.outcome}`}>
@@ -264,6 +306,7 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<DuelS
             : `${TEAM_ICONS[view.scores[0]! > view.scores[1]! ? 0 : 1]} ${TEAM_NAMES[view.scores[0]! > view.scores[1]! ? 0 : 1]} gewinnt!`}
         </p>
       )}
+      <RoundReview view={view} />
       <Rosters view={view} names={names} />
     </div>
   );

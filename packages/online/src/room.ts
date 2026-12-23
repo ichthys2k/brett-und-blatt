@@ -15,6 +15,8 @@ import {
   proposeEncounter,
   type EncounterState,
   publicOptions,
+  hasPrivateOptions,
+  withoutPrivateOptions,
   sameValue,
   resolveOptions,
   type AnyGameModule,
@@ -978,7 +980,7 @@ export class Room {
     const module = this.deps.findGame(config.gameId);
     if (!module) return false;
     this.match = { config, noShow: null, reported: false, ...(config.bestOf && config.bestOf > 1 && config.tokens.length === 2 ? { series: newSeries(config.bestOf) } : {}) };
-    this.lobby = { gameId: config.gameId, options: resolveOptions(module, config.teams ? { ...config.options, [TEAM_OPTION_ID]: config.teams.join(',') } : config.options), time: config.time, seats: config.tokens.map((_, i) => ({ kind: 'human' as const, memberId: null, ...(config.teams ? { team: config.teams[i] } : {}) })), isPublic: false };
+    this.lobby = { gameId: config.gameId, options: resolveOptions(module, withoutPrivateOptions(module, (config.teams ? { ...config.options, [TEAM_OPTION_ID]: config.teams.join(',') } : config.options) ?? {})), time: config.time, seats: config.tokens.map((_, i) => ({ kind: 'human' as const, memberId: null, ...(config.teams ? { team: config.teams[i] } : {}) })), isPublic: false };
     return true;
   }
 
@@ -1224,6 +1226,8 @@ export class Room {
       if (successor) {
         this.hostId = successor.id;
         this.broadcastRoom();
+        // Die neue Raumleitung bekommt damit auch die Leitung der laufenden Partie.
+        this.broadcastGame([]);
       }
     }
     this.deps.changed?.();
@@ -1308,6 +1312,7 @@ export class Room {
     if (!this.lobby.gameId) return null;
     const module = this.deps.findGame(this.lobby.gameId);
     if (!module) return null;
+    if (hasPrivateOptions(module, this.lobby.options)) return null;
     const playingJoinable = this.phase === 'playing' && Boolean(module.info.joinMidGame) && Boolean(this.game && !this.game.session.result);
     // Läuft die Partie schon, aber Zuschauer dürfen anfragen (#299): „läuft – Anfrage möglich“.
     // Öffentliche Tischrunden sind immer zum Zuschauen gelistet, auch mit fester Spielerzahl (Mutschelbach, Zuschauen am Tisch).
@@ -1839,6 +1844,10 @@ export class Room {
       }
       case 'setPublic':
         if (!isHost || this.phase !== 'lobby') return deny();
+        // Eigene Wörter (#2346, Jugendschutz): Der Raum darf nicht nachträglich öffentlich werden.
+        if (message.isPublic && hasPrivateOptions(this.lobbyModule(), this.lobby.options)) {
+          return this.error(connectionId, 'notAllowed', 'Ein Raum mit eigenen Wörtern bleibt privat. Lösche zuerst die eigenen Wörter.');
+        }
         this.lobby.isPublic = message.isPublic;
         // Öffentliche Räume ohne Sprachchat (#352).
         if (message.isPublic) this.dropVoice();
@@ -1852,6 +1861,9 @@ export class Room {
         const fits = spec && (spec.choices.some((c) => c.value === message.value) || (spec.hidden && resolveOptions(module!, { [spec.id]: message.value })[spec.id] === message.value));
         // Freigabe-Optionen setzt nur der Server beim Start.
         if (!isHost || this.phase !== 'lobby' || !fits || module!.featureOptions?.[message.id] !== undefined) return deny();
+        if (spec!.privateOnly && message.value !== spec!.default && (this.lobby.isPublic || this.strangers || this.match)) {
+          return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur in privaten Räumen. Stelle den Raum zuerst auf privat.');
+        }
         this.lobby.options = { ...this.lobby.options, [message.id]: message.value };
         this.applyTeams();
         return this.broadcastRoom();
@@ -2109,6 +2121,14 @@ export class Room {
         }
         return;
       }
+      case 'lead': {
+        // Nur die Raumleitung eines geschlossenen Raums; nie in Turnierpartien oder unter Fremden.
+        const session = this.game?.session;
+        if (!isHost || this.strangers || this.lobby.isPublic || this.match || this.phase !== 'playing' || !session) return deny();
+        // Pause und Weiter melden sich selbst, die Leitungszüge wie jeder Zug.
+        if (!session.lead(message.command)) return deny();
+        return;
+      }
       case 'resign': {
         const seat = this.seatOf(member.id);
         if (seat === null || this.phase !== 'playing') return deny();
@@ -2235,6 +2255,10 @@ export class Room {
     }
     if (occupied.filter((s) => s.kind === 'human').length < (module.info.minHumans ?? 1)) {
       return this.error(connectionId, 'notAllowed', `Dieses Spiel braucht mindestens ${module.info.minHumans} Menschen.`);
+    }
+    // Zur Sicherheit auch beim Start: eigene Wörter nie unter Fremden (#2346).
+    if ((this.lobby.isPublic || this.strangers) && hasPrivateOptions(module, this.lobby.options)) {
+      return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur in privaten Räumen.');
     }
     const seats = module.info.joinMidGame ? this.lobby.seats : occupied;
     const lobbyIndex = module.info.joinMidGame
@@ -2536,8 +2560,10 @@ export class Room {
     this.tavernReports.forget(member.id);
     this.memberSources.delete(member.id);
     this.tokens.delete(member.token);
-    if (this.hostId === member.id) this.hostId = [...this.members.values()].find((m) => m.disconnectedAt === null)?.id ?? this.members.keys().next().value ?? null;
+    const wasHost = this.hostId === member.id;
+    if (wasHost) this.hostId = [...this.members.values()].find((m) => m.disconnectedAt === null)?.id ?? this.members.keys().next().value ?? null;
     this.broadcastRoom();
+    if (wasHost) this.broadcastGame([]);
     this.settleModeVote();
     this.settleTakeBack();
     if (this.after) {
@@ -3065,11 +3091,11 @@ export class Room {
     if (this.displays.has(connectionId)) return this.deps.send(connectionId, this.gameMessage(null, events, this.protocols.get(connectionId)));
     const member = this.memberOf(connectionId);
     if (!member) return;
-    this.deps.send(connectionId, this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId)));
+    this.deps.send(connectionId, this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId), member.id === this.hostId));
   }
 
   /** Was ein Platz von der Partie erfährt: nur seine Sicht, seine Züge und gefilterte Ereignisse. */
-  private gameMessage(seat: SeatId | null, events: GameEvent[], protocol = PROTOCOL_VERSION): GameMessage {
+  private gameMessage(seat: SeatId | null, events: GameEvent[], protocol = PROTOCOL_VERSION, hostView = false): GameMessage {
     const { module, session, seats, time } = this.game!;
     const viewer = seat ?? 'spectator';
     // Der Zugtext nach Zeitablauf (#2212) stammt aus der Sicht des betroffenen Platzes und geht nur an ihn.
@@ -3082,7 +3108,10 @@ export class Room {
     const now = this.deps.now();
     const voting = Boolean(this.game!.takeBack?.pending);
     const clocks = seats.map((_, i) => session.clock(i));
-    const allMoves = seat !== null && !session.isAway(seat) && !voting ? session.legalMoves(seat) : [];
+    const allMoves = seat !== null && !session.isAway(seat) && !voting && !session.paused ? session.legalMoves(seat) : [];
+    // Leiten darf nur die Raumleitung; ihr Tisch-Bildschirm bekommt nichts davon.
+    const lead = hostView && !this.strangers && !this.lobby.isPublic && !this.match ? session.leadState() : null;
+    const review = session.result ? session.review() : [];
     // Ohne Verratenes (z. B. das richtige Symbol bei „Fix gefunden!“) – auch für Clients mit Protokoll 1 (SRV-B-07):
     // Die Version wählt der Client selbst, sonst ließe sich die Lösung mit `protocol: 1` abholen.
     const legalMoves = module.redactMove ? allMoves.map((m) => module.redactMove!(m)) : allMoves;
@@ -3117,6 +3146,9 @@ export class Room {
       ...(session.systemDueAt() !== null ? { systemDue: session.systemDueAt()! } : {}),
       events: filtered,
       replay: this.replayFor(session),
+      ...(lead ? { lead } : {}),
+      ...(session.paused && !voting && !session.result ? { paused: true as const } : {}),
+      ...(review.length > 0 ? { review } : {}),
     };
   }
 

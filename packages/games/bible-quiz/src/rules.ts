@@ -4,7 +4,15 @@ import {
   answerModeOptions,
   checkTyped,
   decodeLearnOption,
+  describeLeadMove,
+  isLeadMove,
   isTypedText,
+  judgeMoves,
+  leadAllowed,
+  type LeadAnswer,
+  type LeadHook,
+  type LeadMove,
+  type ReviewMark,
   learnOptionSpec,
   poolTimeFactor,
   typedQuestionFlags,
@@ -22,6 +30,9 @@ import {
   type SeatId,
   type TimePresets,
   itemsForAnswerMode,
+  sharedGoalOptions,
+  sharedResult,
+  sharedTargetOf,
 } from '@brett-und-blatt/engine';
 import {
   hasQuestionCatalog,
@@ -89,6 +100,14 @@ export interface BibleQuizState {
   /** Eigener Stoff wird getippt (#2216). */
   typed?: boolean;
   textLevel?: TextTolerance;
+  /** Gemeinsames Klassenziel in Prozent richtiger Antworten (#2346), dazu die Zahl der gewerteten Fragen. */
+  shared?: number;
+  counted?: number;
+  /** Leitung (#2346): getippte Texte und Stand vor der Auflösung. Nie in der Sicht. */
+  said?: (string | null)[];
+  judgeBase?: { scores: number[]; streaks: number[]; correctCounts: number[] };
+  /** Für die Nachlese (#2346). Nie in der Sicht. */
+  history?: { id: number; correct: (boolean | null)[]; skipped?: true }[];
   rng: RngState;
 }
 
@@ -97,7 +116,8 @@ export type BibleQuizMove =
   | { type: 'typed'; text: string }
   /** Bots beim Tippen: Sie sehen keine Antworten; die Regeln würfeln je Stufe, ob sie die Lösung wissen. */
   | { type: 'quizBot'; level: BotLevel }
-  | { type: 'next' };
+  | { type: 'next' }
+  | Exclude<LeadMove, { type: 'extend' }>;
 
 /** So viele Auswahlfragen braucht eigener Stoff mindestens. */
 export const QUIZ_LEARN_MIN = 5;
@@ -143,6 +163,7 @@ export const options: OptionSpec[] = [
   // Eigener Lernstoff (#793): Auswahlfragen statt der Bibelfragen; Themenbereich und Schwierigkeitsfilter gelten dann nicht.
   learnOptionSpec(['choice'], QUIZ_LEARN_MIN),
   ...answerModeOptions('Nur bei eigenem Lernstoff.'),
+  ...sharedGoalOptions('Gezählt werden die richtigen Antworten aller.'),
 ];
 
 function ownQuestions(gameOptions: Options): { name: string; questions: BibleQuestion[]; rows: string[] } | null {
@@ -334,6 +355,7 @@ export function setup(seats: number, gameOptions: Options, seed: string): BibleQ
     streaks: Array.from({ length: seats }, () => 0),
     correctCounts: Array.from({ length: seats }, () => 0),
     rng: rng.state,
+    ...(sharedTargetOf(gameOptions) !== undefined ? { shared: sharedTargetOf(gameOptions), counted: 0 } : {}),
   };
 }
 
@@ -376,8 +398,29 @@ export function legalMoves(state: BibleQuizState, actor: Actor): BibleQuizMove[]
   return [];
 }
 
+/** Die richtige Antwort als Text und die Frage, aus dem vollen Stand. */
+function solutionText(state: BibleQuizState, id: number): { question: string; answer: string; image?: string } | null {
+  const raw = rawQuestion(state, id);
+  return raw ? { question: raw.prompt ?? raw.emojis, answer: raw.options[0]!, ...(raw.image ? { image: raw.image } : {}) } : null;
+}
+
+function judgeable(state: BibleQuizState): LeadAnswer[] {
+  const text = state.typed && state.phase === 'reveal' ? solutionText(state, state.currentQuestion.questionId) : null;
+  if (!text) return [];
+  return (state.said ?? []).flatMap((said, seat) => (said ? [{ seat, ok: state.answers[seat]?.correct === true, said, question: text.question, solution: text.answer }] : []));
+}
+
+export const bibleLead: LeadHook<BibleQuizState> = {
+  moves(state) {
+    if (state.phase === 'question') return [{ type: 'solve' }, { type: 'skip' }];
+    return judgeMoves(judgeable(state));
+  },
+  answers: judgeable,
+};
+
 export function isLegal(state: BibleQuizState, actor: Actor, move: BibleQuizMove): boolean {
   if (!move || typeof move.type !== 'string') return false;
+  if (isLeadMove(move)) return leadAllowed(bibleLead, state, actor, move);
   if (typeof actor !== 'number' || actor < 0 || actor >= state.seats) return false;
 
   if (state.phase === 'reveal') {
@@ -402,9 +445,9 @@ export function applyMove(
   actor: Actor,
   move: BibleQuizMove,
 ): MoveResult<BibleQuizState> {
-  if (!isLegal(state, actor, move) || typeof actor !== 'number') {
-    return { state, events: [] };
-  }
+  if (!isLegal(state, actor, move)) return { state, events: [] };
+  if (isLeadMove(move)) return applyLead(state, move as Extract<BibleQuizMove, { type: 'solve' | 'skip' | 'judge' }>);
+  if (typeof actor !== 'number') return { state, events: [] };
 
   if (move.type !== 'next') {
     const current = state.currentQuestion;
@@ -420,12 +463,7 @@ export function applyMove(
       rngState = rng.state;
     } else chosenIndex = move.optionIndex;
     const isCorrect = chosenIndex === current.correctOptionIndex;
-    const basePoints =
-      state.currentQuestion.difficulty === 3 ? 30 : state.currentQuestion.difficulty === 2 ? 20 : 10;
-    const currentStreak = state.streaks[actor] ?? 0;
-    const newStreak = isCorrect ? currentStreak + 1 : 0;
-    const streakBonus = isCorrect && newStreak >= 3 ? 5 : 0;
-    const pointsEarned = isCorrect ? basePoints + streakBonus : 0;
+    const pointsEarned = pointsFor(state, state.streaks[actor] ?? 0, isCorrect);
 
     const answers = state.answers.map((ans, idx) =>
       idx === actor
@@ -437,6 +475,7 @@ export function applyMove(
           }
         : ans,
     );
+    if (move.type === 'typed') state = { ...state, said: Array.from({ length: state.seats }, (_, s) => (s === actor ? move.text : (state.said?.[s] ?? null))) };
 
     const events: GameEvent[] = [
       {
@@ -457,74 +496,108 @@ export function applyMove(
     }
 
     // Alle haben abgegeben -> Auswertung & Übergang in 'reveal'
-    const scores = state.scores.map((sc, idx) => sc + (answers[idx]?.pointsEarned ?? 0));
-    const streaks = state.streaks.map((st, idx) => (answers[idx]?.correct ? st + 1 : 0));
-    const correctCounts = state.correctCounts.map(
-      (cc, idx) => cc + (answers[idx]?.correct ? 1 : 0),
-    );
-
-    events.push({
-      type: 'reveal',
-      correctIndex: state.currentQuestion.correctOptionIndex,
-      info: state.currentQuestion.info,
-    });
-
-    return {
-      state: {
-        ...state,
-        rng: rngState,
-        phase: 'reveal',
-        answers,
-        scores,
-        streaks,
-        correctCounts,
-        ...(state.results ? { results: [...state.results, { id: state.currentQuestion.questionId, correct: answers.map((a) => a?.correct ?? null) }] } : {}),
-      },
-      events,
-    };
+    return { state: evaluate({ ...state, rng: rngState, answers }, events), events };
   }
 
-  if (move.type === 'next') {
-    if (state.currentRound >= state.totalRounds) {
-      const events: GameEvent[] = [{ type: 'quizDone', scores: state.scores }];
-      return {
-        state: {
-          ...state,
-          phase: 'done',
-        },
-        events,
-      };
-    }
-
-    const nextRound = state.currentRound + 1;
-    const nextQuestionId = state.plannedQuestionIds[nextRound - 1];
-    const alle = state.custom ?? questionCatalog();
-    const nextRaw =
-      rawQuestion(state, nextQuestionId ?? 0) ?? alle[nextRound % alle.length] ?? alle[0]!;
-
-    const rng = new Rng(state.rng);
-    const nextQuestion = buildRoundQuestion(nextRaw, rng);
-
-    const events: GameEvent[] = [{ type: 'nextQuestion', round: nextRound }];
-
-    return {
-      state: {
-        ...state,
-        currentRound: nextRound,
-        phase: 'question',
-        currentQuestion: nextQuestion,
-        answers: Array.from({ length: state.seats }, () => null),
-        rng: rng.state,
-      },
-      events,
-    };
-  }
+  if (move.type === 'next') return nextRound(state);
 
   return { state, events: [] };
 }
 
+const pointsFor = (state: BibleQuizState, streak: number, correct: boolean): number => {
+  if (!correct) return 0;
+  const base = state.currentQuestion.difficulty === 3 ? 30 : state.currentQuestion.difficulty === 2 ? 20 : 10;
+  return base + (streak + 1 >= 3 ? 5 : 0);
+};
+
+/** Punkte, Serien und Auflösung aus den Antworten der Runde; der Stand davor bleibt für die Leitung. */
+function evaluate(state: BibleQuizState, events: GameEvent[]): BibleQuizState {
+  const { answers } = state;
+  const id = state.currentQuestion.questionId;
+  const correct = answers.map((a) => a?.correct ?? null);
+  events.push({ type: 'reveal', correctIndex: state.currentQuestion.correctOptionIndex, info: state.currentQuestion.info });
+  return {
+    ...state,
+    phase: 'reveal',
+    judgeBase: { scores: state.scores, streaks: state.streaks, correctCounts: state.correctCounts },
+    scores: state.scores.map((sc, idx) => sc + (answers[idx]?.pointsEarned ?? 0)),
+    streaks: state.streaks.map((st, idx) => (answers[idx]?.correct ? st + 1 : 0)),
+    correctCounts: state.correctCounts.map((cc, idx) => cc + (answers[idx]?.correct ? 1 : 0)),
+    history: [...(state.history ?? []), { id, correct }],
+    ...(state.shared !== undefined ? { counted: [...(state.history ?? []), { id, correct }].filter((h) => !('skipped' in h)).length } : {}),
+    ...(state.results ? { results: [...state.results, { id, correct }] } : {}),
+  };
+}
+
+function applyLead(state: BibleQuizState, move: Extract<BibleQuizMove, { type: 'solve' | 'skip' | 'judge' }>): MoveResult<BibleQuizState> {
+  const events: GameEvent[] = [];
+  if (move.type === 'solve') return { state: evaluate(state, events), events };
+  if (move.type === 'skip') {
+    const history = [...(state.history ?? []), { id: state.currentQuestion.questionId, correct: [], skipped: true as const }];
+    const next = nextRound({ ...state, history });
+    return { state: next.state, events: [{ type: 'skipped', round: state.currentRound }, ...next.events] };
+  }
+  const base = state.judgeBase!;
+  const answers = state.answers.map((ans, idx) =>
+    idx === move.seat && ans
+      ? { ...ans, correct: move.ok, chosenIndex: move.ok ? state.currentQuestion.correctOptionIndex : -1, pointsEarned: pointsFor(state, base.streaks[idx] ?? 0, move.ok) }
+      : ans,
+  );
+  const before: BibleQuizState = { ...state, answers, scores: base.scores, streaks: base.streaks, correctCounts: base.correctCounts, history: state.history!.slice(0, -1), ...(state.results ? { results: state.results.slice(0, -1) } : {}) };
+  return { state: evaluate(before, events), events: [{ type: 'judged', seat: move.seat, ok: move.ok }] };
+}
+
+/** Nächste Frage oder Ende. Was nur zur laufenden Frage gehört (getippter Wortlaut, Stand davor), fällt weg. */
+function nextRound(full: BibleQuizState): MoveResult<BibleQuizState> {
+  const { said: _said, judgeBase: _judgeBase, ...state } = full;
+  if (state.currentRound >= state.totalRounds) {
+    const events: GameEvent[] = [{ type: 'quizDone', scores: state.scores }];
+    return {
+      state: {
+        ...state,
+        phase: 'done',
+      },
+      events,
+    };
+  }
+
+  const nextRound = state.currentRound + 1;
+  const nextQuestionId = state.plannedQuestionIds[nextRound - 1];
+  const alle = state.custom ?? questionCatalog();
+  const nextRaw =
+    rawQuestion(state, nextQuestionId ?? 0) ?? alle[nextRound % alle.length] ?? alle[0]!;
+
+  const rng = new Rng(state.rng);
+  const nextQuestion = buildRoundQuestion(nextRaw, rng);
+
+  const events: GameEvent[] = [{ type: 'nextQuestion', round: nextRound }];
+
+  return {
+    state: {
+      ...state,
+      currentRound: nextRound,
+      phase: 'question',
+      currentQuestion: nextQuestion,
+      answers: Array.from({ length: state.seats }, () => null),
+      rng: rng.state,
+    },
+    events,
+  };
+}
+
+/** Nachlese (#2346): je erledigte Frage, wie es je Platz ausging. */
+export function bibleReview(state: BibleQuizState): ReviewMark[] {
+  return (state.history ?? []).flatMap<ReviewMark>((entry) => {
+    const text = solutionText(state, entry.id);
+    if (!text) return [];
+    const base = { key: String(entry.id), ...text };
+    if (entry.skipped) return [{ ...base, seat: null, outcome: 'skipped' as const }];
+    return entry.correct.map((ok, seat) => ({ ...base, seat, outcome: ok === null ? ('skipped' as const) : ok ? ('right' as const) : ('wrong' as const) }));
+  });
+}
+
 export function playerView(full: BibleQuizState, viewer: SeatId | 'spectator'): BibleQuizState {
-  const { custom: _custom, ...state } = full;
+  const { custom: _custom, said: _said, judgeBase: _judgeBase, history: _history, ...state } = full;
   if (state.phase === 'done' || state.phase === 'reveal') {
     return {
       ...state,
@@ -619,6 +692,10 @@ export function timeoutMove(state: BibleQuizState, seat: SeatId): BibleQuizMove 
 
 export function result(state: BibleQuizState): Result | null {
   if (state.phase !== 'done') return null;
+  if (state.shared !== undefined) {
+    const right = state.correctCounts.reduce((sum, n) => sum + n, 0);
+    return sharedResult(right, state.seats * (state.counted ?? 0), state.shared, state.correctCounts.map((_, seat) => seat));
+  }
 
   const maxScore = Math.max(...state.scores);
   const winners: SeatId[] = [];

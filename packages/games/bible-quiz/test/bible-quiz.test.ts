@@ -180,7 +180,7 @@ describe('Bibel-Quiz – Regeln', () => {
 });
 
 describe('Bibel-Quiz – Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('choice', 8)] })) {
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('choice', 8), { scoring: 'shared', classGoal: '40' }] })) {
     test(check.name, check.run, 60_000);
   }
 });

@@ -1,4 +1,4 @@
-import { abstainBallot, type Actor, castBallot, cleanEntry, decodeLearnOption, findWord, type GameEvent, hasMath, initialLetter, isValidBallot, type LearnItem, learnOptionSpec, type MoveResult, normalizeWord, openVote, type Options, type OptionSpec, type Result, Rng, type SeatId, type TimePresets, type VoteBox, voteComplete, voteView, voteWinner } from '@brett-und-blatt/engine';
+import { abstainBallot, type Actor, castBallot, cleanEntry, decodeLearnOption, findWord, type GameEvent, hasMath, initialLetter, isValidBallot, type LearnItem, learnOptionSpec, type MoveResult, normalizeWord, openVote, type Options, type OptionSpec, type Result, Rng, type SeatId, type TimePresets, type VoteBox, voteComplete, voteView, voteWinner, OWN_WORDS_OPTION_ID, ownWordsOptionSpec, parseOwnWords } from '@brett-und-blatt/engine';
 import { categoryById, categoryKeys, sprintCatalog, type SprintCategory } from './catalog';
 
 export const SPRINT_LEARN_MIN = 3;
@@ -146,6 +146,8 @@ export const options: OptionSpec[] = [
     ],
   },
   learnOptionSpec(SPRINT_LEARN_KINDS, SPRINT_LEARN_MIN),
+  // Schnelleingabe (#2346): eigene Kategorien; ohne Wortliste entscheidet die Abstimmung.
+  ownWordsOptionSpec({ min: 3, label: 'Eigene Kategorien', hint: 'Eine Kategorie je Zeile, mindestens 3.' }),
 ];
 
 export const timePresets: TimePresets = {
@@ -214,7 +216,9 @@ export function setup(seats: number, opts: Options, seed: string): SprintState {
   const totalRounds = [3, 5, 8].includes(Number(opts.rounds)) ? Number(opts.rounds) : 5;
   const pool = opts.letters === 'all' ? ALL_LETTERS : EASY_LETTERS;
 
-  const decoded = decodeLearnOption(opts.lern, SPRINT_LEARN_MIN);
+  const typed = parseOwnWords(opts[OWN_WORDS_OPTION_ID]);
+  const typedList = typed.length >= 3 ? rng.shuffle(typed).slice(0, count) : null;
+  const decoded = typedList ? null : decodeLearnOption(opts.lern, SPRINT_LEARN_MIN);
   const ownAll =
     decoded && (SPRINT_LEARN_KINDS as readonly string[]).includes(decoded.kind)
       ? sprintCategoriesFromLearn(decoded.items, decoded.name)
@@ -240,6 +244,10 @@ export function setup(seats: number, opts: Options, seed: string): SprintState {
     );
     const fillerLetters = pool.filter((l) => !ownInitials.includes(l));
     letters = [...rng.shuffle(ownInitials), ...rng.shuffle(fillerLetters)].slice(0, totalRounds);
+  } else if (typedList) {
+    categoryIds = typedList.map((_, i) => `own:${i}`);
+    categoryNames = typedList;
+    letters = rng.shuffle([...pool]).slice(0, totalRounds);
   } else {
     const categories = pickCategories(opts.pack ?? 'classic', count, rng);
     categoryIds = categories.map((c) => c.id);
@@ -256,7 +264,8 @@ export function setup(seats: number, opts: Options, seed: string): SprintState {
     totalRounds,
     phase: 'write',
     stopRule: opts.stop === 'all' ? 'all' : 'first',
-    checkRule: opts.check === 'list' || opts.check === 'trust' ? opts.check : 'vote',
+    // Eigene Kategorien haben keine Wortliste: abstimmen, allein vertrauen.
+    checkRule: typedList ? (seats === 1 || opts.check === 'trust' ? 'trust' : 'vote') : opts.check === 'list' || opts.check === 'trust' ? opts.check : 'vote',
     answers: emptySheets(seats, categoryIds.length),
     filled: Array.from({ length: seats }, () => 0),
     finished: Array.from({ length: seats }, () => false),

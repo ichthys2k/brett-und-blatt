@@ -149,7 +149,7 @@ function ClimbScene({ view, seatNames, me, big }: { view: TowerState; seatNames:
               <span className="tc-rope" style={{ height: pct(c.height) }} />
               <span
                 className="tc-climber"
-                data-fell={c.falls > 0 && c.last?.ok === false ? true : undefined}
+                data-fell={c.falls > 0 && c.last?.ok === false && !c.last.led ? true : undefined}
                 style={{ bottom: pct(c.height), '--tc-seat': seatColor(c.seat) } as CSSProperties}
                 title={`${seatNames[c.seat] ?? `Platz ${c.seat + 1}`}: ${c.height}`}
               >
@@ -207,7 +207,7 @@ function Controls({ view, me, moves, onMove }: { view: TowerState; me: Climber; 
     <div className="tc-controls" ref={root}>
       {me.last && me.phase === 'pick' && (
         <p className="tc-feedback bub-speaking-target" data-ok={me.last.ok || undefined} data-speaking={revealKind !== null || undefined} role="status">
-          {me.last.ok ? `✔ Richtig! ${reward(me.last.stage)}` : <>✘ Leider falsch{view.climb ? ' – zurück zum Lager' : ''}. Richtig war: {math(me.last.correct)}</>}
+          {me.last.ok ? `✔ Richtig! ${reward(me.last.stage)}` : me.last.led ? <>Die Leitung hat aufgelöst. Richtig war: {math(me.last.correct)}</> : <>✘ Leider falsch{view.climb ? ' – zurück zum Lager' : ''}. Richtig war: {math(me.last.correct)}</>}
         </p>
       )}
       {blocked && <p className="tc-wait">Kurz verschnaufen …</p>}

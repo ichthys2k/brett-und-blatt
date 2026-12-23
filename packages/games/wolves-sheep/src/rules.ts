@@ -112,6 +112,16 @@ export interface WolvesSheepState {
   debateSeconds: number;
   winner: 'flock' | 'wolves' | 'pair' | 'none' | null;
   rng: RngState;
+  /** Geistertipps (#2346): Ausgeschiedene sehen nicht mehr alles, sondern tippen nachts auf einen Wolf. */
+  ghosts?: true;
+  /** Ein Tipp je Geist und Nacht; in der Sicht bis zum Ende nur die eigenen. Ohne Wirkung auf das Spiel. */
+  ghostTips?: GhostTip[];
+}
+
+export interface GhostTip {
+  seat: SeatId;
+  night: number;
+  target: SeatId;
 }
 
 export type WolvesSheepMove =
@@ -137,6 +147,8 @@ export type WolvesSheepMove =
   | { type: 'shoot'; target: SeatId }
   /** Leithammel: gibt beim Ausscheiden die Glocke weiter. */
   | { type: 'passBell'; target: SeatId }
+  /** Geistertipp eines Ausgeschiedenen: nur für sich, am Ende für alle sichtbar. */
+  | { type: 'ghost'; target: SeatId }
   /** Aufgeben: Der Platz deckt auf und scheidet aus. */
   | { type: 'leave' };
 
@@ -208,6 +220,7 @@ export function setup(seats: number, options: Options, seed: string): WolvesShee
     debateSeconds: Number(options.debate ?? '180'),
     winner: null,
     rng: rng.state,
+    ...(options.ghosts === 'on' ? { ghosts: true as const, ghostTips: [] } : {}),
   };
 }
 
@@ -337,7 +350,20 @@ export function legalMoves(state: WolvesSheepState, actor: Actor): WolvesSheepMo
   }
 }
 
+/** Darf dieser Platz als Geist tippen? Wölfe kennen ihr Rudel und tippen nicht. */
+export function mayTip(state: WolvesSheepState, seat: SeatId): boolean {
+  return (
+    state.ghosts === true &&
+    state.phase === 'night' &&
+    state.alive[seat] === false &&
+    seat !== state.narrator &&
+    state.roles[seat] !== 'wolf' &&
+    !state.pending.some((entry) => entry.seat === seat)
+  );
+}
+
 export function isLegal(state: WolvesSheepState, actor: Actor, move: WolvesSheepMove): boolean {
+  if (move.type === 'ghost') return actor !== 'system' && mayTip(state, actor) && state.alive[move.target] === true;
   if (move.type === 'leave') return actor !== 'system' && state.phase !== 'done' && state.alive[actor] === true;
   if (actor === 'system') return move.type === 'endDebate' && legalMoves(state, actor).length > 0;
   const moves = legalMoves(state, actor);
@@ -626,6 +652,11 @@ export function applyMove(state: WolvesSheepState, actor: Actor, move: WolvesShe
     }
     case 'shepherd':
       return { state: settle(lock({ ...state, shepherdAct: { save: move.save, expel: move.expel } }, seat, move.finish), events), events };
+    case 'ghost': {
+      // Bewusst ohne Ereignis: Die Lebenden merken davon nichts.
+      const rest = (state.ghostTips ?? []).filter((tip) => tip.seat !== seat || tip.night !== state.day);
+      return { state: { ...state, ghostTips: [...rest, { seat, night: state.day, target: move.target }] }, events };
+    }
     case 'endDebate':
       events.push({ type: 'councilOpened' });
       return { state: { ...state, ...freshVotes(state), phase: 'vote' }, events };
@@ -668,14 +699,16 @@ export function result(state: WolvesSheepState): Result | null {
  */
 export function playerView(state: WolvesSheepState, seat: SeatId | 'spectator'): WolvesSheepState {
   const stillActing = seat !== 'spectator' && state.pending.some((entry) => entry.seat === seat);
-  const allKnowing = state.phase === 'done' || (seat !== 'spectator' && !state.alive[seat] && !stillActing);
+  // Mit Geistertipps behält, wer ausgeschieden ist, seine eigene Sicht; sonst wäre der Tipp geschenkt.
+  const gone = seat !== 'spectator' && !state.alive[seat] && !stillActing;
+  const allKnowing = state.phase === 'done' || (gone && (!state.ghosts || seat === state.narrator));
   if (allKnowing) return { ...state, rng: [0, 0, 0, 0] };
 
   const role = seat === 'spectator' ? null : state.roles[seat];
   const isWolf = role === 'wolf' && state.phase !== 'preround';
   const shownRole = (other: SeatId): boolean => other === seat || !state.alive[other] || (isWolf && state.roles[other] === 'wolf');
   const own = <T,>(list: T[], empty: T): T[] => list.map((entry, i) => (i === seat ? entry : empty));
-  const isShepherd = role === 'shepherd';
+  const isShepherd = role === 'shepherd' && !(state.ghosts && gone);
   const isLamb = role === 'lamb';
   const inPair = seat !== 'spectator' && partnerOf(state, seat) !== null && state.phase !== 'preround';
   const seesMiddle = seat !== 'spectator' && state.strayHolder === seat;
@@ -699,6 +732,7 @@ export function playerView(state: WolvesSheepState, seat: SeatId | 'spectator'):
     lambCaught: false,
     lambSights: isLamb ? state.lambSights : [],
     rng: [0, 0, 0, 0],
+    ...(state.ghostTips ? { ghostTips: state.ghostTips.filter((tip) => tip.seat === seat) } : {}),
   };
 }
 

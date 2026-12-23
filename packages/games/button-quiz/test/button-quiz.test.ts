@@ -4,7 +4,7 @@ import { describe, expect, it, test } from 'vitest';
 import { buttonLearningReport, gameModule, type ButtonMove, type ButtonState } from '../src';
 
 describe('button-quiz: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 6, extraOptionSets: [sampleLearnOptions('choice', 14)] })) test(check.name, check.run, 180_000);
+  for (const check of gameContractChecks(gameModule, { randomGames: 6, extraOptionSets: [sampleLearnOptions('choice', 14), { scoring: 'shared', classGoal: '40' }] })) test(check.name, check.run, 180_000);
 });
 
 /** Der Spielstand mit Lösung: nur die Tests dürfen ihn kennen. */

@@ -17,6 +17,7 @@ export const meta: GameInfo = {
     'Jeder bekommt einen geheimen Begriff, etwa ein Tier. Die anderen sehen ihn, du selbst nicht.',
     'Wer dran ist, stellt eine Ja-Nein-Frage über sich selbst. Bei „Ja“ darfst du weiterfragen (höchstens dreimal), sonst ist der Nächste dran.',
     'Statt zu fragen, kannst du raten. Richtig geraten bringt umso mehr Punkte, je früher es klappt.',
+    'Zeitrunde (wählbar): Reihum rät eine Person gegen die Uhr möglichst viele Begriffe, die anderen sehen sie und helfen.',
     'Mit Fragenkatalog antwortet das Spiel selbst, und Bots spielen mit. Im freien Modus fragst du laut, die anderen antworten mit Ja, Nein oder Vielleicht, und geraten wird per Eingabe.',
   ],
 };

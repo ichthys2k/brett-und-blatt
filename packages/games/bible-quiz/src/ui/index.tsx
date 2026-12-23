@@ -1,6 +1,6 @@
 import { QUIZ_LEARN_MIN, learningReport } from '../rules';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
-import { AnswerPad, LearnPicker, QuestionStem, SpeakButton, answerPartKind, answerSpeechParts, math, optionOfPart, questionSpeechParts, useSpokenParts } from '@brett-und-blatt/ui';
+import { SharedGoalBar, AnswerPad, LearnPicker, QuestionStem, SpeakButton, answerPartKind, answerSpeechParts, math, optionOfPart, questionSpeechParts, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { toolDrawsImage } from '@brett-und-blatt/engine';
 import {
@@ -93,6 +93,11 @@ function Board({
   // Praise deterministisch anhand der Frage auswählen
   const praise = PRAISES[view.currentQuestion.questionId % PRAISES.length];
 
+  const goal = (over: boolean) =>
+    view.shared === undefined ? null : (
+      <SharedGoalBar done={view.correctCounts.reduce((sum, n) => sum + n, 0)} max={view.seats * (view.counted ?? 0)} target={view.shared} label="Richtige Antworten" over={over} />
+    );
+
   // ==========================================
   // ABSCHLUSSBILDSCHIRM (PHASE 'DONE')
   // ==========================================
@@ -117,10 +122,11 @@ function Board({
           <p className="bq-victory-subtitle">
             Du hast <strong>{myCorrect} von {view.totalRounds}</strong> Fragen gemeistert!
           </p>
+          {goal(true)}
 
           <div className="bq-standings-table" role="table" aria-label="Endstand">
             {rankedSeats.map((entry, rIdx) => {
-              const isWinner = entry.score === maxScore && entry.score > 0;
+              const isWinner = view.shared === undefined && entry.score === maxScore && entry.score > 0;
               return (
                 <div key={entry.seat} className="bq-standings-row" role="row">
                   <span className="bq-standings-rank">
@@ -144,6 +150,7 @@ function Board({
   // ==========================================
   return (
     <div className="bq-layout">
+      {goal(false)}
       {/* Kopfzeile mit Runden- und Punktestand */}
       <div className="bq-header">
         <div className="bq-meta-left">
@@ -272,7 +279,7 @@ function Board({
                   Korrekt! <span className="bq-sys-emoji">✅</span> <span className="bq-feedback-praise">{praise}</span>
                 </>
               ) : (
-                <>Leider falsch <span className="bq-sys-emoji">❌</span></>
+                <>{myAnswer ? 'Leider falsch' : 'Aufgelöst'} <span className="bq-sys-emoji">{myAnswer ? '❌' : 'ℹ️'}</span></>
               )}
             </h3>
 

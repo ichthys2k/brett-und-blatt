@@ -1,9 +1,11 @@
 /** Zugtexte (#335, #358): kurze deutsche Beschreibung eines Zugs, auch für den Bildschirmleser und die VR-App. */
+import { describeLeadMove, isLeadMove } from '@brett-und-blatt/engine';
 import type { TowerMove, TowerState } from './rules';
 
 const STAGE_NAMES = { 1: 'Stufe 1 (Feldstein)', 2: 'Stufe 2 (Ziegel)', 3: 'Stufe 3 (Marmor)' } as const;
 
 export function describeMove(view: TowerState, move: TowerMove): string {
+  if (isLeadMove(move)) return describeLeadMove(move);
   switch (move.type) {
     case 'pick':
       return `${STAGE_NAMES[move.stage]} wählen`;

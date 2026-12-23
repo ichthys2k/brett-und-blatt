@@ -7,7 +7,7 @@ import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
 import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
 import { TABLE_AT_MAX, TABLE_ZONE_PATTERN, sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
-import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
+import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, LeadCommand, LeadState, ReviewItem, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
 
 /**
  * Das Nachrichtenformat zwischen Browser und Server (JSON über WebSocket).
@@ -262,6 +262,8 @@ export type ClientMessage =
   // Partie
   | { type: 'move'; version: number; move: unknown }
   | { type: 'resign' }
+  /** Raumleitung: Partie leiten (#2346) – anhalten, weiter, mehr Zeit, Frage überspringen, auflösen, Antwort ändern. */
+  | { type: 'lead'; command: LeadCommand }
   | { type: 'returnSeat' }
   /** Bitte, den eigenen letzten Zug zurückzunehmen; die anderen Menschen stimmen ab. */
   | { type: 'takeBack' }
@@ -572,6 +574,12 @@ export interface GameMessage {
    * und nur bei überschaubarer Länge. Fehlt bei älteren Servern.
    */
   replay?: ReplayData | null;
+  /** Nur an die Raumleitung: was sie gerade leiten kann (`ClientMessage` `lead`). */
+  lead?: LeadState;
+  /** Die Leitung hat die Partie angehalten. */
+  paused?: true;
+  /** Nachlese nach Partieende: am häufigsten falsch oder offen gebliebene Fragen, zusammengefasst und ohne Namen. */
+  review?: ReviewItem[];
 }
 
 export type ServerMessage =
@@ -758,6 +766,13 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'cancelAskToJoin':
     case 'acceptAllJoins':
       return { type: m.type };
+    case 'lead': {
+      const command = m.command as Record<string, unknown> | null;
+      if (!command || typeof command !== 'object') return null;
+      const kind = command.kind;
+      if (kind === 'pause' || kind === 'resume' || kind === 'more' || kind === 'skip' || kind === 'reveal') return { type: 'lead', command: { kind } };
+      return kind === 'judge' && isInt(command.seat, 0, MAX_SEATS - 1) && typeof command.ok === 'boolean' ? { type: 'lead', command: { kind, seat: command.seat as number, ok: command.ok } } : null;
+    }
     case 'move':
       return isInt(m.version) && 'move' in m && m.move !== undefined && JSON.stringify(m.move).length <= MAX_MOVE_LENGTH ? { type: 'move', version: m.version, move: m.move } : null;
     case 'react':

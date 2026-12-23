@@ -154,7 +154,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
                 ))}
               </ul>
               <p className="trl-verdict bub-speaking-target" data-speaking={revealKind === 'verdict' || undefined} role="status" data-ok={group?.pick?.ok || undefined}>
-                {group?.pick?.ok ? `Richtig! Die Serie wächst auf ${group.streak}.` : 'Leider falsch: Die Serie ist wieder bei null.'}
+                {!group?.pick ? 'Die Leitung hat aufgelöst.' : group.pick.ok ? `Richtig! Die Serie wächst auf ${group.streak}.` : 'Leider falsch: Die Serie ist wieder bei null.'}
               </p>
               {question.info && <p className="trl-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>{math(question.info)}</p>}
               {canNext && (

@@ -69,3 +69,6 @@ export * from './h5p';
 export * from './fragenimport';
 export * from './csv';
 export * from './order';
+export * from './lead';
+export * from './own-words';
+export * from './shared-goal';

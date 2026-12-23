@@ -1,3 +1,4 @@
+import type { LeadHook, ReviewMark } from './lead';
 import type { Rng } from './random';
 
 /** Platz am Tisch: 0, 1, 2, … in Sitzreihenfolge. */
@@ -146,6 +147,10 @@ export interface OptionSpec {
    * statt der Lösungen). Nur der Server kennt den ganzen Wert; die Sichten des Spiels verbergen den Rest wie gewohnt.
    */
   redact?: (value: string) => string;
+  /** Nur in privaten Räumen und auf dem eigenen Gerät (#2346, Freitext): Der Raum lehnt den Wert sonst ab (`own-words.ts`). */
+  privateOnly?: true;
+  /** Eingabefeld „eines je Zeile“ (`own-words.ts`): Einrichtung und Lobby zeigen dafür ein Textfeld. */
+  words?: { min: number; hint: string; count: (value: string) => number };
   /** Gilt nur für diesen einen Start: Neustart und Revanche auf diesem Gerät lassen den Wert weg (z. B. ein fortgesetzter Stand). */
   once?: boolean;
 }
@@ -330,10 +335,19 @@ export interface GameModule<S, M, V = S> {
    */
   keepsClock?(move: M): boolean;
   /**
+   * Diese Option (Werte `off` oder eine Dauer) schaltet eine Uhr der Spielleitung ein (Zeitrunde, #2346): Nur dann läuft
+   * das Spiel in Echtzeit; die Quiz-Hülle bietet die Option nicht an.
+   */
+  clockOption?: string;
+  /**
    * Die Zugzeit gehört zur Spielregel (Quizfragen, Erklärrunden): keine Extrazeit und kein Hinweis „Der Computer hat
    * für dich gezogen“, wenn sie abläuft (#2212).
    */
   strictTime?: boolean;
+  /** Leitung einer Partie (`lead.ts`, #2346): Frage überspringen, auflösen, Antworten ändern. Mit `lead` gibt es auch Pause und mehr Zeit. */
+  lead?: LeadHook<S>;
+  /** Nachlese (`lead.ts`, #2346): je aufgelöster Frage, wie es ausging. Nur aus dem vollen Spielstand, nie Teil einer Sicht. */
+  review?(state: S): ReviewMark[];
   /** Standardzug bei Zeitablauf; fehlt er, zieht der Bot. */
   timeoutMove?(state: S, seat: SeatId): M;
   /** Pflicht bei verdeckten Informationen: füllt Unbekanntes passend zur Sicht auf. */

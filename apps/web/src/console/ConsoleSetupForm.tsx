@@ -1,5 +1,5 @@
 import { BOT_LEVELS, resolveOptions, teamsFor, timePresetsOf, type TimePresetId, baseGameId } from '@brett-und-blatt/engine';
-import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, KnsStepperRow, KnsTextRow, figureName } from '@brett-und-blatt/ui';
+import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, OwnWordsField, KnsStepperRow, KnsTextRow, figureName } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../lib/activeCardSet';
@@ -158,6 +158,14 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
           })}
         </KnsSection>
       )}
+
+      {module.options
+        .filter((spec) => spec.words)
+        .map((spec) => (
+          <KnsSection key={`${gameId}-${spec.id}`} title="Schnelleingabe">
+            <OwnWordsField spec={spec} value={String(draft.options[spec.id] ?? '')} onChange={(value) => setOption(spec.id, value)} />
+          </KnsSection>
+        ))}
 
       {ui.SetupExtra && (
         <div className="kns-setup-extra">

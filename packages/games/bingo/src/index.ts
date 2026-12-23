@@ -1,12 +1,12 @@
-import type { GameModule } from '@brett-und-blatt/engine';
+import { ownWordsOptionSpec, sharedGoalOptions, type GameModule } from '@brett-und-blatt/engine';
 import { bingoBot } from './bots';
 import { PACKS } from './content';
 import { meta } from './meta';
-import { applyMove, currentPlayers, eventView, legalMoves, playerView, result, setup, type BingoMove, type BingoState } from './rules';
+import { applyMove, BINGO_OWN_MIN, currentPlayers, eventView, legalMoves, playerView, result, setup, type BingoMove, type BingoState } from './rules';
 import { describeMove } from './describe';
 
 export type { BingoCall, BingoMove, BingoState, FalseCall, Goal } from './rules';
-export { CALLER, canCall, drawnIds, eventView, hasCard, isPlaying, linesOf, missing, unmarkedCells } from './rules';
+export { CALLER, canCall, classProgress, drawLimit, drawnIds, eventView, hasCard, isPlaying, linesOf, missing, unmarkedCells } from './rules';
 export { LETTERS, NUMBERS, NUMBER_COUNT, PACKS, callOf, columnOf, entryIds, faceOf } from './content';
 
 const packIds = Object.keys(PACKS);
@@ -82,6 +82,9 @@ export const gameModule: GameModule<BingoState, BingoMove> = {
       ],
       default: 'plays',
     },
+    ...sharedGoalOptions('Gezählt werden die Karten mit Bingo, bevor drei Viertel gezogen sind.'),
+    // Schnelleingabe (#2346): Die Wörter stehen auf den Karten und werden angesagt.
+    ownWordsOptionSpec({ min: BINGO_OWN_MIN, hint: `Ein Wort je Zeile, mindestens ${BINGO_OWN_MIN}.` }),
   ],
   // Kein Takt und keine Zug-Uhr: Die Spielleitung zieht per Knopf, wer nicht markiert, verpasst nur etwas.
   timePresets: {

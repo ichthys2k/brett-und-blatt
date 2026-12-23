@@ -94,7 +94,7 @@ describe('Regeln', () => {
 });
 
 describe('Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 16, extraOptionSets: [sampleLearnOptions('term', 12), sampleLearnOptions('profile', 12)] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { randomGames: 16, extraOptionSets: [sampleLearnOptions('term', 12), sampleLearnOptions('profile', 12), { ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }, { timeRound: '60' }, { ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n'), timeRound: '30' }] })) test(check.name, check.run);
 });
 
 describe('Eigener Lernstoff (#795)', () => {

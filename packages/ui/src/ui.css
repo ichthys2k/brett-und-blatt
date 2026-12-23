@@ -3122,3 +3122,34 @@ body:has(.bub-dragging) .bub-inspect-float {
   border-radius: 0.5rem;
   font-size: 0.75rem;
 }
+
+/* Restzeit einer Zeitrunde und gemeinsames Klassenziel (#2346). */
+.bub-round-clock,
+.bub-shared-goal {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  padding: 0 0.5rem;
+  font-weight: 700;
+}
+.bub-round-clock progress,
+.bub-shared-goal progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--bub-turn, #c8891c);
+}
+.bub-round-clock[data-low] {
+  color: #b3261e;
+}
+.bub-shared-goal p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  justify-content: center;
+  margin: 0;
+}
+.bub-shared-goal[data-reached] progress {
+  accent-color: #2e7d32;
+}

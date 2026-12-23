@@ -202,7 +202,7 @@ describe('Enten-Rallye – Strömung', () => {
 });
 
 describe('Enten-Rallye – Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('choice', 12)] })) {
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 16, extraOptionSets: [sampleLearnOptions('choice', 12), { scoring: 'shared', classGoal: '40' }] })) {
     test(check.name, check.run, 60_000);
   }
 });

@@ -5,7 +5,7 @@ import { WHO_LEARN_MIN, learningReport } from '../rules';
  * Raten und im freien Modus die Ja-Nein-Vielleicht-Knöpfe der Mitspieler.
  */
 import type { SeatId } from '@brett-und-blatt/engine';
-import { WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { RoundClock, WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { questionOf, termOf } from '../catalog';
 import { MAX_ASKS_PER_TURN, MAYBE, NO, YES, packOf, type Answer, type HistoryEntry, type WhoMove, type WhoState } from '../rules';
 import './styles.css';
@@ -111,7 +111,7 @@ function AskPanel({ view, seat, legal, onMove, turnName }: { view: WhoState; sea
           🗣️ Ich stelle meine Frage laut
         </button>
       )}
-      <details className="wbi-questions" open={view.mode === 'catalog'}>
+      {pack.questions.length > 0 && <details className="wbi-questions" open={view.mode === 'catalog'}>
         <summary>{view.mode === 'catalog' ? 'Frage wählen' : 'Oder eine Frage aus dem Katalog'}</summary>
         <div className="wbi-question-list">
           {pack.questions.map((q) => (
@@ -120,7 +120,7 @@ function AskPanel({ view, seat, legal, onMove, turnName }: { view: WhoState; sea
             </button>
           ))}
         </div>
-      </details>
+      </details>}
       {view.mode === 'free' ? (
         <WordInput disabled={!active} label="Raten: Wer bin ich?" placeholder="Ich bin …" submitLabel="Raten" onSubmit={(text) => onMove({ type: 'guessText', text })} />
       ) : (
@@ -181,8 +181,98 @@ function AnswerPanel({ view, names, legal, onMove }: { view: WhoState; names: st
   );
 }
 
-function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<WhoState, WhoMove>) {
+/** Zeitrunde: Uhr, der Begriff groß für die Helfenden, Knöpfe und am Ende der Rückblick. */
+function TimeBoard({ view, viewer, names, legalMoves, onMove, systemDueAt }: { view: WhoState; viewer: SeatId | 'spectator'; names: string[]; legalMoves: WhoMove[]; onMove: (move: WhoMove) => void; systemDueAt: number | null | undefined }) {
+  const pack = packOf(view);
+  const time = view.time!;
+  const term = termOf(pack, view.terms[view.turn] ?? null);
+  const guessing = viewer === view.turn;
+  const can = (type: WhoMove['type']) => legalMoves.some((m) => m.type === type);
+  // Zwischen den Runden der letzte Rater, am Ende alle.
+  const shown = view.phase === 'run' ? [] : [...new Set(time.log.map((e) => e.seat))].slice(view.phase === 'done' ? 0 : -1);
+  return (
+    <div className="wbi-root">
+      {view.phase !== 'done' && (
+        <p className="wbi-call">
+          Runde {time.round + 1} von {view.seats}: <strong>{names[view.turn]}</strong> rät.
+        </p>
+      )}
+      {view.phase === 'run' && <RoundClock dueAt={systemDueAt} seconds={time.seconds} />}
+      {view.phase === 'ready' && (
+        <div className="wbi-panel">
+          {can('start') ? (
+            <button type="button" className="wbi-button wbi-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'start' })}>
+              ▶️ Los! ({time.seconds} Sekunden)
+            </button>
+          ) : (
+            <p className="wbi-muted">Gleich geht es los …</p>
+          )}
+          <p className="wbi-muted">{names[view.turn]} darf nicht auf den Begriff schauen.</p>
+        </div>
+      )}
+      {view.phase === 'run' && (
+        <div className="wbi-panel">
+          {term && !guessing ? (
+            <p className="wbi-forehead">
+              <span className="wbi-emoji" aria-hidden="true">
+                {term.emoji}
+              </span>
+              {term.image && <QuestionMedia image={term.image} alt={term.name} compact />}
+              <span className="wbi-term">{math(term.name)}</span>
+            </p>
+          ) : (
+            <p className="wbi-call">{guessing ? 'Hör zu und rate!' : 'Begriff verdeckt'}</p>
+          )}
+          {guessing && <WordInput label="Raten" placeholder="Ich bin …" submitLabel="Raten" onSubmit={(text) => onMove({ type: 'guessText', text })} />}
+          <div className="wbi-answers">
+            {can('correct') && (
+              <button type="button" className="wbi-button wbi-primary bub-game-button bub-game-primary" onClick={() => onMove({ type: 'correct' })}>
+                ✅ Richtig!
+              </button>
+            )}
+            {can('skip') && (
+              <button type="button" className="wbi-button bub-game-button" onClick={() => onMove({ type: 'skip' })}>
+                ⏭️ Weiter
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <ul className="wbi-players">
+        {names.map((name, seat) => (
+          <li key={seat} className={`wbi-player ${view.phase !== 'done' && view.turn === seat ? 'is-turn' : ''}`}>
+            <span className="wbi-name">
+              <SeatSymbol seat={seat} className="wbi-seat-icon" />
+              {name}
+            </span>
+            <span className="wbi-meta">{view.scores[seat]} erraten</span>
+          </li>
+        ))}
+      </ul>
+      <div className="wbi-histories">
+        {shown.map((seat) => (
+          <section key={seat} className="wbi-history">
+            <h3>Rückblick: {names[seat]}</h3>
+            <ol>
+              {time.log
+                .filter((e) => e.seat === seat)
+                .map((e, i) => (
+                  <li key={i}>
+                    <span>{math(termOf(pack, e.term)?.name ?? '')}</span>
+                    <strong>{e.ok ? '✅' : '⏭️'}</strong>
+                  </li>
+                ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Board({ view, viewer, legalMoves, onMove, seatNames, systemDueAt }: BoardProps<WhoState, WhoMove>) {
   const names = seatNames.length === view.seats ? seatNames : Array.from({ length: view.seats }, (_, i) => `Platz ${i + 1}`);
+  if (view.time) return <TimeBoard view={view} viewer={viewer} names={names} legalMoves={legalMoves} onMove={onMove} systemDueAt={systemDueAt} />;
   const myTurn = view.phase === 'ask' && viewer === view.turn && legalMoves.length > 0;
   return (
     <div className="wbi-root">
@@ -206,7 +296,7 @@ export const gameUi: GameUi<WhoState, WhoMove> = {
   Board,
   SeatSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,
-  seatDetail: (view, seat) => (view.solved[seat] ? 'erraten' : `${view.maxTurns - view.turnsTaken[seat]!} Züge`),
+  seatDetail: (view, seat) => (view.time ? `${view.scores[seat]} erraten` : view.solved[seat] ? 'erraten' : `${view.maxTurns - view.turnsTaken[seat]!} Züge`),
   seatScore: (view, seat) => view.scores[seat] ?? 0,
   sounds: {
     answered: 'karte-umdrehen',

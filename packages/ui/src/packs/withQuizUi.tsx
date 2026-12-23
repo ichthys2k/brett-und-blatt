@@ -162,6 +162,8 @@ export function QuizDock<V, M>({ view, seat, activeSeat, seatNames, onMove }: Qu
             <p className={`bub-quiz-last bub-speaking-target ${last.right ? 'bub-quiz-right' : 'bub-quiz-wrong'}`} data-speaking={feedbackSpeaking || undefined} role="status">
               {last.right ? (
                 '✓ Richtig.'
+              ) : last.led ? (
+                <>Die Leitung hat aufgelöst – richtig ist „{math(last.question.options[last.question.correct] ?? '?')}“.</>
               ) : (
                 <>
                   ✗ Falsch – richtig war „{math(last.question.options[last.question.correct] ?? '?')}“.

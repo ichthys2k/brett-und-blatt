@@ -1,4 +1,4 @@
-import { type BoardProps, type GameUi, LearnPicker, math, optionOfPart, questionSpeechParts, RoundFrame, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { SharedGoalBar, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, questionSpeechParts, RoundFrame, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { frequencyCsv, frequencyTable, MAJORITY_LEARN_MIN, type MajorityMove, type MajorityQuestion, type MajorityState } from '../rules';
 import './styles.css';
@@ -161,6 +161,10 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   // Vorlesen (#1508): Frage und Antworten als Folge; es gibt keine richtige Antwort, die Auflösung bleibt still.
   const speech = useSpokenParts(questionSpeechParts(question.text, question.options), `q:${view.round}`);
   const speakingOption = optionOfPart(speech.part);
+  // Klassenziel (#2346): Anteil der möglichen Punkte in den schon aufgelösten Runden.
+  const counted = view.round + (view.phase === 'answer' ? 0 : 1) - (view.skippedRounds ?? 0);
+  const goal =
+    view.shared === undefined ? null : <SharedGoalBar done={view.scores.reduce((sum, s) => sum + s, 0)} max={view.seats * 10 * counted} target={view.shared} label="Punkte der Klasse" over={view.phase === 'finished'} />;
   return (
     <RoundFrame
       view={view}
@@ -172,6 +176,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       onNext={() => onMove({ type: 'next' })}
       wall={
         <>
+          {goal}
           <p className="maj-question">{math(question.text)}</p>
           {view.phase === 'answer' ? (
             <ul className="maj-list">
@@ -188,6 +193,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         </>
       }
     >
+      {goal}
       <p className="maj-question bub-speaking-target" data-speaking={speech.part === 0 || undefined}>
         {math(question.text)}
       </p>

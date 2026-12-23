@@ -29,6 +29,8 @@ export function describeMove(_view: WolvesSheepState, move: WolvesSheepMove): st
       return `${seat(move.target)} mitnehmen`;
     case 'passBell':
       return `Glocke an ${seat(move.target)}`;
+    case 'ghost':
+      return `Geistertipp: ${seat(move.target)}`;
     case 'leave':
       return 'Aufgeben';
   }

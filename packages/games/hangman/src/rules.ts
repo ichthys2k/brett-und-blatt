@@ -1,4 +1,4 @@
-import { Rng, decodeLearnOption, learnOptionSpec, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId, type TermItem } from '@brett-und-blatt/engine';
+import { OWN_WORDS_OPTION_ID, ownWordsOptionSpec, parseOwnWords, Rng, decodeLearnOption, learnOptionSpec, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId, type TermItem } from '@brett-und-blatt/engine';
 import {
   ALPHABET,
   WORD_LISTS,
@@ -57,6 +57,8 @@ export interface HangmanState {
   /** Bilder zu den Wörtern (eigener Stoff), wie `hints` nur bis zur erreichten Runde in der Sicht. */
   images?: string[];
   learned?: { row: string; seat: SeatId; won: boolean }[];
+  /** Die Wörter wurden beim Aufbau eingetippt (#2346). */
+  ownList?: true;
 }
 
 /** So viele Wörter braucht eigener Stoff mindestens (eine Partie hat 3 bis 5 Runden). */
@@ -75,6 +77,16 @@ export function hangmanWordsFromLearn(items: readonly TermItem[]): { word: strin
 }
 
 export const learnOption = learnOptionSpec(['term'], HANGMAN_LEARN_MIN);
+
+/** Eigene Wörter (#2346): nur Buchstaben, Leerzeichen und Bindestrich, 2 bis 24 Zeichen. */
+export function ownHangmanWords(value: unknown): string[] {
+  return parseOwnWords(value, 24).filter((word) => {
+    const normalized = normalizeWord(word);
+    return [...normalized].filter(isGuessableChar).length >= 2 && [...normalized].every((ch) => isGuessableChar(ch) || ch === ' ' || ch === '-');
+  });
+}
+
+export const ownOption = ownWordsOptionSpec({ min: 3, hint: 'Ein Wort je Zeile, mindestens 3 (Buchstaben, Leerzeichen, Bindestrich).', maxLength: 24, count: (value) => ownHangmanWords(value).length });
 
 export type HangmanMove = {
   type: 'guess';
@@ -105,14 +117,17 @@ export function setup(seats: number, options: Options, seed: string): HangmanSta
   const maxMistakes = [6, 8, 10].includes(Number(options.maxMistakes))
     ? Number(options.maxMistakes)
     : 8;
-  const totalRounds = [3, 4, 5].includes(Number(options.rounds)) ? Number(options.rounds) : 3;
+  const typed = ownHangmanWords(options[OWN_WORDS_OPTION_ID]);
+  const typedList = typed.length >= 3 ? typed : null;
+  const wanted = [3, 4, 5].includes(Number(options.rounds)) ? Number(options.rounds) : 3;
+  const totalRounds = typedList ? Math.min(wanted, typedList.length) : wanted;
 
   const rng = Rng.fromSeed(seed, 'hangman-words');
-  const decoded = decodeLearnOption(options.lern, HANGMAN_LEARN_MIN);
+  const decoded = typedList ? null : decodeLearnOption(options.lern, HANGMAN_LEARN_MIN);
   const ownWords = decoded?.kind === 'term' ? hangmanWordsFromLearn(decoded.items as TermItem[]) : [];
   const own = ownWords.length >= HANGMAN_LEARN_MIN ? rng.shuffle(ownWords).slice(0, totalRounds) : null;
   const pool = WORD_LISTS[category];
-  const chosenDisplay = own ? own.map((w) => w.word) : rng.shuffle([...pool]).slice(0, totalRounds);
+  const chosenDisplay = own ? own.map((w) => w.word) : rng.shuffle([...(typedList ?? pool)]).slice(0, totalRounds);
   const secretWords = chosenDisplay.map((w) => normalizeWord(w));
   const firstWord = secretWords[0] ?? 'SCHMETTERLING';
 
@@ -131,6 +146,7 @@ export function setup(seats: number, options: Options, seed: string): HangmanSta
     secretWords,
     displayWords: chosenDisplay,
     boards,
+    ...(typedList ? { ownList: true as const } : {}),
     ...(own && decoded ? { own: decoded.name, hints: own.map((w) => w.hint), rows: own.map((w) => w.row), learned: [] } : {}),
     ...(own?.some((w) => w.image) ? { images: own.map((w) => w.image ?? '') } : {}),
   };

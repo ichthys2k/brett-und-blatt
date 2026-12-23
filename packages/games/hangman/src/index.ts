@@ -2,6 +2,7 @@ import type { GameModule } from '@brett-und-blatt/engine';
 import { findMatchingWords, hangmanBot } from './bots';
 import { meta } from './meta';
 import {
+  ownOption,
   applyMove,
   currentPlayers,
   eventView,
@@ -121,6 +122,7 @@ export const gameModule: GameModule<HangmanState, HangmanMove> = {
     },
     // Eigener Lernstoff (#795): Begriffe mit Erklärung als Wort und Hinweis.
     learnOption,
+    ownOption,
   ],
   timePresets: {
     relaxed: { kind: 'none' },

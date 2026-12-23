@@ -1,4 +1,4 @@
-import { csvSafe, decodeLearnOption, hashSeed, learnOptionSpec, loadCatalog, makeRoundGame, mathToPlain, type PollItem, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
+import { csvSafe, decodeLearnOption, hashSeed, ownWordsOptionSpec, parseOwnWords, OWN_WORDS_OPTION_ID, learnOptionSpec, loadCatalog, makeRoundGame, mathToPlain, type PollItem, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
 
 export const MAJORITY_LEARN_MIN = 5;
@@ -29,6 +29,28 @@ export function majorityQuestionsFromLearn(items: readonly PollItem[]): Majority
   }
   return out;
 }
+
+/** Länge einer eigenen Zeile „Frage? Antwort; Antwort“. */
+const OWN_LINE_MAX = 200;
+
+/** Eigene Fragen (#2346), eine je Zeile: „Was ist besser? Sommer; Winter“ (2 bis 6 Antworten, mit Semikolon getrennt). */
+export function ownMajorityQuestions(value: unknown): MajorityQuestion[] {
+  return majorityQuestionsFromLearn(
+    parseOwnWords(value, OWN_LINE_MAX).map((line, i) => {
+      const cut = /[?:]/.exec(line);
+      const question = cut ? line.slice(0, cut.index + (cut[0] === '?' ? 1 : 0)) : '';
+      return { id: `own-${i + 1}`, question, answers: cut ? line.slice(cut.index + 1).split(';') : [] } as PollItem;
+    }),
+  );
+}
+
+export const majorityOwnOption = ownWordsOptionSpec({
+  min: 1,
+  label: 'Eigene Fragen',
+  hint: 'Eine Frage je Zeile, etwa „Was ist besser? Sommer; Winter“.',
+  maxLength: OWN_LINE_MAX,
+  count: (value) => ownMajorityQuestions(value).length,
+});
 
 interface Pack {
   id: string;
@@ -128,8 +150,12 @@ export const gameModule = makeRoundGame<MajorityQuestion, number>({
       default: 'all',
     },
     learnOptionSpec(['poll'], MAJORITY_LEARN_MIN),
+    majorityOwnOption,
   ],
+  shared: { max: 10, counted: 'Gezählt wird, wie einig sich die Klasse ist (alle gleich = 100 %).' },
   pickQuestions(options, count, rng: Rng) {
+    const typed = ownMajorityQuestions(options[OWN_WORDS_OPTION_ID]);
+    if (typed.length > 0) return rng.shuffle(typed).slice(0, count);
     const decoded = decodeLearnOption(options.lern, MAJORITY_LEARN_MIN);
     if (decoded?.kind === 'poll') {
       const own = majorityQuestionsFromLearn(decoded.items as PollItem[]);

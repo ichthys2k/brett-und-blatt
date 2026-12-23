@@ -19,5 +19,6 @@ export const meta: GameInfo = {
     'Vorher tippt das andere Team bis zu drei Sperrwörter ein. Die meistgenannten gelten: Sie, der Begriff selbst und ihre Wortstämme sind beim Erklären tabu.',
     'Schreib-Modus: Hinweise werden getippt, das Spiel blockt Sperrwörter von selbst. Je weniger Hinweise bis zum Treffer, desto mehr Punkte (3, 2 oder 1).',
     'Sprech-Modus: Erklärt wird laut. Fällt ein Sperrwort, drückt das andere Team „Gesagt!“ und bekommt den Punkt. Bots erklären hier nicht.',
+    'Zeitrunde (wählbar): viele Begriffe nacheinander gegen die Uhr, mit vorgegebenen Sperrwörtern und Rückblick am Ende.',
   ],
 };

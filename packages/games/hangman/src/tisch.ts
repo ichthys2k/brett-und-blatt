@@ -20,5 +20,5 @@ export function table(view: HangmanState, moves: readonly HangmanMove[], seat: n
   const objects: TableObject[] = letters.map((l, i) => ({ kind: 'tile', id: `buchstabe-${l}`, spot: { zone: 'buchstaben', at: i }, label: l, background: used.has(l) ? '#8a8580' : '#f3dfae', color: used.has(l) ? '#d9d4cc' : '#1d1510' }));
   const actions: TableAction[] = [];
   if (seat !== null) moves.forEach((m, i) => actions.push({ kind: 'tap', path: [{ zone: 'buchstaben', at: letters.indexOf(m.letter) }], move: i }));
-  return { zones, objects, actions, ...tableQuestion('', { image: imageOf(view, board) }), hint: view.category };
+  return { zones, objects, actions, ...tableQuestion('', { image: imageOf(view, board) }), hint: view.ownList ? 'Eigene Wörter' : view.category };
 }

@@ -3,7 +3,7 @@ import { checkSecrets, gameContractChecks, playRandomGame } from '@brett-und-bla
 import { describe, expect, it, test } from 'vitest';
 import { buildDeck, gameModule, livingSeats, nightTargets, speakerOf, wolfCount, type Role, type WolvesSheepState } from '../src';
 
-const { applyMove, currentPlayers, legalMoves, playerView, result, setup, timeoutMove } = gameModule;
+const { applyMove, isLegal, currentPlayers, legalMoves, playerView, result, setup, timeoutMove } = gameModule;
 
 /** Ein Stand mit festen Rollen: Plätze 0 und 1 Wölfe, Platz 2 Prüfer, der Rest Schafe. */
 function fixed(seats = 8, options: Record<string, string> = { debate: '0' }): WolvesSheepState {
@@ -189,6 +189,33 @@ describe('Sichten', () => {
     expect(playerView(state, 'spectator').roles[3]).toBe('sheep');
     expect(playerView(state, 3).roles).toEqual(state.roles);
     expect(playerView(state, 4).roles[0]).toBeNull();
+  });
+});
+
+describe('Geistertipps (#2346)', () => {
+  const ghostly = (): WolvesSheepState => ({ ...night(fixed(), 3), ghosts: true, ghostTips: [] });
+
+  it('Ausgeschiedene sehen keine fremden Rollen und tippen nur nachts', () => {
+    let state = ghostly();
+    expect(playerView(state, 3).roles[0]).toBeNull();
+    expect(isLegal!(state, 3, { type: 'ghost', target: 0 })).toBe(false); // noch Tag
+    state = { ...applyMove(state, 0, { type: 'endDebate' }).state };
+    for (const seat of [0, 1, 2, 4, 5, 6, 7]) state = applyMove(state, seat, { type: 'vote', target: null }).state;
+    expect(state.phase).toBe('night');
+    expect(legalMoves(state, 3)).toEqual([]);
+    expect(isLegal!(state, 0, { type: 'ghost', target: 1 })).toBe(false); // lebt
+    const tipped = applyMove(applyMove(state, 3, { type: 'ghost', target: 2 }).state, 3, { type: 'ghost', target: 0 });
+    expect(tipped.events).toEqual([]);
+    expect(tipped.state.ghostTips).toEqual([{ seat: 3, night: state.day, target: 0 }]);
+    expect(currentPlayers(tipped.state)).toEqual(currentPlayers(state));
+    expect(playerView(tipped.state, 0).ghostTips).toEqual([]);
+    expect(playerView(tipped.state, 'spectator').ghostTips).toEqual([]);
+    expect(playerView(tipped.state, 3).ghostTips).toHaveLength(1);
+    expect(playerView({ ...tipped.state, phase: 'done' }, 0).ghostTips).toHaveLength(1);
+  });
+
+  it('neue Partien sind ohne Geistertipps, die Wahl ist freiwillig', () => {
+    expect(gameModule.options.find((o) => o.id === 'ghosts')?.default).toBe('off');
   });
 });
 
