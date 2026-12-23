@@ -24,6 +24,7 @@ import {
 import type { Pose } from './pose';
 import { relief } from './relief';
 import { STYLE_FIGURES } from './stile';
+import { SEA_BUILDERS } from './threeSea';
 import { FIGURE_IDS, MOODS, type FigureId, type FigureStyle, type Mood } from './types';
 
 export * from './types';
@@ -46,7 +47,7 @@ export interface Figure3d {
 
 type Vec = [number, number, number];
 
-function kit() {
+export function kit() {
   const make = (geometry: BufferGeometry, color: string, position: Vec, parent: Group, scale: Vec = [1, 1, 1], rz = 0, rx = 0) => {
     const mesh = new Mesh(geometry, new MeshLambertMaterial({ color }));
     mesh.position.set(...position);
@@ -84,8 +85,8 @@ function kit() {
   };
   return { make, sub, ball, bow, laugh, eyes, brows };
 }
-type Kit = ReturnType<typeof kit>;
-type Parts = { head: Group; arm: Group; yaw: number };
+export type Kit = ReturnType<typeof kit>;
+export type Parts = { head: Group; arm: Group; yaw: number };
 
 function bear({ make, sub, ball, bow, laugh, eyes, brows }: Kit, mood: Mood, root: Group): Parts {
   const fur = '#9a5f34';
@@ -211,7 +212,7 @@ function crow({ make, sub, ball, bow, eyes, brows }: Kit, mood: Mood, root: Grou
 }
 
 /** Ein weicher „Schlauch“ aus Kugeln entlang von Stützpunkten; Schwänze, Hälse, Hörner. */
-function chain({ ball }: Kit, points: readonly Vec[], radii: readonly [number, number], color: string, parent: Group, steps = 6, belly = 0) {
+export function chain({ ball }: Kit, points: readonly Vec[], radii: readonly [number, number], color: string, parent: Group, steps = 6, belly = 0) {
   const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)));
   const count = (points.length - 1) * steps;
   for (let i = 0; i <= count; i++) {
@@ -222,7 +223,7 @@ function chain({ ball }: Kit, points: readonly Vec[], radii: readonly [number, n
 }
 
 /** Beide Arme als Kapseln; `lift` in Radiant ab „hängt herunter“. Gibt den rechten zurück (bewegt sich). */
-function arms({ make, sub, ball }: Kit, root: Group, x: number, y: number, z: number, lift: number, color: string, paw: string, length = 0.4, radius = 0.13): Group {
+export function arms({ make, sub, ball }: Kit, root: Group, x: number, y: number, z: number, lift: number, color: string, paw: string, length = 0.4, radius = 0.13): Group {
   let arm = root;
   for (const side of [-1, 1]) {
     const limb = sub([x * side, y, z], root);
@@ -236,7 +237,7 @@ function arms({ make, sub, ball }: Kit, root: Group, x: number, y: number, z: nu
   return arm;
 }
 
-const blushes = ({ ball }: Kit, parent: Group, dx: number, y: number, z: number) => {
+export const blushes = ({ ball }: Kit, parent: Group, dx: number, y: number, z: number) => {
   for (const x of [-dx, dx]) ball(0.11, '#ff8f8a', [x, y, z], parent, [1, 0.7, 0.4]);
 };
 
@@ -1116,7 +1117,7 @@ function hatchling(k: Kit, mood: Mood, root: Group): Parts {
   return { head, arm, yaw: -0.15 };
 }
 
-const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling };
+const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling, ...SEA_BUILDERS };
 
 /**
  * Baut eine Figur in der gewünschten Stimmung; `ground` legt die runde Standfläche darunter. Die Stile „kantig“ und

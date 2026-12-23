@@ -24,12 +24,25 @@ export const FIGHTS_ACT2: Record<FightKind, OpponentId[][]> = {
   guardian: [['hatchling']],
 };
 
-/** Der Lauf führt durch so viele Akte; alte gespeicherte Läufe behalten einen. */
-export const ACTS = 2;
+/** Dritter Akt am Meer, mit dem Aufschlag `act3`. */
+export const FIGHTS_ACT3: Record<FightKind, OpponentId[][]> = {
+  early: [['crab'], ['jellyfish'], ['pufferfish'], ['seagull']],
+  middle: [['crab', 'seagull'], ['jellyfish', 'pufferfish'], ['octopus'], ['seagull', 'jellyfish']],
+  late: [['crab', 'jellyfish'], ['pufferfish', 'seagull'], ['octopus', 'crab'], ['octopus', 'jellyfish']],
+  trial: [['shark']],
+  guardian: [['tide-dragon']],
+};
+
+/** Die Wächter der Akte in ihrer Reihenfolge. */
+export const GUARDIANS: OpponentId[] = [FIGHTS, FIGHTS_ACT2, FIGHTS_ACT3].map((fights) => fights.guardian[0]![0]!);
+
+/** Der Lauf führt durch so viele Akte; alte gespeicherte Läufe behalten ihre Zahl. */
+export const ACTS = 3;
 
 export const BALANCE = {
   /** Grummel und Lärm im zweiten Akt in Prozent der Werte unten, je Spielerzahl; Gegenüber sind dort von Haus aus zäher. */
   act2: { grummel: [97, 100, 100, 101], loudness: [91, 95, 95, 97] },
+  act3: { grummel: [90, 85, 92, 92], loudness: [90, 85, 92, 92] },
   /** Grummel und Lärm in Prozent je Art und Spielerzahl. */
   fights: {
     early: { grummel: [120, 125, 155, 155], loudness: [125, 195, 238, 270] },

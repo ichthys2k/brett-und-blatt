@@ -53,15 +53,16 @@ export function cardPicture(id: string): string | undefined {
 
 export interface Land {
   name: string;
-  house: 'forest' | 'farm';
+  house: 'forest' | 'farm' | 'sea';
   /** Wer die Gruppe im Land begrüßt. */
   lord: string;
 }
 
-/** Akt 1 führt durch den Eichenhain, Akt 2 durch Hahnfeld. */
+/** Akt 1 führt durch den Eichenhain, Akt 2 durch Hahnfeld, Akt 3 an die Gezeitenbucht. */
 export const LANDS: readonly Land[] = [
   { name: 'Eichenhain', house: 'forest', lord: 'der Wächter von Eichenhain' },
   { name: 'Hahnfeld', house: 'farm', lord: 'der Hof-Champion' },
+  { name: 'Gezeitenbucht', house: 'sea', lord: 'der Hüter der Bucht' },
 ];
 
 export const landOf = (act: number | undefined): Land => LANDS[(act ?? 1) - 1] ?? LANDS[0]!;
