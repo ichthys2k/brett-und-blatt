@@ -1,4 +1,4 @@
-import type { GameModule } from '@brett-und-blatt/engine';
+import { startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
 import { symbolMatchBot } from './bots';
 import { SYMBOL_SETS } from './deck';
 import { meta } from './meta';
@@ -49,6 +49,7 @@ export const gameModule: GameModule<SymbolMatchState, SymbolMatchMove, SymbolMat
       default: 'off',
     },
     learnOption,
+    startCountdownOption,
   ],
   // Echtzeit: Die Uhr misst nur, wie lange jemand gar nichts tut – dann hilft der Bot aus.
   timePresets: {
@@ -56,6 +57,7 @@ export const gameModule: GameModule<SymbolMatchState, SymbolMatchMove, SymbolMat
     normal: { kind: 'perMove', moveMs: 60_000 },
     fast: { kind: 'perMove', moveMs: 30_000 },
   },
+  savedOptions: { countdown: 'off' },
   setup,
   currentPlayers,
   systemDelayMs,

@@ -1,3 +1,4 @@
+export * from './start-countdown';
 export * from './types';
 export { Rng, hashSeed, randomSeed, type RngState } from './random';
 export { canonicalJson, sameValue } from './canonical';

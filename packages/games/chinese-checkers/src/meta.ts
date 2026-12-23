@@ -15,6 +15,7 @@ export const meta: GameInfo = {
   hiddenInformation: false,
   takeBack: true,
   hints: true,
+  confirmMoves: ['move'],
   ruleVersion: 1,
   howToPlay: [
     'Jeder beginnt in einer Zacke des Sterns und muss alle Steine in die gegenüberliegende Zacke bringen.',

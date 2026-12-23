@@ -14,5 +14,7 @@ export function describeMove(view: SpeedView, move: SpeedMove): string {
       return 'Komme nicht weiter';
     case 'ready':
       return 'Bereit';
+    case 'count':
+      return 'Startzähler';
   }
 }

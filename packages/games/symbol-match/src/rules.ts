@@ -14,7 +14,7 @@
  * liegt (so braucht der Zustand keine Uhr). Sind alle gesperrt, werden alle wieder frei und –
  * außer im Brunnen – die Mittelkarte wird verworfen.
  */
-import { Rng, decodeLearnOption, learnOptionSpec, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, START_COUNT, START_TICK_MS, countingIn, startCountdown, decodeLearnOption, learnOptionSpec, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 import { LEARN_MIN, ORDERS, SYMBOL_SETS, buildCards, deckSize, faceOf, orderForPairs, shared, type Order, type SymbolSet } from './deck';
 
 export type Mode = 'tower' | 'fountain' | 'gift' | 'hotPotato' | 'duel';
@@ -120,6 +120,8 @@ export interface SymbolMatchState {
   /** Eigener Lernstoff statt Symbolen. */
   learn?: LearnDeck;
   rng: RngState;
+  /** Startzähler (#2313); fehlt in älteren Spielständen. */
+  countdown?: number;
 }
 
 export type SymbolMatchMove =
@@ -134,7 +136,9 @@ export type SymbolMatchMove =
       /** … und welche Karte das war. */
       top: number;
     }
-  | { type: 'timeout' };
+  | { type: 'timeout' }
+  /** Systemzug: der Startzähler. */
+  | { type: 'count' };
 
 function parseOptions(options: Options): SymbolMatchOptions {
   const order = Number(options.order);
@@ -171,13 +175,13 @@ export function setup(seats: number, options: Options, seed: string): SymbolMatc
   if (opts.mode === 'fountain') {
     const center = deck.pop()!;
     deck.forEach((card, i) => stacks[i % seats]!.push(card));
-    return withLearn(fresh(opts, [], center, stacks, rng), learn);
+    return withLearn({ ...fresh(opts, [], center, stacks, rng), ...startCountdown(options) }, learn);
   }
   for (const stack of stacks) stack.push(deck.pop()!);
   if (opts.mode === 'hotPotato') {
-    return withLearn(fresh(opts, deck, null, stacks, rng), learn);
+    return withLearn({ ...fresh(opts, deck, null, stacks, rng), ...startCountdown(options) }, learn);
   }
-  return withLearn(fresh(opts, deck, deck.pop()!, stacks, rng), learn);
+  return withLearn({ ...fresh(opts, deck, deck.pop()!, stacks, rng), ...startCountdown(options) }, learn);
 }
 
 const withLearn = (state: SymbolMatchState, learn: LearnDeck | undefined): SymbolMatchState => (learn ? { ...state, learn } : state);
@@ -217,22 +221,26 @@ export function targetsFor(state: { options: Pick<SymbolMatchOptions, 'mode'>; s
 
 export function currentPlayers(state: SymbolMatchState): Actor[] {
   if (state.phase !== 'play') return [];
+  if (countingIn(state)) return ['system'];
   const actors: Actor[] = state.locked.flatMap((locked, s) => (!locked && state.stacks[s]!.length > 0 ? [s] : []));
   if (state.options.mode === 'duel') actors.push('system');
   return actors;
 }
 
 export function systemDelayMs(state: SymbolMatchState): number {
-  return state.phase === 'play' && state.options.mode === 'duel' ? DUEL_MS : 0;
+  if (state.phase !== 'play') return 0;
+  if (countingIn(state)) return START_TICK_MS;
+  return state.options.mode === 'duel' ? DUEL_MS : 0;
 }
 
-export function systemTimerKey(_state: SymbolMatchState): string {
-  return 'duel';
+export function systemTimerKey(state: SymbolMatchState): string {
+  return countingIn(state) ? `start-${state.round}-${state.countdown}` : 'duel';
 }
 
 /** Die richtigen Züge: je Ziel das eine gemeinsame Symbol. */
 export function legalMoves(state: SymbolMatchState, actor: Actor): SymbolMatchMove[] {
   if (state.phase !== 'play') return [];
+  if (countingIn(state)) return actor === 'system' ? [{ type: 'count' }] : [];
   if (actor === 'system') return state.options.mode === 'duel' ? [{ type: 'timeout' }] : [];
   if (state.locked[actor]) return [];
   const source = state.options.mode === 'hotPotato' ? topCard(state, actor) : state.center;
@@ -249,6 +257,7 @@ export function legalMoves(state: SymbolMatchState, actor: Actor): SymbolMatchMo
 /** Auch ein falsches Symbol ist erlaubt (es kostet nur die Sperre) – aber nur auf die aktuellen Karten. */
 export function isLegal(state: SymbolMatchState, actor: Actor, move: SymbolMatchMove): boolean {
   if (state.phase !== 'play') return false;
+  if (countingIn(state)) return actor === 'system' && move.type === 'count';
   if (actor === 'system') return move.type === 'timeout' && state.options.mode === 'duel';
   if (state.locked[actor] || move.type !== 'claim') return false;
   if (!Number.isInteger(move.symbol) || move.symbol < 0 || move.symbol >= deckSize(state.options.order)) return false;
@@ -274,6 +283,11 @@ export function applyMove(state: SymbolMatchState, actor: Actor, move: SymbolMat
   if (!isLegal(state, actor, move)) throw new Error('Dieser Zug ist gerade nicht erlaubt.');
   const next = clone(state);
   const events: GameEvent[] = [];
+
+  if (move.type === 'count') {
+    next.countdown = state.countdown! - 1;
+    return { state: next, events };
+  }
 
   if (actor === 'system') {
     return { state: finish(next, events), events };
@@ -368,6 +382,7 @@ function startHotPotatoRound(state: SymbolMatchState): void {
   }
   state.stacks = state.stacks.map(() => [state.deck.pop()!]);
   state.locked = state.stacks.map(() => false);
+  if (state.countdown !== undefined) state.countdown = START_COUNT;
 }
 
 function unlockAll(state: SymbolMatchState, events: GameEvent[]): void {

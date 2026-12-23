@@ -439,6 +439,7 @@ function RoundOverlay({
 }
 
 export const gameUi: GameUi<LigrettoView, LigrettoMove> = {
+  startCountdown: (view) => view.countdown ?? null,
   Board,
   SeatSymbol: ({ className }) => <span className={className}>⚡</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,

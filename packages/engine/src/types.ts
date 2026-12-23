@@ -28,6 +28,11 @@ export interface GameInfo {
   privateViews?: boolean;
   /** Wird erhöht, wenn sich Regeln so ändern, dass alte Zuglisten anders ausgehen würden. */
   ruleVersion: number;
+  /**
+   * Zugarten (`type` bzw. `t`) der Brettzüge, die sich mit der Geräte-Einstellung „Zug bestätigen“ erst nach „Setzen“
+   * abschicken lassen (#2313) – für Spiele, in denen ein Fehlgriff teuer ist. Die Zugtexte kommen aus `describeMove`.
+   */
+  confirmMoves?: readonly string[];
   /** Bietet die Oberfläche einen „Tipp“-Knopf an? Der Tipp kommt vom Standard-Bot. */
   hints?: boolean;
   /**
