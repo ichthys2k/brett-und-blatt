@@ -8,6 +8,7 @@ export const meta: GameInfo = {
   players: { min: 6, max: 6 },
   modes: ['solo', 'hotseat', 'online'],
   hints: true,
+  confirmMoves: ['m'],
   patterns: ['open'],
   hiddenInformation: false,
   takeBack: true,

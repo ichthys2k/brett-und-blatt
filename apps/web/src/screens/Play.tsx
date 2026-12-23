@@ -24,6 +24,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useS
 import type { AlbumSpec } from '@brett-und-blatt/ui';
 import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
+import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
 import { SeatReactionFigure } from '../components/SeatReactionFigure';
@@ -58,6 +59,7 @@ import { boardFocusTarget } from '../lib/turnFocus';
 import { navigate, paths } from '../lib/router';
 import { useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
+import { ConfirmBar, useMoveConfirm } from '../components/MoveConfirm';
 import { StartCountdown } from '../components/StartCountdown';
 import { TurnAlert } from '../components/TurnAlert';
 import { useGameSounds } from '../lib/useGameSounds';
@@ -561,6 +563,37 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     </>
   );
 
+  // „Zug bestätigen“ (#2313): Der gewählte Brettzug wartet auf „Setzen“.
+  const confirmSetting = useConfirmMoves();
+  const canConfirm = Boolean(info.confirmMoves) && !online?.display;
+  const confirmOn = canConfirm && confirmSetting;
+  const moveSeat = actingSeat !== undefined ? actingSeat : typeof viewer === 'number' ? viewer : undefined;
+  const confirm = useMoveConfirm({
+    enabled: confirmOn,
+    kinds: info.confirmMoves,
+    seat: moveSeat,
+    position: () => JSON.stringify(session.view(viewer)),
+    blocked: Boolean(result) || session.paused || handoverSeat !== null,
+  });
+  const sendMove = (seat: SeatId, move: unknown): boolean => {
+    const ok = session.submit(seat, move);
+    countHumanMove(ok);
+    triggerGamepadHaptic(ok ? 'confirm' : 'error', loadHapticsPref());
+    return ok;
+  };
+  /** Zug vom Spielfeld: gleich abschicken oder erst zur Bestätigung vorlegen. */
+  const playMove = (seat: SeatId | undefined, move: unknown): boolean => {
+    if (seat === undefined) return false;
+    return confirm.hold(move) || sendMove(seat, move);
+  };
+  const pendingText = (() => {
+    if (!confirm.pending) return null;
+    const describe = game.module.describeMove as ((v: unknown, m: unknown) => string) | undefined;
+    return describe ? mathToPlain(describe(session.view(viewer), confirm.pending.move)) : t('play.confirm.toggle');
+  })();
+  // Das Spielfeld zeigt den wartenden Zug wie einen Tipp: Von wo, wohin.
+  const shownHint = confirm.pending ? confirm.pending.move : hint;
+
   // Controller am Spieltisch (#618): Fokus bei Zugbeginn, Übergabe und Partieende; B verlässt nie die Partie.
   const { inputSource } = useInputSource();
   const inputSettings = useInputSettings();
@@ -641,7 +674,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   // B vom Controller verlässt nie die Partie: Was kein anderer Baustein verbraucht (Fenster, Menü, Auswahl), endet hier.
   useInputIntent((intent, source) => intent === 'cancel' && source === 'gamepad', -5);
   usePromptItems(
-    handoverSeat !== null
+    confirm.pending
+      ? [
+          { key: 'A', label: t('play.confirm.ok') },
+          { key: 'B', label: t('play.confirm.cancel') },
+        ]
+      : handoverSeat !== null
       ? [{ key: 'A', label: t('play.prompt.reveal') }]
       : result
         ? [
@@ -928,6 +966,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <>
               <KnsActionRow label={t('play.soundRow')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
               {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
+              {canConfirm && <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmSetting} onChange={saveConfirmMoves} />}
               {around && !result && (
                 <>
                   {secondaryControls}
@@ -1134,18 +1173,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         data-collapsed={collapsedSide || undefined}
       >
         {yourMove && <div key={`${session.version}`} className="bub-turn-frame" aria-hidden="true" />}
-        {yourMove && legalMoves.length > 0 && (
+        {yourMove && legalMoves.length > 0 && !confirm.pending && (
           <PlayMoveCarousel
             game={game}
             view={session.view(viewer)}
             legalMoves={legalMoves}
-            onMove={(move) => {
-              const seat = actingSeat !== undefined ? actingSeat : (typeof viewer === 'number' ? viewer : undefined);
-              if (seat === undefined) return;
-              const ok = session.submit(seat, move);
-              countHumanMove(ok);
-              triggerGamepadHaptic(ok ? 'confirm' : 'error', loadHapticsPref());
-            }}
+            onMove={(move) => void playMove(moveSeat, move)}
           />
         )}
         {table3D ? (
@@ -1157,20 +1190,14 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
               legalMoves={table3DMoves}
-              hint={hint}
+              hint={shownHint}
               events={eventsRef.current}
               seat={table3DSeat}
               labels={moveLabels3D}
               seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
               quiz={{ seat: typeof viewer === 'number' ? viewer : null, activeSeat: current[0] ?? null, seatNames: seats.map((s) => s.name) }}
-              onMove={(move) => {
-                // Antworten gehen auch außer der Reihe (#2216).
-                const seat = table3DSeat ?? (typeof viewer === 'number' ? viewer : undefined);
-                if (seat === undefined) return;
-                const ok = session.submit(seat, move);
-                countHumanMove(ok);
-                triggerGamepadHaptic(ok ? 'confirm' : 'error', loadHapticsPref());
-              }}
+              // Antworten gehen auch außer der Reihe (#2216).
+              onMove={(move) => void playMove(table3DSeat ?? (typeof viewer === 'number' ? viewer : undefined), move)}
             />
           </Suspense>
           </>
@@ -1178,19 +1205,12 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         <ui.Board
           view={session.view(viewer)}
           legalMoves={legalMoves}
-          onMove={(move) => {
-            const seat = actingSeat !== undefined ? actingSeat : (typeof viewer === 'number' ? viewer : undefined);
-            if (seat === undefined) return false;
-            const ok = session.submit(seat, move);
-            countHumanMove(ok);
-            triggerGamepadHaptic(ok ? 'confirm' : 'error', loadHapticsPref());
-            return ok;
-          }}
+          onMove={(move) => playMove(moveSeat, move)}
           events={eventsRef.current}
           clock={session.timed && current[0] !== undefined ? session.clock(current[0]) : null}
           systemDueAt={session.systemDueAt?.() ?? null}
           activeSeat={current[0] ?? null}
-          hint={hint}
+          hint={shownHint}
           viewer={viewer}
           seatNames={seats.map((seat) => seat.name)}
           seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
@@ -1283,6 +1303,19 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           </button>
         )}
       </main>
+      {confirmOn && !result && (
+        <ConfirmBar
+          text={pendingText}
+          covered={systemOpen || showHowTo || sideOpen}
+          onCancel={confirm.clear}
+          onConfirm={() => {
+            const waiting = confirm.pending;
+            if (!waiting) return;
+            confirm.clear();
+            sendMove(waiting.seat, waiting.move);
+          }}
+        />
+      )}
       </FocusZone>
     </div>
     </GameMenuProvider>
