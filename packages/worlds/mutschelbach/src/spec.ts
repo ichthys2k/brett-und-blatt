@@ -30,6 +30,10 @@ export const SPAWN: readonly [number, number] = [0, 5.4];
 export interface WeltTeil extends KenneyPlacement {
   from: string;
   solid?: boolean;
+  /** Höhe, aus der die Kennung im Welt-Editor entsteht, falls sie nicht `pos[1]` ist (Bäume, `grund.ts`). */
+  kennungY?: number;
+  /** Erzeugt, aber hier unter Wasser: wird nicht gezeichnet, die Kennung bleibt bekannt. */
+  versunken?: boolean;
 }
 
 /** Achsparalleler Block auf dem Boden in Metern (Kollision der Figur im Grundriss). */

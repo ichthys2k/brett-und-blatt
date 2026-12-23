@@ -1,5 +1,6 @@
 export * from './types';
 export * from './atmosphaere';
+export * from './landschaft';
 export * from './wesen';
 export * from './auftraege';
 export * from './kennung';
@@ -15,6 +16,7 @@ export * from './katalog';
 export * from './flaechen';
 export * from './linien';
 export * from './gelaende';
+export * from './grund';
 export * from './live';
 export * from './zonen';
 export * from './baustelle';

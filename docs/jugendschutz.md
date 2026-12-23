@@ -139,13 +139,14 @@ Zahlen (Partien, Siege, Punkte, Plätze) auf dem Gerät, optional im verschlüss
 - [x] Personenbezogenes gespeichert? **Ja, hinter den Schaltern:** je Mitglied bzw. Eintrag Zahlen (öffentlich dazu Name, unter Prüfwert der Kennung, höchstens 500, ein Jahr). Löschen beim Verlassen der Klasse bzw. Austreten aus der Liste. Offen: Datenschutztext.
 
 
-## Geprüft: Abstimmung über den Spielmodus (#2230, 22.12.2026)
-In geschlossenen Welt-Räumen stimmen die Anwesenden ab, ob die Welt friedlich ist oder „Überleben“ gilt. Seit 22.12.2026 für alle an (Notbremse je Gerät `?ueberleben=0`); öffentliche Welten bleiben friedlich (`PUBLIC_WORLDS_PEACEFUL` in `packages/online/src/worldMode.ts`).
-- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Feste Frage, nur Ja und Nein; in öffentlichen Welten, Taverne und Dorf gibt es keine Abstimmung.
-- [x] Abschaltbar? **Ja:** friedlich ist der Anfang jeder Welt, bei Gleichstand bleibt der Modus, und die Leitung einer Klasse stellt jederzeit auf friedlich zurück.
-- [x] Gruppendruck? **Begrenzt:** Alle sehen nur Zahlen, nie wer wie gestimmt hat; nur wer fragt, wird genannt. In sehr kleinen Runden lässt sich die Stimme trotzdem erschließen.
-- [x] Ratenbegrenzung? **Ja:** eine Abstimmung zugleich, höchstens 45 s, nach einem Nein 30 s Pause.
-- [x] Personenbezogenes gespeichert? **Nur kurz:** Während der Abstimmung hält der Raum die Raumkennungen der Stimmen, danach nur den Modus.
+## Geprüft: Abstimmung über den Spielmodus (#2230, 22.12.2026, öffentliche Welten 23.12.2026)
+In Welt-Räumen, seit 23.12.2026 auch in öffentlichen (Entscheidung Cornelius), stimmen die Anwesenden ab, ob die Welt friedlich ist oder „Überleben“ gilt. Seit 22.12.2026 für alle an (Notbremse je Gerät `?ueberleben=0`). In Taverne, Dorf und Tischrunden gibt es keine Abstimmung (`worldModeAllowed` in `packages/online/src/worldMode.ts`).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Feste Frage, nur Ja und Nein. In öffentlichen Welten steht statt des Namens „Jemand fragt“.
+- [x] Abschaltbar? **Ja:** friedlich ist der Anfang jeder Welt, bei Gleichstand bleibt der Modus, und die Leitung einer Klasse stellt jederzeit auf friedlich zurück. Eine öffentliche Welt wird wieder friedlich, sobald niemand mehr darin ist; wer in eine Welt im Überlebensmodus kommt, sieht einen Hinweis und kann „friedlich“ vorschlagen oder gehen.
+- [x] Gruppendruck? **Begrenzt:** Alle sehen nur Zahlen, nie wer wie gestimmt hat; nur in geschlossenen Räumen wird genannt, wer fragt. Über das Netz geht auch öffentlich die Raumkennung der fragenden Person. In sehr kleinen Runden lässt sich die Stimme trotzdem erschließen.
+- [x] Ratenbegrenzung? **Ja:** eine Abstimmung zugleich, höchstens 45 s, nach einem Nein 30 s Pause; in öffentlichen Welten zwei Minuten, nach einem Wechsel 30 s, für alle zusammen. Gemeldete und ausgeblendete Personen stimmen nicht mit.
+- [x] Können Fremde Bauten schaden? **Nein, nicht durch den Modus:** Wesen, Pfeile und Würfe ändern keine Blöcke; nur ein besiegter Boss lässt das Siegel seines Dungeons leuchten.
+- [x] Personenbezogenes gespeichert? **Nur kurz:** Während der Abstimmung hält der Raum die Raumkennungen der Stimmen, danach nur den Modus und das Ende der Pause.
 
 ## Geprüft: Schneegestöber (#2204, 22.12.2026)
 Runde mit bis zu 32 Plätzen (bis 22.12.2026: 16); neue Verständigung nur im eigenen Squad: Zeigen (vier feste Arten) und fünf feste Sätze.

@@ -6,6 +6,7 @@ import {
   type WorldPlayerState,
   type WorldStepResult,
 } from '@brett-und-blatt/welt3d/light';
+import { standHoehe } from './bruecke';
 import { meta } from './meta';
 import { SPAWN, WELT_R, WELT_SEED } from './spec';
 import { buildWelt, type Welt } from './welt';
@@ -72,12 +73,12 @@ export const worldModule: WorldModule<MutschelState, MutschelEvent, MutschelStat
         const r = Math.hypot(nx, nz);
         const k = r > WELT_R - 20 ? (WELT_R - 20) / r : 1;
         p.vel = [(nx - p.pos[0]) / dt, 0, (nz - p.pos[2]) / dt];
-        p.pos = [nx * k, welt.relief.y(nx * k, nz * k), nz * k];
+        p.pos = [nx * k, standHoehe(welt.relief, nx * k, nz * k), nz * k];
         p.yaw = Math.atan2(dx, dz);
         p.clip = input.sprintHeld ? 'laufen' : 'gehen';
       } else {
         p.vel = [0, 0, 0];
-        p.pos = [p.pos[0], welt.relief.y(p.pos[0], p.pos[2]), p.pos[2]];
+        p.pos = [p.pos[0], standHoehe(welt.relief, p.pos[0], p.pos[2]), p.pos[2]];
         p.clip = 'stehen';
       }
     }

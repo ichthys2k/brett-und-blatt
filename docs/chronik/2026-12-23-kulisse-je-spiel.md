@@ -1,0 +1,1 @@
+**23. Dezember 2026 – Kulissenwahl je Spiel (Refs #1498).** Der Berg-Knopf am 3D-Tisch merkt sich die Kulisse jetzt je Spiel (`brett-und-blatt:kulisse-wahl-spiele`, `apps/web/src/lib/kulisseWahl.ts`); die frühere Wahl für alle Spiele bleibt Ausgangswert.

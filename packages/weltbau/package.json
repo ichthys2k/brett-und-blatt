@@ -9,9 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@brett-und-blatt/kenney3d": "workspace:*"
-  },
-  "devDependencies": {
+    "@brett-und-blatt/kenney3d": "workspace:*",
     "@brett-und-blatt/world-mutschelbach": "workspace:*"
   }
 }

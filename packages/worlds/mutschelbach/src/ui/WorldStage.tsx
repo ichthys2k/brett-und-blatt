@@ -52,13 +52,13 @@ import {
 import { vrArmLook, vrLocomotionToggles, type WorldCameraTarget } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, ORBIT_EYE, ORBIT_EYE_CROUCHED, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { isDucking } from '@brett-und-blatt/physik3d/light';
+import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
 import { WorldPhysics, type CharacterMotionState, type CharacterMoveInput, type WorldPhysicsOptions } from '@brett-und-blatt/physik3d';
 import { emoteById, emoteDuration, emoteReady, emoteText, RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
 import { BUBBLE_MAX, PhraseBubbles, phraseReady, readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
 import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } from '@brett-und-blatt/welt3d/sozial/schutzblase';
 import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
-import { phraseText } from '@brett-und-blatt/online';
+import { MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
@@ -71,6 +71,7 @@ import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
+import { landschaftenFuer } from '../landschaften';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
@@ -84,7 +85,9 @@ import { TischGaeste, type TischRunde } from './TischGaeste';
 import { stadtteilAt } from '../stadtteile';
 import { OrteZeichnung } from './Orte';
 import { WASSER_Y } from '../relief';
-import { weltColliders } from '../physik';
+import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
+import { DoubleSide } from 'three';
+import { dauerColliders, weltAbschnitte } from '../physik';
 import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
 import { Gelaende } from './Gelaende';
@@ -127,8 +130,8 @@ export interface MutschelbachWorldViewProps {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
-  /** Schrittklänge je Untergrund (Katalogklänge `schritt-…`); ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | WirkKlangName, opts?: { volume?: number }) => void;
+  /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
+  onSound?: (name: SchrittKlangName | WirkKlangName | 'wasser-platschen', opts?: { volume?: number }) => void;
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
@@ -206,6 +209,11 @@ const TISCHE: readonly Ort[] = ORTE.filter((o) => o.art === 'tisch');
 const FREMDE_FIGUREN_MAX = 40;
 const FREMDE_BEGLEITER_MAX = 24;
 const FREMDE_REICHWEITE = 120;
+/**
+ * So lange tragen Posen nach einem Sprung (und nach dem Betreten) das Sprung-Merkmal (#2251): länger als der Mindestabstand
+ * zweier Sprünge (2 s) und als der Takt, in dem Ferne Posen bekommen (2 s).
+ */
+const SPRUNG_MELDEN_MS = 2500;
 const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
@@ -223,6 +231,10 @@ interface SceneProps {
   sitzRef: RefObject<Sitzplatz | null>;
   onAufstehen: () => void;
   onDistrict: (name: string) => void;
+  /** Die Figur schwimmt oder taucht (mit kurzem Nachlauf nach dem Herausspringen). */
+  onWasser: (imWasser: boolean) => void;
+  /** Die Kamera ist unter dem Wasserspiegel (blauer Schleier). */
+  onUnterWasser: (unter: boolean) => void;
   overlayRef: RefObject<boolean>;
   start: { x: number; z: number; yaw: number };
   useKey: RefObject<(() => void) | null>;
@@ -274,10 +286,13 @@ interface SozialLaufzeit {
   ownYaw: { current: number };
 }
 
+/** Tiefer fällt niemand: darunter geht es zurück zum Startplatz. */
+const ABSTURZ_Y = -20;
+
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung }: SceneProps) {
   const tischNah = useRef<string | null>(null);
   const tischAt = useRef(0);
   const [fern, setFern] = useState<Readonly<Record<string, number>>>({});
@@ -286,15 +301,17 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   tablesRef.current = tables;
   const nearId = useRef<string | null>(null);
   const districtId = useRef('');
+  const wasser = useRef({ drin: false, zuletzt: 0, platsch: 0, unter: false });
   const tag = Math.floor(Date.now() / 86_400_000);
   const schritt = useRef({ strecke: 0, letzterMs: 0 });
   const { camera, gl } = useThree();
   const [ferne, nah] = useMemo(
-    () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
+    () => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))],
     [welt],
   );
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
+  const landschaften = useMemo(() => landschaftenFuer(window.location.hash), []);
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
   const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
@@ -326,7 +343,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     return () => document.removeEventListener('pointerlockchange', on);
   }, []);
 
-  // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader.
+  // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader, abschnittsweise rund um die Figur geladen.
   const physikOptions = useMemo<WorldPhysicsOptions>(
     () => {
       // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
@@ -335,7 +352,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: weltColliders(welt),
+      colliders: dauerColliders(welt),
+      sections: weltAbschnitte(welt),
+      sensors: wasserSensoren(),
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -357,6 +376,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const eingabeRef = useRef<CharacterMoveInput | null>(null);
   const teleportRef = useRef<[number, number, number] | null>(null);
   const teleportBis = useRef(0);
+  const meldeSprungBis = useRef(0);
+  const gemeldetFuer = useRef<object | null>(null);
   const sprungLatch = useRef(false);
   const aktionLatch = useRef(false);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
@@ -365,11 +386,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   useEffect(() => {
     const w = window as unknown as { __mutschelWarp?: (x: number, z: number, yaw?: number) => void };
     const warp = (x: number, z: number, yaw?: number) => {
-      const y = welt.relief.y(x, z);
+      const y = standHoehe(welt.relief, x, z);
       state.current.pos = [x, y, z];
       teleportRef.current = [x, y + 0.05, z];
       onAufstehen();
       teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
       if (yaw !== undefined) state.current.yaw = yaw;
     };
     w.__mutschelWarp = warp;
@@ -433,15 +455,23 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     // Bewegung relativ zur Kamera: s.yaw zeigt von der Figur zur Kamera, vorwärts läuft von ihr weg.
     const wx = len > 0.05 ? (mx * Math.cos(blick) + mz * Math.sin(blick)) / Math.max(1, len) : 0;
     const wz = len > 0.05 ? (-mx * Math.sin(blick) + mz * Math.cos(blick)) / Math.max(1, len) : 0;
+    // VR hat keine Duck-Taste im Eingabeverwalter: Getaucht wird mit B am rechten Controller oder Stick zurück.
+    const vrTaucht =
+      xrSession !== null &&
+      physikRef.current !== null &&
+      isInWater(physikRef.current) &&
+      (smp.input.move[1] < -0.6 || [...(xrSession.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[5]?.pressed === true));
+    const duckt = !offen && (smp.input.crouchHeld === true || vrTaucht);
     eingabeRef.current = {
       moveX: wx,
       moveZ: wz,
       jumpHeld: !offen && smp.input.jumpHeld,
       jumpPressed: sprungLatch.current,
       sprintHeld: sprint,
-      crouchHeld: !offen && smp.input.crouchHeld === true,
+      crouchHeld: duckt,
       actionPressed: aktionLatch.current,
-      climbAxis: offen ? 0 : smp.input.move[1],
+      // Im Wasser taucht nur die Duck-Taste; Stick oder Taste zurück schwimmt einfach rückwärts.
+      climbAxis: offen ? 0 : physikRef.current && isInWater(physikRef.current) ? (duckt ? -1 : 0) : smp.input.move[1],
     };
     const phys = physikRef.current;
     let clip = 'stehen';
@@ -450,6 +480,15 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     let vy = 0;
     let grounded = true;
     const lim = WELT_R - 20;
+    // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
+    if (phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
+      const [x, z] = SPAWN;
+      const y = standHoehe(welt.relief, x, z);
+      s.pos = [x, y, z];
+      teleportRef.current = [x, y + 0.05, z];
+      teleportBis.current = performance.now() + 250;
+      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+    }
     if (phys && performance.now() > teleportBis.current) {
       const vorher: [number, number] = [s.pos[0], s.pos[2]];
       s.pos[0] = Math.max(-lim, Math.min(lim, phys.pos[0]));
@@ -473,6 +512,22 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           if (name) onSound(name, { volume: sprint ? 0.5 : 0.4 });
         }
       }
+    }
+    const nass = phys ? isInWater(phys) : false;
+    const nun = performance.now();
+    if (nass) {
+      // Platschen beim Hineinfallen oder -laufen, nicht bei jedem Hüpfer.
+      if (!wasser.current.drin && nun - wasser.current.platsch > 1500) {
+        wasser.current.platsch = nun;
+        onSound?.('wasser-platschen', { volume: 0.4 });
+      }
+      wasser.current.zuletzt = nun;
+    }
+    // Ein Hüpfer im Wasser beendet den Schwimm-Modus nicht sofort.
+    const drin = nass || (wasser.current.drin && !grounded && nun - wasser.current.zuletzt < 1200);
+    if (drin !== wasser.current.drin) {
+      wasser.current.drin = drin;
+      onWasser(drin);
     }
     // Sitzen: Die Physikfigur bleibt neben der Bank stehen, gezeigt wird die Figur auf dem Platz. Loslaufen oder Springen steht auf.
     if (sitzRef.current && (len > 0.2 || sprungLatch.current)) onAufstehen();
@@ -551,6 +606,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       // Kamera wie bei Roblox: Abstand gleitet zum Ziel, ganz nah ist die Ich-Ansicht; Wände schieben sie heran.
       abstand.current += (zoomRef.current - abstand.current) * (1 - Math.exp(-dt * 14));
       if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
+      const taucht = phys !== null && isInWater(phys) && phys.swim?.mode === 'dive';
+      const schwimmt = phys !== null && isInWater(phys);
       const kamera = orbitCamera({
         feet: s.pos,
         yaw: s.yaw,
@@ -558,10 +615,20 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         distance: abstand.current,
         eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
         blocked: (x, z, y) => welt.kollision.blockedAt(x, z, 0.2, y),
-        ground: (x, z) => welt.relief.y(x, z),
+        // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
+        ground: (x, z) => (taucht ? welt.relief.y(x, z) : Math.max(schwimmt ? welt.relief.y(x, z) : standHoehe(welt.relief, x, z), WASSER_Y)),
       });
-      camera.position.set(...kamera.position);
-      camera.lookAt(...kamera.target);
+      // Beim Tauchen und beim Schwimmen nahe der Brücke geht die Kamera tief mit, sonst verdeckt Wasser oder Steg die Figur.
+      // In der Ich-Ansicht bleibt die Kamera am Auge (sonst blickte sie senkrecht nach unten).
+      const tief = schwimmt && !kamera.hideFigure ? kameraHoehe(taucht, s.pos[0], s.pos[2]) : null;
+      if (tief !== null) {
+        const figur: [number, number, number] = [s.pos[0], s.pos[1] + 0.7, s.pos[2]];
+        camera.position.set(...tiefeKamera(welt.relief, kamera.position, figur, tief));
+        camera.lookAt(...figur);
+      } else {
+        camera.position.set(...kamera.position);
+        camera.lookAt(...kamera.target);
+      }
       const tisch = blickRef.current ? ortMitId(blickRef.current) : null;
       if (tisch) {
         // Blick auf den Tisch: Umsehen dreht um das Brett, das Mausrad holt näher heran.
@@ -580,14 +647,24 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (zoomRef.current === 0) pose.current.yaw = s.yaw + Math.PI;
     }
     warInVr.current = xrSession !== null;
+    const unter = xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;
+    if (unter !== wasser.current.unter) {
+      wasser.current.unter = unter;
+      onUnterWasser(unter);
+    }
 
     const transport = transportRef.current;
     if (transport) {
       const now = performance.now();
+      // Neu verbunden (Betreten, Neuladen): Die Figur steht am Start, der Raum kennt vielleicht noch eine ferne Lage.
+      if (gemeldetFuer.current !== transport) {
+        gemeldetFuer.current = transport;
+        meldeSprungBis.current = now + SPRUNG_MELDEN_MS;
+      }
       if (clip !== lastClip.current || ((clip !== 'stehen' || !grounded) && now - lastSent.current > 100) || now - lastSent.current > 250) {
         lastSent.current = now;
         lastClip.current = clip;
-        const flags = (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < teleportBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
+        const flags = (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < meldeSprungBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
         transport.sendPose({ seat: 0, pos: pose.current.pos, vel: pose.current.vel, yaw: pose.current.yaw, clip, flags, seq: 0 });
       }
       for (const [id, remote] of transport.sampleRemotePoses(Date.now())) {
@@ -647,10 +724,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         />
       )}
       {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />}
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
-        <meshStandardMaterial color="#4fa8d6" roughness={0.35} />
+        {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
+        <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass />
       </mesh>
       <WorldPhysics options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} teleportRef={teleportRef} />
       <Gelaende relief={welt.relief} focusRef={state} weite={sicht.gelaende} />
@@ -745,6 +823,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const useKey = useRef<(() => void) | null>(null);
   const zoomRef = useRef(ORBIT_DEFAULT);
   const [district, setDistrict] = useState('Markt');
+  const [imWasser, setImWasser] = useState(false);
+  const [unterWasser, setUnterWasser] = useState(false);
+  const modus = imWasser ? 'schwimmen' : 'laufen';
   const overlayRef = useRef(false);
   overlayRef.current = Boolean(overlayOpen);
   const start = useMemo(() => {
@@ -862,6 +943,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         padContext: () => nearIdRef.current !== null,
         // `C` schaltet hier die Ansicht (Modus-Taste), der Hecht bleibt auf `X`.
         hechtKeys: ['KeyX'],
+        crouchKeys: ['KeyZ', 'KeyY'],
         onZoom: (steps) => {
           zoomRef.current = zoomOrbit(zoomRef.current, steps);
         },
@@ -982,7 +1064,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         localMemberId: you,
         serverUrl: iceServerUrl ?? undefined,
         forceFallback: Boolean(forceFallback),
-        plausibility: { bounds: { minX: -WELT_R, maxX: WELT_R, minY: -20, maxY: 200, minZ: -WELT_R, maxZ: WELT_R } },
+        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: WORLD_NET_RADIUS, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS } },
+        travelTargets: MUTSCHELBACH_TRAVEL_TARGETS,
         // Nur Emotes und Schnellsätze mit fester Kennung; der Absender kommt vom Transport und ist nicht fälschbar.
         eventFilter: (from, ev) => isValidMutschelEvent(ev, from),
         snapshotProvider: () => null,
@@ -1069,16 +1152,28 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     [],
   );
-  useHudKeys({ spec: MUTSCHEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
-  useHudPad({ spec: MUTSCHEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
-  const legende = useMemo(() => legendEntries(MUTSCHEL_HUD, 'laufen', device), [device]);
+  // Beim Wechsel zwischen Land und Wasser verschwinden Daumenknöpfe: nichts darf gedrückt bleiben.
+  useEffect(() => {
+    manager.setTouchButton('crouch', false);
+    manager.setTouchButton('sprint', false);
+  }, [manager, imWasser]);
+  const wasserHinweis = useRef(false);
+  useEffect(() => {
+    if (!imWasser || wasserHinweis.current) return;
+    wasserHinweis.current = true;
+    push('Du schwimmst. Mit Tauchen geht es hinunter, mit Springen wieder hinauf.', 'info');
+  }, [imWasser, push]);
+  useHudKeys({ spec: MUTSCHEL_HUD, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
+  useHudPad({ spec: MUTSCHEL_HUD, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
+  const legende = useMemo(() => legendEntries(MUTSCHEL_HUD, modus, device), [modus, device]);
   const thumbs = useMemo(
-    () => (MUTSCHEL_HUD.modes[0]!.touchActions ?? []).map((id) => MUTSCHEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
-    [],
+    () => (MUTSCHEL_HUD.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => MUTSCHEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
+    [modus],
   );
   const pressThumb = useCallback(
     (action: ActionDef, down: boolean) => {
       if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+      else if (action.id === 'tauchen') manager.setTouchButton('crouch', down);
       else if (down && action.id === 'benutzen') useKey.current?.();
       else if (down && action.id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
     },
@@ -1232,6 +1327,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           sitzRef={sitzRef}
           onAufstehen={aufstehen}
           onDistrict={setDistrict}
+          onWasser={setImWasser}
+          onUnterWasser={setUnterWasser}
           overlayRef={overlayRef}
           start={start}
           useKey={useKey}
@@ -1268,10 +1365,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           </>
         )}
       </Canvas>
+      {unterWasser && <div aria-hidden className="mutschelbach-unterwasser" />}
       <SprechblasenBehaelter overlayRef={bubbleOverlay} plaetze={BUBBLE_MAX} />
       <HudRoot
         spec={MUTSCHEL_HUD}
-        mode="laufen"
+        mode={modus}
         touch={touchShown}
         onPlaced={setPlacement}
         widgets={{
@@ -1280,8 +1378,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           world: <WorldChip place={district} {...(you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
           minimap: <Minimap points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />,
           feed: <EventFeed lines={feed.lines} />,
-          radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode="laufen" action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
-          modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode="laufen" action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
+          radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
+          modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: <KeyLegend entries={legende} />,
         }}
       >
@@ -1296,7 +1394,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         swipeLook
         actions={[
           { id: 'jump', label: 'Sprung' },
-          { id: 'sprint', label: 'Rennen' },
+          imWasser ? { id: 'crouch', label: 'Tauchen' } : { id: 'sprint', label: 'Rennen' },
           { id: 'primary', label: 'Benutzen' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
