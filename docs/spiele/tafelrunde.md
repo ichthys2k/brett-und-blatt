@@ -46,13 +46,35 @@ Am selben Gerät wird vor jedem Zug übergeben. Online läuft alles über die Si
 
 **Kein 3D-Tisch (`tisch.ts`):** Der Tisch-Baukasten verlangt, dass jede Handlung genau ein erlaubter Zug ist. `legalMoves` nennt beim Umstellen je Figur nur ein Beispielfeld (frei gewählte Felder prüft `isLegal`), und der Wettstreit ist ein Film, keine Zugfolge. Ein Tisch könnte so weder frei aufstellen noch den Wettstreit zeigen.
 
+## Geführte erste Runde
+
+Beim ersten Planen auf einem Gerät erklärt eine kleine Karte in fünf Schritten Kaufen, Aufstellen, Bündnisse, Wettstreit und Mut, Mutscheln und Zinsen; der erklärte Teil ist umrandet (`src/ui/guide.ts`, Klassen `tr-guide`). „Weiter“ hat den Fokus (Steuerkreuz und A), „Überspringen“ beendet sie. Sie hält nichts an, auch keine Planungszeit. Der Schritt liegt unter `brett-und-blatt:tafelrunde-einstieg`; die Anleitung („?“) zeigt sie erneut (`GameUi.helpActions`). Eine Plattform-Führung gab es vorher nicht.
+
+## Kurzmodus
+
+Option „Spieldauer“ (`mode`, Standard `normal`). Gespeicherte und laufende Partien haben sie nicht und bleiben normal.
+
+| | normal | Kurzmodus |
+|---|---|---|
+| Figuren | 30 | 20: je Partie fehlt eine Spielart (ausgelost), die Gaukler fehlen immer; je Kostenstufe 4 |
+| Mut am Anfang | 100 | 50 |
+| Verlust je Niederlage (Grundwert) | 1 + Runde/3 | 2 + Runde/2 |
+| Grundlohn, Erfahrung je Runde | 5, 2 | 7, 4 |
+| Runden gegen Schneefiguren | 3 | 2 |
+| Karussell vor Runde | 6, 12, 18 … | 4, 8, 12 … |
+| Verstärkungen vor Runde | 4, 9, 15 | 3, 7, 11 |
+
+Zahlen in `PACES` (`src/data.ts`). Bot-Partien (je 12, Stufen mittel/schwer): normal 17 / 22 / 25 Runden bei 2 / 4 / 8 Plätzen, kurz 9 / 13 / 14. Mit geschätzt 45 bis 50 s je Runde (Planen 25 s, Wettstreit 14 bis 20 s bei 1×, Lesen) sind das rund 20 bzw. 10 Minuten (zu zweit eher 7, zu acht eher 12). Die Rundenzahl ist gemessen, die Minuten sind geschätzt, nicht mit Menschen gestoppt.
+
+Kurzpartien zählen nicht für die Rangliste: Dieselben Punkte in halber Zeit würden sie verzerren.
+
 ## Lernmodus
 
 Beim Anlegen ist ein Lernstoff wählbar (`LearnPicker`, mindestens 8 Auswahlfragen); ohne Stoff gibt es keine Fragen. Jeder Platz bekommt beim Planen je Runde eine eigene Frage, die Reihenfolge ist aus dem Startwert gemischt. Richtig bringt `LEARN_REWARD` (1) Mutschel, falsch kostet nichts; wer „Fertig“ tippt, ohne zu antworten, lässt sie verfallen. Die Planungszeit läuft dabei weiter. Die Lösung steht nur im Spielstand und erscheint erst nach der eigenen Antwort. Ernste Themen (`calmOnly`) filtert die Stoffauswahl heraus. Bots der Stufen „leicht“ und „mittel“ raten, „schwer“ lässt die Frage liegen (so rechnet auch der Tipp-Knopf). Partien von vorher haben keine Option `lern` und bleiben unverändert.
 
 ## Rangliste
 
-Seite `#/rangliste` (Ich → Rangliste; Knopf in Einrichtung und am Partie-Ende). Punkte je gewerteter Partie ab Runde 4 (mindestens eine Minute): Spieler am Tisch − Platz + 1.
+Seite `#/rangliste` (Ich → Rangliste; Knopf in Einrichtung und am Partie-Ende). Punkte je gewerteter normaler Partie ab Runde 4 (mindestens eine Minute): Spieler am Tisch − Platz + 1.
 
 | Liste | Woher die Zahlen kommen | Sichtbar |
 |---|---|---|

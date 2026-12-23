@@ -101,6 +101,8 @@ export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
   localPositionProvider?: () => readonly [number, number, number] | null;
   /** Tempo-Grenzen für fremde Posen (#1764, M5); Standard `DEFAULT_WORLD_MOVEMENT_LIMITS`. */
   movementLimits?: Partial<WorldMovementLimits>;
+  /** Feste Reiseziele der Welt (#2251): Sprünge fremder Figuren dorthin werden auch ohne früheren Besuch angenommen. */
+  travelTargets?: readonly (readonly [number, number, number])[];
   now?: () => number;
   /**
    * `mesh` (Standard): jedes Gerät ist mit jedem direkt verbunden. `star`: Gäste verbinden sich nur mit der Raumleitung,
@@ -132,6 +134,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private localPositionProvider: (() => readonly [number, number, number] | null) | undefined;
   private localSeat: number;
   private readonly movementLimits: WorldMovementLimits;
+  private readonly travelTargets: readonly (readonly [number, number, number])[];
 
   private budget: WorldMessageBudget;
   private readonly star: boolean;
@@ -191,6 +194,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.snapshotProvider = options.snapshotProvider;
     this.pushGuard = options.pushGuard;
     this.movementLimits = { ...DEFAULT_WORLD_MOVEMENT_LIMITS, ...options.movementLimits };
+    this.travelTargets = options.travelTargets ?? [];
     this.localPositionProvider = options.localPositionProvider;
     this.budget = new WorldMessageBudget(options.eventRateLimit ?? 30, 40);
     this.registry = new RemotePoseRegistry(options.interpolation);
@@ -674,7 +678,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       motion = new WorldMotionTracker(this.movementLimits);
       this.motionByPeer.set(from, motion);
     }
-    if (!motion.check(packet.pos, packet.flags, nowMs).ok) return;
+    if (!motion.check(packet.pos, packet.flags, nowMs, [], this.travelTargets).ok) return;
 
     this.lastAcceptedPoseByPeer.set(from, { packet, receivedAtMs: nowMs });
     this.lastPoseAtByPeer.set(from, nowMs);

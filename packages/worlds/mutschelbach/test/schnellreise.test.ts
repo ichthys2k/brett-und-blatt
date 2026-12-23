@@ -1,5 +1,6 @@
+import { MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
-import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_ORTE, ORTE, SCHNELLREISE, STADTTEILE, buildWelt, karteBauen, schnellreiseZiel, stadtteilAt } from '../src';
+import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_ORTE, ORTE, SCHNELLREISE, SPAWN, STADTTEILE, WELT_R, buildWelt, karteBauen, schnellreiseZiel, stadtteilAt } from '../src';
 
 describe('Schnellreise', () => {
   const welt = buildWelt();
@@ -38,5 +39,14 @@ describe('Party auf der Karte', () => {
     const k = karteBauen([0, 0], [[3, 4]], [[5, 6]]);
     expect(k.filter((p) => p.kind === 'friend')).toEqual([{ id: 'party0', kind: 'friend', x: 5, z: 6 }]);
     expect(k.at(-1)?.kind).toBe('self');
+  });
+});
+
+describe('Reiseziele im Netz (#2251)', () => {
+  it('Raum und Empfänger kennen jedes Ziel der Schnellreise und den Start', () => {
+    for (const [x, z] of [SPAWN, ...SCHNELLREISE.map((r) => [r.x, r.z] as const)]) {
+      expect(MUTSCHELBACH_TRAVEL_TARGETS.some((t) => Math.hypot(t[0] - x, t[2] - z) < 0.1)).toBe(true);
+    }
+    expect(WORLD_NET_RADIUS).toBeGreaterThanOrEqual(Math.max(3000, WELT_R));
   });
 });

@@ -30,6 +30,7 @@ export const meta: GameInfo = {
     'Vor Runde 4, 9 und 15 wählt jeder eine von drei Verstärkungen. Sie gilt den Rest der Partie.',
     'Mit Lernstoff (wählbar beim Anlegen) gibt es beim Planen je Runde eine Frage: Richtig bringt 1 Mutschel, falsch kostet nichts.',
     'Wer als Letzter übrig ist, gewinnt.',
-    'Rangliste: Jede Partie ab Runde 4 gibt Punkte – so viele, wie am Tisch sitzen, weniger dein Platz plus 1. Zu acht bekommt der Sieger 8, der Letzte 1.',
+    'Kurzmodus (beim Anlegen wählbar, etwa 10 Minuten): eine Spielart und die Gaukler fehlen (20 statt 30 Figuren), alle starten mit 50 Mut, verlieren schneller, bekommen mehr Mutscheln und Erfahrung. Karussell vor Runde 4, 8, 12, Verstärkungen vor 3, 7, 11, nur zwei Runden gegen Schneefiguren.',
+    'Rangliste: Jede normale Partie ab Runde 4 gibt Punkte – so viele, wie am Tisch sitzen, weniger dein Platz plus 1. Zu acht bekommt der Sieger 8, der Letzte 1. Kurzpartien zählen nicht.',
   ],
 };

@@ -1219,7 +1219,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             onClose={() => setReplaying(false)}
           />
         )}
-        {showHowTo && <HowToOverlay info={info} keys={ui.keys} onClose={() => setShowHowTo(false)} />}
+        {showHowTo && <HowToOverlay info={info} keys={ui.keys} actions={ui.helpActions} onClose={() => setShowHowTo(false)} />}
         {showCustomCards && cardCatalogChecksum && (
           <CustomCardsOverlay
             checksum={cardCatalogChecksum}
