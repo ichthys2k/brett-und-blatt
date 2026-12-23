@@ -111,13 +111,22 @@ function Sea({
   );
 }
 
+/** Umrandet das Feld des letzten Schusses auf dieses Meer (#2313). */
+function markLast(shots: Shot[] | undefined, look: (cell: number) => CellLook): (cell: number) => CellLook {
+  const last = shots?.at(-1)?.cell;
+  return (cell) => {
+    const l = look(cell);
+    return cell === last ? { ...l, className: `${l.className} bs-last`, label: `${l.label}, letzter Schuss` } : l;
+  };
+}
+
 /** Wie ein Feld im Meer des Gegners aussieht: nur, was man durch Schüsse weiß. */
 function targetLook(view: BattleshipState, target: SeatId): (cell: number) => CellLook {
   const shots = new Map<number, Shot>((view.shots[opponentOf(target)] ?? []).map((s) => [s.cell, s]));
   const sunkCells = new Set((view.fleets[target] ?? []).filter((s) => s.sunk).flatMap((s) => s.cells));
   const water = view.autoWater ? knownWater(view, target) : new Set<number>();
   const aimed = new Set(view.turn === opponentOf(target) ? view.aim : []);
-  return (cell) => {
+  return markLast(view.shots[opponentOf(target)], (cell) => {
     if (sunkCells.has(cell)) return { className: 'bs-sunk', content: <span className="bs-mark">✕</span>, label: 'versenkt' };
     const shot = shots.get(cell);
     if (shot?.result === 'hit') return { className: 'bs-hit', content: <span className="bs-mark">✕</span>, label: 'Treffer' };
@@ -125,7 +134,7 @@ function targetLook(view: BattleshipState, target: SeatId): (cell: number) => Ce
     if (aimed.has(cell)) return { className: 'bs-aimed', content: <span className="bs-mark">◎</span>, label: 'anvisiert' };
     if (water.has(cell)) return { className: 'bs-known', content: <span className="bs-dot" />, label: 'sicher Wasser' };
     return { className: '', label: 'unbekannt' };
-  };
+  });
 }
 
 /** Das eigene Meer: Schiffe und die Schüsse des Gegners darauf. */
@@ -140,7 +149,7 @@ function ownLook(view: BattleshipState, seat: SeatId): (cell: number) => CellLoo
     for (const cell of ship.cells) ships.set(cell, ship.sunk);
   }
   const shots = new Map<number, Shot>((view.shots[opponentOf(seat)] ?? []).map((s) => [s.cell, s]));
-  return (cell) => {
+  return markLast(view.shots[opponentOf(seat)], (cell) => {
     const ship = ships.get(cell);
     const shot = shots.get(cell);
     if (ship !== undefined) {
@@ -149,7 +158,7 @@ function ownLook(view: BattleshipState, seat: SeatId): (cell: number) => CellLoo
     }
     if (shot) return { className: 'bs-water', content: <span className="bs-dot" />, label: 'Wasser' };
     return { className: '', label: 'Wasser' };
-  };
+  });
 }
 
 /** Die Flottenleiste: welche Schiffe noch schwimmen. */

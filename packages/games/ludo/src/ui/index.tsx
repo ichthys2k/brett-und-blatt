@@ -202,6 +202,19 @@ function animatedPose(anim: PieceAnimation, seat: SeatId, pieceIndex: number, no
  * Spielt die Zug-Animationen zu den neuesten Ereignissen ab und liefert die Zeichenpositionen.
  * Zieht schon der Nächste, während eine geschlagene Figur noch fliegt, laufen beide Animationen nebeneinander.
  */
+/** Zuletzt gezogene Figur (#2313); nur in der Oberfläche gemerkt, der Spielstand kennt sie nicht. */
+function useLastMoved(events: GameEvent[]): { seat: SeatId; pieceIndex: number } | null {
+  const find = (list: GameEvent[]) => {
+    const e = [...list].reverse().find((x) => ['entered', 'moved', 'goalEntered', 'goalMoved'].includes(x.type)) as
+      | { seat: SeatId; pieceIndex: number }
+      | undefined;
+    return e ? { seat: e.seat, pieceIndex: e.pieceIndex } : null;
+  };
+  const [tracked, setTracked] = useState(() => ({ events, piece: find(events) }));
+  if (tracked.events !== events) setTracked({ events, piece: find(events) ?? tracked.piece });
+  return tracked.piece;
+}
+
 function usePieceAnimation(events: GameEvent[], seats: number, board: BoardKind) {
   const [tracked, setTracked] = useState<{ events: GameEvent[]; anims: PieceAnimation[] }>({ events, anims: [] });
   const [now, setNow] = useState(0);
@@ -440,6 +453,7 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
   const colors = cornerColors(view.seats, board);
   const poseOf = usePieceAnimation(events, view.seats, board);
   const rollKey = useRollCounter(events);
+  const lastMoved = useLastMoved(events);
   // Ein Wurf ohne Zug bleibt nach dem Rollen blass liegen, bis der Nächste würfelt.
   const [rolling, setRolling] = useState(false);
   useEffect(() => {
@@ -684,6 +698,17 @@ function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardPro
               </g>
             )}
           </g>
+
+          {/* Ring unter der zuletzt gezogenen Figur (#2313); geschlagene Figuren im Haus bekommen keinen. */}
+          {pieceCoords
+            .filter((p) => p.seat === lastMoved?.seat && p.pieceIndex === lastMoved.pieceIndex && p.position.area !== 'home')
+            .map((p) => (
+              <g key="last-moved" className="ludo-last-moved">
+                <title>Zuletzt gezogen</title>
+                <circle cx={p.point.x} cy={p.point.y} r="36" />
+                <circle cx={p.point.x} cy={p.point.y} r="36" />
+              </g>
+            ))}
 
           {/* Pulsierender Ring um ziehbare Figuren */}
           {pieceCoords

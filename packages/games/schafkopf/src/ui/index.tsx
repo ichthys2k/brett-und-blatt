@@ -7,6 +7,7 @@ import {
   type RoundSummaryPlayer,
   TRICK_HAND_MIN_STEP,
   SeatRing,
+  LastTrickButton,
   TrickTable,
   trickHandCardWidth,
   useTrickDisplay,
@@ -96,6 +97,12 @@ export function SchafkopfBoard({
         </div>
         <div className="flex items-center gap-3 text-xs sm:text-sm">
           <span>Geber: {seatNames[view.dealerSeat] ?? `Spieler ${view.dealerSeat + 1}`}</span>
+          <LastTrickButton
+            plays={view.completedTricks.at(-1)?.cards.map((p) => ({ seat: p.player, cards: [p.card] }))}
+            winner={view.completedTricks.at(-1)?.winner}
+            nameOf={(seat) => seatNames[seat] ?? `Spieler ${seat + 1}`}
+            deckStyle={view.deckStyle}
+          />
         </div>
       </div>
 

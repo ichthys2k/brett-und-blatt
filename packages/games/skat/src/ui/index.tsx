@@ -7,6 +7,7 @@ import {
   type RoundSummaryPlayer,
   SeatRing,
   TRICK_HAND_MIN_STEP,
+  LastTrickButton,
   TrickTable,
   trickHandCardWidth,
   useTrickDisplay,
@@ -96,6 +97,12 @@ export function SkatBoard({
           <span>
             Geber: {seatNames[view.dealerSeat] ?? `Spieler ${view.dealerSeat + 1}`}
           </span>
+          <LastTrickButton
+            plays={view.completedTricks.at(-1)?.cards.map((p) => ({ seat: p.player, cards: [p.card] }))}
+            winner={view.completedTricks.at(-1)?.winner}
+            nameOf={(seat) => seatNames[seat] ?? `Spieler ${seat + 1}`}
+            deckStyle={view.deckStyle}
+          />
         </div>
       </div>
   );
@@ -463,6 +470,12 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
       ) : (
         <p className="skat-quiet-game">{speaking ?? (view.declarerSeat !== null ? `${nameOf(view.declarerSeat)} ${view.declarerSeat === mySeat ? 'hast' : 'hat'} das Reizen gewonnen (${view.highestBid})` : ' ')}</p>
       )}
+      <LastTrickButton
+        plays={view.completedTricks.at(-1)?.cards.map((p) => ({ seat: p.player, cards: [p.card] }))}
+        winner={view.completedTricks.at(-1)?.winner}
+        nameOf={nameOf}
+        deckStyle={view.deckStyle}
+      />
       <OpenHand view={view} mySeat={mySeat} seatNames={seatNames} cardWidth={32} />
       <div className="skat-quiet-trick">
         <TrickTable slots={slots} bottomSeat={mySeat} deckStyle={view.deckStyle} cardWidth={60} collecting={displayTrick.collecting} />

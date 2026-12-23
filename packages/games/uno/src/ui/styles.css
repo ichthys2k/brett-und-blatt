@@ -1013,3 +1013,21 @@
   color: #fff;
   text-shadow: 0 0 3px #000, 0 1px 2px #000;
 }
+
+/* Letzte Aktion (#2313): eine Zeile unter der Tischmitte. */
+.uno-last-action {
+  margin: 0;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+/* Die Strafkartenanzeige hängt 2 rem unter der Tischmitte: Die Zeile weicht darunter aus. */
+.uno-center-area:has(> .absolute) + .uno-last-action {
+  margin-top: 2rem;
+}

@@ -3,7 +3,8 @@ import { PaintedIcon, SeatRing, seatRingPosition, CardFan, dragTilt, useCallDead
 import { cardsLeftAfter, getActiveFace, targetKind, targetSeats } from '../rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from '../types';
 import './styles.css';
-import { describeMove } from '../describe';
+import { describeMove, unoCardName } from '../describe';
+import { lastActionText } from './lastAction';
 import { UnoCardView } from './UnoCard';
 import { LauncherDevice } from './Launcher';
 import { WheelMini } from './Wheel';
@@ -601,6 +602,21 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
     </>
   );
 
+  // Die letzte Aktion (#2313) aus der Sicht: öffentlich, gelegte Karte nur ohne Flip (dort wäre die Seite schon gewechselt).
+  const last = state.lastAction;
+  const lastText = last
+    ? lastActionText(
+        last,
+        (seat) => seatNames[seat] ?? `Spieler ${seat + 1}`,
+        last.card && state.options.variant !== 'flip' ? unoCardName(last.card, state) : null,
+      )
+    : null;
+  const lastLine = lastText && (
+    <p className="uno-last-action" aria-live="polite">
+      {lastText}
+    </p>
+  );
+
   const center = (
     <>
       {/* 2. Tischmitte: Ablagestapel, Nachziehstapel und Richtungsring */}
@@ -705,6 +721,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
           </div>
         )}
       </div>
+      {lastLine}
 
     </>
   );
@@ -897,6 +914,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
               </span>
             </div>
           </div>
+          {lastLine}
           {own}
         </>
       ) : table ? (

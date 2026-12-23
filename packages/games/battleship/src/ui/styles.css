@@ -241,6 +241,11 @@
   color: #ff8787;
 }
 
+/* Letzter Schuss auf diesem Meer (#2313): Ring nach innen, damit er auch auf dunklen Feldern auffällt. */
+.bs-last {
+  box-shadow: inset 0 0 0 2px #fab005;
+}
+
 .bs-hint {
   outline: 3px dashed var(--color-warning);
   outline-offset: -2px;

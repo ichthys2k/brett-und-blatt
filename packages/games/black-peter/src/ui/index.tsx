@@ -50,6 +50,13 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, events, tabl
 
   // Hand-Ansicht fürs Handy (#214): Nur wer gezogen wird, zeigt seine Karten zum Antippen; alle anderen stehen als Zeile mit Kartenzahl da.
   const shownOthers = handOnly ? others.filter((seat) => seat === source && canDraw) : others;
+  // Der letzte Zug (#2313): nur, wer bei wem gezogen hat und ob ein Paar fiel – nie welche Karte.
+  const nameOf = (seat: SeatId) => (seat === viewer ? 'dir' : (seatNames[seat] ?? `Platz ${seat + 1}`));
+  const drawn = view.lastDraw;
+  const lastDrawText = drawn
+    ? `${drawn.to === viewer ? 'Du hast' : `${seatNames[drawn.to] ?? `Platz ${drawn.to + 1}`} hat`} bei ${nameOf(drawn.from)} gezogen${drawn.pair ? ' – ein Paar!' : '.'}`
+    : null;
+
   const othersRow = (
     <>
       {handOnly && (
@@ -106,6 +113,11 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, events, tabl
           ))}
         </div>
         <p className="bp-count">{view.discarded.length} Paare abgelegt</p>
+        {lastDrawText && (
+          <p className="bp-last-draw" aria-live="polite">
+            {lastDrawText}
+          </p>
+        )}
       </div>
 
     </>

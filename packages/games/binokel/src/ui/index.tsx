@@ -8,6 +8,7 @@ import {
   TRICK_HAND_MIN_STEP,
   SuitShape,
   SeatRing,
+  LastTrickButton,
   TrickTable,
   trickHandCardWidth,
   useTrickDisplay,
@@ -98,6 +99,12 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
         ) : view.phase === 'bidding' ? (
           <span>Reizen: {view.bid !== null ? `${view.bid} von ${name(view.bidder!)}` : 'noch kein Gebot'}</span>
         ) : null}
+        <LastTrickButton
+          plays={view.completedTricks.at(-1)?.cards.map((p) => ({ seat: p.player, cards: [p.card] }))}
+          winner={view.completedTricks.at(-1)?.winner}
+          nameOf={name}
+          deckStyle={view.deckStyle}
+        />
         <span className="text-muted">
           Geber: {name(view.dealer)}
           {!playing.includes(view.dealer) ? ' (setzt aus)' : ''}
