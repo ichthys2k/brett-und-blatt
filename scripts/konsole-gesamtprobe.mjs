@@ -129,6 +129,11 @@ const TARGETS = gameMode
 
 /** Welten mit HUD (H2 #1805): geprüft wird nur, was zum HUD gehört (Kopfzeile der Welt misst der Welt-Rauchtest). */
 const WORLD_TARGETS = gameMode || process.env.PROBE_NUR ? [] : [['Welt Klötzchenland (HUD)', '#/welt/kloetzchenland']];
+/**
+ * Warten auf das HUD-Fenster: Bei 1920×1080 zeichnet SwiftShader auf CI-Läufern teils über eine Sekunde je Bild, und das
+ * Fenster erscheint erst einige Bilder nach dem Druck. 5 s reichten dafür nicht immer.
+ */
+const WORLD_TIMEOUT = 30000;
 const HUD_SCOPE = '.hud-root, [data-hud-window], [data-hud-radial], .hud-thumbs';
 
 /** Prüft die geladene Seite im Browser; gibt Befunde als Texte zurück. */
@@ -287,7 +292,7 @@ try {
             // zwischen zwei Abfragen (wie in controller-probe.mjs).
             const pressWorld = (btn) => pressPad(page, btn, 250, 150);
             await pressWorld(3); // Y: Beutel
-            await page.waitForSelector('[data-hud-window]', { timeout: 5000 });
+            await page.waitForSelector('[data-hud-window]', { timeout: WORLD_TIMEOUT });
             await page.waitForTimeout(300);
             const inCell = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-hud-window] [data-hud-cell]')));
             if (!inCell) found.push(`Y: Fokus steht nicht auf einem Platz des Beutels (${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80))})`);
@@ -299,7 +304,7 @@ try {
             }
             found.push(...(await page.evaluate(inspect, { minTarget: MIN_TARGET, game: false, scope: HUD_SCOPE })).map((f) => `Beutel: ${f}`));
             await pressWorld(1); // B
-            await page.waitForFunction(() => !document.querySelector('[data-hud-window]'), null, { timeout: 3000 }).catch(() => {});
+            await page.waitForFunction(() => !document.querySelector('[data-hud-window]'), null, { timeout: WORLD_TIMEOUT }).catch(() => {});
             const after = await page.evaluate(() => ({ open: Boolean(document.querySelector('[data-hud-window]')), hash: location.hash }));
             if (after.open || !after.hash.startsWith('#/welt/')) found.push(`B sollte den Beutel schließen und in der Welt bleiben: ${JSON.stringify(after)}`);
             await pressWorld(1); // B ohne Fenster: die Welt bleibt
@@ -307,7 +312,7 @@ try {
             if (!(await page.evaluate(() => location.hash.startsWith('#/welt/')))) found.push('B ohne Fenster hat die Welt verlassen');
           } else {
             await page.locator('[data-hud-action="bag"]').click();
-            await page.waitForSelector('[data-hud-window]', { timeout: 5000 });
+            await page.waitForSelector('[data-hud-window]', { timeout: WORLD_TIMEOUT });
             await page.waitForTimeout(300);
             found.push(...(await page.evaluate(inspect, { minTarget: MIN_TARGET, game: false, scope: HUD_SCOPE })).map((f) => `Beutel: ${f}`));
           }
