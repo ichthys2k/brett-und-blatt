@@ -1,0 +1,1 @@
+**23.12.2026 – Sticker-Aussehen in den Spielen.** Nur im Aussehen „Sticker“ haben auch die Aktionsknöpfe und Fenster der Spiele die dunkle Aufkleber-Kontur mit Schlagschatten, Spielkarten eine feine Kontur; alle Spiele wurden dafür im Sticker-Stil durchfotografiert (`apps/web/src/sticker.css`).
