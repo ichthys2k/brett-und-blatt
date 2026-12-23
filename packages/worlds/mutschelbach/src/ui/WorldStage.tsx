@@ -86,7 +86,7 @@ import { OrteZeichnung } from './Orte';
 import { WASSER_Y } from '../relief';
 import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
 import { DoubleSide } from 'three';
-import { weltColliders } from '../physik';
+import { dauerColliders, weltAbschnitte } from '../physik';
 import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
 import { Gelaende } from './Gelaende';
@@ -336,7 +336,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     return () => document.removeEventListener('pointerlockchange', on);
   }, []);
 
-  // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader.
+  // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader, abschnittsweise rund um die Figur geladen.
   const physikOptions = useMemo<WorldPhysicsOptions>(
     () => {
       // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
@@ -345,7 +345,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: weltColliders(welt),
+      colliders: dauerColliders(welt),
+      sections: weltAbschnitte(welt),
       sensors: wasserSensoren(),
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
