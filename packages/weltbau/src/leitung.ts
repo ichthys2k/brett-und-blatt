@@ -77,6 +77,11 @@ export class Baustelle {
   private geladen: Promise<void> | null = null;
   /** Seit wann der neue Boden gilt (#2249); Verlaufseinträge davor stammen vom alten. */
   private grundAb = 0;
+  /**
+   * Beim Umbau berechneter Bestandsschutz (`h:…`). Er liegt nur unter `schutz` im Speicher und wird beim Laden in den Stand
+   * gelegt, nie als `e:`-Eintrag: Ohne diesen Schlüssel und mit dem alten Code ist die Baustelle wie vorher.
+   */
+  private schutz = new Set<string>();
 
   constructor(
     private ablage: Ablage,
@@ -100,6 +105,9 @@ export class Baustelle {
     this.letzteSicherung = meta?.letzteSicherung ?? 0;
     this.grundAb = meta?.grundAb ?? this.umgebung.jetzt();
     for (const [k, v] of await this.ablage.list('e:')) this.stand.set(k.slice(2), v as Eintrag);
+    // Höchstens `ALT_MAX` Zahlenpaare (unter 200 kB), weit unter der Wertgrenze des Speichers (2 MB).
+    const gemerkt = ((await this.ablage.get('schutz')) as [number, number][] | undefined) ?? [];
+    this.schutz = new Set(schuetze(this.stand, gemerkt));
     if (!meta) {
       const doc = await this.umgebung.saat();
       if (doc) await this.speichere(zerlegen(doc), [...zerlegen(doc).keys()]);
@@ -107,8 +115,9 @@ export class Baustelle {
     } else if (meta.grund !== 2) {
       // Einmalig nach dem Umbau der Echaz (#2249): festhalten, wo für schon Gebautes der alte Boden bleibt.
       const alt = altBauZellen(zusammensetzen(this.stand, 'mutschelbach', ''), WELT_SEED);
-      const neu = new Map(this.stand);
-      await this.speichere(neu, schuetze(neu, alt));
+      for (const k of schuetze(this.stand, alt)) this.schutz.add(k);
+      // Erst der Schutz, dann der Vermerk: Bricht es dazwischen ab, wird beim nächsten Laden neu gerechnet.
+      await this.ablage.put({ schutz: [...this.schutz].map((k) => k.slice(2).split(',').map(Number)) });
       await this.speichereMeta();
     }
   }
@@ -130,6 +139,7 @@ export class Baustelle {
     const put: Record<string, unknown> = {};
     const weg: string[] = [];
     for (const k of geaendert) {
+      if (this.schutz.has(k)) continue;
       const v = neu.get(k);
       if (v === undefined) weg.push(`e:${k}`);
       else put[`e:${k}`] = v;
@@ -206,7 +216,8 @@ export class Baustelle {
   /** Legt den jetzigen Stand ab und räumt Altes weg. */
   async sichere(): Promise<number> {
     const z = this.umgebung.jetzt();
-    const paare = [...this.stand];
+    // Ohne den Schutz aus `schutz`: Er wird nie zurückgenommen und beim Laden ohnehin dazugelegt.
+    const paare = [...this.stand].filter(([k]) => !this.schutz.has(k));
     const teile = Math.ceil(paare.length / SICHERUNG_JE_TEIL);
     for (let i = 0; i < teile; i += 1) await this.ablage.put({ [`sd:${zeit(z)}:${i}`]: paare.slice(i * SICHERUNG_JE_TEIL, (i + 1) * SICHERUNG_JE_TEIL) });
     await this.ablage.put({ [`s:${zeit(z)}`]: { z, anzahl: paare.length, teile, grund: 2 } });
