@@ -49,7 +49,7 @@ import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { useShotImages } from '../../lib/gameShots';
-import { STADT_PORTALE, ankunftMerken, ankunftNehmen, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
+import { STADT_PORTALE, ankunftMerken, ankunftNehmen, nebenSpiel, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
 import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
 import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
@@ -394,6 +394,18 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   /** Portale der Stadt (Refs #2161): Rückweg und Ankunft merken, Raum verlassen und zum Ziel; die VR-App erst nach Rückfrage in neuem Tab. */
   const useStadtPortal = useCallback(
     async (portalId: string) => {
+      const drinnen = nebenSpiel(portalId);
+      if (drinnen) {
+        try {
+          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        } catch {
+          /* ohne Speicher kein Rückweg */
+        }
+        ankunftMerken(drinnen.ankunft);
+        connection?.leave();
+        navigate(drinnen.href);
+        return;
+      }
       const ziel = stadtPortal(portalId);
       if (!ziel) return;
       if (ziel.extern) {

@@ -39,6 +39,8 @@ export const THEMES: Readonly<Record<StageTheme, ThemeColors>> = {
   herbst: { sky: '#38251b', grass: '#cdbb66', grass2: '#b9a24f', path: '#dcb98a', plaza: '#cfc0ad', ice: '#d5e8ee', water: '#4aa5bd', waterDeep: '#2f7c9c', snow: 0, autumn: 0.85 },
   strand: { sky: '#3a2b22', grass: '#f0dba4', grass2: '#e5ca8b', path: '#cfae79', plaza: '#dcd2c2', ice: '#d9f0f7', water: '#47c4d6', waterDeep: '#1f98bb', snow: 0, autumn: 0 },
   schnee: { sky: '#2c2a33', grass: '#eef4fb', grass2: '#dde8f5', path: '#cdbfae', plaza: '#c9c3c4', ice: '#a9d9ee', water: '#5fb4d6', waterDeep: '#3a8dba', snow: 0.95, autumn: 0 },
+  // Ameisenbau: saftige Wiese, „Weg“ ist festgetretene Erde im aufgeschnittenen Bau.
+  bau: { sky: '#33241a', grass: '#93c95a', grass2: '#7ab64a', path: '#c79a68', plaza: '#d8cfc0', ice: '#cfeaf6', water: '#4fb6d9', waterDeep: '#2f8fbf', snow: 0, autumn: 0 },
 };
 
 export const SUN = new Vector3(0.42, 0.78, 0.46).normalize();

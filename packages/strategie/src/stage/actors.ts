@@ -28,6 +28,9 @@ import type { ActorKind, FigureId, StageLive, StructureId } from './types';
 /* Zeichnet alle Figuren und Gebäude aus dem `ActorBook`: je Aussehen ein Zeichenaufruf, Haltung und Zustand je Eintrag. */
 
 export const NEUTRAL_COLOR = '#b9a98c';
+/** Krume der Erdblöcke im Ameisenbau. */
+const OPEN_EARTH = '#d9a566';
+const CLOSED_EARTH = '#94653f';
 export const teamColor = (t: TeamId): string => (t === 0 ? NEUTRAL_COLOR : TEAM_INFO[t].color);
 
 const LAYOUT = { iMatrix: 16, iTeam: 4, iAnim: 4, iState: 4 } as const;
@@ -170,7 +173,7 @@ export class ActorLayer {
       if (!kind) continue;
       const soul = this.soul(v, dt);
       if ('figure' in kind.look) this.drawFigure(v, kind, kind.look.figure, soul, decals, puffs, dt, now);
-      else this.drawStructure(v, kind.look.structure, soul, decals, puffs, dt, now);
+      else this.drawStructure(v, kind.look.structure, soul, decals, puffs, dt, now, live.selected.has(v.id) ? 2 : live.hovered === v.id ? 1 : 0);
       this.drawBar(v, kind, soul, bars, barScale);
     }
     for (const [id, s] of this.souls) if (s.stamp !== this.stamp) this.souls.delete(id);
@@ -234,6 +237,11 @@ export class ActorLayer {
     m4.compose(p3.set(v.x, y, v.z), q4.setFromEuler(e3), s3.set(wide, pop * sy * (1 - squash), wide));
     this.write(this.figure(id), teamColor(v.team), WHOLE, v.walk, s.move, s.act, seed, s.wet, flash, s.frost, s.grey);
 
+    // Arbeiterinnen tragen ihren Krümel über dem Kopf.
+    if (id === 'ameise' && v.extra > 0) {
+      const k = 0.55 + 0.12 * Math.min(4, v.extra);
+      this.prop('krume', v.x + Math.sin(v.yaw) * 0.4, y + 1.32, v.z + Math.cos(v.yaw) * 0.4, 0.2, v.yaw + seed * 6, 0.2, k, k, k, '#ffffff');
+    }
     const r = kind.radius;
     decals.add(DECAL.shadowRound, v.x - 0.16 * r - y * 0.3, v.z - 0.2 * r - y * 0.3, r * 1.75 * pop, r * 1.55 * pop, 0, '#0d1024', 0.42 - y * 0.4);
     if (v.team) decals.add(DECAL.base, v.x, v.z, r * 1.4 * pop, r * 1.4 * pop, 0, TEAM_INFO[v.team].color, 0.85 * (1 - 0.6 * s.wet) * (1 - 0.6 * s.grey), v.team);
@@ -256,7 +264,7 @@ export class ActorLayer {
     }
   }
 
-  private drawStructure(v: ActorView, id: StructureId, s: Soul, decals: DecalLayer, puffs: PuffLayer, dt: number, now: number): void {
+  private drawStructure(v: ActorView, id: StructureId, s: Soul, decals: DecalLayer, puffs: PuffLayer, dt: number, now: number, picked: 0 | 1 | 2): void {
     const { side, height, round } = STRUCTURE_SIZE[id];
     const seed = (v.id * 0.6180339) % 1;
     const unbuilt = (v.flags & FLAG_UNBUILT) !== 0;
@@ -264,7 +272,13 @@ export class ActorLayer {
     let sx = pop;
     let sy = pop;
     let tilt = 0;
-    if (id === 'farbblume' || id === 'baum') {
+    let color = teamColor(v.team);
+    if (id === 'erde') {
+      // Beim Graben sinkt der Block ein; wo gerade gegraben werden kann, ist die Krume heller. Der Ring
+      // am Boden wäre verdeckt, deshalb zeigt sie auch Zeiger und Auswahl.
+      sy *= 0.25 + 0.75 * s.dry;
+      color = picked === 2 ? '#8dff9c' : picked === 1 ? '#ffe9b8' : v.extra > 0 ? OPEN_EARTH : CLOSED_EARTH;
+    } else if (id === 'farbblume' || id === 'baum' || id === 'kruemel' || id === 'beere') {
       const k = remainScale(s.grown);
       sx *= k;
       sy *= k;
@@ -290,7 +304,7 @@ export class ActorLayer {
     m4.compose(p3.set(v.x, 0, v.z), q4.setFromEuler(e3), s3.set(sx, sy, sx));
     const part = Math.max(0, Math.min(100, s.grown)) / 100;
     const cut = unbuilt ? height * (0.08 + 0.95 * part) : WHOLE;
-    this.write(this.structure(id), teamColor(v.team), cut, 0, 0, s.act, seed, 0, flash * 0.6, s.frost, s.grey);
+    this.write(this.structure(id), color, cut, 0, 0, s.act, seed, 0, flash * 0.6, s.frost, s.grey);
     if (unbuilt) {
       const p = this.pool('bau-geruest', buildScaffold, true);
       m4.compose(p3.set(v.x, 0, v.z), q4.setFromEuler(e3.set(0, v.yaw, 0)), s3.set(side * 0.98, height * 0.8, side * 0.98));

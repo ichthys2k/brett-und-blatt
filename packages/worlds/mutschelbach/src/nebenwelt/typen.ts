@@ -56,6 +56,8 @@ export interface Nebenwelt {
   schilder: Schild[];
   /** Benannte Plätze für die Ortsanzeige und die Karte. */
   orte: readonly { id: string; name: string; x: number; z: number; r: number }[];
+  /** Ein Ding, das in ein eigenes Spiel führt (#2259): „Benutzen“ in Reichweite `r`; `ankunft` ist der Platz daneben für den Rückweg. */
+  spiel?: { id: string; x: number; z: number; r: number; ankunft: readonly [number, number]; titel: string; text: string; knopf: string };
   /** Flache Wasserflächen (nur Farbe, man watet hindurch). */
   wasser: readonly { x: number; z: number; r: number; farbe: string }[];
   kristalle: readonly Kleinding[];

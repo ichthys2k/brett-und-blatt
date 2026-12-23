@@ -1,0 +1,615 @@
+/* Ameisenbau (Präfix `abu-`). Aufstellung wie Farbenland; die Bausteine des HUD bringen ihr Aussehen mit. */
+:root[data-shell='console'] .kns-main:has(> .abu-shell) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.abu-shell {
+  --abu-foot: 214px;
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #2f4a3a;
+  color: var(--color-ink);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.abu-stage {
+  position: absolute;
+  inset: 0;
+}
+.abu-desktop[data-ameisenbau='run'] .abu-stage {
+  bottom: calc(var(--abu-foot) - 10px);
+}
+.abu-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: none;
+  cursor: default;
+}
+.abu-input-aim {
+  cursor: crosshair;
+}
+.abu-input-grab {
+  cursor: grabbing;
+}
+.abu-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.abu-shape > * {
+  fill: rgb(255 255 255 / 0.16);
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7));
+}
+.abu-hover {
+  position: absolute;
+  z-index: 3;
+  max-width: 260px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgb(20 26 34 / 0.86);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.abu-reticle {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.55), inset 0 0 0 2px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+.abu-reticle::after {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.55);
+}
+/* Aufstellung */
+.abu-lobby {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: rgb(16 24 32 / 0.28);
+}
+:root .abu-lobby-back.bub-game-button {
+  position: absolute;
+  z-index: 7;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  min-height: 44px;
+  padding: 0 1rem;
+}
+.abu-lobby .strat-lobby-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: -0.75rem;
+  margin: 0 calc(-1 * clamp(0.9rem, 2vw, 1.6rem)) calc(-1 * clamp(0.9rem, 2vw, 1.6rem));
+  padding: 0.7rem clamp(0.9rem, 2vw, 1.6rem);
+  border-radius: 0 0 1rem 1rem;
+  background: inherit;
+}
+.abu-desktop .abu-lobby .strat-lobby {
+  padding-top: 0.75rem;
+}
+.abu-desktop .abu-lobby .strat-lobby-card {
+  gap: 0.7rem;
+}
+.abu-phone-landscape .abu-lobby .strat-lobby {
+  padding: 0.5rem 0.75rem 0.5rem 6.6rem;
+}
+.abu-phone-landscape .abu-lobby .strat-lobby-foot {
+  bottom: -0.5rem;
+}
+.abu-phone-landscape .abu-lobby .strat-lobby-head p,
+.abu-phone-landscape .abu-lobby .strat-option-hint {
+  display: none;
+}
+.abu-phone-landscape .abu-lobby .strat-lobby-card {
+  gap: 0.5rem;
+}
+.abu-phone-landscape .abu-lobby .strat-team ul {
+  flex-direction: row;
+}
+.abu-phone-landscape .abu-lobby .strat-seat {
+  flex: 1;
+}
+.abu-phone-portrait .abu-lobby .strat-lobby {
+  top: 60px;
+  padding-top: 0;
+}
+.abu-phone-portrait .abu-lobby .strat-lobby-foot {
+  bottom: -0.4rem;
+}
+.abu-options {
+  display: grid;
+  gap: 0.7rem;
+}
+/* Fußleiste am Schreibtisch: feste Höhe, damit die Bühne beim Wählen nicht springt. */
+.abu-desktop .hud-strat-footer {
+  height: var(--abu-foot);
+  box-sizing: border-box;
+}
+.abu-desktop .hud-strat-footer > .hud-strat-center {
+  align-self: stretch;
+  justify-self: stretch;
+}
+.abu-desktop .hud-strat-footer .hud-deck-grid {
+  grid-template-rows: repeat(3, 56px);
+}
+.abu-desktop .hud-strat-footer .hud-command-button {
+  height: 56px;
+}
+.abu-center {
+  gap: 8px;
+}
+.abu-desktop .abu-center {
+  flex: 1;
+  height: 100%;
+  justify-content: space-between;
+}
+:root .abu-selection.bub-game-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: none;
+}
+.abu-desktop .abu-selection .hud-units {
+  max-width: 470px;
+}
+.abu-info small {
+  max-width: 300px;
+}
+.abu-topline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.abu-topleft {
+  align-items: flex-start !important;
+}
+.abu-stock {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .abu-shake {
+    animation: abu-shake 0.4s ease-in-out;
+  }
+  .abu-tip {
+    animation: abu-in 0.25s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .abu-shake {
+    outline: 3px solid var(--color-danger, #c0392b);
+    border-radius: 8px;
+  }
+}
+@keyframes abu-shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@keyframes abu-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+/* Erste Schritte */
+:root .abu-tip.bub-game-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 270px;
+  padding: 6px 6px 9px 12px;
+  border: 1px solid var(--color-line);
+  border-left: 6px solid var(--color-warning, #e0a549);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-surface) 95%, transparent);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.28);
+  font-size: 0.88rem;
+  line-height: 1.3;
+}
+.abu-tip b {
+  font-size: 1rem;
+}
+.abu-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:root .abu-tip .abu-tip-close.bub-game-button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+:root [data-touch] .abu-tip .abu-tip-close.bub-game-button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -4px;
+}
+/* Zielmodus */
+:root .abu-banner.bub-game-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  border: 2px solid var(--color-warning, #e0a549);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-surface) 95%, transparent);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.3);
+  font-weight: 700;
+}
+:root .abu-banner .bub-game-button {
+  min-height: 36px;
+  padding: 0 12px;
+}
+:root [data-touch] .abu-banner .bub-game-button {
+  min-height: 44px;
+}
+.abu-banner-dock {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(var(--abu-foot) + 2px);
+  transform: translateX(-50%);
+}
+.abu-desktop .abu-banner {
+  font-size: 0.95rem;
+}
+/* Feste Knöpfe über der Fußleiste bzw. am Daumen */
+.abu-touch {
+  display: flex;
+  gap: 4px;
+}
+:root .abu-touch .abu-touch-button.bub-game-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-surface) 93%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  line-height: 1.1;
+}
+:root .abu-touch .abu-touch-button.bub-game-button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-accent-ink, #fff);
+}
+.abu-touch small {
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.abu-touch .hud-icon {
+  width: 24px;
+  height: 24px;
+}
+.abu-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--color-warning, #a86400);
+  color: var(--color-surface, #fff);
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+.abu-desktop .abu-touch {
+  margin-bottom: 4px;
+}
+:root .abu-desktop .abu-touch .abu-touch-button.bub-game-button {
+  flex-direction: row;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+.abu-desktop .abu-touch small {
+  font-size: 0.85rem;
+}
+:root .abu-small.bub-game-button {
+  min-height: 44px;
+  margin: -4px -4px -2px 0;
+  padding: 0 10px;
+  font-size: 0.8rem;
+}
+/* Karte, Pause, Ergebnis */
+:root .abu-bigmap.bub-game-panel,
+:root .abu-pause.bub-game-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.abu-bigmap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+}
+:root .abu-bigmap-head .bub-game-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.abu-pause b {
+  font-size: 1.4rem;
+}
+:root .abu-result.bub-game-panel {
+  width: min(430px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.4);
+}
+.abu-result .hud-result {
+  border: 0;
+  padding: 0.3em 0 0;
+}
+.abu-result .hud-result-title {
+  font-size: 1.5rem;
+}
+.abu-result .hud-result-rows {
+  grid-template-columns: 1fr;
+  font-size: 1.05rem;
+}
+.abu-result .hud-result-note {
+  white-space: normal;
+  font-size: 0.95rem;
+}
+.abu-keys {
+  display: grid;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 0.92rem;
+}
+.abu-keys h4 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.abu-keys dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.abu-keys dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 8px;
+}
+.abu-keys dt {
+  font-weight: 700;
+}
+.abu-keys dd {
+  margin: 0;
+}
+/* Handy */
+.abu-phone-landscape .hud-resource,
+.abu-phone-portrait .hud-resource {
+  gap: 3px;
+  min-height: 32px;
+  padding: 1px 6px;
+}
+.abu-phone-landscape .hud-resource-value,
+.abu-phone-portrait .hud-resource-value {
+  font-size: 0.92rem;
+}
+.abu-phone-landscape .hud-resources,
+.abu-phone-portrait .hud-resources {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.abu-phone-landscape .hud-resource .hud-icon,
+.abu-phone-portrait .hud-resource .hud-icon {
+  width: 18px;
+  height: 18px;
+}
+.abu-phone-landscape .hud-deck-empty,
+.abu-phone-portrait .hud-deck-empty {
+  display: none;
+}
+.abu-phone-landscape .hud-command-key,
+.abu-phone-portrait .hud-command-key {
+  display: none;
+}
+.abu-phone-portrait .hud-strat-phone-portrait .hud-deck-grid {
+  grid-template-columns: repeat(5, 60px);
+}
+.abu-phone-landscape .hud-score,
+.abu-phone-portrait .hud-score {
+  padding: 3px 9px;
+  gap: 2px;
+}
+.abu-phone-landscape .hud-units,
+.abu-phone-portrait .hud-units {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.abu-mapstack {
+  align-items: flex-start !important;
+}
+.abu-phone-portrait .abu-mapstack {
+  align-items: flex-end !important;
+}
+:root .abu-phone-landscape .abu-tip.bub-game-panel,
+:root .abu-phone-portrait .abu-tip.bub-game-panel {
+  width: auto;
+  max-width: 320px;
+  font-size: 0.82rem;
+}
+.abu-phone-landscape .abu-tip b,
+.abu-phone-portrait .abu-tip b {
+  font-size: 0.9rem;
+}
+:root[data-shell='console'] .abu-shell .bub-game-button-primary.bub-game-button {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink, #fff);
+}
+.abu-topright {
+  position: relative;
+  align-items: flex-end !important;
+}
+.abu-topright > .abu-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+}
+.abu-phone-landscape .hud-strat-commands {
+  grid-row: 2 / -1;
+}
+:root .abu-shell .abu-small.bub-game-button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-accent-ink, #fff);
+}
+:root .abu-phone-landscape .abu-tip.bub-game-panel {
+  width: 205px;
+  max-width: none;
+}
+/* Handy: Auswahl als eine Zeile, damit vom Feld viel zu sehen bleibt. */
+:root .abu-phone-landscape .abu-selection.bub-game-panel,
+:root .abu-phone-portrait .abu-selection.bub-game-panel {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: center;
+  width: max-content;
+  gap: 0 6px;
+  padding: 3px 5px;
+}
+:root .abu-shell .abu-small.bub-game-button {
+  margin: 0;
+}
+.abu-topmid {
+  align-items: center !important;
+  gap: 4px;
+}
+.abu-phone-portrait .hud-deck-grid > .hud-command:nth-child(-n + 3) .hud-tip {
+  right: auto;
+  left: 0;
+}
+.abu-phone-portrait .abu-lobby .strat-lobby-foot {
+  gap: 0.4rem;
+}
+.abu-phone-portrait .abu-lobby .strat-lobby-foot > * {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: 0.6rem;
+}
+.abu-phone-portrait .abu-lobby .strat-lobby-foot > :first-child {
+  flex-basis: 100%;
+}
+.abu-phone-portrait .abu-options {
+  gap: 0.45rem;
+}
+.abu-with-clear {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+:root .abu-with-clear > .abu-small.bub-game-button {
+  background: color-mix(in srgb, var(--color-surface) 93%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.abu-phone-landscape .abu-banner,
+.abu-phone-portrait .abu-banner {
+  font-size: 0.86rem;
+}
+/* Sprachknopf der Plattform lesbar über dem Spielfeld; im Hochformat unter das Leuteband, sonst reicht die Breite nicht. */
+.abu-shell .hud-people-tools {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-surface) 93%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+.abu-phone-portrait .hud-people {
+  position: relative;
+}
+.abu-phone-portrait .hud-people-tools {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: calc(100% + 4px);
+  transform: translateY(-50%);
+}
+.abu-phone-portrait .hud-strat-topright .hud-face:nth-child(n + 3) {
+  display: none;
+}
+:root .abu-phone-portrait .abu-touch .abu-touch-button.bub-game-button {
+  min-width: 44px;
+  padding: 2px 3px;
+}
+.abu-phone-portrait .abu-touch {
+  gap: 3px;
+}
+/* Quer am Handy stehen die Vorräte daneben: Teamzeichen und Zahl genügen. */
+.abu-phone-landscape .hud-score {
+  min-width: 210px;
+}
+.abu-phone-landscape .hud-score-name {
+  display: none;
+}
+:root .abu-phone-landscape .abu-selection.bub-game-panel {
+  max-width: 345px;
+}
+:root .abu-phone-portrait .abu-selection.bub-game-panel {
+  max-width: calc(100vw - 16px);
+}
+.abu-phone-portrait .hud-alert {
+  font-size: 0.8rem;
+}
+.abu-with-clear {
+  max-width: 100%;
+}
+.abu-phone-portrait .abu-with-clear {
+  max-width: calc(100vw - 16px);
+}
+.abu-with-clear > :first-child {
+  min-width: 0;
+}
+.abu-with-clear > .abu-small {
+  flex: none;
+}

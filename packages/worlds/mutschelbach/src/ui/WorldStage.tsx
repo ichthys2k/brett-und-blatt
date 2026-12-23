@@ -103,7 +103,7 @@ import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '
 import { DoubleSide } from 'three';
 import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { Kollision } from '../kollision';
-import { nebenOrtName, nebenweltAn, nebenwelten } from '../nebenwelt/index';
+import { nebenAnkunft, nebenOrtName, nebenweltAn, nebenwelten } from '../nebenwelt/index';
 import { TOR_PLAETZE, TOR_REICHWEITE, baueNebenTore, torFront } from '../nebenwelt/tore';
 import type { Nebenwelt, NebenweltId } from '../nebenwelt/typen';
 import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
@@ -134,6 +134,8 @@ interface TorNah {
   drinnen: boolean;
   /** Ziel: x, z und Kamerawinkel. */
   ziel: readonly [number, number, number];
+  /** Statt eines Tors: ein Ding, das in ein eigenes Spiel führt (#2259). */
+  spiel?: Nebenwelt['spiel'];
 }
 
 /*
@@ -693,12 +695,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         const [fx, fz] = draussen?.front ?? torFront(TOR_PLAETZE[dort.id][0]!);
         const [tx, tz] = draussen ? [draussen.x, draussen.z] : TOR_PLAETZE[dort.id][0]!;
         tor = { welt: dort.id, drinnen: true, ziel: [fx, fz, Math.atan2(fx - tx, fz - tz)] };
+      } else if (dort.spiel && Math.hypot(dort.spiel.x - s.pos[0], dort.spiel.z - s.pos[2]) <= dort.spiel.r) {
+        tor = { welt: dort.id, drinnen: true, ziel: dort.ankunft, spiel: dort.spiel };
       }
     } else {
       const t = tore.tore.find((e) => Math.hypot(e.x - s.pos[0], e.z - s.pos[2]) <= TOR_REICHWEITE);
       if (t) tor = { welt: t.welt, drinnen: false, ziel: nebenwelten()[t.welt].ankunft };
     }
-    const torJetzt = tor ? `${tor.welt}:${tor.drinnen}` : '';
+    const torJetzt = tor ? `${tor.welt}:${tor.drinnen}:${tor.spiel?.id ?? ''}` : '';
     if (torJetzt !== torKennung.current) {
       torKennung.current = torJetzt;
       onTor(tor);
@@ -1104,6 +1108,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const overlayRef = useRef(false);
   overlayRef.current = Boolean(overlayOpen);
   const start = useMemo(() => {
+    const n = arrival ? nebenAnkunft(arrival) : null;
+    if (n) return { x: n.x, z: n.z, yaw: Math.atan2(n.x - n.ziel[0], n.z - n.ziel[1]) };
     const a = arrival ? ankunftVon(arrival) : null;
     const o = arrival ? ortMitId(arrival) : null;
     if (!a || !o) return { x: SPAWN[0], z: SPAWN[1], yaw: Math.PI };
@@ -1138,7 +1144,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [dammStufe, setDammStufe] = useState(0);
   // Tore zu den Nebenwelten (#2258).
   const [tor, setTor] = useState<TorNah | null>(null);
-  const [neben, setNebenId] = useState<NebenweltId | null>(null);
+  const [neben, setNebenId] = useState<NebenweltId | null>(() => nebenweltAn(start.x, start.z)?.id ?? null);
   // Bank geht vor nichts: Orte (Tische, Portale) haben Vorrang, sitzend gibt es nur „Aufstehen“.
   const bankPanel: PanelModell | null = sitzt
     ? { titel: 'Bank', buttons: [{ label: 'Aufstehen', run: aufstehen }] }
@@ -1167,7 +1173,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     aufstehen();
     warpRef.current?.(t.ziel[0], t.ziel[1], t.ziel[2]);
   };
-  const torPanel: PanelModell | null = tor ? torPanelFor(tor, () => durchsTor(tor)) : null;
+  const torPanel: PanelModell | null = tor?.spiel
+    ? { titel: tor.spiel.titel, text: tor.spiel.text, buttons: onUsePortal ? [{ label: tor.spiel.knopf, run: () => onUsePortal(tor.spiel!.id) }] : [] }
+    : tor ? torPanelFor(tor, () => durchsTor(tor)) : null;
   const panel = blickPanel ?? bankPanel ?? torPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : auenPanel);
   // --- VR (#2161): Knopf im Weltmenü, Laufen wie in den anderen Welten, HUD-Tafeln nur in der Sitzung. ---
   const vrStore = useMemo<WorldVrStore>(() => createWorldVrStore(), []);

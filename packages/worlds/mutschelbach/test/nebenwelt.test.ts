@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { gesperrt } from '../src/biome';
 import { albwegDistance, begrenze } from '../src/ferne';
 import { Kollision } from '../src/kollision';
-import { nebenweltAn, nebenwelten } from '../src/nebenwelt/index';
+import { nebenAnkunft, nebenweltAn, nebenwelten, spielAnkunft } from '../src/nebenwelt/index';
 import { TOR_PLAETZE, baueNebenTore, torFront } from '../src/nebenwelt/tore';
 import { ORTE } from '../src/orte';
 import { blattFuer, karteBauen } from '../src/schnellreise';
@@ -84,6 +84,19 @@ describe('Nebenwelten', () => {
       expect(nah(n.ausgang[0], n.ausgang[1], 2), `${n.id}: Rücktor`).toBe(true);
       for (const o of n.orte) expect(nah(o.x, o.z, o.r * 0.6), `${n.id}: ${o.name}`).toBe(true);
     }
+  });
+
+  it('führen am Ameisenhügel in das Spiel und stellen Zurückkommende daneben ab', () => {
+    const n = nebenwelten().miniatur;
+    const s = n.spiel!;
+    expect(s.id).toBe('ameisenbau');
+    const an = nebenAnkunft(spielAnkunft(s.id))!;
+    expect(new Kollision(n.blocker).blocked(an.x, an.z, 0.4)).toBe(false);
+    expect(erreichbar(n).has(`${Math.round(an.x * 2)},${Math.round(an.z * 2)}`)).toBe(true);
+    expect(Math.hypot(an.x - s.x, an.z - s.z)).toBeLessThan(s.r);
+    // Weit weg vom Rücktor, damit sich die beiden Fenster nie überdecken.
+    expect(Math.hypot(n.ausgang[0] - s.x, n.ausgang[1] - s.z)).toBeGreaterThan(s.r + 5);
+    expect(nebenAnkunft('portal-minigolf')).toBeNull();
   });
 
   it('nutzen nur Modelle aus dem Manifest', () => {

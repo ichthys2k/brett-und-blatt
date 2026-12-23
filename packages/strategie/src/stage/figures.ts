@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 
+import { ANT_FIGURES } from './ants';
 import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, diamondShape, heartShape, polyShape, roundRect, starShape, type Paint, type Vec3 } from './geo';
 import type { FigureId } from './types';
 
@@ -12,6 +13,7 @@ import type { FigureId } from './types';
 export const FIGURE_IDS: readonly FigureId[] = [
   'bauer', 'laeufer', 'bube', 'springer', 'turmwagen', 'dame',
   'baeuerchen', 'roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente',
+  'ameise', 'waechterin',
 ];
 export const HERO_IDS: readonly FigureId[] = ['roessel', 'bruno', 'herzeline', 'joker', 'wuerfel', 'ente'];
 export const figureBudget = (id: FigureId): number => (HERO_IDS.includes(id) ? 1600 : 900);
@@ -116,6 +118,7 @@ function horseHead(b: GeoBuilder, scale: number, coat: Paint, mane: string, muzz
 type Draw = (b: GeoBuilder) => void;
 
 const DRAW: Readonly<Record<FigureId, Draw>> = {
+  ...ANT_FIGURES,
   // Bauer: runder Schachbauer mit Strohhut und Korb.
   bauer(b) {
     feet(b, 0.17, 0.15, WOOD_DARK);
@@ -442,7 +445,7 @@ const DRAW: Readonly<Record<FigureId, Draw>> = {
 };
 
 /** Rundungen: Heldinnen und Helden sind größer und seltener, sie bekommen mehr Dreiecke. */
-const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1 };
+const DETAIL: Partial<Record<FigureId, number>> = { springer: 0.78, bube: 0.8, dame: 0.78, turmwagen: 0.84, baeuerchen: 0.9, roessel: 0.9, bruno: 1, herzeline: 0.9, joker: 0.95, wuerfel: 1, ente: 1, ameise: 0.84, waechterin: 0.84 };
 
 export function buildFigure(id: FigureId): BufferGeometry {
   const b = new GeoBuilder(DETAIL[id] ?? 0.86);
