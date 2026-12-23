@@ -23,6 +23,9 @@ export const HAND_PARTS: Readonly<Record<HandKind, readonly HandPart[]>> = {
 };
 /** So viele Quader zeichnet die Hand höchstens auf einmal (Schwert oder Bogen mit Sehne und Schild). */
 export const HAND_MAX_PARTS = 14;
+/** Mitspieler: höchstens so viele Hände (die nächsten zuerst) und Quader auf einmal; mit der Beute am Boden bleibt das unter 10 000 Dreiecken. */
+export const REMOTE_HANDS_MAX = 16;
+export const REMOTE_HANDS_MAX_PARTS = REMOTE_HANDS_MAX * Math.max(...Object.values(HAND_PARTS).map((p) => p.length));
 
 export function handParts(key: HandKey): { kind: HandKind; tier: ToolTier } {
   return isGearKey(key) ? gearParts(key) : toolParts(key);

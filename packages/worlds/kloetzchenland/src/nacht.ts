@@ -62,6 +62,8 @@ export interface NightResult {
   worn: WearKey | null;
   /** Fundstücke aufgelöster Wesen, an denen man beteiligt war. */
   drops: { item: ItemKey; count: number }[];
+  /** Dieselben Fundstücke je Wesen mit der Stelle, an der es zerfällt. */
+  found: { pos: Vec3; drops: { item: ItemKey; count: number }[] }[];
   /** Die eigene Figur wird geschubst (Richtung weg vom Wesen). */
   bumped: readonly [number, number] | null;
   /** Wie weit der Schubser trägt (1 = gewöhnlich). */
@@ -141,7 +143,7 @@ export class NightRun {
     this.clock += dt;
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.sticky = Math.max(0, this.sticky - dt);
-    const out: NightResult = { act: null, strikes: [], used: [], worn: null, drops: [], bumped: null, bumpForce: 1, blocked: false, down: false, ate: null, notice: null, consumed: false };
+    const out: NightResult = { act: null, strikes: [], used: [], worn: null, drops: [], found: [], bumped: null, bumpForce: 1, blocked: false, down: false, ate: null, notice: null, consumed: false };
     const gear = isGearKey(input.item) ? input.item : null;
     // Gewählt, aber nicht (mehr) im Beutel: wie die bloße Hand.
     const inHand = gear && (input.beutel[gear] ?? 0) > 0 ? gear : null;
@@ -326,7 +328,11 @@ export class NightRun {
       const p = m.agent.pos;
       // Ein Glutling geht nur im Wasser aus, nie durch einen Treffer: Wer dabeisteht, bekommt den Fund.
       const near = (input.together === true || MOBS[m.kind]!.trick === 'glut') && Math.hypot(p[0] - input.feet[0], p[2] - input.feet[2]) <= SHARE_RADIUS && Math.abs(p[1] - input.feet[1]) <= SHARE_RADIUS;
-      if (near || (at !== undefined && this.clock - at <= CREDIT)) out.drops.push(...dropsOfMob(m.kind));
+      if (near || (at !== undefined && this.clock - at <= CREDIT)) {
+        const drops = dropsOfMob(m.kind);
+        out.drops.push(...drops);
+        out.found.push({ pos: [p[0], p[1] + 0.5, p[2]], drops });
+      }
       this.credit.delete(m.nr);
     }
     if (this.paid.size > 200) this.paid.clear();

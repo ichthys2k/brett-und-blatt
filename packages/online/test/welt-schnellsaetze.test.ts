@@ -63,6 +63,15 @@ describe('Schnellsätze: Welt-Raum', () => {
     expect(worldEventAllowed(wire({ ...ok, text: 'frei' }), 'm1', null, true, false)).toBe(true); // Zusatzfeld wird nie angezeigt
   });
 
+  it('Werkzeug in der Hand: nur eine kurze Kennung vom Absender selbst, an alle oder an Neue', () => {
+    const ok = { type: 'hand', i: 'axt-stein', by: 'm1' };
+    for (const directed of [true, false]) expect(worldEventAllowed(wire(ok), 'm1', null, false, directed)).toBe(true);
+    expect(worldEventAllowed(wire({ ...ok, i: '' }), 'm1', null, false, false)).toBe(true);
+    expect(worldEventAllowed(wire({ ...ok, by: 'm2' }), 'm1', null, false, false)).toBe(false);
+    expect(worldEventAllowed(wire({ ...ok, text: 'frei' }), 'm1', null, false, false)).toBe(false);
+    for (const i of ['Hallo du!', 'axt', 7, null, 'x'.repeat(60)]) expect(worldEventAllowed(wire({ ...ok, i }), 'm1', null, false, false)).toBe(false);
+  });
+
   function setup() {
     let time = 1_000_000;
     const got = new Map<string, string[]>();

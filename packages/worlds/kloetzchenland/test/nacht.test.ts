@@ -466,8 +466,11 @@ describe('Ablauf der Nacht', () => {
     const other = new NightRun(freshVitals());
     for (const s of n.step(input({ mobs: mobs.list(), pressed: true })).strikes) mobs.hit(s.nr, 99, s.dir, s.push);
     expect(mob.gone).toBeGreaterThan(0);
-    expect(n.step(input({ mobs: mobs.list() })).drops).toEqual([{ item: 'broesel', count: 1 }]);
-    expect(n.step(input({ mobs: mobs.list() })).drops).toEqual([]);
+    const r = n.step(input({ mobs: mobs.list() }));
+    expect(r.drops).toEqual([{ item: 'broesel', count: 1 }]);
+    // Der Fund fällt dort, wo das Wesen zerfällt.
+    expect(r.found).toEqual([{ pos: [mob.agent.pos[0], mob.agent.pos[1] + 0.5, mob.agent.pos[2]], drops: r.drops }]);
+    expect(n.step(input({ mobs: mobs.list() }))).toMatchObject({ drops: [], found: [] });
     expect(other.step(input({ mobs: mobs.list() })).drops).toEqual([]);
   });
 
