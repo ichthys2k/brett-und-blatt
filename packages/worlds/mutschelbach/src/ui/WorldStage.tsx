@@ -366,7 +366,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
   // Am Handy (Finger statt Maus) Gepflanztes in eigenen Schichten mit kürzerer Sicht (`../sicht.ts`); in VR und am Rechner nicht.
   const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
-  const handy = useMemo(() => (amFinger && !vr.presenting ? handyTeile(nah) : null), [amFinger, nah, vr.presenting]);
+  const handy = useMemo(() => (amFinger && !vr.presenting ? handyTeile([...nah, ...biome.gross]) : null), [amFinger, nah, biome, vr.presenting]);
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
   const naeheAt = useRef(0);
 
@@ -813,7 +813,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           </>
         )}
         <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />
-        <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.nah} />
+        {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.nah} />}
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
