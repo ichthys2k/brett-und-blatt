@@ -17,6 +17,7 @@ import { PlainHandCard } from '@brett-und-blatt/game-drachenspiel/karte';
 import { cardContent, cardFace } from './cards';
 import { ChargePanel } from './Charge';
 import { applyEvent, eventDuration, eventText } from './playback';
+import { useEndRound } from './turnEnd';
 
 const statusTags = (statuses: Statuses) => Object.entries(statuses).map(([id, n]) => `${STATUS_NAMES[id as keyof typeof STATUS_NAMES]} ${n}`);
 
@@ -124,6 +125,8 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
     playback.skip();
     act(move);
   };
+
+  const endRound = useEndRound(`${seat}-${view.round}`, moves, () => ready && submit(ready), count > 1 ? 'Fertig' : 'Runde beenden');
 
   const pick = (key: string) => {
     const card = definition(key);
@@ -337,7 +340,7 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
             className="degg-end bub-game-button bub-game-primary"
             aria-disabled={!ready || undefined}
             data-hint={hint?.type === 'ready' || undefined}
-            onClick={() => ready && submit(ready)}
+            onClick={() => ready && endRound()}
           >
             {count > 1 ? 'Fertig' : 'Runde beenden'}
           </button>

@@ -1,6 +1,7 @@
 import type { PremoveSpec } from './premove';
 import type { LeadHook, ReviewMark } from './lead';
 import type { Rng } from './random';
+import type { ReplayData } from './replay-frames';
 import type { RulePacks } from './rule-packs';
 
 /** Platz am Tisch: 0, 1, 2, … in Sitzreihenfolge. */
@@ -425,6 +426,11 @@ export interface GameModule<S, M, V = S> {
    * keinen Verlauf. Im Zweifel `false`.
    */
   publicMove?(move: M): boolean;
+  /**
+   * Rückblick (#2381): ein Satz zur größten verpassten Gelegenheit eines Platzes in der beendeten Partie, sonst null.
+   * Nur mit dem, was der Platz damals wusste; `now` begrenzt die Suche. Läuft im Bot-Worker.
+   */
+  hindsight?(game: ReplayData, seat: SeatId, now: () => number): string | null;
 
   /**
    * Ranglisten (Tafelrunde): Platz je Sitz einer beendeten, wertbaren Partie, sonst `null`. Der Server liest ihn aus dem

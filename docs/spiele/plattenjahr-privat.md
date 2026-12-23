@@ -42,7 +42,7 @@ Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern 
 
 ## Ablauf mit Spotify
 
-1. **Einmalig verbinden:** Auf der Einrichtungsseite trägt man die Client-ID ein und meldet sich über Spotify an (OAuth mit PKCE, ohne Geheimnis im Browser; Rückleit-Adresse `https://spiele.lipponer.de/spotify.html` und `http://127.0.0.1:5173/spotify.html`). Der Zugangsschlüssel liegt nur im Browser (`localStorage`) und geht nie an den Spieleserver.
+1. **Einmalig verbinden:** Auf der Einrichtungsseite trägt man die Client-ID ein und meldet sich über Spotify an (OAuth mit PKCE, ohne Geheimnis im Browser; Rückleit-Adresse `https://spiele.lipponer.de/spotify/index.html` und `http://127.0.0.1:5173/spotify/index.html`). Der Zugangsschlüssel liegt nur im Browser (`localStorage`) und geht nie an den Spieleserver.
 2. **Playlist wählen:** Liste der eigenen Playlists, oder einen Playlist-Link einfügen.
 3. **Jahre prüfen:** Aus `album.release_date` kommt das Jahr. Bei Best-of-Alben und Remastern stimmt es oft nicht, deshalb gibt es eine Prüfliste (Titel, Interpret, Jahr), in der man Jahre korrigiert oder Titel ausschließt. Die Korrekturen speichert das Gerät je Playlist und kann sie als JSON aus- und einlesen. Sie kommen nicht ins Repo.
 4. **Spielen:** Die Oberfläche füllt über `GameUi.prepareOptions` die verborgene Option `deck` (Muster wie bei den verborgenen Optionen anderer Spiele). Gemischt wird über den Seed-Zufall, der Spielstand bleibt reines JSON.
@@ -57,7 +57,7 @@ Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern 
 - **Spielmodul `packages/games/record-year`** (Stand 23.11., Regeln ersetzt durch #1104): 1 bis 8 Plätze, `modes: ['solo', 'hotseat']`, gleichzeitige Züge `placeMark` und `confirm`. Jahr, Titel und Interpret der laufenden Karte stehen erst nach der Auflösung in der Sicht. Die Sicht nennt vor der Auflösung nur eine neutrale Kartenkennung. Die Oberfläche des Gastgebers sucht dazu die Spotify-URI in ihrem selbst geladenen Deck und spielt sie ab, zeigt aber nichts davon an. `describeMove` mit Zugtexten, Bot „Ohrwurm“ mit Unschärfe je Stufe (wie der Zeitfuchs).
 - **Tests:** `gameContractChecks` mit einem erfundenen Testdeck ohne Spotify, Regeltests für Wertung, gleiche Jahre und Ansage-Bonus. Prüfstand mit `PRUEFSTAND_SPIELE=record-year`.
 - **Spotify-Anbindung in eigener Datei** `packages/games/record-year/src/ui/spotify.ts`: PKCE-Anmeldung, Playlists, Prüfliste, Wiedergabe. Keine Fremdbibliothek. Das SDK lädt Spotify von `sdk.scdn.co`, das kommt in `THIRD_PARTY.md` als externer Dienst.
-- **CSP:** Die Hauptseite (`apps/web/csp.ts`) erlaubt nur eigene Skripte. Damit sie streng bleibt, läuft die Spotify-Wiedergabe in einer **eigenen Seite `spotify.html`** mit eigener CSP (`script-src https://sdk.scdn.co`, `connect-src https://api.spotify.com https://accounts.spotify.com`, `frame-src https://sdk.scdn.co`). Das Spiel spricht mit ihr per `postMessage` über ein unsichtbares iframe. Die Seite ist zugleich die OAuth-Rückleitung.
+- **CSP:** Die Hauptseite (`apps/web/csp.ts`) erlaubt nur eigene Skripte. Damit sie streng bleibt, läuft die Spotify-Wiedergabe in einer **eigenen Seite `spotify/index.html`** mit eigener CSP (`script-src https://sdk.scdn.co`, `connect-src https://api.spotify.com https://accounts.spotify.com`, `frame-src https://sdk.scdn.co`). Das Spiel spricht mit ihr per `postMessage` über ein unsichtbares iframe. Die Seite ist zugleich die OAuth-Rückleitung.
 - **Nicht dabei:** Spieleserver (`onlineGames`), VR-Katalog, SNES, Lernpakete, Turniere, Musik-Playlist der Plattform (`ownMusic: true`, die Hintergrundmusik verstummt).
 
 ## Stand der Umsetzung (23.11.2026)
@@ -85,7 +85,7 @@ Auf Cornelius' Wunsch folgt Plattenjahr nicht mehr den Zeitband-Regeln, sondern 
 1. **Vorab:** Endpunkte im Entwicklermodus 2026 prüfen (Tabelle oben). Eine Spotify-App für Cornelius anlegen und das eigene Konto eintragen.
 2. **Schritt 1:** `unlisted` in Engine, Web-App und Skripten, mit Tests.
 3. **Schritt 2:** Spielmodul mit Testdeck, ohne Spotify spielbar, mit Platzhalter statt Musik.
-4. **Schritt 3:** `spotify.html` mit Anmeldung, Playlist-Wahl, Prüfliste und Web Playback SDK.
+4. **Schritt 3:** `spotify/index.html` mit Anmeldung, Playlist-Wahl, Prüfliste und Web Playback SDK.
 5. **Schritt 4:** Spotify Connect als Ersatz, Tisch-Bildschirm, Feinschliff.
 
 Jeder Schritt auf eigenem Zweig mit `corepack pnpm check`, Rauchtest der übrigen Spiele, Prüfstand und Blick im Browser.
