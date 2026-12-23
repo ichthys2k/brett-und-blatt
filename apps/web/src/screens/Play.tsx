@@ -58,6 +58,7 @@ import { boardFocusTarget } from '../lib/turnFocus';
 import { navigate, paths } from '../lib/router';
 import { useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
+import { StartCountdown } from '../components/StartCountdown';
 import { TurnAlert } from '../components/TurnAlert';
 import { useGameSounds } from '../lib/useGameSounds';
 import { useStammtisch } from '../lib/useStammtisch';
@@ -1117,6 +1118,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       </div>
 
       <FocusZone id="play-board" order={1} label="Spielfeld" className="relative order-1 flex min-h-0 min-w-0 flex-1 flex-col">
+      <StartCountdown count={ui.startCountdown?.(publicView) ?? null} />
       <TurnAlert session={session} yourMove={yourMove} seat={actingSeat} own={online ? (online.yourSeat === null || online.display ? [] : [online.yourSeat]) : humans} online={isOnline} />
       {collapsedSide && (
         <div className="flex max-h-[40dvh] flex-none flex-col overflow-y-auto empty:hidden">

@@ -77,6 +77,7 @@ const de = {
   'play.soundHint': 'Playlist wählen und das laufende Stück sehen.',
   'play.soundOpen': 'Öffnen',
   'play.table3d': '3D-Tisch',
+  'play.countdownGo': 'Los!',
   'play.systemMenu': 'Ton & Menü',
   'play.players': 'Spieler',
   'play.showMenu': 'Menü öffnen',

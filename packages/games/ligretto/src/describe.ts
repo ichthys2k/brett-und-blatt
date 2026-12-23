@@ -13,5 +13,7 @@ export function describeMove(_view: LigrettoView, move: LigrettoMove): string {
       return 'Komme nicht weiter';
     case 'ready':
       return 'Bereit';
+    case 'count':
+      return 'Startzähler';
   }
 }

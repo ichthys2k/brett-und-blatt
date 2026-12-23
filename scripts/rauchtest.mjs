@@ -85,6 +85,8 @@ async function startGame(page, id) {
   await page.goto(`${base}#/neu/${id}?autostart=1`);
   await page.waitForURL(/#\/partie/, { timeout: 10_000 });
   await page.waitForTimeout(1_200);
+  // Tempospiele zählen 3-2-1 an (#2313): Erst danach ist das Spielfeld bedienbar.
+  await page.locator('.bub-start-count[data-counting]').waitFor({ state: 'detached', timeout: 10_000 });
   return page.evaluate(() => {
     const main = document.querySelector('main') ?? document.body;
     // Das größte sichtbare Element mit Inhalt unterhalb der Kopfzeile gilt als Spielfeld.

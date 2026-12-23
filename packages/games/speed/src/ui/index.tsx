@@ -432,6 +432,7 @@ function RoundOverlay({
 }
 
 export const gameUi: GameUi<SpeedView, SpeedMove> = {
+  startCountdown: (view) => view.countdown ?? null,
   Board,
   SeatSymbol: ({ className }) => <span className={className}>🏎️</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,

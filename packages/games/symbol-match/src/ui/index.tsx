@@ -203,15 +203,17 @@ export function SymbolMatchBoard({ view, legalMoves, onMove, viewer, seatNames, 
 
   // Live-Countdown für das 60-Sekunden-Zeit-Duell.
   const [secondsLeft, setSecondsLeft] = useState(60);
+  // Die 60 Sekunden beginnen erst nach dem Startzähler.
+  const counting = Boolean(view.countdown);
   useEffect(() => {
-    if (options.mode !== 'duel' || view.phase !== 'play') return;
+    if (options.mode !== 'duel' || view.phase !== 'play' || counting) return;
     setSecondsLeft(60);
     const start = Date.now();
     const id = window.setInterval(() => {
       setSecondsLeft(Math.max(0, Math.ceil((60_000 - (Date.now() - start)) / 1000)));
     }, 250);
     return () => window.clearInterval(id);
-  }, [options.mode, view.phase]);
+  }, [options.mode, view.phase, counting]);
 
   // Allein am Gerät kann man auch das Symbol auf der Mittelkarte antippen.
   const single = zones.length === 1 ? zones[0]! : null;
@@ -335,6 +337,7 @@ export function SymbolMatchBoard({ view, legalMoves, onMove, viewer, seatNames, 
 }
 
 export const gameUi: GameUi<SymbolMatchView, SymbolMatchMove> = {
+  startCountdown: (view) => view.countdown ?? null,
   Board: SymbolMatchBoard,
   SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="pair" min={LEARN_MIN} />,
   learning: { report: learningReport },

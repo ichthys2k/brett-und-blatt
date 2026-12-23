@@ -1,4 +1,4 @@
-import type { GameModule } from '@brett-und-blatt/engine';
+import { startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
 import { fruitBellBot } from './bots';
 import { describeMove } from './describe';
 import { meta } from './meta';
@@ -64,6 +64,7 @@ export const gameModule: GameModule<FruitBellState, FruitBellMove, FruitBellView
       ],
       default: '100',
     },
+    startCountdownOption,
   ],
   // Die Karten kommen im Takt der Spielleitung – eine Uhr je Spieler gibt es nicht.
   timePresets: {
@@ -71,6 +72,7 @@ export const gameModule: GameModule<FruitBellState, FruitBellMove, FruitBellView
     normal: { kind: 'none' },
     fast: { kind: 'none' },
   },
+  savedOptions: { countdown: 'off' },
   setup,
   currentPlayers,
   systemDelayMs,
