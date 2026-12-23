@@ -3,7 +3,10 @@ import { hasRelief, installRelief } from '../relief';
 
 /* Lädt das Höhenfeld einer Karte beim ersten Gebrauch; die Datei liegt als eigenes Stück neben dem Programm. */
 
-const FILES: Readonly<Record<string, string>> = { 'urach-10m': new URL('../../data/urach-10m.bin', import.meta.url).href };
+const FILES: Readonly<Record<string, string>> = {
+  'urach-10m': new URL('../../data/urach-10m.bin', import.meta.url).href,
+  'achalm-10m': new URL('../../data/achalm-10m.bin', import.meta.url).href,
+};
 const running = new Map<string, Promise<void>>();
 
 export const mapReady = (map: MapSpec): boolean => !map.relief || hasRelief(map.relief);

@@ -129,7 +129,7 @@ export function settle(world: SiteWorld, plans: Readonly<Record<string, SitePlan
     const plan = plans[p.id];
     if (!plan) continue;
     for (const f of plan.fixed ?? []) out.push(erect(f.kit, p.id, p.x + f.x, p.z + f.z, f.turn ?? 0, world.ground));
-    for (const kit of ['scheune', 'turm', 'fachwerk', 'huette'] as const) {
+    for (const kit of ['scheune', 'turm', 'fachwerk', 'huette', 'haeusle'] as const) {
       for (let n = plan.kits[kit] ?? 0; n > 0; n -= 1) {
         for (let i = 0; i < 160; i += 1) {
           // Immer gleich viele Würfe je Versuch.
@@ -154,5 +154,7 @@ export function settle(world: SiteWorld, plans: Readonly<Record<string, SitePlan
   return out;
 }
 
-/** Umrisse für die Karte: ein Haus als ein Rechteck, Ruine und Wasserfall als ihre Mauern und Felsen. */
-export const outlines = (b: Building): readonly Rect[] => (b.kit === 'ruine' || b.kit === 'wasserfall' ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels')) : [b]);
+/** Bauten ohne geschlossenen Grundriss. */
+const OPEN: readonly KitId[] = ['ruine', 'wasserfall', 'burgrest', 'pferch'];
+/** Umrisse für die Karte: ein Haus als ein Rechteck, offene Bauten als ihre Mauern, Felsen und Zäune. */
+export const outlines = (b: Building): readonly Rect[] => (OPEN.includes(b.kit) ? b.parts.filter((p) => p.up === undefined && (p.skin === 'stein' || p.skin === 'fels' || (b.kit === 'pferch' && p.skin === 'dunkel'))) : [b]);

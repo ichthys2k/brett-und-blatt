@@ -10,7 +10,7 @@ import type { Figure, RoundState, SledKind, Vec2 } from './types';
  * Proben und Bildschirmfotos nicht auf den Zufall warten müssen. Nur über `window.__schneegestoeber.lage(…)` und in Tests.
  */
 
-export const LAGEN = ['fangen', 'treffer', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler'] as const;
+export const LAGEN = ['fangen', 'treffer', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler', 'gipfel', 'aussicht', 'burg', 'gasthof', 'hof', 'ortsrand', 'pferch'] as const;
 export type Lage = (typeof LAGEN)[number];
 
 /**
@@ -28,6 +28,14 @@ const SCENES: Partial<Record<Lage, { place: string; kit: KitId; x: number; z: nu
   hoehle: { place: 'grotte', kit: 'hoehle', x: -0.6, z: -1.4 },
   eingang: { place: 'grotte', kit: 'hoehle', x: -3, z: 13 },
   wasserfall: { place: 'wasserfall', kit: 'wasserfall', x: 1, z: 13 },
+  // Karte „Achalm“
+  gipfel: { place: 'gipfel', kit: 'turm', x: -7, z: 7 },
+  aussicht: { place: 'gipfel', kit: 'turm', x: 0.8, z: 1.4, y: 9 },
+  burg: { place: 'gipfel', kit: 'burgrest', x: 0, z: 8.6 },
+  gasthof: { place: 'gasthof', kit: 'gasthof', x: 3, z: 14 },
+  hof: { place: 'scheibengipfel', kit: 'fachwerk', x: 2, z: 14 },
+  ortsrand: { place: 'eningen', kit: 'fachwerk', x: -3, z: 13 },
+  pferch: { place: 'schafstall', kit: 'pferch', x: 1, z: 4 },
 };
 
 /** Stelle auf einem Weg, von der es möglichst lange bergab geht, samt Richtung. */

@@ -8,7 +8,6 @@ import {
   type Figure, type FigureInput, type Inputs, type KitId, type MapSpec, type RoundState,
 } from '../src';
 import { outlines } from '../src/bau/orte';
-import { KITS } from '../src/bau/saetze';
 import { wayThrough } from '../src/bau/wege';
 import { FrameReader, FrameWriter } from '../src/net';
 import { loadUrach } from './hoehen';
@@ -101,7 +100,7 @@ describe('Häuser in den Regeln', () => {
 });
 
 describe('Bots und Orte', () => {
-  it.each(['huette', 'scheune', 'fachwerk', 'turm'] as const)('ein Bot holt den Fund im Haus und kommt wieder heraus: %s', (kit) => {
+  it.each(['huette', 'scheune', 'fachwerk', 'turm', 'gasthof', 'haeusle'] as const)('ein Bot holt den Fund im Haus und kommt wieder heraus: %s', (kit) => {
     const map = withBuilding(BARE, kit, 0, 0);
     const { s, me } = duel(map, [3, 16], [400, 400]);
     const b = buildingsOf(map)[0]!;
@@ -137,9 +136,9 @@ describe('Orte der Karte „Uracher Kessel“', () => {
     expect(text).not.toContain('"trims"');
   });
 
-  it('jeder Bausatz kommt vor, die Ruine einmal, zwei Höhlen', () => {
+  it('die Bausätze kommen vor, die Ruine einmal, zwei Höhlen', () => {
     const count = (kit: KitId): number => buildingsOf(URACH).filter((b) => b.kit === kit).length;
-    for (const kit of Object.keys(KITS) as KitId[]) expect(count(kit), kit).toBeGreaterThan(0);
+    for (const kit of ['huette', 'scheune', 'fachwerk', 'turm', 'ruine', 'hoehle', 'wasserfall'] as const) expect(count(kit), kit).toBeGreaterThan(0);
     expect(count('ruine')).toBe(1);
     expect(count('wasserfall')).toBe(1);
     expect(count('hoehle')).toBeGreaterThanOrEqual(2);

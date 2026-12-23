@@ -22,9 +22,10 @@ export const SICHT = {
   sturm: { nebel: [6, 60], wald: 80 },
 } as const;
 
-/** Die Bäume aus den Regeln, die die Darstellung zeigt: alle bis `reach` um den Punkt, die nächsten zuerst, höchstens `max`. */
-export function woodAround(map: MapSpec, x: number, z: number, reach: number, max: number): Tree[] {
+/** Die Bäume aus den Regeln, die die Darstellung zeigt (Tannen oder Obstbäume): alle bis `reach` um den Punkt, die nächsten zuerst, höchstens `max`. */
+export function woodAround(map: MapSpec, x: number, z: number, reach: number, max: number, fruit = false): Tree[] {
   return [...treesNear(map, x, z, reach)]
+    .filter((t) => (t.fruit ?? false) === fruit)
     .map((t) => ({ t, d: Math.hypot(t.x - x, t.z - z) }))
     .filter((e) => e.d <= reach)
     .sort((a, b) => a.d - b.d)
