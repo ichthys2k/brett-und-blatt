@@ -98,6 +98,7 @@ export const gameModule: GameModule<SchafkopfState, SchafkopfMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [schafkopfBot, ...generalBots<SchafkopfState, SchafkopfMove, SchafkopfState>()],

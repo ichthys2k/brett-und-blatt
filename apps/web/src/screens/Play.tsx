@@ -1,5 +1,5 @@
 import { setOwnPresence } from '../lib/friends';
-import { type GameEvent, type GameSession, mathToPlain, randomSeed, type Result, sanitizeCustomCardCatalog, type SeatId } from '@brett-und-blatt/engine';
+import { type GameEvent, type GameSession, LocalSession, mathToPlain, randomSeed, type ReplayData, type Result, sanitizeCustomCardCatalog, type SeatId } from '@brett-und-blatt/engine';
 import {
   askConfirm,
   CardInspectProvider,
@@ -34,6 +34,8 @@ import { companionNode, seatFigureSpec, useCompanionsOn, useSeatReactions } from
 import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
 import { hasNote, notesKey } from '../lib/notes';
+import { MoveHistory } from '../components/MoveHistory';
+import { hasHistory, isOpenGame, moveHistory } from '../lib/moveHistory';
 import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
@@ -200,6 +202,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const [ceremonyClosed, setCeremonyClosed] = useState(false);
   /** Nachspielen (#99) geöffnet. */
   const [replaying, setReplaying] = useState(false);
+  /** „Verlauf“ (#2338): Liste offen, bzw. eine frühere Stellung wird angesehen. */
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [peek, setPeek] = useState<{ data: ReplayData; step: number } | null>(null);
   /** Notizblock (#105) geöffnet. */
   const [notesOpen, setNotesOpen] = useState(false);
   /** Anki-Kartenset Modal geöffnet. */
@@ -478,6 +483,18 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       if (ok) session.resign(resignSeat);
     });
   };
+
+  // Zugverlauf (#2338): nur lokal, denn online kennt das Gerät die Zugliste nicht.
+  const canHistory = session instanceof LocalSession && hasHistory(game.module, info);
+  const historyData = (): ReplayData | null =>
+    session instanceof LocalSession
+      ? { seed: session.config.seed, options: session.config.options, seats: session.config.initialSeats ?? session.config.seats.length, log: session.log.map(({ actor, move }) => ({ actor, move })) }
+      : null;
+  const historyEntries = useMemo(() => {
+    const data = historyOpen ? historyData() : null;
+    return data ? moveHistory(game.module, info, data, viewer) : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyOpen, session, session.version, viewer]);
 
   const endAction = result && !online ? (ui.endAction?.(publicView) ?? null) : null;
 
@@ -966,6 +983,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <>
               <KnsActionRow label={t('play.soundRow')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
               {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
+              {canHistory && <KnsActionRow label={t('history.title')} hint={t('history.hint')} action={t('history.open')} onAction={() => setHistoryOpen(true)} />}
               {canConfirm && <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmSetting} onChange={saveConfirmMoves} />}
               {around && !result && (
                 <>
@@ -975,6 +993,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               )}
             </>
           }
+        />
+      )}
+      {historyOpen && (
+        <MoveHistory
+          entries={historyEntries}
+          seatNames={seats.map((seat) => seat.name)}
+          onView={
+            isOpenGame(info)
+              ? (step) => {
+                  const data = historyData();
+                  if (!data) return;
+                  if (result) setCeremonyClosed(true);
+                  setHistoryOpen(false);
+                  setPeek({ data, step });
+                }
+              : undefined
+          }
+          onClose={() => setHistoryOpen(false)}
         />
       )}
       {soundOpen && <ConsoleSoundSheet gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} onClose={() => setSoundOpen(false)} />}
@@ -1242,6 +1278,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             onClose={() => setReplaying(false)}
           />
         )}
+        {peek && <Replay game={game} data={peek.data} seatNames={seats.map((seat) => seat.name)} startViewer="spectator" startStep={peek.step} onClose={() => setPeek(null)} />}
         {showHowTo && <HowToOverlay info={info} keys={ui.keys} actions={ui.helpActions} onClose={() => setShowHowTo(false)} />}
         {showCustomCards && cardCatalogChecksum && (
           <CustomCardsOverlay

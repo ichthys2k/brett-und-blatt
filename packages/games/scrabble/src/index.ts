@@ -81,6 +81,7 @@ export const gameModule: GameModule<ScrabbleState, ScrabbleMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: (move) => move.type !== 'exchange' && move.type !== 'vote',
   result,
   evaluate,
   sampleHidden,

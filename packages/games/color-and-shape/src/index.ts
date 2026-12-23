@@ -22,6 +22,7 @@ export const gameModule: GameModule<ColorShapeState, ColorShapeMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: (move) => move.type !== 'swap',
   result,
   sampleHidden,
   eventView,

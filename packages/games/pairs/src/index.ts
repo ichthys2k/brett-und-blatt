@@ -106,6 +106,7 @@ export const gameModule: GameModule<PairsState, PairsMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [pairsBot, ...generalBots<PairsState, PairsMove, PairsState>()],
