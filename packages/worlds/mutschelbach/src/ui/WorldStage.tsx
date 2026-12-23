@@ -71,6 +71,7 @@ import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
+import { echazAuen } from '../auen';
 import { landschaftenFuer } from '../landschaften';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
@@ -93,11 +94,13 @@ import { SPAWN, WELT_ID, WELT_R } from '../spec';
 import { Gelaende } from './Gelaende';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
+import { HANDY_SICHT, handyTeile } from '../sicht';
 import { SICHT, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
 const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
 const KAMERA_FOV = 55;
+const KEINE_WESEN: readonly never[] = [];
 const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
 
 /*
@@ -317,6 +320,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
   const boden = useCallback((x: number, z: number) => welt.relief.y(x, z), [welt]);
   const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
+  const auen = useMemo(() => echazAuen(welt), [welt]);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
@@ -327,6 +331,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const warInVr = useRef(false);
   const sicht = vr.presenting ? SICHT.vr : SICHT.bildschirm;
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
+  // Am Handy (Finger statt Maus) Gepflanztes in eigenen Schichten mit kürzerer Sicht (`../sicht.ts`); in VR und am Rechner nicht.
+  const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  const handy = useMemo(() => (amFinger && !vr.presenting ? handyTeile(nah) : null), [amFinger, nah, vr.presenting]);
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
   const naeheAt = useRef(0);
 
@@ -723,8 +730,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           }}
         />
       )}
-      {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />}
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
+      <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={auen.wesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} zierde={auen.wirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
@@ -735,7 +742,15 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} />
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={state} maxDistance={sicht.fern} />
-        <KenneyMerged placements={vrNah} cellSize={sicht.zelleNah} focusRef={state} maxDistance={sicht.nah} />
+        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={state} maxDistance={sicht.nah} />
+        {handy && (
+          <>
+            <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={state} maxDistance={HANDY_SICHT.klein} />
+            <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={state} maxDistance={HANDY_SICHT.baum} />
+            <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={state} maxDistance={sicht.nah} />
+          </>
+        )}
+        <KenneyMerged placements={auen.teile} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
         {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet hidePerson={ichAnsicht} outline={false} />}
         {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {

@@ -1,13 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { HUD_VIOLENCE_WORDS } from '@brett-und-blatt/hud/light';
+import { FLAG_UNBUILT } from '@brett-und-blatt/strategie/light';
 import { describe, expect, it } from 'vitest';
 import { createLand, landGame, type LandCommand, type LandState } from '../src/rules';
 import { LandActions, type ActionHooks } from '../src/ui/actions';
 import { deckFor } from '../src/ui/deck';
 import { demoOf } from '../src/ui/demo';
 import { missingText } from '../src/ui/kinds';
-import { contextOrder, trainerFor } from '../src/ui/orders';
+import { contextOrder, tapSelects, trainerFor } from '../src/ui/orders';
 import { sceneryOf } from '../src/ui/scenery';
 import { LandSession } from '../src/ui/session';
 import { TIPS, finishTip, nextTip, parseTips } from '../src/ui/tips';
@@ -178,5 +179,28 @@ describe('Farbenland: Beiwerk der Ansicht', () => {
       const text = readFileSync(`${dir}/${file}`, 'utf8').toLowerCase();
       for (const word of HUD_VIOLENCE_WORDS) expect(text.includes(word), `${file}: ${word}`).toBe(false);
     }
+  });
+});
+
+describe('Farbenland: Antippen mit Auswahl', () => {
+  it('wählt ein fertiges eigenes Gebäude, statt die Figuren hinzuschicken', () => {
+    const { session, actions } = play();
+    const house = session.ownBuildings('haus')[0]!;
+    actions.select(session.ownUnits('bauer').map((v) => v.id));
+    expect(tapSelects(session, house)).toBe(true);
+    actions.select([house.id]);
+    expect(session.selectedUnits()).toHaveLength(0);
+    expect(session.selectedBuildings().map((v) => v.id)).toEqual([house.id]);
+    session.dispose();
+  });
+
+  it('lässt Bauern an einer Baustelle arbeiten, andere Figuren wählen sie an', () => {
+    const { session, actions } = play();
+    const site = { ...session.ownBuildings('haus')[0]!, flags: FLAG_UNBUILT };
+    actions.select(session.ownUnits('bauer').map((v) => v.id));
+    expect(tapSelects(session, site)).toBe(false);
+    actions.select(session.ownUnits('laeufer').map((v) => v.id));
+    expect(tapSelects(session, site)).toBe(true);
+    session.dispose();
   });
 });

@@ -1,6 +1,7 @@
 import { boxFromDrag, unitsInLasso, unitsInRect, type ScreenPoint, type SelectableUnit } from '@brett-und-blatt/hud/light';
 import { useEffect, useRef, useState } from 'react';
 import type { LandActions } from './actions';
+import { tapSelects } from './orders';
 
 /*
  * Zeiger und Finger über der Bühne. Maus: links ziehen = Rahmen, Klick = wählen, Doppelklick = alle der Art, rechts =
@@ -133,18 +134,16 @@ export function InputLayer({ actions, lasso, onLassoDone, onHover }: InputLayerP
       }
       lastClick = { at: now, id };
       const units = s.selectedUnits();
-      // Eine eigene Figur wird gewählt, alles andere ist mit einer Auswahl das Ziel.
+      // Eine eigene Figur oder ein fertiges eigenes Gebäude wird gewählt, alles andere ist mit einer Auswahl das Ziel.
       if (id !== null && s.isOwnUnit(id)) return a.select([id]);
       if (units.length > 0) {
         const v = id === null ? undefined : s.book.byId.get(id);
-        const ownIdle = v && v.team === s.team && !a.context(id, g[0], g[1]);
         if (!v) a.context(null, g[0], g[1]);
-        else if (v.team !== s.team) a.context(id, g[0], g[1]);
-        else if (ownIdle) a.select([v.id]);
+        else if (tapSelects(s, v)) a.select([v.id]);
+        else if (!a.context(v.id, g[0], g[1]) && v.team === s.team) a.select([v.id]);
         return;
       }
       if (id !== null) return a.select([id]);
-      if (s.selectedBuildings().length > 0 && a.s.live.selected.size > 0) return a.clear();
       a.clear();
     };
 

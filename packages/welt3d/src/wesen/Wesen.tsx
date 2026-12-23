@@ -15,6 +15,8 @@ import { useBlase } from './blase';
 export interface WesenProps {
   wesen: readonly WesenDoc[];
   umgebung: LebensRaum;
+  /** Tiere der Landschaft: kommen erst nach den gesetzten in die Obergrenze. */
+  zierde?: readonly WesenDoc[] | undefined;
   /** Höhe des Bodens. */
   boden: (x: number, z: number) => number;
   /** Ort der eigenen Figur bzw. Blickpunkt der Kamera. */
@@ -146,19 +148,22 @@ function Bewohner({ w, i, umgebung, boden, fokus, reagiert }: Kopf & Pick<WesenP
   );
 }
 
-export function Wesen({ wesen, umgebung, boden, fokus, reagiert = true, weite = 45 }: WesenProps) {
+export function Wesen({ wesen, zierde, umgebung, boden, fokus, reagiert = true, weite = 45 }: WesenProps) {
   const [sicht, setSicht] = useState<Kopf[]>([]);
-  const takt = useRef({ pruef: 0, ids: '', liste: wesen });
+  const takt = useRef({ pruef: 0, ids: '', liste: wesen, zierde });
   useFrame(() => {
     const jetzt = Date.now();
-    if (jetzt < takt.current.pruef && takt.current.liste === wesen) return;
+    if (jetzt < takt.current.pruef && takt.current.liste === wesen && takt.current.zierde === zierde) return;
     takt.current.pruef = jetzt + 700;
     takt.current.liste = wesen;
+    takt.current.zierde = zierde;
     const [x, , z] = fokus();
-    const nah = wesen
-      .map((w) => ({ w, d: Math.hypot(w.p[0] - x, w.p[2] - z) - w.r }))
-      .filter((e) => e.d < weite)
-      .sort((a, b) => a.d - b.d);
+    const nahe = (l: readonly WesenDoc[]) =>
+      l
+        .map((w) => ({ w, d: Math.hypot(w.p[0] - x, w.p[2] - z) - w.r }))
+        .filter((e) => e.d < weite)
+        .sort((a, b) => a.d - b.d);
+    const nah = [...nahe(wesen), ...nahe(zierde ?? [])];
     const neu: Kopf[] = [];
     let [bewohner, tiere] = [0, 0];
     for (const { w } of nah)

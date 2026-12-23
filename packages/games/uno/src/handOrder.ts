@@ -1,10 +1,9 @@
+import type { HandSort } from '@brett-und-blatt/ui/hand-order';
 import { getActiveFace } from './rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoCardType, type UnoColor } from './types';
 
-/** Wie die eigene Hand angezeigt wird: nach Farbe, nach Zahl oder in selbst gewählter Reihenfolge. */
-export type HandSort = 'color' | 'number' | 'manual';
-
-export const HAND_SORTS: readonly HandSort[] = ['color', 'number', 'manual'];
+// Eigene Reihenfolge und Ziehen liegen im Baukasten (auch für Mau-Mau).
+export { applyManualOrder, HAND_SORTS, moveBefore, type HandSort } from '@brett-und-blatt/ui/hand-order';
 
 /** Reihenfolge der Kartenwerte: erst Zahlen 0–9, dann Aktionskarten, Joker zuletzt. */
 const TYPE_ORDER: readonly UnoCardType[] = [
@@ -31,7 +30,7 @@ const colorRank = (color: UnoColor, side: 'light' | 'dark'): number => {
  * Sortiert die Hand nach Farbe (dann Wert) oder nach Wert (dann Farbe). Es zählt die Seite, die gerade
  * oben liegt (Wenden). Gleiche Karten behalten ihre Reihenfolge über die Kartennummer.
  */
-export function sortHand(hand: readonly UnoCard[], mode: 'color' | 'number', side: 'light' | 'dark'): UnoCard[] {
+export function sortHand(hand: readonly UnoCard[], mode: Exclude<HandSort, 'manual'>, side: 'light' | 'dark'): UnoCard[] {
   const key = (card: UnoCard) => {
     const face = getActiveFace(card, side);
     const c = colorRank(face.color, side);
@@ -43,26 +42,4 @@ export function sortHand(hand: readonly UnoCard[], mode: 'color' | 'number', sid
     const kb = key(b);
     return ka[0]! - kb[0]! || ka[1]! - kb[1]! || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   });
-}
-
-/**
- * Eigene Reihenfolge anwenden: Karten aus `order` stehen an ihrer Stelle, neu gezogene kommen hinten dazu,
- * abgelegte fallen weg.
- */
-export function applyManualOrder(hand: readonly UnoCard[], order: readonly string[]): UnoCard[] {
-  const byId = new Map(hand.map((card) => [card.id, card]));
-  const kept = order.flatMap((id) => {
-    const card = byId.get(id);
-    return card ? [card] : [];
-  });
-  const known = new Set(order);
-  return [...kept, ...hand.filter((card) => !known.has(card.id))];
-}
-
-/** Zieht die Karte `moving` vor die Karte `before` (oder ans Ende, wenn `before` fehlt). */
-export function moveBefore(ids: readonly string[], moving: string, before: string | null): string[] {
-  const rest = ids.filter((id) => id !== moving);
-  const at = before === null ? -1 : rest.indexOf(before);
-  if (at === -1) return [...rest, moving];
-  return [...rest.slice(0, at), moving, ...rest.slice(at)];
 }

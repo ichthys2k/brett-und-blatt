@@ -36,13 +36,18 @@ function Board({ view, legalMoves, onMove }: BoardProps<GomokuState, GomokuMove>
         }}
         isActive={(col, row) => playable.has(row * size + col)}
         onActivate={(col, row) => onMove({ type: 'place', cell: row * size + col })}
-        cellClassName={(col, row) => (winning.has(row * size + col) ? 'gomoku-win-cell' : '')}
+        cellClassName={(col, row) => {
+          const cell = row * size + col;
+          if (winning.has(cell)) return 'gomoku-win-cell';
+          return cell === view.lastMove ? 'gomoku-last' : '';
+        }}
         cellLabel={(col, row) => {
           const cell = row * size + col;
           // Spielbare Felder nennen den Zug (#335).
           if (playable.has(cell)) return describeMove(view, { type: 'place', cell });
           const seat = view.board[cell];
-          return `Reihe ${row + 1}, Spalte ${col + 1}: ${seat === null || seat === undefined ? 'frei' : LABELS[seat]}`;
+          const last = cell === view.lastMove ? ', letzter Zug' : '';
+          return `Reihe ${row + 1}, Spalte ${col + 1}: ${seat === null || seat === undefined ? 'frei' : LABELS[seat]}${last}`;
         }}
       />
     </FitBox>

@@ -3017,3 +3017,35 @@ body:has(.bub-dragging) .bub-inspect-float {
 .bub-answer-open { align-self: center; min-height: 44px; min-width: 12rem; justify-content: center; }
 .bub-answer-sheet .kns-dialog-body { display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; }
 .bub-answer-sheet-question { margin: 0; font-weight: 700; text-align: center; }
+
+/* Sortierung der eigenen Hand (`HandSortBar`): Farbe, Zahl, eigene Reihenfolge */
+.bub-hand-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+}
+
+.bub-hand-sort-label,
+.bub-hand-sort-hint {
+  opacity: 0.7;
+}
+
+.bub-hand-sort-btn {
+  min-height: 2rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #71717a;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bub-hand-sort-btn[aria-pressed='true'] {
+  background: #eab308;
+  border-color: #eab308;
+  color: #18181b;
+}

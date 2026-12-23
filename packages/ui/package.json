@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./sync": "./src/sync/index.ts",
+    "./hand-order": "./src/cards/handOrder.ts",
     "./farbig": "./src/icons/farbig.ts",
     "./antwortwerkzeug": "./src/answerTools/settings.ts"
   },

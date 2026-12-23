@@ -13,6 +13,7 @@ export * from './nav';
 export * from './gelaende';
 export * from './karten';
 export * from './items';
+export * from './schlitten';
 export * from './sim';
 export * from './view';
 export * from './bot';

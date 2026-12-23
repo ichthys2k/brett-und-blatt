@@ -1,5 +1,6 @@
 import { incoming, nearestFire } from '../bot';
 import { WARM_ITEMS } from '../items';
+import { isDriver, sledOf } from '../schlitten';
 import * as T from '../tuning';
 import type { Figure, Vec2 } from '../types';
 import type { SquadView } from '../view';
@@ -20,7 +21,8 @@ export const CATCH_CUE = 0.6;
 export function ringOf(view: SquadView, me: Figure): Ring | null {
   if (me.state === 'snowed') return me.thaw ? { share: me.thaw.t / T.THAW_SECONDS, tone: 'good', word: 'Du taust auf' } : { share: me.snowT / T.SNOWED_SECONDS, tone: 'cold', word: `${Math.ceil(me.snowT)} s` };
   if (me.state !== 'up') return null;
-  if (me.catchCooldown <= 0 && view.balls.some((b) => incoming(me, b, CATCH_CUE) !== null)) return { share: 1, tone: 'catch', word: 'Fang!' };
+  if (me.dazeT > 0) return { share: me.dazeT / T.DAZE_SECONDS, tone: 'plain', word: 'Hoppla!' };
+  if (me.catchCooldown <= 0 && !isDriver(sledOf(view.sleds, me), me.id) && view.balls.some((b) => incoming(me, b, CATCH_CUE) !== null)) return { share: 1, tone: 'catch', word: 'Fang!' };
   const thawing = view.own.find((f) => f.thaw?.by === me.id)?.thaw;
   if (thawing) return { share: thawing.t / T.THAW_SECONDS, tone: 'good', word: 'Auftauen' };
   if (me.redeemT > 0) return { share: me.redeemT / T.REDEEM_SECONDS, tone: 'good', word: 'Einlösen' };

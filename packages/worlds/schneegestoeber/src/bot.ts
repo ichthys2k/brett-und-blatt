@@ -4,9 +4,10 @@ import { wayThrough, type Point } from './bau/wege';
 import type { Building } from './bau/orte';
 import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, zoneAt } from './map';
 import { findWay } from './nav';
+import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
 import { canReach, gliderFrom, glideRange, itemHeight, stepRound } from './sim';
 import * as T from './tuning';
-import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Vec2 } from './types';
+import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Sled, Vec2 } from './types';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
 
 /*
@@ -44,6 +45,12 @@ export interface BotMind {
   zone: number;
   follow: boolean;
   dodged: number;
+  /** Schlittenfahrt: geplanter Weg bis zum Absteigen. `fetch` = noch auf dem Fußweg zum Schlitten. */
+  ride: { sled: number; points: Vec2[]; at: number; until: number; fetch: boolean; waitUntil: number; moved: number } | null;
+  /** Vorher denkt der Bot nicht wieder ans Fahren. */
+  rideAgain: number;
+  /** Schlitten, die an ihrem Platz nicht loskamen (`spotOf`); dort versucht er es nicht noch einmal. */
+  duds: Set<string>;
 }
 
 interface Trail {
@@ -60,7 +67,7 @@ type Spot = Vec2 & { y?: number };
 export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
   return {
     id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(), roundRoll: Rng.fromSeed(seed, 'landung').next(),
-    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, trail: null, path: null, loot: null, skip: new Set(), cover: { until: 0, again: 0 }, zone: -1, follow: false, dodged: -1,
+    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, trail: null, path: null, loot: null, skip: new Set(), cover: { until: 0, again: 0 }, zone: -1, follow: false, dodged: -1, ride: null, rideAgain: 0, duds: new Set(),
   };
 }
 
@@ -326,10 +333,95 @@ function chooseLoot(view: SquadView, mind: BotMind, me: Figure, candidates: read
 /** Fund als Ziel mit seiner Höhe. */
 const lying = (view: SquadView, i: GroundItem): Spot => ({ x: i.x, z: i.z, y: itemHeight(view.map, i) });
 
+/* ---------- Schlitten ---------- */
+
+/** So weit läuft ein Bot für einen Schlitten, und ab dieser Entfernung zum Ziel denkt er daran. */
+const SLED_FETCH = 140;
+const SLED_FAR = 90;
+/** So viele Sekunden muss die Fahrt samt Umweg einsparen. */
+const SLED_WORTH = 3;
+/** Kommt eine fremde Figur so nah, steigt er ab. */
+const SLED_FOE = 18;
+/** Auf Mitglieder in der Nähe wartet ein Hörnerschlitten so lange. */
+const SLED_WAIT = 4;
+
+/** Kennung eines Schlittens an seinem Platz: Steht er woanders, ist es ein neuer Versuch. */
+const spotOf = (s: Sled): string => `${s.id}:${Math.round(s.x / 6)}:${Math.round(s.z / 6)}`;
+
+/** Lohnt sich ein freier Schlitten in der Nähe für den Weg zum Ziel? Dann holt der Bot ihn. */
+function planRide(view: SquadView, mind: BotMind, me: Figure, goal: Vec2): void {
+  if (mind.ride || view.tick < mind.rideAgain || dist(me, goal) < SLED_FAR) return;
+  const free = view.sleds.filter((s) => s.riders.length === 0 && s.v <= 0 && dist(s, me) < SLED_FETCH && !mind.duds.has(spotOf(s))).sort((a, b) => dist(a, me) - dist(b, me) || a.id - b.id).slice(0, 2);
+  if (free.length === 0) return;
+  mind.rideAgain = view.tick + 4 * T.TICK_HZ;
+  for (const sled of free) {
+    const points = isFlat(view.map) ? [{ x: goal.x, z: goal.z }] : findWay(view.map, sled, goal);
+    if (!points) continue;
+    const plan = ridePlan(view.map, sled, points);
+    const detour = Math.max(0, dist(me, sled) + dist(sled, goal) - dist(me, goal)) / (T.WALK_SPEED * 0.8);
+    if (plan.gain - detour < SLED_WORTH) continue;
+    mind.ride = { sled: sled.id, points: points.slice(0, plan.count), at: 0, until: view.tick + (10 + dist(me, sled) / 2) * T.TICK_HZ, fetch: true, waitUntil: 0, moved: 0 };
+    return;
+  }
+}
+
+/** Absteigen und eine Weile zu Fuß weiter. */
+function hopOff(view: SquadView, mind: BotMind, seconds: number): FigureInput {
+  mind.ride = null;
+  mind.way = null;
+  mind.rideAgain = view.tick + seconds * T.TICK_HZ;
+  return { ride: true };
+}
+
+/** Richtung des Lenkers in diesem Schritt; ist der Weg zu Ende, bremst er. */
+function drive(mind: BotMind, sled: Sled, tick: number): Vec2 | undefined {
+  const ride = mind.ride;
+  if (!ride || tick < ride.waitUntil) return undefined;
+  const h = headingOf(sled.yaw);
+  while (ride.at < ride.points.length && dist(sled, ride.points[ride.at]!) < Math.max(7, sled.v * 0.9)) ride.at += 1;
+  const p = ride.points[ride.at];
+  return p ? towards(sled, p) : { x: -h.x, z: -h.z };
+}
+
+/** Entscheidung auf dem Schlitten: als Lenker dem Plan folgen, als Mitfahrer werfen und formen; absteigen, wenn es sich nicht mehr lohnt. */
+function decideRide(view: SquadView, mind: BotMind, me: Figure, sled: Sled, foe: Stranger | undefined, out: FigureInput): FigureInput {
+  const near = foe ? dist(me, foe) : Infinity;
+  const fallen = view.own.some((m) => m.state === 'snowed' && dist(me, m) < 60);
+  if (!isDriver(sled, me.id)) {
+    if (sled.v > 0.5 || !mind.ride) mind.ride = { sled: sled.id, points: [], at: 0, until: 0, fetch: false, waitUntil: 0, moved: view.tick };
+    if (fallen || view.tick - mind.ride.moved > 8 * T.TICK_HZ) return hopOff(view, mind, 8);
+    return out.throw || me.balls >= T.BAG_MAX ? out : { ...out, pack: true };
+  }
+  const ride = mind.ride;
+  if (!ride || ride.points.length === 0) return hopOff(view, mind, 3);
+  if (ride.fetch) {
+    ride.fetch = false;
+    ride.moved = view.tick;
+    ride.waitUntil = SLEDS[sled.kind].seats > 1 && view.own.some((m) => m.id !== me.id && m.state === 'up' && m.sled < 0 && dist(m, me) < 25) ? view.tick + SLED_WAIT * T.TICK_HZ : 0;
+  }
+  if (sled.riders.length >= SLEDS[sled.kind].seats) ride.waitUntil = 0;
+  if (sled.v > 1.5 || view.tick < ride.waitUntil) ride.moved = view.tick;
+  // Vor Fremden, am Ziel und wo der Schlitten nicht mehr vorankommt, geht es zu Fuß weiter.
+  if (near < SLED_FOE || fallen) return hopOff(view, mind, 10);
+  if (ride.at >= ride.points.length && sled.v < 4) return hopOff(view, mind, 6);
+  if (view.tick - ride.moved > 2.5 * T.TICK_HZ) {
+    mind.duds.add(spotOf(sled));
+    return hopOff(view, mind, 25);
+  }
+  const move = drive(mind, sled, view.tick);
+  return move ? { move, look: sled.yaw } : { look: sled.yaw };
+}
+
 function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const tune = T.BOT_TUNE[mind.level];
   mind.trail = null;
   const mates = view.own.filter((f) => f.id !== me.id);
+  const sled = sledOf(view.sleds, me);
+  // Abgeworfen: erst eine Weile zu Fuß.
+  if (!sled && mind.ride && !mind.ride.fetch) {
+    mind.ride = null;
+    mind.rideAgain = Math.max(mind.rideAgain, view.tick + 12 * T.TICK_HZ);
+  }
   const strangers = view.others.filter((o) => o.state === 'up').sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
   const foe: Stranger | undefined = strangers.find((o) => sightLine(view.map, view.walls, me.x, me.z, o.x, o.z, 1.2, me.y + 1.2, o.y + 1.2));
   const near = foe ? dist(me, foe) : Infinity;
@@ -344,6 +436,8 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   // Bessere Kleidung, Wurfgerät oder Fund direkt vor den Füßen.
   const itemsNear = view.items.filter((i) => wants(me, i)).sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
   if (itemsNear.some((i) => dist(me, i) <= T.PICKUP_REACH && canReach(view.map, me, i))) out.pickup = true;
+
+  if (sled && isDriver(sled, me.id)) return decideRide(view, mind, me, sled, foe, {});
 
   const ammo = me.ammo >= 0 ? me.bar[me.ammo] : null;
   if (!ammo) {
@@ -364,7 +458,8 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
 
   // Eingeschneite Mitglieder auftauen.
   const fallen = mates.filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
-  if (fallen && near > 8) {
+  if (fallen) mind.ride = null;
+  if (fallen && near > 8 && !sled) {
     if (dist(me, fallen) <= T.THAW_REACH - 0.3 && Math.abs(me.y - fallen.y) < 1.4) return { ...out, thaw: true };
     return { ...out, move: walk(view, mind, me, fallen), look: foe ? yawTo(me, foe) : yawTo(me, fallen) };
   }
@@ -377,11 +472,26 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   if (mustMove(view, me)) mind.zone = view.storm.step;
   else if (view.storm.stage === 'done' || dist(me, view.storm.next) <= view.storm.next.r * ZONE_DONE + 1) mind.zone = -1;
   if (mind.zone === view.storm.step) goal = zoneGoal(view, me);
+  // Wer einen Schlitten in der Nähe hat, bricht früh zum nächsten Kreis auf statt im letzten Augenblick zu Fuß.
+  else if (!sled && !mind.ride && !fire && !cap && near > 30 && view.phase === 'play' && (view.phaseT > 75 || view.storm.step > 0) && dist(me, view.storm.next) > view.storm.next.r * 0.85 + 60) {
+    planRide(view, mind, me, zoneGoal(view, me));
+    if (mind.ride) {
+      goal = zoneGoal(view, me);
+      mind.zone = view.storm.step;
+    }
+  }
   // Mit Mütze lohnt ein nahes Feuer auch auf dem Weg in den nächsten Kreis, solange der Sturm noch nicht da ist.
   if (goal && fire && inside && dist(me, fire) < FIRE_DETOUR) goal = null;
   // Ein fremdes Glöckchen macht neugierig, solange niemand zu sehen ist.
   const bell = !foe ? view.bells.find((b) => !b.own && dist(me, b) > 3 && dist(me, b) < T.BELL_HEAR) : undefined;
   if (!goal && bell) goal = bell;
+
+  // Ein Mitglied hält mit freiem Platz neben mir: aufsteigen.
+  const lift = !sled && !foe && view.tick >= mind.rideAgain && (!mind.ride || mind.ride.fetch) ? view.sleds.find((s) => s.riders.length === 1 && s.v <= T.SLED_MOUNT_SPEED && SLEDS[s.kind].seats > 1 && mates.some((m) => m.id === s.riders[0]) && dist(me, s) < 25) : undefined;
+  if (lift) {
+    mind.ride = null;
+    return dist(me, lift) < T.SLED_REACH - 0.2 ? { ...out, pickup: false, ride: true } : { ...out, move: walk(view, mind, me, lift) };
+  }
 
   // Werfen mit Vorhalt.
   if (foe && armed && me.shield < 0 && near <= tune.range * (launcher(me).maxSpeed / HAND.maxSpeed)) {
@@ -397,6 +507,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     out.look = yaw;
     out.throw = { yaw, pitch, power: 1 };
   } else if (foe) out.look = yawTo(me, foe);
+  if (sled) return decideRide(view, mind, me, sled, foe, out);
 
   if (!goal) {
     if (fire) {
@@ -405,6 +516,8 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     } else if (cap) goal = lying(view, cap);
     // Ohne Schneeball vor einer fremden Figur: erst hinter einen Baum oder ins Haus, dort wird geformt.
     else if (foe && !armed && near < 30 && mayHide(view, mind) && (goal = coverFrom(view, me, foe))) return { ...out, move: walk(view, mind, me, goal) };
+    // Durchs Fenster gesehen, aber zu weit weg: hinausgehen, statt drinnen an der Wand zu tanzen.
+    else if (foe && armed && near < 45 && near > tune.range * 0.8 && mind.last && dist(mind.last, me) < 0.3 && zoneAt(view.map, me.x, me.z)) goal = { x: foe.x, z: foe.z };
     else if (foe && armed && near < 45) {
       // Auf Wurfweite bleiben und dabei zur Seite gehen.
       const dir = towards(me, foe);
@@ -439,12 +552,23 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   }
   const jump = near > 40 ? leap(view, me, goal) : null;
   if (jump) return jump;
+  if (near > 30) planRide(view, mind, me, goal);
+  if (mind.ride) {
+    const to = view.sleds.find((s) => s.id === mind.ride!.sled);
+    if (!to || to.riders.length > 0 || view.tick > mind.ride.until || near <= SLED_FOE) mind.ride = null;
+    else if (dist(me, to) < T.SLED_REACH - 0.2) return { ...out, ride: true };
+    else goal = to;
+  }
   out.move = walk(view, mind, me, goal);
   return out;
 }
 
 /** Zwischen zwei Entscheidungen: Gehaltenes weiter, auf dem genauen Weg mit neuer Richtung. */
-function follow(mind: BotMind, me: Point): FigureInput {
+function follow(mind: BotMind, me: Point, sled: Sled | undefined, tick: number): FigureInput {
+  if (sled && isDriver(sled, mind.id)) {
+    const move = drive(mind, sled, tick);
+    return move ? { move, look: sled.yaw } : { look: sled.yaw };
+  }
   if (mind.trail && mind.held.move) mind.held = { ...mind.held, move: steer(mind.trail, me) };
   return mind.held;
 }
@@ -464,7 +588,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
 
   const tune = T.BOT_TUNE[mind.level];
   // Anfliegende Bälle: je Ball einmal entscheiden, ob gefangen oder ausgewichen wird.
-  if (me.state === 'up') {
+  if (me.state === 'up' && !isDriver(sledOf(view.sleds, me), me.id)) {
     for (const b of view.balls) {
       if (b.id <= mind.dodged || incoming(me, b) === null) continue;
       const eta = incoming(me, b)!;
@@ -481,13 +605,13 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
     }
   }
 
-  if (view.tick < mind.nextThink) return follow(mind, me);
+  if (view.tick < mind.nextThink) return follow(mind, me, sledOf(view.sleds, me), view.tick);
   mind.nextThink = view.tick + Math.max(1, Math.round((tune.think + mind.rng.next() * 0.1) / T.DT));
   const input = decide(view, mind, me);
   for (const o of view.others) mind.seen.set(o.id, { x: o.x, z: o.z, tick: view.tick });
   mind.last = { x: me.x, z: me.z };
   // Einmalige Handlungen gelten nur für diesen Schritt.
-  const { throw: _throw, use: _use, catch: _catch, pickup: _pickup, jump: _jump, ping: _ping, ...held } = input;
+  const { throw: _throw, use: _use, catch: _catch, pickup: _pickup, ride: _ride, jump: _jump, ping: _ping, ...held } = input;
   mind.held = held;
   return input;
 }
@@ -512,7 +636,7 @@ export function botInputs(s: RoundState, bots: readonly BotMind[]): Inputs {
         : s.tick >= mind.nextThink ||
           s.balls.some((b) => b.id > mind.dodged && b.squad !== f.squad && Math.abs(b.x - f.x) < 12 && Math.abs(b.z - f.z) < 12 && (f.x - b.x) * b.vx + (f.z - b.z) * b.vz > 0);
     if (!busy) {
-      out[mind.id] = follow(mind, f);
+      out[mind.id] = follow(mind, f, sledOf(s.sleds, f), s.tick);
       continue;
     }
     let view = views.get(f.squad);

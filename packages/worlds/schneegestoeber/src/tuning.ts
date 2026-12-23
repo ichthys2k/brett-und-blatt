@@ -167,6 +167,42 @@ export const RARITY_WEIGHTS = {
   wild: [65, 25, 9, 1],
 } as const;
 
+/* ---- Schlitten ---- */
+/** Schlitten je Platz der Runde (16 Plätze: 6, 32: 13). */
+export const SLEDS_PER_SLOT = 0.4;
+/** Höchsttempo (dreifaches Laufen). */
+export const SLED_TOP = 15;
+/** Angeschoben in der Ebene: auf dem Weg und im tiefen Schnee. */
+export const SLED_FLAT_PATH = 9;
+export const SLED_FLAT = 6.5;
+/** Bergab kommt je Einheit Gefälle so viel Tempo dazu; bergauf reicht der Schwung bis zur Steigung `SLED_CLIMB`. */
+export const SLED_FALL_PATH = 45;
+export const SLED_FALL = 32;
+export const SLED_CLIMB = 0.25;
+/** Im dichten Wald fehlt dieser Anteil des Tempos. */
+export const SLED_WOOD = 0.45;
+export const SLED_GAIN = 3;
+export const SLED_DRAG = 2;
+export const SLED_BRAKE = 8;
+/** Wer weiter als so weit (Bogenmaß) nach hinten lenkt, bremst. */
+export const SLED_BRAKE_ANGLE = 2.1;
+/** Bei diesem Tempo dreht der Schlitten nur noch halb so schnell. */
+export const SLED_TURN_FADE = 12;
+export const SLED_RADIUS = 0.5;
+export const SLED_NOSE = 0.6;
+/** Abstand der Sitze von der Mitte (Hörnerschlitten). */
+export const SLED_SEAT = 0.42;
+export const SLED_REACH = 2.2;
+/** Auf einen schnelleren Schlitten springt niemand auf. */
+export const SLED_MOUNT_SPEED = 3;
+/** Ab diesem Tempo fällt man beim Rempler herunter. */
+export const SLED_BUMP = 6;
+export const DAZE_SECONDS = 1.2;
+/** So nah kommt ein Schlitten Figuren und anderen Schlitten; vorher stoppt er und schiebt sie sanft beiseite. */
+export const SLED_GAP = 1.15;
+/** Umkreis, in dem man Schlitten bemerkt, auch hinter Deckung (man hört die Kufen). */
+export const SLED_SIGHT = 150;
+
 /* ---- Ballon-Abwurf ---- */
 export const DROP_MAX = 2;
 /** Frühester und spätester Zeitpunkt nach Beginn der Spielphase. */

@@ -434,7 +434,7 @@ function avatarsAllowed(): boolean {
   return !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 }
 
-function Board({ view, legalMoves, onMove, events, seatFigures }: BoardProps<LudoState, LudoMove>) {
+function Board({ view, legalMoves, onMove, events, hint, seatFigures }: BoardProps<LudoState, LudoMove>) {
   const board: BoardKind = view.board ?? 'classic';
   const geo = geometryOf(board);
   const colors = cornerColors(view.seats, board);
@@ -492,6 +492,9 @@ function Board({ view, legalMoves, onMove, events, seatFigures }: BoardProps<Lud
       });
     });
   }
+
+  /** Figur, die der Tipp ziehen würde. */
+  const hinted = hint?.type === 'move' ? pieceCoords.find((p) => p.isMovable && p.pieceIndex === hint.pieceIndex) : undefined;
 
   /** Farbe des Startfelds je absolutem Streckenindex. */
   const startColor = new Map<number, number | null>();
@@ -625,7 +628,7 @@ function Board({ view, legalMoves, onMove, events, seatFigures }: BoardProps<Lud
               fill={activeStyle.light}
               stroke="url(#ludo-gold)"
               strokeWidth="7"
-              className={canRoll ? 'ludo-center-dice' : ''}
+              className={canRoll ? `ludo-center-dice ${hint?.type === 'roll' ? 'ludo-hint-dice' : ''}` : ''}
               onClick={canRoll ? () => onMove({ type: 'roll' }) : undefined}
               // Mit Tastatur und Controller erreichbar (#621): A bzw. Enter würfelt.
               role={canRoll ? 'button' : undefined}
@@ -697,6 +700,15 @@ function Board({ view, legalMoves, onMove, events, seatFigures }: BoardProps<Lud
               />
             ))}
 
+          {/* Tipp: gestrichelter Ring um die vorgeschlagene Figur */}
+          {hinted && (
+            <g className="ludo-hint-ring">
+              <title>Tipp: diese Figur ziehen</title>
+              <circle cx={hinted.point.x} cy={hinted.point.y} r="43" />
+              <circle cx={hinted.point.x} cy={hinted.point.y} r="43" />
+            </g>
+          )}
+
           {/* Alle Spielfiguren – bewegte zuletzt, damit sie über den anderen hüpfen */}
           {pieceCoords
             .map((p) => ({ ...p, pose: poseOf(p.seat, p.pieceIndex) }))
@@ -749,7 +761,7 @@ function Board({ view, legalMoves, onMove, events, seatFigures }: BoardProps<Lud
           <div className="mt-4">
             <button
               type="button"
-              className="rounded-xl bg-slate-700 px-6 py-2.5 text-base font-semibold text-white shadow-md hover:bg-slate-800 bub-game-button bub-game-primary"
+              className={`rounded-xl bg-slate-700 px-6 py-2.5 text-base font-semibold text-white shadow-md hover:bg-slate-800 bub-game-button bub-game-primary ${hint?.type === 'pass' ? 'ludo-hint-pass' : ''}`}
               onClick={() => onMove({ type: 'pass' })}
             >
               Kein Zug möglich – Weiter

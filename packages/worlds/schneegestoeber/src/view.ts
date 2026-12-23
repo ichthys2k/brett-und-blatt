@@ -1,7 +1,7 @@
 import { isWarm } from './sim';
 import { heightAt, sightLine, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
-import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Storm, Vec2 } from './types';
+import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Sled, Storm, Vec2 } from './types';
 
 /*
  * Sicht eines Squads: eigene Mitglieder ganz, Fremde nur in Sichtweite und ohne Deckung dazwischen, Gegenstände in der
@@ -45,6 +45,8 @@ export interface SquadView {
   others: Stranger[];
   items: GroundItem[];
   balls: SeenBall[];
+  /** Schlitten im Umkreis und alle, auf denen eine sichtbare Figur sitzt; `riders` nennt nur sichtbare. */
+  sleds: Sled[];
   walls: Box[];
   clouds: Cloud[];
   pings: Ping[];
@@ -108,6 +110,8 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     if (b.squad !== squad && !visible(s, eyes, b.x, b.z, T.SIGHT_RANGE, true, b.y)) continue;
     balls.push({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, own: b.squad === squad });
   }
+  const seen = new Set([...own.filter((f) => f.state !== 'out').map((f) => f.id), ...others.map((o) => o.id)]);
+  const sleds = s.sleds.filter((d) => d.riders.some((id) => seen.has(id)) || visible(s, eyes, d.x, d.z, T.SLED_SIGHT, false)).map((d) => ({ ...d, riders: d.riders.map((id) => (seen.has(id) ? id : -1)) }));
   return {
     squad,
     squadSize: s.squadSize,
@@ -124,6 +128,7 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     others,
     items: items.map((i) => ({ ...i })),
     balls,
+    sleds,
     walls: s.walls.filter((w) => visible(s, eyes, w.x, w.z, T.SIGHT_RANGE, false)).map((w) => ({ ...w })),
     clouds: s.clouds.filter((c) => visible(s, eyes, c.x, c.z, T.SIGHT_RANGE, false)).map((c) => ({ ...c })),
     pings: s.pings.filter((p) => p.squad === squad).map((p) => ({ ...p })),

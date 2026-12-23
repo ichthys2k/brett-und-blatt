@@ -100,3 +100,7 @@ Offen: Ketten über mehrere Aufträge, eigene Auslöser außer „geschafft“, 
 Im Menü des Editors: **Stadt prüfen** (`packages/weltbau/src/pruefen.ts`). Gemeldet werden Aufträge mit zu wenigen Stationen, Stationen, die vom Startplatz zu Fuß nicht erreichbar sind (Wegsuche im Meterraster, Springen und Klettern zählen nicht), Reviere ohne freien Platz und volle Zonen. Ein Klick auf eine Meldung fliegt dorthin. Es wird nichts geändert.
 
 Offen: Leistungskarte je Zone, Notizen vor Ort.
+
+## Sichtweiten am Handy (23.12.2026)
+
+Am Handy und Tablet (Finger statt Maus) zeichnet die Stadt Gepflanztes knapper (`packages/worlds/mutschelbach/src/sicht.ts`): Gras und Blumen nur bis 45 m, zwei von drei Bäumen bis 70 m, jeder dritte so weit wie bisher. Häuser, Mauern und Rechner bleiben unverändert. Gemessen mit der veröffentlichten Stadt im Handyformat am Startplatz: 455.000 auf 364.000 Dreiecke, 130 auf 119 Zeichenaufrufe (leere Stadt: etwa 284.000). Auf echten Geräten noch nicht geprüft.

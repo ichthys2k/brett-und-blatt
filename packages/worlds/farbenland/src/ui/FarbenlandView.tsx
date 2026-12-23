@@ -742,6 +742,8 @@ const FINGER: readonly (readonly [string, string])[] = [
   ['Ziehen, zwei Finger', 'Karte schieben, zoomen'],
   ['Lange drücken und ziehen', 'Rahmen um Figuren (oder „Auswählen“)'],
   ['Doppelt antippen', 'Alle derselben Art'],
+  ['Eigenes Haus antippen', 'Haus wählen (an Baustellen arbeiten Bauern)'],
+  ['„Abwählen“', 'Auswahl aufheben'],
   ['Minikarte', 'Antippen schaut hin, lange drücken schickt los'],
 ];
 const PAD: readonly (readonly [string, string])[] = [
