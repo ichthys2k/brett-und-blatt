@@ -6,6 +6,7 @@ import { type SeatId } from '@brett-und-blatt/engine';
 import { answerSpeechParts, CardInspectProvider, GridBoard, LearnPicker, math, QuestionMedia, questionSpeechParts, SpeakButton, useElementSize, useInputSource, useInspect, usePointerDrag, useSpokenParts, type BoardProps, type GameUi, type InspectContent } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LEARN_MIN, AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
+import { GUIDE_STEPS, restartGuide, useGuide } from './guide';
 import { describeMove, spotName } from '../describe';
 import { actionProblem, takeTarget, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
 import type { FightView, Offer, OwnUnit, TafelrundeView } from '../view';
@@ -63,6 +64,8 @@ function useCountdown(ms: number | null, id: string, dueAt: number | null): numb
 // ---------------------------------------------------------------- Spielleiter
 
 function Pick({ view, legalMoves, onMove, hint, seatNames }: Props) {
+  // Im Kurzmodus gleich sagen, was fehlt.
+  const missing = view.short && `Kurzmodus: heute ohne ${BONDS[view.short.out].name} und ${BONDS.juggler.name}.`;
   const mine = view.seat === null ? null : view.players[view.seat]!.coach;
   const open = legalMoves.some((m) => m.type === 'coach');
   return (
@@ -86,6 +89,7 @@ function Pick({ view, legalMoves, onMove, hint, seatNames }: Props) {
           </button>
         ))}
       </div>
+      {missing && <p className="tr-muted tr-small">{missing}</p>}
       <p className="tr-muted tr-small">Am Tisch: {seatNames.join(', ')}</p>
     </div>
   );
@@ -317,6 +321,15 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
   /** Die Frage ist vertagt bzw. die Auflösung gelesen. */
   const [learnClosed, setLearnClosed] = useState<string | null>(null);
   const countdown = useCountdown(view.planMs, `${view.round}`, systemDueAt ?? null);
+  const guide = useGuide();
+  const guideBox = useRef<HTMLElement>(null);
+  const { inputSource } = useInputSource();
+  // Steuerkreuz und Tastatur: Jeder neue Hinweis holt sich den Fokus auf „Weiter“.
+  useEffect(() => {
+    if (inputSource === 'pointer') return undefined;
+    const frame = requestAnimationFrame(() => guideBox.current?.querySelector<HTMLElement>('[data-bub-autofocus]')?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [inputSource, guide.index]);
   useEffect(() => {
     setPicked(null);
     setMessage(null);
@@ -612,10 +625,12 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
     return <LearnPanel view={view} legalMoves={legalMoves} onMove={onMove} countdown={countdown} onClose={() => setLearnClosed(learnKey)} />;
   }
 
+  const mark = open ? guide.step?.mark : undefined;
+
   return (
     <>
       {wide ? (
-        <div className="tr-plan tr-plan-wide">
+        <div className="tr-plan tr-plan-wide" data-tr-guide={mark}>
           <div className="tr-center">
             {info}
             {field}
@@ -630,11 +645,11 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
             <h3>Bündnisse</h3>
             <BondStrip view={view} onPick={setMessage} />
             <h3>Ausrüstung</h3>
-            {items || <p className="tr-muted tr-small">Beute aus den ersten drei Runden.</p>}
+            {items || <p className="tr-muted tr-small">Beute aus den ersten {view.short ? 'zwei' : 'drei'} Runden.</p>}
           </aside>
         </div>
       ) : (
-        <div className={`tr-plan${short ? ' tr-plan-short' : ''}`}>
+        <div className={`tr-plan${short ? ' tr-plan-short' : ''}`} data-tr-guide={mark}>
           <div className="tr-board-part">
             {info}
             <BondStrip view={view} onPick={setMessage} />
@@ -652,6 +667,26 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
             {actions}
           </div>
         </div>
+      )}
+      {open && guide.step && (
+        <aside ref={guideBox} className={`tr-guide bub-game-panel${guide.step.mark === 'shop' || guide.step.mark === 'ready' ? ' tr-guide-top' : ''}`} aria-label="Geführte erste Runde">
+          <p className="tr-guide-text" role="status">
+            <strong>
+              {guide.index + 1}/{GUIDE_STEPS.length} · {guide.step.title}
+            </strong>
+            {guide.step.text}
+          </p>
+          <div className="tr-guide-foot">
+            {guide.index < GUIDE_STEPS.length - 1 && (
+              <button type="button" className="tr-button bub-game-button" onClick={guide.skip}>
+                Überspringen
+              </button>
+            )}
+            <button type="button" className="tr-button bub-game-button bub-game-primary" onClick={guide.next} data-bub-autofocus="tr-guide">
+              {guide.index < GUIDE_STEPS.length - 1 ? 'Weiter' : 'Verstanden'}
+            </button>
+          </div>
+        </aside>
       )}
       {report && last && <ReportSheet view={view} fight={last} names={seatNames} onClose={() => setReport(false)} />}
       {dragged && (
@@ -867,6 +902,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 export const gameUi: GameUi<TafelrundeView, TafelrundeMove> = {
   Board,
   SeatSymbol,
+  helpActions: [{ label: 'Führung erneut zeigen', run: restartGuide }],
   seatLabel: (seat) => SEAT_NAME[seat] ?? `Platz ${seat + 1}`,
   seatScore: (view, seat) => view.players[seat]?.courage ?? null,
   seatDetail: (view, seat) => {
@@ -875,7 +911,7 @@ export const gameUi: GameUi<TafelrundeView, TafelrundeMove> = {
   },
   SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LEARN_MIN} images="files" />,
   learning: { report: (view, seat) => (view.learn?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })) },
-  seatPlace: (view, seat) => (view.phase === 'finished' && view.round >= RANK_MIN_ROUND ? (view.players[seat]?.place ?? null) : null),
+  seatPlace: (view, seat) => (view.phase === 'finished' && !view.short && view.round >= RANK_MIN_ROUND ? (view.players[seat]?.place ?? null) : null),
   fullBleed: true,
   ownSoundsOnly: true,
   sounds: {

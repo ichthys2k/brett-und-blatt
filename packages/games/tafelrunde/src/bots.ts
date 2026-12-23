@@ -105,7 +105,9 @@ function planTurn(view: TafelrundeView, seat: number, level: BotLevel, rng: Rng)
     actions.push(action);
     return true;
   };
-  const reserve = style.reserve(view.round, me().courage);
+  // Im Kurzmodus geht alles doppelt so schnell, die Schwellen für Sparen und Neumischen auch.
+  const pace = view.short ? view.round * 2 : view.round;
+  const reserve = style.reserve(pace, me().courage);
   const size = (): number => Math.min(fieldLimit(me()), FIELD_SIZE);
 
   /** Entbehrliche Bankfigur: nicht in der besten Aufstellung und ohne Partner zum Aufsteigen. */
@@ -121,7 +123,7 @@ function planTurn(view: TafelrundeView, seat: number, level: BotLevel, rng: Rng)
     const p = me();
     if (p.level >= MAX_LEVEL || p.units.length < fieldLimit(p)) return false;
     if (level === 'easy') return p.gold >= XP_COST + 5 && rng.chance(0.3);
-    return p.gold - XP_COST >= Math.max(reserve, view.round < 5 ? 3 : 4);
+    return p.gold - XP_COST >= Math.max(reserve, pace < 5 ? 3 : 4);
   };
 
   if (!style.judge) {
@@ -163,7 +165,7 @@ function planTurn(view: TafelrundeView, seat: number, level: BotLevel, rng: Rng)
     const pairs = me().units.some((u) => u.stars < 3 && me().units.filter((o) => o.figure === u.figure && o.stars === u.stars).length === 2);
     const p = me();
     const free = p.freeReroll;
-    const spend = style.rerolls && p.actions < 30 && p.gold - rerollCost(p) >= Math.max(reserve, 4) && (pairs || p.courage < 30) && view.round > 4;
+    const spend = style.rerolls && p.actions < 30 && p.gold - rerollCost(p) >= Math.max(reserve, 4) && (pairs || p.courage < 30) && pace > 4;
     if ((free || spend) && attempt({ type: 'reroll' })) return actions.length === 1 ? actions[0]! : { type: 'batch', actions };
   }
 
