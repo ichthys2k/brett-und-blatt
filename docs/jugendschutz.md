@@ -138,6 +138,15 @@ Zahlen (Partien, Siege, Punkte, Plätze) auf dem Gerät, optional im verschlüss
 - [x] Ratenbegrenzung? Klassen-Route wie bisher; die öffentliche Liste nimmt nur vom Server bestätigte Ergebnisse an (je Partie einmal). Vor dem Einschalten eigene Bremse prüfen.
 - [x] Personenbezogenes gespeichert? **Ja, hinter den Schaltern:** je Mitglied bzw. Eintrag Zahlen (öffentlich dazu Name, unter Prüfwert der Kennung, höchstens 500, ein Jahr). Löschen beim Verlassen der Klasse bzw. Austreten aus der Liste. Offen: Datenschutztext.
 
+
+## Geprüft: Abstimmung über den Spielmodus (#2230, 22.12.2026)
+In geschlossenen Welt-Räumen stimmen die Anwesenden ab, ob die Welt friedlich ist oder „Überleben“ gilt. Seit 22.12.2026 für alle an (Notbremse je Gerät `?ueberleben=0`); öffentliche Welten bleiben friedlich (`PUBLIC_WORLDS_PEACEFUL` in `packages/online/src/worldMode.ts`).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Feste Frage, nur Ja und Nein; in öffentlichen Welten, Taverne und Dorf gibt es keine Abstimmung.
+- [x] Abschaltbar? **Ja:** friedlich ist der Anfang jeder Welt, bei Gleichstand bleibt der Modus, und die Leitung einer Klasse stellt jederzeit auf friedlich zurück.
+- [x] Gruppendruck? **Begrenzt:** Alle sehen nur Zahlen, nie wer wie gestimmt hat; nur wer fragt, wird genannt. In sehr kleinen Runden lässt sich die Stimme trotzdem erschließen.
+- [x] Ratenbegrenzung? **Ja:** eine Abstimmung zugleich, höchstens 45 s, nach einem Nein 30 s Pause.
+- [x] Personenbezogenes gespeichert? **Nur kurz:** Während der Abstimmung hält der Raum die Raumkennungen der Stimmen, danach nur den Modus.
+
 ## Geprüft: Schneegestöber (#2204, 22.12.2026)
 Runde mit bis zu 32 Plätzen (bis 22.12.2026: 16); neue Verständigung nur im eigenen Squad: Zeigen (vier feste Arten) und fünf feste Sätze.
 - [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Zeichen und Sätze sind feste Listen im Regelkern; die Raumleitung verwirft alles andere. Fremde Squads bekommen sie nie. Sprache gibt es nur, wo die Plattform sie im Raum ohnehin erlaubt.
@@ -147,3 +156,13 @@ Runde mit bis zu 32 Plätzen (bis 22.12.2026: 16); neue Verständigung nur im ei
 - [x] Personenbezogenes gespeichert? **Nein.** Keine Liste, wer wen getroffen hat, keine Rangliste, kein Spielstand auf dem Server.
 
 In offenen Räumen können Unbekannte im selben Squad landen (Reihenfolge des Beitritts). Vor einer Freischaltung in der Bibliothek entscheidet Cornelius, ob der Modus auf private Räume beschränkt werden soll (Etappe S8).
+
+## Geprüft: Zeiger am Spieltisch (22.12.2026)
+Vorerst **nur in privaten Räumen**: In öffentlichen Räumen reicht der Server keine Zeiger weiter. Ob sie auch dort erscheinen sollen, entscheidet Cornelius.
+In Online-Partien sieht man im 3D-Tisch der Web-App als Ring in Platzfarbe, worauf andere Plätze zeigen oder was sie greifen (`tableFocus`). Kein eigener `FREIGABEN`-Schalter: nichts wird gespeichert.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Es gehen nur eine Zonenkennung und eine Nummer über das Netz, nie ein Kartenwert; bei der eigenen Hand und Plättchenbank nicht einmal die Stelle. Offen: Wer einen Ring über das Brett führt, könnte damit flüchtig Formen nachzeichnen; es bleibt keine Spur, und sichtbar ist immer nur ein Punkt.
+- [x] Abschaltbar? **Je Gerät** mit dem Knopf „Zeiger der anderen zeigen“ in den 3D-Werkzeugen (Standard an). **Je Person:** wer im Sprachchat gemeldet oder für mich stumm geschaltet ist, dessen Zeiger fehlt. Ein eigenes „Ausblenden“ je Person haben Spielräume nicht, und einen Schalter je Raum gibt es nicht.
+- [x] Melden, Ausblenden, Hilfe? Der Zeiger bringt keinen neuen Kanal für Inhalte; der Knopf ist mit Maus, Finger und Controller erreichbar. Von anderen ausgeblendete Personen (zwei Meldende, Taverne und Welten) und „Ruhe bitte“ verwirft auch hier der Server.
+- [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 8 je Sekunde und Person (das Gerät sendet höchstens 5), dazu die Bremse je Verbindung; nur Sitzende der laufenden Partie, nur an diesen Raum.
+- [x] Personenbezogenes gespeichert? **Nein.** Weder am Server noch auf dem Gerät (dort nur die Wahl „Zeiger zeigen“); ein Zeiger verfällt nach etwa 3 s.
+

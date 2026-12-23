@@ -1,4 +1,4 @@
-import { STREAMING_VOXEL_WORLD_BOUNDS, isValidVoxelDelta, type ChunkCoord, type VoxelDeltaTuple } from '@brett-und-blatt/welt3d/light';
+import { isValidVoxelDelta, voxelBoundsFor, type ChunkCoord, type VoxelDeltaTuple } from '@brett-und-blatt/welt3d/light';
 import { WORLD_CHUNK_REQUEST_MAX, worldChunkDeltas, worldChunkKey, worldChunkPieceCells, type WorldChunkNotice } from '@brett-und-blatt/online';
 
 /*
@@ -7,6 +7,9 @@ import { WORLD_CHUNK_REQUEST_MAX, worldChunkDeltas, worldChunkKey, worldChunkPie
  * Der Server schickt Antworten und Hinweise (`welt-voll`) mit der eigenen Kennung als Absender, an der Raumleitung
  * und am Transport vorbei. Rein, ohne React und DOM.
  */
+
+/** Weiteste Grenzen (64 Blöcke hoch); was über der eigenen Welt liegt, nimmt das Raster nicht an. */
+const DEEP_BOUNDS = voxelBoundsFor(3, true);
 
 /** Höchstens so oft geht eine Anfrage hinaus (die übrigen Chunks warten auf die nächste). */
 export const CHUNK_REQUEST_INTERVAL_MS = 200;
@@ -78,7 +81,7 @@ export function parseServerChunkMessage(payload: string): ServerChunkMessage | n
     const read = worldChunkPieceCells(piece);
     if (!read) return null;
     for (const d of worldChunkDeltas(read.coord, read.cells)) {
-      if (isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS)) deltas.push(d as VoxelDeltaTuple);
+      if (isValidVoxelDelta(d, DEEP_BOUNDS)) deltas.push(d as VoxelDeltaTuple);
     }
   }
   return { kind: 'chunks', deltas };

@@ -43,10 +43,12 @@ export type WorldKiste = ({ item: string; count: number } | null)[];
 export interface WorldSlotData {
   world: WorldSlotWorld;
   seed: string;
-  gen: 1 | 2;
+  gen: 1 | 2 | 3;
   /** Chunk-Abbilder, Schlüssel „cx,cy,cz“. */
   chunks: Record<string, number[]>;
   kisten?: Record<string, WorldKiste>;
+  /** Spielmodus (#2230); fehlt = friedlich. */
+  modus?: 'ueberleben';
 }
 
 /** Kopf eines Platzes für die Liste (ohne Blöcke). */
@@ -54,7 +56,7 @@ export interface WorldSlotMeta {
   slot: number;
   world: WorldSlotWorld;
   seed: string;
-  gen: 1 | 2;
+  gen: 1 | 2 | 3;
   /** Zuletzt gesichert (ms). */
   at: number;
   /** Anzahl geänderter Chunks. */
@@ -87,7 +89,7 @@ export function parseWorldSlot(raw: unknown, max: number): number | null {
 export function parseWorldSlotData(body: Record<string, unknown>): WorldSlotData | { error: string } {
   if (!isWorld(body.world)) return { error: 'Diese Welt lässt sich nicht sichern.' };
   if (typeof body.seed !== 'string' || !SEED.test(body.seed)) return { error: 'Der Startwert der Welt stimmt nicht.' };
-  const gen = body.gen === 2 ? 2 : body.gen === 1 || body.gen === undefined ? 1 : null;
+  const gen = body.gen === 2 || body.gen === 3 ? body.gen : body.gen === 1 || body.gen === undefined ? 1 : null;
   if (gen === null) return { error: 'Die Version der Welt stimmt nicht.' };
   const raw = body.chunks;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'Die Blöcke der Welt fehlen.' };
@@ -104,8 +106,11 @@ export function parseWorldSlotData(body: Record<string, unknown>): WorldSlotData
   }
   const kisten = parseWorldKisten(body.kisten);
   if (kisten === null) return { error: 'Der Inhalt der Kisten stimmt nicht.' };
-  return { world: body.world, seed: body.seed, gen, chunks, ...(Object.keys(kisten).length > 0 ? { kisten } : {}) };
+  return { world: body.world, seed: body.seed, gen, chunks, ...(Object.keys(kisten).length > 0 ? { kisten } : {}), ...slotMode(body) };
 }
+
+/** Spielmodus übernehmen (#2230); alles außer „ueberleben“ heißt friedlich und bleibt weg. */
+const slotMode = (from: { modus?: unknown }): { modus?: 'ueberleben' } => (from.modus === 'ueberleben' ? { modus: 'ueberleben' } : {});
 
 /** Kisteninhalt prüfen (Form wie in Klötzchenland); `null` bei falscher Form, leere Kisten fallen weg. */
 function parseWorldKisten(raw: unknown): Record<string, WorldKiste> | null {
@@ -145,12 +150,12 @@ export async function listWorldSlots(storage: WorldSlotStorage, max: number): Pr
 
 /** Ein Platz ganz oder `null`. */
 export async function loadWorldSlot(storage: WorldSlotStorage, slot: number): Promise<(WorldSlotData & { at: number }) | null> {
-  const meta = await storage.get<WorldSlotMeta & { kisten?: Record<string, WorldKiste> }>(worldSlotMetaKey(slot));
+  const meta = await storage.get<WorldSlotMeta & Pick<WorldSlotData, 'kisten' | 'modus'>>(worldSlotMetaKey(slot));
   if (!meta) return null;
   const prefix = worldSlotChunkPrefix(slot);
   const chunks: Record<string, number[]> = {};
   for (const [key, runs] of await storage.list(prefix)) chunks[key.slice(prefix.length)] = runs as number[];
-  return { world: meta.world, seed: meta.seed, gen: meta.gen, chunks, ...(meta.kisten ? { kisten: meta.kisten } : {}), at: meta.at };
+  return { world: meta.world, seed: meta.seed, gen: meta.gen, chunks, ...(meta.kisten ? { kisten: meta.kisten } : {}), ...slotMode(meta), at: meta.at };
 }
 
 /** Löscht einen Platz (Kopf und alle Chunks). */
@@ -170,7 +175,7 @@ export async function saveWorldSlot(storage: WorldSlotStorage, slot: number, dat
   for (let i = 0; i < entries.length; i += 128) await storage.put(Object.fromEntries(entries.slice(i, i + 128)));
   const meta: WorldSlotMeta = { slot, world: data.world, seed: data.seed, gen: data.gen, at: now, chunks: entries.length };
   // Der Kopf kommt zuletzt: Bricht das Sichern ab, gibt es keinen halben Platz in der Liste.
-  await storage.put({ [worldSlotMetaKey(slot)]: data.kisten ? { ...meta, kisten: data.kisten } : meta });
+  await storage.put({ [worldSlotMetaKey(slot)]: { ...meta, ...(data.kisten ? { kisten: data.kisten } : {}), ...slotMode(data) } });
   return meta;
 }
 
@@ -190,6 +195,8 @@ export async function worldSlotAct(storage: WorldSlotStorage, body: Record<strin
   switch (body.action) {
     case 'worldLoad': {
       const data = await loadWorldSlot(storage, slot);
+      // Ein älterer Stand kann tiefe Welten (Version 3, #2230) nicht lesen und würde sie beim nächsten Sichern überschreiben.
+      if (data?.gen === 3 && !(int(body.maxGen) && body.maxGen >= 3)) return { status: 409, value: { error: 'Bitte neu laden, diese Welt ist neuer.' } };
       return data ? { status: 200, value: { slot, world: data } } : { status: 404, value: { error: 'Auf diesem Platz liegt keine Welt.' } };
     }
     case 'worldSave': {

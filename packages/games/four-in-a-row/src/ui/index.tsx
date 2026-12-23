@@ -33,6 +33,9 @@ function Board({ view, legalMoves, onMove, events, activeSeat }: BoardProps<Four
   const pops = new Set(legalMoves.filter((m) => m.type === 'pop').map((m) => m.column));
   const dropped = events.find((e) => e.type === 'dropped') as { column: number; row: number } | undefined;
   const winning = new Set(view.winLines.flat());
+  // Zuletzt eingeworfener Stein: der oberste der Spalte (nach dem Herausziehen gibt es keinen).
+  const lastColumn = view.lastMove?.type === 'drop' ? view.lastMove.column : null;
+  const lastRow = lastColumn === null ? -1 : view.cells.slice(lastColumn * view.rows, (lastColumn + 1) * view.rows).filter((cell) => cell !== null).length - 1;
   const columns = Array.from({ length: view.cols }, (_, col) => col);
   const popRow = view.popOut ? 0.8 : 0;
 
@@ -58,7 +61,7 @@ function Board({ view, legalMoves, onMove, events, activeSeat }: BoardProps<Four
             const seat = view.cells[index];
             const isNew = dropped !== undefined && dropped.column === col && dropped.row === row;
             return (
-              <span className="c4-hole">
+              <span className={`c4-hole${col === lastColumn && row === lastRow ? ' c4-last' : ''}`}>
                 {seat !== null && seat !== undefined && <Disc key={isNew ? `neu-${view.moveCount}` : 'liegt'} seat={seat} win={winning.has(index)} dropRows={isNew ? displayRow + 1 : 0} />}
               </span>
             );

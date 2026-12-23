@@ -1297,6 +1297,32 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "tableFocus"
+            },
+            "zone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "zone",
+            "at"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "encounter"
             },
             "op": {
@@ -1533,6 +1559,38 @@
           "required": [
             "type",
             "on"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldMode"
+            },
+            "want": {
+              "$ref": "#/definitions/WorldMode"
+            }
+          },
+          "required": [
+            "type",
+            "want"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldModeVote"
+            },
+            "yes": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "yes"
           ]
         },
         {
@@ -2787,6 +2845,20 @@
           "const": true,
           "description": "Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg."
         },
+        "worldMode": {
+          "$ref": "#/definitions/WorldModeInfo",
+          "description": "Spielmodus der Welt (#2230) und offene Abstimmung (nur Zahlen, nie wer wie stimmt); fehlt = friedlich ohne Abstimmung."
+        },
+        "worldGen": {
+          "type": "number",
+          "const": 3,
+          "description": "Generator-Version der Welt, nur bei tiefen Welten (#2230): Wer in den Raum kommt, baut damit gleich das richtige Gelände auf."
+        },
+        "worldFlat": {
+          "type": "boolean",
+          "const": true,
+          "description": "Im Raum steht schon etwas, das nicht in einer tiefen Welt gebaut wurde (#2230): Niemand baut hier sein tiefes Gelände auf."
+        },
         "party": {
           "type": "string",
           "description": "Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen."
@@ -3015,6 +3087,36 @@
             "from",
             "kind",
             "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "tableFocus"
+            },
+            "seat": {
+              "type": "number"
+            },
+            "zone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "seat",
+            "zone",
+            "at"
           ]
         },
         {
@@ -4049,6 +4151,56 @@
         "drop"
       ],
       "description": "Woher der Gegenstand stammt: Abbau, Fund oder (Etappe B) selbst abgelegt."
+    },
+    "WorldMode": {
+      "type": "string",
+      "enum": [
+        "friedlich",
+        "ueberleben"
+      ]
+    },
+    "WorldModeInfo": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/definitions/WorldMode"
+        },
+        "ballot": {
+          "type": "object",
+          "properties": {
+            "want": {
+              "$ref": "#/definitions/WorldMode"
+            },
+            "by": {
+              "type": "string"
+            },
+            "yes": {
+              "type": "number"
+            },
+            "no": {
+              "type": "number"
+            },
+            "of": {
+              "type": "number"
+            },
+            "until": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "want",
+            "by",
+            "yes",
+            "no",
+            "of",
+            "until"
+          ]
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "description": "Was alle im Raum sehen (`RoomMessage.worldMode`): Modus und bei offener Abstimmung nur Zahlen."
     }
   }
 }

@@ -15,7 +15,7 @@ import {
 
 /** Werkzeug in der Hand (Welten-Ausbau 3.D, #1841): Art und Farbe des Kopfes; drei bis vier Quader, kein Modell nötig. */
 export interface HeldToolSpec {
-  kind: 'spitzhacke' | 'axt' | 'schaufel';
+  kind: 'spitzhacke' | 'axt' | 'schaufel' | 'schwert' | 'schlaegel' | 'speer' | 'bogen' | 'schutzschild';
   headColor: string;
 }
 
@@ -133,21 +133,30 @@ export function isGroupWithHandBlock(obj: Object3D | null | undefined): obj is G
   return Boolean(obj && obj.getObjectByName('welt3d-hand-block'));
 }
 
-/** Form des Werkzeugkopfes: Spitzhacke quer und breit, Axt einseitig und kräftig, Schaufel schmal und lang. */
+type Triple = [number, number, number];
+/** Form des Kopfes und Streckung samt Lage des Stiels: Spitzhacke quer und breit, Axt einseitig, Schaufel schmal, Ausrüstung (#2230) wie ihr Vorbild. */
+const TOOL_SHAPES: Readonly<Record<HeldToolSpec['kind'], { size: Triple; at: Triple; stem?: [scale: number, y: number] }>> = {
+  spitzhacke: { size: [3.2, 0.7, 0.7], at: [0, 3.2, 0] },
+  axt: { size: [1.5, 1.3, 0.6], at: [0.7, 2.9, 0] },
+  schaufel: { size: [1.1, 1.5, 0.4], at: [0, 3.2, 0] },
+  schwert: { size: [0.8, 4.6, 0.3], at: [0, 3.2, 0], stem: [0.45, 0] },
+  schlaegel: { size: [2.4, 1.7, 1.7], at: [0, 3.4, 0], stem: [1.15, 1] },
+  speer: { size: [0.7, 1.5, 0.4], at: [0, 5.4, 0], stem: [2, 1.2] },
+  bogen: { size: [0.4, 4.8, 1], at: [0, 0.4, 0.3], stem: [1.2, 0.4] },
+  schutzschild: { size: [3.6, 4.2, 0.6], at: [0, 0.4, 0.7], stem: [0.3, 0.4] },
+};
+
 function shapeToolHead(handle: HeldBlockHandle, tool: HeldToolSpec): void {
   const head = handle.toolHead;
   (handle.toolMaterials[1] as MeshToonMaterial).color.set(tool.headColor);
   if (handle.toolKind === tool.kind) return;
   handle.toolKind = tool.kind;
   head.geometry.dispose();
-  if (tool.kind === 'spitzhacke') {
-    head.geometry = new BoxGeometry(3.2, 0.7, 0.7);
-    head.position.set(0, 3.2, 0);
-  } else if (tool.kind === 'axt') {
-    head.geometry = new BoxGeometry(1.5, 1.3, 0.6);
-    head.position.set(0.7, 2.9, 0);
-  } else {
-    head.geometry = new BoxGeometry(1.1, 1.5, 0.4);
-    head.position.set(0, 3.2, 0);
-  }
+  const { size, at, stem } = TOOL_SHAPES[tool.kind];
+  head.geometry = new BoxGeometry(...size);
+  head.position.set(...at);
+  // Der Stiel bleibt ein Netz und wird nur gestreckt: kurzer Griff beim Schwert, langer Schaft beim Speer.
+  const stick = handle.tool.children[0]!;
+  stick.scale.y = stem?.[0] ?? 1;
+  stick.position.y = stem?.[1] ?? 1;
 }

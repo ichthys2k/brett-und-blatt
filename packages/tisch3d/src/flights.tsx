@@ -5,7 +5,7 @@
 import { planCardMotion, spotKey, type CardFlight, type GameEvent, type Spot, type TableSpec } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useRef, useState } from 'react';
-import { Euler, Quaternion, Vector3, type Group } from 'three';
+import { Euler, Quaternion, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import { CardMesh, HAND_RADIUS, aroundTable, cardSpotPosition, seatAngle, trickSlot } from './cards';
 import type { Vec3 } from './layout';
 
@@ -25,6 +25,8 @@ export interface ActiveFlight extends CardFlight {
 const HAND_TILT = 0.9;
 /** Höhe des Bogens (m). */
 const ARC = 0.07;
+/** So lange breitet sich der Lichtring einer Sonderkarte aus (ms). */
+const BURST_MS = 500;
 
 const quat = (tilt: number, yaw: number, roll = 0) => new Quaternion().setFromEuler(new Euler(tilt, yaw, roll, 'YXZ')).toArray() as Pose['rotation'];
 
@@ -95,6 +97,8 @@ function Flight({ flight, onDone }: { flight: ActiveFlight; onDone: (key: string
   const elapsed = useRef(0);
   const finished = useRef(false);
   const [from, to] = [useRef(new Quaternion().fromArray(flight.start.rotation)), useRef(new Quaternion().fromArray(flight.end.rotation))];
+  const ring = useRef<Mesh>(null);
+  const burst = flight.kind === 'play' && flight.face?.special ? BURST_MS : 0;
   useFrame((_, delta) => {
     const g = group.current;
     if (!g || finished.current) return;
@@ -108,15 +112,30 @@ function Flight({ flight, onDone }: { flight: ActiveFlight; onDone: (key: string
     g.position.y += Math.sin(ease * Math.PI) * (flight.kind === 'hold' ? 0 : ARC);
     g.quaternion.slerpQuaternions(from.current, to.current, ease);
     g.scale.setScalar(flight.kind === 'collect' ? 1 - 0.4 * ease : 1);
-    if (t >= flight.durationMs + (flight.restMs ?? 0)) {
+    const r = ring.current;
+    if (r) {
+      const b = Math.min(1, Math.max(0, (t - flight.durationMs) / BURST_MS));
+      r.visible = b > 0 && b < 1;
+      r.scale.setScalar(1 + 2.2 * b);
+      (r.material as MeshBasicMaterial).opacity = 0.8 * (1 - b);
+    }
+    if (t >= flight.durationMs + Math.max(flight.restMs ?? 0, burst)) {
       finished.current = true;
       onDone(flight.key);
     }
   });
   return (
-    <group ref={group} position={flight.start.position} quaternion={flight.start.rotation} visible={!flight.hiddenBefore}>
-      <CardMesh face={flight.face} position={[0, 0, 0]} />
-    </group>
+    <>
+      <group ref={group} position={flight.start.position} quaternion={flight.start.rotation} visible={!flight.hiddenBefore}>
+        <CardMesh face={flight.face} position={[0, 0, 0]} />
+      </group>
+      {burst > 0 && (
+        <mesh ref={ring} position={[flight.end.position[0], flight.end.position[1] + 0.004, flight.end.position[2]]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+          <ringGeometry args={[0.034, 0.042, 40]} />
+          <meshBasicMaterial color="#ffd66b" transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+      )}
+    </>
   );
 }
 

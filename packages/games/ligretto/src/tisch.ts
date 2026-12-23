@@ -22,13 +22,13 @@ export function table(view: LigrettoView, moves: readonly LigrettoMove[], seat: 
   });
   const mine = seat === null ? undefined : view.players[seat];
   if (mine) {
-    zones.push({ kind: 'pile', id: 'blitz', at: [-0.2, 0.2], count: mine.ligrettoCount });
+    zones.push({ kind: 'pile', id: 'blitz', shared: { zone: 'hand' }, at: [-0.2, 0.2], count: mine.ligrettoCount });
     if (mine.ligrettoTop) objects.push({ kind: 'card', id: `blitz-${mine.ligrettoTop.id}`, spot: { zone: 'blitz', at: 0 }, face: face(mine.ligrettoTop), card: mine.ligrettoTop.id });
-    zones.push({ kind: 'row', id: 'reihe', at: [-0.1, 0.2] });
+    zones.push({ kind: 'row', id: 'reihe', shared: { zone: 'hand' }, at: [-0.1, 0.2] });
     mine.row.forEach((c, i) => c && objects.push({ kind: 'card', id: `reihe-${i}-${c.id}`, spot: { zone: 'reihe', at: i }, face: face(c), card: c.id }));
-    zones.push({ kind: 'pile', id: 'talon', at: [0.2, 0.2], count: mine.talonCount });
+    zones.push({ kind: 'pile', id: 'talon', shared: { zone: 'hand' }, at: [0.2, 0.2], count: mine.talonCount });
     if (mine.talonTop) objects.push({ kind: 'card', id: `talon-${mine.talonTop.id}`, spot: { zone: 'talon', at: 0 }, face: face(mine.talonTop), card: mine.talonTop.id });
-    zones.push({ kind: 'stock', id: 'hand', at: [0.28, 0.2], count: mine.handCount });
+    zones.push({ kind: 'stock', id: 'hand', shared: { zone: 'hand' }, at: [0.28, 0.2], count: mine.handCount });
   }
   const actions: TableAction[] = [];
   const buttons: string[] = [];

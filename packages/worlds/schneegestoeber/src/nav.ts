@@ -1,4 +1,4 @@
-import { heightAt, insideBox, isFlat, offMap, slopeAt, slopeFactor, type MapSpec } from './map';
+import { boxesOf, heightAt, insideBox, isFlat, offMap, roofAt, slopeAt, slopeFactor, type MapSpec } from './map';
 import { nearPath } from './relief';
 import { MAX_SLOPE, PATH_FACTOR } from './tuning';
 import type { Vec2 } from './types';
@@ -51,7 +51,7 @@ function heightOf(map: MapSpec, f: NavField, i: number, j: number): number {
   const z = centerZ(map, j);
   let y = heightAt(map, x, z);
   for (const [dx, dz] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]] as const) if (slopeAt(map, x + dx, z + dz).steep > NAV_SLOPE) y = Infinity;
-  if (map.obstacles.some((b) => insideBox(b, x, z, 0.5))) y = Infinity;
+  if (boxesOf(map).some((b) => insideBox(b, x, z, 0.5)) || roofAt(map, x, z, 0.5) !== null) y = Infinity;
   f.height[k] = y;
   f.path[k] = nearPath(map, x, z) ? 1 : 0;
   return y;

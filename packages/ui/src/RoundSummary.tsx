@@ -1,5 +1,7 @@
+import type { SoundNote } from '@brett-und-blatt/engine';
 import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { playTones, stopTones } from './audio/tones';
 
 export interface RoundSummaryPlayer {
   seat: number;
@@ -75,6 +77,14 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
+/** Zählton zum Hochzählen: kurze Klicks, die immer dichter und höher werden (folgt Lautstärke und „Ton aus“). */
+export function countTicks(delayS: number, durationS: number, steps = 9): SoundNote[] {
+  return Array.from({ length: steps }, (_, i) => {
+    const k = i / (steps - 1);
+    return { frequency: 520 + 420 * k, start: delayS + durationS * (1 - (1 - k) ** 1.6), duration: 0.05, strength: 0.25 + 0.2 * k, click: true };
+  });
+}
+
 /**
  * Gemeinsamer Baustein für den Zwischenstand am Rundenende in Serienspielen (Issue #88).
  * - Zeigt Runden-Ergebnis und Details klar an.
@@ -137,6 +147,9 @@ export function RoundSummary({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // Nur wenn sich Punkte ändern, gibt es etwas zu zählen.
+  const changedRef = useRef(players.some((p) => p.currentScore !== p.previousScore));
+
   // Zählanimation
   useEffect(() => {
     if (reduced) return;
@@ -178,7 +191,12 @@ export function RoundSummary({
     };
 
     animFrame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animFrame);
+    const ticks = changedRef.current;
+    if (ticks) void playTones(countTicks(initialDelay / 1000, countDuration / 1000));
+    return () => {
+      cancelAnimationFrame(animFrame);
+      if (ticks) stopTones();
+    };
   }, [reduced]);
 
   // FLIP: Nach dem Umschalten auf 'current' die Verschiebung animieren

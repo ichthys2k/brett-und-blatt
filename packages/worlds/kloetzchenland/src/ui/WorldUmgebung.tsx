@@ -56,7 +56,7 @@ export function WorldUmgebung({
         abstand: naechsteWasserDistanz(pos, istWasser),
         imWasser: istWasser(Math.floor(pos[0]), Math.floor(pos[1] + 0.4), Math.floor(pos[2])),
       };
-      biom.current = grid.gen === 2 ? biomeAt(Math.floor(pos[0]), Math.floor(pos[2]), hashVoxelSeed(grid.seed)) : 'wiese';
+      biom.current = grid.gen >= 2 ? biomeAt(Math.floor(pos[0]), Math.floor(pos[2]), hashVoxelSeed(grid.seed)) : 'wiese';
     }
     const pos = pose.pos;
     const tiere = tiereOn && life

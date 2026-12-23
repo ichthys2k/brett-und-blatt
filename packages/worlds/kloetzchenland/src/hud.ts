@@ -1,6 +1,6 @@
 import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec, type ItemDef, type RecipeDef } from '@brett-und-blatt/hud/light';
 import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
-import { STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, toolName, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
+import { GEAR_KINDS, STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, gearName, toolName, type GearKey, type GearKind, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
 
 /*
  * HUD von Klötzchenland als Daten (HUD-Vorhaben #1802, H0 #1803; Spezifikation docs/spiele/hud-inventar.md, 6 und 7.1).
@@ -12,6 +12,8 @@ import { STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, toolName, t
 /** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`, `werkbank`, die neun Werkzeuge und der Wasser-Eimer (leer, voll). */
 export type ItemKey =
   | ToolKey
+  | GearKey
+  | SurvivalItemKey
   | 'werkbank'
   | 'gras'
   | 'erde'
@@ -42,6 +44,11 @@ export type ItemKey =
   | 'eimer-wasser'
   | 'brezel'
   | FormItemKey;
+
+/** Nur im Überlebensmodus zu finden oder zu basteln (#2230, Etappe 2): Pfeile und Essen. */
+export type SurvivalItemKey = 'pfeil' | 'beere' | 'broesel' | 'gebaeck' | AndenkenKey;
+/** Andenken aus den Truhen der drei Dungeons (Etappe 6): zum Sammeln, nicht setzbar. */
+export type AndenkenKey = 'andenken-ofen' | 'andenken-wuerfel' | 'andenken-krone';
 
 /** Formblöcke (#1843): Schlüssel gleich dem Blockschlüssel. */
 export type FormItemKey =
@@ -110,6 +117,33 @@ const BUCKET_ITEM_DEFS: readonly (ItemDef & { id: ItemKey })[] = [
   },
 ];
 
+const GEAR_TEXT: Readonly<Record<GearKind, string>> = {
+  schwert: 'Flink. Gedrückt halten: ein Rundschwung, der alle Klötzchen-Wesen um dich herum trifft.',
+  schlaegel: 'Langsam, aber kräftig: schubst Klötzchen-Wesen weit weg.',
+  speer: 'Reicht weit: So bleibt der Abstand groß.',
+  bogen: 'Halten spannt, Loslassen schickt den Pfeil los. Braucht Pfeile im Beutel.',
+  schutzschild: 'Halte ihn vor dich, dann prallen Schubser von vorn ab. Liegt er im Beutel, geht das neben jeder Ausrüstung.',
+};
+
+/** Ausrüstung des Überlebensmodus: ein Stück je Sorte, nie setzbar; wirkt nur auf Klötzchen-Wesen (`canHit`). */
+const GEAR_ITEMS: readonly (ItemDef & { id: ItemKey })[] = GEAR_KINDS.flatMap((kind) =>
+  TOOL_TIERS.map((tier: ToolTier) => {
+    const id = `${kind}-${tier}` as GearKey;
+    return { id, name: gearName(id), category: 'werkzeug', text: GEAR_TEXT[kind], icon: { kind: 'swatch' as const, color: TOOL_TIER_COLORS[tier] }, maxStack: 1, tags: ['ausruestung'] };
+  }),
+);
+
+const survivalItem = (id: SurvivalItemKey, name: string, category: 'natur' | 'gebaut', text: string, color: string, tag: string): ItemDef & { id: ItemKey } => ({ id, name, category, text, icon: { kind: 'swatch', color }, maxStack: 99, tags: [tag] });
+const SURVIVAL_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
+  survivalItem('pfeil', 'Pfeil', 'gebaut', 'Für den Bogen, aus Zweig und Pflaster.', '#c9b38a', 'zutat'),
+  survivalItem('beere', 'Beere', 'natur', 'Steckt manchmal im Laub. Macht ein wenig satt.', '#b8324a', 'essen'),
+  survivalItem('broesel', 'Brösel', 'natur', 'Bleiben übrig, wenn sich ein Klötzchen-Wesen auflöst. Daraus wird Gebäck.', '#e8bd78', 'zutat'),
+  survivalItem('andenken-ofen', 'Kleiner Ofen', 'natur', 'Andenken aus der Alten Backstube. Noch ein bisschen warm.', '#a8583c', 'andenken'),
+  survivalItem('andenken-wuerfel', 'Goldener Würfel', 'natur', 'Andenken aus dem Würfelkeller. Zeigt immer eine Sechs.', '#ffcf4a', 'andenken'),
+  survivalItem('andenken-krone', 'Schattenkrone', 'natur', 'Andenken aus dem Schachgewölbe. Glänzt am schönsten im Licht.', '#5f5088', 'andenken'),
+  survivalItem('gebaeck', 'Beerengebäck', 'gebaut', 'Aus Bröseln und Beeren. Macht richtig satt.', '#c98a3c', 'essen'),
+];
+
 /** Fundstücke in der Reihenfolge des Beutels. */
 export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('gras', 'Gras', 'natur', 'Ein Block Wiese.'),
@@ -154,6 +188,9 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('brezel', 'Mutschel', 'gebaut', 'Frisch aus der Backstube, ein Dank für gelöste Schlösser. Zum Behalten und Zeigen.', '#c98a3c'),
   ...TOOL_ITEMS,
   ...BUCKET_ITEM_DEFS,
+  // Überlebensmodus (#2230): immer bekannt, damit gespeicherte Stücke bleiben; ohne Schalter weder zu basteln noch zu finden.
+  ...GEAR_ITEMS,
+  ...SURVIVAL_ITEMS,
 ];
 
 /** Zutaten je Werkzeug-Stufe (Kopf) und Art (Stiel: immer 2 Zweige); Werkzeuge gehen nur an der Werkbank. */
@@ -168,6 +205,22 @@ const TOOL_RECIPES: readonly RecipeDef[] = TOOL_KINDS.flatMap((kind) =>
     const id = `${kind}-${tier}` as ToolKey;
     const head = TOOL_HEAD[tier];
     return { id, name: toolName(id), needs: [{ item: head.item, count: head.counts[kind] }, { item: 'zweig', count: 2 }], makes: [{ item: id, count: 1 }], station: STATION_WERKBANK };
+  }),
+);
+
+/** Zutaten der Ausrüstung: Anzahl vom Stoff der Stufe (Planken, Pflaster, Erz) und das Übrige; alles an der Werkbank. */
+const GEAR_NEEDS: Readonly<Record<GearKind, { head: number; rest: readonly { item: ItemKey; count: number }[] }>> = {
+  schwert: { head: 2, rest: [{ item: 'zweig', count: 1 }] },
+  schlaegel: { head: 5, rest: [{ item: 'zweig', count: 2 }] },
+  speer: { head: 1, rest: [{ item: 'zweig', count: 2 }] },
+  bogen: { head: 1, rest: [{ item: 'zweig', count: 4 }] },
+  schutzschild: { head: 2, rest: [{ item: 'zweig', count: 2 }, { item: 'holz', count: 2 }] },
+};
+
+const GEAR_RECIPES: readonly RecipeDef[] = GEAR_KINDS.flatMap((kind) =>
+  TOOL_TIERS.map((tier: ToolTier): RecipeDef => {
+    const id = `${kind}-${tier}` as GearKey;
+    return { id, name: gearName(id), needs: [{ item: TOOL_HEAD[tier].item, count: GEAR_NEEDS[kind].head }, ...GEAR_NEEDS[kind].rest], makes: [{ item: id, count: 1 }], station: STATION_WERKBANK };
   }),
 );
 
@@ -205,7 +258,15 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'kerze', name: 'Kerzenblock', needs: [{ item: 'schnee', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'kerze', count: 2 }] },
   { id: 'schild', name: 'Schild', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'schild', count: 2 }] },
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
+  // Überlebensmodus (#2230); die Oberfläche zeigt sie nur, solange er läuft.
+  ...GEAR_RECIPES,
+  { id: 'pfeil', name: 'Pfeile', needs: [{ item: 'zweig', count: 1 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'pfeil', count: 4 }] },
+  { id: 'gebaeck', name: 'Beerengebäck', needs: [{ item: 'broesel', count: 3 }, { item: 'beere', count: 2 }], makes: [{ item: 'gebaeck', count: 2 }] },
 ];
+
+const SURVIVAL_ONLY = new Set<string>([...GEAR_ITEMS, ...SURVIVAL_ITEMS].map((i) => i.id));
+/** Gehört nur zum Überlebensmodus (im friedlichen Modus nirgends angeboten). */
+export const isSurvivalItem = (item: string): boolean => SURVIVAL_ONLY.has(item);
 
 /** Kennung des Zählbeutels. */
 export const BEUTEL_ID = 'beutel';
@@ -358,4 +419,35 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { from: KISTENBLOCK_ID, to: [BEUTEL_ID] },
   ],
   allowDrop: false,
+};
+
+/**
+ * Dieselbe Belegung mit Mut und Hunger (#2230, Etappe 2), nur solange der Überlebensmodus läuft. Die beiden Leisten stehen direkt unter
+ * dem Menüknopf bzw. der Ortsanzeige; friedlich zeigt die Bühne weiter `KLOETZCHEN_HUD`.
+ */
+export const KLOETZCHEN_HUD_UEBERLEBEN: HudSpec = {
+  ...KLOETZCHEN_HUD,
+  actions: [
+    ...KLOETZCHEN_HUD.actions,
+    // Daumenknöpfe mit Ausrüstung oder Essen in der Hand (die Bühne tauscht „Abbauen“ und „Hecht“ aus).
+    { id: 'schlagen', label: 'Schlagen', verb: 'Schlagen', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'use', worldInput: 'primary', hold: true, prompt: true },
+    { id: 'spannen', label: 'Bogen spannen', verb: 'Spannen', icon: { kind: 'glyph', name: 'pfeil-lang' }, group: 'use', worldInput: 'primary', hold: true, prompt: true },
+    { id: 'essen', label: 'Essen', verb: 'Essen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', worldInput: 'primary', prompt: true },
+    { id: 'schuetzen', label: 'Schild halten', verb: 'Schild', icon: { kind: 'glyph', name: 'mauer' }, group: 'use', worldInput: 'secondary', hold: true, prompt: true },
+  ],
+  widgets: [...KLOETZCHEN_HUD.widgets, 'status'],
+  statusBars: 2,
+  // Auf dem Handy gehen Mut, Hunger und Ereignisband der Ortsanzeige, dem Ziel und der Minikarte vor: Diese drei kommen zuletzt und
+  // dürfen bei Platzmangel (kleines Handy mit großer Schrift) fehlen. Hoch stehen die Leisten direkt unter dem Menüknopf.
+  softWidgets: ['world', 'goal', 'minimap'],
+  layouts: (KLOETZCHEN_HUD.layouts ?? []).map((l) => {
+    const late = (w: string) => w === 'goal' || w === 'minimap' || w === 'world';
+    const early = l.places.filter((q) => !late(q.widget)).map((q) => (q.widget === 'status' && l.form === 'phone-portrait' ? { ...q, dy: 0.1 } : q));
+    if (l.form === 'phone-landscape') {
+      // Ganz niedrige Bühne: Leisten in der Kopfreihe neben dem Menüknopf, Ereignisband rechts daneben.
+      early.splice(early.findIndex((q) => q.widget === 'status'), 0, { widget: 'status', anchor: 'top-left', dx: 0.39, dy: 0 });
+      early.push({ widget: 'feed', anchor: 'top', dx: 0.25, dy: 0.02 }, { widget: 'feed', anchor: 'top', dx: 0.25, dy: 0.2 });
+    }
+    return { ...l, places: [...early, ...l.places.filter((q) => late(q.widget))] };
+  }),
 };

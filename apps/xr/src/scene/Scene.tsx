@@ -12,6 +12,8 @@ import type { Signal } from '../net';
 import { BaukastenTable } from './BaukastenTable';
 import { hasTable, tableFor } from '../tables';
 import { Tafel } from './boards5';
+import { eggCast } from './egg-cast';
+import { EggFigures } from './EggFigures';
 import { isQuizHullId } from '@brett-und-blatt/engine';
 import { InputDesk } from './input';
 import { QuestionFigure } from './QuestionFigure';
@@ -761,7 +763,9 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         {shown && (CAPTURED_GAMES as readonly string[]).includes(shown.gameId) && <CapturedTray game={shown} />}
         {/* Tisch-Baukasten (S1, #964): Tic-Tac-Toe, Vier in einer Reihe, Mühle */}
         {shown && hasTable(shown.gameId) && <BaukastenTable key={`${shown.gameId}-${shown.round}`} game={shown} onMove={moveByValue} />}
-        {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !hasTable(shown.gameId) && !(playing && !isQuizHullId(playing.gameId) && inputPlan(playing)) && <Tafel game={shown} />}
+        {shown && !isBoardGame(shown.gameId) && !isCardGame(shown.gameId) && !hasTable(shown.gameId) && !(playing && !isQuizHullId(playing.gameId) && inputPlan(playing)) && <Tafel game={shown} lift={eggCast(shown).length > 0 ? 0.24 : 0} />}
+        {/* Weg zum Drachenei: die Figuren stehen vor der angehobenen Tafel */}
+        {shown && <EggFigures game={shown} />}
         {playing && <QuestionFigure game={playing} />}
         {playing && <InputDesk game={playing} onMove={(move) => {
           pulse('move');

@@ -51,7 +51,7 @@ import {
   type RecipeDef,
 } from '@brett-und-blatt/hud/light';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type ItemKey } from './hud';
-import { STATION_WERKBANK, isToolKey, isWearKey, wearOwned, BUCKET_ITEMS, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearKey, type WearMap } from './werkzeug';
+import { STATION_WERKBANK, isGearKey, isToolKey, isWearKey, wearOwned, BUCKET_ITEMS, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearKey, type WearMap } from './werkzeug';
 
 export { autoTool, autoToolEnabled, isToolKey, stationsAround, toolFactor, toolGroupOf, toolLabel, toolName, wearStageOf, TOOL_KEYS, type ToolKey } from './werkzeug';
 
@@ -278,14 +278,15 @@ export interface Drop {
   count: number;
 }
 
-/** Funde beim Abbauen: Hauptfund plus Zweig aus dem Laub (jedes zweite Mal, per Positionshash). */
-export function dropsOf(blockId: number, pos: readonly [number, number, number]): Drop[] {
+/** Funde beim Abbauen: Hauptfund plus Zweig aus dem Laub (jedes zweite Mal, per Positionshash); mit `ueberleben` (#2230) steckt dort manchmal auch eine Beere. */
+export function dropsOf(blockId: number, pos: readonly [number, number, number], ueberleben = false): Drop[] {
   const main = itemOfBlock(blockId);
   if (!main) return [];
   const drops: Drop[] = [{ item: main, count: 1 }];
   if (blockId === BLOCK_LEAF && posHash(pos[0], pos[1], pos[2]) < 0.5) {
     drops.push({ item: 'zweig', count: 1 });
   }
+  if (ueberleben && blockId === BLOCK_LEAF && posHash(pos[0] + 101, pos[1], pos[2] - 57) < 0.35) drops.push({ item: 'beere', count: 1 });
   return drops;
 }
 
@@ -455,7 +456,7 @@ export function collectDrops(state: KreislaufState, drops: readonly Drop[]): Kre
 /** Ein Werkzeug hat man nur einmal; ein zweites zu basteln brächte nichts. */
 function alreadyOwned(state: KreislaufState, recipe: Recipe): boolean {
   if (BUCKET_ITEMS.includes(recipe.makes.item)) return BUCKET_ITEMS.some((i) => countOf(state.beutel, i as ItemKey) > 0);
-  return isToolKey(recipe.makes.item) && countOf(state.beutel, recipe.makes.item) > 0;
+  return (isToolKey(recipe.makes.item) || isGearKey(recipe.makes.item)) && countOf(state.beutel, recipe.makes.item) > 0;
 }
 
 /** `stations`: Stationen in Reichweite (siehe `stationsAround`); Rezepte mit `station` gehen nur dort. */
@@ -531,6 +532,12 @@ export function placeFromBeutel(state: KreislaufState, item: ItemKey): Kreislauf
   const beutel = viaHud(state.beutel, { type: 'consume', from: [BEUTEL_ID], item, count: 1, reason: 'setzen' });
   if (!beutel) return null;
   return { ...state, beutel, gesetzt: addTo(state.gesetzt, item, 1) };
+}
+
+/** Etwas verbrauchen, ohne es zu setzen (#2230: Pfeil, Essen); `null`, wenn keins da ist. */
+export function useFromBeutel(state: KreislaufState, item: ItemKey): KreislaufState | null {
+  const beutel = viaHud(state.beutel, { type: 'consume', from: [BEUTEL_ID], item, count: 1, reason: 'verbraucht' });
+  return beutel ? { ...state, beutel } : null;
 }
 
 export interface GoalLine {

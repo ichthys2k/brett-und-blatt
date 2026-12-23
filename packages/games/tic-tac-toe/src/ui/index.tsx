@@ -23,9 +23,10 @@ function Mark({ seat }: { seat: SeatId }) {
   );
 }
 
-function Board({ view, legalMoves, onMove }: BoardProps<TicTacToeState, TicTacToeMove>) {
+function Board({ view, legalMoves, onMove, events }: BoardProps<TicTacToeState, TicTacToeMove>) {
   const playable = new Set(legalMoves.map((move) => move.cell));
   const winning = new Set(view.winLine ?? []);
+  const last = (events.find((e) => e.type === 'placed') as { cell?: number } | undefined)?.cell;
   const cellAt = (col: number, row: number) => row * 3 + col;
   // Mitte einer Zelle in Prozent des Bretts (3 % Rand und 3 % Abstand zwischen den Zellen).
   const center = (i: number) => 17.67 + i * 32.33;
@@ -45,7 +46,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<TicTacToeState, TicTacTo
         }}
         isActive={(col, row) => playable.has(cellAt(col, row))}
         onActivate={(col, row) => onMove({ type: 'place', cell: cellAt(col, row) })}
-        cellClassName={(col, row) => (winning.has(cellAt(col, row)) ? 'ttt-win' : '')}
+        cellClassName={(col, row) => (winning.has(cellAt(col, row)) ? 'ttt-win' : cellAt(col, row) === last ? 'ttt-last' : '')}
         cellLabel={(col, row) => {
           const cell = cellAt(col, row);
           // Spielbare Felder nennen den Zug (#335), die anderen ihren Inhalt.

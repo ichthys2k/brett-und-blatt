@@ -47,6 +47,14 @@ describe('Welt-Plätze im Browser (#1850)', () => {
     expect(back.tiere).toBeUndefined();
   });
 
+  it('nimmt den Spielmodus mit (#2230), ohne Angabe bleibt der Text wie bisher', () => {
+    const plain = slotDataFromDocText(serializeKloetzchenDoc(bigDoc()));
+    const on = slotDataFromDocText(serializeKloetzchenDoc({ ...bigDoc(), modus: 'ueberleben' }));
+    if (!plain || 'error' in plain || !on || 'error' in on) throw new Error('kein Platz');
+    expect(docTextFromSlotData({ world: 'kloetzchenland', ...plain })).not.toContain('modus');
+    expect(parseKloetzchenDoc(docTextFromSlotData({ world: 'kloetzchenland', ...on })).modus).toBe('ueberleben');
+  });
+
   it('ohne Welt gibt es nichts zu sichern', () => {
     expect(slotDataFromDocText(null)).toBeNull();
     expect(slotDataFromDocText('kaputt')).toBeNull();

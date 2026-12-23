@@ -415,7 +415,7 @@ SOFTWARE.
 
 ## fflate
 
-ZIP-Dateien packen und entpacken für Anki-Pakete (`apps/web`). https://github.com/101arrowz/fflate
+ZIP-Dateien packen und entpacken für Anki-Pakete und die Word-Dateien der Arbeitsblätter (#2247; `apps/web`). https://github.com/101arrowz/fflate
 
 ```
 MIT License
@@ -867,6 +867,10 @@ Der Import im Dialog „Aus Anki-Text importieren“ liest das offene Dateiforma
 ## MathLive (Formeleditor)
 
 Der Formeleditor für Terme und Formeln (`packages/ui/src/answerTools/formel/`, #1893) nutzt **MathLive** (https://mathlive.io, `mathlive` 0.111.4) unter der **MIT-Lizenz**. Copyright (c) 2017 - present Arno Gourdol. Der vollständige Lizenztext liegt im npm-Paket (`LICENSE.txt`). Die Bibliothek wird nur bei Bedarf nachgeladen; Schriften sind die des Pakets `katex`.
+
+## mammoth und pdf.js (Dokumente einlesen)
+
+Der Import „Aus einem Dokument“ der Arbeitsblätter (#2247, `apps/web/src/lib/documentImport.ts`) liest Word-Dateien mit **mammoth** 1.13.1 (https://github.com/mwilliamson/mammoth.js, **BSD-2-Clause**, Copyright (c) 2013, Michael Williamson) und PDF-Dateien mit **pdf.js** (`pdfjs-dist` 6.5.438, https://mozilla.github.io/pdf.js/, **Apache License 2.0**, Copyright Mozilla Foundation). Beide sind unverändert eingebunden und werden erst beim ersten Einlesen nachgeladen; die vollständigen Lizenztexte liegen in den npm-Paketen (`LICENSE`). Mit mammoth kommen lop, underscore (MIT), bluebird (MIT), @xmldom/xmldom (MIT), xmlbuilder (MIT), dingbat-to-unicode (BSD-2-Clause) und jszip (siehe unten). Alles läuft im Browser, nichts wird hochgeladen; die Inhalte eingelesener Dateien bleiben Verantwortung der Person, die sie einliest.
 
 ## Question Commons (Fragen-Import)
 

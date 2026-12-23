@@ -9,7 +9,7 @@ import {
   CHUNK_SIZE,
   HIDE_PLANT,
   chunkIndex,
-  VOXEL_WATER_LEVEL,
+  waterLevelFor,
   generateVoxelChunk,
   hashVoxelSeed,
   terrainForSeed,
@@ -215,7 +215,7 @@ export class GelaendeDekor {
   private zier(x: number, z: number, nahBaum: (x: number, z: number) => boolean): KlotzStueck | null {
     if (nahBaum(x, z)) return null;
     const g = terrainHeightFor(this.gen, x, z, this.hash);
-    if (g <= VOXEL_WATER_LEVEL + 1) return null;
+    if (g <= waterLevelFor(this.gen) + 1) return null;
     const boden = this.blockAt(x, g, z);
     const arten = BODEN_ZIER.get(boden);
     if (!arten) return null;

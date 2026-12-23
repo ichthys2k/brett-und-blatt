@@ -99,6 +99,11 @@ export const FIGURE_RADIUS = 0.35;
 /** Kapsel für Treffer: Achse von `CAPSULE_LOW` bis `CAPSULE_HIGH` über dem Boden. */
 export const CAPSULE_LOW = 0.35;
 export const CAPSULE_HIGH = 1.45;
+/** So hohe Kanten steigt eine Figur ohne Sprung hinauf; so viel Platz braucht sie nach oben. */
+export const STEP_HEIGHT = 0.5;
+export const BODY_HEIGHT = 1.6;
+/** Tempo beim Sturz von einer Kante (m/s). */
+export const FALL_SPEED = 9;
 export const HAND_HEIGHT = 1.5;
 export const EYE_HEIGHT = 1.5;
 
@@ -148,8 +153,12 @@ export const WALL = { width: 3, depth: 0.6, height: 1.6, distance: 1.5 } as cons
 /** Gegenstände je Ort nach Klasse, dazu lose Funde auf der übrigen Karte (je Quadratkilometer). */
 export const LOOT_PER_PLACE = { hot: 30, town: 22, village: 12 } as const;
 export const LOOT_WILD_PER_KM2 = 45;
+/** Anteil der Funde eines Orts, die in seinen Bauten liegen. */
+export const LOOT_INDOORS = 0.65;
 /** Gewichte der Seltenheit 1–4. */
 export const RARITY_WEIGHTS = {
+  /** In Türmen, Höhlen, hinter dem Wasserfall und in der Ruine. */
+  fine: [18, 32, 33, 17],
   hot: [30, 35, 25, 10],
   town: [45, 33, 17, 5],
   village: [55, 30, 12, 3],

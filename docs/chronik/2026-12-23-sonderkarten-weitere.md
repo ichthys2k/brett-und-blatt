@@ -1,0 +1,1 @@
+**23.12.2026 – Sonderkarten-Momente in weiteren Kartenspielen (Refs #2281).** Im 3D-Tisch leuchtet der Lichtring beim Ablegen jetzt auch in Mau-Mau (7, 8, Bube, dazu 9 und Ass, wenn sie eingeschaltet sind; `packages/games/mau-mau/src/tisch.ts`) und bei Aussetzen und Joker der Zehn Stufen (`packages/games/ten-stages/src/tisch.ts`).

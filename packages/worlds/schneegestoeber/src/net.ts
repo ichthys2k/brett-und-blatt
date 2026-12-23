@@ -9,7 +9,7 @@ import { bytesToText, textToBytes } from './bytes';
 import { createBot, createBots, botInputs, type BotMind } from './bot';
 import { ITEM_TYPES, type ItemType, type Rarity } from './items';
 import { MAP_IDS, mapById, type MapId } from './karten';
-import { GRAUKARTE_1KM, type MapSpec } from './map';
+import { GRAUKARTE_1KM, heightAt, type MapSpec } from './map';
 import { createRound, stepRound } from './sim';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
 import * as T from './tuning';
@@ -186,6 +186,9 @@ const merged = (before: Fields, patch: Fields): Fields => {
 };
 
 const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0, o.busy];
+/** Höhe eines Funds im Haus über dem Gelände (dm); im Freien nichts, so bleibt der Rahmen klein. */
+const raised = (map: MapSpec, i: GroundItem): number[] => (i.y === undefined ? [] : [d(i.y - heightAt(map, d(i.x) / 10, d(i.z) / 10))]);
+const lifted = (map: MapSpec, x: number, z: number, dm: number | undefined): { y?: number } => (dm === undefined ? {} : { y: heightAt(map, x, z) + dm / 10 });
 const nearest = <P extends { x: number; z: number }>(list: readonly P[], to: { x: number; z: number } | undefined, count: number): P[] =>
   list.length <= count || !to ? list.slice(0, count) : [...list].sort((a, b) => (a.x - to.x) ** 2 + (a.z - to.z) ** 2 - ((b.x - to.x) ** 2 + (b.z - to.z) ** 2)).slice(0, count);
 
@@ -235,7 +238,7 @@ export class FrameWriter {
       near: others.filter((o) => !isFar(o)).map(packStranger),
       far: this.far.list,
       // Nach Nummer sortiert, damit sich die Liste beim Laufen nicht dauernd ändert.
-      items: nearest(items, mine, limit.items).sort((a, b) => a.id - b.id).map((i) => [i.id, i.type === 'cap' ? -1 : ITEM_TYPES.indexOf(i.type), i.rarity, i.count, d(i.x), d(i.z), i.owner ?? -1]),
+      items: nearest(items, mine, limit.items).sort((a, b) => a.id - b.id).map((i) => [i.id, i.type === 'cap' ? -1 : ITEM_TYPES.indexOf(i.type), i.rarity, i.count, d(i.x), d(i.z), ...(i.owner === undefined ? [] : [i.owner]), ...raised(view.map, i)]),
       balls: nearest(balls, mine, limit.balls).map((b) => [b.id, BALL_KINDS.indexOf(b.kind), b.own ? 1 : 0, d(b.x), d(b.y), d(b.z), d(b.vx), d(b.vy), d(b.vz)]),
     };
     return JSON.parse(JSON.stringify(fields, round2)) as Fields;
@@ -261,7 +264,8 @@ export class FrameReader {
       const others: Stranger[] = [...near, ...far].map((o) => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : 0 }));
       const items: GroundItem[] = packedItems.map((i) => ({
         id: i[0]!, type: (i[1]! < 0 ? 'cap' : ITEM_TYPES[i[1]!]!) as ItemType | 'cap', rarity: i[2] as Rarity, count: i[3]!, x: i[4]! / 10, z: i[5]! / 10,
-        ...(i[6]! >= 0 ? { owner: i[6]! } : {}),
+        ...(i[1]! < 0 ? { owner: i[6]! } : {}),
+        ...lifted(map, i[4]! / 10, i[5]! / 10, i[i[1]! < 0 ? 7 : 6]),
       }));
       const balls: SeenBall[] = packedBalls.map((b) => ({ id: b[0]!, kind: BALL_KINDS[b[1]!] ?? 'snow', own: b[2] === 1, x: b[3]! / 10, y: b[4]! / 10, z: b[5]! / 10, vx: b[6]! / 10, vy: b[7]! / 10, vz: b[8]! / 10 }));
       this.last = all;

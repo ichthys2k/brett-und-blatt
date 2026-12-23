@@ -3,8 +3,8 @@
  * ein markiertes Ziel; Sprungketten laufen Loch für Loch ab.
  */
 import type { SeatId } from '@brett-und-blatt/engine';
-import { FitBox, TintFilter, tintFilter, useLatestEvent, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { FitBox, TintFilter, svgDelta, tintFilter, useLatestEvent, usePieceSet, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   CELLS,
   armOfCell,
@@ -93,10 +93,30 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
     return map;
   }, [view]);
 
+  // Zusätzlich zum Antippen lässt sich ein eigener Stein auf sein Ziel ziehen; dann läuft er nicht noch einmal ab.
+  const boardRef = useRef<SVGGElement>(null);
+  const draggedRef = useRef(false);
+  const { dragState, bindDrag } = usePointerDrag<number>({
+    onDragStart: (from) => setSelected(from),
+    onDrop: (from, targetId) => {
+      const to = targetId === null ? -1 : Number(targetId);
+      if (mover === null || !destinations(view, mover, from).has(to)) return false;
+      draggedRef.current = true;
+      onMove({ type: 'move', from, to });
+      setSelected(null);
+      return true;
+    },
+  });
+  const dragged = dragState.isDragging || dragState.snapping ? dragState.item : null;
+  const offset = dragged === null ? null : svgDelta(boardRef.current, dragState.delta);
+
   // Sprungkette Loch für Loch ablaufen lassen.
   const lastMove = useLatestEvent(events, (e) => e.type === 'jumped' || e.type === 'stepped');
   useEffect(() => {
     const event = lastMove.event as { to?: number; path?: number[] } | null;
+    const byHand = draggedRef.current;
+    draggedRef.current = false;
+    if (byHand) return;
     if (!event?.path || event.to === undefined || prefersReducedMotion()) return;
     const element = pieceRefs.current.get(event.to);
     if (!element?.animate) return;
@@ -144,7 +164,7 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
   return (
     <div className="chk-wrap">
       <FitBox ratio={1}>
-        <svg className="chk-board" viewBox="-7.8 -7.8 15.6 15.6" role="group" aria-label="Sternbrett">
+        <svg className="chk-board" viewBox="-7.8 -7.8 15.6 15.6" role="group" aria-label="Sternbrett" style={movers.size > 0 ? { touchAction: 'none' } : undefined}>
           {marble && (
             <defs>
               {PLAYERS.map((player) => (
@@ -152,7 +172,7 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
               ))}
             </defs>
           )}
-          <g transform={`rotate(${rotation})`}>
+          <g ref={boardRef} transform={`rotate(${rotation})`}>
             <polygon className="chk-hex" points={Array.from({ length: 6 }, (_, i) => {
               const a = (-60 + 60 * i) * (Math.PI / 180);
               return `${(Math.cos(a) * HEX_RADIUS).toFixed(3)},${(Math.sin(a) * HEX_RADIUS).toFixed(3)}`;
@@ -186,6 +206,7 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
               return (
                 <g
                   key={cell}
+                  data-drop-target={cell}
                   className={`chk-cell${interactive ? ' chk-cell-active' : ''}`}
                   onClick={interactive ? () => click(cell) : undefined}
                   role={interactive ? 'button' : undefined}
@@ -211,11 +232,13 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
               return (
                 <g
                   key={`p${cell}`}
+                  transform={cell === dragged && offset ? `translate(${offset.x} ${offset.y})` : undefined}
+                  onPointerDown={movers.has(cell) ? (e) => bindDrag(cell).onPointerDown(e as unknown as ReactPointerEvent<HTMLElement>) : undefined}
                   ref={(el) => {
                     if (el) pieceRefs.current.set(cell, el);
                     else pieceRefs.current.delete(cell);
                   }}
-                  className={`chk-piece${isSelected ? ' chk-piece-selected' : ''}${movers.has(cell) ? ' chk-piece-movable' : ''}${view.out[owner] ? ' chk-piece-out' : ''}`}
+                  className={`chk-piece${isSelected ? ' chk-piece-selected' : ''}${movers.has(cell) ? ' chk-piece-movable' : ''}${view.out[owner] ? ' chk-piece-out' : ''}${cell === dragged ? ' bub-dragging' : ''}`}
                   onClick={movers.has(cell) ? () => click(cell) : undefined}
                 >
                   {marble ? (

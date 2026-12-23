@@ -66,6 +66,8 @@ export class ClientStore {
   puffs: Puff[] = [];
   /** Zuletzt gesehene Blickrichtung des eigenen Kreises (für die Eule). */
   spectate = 0;
+  /** Die Kamera steckt dicht hinter dem Kopf (enger Raum): Dann wird die eigene Figur nicht gezeichnet. */
+  tight = false;
   /** Weich nachgeführte Lage des Luftschiffs (Schiff, Mitfahrende und Kamera nehmen dieselbe). */
   readonly ship = { x: 0, z: 0 };
   /** Zeichenaufrufe und Dreiecke des letzten Bilds (Messung). */

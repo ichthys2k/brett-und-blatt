@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die erste Geländekarte „Uracher Kessel“ (S4/S5 in klein)** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die erste Geländekarte „Uracher Kessel“ (S4/S5 in klein) mit begehbaren Orten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -30,11 +30,24 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Datenquelle | **Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0** (DGM1, Stand 2017). Verändert: zugeschnitten, auf 10 m verkleinert, Höhen gestaucht. Der Hinweis steht auch in der Aufstellung und in `THIRD_PARTY.md` |
 | Datei | `data/urach-10m.bin`, 600 × 500 Werte, Unterschiede gepackt mit gzip, 251 KB; erzeugt mit `node scripts/schneegestoeber-gelaende.mjs <5-m-Datei>`. Sie liegt nicht im Programmbündel: `src/ui/laden.ts` lädt sie beim Öffnen der Aufstellung, Tests und Skripte lesen sie von der Platte |
 | Höhen | 409 bis 793 m über Meer, im Spiel auf **60 %** gestaucht (`HEIGHT_SCALE`): 0 bis 230 m. Abfrage bilinear (`src/relief.ts`). Der Spielstand enthält nur die Kennung des Höhenfelds |
-| Orte | 18, frei gesetzt: 2 `hot` (Ruine Hohenurach, Sägewerk im Tal), 8 `town`, 8 `village`. Echte Namen nur für Bad Urach, Ruine Hohenurach, Uracher Wasserfall und Rutschenfelsen; alle übrigen sind neutral. Häuser sind Kästen und bilden nichts nach |
+| Orte | 18, frei gesetzt: 2 `hot` (Ruine Hohenurach, Sägewerk im Tal), 8 `town`, 8 `village`. Echte Namen nur für Bad Urach, Ruine Hohenurach, Uracher Wasserfall und Rutschenfelsen; alle übrigen sind neutral. An jedem stehen begehbare Bauten, siehe „Orte und Bauten“ |
 | Wege | 23 Linienzüge, aus dem Höhenfeld berechnet (`node scripts/schneegestoeber-wege.mjs`, Ergebnis `src/karten/urach-wege.ts`), keine fremden Wegedaten. Nach Änderungen an den Orten neu rechnen |
 | Lagerfeuer | 78: 13 nahe an den Wegen, 18 auf den Dorfplätzen, 47 dazwischen auf ebenen Stellen; im Mittel 250 m bis zum nächsten |
 | Wald | Rund 36 700 Bäume an Hängen und Rändern der Hochfläche, Talboden und Orte frei, mindestens 7 m neben Wegen und 10 m neben Lagerfeuern (`woodAt`, `treesOf` in `src/map.ts`). Sie gehören zur Karte, nicht zum Spielstand: Jedes Gerät berechnet aus Kartenkennung und Höhenfeld dieselbe Liste (einmal je Karte, etwa 0,3 s). Stamm samt dichten Ästen ist ein Zylinder von 1 bis 1,4 m Radius und 6 bis 10 m Höhe |
 | Ausschnitt | Ein zufälliges Quadrat (`chooseArea`, `sectionFor`): bis 16 Plätze 2 × 2 km mit mindestens vier Orten, darüber 2,8 × 2,8 km mit mindestens sechs. So bleibt je Figur gleich viel Platz und die Runde unter 16 Minuten. Route, Funde und Sturmkreise liegen im Ausschnitt, außerhalb stürmt es von Anfang an |
+
+### Orte und Bauten
+
+85 Bauten aus sieben Bausätzen (`src/bau/saetze.ts`), alle frei erfunden und im Code erzeugt, ohne fremde Modelle oder Texturen: 30 Hütten, 27 Fachwerkhäuser (zwei Geschosse, zwei Türen), 18 Scheunen (zwei Tore, Heuboden), 6 Türme (drei Geschosse und Plattform), dazu Ruine, zwei Höhlen und Wasserfall.
+
+- **Eine Datenquelle:** Ein Bau ist eine Liste von Quadern und Keilen (Rampen, Dächer) mit absoluter Höhe. Regeln, Sicht, Wegsuche der Bots, Minikarte und 3D-Bild (`src/ui/Bauten.tsx`) lesen dieselbe Liste (`buildingsOf` in `src/map.ts`). Wie der Wald entsteht sie auf jedem Gerät aus Kartenkennung und Höhenfeld (`src/bau/orte.ts`, etwa 20–30 ms) und steht weder im Spielstand noch im Rahmen. Nur Zierrat (Balken, Rahmen, Laternen, Fahnen) kennen die Regeln nicht.
+- **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe; Leitern gibt es nicht. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man nur unter freiem Himmel, nie auf Dächern oder dem Bergfried.
+- **Funde:** An jedem Ort liegen bis zu 65 % in den Bauten (`LOOT_INDOORS`), auf jedem Fundplatz höchstens einer. Türme, Ruine, Höhlen und Wasserfall haben bessere Seltenheit (`RARITY_WEIGHTS.fine`). Aufheben geht nur auf demselben Geschoss.
+- **Ruine Hohenurach:** 28 × 56 m, Mauerring mit fünf Breschen und Tor im Süden, Hof mit abgedecktem Brunnen und Mauerstümpfen, Bergfried mit drei Geschossen und Plattform, dachlose Halle, Wehrgang mit Rampe. Der Grundriss ist erfunden, nicht der echte.
+- **Höhlen** (Grotte und Höhle am Talschluss): Felsbauten **auf** dem Hang mit zwei Eingängen, Knick und Kammer. Das Höhenfeld kennt keine Hohlräume; in den Berg hinein führt nichts.
+- **Wasserfall:** 11 bis 14 m hohe Felswand mit Eisvorhang und fallendem Wasser, Gang dahinter, sechs Felsen um das Becken. Auch sie ist aufgesetzt, das Becken ist flach und nur Bild.
+- **Karte und Minikarte** zeigen die Grundrisse (bei Ruine und Wasserfall die Mauern und Felsen). Auf der großen Karte ist ein Haus nur zwei bis drei Bildpunkte groß.
+- Die Kamera rückt vor Wänden heran; ist sie der eigenen Figur näher als 1,1 m, wird diese ausgeblendet. Die Felsflächen weichen im Bild bis 0,22 m von den Regeln ab. Die Graukarte hat keine Häuser bekommen.
 
 ## Regeln (Zahlen in `src/tuning.ts`)
 
@@ -66,7 +79,9 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 
 Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort landen (bei bis zu vier Squads jedes an einem anderen, notfalls auf freiem Feld an der Route), sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
 
-Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt. Bäume nutzen sie nicht gezielt; die Wegsuche kennt sie nicht, weil man an einem Stamm vorbeigleitet.
+In und um Bauten (Rand 2,5 m) laufen sie auf einem 0,5-m-Raster mit Geschossen (`src/bau/wege.ts`): durch Türen, Rampen hinauf, zum Fund und wieder hinaus. Einen angesteuerten Fund behalten sie, bis er liegt oder weg ist. Ohne Schneeball und mit einer fremden Figur unter 30 m gehen sie höchstens 3 s hinter einen Baum, einen Kasten oder ins nächste Haus, dann 15 s nicht wieder (`coverFrom`, `mayHide`); Fenster und Türme besetzen sie nicht gezielt.
+
+Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt. Bäume nutzen sie nur als solche kurze Deckung; die Wegsuche kennt sie nicht, weil man an einem Stamm vorbeigleitet.
 
 Damit sie nicht zwischen zwei Zielen hin und her laufen (so sahen die früher „festhängenden“ Figuren aus), gilt: Wer zum nächsten Kreis aufbricht, läuft bis auf 65 % seines Radius; Funde und Mützen, von denen es gleich zurück in die Zone ginge, bleiben liegen; zur Leitfigur schließen sie ab 25 m auf und bleiben bis 12 m dran; 1,5 m vor dem Ziel bleiben sie stehen.
 
@@ -97,6 +112,20 @@ Mit 32 Figuren, alle vor die eigene gestellt (22.12.2026, ohne Funde und Bälle 
 | Talmühle | 68 / 57 | 65 000 / 52 000 |
 | Bad Urach | 71 / 60 | 72 000 / 59 000 |
 | Ruine Hohenurach | 86 / 57 | 75 000 / 58 000 |
+
+Mit den Bauten (23.12.2026, 1280 × 720, alle Figuren vor die eigene gestellt). Jeder Ort ist ein Netz mit Farben je Ecke, dazu ein zweites für den Zierrat bis 110 m:
+
+| Lage | 16 Figuren: Aufrufe / Dreiecke | 32 Figuren: Aufrufe / Dreiecke |
+|---|---|---|
+| Bad Urach, Straße | 68 / 64 000 | 72 / 70 000 |
+| Bad Urach, auf dem Turm | 73 / 67 000 | 75 / 73 000 |
+| Ruine, Hof (nach Norden / Süden) | 67 / 63 000 · 70 / 65 000 | 69 / 61 000 · 67 / 64 000 |
+| Ruine, auf dem Bergfried | 75 / 71 000 | 72 / 69 000 |
+| Vor der Höhle | 67 / 56 000 | 73 / 63 000 |
+| Wald am Hang | 71 / 58 000 | 72 / 64 000 |
+| Freies Feld | – | 69 / 62 000 |
+
+Ohne aufgestellte Figuren: am Wasserfall 60 / 52 000, in Haus, Scheune und Höhle 55–65 / 51 000–62 000, freies Feld mit 16 Plätzen 63 / 54 000; Handy hochkant 42–48 / 34 000–46 000. Zusätzlich mit „alles“ (Bälle, Wolken, Ballon …) ist es an den neuen Orten nicht gemessen.
 
 Die Spalte „vorher“ stammt für die 16 Figuren vom Stand mit Bäumen, aber vor dem Bündeln; die Werte an Bord und im Gleitflug aus der ersten Messung der Karte (höchster Wert damals 116 an der Talmühle). Bilder je Sekunde sind nicht gemessen; echte Handys und eine Brille stehen aus.
 
@@ -129,6 +158,8 @@ Eigene, schlanke Runde (`src/net.ts`, `src/ui/useRound.ts`) statt `useMatch`/`St
 | Ein Gast empfängt | 3,4 · 6,5 kB/s | 3,5 · 5,5 kB/s | 13–27 kB/s |
 | Die Leitung sendet (mit Übergabe-Stand) | 124 · 221 kB/s, Spitze 241 · 308 | 127 · 188 kB/s, Spitze 188 · 300 | 390–850 kB/s ohne Stand |
 
+Mit den Bauten (23.12.2026, gleicher Aufruf; vorher → nachher am selben Tag auf demselben Rechner): Rahmen im Mittel 345 → 326 Byte allein und 662 → 562 zu viert, höchstens 2246 → 2217 und 4061 → 4023; ein Gast empfängt 3,4 → 3,3 und 6,6 → 5,6 kB/s; Übergabe unverändert sechs Teile und knapp 5 kB/s. Der Schritt mit allen Bots dauert länger: 0,19 → 0,31 ms und 0,32 → 0,48 ms im Mittel. Es ist je eine Runde; ein Teil der Unterschiede ist Zufall des Verlaufs.
+
 Ein Nachfolger empfängt zusätzlich knapp 5 kB/s (sechs Teile je Stand). Der höchste Wert je Schritt ist ein einzelner Aussetzer, vermutlich beim ersten Aufbau des Wegrasters.
 
 Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echtes WebRTC, alles auf einem Rechner):
@@ -159,7 +190,7 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 
 ## Prüfen
 
-`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende).
+`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`). Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
 
 ## Kennzahlen der Bot-Runden
 
@@ -175,6 +206,21 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 | Siegquote je Squad nach Landeort (`hot` / `town` / `village`) | 5,8 / 5,9 / 4,9 % |
 
 Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (Streuung 0,34 im Bogenmaß, erst ab 13 m bei „mittel“); mit genauen Bots waren Runden nach 6–8 Minuten vorbei. Die vorgegebenen Sturmzeiten bleiben. Viele Runden gehen jetzt bis zum Ende des Sturms; das ist mit Menschen neu zu messen. Im Test laufen nur 9 Runden (200 wären für die CI zu langsam).
+
+### Mit begehbaren Orten
+
+`node scripts/schneegestoeber-runden.mjs 30 mittel uracher-kessel <Plätze> <Squad-Größe>`, je 30 Runden, 23.12.2026, vorher → nachher:
+
+| Kennzahl | 16, allein | 16, zu viert | 32, allein | 32, zu viert |
+|---|---|---|---|---|
+| Dauer Mittel (min) | 13,8 → 12,9 | 14,3 → 14,1 | 15,4 → 14,7 | 15,4 → 14,7 |
+| Kürzeste–längste nachher (min) | 9,7–15,4 | 11,1–15,4 | 12,3–16,0 | 11,5–16,0 |
+| Genau ein Sieger-Squad | 30 von 30 | 30 von 30 | 30 von 30 | 30 von 30 |
+| Ausscheiden durch den Sturm | 6,4 → 3,3 % | 25,7 → 23,3 % | 8,1 → 3,7 % | 21,4 → 7,1 % |
+| Rückkehr der früh Ausgeschiedenen | – | 7,1 → 8,8 % | – | 18,4 → 17,3 % |
+| Über 20 s nicht vom Fleck | 0 → 0 von 480 | 0 → 0 von 480 | 0 → 0 von 960 | 1 → 1 von 960 (51 → 22 s) |
+
+In acht weiteren Runden mit 32 Plätzen (je vier allein und zu viert) war gut die Hälfte der Bots (134 von 256) mindestens einmal unter einem Dach und ein Viertel (63) in einem oberen Geschoss, auf einer Plattform oder Mauer; zusammen sind das gut 2 % ihrer Laufzeit. Bauten sind für Bots also Fundorte, kein Aufenthalt.
 
 ### 32 Plätze auf beiden Karten
 
@@ -234,7 +280,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 | S3 | Ausrüstung mit Grafik und Klang (Sprung der Feder, Glöckchen-Köder) | Vorschlag |
 | S4 | Online: Raumleitung rechnet, jedes Squad bekommt seine Sicht, Wiedereinstieg | umgesetzt, seit 22.12.2026 mit 32 Plätzen („Netz für 32“); offen: Tests auf echten Geräten |
 | S5 | Squads in der Party, Auftauen und Rückkehr in 3D, Zuschauen nach dem Ausscheiden | Spielgefühl und Squad-Spiel umgesetzt (23.12.2026): Fortschrittsring, Fanghinweis, Balken und Schal am Schneemann, Lichtsäulen zu Mütze und Feuer, Wurf- und Helfen-Bewegung, Vorhersage für Gäste, dichtere Lagerfeuer; Squads nur mit Freunden im privaten Raum, freie Plätze füllen Bots |
-| S6 | Geländekarte: „Uracher Kessel“ statt der Insel Kaltenau (Entscheidung 22.12.2026; im Auftrag „S4/S5 in klein“) | erste Fassung umgesetzt |
+| S6 | Geländekarte: „Uracher Kessel“ statt der Insel Kaltenau (Entscheidung 22.12.2026; im Auftrag „S4/S5 in klein“) | umgesetzt; seit 23.12.2026 mit begehbaren Häusern, Ruine, Höhlen und Wasserfall (Etappe „Orte“) |
 | S7 | Touch, Controller und Leistung auf Handys | Vorschlag |
 | S8 | Jugendschutz-Prüfung für Fremde, Namen und Zeichen | Vorschlag |
 | S9 | Fahrzeuge (Schlitten) und größere Karte | Vorschlag |
@@ -243,7 +289,10 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 ## Offene Punkte der Karte „Uracher Kessel“
 
 - Auf der ganzen Karte liefen fast alle Runden bis zum Ende des Sturms; deshalb spielen auch 32 Plätze in einem Ausschnitt. Für die ganze Karte bräuchte es Fahrzeuge (S9).
-- Wasserfall und Höhlen sind bisher nur Orte mit Namen; Ruine und Häuser sind schlichte Kästen.
+- Höhlen und Wasserfall sind auf das Gelände gesetzt; echte Hohlräume im Berg bräuchten ein anderes Geländemodell.
+- Keine Leitern, keine Türflügel, keine Möbel außer wenigen Kästen; Innenräume sind so hell wie draußen (keine eigenen Lichter).
+- In engen Räumen rückt die Kamera dicht an die Figur, vor allem hochkant. Pulverwolken liegen auf Geländehöhe, auch wenn der Ball im Obergeschoss platzt.
+- Auf Türmen und an Fenstern sind Menschen im Vorteil, weil Bots solche Stellen nicht gezielt nutzen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
 - Die Bäume kosten beim Öffnen einmal Rechenzeit (auf dem Messrechner 0,3 s); auf Handys nicht gemessen.
 

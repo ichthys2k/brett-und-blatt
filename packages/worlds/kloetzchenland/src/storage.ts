@@ -1,10 +1,14 @@
+import type { WorldMode } from '@brett-und-blatt/online';
 import { parseKisten, withKiste, type KistenInhalt, type KisteSlots } from './kisten';
 import { parseTameState, tiereField, type TameState } from './zaehmen';
 import {
-  STREAMING_VOXEL_WORLD_BOUNDS,
   isValidVoxelDelta,
+  isVoxelGeneratorVersion,
   parseVoxelDeltas,
+  voxelBoundsFor,
   type VoxelDeltaTuple,
+  type VoxelGeneratorVersion,
+  type VoxelWorldBounds,
 } from '@brett-und-blatt/welt3d/light';
 import { WORLD_CHUNKS_MAX, decodeWorldChunk, encodeWorldChunk, parseWorldChunkKey, worldCellValue, worldChunkDeltas, worldChunkKey } from '@brett-und-blatt/online';
 
@@ -61,16 +65,30 @@ export interface KloetzchenDocument {
    */
   tiere?: TameState;
   /**
-   * Generator-Version (3.F, #1847): 2 = Landschaften mit Biomen und Fundorten. Fehlt = 1 (alle älteren Welten); eine
+   * Generator-Version (3.F, #1847): 2 = Landschaften mit Biomen und Fundorten, 3 = dazu tiefe Höhlen (#2230). Fehlt = 1 (alle älteren Welten); eine
    * Welt behält ihre Version für immer, damit gespeicherte Änderungen auf dem Gelände bleiben, auf dem sie gebaut wurden.
    */
-  gen?: 2;
+  gen?: 2 | 3;
+  /** Spielmodus (#2230): nur „ueberleben“ steht im Dokument; fehlt = friedlich (alle älteren Welten). Im Raum gilt der Stand des Servers. */
+  modus?: 'ueberleben';
+}
+
+/** Spielmodus eines Dokuments (fehlt oder unbekannt = friedlich). */
+export const modeOfDoc = (doc: Pick<KloetzchenDocument, 'modus'>): WorldMode => (doc.modus === 'ueberleben' ? 'ueberleben' : 'friedlich');
+/** Feld `modus` übernehmen (fehlt bei friedlich, damit alte Dokumente zeichengleich bleiben). */
+export const modusField = (doc: Pick<KloetzchenDocument, 'modus'>): { modus?: 'ueberleben' } => (doc.modus === 'ueberleben' ? { modus: 'ueberleben' } : {});
+/** Dokument mit anderem Modus; Blöcke, Kisten und Tiere bleiben unberührt. Unverändert dasselbe Objekt. */
+export function withModeInDoc(doc: KloetzchenDocument, mode: WorldMode): KloetzchenDocument {
+  if (modeOfDoc(doc) === mode) return doc;
+  const { modus: _old, ...rest } = doc;
+  void _old;
+  return { ...rest, rev: doc.rev + 1, ...(mode === 'ueberleben' ? { modus: 'ueberleben' as const } : {}) };
 }
 
 /** Generator-Version eines Dokuments (fehlt = 1). */
-export const genOfDoc = (doc: Pick<KloetzchenDocument, 'gen'>): 1 | 2 => (doc.gen === 2 ? 2 : 1);
+export const genOfDoc = (doc: Pick<KloetzchenDocument, 'gen'>): VoxelGeneratorVersion => (isVoxelGeneratorVersion(doc.gen) ? doc.gen : 1);
 /** Feld `gen` übernehmen (fehlt bei Version 1, damit alte Dokumente zeichengleich bleiben). */
-export const genField = (doc: Pick<KloetzchenDocument, 'gen'>): { gen?: 2 } => (doc.gen === 2 ? { gen: 2 } : {});
+export const genField = (doc: { gen?: unknown }): { gen?: 2 | 3 } => (doc.gen === 2 || doc.gen === 3 ? { gen: doc.gen } : {});
 
 /** Dokument mit diesem Kisteninhalt (`rev` +1); leere Kisten fallen aus der Liste, ohne Kisten bleibt es ein v1-Dokument. */
 export function withKisteInDoc(doc: KloetzchenDocument, key: string, slots: KisteSlots): KloetzchenDocument {
@@ -93,13 +111,13 @@ export interface KloetzchenStoreProfile {
   allowGuestsBuild: boolean;
 }
 
-export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allowGuestsBuild = true, gen: 1 | 2 = 1): KloetzchenDocument {
+export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allowGuestsBuild = true, gen: VoxelGeneratorVersion = 1): KloetzchenDocument {
   return {
     v: 1,
     rev: 1,
     seed: seed.trim() || DEFAULT_KLOETZCHEN_SEED,
     allowGuestsBuild,
-    ...(gen === 2 ? { gen: 2 as const } : {}),
+    ...genField({ gen }),
     deltas: [],
   };
 }
@@ -113,6 +131,7 @@ export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument 
     ...guestToolsField(doc),
     ...tiereField(doc.tiere ? structuredClone(doc.tiere) : undefined),
     ...genField(doc),
+    ...modusField(doc),
     deltas: doc.deltas.map((d) => (d[5] ? ([d[0], d[1], d[2], d[3], d[4], d[5]] as const) : ([d[0], d[1], d[2], d[3], d[4]] as const))),
   };
 }
@@ -139,6 +158,7 @@ export function appendDeltaToDoc(
     ...guestToolsField(doc),
     ...tiereField(doc.tiere),
     ...genField(doc),
+    ...modusField(doc),
     deltas: filtered,
   };
 }
@@ -147,7 +167,7 @@ export function appendDeltaToDoc(
 export function appendDeltasToDoc(doc: KloetzchenDocument, deltas: readonly VoxelDeltaTuple[]): KloetzchenDocument {
   if (deltas.length === 0) return doc;
   if (deltas.length === 1) return appendDeltaToDoc(doc, deltas[0]!);
-  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), ...genField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
+  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
 }
 
 /** Ältere und neuere Änderungen zusammenführen; je Zelle gilt die neuere, die Reihenfolge bleibt „älteste zuerst“. */
@@ -177,14 +197,14 @@ function foldIntoChunks(deltas: readonly VoxelDeltaTuple[]): Record<string, numb
 }
 
 /** Chunk-Abbilder aus dem Speicher wieder als Änderungen; Ungültiges entfällt. */
-function unfoldChunks(raw: unknown): VoxelDeltaTuple[] {
+function unfoldChunks(raw: unknown, bounds: VoxelWorldBounds): VoxelDeltaTuple[] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
   const out: VoxelDeltaTuple[] = [];
   for (const [key, runs] of Object.entries(raw as Record<string, unknown>)) {
     const coord = parseWorldChunkKey(key);
     const cells = coord ? decodeWorldChunk(runs) : null;
     if (!coord || !cells) continue;
-    for (const d of worldChunkDeltas(coord, cells)) if (isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS)) out.push(d);
+    for (const d of worldChunkDeltas(coord, cells)) if (isValidVoxelDelta(d, bounds)) out.push(d);
   }
   return out;
 }
@@ -194,7 +214,7 @@ function unfoldChunks(raw: unknown): VoxelDeltaTuple[] {
  * zusammengefasst als Chunk-Abbilder (`chunks`, dann `v: 3`). Früher fielen die ältesten hier still weg.
  */
 export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
-  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere), ...genField(doc) };
+  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere), ...genField(doc), ...modusField(doc) };
   // Kisten und Tiere gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
   const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0) + (head.tiere ? JSON.stringify(head.tiere).length : 0);
   let start = Math.max(0, doc.deltas.length - MAX_KLOETZCHEN_DELTAS);
@@ -222,26 +242,28 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
       ? Math.trunc(parsed.rev)
       : 1;
     const allowGuestsBuild = typeof parsed.allowGuestsBuild === 'boolean' ? parsed.allowGuestsBuild : (profile?.allowGuestsBuild ?? true);
+    const bounds = voxelBoundsFor(genOfDoc(genField(parsed)), true);
     const recent = parseVoxelDeltas(
       JSON.stringify(parsed.deltas ?? []),
-      STREAMING_VOXEL_WORLD_BOUNDS,
+      bounds,
       MAX_KLOETZCHEN_DELTAS,
     );
     // v3 (WA-I1): ältere Änderungen als Chunk-Abbilder vor die jüngsten; v1/v2 haben keine und laden wie bisher.
-    const older = unfoldChunks(parsed.chunks);
+    const older = unfoldChunks(parsed.chunks, bounds);
     const deltas = older.length > 0 ? mergeDeltaLists(older, recent) : recent;
     // Version 1 kennt keine Kisten; ein v1-Dokument lädt wie bisher, ein v2-Dokument bringt seine Kisten mit.
     const kisten = parseKisten(parsed.kisten);
     // Gezähmte Tiere (3.G): fehlen in älteren Dokumenten; Ungültiges fällt still heraus, die Blöcke laden trotzdem.
     const tiere = parseTameState(parsed.tiere);
-    // Generator-Version (3.F): nur 2 wird übernommen, alles andere (fehlt, unbekannt) bleibt Version 1.
+    // Generator-Version (3.F): nur 2 und 3 werden übernommen, alles andere (fehlt, unbekannt) bleibt Version 1.
     return {
       ...kistenFields(kisten),
       rev,
       seed,
       allowGuestsBuild,
       ...tiereField(tiere),
-      ...(parsed.gen === 2 ? { gen: 2 as const } : {}),
+      ...genField(parsed),
+      ...(parsed.modus === 'ueberleben' ? { modus: 'ueberleben' as const } : {}),
       deltas,
     };
   } catch {
@@ -249,12 +271,19 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
   }
 }
 
-/** Lädt den gespeicherten Stand; ohne Stand eine frische Welt (mit `freshGen` 2: Landschaften, 3.F). */
-export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile, freshGen: 1 | 2 = 1): KloetzchenDocument {
+/**
+ * Tiefe Welten (Version 3, #2230) liegen unter einem eigenen Schlüssel: Ein älterer Stand der App liest dort nicht und kann sie
+ * deshalb nicht als flache Welt öffnen und überschreiben.
+ */
+export const deepStorageKey = (storageKey: string): string => `${storageKey}:tief`;
+
+/** Lädt den gespeicherten Stand; ohne Stand eine frische Welt (mit `freshGen` 2: Landschaften, 3.F; 3: tiefe Höhlen). */
+export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile, freshGen: VoxelGeneratorVersion = 1): KloetzchenDocument {
   const fresh = (): KloetzchenDocument => createStarterKloetzchenDoc(profile?.seed, profile?.allowGuestsBuild, freshGen);
   if (typeof window === 'undefined') return fresh();
   try {
-    const raw = window.localStorage.getItem(profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY);
+    const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
+    const raw = window.localStorage.getItem(deepStorageKey(key)) ?? window.localStorage.getItem(key);
     if (raw === null) return fresh();
     return parseKloetzchenDoc(raw, profile);
   } catch {
@@ -262,11 +291,49 @@ export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile, freshG
   }
 }
 
+/** Generator-Version der gespeicherten Welt; `null`, wenn auf diesem Gerät keine liegt. */
+export function storedKloetzchenGen(profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): VoxelGeneratorVersion | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
+    const raw = window.localStorage.getItem(deepStorageKey(key)) ?? window.localStorage.getItem(key);
+    return raw === null ? null : genOfDoc(parseKloetzchenDoc(raw));
+  } catch {
+    return null;
+  }
+}
+
+/** Merkzettel: aus der gespeicherten Welt wurde dieser Raum geöffnet (nur auf dem Gerät), damit sie nach dem Neuladen weitergeht. */
+export const roomOfWorldKey = (storageKey: string): string => `${storageKey}:raum`;
+
+export function rememberRoomOfWorld(profile: Pick<KloetzchenStoreProfile, 'storageKey'>, code: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (code) window.localStorage.setItem(roomOfWorldKey(profile.storageKey), code);
+    else window.localStorage.removeItem(roomOfWorldKey(profile.storageKey));
+  } catch {
+    /* ohne Speicher kein Merkzettel */
+  }
+}
+
+export function isRoomOfWorld(profile: Pick<KloetzchenStoreProfile, 'storageKey'>, code: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(roomOfWorldKey(profile.storageKey)) === code;
+  } catch {
+    return false;
+  }
+}
+
 /** Speichert das Dokument; `false`, wenn der Speicher des Geräts es nicht aufnimmt (voll oder privater Modus). */
 export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): boolean {
   if (typeof window === 'undefined') return true;
   try {
-    window.localStorage.setItem(profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY, serializeKloetzchenDoc(doc));
+    const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
+    window.localStorage.setItem(doc.gen === 3 ? deepStorageKey(key) : key, serializeKloetzchenDoc(doc));
+    // Geladen wird die tiefe Welt vor der flachen. Eine flache daneben bleibt liegen (nichts wird gelöscht, ein älterer Stand der App
+    // zeigt sie weiter); nur wer eine flache Welt speichert, ersetzt damit die tiefe.
+    if (doc.gen !== 3) window.localStorage.removeItem(deepStorageKey(key));
     return true;
   } catch {
     // Speicherlimit oder privater Modus: der alte Stand bleibt, die Oberfläche zeigt einen Hinweis.

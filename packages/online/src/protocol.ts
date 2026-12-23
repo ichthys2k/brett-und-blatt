@@ -3,9 +3,10 @@ import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
 import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
+import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
 import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
-import { sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
+import { TABLE_AT_MAX, TABLE_ZONE_PATTERN, sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
 
 /**
@@ -287,6 +288,11 @@ export type ClientMessage =
   /** `clip`: Kennung einer Figuren-Reaktion (`FIGURE_REACTIONS`, #1585) – nur die id, die Figur spielt die Bewegung selbst ab. */
   | { type: 'react'; emoji: string; clip?: string }
   | { type: 'say'; phrase: string }
+  /**
+   * Zeiger am Spieltisch: worauf man gerade zeigt oder was man greift (Zone und Stelle der Tischbeschreibung, nie ein
+   * Kartenwert). `zone: null` räumt den Zeiger weg; für die eigene Hand (`hand`) ist `at` immer `null`.
+   */
+  | { type: 'tableFocus'; zone: string | null; at: number | null }
   /** Begegnung zweier Figuren mit Zustimmung (#1585): `ask` fragt `peer`, `yes`/`no` antwortet `peer` (der Absender) – `kind` ist die Begegnungsart. */
   | { type: 'encounter'; op: 'ask' | 'yes' | 'no'; peer: string; kind: string }
   | { type: 'leave' }
@@ -325,6 +331,13 @@ export type ClientMessage =
    * Schnellsätze, Emotes und Gesten der anderen (der Server verwirft sie); Standard aus.
    */
   | { type: 'setQuiet'; on: boolean }
+  /**
+   * Spielmodus der Welt (#2230): Wechsel vorschlagen. Allein in der Welt gilt er sofort, sonst stimmen die Anwesenden ab
+   * (`RoomMessage.worldMode.ballot`). In Klassenräumen stellt die Leitung mit `friedlich` sofort zurück. Nicht in öffentlichen Räumen.
+   */
+  | { type: 'worldMode'; want: WorldMode }
+  /** Stimme zur offenen Abstimmung über den Spielmodus; lässt sich ändern, solange sie läuft. */
+  | { type: 'worldModeVote'; yes: boolean }
   /** Klassendorf (D5 #1906), nur die Raumleitung: Dorf schließen – alle anderen verlassen es, Neue kommen nicht mehr herein. */
   | { type: 'closeVillage' }
   /**
@@ -478,6 +491,12 @@ export interface RoomMessage {
   klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
   world?: true;
+  /** Spielmodus der Welt (#2230) und offene Abstimmung (nur Zahlen, nie wer wie stimmt); fehlt = friedlich ohne Abstimmung. */
+  worldMode?: WorldModeInfo;
+  /** Generator-Version der Welt, nur bei tiefen Welten (#2230): Wer in den Raum kommt, baut damit gleich das richtige Gelände auf. */
+  worldGen?: 3;
+  /** Im Raum steht schon etwas, das nicht in einer tiefen Welt gebaut wurde (#2230): Niemand baut hier sein tiefes Gelände auf. */
+  worldFlat?: true;
   /** Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen. */
   party?: string;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
@@ -561,6 +580,8 @@ export type ServerMessage =
   | RoomMessage
   | GameMessage
   | { type: 'signal'; from: string; kind: 'react' | 'say'; value: string; clip?: string }
+  /** Zeiger eines anderen Platzes am Spieltisch (`tableFocus` des Clients); nichts davon wird gespeichert. Darf übergangen werden. */
+  | { type: 'tableFocus'; seat: number; zone: string | null; at: number | null }
   /**
    * Begegnung (#1585): `request` nur an den Empfänger (`from` = Absender), `start` an beide (`from`, `with`, `atMs` = Serverzeit),
    * `declined` nur an den Absender (ohne zu nennen, wer), `expired` an den Absender, wenn die Frist ohne Antwort verstrich.
@@ -745,6 +766,10 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isClipId(m.clip) ? { type: 'react', emoji: m.emoji, clip: m.clip } : { type: 'react', emoji: m.emoji };
     case 'encounter':
       return (m.op === 'ask' || m.op === 'yes' || m.op === 'no') && isString(m.peer, 60) && isEncounterKindId(m.kind) ? { type: 'encounter', op: m.op, peer: m.peer, kind: m.kind } : null;
+    case 'tableFocus':
+      if (m.zone === null) return { type: 'tableFocus', zone: null, at: null };
+      if (typeof m.zone !== 'string' || !TABLE_ZONE_PATTERN.test(m.zone) || !(m.at === null || isInt(m.at, 0, TABLE_AT_MAX))) return null;
+      return { type: 'tableFocus', zone: m.zone, at: m.zone === 'hand' ? null : (m.at as number | null) };
     case 'say':
       return isString(m.phrase, 40) ? { type: 'say', phrase: m.phrase } : null;
     case 'placeMember':
@@ -780,6 +805,10 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isString(m.member, 20) ? { type: 'releaseVoice', member: m.member } : null;
     case 'setQuiet':
       return typeof m.on === 'boolean' ? { type: 'setQuiet', on: m.on } : null;
+    case 'worldMode':
+      return isWorldMode(m.want) ? { type: 'worldMode', want: m.want } : null;
+    case 'worldModeVote':
+      return typeof m.yes === 'boolean' ? { type: 'worldModeVote', yes: m.yes } : null;
     case 'closeVillage':
       return { type: 'closeVillage' };
     case 'tableRound': {

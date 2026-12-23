@@ -3,6 +3,7 @@ export * from './worldPlausibility';
 export * from './worldItems';
 export * from './worldChest';
 export * from './worldTrade';
+export * from './worldMode';
 export * from './phrases';
 export * from './chatBlocks';
 export * from './chatFilter';
@@ -43,6 +44,7 @@ export {
   WORLD_STATE_MAX_DELTAS,
   WORLD_FAR_POSE_INTERVAL_MS,
   worldEventAllowed,
+  worldEventOutdated,
   worldKisteContainer,
   WORLD_KISTE_SLOTS,
   WORLD_KISTE_STACK_MAX,

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../light/types';
+import { worldToChunkCoord, type VoxelWorldGrid } from '../voxel/chunks';
 import { voxelAabbCollides, type WorldAabb } from '../voxel/shapes';
 import { isBodyInWater, type VoxelBlockQuery } from '../voxel/voxelPhysics';
 
@@ -162,6 +163,88 @@ function voxelCellWalkable(getBlock: VoxelBlockQuery, x: number, y: number, z: n
   const ground: WorldAabb = [cx - radius, y - 0.1, cz - radius, cx + radius, y - 0.01, cz + radius];
   if (!voxelAabbCollides(ground, getBlock)) return false;
   return !isBodyInWater(cx, y, cz, getBlock);
+}
+
+/** So viele Stufen über und unter einer Stelle sucht das träge Raster nach Boden. */
+const LAZY_LEVELS = 3;
+
+/**
+ * Träges Raster für offene Streaming-Welten (#2230): bewertet ein Feld erst, wenn eine Figur es braucht, und merkt es sich
+ * bis `forget()`. Es erzeugt nie Chunks: Felder in ungeladenem Gebiet sind nicht begehbar und werden nicht gemerkt, so
+ * wartet eine Figur am Rand des Geladenen, statt die Welt zu vergrößern.
+ */
+export class LazyVoxelNavGrid extends NavGrid {
+  private readonly known = new Map<string, boolean>();
+  private readonly query: VoxelBlockQuery;
+
+  constructor(
+    private readonly world: Pick<VoxelWorldGrid, 'getChunk'>,
+    options: NavGridOptions & { radius?: number; height?: number } = {},
+  ) {
+    super({ min: [0, 0, 0], size: [0, 0, 0] }, { ...options, cellSize: 1 });
+    this.radius = options.radius ?? 0.3;
+    this.height = options.height ?? 1.8;
+    const cell = (x: number, y: number, z: number) => {
+      const { coord, idx } = worldToChunkCoord(x, y, z);
+      return { chunk: this.world.getChunk(coord), idx };
+    };
+    const q = ((x, y, z) => {
+      const { chunk, idx } = cell(x, y, z);
+      return chunk?.blocks[idx] ?? 0;
+    }) as VoxelBlockQuery;
+    q.meta = (x, y, z) => {
+      const { chunk, idx } = cell(x, y, z);
+      return chunk?.meta?.[idx] ?? 0;
+    };
+    this.query = q;
+  }
+
+  private readonly radius: number;
+  private readonly height: number;
+
+  /** Ist das Gebiet einer Zelle geladen? */
+  loadedAt(x: number, y: number, z: number): boolean {
+    return this.world.getChunk(worldToChunkCoord(x, y, z).coord) !== undefined;
+  }
+
+  /** Gemerktes verwerfen (nach Bauen oder regelmäßig). */
+  forget(): void {
+    this.known.clear();
+  }
+
+  override inside(x: number, y: number, z: number): boolean {
+    return this.loadedAt(x, y, z);
+  }
+
+  override isWalkable(x: number, y: number, z: number): boolean {
+    const key = `${x},${y},${z}`;
+    const have = this.known.get(key);
+    if (have !== undefined) return have;
+    if (!this.loadedAt(x, y - 1, z) || !this.loadedAt(x, Math.floor(y + this.height), z)) return false;
+    const ok = voxelCellWalkable(this.query, x, y, z, this.radius, this.height);
+    this.known.set(key, ok);
+    return ok;
+  }
+
+  override setWalkable(): void {
+    // Das Raster liest nur die Welt.
+  }
+
+  override nearestWalkable(pos: Vec3, maxRing = 2): [number, number, number] | null {
+    const [cx, cy, cz] = this.cellOf(pos);
+    for (let r = 0; r <= maxRing; r += 1) {
+      for (let dz = -r; dz <= r; dz += 1) {
+        for (let dx = -r; dx <= r; dx += 1) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          for (let s = 0; s <= LAZY_LEVELS; s += 1) {
+            if (this.isWalkable(cx + dx, cy + s, cz + dz)) return [cx + dx, cy + s, cz + dz];
+            if (s > 0 && this.isWalkable(cx + dx, cy - s, cz + dz)) return [cx + dx, cy - s, cz + dz];
+          }
+        }
+      }
+    }
+    return null;
+  }
 }
 
 /** Nach einer Blockänderung die Felder um (x, y, z) neu bewerten (Spalte ±1, Höhe −1…+2). */

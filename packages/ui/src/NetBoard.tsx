@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, HTMLAttributes } from 'react';
 
 export interface NetBoardProps {
   /** Lage der Punkte im Bereich 0–1 (x nach rechts, y nach unten). */
@@ -11,6 +11,8 @@ export interface NetBoardProps {
   onActivate?: (index: number) => void;
   pointLabel?: (index: number) => string;
   pointClassName?: (index: number) => string;
+  /** Zusätzliche Attribute je Punkt, etwa Zeiger-Ereignisse zum Ziehen. */
+  pointProps?: (index: number) => HTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string | undefined>;
   className?: string;
 }
 
@@ -19,7 +21,7 @@ export interface NetBoardProps {
  * Laufspiele wie Mensch ärgere dich nicht oder Sternhalma. Die Regeln kennen nur
  * die Nummern der Punkte; wo sie liegen, steht in den Brettdaten.
  */
-export function NetBoard({ points, lines, label, renderPoint, isActive, onActivate, pointLabel, pointClassName, className = '' }: NetBoardProps) {
+export function NetBoard({ points, lines, label, renderPoint, isActive, onActivate, pointLabel, pointClassName, pointProps, className = '' }: NetBoardProps) {
   return (
     <div className={`bub-net ${className}`} role="group" aria-label={label}>
       <svg viewBox="0 0 100 100" className="bub-net-lines" aria-hidden="true">
@@ -35,6 +37,7 @@ export function NetBoard({ points, lines, label, renderPoint, isActive, onActiva
         return (
           <button
             key={index}
+            {...pointProps?.(index)}
             type="button"
             disabled={!active}
             className={`bub-net-point ${pointClassName?.(index) ?? ''}`}
