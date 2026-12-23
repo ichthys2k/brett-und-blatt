@@ -142,7 +142,14 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:arbeitsblaetter',
   // Kennung des Kartenbuchs der Welten (Geländekarte; die erkundeten Kacheln liegen darunter in IndexedDB, nur auf diesem Gerät).
   'brett-und-blatt:karte',
+  // Arbeitsblätter am Gerät lösen (#2247, Etappe 6): Antworten und empfangene Blätter (nur auf diesem Gerät, siehe `DEVICE_ONLY_KEYS`)
+  // sowie die Links, mit denen eine Lehrkraft Blätter weitergegeben hat.
+  'brett-und-blatt:blatt-antworten',
+  'brett-und-blatt:blatt-empfangen',
+  'brett-und-blatt:blatt-links',
 ] as const;
+/** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen'];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {
@@ -329,6 +336,7 @@ export function createPassBook(store: Store) {
         if (value !== null) data[key.slice(prefix.length)] = value;
       }
     }
+    for (const key of DEVICE_ONLY_KEYS) delete data[key];
     const { id: _id, ...rest } = entry;
     return { entry: rest, data };
   }
@@ -383,7 +391,7 @@ export function createPassBook(store: Store) {
   function cleanTransferData(value: unknown): Record<string, string> {
     const out: Record<string, string> = {};
     if (!value || typeof value !== 'object') return out;
-    for (const [key, raw] of Object.entries(value as Record<string, unknown>)) if (isScoped(key) && typeof raw === 'string') out[key] = raw;
+    for (const [key, raw] of Object.entries(value as Record<string, unknown>)) if (isScoped(key) && !DEVICE_ONLY_KEYS.includes(key) && typeof raw === 'string') out[key] = raw;
     return out;
   }
 

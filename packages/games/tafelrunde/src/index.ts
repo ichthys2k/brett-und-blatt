@@ -29,6 +29,16 @@ export const gameModule: GameModule<TafelrundeState, TafelrundeMove, TafelrundeV
       ],
       default: 'none',
     },
+    {
+      id: 'mode',
+      label: 'Spieldauer',
+      description: 'Kurzmodus: 20 statt 30 Figuren, weniger Mut, schnellere Stufen. Kurzpartien zählen nicht für die Rangliste.',
+      choices: [
+        { value: 'normal', label: 'normal, etwa 20 Minuten' },
+        { value: 'short', label: 'Kurzmodus, etwa 10 Minuten' },
+      ],
+      default: 'normal',
+    },
     learnOptionSpec(['choice'], LEARN_MIN),
     // Unsichtbar: halten Partien, die vor Karussell bzw. Verstärkungen begonnen wurden, ohne sie (siehe `savedOptions`).
     { id: 'augments', label: 'Verstärkungen', choices: [{ value: 'on', label: 'an' }, { value: 'off', label: 'aus' }], default: 'on', hidden: true, once: true },

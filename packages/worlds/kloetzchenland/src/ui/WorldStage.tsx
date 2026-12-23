@@ -496,6 +496,8 @@ export interface KloetzchenRoomInfo {
   classChat?: readonly ClassChatEntry[];
   /** Klassenstadt: dieses Gerät gehört einer Klassenleitung (vom Server geprüft); sie darf auch bei „Ruhe bitte“ schreiben. */
   classLead?: boolean;
+  /** Letzte Ablehnung des Servers (verschwindet nach wenigen Sekunden). */
+  error?: string | null;
 }
 
 export interface KloetzchenRoomConnection {
@@ -635,7 +637,7 @@ export interface KloetzchenStageProps {
   jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
-  /** Klötzchen-Wesen (#2230), nie in öffentlichen Welten (`PUBLIC_WORLDS_PEACEFUL`). */
+  /** Klötzchen-Wesen (#2230), nur wo der Raum sie erlaubt (`worldModeAllowed`). */
   mobsOn?: boolean;
   /** Überlebensmodus läuft (#2230, Etappe 2): Ablauf der Nacht und Rückruf bei neuem Mut oder Hunger; `null` = friedlich. */
   /** `morning`: der Modus begann gerade hier (nicht nur dazugekommen), der Tag fängt am Morgen an. */
@@ -4460,6 +4462,8 @@ export function KloetzchenWorldView({
   // Spielmodus (#2230, Notbremse `?ueberleben=0`): allein steht er im Dokument, im Raum führt ihn der Server.
   const survivalOn = useMemo(() => !variant.lobby && readSwitchValue(SURVIVAL_SWITCH_KEY, survivalEnabled), [variant]);
   const modeHere = !code || (roomState?.room != null && worldModeAllowed({ isPublic: roomState.room.lobby.isPublic, strangers: roomState.room.tavern === true || roomState.room.dorf === true }));
+  /** Öffentlicher Raum: Hier trifft man Fremde, die Abstimmung nennt keine Namen. */
+  const modePublic = Boolean(code) && roomState?.room?.lobby.isPublic === true;
   const modeInfo = code ? roomState?.room?.worldMode : undefined;
   const worldMode: WorldMode = code ? (modeInfo?.mode ?? 'friedlich') : modeOfDoc(doc);
   const survivalActive = survivalOn && modeHere && kreislaufOn && worldMode === 'ueberleben';
@@ -5093,18 +5097,35 @@ export function KloetzchenWorldView({
   // Spielmodus (#2230): allein steht er im Dokument, im Raum führt ihn der Server (Abstimmung).
   const ballotKey = modeInfo?.ballot ? `${modeInfo.ballot.by}:${modeInfo.ballot.until}` : null;
   const [modeVote, setModeVote] = useState<{ key: string; yes: boolean } | null>(null);
+  /** Karte für Neuankömmlinge: Hier gilt „Überleben“. */
+  const [modeHint, setModeHint] = useState(false);
   const lastModeRef = useRef<{ mode: WorldMode; ballot: boolean; code: string | null } | null>(null);
   useEffect(() => {
     if (!survivalOn || (code && !roomState?.room)) return;
     const before = lastModeRef.current;
     lastModeRef.current = { mode: worldMode, ballot: ballotKey !== null, code: code ?? null };
-    if (!before) return;
+    if (!before) {
+      // Wer in eine Welt kommt, in der schon „Überleben“ gilt, erfährt es sofort.
+      if (code && modeHere && worldMode === 'ueberleben') setModeHint(true);
+      return;
+    }
+    if (before.code !== (code ?? null)) {
+      setModeHint(Boolean(code) && modeHere && worldMode === 'ueberleben');
+    } else if (worldMode === 'friedlich') setModeHint(false);
     if (before.mode !== worldMode) {
       showNotice(`Modus: ${WORLD_MODE_NAMES[worldMode]}`, 'info');
-      // Die Raumleitung hält den Modus in ihrem Stand fest, damit er nach dem Raum noch gilt.
-      if (code && isHost) handleDocumentChanged(withModeInDoc(docRef.current, worldMode));
+      // Die Raumleitung hält den Modus in ihrem Stand fest, damit er nach dem Raum noch gilt – nicht, wenn Fremde mitgestimmt haben.
+      if (code && isHost && !modePublic) handleDocumentChanged(withModeInDoc(docRef.current, worldMode));
     } else if (before.ballot && ballotKey === null) showNotice(`Es bleibt beim Modus ${WORLD_MODE_NAMES[worldMode]}.`, 'info');
-  }, [ballotKey, code, handleDocumentChanged, isHost, roomState?.room, showNotice, survivalOn, worldMode]);
+  }, [ballotKey, code, handleDocumentChanged, isHost, modeHere, modePublic, roomState?.room, showNotice, survivalOn, worldMode]);
+  // Lehnt der Server die Frage ab, liegt das fast immer an der Pause nach einer Abstimmung.
+  const modeAskedAt = useRef(0);
+  const roomError = roomState?.error ?? null;
+  useEffect(() => {
+    if (!roomError || Date.now() - modeAskedAt.current > 4000) return;
+    modeAskedAt.current = 0;
+    showNotice('Nach einer Abstimmung ist kurz Pause. Frag in zwei Minuten noch einmal.', 'info');
+  }, [roomError, showNotice]);
   const askMode = useCallback(async () => {
     const want: WorldMode = worldMode === 'ueberleben' ? 'friedlich' : 'ueberleben';
     const ok = await askConfirm({
@@ -5115,7 +5136,10 @@ export function KloetzchenWorldView({
       action: code ? 'Fragen' : 'Wechseln',
     });
     if (!ok) return;
-    if (code) connection?.send({ type: 'worldMode', want });
+    if (code) {
+      modeAskedAt.current = Date.now();
+      connection?.send({ type: 'worldMode', want });
+    }
     else handleDocumentChanged(withModeInDoc(docRef.current, want));
   }, [code, connection, handleDocumentChanged, worldMode]);
 
@@ -6517,7 +6541,9 @@ export function KloetzchenWorldView({
             <ModusLeiste
               info={modeInfo}
               own={roomState?.you ?? null}
-              nameOf={nameOfPerson}
+              nameOf={modePublic ? null : nameOfPerson}
+              hint={modeHint && worldMode === 'ueberleben'}
+              onHintDone={() => setModeHint(false)}
               voted={modeVote && modeVote.key === ballotKey ? modeVote.yes : modeInfo?.ballot?.by === roomState?.you ? true : null}
               onVote={(yes) => {
                 if (ballotKey) setModeVote({ key: ballotKey, yes });

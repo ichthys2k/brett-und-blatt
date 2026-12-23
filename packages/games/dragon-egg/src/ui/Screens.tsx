@@ -2,6 +2,7 @@
 import { BALANCE, cardDef, EVENTS, HEROES, keepsakeDef, SNACK_SLOTS, UPGRADE_MARK, type HeroId, type RunMove, type RunView } from '@brett-und-blatt/abenteuer';
 import { Figure } from '@brett-und-blatt/buehne2d/react';
 import { useState } from 'react';
+import { dragonPicture, landOf } from './art';
 import { BookButton } from './BookView';
 import { CardTile, DeckPanel, KeepsakeTile, Panel, SnackTile } from './cards';
 
@@ -248,6 +249,7 @@ export function Ending({ view, name, reduced, onDeck }: { view: RunView; name: (
             ? 'Das Trotzküken muss selbst kichern. Jetzt hat das Drachenei sein Küken und das Küken neue Freunde.'
             : 'Sogar der Gähndrache lacht mit und lässt euch das Ei bestaunen.'
           : `Der Weg endet ${(view.acts ?? 1) > 1 ? `in Akt ${act}, ` : ''}in Reihe ${row} von ${view.map.length}. Beim nächsten Lauf klappt es vielleicht.`}</p>
+      {won && <img className="degg-hatched" src={dragonPicture(landOf(act))} alt={`Der Jungdrache von ${landOf(act).name}`} />}
       <div className="degg-cast">
         {view.players.map((player, seat) => (
           <span key={seat} className="degg-cast-one">

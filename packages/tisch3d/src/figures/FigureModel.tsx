@@ -63,6 +63,8 @@ export interface FigureModelProps {
   castShadow?: boolean;
   /** Grundkörper während des Ladens oder bei Ladefehler. */
   fallback: ReactNode;
+  /** Zusatz in Tischmaßen, nur zusammen mit dem geladenen Modell (der Ersatzkörper bringt seinen eigenen mit). */
+  topping?: ReactNode;
 }
 
 /** Wählt die Modell-URL anhand von `preferLod1` (fällt nahtlos auf LOD0 zurück). */
@@ -91,6 +93,7 @@ export function FigureModel({
   preferLod1 = false,
   castShadow = true,
   fallback,
+  topping,
 }: FigureModelProps) {
   const modelUrl = selectModelUrl(spec, preferLod1);
   const [template, setTemplate] = useState<Group | null>(() => templateCache.get(modelUrl) ?? null);
@@ -157,8 +160,11 @@ export function FigureModel({
   if (failed || !instanceData) return <>{fallback}</>;
   const scale = computeFigureScale(spec, targetHeight, maxDiameter);
   return (
-    <group scale={scale}>
-      <primitive object={instanceData.clone} />
-    </group>
+    <>
+      <group scale={scale}>
+        <primitive object={instanceData.clone} />
+      </group>
+      {topping}
+    </>
   );
 }

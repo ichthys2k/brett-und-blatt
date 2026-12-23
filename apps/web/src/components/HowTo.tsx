@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
 
 /** Anleitung als Einblendung über dem Spielfeld (Knopf „?“ im Spiel). */
-export function HowToOverlay({ info, keys, onClose }: { info: GameInfo; keys?: readonly { keys: string; label: string }[]; onClose: () => void }) {
+export function HowToOverlay({ info, keys, actions, onClose }: { info: GameInfo; keys?: readonly { keys: string; label: string }[]; actions?: readonly { label: string; run: () => void }[]; onClose: () => void }) {
   // Konsole (#670): Fenster mit der Liste wie auf der Spielseite; B/Esc schließt.
   return (
     <KnsDialog
@@ -11,9 +11,22 @@ export function HowToOverlay({ info, keys, onClose }: { info: GameInfo; keys?: r
       size="m"
       onClose={onClose}
       actions={
+        <>
+          {actions?.map((action) => (
+            <KnsButton
+              key={action.label}
+              onClick={() => {
+                action.run();
+                onClose();
+              }}
+            >
+              {action.label}
+            </KnsButton>
+          ))}
         <KnsButton variant="primary" data-bub-autofocus="" onClick={onClose}>
           {t('howto.close')}
         </KnsButton>
+        </>
       }
     >
       <ul className="kns-howto">

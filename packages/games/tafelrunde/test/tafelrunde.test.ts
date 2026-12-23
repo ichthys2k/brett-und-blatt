@@ -651,3 +651,61 @@ describe('Bot-Partien', () => {
     expect(wins).toBeGreaterThanOrEqual(9);
   });
 });
+
+describe('Kurzmodus', () => {
+  const short = (seats = 4, seed = 'kurz') => gameModule.setup(seats, resolveOptions(gameModule, { mode: 'short', augments: 'off' }), seed);
+
+  it('ohne die Option bleibt alles wie bisher, auch für gespeicherte Partien', () => {
+    const before = gameModule.setup(3, resolveOptions(gameModule), 'alt');
+    const { mode: _mode, ...saved } = resolveOptions(gameModule);
+    expect(gameModule.setup(3, saved, 'alt')).toEqual(before);
+    expect(before).not.toHaveProperty('short');
+    expect(before.players[0]!.courage).toBe(100);
+    expect(resolveOptions(gameModule, {}).mode).toBe('normal');
+  });
+  it('20 Figuren, je Kostenstufe 4, ohne eine Spielart und ohne Gaukler', () => {
+    const outs = new Set<string>();
+    for (let n = 0; n < 40; n++) {
+      const s = short(4, `k${n}`);
+      outs.add(s.short!.out);
+      const left = FIGURE_IDS.filter((_, i) => s.pool[i]! > 0);
+      expect(left).toHaveLength(20);
+      for (const cost of [1, 2, 3, 4, 5]) expect(left.filter((id) => FIGURES[id].cost === cost)).toHaveLength(4);
+      expect(left.some((id) => FIGURES[id].species === s.short!.out || FIGURES[id].guild === 'juggler')).toBe(false);
+    }
+    expect(outs.size).toBe(5);
+  });
+  it('schnelleres Tempo: weniger Mut, mehr Mutscheln, zwei Runden Schneefiguren, kein Ranglistenplatz', () => {
+    let s = short(2);
+    for (let seat = 0; seat < 2; seat++) s = play(s, seat, { type: 'coach', coach: 'bruno' });
+    expect(s.players[0]!.courage).toBe(50);
+    expect(s.players[0]!.income!.base).toBe(7);
+    expect(gameModule.playerView(s, 0).own!.nextIncome.base).toBe(7);
+    expect(gameModule.playerView(s, 0).neutral).toBe(true);
+    s = round(round(s));
+    expect(s.round).toBe(3);
+    expect(gameModule.playerView(s, 0).neutral).toBe(false);
+    expect(gameModule.rankedPlaces!({ ...s, phase: 'finished', round: 12 })).toBeNull();
+    expect(gameModule.rankedPlaces!({ ...s, short: undefined, phase: 'finished', round: 12 })).not.toBeNull();
+  });
+  it('Karussell vor Runde 4, Verstärkungen vor Runde 3', () => {
+    let s = gameModule.setup(2, resolveOptions(gameModule, { mode: 'short' }), 'k');
+    for (let seat = 0; seat < 2; seat++) s = play(s, seat, { type: 'coach', coach: 'bruno' });
+    s = round(round(s));
+    expect(s.phase).toBe('augment');
+    for (let seat = 0; seat < 2; seat++) s = play(s, seat, { type: 'augment', slot: 0 });
+    s = round(s);
+    expect(s.phase).toBe('carousel');
+  });
+  it('Bot-Partien sind nach höchstens 18 Runden entschieden', { timeout: 120_000 }, () => {
+    for (let n = 0; n < 4; n++) {
+      let s = gameModule.setup(8, resolveOptions(gameModule, { mode: 'short' }), `b${n}`);
+      for (let m = 0; !gameModule.result(s); m++) {
+        const seat = gameModule.currentPlayers(s).find((a): a is number => a !== 'system');
+        s = seat === undefined ? system(s) : play(s, seat, computeBotMove(gameModule, { gameId: 'tafelrunde', botId: 'tafelrunde', level: 'medium', seat, view: gameModule.playerView(s, seat), seed: `${n}/${m}`, timeBudgetMs: 10 }) as TafelrundeMove);
+      }
+      expect(s.round).toBeLessThanOrEqual(18);
+      for (const out of FIGURE_IDS.filter((id) => FIGURES[id].species === s.short!.out)) expect(s.players.flatMap((p) => p.units).map((u) => u.figure)).not.toContain(out);
+    }
+  });
+});

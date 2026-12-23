@@ -333,7 +333,7 @@ export type ClientMessage =
   | { type: 'setQuiet'; on: boolean }
   /**
    * Spielmodus der Welt (#2230): Wechsel vorschlagen. Allein in der Welt gilt er sofort, sonst stimmen die Anwesenden ab
-   * (`RoomMessage.worldMode.ballot`). In Klassenräumen stellt die Leitung mit `friedlich` sofort zurück. Nicht in öffentlichen Räumen.
+   * (`RoomMessage.worldMode.ballot`). In Klassenräumen stellt die Leitung mit `friedlich` sofort zurück. Nicht in Taverne, Dorf und Tisch-Räumen.
    */
   | { type: 'worldMode'; want: WorldMode }
   /** Stimme zur offenen Abstimmung über den Spielmodus; lässt sich ändern, solange sie läuft. */

@@ -17,6 +17,19 @@ import { isTavernCode } from './tavern';
  */
 export const MUTSCHELBACH_PUBLIC = true;
 
+/**
+ * Feste Reiseziele der Stadt (#2251): Schnellreise je Stadtteil (der Markt ist auch der Start). Raum und Empfänger lassen
+ * Sprünge dorthin zu, sonst blieben Reisende für die anderen unsichtbar. Muss zu `SCHNELLREISE` der Welt passen (Test
+ * dort); neue Fernreisen (Ballon, ferne Länder) kommen hier dazu.
+ */
+export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, number])[] = [
+  [0, 0, 5.4],
+  [-17, 0, -27.6],
+  [33.6, 0, 21],
+  [-27, 0, 9],
+  [33, 0, -5.5],
+];
+
 /** Höchstzahl je Instanz (gleich dem früheren Dorf). */
 export const MUTSCHELBACH_CAPACITY = DORF_CAPACITY;
 /** So viele öffentliche Instanzen gibt es höchstens. */

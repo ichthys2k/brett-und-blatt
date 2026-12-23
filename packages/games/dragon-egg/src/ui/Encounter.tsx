@@ -13,6 +13,7 @@ import {
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { useInputIntent, useInputSource, useInspect, type InspectExtraProps } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cardPicture } from './art';
 import { cardContent } from './cards';
 import { applyEvent, eventDuration, eventText } from './playback';
 
@@ -35,6 +36,8 @@ function burstOf({ seq, event }: Played<EncounterEvent>): (Burst & { unit: strin
 }
 
 export interface EncounterProps {
+  /** Tisch des Landes, in dem die Begegnung spielt. */
+  backdrop?: { tall: string; wide: string };
   view: EncounterView;
   /** Der Platz, für den gerade gespielt wird. */
   seat: number | null;
@@ -52,7 +55,7 @@ export interface EncounterProps {
   onDone?: () => void;
 }
 
-export function Encounter({ view, seat, moves, act, events, hint, name, switchable, onSwitch, onDeck, reduced, onDone }: EncounterProps) {
+export function Encounter({ view, seat, moves, act, events, hint, name, switchable, onSwitch, onDeck, reduced, onDone, backdrop }: EncounterProps) {
   const count = view.players.length;
   const [dimension, setDimension] = useStageDimension();
   const [no3d, setNo3d] = useState(false);
@@ -202,6 +205,7 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
       title: def.name,
       text: cardText(def),
       kind: TYPE_NAMES[def.type],
+      art: cardPicture(card),
       tone: def.type,
       blocked: movesFor(`c${uid}`).length === 0,
       selected: selected === `c${uid}`,
@@ -239,6 +243,7 @@ export function Encounter({ view, seat, moves, act, events, hint, name, switchab
         still={reduced}
         shake={shake}
         label="Begegnung"
+        backdrop={backdrop}
         onSkip={playback.playing ? playback.skip : undefined}
         onUnavailable={unavailable}
       >
