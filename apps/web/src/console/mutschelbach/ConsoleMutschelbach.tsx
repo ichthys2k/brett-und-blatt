@@ -3,7 +3,7 @@ import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
 import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte } from '@brett-und-blatt/world-mutschelbach';
+import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte, baueBiome, BIOME } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -44,10 +44,13 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   const state = useRef({ pos: [start[0], welt.relief.y(start[0], start[1]), start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
   const landschaften = useMemo(() => landschaftenFuer(window.location.hash), []);
-  const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
+  const biome = useMemo(() => baueBiome(welt, BIOME), [welt]);
+  const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker), [welt, biome]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   // Die Orte der Auen (#2254) zeigt auch der Editor, damit man sieht, wo sie stehen.
-  const aueTeile = useMemo(() => [...auen.teile, ...auenOrte(welt).teile], [welt, auen]);
+  const aueTeile = useMemo(() => [...auen.teile, ...auenOrte(welt).teile, ...biome.klein], [welt, auen, biome]);
+  const zierWesen = useMemo(() => [...auen.wesen, ...biome.wesen], [auen, biome]);
+  const zierWirkungen = useMemo(() => [...auen.wirkungen, ...biome.wirkungen], [auen, biome]);
   const abstand = useRef(zoomRef.current ?? ORBIT_DEFAULT);
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
@@ -113,8 +116,8 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   return (
     <>
       {welt.auftraege && <Auftraege auftraege={welt.auftraege} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />}
-      <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={auen.wesen} umgebung={umgebung} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} zierde={auen.wirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
+      <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} zierde={zierWirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} />
@@ -123,6 +126,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
       <Suspense fallback={null}>
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />
+        <KenneyMerged placements={biome.gross} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />
         <KenneyMerged placements={aueTeile} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 180)} />
         <group ref={figur}>
           <mesh position={[0, 0.7, 0]}>
