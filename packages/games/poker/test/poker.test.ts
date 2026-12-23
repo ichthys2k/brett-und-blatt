@@ -279,3 +279,19 @@ describe('Poker – Sound-Effekte & Ereignisse', () => {
   });
 });
 
+
+describe('Poker – nicht ausgeteilte Karten (#2358)', () => {
+  test('erst nach dem Handende, nur die fehlenden Gemeinschaftskarten', () => {
+    const state = gameModule.setup(2, {}, 'undealt-test');
+    const next = state.deck.slice(0, 5);
+    const hidden = state.seats.map((s) => s.holeCards);
+    // Während der Hand steht in keiner Sicht etwas vom Stapel.
+    expect(gameModule.playerView(state, 0).lastHand).toBeNull();
+    const after = gameModule.applyMove(state, state.actor!, { type: 'fold' }).state;
+    expect(after.lastHand?.undealt).toEqual(next);
+    const view = gameModule.playerView(after, 'spectator');
+    expect(view.deck).toEqual([]);
+    expect(view.lastHand?.undealt).toEqual(next);
+    for (const card of hidden.flat()) expect(view.lastHand?.undealt).not.toContain(card);
+  });
+});
