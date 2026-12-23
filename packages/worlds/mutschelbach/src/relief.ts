@@ -8,7 +8,8 @@ import { STADT_R, WELT_R, WELT_SEED } from './spec';
  * Sie hängt nur vom Seed ab und ist auf allen Geräten gleich; übertragen wird nichts.
  *
  * Aufbau: sanfte Hügel im Umland, Planierung unter der Stadt (Höhe 0), Achalm als Kegel mit ebener Kuppe für die Burg,
- * Albtrauf als Bergkette im Süden, die Echaz als Einschnitt mit einer Furt-Brücke bei x = 0, abfallender Rand der Welt.
+ * Albtrauf als Bergkette im Süden, die Echaz als schwimmbar tiefes Flussbett (bei x = 0 überspannt sie die Brücke aus `bruecke.ts`),
+ * abfallender Rand der Welt.
  */
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
@@ -20,8 +21,10 @@ const KEGEL_R = 170;
 export const MAX_STEIGUNG = 1;
 /** Wasserspiegel der Echaz. */
 export const WASSER_Y = -0.45;
-/** Tiefe des Echaz-Betts. */
-const BETT_Y = -1.2;
+/** Höhe, von der aus die Ufer weich ansteigen (3 bis 15 m neben der Flusslinie). */
+const UFER_Y = -1.2;
+/** Sohle der Echaz: gut 2 m unter dem Spiegel, zum Schwimmen und Tauchen (#2249). */
+export const BETT_Y = -2.6;
 
 function smooth(a: number, b: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -41,39 +44,68 @@ export interface Relief {
   version?: number;
   /** Stand der jüngsten Änderung im Rechteck; damit baut die Bühne nur betroffene Kacheln neu. */
   stand?(x0: number, z0: number, x1: number, z1: number): number;
+  /** Hier steht noch die alte Brücke (`grund.ts`): kein Steg, keine Collider der neuen. */
+  ohneBruecke?: boolean;
+}
+
+/** Hügel, Albtrauf und Achalm, noch ohne Echaz, Stadt und Rand. */
+function huegel(seed: number, x: number, z: number): number {
+  // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Echaz).
+  let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
+  // Albtrauf: Anstieg nach Süden mit rauer Kante.
+  const t = traufZ(x);
+  const s = smooth(t - 120, t + 100, z);
+  h += s * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
+  // Achalm: Kegel mit ebener Kuppe.
+  const dA = Math.hypot(x - ACHALM.x, z - ACHALM.z);
+  const aw = 1 - smooth(KUPPE_R, KEGEL_R, dA);
+  return h * (1 - aw) + ACHALM_KUPPE * aw;
+}
+
+function randUndStadt(x: number, z: number, h0: number): number {
+  // Stadt: Planierung auf Höhe 0 innerhalb der Mauer, weicher Rand.
+  const rStadt = Math.max(Math.abs(x), Math.abs(z));
+  const h = h0 * smooth(STADT_R + 8, STADT_R + 90, rStadt);
+  // Rand der Welt fällt ins Wasser ab.
+  return h - 7 * smooth(WELT_R - 150, WELT_R + 60, Math.hypot(x, z));
+}
+
+/**
+ * Höhe des Bodens, wie er vor der schwimmbaren Echaz (#2249) war: flacher Einschnitt mit Damm bei x = 0. Gebraucht,
+ * damit Gebautes aus dem Welt-Editor nicht verrutscht (`grund.ts`) und die Bäume ihre Kennungen behalten. Nicht ändern.
+ */
+export function altesRelief(seedText: string = WELT_SEED): Pick<Relief, 'y' | 'steigung'> {
+  const seed = seedNumber(seedText);
+  const y = (x: number, z: number): number => {
+    let h = huegel(seed, x, z);
+    const d = echazDistance(x, z);
+    h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
+    h *= 1 - (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
+    return randUndStadt(x, z, h);
+  };
+  return { y, steigung: (x, z) => steigungVon(y, x, z) };
+}
+
+function steigungVon(y: (x: number, z: number) => number, x: number, z: number): number {
+  const e = 1;
+  return Math.hypot((y(x + e, z) - y(x - e, z)) / (2 * e), (y(x, z + e) - y(x, z - e)) / (2 * e));
 }
 
 /** Baut das Relief für einen Seed; Ergebnisse sind rein und ohne Zwischenspeicher. */
 export function buildRelief(seedText: string = WELT_SEED): Relief {
   const seed = seedNumber(seedText);
   const y = (x: number, z: number): number => {
-    // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Echaz).
-    let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
-    // Albtrauf: Anstieg nach Süden mit rauer Kante.
-    const t = traufZ(x);
-    const s = smooth(t - 120, t + 100, z);
-    h += s * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
-    // Achalm: Kegel mit ebener Kuppe.
-    const dA = Math.hypot(x - ACHALM.x, z - ACHALM.z);
-    const aw = 1 - smooth(KUPPE_R, KEGEL_R, dA);
-    h = h * (1 - aw) + ACHALM_KUPPE * aw;
-    // Echaz: Einschnitt; bei x = 0 liegt die Brücke auf Höhe 0.
+    let h = huegel(seed, x, z);
+    // An der Brücke bei x = 0 liegen die Zufahrten eben auf Höhe 0.
     const d = echazDistance(x, z);
-    h = BETT_Y + (h - BETT_Y) * smooth(3, 15, d);
-    const bruecke = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
-    h *= 1 - bruecke;
-    // Stadt: Planierung auf Höhe 0 innerhalb der Mauer, weicher Rand.
-    const rStadt = Math.max(Math.abs(x), Math.abs(z));
-    h *= smooth(STADT_R + 8, STADT_R + 90, rStadt);
-    // Rand der Welt fällt ins Wasser ab.
-    h -= 7 * smooth(WELT_R - 150, WELT_R + 60, Math.hypot(x, z));
-    return h;
+    const zufahrt = (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
+    h *= 1 - zufahrt;
+    // Echaz: weiche Ufer und darin die tiefe Rinne. Die Rinne wirkt nur bis 8,5 m neben der Flusslinie.
+    h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
+    h -= (UFER_Y - BETT_Y) * (1 - smooth(3.5, 8.5, d));
+    // Wo Hügel an den Fluss stoßen, bleibt ein begehbarer Hang (rund 35°), damit man überall wieder an Land kommt.
+    h = Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
+    return randUndStadt(x, z, h);
   };
-  const steigung = (x: number, z: number): number => {
-    const e = 1;
-    const gx = (y(x + e, z) - y(x - e, z)) / (2 * e);
-    const gz = (y(x, z + e) - y(x, z - e)) / (2 * e);
-    return Math.hypot(gx, gz);
-  };
-  return { y, steigung };
+  return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }

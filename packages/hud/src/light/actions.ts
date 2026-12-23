@@ -417,6 +417,7 @@ export const PAD_EXCEPTIONS: readonly PadException[] = [
   { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:select', action: 'wiederholen', why: BUILD_MODE },
   { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:b', action: 'aufheben', why: BUILD_MODE },
   { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:dpad-down', action: 'werkzeug', why: BUILD_MODE },
+  { world: 'mutschelbach', mode: 'schwimmen', input: 'pad:b', action: 'tauchen', why: 'B ist Ducken; im Wasser taucht man damit ab und der Knopf heißt darum „Tauchen“.' },
   { world: 'brezelbach-3d', mode: 'bauen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
   { world: 'brezelbach-3d', mode: 'spazieren', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
   { world: 'gipfelhuepfer', mode: 'laufen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },

@@ -1,6 +1,6 @@
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { askConfirm, askText, useWorldIntentGuard } from '@brett-und-blatt/ui';
-import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
+import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, weltAufGrund, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
 import {
   HAUS_STANDARD,
   BODEN_ARTEN,
@@ -49,6 +49,7 @@ import {
   ersetzenModell,
   entfernen,
   gruppeVon,
+  istGesperrt,
   gruppieren,
   folgeGelaende,
   folgtDemGelaende,
@@ -92,6 +93,7 @@ import { StimmungLade } from './StimmungLade';
 import { LebenLade } from './LebenLade';
 import { AuftragLade } from './AuftragLade';
 import { PruefFenster } from './PruefFenster';
+import { leitungsAufruf } from '../../../lib/baustelleLeitung';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
 import { WERKZEUGE, type Aktionen, type EditorZustand, type GebietWahl, type PinselModus, type PinselWahl, type Werkzeug, type WirkWahl, type LebenWahl, type AuftragWahl } from './typen';
@@ -235,15 +237,18 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   // Ein lebendes Höhenfeld: die Fläche malt hinein; Rückgängig, Import und Laden bringen es auf den Stand des Dokuments.
   const [hoehenFeld] = useState(() => GelaendeFeld.ausDoc(doc.gelaende));
   const feldStand = useRef(doc.gelaende);
-  const relief = useMemo(() => reliefMitFeld(welt.relief, hoehenFeld), [welt, hoehenFeld]);
+  // Boden mit Bestandsschutz für älteres Gebautes (#2249); ändert sich nur, wenn sich `doc.alt` ändert.
+  const altKey = JSON.stringify(doc.alt ?? []);
+  const auf = useMemo(() => weltAufGrund(welt, doc.alt), [welt, altKey]);
+  const relief = useMemo(() => reliefMitFeld(auf.relief, hoehenFeld), [auf, hoehenFeld]);
   const angew = useMemo(() => {
     if (doc.gelaende !== feldStand.current) {
       feldStand.current = doc.gelaende;
       hoehenFeld.lade(doc.gelaende);
     }
-    const r = anwenden(welt.teile, welt.blocker, doc, relief.y);
+    const r = anwenden(auf.teile, auf.blocker, doc, relief.y);
     return { ...r, teile: folgeGelaende(r.teile, hoehenFeld, folgtDemGelaende(doc.bewegt)) };
-  }, [welt, doc, hoehenFeld, relief]);
+  }, [auf, doc, hoehenFeld, relief]);
   const boxen = useMemo(() => angew.teile.map((t) => (hasKenneyModel(t) ? placementBox(t) : null)), [angew]);
   const karte = useMemo(() => {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -310,7 +315,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   }, [angew, auswahl]);
 
   const zustand = useRef<EditorZustand>(null as unknown as EditorZustand);
-  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, auftrag, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
+  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, auftrag, feld: hoehenFeld, basis: auf.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
   const punkte = useMemo<MinimapPoint[]>(() => {
     const gewaehlt = new Set(auswahl);
     const out: MinimapPoint[] = [];
@@ -352,13 +357,17 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       if (id === null) return setAuswahl([]);
       const { doc: d, angew: a } = neuste.current;
       const teil = a.teile.find((x) => x.id === id);
+      // Gesperrte Teile lassen sich nicht wählen.
+      if (teil && istGesperrt(teil)) return additiv ? undefined : setAuswahl([]);
       const ids = gruppe && teil ? gruppeVon(d, a.teile, teil).map((x) => x.id) : [id];
       setAuswahl((alt) => {
         if (!additiv) return alt.includes(id) && alt.length > 0 && ids.every((i) => alt.includes(i)) ? alt : ids;
         return ids.every((i) => alt.includes(i)) ? alt.filter((i) => !ids.includes(i)) : [...new Set([...alt, ...ids])];
       });
     },
-    auswaehlenViele(ids, additiv) {
+    auswaehlenViele(alle, additiv) {
+      const gesperrt = new Set(neuste.current.angew.teile.filter(istGesperrt).map((t) => t.id));
+      const ids = alle.filter((id) => !gesperrt.has(id));
       setAuswahl((alt) => (additiv ? [...new Set([...alt, ...ids])] : [...ids]));
     },
     verschieben(dx, dz) {
@@ -657,10 +666,16 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     setMeldung(r === 'ok' ? ok : r === 'schluessel' ? 'Der Betreiber-Schlüssel stimmt nicht (oder die Funktion ist auf dem Server aus).' : r === 'gross' ? 'Der Bau ist zu groß zum Veröffentlichen.' : 'Das hat nicht geklappt (keine Verbindung).');
   const veroeffentlichen = async () => {
     if (istLeer(doc)) return setMeldung('Es gibt noch keine Änderungen zum Veröffentlichen.');
-    if (!(await askConfirm({ title: 'Für alle veröffentlichen?', text: 'Dieser Bau ersetzt die Stadt Mutschelbach für alle Spieler der Mehrspieler-Welt (bei ihrem nächsten Laden). Das darf nur der Betreiber.', action: 'Weiter' }))) return;
+    if (!(await askConfirm({ title: 'Für alle veröffentlichen?', text: 'Dieser Bau ersetzt die Stadt Mutschelbach für alle, auch alles, was auf der gemeinsamen Baustelle gebaut wurde (der alte Stand bleibt 14 Tage als Sicherung unter „Baustelle leiten“). Das darf nur der Betreiber.', action: 'Weiter' }))) return;
     const schluessel = await askText({ title: 'Betreiber-Schlüssel', text: 'Wird nur für diese Anfrage gesendet und nicht gespeichert.', action: 'Veröffentlichen', secret: true });
     if (!schluessel) return;
-    meldeErgebnis(await veroeffentlicheStandardBau(doc, schluessel), 'Veröffentlicht. Alle sehen die Stadt beim nächsten Laden der Welt.');
+    const r = await veroeffentlicheStandardBau(doc, schluessel);
+    if (r !== 'ok') return meldeErgebnis(r, '');
+    // Läuft die gemeinsame Baustelle, ist sie die Stadt, die alle sehen: Der Stand muss dort ankommen (404: Schalter aus).
+    const b = await leitungsAufruf(schluessel, { action: 'uebernehmen' });
+    if (b.ok) return setMeldung('Veröffentlicht. Die Stadt ist jetzt für alle auf diesem Stand.');
+    if (b.status === 404) return setMeldung('Veröffentlicht. Alle sehen die Stadt beim nächsten Laden der Welt.');
+    setMeldung('Gespeichert, aber noch nicht in der gemeinsamen Stadt angekommen. Bitte noch einmal veröffentlichen.');
   };
   const standardLaden = async () => {
     const r = await holeStandardBau();
@@ -670,10 +685,10 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     setAuswahl([]);
   };
   const zurueckziehen = async () => {
-    if (!(await askConfirm({ title: 'Veröffentlichung zurückziehen?', text: 'Alle sehen danach wieder die ursprüngliche Stadt.', action: 'Weiter', danger: true }))) return;
+    if (!(await askConfirm({ title: 'Veröffentlichung zurückziehen?', text: 'Die veröffentlichte Datei wird gelöscht. Die gemeinsame Baustelle bleibt, wie sie ist.', action: 'Weiter', danger: true }))) return;
     const schluessel = await askText({ title: 'Betreiber-Schlüssel', text: 'Wird nur für diese Anfrage gesendet und nicht gespeichert.', action: 'Zurückziehen', secret: true });
     if (!schluessel) return;
-    meldeErgebnis(await zieheStandardBauZurueck(schluessel), 'Zurückgezogen. Alle sehen wieder die ursprüngliche Stadt.');
+    meldeErgebnis(await zieheStandardBauZurueck(schluessel), 'Zurückgezogen.');
   };
   const alleZurueck = async () => {
     if (istLeer(doc)) return;

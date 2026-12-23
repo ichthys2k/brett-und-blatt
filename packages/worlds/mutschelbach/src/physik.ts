@@ -1,4 +1,5 @@
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
+import { brueckenColliders } from './bruecke';
 import type { Welt } from './welt';
 import { WELT_R } from './spec';
 
@@ -44,7 +45,23 @@ export function blockColliders(welt: Pick<Welt, 'relief' | 'blocker'>): WorldSta
   return out;
 }
 
-/** Alle statischen Collider der Welt: erst der Boden, dann die Blöcke. */
+/** Abstand der unsichtbaren Randwände von der Mitte (innere Fläche knapp außerhalb der begehbaren Grenze `WELT_R - 20`). */
+export const RAND = WELT_R - 19.5;
+
+/** Vier unsichtbare Wände um die Welt, damit niemand über den Rand des Bodens hinaus schwimmt. */
+export function randColliders(): WorldStaticColliderSpec[] {
+  const wand = (id: string, x: number, z: number, hx: number, hz: number): WorldStaticColliderSpec => ({
+    kind: 'cuboid',
+    id,
+    position: [x, 190, z],
+    half: [hx, 210, hz],
+    wall: { noJump: true, noLedge: true },
+  });
+  const m = RAND + 2;
+  return [wand('rand-o', m, 0, 2, m), wand('rand-w', -m, 0, 2, m), wand('rand-s', 0, m, m, 2), wand('rand-n', 0, -m, m, 2)];
+}
+
+/** Alle statischen Collider der Welt: erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */
 export function weltColliders(welt: Pick<Welt, 'relief' | 'blocker'>): WorldStaticColliderSpec[] {
-  return [bodenHoehenfeld(welt), ...blockColliders(welt)];
+  return [bodenHoehenfeld(welt), ...blockColliders(welt), ...(welt.relief.ohneBruecke ? [] : brueckenColliders()), ...randColliders()];
 }

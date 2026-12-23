@@ -25,6 +25,8 @@ export interface AnswerToolProps {
   onSubmit: (answer: string) => void;
   disabled?: boolean;
   settings?: AnswerToolSettings;
+  /** `false`, wenn mehrere Werkzeuge untereinander stehen: keines holt sich beim Einbau den Fokus (Standard: das Werkzeug darf). */
+  autoFocus?: boolean;
 }
 
 export type AnswerToolComponent = ComponentType<AnswerToolProps>;

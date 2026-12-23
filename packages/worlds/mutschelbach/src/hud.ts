@@ -19,6 +19,8 @@ export const MUTSCHEL_HUD: HudSpec = {
     { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', prompt: true },
     // Ansicht: Ich, normal, weit (Taste C, Steuerkreuz hoch); Mausrad und zwei Finger zoomen stufenlos.
     { id: 'mode', label: 'Ansicht', verb: 'Ansicht', icon: { kind: 'glyph', name: 'kamera' }, group: 'view' },
+    // Nur im Wasser (Modus „schwimmen“): hinunter mit der Duck-Taste, hinauf mit Springen.
+    { id: 'tauchen', label: 'Tauchen', verb: 'Tauchen', icon: { kind: 'glyph', name: 'pfeil-runter' }, group: 'use' },
     { id: 'radial', label: 'Sagen und Gesten', verb: 'Sagen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
     { id: 'map', label: 'Karte', verb: 'Karte', icon: { kind: 'glyph', name: 'landkarte' }, group: 'view' },
     { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
@@ -27,10 +29,17 @@ export const MUTSCHEL_HUD: HudSpec = {
     { action: 'benutzen', device: 'keyboard', input: 'key:KeyE' },
     { action: 'sprint', device: 'keyboard', input: 'key:ShiftLeft' },
     { action: 'sprint', device: 'gamepad', input: 'pad:l3' },
+    { action: 'tauchen', device: 'keyboard', input: 'key:KeyZ', modes: ['schwimmen'] },
+    { action: 'tauchen', device: 'gamepad', input: 'pad:b', modes: ['schwimmen'] },
   ],
-  modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['jump', 'sprint', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' }],
+  modes: [
+    { id: 'laufen', label: 'Laufen', touchActions: ['jump', 'sprint', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
+    { id: 'schwimmen', label: 'Schwimmen', touchActions: ['jump', 'tauchen', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
+  ],
   widgets: ['feed', 'minimap', 'touchMove', 'touchActions', 'menuButton', 'world', 'modeButton', 'radialButton', 'keyLegend', 'people'],
   menu: { sections: ['back', 'view', 'touch', 'layout', 'room', 'world'] },
+  // Ducken liegt auf Z, am Controller auf B (#1831); im Wasser heißt es Tauchen.
+  crouch: true,
   transfer: [],
   allowDrop: false,
 };

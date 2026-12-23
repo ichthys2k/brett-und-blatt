@@ -49,7 +49,8 @@ export class Abgleich {
       paket = [];
       zeichen = 0;
     };
-    for (const s of schritte) {
+    // Bestandsschutz (`h:`) wird nie zurückgenommen, sonst sackte Gebautes ab.
+    for (const s of schritte.filter((x) => x.v !== null || !x.k.startsWith('h:'))) {
       const n = JSON.stringify(s).length;
       if (paket.length >= SCHRITTE_JE_NACHRICHT || zeichen + n > NACHRICHT_ZEICHEN) los();
       paket.push(s);

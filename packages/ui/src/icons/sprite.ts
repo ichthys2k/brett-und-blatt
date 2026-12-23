@@ -158,6 +158,7 @@ export const SPRITE: Record<string, string> = {
   'notruf': '<rect x="3" y="6" width="18" height="12" rx="2.5" fill="#c4452f" stroke="none"/><g stroke="#fff" stroke-width="1.5" fill="none"><path d="M8.6 10.2c-.3-1.1-3-1.1-3 .5 0 1.7 3.1 1 3.1 2.7 0 1.5-2.9 1.5-3.3.3"/><circle cx="12" cy="12" r="2.2"/><path d="M8.6 10.2c-.3-1.1-3-1.1-3 .5 0 1.7 3.1 1 3.1 2.7 0 1.5-2.9 1.5-3.3.3" transform="translate(9.8 0)"/></g>',
   'sirene': '<path d="M7 18v-6a5 5 0 0 1 10 0v6z" fill="#c4452f" stroke="none" opacity=".75"/><path d="M7 18v-6a5 5 0 0 1 10 0v6zM5 18h14v3H5zM12 3v2M4.5 6l1.5 1.5M19.5 6 18 7.5"/>',
   'pfeil-lang': '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  'pfeil-runter': '<path d="M12 4v15M6 13l6 6 6-6"/>',
   'minus': '<path d="M5 12h14" stroke-width="2.4"/>',
   'geteilt': '<path d="M5 12h14" stroke-width="2.4"/><circle cx="12" cy="6.2" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="17.8" r="1.3" fill="currentColor" stroke="none"/>',
   'weiblich': '<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>',

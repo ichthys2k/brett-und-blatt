@@ -9,6 +9,7 @@ import { LEARNING_NOTICE } from '../../lib/classLearning';
 import { syncClassPasses } from '../../lib/classPassesShare';
 import { createClassPasses, exportAliases, loadChildPasses, newChildCard, printChildCards, setupChildLogin, setupMissingLogins } from '../../lib/classPasses';
 import type { ChildPass } from '../../lib/classPassesCore';
+import { listClassInChildPasses } from '../../lib/classPassesList';
 import { askConfirm } from '@brett-und-blatt/ui';
 import { classLoginLink, rescueLink } from '../../lib/classLogin';
 import { loadOrgs } from '../../lib/orgServer';
@@ -71,6 +72,13 @@ export function ConsoleClass({ code }: { code: string }) {
       setPassesTick((tick) => tick + 1);
     });
   }, [code, view, alive, apply, setMessage, sharePasses]);
+  // Klassenkarten: Die Klasse gehört in den Pass jedes Kindes, sonst kennt sein Gerät sie nach dem Scannen nicht.
+  useEffect(() => {
+    if (!view?.lead) return;
+    void listClassInChildPasses(code, view.name, loadChildPasses()).then((listed) => {
+      if (listed > 0 && alive.current) setMessage(`Die Klasse steht jetzt auch in ${listed === 1 ? 'einem Kinderpass' : `${listed} Kinderpässen`}. Die Kinder müssen die App nur neu laden.`);
+    });
+  }, [code, view, alive, setMessage]);
   const title = view?.name ?? 'Klasse';
   let content: React.ReactNode;
   if (state === 'loading' && !view) content = <ConsoleLoading />;
