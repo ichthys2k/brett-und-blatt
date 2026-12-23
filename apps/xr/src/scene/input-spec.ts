@@ -111,11 +111,11 @@ function toolSpec(tool: AnswerTool, prompt: string, make: (text: string) => unkn
  */
 function aheadAnswer(game: GameMessage, me: number): InputPlan | null {
   if (!isQuizHullId(game.gameId)) return null;
-  const quiz = (game.view as { quiz?: { own: string | null; typed?: boolean; current?: ((AskedQuestion & { question: string; options: string[] }) | null)[] } } | null)?.quiz;
+  const quiz = (game.view as { quiz?: { own: string | null; typed?: boolean; current?: ((AskedQuestion & { question: string; options: string[]; typed?: boolean }) | null)[] } } | null)?.quiz;
   const question = quiz?.own ? quiz.current?.[me] : null;
   if (!question) return null;
   const prompt = `Schon für deinen Zug: ${question.question}`;
-  if (quiz!.typed) return typedAnswer(prompt, 'quizTyped', question);
+  if (quiz!.typed || question.typed) return typedAnswer(prompt, 'quizTyped', question);
   const options = question.options.map((o, i) => ({ label: `${String.fromCharCode(65 + i)}: ${plainMath(o)}`, move: { type: 'quizAnswer', option: i } }));
   return options.length ? { spec: { kind: 'choice', prompt: plainMath(prompt), options }, hide: [] } : null;
 }
