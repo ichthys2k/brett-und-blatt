@@ -496,6 +496,8 @@ interface Member {
   declinedUntil?: number;
   /** Erster Beitritt in den Raum (ms); Meldungen zählen erst nach `TAVERN_REPORTER_MIN_MS` (Audit SRV-B-12). Fehlt bei alten Schnappschüssen. */
   joinedAt?: number;
+  /** Ist bewusst aufgestanden oder wurde von der Raumleitung vom Platz genommen: wird nicht von selbst wieder gesetzt. */
+  stoodUp?: true;
 }
 
 interface Game {
@@ -531,7 +533,7 @@ export interface RoomSnapshot {
   phase: RoomPhase;
   lobby: LobbySettings;
   /** `disconnectedAt`: seit wann ohne Verbindung (null: beim Speichern verbunden). */
-  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number; joinedAt?: number }[];
+  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number; joinedAt?: number; stoodUp?: true }[];
   /** Ausgeblendete (Taverne/Welt): Mitglieds-Kennung und Ende der Sperre, damit ein Aufwachen sie nicht aufhebt (Audit SRV-B-12). */
   hiddenUntil?: [string, number][];
   kicked: string[];
@@ -1371,7 +1373,7 @@ export class Room {
       ...(this.reservedHost !== null ? { reservedHost: this.reservedHost } : {}),
       phase: this.phase,
       lobby: structuredClone(this.lobby),
-      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil, joinedAt }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}), ...(joinedAt !== undefined ? { joinedAt } : {}) })),
+      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil, joinedAt, stoodUp }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}), ...(joinedAt !== undefined ? { joinedAt } : {}), ...(stoodUp ? { stoodUp } : {}) })),
       ...(this.tavernReports.snapshot(this.deps.now()).length > 0 ? { hiddenUntil: this.tavernReports.snapshot(this.deps.now()) } : {}),
       kicked: [...this.kicked],
       nextMember: this.nextMember,
@@ -1598,7 +1600,9 @@ export class Room {
           this.reservedHost = null;
         } else this.hostId ??= member.id;
         // Leitungsplatz-Spiele (#2297): Wer beitritt, sitzt gleich und kann sein Team wählen.
-        if (this.phase === 'lobby' && this.hostSeatGame() && member.id !== this.hostId) this.seatNewcomer(member.id);
+        if (this.phase === 'lobby' && this.hostSeatGame()) {
+          if (member.id !== this.hostId) this.seatNewcomer(member.id);
+        } else if (this.seatsAtOnce()) this.seatOnFreeSeat(member);
       }
     } else if (this.mayRename(member)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
@@ -1809,11 +1813,13 @@ export class Room {
         if (this.phase === 'lobby') {
           const seat = this.lobby.seats[message.index];
           if (seat?.kind !== 'human' || seat.memberId === null) return deny();
+          this.markStoodUp(seat.memberId);
           seat.memberId = null;
           return this.broadcastRoom();
         }
         const memberId = this.game?.seatMembers[message.index];
         if (this.phase !== 'playing' || !memberId) return deny();
+        this.markStoodUp(memberId);
         this.vacateSeat(message.index);
         return this.broadcastRoom();
       }
@@ -1825,6 +1831,9 @@ export class Room {
           this.lobby.isPublic = false;
           this.pinHostSeat();
           this.fillOpenSeats();
+        } else if (this.seatsAtOnce()) {
+          // Beitrittsreihenfolge, auch die Raumleitung; die Platzzahl wächst dabei nicht.
+          for (const other of this.members.values()) if (other.disconnectedAt === null) this.seatOnFreeSeat(other);
         }
         return this.broadcastRoom();
       }
@@ -1876,7 +1885,9 @@ export class Room {
       }
       case 'setSeat': {
         if (!isHost || this.phase !== 'lobby' || message.index >= this.lobby.seats.length) return deny();
-        const team = this.lobby.seats[message.index]?.team;
+        const previous = this.lobby.seats[message.index]!;
+        if (previous.kind === 'human' && previous.memberId !== null) this.markStoodUp(previous.memberId);
+        const team = previous.team;
         // Ein wählbarer Bot (Figur) nur, wenn das Spiel ihn kennt; sonst der Standard-Bot.
         const botId = message.seat !== 'open' && message.seat.botId && this.lobbyModule()?.bots.some((b) => b.selectable && b.id === (message.seat as { botId?: string }).botId) ? message.seat.botId : undefined;
         this.lobby.seats[message.index] = message.seat === 'open' ? { kind: 'human', memberId: null } : { kind: 'bot', level: message.seat.bot, ...(botId ? { botId } : {}) };
@@ -1901,6 +1912,7 @@ export class Room {
           // Beide sitzen: Plätze tauschen (Teams bleiben am Platz).
           (this.lobby.seats[from] as { memberId: string | null }).memberId = seat.memberId;
         } else {
+          if (seat.kind === 'human' && seat.memberId !== null) this.markStoodUp(seat.memberId);
           this.unseat(target.id);
         }
         const team = seat.team;
@@ -1927,6 +1939,9 @@ export class Room {
         return this.broadcastRoom();
       }
       case 'takeSeat': {
+        // Wer schon auf genau diesem Platz sitzt (etwa gleich beim Beitritt), bekommt nur den Stand statt eines Fehlers.
+        const current = this.lobby.seats[message.index];
+        if (this.phase === 'lobby' ? current?.kind === 'human' && current.memberId === member.id : this.phase === 'playing' && this.seatOf(member.id) === message.index) return this.broadcastRoom();
         // Ein Platz, den die Raumleitung freigegeben hat und den solange ein Bot spielt, lässt sich übernehmen.
         if (this.phase === 'playing' && this.game && this.isOrphaned(message.index)) {
           if (this.seatOf(member.id) !== null) return deny();
@@ -1977,10 +1992,12 @@ export class Room {
         if (this.phase === 'playing' && this.game?.module.info.joinMidGame) {
           const seat = this.seatOf(member.id);
           if (seat === null || !this.game.session.canLeaveSeat(seat)) return deny();
+          this.markStoodUp(member.id);
           this.freeRunningSeat(seat);
           return this.broadcastRoom();
         }
         if (this.phase !== 'lobby') return deny();
+        this.markStoodUp(member.id);
         this.unseat(member.id);
         return this.broadcastRoom();
       }
@@ -3003,8 +3020,34 @@ export class Room {
     this.applyTeams();
   }
 
+  /**
+   * „Wer einem Tisch beitritt, sitzt sofort“: nur in der Lobby gewöhnlicher Spielräume mit gewähltem Spiel. Nicht in
+   * Turnier- und Serienpartien (feste Plätze), Welten (auch Klassendorf und Klassenstadt), 3D-Runden, Taverne und Dorf.
+   * Räume, die eine Party startet, zählen als gewöhnliche Tische: Wer mitkommt, sitzt. Leitungsplatz-Spiele setzen ihre Leute selbst (`seatNewcomer`, `fillOpenSeats`).
+   */
+  private seatsAtOnce(): boolean {
+    return this.phase === 'lobby' && this.lobby.gameId !== null && !this.match && !this.tavern && !this.dorf && !this.worldRoom && !this.hub;
+  }
+
+  /** Setzt ein Mitglied ohne Platz auf den ersten freien Platz, außer es steht bewusst. */
+  private seatOnFreeSeat(member: Member): void {
+    if (member.stoodUp || this.lobby.seats.some((s) => s.kind === 'human' && s.memberId === member.id)) return;
+    const seat = this.lobby.seats.find((s) => s.kind === 'human' && s.memberId === null);
+    if (seat?.kind !== 'human') return;
+    seat.memberId = member.id;
+    delete member.join;
+    delete member.joinAt;
+  }
+
+  private markStoodUp(memberId: string): void {
+    const member = this.members.get(memberId);
+    if (member) member.stoodUp = true;
+  }
+
   private broadcastRoom(): void {
     if (this.phase !== 'playing') this.pinHostSeat();
+    // Wer (auf welchem Weg auch immer) wieder sitzt, steht nicht mehr.
+    if (this.phase === 'lobby') for (const seat of this.lobby.seats) if (seat.kind === 'human' && seat.memberId !== null) delete this.members.get(seat.memberId)?.stoodUp;
     this.broadcast(this.roomMessage());
   }
 

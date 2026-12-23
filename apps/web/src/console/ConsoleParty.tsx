@@ -1,8 +1,8 @@
-import { PARTY_MAX_MEMBERS, type PartyEmote, type PartyMember } from '@brett-und-blatt/online';
+import { PARTY_MAX_MEMBERS, parseRoomCode, type PartyEmote, type PartyMember } from '@brett-und-blatt/online';
 import { parsePlayerFigure } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsPage, KnsSection, PaintedIcon, PlayerFigure } from '@brett-und-blatt/ui';
-import { lazy, Suspense, useState } from 'react';
+import { askConfirm, KnsActionRow, KnsBanner, KnsChoiceRow, KnsPage, KnsSection, PaintedIcon, PlayerFigure } from '@brett-und-blatt/ui';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { fitsPlayers, supportsOnline } from '../lib/gameCatalog';
@@ -11,6 +11,10 @@ import { party, usePartyState } from '../lib/party';
 import { games } from '../lib/registry';
 import { REACTION_PAINTED } from '../lib/reactionIcons';
 import { paths } from '../lib/router';
+import { saveOwnProfile } from '../lib/playerPass';
+import { storage } from '../lib/storage';
+import { ConsoleProfileForm } from './ConsoleProfileForm';
+import { PartyInvite } from './PartyInvite';
 import { ConsoleFrame } from './ConsoleFrame';
 import { useReactionChoices } from './welten/WorldReactions';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
@@ -36,8 +40,17 @@ function readBackdrop(): Backdrop {
  * Party-Bühne (#1878): die Mitglieder groß nebeneinander wie in einer Heldenauswahl, darunter Sprache und der Weg ins
  * Spiel. Dieselbe Party wie in der Leiste (`lib/party.ts`); die Bühne ist nur eine zweite Ansicht auf sie.
  */
-export function ConsoleParty() {
+export function ConsoleParty({ code }: { code?: string }) {
   const state = usePartyState();
+  const [sharing, setSharing] = useState(false);
+  const invited = code ? parseRoomCode(code) : null;
+  // Einladungslink: wie beim Raum-Link zuerst ein Name, dann hinein.
+  const [profile, setProfile] = useState(() => storage.loadProfile());
+  useEffect(() => {
+    if (!code || (invited && !profile)) return;
+    void acceptInvite(invited);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, profile]);
   const view = state.view;
   const [busy, setBusy] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -57,9 +70,6 @@ export function ConsoleParty() {
       // Speicher gesperrt: gilt bis zum Neuladen.
     }
   };
-  const copyCode = () => {
-    if (state.code) void navigator.clipboard?.writeText(state.code).catch(() => undefined);
-  };
 
   const create = async () => {
     setBusy(true);
@@ -70,9 +80,29 @@ export function ConsoleParty() {
     }
   };
 
+  if (invited && !profile) {
+    return (
+      <ConsoleFrame tab="together">
+        <KnsPage title={`👥 ${t('party.title')} ${invited}`} subtitle={t('console.online.whoHint')}>
+          <ConsoleProfileForm
+            initial={null}
+            submitLabel={t('party.offerYes')}
+            onSave={(next) => {
+              saveOwnProfile(next);
+              setProfile(next);
+            }}
+          />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+
   return (
     <ConsoleFrame tab="together">
       <KnsPage title={`👥 ${t('party.stageTitle')}`} subtitle={t('party.stageSub')}>
+        {(state.status === 'gone' || state.status === 'full' || state.status === 'kicked') && (
+          <KnsBanner tone="warning">{state.status === 'gone' ? t('party.gone') : state.status === 'full' ? t('party.full') : t('party.kicked')}</KnsBanner>
+        )}
         {state.error && <KnsBanner tone="warning">{state.error}</KnsBanner>}
         {state.voice.error && <KnsBanner tone="warning">{state.voice.error}</KnsBanner>}
         {view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>}
@@ -99,7 +129,7 @@ export function ConsoleParty() {
                     {m ? (
                       <Hero member={m} you={view.you} speaking={state.voice.speaking.includes(m.id)} stage3d={false} world={stage3d} emote={state.emote?.from === m.id ? state.emote : null} />
                     ) : (
-                      <button type="button" className="bub-party-free" onClick={copyCode} aria-label={t('party.inviteSlot', { code: state.code ?? '' })}>
+                      <button type="button" className="bub-party-free" onClick={() => setSharing(true)} aria-label={t('party.inviteSlot', { code: state.code ?? '' })}>
                         <span aria-hidden="true">＋</span> {t('party.inviteShort')}
                       </button>
                     )}
@@ -131,6 +161,7 @@ export function ConsoleParty() {
             <PartyGameRow gameId={view.game} members={view.members.length} leader={amLeader} />
             <KnsSection title={t('party.code')} hint={t('party.invite')}>
               <p className="bub-party-code bub-roomcode">{state.code}</p>
+              <KnsActionRow label={t('party.shareLink')} action="🔗" onAction={() => setSharing(true)} />
             </KnsSection>
             <KnsSection title={t('party.voice')} hint={t('party.voiceHint')}>
               {!state.voice.joined ? (
@@ -176,8 +207,24 @@ export function ConsoleParty() {
           </KnsSection>
         )}
       </KnsPage>
+      {sharing && state.code && <PartyInvite code={state.code} onClose={() => setSharing(false)} />}
     </ConsoleFrame>
   );
+}
+
+/** Der Party aus dem Link beitreten; wer schon in einer anderen ist, wird gefragt. Danach steht `#/party` in der Adresse. */
+async function acceptInvite(code: string | null): Promise<void> {
+  if (code) {
+    const current = party.savedCode();
+    const { status } = party.getState();
+    const lost = status === 'gone' || status === 'full' || status === 'kicked';
+    const switching = current !== null && current !== code && !lost;
+    if (!switching || (await askConfirm({ title: t('party.switchTitle'), text: t('party.switchText'), action: t('party.offerYes') }))) {
+      if (current !== code || lost || party.getState().code !== code) party.join(code);
+    }
+  }
+  // Ersetzen, damit „Zurück“ und Neuladen nicht noch einmal beitreten.
+  window.location.replace(paths.party);
 }
 
 /** Das Spiel der Party: die Leitung wählt (nur Spiele, die für alle da sind), alle anderen sehen die Wahl. */
