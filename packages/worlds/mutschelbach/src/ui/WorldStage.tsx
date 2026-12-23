@@ -71,6 +71,7 @@ import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
+import { landschaftenFuer } from '../landschaften';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
@@ -310,6 +311,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   );
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
+  const landschaften = useMemo(() => landschaftenFuer(window.location.hash), []);
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
   const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
@@ -722,7 +724,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         />
       )}
       {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />}
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
