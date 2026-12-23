@@ -3,7 +3,7 @@ import { MeshHostTransport, type WorldRoomBridge } from '@brett-und-blatt/welt3d
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 import {
-  DEFAULT_SETUP, FRAME_HZ, FrameReader, FrameWriter, LOCAL_ID, NET_SLOTS, RoundHost, SERVER_FRAMES_PER_SECOND, ServerMeter, SlowLane, acceptWire, heirsOf, slimLobby, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire,
+  DEFAULT_SETUP, FRAME_HZ, FrameReader, FrameWriter, LOCAL_ID, NET_SLOTS, RoundHost, SERVER_FRAMES_PER_SECOND, ServerMeter, SlowLane, acceptWire, heirsOf, slimLobby, type Ack, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire,
 } from '../net';
 import { mapById } from '../karten';
 import * as T from '../tuning';
@@ -42,7 +42,9 @@ export interface RoundInput {
   figure: string | undefined;
   /** Eingaben seit dem letzten Aufruf (gehaltene und einmalige). */
   takeInput: () => { held: Held; one: OneShot | undefined };
-  onFrame: (view: SquadView, me: number, round: number) => void;
+  onFrame: (view: SquadView, me: number, round: number, ack?: Ack) => void;
+  /** Eine nummerierte Eingabe ging an die Leitung (Gast). */
+  onSent?: (n: number) => void;
 }
 
 export interface Round {
@@ -128,6 +130,8 @@ export function useRound(input: RoundInput): Round {
   takeRef.current = input.takeInput;
   const onFrameRef = useRef(input.onFrame);
   onFrameRef.current = input.onFrame;
+  const onSentRef = useRef(input.onSent);
+  onSentRef.current = input.onSent;
   const out = useRef<Outgoing>({ lobbyDirty: false, writers: new Map(), lane: new SlowLane() });
   const reader = useRef(new FrameReader());
   const frameNo = useRef(0);
@@ -188,14 +192,14 @@ export function useRound(input: RoundInput): Round {
           if (JSON.stringify(next) !== JSON.stringify(lobbyRef.current)) setLobby(next, false);
           setReady(true);
         } else if (ev.t === 'in') {
-          if (transport.isHost && ev.round === lobbyRef.current.round) hostRef.current?.input(from, ev.h, ev.o);
+          if (transport.isHost && ev.round === lobbyRef.current.round) hostRef.current?.input(from, ev.h, ev.o, ev.n);
         } else if (ev.t === 'frame') {
           if (transport.isHost || ev.round !== lobbyRef.current.round || ev.n <= lastSeen.current) return;
           lastSeen.current = ev.n;
           const seen = mapById(lobbyRef.current.setup.map)!;
           if (!mapReady(seen)) return;
           const frame = reader.current.read(ev.f, seen);
-          if (frame) onFrameRef.current(frame.view, frame.me, ev.round);
+          if (frame) onFrameRef.current(frame.view, frame.me, ev.round, ev.a);
         } else if (ev.t === 'sync' && !transport.isHost) {
           // Erst ein vollständiger Stand ersetzt den letzten; halbe Stände bleiben in `partial`.
           if (!partial.current || partial.current.id !== ev.id || partial.current.round !== ev.round) partial.current = { round: ev.round, id: ev.id, parts: Array.from({ length: ev.parts }, () => undefined) };
@@ -275,6 +279,7 @@ export function useRound(input: RoundInput): Round {
     let lastSync = 0;
     let lastLobby = 0;
     let lastInput = 0;
+    let inputNo = 0;
     let syncNo = 0;
     let lastHeld = '';
     let lastRetry = 0;
@@ -299,7 +304,9 @@ export function useRound(input: RoundInput): Round {
         if (text === lastHeld && Object.keys(pending).length === 0 && now - lastInput < INPUT_IDLE_MS) return;
         lastInput = now;
         lastHeld = text;
-        t.sendEventTo(t.hostMemberId, { t: 'in', round, h: held, ...(Object.keys(pending).length ? { o: pending } : {}) });
+        inputNo += 1;
+        onSentRef.current?.(inputNo);
+        t.sendEventTo(t.hostMemberId, { t: 'in', round, n: inputNo, h: held, ...(Object.keys(pending).length ? { o: pending } : {}) });
         pending = {};
         return;
       }
@@ -360,7 +367,8 @@ export function useRound(input: RoundInput): Round {
         const f = host.frameFor(id);
         let writer = writers.get(id);
         if (!writer) writers.set(id, (writer = new FrameWriter(writers.size)));
-        t.sendEventTo(id, { t: 'frame', round, n, f: writer.write(f.view, f.me) });
+        const a = host.ackOf(id);
+        t.sendEventTo(id, { t: 'frame', round, n, f: writer.write(f.view, f.me), ...(a ? { a } : {}) });
       };
       for (const id of direct) if (t.backlog(id) < BACKLOG_BYTES) send(id);
       // Ohne direkte Verbindung über den Raum, die Dringendsten zuerst und nie mehr, als dessen Bremse durchlässt.

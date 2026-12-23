@@ -68,10 +68,13 @@ export interface LobbyState {
 export type Held = Pick<FigureInput, 'move' | 'look' | 'pack' | 'thaw'>;
 export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'pickup' | 'jump' | 'ping' | 'say'>;
 
+export type Ack = readonly [n: number, ticks: number];
+
 export type Wire =
   | { t: 'lobby'; lobby: LobbyState }
-  | { t: 'in'; round: number; h: Held; o?: OneShot }
-  | { t: 'frame'; round: number; n: number; f: string }
+  | { t: 'in'; round: number; h: Held; o?: OneShot; n?: number }
+  /** `a`: letzte Eingabe-Nummer dieses Mitglieds und wie viele Schritte sie schon wirkt (für die Vorhersage). */
+  | { t: 'frame'; round: number; n: number; f: string; a?: Ack }
   | { t: 'sync'; round: number; id: number; part: number; parts: number; text: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -103,9 +106,9 @@ export function acceptWire(from: string, value: unknown, hostId: string | null):
     case 'lobby':
       return fromHost && validLobby(value.lobby);
     case 'in':
-      return Number.isInteger(value.round) && isObj(value.h) && (value.o === undefined || isObj(value.o));
+      return Number.isInteger(value.round) && isObj(value.h) && (value.o === undefined || isObj(value.o)) && (value.n === undefined || Number.isInteger(value.n));
     case 'frame':
-      return fromHost && Number.isInteger(value.round) && Number.isInteger(value.n) && shortText(value.f, FRAME_CHARS);
+      return fromHost && Number.isInteger(value.round) && Number.isInteger(value.n) && shortText(value.f, FRAME_CHARS) && (value.a === undefined || (Array.isArray(value.a) && value.a.length === 2 && value.a.every((x) => Number.isInteger(x))));
     case 'sync':
       return fromHost && Number.isInteger(value.round) && Number.isInteger(value.id) && Number.isInteger(value.part) && Number.isInteger(value.parts) && (value.parts as number) <= 12 && shortText(value.text, PART_CHARS);
     default:
@@ -182,7 +185,7 @@ const merged = (before: Fields, patch: Fields): Fields => {
   return out;
 };
 
-const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0];
+const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0, o.busy];
 const nearest = <P extends { x: number; z: number }>(list: readonly P[], to: { x: number; z: number } | undefined, count: number): P[] =>
   list.length <= count || !to ? list.slice(0, count) : [...list].sort((a, b) => (a.x - to.x) ** 2 + (a.z - to.z) ** 2 - ((b.x - to.x) ** 2 + (b.z - to.z) ** 2)).slice(0, count);
 
@@ -255,7 +258,7 @@ export class FrameReader {
       const all = frame.k === 1 ? frame.v : merged(this.last!, frame.v);
       const { me, own, near, far, items: packedItems, balls: packedBalls, ...rest } = all as Fields & { me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
       if (!Number.isInteger(me) || !isObj(own) || !Array.isArray(near) || !Array.isArray(far) || !PHASES.includes(rest.phase as Phase) || !isObj(rest.storm) || !isObj(rest.ship)) return null;
-      const others: Stranger[] = [...near, ...far].map((o) => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1 }));
+      const others: Stranger[] = [...near, ...far].map((o) => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : 0 }));
       const items: GroundItem[] = packedItems.map((i) => ({
         id: i[0]!, type: (i[1]! < 0 ? 'cap' : ITEM_TYPES[i[1]!]!) as ItemType | 'cap', rarity: i[2] as Rarity, count: i[3]!, x: i[4]! / 10, z: i[5]! / 10,
         ...(i[6]! >= 0 ? { owner: i[6]! } : {}),
@@ -336,7 +339,7 @@ export const slimLobby = (lobby: LobbyState): LobbyState => ({ ...lobby, roster:
 /* ---------- Raumleitung ---------- */
 
 export class RoundHost {
-  private readonly held = new Map<number, { input: Held; tick: number }>();
+  private readonly held = new Map<number, { input: Held; tick: number; n: number }>();
   private readonly queued = new Map<number, OneShot>();
   private readonly initialItems: ReadonlySet<number>;
   private bots: BotMind[];
@@ -379,13 +382,20 @@ export class RoundHost {
     }
   }
 
-  input(memberId: string, held: unknown, oneShot?: unknown): void {
+  /** `n` ist die laufende Nummer der Eingabe; sie kommt im Rahmen zurück (`ackOf`). */
+  input(memberId: string, held: unknown, oneShot?: unknown, n = -1): void {
     const id = this.figureOf(memberId);
     if (id < 0) return;
-    this.held.set(id, { input: sanitizeHeld(held), tick: this.state.tick });
+    this.held.set(id, { input: sanitizeHeld(held), tick: this.state.tick, n });
     if (oneShot === undefined) return;
     const next = sanitizeOneShot(oneShot);
     if (Object.keys(next).length) this.queued.set(id, { ...this.queued.get(id), ...next });
+  }
+
+  /** Letzte nummerierte Eingabe des Mitglieds und die Schritte seitdem. */
+  ackOf(memberId: string): Ack | undefined {
+    const h = this.held.get(this.figureOf(memberId));
+    return h && h.n >= 0 ? [h.n, this.state.tick - h.tick] : undefined;
   }
 
   private humanInputs(): Record<number, FigureInput> {
