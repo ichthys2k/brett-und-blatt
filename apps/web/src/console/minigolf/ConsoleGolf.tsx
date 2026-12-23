@@ -4,6 +4,8 @@ import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
 import { Suspense, lazy, useCallback, useState } from 'react';
 import { GAME_SERVER, createRoom } from '../../lib/online';
 import { navigate, paths } from '../../lib/router';
+import { party } from '../../lib/party';
+import { wantBringParty } from '../../lib/partyBring';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { useWorldPeople } from '../welten/worldPeople';
@@ -31,6 +33,7 @@ function useRoomMenu(): WorldMenuSection[] {
     setBusy(true);
     try {
       const code = await createRoom({ isPublic: false, world: true });
+      if (party.leads()) party.announce(code, 'minigolf');
       navigate(paths.minigolfRoom(code));
     } catch {
       await askAlert({ title: 'Online-Tisch nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
@@ -46,6 +49,7 @@ function useRoomMenu(): WorldMenuSection[] {
       await askAlert({ title: 'Ungültiger Tischcode', text: 'Der Code besteht aus genau vier bekannten Tisch-Bildern oder einem gültigen Minigolf-Link.' });
       return;
     }
+    wantBringParty(parsed);
     navigate(paths.minigolfRoom(parsed));
   }, []);
   if (!GAME_SERVER) return [];

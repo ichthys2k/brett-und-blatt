@@ -1,7 +1,7 @@
 /** Freunde und Anwesenheit (#1120): Liste, Zettel, Anwesenheit und Verschlüsselung. */
 import { describe, expect, it } from 'vitest';
 import { FRIEND_SLOT_PATTERN } from '@brett-und-blatt/online';
-import { PRESENCE_FRESH_MS, followMode, mergeFriends, presenceOf, presenceText, sanitizeFriends, sanitizeNote, type Friend, type Note } from '../src/lib/friendsCore';
+import { INVITE_TTL_MS, PRESENCE_FRESH_MS, inviteOf, followMode, mergeFriends, presenceOf, presenceText, sanitizeFriends, sanitizeNote, type Friend, type Note } from '../src/lib/friendsCore';
 import { friendKeys, newFriendId, newFriendSecret, openNote, sealNote } from '../src/lib/friendsCrypto';
 
 const secret = 'A'.repeat(43);
@@ -75,5 +75,23 @@ describe('Verschlüsselung der Freunde', () => {
     expect(await openNote(key, 'b', sealed)).toBeNull();
     expect(await openNote((await friendKeys(newFriendSecret())).key, 'a', sealed)).toBeNull();
     expect(await openNote(key, 'a', 'kaputt')).toBeNull();
+  });
+});
+
+describe('Einladungen an einen Tisch', () => {
+  const base = { v: 1, name: 'Lena', avatar: '🦊', at: 1000 };
+
+  it('nimmt nur Raumcode, Spiel-id und Zeit, keinen Freitext', () => {
+    const ok = sanitizeNote({ ...base, invite: { code: '🐶🐱🦊🐻', game: 'skat', at: 1000, text: 'Komm!' } });
+    expect(ok?.invite).toEqual({ code: '🐶🐱🦊🐻', game: 'skat', at: 1000 });
+    expect(sanitizeNote({ ...base, invite: { code: '🐶🐱🦊🐻', game: 'Ruf mich an!', at: 1 } })?.invite).toEqual({ code: '🐶🐱🦊🐻', at: 1 });
+    expect(sanitizeNote({ ...base, invite: { code: 'javascript:', at: 1 } })?.invite).toBeUndefined();
+  });
+
+  it('verfällt, auch bei Zeiten aus der Zukunft', () => {
+    const note = sanitizeNote({ ...base, invite: { code: '🐶🐱🦊🐻', at: 10 * INVITE_TTL_MS } });
+    expect(inviteOf(note, 10 * INVITE_TTL_MS + 1000)).not.toBeNull();
+    expect(inviteOf(note, 11 * INVITE_TTL_MS)).toBeNull();
+    expect(inviteOf(note, 0)).toBeNull();
   });
 });

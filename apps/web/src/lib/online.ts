@@ -132,6 +132,13 @@ export function watchOpenRooms(onRooms: (rooms: OpenRoomListing[]) => void): () 
 }
 
 /** Offene Runden live; null, solange noch keine Liste angekommen ist. */
+export async function fetchOpenRooms(): Promise<OpenRoomListing[]> {
+  const response = await fetch(`${GAME_SERVER}/rooms/open`);
+  if (response.status === 429) throw new TooManyAttemptsError();
+  if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
+  return (await response.json()) as OpenRoomListing[];
+}
+
 export function useOpenRooms(): OpenRoomListing[] | null {
   const [rooms, setRooms] = useState<OpenRoomListing[] | null>(null);
   useEffect(() => watchOpenRooms((list) => setRooms(list.map(withHubNames))), []);

@@ -1362,6 +1362,7 @@ export class Room {
       createdAt: this.createdAt,
       updatedAt: this.lastActivity,
       ...(cardCatalogChecksum ? { cardCatalogChecksum } : {}),
+      ...(cardCatalogChecksum || this.customSettings(module) ? { custom: true as const } : {}),
       ...(this.tableSeat ? { table: { ...this.tableSeat } } : {}),
     };
   }
@@ -2708,6 +2709,12 @@ export class Room {
   }
 
   /** Stellt ein Spiel in der Lobby ein: Plätze bleiben, Optionen gehen auf die Standardwerte. */
+  /** Weicht die Einstellung der Lobby vom Standard ab? Freigabe-Optionen setzt der Server, sie zählen nicht. */
+  private customSettings(module: AnyGameModule): boolean {
+    const changed = module.options.some((spec) => module.featureOptions?.[spec.id] === undefined && (this.lobby.options[spec.id] ?? spec.default) !== spec.default);
+    return changed || this.lobby.time !== 'relaxed' || (this.lobby.rounds ?? 1) > 1;
+  }
+
   private applyGame(module: AnyGameModule): void {
     const { min, max } = module.info.players;
     // Bei Klassen-Simultanspielen (Bingo, Zielzahl, Rechenmauer) gleich 30 Plätze öffnen, bei Spielen mit laufendem Einstieg (Poker) 6 Plätze.
