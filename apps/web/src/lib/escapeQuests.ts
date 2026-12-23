@@ -66,6 +66,19 @@ export function builtinChain(id: string): LockChain | null {
 
 export const BUILTIN_CHAIN_IDS: readonly string[] = [BACKSTUBE_ID];
 
+/** Schloss 2 „Die Vorratskammer“: Hier wird auf Karopapier gerechnet. */
+const WRITTEN_LOCK = 1;
+
+/**
+ * Das Antwort-Werkzeug einer Aufgabe (wie in den Lernspielen): In der Vorratskammer der Backstube „Schriftlich rechnen“ mit den Zahlen
+ * aus dem Aufgabentext, sonst `undefined` (einfaches Feld). Selbst gebaute und geteilte Ketten bekommen nie ein Werkzeug.
+ */
+export function riddleTool(chain: LockChain, lockIndex: number, taskIndex: number): string | undefined {
+  if (chain.author.by !== 'game' || chain.id !== BACKSTUBE_ID || lockIndex !== WRITTEN_LOCK) return undefined;
+  const sum = /(\d+) \+ (\d+)/.exec(chain.locks[lockIndex]?.tasks[taskIndex]?.prompt ?? '');
+  return sum ? `schriftlich(plus; ${sum[1]}; ${sum[2]})` : undefined;
+}
+
 /** Eine getippte Antwort prüfen: Zahlen, Brüche und Text wie überall im Lernen (`checkTypedAnswer`). */
 export const matchesAnswer = (input: string, answer: string): boolean => checkTypedAnswer(input, answer);
 
