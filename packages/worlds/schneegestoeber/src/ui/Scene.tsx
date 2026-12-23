@@ -479,7 +479,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         part(scarves.current!, n, 0, 1.62, 0, 1, 1, 1, Math.PI / 2);
         scarves.current!.setColorAt(n, color.set(a.own ? SQUAD_OWN : SQUAD_OTHER));
         n += 1;
-        const mate = a.own && a.id !== store.me ? store.view?.own.find((o) => o.id === a.id) : undefined;
+        const mate = a.own && a.id !== store.me ? (store.view?.own.find((o) => o.id === a.id) ?? store.view?.friends.find((o) => o.id === a.id)) : undefined;
         if (mate && k < 6) {
           // Balken über dem Kopf, zur Kamera gedreht: links gefüllt, rechts dunkel.
           const { share, good } = barOf(mate);
@@ -590,7 +590,7 @@ function Figures({ store, roster, seed, own, map }: SceneProps) {
   const view = store.view;
   const specs = useMemo(() => new Map<string, FigureSpec>(), [seed, roster, own]);
   const specOf = (id: number): FigureSpec => {
-    const by = store.view?.own.find((f) => f.id === id)?.by ?? '';
+    const by = (store.view?.own.find((f) => f.id === id) ?? store.view?.friends.find((f) => f.id === id))?.by ?? '';
     const key = by || `bot-${id}`;
     let spec = specs.get(key);
     if (!spec) {

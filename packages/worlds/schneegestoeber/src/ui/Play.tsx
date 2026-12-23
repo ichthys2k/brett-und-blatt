@@ -72,13 +72,15 @@ export function Play(p: PlayProps) {
   const [wheelOpen, setWheelOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  /** Ergebniskarte am Rundenende geschlossen (Gäste warten auf die nächste Runde). */
+  const [closed, setClosed] = useState(false);
   const [forceTouch, setForceTouch] = useState(false);
   const touch = forceTouch || device === 'touch';
   const [hidden, setHidden] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const flying = me?.state === 'ship' || me?.state === 'gliding';
   const mode = flying ? 'flug' : 'boden';
-  const showResult = Boolean(view && (view.phase === 'over' || (view.place > 0 && !dismissed)));
+  const showResult = Boolean(view && !closed && (view.phase === 'over' || (view.place > 0 && !dismissed)));
   const windowOpen = mapOpen || bagOpen || wheelOpen || menuOpen || p.overlayOpen;
   controller.frozen = windowOpen || showResult;
   // Mit der Ergebniskarte gehen Karte, Beutel und Sätze zu, sonst läge ein Fenster darüber.
@@ -123,7 +125,7 @@ export function Play(p: PlayProps) {
 
   // Feste Hinweiszeilen mit Knopf, solange der Anlass besteht.
   const mates = view?.own.filter((f) => f.id !== store.me) ?? [];
-  const watched = view?.own.find((f) => f.id === store.spectate);
+  const watched = view?.own.find((f) => f.id === store.spectate) ?? view?.friends.find((f) => f.id === store.spectate);
   const here = me ? controller.contextAt(me) : null;
   const driving = store.driving();
   // Kurz halten: Text und Knopf teilen sich auf dem Handy eine Zeile.
@@ -176,8 +178,13 @@ export function Play(p: PlayProps) {
   ];
 
   const storm = view?.storm;
-  const stormText = !view || !storm ? '' : view.phase === 'over' ? 'Runde vorbei' : view.phase === 'flight' && me?.state !== 'ship' ? 'Suchzeit' : view.phase === 'flight' ? `Flug: ${clock(T.FLIGHT_SECONDS - view.phaseT)}` : view.phase === 'lobby' ? 'Gleich geht es los' : storm.stage === 'wait' ? `Sturm in ${clock(storm.t)}` : storm.stage === 'shrink' ? `Sturm zieht zu: ${clock(storm.t)}` : 'Sturm überall';
-  const squadWord = view?.squadSize === 1 ? 'Spieler' : 'Squads';
+  const stormText = !view || !storm ? '' : view.phase === 'over' ? 'Runde vorbei' : view.phase === 'flight' && me?.state !== 'ship' ? 'Suchzeit' : view.phase === 'flight' ? `Flug: ${clock(T.modeTune(view.mode).flight - view.phaseT)}` : view.phase === 'lobby' ? 'Gleich geht es los' : storm.stage === 'wait' ? `Sturm in ${clock(storm.t)}` : storm.stage === 'shrink' ? `Sturm zieht zu: ${clock(storm.t)}` : 'Sturm überall';
+  const coop = Boolean(view?.allies);
+  const left = view?.squadsLeft ?? 0;
+  const modeName = T.modeTune(view?.mode).name;
+  // Vor dem Absprung steht hier die Spielart, danach zählt, wer noch dabei ist.
+  const before = view?.mode !== 'klassisch' && (view?.phase === 'lobby' || me?.state === 'ship');
+  const leftText = before ? modeName : `Noch ${left} ${coop ? (left === 1 ? 'Bot-Squad' : 'Bot-Squads') : view?.squadSize === 1 ? 'Spieler' : 'Squads'}`;
 
   return (
     <>
@@ -219,9 +226,9 @@ export function Play(p: PlayProps) {
           menuButton: <WorldMenu title="Schneegestöber" onBack={p.onBack} sections={sections} onOpenChange={setMenuOpen} />,
           people: <PeopleBand {...(p.people ?? { people: [] })} />,
           run: view && (
-            <div className="sng-run bub-game-panel" role="status" aria-label={view.phase === 'over' ? stormText : `${stormText}. Noch ${view.squadsLeft} ${squadWord}.`}>
+            <div className="sng-run bub-game-panel" role="status" aria-label={view.phase === 'over' ? stormText : `${stormText}. ${leftText}.`}>
               <b data-sng-storm="">{stormText}</b>
-              {view.phase !== 'over' && <span data-sng-left="">Noch {view.squadsLeft} {squadWord}</span>}
+              {view.phase !== 'over' && <span data-sng-left="">{leftText}</span>}
             </div>
           ),
           status: me && <Status me={me} mates={mates} roster={p.roster} />,
@@ -238,7 +245,7 @@ export function Play(p: PlayProps) {
           radialButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.radial)} onPress={() => setWheelOpen(true)}>Sätze</HudActionButton>,
           keyLegend: <KeyLegend entries={legend} />,
           result: showResult && view && (
-            <Result view={view} me={me} isHost={p.isHost} onAgain={() => { setDismissed(false); p.onAgain(); }} onWatch={() => setDismissed(true)} onLobby={p.onLobby} onBack={p.onBack} />
+            <Result view={view} me={me} isHost={p.isHost} onAgain={() => { setDismissed(false); p.onAgain(); }} onWatch={() => { setDismissed(true); if (view.phase === 'over') setClosed(true); }} onLobby={p.onLobby} onBack={p.onBack} />
           ),
         }}
       >
@@ -295,7 +302,7 @@ function Cross({ store, dot }: { store: ClientStore; dot: boolean }) {
   );
 }
 
-const mateName = (f: Figure, roster: readonly RosterEntry[]): string => roster.find((r) => r.id === f.by)?.name ?? `Bot ${f.id + 1}`;
+const mateName = (f: Pick<Figure, 'id' | 'by'>, roster: readonly RosterEntry[]): string => roster.find((r) => r.id === f.by)?.name ?? `Bot ${f.id + 1}`;
 
 const pips = (n: number) => '●'.repeat(Math.max(0, n)) + '○'.repeat(Math.max(0, T.MAX_WARMTH - n));
 
@@ -333,6 +340,27 @@ function Result({ view, me, isHost, onAgain, onWatch, onLobby, onBack }: { view:
   const over = view.phase === 'over';
   const place = view.place || 1;
   const team = view.own.length > 1;
+  if (view.team) {
+    const won = view.winner !== null;
+    const foes = view.squadCount - view.allies;
+    return (
+      <ResultCard
+        title={won ? 'Geschafft! Euer Team ist noch warm.' : 'Diesmal waren die Bots schneller.'}
+        timeMs={null}
+        rows={[
+          { label: 'Bot-Squads geschafft', value: `${foes - view.squadsLeft} von ${foes}` },
+          { label: 'Treffer im Team', value: String(view.team.hits) },
+          { label: 'Aufgetaut im Team', value: String(view.team.thawed) },
+        ]}
+        note={won ? null : 'Vielleicht klappt es beim nächsten Mal!'}
+        team={null}
+        againLabel={isHost ? 'Noch einmal' : 'Schließen'}
+        onAgain={isHost ? onAgain : onWatch}
+        backLabel={isHost ? 'Zur Aufstellung' : 'Zurück'}
+        onBack={isHost ? onLobby : onBack}
+      />
+    );
+  }
   return (
     <ResultCard
       title={place === 1 ? (team ? 'Euer Squad ist am Ende noch warm!' : 'Du bist am Ende noch warm!') : `Platz ${place} von ${view.squadCount}`}
