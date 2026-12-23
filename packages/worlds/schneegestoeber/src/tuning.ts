@@ -280,7 +280,7 @@ const CLASSIC: ModeTune = {
   returnSteps: RETURN_STEPS,
   tightFrom: STORM_STEPS.length + 1,
   early: 10,
-  unjam: false,
+  unjam: true,
 };
 
 /** Kurze Runde: Zeiten für eine Schulpause, dafür kleinere Ausschnitte. Die ersten zwei Schritte sind draußen milder, weil im Gelände ein Umweg am Hang mehr Zeit kosten kann, als der Sturm lässt. */

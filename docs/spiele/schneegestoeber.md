@@ -105,7 +105,7 @@ Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in
 - Bots kennen keinen Unterschied zwischen Menschen und Bots.
 - Die Ergebniskarte nennt nur Summen des Teams (Bot-Squads, Treffer, Aufgetaut), keine Namen und keine Reihenfolge.
 
-Nur in den beiden neuen Arten: Ab Sturmschritt 4 formen Bots auch nah an Fremden Bälle (`tightFrom`; sonst stehen im engen Kreis alle ohne Ball da und nur der Sturm entscheidet), und wer zwischen Wand und Möbel klemmt, kommt frei (`unjam`, siehe offene Punkte).
+Nur in den beiden neuen Arten: Ab Sturmschritt 4 formen Bots auch nah an Fremden Bälle (`tightFrom`; sonst stehen im engen Kreis alle ohne Ball da und nur der Sturm entscheidet). In allen Arten gilt: Wer zwischen Wand und Möbel klemmt, kommt frei (`unjam`).
 
 ### Schlitten
 
@@ -448,7 +448,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 
 - Die Siegquoten stammen nur von Bots. Mit Menschen ist der Ausgleich neu zu messen, vor allem ab 12 Menschen im Team: Dort gewinnt das Team auf „mittel“ zu oft (63 bis 80 %).
 - „Kurze Runde“ mit 8 Plätzen zu viert ist mit 6,4 min kürzer als gewollt: Es sind nur zwei Squads.
-- **Klemmen zwischen Wand und Tisch:** Im Turm kann eine Figur zwischen Wand und Tischplatte geraten; beide Bauteile schieben sie dann jeden Schritt ins jeweils andere zurück, und sie kommt nicht mehr heraus. Gemessen an einem Bot, für Menschen gilt dieselbe Rechnung. In den neuen Spielarten ist das behoben (`unjam`), in „Klassisch“ noch nicht, damit sich dort nichts ungefragt ändert; dort genügt `unjam: true` in `CLASSIC` und ein neuer Vergleichsstand.
+- **Klemmen zwischen Wand und Tisch:** Im Turm kann eine Figur zwischen Wand und Tischplatte geraten; beide Bauteile schieben sie dann jeden Schritt ins jeweils andere zurück, und sie kommt nicht mehr heraus. Gemessen an einem Bot, für Menschen gilt dieselbe Rechnung. Das ist in allen Spielarten behoben (`unjam`); in „Klassisch“ verschob sich das Mittel der Rundendauer dadurch nur von 12,9 auf 13,0 min.
 - In einem öffentlichen Raum wären bei „Gemeinsam gegen Bots“ auch Unbekannte ein Team. Das gehört zur offenen Entscheidung über private Räume (S8, `docs/jugendschutz.md`).
 - Hochkant am Handy springt das Steuerkreuz eines Controllers unterhalb der Auswahlzeilen in die Reiterleiste statt zu „Los geht’s“; im Querformat stimmt die Reihenfolge.
 
