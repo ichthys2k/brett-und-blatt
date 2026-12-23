@@ -27,6 +27,7 @@ export const meta: GameInfo = {
     'Wer keinen Mut mehr hat, setzt aus. Gewinnen die anderen, geht es mit etwas Mut weiter. Sind alle ohne Mut, endet der Lauf.',
     'Nach einer Begegnung gibt es Knappen und eine neue Karte zur Wahl. Am Lagerfeuer ruht ihr euch aus oder verbessert eine Karte.',
     'Im Sammelbuch stehen alle, die du getroffen und zum Lachen gebracht hast, deine Karten und Andenken. Es schaltet nichts frei.',
+    'Beim Wochenweg bekommen alle in derselben Kalenderwoche dieselben Wegkarten. Ihr wählt ihn auf diesem Gerät in der Einrichtung; eine Rangliste gibt es nicht.',
     'Ein Lauf allein wird gespeichert: In der Einrichtung kannst du ihn fortsetzen.',
   ],
 };

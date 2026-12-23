@@ -144,6 +144,27 @@ describe('Lauf', () => {
     expect(loadRun(JSON.stringify(old))).toMatchObject({ ok: true });
   });
 
+  it('gibt im Wochenweg allen dieselben Wegkarten, auch in späteren Akten', () => {
+    const run = (seed: string, week?: string) => createRun({ players: [{ hero: 'bear' }], week }, seed);
+    expect(run('a', '2026-w52')).toEqual(run('b', '2026-w52'));
+    expect(run('a', '2026-w53').map).not.toEqual(run('a', '2026-w52').map);
+    expect(run('a')).not.toHaveProperty('week');
+    const nextMap = (seed: string) => {
+      let state = run(seed, '2026-w52');
+      state.map[0]![0]!.type = 'guardian';
+      // Verschiedener Spielverlauf: der Zufallsstand weicht vor dem Aktwechsel ab.
+      state.rng = createRun(bears(1), seed).rng;
+      state = runApplyMove(state, 0, { type: 'vote', node: state.map[0]![0]!.id }).state;
+      if (state.phase.kind !== 'encounter') throw new Error('keine Begegnung');
+      for (const foe of state.phase.encounter.foes) Object.assign(foe, { grummel: 1, calm: 0 });
+      for (let i = 0; state.phase.kind === 'encounter' && i < 50; i++) state = runApplyMove(state, 0, runBotMove(runPlayerView(state, 0))).state;
+      expect(state).toMatchObject({ act: 2, week: '2026-w52' });
+      expect(runPlayerView(state, 0).week).toBe('2026-w52');
+      return state.map;
+    };
+    expect(nextMap('c')).toEqual(nextMap('d'));
+  });
+
   it('trägt Mut mit und endet erst, wenn alle leer sind', () => {
     let state = createRun(bears(2), 'mut');
     state.players[0]!.courage = 7;
