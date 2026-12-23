@@ -79,6 +79,7 @@ Aufwand: S = klein, M = mittel, L = groß, XL = sehr groß.
 | [Wissensrad](wissensrad.md) (Trivial-Pursuit-artig, eigene Fassung) | 1–6 | Zug um Zug, Lösung verdeckt | Netzbrett (Rad), Würfel, Fragenkatalog wie Bibel-Quiz | M | M–L | S | W1–W2 23.11. (#762), Entwurf mit 120 Probefragen |
 | [Obstglocke](obstglocke.md) (Halli-Galli-artig, eigene Fassung) | 2–6 | gleichzeitig (Echtzeit), Aufdecken im Takt | Echtzeit-Muster von Kartenblitz/Fix gefunden!, `systemDelayMs`-Takt, Glocke, geteilter Bildschirm | S | M | S | ✅ 23.11. (#773), Wappen, Porträt und Klänge offen |
 | [Einer gegen die Klasse](einer-gegen-alle.md) (Klassenspiel, eigene Fassung) | 2–40 | gleichzeitig, verdeckt | Klassenspiel-Rahmen (`RoundWall`), Lernstoff `choice`, Joker, Aufholrunde | S | M | S | #1768 |
+| [Der große Preis](grosser-preis.md) (Quizshow mit Tafel, eigene Fassung) | 1–40 | Leitung bedient, Teams antworten mündlich | Lernstoff `choice`, Kompendium, Siegerehrung für Teams | M | M | S | Etappe 1 (#2297) |
 | [Der Weg zum Drachenei](weg-zum-drachenei.md) (Karten-Abenteuer, eigenes Deckbau-Spiel) | 1–4 | kooperativ, gleichzeitig, verdeckte Ziehfolge | Regelkern `packages/abenteuer`, Figuren `packages/buehne2d` (Papier und 3D), Wegkarte | L | L | M | ✅ 22.12. (#2184), erster Akt, online |
 
 ## Gemeinsame Bausteine

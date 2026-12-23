@@ -1,0 +1,270 @@
+/* Der große Preis: füllt die Spielfläche, lesbar vom Beamer bis zum Handy. Präfix gp-. */
+.gp {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqmin;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 26rem;
+  padding: 1.2cqmin;
+}
+
+.gp-teams {
+  display: flex;
+  gap: 1cqmin;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gp-team {
+  --gp-color: #c92a2a;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 0.5em;
+  min-width: 0;
+  padding: 0.25em 0.4em;
+  border: 0.2em solid transparent;
+  border-bottom-color: var(--gp-color);
+  border-radius: 0.6em;
+  background: color-mix(in srgb, var(--gp-color) 14%, transparent);
+  font-size: clamp(0.8rem, 3.4cqmin, 2rem);
+}
+
+.gp-team[data-team='1'],
+.gp-toggle[data-team='1'] {
+  --gp-color: #1864ab;
+}
+
+.gp-team[data-team='2'],
+.gp-toggle[data-team='2'] {
+  --gp-color: #2b8a3e;
+}
+
+.gp-team[data-team='3'],
+.gp-toggle[data-team='3'] {
+  --gp-color: #e67700;
+}
+
+.gp-team[data-turn] {
+  border-color: var(--gp-color);
+  background: color-mix(in srgb, var(--gp-color) 30%, transparent);
+}
+
+.gp-score {
+  font-size: 1.6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-turn {
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+.gp-fix {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.gp-grid {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1cqmin;
+  min-height: 0;
+}
+
+.gp-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqmin;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gp-category {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 3.2em;
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(0.65rem, min(3.6cqh, 2.2cqw), 1.9rem);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.gp-cell {
+  flex: 1 1 0;
+  min-height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #f59f00;
+  line-height: 1;
+  border-radius: 0.5rem;
+  background: #1c3f94;
+  color: #ffe066;
+  font-size: clamp(1.1rem, min(8cqh, 6cqw), 4.5rem);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gp-cell:disabled {
+  cursor: default;
+}
+
+.gp-cell[data-done] {
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
+  background: transparent;
+  color: inherit;
+}
+
+.gp-taken {
+  font-size: 0.5em;
+}
+
+.gp-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1cqmin;
+  min-height: 0;
+  text-align: center;
+}
+
+.gp-head {
+  margin: 0;
+  font-size: clamp(0.9rem, 3.4cqmin, 2rem);
+  font-weight: 700;
+}
+
+.gp-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 2cqmin;
+  min-height: 0;
+  overflow: auto;
+}
+
+.gp-media {
+  max-width: 100%;
+}
+
+.gp-media img,
+.gp-media svg {
+  max-width: 100%;
+  max-height: 34cqh;
+}
+
+.gp-question {
+  margin: 0;
+  font-size: clamp(1.2rem, min(8cqh, 5.4cqw), 4.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.gp-solution {
+  padding: 0.3em 1em;
+  border: 3px solid #2b8a3e;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, #2b8a3e 16%, transparent);
+}
+
+.gp-answer {
+  margin: 0;
+  font-size: clamp(1.3rem, min(8cqh, 5.6cqw), 4.5rem);
+  font-weight: 800;
+}
+
+.gp-info {
+  margin: 0;
+  font-size: clamp(0.85rem, 3cqmin, 1.6rem);
+}
+
+.gp-joker {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: clamp(2.5rem, 14cqmin, 8rem);
+  font-weight: 800;
+}
+
+.gp-joker small {
+  font-size: 0.35em;
+  font-weight: 600;
+}
+
+.gp-actions,
+.gp-pick,
+.gp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.gp-actions {
+  font-size: clamp(0.95rem, 3cqmin, 1.6rem);
+}
+
+.gp-toggle {
+  border-bottom: 0.3em solid var(--gp-color, #c92a2a);
+}
+
+.gp-toggle[aria-pressed='true'] {
+  background: var(--gp-color, #c92a2a);
+  color: #fff;
+}
+
+.gp-cancel {
+  opacity: 0.8;
+}
+
+.gp-mine {
+  font-weight: 700;
+}
+
+/* Abzeichen auf dem Siegertreppchen. */
+.gp-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: #c92a2a;
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gp-badge[data-team='1'] {
+  background: #1864ab;
+}
+
+.gp-badge[data-team='2'] {
+  background: #2b8a3e;
+}
+
+.gp-badge[data-team='3'] {
+  background: #e67700;
+}
+
+.gp-foot p {
+  margin: 0;
+}

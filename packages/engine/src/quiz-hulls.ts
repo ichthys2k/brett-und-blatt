@@ -37,6 +37,7 @@ export const QUIZ_EXCLUDED: Readonly<Record<string, string>> = {
   'bible-quiz': OWN,
   'knowledge-wheel': OWN,
   'team-relay': OWN,
+  'grosser-preis': OWN,
   'treasure-ladder': OWN,
   drachenspiel: 'hat mit dem Lern-Drachenspiel eine eigene Fassung mit Fragen',
 };

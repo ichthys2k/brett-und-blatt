@@ -441,7 +441,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     result?.reason === 'time' ? t('play.reason.time') : result?.reason === 'resign' ? t('play.reason.resign') : result?.reason === 'agreement' ? t('play.reason.agreement') : null;
 
   let status: string;
-  if (result) status = resultTitle(result, session, online);
+  // Eigene Siegerehrung eines Spiels (Teams statt Plätze).
+  const ownCeremony = result ? (ui.ceremony?.(publicView) ?? null) : null;
+  if (result) status = ownCeremony?.title ?? resultTitle(result, session, online);
   else if (session.paused) status = t('play.paused');
   else {
     const seat = concealed ? undefined : current[0];
@@ -1230,10 +1232,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         )}
         {result && !ceremonyClosed && (
           <Ceremony
-            result={result}
+            result={ownCeremony?.result ?? result}
             title={status}
             reason={reasonText}
-            seats={seats.map((seat, index) => {
+            seats={ownCeremony ? ownCeremony.entries.map((entry, index) => ({ seat: index, name: entry.name, avatar: null, crest: null, symbol: entry.symbol, score: entry.score, you: false })) : seats.map((seat, index) => {
               const id = seatIdentityFor(index);
               return {
                 seat: index,
