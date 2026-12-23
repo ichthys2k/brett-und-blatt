@@ -26,6 +26,7 @@ export const meta: GameInfo = {
     'Manche Karten geben den Vorrat aus. Der Bär sammelt Honig aus ungenutztem Tatendrang, der Fuchs Schläue, wenn er Gegenüber kichern lässt, rührt oder ablenkt, der Hase Anlauf mit jeder Karte (nur für diese Runde), der Biber Holz mit jeder Haltung.',
     'Wer keinen Mut mehr hat, setzt aus. Gewinnen die anderen, geht es mit etwas Mut weiter. Sind alle ohne Mut, endet der Lauf.',
     'Nach einer Begegnung gibt es Knappen und eine neue Karte zur Wahl. Am Lagerfeuer ruht ihr euch aus oder verbessert eine Karte.',
+    'Im Sammelbuch stehen alle, die du getroffen und zum Lachen gebracht hast, deine Karten und Andenken. Es schaltet nichts frei.',
     'Ein Lauf allein wird gespeichert: In der Einrichtung kannst du ihn fortsetzen.',
   ],
 };

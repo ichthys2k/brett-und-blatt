@@ -311,7 +311,7 @@ const deckSpot = (id: number): [number, number] => [((id % 4) - 1.5) * 1.3, (Mat
 
 /** So viele Figuren werden ausführlich gezeichnet (die nächsten zur Kamera, die eigene immer); alle übrigen als schlichte Klötzchen. */
 export const FULL_RIGS = 5;
-const SEATS = 16;
+const SEATS = T.MAX_SLOTS;
 
 /** Wo eine Figur gerade gezeichnet wird: an Deck auf festem Platz, sonst wo der Zwischenspeicher sie hat. */
 function spotOf(store: ClientStore, id: number): { x: number; y: number; z: number; aboard: boolean } | null {
@@ -385,7 +385,7 @@ const SNOW_BALLS = [
 ] as const;
 
 /**
- * Alles um die Figuren in je einem Satz Instanzen, damit auch 16 Figuren wenige Zeichenaufrufe kosten: Ringe, Schneemänner,
+ * Alles um die Figuren in je einem Satz Instanzen, damit auch 32 Figuren wenige Zeichenaufrufe kosten: Ringe, Schneemänner,
  * Gleitschirme, Regenschirme, Treffer-Belag und die schlichten Figuren jenseits der nächsten. Legt fest, wer ausführlich ist.
  */
 function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec; specOf: (id: number) => FigureSpec; near: RefObject<Set<number>> }) {

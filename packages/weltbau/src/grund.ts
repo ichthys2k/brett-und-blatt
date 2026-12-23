@@ -78,6 +78,11 @@ export function altBauZellen(doc: WeltBau, seed: string): [number, number][] {
     }
   }
   for (const f of doc.flaechen ?? []) rechteck(f.c[0] * FLAECHE_ZELLE, f.c[1] * FLAECHE_ZELLE, (f.c[0] + 1) * FLAECHE_ZELLE, (f.c[1] + 1) * FLAECHE_ZELLE);
+  // Wirkungen, Bewohner und Tiere, Stationen der Aufträge: Auch ihr Platz bleibt, wie er war.
+  const platz = (p: readonly number[], halb: number) => rechteck(p[0]! - halb, p[2]! - halb, p[0]! + halb, p[2]! + halb);
+  for (const w of doc.wirkungen ?? []) platz(w.p, 2);
+  for (const w of doc.wesen ?? []) platz(w.p, w.r);
+  for (const q of doc.auftraege ?? []) for (const p of q.s) platz(p, 2);
   return [...zellen.values()];
 }
 

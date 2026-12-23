@@ -1,4 +1,4 @@
-import type { Stimmung, Wirkung } from '@brett-und-blatt/weltbau';
+import type { Stimmung, WeltAuftrag, Wesen, Wirkung } from '@brett-und-blatt/weltbau';
 import { Bau } from './bau';
 import { brueckenHoehe, standHoehe } from './bruecke';
 import { Kollision } from './kollision';
@@ -27,6 +27,9 @@ export interface Welt {
   stimmung?: Stimmung;
   /** Gesetzte Wirkungen aus dem Welt-Editor (Wetter am Ort, Teilchen, Licht, Klänge). */
   wirkungen?: readonly Wirkung[];
+  /** Bewohner und Tiere aus dem Welt-Editor. */
+  wesen?: readonly Wesen[];
+  auftraege?: readonly WeltAuftrag[];
 }
 
 /** Baut die ganze Welt: Stadt, Wahrzeichen, Umland und Burg. Deterministisch je Seed. */
@@ -121,6 +124,13 @@ export function mitBlockern(welt: Welt, blocker: Blocker[]): Welt {
  * (das Paket der Welt kennt den Editor nicht). Ohne Haken bleibt die Welt, wie sie erzeugt wurde.
  */
 let bearbeiter: ((welt: Welt) => Welt) | null = null;
+
+let auftragMelder: ((q: WeltAuftrag) => void) | null = null;
+/** Die App erfährt so, dass ein Auftrag der Stadt geschafft ist (Quest-Buch). */
+export function setzeAuftragMelder(fn: ((q: WeltAuftrag) => void) | null): void {
+  auftragMelder = fn;
+}
+export const meldeAuftrag = (q: WeltAuftrag): void => auftragMelder?.(q);
 
 export function setzeWeltBearbeiter(fn: ((welt: Welt) => Welt) | null): void {
   bearbeiter = fn;

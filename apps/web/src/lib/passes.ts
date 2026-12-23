@@ -138,6 +138,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:inventar',
   // Geheimnis der Welt-Plätze auf dem Server (#1850): reist mit dem Pass, sonst fände ein anderes Gerät seine Welten nicht.
   'brett-und-blatt:welten-plaetze',
+  // Arbeitsblätter aus Lernstoff (#2247, reist zusätzlich als Pass-Block `arbeitsblaetter`).
+  'brett-und-blatt:arbeitsblaetter',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 

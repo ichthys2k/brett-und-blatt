@@ -30,3 +30,4 @@ export * from './aiLearnGen';
 export * from './aiLearnTools';
 export * from './printSheets';
 export * from './exam';
+export * from './worksheet';

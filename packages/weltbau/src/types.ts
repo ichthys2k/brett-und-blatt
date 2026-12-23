@@ -1,6 +1,8 @@
 import type { Stimmung, Wirkung } from './atmosphaere';
 import type { Flaeche } from './flaechen';
 import type { GelaendeDoc } from './gelaende';
+import type { Wesen } from './wesen';
+import type { WeltAuftrag } from './auftraege';
 import type { KenneyPlacement, KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 
 /*
@@ -83,6 +85,10 @@ export interface WeltBau {
   stimmung?: Stimmung;
   /** Gesetzte Wirkungen (Punkt mit Radius): Wetter am Ort, Teilchen, Licht, Klänge. */
   wirkungen?: Wirkung[];
+  /** Bewohner und Tiere: je ein Revier; die Bewegung wird daraus gerechnet. */
+  wesen?: Wesen[];
+  /** Aufträge mit ihren Stationen. */
+  auftraege?: WeltAuftrag[];
   /** Nur beim gemeinsamen Bauen (nie gespeichert): Vorsilbe neuer Kennungen, damit sich zwei Personen nicht in die Quere kommen. */
   praefix?: string;
 }
@@ -128,5 +134,5 @@ export function leeresBau(welt: string, basis: string): WeltBau {
 }
 
 export function istLeer(doc: WeltBau): boolean {
-  return doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0 && doc.gelaende === undefined && (doc.flaechen?.length ?? 0) === 0 && doc.stimmung === undefined && (doc.wirkungen?.length ?? 0) === 0;
+  return doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0 && doc.gelaende === undefined && (doc.flaechen?.length ?? 0) === 0 && doc.stimmung === undefined && (doc.wirkungen?.length ?? 0) === 0 && (doc.wesen?.length ?? 0) === 0 && (doc.auftraege?.length ?? 0) === 0;
 }

@@ -3,6 +3,7 @@ import { Rng } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule } from '../src';
+import { bookOf, mergeBooks, sanitizeBook } from '../src/ui/bookStore';
 import { mergeRunSlots, sanitizeRunSlot } from '../src/ui/runStore';
 
 /** Ein neuer Lauf nach der Heldenwahl: alle gehen als Bär. */
@@ -111,4 +112,20 @@ describe('Gespeicherter Lauf', () => {
 
 describe('Vertrag für Spielmodule', () => {
   for (const check of gameContractChecks(gameModule)) test(check.name, check.run);
+});
+
+describe('Sammelbuch', () => {
+  it('merkt sich Gegenüber, Karten und Siege und führt Stände zusammen', () => {
+    const fight = firstFight(1, 'buch');
+    const met = bookOf(gameModule.playerView(fight, 0), [0]);
+    expect(met.met.length).toBeGreaterThan(0);
+    expect(met.cheered).toEqual([]);
+    expect(met.cards.length).toBeGreaterThan(0);
+    const end = finish(fight);
+    const after = bookOf(gameModule.playerView(end, 0), [0]);
+    expect(after.wins).toHaveLength(end.outcome === 'won' ? 1 : 0);
+    expect(mergeBooks(met, met)).toEqual(met);
+    expect(mergeBooks(met, after)).toEqual(mergeBooks(after, met));
+    expect(sanitizeBook({ met: ['fort', 'crow', 'crow'], wins: ['niemand:x'] })).toMatchObject({ met: ['crow'], wins: [] });
+  });
 });

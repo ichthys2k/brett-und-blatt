@@ -116,19 +116,20 @@ function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: num
   return { x: old.x, z: old.z, r };
 }
 
-/** Teil der Karte für diese Runde: auf großen Karten bei wenigen Plätzen ein zufälliges Quadrat mit genug Orten, sonst alles. */
+/** Teil der Karte für diese Runde: auf großen Karten ein zufälliges Quadrat mit genug Orten (Größe nach Plätzen), sonst alles. */
 export function chooseArea(seed: string, map: MapSpec, slots: number): Area {
   const whole = areaOf(map);
-  if (slots > T.SECTION_SLOTS || (whole.w <= T.SECTION_SIZE && whole.d <= T.SECTION_SIZE)) return whole;
+  const section = T.sectionFor(slots);
+  if (whole.w <= section.size && whole.d <= section.size) return whole;
   const rng = Rng.fromSeed(seed, 'ausschnitt');
   const grid = 50;
-  const pick = (span: number): number => Math.round(((rng.next() - 0.5) * (span - T.SECTION_SIZE)) / grid) * grid;
+  const pick = (span: number): number => Math.round(((rng.next() - 0.5) * (span - section.size)) / grid) * grid;
   let best = whole;
   let most = -1;
   for (let i = 0; i < 300; i += 1) {
-    const a = { x: pick(whole.w), z: pick(whole.d), w: T.SECTION_SIZE, d: T.SECTION_SIZE };
+    const a = { x: pick(whole.w), z: pick(whole.d), w: section.size, d: section.size };
     const n = map.places.filter((p) => inArea(a, p, p.r)).length;
-    if (n >= T.SECTION_PLACES) return a;
+    if (n >= section.places) return a;
     if (n > most) [best, most] = [a, n];
   }
   return best;

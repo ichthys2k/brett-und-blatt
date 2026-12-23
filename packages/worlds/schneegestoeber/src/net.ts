@@ -3,7 +3,7 @@
  * nächste Raumleitung und die Runde selbst (`RoundHost`). Wie bei den Strategie-Spielen rechnet nur die Leitung
  * `stepRound`; jedes Mitglied bekommt nur `viewFor` seines Squads. Allein läuft derselbe `RoundHost` auf dem eigenen Gerät.
  * Eine eigene, schlanke Runde statt `useMatch`/`StratGame`: die setzen zwei feste Teams und Teamwahl voraus, hier sind es
- * bis zu 16 Squads ohne Teamwahl (Plan, Abschnitt „Netz“).
+ * bis zu 32 Squads ohne Teamwahl (Plan, Abschnitt „Netz“).
  */
 import { bytesToText, textToBytes } from './bytes';
 import { createBot, createBots, botInputs, type BotMind } from './bot';
@@ -16,17 +16,30 @@ import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, FigureState, GroundItem, Inputs, Phase, RoundState, SquadSize } from './types';
 
 /** Höchstens so viele Plätze online und in der Aufstellung (Regeln erlauben mehr). */
-export const NET_SLOTS = 16;
-export const SLOT_CHOICES = [8, 16] as const;
+export const NET_SLOTS = T.MAX_SLOTS;
+export const SLOT_CHOICES = [8, 16, 32] as const;
 export const SQUAD_CHOICES: readonly SquadSize[] = [1, 2, 4];
 export const LOCAL_ID = 'ich';
 /** Rahmen je Sekunde im Netz und Rechenschritte je Sekunde. */
 export const FRAME_HZ = 10;
-/** Höchstzahl der Gegenstände je Rahmen (die nächsten zuerst). */
-const FRAME_ITEMS = 48;
+/** Höchstzahl der Gegenstände und Bälle je Rahmen (die nächsten zuerst); wird ein Rahmen zu lang, gilt die nächste Stufe. */
+const FRAME_LIMITS = [
+  { items: 48, balls: 40 },
+  { items: 24, balls: 24 },
+  { items: 8, balls: 12 },
+] as const;
+/** So lang darf ein Rahmen als Text in der Nachricht sein (mit Fluchtzeichen); die Welt-Nachricht fasst 8000 Zeichen. */
+const FRAME_CHARS = 7_800;
+/** Alle so viele Schritte ein ganzer Rahmen, dazwischen nur, was sich geändert hat. */
+const FULL_EVERY = 2 * T.TICK_HZ;
+/** Fremde jenseits dieser Entfernung zum eigenen Squad nur alle `FAR_EVERY` Schritte (2,5-mal je Sekunde). */
+const FAR_FROM = 90;
+const FAR_EVERY = 8;
 const PART_CHARS = 5000;
 /** Ohne neue Nachricht gelten gehaltene Eingaben so viele Schritte weiter. */
 const HELD_TICKS = 40;
+/** Fremde in dieser Entfernung machen einen Rahmen dringend. */
+const CLOSE = 45;
 
 export interface RoundSetup {
   squadSize: SquadSize;
@@ -66,7 +79,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const shortText = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 
 export function validSetup(v: unknown): v is RoundSetup {
-  return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && (v.slots === 8 || v.slots === 16) && MAP_IDS.includes(v.map as MapId);
+  return isObj(v) && (v.squadSize === 1 || v.squadSize === 2 || v.squadSize === 4) && (v.botLevel === 'leicht' || v.botLevel === 'mittel' || v.botLevel === 'schwer') && SLOT_CHOICES.includes(v.slots as (typeof SLOT_CHOICES)[number]) && MAP_IDS.includes(v.map as MapId);
 }
 
 export function validLobby(v: unknown): v is LobbyState {
@@ -92,7 +105,7 @@ export function acceptWire(from: string, value: unknown, hostId: string | null):
     case 'in':
       return Number.isInteger(value.round) && isObj(value.h) && (value.o === undefined || isObj(value.o));
     case 'frame':
-      return fromHost && Number.isInteger(value.round) && Number.isInteger(value.n) && shortText(value.f, 7900);
+      return fromHost && Number.isInteger(value.round) && Number.isInteger(value.n) && shortText(value.f, FRAME_CHARS);
     case 'sync':
       return fromHost && Number.isInteger(value.round) && Number.isInteger(value.id) && Number.isInteger(value.part) && Number.isInteger(value.parts) && (value.parts as number) <= 12 && shortText(value.text, PART_CHARS);
     default:
@@ -136,46 +149,189 @@ const BALL_KINDS = ['snow', 'ice', 'slush', 'powder'] as const;
 const round2 = (_key: string, v: unknown): unknown => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v);
 const d = (v: number): number => Math.round(v * 10);
 
-interface PackedView {
-  me: number;
-  v: Omit<SquadView, 'map' | 'others' | 'items' | 'balls'> & { others: number[][]; items: number[][]; balls: number[][] };
+/*
+ * Ein Rahmen ist ein flaches Bündel benannter Felder. Einmal alle zwei Sekunden geht es ganz hinaus (`k: 1`), dazwischen nur
+ * die Felder, die sich seit dem letzten Rahmen an dieses Mitglied geändert haben. Jedes Feld trägt immer seinen vollen Wert
+ * (kein Unterschied zum alten), darum schadet ein verlorener Rahmen höchstens bis zum nächsten ganzen.
+ */
+type Fields = Record<string, unknown>;
+interface Frame {
+  /** 1 = ganzer Rahmen. */
+  k?: 1;
+  v: Fields;
 }
 
-/** Ein Rahmen als Text (die Karte kennt jedes Gerät selbst); `me` ist die eigene Figur (-1 = Zuschauende ohne Figur). */
-export function packView(view: SquadView, me: number): string {
-  const mine = view.own.find((f) => f.id === me) ?? view.own[0];
-  const items = mine
-    ? [...view.items].sort((a, b) => (a.x - mine.x) ** 2 + (a.z - mine.z) ** 2 - ((b.x - mine.x) ** 2 + (b.z - mine.z) ** 2)).slice(0, FRAME_ITEMS)
-    : view.items.slice(0, FRAME_ITEMS);
-  const { map: _map, others, items: _items, balls, ...rest } = view;
-  const packed: PackedView = {
-    me,
-    v: {
+/** Nur geänderte Felder; einfache Objekte (Sturm, Schiff, eigene Figuren) werden Feld für Feld verglichen, Listen als Ganzes. */
+function changes(before: Fields, now: Fields): Fields | null {
+  let out: Fields | null = null;
+  for (const key of Object.keys(now)) {
+    const a = before[key];
+    const b = now[key];
+    if (a === b) continue;
+    if (isObj(a) && isObj(b)) {
+      const inner = changes(a, b);
+      if (inner) (out ??= {})[key] = inner;
+    } else if (typeof b !== 'object' || b === null || JSON.stringify(a) !== JSON.stringify(b)) (out ??= {})[key] = b;
+  }
+  return out;
+}
+
+const merged = (before: Fields, patch: Fields): Fields => {
+  const out: Fields = { ...before };
+  for (const [key, v] of Object.entries(patch)) out[key] = isObj(v) && isObj(out[key]) ? merged(out[key] as Fields, v) : v;
+  return out;
+};
+
+const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0];
+const nearest = <P extends { x: number; z: number }>(list: readonly P[], to: { x: number; z: number } | undefined, count: number): P[] =>
+  list.length <= count || !to ? list.slice(0, count) : [...list].sort((a, b) => (a.x - to.x) ** 2 + (a.z - to.z) ** 2 - ((b.x - to.x) ** 2 + (b.z - to.z) ** 2)).slice(0, count);
+
+/** Schreibt die Rahmen für genau ein Mitglied und merkt sich, was es schon hat. */
+export class FrameWriter {
+  private last: Fields | null = null;
+  private who = '';
+  private fullAt = 0;
+  private far: { ids: string; tick: number; list: number[][] } | null = null;
+
+  /** `index` versetzt die ganzen Rahmen der Mitglieder gegeneinander, damit sie nicht alle im selben Augenblick hinausgehen. */
+  constructor(private readonly index = 0) {}
+
+  /** Ein Rahmen als Text (die Karte kennt jedes Gerät selbst); `me` ist die eigene Figur (-1 = Zuschauende ohne Figur). */
+  write(view: SquadView, me: number): string {
+    // Wer eine andere Figur bekommt, braucht alles neu.
+    const who = `${me}/${view.squad}`;
+    const full = !this.last || who !== this.who || view.tick - this.fullAt >= FULL_EVERY || view.tick < this.fullAt;
+    const was = this.who;
+    this.who = who;
+    const before = this.last;
+    let text = '';
+    for (const limit of FRAME_LIMITS) {
+      const now = this.fields(view, me, limit);
+      const frame: Frame = full ? { k: 1, v: now } : { v: changes(before!, now) ?? {} };
+      text = JSON.stringify(frame);
+      this.last = now;
+      if (text.length < FRAME_CHARS / 2 || JSON.stringify(text).length <= FRAME_CHARS) break;
+    }
+    if (full) this.fullAt = before && who === was ? view.tick : view.tick - ((this.index * 2) % FULL_EVERY);
+    return text;
+  }
+
+  private fields(view: SquadView, me: number, limit: (typeof FRAME_LIMITS)[number]): Fields {
+    const mine = view.own.find((f) => f.id === me) ?? view.own[0];
+    const { map: _map, own, others, items, balls, ...rest } = view;
+    const eyes = own.filter((f) => f.state !== 'out');
+    const isFar = (o: Stranger): boolean => eyes.every((e) => (e.x - o.x) ** 2 + (e.z - o.z) ** 2 > FAR_FROM ** 2);
+    const distant = others.filter(isFar);
+    // Die Fernen behalten zwischen zwei Auffrischungen ihren Wert; kommt oder geht jemand, wird sofort aufgefrischt.
+    const ids = distant.map((o) => `${o.id}${o.state}`).join();
+    if (!this.far || this.far.ids !== ids || view.tick - this.far.tick >= FAR_EVERY || view.tick < this.far.tick) this.far = { ids, tick: view.tick, list: distant.map(packStranger) };
+    const fields = {
       ...rest,
-      others: others.map((o) => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0]),
-      items: items.map((i) => [i.id, i.type === 'cap' ? -1 : ITEM_TYPES.indexOf(i.type), i.rarity, i.count, d(i.x), d(i.z), i.owner ?? -1]),
-      balls: balls.slice(0, 40).map((b) => [b.id, BALL_KINDS.indexOf(b.kind), b.own ? 1 : 0, d(b.x), d(b.y), d(b.z), d(b.vx), d(b.vy), d(b.vz)]),
-    },
-  };
-  return JSON.stringify(packed, round2);
-}
-
-export function unpackView(text: string, map: MapSpec = GRAUKARTE_1KM): { me: number; view: SquadView } | null {
-  try {
-    const p = JSON.parse(text) as PackedView;
-    const v = p.v;
-    if (!Number.isInteger(p.me) || !isObj(v) || !Array.isArray(v.own) || !Array.isArray(v.others) || !PHASES.includes(v.phase) || !isObj(v.storm) || !isObj(v.ship)) return null;
-    const others: Stranger[] = v.others.map((o) => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1 }));
-    const items: GroundItem[] = v.items.map((i) => ({
-      id: i[0]!, type: (i[1]! < 0 ? 'cap' : ITEM_TYPES[i[1]!]!) as ItemType | 'cap', rarity: i[2] as Rarity, count: i[3]!, x: i[4]! / 10, z: i[5]! / 10,
-      ...(i[6]! >= 0 ? { owner: i[6]! } : {}),
-    }));
-    const balls: SeenBall[] = v.balls.map((b) => ({ id: b[0]!, kind: BALL_KINDS[b[1]!] ?? 'snow', own: b[2] === 1, x: b[3]! / 10, y: b[4]! / 10, z: b[5]! / 10, vx: b[6]! / 10, vy: b[7]! / 10, vz: b[8]! / 10 }));
-    return { me: p.me, view: { ...v, map, others, items, balls } };
-  } catch {
-    return null;
+      me,
+      own: Object.fromEntries(own.map((f) => [f.id, f])),
+      near: others.filter((o) => !isFar(o)).map(packStranger),
+      far: this.far.list,
+      // Nach Nummer sortiert, damit sich die Liste beim Laufen nicht dauernd ändert.
+      items: nearest(items, mine, limit.items).sort((a, b) => a.id - b.id).map((i) => [i.id, i.type === 'cap' ? -1 : ITEM_TYPES.indexOf(i.type), i.rarity, i.count, d(i.x), d(i.z), i.owner ?? -1]),
+      balls: nearest(balls, mine, limit.balls).map((b) => [b.id, BALL_KINDS.indexOf(b.kind), b.own ? 1 : 0, d(b.x), d(b.y), d(b.z), d(b.vx), d(b.vy), d(b.vz)]),
+    };
+    return JSON.parse(JSON.stringify(fields, round2)) as Fields;
   }
 }
+
+/** Liest die Rahmen der Leitung; `null`, solange noch kein ganzer angekommen ist oder der Text nichts taugt. */
+export class FrameReader {
+  private last: Fields | null = null;
+
+  reset(): void {
+    this.last = null;
+  }
+
+  read(text: string, map: MapSpec = GRAUKARTE_1KM): { me: number; view: SquadView } | null {
+    try {
+      const frame = JSON.parse(text) as Frame;
+      if (!isObj(frame) || !isObj(frame.v)) return null;
+      if (frame.k !== 1 && !this.last) return null;
+      const all = frame.k === 1 ? frame.v : merged(this.last!, frame.v);
+      const { me, own, near, far, items: packedItems, balls: packedBalls, ...rest } = all as Fields & { me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
+      if (!Number.isInteger(me) || !isObj(own) || !Array.isArray(near) || !Array.isArray(far) || !PHASES.includes(rest.phase as Phase) || !isObj(rest.storm) || !isObj(rest.ship)) return null;
+      const others: Stranger[] = [...near, ...far].map((o) => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1 }));
+      const items: GroundItem[] = packedItems.map((i) => ({
+        id: i[0]!, type: (i[1]! < 0 ? 'cap' : ITEM_TYPES[i[1]!]!) as ItemType | 'cap', rarity: i[2] as Rarity, count: i[3]!, x: i[4]! / 10, z: i[5]! / 10,
+        ...(i[6]! >= 0 ? { owner: i[6]! } : {}),
+      }));
+      const balls: SeenBall[] = packedBalls.map((b) => ({ id: b[0]!, kind: BALL_KINDS[b[1]!] ?? 'snow', own: b[2] === 1, x: b[3]! / 10, y: b[4]! / 10, z: b[5]! / 10, vx: b[6]! / 10, vy: b[7]! / 10, vz: b[8]! / 10 }));
+      this.last = all;
+      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'others' | 'items' | 'balls'>), map, own: Object.values(own), others, items, balls } };
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** Ein einzelner ganzer Rahmen und zurück. */
+export const packView = (view: SquadView, me: number): string => new FrameWriter().write(view, me);
+export const unpackView = (text: string, map: MapSpec = GRAUKARTE_1KM): { me: number; view: SquadView } | null => new FrameReader().read(text, map);
+
+/* ---------- Takt über den Raum-Server ---------- */
+
+/** Der Raum lässt je Mitglied 10 Welt-Ereignisse in der Sekunde durch und verwirft den Rest; eines bleibt als Reserve. */
+export const SERVER_PER_SECOND = 9;
+/** Davon höchstens so viele Rahmen je Sekunde, für alle Mitglieder ohne direkte Verbindung zusammen. */
+export const SERVER_FRAMES_PER_SECOND = 8;
+
+/** Zählt die eigenen Nachrichten über den Raum-Server, damit dessen Bremse nie greift. */
+export class ServerMeter {
+  private sent: number[] = [];
+
+  take(now: number, count = 1, limit = SERVER_PER_SECOND): boolean {
+    this.sent = this.sent.filter((t) => now - t < 1000);
+    if (this.sent.length + count > limit) return false;
+    for (let i = 0; i < count; i += 1) this.sent.push(now);
+    return true;
+  }
+}
+
+/**
+ * Wer bekommt den nächsten Rahmen über den Raum-Server? Wer am längsten wartet, gewichtet nach Dringlichkeit: Mitten im
+ * Geschehen zählt die Wartezeit mehrfach, nach dem Ausscheiden kaum. Leer geht niemand aus, weil die Wartezeit weiterwächst.
+ */
+export class SlowLane {
+  private readonly last = new Map<string, number>();
+
+  next(ids: readonly string[], now: number, urgency: (id: string) => number): string | null {
+    let best: string | null = null;
+    let most = 0;
+    for (const id of ids) {
+      const wait = (now - (this.last.get(id) ?? now - 60_000)) * urgency(id);
+      if (wait > most) [best, most] = [id, wait];
+    }
+    if (best !== null) this.last.set(best, now);
+    return best;
+  }
+
+  forget(id: string): void {
+    this.last.delete(id);
+  }
+}
+
+/* ---------- Nachfolge der Raumleitung ---------- */
+
+/** So viele Mitglieder halten den Stand der Runde bereit. */
+export const HEIRS = 4;
+
+/**
+ * Wer die Leitung übernehmen könnte: Der Raum ernennt den ersten Verbundenen in Beitrittsreihenfolge, bei einem Abbruch
+ * rechnet vorher das Mitglied mit der kleinsten Kennung (`electWorldHost`). Von beiden je zwei, damit ein zweiter Wechsel klappt.
+ * Nur sie bekommen den Stand; an alle 31 geschickt wäre er größer als alle Rahmen zusammen.
+ */
+export function heirsOf(joined: readonly string[]): string[] {
+  const bySmallest = [...joined].sort((a, b) => (a < b ? -1 : 1));
+  return [...new Set([joined[0], bySmallest[0], joined[1], bySmallest[1]])].filter((id): id is string => id !== undefined).slice(0, HEIRS);
+}
+
+/** Aufstellung ohne Spielfiguren für die Leitung ins Netz: 32 Figuren sprengten eine Nachricht, und jedes Gerät kennt sie aus dem Raum. */
+export const slimLobby = (lobby: LobbyState): LobbyState => ({ ...lobby, roster: lobby.roster.map(({ id, name }) => ({ id, name })) });
 
 /* ---------- Raumleitung ---------- */
 
@@ -184,6 +340,8 @@ export class RoundHost {
   private readonly queued = new Map<number, OneShot>();
   private readonly initialItems: ReadonlySet<number>;
   private bots: BotMind[];
+  /** Sichten des laufenden Schritts: Mitglieder eines Squads teilen sich eine. */
+  private seen: { tick: number; views: Map<number, SquadView> } = { tick: -1, views: new Map() };
 
   constructor(
     readonly state: RoundState,
@@ -258,7 +416,18 @@ export class RoundHost {
   frameFor(memberId: string): { me: number; view: SquadView } {
     const me = this.figureOf(memberId);
     const squad = me >= 0 ? this.state.figures[me]!.squad : 0;
-    return { me, view: viewFor(this.state, squad) };
+    if (this.seen.tick !== this.state.tick) this.seen = { tick: this.state.tick, views: new Map() };
+    let view = this.seen.views.get(squad);
+    if (!view) this.seen.views.set(squad, (view = viewFor(this.state, squad)));
+    return { me, view };
+  }
+
+  /** Wie dringend braucht dieses Mitglied einen neuen Rahmen (für den knappen Weg über den Raum-Server)? */
+  urgency(memberId: string): number {
+    const me = this.state.figures[this.figureOf(memberId)];
+    if (!me || me.state === 'out' || this.state.phase === 'over' || this.state.phase === 'lobby') return 0.25;
+    if (me.state !== 'up') return 1;
+    return this.state.figures.some((f) => f.squad !== me.squad && f.state === 'up' && (f.x - me.x) ** 2 + (f.z - me.z) ** 2 < CLOSE ** 2) ? 4 : 1.5;
   }
 
   /**

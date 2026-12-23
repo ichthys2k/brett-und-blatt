@@ -291,3 +291,12 @@ describe('Bestandsschutz an der Echaz (#2249)', () => {
     expect(schutz(site).length).toBeGreaterThan(0);
   });
 });
+
+describe('Bestandsschutz auch für Bewohner, Wirkungen und Aufträge', () => {
+  it('schützt ältere Dokumente, in denen nur so etwas am Fluss steht', () => {
+    const p: [number, number, number] = [UX, alt.y(UX, UZ), UZ];
+    for (const teil of <Parameters<typeof liesAlt>[0][]>[{ wirkungen: [{ id: 'e1', a: 'nebel', p, r: 8 }] }, { wesen: [{ id: 'l1', a: 'hase', p, r: 4, n: 2 }] }]) {
+      expect(liesAlt(teil).alt?.length ?? 0).toBeGreaterThan(0);
+    }
+  });
+});
