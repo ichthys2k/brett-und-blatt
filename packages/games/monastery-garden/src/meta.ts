@@ -14,6 +14,7 @@ export const meta: GameInfo = {
   privateViews: false,
   hints: true,
   ruleVersion: 1,
+  daily: { seats: 1, better: 'higher', unit: 'Punkte', ignore: ['helper'] },
   ratedAfter: { ms: 60_000, moves: 6 },
   howToPlay: [
     'Ein Gartenjahr hat drei Jahreszeiten: Frühling, Sommer, Herbst. In jeder legst du sechs Beet-Plättchen aus dem Saatgutmarkt in deinen Garten (5 × 5 Felder, in der Mitte der Brunnen).',

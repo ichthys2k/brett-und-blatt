@@ -13,6 +13,22 @@ export type Mode = 'solo' | 'hotseat' | 'online' | 'parallel';
 
 export type Pattern = 'open' | 'hidden' | 'simultaneous' | 'parallel' | 'cooperative';
 
+/** Eignung für die Tagesaufgabe (#2369). */
+export interface GameDaily {
+  /** Plätze der Tagesaufgabe: Platz 0 bist du, alle weiteren sind Computer (mittel). */
+  seats: number;
+  /** Ist ein höherer oder ein niedrigerer Wert besser? */
+  better: 'higher' | 'lower';
+  /** Einheit des Werts in der Anzeige, z. B. „Punkte“. */
+  unit: string;
+  /** Optionen, die nur die Darstellung ändern und nicht zum Blatt gehören. */
+  ignore?: string[];
+  /** Feste Vorgaben für die Tagesaufgabe, z. B. nur lösbare Patiencen. */
+  force?: Options;
+  /** Die Zugliste nennt Lösungen (Wörter, Rechenwege): Ein Zug aus der Zugauswahl (Eingabeart) gilt dann wie ein Tipp. */
+  movesReveal?: true;
+}
+
 export interface GameInfo {
   id: string;
   name: string;
@@ -47,6 +63,11 @@ export interface GameInfo {
    * Spiele, deren Partie eine einzelne Runde ohne eigene Zählung ist.
    */
   series?: true;
+  /**
+   * Taugt für Tagesaufgabe, „Gleiches Blatt noch einmal“, geteilte Startwerte und eigene Bestwerte (#2369, `daily.ts`):
+   * Aufbau und Verlauf hängen nur am Startwert. Dazu gehört `GameModule.dailyScore`.
+   */
+  daily?: GameDaily;
   /** Bietet die Oberfläche einen „Tipp“-Knopf an? Der Tipp kommt vom Standard-Bot. */
   hints?: boolean;
   /**
@@ -310,6 +331,8 @@ export interface GameModule<S, M, V = S> {
   /** Blendet Geheimes aus. Bei Spielen ohne Geheimnisse ist die Sicht der ganze Spielstand. */
   playerView(state: S, seat: SeatId | 'spectator'): V;
   result(state: S): Result | null;
+  /** Wert dieses Platzes nach dem Ende für den eigenen Bestwert (#2369, `GameInfo.daily`); null = zählt nicht (z. B. verloren). */
+  dailyScore?(state: S, seat: SeatId): number | null;
 
   /**
    * Vormerken (#2358): die Züge, die sich dieser Platz aus seiner Sicht schon wählen kann, während andere dran sind;

@@ -52,10 +52,10 @@ export function ConsoleDemo() {
           <KnsLinkRow label="Maus fangen (Desktop)" hint="Nur mit Maus: oben der Knopf „Maus fangen“. Blick mit der Maus, links abbauen, rechts setzen, Esc gibt sie frei. Am Handy gibt es den Knopf nicht." href={KLOETZ} />
         </KnsSection>
 
-        <KnsSection title="Mit anderen (zwei Geräte oder Tabs)" hint="Emotes, Begegnungen und die gemeinsame Tageszeit brauchen einen Raum. Bots gibt es hier nicht: ein zweites Gerät oder ein zweiter Tab genügt.">
-          <KnsLinkRow label="Raum anlegen" hint="In der Welt oben „Online-Raum“ antippen, am zweiten Gerät in derselben Welt „Beitreten“ und den Code eingeben." href={KLOETZ} />
-          <KnsLinkRow label="Emotes" hint="Im Raum oben rechts „Emotes“: Winken, Jubeln, Danke, Hilfe, Los bauen. Die andere Figur spielt die Bewegung mit." href={KLOETZ} />
-          <KnsLinkRow label="Tageszeit im Raum" hint="Beide Geräte sehen dieselbe Tageszeit (folgt der Raumleitung)." href={KLOETZ} />
+        <KnsSection title="Mit anderen (zwei Geräte oder Tabs)" hint="Emotes, Begegnungen und die gemeinsame Tageszeit brauchen einen Tisch. Bots gibt es hier nicht: ein zweites Gerät oder ein zweiter Tab genügt.">
+          <KnsLinkRow label="Tisch eröffnen" hint="In der Welt oben „Online-Tisch“ antippen, am zweiten Gerät in derselben Welt „Beitreten“ und den Code eingeben." href={KLOETZ} />
+          <KnsLinkRow label="Emotes" hint="Am Tisch oben rechts „Emotes“: Winken, Jubeln, Danke, Hilfe, Los bauen. Die andere Figur spielt die Bewegung mit." href={KLOETZ} />
+          <KnsLinkRow label="Tageszeit am Tisch" hint="Beide Geräte sehen dieselbe Tageszeit (folgt der Tischleitung)." href={KLOETZ} />
           <KnsLinkRow label="Begegnungen: Abklatschen, Verbeugen" hint="Reaktionsmenü, Gegenüber wählen, Abklatschen oder Verbeugen. Die andere Person bekommt eine Anfrage mit Ja und Nein; nur bei Zustimmung spielen beide die Bewegung." href={KLOETZ} />
         </KnsSection>
 
@@ -67,7 +67,7 @@ export function ConsoleDemo() {
 
         <KnsSection title="Weitere Welten">
           <KnsLinkRow label="Sammelfieber" hint="Drei Minuten Teamspiel: Mutscheln einsammeln und zum Korb tragen. Allein helfen Bots beim Sammeln." href={paths.world('sammelfieber')} />
-          <KnsLinkRow label="Mutschelland 3D" hint="Die Insel wächst mit dem Stadtrecht aus dem 2D-Mutschelland: im eigenen Dorf ist nur ein mittiges Quadrat bebaubar, in Räumen die ganze Insel." href={paths.world('brezelbach-3d')} />
+          <KnsLinkRow label="Mutschelland 3D" hint="Die Insel wächst mit dem Stadtrecht aus dem 2D-Mutschelland: im eigenen Dorf ist nur ein mittiges Quadrat bebaubar, an Tischen die ganze Insel." href={paths.world('brezelbach-3d')} />
           <KnsLinkRow label="Quest-Buch: Zur Welt" hint="Offene Quests mit einem Welt-Ziel haben „Zur Welt ›“ und springen direkt in die passende Welt." href={paths.quests} />
         </KnsSection>
 

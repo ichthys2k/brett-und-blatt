@@ -258,6 +258,14 @@ describe('Gemeinsam gegen Bots', () => {
     expect(won ? s.figures[0]!.state !== 'out' : s.squads.some((q) => q.id > 0 && q.place === 0) || s.figures[0]!.state === 'out').toBe(true);
   });
 
+  it('Ausgleich: ab drei Menschen startet ein einzelnes Team-Squad mit einem Treffer weniger, nur gegen bis zu drei Bot-Squads', () => {
+    const start = (n: number, slots: 8 | 16 | 32) => RoundHost.create({ ...DEFAULT_SETUP, mode: 'koop', map: 'graukarte-1km', slots }, people(n), 'start').state.figures;
+    expect([1, 2, 3, 4].map((n) => start(n, 16)[0]!.clothing)).toEqual([4, 4, 3, 3]);
+    expect([1, 4].map((n) => start(n, 32)[0]!.clothing)).toEqual([5, 5]);
+    expect([1, 4].map((n) => start(n, 8)[0]!.clothing)).toEqual([0, 0]);
+    expect(start(4, 16).slice(4).every((f) => f.clothing === 0)).toBe(true);
+  });
+
   it('Stufen: Bot-Squads auf der gewählten, Mitglieder im Team immer auf „mittel“', () => {
     const s = createRound({ seed: 'stufe', mode: 'koop', squadSize: 4, slots: 16, botLevel: 'schwer', map: FLAT, players: ['m0'] });
     expect(new Set(s.figures.slice(0, 4).map((f) => botFor(s, f).level))).toEqual(new Set(['mittel']));

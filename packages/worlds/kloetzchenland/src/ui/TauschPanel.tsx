@@ -90,8 +90,8 @@ export function TauschLobby({ view, members, ownId, onInvite, onAccept, onDeclin
           </>
         ) : (
           <>
-            <p>Tauschen geht nur mit Freunden im selben Raum, die höchstens fünf Schritte entfernt stehen. Heute noch möglich: {view.left}.</p>
-            <ul className="kzl-kreis-rollen" aria-label="Wer ist im Raum">
+            <p>Tauschen geht nur mit Freunden am selben Tisch, die höchstens fünf Schritte entfernt stehen. Heute noch möglich: {view.left}.</p>
+            <ul className="kzl-kreis-rollen" aria-label="Wer ist am Tisch">
               {members.filter((m) => m.id !== ownId).length === 0 && <li>Gerade ist niemand sonst da.</li>}
               {members.filter((m) => m.id !== ownId).map((m) => (
                 <li key={m.id}>

@@ -37,15 +37,15 @@ export function portalZuordnung<T>(ziele: readonly T[], slot: number, plaetze: n
   return Array.from({ length: plaetze }, (_, i) => ziele[(((slot * plaetze + i) % n) + n) % n]!);
 }
 
-/** Wie viele Leute gerade in offenen Runden dieses Ziels sind (Kennung `hub`). `null`, wenn die Liste fehlt. */
+/** Wie viele Leute gerade an offenen Tischen dieses Ziels sind (Kennung `hub`). `null`, wenn die Liste fehlt. */
 export function portalSpielende(rooms: readonly OpenRoomListing[] | null, id: string): number | null {
   if (!rooms) return null;
   return rooms.filter((r) => r.hub === id).reduce((sum, r) => sum + r.filledSeats, 0);
 }
 
-/** Zeile fürs Schild: Art, Spielerzahl und, wenn bekannt, wie viele gerade in offenen Runden sind. */
+/** Zeile fürs Schild: Art, Spielerzahl und, wenn bekannt, wie viele gerade an offenen Tischen sind. */
 export function portalText(game: Pick<ThreeDGame, 'id' | 'meta' | 'online'>, rooms: readonly OpenRoomListing[] | null): string {
   const n = game.online ? portalSpielende(rooms, game.id) : null;
   if (n === null || n === 0) return game.meta;
-  return `${game.meta} · ${n === 1 ? 'eine Person' : `${n} Personen`} in offenen Runden`;
+  return `${game.meta} · ${n === 1 ? 'eine Person' : `${n} Personen`} an offenen Tischen`;
 }

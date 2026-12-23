@@ -50,7 +50,7 @@ export function StadtFenster({ ziel, onClose, onWeg }: StadtFensterProps) {
 
 const ABSCHNITTE: readonly { id: RathausAbschnitt; label: string }[] = [
   { id: 'party', label: 'Party' },
-  { id: 'runden', label: 'Offene Runden' },
+  { id: 'runden', label: 'Offene Tische' },
   { id: 'turniere', label: 'Turniere' },
   { id: 'questbuch', label: 'Questbuch' },
 ];
@@ -160,7 +160,7 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
   );
   const gewaehlt = spiel || wahl[0]?.value || '';
   const profile = storage.loadProfile();
-  if (!GAME_SERVER) return <KnsEmpty title="Online nicht verfügbar" text="Ohne Spieleserver gibt es keine Runden." />;
+  if (!GAME_SERVER) return <KnsEmpty title="Online nicht verfügbar" text="Ohne Spieleserver gibt es keine Online-Tische." />;
   const ankunft = stadtFensterAnkunft('rathaus');
   const hin = (href: string) => {
     onWeg(ankunft);
@@ -187,7 +187,7 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
       } catch {
         /* egal */
       }
-      await askAlert({ title: 'Runde nicht eröffnet', text: t(onlineErrorKey(e)) });
+      await askAlert({ title: 'Tisch nicht eröffnet', text: t(onlineErrorKey(e)) });
     } finally {
       setBusy(false);
     }
@@ -195,12 +195,12 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
   const offen = sortOpenRooms((rooms ?? []).filter((r) => !r.tournament));
   return (
     <>
-      <KnsSection title="Wartende Runden" hint="Setz dich dazu oder schau zu.">
+      <KnsSection title="Wartende Tische" hint="Setz dich dazu oder schau zu.">
         <div aria-live="polite">
           {!rooms ? (
             <KnsEmpty title="Verbinde" />
           ) : offen.length === 0 ? (
-            <KnsEmpty title="Gerade wartet niemand" text="Eröffne unten eine Runde, andere können sich dazusetzen." />
+            <KnsEmpty title="Gerade wartet niemand" text="Eröffne unten einen Tisch, andere können sich dazusetzen." />
           ) : (
             <KnsList>
               {offen.map((r) => {
@@ -222,7 +222,7 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
           )}
         </div>
       </KnsSection>
-      <KnsSection title="Runde eröffnen" hint={profile ? 'Öffentliche Runden stehen in der Liste, private erreichst du mit dem Code.' : 'Wähle zuerst deinen Namen im Pass.'}>
+      <KnsSection title="Tisch eröffnen" hint={profile ? 'Öffentliche Tische stehen in der Liste, private erreichst du mit dem Code.' : 'Wähle zuerst deinen Namen im Pass.'}>
         {!profile ? (
           <KnsActionRow label="Namen wählen" action="Zum Pass" variant="primary" onAction={() => hin(paths.pass)} />
         ) : (
@@ -237,7 +237,7 @@ function RundenAbschnitt({ onWeg, onClose }: { onWeg: (ankunft: string) => void;
               ]}
               onChange={setOeffentlich}
             />
-            <KnsActionRow label="Runde eröffnen" action={busy ? 'Einen Moment' : 'Eröffnen'} variant="primary" disabled={busy || !gewaehlt} onAction={() => void eroeffnen()} />
+            <KnsActionRow label="Tisch eröffnen" action={busy ? 'Einen Moment' : 'Eröffnen'} variant="primary" disabled={busy || !gewaehlt} onAction={() => void eroeffnen()} />
           </>
         )}
       </KnsSection>

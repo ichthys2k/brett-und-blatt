@@ -63,7 +63,7 @@ export const BUILD_LEVEL_LABELS: Readonly<Record<KloetzchenBuildLevel, string>> 
   grossbauen: 'Gäste: Bauwerkzeuge erlaubt',
 };
 export const BUILD_LEVEL_NOTICES: Readonly<Record<KloetzchenBuildLevel, string>> = {
-  schauen: 'Nur Raumleitung darf jetzt bauen.',
+  schauen: 'Nur Tischleitung darf jetzt bauen.',
   bauen: 'Gäste dürfen jetzt mitbauen.',
   grossbauen: 'Gäste dürfen jetzt auch die Bauwerkzeuge benutzen.',
 };

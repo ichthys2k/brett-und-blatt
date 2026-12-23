@@ -19,4 +19,6 @@ export const meta: GameInfo = {
     'Bedienung: Antippen schiebt eine Karte an den naheliegendsten Platz. Gibt es mehrere, leuchten die Ziele auf. „Tipp“ zeigt einen sinnvollen Zug.',
   ],
   hints: true,
+  // Weniger Züge sind besser; die Tagesaufgabe teilt nur Lösbares aus (#2369).
+  daily: { seats: 1, better: 'lower', unit: 'Züge', ignore: ['deckStyle'], force: { solvable: 'yes' } },
 };

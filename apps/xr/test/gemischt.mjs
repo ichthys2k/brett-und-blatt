@@ -12,7 +12,7 @@ const errors = [];
 const xr = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 xr.on('pageerror', (e) => errors.push(`XR: ${e}`));
 await xr.goto('http://localhost:4175/?server=http://127.0.0.1:8787');
-await xr.getByRole('button', { name: 'Neuen Raum anlegen' }).click();
+await xr.getByRole('button', { name: 'Neuen Tisch eröffnen' }).click();
 await xr.getByText('Lobby').waitFor();
 const code = decodeURIComponent(new URL(xr.url()).hash.slice(1));
 await xr.getByRole('combobox').selectOption(game);

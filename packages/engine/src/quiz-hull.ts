@@ -224,6 +224,8 @@ export interface QuizHullInfo {
 export function quizHullInfo(info: GameInfo, hull: QuizHullInfo): GameInfo {
   return {
     ...info,
+    // Mit Fragen hängt die Partie am Lernstoff: keine Tagesaufgabe (#2369).
+    daily: undefined,
     // Nichts von selbst: Verpackt heißt jeder Brettzug „play“, und die Frage kommt davor.
     autoMoves: undefined,
     id: hull.id,

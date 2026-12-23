@@ -11,6 +11,7 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   privateViews: false,
   ruleVersion: 1,
+  daily: { seats: 1, better: 'higher', unit: 'Punkte', movesReveal: true },
   // Eigener Lernstoff über die Option `lern` (#1138).
   learn: { kinds: ['term', 'cloze', 'pair'], min: 5 },
   howToPlay: [

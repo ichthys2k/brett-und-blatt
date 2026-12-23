@@ -429,6 +429,6 @@ export class Zusammen {
     if (!code) return [];
     this.roomOffer = { from, code, until: ctx.now + ROOM_OFFER_TTL_MS };
     this.bump();
-    return [{ kind: 'notice', text: `${ctx.name(from)} hat einen Raum für die Gruppe geöffnet.` }];
+    return [{ kind: 'notice', text: `${ctx.name(from)} hat einen Tisch für die Gruppe eröffnet.` }];
   }
 }

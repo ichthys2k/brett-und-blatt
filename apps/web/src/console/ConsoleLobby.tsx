@@ -38,7 +38,6 @@ import { ConsoleCardSetRow, ConsoleMemberRow, ConsolePinRoomRow, ConsoleSeatRow,
 import { ConsolePush } from './ConsolePush';
 import { InviteBlock } from './InviteBlock';
 import { t } from '../i18n';
-import { crestUrl } from '../lib/crest';
 import { describeTime } from '../lib/format';
 import { useActiveLook } from '../lib/look';
 import type { RoomConnection, RoomState } from '../lib/online';
@@ -47,7 +46,7 @@ import { games } from '../lib/registry';
 import { GAME_SERVER as BOARD_SERVER } from '../lib/server';
 import { seatIdentity } from '../lib/seatIdentity';
 import { useLobby } from '../lib/useLobby';
-import { playerCountText } from './GameTile';
+import { playerCountText, tileArtUrl } from './GameTile';
 
 const TIME_PRESETS: TimePresetId[] = ['relaxed', 'normal', 'fast'];
 const onlineGames = games.filter((info) => info.players.max >= 2);
@@ -82,14 +81,14 @@ export function ConsoleLobby({
 }) {
   const l = useLobby(room, state, connection, isHost);
   const { lobby, game, teams, send } = l;
-  const tavern = useActiveLook() === 'tavern';
+  const look = useActiveLook();
   const [dialog, setDialog] = useState<null | 'invite' | 'game'>(null);
   useEffect(() => {
     if (!inviteOpen) return;
     setDialog('invite');
     onInviteShown?.();
   }, [inviteOpen, onInviteShown]);
-  const crest = game && tavern ? crestUrl(game.info.id) : undefined;
+  const crest = game ? tileArtUrl(look, game.info.id) : undefined;
   const seatRange = game ? { min: game.info.players.min, max: Math.min(game.info.players.max, MAX_SEATS) } : null;
   const visibleOptions = game
     ? game.module.options
@@ -238,11 +237,11 @@ export function ConsoleLobby({
               .filter((spec) => spec.words && (!spec.when || Object.entries(spec.when).every(([id, values]) => values.includes(lobby.options[id] ?? ''))))
               .map((spec) => {
                 const count = ownWordsCount(lobby.options[spec.id], spec.words!);
-                if (!isHost) return count > 0 ? <KnsInfoRow key={spec.id} label={spec.label} value={`${count} von der Raumleitung`} /> : null;
-                if (lobby.isPublic) return <KnsInfoRow key={spec.id} label={spec.label} value="Nur in privaten Räumen" />;
+                if (!isHost) return count > 0 ? <KnsInfoRow key={spec.id} label={spec.label} value={`${count} von der Tischleitung`} /> : null;
+                if (lobby.isPublic) return <KnsInfoRow key={spec.id} label={spec.label} value="Nur an privaten Tischen" />;
                 return <OwnWordsField key={`${lobby.gameId}-${spec.id}`} spec={spec} value={String(lobby.options[spec.id] ?? '')} onChange={(value) => send({ type: 'setOption', id: spec.id, value })} />;
               })}
-            {!isHost && typeof lobby.options.pack === 'string' && lobby.options.pack !== '' && <KnsInfoRow label="📚" value="Eigenes Paket der Raumleitung" />}
+            {!isHost && typeof lobby.options.pack === 'string' && lobby.options.pack !== '' && <KnsInfoRow label="📚" value="Eigenes Paket der Tischleitung" />}
           </KnsSection>
         )}
 
@@ -333,7 +332,7 @@ export function ConsoleLobby({
                     send({ type: 'setGame', gameId: info.id });
                     setDialog(null);
                   }}
-                  art={tavern && crestUrl(info.id) ? <img src={crestUrl(info.id)} alt="" loading="lazy" decoding="async" /> : info.emoji}
+                  art={tileArtUrl(look, info.id) ? <img src={tileArtUrl(look, info.id)} alt="" loading="lazy" decoding="async" /> : info.emoji}
                   title={info.name}
                   meta={playerCountText(info)}
                   mark={info.id === baseGameId(lobby.gameId ?? '') ? '✓' : undefined}

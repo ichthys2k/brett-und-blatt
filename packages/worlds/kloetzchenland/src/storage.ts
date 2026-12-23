@@ -29,7 +29,7 @@ export const KLOETZCHEN_MAX_CHUNKS = WORLD_CHUNKS_MAX;
 export const KLOETZCHEN_NEARLY_FULL_CHUNKS = Math.floor(KLOETZCHEN_MAX_CHUNKS * 0.9);
 export const KLOETZCHEN_NEARLY_FULL_NOTICE = 'Diese Welt ist fast voll. Baue am besten dort weiter, wo du schon gebaut hast.';
 /** Der Raum hält keine neuen Gegenden mehr (Hinweis des Servers `welt-voll`, Stufe `voll`). */
-export const KLOETZCHEN_FULL_NOTICE = 'Diese Welt ist voll. Neue Bauten in weiteren Gegenden bleiben im Raum nicht erhalten.';
+export const KLOETZCHEN_FULL_NOTICE = 'Diese Welt ist voll. Neue Bauten in weiteren Gegenden bleiben am Tisch nicht erhalten.';
 /** Der Speicher dieses Geräts nimmt die Welt nicht mehr ganz auf. */
 export const KLOETZCHEN_STORAGE_FULL_NOTICE = 'Diese Welt passt nicht mehr ganz in den Speicher dieses Geräts.';
 

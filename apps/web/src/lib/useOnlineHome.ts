@@ -8,7 +8,7 @@ import { navigate, paths } from './router';
 import { storage, type Profile } from './storage';
 
 /**
- * Zustand und Aktionen der Seite „Online spielen“ (#641): Profil, Raum eröffnen, mit Code beitreten (Raum, Party, Turnier), offene Runden.
+ * Zustand und Aktionen der Seite „Jetzt“ (#641): Profil, Tisch eröffnen, mit Code beitreten (Raum, Party, Turnier), offene Tische.
  * Die klassische Seite (`screens/Online.tsx`) und die Konsole (`console/ConsoleOnline.tsx`) nutzen beide diesen Hook.
  */
 export function useOnlineHome() {

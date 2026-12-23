@@ -299,7 +299,7 @@ export default function GalleryHud() {
             onBack={() => feed.push('Zurück gewählt')}
             sections={[
               { id: 'view', items: [{ id: 'ego', label: 'Ego', pressed: true, onSelect: () => feed.push('Ego') }, { id: 'third', label: '3rd-Person', pressed: false, onSelect: () => feed.push('3rd-Person') }] },
-              { id: 'room', items: [{ id: 'code', label: 'Raumcode', value: 'Apfel Birne Kirsche Pflaume' }, { id: 'leave', label: 'Raum verlassen', onSelect: () => feed.push('Raum verlassen') }] },
+              { id: 'room', items: [{ id: 'code', label: 'Tischcode', value: 'Apfel Birne Kirsche Pflaume' }, { id: 'leave', label: 'Tisch verlassen', onSelect: () => feed.push('Tisch verlassen') }] },
               { id: 'world', items: [{ id: 'wetter', label: 'Wetter und Teilchen', checked: true, onToggle: (on) => feed.push(on ? 'Wetter an' : 'Wetter aus') }] },
             ]}
             fixed

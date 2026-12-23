@@ -83,6 +83,7 @@ export const gameModule: GameModule<ScrabbleState, ScrabbleMove> = {
   describeMove,
   publicMove: (move) => move.type !== 'exchange' && move.type !== 'vote',
   result,
+  dailyScore: (state, seat) => state.final?.[seat] ?? null,
   evaluate,
   sampleHidden,
   timeoutMove: (state) => (state.proposal ? { type: 'vote', accept: false } : { type: 'pass' }),

@@ -296,7 +296,7 @@ describe('Offene Räume des Vereins (#756)', () => {
     expect(orgView(state, C, NOW).rooms?.[0]?.mine).toBe(true);
     expect(orgView(state, D, NOW).rooms).toBeUndefined();
     expect(err(announceOrgRoom(state, D, ROOM, NOW))).toMatch(/nicht in diesem Verein/);
-    expect(err(announceOrgRoom(state, A, 'kaputt', NOW))).toMatch(/Raumcode/);
+    expect(err(announceOrgRoom(state, A, 'kaputt', NOW))).toMatch(/Tischcode/);
   });
   it('Räume verfallen nach sechs Stunden, höchstens fünf; Schließen: Eigener oder Leitung', () => {
     const state = org();

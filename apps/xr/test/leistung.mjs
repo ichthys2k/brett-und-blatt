@@ -21,7 +21,7 @@ await page.addInitScript(() => {
   Object.defineProperty(navigator, 'xr', { value: undefined, writable: true, configurable: true });
 });
 await page.goto('http://localhost:5175/?server=http://127.0.0.1:8787');
-await page.getByRole('button', { name: 'Neuen Raum anlegen' }).click();
+await page.getByRole('button', { name: 'Neuen Tisch eröffnen' }).click();
 await page.getByText('Lobby').waitFor();
 await page.getByRole('button', { name: 'In VR betreten' }).click();
 await page

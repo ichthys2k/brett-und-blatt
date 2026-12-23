@@ -1,11 +1,10 @@
 import { Icon, KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
-import { baseGameId, type BotLevel } from '@brett-und-blatt/engine';
+import { baseGameId, dailyDate, type BotLevel } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
 import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
-import { crestUrl } from '../lib/crest';
 import { useFavorites } from '../lib/favorites';
 import { supportsOnline } from '../lib/gameCatalog';
 import { LEVELS, levelStats, suggest } from '../lib/botRating';
@@ -18,7 +17,7 @@ import { humansMissing, visibleOptionsOf } from '../lib/setupDraftCore';
 import { useSetupDraft, type ReadySetupState } from '../lib/useSetupDraft';
 import { ConsoleFrame } from './ConsoleFrame';
 import { ConsoleFailed, ConsoleLoading } from './ConsoleState';
-import { GRADE_BADGE, playerCountText } from './GameTile';
+import { GRADE_BADGE, playerCountText, tileArtUrl } from './GameTile';
 import { GameRunning } from './GameRunning';
 import { GameShots } from './GameShots';
 import { LinkDialog } from './LinkDialog';
@@ -29,6 +28,9 @@ import { createRoom, GAME_SERVER, onlineErrorKey } from '../lib/online';
 import { storage } from '../lib/storage';
 import { canHostTournament } from '../lib/useTournamentDraft';
 import { setPendingRoomGame } from '../lib/pendingRoomGame';
+import { sheetBest } from '../lib/sheetStore';
+import { dailyTask, startSheet } from '../lib/sheets';
+import { germanDate, sheetValue } from '../lib/useSheet';
 import { seatSummary } from './setupSummary';
 import { useInitialFocus } from './useInitialFocus';
 
@@ -71,7 +73,8 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
       alive = false;
     };
   }, [onlineOpen]);
-  const tavern = useActiveLook() === 'tavern';
+  const look = useActiveLook();
+  const tavern = look === 'tavern';
   const { favorites, toggle } = useFavorites();
   useInitialFocus(ref, `spiel:${gameId}`, Boolean(state.game && state.draft), true);
 
@@ -129,7 +132,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
   const { game, draft } = state;
   const { info } = game;
-  const crest = tavern ? crestUrl(info.id) : undefined;
+  const crest = tileArtUrl(look, info.id);
   const grade = controllerGrade(info.id);
   const missing = humansMissing(game, draft);
   const favorite = favorites.includes(baseGameId(info.id));
@@ -142,6 +145,22 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const botLevels = draft.seats.filter((seat) => seat.kind === 'bot').map((seat) => seat.level);
   const strongest = botLevels.length > 0 ? LEVELS[Math.max(...botLevels.map((level) => LEVELS.indexOf(level)))] : undefined;
   const botHint = !hintClosed && botHintsOn() && strongest ? suggest(levelStats(loadBook(), info.id), strongest, info.players.max === 2) : null;
+  // Tagesaufgabe (#2369): zu den gewählten Einstellungen, ohne eigenen Stoff; Bestwerte nur von diesem Gerät.
+  const today = dailyDate();
+  const daily = info.daily ? dailyTask(game, draft.options, today) : null;
+  const best = daily?.key ? sheetBest(daily.key) : null;
+  const dailyText = info.daily
+    ? [
+        t('sheet.dailySub', { date: germanDate(today) }),
+        best?.day?.date === today ? t('sheet.dayBest', { score: sheetValue(best.day.best, info.daily.unit) }) : null,
+        best ? t('sheet.best', { score: sheetValue(best.best, info.daily.unit) }) : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  const startDaily = async () => {
+    if (daily && (await startSheet(game, daily.options, daily.seed))) navigate(paths.play);
+  };
   // Übungslink & QR-Code für Tafel und Arbeitsblatt: genau diese Einstellung, wahlweise mit Direktstart.
   const publicOptions: Record<string, string> = {};
   for (const spec of visibleOptionsOf(game, draft)) {
@@ -244,6 +263,15 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             >
               {t(botHint.kind === 'up' ? 'botrating.up' : 'botrating.down', { p: Math.round(botHint.rate * 100), n: botHint.games, from: levelLabel(botHint.from), to: levelLabel(botHint.to) })}
             </KnsBanner>
+          )}
+
+          {info.daily && (
+            <button type="button" className="kns-action" data-kns-id="daily" onClick={() => void startDaily()}>
+              <span className="kns-action-label">
+                <Icon name="stern" size={22} /> {t('sheet.daily')}
+              </span>
+              <span className="kns-action-sub">{dailyText}</span>
+            </button>
           )}
 
           <button ref={configureRef} type="button" className="kns-action" data-kns-id="configure" aria-expanded={panel === 'configure'} onClick={() => open('configure')}>

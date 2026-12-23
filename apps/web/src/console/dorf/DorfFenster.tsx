@@ -41,7 +41,7 @@ export function dorfFuellstand(room: RoomMessage | null, capacity: number): stri
   const count = room.members.filter((m) => m.connected).length;
   const stadt = mutschelbachNumber(room.code);
   if (stadt !== null) return mutschelbachFill({ number: stadt, count, capacity });
-  return `${dorfNumber(room.code) !== null ? 'Dorf' : 'Raum'} · ${count}/${capacity}`;
+  return `${dorfNumber(room.code) !== null ? 'Dorf' : 'Tisch'} · ${count}/${capacity}`;
 }
 
 /** Einträge fürs Weltmenü (Abschnitt „Diese Welt“): Füllstand, Schwarzes Brett, Heute im Dorf, Schutzblase. */
@@ -54,11 +54,11 @@ export function useDorfMenu(daten: DorfFensterDaten, open: (art: DorfFensterArt)
     const brettLabel = board.length > 0 ? `Schwarzes Brett (${board.length} offen)` : 'Schwarzes Brett';
     const items: WorldMenuItem[] = [
       ...(fill ? [{ id: 'dorf-fuellstand', label: room && mutschelbachNumber(room.code) !== null ? 'Stadt' : 'Dorf', value: fill, attrs: { 'data-testid': 'dorf-fuellstand' } }] : []),
-      ...(hasBoard ? [{ id: 'dorf-brett', label: brettLabel, hint: 'Offene Runden und wer heute an welchem Tisch sitzt', onSelect: () => open('brett'), attrs: { 'data-testid': 'dorf-brett' } }] : []),
+      ...(hasBoard ? [{ id: 'dorf-brett', label: brettLabel, hint: 'Offene Tische und wer heute an welchem Tisch sitzt', onSelect: () => open('brett'), attrs: { 'data-testid': 'dorf-brett' } }] : []),
       ...(heute.length > 0 ? [{ id: 'dorf-heute', label: 'Heute im Dorf', hint: 'Tagesauftrag, neue Spiele, Tische und Portale', onSelect: () => open('heute'), attrs: { 'data-testid': 'dorf-heute' } }] : []),
       ...(room ? [{ id: 'dorf-schutzblase', label: 'Schutzblase', hint: 'Fremde in deiner Nähe werden durchsichtig.', checked: bubble, onToggle: (on: boolean) => setBubblePref(on), attrs: { 'data-testid': 'dorf-schutzblase' } }] : []),
     ];
-    const actions: PeopleBandAction[] = hasBoard ? [{ id: 'dorf-brett', label: brettLabel, hint: 'Offene Runden und Tische', onSelect: () => open('brett') }] : [];
+    const actions: PeopleBandAction[] = hasBoard ? [{ id: 'dorf-brett', label: brettLabel, hint: 'Offene Tische', onSelect: () => open('brett') }] : [];
     return { items, actions };
   }, [board.length, bubble, fill, hasBoard, heute.length, open, room]);
 }
@@ -81,7 +81,7 @@ export function DorfFenster({ art, onClose, daten, heuteTitel = 'Heute im Dorf' 
   return (
     <KnsDialog title="Schwarzes Brett" onClose={onClose} size="m" className="kns-dorf-fenster">
       <ul className="kns-dorf-list kns-dorf-brett" data-testid="dorf-brett-liste" aria-label="Schwarzes Brett: offene Tische">
-        {board.length === 0 && <li>Gerade ist keine Runde offen. Setz dich an einen Tisch und starte eine.</li>}
+        {board.length === 0 && <li>Gerade ist kein Tisch offen. Setz dich an einen Tisch und starte eine Partie.</li>}
         {board.map((e) => (
           <li key={e.code} className="kns-dorf-person">
             <span>

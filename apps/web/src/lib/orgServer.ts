@@ -128,11 +128,11 @@ export async function openOrgRoom(code: string): Promise<{ room: string; warning
   try {
     room = await createRoom({ isPublic: false });
   } catch {
-    return { error: 'Der Raum ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
+    return { error: 'Der Tisch ließ sich nicht eröffnen. Bitte später noch einmal versuchen.' };
   }
   const reply = await orgAct(code, 'announceRoom', { room });
   // Auch wenn die Meldung scheitert, ist der Raum offen – die Person kann ihn trotzdem betreten und den Code weitergeben.
-  return reply.ok ? { room } : { room, warning: `Der Raum ist offen, steht aber nicht in der Liste des Vereins: ${reply.error}` };
+  return reply.ok ? { room } : { room, warning: `Der Tisch ist eröffnet, steht aber nicht in der Liste des Vereins: ${reply.error}` };
 }
 
 /** Die Vereine dieses Geräts (Merkliste, #756), in denen es Mitglied ist, mit ihrem Namen; Schulen und Fremdes fallen weg. */

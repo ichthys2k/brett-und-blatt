@@ -254,9 +254,9 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
           />
         )}
       </KnsSection>
-      <KnsSection title="Offene Räume der Klasse" hint="Der Raum ist nicht öffentlich: Nur Mitglieder dieser Klasse sehen ihn hier. Er bleibt sechs Stunden in der Liste.">
+      <KnsSection title="Offene Tische der Klasse" hint="Die Tische sind nicht öffentlich: Nur Mitglieder dieser Klasse sehen sie hier und in der Klassenstadt. Ein Tisch bleibt sechs Stunden in der Liste.">
         {tables.length === 0 ? (
-          <KnsInfoRow label="Gerade ist kein Raum für die Klasse offen." value="" />
+          <KnsInfoRow label="Gerade ist kein Tisch für die Klasse offen." value="" />
         ) : (
           <div className="kns-tournament-list">
             <KnsList>
@@ -264,12 +264,12 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
                 <KnsListItem
                   key={room.code}
                   leading={<Avatar value={room.avatar} />}
-                  title={`Raum von ${room.name}`}
+                  title={`Tisch von ${room.name}`}
                   trailing="Beitreten ›"
                   href={paths.room(room.code)}
                   actions={
                     room.mine || view.lead ? (
-                      <KnsButton variant="quiet" aria-label={`Raum von ${room.name} aus der Liste nehmen`} onClick={() => void apply('closeRoom', { room: room.code })}>
+                      <KnsButton variant="quiet" aria-label={`Tisch von ${room.name} aus der Liste nehmen`} onClick={() => void apply('closeRoom', { room: room.code })}>
                         ✕
                       </KnsButton>
                     ) : undefined
@@ -280,7 +280,7 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
           </div>
         )}
         <KnsActionRow
-          label="Raum für die Klasse öffnen"
+          label="Tisch für die Klasse öffnen"
           action="➕"
           variant="primary"
           onAction={() =>

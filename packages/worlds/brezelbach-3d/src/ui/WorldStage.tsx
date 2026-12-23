@@ -1766,7 +1766,7 @@ export function Brezel3dWorldView({
 
   const handleResetVillage = useCallback(async () => {
     if (code && !isHost) {
-      showNotice('Nur die Raumleitung kann das Dorf zurücksetzen.');
+      showNotice('Nur die Tischleitung kann das Dorf zurücksetzen.');
       return;
     }
     const confirmed = await askConfirm({
@@ -1792,7 +1792,7 @@ export function Brezel3dWorldView({
       rev: docRef.current.rev + 1,
     };
     commitDoc(nextDoc, { type: 'setRights', allowGuestsBuild: nextAllow, by: youId });
-    showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Raumleitung darf jetzt bauen.');
+    showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Tischleitung darf jetzt bauen.');
   }, [isHost, youId, commitDoc, showNotice]);
 
   const handleToggleMode = useCallback(() => {
@@ -1951,9 +1951,9 @@ export function Brezel3dWorldView({
     }
     const text =
       roomState?.status === 'open'
-        ? `${hud.isHost ? 'Raumleitung' : canBuildHere ? 'Mitbauen' : 'Gast, nur ansehen'} · ${(hud.peerCount ?? 0) + 1} im Raum · ${netModeLabel(hud.netMode)}`
+        ? `${hud.isHost ? 'Tischleitung' : canBuildHere ? 'Mitbauen' : 'Gast, nur ansehen'} · ${(hud.peerCount ?? 0) + 1} am Tisch · ${netModeLabel(hud.netMode)}`
         : roomState?.status === 'gone'
-          ? 'Raum nicht gefunden'
+          ? 'Tisch nicht gefunden'
           : 'Verbinde …';
     pin('raum', { text, tone: roomState?.status === 'gone' ? 'warning' : 'info' });
   }, [code, roomState?.status, hud.isHost, hud.peerCount, hud.netMode, canBuildHere, pin]);
@@ -2049,14 +2049,14 @@ export function Brezel3dWorldView({
       id: 'room',
       items: !code
         ? [
-            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
             ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
           ]
         : [
-            { id: 'room-code', label: 'Raumcode', value: code },
+            { id: 'room-code', label: 'Tischcode', value: code },
             ...(isHost ? [{ id: 'guest-build', label: doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen', pressed: doc.allowGuestsBuild, onSelect: handleToggleGuestRights, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
             ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true }] : []),
-            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom }] : []),
           ],
     },
     { id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] },
@@ -2127,7 +2127,7 @@ export function Brezel3dWorldView({
             if (!code || isHost) saveStoredVillage(nextDoc);
           }}
           onHostRightsChange={(allow) => {
-            showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.');
+            showNotice(allow ? 'Tischleitung erlaubt das Mitbauen.' : 'Tischleitung baut jetzt allein.');
           }}
           onSyncTriggerRef={syncTriggerRef}
           reaction={reaction}

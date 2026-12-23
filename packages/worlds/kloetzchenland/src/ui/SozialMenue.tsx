@@ -291,7 +291,7 @@ function GroupSection({ zusammen, people, own, actions }: { zusammen: Zusammen; 
       <div className="kzl-karte-knoepfe">
         {actions.openGroupRoom && (
           <KnsButton variant="secondary" size="l" data-action="gruppe-raum" onClick={actions.openGroupRoom}>
-            Eigenen Raum öffnen
+            Eigenen Tisch eröffnen
           </KnsButton>
         )}
         <KnsButton variant="danger" size="l" data-action="gruppe-verlassen" onClick={actions.leaveGroup}>
@@ -344,8 +344,8 @@ export function EinladungsLeiste({ zusammen, version, nameOf, isHidden, actions,
         </div>
       ))}
       {offer && (
-        <div className="kzl-einladung" role="group" aria-label="Raum der Gruppe">
-          <span>{nameOf(offer.from)} hat einen Raum für die Gruppe geöffnet</span>
+        <div className="kzl-einladung" role="group" aria-label="Tisch der Gruppe">
+          <span>{nameOf(offer.from)} hat einen Tisch für die Gruppe eröffnet</span>
           <KnsButton variant="primary" data-action="gruppe-raum-ja" onClick={actions.enterGroupRoom}>Beitreten</KnsButton>
           <KnsButton variant="quiet" data-action="gruppe-raum-nein" onClick={actions.dismissGroupRoom}>Nein</KnsButton>
         </div>

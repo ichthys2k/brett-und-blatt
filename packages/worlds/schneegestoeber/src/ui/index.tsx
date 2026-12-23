@@ -7,7 +7,7 @@ import { MAPS, MAP_NOTES, mapById, type MapId } from '../karten';
 import { stage, type Lage } from '../lagen';
 import { meta } from '../meta';
 import { sectionOf } from '../map';
-import { SQUAD_CHOICES, coopPeople, fitSlots, modeOf, planOf, slotsOf, type Ack, type RoundSetup } from '../net';
+import { SQUAD_CHOICES, coopPeople, fitSlots, modeOf, planOf, slotsFor, slotsOf, type Ack, type RoundSetup } from '../net';
 import { Predictor } from '../predict';
 import { MODES, MODE_IDS, modeTune, type ModeId } from '../tuning';
 import type { BotLevelId, SquadSize } from '../types';
@@ -129,13 +129,13 @@ export function SnowView(props: SnowViewProps) {
 
   const roomItems: WorldMenuItem[] = !props.code
     ? [
-        ...(props.onCreateRoom ? [{ id: 'create-room', label: props.roomBusy ? 'Erstelle …' : 'Online-Raum', disabled: props.roomBusy ?? false, onSelect: props.onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+        ...(props.onCreateRoom ? [{ id: 'create-room', label: props.roomBusy ? 'Erstelle …' : 'Online-Tisch', disabled: props.roomBusy ?? false, onSelect: props.onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
         ...(props.onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: props.onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
       ]
     : [
-        { id: 'room-code', label: 'Raumcode', value: props.code },
+        { id: 'room-code', label: 'Tischcode', value: props.code },
         ...(props.onCopyRoom ? [{ id: 'copy-room', label: props.copied ? 'Kopiert!' : 'Link kopieren', onSelect: props.onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' as const } }] : []),
-        ...(props.onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: props.onLeaveRoom, attrs: { 'data-action': 'leave-room' as const } }] : []),
+        ...(props.onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: props.onLeaveRoom, attrs: { 'data-action': 'leave-room' as const } }] : []),
       ];
 
   const set = (patch: Partial<RoundSetup>) => round.setSetup({ ...lobby.setup, ...patch });
@@ -144,6 +144,9 @@ export function SnowView(props: SnowViewProps) {
   const plan = planOf(lobby.setup, lobby.roster.length);
   const squads = Math.ceil(plan.slots / plan.squadSize);
   const teamSquads = Math.ceil(plan.people / plan.squadSize);
+  // Bietet die Karte bei dieser Squad-Größe weniger Platzzahlen an, stehen nur die möglichen zur Wahl; die gewünschte bleibt gemerkt.
+  const slotChoices = slotsFor(map, plan.squadSize);
+  const slots = fitSlots(map, lobby.setup.slots, plan.squadSize);
   const note = MAP_NOTES[map.id as MapId];
   const mates = teamSquads * plan.squadSize - plan.people;
 
@@ -191,18 +194,18 @@ export function SnowView(props: SnowViewProps) {
               <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />
               {!coop && <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
               <KnsChoiceRow label={coop ? 'Bot-Squads' : 'Bots'} mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />
-              <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} value={String(lobby.setup.slots)} choices={slotsOf(map).map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as RoundSetup['slots'] })} />
+              <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} hint={slotChoices.length < slotsOf(map).length ? `Zu viert braucht es auf dieser Karte mindestens ${slotChoices[0]} Plätze, damit genug Squads dabei sind.` : undefined} value={String(slots)} choices={slotChoices.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as RoundSetup['slots'] })} />
               {coop && (
                 <p className="sng-hint">
                   Dein Team: {plan.people === 1 ? '1 Mensch' : `${plan.people} Menschen`}{mates > 0 ? ` und ${mates} ${mates === 1 ? 'Bot-Mitglied' : 'Bot-Mitglieder'}` : ''} gegen {squads - teamSquads} Bot-Squads zu viert.
-                  {plan.slots > lobby.setup.slots ? ` Für so viele braucht es ${plan.slots} Plätze.` : ''}
+                  {plan.slots > slots ? ` Für so viele braucht es ${plan.slots} Plätze.` : ''}
                   {lobby.roster.length > coopPeople(map) ? ` Höchstens ${coopPeople(map)} spielen mit, die übrigen schauen zu.` : ''}
                 </p>
               )}
-              {!coop && <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.{lobby.roster.length > plan.slots ? ` Im Raum sind ${lobby.roster.length}: Wer keinen Platz mehr hat, schaut zu.` : ''}</p>}
+              {!coop && <p className="sng-hint">{squads} {lobby.setup.squadSize === 1 ? 'Spieler' : 'Squads'}. Freie Plätze spielen Bots.{lobby.roster.length > plan.slots ? ` Am Tisch sind ${lobby.roster.length}: Wer keinen Platz mehr hat, schaut zu.` : ''}</p>}
               {note && <p className="sng-hint">{note.text((sectionOf(map, mode, plan.slots).size / 1000).toLocaleString('de-DE'))} {note.source}.</p>}
             </KnsSection>
-            <KnsSection title={round.online ? `Im Raum (${lobby.roster.length})` : 'Allein am Gerät'}>
+            <KnsSection title={round.online ? `Am Tisch (${lobby.roster.length})` : 'Allein am Gerät'}>
               <ul className="sng-roster sng-text">
                 {lobby.roster.map((r, i) => (
                   <li key={r.id}>
@@ -213,11 +216,11 @@ export function SnowView(props: SnowViewProps) {
                 ))}
               </ul>
               <div className="sng-row">
-                {!props.code && props.onCreateRoom && <KnsButton data-action="create-room" onClick={props.onCreateRoom} disabled={props.roomBusy ?? false}>Online-Raum</KnsButton>}
+                {!props.code && props.onCreateRoom && <KnsButton data-action="create-room" onClick={props.onCreateRoom} disabled={props.roomBusy ?? false}>Online-Tisch</KnsButton>}
                 {!props.code && props.onJoinRoom && <KnsButton data-action="join-room" onClick={props.onJoinRoom}>Beitreten</KnsButton>}
-                {props.code && <span className="sng-code">Raumcode <b>{props.code}</b></span>}
+                {props.code && <span className="sng-code">Tischcode <b>{props.code}</b></span>}
                 {props.code && props.onCopyRoom && <KnsButton data-action="copy-room" onClick={props.onCopyRoom}>{props.copied ? 'Kopiert!' : 'Link kopieren'}</KnsButton>}
-                {props.code && props.onLeaveRoom && <KnsButton data-action="leave-room" onClick={props.onLeaveRoom}>Raum verlassen</KnsButton>}
+                {props.code && props.onLeaveRoom && <KnsButton data-action="leave-room" onClick={props.onLeaveRoom}>Tisch verlassen</KnsButton>}
               </div>
             </KnsSection>
             <div className="sng-row">
@@ -226,7 +229,7 @@ export function SnowView(props: SnowViewProps) {
                   {round.mapState === 'loading' ? 'Karte lädt …' : 'Los geht’s'}
                 </KnsButton>
               ) : (
-                <p role="status">{round.mapState === 'loading' ? 'Karte lädt …' : round.ready ? 'Die Raumleitung startet die Runde.' : 'Verbinde …'}</p>
+                <p role="status">{round.mapState === 'loading' ? 'Karte lädt …' : round.ready ? 'Die Tischleitung startet die Runde.' : 'Verbinde …'}</p>
               )}
               {round.mapState === 'failed' && <p role="alert">Die Karte ließ sich nicht laden. Prüfe die Verbindung und lade die Seite neu, oder wähle die Graukarte.</p>}
             </div>

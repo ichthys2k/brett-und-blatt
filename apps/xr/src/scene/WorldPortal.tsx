@@ -15,7 +15,7 @@ const HEADER_BG = '#efe2c4';
 export function WorldPortalBoard({ ownCode }: { ownCode: string | null }) {
   const { width, height } = WORLD_PORTAL_BOARD;
   const headerLines = useMemo(
-    () => (ownCode ? ['✦ Welten & Abenteuer', `Raumcode wird mitgenommen: ${ownCode}`] : ['✦ Welten & Abenteuer', '3D-Welten im Browser & VR']),
+    () => (ownCode ? ['✦ Welten & Abenteuer', `Tischcode wird mitgenommen: ${ownCode}`] : ['✦ Welten & Abenteuer', '3D-Welten im Browser & VR']),
     [ownCode],
   );
   const headerTex = labelTexture(headerLines, {

@@ -1,8 +1,8 @@
 /*
  * Viele reine Bot-Runden von „Schneegestöber“ mit Kennzahlen (docs/spiele/schneegestoeber.md).
  * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze] [Squad-Größen, z. B. 2,4] [Spielart] [Menschen]
- * Spielarten: klassisch (Standard), kurz, koop. „Menschen“ zählt nur bei koop (Standard 1): So viele Figuren gelten als Menschen, gespielt von Bots der Stufe „mittel“; die Stufe gilt den Bot-Squads.
- * ZEITEN=1 nennt die Dauer jeder Runde, ORTE=1 die Stellen, an denen jemand festhängt.
+ * Spielarten: klassisch (Standard), kurz, koop. „Menschen“ zählt nur bei koop (Standard 1): So viele Figuren gelten als Menschen, gespielt von Bots der Stufe „mittel“ (MENSCHEN=schwer ändert das); die Stufe gilt den Bot-Squads.
+ * ZEITEN=1 nennt die Dauer jeder Runde, PLAN=0 überspringt die Regeln der Aufstellung (Plätze), ORTE=1 die Stellen, an denen jemand festhängt, ORTSZEIT=1 zählt je Ort Ausschnitte, Landungen und Laufzeit.
  * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge), achalm (8 oder 16 Plätze).
  */
 import { readFileSync } from 'node:fs';
@@ -25,10 +25,9 @@ const mode = process.argv[7] ?? 'klassisch';
 if (!G.isMode(mode)) throw new Error('Unbekannte Spielart');
 const coop = mode === 'koop';
 const people = coop ? Number(process.argv[8] ?? 1) : 0;
-/** Gemeinsam gegen Bots bestimmt die Aufstellung Squad-Größe und Plätze (`planOf`). */
-const plan = G.planOf({ mode, squadSize: 1, botLevel: level, slots: wanted, map: map.id }, people);
-const slots = coop ? plan.slots : wanted;
-console.log(`${G.MODES[mode].name}${coop ? `, ${people} Menschen` : ''}, Karte ${map.name}, ${slots} Plätze, Stufe ${level}`);
+/** Squad-Größe und Plätze wie in der Aufstellung (`planOf`); `PLAN=0` nimmt außer bei koop die Plätze genau wie angegeben. */
+const planFor = (squadSize) => G.planOf({ mode, squadSize, botLevel: level, slots: wanted, map: map.id }, people);
+console.log(`${G.MODES[mode].name}${coop ? `, ${people} Menschen` : ''}, Karte ${map.name}, Stufe ${level}`);
 let teamWins = 0;
 /** Festhängen: Ein Bot will 20 s am Stück laufen und kommt dabei keine 3 m weit. */
 const stuck = { figures: 0, seconds: 0, total: 0, longest: 0 };
@@ -36,15 +35,21 @@ const started = performance.now();
 let spent = 0;
 const total = { rounds: 0, winners: 0, out: 0, storm: 0, returns: 0, caps: 0 };
 const landing = {};
+/** Je Ort: Runden, in denen er im Ausschnitt liegt, Squads, die dort landen, und Figurensekunden dort (zu Fuß). */
+const visits = Object.fromEntries(map.places.map((p) => [p.id, { rounds: 0, squads: 0, seconds: 0 }]));
+let walked = 0;
 /** Schlitten: Figuren, die gefahren sind, Squads mit Fahrt, Fahrzeit und -strecke, Rempler (Stürze); `found` = Squads, die einem Schlitten auf 60 m nahe kamen. */
 const sleds = { placed: 0, figures: 0, squads: 0, of: 0, ofSquads: 0, seconds: 0, metres: 0, rides: 0, bumps: 0, pairs: 0, found: 0 };
 for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').map(Number)) {
+  const plan = planFor(squadSize);
+  const slots = coop || process.env.PLAN !== '0' ? plan.slots : wanted;
   const times = [];
   /** Rückkehr: Ausgeschiedene in den Sturmschritten 1–3, liegen gebliebene Mützen, eingesammelte Mützen, Rückkehren. */
   const back = { early: 0, left: 0, caps: 0, returns: 0 };
   for (let i = 0; i < per; i += 1) {
     const s = G.createRound({ seed: `lauf-${squadSize}-${i}`, squadSize, botLevel: level, map, slots, mode, ...(coop ? { players: Array.from({ length: plan.people }, (_, m) => `m${m}`) } : {}) });
-    const bots = s.figures.map((f) => G.botFor(s, f));
+    const bots = s.figures.map((f) => Object.assign(G.botFor(s, f), f.by && process.env.MENSCHEN ? { level: process.env.MENSCHEN } : {}));
+    for (const p of map.places) if (G.inArea(s.area, p)) visits[p.id].rounds += 1;
     const marks = new Map();
     const hung = new Set();
     const spots = new Map();
@@ -68,6 +73,7 @@ for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').m
           const f = state.figures.find((x) => x.squad === q.id);
           const place = state.map.places.find((p) => Math.hypot(p.x - f.x, p.z - f.z) <= p.r + 30);
           spots.set(q.id, place ? place.class : 'frei');
+          if (place) visits[place.id].squads += 1;
         }
       }
     };
@@ -96,6 +102,14 @@ for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').m
       }
       if (s.phase === 'play' && s.tick % 40 === 0) for (const f of s.figures) if (f.state === 'up' && !found.has(f.squad) && s.sleds.some((d) => Math.hypot(d.x - f.x, d.z - f.z) < 60)) found.add(f.squad);
       watch(s);
+      if (process.env.ORTSZEIT && s.phase === 'play' && s.tick % 20 === 0) {
+        for (const f of s.figures) {
+          if (f.state !== 'up') continue;
+          walked += 1;
+          const place = map.places.find((p) => Math.hypot(p.x - f.x, p.z - f.z) <= p.r + 20);
+          if (place) visits[place.id].seconds += 1;
+        }
+      }
     }
     sleds.figures += was.filter((b) => b.rode).length;
     sleds.of += was.length;
@@ -123,7 +137,7 @@ for (const squadSize of (coop ? '4' : (process.argv[6] ?? '1,2,4')).split(',').m
   }
   times.sort((a, b) => a - b);
   const min = (v) => (v / 60).toFixed(1);
-  console.log(`Squads zu ${squadSize}: ${per} Runden, Dauer Mittel ${min(times.reduce((a, b) => a + b, 0) / per)} min, kürzeste ${min(times[0])}, längste ${min(times.at(-1))} min`);
+  console.log(`Squads zu ${squadSize}, ${slots} Plätze: ${per} Runden, Dauer Mittel ${min(times.reduce((a, b) => a + b, 0) / per)} min, kürzeste ${min(times[0])}, längste ${min(times.at(-1))} min`);
   if (squadSize > 1) console.log(`  Ausgeschieden in Sturmschritt 1–3: ${back.early}, davon mit Squad ${back.left}; Mützen eingesammelt ${back.caps}, zurückgekehrt ${back.returns} (${((100 * back.returns) / Math.max(1, back.early)).toFixed(1)} %)`);
 }
 const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(1)} %`;
@@ -132,6 +146,7 @@ else console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);
 console.log(`Ausscheiden durch Sturm: ${pct(total.storm, total.out)} (${total.storm} von ${total.out})`);
 console.log(`Rückkehrquote (Rückkehren je Ausscheiden, alle Größen): ${pct(total.returns, total.out)} (${total.returns})`);
 for (const [kind, v] of Object.entries(landing)) console.log(`Landeort ${kind}: ${v.squads} Squads, Siegquote ${pct(v.wins, v.squads)}`);
+if (process.env.ORTSZEIT) for (const p of map.places) console.log(`Ort ${p.name}: in ${pct(visits[p.id].rounds, total.rounds)} der Runden im Ausschnitt, ${visits[p.id].squads} Squads gelandet, ${pct(visits[p.id].seconds, walked)} der Laufzeit`);
 console.log(`Schlitten: ${(sleds.placed / total.rounds).toFixed(1)} je Runde; ${pct(sleds.found, sleds.ofSquads)} der Squads kamen einem nahe; gefahren ${pct(sleds.figures, sleds.of)} der Figuren, ${pct(sleds.squads, sleds.ofSquads)} der Squads; ${sleds.rides} Fahrten zu ${(sleds.metres / Math.max(1, sleds.rides)).toFixed(0)} m und ${(sleds.seconds / Math.max(1, sleds.rides)).toFixed(0)} s im Mittel, davon ${sleds.pairs} als Mitfahrer; ${sleds.bumps} Rempler`);
 console.log(`Festhängen: ${stuck.figures} von ${stuck.total} Figuren (${pct(stuck.figures, stuck.total)}), zusammen ${stuck.seconds} s, längstens ${stuck.longest.toFixed(0)} s`);
 console.log(`Rechenzeit: ${((performance.now() - started) / spent / G.TICK_HZ).toFixed(3)} ms je Schritt mit allen Bots`);
