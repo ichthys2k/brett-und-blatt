@@ -2,7 +2,7 @@ import { Rng } from '@brett-und-blatt/engine';
 import { HAND, ITEMS, LAUNCHERS, WARM_ITEMS, clothingHits, type LauncherDef } from './items';
 import { wayThrough, type Point } from './bau/wege';
 import type { Building } from './bau/orte';
-import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, zoneAt } from './map';
+import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, tightFromOf, zoneAt } from './map';
 import { findWay } from './nav';
 import { SLEDS, headingOf, isDriver, ridePlan, sledOf } from './schlitten';
 import { canReach, gliderFrom, glideRange, itemHeight, stepRound, teamOf } from './sim';
@@ -528,7 +528,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     }
   }
 
-  if (!goal && me.balls < (near < 45 ? 3 : 8) && near > (view.storm.step >= T.modeTune(view.mode).tightFrom ? T.PACK_NEAR_TIGHT : T.PACK_NEAR)) return { ...out, pack: true };
+  if (!goal && me.balls < (near < 45 ? 3 : 8) && near > (view.storm.step >= tightFromOf(view.map, view.mode) ? T.PACK_NEAR_TIGHT : T.PACK_NEAR)) return { ...out, pack: true };
 
   if (!goal) {
     const leader = view.own.find((f) => f.state === 'up');

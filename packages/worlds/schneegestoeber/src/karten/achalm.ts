@@ -58,8 +58,8 @@ const CLEARINGS: readonly Patch[] = [{ x: -240, z: 180, r: 170 }, { x: 20, z: 15
 const ORCHARDS: readonly Patch[] = [{ x: 410, z: 300, r: 130 }, { x: 690, z: -190, r: 130 }, { x: 90, z: 830, r: 130 }, { x: -480, z: 400, r: 110 }, { x: -760, z: 130, r: 100 }, { x: 700, z: 400, r: 100 }];
 
 /** Bis 8 und bis 16 Plätze: Kantenlänge und Mindestzahl der Orte. */
-const LONG = [{ upTo: 8, size: 1050, places: 3 }, { upTo: 32, size: 1300, places: 4 }] as const;
-const SHORT = [{ upTo: 8, size: 900, places: 2 }, { upTo: 32, size: 1000, places: 3 }] as const;
+const LONG = [{ upTo: 8, size: 1200, places: 3 }, { upTo: 32, size: 1300, places: 4 }] as const;
+const SHORT = [{ upTo: 8, size: 900, places: 2 }, { upTo: 32, size: 1200, places: 3 }] as const;
 
 export const ACHALM: MapSpec = {
   id: 'achalm',
@@ -79,7 +79,12 @@ export const ACHALM: MapSpec = {
     slots: [8, 16],
     section: { klassisch: LONG, koop: LONG, kurz: SHORT },
     stormTime: { klassisch: 0.7, koop: 0.7, kurz: 0.66 },
+    // Zu viert wären 8 Plätze nur zwei Squads: Manche Runde wäre nach drei Minuten vorbei.
+    minSquads: 4,
+    // Sonst stehen im engen Kreis viele ohne Ball da und erst der Sturm entscheidet.
+    tightFrom: { klassisch: 5 },
     landmark: 'gipfel',
+    outskirts: { places: ['reutlingen', 'eningen'], share: 0.4 },
     // Oben am Berg zuerst, dann die Höfe ringsum.
     sleds: ['gipfel', 'gasthof', 'scheibengipfel', 'wiesenhof', 'schafstall', 'obsthof'],
   },

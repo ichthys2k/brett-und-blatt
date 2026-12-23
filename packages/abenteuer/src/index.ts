@@ -20,3 +20,4 @@ export {
 } from './run';
 export { describeRunMove } from './runText';
 export { runBotMove } from './runBot';
+export * from './tower';

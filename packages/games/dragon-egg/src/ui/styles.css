@@ -168,3 +168,13 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
   .degg-end { padding: 0 8px; font-size: 13px; }
   .degg-stock { font-size: 11px; }
 }
+
+/* Turm der Eule: Rechenfeld statt Hand, Beträge der Eulenfeder. */
+.degg-calc { display: flex; flex: none; flex-direction: column; align-items: center; gap: 4px; }
+.degg-calc .bub-typed { width: min(100%, 360px); }
+.degg-calc .bub-typed-label { font-size: 22px; font-weight: 800; }
+.degg-feather { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 4px; }
+:root .degg-root .degg-feather button { min-width: 52px; min-height: 40px; padding: 0 8px; font-weight: 700; }
+.degg-feather button[aria-pressed='true'] { outline: 4px solid #3b8fe0; }
+.degg-message[data-wrong] { color: #b3261e; }
+

@@ -2,6 +2,7 @@ import { baseGameId } from '@brett-und-blatt/engine';
 import { useEffect } from 'react';
 import { categoryOf } from './rubriken';
 import { SCENE_BY_CATEGORY, SCENE_BY_GAME } from './sceneTable';
+import { prefersDark, subscribeLook } from './look';
 
 /**
  * Kulissen der Spiele (#316): Zu jedem Spiel gehört eine gemalte Kulisse als Seitenhintergrund (Einrichtung, Lobby,
@@ -57,7 +58,7 @@ export function useGameScene(gameId: string | undefined, large = false): void {
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null;
     const apply = () => {
-      const url = sceneUrl(id, large, isNightScene(new Date(), darkMedia?.matches ?? false));
+      const url = sceneUrl(id, large, isNightScene(new Date(), prefersDark()));
       if (!url) return false;
       root.dataset.scene = id;
       root.style.setProperty('--bub-scene', `url("${url}")`);
@@ -65,6 +66,7 @@ export function useGameScene(gameId: string | undefined, large = false): void {
     };
     if (!apply()) return undefined;
     darkMedia?.addEventListener?.('change', apply);
+    const unsubscribe = subscribeLook(apply);
 
     let video: HTMLVideoElement | null = null;
     const videoUrl = sceneMotionAllowed() ? sceneVideoUrl(id) : undefined;
@@ -86,6 +88,7 @@ export function useGameScene(gameId: string | undefined, large = false): void {
 
     return () => {
       darkMedia?.removeEventListener?.('change', apply);
+      unsubscribe();
       delete root.dataset.scene;
       root.style.removeProperty('--bub-scene');
       if (video) {

@@ -123,3 +123,14 @@ Cornelius fand die Gegenüber zu kindlich und wollte alle drei Entwürfe wählba
 
 Von Cornelius gewählt: „Drittes Land: das Meer“. Fünf neue Gegenüber (Kneifkrabbe, Gereizte Qualle, Aufgeblasener Kugelfisch, Freche Möwe, Chaos-Krake), Prüfung Großmaul-Hai, Wächter Gezeitendrache. Land, Herr und Jungdrache nutzen die vorhandenen Meer-Bilder des Drachenspiels. Alte gespeicherte Läufe behalten ihre ein oder zwei Akte. **Bot-Messung** (200 Läufe je Spielerzahl, nur Bären): 40 bis 46 % ganze Läufe gewonnen; 42 bis 49 % erreichen den dritten Akt und gewinnen ihn dann fast immer. Der dritte Akt ist damit für den Bot eher eine Zugabe; mit Menschen noch nicht erprobt.
 
+
+## Turm der Eule: Probe für Klasse 5 und 6 (23.12.2026)
+
+Eigener Weg (Option `path=tower`), in dem das Rechnen selbst der Kampf ist. Regelkern `packages/abenteuer/src/tower.ts`.
+
+- Vor dem Start wählt jede Person ihre Klasse (5 oder 6). Im Koop rechnet jede an ihrer eigenen Grummelzahl.
+- Karten sind Rechnungen (abziehen, teilen, Schutz; auch mit Klammern und Punkt vor Strich). Das Ergebnis tippt man selbst, erst danach steht die Lösung da. Falsch: Karte weg, Zahl bleibt.
+- „Eulenfeder“ zieht einen kleinen Betrag ab und liegt immer bereit, damit jede Zahl auf 0 zu bringen ist. 3 Tatendrang je Runde, keine Zeitnot.
+- Vier Stockwerke: Teiler-Tapir (Teilen kostet nichts), Klammer-Chamäleon (Termkarten schützen), Bruch-Pelikan (wird bei Fehlern lauter), Rätseleule.
+- Klasse 5 rechnet mit ganzen Zahlen, Klasse 6 mit Brüchen und Dezimalzahlen in Viertelschritten.
+- Offen: Balance mit Menschen, Klassen 1–4 und 7–8, Aufladen durch Aufgaben im Drachenei-Weg, Freihandzeichnen, Speichern, Sammelbuch, Klänge.

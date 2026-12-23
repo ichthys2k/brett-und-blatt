@@ -50,11 +50,13 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Bewuchs | 2 649 Bäume, davon 557 Obstbäume auf sechs Streuobstwiesen; Waldstücke, offene Weiden und Obstwiesen sind Kreise in der Karte (`rules.woods`, `clearings`, `orchards`) |
 | Wege | 16 Linienzüge aus dem Höhenfeld (`node scripts/schneegestoeber-wege.mjs achalm`, Ergebnis `src/karten/achalm-wege.ts`), keine fremden Wegedaten |
 | Lagerfeuer, Kästen | 22 Lagerfeuer, 229 Kästen und Heuballen |
-| Ausschnitt | Bis 8 Plätze 1,05 km, sonst 1,3 km; „Kurze Runde“ 0,9 und 1 km. Der Gipfel liegt immer darin |
+| Ausschnitt | Bis 8 Plätze 1,2 km, sonst 1,3 km; „Kurze Runde“ 0,9 und 1,2 km. Der Gipfel liegt immer darin. In 40 % der Runden (`rules.outskirts`) liegt dazu ein Stadtrand, Reutlingen oder Eningen, mit allen Bauten im Ausschnitt, sein Platz im ersten Sturmkreis, und die Flugroute führt so nah vorbei, dass man dort landen kann. In der „Kurzen Runde“ mit 8 Plätzen passen Gipfel und Stadtrand nicht zusammen hinein |
+| Plätze zu viert | Immer 16 (`rules.minSquads` = 4): Mit 8 Plätzen wären es nur zwei Squads. Die Aufstellung bietet 8 dann nicht an (`slotsFor`), `planOf` hebt an; das gilt auch für „Gemeinsam gegen Bots“ |
+| Enger Kreis | In „Klassisch“ formen Bots ab Sturmschritt 5 auch dicht vor Fremden Bälle (`rules.tightFrom`) |
 | Sturmzeiten | 0,7-fach, „Kurze Runde“ 0,66-fach |
 | Schlitten | Zuerst am Gipfel, dann Gasthof und Höfe, soweit im Ausschnitt (3 Schlitten bei 8, 6 bei 16 Plätzen) |
 
-Alles, worin eine Karte von den Vorgaben der Spielart abweicht, steht als Daten in `MapSpec.rules` (`MapRules` in `src/map.ts`): Platzzahlen, Ausschnitt, Sturmzeit, fester Ort und Schlitten-Orte. Ohne `rules` gilt alles wie bisher; Uracher Kessel und Graukarte haben keine. Bietet eine Karte die gewählte Platzzahl nicht an, gilt ihre größte (`fitSlots`, `planOf` in `src/net.ts`).
+Alles, worin eine Karte von den Vorgaben der Spielart abweicht, steht als Daten in `MapSpec.rules` (`MapRules` in `src/map.ts`): Platzzahlen, Mindestzahl der Squads, Ausschnitt, Sturmzeit, fester Ort, Orte am Rand, Bälle im engen Kreis und Schlitten-Orte. Ohne `rules` gilt alles wie bisher; Uracher Kessel und Graukarte haben keine. Bietet eine Karte die gewählte Platzzahl nicht an, gilt ihre größte (`fitSlots`, `planOf` in `src/net.ts`).
 
 **32 Plätze** bietet die Achalm nicht an. Zehn Bot-Runden (allein und zu viert) liefen zwar durch (9,3 und 9,7 min, je ein Sieger, niemand hing fest), aber auf 1,3 km stehen doppelt so viele Figuren je Fläche wie bei 16, Netz und Bildlast sind mit 32 nicht gemessen, und die Karte ist für kleine Gruppen gedacht.
 
@@ -125,7 +127,7 @@ Gewählt in der Aufstellung (`RoundSetup.mode`), Zahlen als Daten je Spielart in
 - Das Team belegt höchstens drei Viertel der Plätze; sind mehr Menschen da, wachsen die Plätze (`planOf`), bei mehr als 24 schauen die übrigen zu.
 - Verbündete Squads treffen sich nicht, landen am selben Ort, sehen einander immer (Karte und Minikarte: türkis) und tauen sich gegenseitig auf. Mützen löst jedes Team-Mitglied ein. Marken gehen ans ganze Team, feste Sätze nur ans eigene Squad.
 - Vorbei ist die Runde, sobald kein Bot-Squad mehr da ist (gewonnen) oder der letzte Mensch ausscheidet (verloren, auch wenn noch Bot-Mitglieder stehen). Passiert beides im selben Schritt, ist sie verloren.
-- Ausgleich (`coopStart`): Kleidung beim Start soll „mittel“ in Reichweite von 35 bis 60 % halten. Ein einzelnes Team-Squad startet mit 4 (16 Plätze) oder 5 (32 Plätze) abgefangenen Treffern, bei mehreren Team-Squads starten stattdessen die Bot-Squads damit. Mit 8 Plätzen gibt es keinen Ausgleich.
+- Ausgleich (`coopStart`): Kleidung beim Start soll „mittel“ in Reichweite von 35 bis 60 % halten. Ein einzelnes Team-Squad startet mit 4 (16 Plätze, ab drei Menschen 3) oder 5 (32 Plätze) abgefangenen Treffern, bei mehreren Team-Squads starten stattdessen die Bot-Squads damit. Mit 8 Plätzen gibt es keinen Ausgleich.
 - Bots kennen keinen Unterschied zwischen Menschen und Bots.
 - Die Ergebniskarte nennt nur Summen des Teams (Bot-Squads, Treffer, Aufgetaut), keine Namen und keine Reihenfolge.
 
@@ -402,9 +404,40 @@ Gemeinsam gegen Bots, 16 Plätze (1 / 2 / 4 Menschen, gespielt von Bots der Stuf
 
 Die drei Zahlen liegen so dicht beisammen, weil bis vier Menschen immer dasselbe eine Squad spielt; hier unterscheidet sich nur, ob die Runde mit dem letzten Menschen früher endet. Über den Einfluss echter Mitspieler sagen sie nichts. Mit mehr Menschen (Stufe mittel, vor der letzten kleinen Korrektur gemessen): 16 Plätze mit 8 Menschen 60 %; 32 Plätze mit 4 / 8 / 12 / 16 / 24 Menschen 47 / 40 / 63 / 67 / 80 %. Mit 8 Plätzen und 4 Menschen 43 %, dabei kam eine von 240 Figuren einmal 32 s nicht vom Fleck.
 
+### Feinschliff und Balance
+
+23.12.2026, Stufe mittel, `node scripts/schneegestoeber-runden.mjs`, vorher → nachher mit denselben Startwerten. `ORTSZEIT=1` zählt je Ort Ausschnitte, Landungen und Laufzeit, `PLAN=0` überspringt die Anhebung der Plätze, `MENSCHEN=schwer` lässt die „Menschen“ stärker spielen.
+
+Achalm, klassisch, je 60 Runden:
+
+| Kennzahl | 8, allein | 8, zu zweit | 8, zu viert (nachher 16) | 16, allein | 16, zu zweit | 16, zu viert |
+|---|---|---|---|---|---|---|
+| Dauer Mittel (min) | 8,5 → 8,4 | 9,0 → 9,3 | 7,8 → 9,2 | 9,0 → 8,9 | 9,5 → 9,4 | 9,5 → 9,2 |
+| Kürzeste (min) | 3,3 → 5,1 | 5,6 → 6,7 | 3,3 → 5,8 | 6,1 → 6,1 | 7,0 → 7,0 | 5,9 → 5,8 |
+| Ausscheiden durch den Sturm | 20 → 11 % | 43 → 38 % | 34 → 33 % | 15 → 9 % | 33 → 21 % | 51 → 33 % |
+| Squads, die an einem Stadtrand landen | 0 → 65 von 480 | 0 → 19 von 240 | 0 von 120 → 23 von 240 | 38 → 145 von 960 | 4 → 48 von 480 | 5 → 23 von 240 |
+
+Die längste Runde bleibt bei 9,7 min, jede hat genau ein Sieger-Squad, niemand hing fest. Der Sturm-Anteil über alle Squad-Größen fällt mit 16 Plätzen von 32 auf 21 %, mit 8 Plätzen (allein und zu zweit) von 31 auf 23 %; zu viert bleibt er höher. Mit `tightFrom` 4 wären es nur noch 6 bis 10 % (30 Runden je Größe). Ein Stadtrand liegt nach 1 000 Startwerten so oft samt Umkreis im Ausschnitt: mit 8 Plätzen 0 → 42 %, mit 16 Plätzen 14 → 46 %, „Kurze Runde“ mit 16 Plätzen 0 → 42 %, mit 8 weiter 0 %; dabei kommen 388 bis 463 verschiedene Ausschnitte vor, keiner in mehr als 1,5 % der Runden. Weil die meisten Squads anderswo landen und der Sturm weiterzieht, bleiben trotzdem nur etwa 2 bis 6 % der Laufzeit an den Stadträndern (vorher unter 1 %).
+
+„Kurze Runde“ auf der Achalm mit 16 Plätzen (30 → 40 Runden je Größe): 5,9 / 5,8 / 5,4 → 5,8 / 5,9 / 5,5 min, Sturm 13 → 12 %. Zu viert mit 8 Plätzen waren es vorher 4,7 min (kürzeste 1,7), jetzt spielt die Runde mit 16.
+
+Gemeinsam gegen Bots, Team geschafft mit 1 / 2 / 3 / 4 Menschen:
+
+| Aufbau | vorher | nachher |
+|---|---|---|
+| Uracher Kessel, 16 Plätze (80 → 100 Runden) | 56 / 58 / 59 / 59 % | 55 / 56 / 45 / 45 % |
+| ebenso, „Menschen“ auf Stufe „schwer“ (60; nachher mit 3 und 4 Menschen 60 und 100) | 67 / 70 / 75 / 85 % | wie vorher / wie vorher / 55 / 71 % |
+| Achalm, 16 Plätze (100) | 44 / – / – / 47 % | 45 / 47 / 44 / 45 % |
+
+„Menschen“ sind hier Bots; das ist nur eine Näherung. Spielen sie wie „mittel“, war das Spiel mit drei oder vier Menschen kaum leichter als allein. Erst wenn die Menschen besser spielen als ihre Bot-Mitglieder, wächst der Vorteil mit ihrer Zahl. Deshalb startet das Team ab drei Menschen mit einem abgefangenen Treffer weniger; mit zwei weniger fiel die Quote auf 38 %. Unverändert sind 8 Plätze (48 % mit 1 wie mit 4 Menschen, 60 Runden) und 32 Plätze (43 % mit 1 und mit 4 Menschen, 60 und 40 Runden; ein Treffer weniger ergab dort 35 %).
+
+Größere Teams, nicht geändert (je 40 Runden): Uracher Kessel mit 16 Plätzen und 8 Menschen 58 %, mit 32 Plätzen und 8 / 12 / 16 / 24 Menschen 38 / 53 / 58 / 85 %; Achalm mit 8 / 12 Menschen 55 / 95 %. Ganz volle Teams (drei Viertel der Plätze) gewinnen also fast immer.
+
+Gegenprobe: Uracher Kessel (16 Plätze) und Graukarte (32 Plätze), klassisch, je 10 Runden allein, zu zweit und zu viert: alle Kennzahlen vor und nach der Änderung gleich.
+
 ### Achalm
 
-`node scripts/schneegestoeber-runden.mjs 20 mittel achalm <Plätze> 1,2,4 <Spielart>`, je 20 Runden allein / zu zweit / zu viert, 23.12.2026:
+Stand vor dem Feinschliff (Zahlen danach oben). `node scripts/schneegestoeber-runden.mjs 20 mittel achalm <Plätze> 1,2,4 <Spielart>`, je 20 Runden allein / zu zweit / zu viert, 23.12.2026:
 
 | Kennzahl | Klassisch, 16 | Klassisch, 8 | Kurze Runde, 16 | Kurze Runde, 8 |
 |---|---|---|---|---|
@@ -551,15 +584,15 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 ## Offene Punkte der Karte „Achalm“
 
 - Nur mit Bots gemessen, kein Spieltest mit Menschen; auf echten Handys und in der Brille nicht gemessen.
-- Viele klassische Bot-Runden entscheidet erst der letzte Sturmschritt (siehe „Kennzahlen“).
-- Mit 8 Plätzen und Squads zu viert treffen nur zwei Squads aufeinander: einzelne Runden sind nach 2 bis 4 Minuten vorbei.
-- Die Stadtränder von Reutlingen und Eningen sind mit je vier Häusern nur angedeutet; weil der Gipfel immer im Ausschnitt liegt, sind sie selten dabei: klassisch mit 16 Plätzen je in 7 bis 8 % der Runden, sonst nie (300 Startwerte).
+- Zu viert scheidet weiter jede dritte Figur durch den Sturm aus, zu zweit mit 8 Plätzen 38 % (siehe „Feinschliff und Balance“).
+- Allein mit 8 Plätzen enden einzelne Runden schon nach gut 5 Minuten.
+- Die Stadtränder von Reutlingen und Eningen sind mit je vier Häusern nur angedeutet. In der „Kurzen Runde“ mit 8 Plätzen kommen sie nie vor.
 - Der Zaun des Pferchs ist ein geschlossener Bretterzaun, der am Hang in Stufen steht.
 
 ## Offene Punkte zu den Spielarten
 
-- Die Siegquoten stammen nur von Bots. Mit Menschen ist der Ausgleich neu zu messen, vor allem ab 12 Menschen im Team: Dort gewinnt das Team auf „mittel“ zu oft (63 bis 80 %).
-- „Kurze Runde“ mit 8 Plätzen zu viert ist mit 6,4 min kürzer als gewollt: Es sind nur zwei Squads.
+- Die Siegquoten stammen nur von Bots. Mit Menschen ist der Ausgleich neu zu messen, vor allem bei ganz vollen Teams (12 von 16 oder 24 von 32 Plätzen): Dort gewinnt das Team auf „mittel“ fast immer (85 bis 95 %).
+- „Kurze Runde“ mit 8 Plätzen zu viert ist mit 6,4 min kürzer als gewollt: Es sind nur zwei Squads. Auf der Achalm ist das behoben (`rules.minSquads`), auf den beiden anderen Karten nicht.
 - **Klemmen zwischen Wand und Tisch:** Im Turm kann eine Figur zwischen Wand und Tischplatte geraten; beide Bauteile schieben sie dann jeden Schritt ins jeweils andere zurück, und sie kommt nicht mehr heraus. Gemessen an einem Bot, für Menschen gilt dieselbe Rechnung. Das ist in allen Spielarten behoben (`unjam`); in „Klassisch“ verschob sich das Mittel der Rundendauer dadurch nur von 12,9 auf 13,0 min.
 - In einem öffentlichen Raum wären bei „Gemeinsam gegen Bots“ auch Unbekannte ein Team. Das gehört zur offenen Entscheidung über private Räume (S8, `docs/jugendschutz.md`).
 - Hochkant am Handy springt das Steuerkreuz eines Controllers unterhalb der Auswahlzeilen in die Reiterleiste statt zu „Los geht’s“; im Querformat stimmt die Reihenfolge.
