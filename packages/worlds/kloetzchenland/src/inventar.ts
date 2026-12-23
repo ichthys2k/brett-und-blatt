@@ -60,6 +60,11 @@ export function onBeutelChange(listener: (beutel: Beutel) => void): () => void {
   return onInventoryBookChange(() => listener(loadWorldInventory(WORLD_ID, ITEM_KEYS)));
 }
 
+/** Gespeicherter Beutel dieses Passes; `null` beim Gast, dessen Beutel nur im Arbeitsspeicher lebt. */
+export function storedBeutel(): Beutel | null {
+  return inventoryWritable() ? loadWorldInventory(WORLD_ID, ITEM_KEYS) : null;
+}
+
 /*
  * Belegung der Schnellleiste (HUD H1, #1804): neun virtuelle Plätze, die aus dem Beutel zählen (`Hotbar.editable`). Das Kind
  * legt im Beutelfenster Gegenstände auf Plätze; die Belegung gilt je Gerät (wie ein Layout, kein Pass-Block).
