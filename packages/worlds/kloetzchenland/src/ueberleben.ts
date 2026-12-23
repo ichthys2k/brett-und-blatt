@@ -2,7 +2,7 @@
  * Regelkern des Überlebensmodus (#2230, Etappe 0): reine Regeln ohne three, React und DOM.
  *
  * Jede Welt startet friedlich. Umgeschaltet wird allein auf dem Gerät, im Raum per Mehrheit (`packages/online/src/worldMode.ts`,
- * der Server zählt); öffentliche Welten bleiben friedlich (`PUBLIC_WORLDS_PEACEFUL` dort). Seit 22.12.2026 für alle an; die
+ * der Server zählt), seit 23.12.2026 auch in öffentlichen Welten. Seit 22.12.2026 für alle an; die
  * Notbremse `?ueberleben=0` nimmt Wesen und Menüpunkt weg und lässt neue Welten flach, gespeicherte bleiben unberührt.
  */
 import type { WorldMode } from '@brett-und-blatt/online';

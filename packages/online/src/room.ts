@@ -45,7 +45,7 @@ import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } fro
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
-import { WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_MAX_PRESENT, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeAllowed, worldModeInfo, worldMobHandoverValid, worldMobHitValid, worldMobKind, worldMobsValid, type WorldMobKind, type WorldModeInfo, type WorldModeState } from './worldMode';
+import { WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_MAX_PRESENT, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeAllowed, worldModeInfo, worldModePause, worldMobHandoverValid, worldMobHitValid, worldMobKind, worldMobsValid, type WorldMobKind, type WorldModeInfo, type WorldModeState } from './worldMode';
 import type { RoomReport } from './tournament';
 import type { RankReport } from './rank';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -838,7 +838,16 @@ export class Room {
 
   /** Nach jedem Weggehen: steht das Ergebnis der offenen Abstimmung damit fest? */
   private settleModeVote(): void {
-    if (this.worldMode?.ballot) this.applyWorldMode(settleWorldMode(this.worldMode, this.worldPresent(), this.deps.now()));
+    this.calmEmptyWorld();
+    if (this.worldMode?.ballot) this.applyWorldMode(settleWorldMode(this.worldMode, this.worldPresent(), this.deps.now(), worldModePause(this.lobby.isPublic)));
+  }
+
+  /** Öffentliche Welt ohne Anwesende: wieder friedlich, damit Fremde, die später kommen, keine Wesen im Überlebensmodus erben. */
+  private calmEmptyWorld(): void {
+    const mode = this.worldMode;
+    if (!mode || !this.lobby.isPublic || [...this.members.values()].some((m) => this.isWorldMember(m))) return;
+    if (mode.mode === 'friedlich' && !mode.ballot) this.worldMode = null;
+    else this.applyWorldMode(freshWorldMode());
   }
 
   /**
@@ -1179,7 +1188,7 @@ export class Room {
     this.game?.session.tick();
     this.settleTakeBack();
     if (this.after && now >= this.after.deadline) this.settleAfter(true);
-    this.applyWorldMode(this.worldMode && settleWorldMode(this.worldMode, this.worldPresent(), now));
+    this.applyWorldMode(this.worldMode && settleWorldMode(this.worldMode, this.worldPresent(), now, worldModePause(this.lobby.isPublic)));
     if (this.match) {
       this.tickMatch(now);
       this.deps.changed?.();
@@ -1382,7 +1391,7 @@ export class Room {
       ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
       ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
-      ...(this.worldMode && (this.worldMode.mode !== 'friedlich' || this.worldMode.ballot) ? { worldMode: structuredClone(this.worldMode) } : {}),
+      ...(this.worldMode && (this.worldMode.mode !== 'friedlich' || this.worldMode.ballot || this.worldMode.pausedUntil > this.deps.now()) ? { worldMode: structuredClone(this.worldMode) } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
       ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used || this.worldTrade.used)
         ? {
@@ -1663,12 +1672,13 @@ export class Room {
       return;
     }
     if (message.type === 'worldMode' || message.type === 'worldModeVote') {
-      // Spielmodus (#2230): öffentliche Welten bleiben friedlich (`PUBLIC_WORLDS_PEACEFUL`), und nur, wer gerade in der Welt ist.
+      // Spielmodus (#2230): nicht in Taverne, Dorf und Tisch-Räumen (`worldModeAllowed`), und nur, wer gerade in der Welt ist.
       if (!this.modeAllowed || this.deps.worldChecks === false) return deny();
       const state = this.worldMode ?? freshWorldMode();
       const present = this.worldPresent();
       const now = this.deps.now();
-      const next = message.type === 'worldMode' ? proposeWorldMode(state, member.id, message.want, present, now, this.isClassLead(member)) : voteWorldMode(state, member.id, message.yes, present, now);
+      const pause = worldModePause(this.lobby.isPublic);
+      const next = message.type === 'worldMode' ? proposeWorldMode(state, member.id, message.want, present, now, this.isClassLead(member), pause) : voteWorldMode(state, member.id, message.yes, present, now, pause);
       if (!next) return deny();
       this.applyWorldMode(next);
       return;
@@ -1804,7 +1814,7 @@ export class Room {
         this.lobby.isPublic = message.isPublic;
         // Öffentliche Räume ohne Sprachchat (#352).
         if (message.isPublic) this.dropVoice();
-        // Öffentliche Welten bleiben friedlich (#2230, `PUBLIC_WORLDS_PEACEFUL`).
+        // Falls öffentliche Welten friedlich bleiben sollen (#2230, `PUBLIC_WORLDS_PEACEFUL`).
         if (!this.modeAllowed) this.worldMode = null;
         return this.broadcastRoom();
       case 'setOption': {
@@ -3191,6 +3201,8 @@ export class Room {
     if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
     if (message.type === 'world') {
       const before = this.isWorldMember(member);
+      // Auch nach einem Neustart des Servers, bei dem niemand ausdrücklich gegangen ist.
+      if (message.on) this.calmEmptyWorld();
       if (message.on) this.worldConnections.add(connectionId);
       else this.worldConnections.delete(connectionId);
       this.reportFlags(connectionId);
@@ -3198,7 +3210,7 @@ export class Room {
       if (before !== after) this.broadcastRoom();
       if (before && !after) this.settleModeVote();
       // Sehr volle Welten bleiben friedlich (kein Lasttest): kommt die 33. Person, endet das Überleben.
-      if (!before && after && this.worldMode?.mode === 'ueberleben' && this.worldPresent().length > WORLD_MODE_MAX_PRESENT) this.applyWorldMode(freshWorldMode());
+      if (!before && after && this.worldMode?.mode === 'ueberleben' && this.worldPresent().length > WORLD_MODE_MAX_PRESENT) this.applyWorldMode(freshWorldMode(this.worldMode.pausedUntil));
       if (message.on) {
         this.sendWorldState(connectionId, member);
         this.sendClassChatHistory(connectionId);
@@ -3304,7 +3316,7 @@ export class Room {
   }
 
   /**
-   * Klötzchen-Wesen (#2230): eigene Eimer, nie in öffentlichen Welten. Den Stand (`mobs`) schickt nur das Gerät, das die Welt
+   * Klötzchen-Wesen (#2230): eigene Eimer, nie in Taverne, Dorf und Tisch-Räumen. Den Stand (`mobs`) schickt nur das Gerät, das die Welt
    * gerade rechnet, an alle oder (gemischt mit direkten Verbindungen) an Einzelne. Treffer (`mobtreffer`) gehen nur an dieses
    * Gerät und nur im Überlebensmodus, ebenso die Übergabe (`mobstand`) nach einem Wechsel der Führung.
    */
@@ -3732,7 +3744,7 @@ export class Room {
       this.worldFlat = this.worldGen !== 3;
       if (deepBefore !== (this.worldGen === 3) || flatBefore !== this.worldFlat) this.broadcastRoom();
       // Jede neue Welt startet friedlich (#2230).
-      this.applyWorldMode(this.worldMode && freshWorldMode());
+      this.applyWorldMode(this.worldMode && freshWorldMode(this.worldMode.pausedUntil));
       // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
       for (const limits of this.worldLimits.values()) limits.motion?.reset();
       this.worldTargets = [];
