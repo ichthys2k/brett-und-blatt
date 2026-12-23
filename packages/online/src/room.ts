@@ -41,6 +41,7 @@ import { GRAB_INVITE_RADIUS, grabEventValid, grabKindOf } from './grab';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
+import { isFeature, type Feature } from './features';
 import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } from './worldTrade';
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { MUTSCHELBACH_TRAVEL_TARGETS } from './mutschelbach';
@@ -432,6 +433,8 @@ export interface RoomDeps {
    * nur die festen Bausteine.
    */
   chatFreitext?: boolean;
+  /** Ist ein Freigabe-Schalter an? Für `GameModule.featureOptions`; fehlt die Funktion, bleibt alles aus. */
+  featureOn?: (feature: Feature) => boolean;
 
   /**
    * Welt-Räume (WA-I1): Der Adapter speichert die Chunk-Abbilder selbst, getrennt vom Schnappschuss
@@ -1214,7 +1217,7 @@ export class Room {
     }
     const host = this.hostId ? this.members.get(this.hostId) : undefined;
     // Klassendorf: die Leitung bleibt Leitung (kein Übergang an ein Mitglied), bis sie selbst wiederkommt.
-    if (!this.klassendorf && host?.disconnectedAt != null && now - host.disconnectedAt >= HOST_HANDOVER_MS) {
+    if (!this.klassendorf && !this.hostSeatGame() && host?.disconnectedAt != null && now - host.disconnectedAt >= HOST_HANDOVER_MS) {
       const successor = [...this.members.values()].find((m) => m.disconnectedAt === null);
       if (successor) {
         this.hostId = successor.id;
@@ -1258,7 +1261,7 @@ export class Room {
         times.push(member.disconnectedAt + AWAY_AFTER_DISCONNECT_MS);
       }
       // Ohne verbundenes Mitglied gibt es niemanden, an den die Leitung gehen könnte.
-      if (member.id === this.hostId && successor) times.push(member.disconnectedAt + HOST_HANDOVER_MS);
+      if (member.id === this.hostId && successor && !this.hostSeatGame()) times.push(member.disconnectedAt + HOST_HANDOVER_MS);
     }
     return Math.min(...times);
   }
@@ -1594,6 +1597,8 @@ export class Room {
           this.hostId = member.id;
           this.reservedHost = null;
         } else this.hostId ??= member.id;
+        // Leitungsplatz-Spiele (#2297): Wer beitritt, sitzt gleich und kann sein Team wählen.
+        if (this.phase === 'lobby' && this.hostSeatGame() && member.id !== this.hostId) this.seatNewcomer(member.id);
       }
     } else if (this.mayRename(member)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
@@ -1673,6 +1678,12 @@ export class Room {
         this.broadcastRoom();
       }
       return;
+    }
+    if (this.hostSeatGame()) {
+      // Leitungsplatz (#2297): keine Bots, keine öffentliche Liste; der Platz der Leitung bleibt in der Partie ihrer.
+      if (message.type === 'setSeat' && message.seat !== 'open') return deny();
+      if (message.type === 'setPublic' && message.isPublic) return deny();
+      if (this.phase !== 'lobby' && (message.type === 'unseat' || message.type === 'takeSeat' || message.type === 'placeMember') && message.index === 0) return deny();
     }
     if (message.type === 'worldMode' || message.type === 'worldModeVote') {
       // Spielmodus (#2230): nicht in Taverne, Dorf und Tisch-Räumen (`worldModeAllowed`), und nur, wer gerade in der Welt ist.
@@ -1810,6 +1821,11 @@ export class Room {
         const module = this.deps.findGame(message.gameId);
         if (!isHost || this.phase !== 'lobby' || !module) return deny();
         this.applyGame(module);
+        if (module.info.hostSeat) {
+          this.lobby.isPublic = false;
+          this.pinHostSeat();
+          this.fillOpenSeats();
+        }
         return this.broadcastRoom();
       }
       case 'setPublic':
@@ -1825,7 +1841,8 @@ export class Room {
         const spec = module?.options.find((o) => o.id === message.id);
         // Auswahl oder – bei verborgenen Optionen wie dem eigenen Paket (#218) – ein Wert, der zum Muster passt.
         const fits = spec && (spec.choices.some((c) => c.value === message.value) || (spec.hidden && resolveOptions(module!, { [spec.id]: message.value })[spec.id] === message.value));
-        if (!isHost || this.phase !== 'lobby' || !fits) return deny();
+        // Freigabe-Optionen setzt nur der Server beim Start.
+        if (!isHost || this.phase !== 'lobby' || !fits || module!.featureOptions?.[message.id] !== undefined) return deny();
         this.lobby.options = { ...this.lobby.options, [message.id]: message.value };
         this.applyTeams();
         return this.broadcastRoom();
@@ -1901,7 +1918,8 @@ export class Room {
         const count = this.lobbyTeams()?.count ?? 0;
         if (!isHost || this.phase !== 'lobby' || count < 2) return deny();
         // Besetzte Plätze gleichmäßig mischen, freie Plätze behalten ihr Team.
-        const occupied = this.lobby.seats.flatMap((s, i) => (s.kind === 'bot' || s.memberId !== null ? [i] : []));
+        const leaderSeat = this.hostSeatGame() ? 0 : -1;
+        const occupied = this.lobby.seats.flatMap((s, i) => (i !== leaderSeat && (s.kind === 'bot' || s.memberId !== null) ? [i] : []));
         const teams = shuffledTeams(occupied.length, count, this.deps.random ?? Math.random);
         occupied.forEach((index, position) => {
           this.lobby.seats[index]!.team = teams[position]!;
@@ -2187,6 +2205,7 @@ export class Room {
 
   private start(connectionId: string): void {
     this.startsAt = null;
+    this.pinHostSeat();
     const module = this.lobbyModule();
     if (!module) return this.error(connectionId, 'notAllowed', 'Bitte zuerst ein Spiel wählen.');
     this.seatQueued();
@@ -2223,7 +2242,7 @@ export class Room {
     );
     const teamCount = teamsFor(module.info, this.lobby.options, seats.length)?.count ?? 0;
     const teamOptions: Options = teamCount >= 2 ? { [TEAM_OPTION_ID]: seats.map((seat, i) => seat.team ?? i % teamCount).join(',') } : {};
-    const resolvedOptions = resolveOptions(module, { ...this.lobby.options, ...teamOptions });
+    const resolvedOptions = { ...resolveOptions(module, { ...this.lobby.options, ...teamOptions }), ...this.featureOptionsOf(module) };
     const config: SessionConfig = {
       gameId: module.info.id,
       seats: publicSeats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level, ...(seat.botId ? { botId: seat.botId } : {}) } : { kind: 'human', name: seat.name, avatar: seat.avatar })),
@@ -2239,6 +2258,13 @@ export class Room {
     for (const member of this.members.values()) member.awayByDisconnect = false;
     this.broadcastRoom();
     this.broadcastGame([]);
+  }
+
+  /** Freigabe-Optionen eines Spiels (`GameModule.featureOptions`): immer vom Server, nie aus den Angaben eines Clients. */
+  private featureOptionsOf(module: AnyGameModule): Options {
+    return Object.fromEntries(
+      Object.entries(module.featureOptions ?? {}).map(([id, feature]) => [id, isFeature(feature) && this.deps.featureOn?.(feature) ? 'an' : (module.options.find((o) => o.id === id)?.default ?? '')]),
+    );
   }
 
   private attachGame(game: Game): void {
@@ -2944,7 +2970,41 @@ export class Room {
     return until === null ? {} : { hiddenUntil: until };
   }
 
+  /** Spiel mit Leitungsplatz (`GameInfo.hostSeat`): in der Partie das laufende, sonst das gewählte Spiel. */
+  private hostSeatGame(): boolean {
+    const module = this.phase === 'playing' && this.game ? this.game.module : this.lobbyModule();
+    return !this.match && module?.info.hostSeat === true;
+  }
+
+  /** Vor dem Start: Die Raumleitung sitzt auf Platz 0, wer dort saß, rückt auf einen freien Platz. */
+  private pinHostSeat(): void {
+    if (this.match || !this.hostId || !this.lobbyModule()?.info.hostSeat) return;
+    const seats = this.lobby.seats;
+    const at = seats.findIndex((s) => s.kind === 'human' && s.memberId === this.hostId);
+    if (at > 0) [seats[0], seats[at]] = [seats[at]!, seats[0]!];
+    else if (at < 0) {
+      const displaced = seats[0];
+      seats[0] = { kind: 'human', memberId: this.hostId };
+      if (displaced?.kind === 'human' && displaced.memberId !== null) this.seatNewcomer(displaced.memberId, displaced.team);
+    }
+    // Die Leitung gehört zu keinem Team.
+    delete seats[0]?.team;
+  }
+
+  /** Setzt ein Mitglied auf den ersten freien Platz, notfalls auf einen neuen. */
+  private seatNewcomer(memberId: string, team?: number): void {
+    const max = Math.min(this.lobbyModule()?.info.players.max ?? 0, MAX_SEATS);
+    let index = this.lobby.seats.findIndex((s, i) => i > 0 && s.kind === 'human' && s.memberId === null);
+    if (index < 0) {
+      if (this.lobby.seats.length >= max) return;
+      index = this.lobby.seats.push({ kind: 'human', memberId: null }) - 1;
+    }
+    this.lobby.seats[index] = { ...this.lobby.seats[index]!, kind: 'human', memberId, ...(team !== undefined ? { team } : {}) };
+    this.applyTeams();
+  }
+
   private broadcastRoom(): void {
+    if (this.phase !== 'playing') this.pinHostSeat();
     this.broadcast(this.roomMessage());
   }
 
@@ -3023,7 +3083,7 @@ export class Room {
    * deshalb gibt es für solche Partien kein Nachspielen.
    */
   private replayFor(session: LocalSession): ReplayData | null {
-    if (!session.result) return null;
+    if (!session.result || this.game!.module.info.noReplay) return null;
     const data = session.replayData();
     if (!data || data.log.length > REPLAY_MAX_STEPS) return null;
     if (!sameValue(publicOptions(this.game!.module, data.options), data.options)) return null;

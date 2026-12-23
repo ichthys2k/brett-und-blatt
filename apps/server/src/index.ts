@@ -2491,6 +2491,8 @@ export class GameRoom extends DurableObject<Env> {
       worldVoice: featureOn(this.env, 'weltsprache', this.klassenCode ?? undefined),
       // Freitext im Klassenchat der Klassenstadt (#1874): nur dort, nur mit Freigabe; Produktion: aus.
       chatFreitext: this.klassenCode !== null && featureOn(this.env, 'klassenstadt-freitext', this.klassenCode),
+      // Freigabe-Optionen der Spiele (`GameModule.featureOptions`, z. B. getippte Antworten an der Wand in „Der große Preis“).
+      featureOn: (feature) => featureOn(this.env, feature, this.klassenCode ?? undefined),
       worldChunksApart: true,
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {

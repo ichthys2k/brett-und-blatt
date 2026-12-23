@@ -1,10 +1,11 @@
 import { encodeLearnOption, LEARN_OPTION_MAX, Rng, type ChoiceItem } from '@brett-und-blatt/engine';
 import { gameContractChecks, sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import { arrangeForBoard, buildColumns, gameModule, openCell, sourceFromLearn, VALUES, type PrizeMove, type PrizeState } from '../src';
+import { teamsFor } from '@brett-und-blatt/engine';
+import { arrangeForBoard, askModes, buildColumns, gameModule, openCell, REVEAL_MS, royaleModeOf, ROYALE_QUESTIONS, sourceFromLearn, VALUES, type AskMode, type BoardQuestion, type PrizeMove, type PrizeState } from '../src';
 
 describe('grosser-preis: allgemeine Prüfungen', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 2, 9], randomGames: 6, extraOptionSets: [sampleLearnOptions('choice', 40)] })) test(check.name, check.run, 180_000);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 3, 9], randomGames: 6, extraOptionSets: [sampleLearnOptions('choice', 40), { mode: 'royale' }] })) test(check.name, check.run, 180_000);
 });
 
 const start = (seats = 1, opts = {}, seed = 'x'): PrizeState => gameModule.setup(seats, opts, seed);
@@ -124,7 +125,7 @@ describe('grosser-preis: Ablauf', () => {
     expect(() => apply(s, { type: 'adjust', team: 0, delta: 1000 })).toThrow();
   });
 
-  it('nur die Leitung handelt', () => {
+  it('ohne Antworten an den Handys handelt nur die Leitung', () => {
     const s = start(5);
     expect(gameModule.currentPlayers(s)).toEqual([0]);
     for (const seat of [1, 4]) expect(gameModule.legalMoves(s, seat)).toEqual([]);
@@ -171,5 +172,249 @@ describe('grosser-preis: Sichten', () => {
     s = apply(s, { type: 'reveal' });
     expect(openCell(gameModule.playerView(s, 1))!.question).toEqual(openCell(s)!.question);
     expect(secrets(gameModule.playerView(s, 0)).length).toBe(23);
+  });
+});
+
+/** Partie mit Leitung und Handys; das offene Feld bekommt eine bekannte Frage. */
+function asking(seats: number, mode: AskMode, question: Partial<BoardQuestion> = {}, opts = {}): PrizeState {
+  let s = start(seats, opts);
+  const pick = field(s, false) as { column: number; row: number; type: 'pick' };
+  const cell = s.categories[pick.column]!.cells[pick.row]!;
+  cell.value = 60;
+  cell.question = { id: 'f', question: 'Frage?', answer: 'Berlin', options: ['Bonn', 'Berlin', 'Köln'], correct: 1, wrong: ['Bonn', 'Köln'], info: 'Geheim', ...question };
+  s = apply(s, pick);
+  return apply(s, { type: 'ask', mode });
+}
+const play = (s: PrizeState, seat: number, move: PrizeMove): PrizeState => gameModule.applyMove(s, seat, move).state;
+const close = (s: PrizeState): PrizeState => gameModule.applyMove(s, 'system', { type: 'close' }).state;
+
+describe('grosser-preis: Antworten an den Handys', () => {
+  it('Auswahl: jedes Team bekommt den Anteil seiner richtigen Antworten', () => {
+    // Plätze 1, 3, 5: Team Rot; 2, 4: Team Blau.
+    let s = asking(6, 'choice');
+    for (const [seat, option] of [[1, 1], [3, 1], [5, 0], [2, 1], [4, 2]] as const) s = play(s, seat, { type: 'choose', option });
+    expect(gameModule.currentPlayers(s)).toEqual([0, 'system']);
+    expect(gameModule.systemDelayMs!(s)).toBe(0);
+    s = close(s);
+    expect(s.ask!.points).toEqual([40, 30]);
+    expect(apply(s, { type: 'apply' }).scores).toEqual([40, 30]);
+  });
+
+  it('die Leitung wertet um und ändert Punkte innerhalb von 0 und dem Feldwert', () => {
+    let s = asking(3, 'typed');
+    s = play(s, 1, { type: 'text', text: 'berlin' });
+    s = close(play(s, 2, { type: 'text', text: 'Hamburg' }));
+    expect(s.ask!.points).toEqual([60, 0]);
+    s = apply(s, { type: 'mark', seat: 2 });
+    expect(s.ask!.points).toEqual([60, 60]);
+    s = apply(s, { type: 'points', team: 0, delta: -10 });
+    expect(s.ask!.points).toEqual([50, 60]);
+    expect(() => apply(s, { type: 'points', team: 1, delta: 10 })).toThrow();
+    s = apply(s, { type: 'apply' });
+    expect(s.scores).toEqual([50, 60]);
+    expect(s.turn).toBe(1);
+  });
+
+  it('Antworten lassen sich nur einmal und nur kurz abgeben; Schätzungen müssen Zahlen sein', () => {
+    let s = asking(3, 'typed');
+    expect(() => play(s, 1, { type: 'text', text: ' ' })).toThrow();
+    expect(() => play(s, 1, { type: 'text', text: 'x'.repeat(41) })).toThrow();
+    expect(() => play(s, 0, { type: 'text', text: 'Berlin' })).toThrow();
+    s = play(s, 1, { type: 'text', text: 'Berlin' });
+    expect(() => play(s, 1, { type: 'text', text: 'Bonn' })).toThrow();
+    expect(() => play(asking(3, 'estimate', { answer: '100' }), 1, { type: 'text', text: 'viele' })).toThrow();
+    expect(askModes(start(1))).toEqual([]);
+  });
+
+  it('Schätzen: die nächste mittlere Schätzung gewinnt voll, Gleichstand alle', () => {
+    let s = asking(5, 'estimate', { answer: '100' });
+    for (const [seat, text] of [[1, '80'], [3, '100'], [2, '110'], [4, '130']] as const) s = play(s, seat, { type: 'text', text });
+    // Rot: Mitte 90, Blau: Mitte 120.
+    expect(close(s).ask!.points).toEqual([60, 0]);
+    let tie = asking(3, 'estimate', { answer: '0,5' });
+    tie = play(play(tie, 1, { type: 'text', text: '0,4' }), 2, { type: 'text', text: '0,6' });
+    expect(close(tie).ask!.points).toEqual([60, 60]);
+    expect(close(asking(3, 'estimate', { answer: '5' })).ask!.points).toEqual([0, 0]);
+  });
+
+  it('Buzzer: je Team zählt der erste Druck; falsch sperrt das Team, die anderen dürfen weiter', () => {
+    let s = asking(7, 'buzz', {}, { teamCount: '3' });
+    s = play(s, 2, { type: 'buzz' });
+    expect(() => play(s, 5, { type: 'buzz' })).toThrow();
+    s = play(s, 1, { type: 'buzz' });
+    expect(s.ask!.queue).toEqual([2, 1]);
+    s = apply(s, { type: 'judge', ok: false });
+    expect(s.ask!.locked).toEqual([1]);
+    expect(() => play(s, 5, { type: 'buzz' })).toThrow();
+    s = apply(s, { type: 'judge', ok: true });
+    expect(s.phase).toBe('solution');
+    expect(s.ask!.points).toEqual([60, 0, 0]);
+  });
+
+  it('Buzzer: liegen alle Teams falsch, wird ohne Punkte aufgelöst', () => {
+    let s = asking(3, 'buzz');
+    s = apply(play(s, 1, { type: 'buzz' }), { type: 'judge', ok: false });
+    s = apply(play(s, 2, { type: 'buzz' }), { type: 'judge', ok: false });
+    expect(s.phase).toBe('solution');
+    expect(s.ask!.points).toEqual([0, 0]);
+  });
+
+  it('die Teams aus der Lobby gelten, der Platz der Leitung zählt nicht', () => {
+    expect(start(4, { teams: '0,1,1,0' }).seatTeams).toEqual([null, 1, 1, 0]);
+    expect(start(4, { teams: '0,1,3,0' }).seatTeams).toEqual([null, 0, 1, 0]);
+  });
+
+  it('Antwortzeit: Tippen und Schätzen länger, ohne Frist kein Systemzug', () => {
+    expect(asking(3, 'choice').ask!.ms).toBe(20_000);
+    expect(asking(3, 'typed').ask!.ms).toBe(30_000);
+    const open = asking(3, 'choice', {}, { seconds: '0' });
+    expect(gameModule.currentPlayers(open)).toEqual([0, 1, 2]);
+  });
+
+  it('keine Lösung, fremde Antwort oder Auswahl vor der Zeit in Sichten; freigegeben nur auf Wunsch', () => {
+    let s = asking(3, 'typed', { answer: 'Zugspitze', wrong: ['Watzmann'], options: ['Zugspitze', 'Watzmann'], correct: 0, aliases: ['die Zugspitze'] }, { freitext: 'an' });
+    s = play(s, 1, { type: 'text', text: 'Feldberg' });
+    for (const viewer of [2, 'spectator'] as const) {
+      const json = JSON.stringify(gameModule.playerView(s, viewer));
+      for (const secret of ['Zugspitze', 'Watzmann', 'Geheim', 'Feldberg']) expect(json).not.toContain(secret);
+      expect(gameModule.playerView(s, viewer).ask!.answers[1]).toEqual({ value: null, ok: null });
+    }
+    expect(gameModule.playerView(s, 1).ask!.answers[1]!.value).toBe('Feldberg');
+    s = close(s);
+    expect(JSON.stringify(gameModule.playerView(s, 'spectator'))).not.toContain('Feldberg');
+    s = apply(s, { type: 'release', seat: 1 });
+    expect(gameModule.playerView(s, 'spectator').ask!.answers[1]).toEqual({ value: 'Feldberg', ok: null, released: true });
+    // Auswahlantworten sehen die anderen erst, wenn an den Handys gewählt wird.
+    const oral = apply(start(3), field(start(3), false));
+    expect(openCell(gameModule.playerView(oral, 'spectator'))!.question!.options).toBeUndefined();
+  });
+
+  it('getippte Antworten an die Wand nur mit Freigabe, Schätzzahlen immer', () => {
+    const releases = (s: PrizeState) => gameModule.legalMoves(s, 0).filter((m) => m.type === 'release').length;
+    const typed = (opts = {}) => close(play(asking(3, 'typed', {}, opts), 1, { type: 'text', text: 'Bonn' }));
+    expect(releases(typed())).toBe(0);
+    expect(() => apply(typed(), { type: 'release', seat: 1 })).toThrow();
+    expect(releases(typed({ freitext: 'an' }))).toBe(1);
+    expect(releases(close(play(asking(3, 'estimate', { answer: '10' }), 1, { type: 'text', text: '9' })))).toBe(1);
+  });
+
+  it('niemand kann die Partie durch Aufgeben beenden, Abwesende vertritt kein Computer', () => {
+    expect(gameModule.resignMove!(start(3), 1)).toBeNull();
+    expect(gameModule.waitsForHuman!(start(3), 0)).toBe(true);
+    expect(gameModule.info).toMatchObject({ hostSeat: true, noReplay: true });
+  });
+});
+
+/** Battle Royale mit bekannter laufender Frage, direkt nach „Start“. */
+function royale(seats: number, question: Partial<BoardQuestion> = {}, opts = {}): PrizeState {
+  const s = start(seats, { mode: 'royale', ...opts });
+  const q: BoardQuestion = { id: 'f', question: 'Frage?', answer: 'Berlin', options: ['Bonn', 'Berlin', 'Köln'], correct: 1, ...question };
+  s.royale!.pile.unshift(q);
+  return apply(s, { type: 'start' });
+}
+const choose = (s: PrizeState, picks: (number | null)[]): PrizeState => picks.reduce((state, option, i) => (option === null ? state : play(state, i + 1, { type: 'choose', option })), s);
+const lives = (s: PrizeState) => s.royale!.lives.slice(1);
+const next = (s: PrizeState): PrizeState => gameModule.applyMove(s, 'system', { type: 'next' }).state;
+
+describe('grosser-preis: Battle Royale', () => {
+  it('braucht zwei Mitspieler, sonst Quizshow; Teams gibt es dort nicht', () => {
+    for (const seats of [1, 2]) expect(start(seats, { mode: 'royale' }).royale).toBeNull();
+    const s = start(3, { mode: 'royale', lives: '5' });
+    expect(s.phase).toBe('ready');
+    expect(lives(s)).toEqual([5, 5]);
+    expect(s.royale!.total).toBe(ROYALE_QUESTIONS);
+    expect(s.royale!.pile.every((q) => royaleModeOf(q) !== null)).toBe(true);
+    expect(gameModule.currentPlayers(s)).toEqual([0]);
+    expect(teamsFor(gameModule.info, { mode: 'royale', teamCount: '3' })).toBeUndefined();
+    expect(teamsFor(gameModule.info, { mode: 'show', teamCount: '3' })!.count).toBe(3);
+  });
+
+  it('Antwortart nach der Frage', () => {
+    const q = (extra: Partial<BoardQuestion>): BoardQuestion => ({ id: 'q', question: 'F?', answer: 'Bonn', ...extra });
+    expect(royaleModeOf(q({ options: ['Bonn', 'Köln'], correct: 0 }))).toBe('choice');
+    expect(royaleModeOf(q({ answer: '1789', options: ['1789', '1791'], correct: 0 }))).toBe('estimate');
+    expect(royaleModeOf(q({}))).toBe('typed');
+  });
+
+  it('falsch oder keine Antwort kostet ein Leben, dann kommt von selbst die nächste Frage', () => {
+    let s = royale(4);
+    expect(s.ask!.mode).toBe('choice');
+    expect(gameModule.currentPlayers(s)).toEqual([0, 1, 2, 3, 'system']);
+    expect(gameModule.systemDelayMs!(s)).toBe(20_000);
+    s = close(choose(s, [1, 0, null]));
+    expect(lives(s)).toEqual([3, 2, 2]);
+    expect(s.royale!.lost).toEqual([2, 3]);
+    expect(gameModule.currentPlayers(s)).toEqual([0, 'system']);
+    expect(gameModule.systemDelayMs!(s)).toBe(REVEAL_MS);
+    s = next(s);
+    expect(s.phase).toBe('collect');
+    expect(s.royale!.number).toBe(2);
+    expect(s.royale!.lost).toEqual([]);
+  });
+
+  it('Ausgeschiedene schauen nur zu; der Letzte gewinnt', () => {
+    let s = royale(4, {}, { lives: '1' });
+    s = close(choose(s, [1, 1, 0]));
+    expect(lives(s)).toEqual([1, 1, 0]);
+    s = next(s);
+    expect(gameModule.legalMoves(s, 3)).toEqual([]);
+    expect(gameModule.currentPlayers(s)).toEqual([0, 1, 2, 'system']);
+    const correct = s.royale!.question!;
+    s = correct.options && s.ask!.mode === 'choice' ? play(s, 1, { type: 'choose', option: correct.correct! }) : play(s, 1, { type: 'text', text: correct.answer });
+    s = close(s);
+    expect(lives(s)).toEqual([1, 0, 0]);
+    expect(gameModule.result(s)).toBeNull();
+    expect(gameModule.describeMove!(s, { type: 'next' })).toBe('Zur Siegerehrung');
+    s = next(s);
+    expect(s.phase).toBe('finished');
+    expect(gameModule.result(s)).toEqual({ kind: 'win', winners: [1], reason: '1 Leben übrig' });
+  });
+
+  it('verlören alle Übrigen ihr letztes Leben, verliert keiner', () => {
+    const s = close(choose(royale(4, {}, { lives: '1' }), [0, 2, null]));
+    expect(lives(s)).toEqual([1, 1, 1]);
+    expect(s.royale!.spared).toBe(true);
+    // Mit zwei Leben gilt die Ausnahme nicht.
+    expect(lives(close(choose(royale(4, {}, { lives: '3' }), [0, 2, null])))).toEqual([2, 2, 2]);
+  });
+
+  it('Schätzen: nur die am weitesten Entfernten und wer nicht antwortet', () => {
+    const estimate = (texts: (string | null)[]) => {
+      let s = royale(texts.length + 1, { answer: '100', options: undefined, correct: undefined });
+      expect(s.ask!.mode).toBe('estimate');
+      texts.forEach((text, i) => {
+        if (text !== null) s = play(s, i + 1, { type: 'text', text });
+      });
+      return lives(close(s));
+    };
+    expect(estimate(['90', '110', '150', '50'])).toEqual([3, 3, 2, 2]);
+    expect(estimate(['100', '100'])).toEqual([3, 3]);
+    expect(estimate(['90', '110'])).toEqual([3, 3]);
+    expect(estimate(['90', '200', null])).toEqual([3, 2, 2]);
+  });
+
+  it('Fragen gehen aus: die meisten Leben gewinnen, Gleichstand geteilt; Beenden geht immer', () => {
+    let s = royale(4);
+    s.royale!.total = 1;
+    s = close(choose(s, [1, 1, 0]));
+    s = next(s);
+    expect(gameModule.result(s)).toEqual({ kind: 'win', winners: [1, 2], reason: '3 Leben übrig' });
+    expect(gameModule.result(apply(royale(3), { type: 'finish' }))).toMatchObject({ kind: 'draw' });
+  });
+
+  it('vor der Auflösung sieht kein Handy Lösung, kommende Fragen oder fremde Antworten', () => {
+    let s = royale(4, { answer: 'Zugspitze', options: undefined, correct: undefined, info: 'Geheim' });
+    s = play(s, 1, { type: 'text', text: 'Feldberg' });
+    for (const viewer of [2, 'spectator'] as const) {
+      const view = gameModule.playerView(s, viewer);
+      expect(view.royale!.pile).toEqual([]);
+      for (const secret of ['Zugspitze', 'Geheim', 'Feldberg']) expect(JSON.stringify(view)).not.toContain(secret);
+    }
+    expect(gameModule.playerView(s, 0)).toBe(s);
+    const solved = gameModule.playerView(close(s), 'spectator');
+    expect(solved.royale!.question!.answer).toBe('Zugspitze');
+    expect(JSON.stringify(solved)).not.toContain('Feldberg');
+    // Kein Freigeben an die Wand im Battle Royale.
+    expect(gameModule.legalMoves(close(s), 0).map((m) => m.type)).toEqual(['next', 'finish']);
   });
 });

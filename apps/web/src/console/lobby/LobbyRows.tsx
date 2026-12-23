@@ -68,6 +68,9 @@ export function ConsoleSeatRow({
   const team = teams && seat.team !== undefined ? seat.team : null;
   const canSwitchTeam = team !== null && teams && (isHost || mine);
   const sitHere = seat.kind === 'human' && seat.memberId === null;
+  // Leitungsplatz-Spiele (#2297): keine Computerspieler, und die Leitung steht nicht auf.
+  const hostSeat = game.info.hostSeat === true;
+  const offerBot = isHost && !hostSeat;
   return (
     <>
       <KnsListItem
@@ -81,8 +84,8 @@ export function ConsoleSeatRow({
         }
         title={who}
         meta={[seatLabel, team !== null && teams ? teamLabel(teams.names, team) : ''].filter(Boolean).join(' · ')}
-        onActivate={sitHere ? () => send({ type: 'takeSeat', index }) : isHost && free ? () => setChoosing(true) : undefined}
-        label={sitHere ? `${seatLabel}: ${t('online.sitHere')}` : isHost && free ? `${seatLabel}: ${t('online.seatOpen')} oder ${t('setup.bot')}` : undefined}
+        onActivate={sitHere ? () => send({ type: 'takeSeat', index }) : offerBot && free ? () => setChoosing(true) : undefined}
+        label={sitHere ? `${seatLabel}: ${t('online.sitHere')}` : offerBot && free ? `${seatLabel}: ${t('online.seatOpen')} oder ${t('setup.bot')}` : undefined}
         trailing={sitHere ? (mySeat < 0 ? `🪑 ${t('online.sitHere')}` : '🪑') : undefined}
         actions={
           <>
@@ -91,7 +94,7 @@ export function ConsoleSeatRow({
                 ⇄
               </KnsButton>
             )}
-            {mine && (
+            {mine && !(hostSeat && index === 0) && (
               <KnsButton variant="quiet" onClick={() => send({ type: 'leaveSeat' })}>
                 {t('online.standUp')}
               </KnsButton>
@@ -101,7 +104,7 @@ export function ConsoleSeatRow({
                 {t('online.unseat')}
               </KnsButton>
             )}
-            {isHost && sitHere && (
+            {offerBot && sitHere && (
               <KnsButton variant="quiet" aria-label={`${seatLabel}: ${t('setup.bot')}`} onClick={() => setChoosing(true)}>
                 🤖
               </KnsButton>

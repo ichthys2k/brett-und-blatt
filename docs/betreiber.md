@@ -23,6 +23,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `fotos` | Foto als KI-Vorlage, mit eigenem und mit Plattform-Schlüssel (#1054) |
 | `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743); **in Produktion an** |
 | `stadtbau` | Gemeinsame Baustelle in Mutschelbach (#2116); **in Produktion an** |
+| `grosser-preis-freitext` | „Der große Preis“: Die Leitung darf getippte Kinder-Antworten ohne Namen an die Wand freigeben (#2297). Aus: nur Leitung und das Kind selbst sehen den Text; Schätzzahlen gehen weiterhin |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
 | `briefkasten-pass` | Passbild, Dorfstand und Lob über den Backzeit-Briefkasten (#1575–#1578); **in Produktion an** |
 | `blatt-abgabe` | Antworten zum digitalen Arbeitsblatt an die Klassenleitung abgeben (#2247, Weg C): Speicher der Klasse, je Abgabe ein Eintrag `abgabe:<Blatt>:<Mitglied>` mit dem für die Leitung verschlüsselten Block, dazu in der Klasse Blatt-Titel, Linkschlüssel und je Mitglied der Abgabezeitpunkt. Höchstens 10 Blätter je Klasse und 30 000 Zeichen je Abgabe (rund 18 MB je Klasse im schlimmsten Fall). Aus: Geben, Abgeben und Lesen antworten 403, die Sicht enthält keine Blätter; Zurückziehen und Zurücknehmen (Löschen) gehen immer, Vorhandenes verfällt spätestens nach 90 Tagen. Vor dem Einschalten: Datenschutztext `docs/datenschutz-blatt-abgabe.md` freigeben und in `LegalTexts.tsx` übernehmen |

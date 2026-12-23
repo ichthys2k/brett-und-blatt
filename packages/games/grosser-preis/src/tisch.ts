@@ -3,22 +3,30 @@
  * Die Lösung erscheint erst nach dem Aufdecken auf dem Schild.
  */
 import { moveButtons, signImageLines, tableQuestion, type TableSpec, type Zone } from '@brett-und-blatt/engine';
-import { describeMove, openCell, teamName, type PrizeMove, type PrizeState } from './rules';
+import { currentQuestion, describeMove, openCell, survivors, teamName, type PrizeMove, type PrizeState } from './rules';
 
 export function table(view: PrizeState, moves: readonly PrizeMove[], _seat: number | null): TableSpec {
   const cell = openCell(view);
   const scores = view.scores.map((score, team) => `${teamName(team)} ${score}`).join(' · ');
-  const q = cell?.question;
-  const lines = !cell
-    ? ['Der große Preis', `${teamName(view.turn)} ist an der Reihe`, scores]
-    : [
-        `${view.categories[view.open!.column]!.name} · ${cell.value} Punkte`,
-        ...(q ? [q.question, ...signImageLines(q.image)] : ['Joker!']),
+  const q = currentQuestion(view);
+  const lines = view.royale
+    ? [
+        'Battle Royale',
+        ...(q ? [`Frage ${view.royale.number} von ${view.royale.total}`, q.question, ...signImageLines(q.image)] : []),
         ...(view.phase === 'solution' && q ? [`Lösung: ${q.answer}`] : []),
-        scores,
-      ];
+        `Noch im Spiel: ${survivors(view).length}`,
+      ]
+    : !cell
+      ? ['Der große Preis', `${teamName(view.turn)} ist an der Reihe`, scores]
+      : [
+          `${view.categories[view.open!.column]!.name} · ${cell.value} Punkte`,
+          ...(q ? [q.question, ...signImageLines(q.image)] : ['Joker!']),
+          ...(view.phase === 'solution' && q ? [`Lösung: ${q.answer}`] : []),
+          scores,
+        ];
   const zones: Zone[] = [{ kind: 'sign', id: 'frage', lines, at: [0, -0.3] }];
-  const buttons = moveButtons(moves, (m) => describeMove(view, m));
+  // Freie Eingaben und die Auswertung einzelner Antworten laufen nur über die eigene Oberfläche.
+  const buttons = moveButtons(moves, (m) => describeMove(view, m), { skip: (m) => ['text', 'skip', 'mark', 'release'].includes(m.type) });
   if (buttons.zone) zones.push(buttons.zone);
   return { zones, objects: [], actions: buttons.actions, ...tableQuestion(q?.question ?? '', q) };
 }

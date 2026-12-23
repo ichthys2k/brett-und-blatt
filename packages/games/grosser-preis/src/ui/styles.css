@@ -196,7 +196,7 @@
 
 .gp-info {
   margin: 0;
-  font-size: clamp(0.85rem, 3cqmin, 1.6rem);
+  font-size: calc(clamp(0.85rem, 3cqmin, 1.6rem) * var(--gp-fit, 1));
 }
 
 .gp-joker {
@@ -271,4 +271,217 @@
 
 .gp-foot p {
   margin: 0;
+}
+
+/* Etappe 2: Antworten an den Handys. */
+.gp-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-progress,
+.gp-queue,
+.gp-tally,
+.gp-released {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(0.9rem, 3cqmin, 1.7rem);
+}
+
+.gp-chip {
+  --gp-color: #c92a2a;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 100%;
+  padding: 0.15em 0.6em;
+  border: 2px solid var(--gp-color);
+  border-radius: 0.6em;
+  background: color-mix(in srgb, var(--gp-color) 18%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.gp-chip[data-team='1'],
+.gp-answers li[data-team='1'] {
+  --gp-color: #1864ab;
+}
+
+.gp-chip[data-team='2'],
+.gp-answers li[data-team='2'] {
+  --gp-color: #2b8a3e;
+}
+
+.gp-chip[data-team='3'],
+.gp-answers li[data-team='3'] {
+  --gp-color: #e67700;
+}
+
+.gp-chip[data-first] {
+  background: color-mix(in srgb, var(--gp-color) 45%, transparent);
+  font-weight: 800;
+}
+
+.gp-chip[data-locked],
+.gp-chip[data-none] {
+  opacity: 0.65;
+}
+
+.gp-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.gp-options,
+.gp-choose {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.5em;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(clamp(1rem, 3.6cqmin, 2.2rem) * var(--gp-fit, 1));
+}
+
+.gp-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.75rem;
+  padding: 0.3em 0.7em;
+  border: 2px solid #f59f00;
+  border-radius: 0.6rem;
+  background: #1c3f94;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.gp-option {
+  cursor: pointer;
+}
+
+.gp-option[data-correct] {
+  border-color: #fff;
+  background: #2b8a3e;
+}
+
+.gp-letter {
+  color: #ffe066;
+  font-weight: 800;
+}
+
+.gp-buzzer {
+  width: min(100%, 22rem);
+  min-height: 9rem;
+  border: 0.3em solid #ffe066;
+  border-radius: 1.5rem;
+  background: #c92a2a;
+  color: #fff;
+  font-size: clamp(1.4rem, 8cqmin, 3rem);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gp-buzzer:disabled {
+  border-color: transparent;
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gp-sent,
+.gp-verdict {
+  margin: 0;
+  font-size: clamp(1rem, 4.5cqmin, 2rem);
+  font-weight: 800;
+}
+
+.gp-answers {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em;
+  max-height: 24cqh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: clamp(0.85rem, 2.4cqmin, 1.3rem);
+}
+
+.gp-answers li {
+  --gp-color: #c92a2a;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+  padding: 0.1em 0.4em;
+  border-left: 0.35em solid var(--gp-color);
+  border-radius: 0.3em;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.gp-what {
+  font-weight: 700;
+}
+
+/* Battle Royale: Leben aller Mitspieler, auch bei voller Klasse ohne eigene Seite zu hoch zu werden. */
+.gp-lives {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 30%;
+  overflow: auto;
+}
+.gp-life {
+  display: flex;
+  gap: 0.35rem;
+  align-items: baseline;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+.gp-life-name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gp-life[data-mine] {
+  border-width: 2px;
+  border-color: currentColor;
+  font-weight: 700;
+}
+.gp-life[data-lost] {
+  border-style: dashed;
+  border-color: #c2413b;
+}
+.gp-life[data-out] {
+  opacity: 0.45;
+}
+.gp-hearts {
+  letter-spacing: 0.05em;
+}
+.gp-peek {
+  font-size: 0.85rem;
+  text-align: center;
+}
+.gp-gone {
+  opacity: 0.25;
 }

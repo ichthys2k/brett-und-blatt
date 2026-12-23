@@ -94,6 +94,11 @@ export const FEATURES = {
     detail: 'Der Server merkt sich je Mitglied das Passtier (Art, Fell, Muster) und den Zeitpunkt der letzten Anmeldung in der Klasse und gibt beides nur der Klassenleitung; die Wiese zeigt damit die Tiere der zuletzt angemeldeten Kinder, ohne Namen. Löschen beim Verlassen und Auflösen. Datenschutztext: Freigabe ausstehend.',
     issues: [1771],
   },
+  'grosser-preis-freitext': {
+    label: 'Getippte Antworten an der Wand (Der große Preis)',
+    detail: 'Die Leitung kann einzelne getippte Antworten (oder Schätzungen) ohne Namen für alle im Raum und den Tisch-Bildschirm freigeben. Ohne Schalter sieht getippten Text nur die Leitung und das Kind selbst; Schätzzahlen der Teams (mittlerer Wert) werden weiterhin gezeigt. Datenschutztext und Jugendschutz: Freigabe ausstehend.',
+    issues: [2297],
+  },
   'blatt-abgabe': {
     label: 'Antworten zum digitalen Arbeitsblatt an die Klassenleitung abgeben',
     detail: 'Die Leitung gibt ein Blatt an eine Klasse; Kinder geben nach Einwilligung auf Knopfdruck ihre Antworten samt richtig oder noch nicht ab, ohne Zeiten, Versuche oder Noten. Der Inhalt wird im Browser für die Leitung verschlüsselt; der Server sieht, wer wann abgegeben hat. Löschen beim Zurückziehen, Verlassen, Auflösen, Zurücknehmen des Blatts und nach 90 Tagen. Datenschutztext: Freigabe ausstehend (`docs/datenschutz-blatt-abgabe.md`).',

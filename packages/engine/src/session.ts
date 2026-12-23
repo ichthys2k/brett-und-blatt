@@ -619,7 +619,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       }
       return;
     }
-    if ((this.consecutiveTimeouts[seat] ?? 0) >= AWAY_AFTER_TIMEOUTS) this.away.add(seat);
+    if ((this.consecutiveTimeouts[seat] ?? 0) >= AWAY_AFTER_TIMEOUTS && !this.module.waitsForHuman?.(this._state, seat)) this.away.add(seat);
     if (planned !== undefined && isLegalMove(this.module, this._state, seat, planned)) {
       this.commit(seat, planned, 'timeout');
     } else {
@@ -718,7 +718,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     for (const seat of current) this.clocks.start(seat, now);
     if (this._paused) return events;
     for (const seat of current) {
-      if (!this.isHuman(seat) || this.away.has(seat)) this.requestBot(seat, 'bot');
+      if (!this.isHuman(seat)) this.requestBot(seat, 'bot');
+      else if (this.away.has(seat) && !this.module.waitsForHuman?.(this._state, seat)) this.requestBot(seat, 'bot');
     }
     return events;
   }

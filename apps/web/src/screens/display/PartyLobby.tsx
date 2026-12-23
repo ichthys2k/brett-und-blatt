@@ -70,7 +70,8 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
   const link = `${window.location.origin}${window.location.pathname}${paths.room(room.code)}`;
   const teams = game ? teamsFor(game.info, lobby.options, lobby.seats.length) : undefined;
   const teamCount = teams?.count ?? 0;
-  const columns = partyColumns(lobby.seats, teamCount);
+  // Der Leitungsplatz (#2297) gehört zu keinem Team und steht nicht bei den Sitzschildern.
+  const columns = partyColumns(lobby.seats, teamCount).map((column) => (game?.info.hostSeat ? { ...column, seats: column.seats.filter((index) => index !== 0) } : column));
   const waiting = waitingMembers(lobby.seats, room.members).filter((m) => !(room.knocks ?? []).some((k) => k.id === m.id));
   const member = (id: string | null) => room.members.find((m) => m.id === id);
   const humans = lobby.seats.filter((s) => s.kind === 'human');
