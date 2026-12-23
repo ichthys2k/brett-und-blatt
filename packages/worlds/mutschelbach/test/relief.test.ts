@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHALM, echazDistance, traufZ } from '../src/geografie';
-import { ACHALM_KUPPE, MAX_STEIGUNG, WASSER_Y, buildRelief } from '../src/relief';
+import { ACHALM_KUPPE, BETT_Y, MAX_STEIGUNG, WASSER_Y, buildRelief } from '../src/relief';
 import { STADT_R, WELT_R, WELT_SEED } from '../src/spec';
 import { buildWelt, hangTempo } from '../src/welt';
 import { schrittKlangAt } from '../src/untergrund';
@@ -28,9 +28,9 @@ describe('Relief (Gelände, glatt)', () => {
   });
 
   it('schneidet die Echaz ein, mit Brücke bei x = 0, und hebt den Albtrauf an', () => {
-    expect(r.y(300, 316)).toBeLessThan(WASSER_Y);
-    expect(echazDistance(0, 280)).toBeLessThan(10);
-    expect(r.y(0, 280)).toBeCloseTo(0, 6);
+    expect(r.y(350, 315)).toBeLessThan(WASSER_Y - 1.5);
+    expect(echazDistance(0, 280)).toBeLessThan(1);
+    expect(r.y(0, 280)).toBeCloseTo(BETT_Y, 6);
     expect(r.y(0, traufZ(0) + 200)).toBeGreaterThan(50);
     expect(r.y(0, WELT_R)).toBeLessThan(r.y(0, WELT_R - 400) + 80);
   });

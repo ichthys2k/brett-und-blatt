@@ -9,7 +9,7 @@ function fnv(text: string): string {
 /** Stabile Kennung eines erzeugten Teils aus Herkunft, Modell, Lage und Drehung (Zentimeter genau). */
 export function basisKennung(t: BasisTeil): string {
   const c = (v: number) => Math.round(v * 100);
-  return `h:${fnv(`${t.from}|${t.kit}|${t.model}|${c(t.pos[0])}|${c(t.pos[1])}|${c(t.pos[2])}|${t.rotY ?? 0}`)}`;
+  return `h:${fnv(`${t.from}|${t.kit}|${t.model}|${c(t.pos[0])}|${c(t.kennungY ?? t.pos[1])}|${c(t.pos[2])}|${t.rotY ?? 0}`)}`;
 }
 
 /** Kennungen aller erzeugten Teile; gleiche Teile am selben Ort bekommen `#2`, `#3` … in der Reihenfolge der Erzeugung. */

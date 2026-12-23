@@ -4,7 +4,9 @@
  * Gespeichert wird je Einladung nur ein frei vergebenes Kürzel und der Prüfwert des Links, nie ein Passname.
  */
 import { annehmen, ruecknahmePerson, VERLAUF_EINTRAEGE_MAX, VERLAUF_TAGE, type Angenommen, type Sperre, type Verlaufseintrag } from './baustelle';
-import { anwendenSchritte, ruecknahme, unterschied, zerlegen, type Eintrag, type Schritt, type Stand } from './live';
+import { ALT_MAX, altBauZellen, altZellenAusSchritten } from './grund';
+import { WELT_SEED } from '@brett-und-blatt/world-mutschelbach/grund';
+import { anwendenSchritte, ruecknahme, unterschied, zerlegen, zusammensetzen, type Eintrag, type Schritt, type Stand } from './live';
 import type { WeltBau } from './types';
 
 /** Die wenigen Speicherbefehle, die die Baustelle braucht (passt auf den Speicher eines Durable Objects). */
@@ -44,6 +46,28 @@ const TAG = 86_400_000;
 
 const zeit = (z: number): string => String(z).padStart(13, '0');
 
+interface Sicherung {
+  z: number;
+  anzahl: number;
+  teile: number;
+  /** Fehlt bei Sicherungen von vor dem neuen Boden (#2249). */
+  grund?: 2;
+}
+
+/** Ergänzt Bestandsschutz im Stand und nennt die neuen Schlüssel. */
+function schuetze(stand: Map<string, Eintrag>, zellen: readonly (readonly [number, number])[]): string[] {
+  let anzahl = 0;
+  for (const k of stand.keys()) if (k.startsWith('h:')) anzahl += 1;
+  const neu: string[] = [];
+  for (const [i, j] of zellen) {
+    const k = `h:${i},${j}`;
+    if (stand.has(k) || anzahl + neu.length >= ALT_MAX) continue;
+    stand.set(k, true);
+    neu.push(k);
+  }
+  return neu;
+}
+
 export class Baustelle {
   private stand = new Map<string, Eintrag>();
   private einladungen: Einladung[] = [];
@@ -51,6 +75,13 @@ export class Baustelle {
   private zaehler = 0;
   private letzteSicherung = 0;
   private geladen: Promise<void> | null = null;
+  /** Seit wann der neue Boden gilt (#2249); Verlaufseinträge davor stammen vom alten. */
+  private grundAb = 0;
+  /**
+   * Beim Umbau berechneter Bestandsschutz (`h:…`). Er liegt nur unter `schutz` im Speicher und wird beim Laden in den Stand
+   * gelegt, nie als `e:`-Eintrag: Ohne diesen Schlüssel und mit dem alten Code ist die Baustelle wie vorher.
+   */
+  private schutz = new Set<string>();
 
   constructor(
     private ablage: Ablage,
@@ -58,20 +89,35 @@ export class Baustelle {
   ) {}
 
   laden(): Promise<void> {
-    this.geladen ??= this.lade();
+    this.geladen ??= this.lade().catch((e: unknown) => {
+      this.geladen = null;
+      throw e;
+    });
     return this.geladen;
   }
 
   private async lade(): Promise<void> {
-    const meta = (await this.ablage.get('meta')) as { stopp?: boolean; zaehler?: number; letzteSicherung?: number } | undefined;
+    this.stand = new Map();
+    const meta = (await this.ablage.get('meta')) as { stopp?: boolean; zaehler?: number; letzteSicherung?: number; grund?: number; grundAb?: number } | undefined;
     this.einladungen = ((await this.ablage.get('einladungen')) as Einladung[] | undefined) ?? [];
     this.stopp = meta?.stopp === true;
     this.zaehler = meta?.zaehler ?? 0;
     this.letzteSicherung = meta?.letzteSicherung ?? 0;
+    this.grundAb = meta?.grundAb ?? this.umgebung.jetzt();
     for (const [k, v] of await this.ablage.list('e:')) this.stand.set(k.slice(2), v as Eintrag);
+    // Höchstens `ALT_MAX` Zahlenpaare (unter 200 kB), weit unter der Wertgrenze des Speichers (2 MB).
+    const gemerkt = ((await this.ablage.get('schutz')) as [number, number][] | undefined) ?? [];
+    this.schutz = new Set(schuetze(this.stand, gemerkt));
     if (!meta) {
       const doc = await this.umgebung.saat();
       if (doc) await this.speichere(zerlegen(doc), [...zerlegen(doc).keys()]);
+      await this.speichereMeta();
+    } else if (meta.grund !== 2) {
+      // Einmalig nach dem Umbau der Echaz (#2249): festhalten, wo für schon Gebautes der alte Boden bleibt.
+      const alt = altBauZellen(zusammensetzen(this.stand, 'mutschelbach', ''), WELT_SEED);
+      for (const k of schuetze(this.stand, alt)) this.schutz.add(k);
+      // Erst der Schutz, dann der Vermerk: Bricht es dazwischen ab, wird beim nächsten Laden neu gerechnet.
+      await this.ablage.put({ schutz: [...this.schutz].map((k) => k.slice(2).split(',').map(Number)) });
       await this.speichereMeta();
     }
   }
@@ -85,7 +131,7 @@ export class Baustelle {
   }
 
   private speichereMeta(): Promise<void> {
-    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung } });
+    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung, grund: 2, grundAb: this.grundAb } });
   }
 
   private async speichere(neu: Map<string, Eintrag>, geaendert: readonly string[]): Promise<void> {
@@ -93,6 +139,7 @@ export class Baustelle {
     const put: Record<string, unknown> = {};
     const weg: string[] = [];
     for (const k of geaendert) {
+      if (this.schutz.has(k)) continue;
       const v = neu.get(k);
       if (v === undefined) weg.push(`e:${k}`);
       else put[`e:${k}`] = v;
@@ -123,11 +170,21 @@ export class Baustelle {
     return `${person}-${this.zaehler.toString(36)}`;
   }
 
-  async baue(person: string, schritte: unknown): Promise<Angenommen> {
+  /**
+   * `neuerBoden`: Die Verbindung kennt den neuen Boden (`grund: 2` in `hallo`). Sonst ist es ein alter, zwischengespeicherter
+   * Client, und was er baut, bekommt Bestandsschutz (#2249).
+   */
+  async baue(person: string, schritte: unknown, neuerBoden = true): Promise<Angenommen> {
     await this.laden();
     const r = annehmen(this.stand, schritte, this.stopp || !this.darfBauen(person), this.umgebung.sperren);
     if (r.geaendert.length > 0) {
       await this.sichereWennFaellig();
+      if (!neuerBoden) {
+        for (const k of schuetze(r.stand, altZellenAusSchritten(r.gemacht, WELT_SEED))) {
+          r.geaendert.push(k);
+          r.werte.push([k, true]);
+        }
+      }
       await this.speichere(r.stand, r.geaendert);
       await this.schreibeVerlauf(person, r.gemacht);
     }
@@ -159,10 +216,11 @@ export class Baustelle {
   /** Legt den jetzigen Stand ab und räumt Altes weg. */
   async sichere(): Promise<number> {
     const z = this.umgebung.jetzt();
-    const paare = [...this.stand];
+    // Ohne den Schutz aus `schutz`: Er wird nie zurückgenommen und beim Laden ohnehin dazugelegt.
+    const paare = [...this.stand].filter(([k]) => !this.schutz.has(k));
     const teile = Math.ceil(paare.length / SICHERUNG_JE_TEIL);
     for (let i = 0; i < teile; i += 1) await this.ablage.put({ [`sd:${zeit(z)}:${i}`]: paare.slice(i * SICHERUNG_JE_TEIL, (i + 1) * SICHERUNG_JE_TEIL) });
-    await this.ablage.put({ [`s:${zeit(z)}`]: { z, anzahl: paare.length, teile } });
+    await this.ablage.put({ [`s:${zeit(z)}`]: { z, anzahl: paare.length, teile, grund: 2 } });
     this.letzteSicherung = z;
     await this.speichereMeta();
     await this.raeumeAuf();
@@ -176,9 +234,9 @@ export class Baustelle {
     return (await this.ablage.list('j:')).size + (await this.ablage.list('s:')).size > 0;
   }
 
-  async sicherungen(): Promise<{ z: number; anzahl: number; teile: number }[]> {
+  async sicherungen(): Promise<Sicherung[]> {
     await this.laden();
-    return [...(await this.ablage.list('s:')).values()].map((v) => v as { z: number; anzahl: number; teile: number }).sort((a, b) => b.z - a.z);
+    return [...(await this.ablage.list('s:')).values()].map((v) => v as Sicherung).sort((a, b) => b.z - a.z);
   }
 
   private async raeumeAuf(): Promise<void> {
@@ -201,6 +259,10 @@ export class Baustelle {
       for (const [k, v] of ((await this.ablage.get(`sd:${zeit(z)}:${i}`)) as [string, Eintrag][] | undefined) ?? []) ziel.set(k, v);
     }
     await this.sichere();
+    // Sicherung von vor dem neuen Boden: Schutz für das Zurückgeholte nachtragen.
+    if (info.grund !== 2) schuetze(ziel, altBauZellen(zusammensetzen(ziel, 'mutschelbach', ''), WELT_SEED));
+    // Bestandsschutz bleibt auch beim Zurückspielen eines älteren Stands.
+    for (const [k, v] of this.stand) if (k.startsWith('h:')) ziel.set(k, v);
     const geaendert = [...new Set([...this.stand.keys(), ...ziel.keys()])];
     await this.speichere(ziel, geaendert);
     return true;
@@ -259,10 +321,12 @@ export class Baustelle {
    */
   async nimmZurueck(person: string, von: number, bis: number, probe: boolean): Promise<{ entfernt: number; wiederhergestellt: number; behalten: number; z: number | null; geaendert: string[] }> {
     await this.laden();
-    const r = ruecknahmePerson(this.stand, await this.verlauf(), person, von, bis);
+    const verlauf = await this.verlauf();
+    const r = ruecknahmePerson(this.stand, verlauf, person, von, bis);
     const zahlen = { entfernt: r.entfernt, wiederhergestellt: r.wiederhergestellt, behalten: r.behalten };
     if (probe || r.schritte.length === 0) return { ...zahlen, z: null, geaendert: [] };
-    return { ...zahlen, ...(await this.alsLeitung(r.schritte)) };
+    const eigene = verlauf.filter((e) => e.p === person && e.z >= von && e.z <= bis);
+    return { ...zahlen, ...(await this.alsLeitung(r.schritte, eigene)) };
   }
 
   /** Widerruft eine Rücknahme (an ihrer Zeit `z` erkannt). */
@@ -270,14 +334,18 @@ export class Baustelle {
     await this.laden();
     const eintraege = (await this.verlauf()).filter((e) => e.p === 'leitung' && e.z === z);
     const s = ruecknahme(this.stand, eintraege);
-    return s.length === 0 ? { z: null, geaendert: [] } : this.alsLeitung(s);
+    return s.length === 0 ? { z: null, geaendert: [] } : this.alsLeitung(s, eintraege);
   }
 
-  private async alsLeitung(schritte: Schritt[]): Promise<{ z: number; geaendert: string[] }> {
+  private async alsLeitung(schritte: Schritt[], quelle: readonly Verlaufseintrag[]): Promise<{ z: number; geaendert: string[] }> {
     await this.sichere();
-    const neu = anwendenSchritte(this.stand, schritte);
+    // Bestandsschutz wird nie weggenommen.
+    const neu = anwendenSchritte(this.stand, schritte.filter((s) => s.v !== null || !s.k.startsWith('h:')));
     const gemacht = unterschied(this.stand, neu);
     const geaendert = gemacht.map((s) => s.k);
+    // Zurückgeholtes aus der Zeit vor dem neuen Boden bekommt ihn nachträglich.
+    const alte = new Set(quelle.filter((e) => e.z < this.grundAb).map((e) => e.k));
+    geaendert.push(...schuetze(neu, altZellenAusSchritten(gemacht.filter((s) => alte.has(s.k)), WELT_SEED)));
     await this.speichere(neu, geaendert);
     return { z: await this.schreibeVerlauf('leitung', gemacht), geaendert };
   }

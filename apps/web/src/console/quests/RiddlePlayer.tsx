@@ -1,8 +1,8 @@
-import { askConfirm, KnsBanner, KnsButton, KnsCodeLock, KnsField, KnsPadlock, KnsSection, MathText } from '@brett-und-blatt/ui';
+import { AnswerInput, askConfirm, KnsBanner, KnsButton, KnsCodeLock, KnsField, KnsPadlock, KnsSection, MathText } from '@brett-und-blatt/ui';
 import { answerTask, blankCode, chainDone, knownParts, sealChain, tryOpen, wrongCodeHint, type LockChain } from '@brett-und-blatt/quests';
 import { useMemo, useState } from 'react';
 import { t } from '../../i18n';
-import { matchesAnswer } from '../../lib/escapeQuests';
+import { matchesAnswer, riddleTool } from '../../lib/escapeQuests';
 import { reportLockOpened, restartRun, saveRun, useRun } from '../../lib/raetsel';
 import { paths } from '../../lib/router';
 import { BakeryScene } from './BakeryScene';
@@ -78,8 +78,8 @@ function LockStage({ chain, lockIndex, builtin, onOpened }: { chain: LockChain; 
   const [wrong, setWrong] = useState(0);
   const parts = knownParts(run, lockIndex, lock.tasks.length);
   const solvedCount = parts.filter((p) => p !== null).length;
-  const check = (j: number) => {
-    const result = answerTask(chain, run, lockIndex, j, inputs[j] ?? '', builtin ? matchesAnswer : undefined);
+  const check = (j: number, input = inputs[j] ?? '') => {
+    const result = answerTask(chain, run, lockIndex, j, input, builtin ? matchesAnswer : undefined);
     if (result.part === null) {
       setTaskNote((n) => ({ ...n, [j]: t('riddle.taskNotYet') }));
       return;
@@ -109,6 +109,15 @@ function LockStage({ chain, lockIndex, builtin, onOpened }: { chain: LockChain; 
                 <p className="kns-riddle-solved">
                   ✓ <MathText text={task.prompt} /> <strong>{t(lock.kind === 'zahl' ? 'riddle.partDigit' : 'riddle.partLetter', { n: j + 1, part: parts[j]! })}</strong>
                 </p>
+              ) : riddleTool(chain, lockIndex, j) ? (
+                <div className="kns-riddle-tool">
+                  <p>
+                    <MathText text={task.prompt} />
+                  </p>
+                  {/* Vier Blätter untereinander: keines holt sich den Fokus, sonst spränge er zum letzten. */}
+                  <AnswerInput tool={riddleTool(chain, lockIndex, j)} autoFocus={false} onSubmit={(text) => check(j, text)} />
+                  {taskNote[j] && <p role="status">{taskNote[j]}</p>}
+                </div>
               ) : (
                 <form
                   className="kns-riddle-form"

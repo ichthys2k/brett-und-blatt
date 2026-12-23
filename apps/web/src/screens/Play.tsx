@@ -1243,7 +1243,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                 symbol: <ui.SeatSymbol seat={index} seats={seats.length} />,
                 score: ui.seatScore?.(publicView, index) ?? null,
                 you: online ? index === online.yourSeat : seat.kind === 'human',
-                figure: companionsOn ? companionSpec(index) : null,
               };
             })}
             actions={resultActions}
