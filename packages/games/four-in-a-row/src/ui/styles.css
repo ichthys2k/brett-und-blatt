@@ -226,3 +226,10 @@
 .c4-last .c4-disc {
   box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgb(0 0 0 / 0.55);
 }
+
+/* Tipp: Zielloch bzw. Herauszieh-Knopf; steht zuletzt, damit auch die Tavernen-Optik ihn nicht überschreibt. */
+.c4-board .bub-cell .c4-hole.c4-hint,
+:root .c4-pop.c4-hint {
+  outline: 3px dashed #f2b705;
+  outline-offset: 1px;
+}

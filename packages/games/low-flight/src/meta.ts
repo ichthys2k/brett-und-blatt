@@ -12,6 +12,7 @@ export const meta: GameInfo = {
   emoji: '🛩️',
   players: { min: 2, max: 8 },
   modes: ['solo', 'hotseat', 'online'],
+  hints: true,
   patterns: ['hidden'],
   hiddenInformation: true,
   // Verdeckte Karten sind für alle verdeckt – auch für den Besitzer. Kein Übergabe-Bildschirm nötig.

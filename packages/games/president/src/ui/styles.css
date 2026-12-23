@@ -556,3 +556,9 @@
   object-fit: contain;
   vertical-align: -0.3em;
 }
+
+/* Tipp: der vorgeschlagene Knopf. */
+.prs-tip {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 2px;
+}

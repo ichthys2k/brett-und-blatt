@@ -1,7 +1,7 @@
 /** Reizen und Ansagen: gemeinsame Bedienung für den normalen und den ruhigen Tisch (Steuerkreuz + A und Finger). */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SKAT_BASE_VALUES, type SkatDeclaration, type SkatGameType, type SkatMove } from '../rules.js';
-import { bidValues, declarableGames, declareChoices, type SkatAnnouncement } from './choices.js';
+import { announcementOf, bidValues, declarableGames, declareChoices, type SkatAnnouncement } from './choices.js';
 
 const GAME_TYPE_NAMES: Record<SkatGameType, string> = { grand: 'Grand', null: 'Null', C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo' };
 
@@ -29,17 +29,23 @@ interface ControlProps {
   onMove: (move: SkatMove) => void;
   /** Ruhiger Tisch des Märchenstammtischs. */
   quiet?: boolean;
+  /** Vorschlag des Tipp-Knopfs: wird voreingestellt und markiert. */
+  hint?: SkatMove | null;
 }
 
 /**
  * Reizwert sagen: voreingestellt ist der nächste Wert, mit − und + geht es durch alle höheren.
  * `turn` benennt die Gelegenheit, damit eine frühere Wahl nicht ins nächste Reizen wandert.
  */
-export function BidControl({ legalMoves, onMove, quiet, turn }: ControlProps & { turn: string }) {
+export function BidControl({ legalMoves, onMove, quiet, turn, hint }: ControlProps & { turn: string }) {
   const values = bidValues(legalMoves);
   const [picked, setPicked] = useState<{ turn: string; value: number } | null>(null);
-  if (values.length === 0) return null;
   const key = `${turn}:${values[0]}`;
+  const hinted = hint?.type === 'bid' ? hint.value : null;
+  useEffect(() => {
+    if (hinted !== null) setPicked({ turn: key, value: hinted });
+  }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (values.length === 0) return null;
   const index = Math.max(0, picked?.turn === key ? values.indexOf(picked.value) : 0);
   const value = values[index]!;
   // Nur `aria-disabled`: Ein abgeschalteter Knopf verlöre beim Controller den Fokus.
@@ -64,7 +70,7 @@ export function BidControl({ legalMoves, onMove, quiet, turn }: ControlProps & {
       {step(-1, 'Niedrigerer Reizwert', '−')}
       <button
         type="button"
-        className={`skat-bid-say ${quiet ? QUIET_PRIMARY : PRIMARY}`}
+        className={`skat-bid-say ${quiet ? QUIET_PRIMARY : PRIMARY}${value === hinted ? ' skat-hint' : ''}`}
         data-bub-autofocus={quiet ? 'quiet-bid' : undefined}
         aria-live="polite"
         onClick={() => {
@@ -80,9 +86,15 @@ export function BidControl({ legalMoves, onMove, quiet, turn }: ControlProps & {
 }
 
 /** Spiel ansagen: erst die Spielart, dann – soweit erlaubt – Schneider, Schwarz oder Ouvert. */
-export function DeclareControl({ legalMoves, onMove, quiet }: ControlProps) {
+export function DeclareControl({ legalMoves, onMove, quiet, hint }: ControlProps) {
   const [game, setGame] = useState<SkatGameType>('grand');
   const [announcement, setAnnouncement] = useState<SkatAnnouncement>('plain');
+  const hinted = hint?.type === 'declare' ? hint.declaration : null;
+  useEffect(() => {
+    if (!hinted) return;
+    setGame(hinted.gameType);
+    setAnnouncement(announcementOf(hinted));
+  }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
   const games = declarableGames(legalMoves);
   const gameType = games.includes(game) ? game : games[0];
   if (!gameType) return null;
@@ -116,7 +128,7 @@ export function DeclareControl({ legalMoves, onMove, quiet }: ControlProps) {
           ))}
         </div>
       )}
-      <button type="button" className={quiet ? QUIET_PRIMARY : `${PRIMARY} justify-self-start`} data-bub-autofocus={quiet ? 'quiet-declare' : undefined} onClick={() => onMove(chosen.move)}>
+      <button type="button" className={`${quiet ? QUIET_PRIMARY : `${PRIMARY} justify-self-start`}${hinted && chosen.move.declaration.gameType === hinted.gameType && chosen.id === announcementOf(hinted) ? ' skat-hint' : ''}`} data-bub-autofocus={quiet ? 'quiet-declare' : undefined} onClick={() => onMove(chosen.move)}>
         {formatDeclaration(chosen.move.declaration)} ansagen
       </button>
     </div>
