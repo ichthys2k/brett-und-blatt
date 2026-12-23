@@ -219,6 +219,10 @@ export class BuildSite extends DurableObject<BaustellenEnv> {
           if (!(await this.site.wiederherstellen(zahl(b.z)))) return ok({ error: 'missing' }, 404);
           neu();
           return ok({ ok: true });
+        case 'uebernehmen':
+          if ((await this.site.uebernimmVeroeffentlichtes()) === null) return ok({ error: 'missing' }, 404);
+          neu();
+          return ok({ ok: true });
         case 'ruecknahme': {
           const r = await this.site.nimmZurueck(String(b.person), zahl(b.von), zahl(b.bis), b.probe !== false);
           geaendert(r.geaendert);

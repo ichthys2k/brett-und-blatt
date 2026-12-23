@@ -32,6 +32,7 @@ export function AnswerInput({
   tool,
   settings,
   formula = false,
+  autoFocus,
   ...typed
 }: {
   /** Formeleditor (#1893) statt des einfachen Felds, wenn die Aufgabe einen Term oder eine Formel erwartet; fällt bei einem Ladefehler zurück. */
@@ -45,6 +46,8 @@ export function AnswerInput({
   /** Werkzeug der Aufgabe, z. B. `schriftlich(minus; 532; 278)`; fehlt es, gilt das Eingabefeld. */
   tool?: string;
   settings?: AnswerToolSettings;
+  /** An das Werkzeug: `false`, wenn mehrere untereinander stehen (sonst zöge das letzte den Fokus an sich). */
+  autoFocus?: boolean;
 } & Parameters<typeof TypedAnswer>[0]) {
   const input = renderInput();
   if (!giveUp && form === undefined && hint === undefined) return input;
@@ -63,6 +66,6 @@ export function AnswerInput({
     if (!found && (formula || isFormulaTool(tool))) return <FormulaAnswer {...typed} />;
     if (!found) return <TypedAnswer {...typed} />;
     const { Component, tool: parsed } = found;
-    return <Component spec={tool!} tool={parsed} onSubmit={typed.onSubmit} disabled={typed.disabled} settings={mergeToolSettings(personal, settings)} />;
+    return <Component spec={tool!} tool={parsed} onSubmit={typed.onSubmit} disabled={typed.disabled} settings={mergeToolSettings(personal, settings)} autoFocus={autoFocus} />;
   }
 }

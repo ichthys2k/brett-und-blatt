@@ -1,34 +1,49 @@
-/** Die selbst gewählte Kulisse am 3D-Tisch, je Gerät; `null` heißt: wie für das Spiel vorgesehen. */
+/**
+ * Die selbst gewählte Kulisse am 3D-Tisch, je Spiel und Gerät. `null` heißt: wie für das Spiel vorgesehen. Die frühere
+ * Wahl für alle Spiele gilt weiter als Ausgangswert für jedes Spiel, das noch keine eigene hat.
+ */
 import { useSyncExternalStore } from 'react';
 
-const KEY = 'brett-und-blatt:kulisse-wahl';
+/** Frühere Wahl für alle Spiele; wird nur noch gelesen. */
+const KEY_ALLE = 'brett-und-blatt:kulisse-wahl';
+/** Je Spiel: Kennung der Kulisse, `''` für „wie vorgesehen“. */
+const KEY = 'brett-und-blatt:kulisse-wahl-spiele';
 const hoerer = new Set<() => void>();
-let wahl: string | null | undefined;
+/** Gilt, wenn der Browser nicht speichern kann. */
+const fluechtig = new Map<string, string>();
 
-function lies(): string | null {
-  if (wahl !== undefined) return wahl;
+export function kulisseFuer(spiel: string): string | null {
+  let eigene = fluechtig.get(spiel);
   try {
-    wahl = localStorage.getItem(KEY);
+    if (eigene === undefined) {
+      const alle: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+      const wert = (alle as Record<string, unknown> | null)?.[spiel];
+      if (typeof wert === 'string') eigene = wert;
+    }
+    return (eigene ?? localStorage.getItem(KEY_ALLE)) || null;
   } catch {
-    wahl = null;
+    return eigene || null;
   }
-  return wahl;
 }
 
-export function setzeKulisse(id: string | null): void {
-  wahl = id;
+export function setzeKulisse(spiel: string, id: string | null): void {
   try {
-    if (id) localStorage.setItem(KEY, id);
-    else localStorage.removeItem(KEY);
+    const roh: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    localStorage.setItem(KEY, JSON.stringify({ ...(typeof roh === 'object' ? roh : {}), [spiel]: id ?? '' }));
+    fluechtig.delete(spiel);
   } catch {
-    /* gilt dann nur, bis die Seite neu geladen wird */
+    // Gilt dann nur, bis die Seite neu geladen wird.
+    fluechtig.set(spiel, id ?? '');
   }
   hoerer.forEach((f) => f());
 }
 
-export function useKulisseWahl(): string | null {
-  return useSyncExternalStore((f) => {
-    hoerer.add(f);
-    return () => hoerer.delete(f);
-  }, lies);
+export function useKulisseWahl(spiel: string): string | null {
+  return useSyncExternalStore(
+    (f) => {
+      hoerer.add(f);
+      return () => hoerer.delete(f);
+    },
+    () => kulisseFuer(spiel),
+  );
 }

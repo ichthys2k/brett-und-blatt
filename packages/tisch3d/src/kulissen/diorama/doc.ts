@@ -159,6 +159,9 @@ function frei(doc: KulisseDoc, x: number, z: number): boolean {
   return bodenArt(doc, x, z) === 'wiese' || bodenArt(doc, x, z) === 'weide';
 }
 
+/** So weit ragen Furchen über den Boden (Weltmeter). */
+export const FURCHEN_HOEHE = 0.08;
+
 /** Alle festen Teile der Kulisse als Kenney-Platzierungen. */
 export function platzierungen(doc: KulisseDoc): KenneyPlacement[] {
   const out: KenneyPlacement[] = [];
@@ -192,7 +195,18 @@ export function platzierungen(doc: KulisseDoc): KenneyPlacement[] {
   }
   for (const r of doc.reihen) {
     const rnd = zufall(r.x * 31 + r.z);
-    for (let i = 0; i < r.reihen; i += 1) for (let j = 0; j < r.je; j += 1) setze(r.modell, r.x + j * r.dx + (rnd() - 0.5) * 0.4, r.z + i * r.dz, r.groesse * (0.85 + rnd() * 0.3), (Math.floor(rnd() * 4) * 90) as KenneyRotY);
+    // Furchen-Kacheln sind flach und ihre Oberseite liegt genau auf der Setzhöhe: ohne Abstand flimmern sie mit dem Boden.
+    // Sie liegen außerdem gleich groß und gleich gedreht, sonst überlappen sie sich und flimmern untereinander.
+    const flach = r.modell.includes('/crops_dirt');
+    for (let i = 0; i < r.reihen; i += 1) {
+      for (let j = 0; j < r.je; j += 1) {
+        if (flach) {
+          setze(r.modell, r.x + j * r.dx, r.z + i * r.dz, r.groesse, 0);
+          const t = out[out.length - 1]!;
+          out[out.length - 1] = { ...t, pos: [t.pos[0], t.pos[1] + FURCHEN_HOEHE, t.pos[2]] };
+        } else setze(r.modell, r.x + j * r.dx + (rnd() - 0.5) * 0.4, r.z + i * r.dz, r.groesse * (0.85 + rnd() * 0.3), (Math.floor(rnd() * 4) * 90) as KenneyRotY);
+      }
+    }
   }
   for (const z of doc.zaeune) {
     for (let i = 1; i < z.punkte.length; i += 1) {

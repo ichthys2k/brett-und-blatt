@@ -82,6 +82,8 @@ export class Baustelle {
    * gelegt, nie als `e:`-Eintrag: Ohne diesen Schlüssel und mit dem alten Code ist die Baustelle wie vorher.
    */
   private schutz = new Set<string>();
+  /** Ob der vor dem 23.12.2026 veröffentlichte Stand schon nachgeholt ist. */
+  private uebernommen = false;
 
   constructor(
     private ablage: Ablage,
@@ -98,7 +100,7 @@ export class Baustelle {
 
   private async lade(): Promise<void> {
     this.stand = new Map();
-    const meta = (await this.ablage.get('meta')) as { stopp?: boolean; zaehler?: number; letzteSicherung?: number; grund?: number; grundAb?: number } | undefined;
+    const meta = (await this.ablage.get('meta')) as { stopp?: boolean; zaehler?: number; letzteSicherung?: number; grund?: number; grundAb?: number; uebernommen?: boolean } | undefined;
     this.einladungen = ((await this.ablage.get('einladungen')) as Einladung[] | undefined) ?? [];
     this.stopp = meta?.stopp === true;
     this.zaehler = meta?.zaehler ?? 0;
@@ -108,16 +110,25 @@ export class Baustelle {
     // Höchstens `ALT_MAX` Zahlenpaare (unter 200 kB), weit unter der Wertgrenze des Speichers (2 MB).
     const gemerkt = ((await this.ablage.get('schutz')) as [number, number][] | undefined) ?? [];
     this.schutz = new Set(schuetze(this.stand, gemerkt));
+    this.uebernommen = !meta || meta.uebernommen === true;
     if (!meta) {
       const doc = await this.umgebung.saat();
       if (doc) await this.speichere(zerlegen(doc), [...zerlegen(doc).keys()]);
       await this.speichereMeta();
-    } else if (meta.grund !== 2) {
+      return;
+    }
+    if (meta.grund !== 2) {
       // Einmalig nach dem Umbau der Echaz (#2249): festhalten, wo für schon Gebautes der alte Boden bleibt.
       const alt = altBauZellen(zusammensetzen(this.stand, 'mutschelbach', ''), WELT_SEED);
       for (const k of schuetze(this.stand, alt)) this.schutz.add(k);
       // Erst der Schutz, dann der Vermerk: Bricht es dazwischen ab, wird beim nächsten Laden neu gerechnet.
-      await this.ablage.put({ schutz: [...this.schutz].map((k) => k.slice(2).split(',').map(Number)) });
+      await this.speichereSchutz();
+      await this.speichereMeta();
+    }
+    if (!this.uebernommen) {
+      // Einmalig (23.12.2026): Was vorher veröffentlicht wurde, kam nie auf der Baustelle an.
+      await this.ersetzeDurchVeroeffentlichtes();
+      this.uebernommen = true;
       await this.speichereMeta();
     }
   }
@@ -130,8 +141,12 @@ export class Baustelle {
     return [...this.stand];
   }
 
+  private speichereSchutz(): Promise<void> {
+    return this.ablage.put({ schutz: [...this.schutz].map((k) => k.slice(2).split(',').map(Number)) });
+  }
+
   private speichereMeta(): Promise<void> {
-    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung, grund: 2, grundAb: this.grundAb } });
+    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung, grund: 2, grundAb: this.grundAb, uebernommen: this.uebernommen } });
   }
 
   private async speichere(neu: Map<string, Eintrag>, geaendert: readonly string[]): Promise<void> {
@@ -236,12 +251,17 @@ export class Baustelle {
 
   async sicherungen(): Promise<Sicherung[]> {
     await this.laden();
+    return this.liste();
+  }
+
+  /** Ohne `laden`, damit auch das Laden selbst sichern kann. */
+  private async liste(): Promise<Sicherung[]> {
     return [...(await this.ablage.list('s:')).values()].map((v) => v as Sicherung).sort((a, b) => b.z - a.z);
   }
 
   private async raeumeAuf(): Promise<void> {
     const jetzt = this.umgebung.jetzt();
-    const alte = (await this.sicherungen()).filter((s, i) => i >= SICHERUNG_MAX || jetzt - s.z > SICHERUNG_TAGE * TAG);
+    const alte = (await this.liste()).filter((s, i) => i >= SICHERUNG_MAX || jetzt - s.z > SICHERUNG_TAGE * TAG);
     const weg = alte.flatMap((s) => [`s:${zeit(s.z)}`, ...Array.from({ length: s.teile }, (_, i) => `sd:${zeit(s.z)}:${i}`)]);
     const verlauf = [...(await this.ablage.list('j:'))].sort(([a], [b]) => (a < b ? -1 : 1));
     const zuViel = verlauf.length - VERLAUF_EINTRAEGE_MAX;
@@ -269,6 +289,29 @@ export class Baustelle {
   }
 
   // ---------- Betreiber ----------
+
+  /**
+   * Der veröffentlichte Stand wird zur gemeinsamen Stadt („Für alle veröffentlichen“): Er ersetzt die Baustelle, der jetzige
+   * Stand wird vorher gesichert. `null` ohne veröffentlichten Stand.
+   */
+  async uebernimmVeroeffentlichtes(): Promise<number | null> {
+    await this.laden();
+    return this.ersetzeDurchVeroeffentlichtes();
+  }
+
+  private async ersetzeDurchVeroeffentlichtes(): Promise<number | null> {
+    const doc = await this.umgebung.saat();
+    if (!doc) return null;
+    const ziel = zerlegen(doc);
+    const sicherung = await this.sichere();
+    // Bestandsschutz am Fluss (#2249): Zellen des neuen Stands (`doc.alt`) kommen nach `schutz`, vorhandene bleiben.
+    for (const k of schuetze(this.stand, doc.alt ?? [])) this.schutz.add(k);
+    await this.speichereSchutz();
+    for (const k of [...ziel.keys()]) if (k.startsWith('h:')) ziel.delete(k);
+    for (const [k, v] of this.stand) if (k.startsWith('h:')) ziel.set(k, v);
+    await this.speichere(ziel, [...new Set([...this.stand.keys(), ...ziel.keys()])]);
+    return sicherung;
+  }
 
   async einladen(kuerzel: unknown): Promise<{ id: string; token: string } | null> {
     await this.laden();
