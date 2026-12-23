@@ -97,7 +97,8 @@ export { TRICK_HAND_MIN_STEP, TrickTable, trickHandCardWidth, useTrickDisplay, t
 export { CardFan, fanLayout, type CardFanProps, type FanLayout } from './cards/CardFan';
 export { applyManualOrder, arrangeTap, HAND_SORT_LABELS, HAND_SORTS, moveBefore, moveTo, type HandItem, type HandSort } from './cards/handOrder';
 export { HandSortBar, type HandSortBarProps } from './cards/HandSortBar';
-export { useHandOrder, type UseHandOrderOptions } from './cards/useHandOrder';
+export { arrangeLabel, useHandOrder, useMovedFocus, type UseHandOrderOptions } from './cards/useHandOrder';
+export { useTrickHand, TrickHandSortBar } from './cards/TrickHandSort';
 export { ContentCard, type ContentCardProps } from './cards/ContentCard';
 export { usePointerDrag } from './dnd/usePointerDrag';
 export { svgDelta } from './dnd/svgDelta';

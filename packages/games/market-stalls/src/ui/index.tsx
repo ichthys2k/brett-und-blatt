@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import type { SeatId } from '@brett-und-blatt/engine';
-import { SeatRing, CardFan, useInspectProps, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { arrangeLabel, SeatRing, CardFan, HandSortBar, useHandOrder, useInspectProps, useMovedFocus, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import {
   STAND_CAPACITY,
   WARES,
@@ -52,6 +52,12 @@ function WareCard({ card }: { card: number }) {
   );
 }
 
+/** Sortierungen der Hand: nach Zahl (wie ausgeteilt) oder nach Ware. */
+const SORT_MODES = ['number', 'color'] as const;
+const SORT_LABELS = { color: 'Ware' };
+const sortCards = (cards: readonly number[], mode: (typeof SORT_MODES)[number]) =>
+  [...cards].sort((a, b) => (mode === 'color' ? wareOf(a) - wareOf(b) : 0) || a - b);
+
 /** Die Wertung als Tabelle: je Platz Karten und Sterne je Ware, die stärkste Ware markiert. */
 function Pantries({ view, seatNames, order }: { view: MarketStallsState; seatNames: string[]; order: SeatId[] }) {
   const tallies = tally(view.pantries);
@@ -92,7 +98,17 @@ function Pantries({ view, seatNames, order }: { view: MarketStallsState; seatNam
 
 function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: BoardProps<MarketStallsState, MarketStallsMove>) {
   const mySeat = typeof viewer === 'number' ? viewer : null;
-  const hand = mySeat !== null ? (view.hands[mySeat] ?? []) : [];
+  const handOrder = useHandOrder<number, (typeof SORT_MODES)[number]>({
+    storageKey: 'brett-und-blatt:market-stalls-sortierung',
+    hand: mySeat !== null ? (view.hands[mySeat] ?? []) : [],
+    seat: mySeat,
+    modes: SORT_MODES,
+    sortBy: sortCards,
+    round: view.day,
+  });
+  const hand = handOrder.hand;
+  const handRef = useRef<HTMLDivElement>(null);
+  useMovedFocus(handOrder.moved, handRef);
   const selectable = new Set(legalMoves.flatMap((m) => (m.type === 'choose' ? [m.card] : [])));
   const targets = new Set(legalMoves.flatMap((m) => (m.type === 'place' ? [m.stand] : [])));
   const hintCard = hint?.type === 'choose' ? hint.card : null;
@@ -184,7 +200,18 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: Boa
   const own = (
     <>
       {mySeat !== null && hand.length > 0 && (
-        <div className="mst-hand">
+        <div ref={handRef} className="mst-hand">
+          {hand.length > 1 && (
+            <HandSortBar
+              className="mst-sort"
+              sort={handOrder.sort}
+              modes={handOrder.modes}
+              labels={SORT_LABELS}
+              draggable={false}
+              onChoose={handOrder.choose}
+              arrange={{ active: handOrder.arranging, picked: handOrder.picked !== null, onToggle: handOrder.toggleArranging }}
+            />
+          )}
           <CardFan
             count={hand.length}
             label="Deine Handkarten"
@@ -199,10 +226,12 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, hint, table }: Boa
               return (
                 <button
                   type="button"
-                  className={`mst-hand-card ${can ? 'mst-hand-playable' : ''} ${hintCard === card ? 'mst-hand-hint' : ''}`}
-                  aria-disabled={!can}
-                  onClick={can ? () => onMove({ type: 'choose', card }) : undefined}
-                  aria-label={`${cardLabel(card)}${can ? ', wählen' : ''}`}
+                  data-hand-id={card}
+                  className={`mst-hand-card ${can || handOrder.arranging ? 'mst-hand-playable' : ''} ${hintCard === card ? 'mst-hand-hint' : ''} ${handOrder.picked === String(card) ? 'mst-hand-picked' : ''}`}
+                  aria-disabled={!can && !handOrder.arranging}
+                  aria-pressed={handOrder.arranging ? handOrder.picked === String(card) : undefined}
+                  onClick={handOrder.arranging ? () => handOrder.tap(card) : can ? () => onMove({ type: 'choose', card }) : undefined}
+                  aria-label={arrangeLabel(handOrder, card, cardLabel(card)) ?? `${cardLabel(card)}${can ? ', wählen' : ''}`}
                 >
                   <WareCard card={card} />
                 </button>

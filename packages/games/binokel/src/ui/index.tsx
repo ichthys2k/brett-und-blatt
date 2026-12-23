@@ -1,7 +1,10 @@
-import { sortHand, type CardId, type DeckStyle, type SeatId, type Suit } from '@brett-und-blatt/engine';
+import { type CardId, type DeckStyle, type SeatId, type Suit } from '@brett-und-blatt/engine';
 import {
   cardSuitColor,
   CardFan,
+  arrangeLabel,
+  TrickHandSortBar,
+  useTrickHand,
   PlayingCard,
   RoundSummary,
   type RoundSummaryPlayer,
@@ -50,7 +53,8 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
   const name = (s: number) => seatNames[s] ?? `Platz ${s + 1}`;
   const myTurn = legalMoves.length > 0;
   const hand = (view.hands[mySeat] ?? []).filter((c): c is CardId => c !== null);
-  const myHand = sortHand(hand, binokelContract(view.trump));
+  const handOrder = useTrickHand({ game: 'binokel', cards: hand, contract: binokelContract(view.trump), seat: typeof viewer === 'number' ? viewer : null, round: view.gameNumber });
+  const myHand = handOrder.hand;
   const [selected, setSelected] = useState<CardId[]>([]);
   const [lastPhase, setLastPhase] = useState(view.phase);
   if (lastPhase !== view.phase) {
@@ -212,6 +216,8 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
   // Eigene Hand
   const handFan = viewer !== 'spectator' && (
+      <div ref={handOrder.container} className="flex w-full flex-none flex-col items-center gap-1">
+        <TrickHandSortBar order={handOrder} />
         <CardFan
           className="w-full flex-none pb-1"
           count={myHand.length}
@@ -223,16 +229,20 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
           renderCard={(idx) => {
             const card = myHand[idx]!;
             return (
+              <div data-hand-id={card}>
               <PlayingCard
                 card={card}
                 deckStyle={view.deckStyle}
-                selected={selected.includes(card)}
-                highlight={card === hintCard ? 'hint' : playable.has(card) ? 'target' : null}
-                onClick={discarding || playable.has(card) ? () => tapCard(card) : undefined}
+                selected={handOrder.arranging ? handOrder.picked === card : selected.includes(card)}
+                highlight={handOrder.arranging ? null : card === hintCard ? 'hint' : playable.has(card) ? 'target' : null}
+                label={arrangeLabel(handOrder, card, card)}
+                onClick={handOrder.arranging ? () => handOrder.tap(card) : discarding || playable.has(card) ? () => tapCard(card) : undefined}
               />
+              </div>
             );
           }}
         />
+      </div>
   );
 
   // Abrechnung

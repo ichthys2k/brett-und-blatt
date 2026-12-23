@@ -1,6 +1,9 @@
-import { sortHand, cardId, type CardId, type SeatId, type Suit } from '@brett-und-blatt/engine';
+import { cardId, type CardId, type SeatId, type Suit } from '@brett-und-blatt/engine';
 import {
   CardFan,
+  arrangeLabel,
+  TrickHandSortBar,
+  useTrickHand,
   PlayingCard,
   resolveSharedCardBack,
   RoundSummary,
@@ -45,7 +48,8 @@ export function SchafkopfBoard({
   const tipMove = (move: SchafkopfMove) => (hint && JSON.stringify(hint) === JSON.stringify(move) ? ' schafkopf-hint' : '');
   const mySeat: number = typeof viewer === 'number' ? viewer : 0;
   // Sortiert nach dem laufenden Spiel (vor der Ansage nach dem üblichen Standardspiel).
-  const myHand: CardId[] = sortHand(view.hands[mySeat] || [], getContract(view));
+  const handOrder = useTrickHand({ game: 'schafkopf', cards: view.hands[mySeat] || [], contract: getContract(view), seat: typeof viewer === 'number' ? viewer : null, round: view.gameNumber });
+  const myHand: CardId[] = handOrder.hand;
   const isDeclarer = mySeat === view.declarerSeat;
   const isPartner = mySeat === view.partnerSeat;
 
@@ -238,10 +242,11 @@ export function SchafkopfBoard({
 
   // Eigene Handkarten
   const hand = (
-      <div className="flex w-full flex-col items-center gap-2 mt-auto">
+      <div ref={handOrder.container} className="flex w-full flex-col items-center gap-2 mt-auto">
         <div className="text-xs font-medium text-stone-500 dark:text-stone-400 flat:hidden">
           Deine Hand ({myHand.filter((c: CardId) => c !== 'back').length} Karten)
         </div>
+        <TrickHandSortBar order={handOrder} />
         <CardFan
           className="w-full pb-1"
           count={myHand.length}
@@ -254,17 +259,22 @@ export function SchafkopfBoard({
             const card = myHand[idx]!;
             
             return (
+              <div data-hand-id={card}>
               <PlayingCard
                 card={card === 'back' ? null : card}
                 deckStyle={view.deckStyle}
                 description={card === 'back' ? undefined : schafkopfCardDescription(card, view)}
-                highlight={hint?.type === 'play' && hint.card === card ? 'hint' : playableCards.has(card) ? 'target' : null}
+                highlight={handOrder.arranging ? null : hint?.type === 'play' && hint.card === card ? 'hint' : playableCards.has(card) ? 'target' : null}
+                selected={handOrder.picked === card}
+                label={arrangeLabel(handOrder, card, schafkopfCardDescription(card, view))}
                 onClick={() => {
+                  if (handOrder.arranging) return handOrder.tap(card);
                   if (view.phase === 'play' && card !== 'back') {
                     onMove({ type: 'play', card });
                   }
                 }}
               />
+              </div>
             );
           }}
         />

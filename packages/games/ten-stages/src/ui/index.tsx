@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SeatId } from '@brett-und-blatt/engine';
-import { RoundSummary, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { arrangeLabel, HandSortBar, RoundSummary, useHandOrder, useMovedFocus, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { COLOR_SYMBOLS, cardName, colorOf, compareByColor, compareByValue, isJoker, isSkip, valueOf } from '../cards';
 import { describeMove, meldLabel } from '../describe';
 import { checkStage, hitEnds, requirementLabel, stageLabel, type HitEnd, type Meld } from '../melds';
@@ -46,7 +46,9 @@ function name(names: string[], seat: SeatId): string {
   return names[seat] ?? `Platz ${seat + 1}`;
 }
 
-type Sort = 'value' | 'color';
+/** Sortierungen der Hand; die erste gilt ohne eigene Wahl. */
+const SORT_MODES = ['number', 'color'] as const;
+const sortCards = (cards: readonly number[], mode: (typeof SORT_MODES)[number]) => [...cards].sort(mode === 'number' ? compareByValue : compareByColor);
 
 // ── Spielfeld ────────────────────────────────────────────────────────────────
 
@@ -59,7 +61,16 @@ export function TenStagesBoard({ view, legalMoves, onMove, viewer, activeSeat, s
   const myTurn = activeSeat === me && legalMoves.length > 0 && view.phase === 'play';
 
   const [selected, setSelected] = useState<number | null>(null);
-  const [sort, setSort] = useState<Sort>('value');
+  const handOrder = useHandOrder<number, (typeof SORT_MODES)[number]>({
+    storageKey: 'brett-und-blatt:ten-stages-sortierung',
+    hand,
+    seat: typeof viewer === 'number' ? viewer : null,
+    modes: SORT_MODES,
+    sortBy: sortCards,
+    round: view.hand,
+  });
+  const handRef = useRef<HTMLDivElement>(null);
+  useMovedFocus(handOrder.moved, handRef);
   const [groups, setGroups] = useState<number[][]>([]);
   const [activeGroup, setActiveGroup] = useState(0);
   const [skipFor, setSkipFor] = useState<number | null>(null);
@@ -80,8 +91,7 @@ export function TenStagesBoard({ view, legalMoves, onMove, viewer, activeSeat, s
   const inGroups = new Set(groups.flat());
   // Karten, die nicht mehr in der Hand sind, fallen aus dem Bauplatz.
   const cleanGroups = groups.map((g) => g.filter((id) => hand.includes(id)));
-  const sortedHand = useMemo(() => [...hand].sort(sort === 'value' ? compareByValue : compareByColor), [hand, sort]);
-  const looseHand = sortedHand.filter((id) => !inGroups.has(id));
+  const looseHand = handOrder.hand.filter((id) => !inGroups.has(id));
 
   const can = (pred: (m: TenStagesMove) => boolean) => legalMoves.some(pred);
   const drawMove = (from: 'deck' | 'discard' | 'saved') => can((m) => m.type === 'draw' && m.from === from);
@@ -96,6 +106,7 @@ export function TenStagesBoard({ view, legalMoves, onMove, viewer, activeSeat, s
   const canSave = selected !== null && playStep && can((m) => m.type === 'save') && !isSkip(selected);
 
   function tapHandCard(id: number) {
+    if (handOrder.arranging) return handOrder.tap(id);
     if (!playStep) return;
     if (!mine.laid && selected === id && reqs.length) {
       // Zweiter Tipp: in die aktive Gruppe legen.
@@ -337,19 +348,24 @@ export function TenStagesBoard({ view, legalMoves, onMove, viewer, activeSeat, s
 
           <div className="zst-hand-bar">
             <span className="zst-hand-title">Deine Hand</span>
-            <button type="button" className="bub-game-button zst-button zst-sort" onClick={() => setSort(sort === 'value' ? 'color' : 'value')}>
-              Sortieren: {sort === 'value' ? 'Zahl' : 'Farbe'}
-            </button>
+            <HandSortBar
+              sort={handOrder.sort}
+              modes={handOrder.modes}
+              draggable={false}
+              onChoose={handOrder.choose}
+              arrange={{ active: handOrder.arranging, picked: handOrder.picked !== null, onToggle: handOrder.toggleArranging }}
+            />
           </div>
-          <div className="zst-hand" aria-label="Deine Handkarten">
+          <div ref={handRef} className="zst-hand" aria-label="Deine Handkarten">
             {looseHand.map((id) => (
               <button
                 key={id}
                 type="button"
-                className={`zst-hand-card${selected === id ? ' zst-selected' : ''}${hintCard === id ? ' zst-hint' : ''}`}
-                disabled={!playStep}
-                aria-pressed={selected === id}
-                aria-label={cardName(id)}
+                data-hand-id={id}
+                className={`zst-hand-card${(handOrder.arranging ? handOrder.picked === String(id) : selected === id) ? ' zst-selected' : ''}${hintCard === id ? ' zst-hint' : ''}`}
+                disabled={!playStep && !handOrder.arranging}
+                aria-pressed={handOrder.arranging ? handOrder.picked === String(id) : selected === id}
+                aria-label={arrangeLabel(handOrder, id, cardName(id)) ?? cardName(id)}
                 onClick={() => tapHandCard(id)}
               >
                 <CardFace id={id} />
@@ -357,7 +373,7 @@ export function TenStagesBoard({ view, legalMoves, onMove, viewer, activeSeat, s
             ))}
           </div>
 
-          {playStep && selected !== null && (
+          {playStep && selected !== null && !handOrder.arranging && (
             <div className="zst-actions">
               {skipFor !== null ? (
                 <>
