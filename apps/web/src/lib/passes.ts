@@ -1,4 +1,6 @@
 import { cleanCrest } from '@brett-und-blatt/engine';
+import { TERRAIN_BOOK_KEY } from '@brett-und-blatt/hud/light';
+import { queueMapPurge } from '@brett-und-blatt/hud/map-data';
 import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
 
@@ -209,9 +211,13 @@ export function createPassBook(store: Store) {
   }
   function purgeStashed(id: string): void {
     const prefix = `${STASH_PREFIX}${id}:`;
+    // Die erkundeten Kacheln liegen in IndexedDB: Kennung vormerken, bevor der Schlüssel verschwindet.
+    queueMapPurge(store, `${prefix}${TERRAIN_BOOK_KEY}`);
     for (const key of store.keys().filter((k) => k.startsWith(prefix))) store.remove(key);
   }
+  /** Daten des aktiven Passes endgültig löschen. */
   function purgeActiveData(): void {
+    queueMapPurge(store);
     for (const key of store.keys().filter(isScoped)) store.remove(key);
   }
 

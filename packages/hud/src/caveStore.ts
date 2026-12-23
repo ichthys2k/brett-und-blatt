@@ -39,6 +39,23 @@ function database(): Promise<IDBDatabase | null> {
 const keyOf = (cx: number, cz: number): string => `${cx},${cz}`;
 const regionOf = (c: number): number => Math.floor(c / FULL_REGION_TILES);
 
+/** Löscht alle Welten eines Kartenbuchs (Schlüssel `<Kennung>|…`); `false`, wenn es nicht gelang. */
+export async function purgeCaveBook(bookId: string): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') return true;
+  const db = await database();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const transaction = db.transaction(STORE, 'readwrite');
+      transaction.oncomplete = () => resolve(true);
+      transaction.onerror = transaction.onabort = () => resolve(false);
+      transaction.objectStore(STORE).delete(IDBKeyRange.bound([`${bookId}|`], [`${bookId}|\uffff`]));
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 export class CaveBook {
   /** Spalte → Ebene → Abschnitt. */
   private readonly columns = new Map<string, Map<number, CaveSection>>();

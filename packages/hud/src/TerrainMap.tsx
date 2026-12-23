@@ -59,13 +59,16 @@ interface Cached {
   canvas: HTMLCanvasElement;
 }
 
-interface Paint {
+export interface TerrainPainter {
   book: TerrainTileBook;
   sheet: MapSheet;
   cache: Map<string, Cached>;
 }
 
-function tileCanvas(paint: Paint, cx: number, cz: number): HTMLCanvasElement | null {
+/** Was ein Bild der Geländekarte bestimmt (auch für die VR-Tafel). */
+export type TerrainDrawOptions = Pick<TerrainMapProps, 'markers' | 'blocks' | 'rotate' | 'round' | 'layer'>;
+
+function tileCanvas(paint: TerrainPainter, cx: number, cz: number): HTMLCanvasElement | null {
   const pixels = paint.sheet.pixels(cx, cz);
   if (!pixels) return null;
   const key = `${cx},${cz}`;
@@ -81,9 +84,15 @@ function tileCanvas(paint: Paint, cx: number, cz: number): HTMLCanvasElement | n
   return canvas;
 }
 
-function draw(canvas: HTMLCanvasElement, paint: Paint, view: TerrainView, size: number, props: TerrainMapProps): void {
+export function drawTerrainMap(
+  canvas: HTMLCanvasElement,
+  paint: TerrainPainter,
+  view: TerrainView,
+  size: number,
+  props: TerrainDrawOptions,
+  dpr = Math.min(2, window.devicePixelRatio || 1),
+): void {
   const { markers, blocks, rotate = false, round = false } = props;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const px = Math.max(1, Math.round(size * dpr));
   if (canvas.width !== px) canvas.width = px;
   if (canvas.height !== px) canvas.height = px;
@@ -194,7 +203,7 @@ export function TerrainMap(props: TerrainMapProps) {
   const latest = useRef(props);
   latest.current = props;
   const surface = useMemo(() => surfaceSheet(book, mapColors(blockColor)), [book, blockColor]);
-  const paint = useMemo<Paint>(() => ({ book, sheet: sheet ?? surface, cache: new Map() }), [book, sheet, surface]);
+  const paint = useMemo<TerrainPainter>(() => ({ book, sheet: sheet ?? surface, cache: new Map() }), [book, sheet, surface]);
 
   useEffect(() => {
     let frame = 0;
@@ -212,7 +221,7 @@ export function TerrainMap(props: TerrainMapProps) {
       if (key === drawn && p.markers === drawnMarkers) return;
       drawn = key;
       drawnMarkers = p.markers;
-      draw(canvas, paint, view, edge, p);
+      drawTerrainMap(canvas, paint, view, edge, p);
       if (p.caption) setCoords(`X ${Math.floor(view.x)} Z ${Math.floor(view.z)}|H ${Math.floor(view.y + 0.01)}`);
     };
     frame = requestAnimationFrame(loop);

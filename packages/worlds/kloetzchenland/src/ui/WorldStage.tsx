@@ -398,6 +398,7 @@ import {
 } from '../world';
 import { CAVE_DEPTH, caveGloom, depthBelow, fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
 import { useKarte, useWegpunkte, type KartenQuelle } from './useKarte';
+import { WorldLichtsaeule, type Lichtsaeule } from './WorldLichtsaeule';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -639,6 +640,8 @@ export interface KloetzchenStageProps {
   jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
+  /** Aktiver Wegpunkt als Lichtsäule. */
+  lichtsaeule?: Lichtsaeule | null;
   /** Klötzchen-Wesen (#2230), nur wo der Raum sie erlaubt (`worldModeAllowed`). */
   mobsOn?: boolean;
   /** Überlebensmodus läuft (#2230, Etappe 2): Ablauf der Nacht und Rückruf bei neuem Mut oder Hunger; `null` = friedlich. */
@@ -1547,6 +1550,7 @@ function VoxelSceneContent({
   heldTool,
   miningFx,
   streaming,
+  lichtsaeule,
   remoteMembers,
   getRemotePoseRef,
   getRemoteFadeRef,
@@ -1613,6 +1617,8 @@ function VoxelSceneContent({
   heldTool: HeldToolSpec | null;
   miningFx: MiningFx | null;
   streaming: boolean;
+  /** Aktiver Wegpunkt als Lichtsäule. */
+  lichtsaeule?: Lichtsaeule | null;
   remoteMembers: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   getRemoteFadeRef: (id: string) => RefObject<number>;
@@ -1865,6 +1871,7 @@ function VoxelSceneContent({
         {teilchen && <primitive object={teilchen.points} />}
         {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} jahreszeiten={wetter.jahreszeiten} />}
         <PointMarkLayer marks={pointMarks} />
+        {lichtsaeule && <WorldLichtsaeule punkt={lichtsaeule} playerPoseRef={playerPoseRef} tisch={effectiveCamera === 'vrDiorama'} />}
 
         <AvatarRig3D
           spec={playerFigure}
@@ -2142,6 +2149,7 @@ export function KloetzchenStage({
   wetterOn = false,
   jahreszeitenOn = true,
   umgebungOn = false,
+  lichtsaeule,
   mobsOn = false,
   night: nightProp = null,
   weltklaengeOn = false,
@@ -4127,6 +4135,7 @@ export function KloetzchenStage({
           heldTool={heldToolSpec}
           miningFx={kreislauf?.fx ?? null}
           streaming={streaming}
+          lichtsaeule={lichtsaeule}
           onViewRadius={onViewRadius}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
@@ -4872,6 +4881,7 @@ export function KloetzchenWorldView({
   const biomeName = !variant.zoneAt && docGen >= 2 ? depthBelow(docGen, hud.pos, docSeedHash) > CAVE_DEPTH ? (dungeonHere ? dungeonOrtText(dungeonHere) : 'Höhle') : VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
   const wege = useWegpunkte({ variant, seed: doc.seed, gen: docGen, code: code ?? null, entry: entryRef.current });
   const { waypoint, setWaypoint } = wege;
+  const lichtsaeule = useMemo(() => (waypoint?.color ? { x: waypoint.x, z: waypoint.z, color: waypoint.color } : null), [waypoint]);
   // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
   // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
   const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);
@@ -5838,6 +5848,7 @@ export function KloetzchenWorldView({
       view: vrEgoComfort ? 'ego' : 'diorama',
       hotbar: { slots: hotbarSlots, selected: selectedSlot, onSelect: setSelectedSlot, hideCounts: !kreislaufBridge },
       info: { goal, feed: feed.lines, ...(statusBars.length > 0 ? { bars: statusBars } : {}) },
+      map: karte.xrMap,
       bag: {
         title: kreislaufBridge ? 'Beutel' : 'Baukasten',
         hint: `Wählen legt auf Platz ${selectedSlot + 1}`,
@@ -5871,7 +5882,7 @@ export function KloetzchenWorldView({
       tafel: ortTafel && vrEgoComfort && placeHere ? { model: ortTafel.model, toward: { x: placeHere.at[0] + 0.5, z: placeHere.at[1] + 0.5 }, onPress: ortTafel.onPress } : ortTafel ? { model: ortTafel.model, onPress: ortTafel.onPress } : null,
       forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [hudSpec, statusBars, ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [hudSpec, statusBars, ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded, karte.xrMap],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -6353,6 +6364,7 @@ export function KloetzchenWorldView({
 
       <div className="kzl-buehne">
         <KloetzchenStage
+          lichtsaeule={lichtsaeule}
           doc={doc}
           decor={decor}
           kenneyStil={klotzOn && !!variant.kenneyGelaende}

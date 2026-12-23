@@ -13,6 +13,7 @@ import type { ForearmAnchor } from '../light/handFan';
 import type { HudSpec, XrView } from '../light/layout';
 import { XR_HUD_BUDGET, panelsFor } from '../light/panels';
 import { HandBar, type HandBarButton } from './HandBar';
+import { MapPanel3D, type XrMapData } from './MapPanel3D';
 import { XrHudContext } from './HudPanel3D';
 import { OrtTafel3D, type OrtTafelProps } from './OrtTafel3D';
 import { InfoPanel3D, WindowPanel3D, type XrInfo, type XrTile } from './panels';
@@ -47,6 +48,8 @@ export interface XrHudProps {
     hideCounts?: boolean;
   } | null;
   info: XrInfo;
+  /** Geländekarte auf der Tafel des Bausteins `minimap`. */
+  map?: XrMapData | null;
   bag?: { title: string; hint?: string; tiles: readonly XrTile[]; onPick: (id: string) => void } | null;
   /** `label` benennt Knopf und Fenster (Standard „Reaktionen“). */
   reactions?: { tiles: readonly XrTile[]; onPick: (id: string) => void; label?: string } | null;
@@ -169,7 +172,7 @@ function useXrButtons(gl: WebGLRenderer, spec: HudSpec, mode: string, handle: (a
 
 /** HUD einer Welt in VR. */
 export function XrHud(props: XrHudProps) {
-  const { spec, mode, view, hotbar, info, bag, reactions, open, onOpen, onAction, onToolStep, onCapture, onFeedback, marker, leftHanded, tafel, forearms } = props;
+  const { spec, mode, view, hotbar, info, map, bag, reactions, open, onOpen, onAction, onToolStep, onCapture, onFeedback, marker, leftHanded, tafel, forearms } = props;
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const hub = useMemo(() => new XrPointerHub(gl), [gl]);
@@ -220,6 +223,7 @@ export function XrHud(props: XrHudProps) {
   const hotbarEdge = panelOf('hotbar', 'diorama-edge');
   const infoPanel = panelOf('goal') ?? panelOf('status') ?? panelOf('feed');
   const windowPanel = panelOf('containerWindow');
+  const mapPanel = panelOf('minimap');
   const buttons: HandBarButton[] = [];
   if (bag && has('bag')) buttons.push({ id: 'bag', label: 'Beutel', active: open === 'bag' });
   if (has('mode')) buttons.push({ id: 'mode', label: 'Modus' });
@@ -256,6 +260,7 @@ export function XrHud(props: XrHudProps) {
             />
           )}
           {windowPanel && open === 'bag' && bag && <WindowPanel3D panel={windowPanel} title={bag.title} {...(bag.hint ? { hint: bag.hint } : {})} tiles={bag.tiles} onPick={bag.onPick} onClose={() => onOpen(null)} />}
+          {map && mapPanel && !tafel && <MapPanel3D panel={mapPanel} map={map} />}
           {tafel && <OrtTafel3D {...tafel} />}
           {windowPanel && open === 'radial' && reactions && <WindowPanel3D panel={windowPanel} title={reactions.label ?? 'Reaktionen'} tiles={reactions.tiles} onPick={reactions.onPick} onClose={() => onOpen(null)} />}
         </group>

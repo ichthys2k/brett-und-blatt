@@ -99,7 +99,7 @@ function paintRegion(sheet: MapSheet, rx: number, rz: number, canvas: HTMLCanvas
   }
 }
 
-function drawIcon(ctx: CanvasRenderingContext2D, paths: Map<MapIconId, Path2D>, icon: MapIconId, color: string, x: number, y: number, size: number): void {
+export function drawMapIcon(ctx: CanvasRenderingContext2D, paths: Map<MapIconId, Path2D>, icon: MapIconId, color: string, x: number, y: number, size: number): void {
   let path = paths.get(icon);
   if (!path) paths.set(icon, (path = new Path2D(MAP_ICON_PATHS[icon])));
   ctx.save();
@@ -306,7 +306,7 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
           ctx.strokeStyle = '#c62f1c';
           ctx.stroke();
         }
-        drawIcon(ctx, paths, m.icon, m.color, at.x, at.y, m.group === 'wegpunkte' ? 24 : 20);
+        drawMapIcon(ctx, paths, m.icon, m.color, at.x, at.y, m.group === 'wegpunkte' ? 24 : 20);
         const y = m.y ?? (m.group === 'wegpunkte' || l.level !== null ? terrainSurfaceAt(l.book.tile, m.x, m.z) : null);
         const mark = y === null ? null : terrainHeightMark(y - (l.level ?? me.y));
         if (mark) label(ctx, mark, at.x + 15, at.y - 6);

@@ -1,3 +1,4 @@
+import type { XrMapData } from '@brett-und-blatt/hud/xr';
 import type { MemberInfo, RoomMessage } from '@brett-und-blatt/online';
 import { CaveBook, TerrainFullMap, TerrainMap, TerrainTileBook, caveSheet, mapColors, useTerrainPrefs, useWaypoints, type TerrainMarker, type Waypoints, type WorldMenuItem } from '@brett-und-blatt/hud';
 import {
@@ -10,6 +11,8 @@ import {
   layerStep,
   readTerrainBook,
   stepCaveView,
+  terrainHeightMark,
+  waypointColorHex,
   waypointLabel,
   type FullMapMarker,
   type LayerChoice,
@@ -93,6 +96,8 @@ export interface Wegpunkt {
   /** Fußhöhe, falls gespeichert. */
   y?: number;
   name: string | null;
+  /** Nur gespeicherte Wegpunkte der Geländekarte: Farbe der Lichtsäule. */
+  color?: string;
 }
 
 export interface Wegpunkte {
@@ -112,7 +117,10 @@ export function useWegpunkte(welt: KartenWelt): Wegpunkte {
   const [fluechtig, setFluechtig] = useState<Wegpunkt | null>(null);
   const point = saved.points.find((p) => p.id === saved.active);
   const label = point ? waypointLabel(saved.points, point) : null;
-  const gespeichert = useMemo(() => (point ? { x: point.x, z: point.z, ...(point.y === undefined ? {} : { y: point.y }), name: label } : null), [point, label]);
+  const gespeichert = useMemo(
+    () => (point ? { x: point.x, z: point.z, ...(point.y === undefined ? {} : { y: point.y }), name: label, color: waypointColorHex(point.color) } : null),
+    [point, label],
+  );
   const activate = saved.activate;
   const setWaypoint = useCallback(
     (next: Wegpunkt | null) => {
@@ -316,7 +324,15 @@ export function useKarte(options: KarteOptions) {
       <Vollbildkarte {...props} book={book} cave={cave} autoLevel={level} world={key} seed={seed} gen={gen} getView={getView} actionsRef={actionsRef} markers={markers} orte={orte} entdeckt={dungeons} waypoints={wege.saved} />
     );
 
-  return { active, menuItems, reset, minimap, window: bigWindow };
+  // VR-Tafel: nur Daten, gezeichnet wird erst in der Sitzung (`hud/xr`). Die Wegpunkte zeichnet die Tafel selbst.
+  const blocks = TERRAIN_ZOOM_BLOCKS[prefs.zoom]! * (level === null ? 1 : CAVE_ZOOM);
+  const vrMarkers = useMemo(() => markers.filter((m) => m.kind !== 'target'), [markers]);
+  const xrMap = useMemo<XrMapData | null>(
+    () => (book && key ? { book, blockColor: mapBlockColor, sheet, layer: level, getView, markers: vrMarkers, waypoints: wege.saved.points, blocks, rotate: prefs.rotate, place } : null),
+    [book, key, sheet, level, getView, vrMarkers, wege.saved.points, blocks, prefs.rotate, place],
+  );
+
+  return { active, menuItems, reset, minimap, window: bigWindow, xrMap };
 }
 
 /** So oft holt die offene Karte Funde und Tiere nach. */
@@ -366,6 +382,11 @@ function Vollbildkarte({
     [gen, seed, world, entdeckt, book, tick],
   );
 
+  // Höhenebene: beim Öffnen automatisch, von Hand gewählt gilt sie bis zum Schließen.
+  const [choice, setChoice] = useState<LayerChoice>('auto');
+  const myY = getView().y;
+  const level = layerLevel(choice, autoLevel, myY);
+
   const all = useMemo<readonly FullMapMarker[]>(() => {
     const places = orte.map((o): FullMapMarker => {
       const icon = o.id.startsWith('portal-') ? 'portal' : o.kind === 'item' ? 'tisch' : 'ort';
@@ -374,14 +395,12 @@ function Vollbildkarte({
     const players = markers
       .filter((m) => m.kind === 'player')
       .map((m): FullMapMarker => ({ id: m.id, group: 'spieler', icon: 'spieler', color: '#14a3a8', x: m.x, z: m.z, ...(m.y === undefined ? {} : { y: m.y }), label: 'Mitspieler' }));
-    const animals = (actionsRef.current?.mapSource().animals ?? []).map((a): FullMapMarker => ({ id: `tier-${a.id}`, group: 'tiere', icon: 'tier', color: '#2e9e4f', x: a.x, y: a.y, z: a.z, label: animalKindName(a.kind) }));
+    // Auf einer Höhenebene nur die Tiere, die (etwa) auf ihr stehen.
+    const nah = (actionsRef.current?.mapSource().animals ?? []).filter((a) => level === null || terrainHeightMark(a.y - level) === null);
+    const animals = nah.map((a): FullMapMarker => ({ id: `tier-${a.id}`, group: 'tiere', icon: 'tier', color: '#2e9e4f', x: a.x, y: a.y, z: a.z, label: animalKindName(a.kind) }));
     return [...funde, ...places, ...animals, ...players];
-  }, [orte, markers, funde, actionsRef, tick]);
+  }, [orte, markers, funde, actionsRef, tick, level]);
 
-  // Höhenebene: beim Öffnen automatisch, von Hand gewählt gilt sie bis zum Schließen.
-  const [choice, setChoice] = useState<LayerChoice>('auto');
-  const myY = getView().y;
-  const level = layerLevel(choice, autoLevel, myY);
   const sheet = useMemo(() => (level === null ? null : caveSheet(cave, level, CAVE_RULES, mapColors(mapBlockColor))), [cave, level]);
   const heightAt = useCallback((x: number, z: number) => terrainHeightFor(gen as VoxelGeneratorVersion, Math.floor(x), Math.floor(z), hashVoxelSeed(seed)) + 1, [gen, seed]);
   const [levels, setLevels] = useState<readonly number[]>([]);
