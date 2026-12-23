@@ -2296,7 +2296,7 @@
   top: calc(-1 * var(--kns-u));
   left: 50%;
   transform: translateX(-50%);
-  color: var(--color-text);
+  color: var(--color-ink);
   font-size: var(--kns-title);
   line-height: 1;
 }

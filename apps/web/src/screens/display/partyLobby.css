@@ -407,7 +407,7 @@ button.bub-plobby-walker:focus-visible { outline: 0.25rem solid var(--party-gold
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-surface, #fff) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-border, #000) 60%, transparent);
-  color: var(--color-text, inherit);
+  color: var(--color-ink, inherit);
 }
 .bub-plobby-knock {
   position: absolute;

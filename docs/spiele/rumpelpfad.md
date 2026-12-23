@@ -25,6 +25,12 @@ Zweck: Testlevel für die bisherigen Teile der 3D-Engine (Bewegungskern mit Ober
 
 Hindernisse sind reine Funktionen der Serverzeit (`sweeperAngle`, `pistonZ`, `tileState`; Plattformen über `platformClockRef`), deshalb sehen alle dieselbe Lage ohne Datenverkehr. Treffer prüft jeder bei sich selbst (`sweeperHit`, `pistonHit`) und wendet sie als Stoß an (`applyPush`, Stolpern, kurze Erholung).
 
+## Nicht zu umgehen (23.12.2026)
+
+- Drehbalken reichen immer über die ganze Wegbreite (16 m), Klopfer fahren bis ans Geländer. Neue Hindernisse dieser Art dürfen keine dauerhaft sichere Spur lassen (Test in `rumpelpfad.test.ts`).
+- Geländer und Startgatter haben eine unsichtbare Sperre bis 4,5 m ohne Wandsprung und Kantengriff (`barrierTop`): Vorher ließ sich auf das 1,4 m hohe Geländer springen (Sprunghöhe rund 1,8 m).
+- Allein startet „Nochmal laufen“ auf der Ergebniskarte sofort eine neue Runde; im Raum läuft die Runde für alle weiter.
+
 ## 64 Läufer
 
 - Raum: Welt-Raum mit bis zu 64 Mitgliedern (#1669), Posen nur an Nahe (#1670). Startplatz = Rang der eigenen Kennung unter allen (`slotIndexFor`), also für alle verschieden und ohne Absprache.
