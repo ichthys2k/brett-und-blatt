@@ -18,7 +18,19 @@ export interface Spot {
 }
 
 /** Rechteckiges Brett mit Feldern (Tic-Tac-Toe) oder Schnittpunkten. Feld i liegt in Zeile ⌊i/cols⌋, Spalte i mod cols. */
+/**
+ * Zeiger der anderen am Spieltisch: Zeichnet ein Tisch eine Zone je Platz anders (gedreht, „meine/gegner“, eigene Ablage),
+ * nennt er hier die für alle gleiche Zone und Nummer. `zone: 'hand'` heißt privat: Es geht nie eine Stelle hinaus.
+ * Geprüft von `tests/tisch-zeiger.test.ts`.
+ */
+export interface SharedSpots {
+  zone?: string;
+  /** Gemeinsame Nummer je Stelle dieser Zone. */
+  at?: number[];
+}
+
 export interface GridZone {
+  shared?: SharedSpots;
   kind: 'grid';
   id: string;
   cols: number;
@@ -127,6 +139,7 @@ export interface HandZone {
 
 /** Offener Stapel (Ablage); die oberste Karte ist Objekt an Stelle 0, `count` zählt alle Karten. */
 export interface PileZone {
+  shared?: SharedSpots;
   kind: 'pile';
   id: string;
   at: [number, number];
@@ -135,6 +148,7 @@ export interface PileZone {
 
 /** Verdeckter Nachziehstapel; Stelle 0 = „vom Stapel ziehen“. */
 export interface StockZone {
+  shared?: SharedSpots;
   kind: 'stock';
   id: string;
   at: [number, number];
@@ -143,6 +157,7 @@ export interface StockZone {
 
 /** Offene Reihe in der Tischmitte (Farbreihe, Gemeinschaftskarten); Karte i an Stelle i. */
 export interface RowZone {
+  shared?: SharedSpots;
   kind: 'row';
   id: string;
   at: [number, number];

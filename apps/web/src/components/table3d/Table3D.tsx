@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
+import { isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
@@ -19,6 +19,7 @@ import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
 import { HandBar } from './HandBar';
+import { useTablePointers, type TablePointers } from './pointers';
 import { hatEntwurf, ladeEntwurf } from '../../lib/kulisseStore';
 import { setzeKulisse, useKulisseWahl } from '../../lib/kulisseWahl';
 
@@ -56,6 +57,8 @@ export interface Table3DProps {
   quiz?: { seat: number | null; activeSeat: number | null; seatNames: readonly string[] };
   /** Ereignisse des letzten Zugs für den Bewegungsplan der Karten. */
   events?: readonly GameEvent[];
+  /** Zeiger am Spieltisch (nur online): eigene Stelle senden, die der anderen zeigen. */
+  pointers?: TablePointers;
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -529,7 +532,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -578,16 +581,23 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
+  const [tableFocus, setTableFocus] = useState<TableFocus | null>(null);
+  const [onHand, setOnHand] = useState(false);
+  // Die eigene Hand liegt als 2D-Leiste unten: nur „in der Hand“, nie welche Karte.
+  const handFocus = onHand && !spec?.secretMoves && spec?.zones.some((z) => z.kind === 'hand');
+  const pointer = useTablePointers(pointers, handFocus ? { zone: 'hand', at: null } : tableFocus);
   const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[]; cursor: Spot | null }>({ path: [], lit: [], cursor: null });
   useInputIntent((intent) => {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
     if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves, .bub-3d-question')) return false;
+    // Auf einem Werkzeugknopf drückt A bzw. Eingabe den Knopf, nicht das Ziel auf dem Tisch.
+    if (intent === 'confirm' && active.closest('.bub-3d-tools')) return false;
     if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right' || intent === 'confirm' || intent === 'cancel') return hub.emit(intent);
     return false;
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} events={events} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
+      <TableView spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={pointer.markers} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
     </TableHostProvider>
   ) : null;
   return (
@@ -619,7 +629,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       {spec && (
         <div className="bub-3d-bars">
           {!spec.question?.typed && <EntryBar spec={spec} onEnter={(move, field, value) => tableMoves.moves[move] !== undefined && onMove(withSet(tableMoves.moves[move], { field, value }))} />}
-          <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} />
+          <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />
         </div>
       )}
       {(spec?.question || (hull && quiz)) && (
@@ -647,6 +657,14 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
         </div>
       )}
       <div className="bub-3d-tools">
+        {pointers && (
+          <button type="button" className="bub-3d-tool bub-3d-pointers" onClick={pointer.toggle} title={pointer.show ? 'Zeiger der anderen zeigen: an' : 'Zeiger der anderen zeigen: aus'} aria-label="Zeiger der anderen zeigen" aria-pressed={pointer.show}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+              <path d="M6 3l13 8-6 1.500-3 6z" />
+              {!pointer.show && <path d="M4 20L20 4" />}
+            </svg>
+          </button>
+        )}
         {!backdropChoice && backdrop && backdrop.kind !== 'ohne' && (
           <button type="button" className="bub-3d-tool bub-3d-scenery" onClick={() => setKulissenOffen((o) => !o)} title="Kulisse wählen" aria-label="Kulisse wählen" aria-expanded={kulissenOffen}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">

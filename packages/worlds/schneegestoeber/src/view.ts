@@ -8,6 +8,13 @@ import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, R
  * Nähe, Sturm, Abwürfe und Luftschiff immer. Kein Zufallszustand, kein Startwert, keine fremden Vorräte.
  */
 
+/** 0 = nichts, 1 = hilft, 2 = formt Schneebälle. */
+export type Busy = 0 | 1 | 2;
+
+/** Was tut die Figur gerade mit den Händen? `helping` = Nummern der Figuren, die jemanden auftauen. */
+export const busyOf = (f: Figure, helping: ReadonlySet<number>): Busy => (helping.has(f.id) || f.redeemT > 0 ? 1 : f.packT > 0 ? 2 : 0);
+export const helpersOf = (figures: readonly Figure[]): Set<number> => new Set(figures.flatMap((f) => (f.thaw ? [f.thaw.by] : [])));
+
 export interface Stranger {
   id: number;
   squad: number;
@@ -17,6 +24,8 @@ export interface Stranger {
   z: number;
   yaw: number;
   umbrella: boolean;
+  /** Sichtbare Handlung: hilft (auftauen, einlösen) oder formt Schneebälle. */
+  busy: Busy;
 }
 
 export type SeenBall = Pick<Ball, 'id' | 'kind' | 'x' | 'y' | 'z' | 'vx' | 'vy' | 'vz'> & { own: boolean };
@@ -81,10 +90,11 @@ export function viewFor(s: RoundState, squad: number): SquadView {
   const own = s.figures.filter((f) => f.squad === squad);
   const eyes = own.filter((f) => f.state !== 'ship' && (isWarm(f) || f.state === 'snowed'));
   const others: Stranger[] = [];
+  const helping = helpersOf(s.figures);
   for (const f of s.figures) {
     if (f.squad === squad || f.state === 'out' || f.state === 'ship') continue;
     if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true, f.y + T.EYE_HEIGHT)) continue;
-    others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0 });
+    others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, busy: busyOf(f, helping) });
   }
   const items = s.items.filter((i) => {
     if (i.type === 'cap') return s.figures[i.owner!]!.squad === squad;

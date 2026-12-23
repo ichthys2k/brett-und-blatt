@@ -12,6 +12,7 @@ import type { RosterEntry } from '../net';
 import * as T from '../tuning';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
+import { barOf, returnMarks } from './progress';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
 
@@ -56,32 +57,40 @@ function finish(mesh: THREE.InstancedMesh, count: number): void {
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
-/** Namensschild als gemaltes Schild im Raum; weiter weg als `range` Meter wird es nicht gezeichnet. */
-function Label({ text, y, scale = 10, range }: { text: string; y: number; scale?: number; range: number }) {
+const signs = new Map<string, THREE.CanvasTexture>();
+/** Bild eines Schilds, je Text nur einmal (Dutzende Lagerfeuer teilen sich eines); die Zahl der Texte ist klein, deshalb bleiben sie liegen. */
+function signTexture(text: string): THREE.CanvasTexture {
+  let t = signs.get(text);
+  if (t) return t;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const g = canvas.getContext('2d');
+  if (g) {
+    g.fillStyle = 'rgba(30, 45, 65, 0.82)';
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 34px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, 128, 34, 244);
+  }
+  t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  signs.set(text, t);
+  return t;
+}
+
+/** Namensschild als gemaltes Schild im Raum; weiter weg als `range` und näher als `from` Meter wird es nicht gezeichnet. */
+function Label({ text, y, scale = 10, range, from = 0 }: { text: string; y: number; scale?: number; range: number; from?: number }) {
   const sprite = useRef<THREE.Sprite>(null);
   useFrame(({ camera }) => {
     const m = sprite.current;
-    if (m) m.visible = m.getWorldPosition(normal).distanceToSquared(camera.position) < range * range;
+    if (!m) return;
+    const d2 = m.getWorldPosition(normal).distanceToSquared(camera.position);
+    m.visible = d2 < range * range && d2 >= from * from;
   });
-  const texture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 64;
-    const g = canvas.getContext('2d');
-    if (g) {
-      g.fillStyle = 'rgba(30, 45, 65, 0.82)';
-      g.fillRect(0, 0, 256, 64);
-      g.fillStyle = '#ffffff';
-      g.font = 'bold 34px sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(text, 128, 34, 244);
-    }
-    const t = new THREE.CanvasTexture(canvas);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  }, [text]);
-  useEffect(() => () => texture.dispose(), [texture]);
+  const texture = useMemo(() => signTexture(text), [text]);
   return (
     <sprite ref={sprite} position={[0, y, 0]} scale={[scale, scale / 4, 1]}>
       <spriteMaterial map={texture} transparent depthWrite={false} />
@@ -163,7 +172,7 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
       ))}
       {fires.map((c, i) => (
         <group key={i} position={[c.x, heightAt(map, c.x, c.z), c.z]}>
-          <Label text="Lagerfeuer" y={3.4} scale={5} range={90} />
+          <Label text="Lagerfeuer" y={3.4} scale={5} range={90} from={11} />
         </group>
       ))}
     </>
@@ -249,12 +258,15 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     finish(crates.current!, d);
     finish(balloons.current!, d);
     let q = 0;
+    const beam = (i: number, at: { x: number; z: number }, tint: string): void => {
+      place(beams.current!, i, at.x, heightAt(map, at.x, at.z) + 12, at.z, 0.25, 24, 0.25);
+      beams.current!.setColorAt(i, color.set(tint));
+    };
     for (const ping of view.pings) {
       if (q >= 8) break;
-      place(beams.current!, q, ping.x, heightAt(map, ping.x, ping.z) + 12, ping.z, 0.25, 24, 0.25);
-      beams.current!.setColorAt(q, color.set(ping.kind === 'hilfe' ? '#e0444a' : ping.kind === 'gesehen' ? '#e8731c' : '#2f8fe0'));
-      q += 1;
+      beam(q++, ping, ping.kind === 'hilfe' ? '#e0444a' : ping.kind === 'gesehen' ? '#e8731c' : '#2f8fe0');
     }
+    for (const at of returnMarks(view, store.me)) if (q < 14) beam(q++, at, '#ffb347');
     finish(beams.current!, q);
   });
   const cap = MAX_ITEMS + 8;
@@ -298,7 +310,7 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
         <sphereGeometry args={[1, 12, 10]} />
         <meshLambertMaterial color="#d8432f" />
       </instancedMesh>
-      <instancedMesh ref={beams} args={[undefined, undefined, 8]} frustumCulled={false}>
+      <instancedMesh ref={beams} args={[undefined, undefined, 14]} frustumCulled={false}>
         <cylinderGeometry args={[1, 1, 1, 8]} />
         <meshBasicMaterial transparent opacity={0.6} depthWrite={false} />
       </instancedMesh>
@@ -342,6 +354,8 @@ const FigureView = memo(function FigureView({ id, spec, store, near }: { id: num
     p.vel = at!.aboard ? [0, 0, 0] : [a!.vx, 0, a!.vz];
     p.yaw = Math.PI - a!.yaw;
     p.grounded = a!.state !== 'gliding';
+    // Werfen geht vor; Helfen, Einlösen und Formen reiben die Hände (Clips in `FIGURE_WORLD_CLIPS`).
+    p.action = a!.throwT > 0 ? 'schneewurf' : a!.busy !== 0 && a!.state === 'up' ? 'warmreiben' : null;
   });
   return (
     <group ref={root}>
@@ -377,6 +391,9 @@ function part(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: num
   mesh.setMatrixAt(i, matrix.multiplyMatrices(world.matrix, local.matrix));
 }
 
+/** Breite des Balkens über einem eingeschneiten Mitglied. */
+const BAR_WIDTH = 1.5;
+
 /** Schneemann: Kugeln von unten nach oben (Höhe, Radius). */
 const SNOW_BALLS = [
   [0.55, 0.55],
@@ -393,6 +410,8 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
   const snow = useRef<THREE.InstancedMesh>(null);
   const noses = useRef<THREE.InstancedMesh>(null);
   const eyes = useRef<THREE.InstancedMesh>(null);
+  const scarves = useRef<THREE.InstancedMesh>(null);
+  const bars = useRef<THREE.InstancedMesh>(null);
   const chutes = useRef<THREE.InstancedMesh>(null);
   const cords = useRef<THREE.InstancedMesh>(null);
   const brollies = useRef<THREE.InstancedMesh>(null);
@@ -419,6 +438,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
     let b = 0;
     let f = 0;
     let p = 0;
+    let k = 0;
     for (const { a, at } of list) {
       world.position.set(at.x, at.y, at.z);
       world.rotation.set(0, Math.PI - a.yaw, 0);
@@ -435,8 +455,28 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
       if (a.state === 'snowed') {
         for (const [y, radius] of SNOW_BALLS) part(snow.current!, s++, 0, y, 0, radius);
         part(noses.current!, n, 0, 1.9, 0.38, 1, 1, 1, Math.PI / 2);
-        for (const [k, x] of [-0.1, 0.1].entries()) part(eyes.current!, n * 2 + k, x, 2, 0.24);
+        for (const [e, x] of [-0.1, 0.1].entries()) part(eyes.current!, n * 2 + e, x, 2, 0.24);
+        // Schal in der Squad-Farbe: hebt den Schneemann vom Schnee ab und sagt, zu wem er gehört.
+        part(scarves.current!, n, 0, 1.62, 0, 1, 1, 1, Math.PI / 2);
+        scarves.current!.setColorAt(n, color.set(a.own ? SQUAD_OWN : SQUAD_OTHER));
         n += 1;
+        const mate = a.own && a.id !== store.me ? store.view?.own.find((o) => o.id === a.id) : undefined;
+        if (mate && k < 6) {
+          // Balken über dem Kopf, zur Kamera gedreht: links gefüllt, rechts dunkel.
+          const { share, good } = barOf(mate);
+          const size = Math.max(1, Math.sqrt(d2(at)) / 14);
+          const [left, wide] = [BAR_WIDTH * Math.min(1, Math.max(0.02, share)), BAR_WIDTH];
+          for (const [from, to, tint] of [[0, left, good ? '#3fbf6f' : '#e8731c'], [left, wide, '#12233a']] as const) {
+            dummy.quaternion.copy(camera.quaternion);
+            normal.set(((from + to) / 2 - wide / 2) * size, 0, 0).applyQuaternion(camera.quaternion);
+            dummy.position.set(at.x + normal.x, at.y + 2.5 + 0.2 * size + normal.y, at.z + normal.z);
+            dummy.scale.set(Math.max(0.001, to - from) * size, 0.2 * size, 0.02);
+            dummy.updateMatrix();
+            bars.current!.setMatrixAt(k, dummy.matrix);
+            bars.current!.setColorAt(k, color.set(tint));
+            k += 1;
+          }
+        }
       } else if (!full.has(a.id)) {
         const spec = specOf(a.id);
         let tint = colors.get(spec);
@@ -463,6 +503,8 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
     finish(snow.current!, s);
     finish(noses.current!, n);
     finish(eyes.current!, n * 2);
+    finish(scarves.current!, n);
+    finish(bars.current!, k);
     finish(chutes.current!, c);
     finish(cords.current!, c * 2);
     finish(brollies.current!, b);
@@ -486,6 +528,14 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
       <instancedMesh ref={eyes} args={[undefined, undefined, SEATS * 2]} frustumCulled={false}>
         <sphereGeometry args={[0.04, 6, 6]} />
         <meshBasicMaterial color="#222222" />
+      </instancedMesh>
+      <instancedMesh ref={scarves} args={[undefined, undefined, SEATS]} frustumCulled={false}>
+        <torusGeometry args={[0.27, 0.09, 8, 20]} />
+        <meshLambertMaterial />
+      </instancedMesh>
+      <instancedMesh ref={bars} args={[undefined, undefined, 6]} frustumCulled={false} renderOrder={5}>
+        <boxGeometry />
+        <meshBasicMaterial fog={false} depthTest={false} transparent />
       </instancedMesh>
       <instancedMesh ref={chutes} args={[undefined, undefined, SEATS]} frustumCulled={false}>
         <sphereGeometry args={[1.7, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.4]} />

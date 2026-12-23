@@ -32,7 +32,7 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Höhen | 409 bis 793 m über Meer, im Spiel auf **60 %** gestaucht (`HEIGHT_SCALE`): 0 bis 230 m. Abfrage bilinear (`src/relief.ts`). Der Spielstand enthält nur die Kennung des Höhenfelds |
 | Orte | 18, frei gesetzt: 2 `hot` (Ruine Hohenurach, Sägewerk im Tal), 8 `town`, 8 `village`. Echte Namen nur für Bad Urach, Ruine Hohenurach, Uracher Wasserfall und Rutschenfelsen; alle übrigen sind neutral. Häuser sind Kästen und bilden nichts nach |
 | Wege | 23 Linienzüge, aus dem Höhenfeld berechnet (`node scripts/schneegestoeber-wege.mjs`, Ergebnis `src/karten/urach-wege.ts`), keine fremden Wegedaten. Nach Änderungen an den Orten neu rechnen |
-| Lagerfeuer | 13, nahe an den Wegen |
+| Lagerfeuer | 78: 13 nahe an den Wegen, 18 auf den Dorfplätzen, 47 dazwischen auf ebenen Stellen; im Mittel 250 m bis zum nächsten |
 | Wald | Rund 36 700 Bäume an Hängen und Rändern der Hochfläche, Talboden und Orte frei, mindestens 7 m neben Wegen und 10 m neben Lagerfeuern (`woodAt`, `treesOf` in `src/map.ts`). Sie gehören zur Karte, nicht zum Spielstand: Jedes Gerät berechnet aus Kartenkennung und Höhenfeld dieselbe Liste (einmal je Karte, etwa 0,3 s). Stamm samt dichten Ästen ist ein Zylinder von 1 bis 1,4 m Radius und 6 bis 10 m Höhe |
 | Ausschnitt | Ein zufälliges Quadrat (`chooseArea`, `sectionFor`): bis 16 Plätze 2 × 2 km mit mindestens vier Orten, darüber 2,8 × 2,8 km mit mindestens sechs. So bleibt je Figur gleich viel Platz und die Runde unter 16 Minuten. Route, Funde und Sturmkreise liegen im Ausschnitt, außerhalb stürmt es von Anfang an |
 
@@ -109,6 +109,7 @@ Die Spalte „vorher“ stammt für die 16 Figuren vom Stand mit Bäumen, aber v
 Eigene, schlanke Runde (`src/net.ts`, `src/ui/useRound.ts`) statt `useMatch`/`StratGame`: Die Strategie-Spiele setzen zwei feste Teams mit Teamwahl voraus, hier sind es bis zu 32 Squads ohne Teamwahl. Das Prinzip ist dasselbe.
 
 - Nur die Raumleitung rechnet `stepRound` (20 Schritte je Sekunde). Gäste schicken gehaltene und einmalige Eingaben höchstens zehnmal je Sekunde, unveränderte nur alle 0,5 s; jede wird geprüft und wirkt nur auf die eigene Figur.
+- **Vorhersage beim Gast** (`src/predict.ts`): Die eigene Bewegung rechnet der Gast mit denselben Regeln (`moveStep`) sofort mit. Eingaben sind nummeriert; jeder Rahmen quittiert die letzte (`Ack`), dann werden nur die offenen Schritte neu gerechnet. Kleine Abweichungen klingen weich aus, ab 4 m (`SNAP`) springt die Figur. Alle übrigen Figuren gleiten zwischen zwei Rahmen im gemessenen Rahmenabstand (`Track`). Die Leitung entscheidet weiter allein; Treffer, Fangen und Aufheben werden nicht vorhergesagt.
 - **Stern statt Netz:** Gäste verbinden sich nur mit der Leitung (`MeshHostTransport`, Option `topology: 'star'`; die anderen Welten bleiben beim Netz). Mit 32 Geräten sind das 31 statt 496 Verbindungen. Angebot und Antwort tragen ihre Kandidaten gleich mit (`bundleCandidatesMs` in `packages/rtc`), denn der Raum lässt je Gerät nur 120 Vermittlungsnachrichten je Minute durch. Kommt eine Verbindung nach 15 s nicht zustande, versucht es die Leitung bis zu dreimal neu. Mit dem Raumnachweis (`iceProof`) gibt der Server auch Umweg-Adressen (TURN) heraus, wenn er welche hat; ohne sie liefe ein öffentlicher Raum ganz über den Raum-Server.
 - Jedes Mitglied bekommt nur die Sicht seines Squads als gepackten Rahmen (unter 8000 Byte, notfalls mit weniger Funden und Bällen), direkt zehnmal je Sekunde. Alle zwei Sekunden geht ein ganzer Rahmen hinaus, dazwischen nur geänderte Felder (`FrameWriter`, `FrameReader`); Fremde ab 90 m Entfernung werden 2,5-mal je Sekunde aufgefrischt. Mitglieder eines Squads teilen sich die berechnete Sicht. Staut sich die Leitung zu einem Gast, fällt ein Rahmen aus.
 - Ohne direkte Verbindung geht es über den Raum-Server. Er lässt der Leitung zehn Ereignisse je Sekunde; sie nutzt höchstens neun (`ServerMeter`), davon acht für Rahmen aller Betroffenen zusammen. Zuerst bekommt, wer Fremde in der Nähe hat, zuletzt, wer ausgeschieden ist (`SlowLane`).
@@ -158,7 +159,7 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 
 ## Prüfen
 
-`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild.
+`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende).
 
 ## Kennzahlen der Bot-Runden
 
@@ -189,6 +190,20 @@ Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (St
 | Siegquote `hot` / `town` / `village` / frei | 5,8 / 4,5 / 5,2 / 6,6 % | 6,2 / 7,3 / 3,9 / 3,6 % |
 | Figuren, die über 20 s nicht vom Fleck kamen | 2 von 1920 (0,1 %), längstens 55 s | 0 von 1920 |
 
+### Rückkehr mit dichteren Lagerfeuern
+
+`node scripts/schneegestoeber-runden.mjs 30 mittel uracher-kessel <Plätze> <Squad-Größe>`, je 30 Runden, 23.12.2026. Ziel: Von den in Sturmschritt 1–3 Ausgeschiedenen kommen grob 5 bis 15 % zurück.
+
+| Kennzahl | 16 Plätze, zu zweit | 16, zu viert | 32, zu zweit | 32, zu viert |
+|---|---|---|---|---|
+| Dauer Mittel (kürzeste–längste) | 14,3 (12,0–15,4) min | 14,3 (10,3–15,4) | 15,4 (11,7–16,0) | 15,4 (12,1–16,0) |
+| Ausgeschieden in Sturmschritt 1–3 | 262 | 112 | 613 | 423 |
+| davon, während noch jemand vom Squad da war | 74 | 37 | 173 | 189 |
+| Mützen eingesammelt | 52 | 24 | 77 | 113 |
+| Zurückgekehrt (Anteil an den Ausgeschiedenen) | 38 (14,5 %) | 8 (7,1 %) | 53 (8,6 %) | 78 (18,4 %) |
+
+Zusammen 177 von 1410 (12,6 %), zu viert mit 32 Plätzen etwas über dem Ziel. Mit 109 Feuern waren es 9 bis 21 %, mit 31 noch 4 bis 12 % (dort ohne 32 Plätze zu viert). Die Bots holen Mützen jetzt bis 300 m weit (`CAP_REACH`), wählen ein Feuer in der Zone (`nearestFire`) und lösen ein nahes auch auf dem Weg in den nächsten Kreis noch ein (`FIRE_DETOUR`). Die Werte weiter unten stammen von vorher.
+
 ### Uracher Kessel
 
 `node scripts/schneegestoeber-runden.mjs 30 mittel uracher-kessel` (16 Plätze, 90 Runden) und `… 4 mittel uracher-kessel 32` (12 Runden), 22.12.2026 mit Bäumen. Die Spalten mit 32 Plätzen stammen von der ganzen Karte, die seit der Etappe „Netz für 32“ keine Runde mehr nutzt:
@@ -218,7 +233,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 | S2 | Luftschiff, Absprung, Gleitflug, Zeigen in 3D, Auswahlrad, Eule, Glöckchen und Sprungfeder | umgesetzt |
 | S3 | Ausrüstung mit Grafik und Klang (Sprung der Feder, Glöckchen-Köder) | Vorschlag |
 | S4 | Online: Raumleitung rechnet, jedes Squad bekommt seine Sicht, Wiedereinstieg | umgesetzt, seit 22.12.2026 mit 32 Plätzen („Netz für 32“); offen: Tests auf echten Geräten |
-| S5 | Squads in der Party, Auftauen und Rückkehr in 3D, Zuschauen nach dem Ausscheiden | Vorschlag |
+| S5 | Squads in der Party, Auftauen und Rückkehr in 3D, Zuschauen nach dem Ausscheiden | Spielgefühl und Squad-Spiel umgesetzt (23.12.2026): Fortschrittsring, Fanghinweis, Balken und Schal am Schneemann, Lichtsäulen zu Mütze und Feuer, Wurf- und Helfen-Bewegung, Vorhersage für Gäste, dichtere Lagerfeuer; Squads nur mit Freunden im privaten Raum, freie Plätze füllen Bots |
 | S6 | Geländekarte: „Uracher Kessel“ statt der Insel Kaltenau (Entscheidung 22.12.2026; im Auftrag „S4/S5 in klein“) | erste Fassung umgesetzt |
 | S7 | Touch, Controller und Leistung auf Handys | Vorschlag |
 | S8 | Jugendschutz-Prüfung für Fremde, Namen und Zeichen | Vorschlag |
@@ -228,7 +243,6 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 ## Offene Punkte der Karte „Uracher Kessel“
 
 - Auf der ganzen Karte liefen fast alle Runden bis zum Ende des Sturms; deshalb spielen auch 32 Plätze in einem Ausschnitt. Für die ganze Karte bräuchte es Fahrzeuge (S9).
-- Rückkehren am Lagerfeuer sind sehr selten, weil die Feuer weit auseinanderliegen.
 - Wasserfall und Höhlen sind bisher nur Orte mit Namen; Ruine und Häuser sind schlichte Kästen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
 - Die Bäume kosten beim Öffnen einmal Rechenzeit (auf dem Messrechner 0,3 s); auf Handys nicht gemessen.
@@ -239,14 +253,15 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Ohne direkte Verbindung ist der Raum-Server der Engpass: acht Rahmen je Sekunde für alle zusammen. Bei vier Betroffenen sind das rechnerisch zwei je Sekunde und Gast, bei vielen reicht es nicht zum Spielen. TURN ist mit dem lokalen Server nicht prüfbar und bleibt am echten Server zu testen.
 - Beim Wechsel der Leitung springt die Runde um einige Sekunden zurück.
 - Läuft die Leitung in einem verborgenen Reiter, bremst der Browser ihre Uhr (wie bisher).
-- Squads folgen der Beitrittsreihenfolge im Raum; eine Vermittlung von Fremden in gemeinsame Squads gibt es nicht (Entscheidung offen).
+- Squads folgen der Beitrittsreihenfolge im Raum; eine Vermittlung von Fremden in gemeinsame Squads gibt es nicht (entschieden am 22.12.2026: nur Freunde, freie Plätze füllen Bots).
 
 ## Offene Punkte nach S2
 
 - Noch nicht mit mehreren Menschen an echten Geräten gespielt; die Online-Probe lief mit zwei Browsern auf einem Rechner (privat und offen, samt Übergabe).
-- Gäste sagen nichts voraus: Ihre Figur folgt dem Rahmen der Raumleitung, ohne direkte Verbindung spürbar verzögert.
-- Die Figuren haben keine Wurf- oder Auftau-Bewegung; Glöckchen und Sprungfeder keinen eigenen Klang.
+- Die Vorhersage der Gäste gilt nur fürs Laufen; Würfe, Fangen und Aufheben warten auf die Leitung. Gemessen mit zwei Browsern auf einem Rechner: Die eigene Figur läuft nach rund 10 bis 50 ms los statt nach 110 bis 260 ms.
+- Wurf- und Helfen-Bewegung zeigen nur die fünf nächsten Figuren; die schlichten Klötzchen dahinter bleiben steif. Wer geworfen hat, leitet die Oberfläche aus der Nähe zum neuen Ball ab.
+- Glöckchen und Sprungfeder haben keinen eigenen Klang.
 - Allein gibt es nach dem Ausscheiden niemanden zum Mitfliegen; die Karte bietet „Neue Runde“ oder „Zur Aufstellung“.
-- Am Handy hochkant zeigt die Leiste nur drei Plätze, der Rest liegt im Beutel.
+- Auf dem kleinsten Handy (360 × 640) mit doppelter Schrift und auf sehr niedriger Bühne (300 px) liegen die Meldungen über anderen Zonen (`softWidgets`).
 - Keine VR-Ansicht; Leistung auf echten Handys nicht gemessen.
 - Bots nutzen Sprungfeder, Wandbausatz, Ballonschleuder und Zeig-Zeichen nicht gezielt; auf der Graukarte ist Wegfindung einfaches Ausweichen.

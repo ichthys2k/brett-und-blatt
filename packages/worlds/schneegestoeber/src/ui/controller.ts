@@ -65,7 +65,8 @@ export class Controller {
     }
     if (this.thawing) {
       this.thawT += dt;
-      if (this.thawT > Math.max(T.THAW_SECONDS, T.REDEEM_SECONDS) + 1) this.thawing = false;
+      // Fertig oder niemand mehr da: die Hände wieder frei machen.
+      if (this.thawT > 0.3 && !this.helpAt(me)) this.thawing = false;
     }
     if (me.state === 'gliding' && this.move) {
       this.glideT -= dt;
@@ -95,7 +96,7 @@ export class Controller {
     this.target = null;
   }
 
-  /** Aufheben, auftauen, Mütze einlösen; als Eule: zum nächsten Mitglied wechseln. */
+  /** Aufheben, auftauen, Mütze einlösen; eingeschneit: Hilfe zeigen; als Eule: zum nächsten Mitglied wechseln. */
   use(): void {
     const view = this.store.view;
     const me = this.mine;
@@ -104,13 +105,22 @@ export class Controller {
       this.nextMate();
       return;
     }
+    // Eingeschneit: um Hilfe bitten.
+    if (me.state === 'snowed') return this.ping();
     if (me.state !== 'up') return;
-    const near = (p: Vec2, r: number): boolean => (p.x - me.x) ** 2 + (p.z - me.z) ** 2 <= r * r;
     this.queue.pickup = true;
-    const thaw = view.own.some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH));
-    const redeem = me.caps.length > 0 && view.map.campfires.some((c) => near(c, T.REDEEM_REACH));
-    this.thawing = thaw || redeem ? !this.thawing : false;
+    this.thawing = this.helpAt(me) ? !this.thawing : false;
     this.thawT = 0;
+  }
+
+  /** Wobei die Figur hier helfen kann: ein Mitglied auftauen oder eine Mütze einlösen. */
+  helpAt(me: Figure): 'thaw' | 'redeem' | null {
+    const view = this.store.view;
+    if (!view || me.state !== 'up') return null;
+    const near = (p: Vec2, r: number): boolean => (p.x - me.x) ** 2 + (p.z - me.z) ** 2 <= r * r;
+    if (view.own.some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH))) return 'thaw';
+    if (me.caps.length > 0 && view.storm.step < T.RETURN_STEPS && view.map.campfires.some((c) => near(c, T.REDEEM_REACH))) return 'redeem';
+    return null;
   }
 
   nextMate(): void {
@@ -175,10 +185,14 @@ export class Controller {
     return me ? launcherOf(me) : null;
   }
 
+  /** Was gerade gedrückt ist (auch für die Vorhersage beim Gast). */
+  held(): Held {
+    return { look: this.yaw, ...(this.move ? { move: this.move } : {}), ...(this.packing ? { pack: true } : {}), ...(this.thawing ? { thaw: true } : {}) };
+  }
+
   take(): { held: Held; one: OneShot | undefined } {
     const one = Object.keys(this.queue).length ? this.queue : undefined;
     this.queue = {};
-    const held: Held = { look: this.yaw, ...(this.move ? { move: this.move } : {}), ...(this.packing ? { pack: true } : {}), ...(this.thawing ? { thaw: true } : {}) };
-    return { held, one };
+    return { held: this.held(), one };
   }
 }

@@ -98,15 +98,15 @@ function arc(d: number, rise: number, speed: number): number {
   return root < 0 ? Math.PI / 4 : Math.atan((v * v - Math.sqrt(root)) / (g * d));
 }
 
-/** Kommt der Ball in Kürze bei mir an? */
-function incoming(me: Figure, b: SeenBall): number | null {
+/** Kommt der Ball innerhalb von `within` Sekunden bei mir an? Dann die Zeit bis dahin. */
+export function incoming(me: Vec2, b: SeenBall, within = 0.6): number | null {
   if (b.own) return null;
   const rx = me.x - b.x;
   const rz = me.z - b.z;
   const v2 = b.vx * b.vx + b.vz * b.vz;
   if (v2 < 1) return null;
   const t = (rx * b.vx + rz * b.vz) / v2;
-  if (t <= 0 || t > 0.6) return null;
+  if (t <= 0 || t > within) return null;
   return Math.hypot(rx - b.vx * t, rz - b.vz * t) < 0.8 ? t : null;
 }
 
@@ -199,6 +199,20 @@ function mustMove(view: SquadView, me: Vec2): boolean {
   return outside / (T.WALK_SPEED * (isFlat(view.map) ? 0.8 : 0.5)) >= left - 10;
 }
 
+/** So weit läuft ein Bot für die Mütze eines Mitglieds. */
+const CAP_REACH = 300;
+/** Bis zu diesem Abstand geht das Einlösen dem Weg in den nächsten Kreis vor. */
+const FIRE_DETOUR = 150;
+
+/** Nächstes Lagerfeuer, das noch im Ausschnitt und so in der Zone liegt, dass die Zeit zum Einlösen reicht. */
+export function nearestFire(view: SquadView, me: Vec2): Vec2 | undefined {
+  const st = view.storm;
+  const usable = view.map.campfires.filter((c) => inArea(view.area, c) && dist(c, st) < st.r - 5);
+  // Feuer, die auch der nächste Kreis noch einschließt, gehen vor, wenn der Umweg klein bleibt.
+  const cost = (c: Vec2): number => dist(me, c) + (dist(c, st.next) < st.next.r ? 0 : 150);
+  return usable.sort((a, b) => cost(a) - cost(b))[0];
+}
+
 function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const tune = T.BOT_TUNE[mind.level];
   const mates = view.own.filter((f) => f.id !== me.id);
@@ -242,13 +256,15 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   }
 
   const returning = view.storm.step < T.RETURN_STEPS;
-  const fire = returning && me.caps.length > 0 ? [...view.map.campfires].sort((a, b) => dist(me, a) - dist(me, b))[0] : undefined;
-  const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < 150 && !mustMove(view, i)) : undefined;
+  const fire = returning && me.caps.length > 0 ? nearestFire(view, me) : undefined;
+  const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < CAP_REACH && !mustMove(view, i)) : undefined;
 
   let goal: Vec2 | null = null;
   if (mustMove(view, me)) mind.zone = view.storm.step;
   else if (view.storm.stage === 'done' || dist(me, view.storm.next) <= view.storm.next.r * ZONE_DONE + 1) mind.zone = -1;
   if (mind.zone === view.storm.step) goal = zoneGoal(view, me);
+  // Mit Mütze lohnt ein nahes Feuer auch auf dem Weg in den nächsten Kreis, solange der Sturm noch nicht da ist.
+  if (goal && fire && inside && dist(me, fire) < FIRE_DETOUR) goal = null;
   // Ein fremdes Glöckchen macht neugierig, solange niemand zu sehen ist.
   const bell = !foe ? view.bells.find((b) => !b.own && dist(me, b) > 3 && dist(me, b) < T.BELL_HEAR) : undefined;
   if (!goal && bell) goal = bell;

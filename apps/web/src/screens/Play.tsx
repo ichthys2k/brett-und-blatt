@@ -27,6 +27,7 @@ import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
 import { SeatReactionFigure } from '../components/SeatReactionFigure';
+import type { TablePointers } from '../components/table3d/pointers';
 import { Table3DReactions } from '../components/Table3DReactions';
 import { companionNode, seatFigureSpec, useCompanionsOn, useSeatReactions } from '../lib/companions';
 import { seatMood } from '../lib/moodClips';
@@ -126,6 +127,8 @@ function resultTitle(result: Result, session: GameSession, online?: OnlineTableP
 /** Was der Tisch online zusätzlich wissen muss. */
 export interface OnlineTableProps {
   yourSeat: SeatId | null;
+  /** Zeiger am 3D-Tisch (`tableFocus`). */
+  pointers?: TablePointers;
   isHost: boolean;
   /** Ersetzt den Hinweis auf die Raumleitung am Partieende, z. B. in Turnierpartien. */
   finishedNote?: string;
@@ -1147,6 +1150,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           <Suspense fallback={<p className="bub-3d-loading">3D-Tisch wird geladen …</p>}>
             <Table3D
               gameId={info.id}
+              pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
               legalMoves={table3DMoves}
               events={eventsRef.current}
