@@ -258,3 +258,9 @@
     text-align: left;
   }
 }
+
+.ml-stone.ml-dragged {
+  position: relative;
+  z-index: 10;
+  animation: none;
+}

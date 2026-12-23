@@ -1,6 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { FitBox, NetBoard, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { FitBox, NetBoard, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { LINES, POINTS, pointName } from '../board';
 import { describeStep } from '../describe';
 import { FLY_MS, PLACE_MS, REMOVE_MS, SLIDE_MS, motionOfChoice, motionsOf, moverMs, type StoneMotion } from './motion';
@@ -9,8 +9,8 @@ import './styles.css';
 
 const LABELS = ['Weiß', 'Schwarz'];
 
-function Stone({ seat, className = '' }: { seat: SeatId; className?: string }) {
-  return <span className={`ml-stone ml-${seat === 0 ? 'white' : 'black'} ${className}`} />;
+function Stone({ seat, className = '', style }: { seat: SeatId; className?: string; style?: CSSProperties }) {
+  return <span className={`ml-stone ml-${seat === 0 ? 'white' : 'black'} ${className}`} style={style} />;
 }
 
 interface Selection {
@@ -156,11 +156,11 @@ function Board({ view, legalMoves, onMove, hint }: BoardProps<MillState, MillMov
   const targets = new Set(removing ? [] : forFrom.map((m) => m.to));
   const removableNow = new Set(candidates.flatMap((m) => m.remove.filter((r) => !sel.removed.includes(r))));
 
-  const finish = (moves: MillMove[], next: Selection) => {
+  const finish = (moves: MillMove[], next: Selection, dragged = false) => {
     const done = moves.find((m) => m.remove.length === next.removed.length);
     if (done && (moves.length === 1 || next.removed.length > 0 || done.remove.length === 0)) {
       // Ist der Stein schon beim Antippen des Ziels gegleitet (dann Schlagsteine), gleitet er nicht noch einmal.
-      chosen.current = sel.to !== null;
+      chosen.current = dragged || sel.to !== null;
       onMove(done);
       setSel(EMPTY);
     } else {
@@ -168,7 +168,8 @@ function Board({ view, legalMoves, onMove, hint }: BoardProps<MillState, MillMov
     }
   };
 
-  const tap = (point: number) => {
+  const tap = (point: number, base: Selection = sel, dragged = false) => {
+    const moves = legalMoves.filter((m) => fromOf(m) === base.from);
     if (removing) {
       if (!removableNow.has(point)) return;
       const next = { ...sel, removed: [...sel.removed, point] };
@@ -178,13 +179,13 @@ function Board({ view, legalMoves, onMove, hint }: BoardProps<MillState, MillMov
       );
       return;
     }
-    if (targets.has(point)) {
-      const moves = forFrom.filter((m) => m.to === point);
-      const next = { ...sel, to: point };
-      if (moves.every((m) => m.remove.length === 0)) finish(moves, next);
+    const toHere = moves.filter((m) => m.to === point);
+    if (toHere.length > 0) {
+      const next = { ...base, to: point };
+      if (toHere.every((m) => m.remove.length === 0)) finish(toHere, next, dragged);
       else {
-        // Mühle: der Stein gleitet jetzt, danach folgt die Wahl des Schlagsteins.
-        const motion = reducedMotion() ? null : motionOfChoice(view, sel.from, point);
+        // Mühle: der Stein gleitet jetzt (außer er wurde hingezogen), danach folgt die Wahl des Schlagsteins.
+        const motion = dragged || reducedMotion() ? null : motionOfChoice(view, base.from, point);
         if (motion) setFx({ key: ++fxKey.current, motions: [motion], moverDone: false, chosen: false });
         setSel(next);
       }
@@ -192,6 +193,18 @@ function Board({ view, legalMoves, onMove, hint }: BoardProps<MillState, MillMov
     }
     if (selectable.has(point)) setSel({ ...EMPTY, from: point === sel.from ? null : point });
   };
+
+  // Zusätzlich zum Antippen lässt sich ein eigener Stein auf sein Ziel ziehen.
+  const { dragState, bindDrag } = usePointerDrag<number>({
+    onDragStart: (from) => setSel({ ...EMPTY, from }),
+    onDrop: (from, targetId) => {
+      const to = targetId === null ? -1 : Number(targetId);
+      if (!legalMoves.some((m) => fromOf(m) === from && m.to === to)) return false;
+      tap(to, { ...EMPTY, from }, true);
+      return true;
+    },
+  });
+  const dragged = dragState.isDragging || dragState.snapping ? dragState.item : null;
 
   const shown = [...view.cells];
   if (sel.from !== null && sel.to !== null) shown[sel.from] = null;
@@ -225,15 +238,18 @@ function Board({ view, legalMoves, onMove, hint }: BoardProps<MillState, MillMov
                 const owner = shown[point];
                 const removed = sel.removed.includes(point);
                 if (owner === null || owner === undefined) return <span className={`ml-dot ${targets.has(point) ? 'ml-target' : ''}`} />;
+                const isDragged = point === dragged;
                 return (
                   <Stone
                     seat={owner}
-                    className={`${removed ? 'ml-removed' : ''} ${point === sel.from ? 'ml-selected' : ''} ${point === sel.to ? 'ml-pending' : ''} ${point === hiddenPoint ? 'ml-hidden' : ''}`}
+                    style={isDragged ? { transform: `translate(${dragState.delta.x}px, ${dragState.delta.y}px)` } : undefined}
+                    className={`${isDragged ? 'bub-dragging ml-dragged' : ''} ${removed ? 'ml-removed' : ''} ${point === sel.from ? 'ml-selected' : ''} ${point === sel.to ? 'ml-pending' : ''} ${point === hiddenPoint ? 'ml-hidden' : ''}`}
                   />
                 );
               }}
               isActive={(point) => (removing ? removableNow.has(point) : targets.has(point) || selectable.has(point))}
-              onActivate={tap}
+              onActivate={(point) => tap(point)}
+              pointProps={(point) => ({ 'data-drop-target': String(point), ...(!removing && selectable.has(point) ? bindDrag(point) : {}) })}
               pointClassName={(point) =>
                 [
                   removableNow.has(point) ? 'ml-can-remove' : '',

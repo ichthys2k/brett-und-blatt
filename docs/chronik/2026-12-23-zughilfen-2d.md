@@ -1,0 +1,1 @@
+**23.12.2026 – Zughilfen für Brettspiele in 2D (Refs #2281).** In Mühle und Sternhalma lassen sich Steine zusätzlich zum Antippen auf ihr Ziel ziehen (`packages/games/mill/src/ui/`, `packages/games/chinese-checkers/src/ui/index.tsx`, `packages/ui/src/dnd/svgDelta.ts`, `NetBoard` mit `pointProps`). Tic-Tac-Toe und Vier in einer Reihe markieren den letzten Zug.
