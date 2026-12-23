@@ -1,23 +1,30 @@
 import type { MemberInfo, RoomMessage } from '@brett-und-blatt/online';
-import { TerrainMap, TerrainMapWindow, TerrainTileBook, useTerrainPrefs, type TerrainMarker, type WorldMenuItem } from '@brett-und-blatt/hud';
+import { TerrainFullMap, TerrainMap, TerrainTileBook, useTerrainPrefs, useWaypoints, type TerrainMarker, type Waypoints, type WorldMenuItem } from '@brett-und-blatt/hud';
 import {
   TERRAIN_ZOOM_BLOCKS,
   TERRAIN_ZOOM_NAMES,
   clampTerrainZoom,
   readTerrainBook,
+  waypointLabel,
+  type FullMapMarker,
   type MinimapKind,
   type MinimapPoint,
   type TerrainView,
 } from '@brett-und-blatt/hud/light';
 import { NAMEN_REICHWEITE_OEFFENTLICH, istOeffentlicherRaum, namenAuswahl, namenLage } from '@brett-und-blatt/welt3d/sozial/namen';
 import { CHUNK_SIZE, columnChunks, mapBlockColor, scanColumnTile, type ChunkData, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { dungeonEntdeckt, kartenFunde, loadDungeons, saveDungeons } from '../kartenZeichen';
+import { loadFunde } from '../landschaften';
 import { isHiddenFor } from '../personen';
 import type { KloetzchenVariant } from '../variante';
+import type { KartenOrt } from '../wegpunkt';
+import { animalKindName } from '../zaehmen';
 
 /*
  * Geländekarte der Voxel-Bühne: liest erkundete Spalten aus den geladenen Blöcken in das Kartenbuch des Passes (nur auf
- * diesem Gerät) und liefert Minikarte, großes Fenster und Menüpunkte. Feste Karten (Dorf) bleiben bei der alten Minikarte.
+ * diesem Gerät) und liefert Minikarte, Vollbildkarte, Wegpunkte und Menüpunkte. Feste Karten (Dorf) bleiben bei der alten
+ * Minikarte mit einem flüchtigen Wegpunkt.
  */
 
 export interface KartenQuelle {
@@ -26,19 +33,25 @@ export interface KartenQuelle {
   radius: number;
   pos: readonly [number, number, number];
   yaw: number;
+  /** Tiere in der geladenen Nähe. */
+  animals?: readonly { id: string; kind: string; x: number; y: number; z: number }[];
 }
 
 /** So oft wird nach geänderten Spalten gesehen, und so viele höchstens auf einmal neu gelesen. */
 const SCAN_MS = 250;
 const SCAN_BUDGET = 12;
 
-export interface KarteOptions {
+/** Was bestimmt, welche Welt gemeint ist (Kartenbuch und Wegpunkte). */
+export interface KartenWelt {
   variant: KloetzchenVariant;
   seed: string;
   gen: number;
   code: string | null;
   /** Stand des Raumbeitritts: welcher Raum entschieden ist und ob dort die eigene Welt liegt. */
   entry: { code: string | null; carried: boolean };
+}
+
+export interface KarteOptions extends KartenWelt {
   actionsRef: RefObject<{ mapSource: () => KartenQuelle } | null>;
   points: readonly MinimapPoint[];
   others: readonly { id: string; x: number; y: number; z: number }[] | undefined;
@@ -48,6 +61,44 @@ export interface KarteOptions {
   hidden: ReadonlySet<string>;
   place: string | null;
   names: Partial<Record<MinimapKind, string>>;
+  /** Tische, Orte und Portale. */
+  orte: readonly KartenOrt[];
+  wege: Wegpunkte;
+}
+
+export interface Wegpunkt {
+  x: number;
+  z: number;
+  name: string | null;
+}
+
+export interface Wegpunkte {
+  /** Der aktive Wegpunkt für Ereignisband und Minikarte. */
+  waypoint: Wegpunkt | null;
+  /** `null` schaltet ihn aus (gespeicherte bleiben erhalten); ein neuer Wert gilt nur auf festen Karten. */
+  setWaypoint: (next: Wegpunkt | null) => void;
+  saved: Waypoints;
+}
+
+const hatGelaende = (variant: KloetzchenVariant): boolean => !variant.mapBounds && Boolean(variant.mapRadius);
+
+/** Wegpunkte: mit Geländekarte je Pass und Welt gespeichert, auf festen Karten (Dorf) nur bis zum Verlassen. */
+export function useWegpunkte(welt: KartenWelt): Wegpunkte {
+  const karte = hatGelaende(welt.variant);
+  const saved = useWaypoints(karte ? worldKey(welt) : null);
+  const [fluechtig, setFluechtig] = useState<Wegpunkt | null>(null);
+  const point = saved.points.find((p) => p.id === saved.active);
+  const label = point ? waypointLabel(saved.points, point) : null;
+  const gespeichert = useMemo(() => (point ? { x: point.x, z: point.z, name: label } : null), [point, label]);
+  const activate = saved.activate;
+  const setWaypoint = useCallback(
+    (next: Wegpunkt | null) => {
+      if (!karte) setFluechtig(next);
+      else if (!next) activate(null);
+    },
+    [karte, activate],
+  );
+  return { waypoint: karte ? gespeichert : fluechtig, setWaypoint, saved };
 }
 
 function randomId(): string {
@@ -55,7 +106,7 @@ function randomId(): string {
 }
 
 /** Schlüssel der Welt im Kartenbuch: Pass, Speicherplatz bzw. fremder Raum, Startwert und Version. */
-function worldKey({ variant, seed, gen, code, entry }: KarteOptions): string | null {
+function worldKey({ variant, seed, gen, code, entry }: KartenWelt): string | null {
   // Solange der Raum noch nicht entschieden hat, welche Welt gilt, wird nichts aufgeschrieben.
   if (entry.code !== code) return null;
   const book = readTerrainBook(window.localStorage, randomId);
@@ -112,8 +163,8 @@ function useScan(book: TerrainTileBook | null, seed: string, gen: number, action
 }
 
 export function useKarte(options: KarteOptions) {
-  const { variant, seed, gen, actionsRef, points, others, pos, room, members, hidden, code, place, names } = options;
-  const active = !variant.mapBounds && Boolean(variant.mapRadius);
+  const { variant, seed, gen, actionsRef, points, others, pos, room, members, hidden, code, place, names, orte, wege } = options;
+  const active = hatGelaende(variant);
   const key = active ? worldKey(options) : null;
   const book = useMemo(() => (active ? new TerrainTileBook(key ?? 'ohne') : null), [active, key]);
   useScan(key ? book : null, seed, gen, actionsRef);
@@ -165,14 +216,87 @@ export function useKarte(options: KarteOptions) {
       ]
     : [];
 
-  const reset = useCallback(() => void book?.clear(), [book]);
+  // Entdeckte Dungeons merkt sich dieses Gerät (Höhlenfunde führt schon die Bühne).
+  const [dungeons, setDungeons] = useState<{ world: string; list: string[] }>({ world: '', list: [] });
+  useEffect(() => {
+    if (!key) return;
+    const found = dungeonEntdeckt(gen, seed, pos);
+    const list = loadDungeons(key);
+    if (!found || list.includes(found)) return;
+    saveDungeons(key, [...list, found]);
+    setDungeons({ world: key, list: [...list, found] });
+  }, [key, gen, seed, pos]);
+
+  const reset = useCallback(() => {
+    void book?.clear();
+    if (key) saveDungeons(key, []);
+  }, [book, key]);
 
   const minimap = (onExpand: () => void): ReactNode =>
     book && (
       <TerrainMap book={book} blockColor={mapBlockColor} getView={getView} markers={markers} names={names} blocks={TERRAIN_ZOOM_BLOCKS[prefs.zoom]!} rotate={prefs.rotate} round={prefs.round} caption={{ place }} onExpand={onExpand} />
     );
-  const bigWindow = (props: { title: string; hint: string; onPick: (x: number, z: number) => void; onClose: () => void }): ReactNode =>
-    book && <TerrainMapWindow {...props} book={book} blockColor={mapBlockColor} getView={getView} markers={markers} names={names} zoom={prefs.zoom} onZoom={zoom} />;
+  const bigWindow = (props: { title: string; onClose: () => void }): ReactNode =>
+    book && key && (
+      <Vollbildkarte {...props} book={book} world={key} seed={seed} gen={gen} getView={getView} actionsRef={actionsRef} markers={markers} orte={orte} entdeckt={dungeons} waypoints={wege.saved} />
+    );
 
   return { active, menuItems, reset, minimap, window: bigWindow };
+}
+
+/** So oft holt die offene Karte Funde und Tiere nach. */
+const REFRESH_MS = 1000;
+
+function Vollbildkarte({
+  title,
+  onClose,
+  book,
+  world,
+  seed,
+  gen,
+  getView,
+  actionsRef,
+  markers,
+  orte,
+  entdeckt,
+  waypoints,
+}: {
+  title: string;
+  onClose: () => void;
+  book: TerrainTileBook;
+  world: string;
+  seed: string;
+  gen: number;
+  getView: () => TerrainView;
+  actionsRef: KarteOptions['actionsRef'];
+  markers: readonly TerrainMarker[];
+  orte: readonly KartenOrt[];
+  entdeckt: { world: string; list: string[] };
+  waypoints: Waypoints;
+}) {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((t) => t + 1), REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Funde: neu gelesen, wenn Kacheln nachgeladen sind (nur erkundete Stellen zählen).
+  const funde = useMemo(
+    () => kartenFunde({ gen, seed, funde: loadFunde(), dungeons: entdeckt.world === world ? entdeckt.list : loadDungeons(world), tile: book.tile }),
+    [gen, seed, world, entdeckt, book, tick],
+  );
+
+  const all = useMemo<readonly FullMapMarker[]>(() => {
+    const places = orte.map((o): FullMapMarker => {
+      const icon = o.id.startsWith('portal-') ? 'portal' : o.kind === 'item' ? 'tisch' : 'ort';
+      return { id: o.id, group: 'orte', icon, color: o.kind === 'item' ? '#c98a12' : '#2b6fd0', x: o.x, z: o.z, label: o.name };
+    });
+    const players = markers
+      .filter((m) => m.kind === 'player')
+      .map((m): FullMapMarker => ({ id: m.id, group: 'spieler', icon: 'spieler', color: '#14a3a8', x: m.x, z: m.z, ...(m.y === undefined ? {} : { y: m.y }), label: 'Mitspieler' }));
+    const animals = (actionsRef.current?.mapSource().animals ?? []).map((a): FullMapMarker => ({ id: `tier-${a.id}`, group: 'tiere', icon: 'tier', color: '#2e9e4f', x: a.x, y: a.y, z: a.z, label: animalKindName(a.kind) }));
+    return [...funde, ...places, ...animals, ...players];
+  }, [orte, markers, funde, actionsRef, tick]);
+
+  return <TerrainFullMap title={title} book={book} blockColor={mapBlockColor} getView={getView} markers={all} waypoints={waypoints} onClose={onClose} />;
 }

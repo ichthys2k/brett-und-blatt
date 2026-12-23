@@ -142,6 +142,9 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:arbeitsblaetter',
   // Kennung des Kartenbuchs der Welten (Geländekarte; die erkundeten Kacheln liegen darunter in IndexedDB, nur auf diesem Gerät).
   'brett-und-blatt:karte',
+  // Wegpunkte der Geländekarte und dort entdeckte Dungeons (je Welt, nur auf diesem Gerät).
+  'brett-und-blatt:karte-punkte',
+  'brett-und-blatt:karte-dungeons',
   // Arbeitsblätter am Gerät lösen (#2247, Etappe 6): Antworten und empfangene Blätter (nur auf diesem Gerät, siehe `DEVICE_ONLY_KEYS`)
   // sowie die Links, mit denen eine Lehrkraft Blätter weitergegeben hat.
   'brett-und-blatt:blatt-antworten',
@@ -149,7 +152,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:blatt-links',
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen'];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons'];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {

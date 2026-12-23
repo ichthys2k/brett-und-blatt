@@ -72,9 +72,8 @@ export function sameTerrainTile(a: TerrainTile, b: TerrainTile): boolean {
 /* Ansicht und Einstellungen */
 
 export const TERRAIN_ZOOM_NAMES = ['nah', 'mittel', 'weit'] as const;
-/** Blöcke über die Breite der Minikarte bzw. der großen Karte je Zoomstufe. */
+/** Blöcke über die Breite der Minikarte je Zoomstufe (die große Karte zoomt stufenlos, `fullMap.ts`). */
 export const TERRAIN_ZOOM_BLOCKS: readonly number[] = [40, 72, 128];
-export const TERRAIN_ZOOM_BLOCKS_BIG: readonly number[] = [96, 176, 288];
 
 export interface TerrainPrefs {
   zoom: number;

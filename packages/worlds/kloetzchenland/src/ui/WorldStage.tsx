@@ -395,7 +395,7 @@ import {
   lookDirectionFromYawPitch,
 } from '../world';
 import { CAVE_DEPTH, caveGloom, depthBelow, fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
-import { useKarte, type KartenQuelle } from './useKarte';
+import { useKarte, useWegpunkte, type KartenQuelle } from './useKarte';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -3569,7 +3569,7 @@ export function KloetzchenStage({
 
   useEffect(() => {
     actionTriggerRef.current = {
-      mapSource: () => ({ grid: gridRef.current, radius: viewRadiusRef.current, pos: playerPoseRef.current.pos, yaw: cameraTargetRef.current.yaw }),
+      mapSource: () => ({ grid: gridRef.current, radius: viewRadiusRef.current, pos: playerPoseRef.current.pos, yaw: cameraTargetRef.current.yaw, animals: life.visible }),
       bau: {
         aim: () => {
           const grid = gridRef.current;
@@ -4558,9 +4558,8 @@ export function KloetzchenWorldView({
   const [bookOpen, setBookOpen] = useState(false);
   const animalsOn = useMemo(() => !variant.lobby && (readSwitchValue(ANIMALS_SWITCH_KEY, animalsEnabled) || readSwitchValue(TAMING_SWITCH_KEY, tamingEnabled)), [variant]);
   const seenAnimals = useCollected(SAMMELBUCH_WORLD, SAMMELBUCH_TIERE);
-  // Minikarte des Dorfs (G2 #1967): große Karte und Wegpunkt.
+  // Große Karte (Dorf G2 #1967, Klötzchenland im Vollbild).
   const [mapOpen, setMapOpen] = useState(false);
-  const [waypoint, setWaypoint] = useState<{ x: number; z: number; name: string | null } | null>(null);
   // H2 (#1805): Radialmenü der Reaktionen, Einstellungen (Aufstellung) und Lage der Touch-Steuerung aus dem HUD.
   const [radialOpen, setRadialOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -4866,6 +4865,8 @@ export function KloetzchenWorldView({
   const docSeedHash = useMemo(() => hashVoxelSeed(doc.seed), [doc.seed]);
   const dungeonHere = !variant.zoneAt ? dungeonOrt(docGen, hud.pos, docSeedHash) : null;
   const biomeName = !variant.zoneAt && docGen >= 2 ? depthBelow(docGen, hud.pos, docSeedHash) > CAVE_DEPTH ? (dungeonHere ? dungeonOrtText(dungeonHere) : 'Höhle') : VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
+  const wege = useWegpunkte({ variant, seed: doc.seed, gen: docGen, code: code ?? null, entry: entryRef.current });
+  const { waypoint, setWaypoint } = wege;
   // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
   // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
   const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);
@@ -4945,6 +4946,8 @@ export function KloetzchenWorldView({
     hidden: hiddenPeople,
     place: biomeName,
     names: MAP_NAMES,
+    orte: mapOrte,
+    wege,
   });
   const padContextRef = useRef(false);
   /** Führt die Kontexthandlung aus (LT „Benutzen“); gesetzt weiter unten, wo die Anlässe bekannt sind. */
@@ -5916,7 +5919,8 @@ export function KloetzchenWorldView({
     const dx = waypoint.x - hud.pos[0];
     const dz = waypoint.z - hud.pos[2];
     const dist = Math.hypot(dx, dz);
-    if (dist < 3) {
+    // Wer bei offener Karte den eigenen Standort markiert, ist erst beim Schließen „da“.
+    if (dist < 3 && !(mapOpen && karte.active)) {
       pin('wegpunkt', null);
       feed.push(`Du bist da${waypoint.name ? `: ${waypoint.name}` : ''}.`, 'success');
       setWaypoint(null);
@@ -5924,10 +5928,10 @@ export function KloetzchenWorldView({
     }
     pin('wegpunkt', {
       text: `Wegpunkt${waypoint.name ? ` ${waypoint.name}` : ''}: ${Math.round(dist)} m nach ${himmelsrichtung(dx, dz)}`,
-      actions: [{ label: 'Entfernen', onPress: () => setWaypoint(null), data: { 'dorf-wegpunkt': 'weg' } }],
+      actions: [{ label: karte.active ? 'Ausschalten' : 'Entfernen', onPress: () => setWaypoint(null), data: { 'dorf-wegpunkt': 'weg' } }],
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waypoint, hud.pos, pin]);
+  }, [waypoint, hud.pos, pin, mapOpen]);
   useEffect(() => {
     if (!tableGame || !onOpenGame) {
       pin('tisch', null);
@@ -6461,7 +6465,7 @@ export function KloetzchenWorldView({
               onClose={() => setMapOpen(false)}
             />
           )}
-          {mapOpen && karte.active && karte.window({ title: `Karte: ${variant.name}`, hint: mapHint, onPick: pickOnMap, onClose: () => setMapOpen(false) })}
+          {mapOpen && karte.active && karte.window({ title: `Karte: ${variant.name}`, onClose: () => setMapOpen(false) })}
           {bauRadOpen && (
             <RadialMenu
               title="Bauwerkzeuge"

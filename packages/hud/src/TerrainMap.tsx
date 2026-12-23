@@ -1,4 +1,3 @@
-import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useHud } from './HudRoot';
 import { MAP_MARKER_ORDER, drawMapMarker } from './Minimap';
@@ -6,8 +5,6 @@ import {
   TERRAIN_CAPTION_HEIGHT,
   TERRAIN_PARCHMENT,
   TERRAIN_TILE,
-  TERRAIN_ZOOM_BLOCKS_BIG,
-  TERRAIN_ZOOM_NAMES,
   minimapSpeech,
   terrainClampToEdge,
   terrainFrame,
@@ -149,8 +146,15 @@ function draw(canvas: HTMLCanvasElement, paint: Paint, view: TerrainView, size: 
   const north = terrainClampToEdge(size / 2 + Math.sin(f.turn) * size, size / 2 - Math.cos(f.turn) * size, size, round, 8 * k);
   label('N', north.x, north.y);
   // Eigener Pfeil: zeigt die Blickrichtung (bei gedrehter Karte immer nach oben).
-  ctx.translate(size / 2, size / 2);
-  ctx.rotate(f.turn - view.yaw);
+  drawSelfArrow(ctx, size / 2, size / 2, f.turn - view.yaw, k);
+  ctx.restore();
+}
+
+/** Der eigene Pfeil beider Karten. */
+export function drawSelfArrow(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, k: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
   ctx.beginPath();
   ctx.moveTo(0, -8 * k);
   ctx.lineTo(6 * k, 6 * k);
@@ -244,35 +248,5 @@ export function TerrainMap(props: TerrainMapProps) {
         <span>{[height, place].filter(Boolean).join(' · ')}</span>
       </div>
     </div>
-  );
-}
-
-export interface TerrainMapWindowProps extends Omit<TerrainMapProps, 'onExpand' | 'size' | 'caption' | 'blocks' | 'rotate' | 'round'> {
-  title: string;
-  hint?: string;
-  zoom: number;
-  onZoom: (step: number) => void;
-  onClose: () => void;
-}
-
-/** Große Geländekarte als Fenster (Norden oben): Antippen meldet den Weltpunkt, zwei Knöpfe für den Zoom. */
-export function TerrainMapWindow({ title, hint, zoom, onZoom, onClose, ...map }: TerrainMapWindowProps) {
-  const edge = typeof window !== 'undefined' ? Math.max(160, Math.min(520, window.innerWidth - 80, window.innerHeight - 320)) : 320;
-  return (
-    <KnsDialog title={title} onClose={onClose} size="m" className="hud-window hud-map-window" data-hud-map-window="">
-      <div className="hud-map-body">
-        <TerrainMap {...map} blocks={TERRAIN_ZOOM_BLOCKS_BIG[zoom]!} size={edge} />
-        <div className="hud-terrain-zoom">
-          <KnsButton size="m" disabled={zoom >= TERRAIN_ZOOM_NAMES.length - 1} onClick={() => onZoom(1)} aria-label="Karte verkleinern">
-            −
-          </KnsButton>
-          <span>{TERRAIN_ZOOM_NAMES[zoom]}</span>
-          <KnsButton size="m" disabled={zoom <= 0} onClick={() => onZoom(-1)} aria-label="Karte vergrößern">
-            +
-          </KnsButton>
-        </div>
-        {hint && <p className="hud-map-hint">{hint}</p>}
-      </div>
-    </KnsDialog>
   );
 }

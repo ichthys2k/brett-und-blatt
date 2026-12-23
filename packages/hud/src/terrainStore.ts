@@ -1,8 +1,11 @@
+import { FULL_REGION_TILES } from './light/fullMap';
 import { sameTerrainTile, type TerrainTile } from './light/terrainMap';
 
 /*
  * Erkundete Kacheln einer Welt: im Speicher als Karte, dauerhaft in IndexedDB (nur auf diesem Gerät, nichts geht an
  * den Server). Ferne Chunks verwirft die Welt, die Kacheln bleiben. Ohne IndexedDB gilt die Karte bis zum Neuladen.
+ * Geladen wird erst, was jemand ansieht, in Regionen aus 16×16 Kacheln. `world` ist der ganze Schlüssel einer
+ * Kartenschicht (spätere Höhenebenen hängen ihre Kennung an).
  */
 
 const DB = 'brett-und-blatt-karte';
@@ -36,6 +39,7 @@ function database(): Promise<IDBDatabase | null> {
 
 const range = (world: string): IDBKeyRange => IDBKeyRange.bound([world], [world, []]);
 const keyOf = (cx: number, cz: number): string => `${cx},${cz}`;
+const regionOf = (c: number): number => Math.floor(c / FULL_REGION_TILES);
 
 export class TerrainTileBook {
   private readonly tiles = new Map<string, TerrainTile>();
@@ -44,41 +48,69 @@ export class TerrainTileBook {
   private cleared = false;
   /** Wächst mit jeder Änderung; die Zeichnung vergleicht nur diese Zahl. */
   version = 0;
+  /** Stand je angefragter Region; wächst mit jeder Änderung darin. */
+  private readonly regions = new Map<string, number>();
   readonly ready: Promise<void>;
 
   constructor(readonly world: string) {
-    this.ready = this.load();
+    this.ready = database().then(() => undefined);
   }
 
-  private async load(): Promise<void> {
+  /** Stand einer Region; beim ersten Fragen wird sie nachgeladen. */
+  regionVersion(rx: number, rz: number): number {
+    const key = keyOf(rx, rz);
+    const have = this.regions.get(key);
+    if (have !== undefined) return have;
+    this.regions.set(key, 0);
+    void this.load(rx, rz);
+    return 0;
+  }
+
+  private touch(cx: number, cz: number): void {
+    const key = keyOf(regionOf(cx), regionOf(cz));
+    this.regions.set(key, (this.regions.get(key) ?? 0) + 1);
+    // Die Schattierung der Region darunter hängt an der untersten Zeile.
+    if (regionOf(cz + 1) !== regionOf(cz)) {
+      const south = keyOf(regionOf(cx), regionOf(cz + 1));
+      const have = this.regions.get(south);
+      if (have !== undefined) this.regions.set(south, have + 1);
+    }
+    this.version += 1;
+  }
+
+  private async load(rx: number, rz: number): Promise<void> {
     const db = await database();
-    if (!db) return;
-    await new Promise<void>((resolve) => {
-      try {
-        const request = db.transaction(STORE).objectStore(STORE).getAll(range(this.world));
+    if (!db || this.cleared) return;
+    try {
+      const transaction = db.transaction(STORE);
+      const store = transaction.objectStore(STORE);
+      const cz0 = rz * FULL_REGION_TILES;
+      for (let cx = rx * FULL_REGION_TILES; cx < (rx + 1) * FULL_REGION_TILES; cx += 1) {
+        const request = store.getAll(IDBKeyRange.bound([this.world, cx, cz0], [this.world, cx, cz0 + FULL_REGION_TILES - 1]));
         request.onsuccess = () => {
-          if (!this.cleared) {
-            for (const t of request.result as StoredTile[]) {
-              const key = keyOf(t.cx, t.cz);
-              // Frisch Gesehenes hat Vorrang vor dem Gespeicherten.
-              if (!this.tiles.has(key)) this.tiles.set(key, { blocks: t.blocks, heights: t.heights, depth: t.depth });
-            }
-            this.version += 1;
+          if (this.cleared) return;
+          for (const t of request.result as StoredTile[]) {
+            const key = keyOf(t.cx, t.cz);
+            // Frisch Gesehenes hat Vorrang vor dem Gespeicherten.
+            if (this.tiles.has(key)) continue;
+            this.tiles.set(key, { blocks: t.blocks, heights: t.heights, depth: t.depth });
+            this.touch(t.cx, t.cz);
           }
-          resolve();
         };
-        request.onerror = () => resolve();
-      } catch {
-        resolve();
       }
-    });
+    } catch {
+      // nicht lesbar: die Region bleibt Pergament
+    }
   }
 
   get size(): number {
     return this.tiles.size;
   }
 
-  tile = (cx: number, cz: number): TerrainTile | undefined => this.tiles.get(keyOf(cx, cz));
+  tile = (cx: number, cz: number): TerrainTile | undefined => {
+    this.regionVersion(regionOf(cx), regionOf(cz));
+    return this.tiles.get(keyOf(cx, cz));
+  };
 
   /** Übernimmt eine Kachel; `false`, wenn sie sich nicht geändert hat. */
   put(cx: number, cz: number, tile: TerrainTile): boolean {
@@ -87,7 +119,7 @@ export class TerrainTileBook {
     if (have && sameTerrainTile(have, tile)) return false;
     this.tiles.set(key, tile);
     this.dirty.add(key);
-    this.version += 1;
+    this.touch(cx, cz);
     this.timer ??= setTimeout(() => void this.flush(), FLUSH_MS);
     return true;
   }
@@ -118,6 +150,7 @@ export class TerrainTileBook {
     this.tiles.clear();
     this.dirty.clear();
     this.cleared = true;
+    for (const [key, v] of this.regions) this.regions.set(key, v + 1);
     this.version += 1;
     const db = await database();
     if (!db) return;

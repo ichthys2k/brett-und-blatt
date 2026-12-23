@@ -38,3 +38,4 @@ export * from './ring';
 export * from './symbols';
 export * from './strategy';
 export * from './terrainMap';
+export * from './fullMap';
