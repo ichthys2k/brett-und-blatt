@@ -489,7 +489,6 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
         nameOf={nameOf}
         deckStyle={view.deckStyle}
       />
-      {view.phase !== 'roundOver' && view.history.length > 0 && <LastScoreButton sections={skatBreakdown(view.history[view.history.length - 1]!, view.playerCount, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} />}
       <OpenHand view={view} mySeat={mySeat} seatNames={seatNames} cardWidth={32} />
       <div className="skat-quiet-trick">
         <TrickTable slots={slots} bottomSeat={mySeat} deckStyle={view.deckStyle} cardWidth={60} collecting={displayTrick.collecting} />
@@ -592,6 +591,7 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
       top={
         <>
           Spiel <b>{view.gameNumber}</b>/{view.totalGames} · Du {view.scores[mySeat] ?? 0} Pkt
+          {view.phase !== 'roundOver' && view.history.length > 0 && <LastScoreButton className="skat-quiet-score" sections={skatBreakdown(view.history[view.history.length - 1]!, view.playerCount, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} />}
         </>
       }
       seats={others}

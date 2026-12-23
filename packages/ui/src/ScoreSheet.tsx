@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { KnsDialog } from './konsole';
 
 /** Eine Zeile der Abrechnung: wofür es die Punkte gab und wie viele. */
@@ -43,11 +44,14 @@ export function LastScoreButton({ sections, label = 'Letzte Abrechnung', classNa
       <button type="button" className={`bub-score-open bub-game-button ${className}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {label}
       </button>
-      {open && (
-        <KnsDialog title={label} size="s" onClose={() => setOpen(false)} className="bub-score-dialog">
-          <ScoreSheet sections={sections} />
-        </KnsDialog>
-      )}
+      {open &&
+        // An den Seitenrumpf gehängt: Im Spielfeld läge das Fenster unter Figuren und Kartenfächern.
+        createPortal(
+          <KnsDialog title={label} size="s" onClose={() => setOpen(false)} className="bub-score-dialog">
+            <ScoreSheet sections={sections} />
+          </KnsDialog>,
+          document.body,
+        )}
     </>
   );
 }
