@@ -53,6 +53,50 @@ describe('Baustelle auf dem Server', () => {
     expect((await b.personen()).map((p) => [p.kuerzel, p.schritte > 0])).toEqual([['A', true], ['B', true]]);
   });
 
+  it('übernimmt den veröffentlichten Stand und sichert den alten', async () => {
+    let veroeffentlicht: ReturnType<typeof leeresBau> | null = null;
+    const b = new Baustelle(speicher(), { ...umgebung, saat: async () => veroeffentlicht });
+    const id = (await b.einladen('A'))!.id;
+    await b.baue(id, baut('a', teil(1)));
+    expect(await b.uebernimmVeroeffentlichtes()).toBeNull();
+    veroeffentlicht = setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'p' }, [teil(2), teil(3)]).doc;
+    const sicherung = (await b.uebernimmVeroeffentlichtes())!;
+    expect(b.alles().map(([k]) => k).sort()).toEqual(['t:p-n1', 't:p-n2']);
+    expect(await b.wiederherstellen(sicherung)).toBe(true);
+    expect(b.alles().map(([k]) => k)).toEqual(['t:a-n1']);
+  });
+
+  it('schützt beim Übernehmen den alten Boden am Fluss und behält vorhandenen Schutz', async () => {
+    const ablage = speicher();
+    let stadt = { ...setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'p' }, [teil(2)]).doc, alt: [[1, 2]] as [number, number][] };
+    const mit = { ...umgebung, saat: async () => stadt };
+    const b = new Baustelle(ablage, mit);
+    await b.uebernimmVeroeffentlichtes();
+    stadt = { ...stadt, alt: [[3, 4]] };
+    await b.uebernimmVeroeffentlichtes();
+    const neu = new Baustelle(ablage, mit);
+    await neu.laden();
+    expect(neu.alles().map(([k]) => k).filter((k) => k.startsWith('h:')).sort()).toEqual(['h:1,2', 'h:3,4']);
+  });
+
+  it('holt eine schon veröffentlichte Stadt einmalig nach', async () => {
+    const ablage = speicher();
+    const alt = new Baustelle(ablage, umgebung);
+    const id = (await alt.einladen('A'))!.id;
+    await alt.baue(id, baut('a', teil(1)));
+    await ablage.put({ meta: { stopp: false, zaehler: 1, letzteSicherung: 0 } }); // Stand vor der Reparatur
+    let stadt = setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'p' }, [teil(2)]).doc;
+    const mit = { ...umgebung, saat: async () => stadt };
+    const neu = new Baustelle(ablage, mit);
+    await neu.laden();
+    expect(neu.alles().map(([k]) => k)).toEqual(['t:p-n1']);
+    expect(await neu.sicherungen()).not.toHaveLength(0);
+    stadt = setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'q' }, [teil(3)]).doc;
+    const nochmal = new Baustelle(ablage, mit);
+    await nochmal.laden();
+    expect(nochmal.alles().map(([k]) => k)).toEqual(['t:p-n1']);
+  });
+
   it('bringt zwei Bauende auf denselben Stand, mit eigenem Rückgängig', async () => {
     const b = new Baustelle(speicher(), umgebung);
     const ids = [(await b.einladen('A'))!.id, (await b.einladen('B'))!.id];
