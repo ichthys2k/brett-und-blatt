@@ -339,6 +339,31 @@ export function roofAt(map: MapSpec, x: number, z: number, margin = 0): number |
   return top;
 }
 
+/** Höhenunterschied, bis zu dem die Fläche ringsum eine landende Figur trägt. */
+const PERCH_SLACK = 0.5;
+
+/**
+ * Höhe, auf der jemand aus der Luft an diesem Punkt aufkommt: das Gelände unter freiem Himmel oder ein Dach, Wehrgang oder eine
+ * Plattform, die ringsum trägt. `null`, wo man nicht landen kann: an Kanten, auf Zinnen und auf Felsbauten, zwischen deren Säulen man
+ * stecken bliebe. Ob dort etwas im Weg ist, prüft `blockedAt` mit dieser Höhe.
+ */
+export function perchAt(map: MapSpec, x: number, z: number): number | null {
+  let [top, near] = [null as Part | null, false];
+  for (const b of buildingsNear(map, x, z)) {
+    for (const p of b.parts) {
+      if (!covers(p, x, z, FIGURE_RADIUS)) continue;
+      near = true;
+      if (covers(p, x, z) && (!top || topAt(p, x, z) > topAt(top, x, z))) top = p;
+    }
+  }
+  if (!top) return near ? null : heightAt(map, x, z);
+  if (top.skin === 'fels' || top.skin === 'eis') return null;
+  const y = topAt(top, x, z);
+  if (y < heightAt(map, x, z)) return null;
+  const r = FIGURE_RADIUS;
+  return [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => Math.abs((roofAt(map, x + dx!, z + dz!) ?? -Infinity) - y) <= PERCH_SLACK) ? y : null;
+}
+
 /**
  * Schiebt eine Figur aus Bauteilen heraus, in deren Rand sie geraten ist (etwa beim Sturz von einer Kante), höchstens `most` Meter
  * über die nächste Seite. Gibt `null` zurück, wenn sie frei steht.

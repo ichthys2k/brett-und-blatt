@@ -7,7 +7,7 @@
 export type Rise = 0 | 1 | 2 | 3;
 
 /** Baustoff; bestimmt nur die Farbe. */
-export type Skin = 'holz' | 'dunkel' | 'rot' | 'putz' | 'stein' | 'fels' | 'eis' | 'heu' | 'dach' | 'boden' | 'glut' | 'weiss';
+export type Skin = 'holz' | 'dunkel' | 'rot' | 'putz' | 'stein' | 'fels' | 'eis' | 'heu' | 'dach' | 'boden' | 'glut' | 'weiss' | 'kiste';
 
 export interface Part {
   x0: number;

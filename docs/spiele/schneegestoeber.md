@@ -41,13 +41,16 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 85 Bauten aus sieben Bausätzen (`src/bau/saetze.ts`), alle frei erfunden und im Code erzeugt, ohne fremde Modelle oder Texturen: 30 Hütten, 27 Fachwerkhäuser (zwei Geschosse, zwei Türen), 18 Scheunen (zwei Tore, Heuboden), 6 Türme (drei Geschosse und Plattform), dazu Ruine, zwei Höhlen und Wasserfall.
 
 - **Eine Datenquelle:** Ein Bau ist eine Liste von Quadern und Keilen (Rampen, Dächer) mit absoluter Höhe. Regeln, Sicht, Wegsuche der Bots, Minikarte und 3D-Bild (`src/ui/Bauten.tsx`) lesen dieselbe Liste (`buildingsOf` in `src/map.ts`). Wie der Wald entsteht sie auf jedem Gerät aus Kartenkennung und Höhenfeld (`src/bau/orte.ts`, etwa 20–30 ms) und steht weder im Spielstand noch im Rahmen. Nur Zierrat (Balken, Rahmen, Laternen, Fahnen) kennen die Regeln nicht.
-- **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe; Leitern gibt es nicht. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man nur unter freiem Himmel, nie auf Dächern oder dem Bergfried.
+- **Regeln:** Wände halten Figuren, Bälle und Blicke auf; durch Türen geht, wirft und sieht man, durch Fenster (Brüstung ab 1 m) wirft und sieht man nur. Bälle **zerplatzen** an der Wand wie an Kästen und Hängen, sie springen nicht zurück. Stufen bis 0,5 m steigt man, darüber braucht es eine Rampe; Leitern gibt es nicht. Von Kanten fällt man ohne Schaden. Der Sturm wirkt drinnen wie draußen, auch in Höhlen. Vom Luftschiff und mit dem Gleitschirm landet man seit 23.12.2026 auch auf Dächern, Türmen, Wehrgang und Bergfried (`perchAt` in `src/map.ts`), nicht auf Zinnen, Kanten und Felsbauten. Herunter kommt man von jedem Dach (`test/landen.test.ts`).
 - **Funde:** An jedem Ort liegen bis zu 65 % in den Bauten (`LOOT_INDOORS`), auf jedem Fundplatz höchstens einer. Türme, Ruine, Höhlen und Wasserfall haben bessere Seltenheit (`RARITY_WEIGHTS.fine`). Aufheben geht nur auf demselben Geschoss.
 - **Ruine Hohenurach:** 28 × 56 m, Mauerring mit fünf Breschen und Tor im Süden, Hof mit abgedecktem Brunnen und Mauerstümpfen, Bergfried mit drei Geschossen und Plattform, dachlose Halle, Wehrgang mit Rampe. Der Grundriss ist erfunden, nicht der echte.
 - **Höhlen** (Grotte und Höhle am Talschluss): Felsbauten **auf** dem Hang mit zwei Eingängen, Knick und Kammer. Das Höhenfeld kennt keine Hohlräume; in den Berg hinein führt nichts.
 - **Wasserfall:** 11 bis 14 m hohe Felswand mit Eisvorhang und fallendem Wasser, Gang dahinter, sechs Felsen um das Becken. Auch sie ist aufgesetzt, das Becken ist flach und nur Bild.
 - **Karte und Minikarte** zeigen die Grundrisse (bei Ruine und Wasserfall die Mauern und Felsen). Auf der großen Karte ist ein Haus nur zwei bis drei Bildpunkte groß.
-- Die Kamera rückt vor Wänden heran; ist sie der eigenen Figur näher als 1,1 m, wird diese ausgeblendet. Die Felsflächen weichen im Bild bis 0,22 m von den Regeln ab. Die Graukarte hat keine Häuser bekommen.
+- **Möbel** (`src/bau/saetze.ts`): Tische, Bänke, Betten, Kisten, Öfen und Heuballen sind Bauteile wie Wände, also Deckung in Regeln und Bild. Zwischen Möbeln und Wänden bleibt nie eine Lücke von genau einer Figurbreite; `test/moebel.test.ts` prüft jeden Bausatz mit den Schritten der Regeln darauf, dass niemand festsitzt.
+- **Kamera drinnen** (`src/ui/schnitt.ts`, `Camera` in `src/ui/Scene.tsx`): Steht etwas zwischen Kamera und Figur, blendet der Schattierer der Bauten aus, was auf der Kameraseite der Figur, höher als ihre Füße und unter der Decke liegt. Das gilt nur fürs Bild und kostet keinen Zeichenaufruf. Unter einem Dach geht der Abstand weich von 6,5 auf 4,4 m (hochkant 5,4 m) und die Kamera bleibt unter der Decke; sie springt nicht mehr an Wände heran.
+- **Licht drinnen:** Flächen unter einem Dach bekommen beim Bauen des Netzes eine dunklere, wärmere Eckpunktfarbe (`INDOOR` in `src/ui/Bauten.tsx`), Höhlen dazu einen dunklen Boden. Eigene Lichter gibt es nicht.
+- Die Felsflächen weichen im Bild bis 0,22 m von den Regeln ab. Die Graukarte hat keine Häuser bekommen.
 
 ## Regeln (Zahlen in `src/tuning.ts`)
 
@@ -57,7 +60,7 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Absprung | Luftschiff auf zufälliger Geraden; Gleitweite höchstens 600 m und höchstens ein Viertel der Kantenlänge (1 km: 250 m), 25 m/s; am Ende springt jede Figur von selbst. |
 | Sturm | Warten/Zuziehen in s: 120/90, 80/70, 70/60, 60/50, 45/45, 30/40; Durchmesser 0,6 / 0,35 / 0,175 / 0,075 / 0,025 / 0 der Kantenlänge; neuer Kreis zufällig im alten. Außerhalb geht eine Wärmestufe je 24 / 18 / 13 / 9 / 7 / 5 s verloren (Kleidung hilft nicht). Sturm ab Ende des Flugs, ganz zu nach 12 min 40 s. |
 | Gelände | Bergauf langsamer (`1 / (1 + 1,6 s + 6 s²)`), bergab bis 15 % schneller, auf Wegen 25 % schneller. Steiler als 42° (`MAX_SLOPE` 0,9) geht es nicht hinauf; wer dort steht, rutscht ab. Bälle zerplatzen am Hang, Geländerücken verdecken die Sicht. |
-| Gleitflug | Endet auf Geländehöhe, auch früher, wenn ein Hang im Weg ist. Das Luftschiff fliegt 40 m über dem höchsten Punkt des Ausschnitts; je Meter über 80 m Bodenabstand reicht der Flug 1 m weiter (höchstens 1,6-fach). |
+| Gleitflug | Endet auf dem Gelände, einem Dach oder einer Plattform, auch früher, wenn ein Hang im Weg ist. Das Luftschiff fliegt 40 m über dem höchsten Punkt des Ausschnitts; je Meter über 80 m Bodenabstand reicht der Flug 1 m weiter (höchstens 1,6-fach). |
 | Gleitschirm | Fund, nutzt sich nicht ab: Absprung nur, wenn 20 m voraus der Boden mindestens 7 m tiefer liegt; bis 300 m weit, 14 m/s, danach 25 s Pause. |
 | Größere Karten | Sturmzeiten 1,15-fach bis 2 km, 1,2-fach bis 3 km, 1,3-fach darüber (`stormTimeFactor`). |
 | Wärme | 3 Stufen; ein Treffer kostet eine. Kleidung (Schal, Mütze, Jacke) fängt 1–3 Treffer ab, je nach Seltenheit; getragen wird die beste. |
@@ -127,6 +130,18 @@ Mit den Bauten (23.12.2026, 1280 × 720, alle Figuren vor die eigene gestellt). 
 
 Ohne aufgestellte Figuren: am Wasserfall 60 / 52 000, in Haus, Scheune und Höhle 55–65 / 51 000–62 000, freies Feld mit 16 Plätzen 63 / 54 000; Handy hochkant 42–48 / 34 000–46 000. Zusätzlich mit „alles“ (Bälle, Wolken, Ballon …) ist es an den neuen Orten nicht gemessen.
 
+Mit Möbeln, dunkleren Innenräumen und aufgeschnittenen Bauten (23.12.2026, höchster Wert aus zwei Sekunden, Bots danach in Bewegung):
+
+| Lage | ohne aufgestellte Figuren, 1280 × 720 | 32 Figuren vor der eigenen, 1280 × 720 | Handy hochkant, ohne aufgestellte Figuren |
+|---|---|---|---|
+| Bad Urach, Straße | 59 / 60 000 | 93 / 73 000 | 45 / 47 000 |
+| Bad Urach, im Haus | 58 / 59 000 | 62 / 64 000 | 43 / 47 000 |
+| Ruine, Hof | 60 / 57 000 | 91 / 82 000 | 44 / 39 000 |
+| Turm, Plattform | 68 / 71 000 | – | 49 / 53 000 |
+| Höhle | 60–62 / 55 000–58 000 | – | 47 / 42 000 |
+
+Der Schnitt zeichnet Vorder- und Rückseiten der Bauten; was das auf einem Handy an Füllrate kostet, ist nicht gemessen.
+
 Die Spalte „vorher“ stammt für die 16 Figuren vom Stand mit Bäumen, aber vor dem Bündeln; die Werte an Bord und im Gleitflug aus der ersten Messung der Karte (höchster Wert damals 116 an der Talmühle). Bilder je Sekunde sind nicht gemessen; echte Handys und eine Brille stehen aus.
 
 ## Schnittstelle
@@ -180,9 +195,14 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Fangen | R, Rechtsklick | X | Fangen-Knopf |
 | Aufheben, Auftauen, Mütze einlösen | H | LT | Benutzen-Knopf, Knopf in der Meldung |
 | Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
+| Platz der Leiste benutzen | 1–6 | LB und RB blättern, Steuerkreuz rechts nimmt den Platz | Platz antippen |
 | Zeigen | V, Leistenplatz | Steuerkreuz links | Beutel bzw. Karte antippen |
 | Feste Sätze, Beutel, Karte | G, B, M | Steuerkreuz runter, Y, Select | Knöpfe |
 | Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |
+| Ziel oder Marke auf der großen Karte | anklicken | rechter Stick führt ein Fadenkreuz, A bestätigt | antippen |
+| Als Eule das Mitglied wechseln | H | LT | Knopf in der Meldung, Benutzen-Knopf |
+
+Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Formen und Aufheben im Spiel; Leiste, Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
 
 ## Jugendschutz: Prüfliste
 
@@ -206,6 +226,21 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 | Siegquote je Squad nach Landeort (`hot` / `town` / `village`) | 5,8 / 5,9 / 4,9 % |
 
 Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (Streuung 0,34 im Bogenmaß, erst ab 13 m bei „mittel“); mit genauen Bots waren Runden nach 6–8 Minuten vorbei. Die vorgegebenen Sturmzeiten bleiben. Viele Runden gehen jetzt bis zum Ende des Sturms; das ist mit Menschen neu zu messen. Im Test laufen nur 9 Runden (200 wären für die CI zu langsam).
+
+### Mit Möbeln und Landen auf Dächern
+
+Je 30 Runden wie unten, 23.12.2026, vorher → nachher:
+
+| Kennzahl | 16, allein | 16, zu viert | 32, allein | 32, zu viert |
+|---|---|---|---|---|
+| Dauer Mittel (min) | 12,9 → 13,5 | 14,1 → 14,3 | 14,7 → 15,1 | 14,7 → 15,3 |
+| Kürzeste–längste nachher (min) | 10,5–15,4 | 9,7–15,4 | 12,2–16,0 | 11,7–16,0 |
+| Genau ein Sieger-Squad | 30 von 30 | 30 von 30 | 30 von 30 | 30 von 30 |
+| Ausscheiden durch den Sturm | 3,3 → 4,7 % | 23,3 → 26,6 % | 3,7 → 4,9 % | 7,1 → 10,5 % |
+| Rückkehr der früh Ausgeschiedenen | – | 8,8 → 6,0 % (8 von 133) | – | 17,3 → 16,5 % |
+| Über 20 s nicht vom Fleck | 0 → 0 von 480 | 0 → 0 von 480 | 0 → 0 von 960 | 1 → 1 von 960 (24 s) |
+
+Die eine Figur saß nicht fest, sondern wich in der Hütte einem Fremden vor dem Fenster hin und her aus. Netz mit 32 Plätzen danach: Rahmen im Mittel 325 Byte (allein) und 502 Byte (zu viert), höchstens 2217 und 4023 Byte.
 
 ### Mit begehbaren Orten
 
@@ -281,7 +316,7 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 | S4 | Online: Raumleitung rechnet, jedes Squad bekommt seine Sicht, Wiedereinstieg | umgesetzt, seit 22.12.2026 mit 32 Plätzen („Netz für 32“); offen: Tests auf echten Geräten |
 | S5 | Squads in der Party, Auftauen und Rückkehr in 3D, Zuschauen nach dem Ausscheiden | Spielgefühl und Squad-Spiel umgesetzt (23.12.2026): Fortschrittsring, Fanghinweis, Balken und Schal am Schneemann, Lichtsäulen zu Mütze und Feuer, Wurf- und Helfen-Bewegung, Vorhersage für Gäste, dichtere Lagerfeuer; Squads nur mit Freunden im privaten Raum, freie Plätze füllen Bots |
 | S6 | Geländekarte: „Uracher Kessel“ statt der Insel Kaltenau (Entscheidung 22.12.2026; im Auftrag „S4/S5 in klein“) | umgesetzt; seit 23.12.2026 mit begehbaren Häusern, Ruine, Höhlen und Wasserfall (Etappe „Orte“) |
-| S7 | Touch, Controller und Leistung auf Handys | Vorschlag |
+| S7 | Touch, Controller und Leistung auf Handys | Bedienung umgesetzt (23.12.2026): ganze Runde mit Controller und mit Touch, Kamera und Licht in Innenräumen, Möbel, Landen auf Dächern; offen: Leistung und Spieltest auf echten Handys |
 | S8 | Jugendschutz-Prüfung für Fremde, Namen und Zeichen | Vorschlag |
 | S9 | Fahrzeuge (Schlitten) und größere Karte | Vorschlag |
 | S10 | Feinschliff, Balance mit Spieltests, Freischaltung in der Bibliothek | Vorschlag |
@@ -290,8 +325,9 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 
 - Auf der ganzen Karte liefen fast alle Runden bis zum Ende des Sturms; deshalb spielen auch 32 Plätze in einem Ausschnitt. Für die ganze Karte bräuchte es Fahrzeuge (S9).
 - Höhlen und Wasserfall sind auf das Gelände gesetzt; echte Hohlräume im Berg bräuchten ein anderes Geländemodell.
-- Keine Leitern, keine Türflügel, keine Möbel außer wenigen Kästen; Innenräume sind so hell wie draußen (keine eigenen Lichter).
-- In engen Räumen rückt die Kamera dicht an die Figur, vor allem hochkant. Pulverwolken liegen auf Geländehöhe, auch wenn der Ball im Obergeschoss platzt.
+- Keine Leitern, keine Türflügel; Innenräume sind nur über die Eckpunktfarben dunkler (keine eigenen Lichter).
+- Beim Aufschneiden sieht man drinnen seitlich ins Freie, auch an Stellen, an denen eine Wand steht. Neben hohen Mauern bleibt eine dunkle Schnittkante im Bild.
+- Auf Dächern landen Bots nur zufällig; sie nutzen sie nicht gezielt.
 - Auf Türmen und an Fenstern sind Menschen im Vorteil, weil Bots solche Stellen nicht gezielt nutzen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
 - Die Bäume kosten beim Öffnen einmal Rechenzeit (auf dem Messrechner 0,3 s); auf Handys nicht gemessen.
@@ -312,5 +348,6 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Glöckchen und Sprungfeder haben keinen eigenen Klang.
 - Allein gibt es nach dem Ausscheiden niemanden zum Mitfliegen; die Karte bietet „Neue Runde“ oder „Zur Aufstellung“.
 - Auf dem kleinsten Handy (360 × 640) mit doppelter Schrift und auf sehr niedriger Bühne (300 px) liegen die Meldungen über anderen Zonen (`softWidgets`).
+- Unter 390 px Höhe quer (gemessen 667 × 375) wird die Bühne neben den Kopfleisten der Seite zu niedrig: Die Minikarte fehlt, die Karte öffnet dann nur das Weltmenü. Im Vollbild ist mehr Platz.
 - Keine VR-Ansicht; Leistung auf echten Handys nicht gemessen.
 - Bots nutzen Sprungfeder, Wandbausatz, Ballonschleuder und Zeig-Zeichen nicht gezielt; auf der Graukarte ist Wegfindung einfaches Ausweichen.

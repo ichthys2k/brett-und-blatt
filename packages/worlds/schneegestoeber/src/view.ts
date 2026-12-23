@@ -1,5 +1,5 @@
 import { isWarm } from './sim';
-import { sightLine, type Area, type Box, type MapSpec } from './map';
+import { heightAt, sightLine, type Area, type Box, type MapSpec } from './map';
 import * as T from './tuning';
 import type { Ball, Cloud, Drop, Figure, FigureState, GroundItem, Phase, Ping, RoundState, Say, Storm, Vec2 } from './types';
 
@@ -64,16 +64,19 @@ function visible(s: RoundState, eyes: readonly Figure[], x: number, z: number, r
   return eyes.some((e) => {
     if ((e.x - x) ** 2 + (e.z - z) ** 2 > range * range) return false;
     if (!cover) return true;
-    return !s.clouds.some((c) => cloudBetween(c, e.x, e.z, x, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, T.EYE_HEIGHT, e.y + T.EYE_HEIGHT, y);
+    return !s.clouds.some((c) => cloudBetween(s.map, c, e.x, e.y + T.EYE_HEIGHT, e.z, x, y ?? heightAt(s.map, x, z) + T.EYE_HEIGHT, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, T.EYE_HEIGHT, e.y + T.EYE_HEIGHT, y);
   });
 }
 
-function cloudBetween(c: Cloud, ax: number, az: number, bx: number, bz: number): boolean {
+/** Liegt die Wolke auf der Sichtlinie? Sie reicht vom Boden, auf dem sie liegt, `CLOUD_RADIUS` hinauf und ein Stück hinunter. */
+function cloudBetween(map: MapSpec, c: Cloud, ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
   const dx = bx - ax;
   const dz = bz - az;
   const len2 = dx * dx + dz * dz;
   const k = len2 > 0 ? Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / len2)) : 0;
-  return (ax + dx * k - c.x) ** 2 + (az + dz * k - c.z) ** 2 <= T.CLOUD_RADIUS ** 2;
+  if ((ax + dx * k - c.x) ** 2 + (az + dz * k - c.z) ** 2 > T.CLOUD_RADIUS ** 2) return false;
+  const up = ay + (by - ay) * k - (c.y ?? heightAt(map, c.x, c.z));
+  return up > -T.CLOUD_BELOW && up < T.CLOUD_RADIUS + 1.5;
 }
 
 /** Kopie, damit niemand über die Sicht den Spielstand ändert. */

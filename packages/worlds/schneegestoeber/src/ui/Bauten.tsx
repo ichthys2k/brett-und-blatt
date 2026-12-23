@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
 import type { Building } from '../bau/orte';
-import { turned, type Part, type Skin, type Trim } from '../bau/teile';
+import { covers, turned, type Part, type Skin, type Trim } from '../bau/teile';
 import { buildingsOf, heightAt, inArea, type Area, type MapSpec } from '../map';
 
 /*
@@ -12,7 +12,7 @@ import { buildingsOf, heightAt, inArea, type Area, type MapSpec } from '../map';
  */
 
 const TINT: Readonly<Record<Skin, string>> = {
-  holz: '#9a6b43', dunkel: '#5a3d28', rot: '#a23b2e', putz: '#efe4cf', stein: '#9a958c', fels: '#8b8880', eis: '#a9dcf2', heu: '#dcb658', dach: '#7a4a3a', boden: '#a98a66', glut: '#ffb040', weiss: '#f7f3ea',
+  holz: '#9a6b43', dunkel: '#5a3d28', rot: '#a23b2e', putz: '#efe4cf', stein: '#9a958c', fels: '#8b8880', eis: '#a9dcf2', heu: '#dcb658', dach: '#7a4a3a', boden: '#a98a66', glut: '#ffb040', weiss: '#f7f3ea', kiste: '#c08a4a',
 };
 const SNOW = '#f8fbff';
 /** Bis so weit (m, ab Rand des Orts) erscheinen die Zierbalken. */
@@ -21,7 +21,11 @@ const DETAIL_RANGE = 110;
 const ROCK_GRAIN = 1.4;
 const ROCK_BUMP = 0.22;
 
+const DAY = [1, 1, 1] as const;
+
 class Builder {
+  /** Tönung der nächsten Flächen (drinnen oder draußen). */
+  shade: readonly [number, number, number] = DAY;
   readonly pos: number[] = [];
   readonly nor: number[] = [];
   readonly col: number[] = [];
@@ -34,7 +38,7 @@ class Builder {
     for (const [p, k] of [[a, low], [b, low], [c, 1], [a, low], [c, 1], [d, 1]] as const) {
       this.pos.push(p.x, p.y, p.z);
       this.nor.push(n.x, n.y, n.z);
-      this.col.push(this.c.r * k * glow, this.c.g * k * glow, this.c.b * k * glow);
+      this.col.push(this.c.r * k * glow * this.shade[0], this.c.g * k * glow * this.shade[1], this.c.b * k * glow * this.shade[2]);
     }
   }
 
@@ -59,7 +63,15 @@ const bump = (p: THREE.Vector3): THREE.Vector3 => {
   return p.set(p.x + noise(x, y, z) * ROCK_BUMP, p.y + noise(y, z, x) * ROCK_BUMP, p.z + noise(z, x, y) * ROCK_BUMP);
 };
 
-function addPart(b: Builder, p: Part, ground: number): void {
+/** Farbe drinnen: gedämpft und etwas wärmer als im Tageslicht, statt eigener Lichter. */
+const INDOOR = [0.66, 0.59, 0.53] as const;
+/** So weit vor einer Fläche wird geprüft, ob dort ein Dach oder eine Decke darüber liegt. */
+const PROBE = 0.6;
+
+/** Liegt über dem Punkt ein Bauteil? */
+const roofed = (parts: readonly Part[], x: number, y: number, z: number): boolean => parts.some((p) => p.y0 > y && covers(p, x, z));
+
+function addPart(b: Builder, p: Part, ground: number, all: readonly Part[]): void {
   const rock = p.skin === 'fels' || p.skin === 'eis';
   // Oberkanten der vier Ecken (Keile steigen zu einer Seite an).
   const high = (x: number, z: number): number => (p.up === undefined ? p.y1 : (p.up === 0 && x === p.x1) || (p.up === 2 && x === p.x0) || (p.up === 1 && z === p.z1) || (p.up === 3 && z === p.z0) ? p.y1 : p.lo!);
@@ -71,6 +83,9 @@ function addPart(b: Builder, p: Part, ground: number): void {
   const roof = p.skin === 'dach';
   const side = roof ? TINT.holz : tint;
   const face = (a: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, e: THREE.Vector3, color: string, low: number): void => {
+    const mid = a.clone().add(c).add(d).add(e).multiplyScalar(0.25);
+    const out = new THREE.Vector3().crossVectors(d.clone().sub(a), e.clone().sub(c)).normalize().multiplyScalar(PROBE).add(mid);
+    b.shade = roofed(all, out.x, out.y, out.z) ? INDOOR : DAY;
     if (!rock) return b.quad(a, c, d, e, color, low);
     const nu = Math.max(1, Math.round(a.distanceTo(c) / ROCK_GRAIN));
     const nv = Math.max(1, Math.round(a.distanceTo(e) / ROCK_GRAIN));
@@ -120,6 +135,18 @@ function addPool(b: Builder, map: MapSpec, w: Building): void {
   }
 }
 
+/** Boden unter Felsdächern: dunkler Fels knapp über dem Schnee, damit es in der Höhle nicht hell ist wie draußen. */
+function addCaveFloor(b: Builder, map: MapSpec, w: Building): void {
+  const size = 0.5;
+  const at = (x: number, z: number): THREE.Vector3 => v(x, heightAt(map, x, z) + 0.06, z);
+  for (let x = w.x0; x < w.x1; x += size) {
+    for (let z = w.z0; z < w.z1; z += size) {
+      const y = heightAt(map, x + size / 2, z + size / 2);
+      if (roofed(w.parts, x + size / 2, y + 1, z + size / 2)) b.quad(at(x, z + size), at(x + size, z + size), at(x + size, z), at(x, z), '#7d8288');
+    }
+  }
+}
+
 /** Fallendes Wasser vor dem Eisvorhang: ein Streifenmuster, das nach unten läuft. */
 function Falls({ map, of }: { map: MapSpec; of: Building }) {
   const texture = useMemo(() => {
@@ -162,9 +189,11 @@ function Site({ map, list, material }: { map: MapSpec; list: readonly Building[]
     const [a, b] = [new Builder(), new Builder()];
     const box = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
     for (const h of list) {
-      for (const p of h.parts) addPart(a, p, heightAt(map, (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2));
+      for (const p of h.parts) addPart(a, p, heightAt(map, (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2), h.parts);
+      a.shade = DAY;
       for (const t of h.trims) addTrim(b, t);
       if (h.kit === 'wasserfall') addPool(a, map, h);
+      if (h.kit === 'wasserfall' || h.kit === 'hoehle') addCaveFloor(a, map, h);
       Object.assign(box, { x0: Math.min(box.x0, h.x0), x1: Math.max(box.x1, h.x1), z0: Math.min(box.z0, h.z0), z1: Math.max(box.z1, h.z1) });
     }
     return { solid: a.build(), detail: b.build(), x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2, r: Math.hypot(box.x1 - box.x0, box.z1 - box.z0) / 2 };
@@ -195,9 +224,7 @@ function Site({ map, list, material }: { map: MapSpec; list: readonly Building[]
   );
 }
 
-export const Bauten = memo(function Bauten({ map, area }: { map: MapSpec; area: Area }) {
-  const material = useMemo(() => new THREE.MeshLambertMaterial({ vertexColors: true }), []);
-  useEffect(() => () => material.dispose(), [material]);
+export const Bauten = memo(function Bauten({ map, area, material }: { map: MapSpec; area: Area; material: THREE.Material }) {
   const sites = useMemo(() => {
     const out = new Map<string, Building[]>();
     for (const b of buildingsOf(map)) {

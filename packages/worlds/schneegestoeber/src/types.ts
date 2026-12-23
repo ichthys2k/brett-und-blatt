@@ -162,6 +162,8 @@ export interface Drop {
 export interface Cloud {
   x: number;
   z: number;
+  /** Fußhöhe, wenn sie nicht auf dem Gelände liegt (Obergeschoss, Dach). */
+  y?: number;
   t: number;
 }
 

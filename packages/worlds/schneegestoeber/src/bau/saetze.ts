@@ -105,6 +105,20 @@ function frame(along: 'x' | 'z', face: number, [a, b, lo, hi]: Hole, y: number, 
 /** Laterne unter der Decke: macht Innenräume von draußen erkennbar. */
 const lamp = (x: number, y: number, z: number): Trim[] => [bar([x, y, z], [x, y - 0.28, z], 0.24, 'glut'), bar([x, y + 0.4, z], [x, y, z], 0.05, 'dunkel')];
 
+/* ---------- Möbel: Deckung und Blickfang, für Regeln und Bild dieselben Kästen ---------- */
+
+/** Tisch auf einem Mittelfuß: Bälle fliegen darunter hindurch, darauf steigt man nicht. */
+const table = (x0: number, x1: number, z0: number, z1: number, y = 0): KitPart[] => {
+  const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  return [box(x0, x1, z0, z1, y + 0.72, y + 0.84, 'holz'), box(x - 0.22, x + 0.22, z - 0.22, z + 0.22, y, y + 0.72, 'dunkel')];
+};
+/** Bank: niedrig genug, um darüberzusteigen. */
+const bench = (x0: number, x1: number, z0: number, z1: number, y = 0): KitPart => box(x0, x1, z0, z1, y, y + 0.44, 'holz');
+/** Zwei Kisten übereinander, die obere kleiner. */
+const crates = (x0: number, x1: number, z0: number, z1: number, y = 0): KitPart[] => [box(x0, x1, z0, z1, y, y + 0.85, 'kiste'), box(x0 + 0.12, x1 - 0.2, z0 + 0.16, z1 - 0.12, y + 0.85, y + 1.45, 'kiste')];
+/** Bett mit heller Decke. */
+const bed = (x0: number, x1: number, z0: number, z1: number, y = 0): KitPart[] => [box(x0, x1, z0, z1, y, y + 0.5, 'dunkel'), box(x0 + 0.08, x1 - 0.08, z0 + 0.08, z1 - 0.08, y + 0.5, y + 0.72, 'weiss')];
+
 /* ---------- Hütte: ein Raum, eine Tür, drei Fenster ---------- */
 
 function huette(): Kit {
@@ -118,13 +132,13 @@ function huette(): Kit {
     parts: [
       slab(hw, hd), ...wall('x', z, -hw, hw, 0, h, [door], 'holz'), ...wall('x', -z, -hw, hw, 0, h, [back], 'holz'), ...wall('z', x, -z + 0.15, z - 0.15, 0, h, [side], 'holz'),
       ...wall('z', -x, -z + 0.15, z - 0.15, 0, h, [side], 'holz'), ...roof('x', hw, hd, h, 1.9),
-      box(-2.9, -2.1, -2.4, -1, 0, 0.8, 'dunkel'), box(2.3, 3.1, -2.6, -1.9, 0, 1.5, 'stein'),
+      ...bed(-3.05, -2.15, -2.55, -0.9), box(2.3, 3.1, -2.6, -1.9, 0, 1.5, 'stein'), ...table(-3.1, -2.2, 1.2, 2.6), bench(-1.95, -1.6, 1.3, 2.6), ...crates(2.2, 3.05, 1.75, 2.55),
     ],
     trims: [
       ...frame('x', hd, door, 0, 'dunkel'), ...frame('x', -hd, back, 0, 'weiss'), ...frame('z', hw, side, 0, 'weiss'), ...frame('z', -hw, side, 0, 'weiss'),
       // Vorstehende Balkenköpfe an den Ecken und Fugen der Balkenlagen.
       ...[-1, 1].flatMap((sx) => [-1, 1].flatMap((sz) => [0.3, 0.9, 1.5, 2.1].map((y) => bar([sx * (hw - 0.3), y, sz * (hd - 0.15)], [sx * (hw + 0.22), y, sz * (hd - 0.15)], 0.24, 'dunkel')))),
-      bar([2.7, 1.5, -2.25], [2.7, 5, -2.25], 0.5, 'stein'), ...lamp(0, 2.2, 0),
+      bar([2.7, 1.5, -2.25], [2.7, 5, -2.25], 0.5, 'stein'), bar([2.7, 0.3, -1.93], [2.7, 0.75, -1.93], 0.4, 'glut'), ...lamp(0, 2.2, 0),
     ],
     loot: [{ x: 1.6, z: 1.4, y: 0 }, { x: -1.4, z: -1.6, y: 0 }],
     doors: [{ x: 0, z: hd, out: 1, w: 1.6 }],
@@ -152,6 +166,7 @@ function scheune(): Kit {
       box(-4.3, 4.3, -6.3, -0.8, 2.7, 2.9, 'boden'), ramp(-4.3, -2.7, -0.8, 4.6, 0, 2.9, 3, 'boden'),
       box(-1.4, 0.2, -1.6, -0.9, 2.9, 3.7, 'heu'), box(1.6, 4.3, -1.6, -0.9, 2.9, 3.7, 'heu'),
       box(2, 2.95, 4.5, 5.8, 0, 1.1, 'heu'), box(2.95, 4.3, 4.6, 6, 0, 1.3, 'heu'), box(3, 4.2, 4.7, 5.8, 1.3, 2.2, 'heu'), box(-4.3, -2.9, -5.4, -4, 0, 1.3, 'heu'),
+      ...crates(3.1, 4.2, -6, -5), ...table(3.4, 4.25, -2.8, -0.9), bench(2.85, 3.2, -2.6, -1.1), box(-1.1, 0.1, -0.7, 0.2, 0, 0.9, 'heu'),
     ],
     trims: [
       ...frame('x', hd, gate, 0, 'weiss'), ...frame('x', -hd, hatch, 0, 'weiss'), ...frame('x', -hd, loft, 0.1, 'weiss'), ...frame('z', hw, low, 0, 'weiss'), ...frame('z', hw, high, 0, 'weiss'), ...frame('z', -hw, high, 0, 'weiss'),
@@ -192,7 +207,9 @@ function fachwerk(): Kit {
       ramp(-ix, -3, -1.8, 3, 0, f, 3, 'boden'),
       box(-2.85, ix, -iz, iz, 2.7, f, 'boden'), box(-ix, -2.85, -iz, -1.8, 2.7, f, 'boden'), box(-ix, -2.85, 2.2, iz, 2.7, f, 'boden'),
       ...roof('x', hw, hd, h, 3.1),
-      box(2.2, 3.6, -1.9, -0.9, 0, 0.8, 'dunkel'), box(1.2, 2.8, 2.6, 3.4, f, f + 0.8, 'dunkel'), box(3.7, 4.5, -3.8, -2, f, f + 0.8, 'dunkel'),
+      // Unten Stube mit Ofen, Tisch und Bank, daneben Vorräte; oben Bett, Truhe und Tisch.
+      ...table(2.3, 3.7, -1.9, -0.9), bench(2.4, 3.6, -0.65, -0.3), box(0.8, 1.6, 2.75, 3.75, 0, 1.7, 'stein'), ...crates(-0.45, 0.4, -3.75, -2.95),
+      box(1.2, 2.8, 2.6, 3.4, f, f + 0.8, 'dunkel'), ...bed(3.5, 4.45, -3.75, -1.9, f), ...table(-0.7, 0.8, -1.5, -0.6, f), bench(-0.6, 0.7, -0.35, 0, f),
     ],
     trims: [
       ...[-1, 1].flatMap((s) => [
@@ -205,7 +222,7 @@ function fachwerk(): Kit {
       ]),
       ...frame('x', hd + 0.02, south, 0, 'weiss'), ...frame('x', hd + 0.02, up1, f, 'weiss'), ...frame('x', hd + 0.02, up2, f, 'weiss'), ...frame('x', -hd - 0.02, up1, f, 'weiss'), ...frame('x', -hd - 0.02, up2, f, 'weiss'),
       ...frame('x', hd + 0.02, door, 0, 'rot'), ...frame('x', -hd - 0.02, rear, 0, 'rot'), ...frame('z', hw + 0.02, east, 0, 'weiss'), ...frame('z', hw + 0.02, east, f, 'weiss'),
-      bar([2.4, h + 1, -1.6], [2.4, h + 3.6, -1.6], 0.7, 'stein'), ...lamp(-1.2, 2.4, 0.6), ...lamp(2.6, 2.4, 1), ...lamp(0.4, h - 0.45, 0),
+      bar([2.4, h + 1, -1.6], [2.4, h + 3.6, -1.6], 0.7, 'stein'), bar([1.2, 0.3, 2.8], [1.2, 0.8, 2.8], 0.4, 'glut'), ...lamp(-1.2, 2.4, 0.6), ...lamp(2.6, 2.4, 1), ...lamp(0.4, h - 0.45, 0),
     ],
     loot: [{ x: -1, z: -2.6, y: 0 }, { x: 3.4, z: 2.6, y: 0 }, { x: -1, z: 2.4, y: f }, { x: 2.4, z: -2.6, y: f }],
     doors: [{ x: -1.4, z: hd, out: 1, w: 1.6 }, { x: 2.4, z: -hd, out: 3, w: 1.6 }],
@@ -258,7 +275,7 @@ function turm(): Kit {
   const door: Hole = [-0.8, 0.8, 0, 2.2];
   return {
     id: 'turm', hw, hd: hw, fine: true,
-    parts: tower(hw, 3, 'stein'),
+    parts: [...tower(hw, 3, 'stein'), ...table(1.6, 3, -2.7, -1.7), bench(1.7, 2.9, -1.45, -1.1), ...crates(-0.6, 0.35, 2.2, 3.1, STOREY), ...crates(-0.4, 0.55, -3.1, -2.2, 2 * STOREY)],
     trims: [
       ...frame('x', hw, door, 0, 'dunkel'), ...[0, 1, 2].flatMap((f) => lamp(0, f * STOREY + 2.5, 0)),
       ...[3, 6, 9].flatMap((y) => [-1, 1].flatMap((s) => [bar([-hw, y, s * hw], [hw, y, s * hw], 0.22, 'putz'), bar([s * hw, y, -hw], [s * hw, y, hw], 0.22, 'putz')])),
@@ -369,7 +386,7 @@ function hoehle(): Kit {
   const parts = rock(CAVE, 2.7, (i, j) => 5.4 + wobble(i, j) * 1.2 - 0.42 * Math.hypot(i + 0.5 - w / 2, (j + 0.5 - d / 2) * 0.9) ** 1.35);
   return {
     id: 'hoehle', hw: w, hd: d, fine: true,
-    parts: [...parts.map((p) => (p.y0 > 0 ? { ...p, y1: Math.max(p.y1, 3.5) } : { ...p, y1: Math.max(p.y1, 1.8) })), box(-1.6, -0.6, -3.4, -2.6, 0, 1, 'fels')],
+    parts: [...parts.map((p) => (p.y0 > 0 ? { ...p, y1: Math.max(p.y1, 3.5) } : { ...p, y1: Math.max(p.y1, 1.8) })), box(-1.6, -0.6, -4, -2.6, 0, 1, 'fels')],
     trims: [...lamp(-1, 2.6, -2.4), ...lamp(2.6, 2.6, -1)],
     loot: [{ x: -2.6, z: -2.6, y: 0, land: true }, { x: 0.6, z: -3, y: 0, land: true }, { x: 2.4, z: -1, y: 0, land: true }, { x: -3, z: 0.8, y: 0, land: true }],
     doors: [],

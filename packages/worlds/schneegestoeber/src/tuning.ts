@@ -135,6 +135,8 @@ export const SLUSH_FACTOR = 0.5;
 export const ICE_SPEED_FACTOR = 1.25;
 export const CLOUD_RADIUS = 4;
 export const CLOUD_SECONDS = 6;
+/** So tief unter ihrem Fuß verdeckt sie noch (Hang), aber nicht mehr das Geschoss darunter. */
+export const CLOUD_BELOW = 1;
 export const BALLOON_SPLASH = 2;
 
 /* ---- Ausrüstung ---- */

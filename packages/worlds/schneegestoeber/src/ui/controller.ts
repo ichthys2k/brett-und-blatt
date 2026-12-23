@@ -1,6 +1,6 @@
 import { WorldInputManager } from '@brett-und-blatt/welt3d';
 
-import { gliderLanding, launcherOf } from '../sim';
+import { gliderFrom, launcherOf } from '../sim';
 import type { Held, OneShot } from '../net';
 import * as T from '../tuning';
 import type { Figure, PingKind, Vec2 } from '../types';
@@ -21,6 +21,8 @@ export class Controller {
   thawing = false;
   /** Auf der Karte gewähltes Absprungziel. */
   target: Vec2 | null = null;
+  /** Platz, auf dem der Zeiger am Controller steht (LB und RB blättern, Steuerkreuz rechts nimmt ihn). */
+  cursor = 0;
   /** Fenster offen: nichts steuern. */
   frozen = false;
   private move: Vec2 | null = null;
@@ -29,7 +31,7 @@ export class Controller {
   private glideT = 0;
 
   constructor(private readonly store: ClientStore) {
-    this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true });
+    this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true, onToolStep: (d) => this.stepSlot(d) });
   }
 
   private get mine(): Figure | null {
@@ -135,13 +137,25 @@ export class Controller {
     this.packing = !this.packing && me?.state === 'up' && me.balls < T.BAG_MAX;
   }
 
+  /** Zeiger auf den nächsten belegten Platz; leere Plätze werden übersprungen. */
+  stepSlot(d: -1 | 1): void {
+    const bar = this.mine?.bar;
+    if (!bar) return;
+    for (let k = 1; k <= T.BAR_SLOTS; k++) {
+      const i = (this.cursor + d * k + T.BAR_SLOTS * k) % T.BAR_SLOTS;
+      if (!bar[i]) continue;
+      this.cursor = i;
+      return;
+    }
+  }
+
   useSlot(i: number): void {
     const me = this.mine;
     if (i < 0 || i >= T.BAR_SLOTS || !me?.bar[i]) return;
     // Der Gleitschirm trägt nur von einer Kante; sonst sagt eine Meldung, woran es liegt.
     if (me.bar[i]!.type === 'glider' && me.state === 'up') {
       if (me.gliderT > 0) return this.store.hooks.note({ text: `Der Gleitschirm trägt wieder in ${Math.ceil(me.gliderT)} Sekunden.`, tone: 'info' });
-      if (!gliderLanding(this.store.view!.map, me.x, me.z, this.yaw)) return this.store.hooks.note({ text: 'Gleitschirm: Stell dich an eine Kante und schau ins Tal.', tone: 'info' });
+      if (!gliderFrom(this.store.view!.map, me, this.yaw)) return this.store.hooks.note({ text: 'Gleitschirm: Stell dich an eine Kante und schau ins Tal.', tone: 'info' });
     }
     this.queue.use = i;
   }

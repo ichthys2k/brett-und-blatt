@@ -4,7 +4,7 @@ import { wayThrough, type Point } from './bau/wege';
 import type { Building } from './bau/orte';
 import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, zoneAt } from './map';
 import { findWay } from './nav';
-import { canReach, gliderLanding, glideRange, itemHeight, stepRound } from './sim';
+import { canReach, gliderFrom, glideRange, itemHeight, stepRound } from './sim';
 import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Vec2 } from './types';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
@@ -172,7 +172,7 @@ function leap(view: SquadView, me: Figure, to: Vec2): FigureInput | null {
   const slot = me.bar.findIndex((s) => s?.type === 'glider');
   if (slot < 0) return null;
   const yaw = yawTo(me, to);
-  const land = gliderLanding(view.map, me.x, me.z, yaw);
+  const land = gliderFrom(view.map, me, yaw);
   return land && dist(land, to) < dist(me, to) - 60 ? { look: yaw, use: slot } : null;
 }
 
