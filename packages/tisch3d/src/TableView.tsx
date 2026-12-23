@@ -11,7 +11,7 @@ import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { BufferGeometry, Color, Float32BufferAttribute, type Group } from 'three';
 import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
-import { FigureModel } from './figures/FigureModel';
+import { computeFigureScale, FigureModel } from './figures/FigureModel';
 import { PetPiece, PieceWalkContext, type PieceWalkState } from './figures/PetPiece';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { mergeStaticMeshes } from './merge';
@@ -92,6 +92,9 @@ function useHost(): TableHost {
   if (!host) throw new Error('TableView braucht einen TableHostProvider');
   return host;
 }
+
+/** Heller Ring auf Steinen mit `rim`. */
+const RIM = '#e8d3a2';
 
 export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a', blue: '#1e5bb8', orange: '#d9731a', purple: '#7b2fa8', teal: '#0d8478', turquoise: '#19b8d0', grey: '#7d7d7d' };
 export const GOLD = '#e6b450';
@@ -405,7 +408,20 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
   })();
 
   const modelSpec = resolveFigureModel(look.model, figureSet ?? 'models');
-  if (!modelSpec) return fallback;
+  const rim = (top: number, radius: number) =>
+    look.rim && look.shape === 'checker' ? (
+      <mesh position={[0, top, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius * 0.89, size * 0.022, 8, 40]} />
+        <meshStandardMaterial color={RIM} roughness={0.35} metalness={0.3} />
+      </mesh>
+    ) : null;
+  const plain = (
+    <group>
+      {fallback}
+      {rim(look.crowned ? 0.024 : 0.012, size * (look.crowned ? 0.32 : 0.38))}
+    </group>
+  );
+  if (!modelSpec) return plain;
   // Zielhöhe und Maximaldurchmesser passend zur Feldgröße (flache Steine wie Dame/Mühle/Go/Reversi
   // dürfen trotz kleinem Höhen-Breiten-Verhältnis niemals über ihr Feld hinauswachsen).
   const targetHeight =
@@ -439,7 +455,9 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet }: 
       </group>
     );
   }
-  return <FigureModel spec={modelSpec} targetHeight={targetHeight} maxDiameter={maxDiameter} color={color} glow={glow} win={win} fallback={fallback} />;
+  const scale = computeFigureScale(modelSpec, targetHeight, maxDiameter);
+  const radius = modelSpec.collision.form === 'cylinder' || modelSpec.collision.form === 'capsule' ? modelSpec.collision.radius * scale : maxDiameter / 2;
+  return <FigureModel spec={modelSpec} targetHeight={targetHeight} maxDiameter={maxDiameter} color={color} glow={glow} win={win} fallback={plain} topping={rim(modelSpec.heightMeter * scale * (look.crowned ? 0.6 : 1), radius)} />;
 }
 
 /** Schachfigur, gebaut für ein Feld von 5 cm und auf `size` skaliert; Unterkante bei 0. */
@@ -619,10 +637,12 @@ function Plate({ size, color = '#7a5230', stone = false }: { size: [number, numb
   );
 }
 
-/** Schachbrettfelder mit Ahorn- und Nussbaummaserung (#1557); die Feldfarbe des Spiels färbt das Holz ein. */
+/**
+ * Schachbrettfelder mit Ahornmaserung (#1557); die Feldfarbe des Spiels färbt das Holz ein. Auch die dunklen
+ * Felder nutzen das helle Holz: Auf der ohnehin dunklen Nussbaumtextur wurden sie fast schwarz.
+ */
 function CheckeredSquares({ zone }: { zone: Extract<Zone, { kind: 'grid' }> }) {
-  const light = useSurfaceMaps('ahorn');
-  const dark = useSurfaceMaps('nussbaum');
+  const wood = useSurfaceMaps('ahorn');
   const geometries = useMemo(() => [squareGeometries(zone.cell, 0.002, zone.cell), squareGeometries(zone.cell, 0.002, zone.cell, true)], [zone.cell]);
   useEffect(() => () => geometries.flat().forEach((g) => g.dispose()), [geometries]);
   const holes = new Set(zone.holes ?? []);
@@ -634,7 +654,7 @@ function CheckeredSquares({ zone }: { zone: Extract<Zone, { kind: 'grid' }> }) {
         const odd = ((i % zone.cols) + Math.floor(i / zone.cols)) % 2 === 1;
         return (
           <mesh key={`f${i}`} position={[x, BOARD_TOP - 0.0005, z]} geometry={geometries[odd ? 1 : 0]![(i * 5) % SQUARE_VARIANTS]}>
-            <meshStandardMaterial {...(odd ? dark : light)} color={zone.checkered![odd ? 1 : 0]} roughness={0.6} />
+            <meshStandardMaterial {...wood} color={zone.checkered![odd ? 1 : 0]} roughness={0.6} />
           </mesh>
         );
       })}

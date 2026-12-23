@@ -21,7 +21,7 @@ export function squareIndex(square: string, flip: boolean): number {
 
 export function table(view: ChessState, moves: readonly ChessMove[], seat: number | null): TableSpec {
   const flip = seat === 1;
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', ...(flip ? { shared: { at: Array.from({ length: 64 }, (_, i) => 64 - 1 - i) } } : {}), cols: 8, rows: 8, cell: CELL, plate: [8 * CELL + 0.04, 8 * CELL + 0.04], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'] }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', ...(flip ? { shared: { at: Array.from({ length: 64 }, (_, i) => 64 - 1 - i) } } : {}), cols: 8, rows: 8, cell: CELL, plate: [8 * CELL + 0.04, 8 * CELL + 0.04], color: '#3f2a18', checkered: ['#d9b98a', '#7a5130'] }];
   const objects: TableObject[] = [];
   const rows = (view.fen.split(' ')[0] ?? '').split('/');
   const last = view.lastMove ? new Set([view.lastMove.from, view.lastMove.to]) : new Set<string>();
