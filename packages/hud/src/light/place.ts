@@ -47,6 +47,8 @@ export interface PlaceOptions {
   touch?: boolean;
   /** Zeilen in den Statusleisten (Standard 1). */
   statusBars?: number;
+  /** Höhe der Zeile unter der Minikarte (`HudSpec.minimapCaption`). Auf dem Handy steht sie ohne eigenen Platz darunter. */
+  minimapCaption?: number;
   /** Größe und Linkshänder (Standard: mittel, rechts). */
   prefs?: HudPrefs;
   /** Daumenknöpfe in der Gruppe rechts unten (1–3, Standard 3). */
@@ -441,7 +443,7 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       return { width: 32, height: 32, target: 0 };
     case 'minimap': {
       const size = phone ? 72 : 160;
-      return { width: size, height: size, target: size };
+      return { width: size, height: size + (phone ? 0 : (options.minimapCaption ?? 0)), target: size };
     }
     case 'touchMove':
     case 'touchLook': {

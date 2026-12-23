@@ -68,61 +68,69 @@ function draw(canvas: HTMLCanvasElement, points: readonly MinimapPoint[], bounds
   }
   const k = Math.max(1, size / 120);
   for (const kind of ORDER) {
-    const { color, r: r0 } = STYLE[kind];
-    const r = r0 * k;
-    ctx.fillStyle = color;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5 * k;
     for (const p of points) {
       if (p.kind !== kind) continue;
       const { x, y } = minimapProject(bounds, size, p.x, p.z);
-      ctx.beginPath();
-      if (kind === 'self') {
-        ctx.moveTo(x, y - r * 1.3);
-        ctx.lineTo(x + r, y + r);
-        ctx.lineTo(x - r, y + r);
-        ctx.closePath();
-        ctx.fill();
-      } else if (kind === 'player') {
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (kind === 'selected') {
-        ctx.arc(x, y, r * 0.7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(x, y, r * 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (kind === 'friend') {
-        for (let i = 0; i < 10; i += 1) {
-          const w = (i * Math.PI) / 5;
-          const d = i % 2 === 0 ? r : r * 0.45;
-          ctx.lineTo(x + Math.sin(w) * d, y - Math.cos(w) * d);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } else if (kind === 'item') {
-        ctx.moveTo(x, y - r);
-        ctx.lineTo(x + r, y);
-        ctx.lineTo(x, y + r);
-        ctx.lineTo(x - r, y);
-        ctx.closePath();
-        ctx.fill();
-      } else if (kind === 'goal') {
-        ctx.rect(x - r, y - r, 2 * r, 2 * r);
-        ctx.fill();
-      } else if (kind === 'target') {
-        ctx.moveTo(x - r, y - r);
-        ctx.lineTo(x + r, y + r);
-        ctx.moveTo(x + r, y - r);
-        ctx.lineTo(x - r, y + r);
-        ctx.stroke();
-      } else {
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawMapMarker(ctx, kind, x, y, k);
     }
   }
 }
+
+/** Ein Zeichen der Karte an `(x, y)` (auch für die Geländekarte). */
+export function drawMapMarker(ctx: CanvasRenderingContext2D, kind: MinimapKind, x: number, y: number, k: number): void {
+  const { color, r: r0 } = STYLE[kind];
+  const r = r0 * k;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5 * k;
+  ctx.beginPath();
+  if (kind === 'self') {
+    ctx.moveTo(x, y - r * 1.3);
+    ctx.lineTo(x + r, y + r);
+    ctx.lineTo(x - r, y + r);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'player') {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (kind === 'selected') {
+    ctx.arc(x, y, r * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (kind === 'friend') {
+    for (let i = 0; i < 10; i += 1) {
+      const w = (i * Math.PI) / 5;
+      const d = i % 2 === 0 ? r : r * 0.45;
+      ctx.lineTo(x + Math.sin(w) * d, y - Math.cos(w) * d);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'item') {
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'goal') {
+    ctx.rect(x - r, y - r, 2 * r, 2 * r);
+    ctx.fill();
+  } else if (kind === 'target') {
+    ctx.moveTo(x - r, y - r);
+    ctx.lineTo(x + r, y + r);
+    ctx.moveTo(x + r, y - r);
+    ctx.lineTo(x - r, y + r);
+    ctx.stroke();
+  } else {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Zeichenreihenfolge für beide Karten. */
+export const MAP_MARKER_ORDER = ORDER;
 
 export function Minimap({ points, areas, bounds, names, onExpand, onPick, size }: MinimapProps) {
   const hud = useHud();

@@ -395,6 +395,7 @@ import {
   lookDirectionFromYawPitch,
 } from '../world';
 import { CAVE_DEPTH, caveGloom, depthBelow, fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
+import { useKarte, type KartenQuelle } from './useKarte';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -534,7 +535,7 @@ export interface KloetzchenHudSnapshot {
   /** Standort des eigenen Spielers (für Dorf-Tische). */
   pos: readonly [number, number, number];
   /** Lage der anderen Spieler im Raum (Minikarte, G4-Nachtrag #1964); höchstens 4 Hz wie der übrige Schnappschuss. */
-  others?: readonly { id: string; x: number; z: number }[];
+  others?: readonly { id: string; x: number; y: number; z: number }[];
 }
 
 export interface KloetzchenStageProps {
@@ -680,6 +681,8 @@ export interface KloetzchenBauAccess {
 export interface KloetzchenActions {
   /** Bauwerkzeuge (3.E, #1845). */
   bau: KloetzchenBauAccess;
+  /** Geländekarte: geladene Blöcke, Sichtweite und eigene Lage mit Blickrichtung. */
+  mapSource: () => KartenQuelle;
   interact: (kind: 'break' | 'place') => void;
   /** Tür, Zauntor oder Falltür im Blick öffnen bzw. schließen (#1843). */
   use: () => void;
@@ -938,7 +941,7 @@ function KloetzchenSceneController({
   const clockRef = useRef(0);
   const lastPoseSentRef = useRef(-Infinity);
   const lastHudSentRef = useRef(-Infinity);
-  const othersRef = useRef<readonly { id: string; x: number; z: number }[]>([]);
+  const othersRef = useRef<readonly { id: string; x: number; y: number; z: number }[]>([]);
   const lastClipSentRef = useRef('stehen');
   const lastFlagsSentRef = useRef(0);
   const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
@@ -1399,7 +1402,7 @@ function KloetzchenSceneController({
       const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
       const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
       const neighbors: PushNeighbor[] = [];
-      othersRef.current = [...sampled].map(([id, remote]) => ({ id, x: remote.pos[0], z: remote.pos[2] }));
+      othersRef.current = [...sampled].map(([id, remote]) => ({ id, x: remote.pos[0], y: remote.pos[1], z: remote.pos[2] }));
       for (const [id, remote] of sampled) {
         if (!bubbleBlocksPush(bubbleRef.current) && Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
           neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
@@ -3564,6 +3567,7 @@ export function KloetzchenStage({
 
   useEffect(() => {
     actionTriggerRef.current = {
+      mapSource: () => ({ grid: gridRef.current, radius: viewRadiusRef.current, pos: playerPoseRef.current.pos, yaw: cameraTargetRef.current.yaw }),
       bau: {
         aim: () => {
           const grid = gridRef.current;
@@ -4896,6 +4900,12 @@ export function KloetzchenWorldView({
     bounds ? [...imAusschnitt(points.filter((p) => p.kind !== 'self' && p.kind !== 'target'), bounds), ...points.filter((p) => p.kind === 'self' || p.kind === 'target')] : [];
   const mapPoints = useMemo(() => clipPoints(mapPointsAll, mapBounds), [mapPointsAll, mapBounds]); // eslint-disable-line react-hooks/exhaustive-deps
   const mapPointsBig = useMemo(() => clipPoints(mapPointsAll, mapBoundsBig), [mapPointsAll, mapBoundsBig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mapHint = waypoint ? 'Tippe auf die Karte, um den Wegpunkt zu verschieben.' : 'Tippe auf einen Ort oder eine Stelle: Dort setzt du einen Wegpunkt.';
+  const pickOnMap = (x: number, z: number) => {
+    const ort = naechsterKartenOrt(mapOrte, x, z);
+    setWaypoint(ort ? { x: ort.x, z: ort.z, name: ort.name } : { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, name: null });
+    setMapOpen(false);
+  };
   const wetterRef = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
@@ -4915,6 +4925,23 @@ export function KloetzchenWorldView({
   const tableState = tableGame && tableStatus ? tableStatus(tableGame.game) : null;
 
   const actionTriggerRef = useRef<KloetzchenActions | null>(null);
+  // Geländekarte (Klötzchenland): echte Blöcke statt nur Zeichen; feste Karten (Dorf) behalten die schlichte Minikarte.
+  const karte = useKarte({
+    variant,
+    seed: doc.seed,
+    gen: docGen,
+    code: code ?? null,
+    entry: entryRef.current,
+    actionsRef: actionTriggerRef,
+    points: mapPointsAll,
+    others: hud.others,
+    pos: hud.pos,
+    room: roomState?.room ?? null,
+    members: roomState?.room?.members,
+    hidden: hiddenPeople,
+    place: biomeName,
+    names: MAP_NAMES,
+  });
   const padContextRef = useRef(false);
   /** Führt die Kontexthandlung aus (LT „Benutzen“); gesetzt weiter unten, wo die Anlässe bekannt sind. */
   const contextRunRef = useRef<() => void>(() => undefined);
@@ -5103,6 +5130,7 @@ export function KloetzchenWorldView({
       action: 'Zurücksetzen',
     });
     if (!ok) return;
+    karte.reset();
     const fresh = {
       // Eine Welt behält beim Zurücksetzen ihre Version; mit Schalter wird sie zur Landschaft bzw. zur tiefen Welt, nie wieder flacher.
       ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, Math.max(freshGen, genOfDoc(docRef.current)) as VoxelGeneratorVersion),
@@ -5113,7 +5141,7 @@ export function KloetzchenWorldView({
     if (!code) rememberRoomOfWorld(variant, null);
     handleDocumentChanged(fresh, resetEventOf(fresh, youId));
     showNotice('Startlandschaft wiederhergestellt.');
-  }, [code, freshGen, handleDocumentChanged, isHost, showNotice, youId]);
+  }, [code, freshGen, handleDocumentChanged, isHost, karte.reset, showNotice, youId]);
 
   const handleToggleGuestRights = useCallback(() => {
     if (!isHost) return;
@@ -6255,7 +6283,7 @@ export function KloetzchenWorldView({
     ...(menuExtra ?? []),
   ];
   const menuSections: WorldMenuSection[] = [
-    { id: 'view', items: [...viewItems, namenItem] },
+    { id: 'view', items: [...viewItems, namenItem, ...karte.menuItems] },
     { id: 'room', items: roomItems },
     { id: 'restart', items: [{ id: 'reset-world', label: 'Zurücksetzen', hint: 'Die Welt auf den Anfang stellen', danger: true, onSelect: () => void handleResetWorld(), attrs: { 'data-action': 'reset-world' } }] },
     { id: 'world', items: worldItems },
@@ -6392,27 +6420,24 @@ export function KloetzchenWorldView({
             world: chipOn ? (
               <WorldChipView place={zoneName ?? placeHere?.name ?? biomeName ?? variant.name} dayNight={dayNight} daySync={daySync} wetterRef={wetterOn ? wetterRef : null} note={worldNote ?? null} {...(variant.tableRooms ? { onHome: () => requestBackToSpawn() } : {})} />
             ) : null,
-            minimap: mapBounds ? <Minimap points={mapPoints} bounds={mapBounds} names={MAP_NAMES} onExpand={() => setMapOpen(true)} /> : null,
+            minimap: karte.active ? karte.minimap(() => setMapOpen(true)) : mapBounds ? <Minimap points={mapPoints} bounds={mapBounds} names={MAP_NAMES} onExpand={() => setMapOpen(true)} /> : null,
             people: <PeopleBand {...(peopleBand ?? { people: [] })} env={peopleEnv} actions={[...(peopleBand?.actions ?? []), ...(connection ? [{ id: 'sozial', label: 'Sagen und Leute', hint: 'Schnellsätze, Gesten, Gruppe', onSelect: () => setSocial('main') }] : [])]} />,
             // Im Großbauen nennen die Knöpfe im Ereignisband ihre Tasten selbst; die Tastenleiste machte dort Platz (3.E).
             keyLegend: hudMode === 'werkzeuge' ? null : <KeyLegend entries={legend} />,
           }}
         >
-          {mapOpen && mapBoundsBig && (
+          {mapOpen && !karte.active && mapBoundsBig && (
             <MinimapWindow
               title={`Karte: ${variant.name}`}
-              hint={waypoint ? 'Tippe auf die Karte, um den Wegpunkt zu verschieben.' : 'Tippe auf einen Ort oder eine Stelle: Dort setzt du einen Wegpunkt.'}
+              hint={mapHint}
               points={mapPointsBig}
               bounds={mapBoundsBig}
               names={MAP_NAMES}
-              onPick={(x, z) => {
-                const ort = naechsterKartenOrt(mapOrte, x, z);
-                setWaypoint(ort ? { x: ort.x, z: ort.z, name: ort.name } : { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, name: null });
-                setMapOpen(false);
-              }}
+              onPick={pickOnMap}
               onClose={() => setMapOpen(false)}
             />
           )}
+          {mapOpen && karte.active && karte.window({ title: `Karte: ${variant.name}`, hint: mapHint, onPick: pickOnMap, onClose: () => setMapOpen(false) })}
           {bauRadOpen && (
             <RadialMenu
               title="Bauwerkzeuge"

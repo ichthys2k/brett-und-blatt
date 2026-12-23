@@ -513,6 +513,7 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
                 commandSlots,
                 commandPages,
                 statusBars: spec.statusBars ?? 1,
+                ...(spec.minimapCaption ? { minimapCaption: spec.minimapCaption } : {}),
               });
               // Auf der niedrigen Bühne (844 × 300) dürfen das Leuteband und die Laufleiste fehlen: HudRoot legt sie dann über die Zonen (G1 #1966, G3 #1968).
               // Die Infokarte (G4 #1969) ist eine Zusatzanzeige: auf dem Handy quer, der kleinsten Bühne (360 × 640) und bei 200 % Schrift darf sie fehlen, `HudRoot` legt sie dann tief über die Zonen.

@@ -1240,6 +1240,53 @@
   display: block;
 }
 
+/* Geländekarte: Die Fläche gehört ganz dem Canvas, der Rahmen liegt außen als Ring. */
+.hud-terrain,
+:root[data-shell='console'] .hud-terrain {
+  flex: none;
+  border: 0;
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--hud-line, #d5c8b1);
+  border-radius: 6px;
+}
+
+.hud-terrain-round,
+:root[data-shell='console'] .hud-terrain-round {
+  border-radius: 50%;
+}
+
+div.hud-terrain {
+  pointer-events: auto;
+}
+
+.hud-terrain-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hud-terrain-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: rgb(30 22 14 / 0.72);
+  color: #fff4d8;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-terrain-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+
 .hud-map-body {
   display: flex;
   flex-direction: column;

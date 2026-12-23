@@ -140,6 +140,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:welten-plaetze',
   // Arbeitsblätter aus Lernstoff (#2247, reist zusätzlich als Pass-Block `arbeitsblaetter`).
   'brett-und-blatt:arbeitsblaetter',
+  // Kennung des Kartenbuchs der Welten (Geländekarte; die erkundeten Kacheln liegen darunter in IndexedDB, nur auf diesem Gerät).
+  'brett-und-blatt:karte',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
