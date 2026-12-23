@@ -110,3 +110,7 @@ Gespeicherte Läufe: Regelnummer 2 für neue Läufe (`act`, `acts`). Läufe der 
 ## Sammelbuch (22.12.2026)
 
 Zeigt getroffene Gegenüber (lachend, sobald sie mitgezogen sind), je Held die schon besessenen Karten, Andenken und Siege. Es wird nur gesammelt, nichts freigeschaltet. Stand nur auf dem Gerät unter `brett-und-blatt:dragon-egg:buch` (nur Kennungen), kein Abgleich mit dem Server; ein Pass-Block wäre neue Daten auf dem Server und braucht Cornelius' Wort. Erreichbar in der Einrichtung, unterwegs („Buch“) und am Ende eines Laufs.
+
+## Verbindung zum Drachenspiel (23.12.2026)
+
+Von Cornelius gewählt: „Kartenbilder und Länder“ (Vorschlag: https://claude.ai/artifact/5A23axyTr9N2ECagegkUQU). Jede Karte zeigt ein Bild aus dem Drachenspiel, jeder Akt ist das Land eines Hauses (`src/ui/art.ts`; eine neue Karte braucht dort einen Eintrag, der Test verlangt ihn). Die Figuren auf der Bühne bleiben gezeichnet. Offen: eigene Bilder für Karten, die sich ein Motiv teilen; weitere Länder; Verbindung der Sammelstände (ändert gespeicherte Stände, vorher fragen).

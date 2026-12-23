@@ -31,7 +31,7 @@ export const VR_APP_URL = 'https://vr.spiele.lipponer.de/';
 /**
  * Alle 3D-Ziele, zuerst die Stadt Mutschelbach, dann die Welten und Spiele, zuletzt die Experimente (Forschungslabor).
  * Die Experimente stehen hier vollständig, weil offene Runden und Dorf-Portale ihre Kennungen (`hub`) brauchen; die
- * Übersicht `#/3d` trennt sie über `experiment`. Spielwiese (unverlinkt, ohne Vorschaubild) und VR-App stehen nur in `threeDExperiments()`.
+ * Übersicht `#/3d` trennt sie über `experiment`. Spielwiese (unverlinkt) und VR-App stehen nur in `threeDExperiments()`.
  */
 export function threeDGames(): ThreeDGame[] {
   const welten = publishedWorlds.map((w) => ({

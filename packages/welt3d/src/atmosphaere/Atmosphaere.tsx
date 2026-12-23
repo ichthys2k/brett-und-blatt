@@ -4,7 +4,7 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, STIMMUNG_STANDARD, wetterAm, type KlangRuf, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, mitLandschaften, STIMMUNG_STANDARD, wetterAm, type KlangRuf, type Landschaft, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -24,6 +24,10 @@ import {
 export interface AtmosphaereProps {
   stimmung?: Stimmung | undefined;
   wirkungen?: readonly Wirkung[] | undefined;
+  /** Landschaften, die Himmel, Licht und Sicht am Ort färben; Gesetztes aus dem Editor hat Vorrang. */
+  landschaften?: readonly Landschaft[] | undefined;
+  /** Wirkungen der Landschaft: kommen nach den gesetzten, die im Gedränge Vorrang haben. Kein Wetter. */
+  zierde?: readonly Wirkung[] | undefined;
   /** Ort, um den Wetter und Wirkungen gelten (Figur bzw. Blickpunkt der Kamera). */
   fokus: () => readonly [number, number, number];
   /** Nebel bei klarer Sicht (nah, fern). */
@@ -198,7 +202,7 @@ function Niederschlag({ schnee, fokus, staerke }: { schnee: boolean; fokus: Atmo
   return schnee ? <Teilchen anzahl={anzahl} farbe="#ffffff" groesse={0.16} bewege={bewege} /> : <Teilchen anzahl={anzahl} farbe="#b9d4f0" groesse={0.75} deckung={0.7} regen bewege={bewege} />;
 }
 
-export function Atmosphaere({ stimmung, wirkungen, fokus, nebel, weite = 90, onKlang }: AtmosphaereProps) {
+export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
   const hemi = useRef<HemisphereLight>(null);
   const sonne = useRef<DirectionalLight>(null);
@@ -221,8 +225,10 @@ export function Atmosphaere({ stimmung, wirkungen, fokus, nebel, weite = 90, onK
   const ziel = useMemo(() => new Color(), []);
   const erstes = useRef(true);
   const liste = useRef(wirkungen);
-  if (liste.current !== wirkungen) {
+  const zusatz = useRef(zierde);
+  if (liste.current !== wirkungen || zusatz.current !== zierde) {
     liste.current = wirkungen;
+    zusatz.current = zierde;
     takt.current.pruef = 0;
   }
 
@@ -231,7 +237,8 @@ export function Atmosphaere({ stimmung, wirkungen, fokus, nebel, weite = 90, onK
     const jetzt = Date.now();
     const s = stimmung ?? STIMMUNG_STANDARD;
     const wetter = wetterAm(s, wirkungen, x, z);
-    const h = himmelBei(s.zeit, wetter, jetzt);
+    const basis = himmelBei(s.zeit, wetter, jetzt);
+    const h = landschaften ? mitLandschaften(basis, landschaften, x, z, s, wetter) : basis;
     // Weich überblenden, damit beim Betreten eines Regengebiets nichts springt.
     const k = erstes.current ? 1 : Math.min(1, dt * 1.5);
     erstes.current = false;
@@ -243,23 +250,25 @@ export function Atmosphaere({ stimmung, wirkungen, fokus, nebel, weite = 90, onK
     if (hemi.current) hemi.current.intensity += (h.hemi - hemi.current.intensity) * k;
     if (sonne.current) sonne.current.intensity += (h.sonne - sonne.current.intensity) * k;
 
-    if (onKlang) for (const ruf of plan.step(jetzt, x, z, s, wirkungen, Math.random)) onKlang(ruf);
+    if (onKlang) for (const ruf of plan.step(jetzt, x, z, s, zierde ? [...(wirkungen ?? []), ...zierde] : wirkungen, Math.random)) onKlang(ruf);
 
     if (jetzt < takt.current.pruef) return;
     takt.current.pruef = jetzt + 500;
-    const sichtbar = (wirkungen ?? [])
-      .map((w) => ({ w, d: Math.hypot(w.p[0] - x, w.p[2] - z) - w.r }))
-      .filter((e) => e.d < weite && ['schmetterlinge', 'gluehwuermchen', 'blaetter', 'rauch', 'licht'].includes(e.w.a))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, SICHTBAR_MAX)
-      .map((e) => e.w);
+    const nahe = (l: readonly Wirkung[]) =>
+      l
+        .map((w) => ({ w, d: Math.hypot(w.p[0] - x, w.p[2] - z) - w.r }))
+        .filter((e) => e.d < weite && ['schmetterlinge', 'gluehwuermchen', 'blaetter', 'rauch', 'licht'].includes(e.w.a))
+        .sort((a, b) => a.d - b.d)
+        .map((e) => e.w);
+    const sichtbar = [...nahe(wirkungen ?? []), ...nahe(zierde ?? [])].slice(0, SICHTBAR_MAX);
     const ids = sichtbar.map((w) => `${w.id}:${w.a}:${w.r}:${w.p.join(',')}`).join('|');
     if (ids !== takt.current.ids) {
       takt.current.ids = ids;
       setNah(sichtbar);
     }
     const stufe = (v: number) => Math.round(v * 4) / 4;
-    const nacht = h.hemi < 0.75;
+    // Nacht ist eine Frage der Uhr, nicht einer dunklen Landschaft.
+    const nacht = basis.hemi < 0.75;
     setRegen((alt) => (alt.regen === stufe(wetter.regen) && alt.schnee === stufe(wetter.schnee) && alt.nacht === nacht ? alt : { regen: stufe(wetter.regen), schnee: stufe(wetter.schnee), nacht }));
   });
 

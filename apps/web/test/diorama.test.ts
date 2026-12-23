@@ -24,6 +24,12 @@ describe('Kulissendatei Bauernhof', () => {
     expect(Math.abs(hoehe(hof, 4, -4))).toBe(0);
   });
 
+  it('hebt die flachen Furchen über den Boden, damit nichts flimmert', () => {
+    const furchen = teile.filter((t) => t.model.startsWith('crops_dirt'));
+    expect(furchen.length).toBeGreaterThan(0);
+    for (const t of furchen) expect(t.pos[1] - hoehe(hof, t.pos[0], t.pos[2])).toBeGreaterThan(0.05);
+  });
+
   it('baut bei jedem Aufruf dasselbe, mit gültigem Netz', () => {
     expect(platzierungen(hof)).toEqual(teile);
     const netz = gelaendeNetz(hof);

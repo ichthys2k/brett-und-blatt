@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PROTOCOL_VERSION, PUBLIC_WORLDS_PEACEFUL, ROOM_EMOJIS, Room, WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_PAUSE_MS, WORLD_MODE_VOTE_MS,
+  PROTOCOL_VERSION, PUBLIC_WORLDS_PEACEFUL, WORLD_MODE_PUBLIC_PAUSE, ROOM_EMOJIS, Room, WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_PAUSE_MS, WORLD_MODE_VOTE_MS,
   freshWorldMode, parseClientMessage, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeAllowed, worldModeInfo, worldModeMajority,
   type RoomDeps, type ServerMessage, type WorldModeState,
 } from '../src';
@@ -136,19 +136,18 @@ describe('Spielmodus: Raum', () => {
     }
   });
 
-  it('eine Stelle entscheidet: öffentliche Welten bleiben friedlich, Taverne, Dorf und Tische immer', () => {
-    expect(PUBLIC_WORLDS_PEACEFUL).toBe(true);
+  it('eine Stelle entscheidet: öffentliche Welten stimmen ab, Taverne, Dorf und Tische bleiben friedlich', () => {
+    expect(PUBLIC_WORLDS_PEACEFUL).toBe(false);
     expect(worldModeAllowed({ isPublic: false })).toBe(true);
-    expect(worldModeAllowed({ isPublic: true })).toBe(false);
+    expect(worldModeAllowed({ isPublic: true })).toBe(true);
+    expect(worldModeAllowed({ isPublic: true, strangers: true })).toBe(false);
     expect(worldModeAllowed({ isPublic: false, strangers: true })).toBe(false);
   });
 
-  it('gibt es nicht in öffentlichen Welten und nicht außerhalb der Welt', () => {
-    for (const kind of ['public', 'tavern'] as const) {
-      const e = setup(kind, 1);
-      e.want('c0');
-      expect(e.last('c0').worldMode).toBeUndefined();
-    }
+  it('gibt es nicht in der Taverne und nicht außerhalb der Welt', () => {
+    const t = setup('tavern', 1);
+    t.want('c0');
+    expect(t.last('c0').worldMode).toBeUndefined();
     const e = setup('private', 2);
     e.send('c0', { type: 'world', on: false });
     e.want('c0');
@@ -172,6 +171,77 @@ describe('Spielmodus: Raum', () => {
     expect(dorf.last('c0').worldMode?.mode).toBe('ueberleben');
     dorf.want('c0', 'friedlich');
     expect(dorf.last('c0').worldMode).toBeUndefined();
+  });
+
+  it('öffentlich: die Mehrheit der Anwesenden schaltet um, Bauten bleiben gleich', () => {
+    const e = setup('public', 3);
+    e.raw('c0', { type: 'delta', delta: [0, 1, 0, 5, 3], by: e.memberId('c0') });
+    const built = () => JSON.stringify(e.room.snapshot().worldState ?? null);
+    const before = built();
+    expect(before).toContain('"0,1,0":[5,-1,1,3]');
+    e.want('c1');
+    expect(e.last('c0').worldMode).toMatchObject({ mode: 'friedlich', ballot: { yes: 1, of: 3 } });
+    e.vote('c2', true);
+    expect(e.last('c0').worldMode).toEqual({ mode: 'ueberleben' });
+    expect(built()).toBe(before);
+    // Nicht gleich wieder zurück, danach schon.
+    e.want('c0', 'friedlich');
+    expect(e.last('c0').worldMode).toEqual({ mode: 'ueberleben' });
+    e.advance(WORLD_MODE_PUBLIC_PAUSE.changed);
+    e.want('c0', 'friedlich');
+    e.vote('c1', true);
+    expect(e.last('c0').worldMode).toBeUndefined();
+    expect(built()).toBe(before);
+  });
+
+  it('öffentlich: nach einem Nein zwei Minuten Pause, auch über Schlafen und eine neue Welt hinweg', () => {
+    const e = setup('public', 2);
+    e.want('c0');
+    e.vote('c1', false);
+    e.advance(WORLD_MODE_PAUSE_MS);
+    e.raw('c0', { type: 'reset', seed: 'neu', by: e.memberId('c0') });
+    e.want('c0');
+    expect(e.last('c1').worldMode).toBeUndefined();
+    expect(e.room.snapshot().worldMode?.pausedUntil).toBeGreaterThan(0);
+    e.advance(WORLD_MODE_PUBLIC_PAUSE.rejected);
+    e.want('c0');
+    expect(e.last('c1').worldMode?.ballot?.of).toBe(2);
+  });
+
+  it('öffentlich: ist die Welt leer, wird sie friedlich; private Welten behalten ihren Modus', () => {
+    const leaves = [(e: ReturnType<typeof setup>, c: string) => e.send(c, { type: 'world', on: false }), (e: ReturnType<typeof setup>, c: string) => e.room.disconnect(c), (e: ReturnType<typeof setup>, c: string) => e.send(c, { type: 'leave' })];
+    for (const leave of leaves) {
+      const e = setup('public', 2);
+      e.want('c0');
+      e.vote('c1', true);
+      leave(e, 'c0');
+      expect(e.last('c1').worldMode?.mode).toBe('ueberleben');
+      leave(e, 'c1');
+      expect(e.room.snapshot().worldMode).toBeUndefined();
+    }
+    const p = setup('private', 1);
+    p.want('c0');
+    p.send('c0', { type: 'world', on: false });
+    p.send('c0', { type: 'world', on: true });
+    expect(p.last('c0').worldMode?.mode).toBe('ueberleben');
+  });
+
+  it('öffentlich: nach einem Neustart des Servers erbt niemand den Modus, ein schlafender Raum behält ihn', () => {
+    const e = setup('public', 1);
+    e.want('c0');
+    const snap = JSON.parse(JSON.stringify(e.room.snapshot())) as ReturnType<Room['snapshot']>;
+    const hello = (room: Room, id: string) => {
+      room.connect(id);
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'world', on: true }));
+    };
+    hello(Room.restore(snap, e.deps), 'neu');
+    expect(e.last('neu').worldMode).toBeUndefined();
+    const slept = Room.restore(snap, e.deps);
+    slept.reattach('c0', e.memberId('c0'));
+    slept.restoreFlags('c0', { world: true });
+    hello(slept, 'spaeter');
+    expect(e.last('spaeter').worldMode).toEqual({ mode: 'ueberleben' });
   });
 
   it('macht eine neue Welt friedlich', () => {
@@ -202,13 +272,16 @@ describe('Welt-Mobs im Raum', () => {
     expect(e.got('c1') + e.got('c2')).toBe(3);
   });
 
-  it('hat ein eigenes Kontingent und kommt nie in öffentliche Welten', () => {
+  it('hat ein eigenes Kontingent und kommt nie in die Taverne', () => {
     const e = setup('private', 2);
     for (let i = 0; i < 20; i += 1) e.raw('c0', mobs(e.memberId('c0')));
     expect(e.got('c1')).toBe(WORLD_MOBS_PER_SECOND);
     e.raw('c0', { type: 'emote', id: 'winken', by: e.memberId('c0') });
     expect(e.got('c1', 'emote')).toBe(1);
-    const p = setup('public', 2);
+    const open = setup('public', 2);
+    open.raw('c0', mobs(open.memberId('c0')));
+    expect(open.got('c1')).toBe(1);
+    const p = setup('tavern', 2);
     p.raw('c0', mobs(p.memberId('c0')));
     expect(p.got('c1')).toBe(0);
   });

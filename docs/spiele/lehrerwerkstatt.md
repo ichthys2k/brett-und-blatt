@@ -11,7 +11,7 @@ Werkzeuge für Lehrkräfte rund um den eigenen Lernstoff: Stoff überblicken und
 5. **Stundenplaner:** eine Unterrichtsstunde aus Blättern, Werkzeugen und Spielen aufbauen.
 6. **Digitales Blatt:** dasselbe Blatt am Gerät bearbeiten.
 
-Nicht in Etappe 1: KI, Import (kam mit Etappe 3), Word-Export (kam mit Etappe 4), Teilen mit anderen.
+Nicht in Etappe 1: KI, Import (kam mit Etappe 3), Word-Export (kam mit Etappe 4), Teilen mit anderen (kam mit Etappe 6).
 
 ## Stand Etappe 1
 
@@ -88,6 +88,25 @@ Der Unterreiter **Blätter** hat zwei Ansichten: **Meine Blätter** und **Stoff 
 - Werkzeuge lassen sich nicht aus einer einzelnen Aufgabe heraus öffnen, die Eingaben werden nicht gespeichert.
 - Waage, Malkreuz, Stellenwerttafel und Zahlenstrahl sind die Übungswerkzeuge: Die Lehrkraft führt sie selbst Schritt für Schritt, nur das schriftliche Rechnen läuft von selbst.
 - Word: keine echten Formeln (Brüche als 1/2), keine nummerierten Word-Listen, Seitenumbrüche können vom Druck der App abweichen. Geprüft mit LibreOffice und mammoth, nicht mit Microsoft Word.
+
+## Stand Etappe 6: Digitales Blatt
+
+- **Lösen am Gerät** unter `#/blatt`: `?k=<Schlüssel>` ein weitergegebenes Blatt, `?id=<Kennung>` ein eigenes zum Ausprobieren, `&f=B` die zweite Fassung. Gerendert wird allein aus Blatt und Fassung (`renderWorksheet`, dieselbe Rechnung wie der Druck). Oberfläche `apps/web/src/console/learn/solve/`, Schlüssel und Prüfung als reine Logik in `packages/engine/src/anki/worksheetSolve.ts`.
+- **Eingaben:** Rechnungen tippen (`checkTypedAnswer` mit den Regeln der Vorlage, Tastenfeld bzw. Rechenwerkzeug), Ankreuzen, Lücken einzeln, Zuordnen über eine Auswahl je Zeile, Schätzen, offene Fragen und Schreibflächen als Textfeld.
+- **Prüfen:** je Aufgabe „richtig“ oder „noch nicht richtig“, die Lösung erst danach auf „Lösung zeigen“; eine geänderte Antwort ist wieder ungeprüft. Offene Fragen und Ankreuzfragen ohne Lösung: Selbstvergleich; Schätzen zählt nur bei genau getroffenem Wert als richtig, sonst Selbstvergleich. Keine Noten, Punkte, Uhr oder Rangliste.
+- **An Kinder geben** (Editor, „Am Gerät“): Link und QR-Code. Der Blattinhalt (ohne Reihe und Änderungszeit, samt Lösungen) wird im Browser verschlüsselt und unter `/pakete/<Kennung>` abgelegt (`apps/web/src/lib/worksheetShare.ts`, dieselbe Ablage wie geteilte Anki-Pakete und Bauten, keine Serveränderung, kein Schalter); der Schlüssel steht nur im Link. „Stand aktualisieren“ ersetzt den Inhalt unter demselben Link, „Nicht mehr teilen“ und das Löschen des Blatts entfernen ihn, sonst nach einem Jahr ohne Abruf. Empfang nur über `sanitizeWorksheet` (`readSharedWorksheet`).
+- **Antworten:** nur `localStorage`, je Pass (`brett-und-blatt:blatt-antworten`, empfangene Blätter unter `brett-und-blatt:blatt-empfangen`), mit „Antworten löschen“. Beide Schlüssel stehen in `DEVICE_ONLY_KEYS` (`lib/passes.ts`): kein Pass-Block, kein Abgleich, keine Pass-Übertragung, nichts an Server, Lernstand, Statistik oder Quests (`apps/web/test/worksheetAnswers.test.ts`).
+
+### Grenzen Etappe 6
+
+- Die Lehrkraft bekommt keine Ergebnisse; dafür bräuchte es eine Datenschutz-Entscheidung.
+- Die Lösungen liegen im Gerät des Kindes (für das Prüfen ohne Server): Das ist kein Prüfungswerkzeug.
+- Kein Zeichnen oder Handschrift auf Schreibflächen, nur Text.
+- Mit dem Controller allein gehen Ankreuzen, Zuordnen und Zahlen (Tastenfeld); für Wörter und Texte braucht es eine Tastatur.
+- Lücken stehen als nummerierte Felder unter dem Text, nicht im Satz.
+- Ändert die Lehrkraft eine Aufgabe, ist die alte Antwort dazu nicht mehr sichtbar.
+- Den Link ersetzen oder abschalten kann nur das Gerät (bzw. der übertragene Pass), auf dem er erstellt wurde; die Schreibgeheimnisse werden nicht abgeglichen.
+- Gespeichert werden die Antworten zu den 20 zuletzt benutzten Blättern, Kopien der 8 zuletzt empfangenen.
 
 ## KI später
 

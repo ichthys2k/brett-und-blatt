@@ -3,7 +3,7 @@ import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
 import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, type Welt, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
+import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -20,7 +20,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
  * wird wie die Stadt selbst bedient (Cornelius 22.12.2026): Maus gefangen oder Finger ziehen dreht die Ansicht, gelaufen wird in
  * Blickrichtung, Mausrad und zwei Finger zoomen bis in die Ich-Ansicht, `C` schaltet die Stufen. Dieselben Bausteine wie in den
  * Welten (`WorldInputManager`, `orbitCamera`, `useVollbildMaus`). Hash-Parameter für Prüfungen: `x`, `z`, `blick` (Grad), `weite`
- * (Sichtweite in Metern), `technik=1` (Zahlen zur Darstellung). Noch ohne Netz, Tische und Portale.
+ * (Sichtweite in Metern), `technik=1` (Zahlen zur Darstellung), `testbiom=1` (Testlandschaft, #2252). Noch ohne Netz, Tische und Portale.
  */
 interface Stats {
   cells: number;
@@ -29,6 +29,8 @@ interface Stats {
   calls: number;
   drawn: number;
 }
+
+const KEINE_WESEN: readonly never[] = [];
 
 function hashParams(): Record<string, string> {
   const q = window.location.hash.split('?')[1] ?? '';
@@ -41,13 +43,15 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   // `yaw` zeigt von der Figur zur Kamera, `pitch` ist die Neigung (positiv schaut nach unten).
   const state = useRef({ pos: [start[0], welt.relief.y(start[0], start[1]), start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
+  const landschaften = useMemo(() => landschaftenFuer(window.location.hash), []);
   const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
+  const auen = useMemo(() => echazAuen(welt), [welt]);
   const abstand = useRef(zoomRef.current ?? ORBIT_DEFAULT);
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
   const weite = Number(params.weite ?? 800);
   // Kacheln (Kulisse) in großen Zellen weit, alles andere in kleinen Zellen nah: weniger Zeichenaufrufe.
-  const [ferne, nah] = useMemo(() => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')], [welt]);
+  const [ferne, nah] = useMemo(() => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))], [welt]);
 
   useEffect(() => manager.attach(gl.domElement), [manager, gl]);
 
@@ -70,7 +74,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
       s.pos[2] = nz;
       if (figur.current) figur.current.rotation.y = Math.atan2(wx, wz);
     }
-    s.pos[1] = welt.relief.y(s.pos[0], s.pos[2]);
+    s.pos[1] = standHoehe(welt.relief, s.pos[0], s.pos[2]);
     abstand.current += ((zoomRef.current ?? ORBIT_DEFAULT) - abstand.current) * (1 - Math.exp(-dt * 14));
     if (Math.abs((zoomRef.current ?? ORBIT_DEFAULT) - abstand.current) < 0.05) abstand.current = zoomRef.current ?? ORBIT_DEFAULT;
     const kamera = orbitCamera({
@@ -107,8 +111,8 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   return (
     <>
       {welt.auftraege && <Auftraege auftraege={welt.auftraege} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />}
-      {welt.wesen && <Wesen wesen={welt.wesen} umgebung={umgebung} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />}
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
+      <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={auen.wesen} umgebung={umgebung} boden={(x, z) => welt.relief.y(x, z)} fokus={atmoFokus} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} zierde={auen.wirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} />
@@ -117,6 +121,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
       <Suspense fallback={null}>
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />
+        <KenneyMerged placements={auen.teile} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 180)} />
         <group ref={figur}>
           <mesh position={[0, 0.7, 0]}>
             <capsuleGeometry args={[0.3, 0.8, 4, 10]} />

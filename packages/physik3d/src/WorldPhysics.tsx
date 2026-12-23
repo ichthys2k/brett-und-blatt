@@ -48,6 +48,9 @@ import {
   type PushNeighbor,
   type PushSenderState,
 } from './pushLight';
+import { planSections, type WorldColliderSections } from './sectionsLight';
+
+export type { WorldColliderSections } from './sectionsLight';
 
 /** Größter Plattform-Versatz (m) je Schritt, der noch als Fahrt gilt; mehr ist ein Zeitsprung. */
 const PLATFORM_MAX_STEP = 1;
@@ -56,6 +59,8 @@ export interface WorldPhysicsOptions {
   spawn?: Vec3;
   colliders?: readonly (ColliderSpec | WorldStaticColliderSpec)[];
   platforms?: readonly WorldPlatformSpec[];
+  /** Zusätzliche feste Körper, die nur abschnittsweise rund um die Figur geladen werden (#2250). */
+  sections?: WorldColliderSections;
   sensors?: readonly WorldSensorSpec[];
   /** Bewegungsprofil des Levels (Standard `precise`); `character` überschreibt einzelne Werte. */
   profile?: CharacterProfileId;
@@ -145,6 +150,12 @@ export class WorldPhysicsSimulation {
   private readonly platformByHandle = new Map<number, string>();
   private readonly sensorByHandle = new Map<number, WorldSensorSpec>();
   private readonly staticColliderById = new Map<string, RAPIER.Collider>();
+  private readonly disabledIds = new Set<string>();
+  private fixedBody: RAPIER.RigidBody | null = null;
+  /** Nachladen (#2250): geladene Abschnitte mit ihren Collider-Kennungen, je Kennung die Zahl der Abschnitte. */
+  private readonly sections: WorldColliderSections | null;
+  private readonly loadedSections = new Map<string, string[]>();
+  private readonly sectionColliders = new Map<string, { collider: RAPIER.Collider; users: number }>();
   /** Oberflächen (Eis, Band, Trampolin, Rutsche) je Collider-Handle (#1760 M1). */
   private readonly surfaceByHandle = new Map<number, SurfaceProps>();
   /** Wand-Tags (Wandlauf, kein Wandsprung) je Collider-Handle (#1761 M2). */
@@ -190,21 +201,10 @@ export class WorldPhysicsSimulation {
     this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
     this.world.timestep = 1 / 60;
 
-    // Statische Level-Collider.
-    if (options.colliders && options.colliders.length > 0) {
-      const fixedBody = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-      for (const spec of options.colliders) {
-        const desc = buildStaticColliderDesc(spec);
-        if (desc) {
-          const col = this.world.createCollider(desc, fixedBody);
-          if (spec.id) this.staticColliderById.set(spec.id, col);
-          const surface = sanitizeSurface('surface' in spec ? spec.surface : undefined);
-          if (surface) this.surfaceByHandle.set(col.handle, surface);
-          const wall = 'wall' in spec ? spec.wall : undefined;
-          if (wall && (wall.run || wall.noJump || wall.noLedge)) this.wallTagsByHandle.set(col.handle, wall);
-        }
-      }
-    }
+    // Statische Level-Collider: die festen und, um den Start, die der Abschnitte.
+    for (const spec of options.colliders ?? []) this.addCollider(spec);
+    this.sections = options.sections ?? null;
+    this.streamSections(spawn[0], spawn[2], true);
 
     // Bewegte Plattformen (kinematisch).
     for (const p of options.platforms ?? []) {
@@ -267,6 +267,60 @@ export class WorldPhysicsSimulation {
     return new WorldPhysicsSimulation(options);
   }
 
+  private addCollider(spec: ColliderSpec | WorldStaticColliderSpec): RAPIER.Collider | null {
+    const desc = buildStaticColliderDesc(spec);
+    if (!desc) return null;
+    this.fixedBody ??= this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    const col = this.world.createCollider(desc, this.fixedBody);
+    if (spec.id) {
+      this.staticColliderById.set(spec.id, col);
+      if (this.disabledIds.has(spec.id)) col.setEnabled(false);
+    }
+    const surface = sanitizeSurface('surface' in spec ? spec.surface : undefined);
+    if (surface) this.surfaceByHandle.set(col.handle, surface);
+    const wall = 'wall' in spec ? spec.wall : undefined;
+    if (wall && (wall.run || wall.noJump || wall.noLedge)) this.wallTagsByHandle.set(col.handle, wall);
+    return col;
+  }
+
+  /** Lädt und entlädt Abschnitte rund um `(x, z)`; Abfragen sehen neue Körper nach dem nächsten `world.step()`. */
+  private streamSections(x: number, z: number, all = false): void {
+    if (!this.sections) return;
+    const plan = planSections(this.sections, x, z, this.loadedSections, all);
+    for (const { key, ix, iz } of plan.load) {
+      const ids: string[] = [];
+      for (const spec of this.sections.at(ix, iz)) {
+        const known = this.sectionColliders.get(spec.id!);
+        if (known) known.users += 1;
+        else {
+          const collider = this.addCollider(spec);
+          if (!collider) continue;
+          this.sectionColliders.set(spec.id!, { collider, users: 1 });
+        }
+        ids.push(spec.id!);
+      }
+      this.loadedSections.set(key, ids);
+    }
+    for (const key of plan.unload) {
+      for (const id of this.loadedSections.get(key)!) {
+        const entry = this.sectionColliders.get(id)!;
+        entry.users -= 1;
+        if (entry.users > 0) continue;
+        this.surfaceByHandle.delete(entry.collider.handle);
+        this.wallTagsByHandle.delete(entry.collider.handle);
+        this.staticColliderById.delete(id);
+        this.sectionColliders.delete(id);
+        this.world.removeCollider(entry.collider, false);
+      }
+      this.loadedSections.delete(key);
+    }
+  }
+
+  /** Zahl der geladenen Abschnitte und ihrer Collider (für Tests und Messungen). */
+  getStreamStats(): { sections: number; colliders: number } {
+    return { sections: this.loadedSections.size, colliders: this.sectionColliders.size };
+  }
+
   /**
    * Abfedern nach dem Draufspringen auf einen Gegner: setzt die Aufwärtsgeschwindigkeit (nur nach oben, höchstens 16 m/s) und
    * löst die Figur vom Boden, ohne den Sprung-Abbruch beim Loslassen anzuwenden.
@@ -307,6 +361,7 @@ export class WorldPhysicsSimulation {
     const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 1 / 60;
     this.elapsedSec += safeDt;
     this.world.timestep = safeDt;
+    this.streamSections(this.state.pos[0], this.state.pos[2]);
 
     // 1. Plattformen weiterfahren und Delta für Mitnahme merken.
     const platformDeltas = new Map<string, Vec3>();
@@ -511,6 +566,7 @@ export class WorldPhysicsSimulation {
             },
             true,
           );
+          this.streamSections(nextState.pos[0], nextState.pos[2], true);
           this.world.step();
           hitNow.clear();
           this.wind = null;
@@ -699,6 +755,7 @@ export class WorldPhysicsSimulation {
     this.wind = null;
     this.wall = null;
     this.charBody.setTranslation({ x: pos[0], y: pos[1] + this.centerOffsetY, z: pos[2] }, true);
+    this.streamSections(pos[0], pos[2], true);
     this.world.step();
     this.setDucked(false);
   }
@@ -715,6 +772,8 @@ export class WorldPhysicsSimulation {
 
   setColliderEnabled(id: string, enabled: boolean): void {
     if (this.disposed) return;
+    if (enabled) this.disabledIds.delete(id);
+    else this.disabledIds.add(id);
     const col = this.staticColliderById.get(id);
     if (!col || col.isEnabled() === enabled) return;
     col.setEnabled(enabled);
@@ -736,6 +795,8 @@ export class WorldPhysicsSimulation {
     this.waterById.clear();
     this.zoneKindById.clear();
     this.staticColliderById.clear();
+    this.loadedSections.clear();
+    this.sectionColliders.clear();
     this.activeSensors.clear();
   }
 }
@@ -848,9 +909,9 @@ export function WorldPhysics({
       simRef.current?.dispose();
       simRef.current = null;
     };
-    // `optionsKey` fasst die statischen Level-Daten kompakt zusammen.
+    // `optionsKey` fasst die statischen Level-Daten kompakt zusammen; `sections` zählt als Objekt (bei Umbauten neu).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [optionsKey]);
+  }, [optionsKey, options.sections]);
 
   useEffect(() => {
     const sim = simRef.current;

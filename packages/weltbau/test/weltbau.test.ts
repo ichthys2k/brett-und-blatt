@@ -18,6 +18,7 @@ import {
   gruppeVon,
   gruppieren,
   haus,
+  istGesperrt,
   hexTauschen,
   leeresBau,
   lesen,
@@ -207,7 +208,7 @@ describe('Lesen fremder Daten', () => {
     expect(lesen({ v: 2, welt: 'mutschelbach' }, 'mutschelbach', 'x').doc.neu).toEqual([]);
     expect(lesen({ v: 1, welt: 'dorf', neu: [{ id: 'n1', ...ok }] }, 'mutschelbach', 'x').doc.neu).toEqual([]);
     expect(lesenAusText('{kaputt', 'mutschelbach', 'x').doc.neu).toEqual([]);
-    expect(lesenAusText('x'.repeat(LIMITS.zeichen + 1), 'mutschelbach', 'x').doc.neu).toEqual([]);
+    expect(lesenAusText('x'.repeat(LIMITS.zeichen + LIMITS.altZeichen + 1), 'mutschelbach', 'x').doc.neu).toEqual([]);
   });
 
   it('Schreiben und Lesen sind umkehrbar', () => {
@@ -291,5 +292,20 @@ describe('Hexkacheln und Straßen', () => {
     expect(strasseWeg(nach, zellen)).toHaveLength(5);
     // Auf der Hauptstraße (Zelle 0, 5) liegt schon Pflaster.
     expect(strasseMalen(teile, [[0, 5]])).toHaveLength(0);
+  });
+});
+
+describe('gesperrte Teile', () => {
+  it('die Brücke in Mutschelbach lässt sich weder löschen noch verschieben, das Dokument bleibt gültig', () => {
+    const vorher = anwenden(welt.teile, welt.blocker, leer);
+    const bruecke = vorher.teile.filter(istGesperrt);
+    expect(bruecke.length).toBeGreaterThan(10);
+    const weg = entfernen(leer, bruecke);
+    const verschoben = verschieben(leer, bruecke, 5, 1, 5);
+    for (const doc of [weg, verschoben]) {
+      const nachher = anwenden(welt.teile, welt.blocker, doc);
+      expect(nachher.teile.filter(istGesperrt)).toEqual(bruecke);
+      expect(nachher.verwaist).toEqual([]);
+    }
   });
 });

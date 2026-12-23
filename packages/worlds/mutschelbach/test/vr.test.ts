@@ -48,6 +48,6 @@ describe('Mutschelbach in VR', () => {
   });
 
   it('lässt die Sichtweiten am Bildschirm unverändert', () => {
-    expect(SICHT.bildschirm).toEqual({ fern: 800, nah: 380, gelaende: 800, zelleFern: 160, zelleNah: 64, nebel: [440, 1040], jederBaum: 1 });
+    expect(SICHT.bildschirm).toEqual({ fern: 800, nah: 380, gelaende: 800, zelleFern: 160, zelleNah: 64, nebel: [440, 1040], jederBaum: 1, zelleAue: 64, aue: 180 });
   });
 });

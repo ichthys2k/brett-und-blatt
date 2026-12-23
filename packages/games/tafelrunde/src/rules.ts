@@ -2,13 +2,10 @@ import { questionsFromOption, Rng, type Actor, type GameEvent, type MoveResult, 
 import {
   AUGMENT_CHOICES,
   AUGMENT_IDS,
-  AUGMENT_ROUNDS,
   AUGMENT_VALUES,
-  BASE_INCOME,
   BENCH_SIZE,
   BONDS,
   CAROUSEL_COSTS,
-  CAROUSEL_EVERY,
   COACH_IDS,
   COACH_VALUES,
   copiesOf,
@@ -26,21 +23,21 @@ import {
   MAX_ACTIONS,
   MAX_LEVEL,
   NEUTRAL_LINEUPS,
-  NEUTRAL_ROUNDS,
   POOL_COPIES,
   REROLL_COST,
-  roundLoss,
   sellValue,
   SHOP_ODDS,
   SHOP_SIZE,
-  START_COURAGE,
   streakBonus,
   survivorLoss,
   WIN_BONUS,
   XP_COST,
-  XP_PER_ROUND,
   XP_STEP,
   XP_TO_NEXT,
+  inShortSet,
+  paceOf,
+  SPECIES,
+  type Species,
   type AugmentId,
   type CoachId,
   type FigureId,
@@ -213,6 +210,8 @@ export interface TafelrundeState {
   withCarousel: boolean;
   /** false: eine vor den Verstärkungen begonnene Partie. */
   withAugments: boolean;
+  /** Nur im Kurzmodus: welche Spielart diesmal fehlt. Ohne das Feld läuft die normale Partie. */
+  short?: { out: Species };
   /** null: ohne Lernstoff. */
   learn: LearnPart | null;
   /** null: ohne Uhr. */
@@ -288,15 +287,22 @@ export function actionProblem(hand: Hand, action: PlanAction): string | null {
 
 // ---------------------------------------------------------------- Aufbau
 
+/** Voller Vorrat; im Kurzmodus fehlen die Figuren außerhalb des kleinen Satzes ganz. */
+export const poolOf = (short: TafelrundeState['short'] | null): number[] => FIGURE_IDS.map((id) => (short && !inShortSet(id, short.out) ? 0 : POOL_COPIES[FIGURES[id].cost - 1]!));
+
 export function setup(seats: number, options: Options, seed: string): TafelrundeState {
   const seconds = options.planTime ?? 'none';
+  // Kurzmodus: Welche Spielart fehlt, lost ein eigener Zufallsstrom, damit normale Partien unverändert bleiben.
+  const short = options.mode === 'short' ? { out: Rng.fromSeed(seed, 'tafelrunde-kurz').pick(SPECIES) } : null;
+  const pace = paceOf(short);
   return {
+    ...(short ? { short } : {}),
     seats,
     phase: 'pick',
     round: 0,
     players: Array.from({ length: seats }, () => ({
       coach: null,
-      courage: START_COURAGE,
+      courage: pace.startCourage,
       gold: 0,
       level: 1,
       xp: 0,
@@ -322,7 +328,7 @@ export function setup(seats: number, options: Options, seed: string): Tafelrunde
       question: null,
       answer: null,
     })),
-    pool: FIGURE_IDS.map((id) => POOL_COPIES[FIGURES[id].cost - 1]!),
+    pool: poolOf(short),
     pairs: [],
     fights: [],
     carousel: null,
@@ -444,7 +450,7 @@ function drawCarouselFigure(state: TafelrundeState, cost: number, rng: Rng): Fig
 function openCarousel(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
   const round = state.round + 1;
   const living = livingSeats(state);
-  const cost = CAROUSEL_COSTS[Math.min(CAROUSEL_COSTS.length, round / CAROUSEL_EVERY) - 1]!;
+  const cost = CAROUSEL_COSTS[Math.min(CAROUSEL_COSTS.length, round / paceOf(state.short).carouselEvery) - 1]!;
   const offers: CarouselOffer[] = [];
   for (let i = 0; i <= living.length; i++) {
     const figure = drawCarouselFigure(state, cost, rng);
@@ -527,7 +533,7 @@ function startRound(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
     }
     const first = state.round === 1;
     const income: Income = {
-      base: BASE_INCOME,
+      base: paceOf(state.short).baseIncome,
       interest: interestOf(p.gold, interestMax(p)),
       streak: streakBonus(p.streak),
       win: p.lastWon ? WIN_BONUS : 0,
@@ -539,7 +545,7 @@ function startRound(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
     income.total = income.base + income.interest + income.streak + income.win + income.orchard + income.coach + (income.augment ?? 0);
     p.income = income;
     p.gold += income.total;
-    if (!first) addXp(p, XP_PER_ROUND);
+    if (!first) addXp(p, paceOf(state.short).xpPerRound);
     if (p.augments.includes('scholar')) addXp(p, AUGMENT_VALUES.scholarXp);
     if (p.coach === 'ente' && state.round % 2 === 0) addXp(p, COACH_VALUES.ernaXp);
     p.freeReroll = p.coach === 'roessel';
@@ -558,7 +564,7 @@ function startRound(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
       }
     }
   }
-  state.pairs = state.round > NEUTRAL_ROUNDS ? drawPairs(state, rng) : [];
+  state.pairs = state.round > paceOf(state.short).neutralRounds ? drawPairs(state, rng) : [];
   events.push({ type: 'planStart', round: state.round });
 }
 
@@ -588,7 +594,7 @@ function startFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
     p.ready = p.skipFilm;
   }
   const lossOf = (lineup: Lineup, offset: number, survivors: readonly number[]): number =>
-    roundLoss(state.round) + lineup.units.reduce((sum, u, i) => sum + (survivors.includes(offset + i) ? survivorLoss(u.figure, u.stars) : 0), 0);
+    paceOf(state.short).roundLoss(state.round) + lineup.units.reduce((sum, u, i) => sum + (survivors.includes(offset + i) ? survivorLoss(u.figure, u.stars) : 0), 0);
   const play = (home: SeatId, away: SeatId | null, ghost: boolean): Fight => {
     const a = state.players[home]!.lineup!;
     const b: Lineup = away === null ? { coach: null, units: NEUTRAL_LINEUPS[state.round - 1]!.map((u) => ({ ...u, stars: 1, item: null })) } : state.players[away]!.lineup!;
@@ -596,8 +602,8 @@ function startFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
     const winner = sim.film.winner;
     // Unentschieden kostet beide den Grundwert.
     const loss: [number, number] = [
-      winner === 0 ? 0 : winner === 1 ? lossOf(b, a.units.length, sim.survivors) : roundLoss(state.round),
-      winner === 1 ? 0 : winner === 0 ? lossOf(a, 0, sim.survivors) : roundLoss(state.round),
+      winner === 0 ? 0 : winner === 1 ? lossOf(b, a.units.length, sim.survivors) : paceOf(state.short).roundLoss(state.round),
+      winner === 1 ? 0 : winner === 0 ? lossOf(a, 0, sim.survivors) : paceOf(state.short).roundLoss(state.round),
     ];
     for (const [side, seat] of [[0, home], [1, away]] as const) {
       if (seat !== null && loss[side] > 0 && state.players[seat]!.coach === 'herzeline') loss[side] = Math.max(1, loss[side] - COACH_VALUES.herzelineSpares);
@@ -605,7 +611,7 @@ function startFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void
     if (away === null || ghost) loss[1] = 0;
     return { home, away, ghost, winner, loss, loot: away === null && winner === 0 ? rng.pick(ITEM_IDS) : null, film: sim.film, reports: sim.reports };
   };
-  if (state.round <= NEUTRAL_ROUNDS) {
+  if (state.round <= paceOf(state.short).neutralRounds) {
     state.fights = living.map((seat) => play(seat, null, false));
   } else {
     // Ist seit der Auslosung jemand gegangen, wird neu gelost.
@@ -670,8 +676,8 @@ function endFight(state: TafelrundeState, rng: Rng, events: GameEvent[]): void {
   if (out.length > 0) eliminate(state, out, rng, events);
   if (finishIfDecided(state, events)) return;
   state.fights = state.fights.map((f) => ({ ...f, film: null }));
-  if (state.withAugments && AUGMENT_ROUNDS.includes(state.round + 1)) openAugments(state, rng, events);
-  else if (state.withCarousel && isCarouselRound(state.round + 1)) openCarousel(state, rng, events);
+  if (state.withAugments && paceOf(state.short).augmentRounds.includes(state.round + 1)) openAugments(state, rng, events);
+  else if (state.withCarousel && isCarouselRound(state.round + 1, paceOf(state.short).carouselEvery)) openCarousel(state, rng, events);
   else startRound(state, rng, events);
 }
 
@@ -969,7 +975,8 @@ export function result(state: TafelrundeState): Result | null {
 }
 
 export function rankedPlaces(state: TafelrundeState): (number | null)[] | null {
-  return state.phase === 'finished' && state.round >= RANK_MIN_ROUND ? state.players.map((p) => p.place) : null;
+  // Kurzpartien zählen nicht: halbe Dauer für dieselben Punkte würde die Rangliste verzerren.
+  return state.phase === 'finished' && !state.short && state.round >= RANK_MIN_ROUND ? state.players.map((p) => p.place) : null;
 }
 
 /** Was jemand kauft und umstellt, geht die anderen nichts an; Ablauf und Ausscheiden sehen alle. */

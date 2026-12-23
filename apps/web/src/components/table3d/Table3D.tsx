@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
+import { baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
@@ -573,7 +573,9 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, [hull, legalMoves, labels]);
   const spec: TableSpec | null = useMemo(() => (table ? table(view, tableMoves.moves, seat) : null), [table, view, tableMoves, seat]);
   // Kulisse (#1498): gewählt über die Zuordnung je Tischart bzw. Spiel.
-  const eigeneWahl = useKulisseWahl();
+  // Mit Fragen und ohne teilen sich ein Spiel die Kulisse.
+  const kulissenSpiel = baseGameId(gameId);
+  const eigeneWahl = useKulisseWahl(kulissenSpiel);
   // Eine gewählte eigene Kulisse muss geladen sein, bevor sie gezeichnet wird.
   useState(() => hatEntwurf() && ladeEntwurf());
   const [kulissenOffen, setKulissenOffen] = useState(false);
@@ -647,7 +649,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
               className="bub-3d-choice"
               aria-pressed={eigeneWahl === b.id}
               onClick={() => {
-                setzeKulisse(b.id);
+                setzeKulisse(kulissenSpiel, b.id);
                 setKulissenOffen(false);
               }}
             >

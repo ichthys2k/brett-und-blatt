@@ -145,6 +145,8 @@ export interface GameUi<V = unknown, M = unknown> {
    * (Knopf „?“) listet sie unter „Tastatur“. Jede Taste hat zusätzlich einen sichtbaren Knopf im Spiel.
    */
   keys?: readonly { keys: string; label: string }[];
+  /** Zusätzliche Knöpfe im Anleitungsfenster, z. B. „Führung erneut zeigen“; das Fenster schließt danach. */
+  helpActions?: readonly { label: string; run: () => void }[];
   Board: ComponentType<BoardProps<V, M>>;
   /** Kleines Zeichen für einen Platz, z. B. Kreuz oder roter Stein. */
   /** `seats` = Zahl der Plätze am Tisch, falls die Farbe davon abhängt (z. B. Gegenüber bei zwei Spielern). */
