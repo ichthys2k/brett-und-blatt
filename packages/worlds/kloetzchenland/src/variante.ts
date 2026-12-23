@@ -88,7 +88,7 @@ export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
   mapRadius: 40,
   kenneyGelaende: true,
   resetTitle: 'Klötzchenland zurücksetzen?',
-  resetText: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
+  resetText: 'Dadurch verschwinden alle Bauten, und die Startlandschaft kommt zurück. Eine ältere Welt bekommt dabei tiefe Höhlen und Dungeons.',
 };
 
 /** Index des nächsten Tischplatzes oder `null`, wenn keiner innerhalb von `radius` Blöcken liegt. */
@@ -129,9 +129,15 @@ export function lobbyBuildEnabled(search: string = typeof location !== 'undefine
 
 /**
  * Startpunkt aus der Adresse (`?start=x,z`, Blöcke): für Rundgänge, Bildschirmfotos und Prüfungen.
- * Gilt nur in Ausprägungen mit fester Karte (`lobby`); sonst `null`.
+ * Eine dritte Zahl ist die Höhe der Füße (`?start=x,z,y`), z. B. für Höhlen; siehe `startHeightFromSearch`.
  */
 export function startFromSearch(search: string = typeof location !== 'undefined' ? location.search + location.hash : ''): readonly [number, number] | null {
-  const m = /[?&]start=(-?\d{1,4}),(-?\d{1,4})(?:[&#]|$)/.exec(search);
+  const m = /[?&]start=(-?\d{1,4}),(-?\d{1,4})(?:,\d{1,2})?(?:[&#]|$)/.exec(search);
   return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/** Höhe der Füße aus `?start=x,z,y` oder `null` (dann steht man oben auf dem Boden). */
+export function startHeightFromSearch(search: string = typeof location !== 'undefined' ? location.search + location.hash : ''): number | null {
+  const m = /[?&]start=-?\d{1,4},-?\d{1,4},(\d{1,2})(?:[&#]|$)/.exec(search);
+  return m ? Number(m[1]) : null;
 }

@@ -1,4 +1,4 @@
-import { VOXEL_MAX_Y, biomeAt, getVoxelBlockDef, hashVoxelSeed, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
+import { CHUNK_SIZE, biomeAt, getVoxelBlockDef, hashVoxelSeed, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, Points, PointsMaterial } from 'three';
@@ -36,7 +36,7 @@ function ruhig(): boolean {
 /** Oberste feste oder flüssige Schicht einer Spalte, plus 1; 0 ohne Boden. */
 export function spaltenOberflaeche(grid: VoxelWorldGrid, wx: number, wz: number): number {
   if (!grid.isInsideWorld(wx, 2, wz)) return 0;
-  for (let y = VOXEL_MAX_Y - 1; y >= 1; y -= 1) {
+  for (let y = (grid.bounds.maxCy + 1) * CHUNK_SIZE - 1; y >= 1; y -= 1) {
     const def = getVoxelBlockDef(grid.getBlock(wx, y, wz));
     if (def.solid || def.liquid) return y + 1;
   }
@@ -89,7 +89,7 @@ export function WorldWetter({
     // Biom am Standort (nur wo Version 2 Biome gebaut hat); ein paar Mal je Sekunde reicht.
     if (now - biomeAtMs.current > 800) {
       biomeAtMs.current = now;
-      biom.current = grid.gen === 2 ? biomeAt(Math.floor(cam.x), Math.floor(cam.z), hashVoxelSeed(grid.seed)) : 'wiese';
+      biom.current = grid.gen >= 2 ? biomeAt(Math.floor(cam.x), Math.floor(cam.z), hashVoxelSeed(grid.seed)) : 'wiese';
     }
     const z = wetterZustand(grid.seed, sync.uhr(now), biom.current, jahreszeiten);
     anzeigeRef.current.zustand = z;

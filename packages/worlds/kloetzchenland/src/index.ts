@@ -8,6 +8,8 @@ export {
   cloneKloetzchenDoc,
   createStarterKloetzchenDoc,
   genOfDoc,
+  modeOfDoc,
+  withModeInDoc,
   loadStoredKloetzchenDoc,
   parseKloetzchenDoc,
   saveStoredKloetzchenDoc,
@@ -53,6 +55,8 @@ export {
   type KloetzchenDecor,
   type KloetzchenVariant,
 } from './variante';
+export { MODE_RULES, SURVIVAL_DAY_MS, SURVIVAL_SWITCH_KEY, WORLD_MODE_NAMES, canHit, survivalEnabled, type HitTarget, type ModeRules, type WorldMode } from './ueberleben';
+export { MOBS, MobWorld, type MobDef, type MobGait, type MobPart } from './mobs';
 export { DEKOR_SWITCH_KEY, dekorEnabled } from './dekor';
 export { GelaendeDekor, KLOTZ_MODELLE, KLOTZ_STIL_SWITCH_KEY, baumStueck, klotzStilEnabled, type KlotzArt, type KlotzStueck } from './kenneyStil';
 export { DORF_TISCHE, nearestPlace, tablesEnabled, type DorfPlace, type DorfPlaceInfo, type DorfPortal, type DorfTisch } from './dorfTische';

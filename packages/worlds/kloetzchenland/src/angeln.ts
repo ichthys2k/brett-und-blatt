@@ -8,7 +8,7 @@
  * keine Belohnung und keinen Beutel-Eintrag; Texte stammen aus festen Listen, nie ein Name, nie Freitext.
  */
 
-import { VOXEL_MAX_Y, getVoxelBlockDef, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
+import { CHUNK_SIZE, getVoxelBlockDef, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
 import { surfaceFromGrid } from './tiere';
 
 /** Eine Angelstelle am Ufer: wo man steht, wohin man blickt und wo der Schwimmer treibt. */
@@ -206,7 +206,7 @@ export function wasserFlaeche(grid: VoxelWorldGrid, x: number, z: number): numbe
   const wz = Math.floor(z);
   if (!grid.isInsideWorld(wx, 2, wz)) return null;
   if (!grid.hasChunk([Math.floor(wx / 16), 0, Math.floor(wz / 16)])) return null;
-  for (let y = VOXEL_MAX_Y - 2; y >= 1; y -= 1) {
+  for (let y = (grid.bounds.maxCy + 1) * CHUNK_SIZE - 2; y >= 1; y -= 1) {
     const def = getVoxelBlockDef(grid.getBlock(wx, y, wz));
     if (def.liquid) return y + 0.9;
     if (def.solid) return null;

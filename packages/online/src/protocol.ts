@@ -3,6 +3,7 @@ import { MUTSCHELBACH_COUNT } from './mutschelbach';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
 import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
+import { isWorldMode, type WorldMode, type WorldModeInfo } from './worldMode';
 import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
 import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
 import { TABLE_AT_MAX, TABLE_ZONE_PATTERN, sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
@@ -330,6 +331,13 @@ export type ClientMessage =
    * Schnellsätze, Emotes und Gesten der anderen (der Server verwirft sie); Standard aus.
    */
   | { type: 'setQuiet'; on: boolean }
+  /**
+   * Spielmodus der Welt (#2230): Wechsel vorschlagen. Allein in der Welt gilt er sofort, sonst stimmen die Anwesenden ab
+   * (`RoomMessage.worldMode.ballot`). In Klassenräumen stellt die Leitung mit `friedlich` sofort zurück. Nicht in öffentlichen Räumen.
+   */
+  | { type: 'worldMode'; want: WorldMode }
+  /** Stimme zur offenen Abstimmung über den Spielmodus; lässt sich ändern, solange sie läuft. */
+  | { type: 'worldModeVote'; yes: boolean }
   /** Klassendorf (D5 #1906), nur die Raumleitung: Dorf schließen – alle anderen verlassen es, Neue kommen nicht mehr herein. */
   | { type: 'closeVillage' }
   /**
@@ -483,6 +491,12 @@ export interface RoomMessage {
   klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
   world?: true;
+  /** Spielmodus der Welt (#2230) und offene Abstimmung (nur Zahlen, nie wer wie stimmt); fehlt = friedlich ohne Abstimmung. */
+  worldMode?: WorldModeInfo;
+  /** Generator-Version der Welt, nur bei tiefen Welten (#2230): Wer in den Raum kommt, baut damit gleich das richtige Gelände auf. */
+  worldGen?: 3;
+  /** Im Raum steht schon etwas, das nicht in einer tiefen Welt gebaut wurde (#2230): Niemand baut hier sein tiefes Gelände auf. */
+  worldFlat?: true;
   /** Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen. */
   party?: string;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
@@ -791,6 +805,10 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isString(m.member, 20) ? { type: 'releaseVoice', member: m.member } : null;
     case 'setQuiet':
       return typeof m.on === 'boolean' ? { type: 'setQuiet', on: m.on } : null;
+    case 'worldMode':
+      return isWorldMode(m.want) ? { type: 'worldMode', want: m.want } : null;
+    case 'worldModeVote':
+      return typeof m.yes === 'boolean' ? { type: 'worldModeVote', yes: m.yes } : null;
     case 'closeVillage':
       return { type: 'closeVillage' };
     case 'tableRound': {

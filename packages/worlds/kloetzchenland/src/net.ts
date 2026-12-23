@@ -1,10 +1,11 @@
+import { isValidMobHandover, isValidMobHit, isValidMobList, type MobNetEvent } from './mobs';
 import {
   CHUNK_SIZE,
   STREAMING_VOXEL_WORLD_BOUNDS,
-  VOXEL_MAX_Y,
   VOXEL_MIN_Y,
   indexToLocal,
   isValidVoxelDelta,
+  voxelBoundsFor,
   type GrabWire,
   type Vec3,
   type VoxelDeltaTuple,
@@ -28,12 +29,14 @@ import {
   appendDeltasToDoc,
   createStarterKloetzchenDoc,
   genField,
+  genOfDoc,
+  modusField,
   type KloetzchenDocument,
 } from './storage';
 
-/** `reset`-Ereignis für ein frisches Dokument; Version 2 trägt `gen` und das Blockformat (ältere Stände laden neu). */
+/** `reset`-Ereignis für ein frisches Dokument; ab Version 2 trägt es `gen` und das Blockformat (ältere Stände laden neu). */
 export function resetEventOf(doc: Pick<KloetzchenDocument, 'seed' | 'gen'>, by: string): Extract<KloetzchenNetEvent, { type: 'reset' }> {
-  return doc.gen === 2 ? { type: 'reset', seed: doc.seed, by, gen: 2, v: KLOETZCHEN_BLOCK_FORMAT } : { type: 'reset', seed: doc.seed, by };
+  return doc.gen === 2 || doc.gen === 3 ? { type: 'reset', seed: doc.seed, by, gen: doc.gen, v: blockFormatOf(doc) } : { type: 'reset', seed: doc.seed, by };
 }
 
 /*
@@ -42,6 +45,7 @@ export function resetEventOf(doc: Pick<KloetzchenDocument, 'seed' | 'gen'>, by: 
  */
 
 /** Größte erlaubte Welt (Chunk-Streaming, #1639); die kleine Welt ist darin enthalten. */
+const DEEP_BOUNDS = voxelBoundsFor(3, true);
 const WORLD_MIN_X = STREAMING_VOXEL_WORLD_BOUNDS.minCx * CHUNK_SIZE;
 const WORLD_MAX_X = (STREAMING_VOXEL_WORLD_BOUNDS.maxCx + 1) * CHUNK_SIZE;
 const WORLD_MIN_Z = STREAMING_VOXEL_WORLD_BOUNDS.minCz * CHUNK_SIZE;
@@ -51,7 +55,8 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
   minX: WORLD_MIN_X,
   maxX: WORLD_MAX_X,
   minY: VOXEL_MIN_Y,
-  maxY: VOXEL_MAX_Y,
+  // So hoch wie die höchste Welt (Version 3); über Block-Änderungen entscheidet die Version der Welt.
+  maxY: (DEEP_BOUNDS.maxCy + 1) * CHUNK_SIZE,
   minZ: WORLD_MIN_Z,
   maxZ: WORLD_MAX_Z,
 };
@@ -61,10 +66,23 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
  * 2 = Blockformen (#1843): Kennungen 42–53 mit Zustand im 6. Element (Richtung, oben, offen).
  * 3 = Landschaften (3.F, #1847): Kaktus (55) und Generator-Version `gen` in `reset` und Schnappschuss.
  * 4 = Welten-Ausbau 3.W2: Kerzenblock (56), Schild (57, Zustand = Textbaustein) und die Welthöhe 48 (Chunk-Ebene `cy` 2).
+ * 5 = Tiefe Welten (#2230): Generator-Version 3, Welthöhe 64 (Chunk-Ebene `cy` 3). Nur Ereignisse solcher Welten tragen 5
+ *     (`blockFormatOf`); alle übrigen bleiben bei 4, damit ältere Stände dort weiter mitspielen.
  * Ein Ereignis mit größerem `v` stammt von einem neueren Stand; der Empfänger zeigt dann
  * `KLOETZCHEN_NEWER_WORLD_NOTICE` statt still abzuweichen.
  */
-export const KLOETZCHEN_BLOCK_FORMAT = 4;
+export const KLOETZCHEN_BLOCK_FORMAT = 5;
+/** Blockformat, das Ereignisse dieser Welt tragen. */
+export const blockFormatOf = (doc: Pick<KloetzchenDocument, 'gen'>): number => (doc.gen === 3 ? 5 : 4);
+/**
+ * Bau-Ereignis eines älteren Standes in einer tiefen Welt: Er kennt das Gelände nicht und würde an falschen Stellen bauen.
+ * Im Welt-Raum verwirft das schon der Server, in anderen Räumen jedes Gerät.
+ */
+export function isOutdatedForDoc(event: unknown, doc: Pick<KloetzchenDocument, 'gen'>): boolean {
+  if (doc.gen !== 3 || !event || typeof event !== 'object') return false;
+  const e = event as { type?: unknown; v?: unknown };
+  return (e.type === 'delta' || e.type === 'bau' || e.type === 'reset') && !(typeof e.v === 'number' && e.v >= 5);
+}
 export const KLOETZCHEN_NEWER_WORLD_NOTICE = 'Bitte neu laden, die Welt ist neuer.';
 /** Ein Bau-Stapel trägt höchstens so viele Änderungen (wie `WORLD_BAU_MAX_DELTAS` im Server). */
 export const KLOETZCHEN_BAU_MAX = 64;
@@ -77,7 +95,7 @@ export type KloetzchenNetEvent =
   /** Bau-Rechte der Gäste; `guestTools` (3.E, #1845): auch die Bauwerkzeuge (Stufe „großbauen“), fehlt = nein. */
   | { type: 'setRights'; allowGuestsBuild: boolean; guestTools?: boolean; by: string }
   /** Neue Welt; `gen` 2 = Landschaften (3.F), fehlt = Version 1. Mit `gen` trägt das Ereignis `v`, damit ältere Stände neu laden. */
-  | { type: 'reset'; seed: string; by: string; gen?: 2; v?: number }
+  | { type: 'reset'; seed: string; by: string; gen?: 2 | 3; v?: number }
   | { type: 'emote'; id: string; by: string }
   /** Fester Schnellsatz (#1868): nur die Nummer aus dem Katalog, nie Text. */
   | { type: 'phrase'; id: number; by: string }
@@ -92,7 +110,9 @@ export type KloetzchenNetEvent =
   /** Gemeinsame Kiste (HUD H4 #1807): Umschlag eines Gasts an die Raumleitung bzw. neuer Stand von ihr. */
   | KisteNetEvent
   /** Gezähmte Tiere (3.G, #1846): Wunsch an die Raumleitung (`tier`), neuer Stand von ihr (`tiere`), Lage folgender Tiere (`tierlage`). */
-  | TierNetEvent;
+  | TierNetEvent
+  /** Klötzchen-Wesen (#2230): Lagen vom Gerät, das die Welt führt, etwa viermal je Sekunde. */
+  | MobNetEvent;
 
 export interface KloetzchenNetSnapshot {
   rev: number;
@@ -113,7 +133,7 @@ export interface KloetzchenNetSnapshot {
   /** Gezähmte Tiere (3.G, #1846); fehlt ohne gezähmte Tiere. */
   tiere?: TameState;
   /** Generator-Version (3.F, #1847); fehlt = 1. */
-  gen?: 2;
+  gen?: 2 | 3;
 }
 
 export interface KloetzchenRemoteDiagnostics {
@@ -214,6 +234,15 @@ export function isValidKloetzchenEvent(
     return isWetterUhr(ev.uhr);
   }
 
+  if (ev.type === 'mobs') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return isValidMobList(ev.l);
+  }
+  // Treffer auf ein Wesen (Etappe 2): nur die Form; die Führung prüft Modus, Abstand und Takt.
+  if (ev.type === 'mobtreffer') return isValidMobHit(ev);
+  // Übergabe an eine neue Führung (Etappe 3): kommt nie von der Führung selbst; wann sie zählt, entscheidet die Bühne.
+  if (ev.type === 'mobstand') return senderId !== hostMemberId && isValidMobHandover(ev);
+
   // Tiere (3.G): Wunsch und Lage prüfen nur die Form; den Stand schickt nur die Raumleitung.
   if (ev.type === 'tier') return isValidTierEvent(ev, senderId);
   if (ev.type === 'tierlage') return isValidTierlageEvent(ev, senderId);
@@ -229,7 +258,7 @@ export function isValidKloetzchenEvent(
 
   if (ev.type === 'reset') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
-    return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48 && (ev.gen === undefined || ev.gen === 2);
+    return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48 && (ev.gen === undefined || ev.gen === 2 || ev.gen === 3);
   }
 
   if (ev.type === 'deltas') {
@@ -265,7 +294,7 @@ export function isValidKloetzchenEvent(
 export const KLOETZCHEN_DELTA_BATCH = 250;
 
 function isValidKloetzchenDelta(delta: unknown): delta is VoxelDeltaTuple {
-  if (!isValidVoxelDelta(delta, STREAMING_VOXEL_WORLD_BOUNDS)) return false;
+  if (!isValidVoxelDelta(delta, DEEP_BOUNDS)) return false;
   const [cx, cy, cz, idx] = delta;
   const [lx, ly, lz] = indexToLocal(idx);
   const wx = cx * CHUNK_SIZE + lx;
@@ -275,7 +304,7 @@ function isValidKloetzchenDelta(delta: unknown): delta is VoxelDeltaTuple {
     wx < WORLD_MIN_X ||
     wx >= WORLD_MAX_X ||
     wy <= 0 ||
-    wy >= VOXEL_MAX_Y ||
+    wy >= KLOETZCHEN_WORLD_BOUNDS.maxY ||
     wz < WORLD_MIN_Z ||
     wz >= WORLD_MAX_Z
   );
@@ -304,7 +333,7 @@ export function applyKloetzchenEvent(
     }
     case 'reset':
       return {
-        ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED, true, event.gen === 2 ? 2 : 1),
+        ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED, true, genOfDoc(genField(event))),
         rev: doc.rev + 1,
         allowGuestsBuild: doc.allowGuestsBuild,
       };
@@ -329,6 +358,9 @@ export function applyKloetzchenEvent(
     case 'kiste':
     case 'tier':
     case 'tierlage':
+    case 'mobs':
+    case 'mobtreffer':
+    case 'mobstand':
       return doc;
     case 'tiere': {
       // Neuer Stand der Raumleitung übernimmt die Tiere ganz (sie hat entschieden).
@@ -350,9 +382,9 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste, [KISTE_ID])) return false;
   if (obj.kisten !== undefined && !isValidKisten(obj.kisten)) return false;
   if (obj.tiere !== undefined && !isValidTameState(obj.tiere)) return false;
-  if (obj.gen !== undefined && obj.gen !== 2) return false;
+  if (obj.gen !== undefined && obj.gen !== 2 && obj.gen !== 3) return false;
   if (obj.blocksOmitted !== undefined && (obj.blocksOmitted !== true || obj.deltas.length > 0)) return false;
-  return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
+  return obj.deltas.every((d) => isValidVoxelDelta(d, voxelBoundsFor(genOfDoc(genField(obj)), true)));
 }
 
 export function mergeKloetzchenSnapshot(
@@ -374,5 +406,7 @@ export function mergeKloetzchenSnapshot(
     ...tiereField(incoming.tiere !== undefined ? parseTameState(incoming.tiere) : current.tiere),
     // Die Welt der Raumleitung bestimmt das Gelände; ohne Feld ist es Version 1.
     ...genField(incoming),
+    // Den Spielmodus führt im Raum der Server (#2230); das eigene Dokument behält seinen.
+    ...modusField(current),
   };
 }

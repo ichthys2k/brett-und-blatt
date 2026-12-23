@@ -400,10 +400,10 @@ export function applyStrukturen(blocks: Uint8Array, baseX: number, baseY: number
   }
 }
 
-/** Höhlenfund an dieser Kisten-Stelle (Version 2), sonst `null`: Art und Biom des Fundorts. */
-export function hoehlenfundAt(wx: number, wy: number, wz: number, seedHash: number): { biome: VoxelBiome; region: readonly [number, number] } | null {
+/** Höhlenfund an dieser Kisten-Stelle (Version 2; ab Version 3 mit `shift` = `terrainShift`), sonst `null`: Art und Biom des Fundorts. */
+export function hoehlenfundAt(wx: number, wy: number, wz: number, seedHash: number, shift = 0): { biome: VoxelBiome; region: readonly [number, number] } | null {
   const p = strukturInRegion(Math.floor(wx / STRUKTUR_REGION), Math.floor(wz / STRUKTUR_REGION), seedHash);
   if (!p?.kiste) return null;
   const [kx, ky, kz] = p.kiste;
-  return kx === wx && ky === wy && kz === wz ? { biome: p.biome, region: p.region } : null;
+  return kx === wx && ky + shift === wy && kz === wz ? { biome: p.biome, region: p.region } : null;
 }
