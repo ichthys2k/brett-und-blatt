@@ -10,7 +10,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { SeatId } from '@brett-und-blatt/engine';
 import { teilImage, type TeilName } from '@brett-und-blatt/game-turnip-patch/teile';
-import { FitBox, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { paperHare, paperMole, paperSvg, paperTurnip, paperUri, useBoardStyle, FitBox, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { describeMove, KIND_NAMES } from '../describe';
 import {
   E,
@@ -101,6 +101,17 @@ function MoleShape() {
 /** Ein Hase in Spielerfarbe um den Nullpunkt (etwa 30 × 40 Einheiten), mit Platznummer. */
 function HareShape({ seat, active }: { seat: SeatId; active?: boolean }) {
   const color = SEAT_COLORS[seat % SEAT_COLORS.length]!;
+  if (useBoardStyle() !== 'classic') {
+    return (
+      <g>
+        {active && <circle className="mt-active-ring" cx="0" cy="-4" r="25" />}
+        <image href={paperUri(paperSvg(paperHare(color)))} x="-22" y="-30" width="44" height="46" />
+        <text className="mt-hare-no" x="0" y="11" textAnchor="middle">
+          {seat + 1}
+        </text>
+      </g>
+    );
+  }
   const shapes = (
     <>
       <ellipse cx="-7" cy="-17" rx="4.6" ry="10" />
@@ -135,6 +146,7 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
   const paint = tilePaint(tile.kind, tile.rot);
   const moleArt = paintImage('maulwurfshuegel');
   const turnipArt = paintImage('ruebe');
+  const paper = useBoardStyle() !== 'classic';
   return (
     <svg className="mt-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       {paint && (
@@ -173,7 +185,9 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
       {tile.mole && (
         <>
           <rect className="mt-mole-shade" x="1" y="1" width="98" height="98" rx="8" />
-          {moleArt && <image className="mt-fig-paint" href={moleArt} x="10" y="10" width="80" height="80" />}
+          {!paper && moleArt && <image className="mt-fig-paint" href={moleArt} x="10" y="10" width="80" height="80" />}
+          {paper && <image href={paperUri(paperSvg(paperMole()))} x="10" y="12" width="80" height="78" />}
+          {!paper && (
           <g className="mt-fig-old">
             {moleUrl ? (
               <image className="mt-pic" href={moleUrl} x="12" y="14" width="76" height="76" />
@@ -183,11 +197,14 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
               </g>
             )}
           </g>
+          )}
         </>
       )}
       {tile.turnip && (
         <g className={fx === 'sprout' ? 'mt-fx-sprout' : undefined}>
-          {turnipArt && <image className="mt-fig-paint" href={turnipArt} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />}
+          {!paper && turnipArt && <image className="mt-fig-paint" href={turnipArt} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />}
+          {paper && <image href={paperUri(paperSvg(paperTurnip()))} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />}
+          {!paper && (
           <g className="mt-fig-old">
             {turnipUrl ? (
               <image className="mt-pic" href={turnipUrl} x={small ? 56 : 20} y={small ? 4 : 12} width={small ? 40 : 60} height={small ? 40 : 60} />
@@ -197,6 +214,7 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
               </g>
             )}
           </g>
+          )}
         </g>
       )}
       {fx === 'harvest' && (
@@ -220,8 +238,8 @@ function TileArt({ tile, fixed, fx }: { tile: Tile; fixed: boolean; fx?: TileFx 
 
 /** Ein Hase auf der Hasenebene: gemaltes Bild mit Zahlenplakette (nie nur Farbe), Rückfall ist die SVG-Figur. */
 function HareSprite({ seat }: { seat: SeatId }) {
-  const url = hareImage(seat);
   const color = SEAT_COLORS[seat % SEAT_COLORS.length]!;
+  const url = useBoardStyle() === 'classic' ? hareImage(seat) : paperUri(paperSvg(paperHare(color)));
   return (
     <>
       {url ? (
@@ -239,8 +257,8 @@ function HareSprite({ seat }: { seat: SeatId }) {
 }
 
 function SeatSymbol({ seat, className = '' }: { seat: SeatId; seats?: number; className?: string }) {
-  const url = hareImage(seat);
   const color = SEAT_COLORS[seat % SEAT_COLORS.length]!;
+  const url = useBoardStyle() === 'classic' ? hareImage(seat) : paperUri(paperSvg(paperHare(color)));
   return (
     <span className={`mt-seat-symbol ${className}`} style={{ borderColor: color }} aria-hidden="true">
       {url ? <img src={url} alt="" draggable={false} /> : <svg viewBox="-18 -30 36 46" focusable="false"><HareShape seat={seat} /></svg>}
@@ -250,7 +268,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; seats?: number; cl
 }
 
 function TurnipIcon() {
-  const url = teilImage('ruebe');
+  const url = useBoardStyle() === 'classic' ? teilImage('ruebe') : paperUri(paperSvg(paperTurnip()));
   if (url) return <img className="mt-turnip-icon" src={url} alt="" draggable={false} />;
   return (
     <svg className="mt-turnip-icon" viewBox="-22 -34 44 62" aria-hidden="true" focusable="false">

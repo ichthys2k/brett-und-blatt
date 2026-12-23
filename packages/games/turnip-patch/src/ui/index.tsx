@@ -7,7 +7,7 @@
 import { useId, useLayoutEffect, useRef, type SVGProps } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { figureGait, type FigureSpec } from '@brett-und-blatt/engine';
-import { FitBox, PlayerFigure, useFigureWalk, useLatestEvent, type BoardProps, type GameUi, useInspectProps, type WalkPoint } from '@brett-und-blatt/ui';
+import { paperHare, paperSvg, paperUri, useBoardStyle, FitBox, PlayerFigure, useFigureWalk, useLatestEvent, type BoardProps, type GameUi, useInspectProps, type WalkPoint } from '@brett-und-blatt/ui';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -195,6 +195,7 @@ const PET_STILL: PetMotion = { clip: '-', loop: false, lean: 0 };
 
 function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpec; motion?: PetMotion }) {
   const style = PLAYERS[seat % PLAYERS.length]!;
+  const paper = useBoardStyle() !== 'classic';
   // Mit „Begleiter am Tisch“ ist das Passtier des Spielers der Stein; der Ring in der Spielerfarbe zeigt, wem es gehört.
   if (pet) {
     return (
@@ -208,6 +209,16 @@ function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpe
           </div>
         </foreignObject>
         <text y="38" className="rub-hare-mark" fill={style.fill}>
+          {style.mark}
+        </text>
+      </g>
+    );
+  }
+  if (paper) {
+    return (
+      <g>
+        <image href={paperUri(paperSvg(paperHare(style.fill)))} x="-32" y="-50" width="64" height="66" />
+        <text y="30" className="rub-hare-mark rub-art-mark" fill={style.fill}>
           {style.mark}
         </text>
       </g>
