@@ -21,7 +21,7 @@ export type Route =
   | { name: 'friends'; code?: string }
   | { name: 'rank' }
   /** Party-Bühne (#1878). */
-  | { name: 'party' }
+  | { name: 'party'; /** Einladung `#/party/<Code>`: dieser Party beitreten. */ code?: string }
   | { name: 'tournaments' }
   | { name: 'classes' }
   | { name: 'orgs' }
@@ -159,7 +159,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'partie') return { name: 'play' };
   if (parts[0] === 'online' || parts[0] === 'mehrspieler') return { name: 'online' };
   if (parts[0] === 'brett' || parts[0] === 'spielersuche') return { name: 'board' };
-  if (parts[0] === 'party') return { name: 'party' };
+  if (parts[0] === 'party') return parts[1] ? { name: 'party', code: decodeSafe(parts[1]) } : { name: 'party' };
   if (parts[0] === 'rangliste') return { name: 'rank' };
   if (parts[0] === 'freunde') return parts[1] ? { name: 'friends', code: parts[1].slice(0, 20) } : { name: 'friends' };
   if (parts[0] === 'turniere') return { name: 'tournaments' };
@@ -298,6 +298,8 @@ export const paths = {
   friends: '#/freunde',
   rank: '#/rangliste',
   party: '#/party',
+  /** Einladungslink einer Party. */
+  partyJoin: (code: string) => `#/party/${encodeURIComponent(code)}`,
   tournaments: '#/turniere',
   classes: '#/klassen',
   /** „Verein oder Schule“ (#217). */

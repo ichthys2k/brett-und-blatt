@@ -1,10 +1,11 @@
 import type { Landschaft } from '@brett-und-blatt/weltbau';
 import { AUE_GEBIET } from './auen';
-import { BIOME } from './biome/index';
+import { ALLE_BIOME } from './biome/index';
+import { SAVANNE } from './biome/savanne';
 
 /*
  * Landschaften rund um Mutschelbach (#2252, Vorhaben Tier-Biome #2248) als Daten; Mischregeln in `weltbau/landschaft`.
- * Die Echaz-Auen (#2253) sind die erste; ihre Pflanzen und Tiere stehen in `auen.ts`, die übrigen (#2256) in `biome/`. Das Testbiom zum Ansehen liegt
+ * Die Echaz-Auen (#2253) sind die erste; ihre Pflanzen und Tiere stehen in `auen.ts`, die übrigen (#2256, #2257) in `biome/`. Das Testbiom zum Ansehen liegt
  * südlich der Stadtmauer und ist nur mit `?testbiom=1` an der Adresse zu sehen.
  */
 
@@ -20,7 +21,7 @@ export const ECHAZ_AUEN: Landschaft = {
   sicht: 0.6,
 };
 
-export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...BIOME.map((b) => b.landschaft)];
+export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map((b) => b.landschaft)];
 
 /** Die Landschaft, in der `(x, z)` liegt (nur ihr Gebiet, ohne Mischrand). */
 export const landschaftAn = (x: number, z: number): Landschaft | null =>
@@ -38,9 +39,12 @@ export const TEST_LANDSCHAFT: Landschaft = {
   sicht: 0.25,
 };
 
-const MIT_TEST: readonly Landschaft[] = [...LANDSCHAFTEN, TEST_LANDSCHAFT];
+/** Nebel im fernen Land am Handy: Faktor auf die Sicht, passend zur kürzeren Weite des Geländes (`sicht.ts`). */
+const HANDY_NEBEL = 0.5;
+const amHandy = (l: Landschaft): Landschaft => (l === SAVANNE.landschaft ? { ...l, sicht: HANDY_NEBEL } : l);
 
-/** Die Landschaften zur Adresse (`location.hash`). */
-export function landschaftenFuer(hash: string): readonly Landschaft[] {
-  return new URLSearchParams(hash.split('?')[1] ?? '').get('testbiom') === '1' ? MIT_TEST : LANDSCHAFTEN;
+/** Die Landschaften zur Adresse (`location.hash`); am Handy sieht man in der Savanne weniger weit. */
+export function landschaftenFuer(hash: string, handy = false): readonly Landschaft[] {
+  const alle = handy ? LANDSCHAFTEN.map(amHandy) : LANDSCHAFTEN;
+  return new URLSearchParams(hash.split('?')[1] ?? '').get('testbiom') === '1' ? [...alle, TEST_LANDSCHAFT] : alle;
 }

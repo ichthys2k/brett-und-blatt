@@ -70,7 +70,7 @@ import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, 
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
 import './mutschelbach.css';
-import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_NAMEN, SCHNELLREISE, karteBauen, schnellreiseZiel } from '../schnellreise';
+import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, schnellreiseZiel } from '../schnellreise';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
@@ -83,6 +83,9 @@ import { Rutschbahn } from './Rutschbahn';
 import { landschaftAn, landschaftenFuer } from '../landschaften';
 import { baueBiome } from '../biome';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
+import { FernKacheln, fernOrte } from '../fernKacheln';
+import { begrenze } from '../ferne';
+import { FernLand } from './FernLand';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import type { KlangRuf, WirkKlangName } from '@brett-und-blatt/weltbau';
@@ -100,12 +103,12 @@ import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '
 import { DoubleSide } from 'three';
 import { dauerColliders, weltAbschnitte } from '../physik';
 import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
-import { SPAWN, WELT_ID, WELT_R } from '../spec';
+import { SPAWN, WELT_ID } from '../spec';
 import { Gelaende } from './Gelaende';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
-import { HANDY_SICHT, handyTeile } from '../sicht';
-import { SICHT, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
+import { HANDY_FERN, HANDY_SICHT, handyTeile } from '../sicht';
+import { SICHT, SICHT_FERN, ortTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
 const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
@@ -340,13 +343,28 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   );
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   const atmoFokus = useCallback(() => state.current.pos, []);
-  const landschaften = useMemo(() => landschaftenFuer(window.location.hash), []);
+  // Am Handy (Finger statt Maus) kürzere Sichten (`../sicht.ts`); in VR und am Rechner nicht.
+  const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  const amHandy = amFinger && !vr.presenting;
+  const landschaften = useMemo(() => landschaftenFuer(window.location.hash, amHandy), [amHandy]);
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
   const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
   const boden = useCallback((x: number, z: number) => welt.relief.y(x, z), [welt]);
-  const biome = useMemo(() => baueBiome(welt, BIOME), [welt]);
-  const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker), [welt, biome]);
+  const biome = useMemo(() => {
+    const [nahe, ferne] = [baueBiome(welt, BIOME), fernOrte(welt)];
+    return {
+      gross: [...nahe.gross, ...ferne.gross],
+      klein: nahe.klein,
+      blocker: [...nahe.blocker, ...ferne.blocker],
+      wirkungen: [...nahe.wirkungen, ...ferne.wirkungen],
+      wesen: [...nahe.wesen, ...ferne.wesen],
+      schilder: [...nahe.schilder, ...ferne.schilder],
+    };
+  }, [welt]);
+  // Pflanzen des fernen Landes entstehen erst in der Nähe, für Zeichnung und Physik aus denselben Kacheln (#2257).
+  const fernKacheln = useMemo(() => new FernKacheln(welt), [welt]);
+  const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   const plaetze = useMemo(() => auenOrte(welt), [welt]);
   const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile, ...biome.klein], [auen, plaetze, biome]);
@@ -364,9 +382,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const warInVr = useRef(false);
   const sicht = vr.presenting ? SICHT.vr : SICHT.bildschirm;
   const vrNah = useMemo(() => (vr.presenting ? vrTeile(nah, sicht.jederBaum) : nah), [nah, vr.presenting, sicht.jederBaum]);
-  // Am Handy (Finger statt Maus) Gepflanztes in eigenen Schichten mit kürzerer Sicht (`../sicht.ts`); in VR und am Rechner nicht.
-  const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
-  const handy = useMemo(() => (amFinger && !vr.presenting ? handyTeile([...nah, ...biome.gross]) : null), [amFinger, nah, biome, vr.presenting]);
+  // Am Handy steht Gepflanztes in eigenen Schichten mit kürzerer Sicht.
+  const handy = useMemo(() => (amHandy ? handyTeile([...nah, ...biome.gross]) : null), [amHandy, nah, biome]);
+  const fernWeite = amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
+  const gelaendeWeite = useCallback((_x: number, z: number) => (amHandy && z > HANDY_FERN.abZ ? HANDY_FERN.gelaende : sicht.gelaende), [amHandy, sicht.gelaende]);
   const [naehe, setNaehe] = useState<{ ids: string; fig: ReadonlySet<string>; pet: ReadonlySet<string> }>({ ids: '', fig: new Set(), pet: new Set() });
   const naeheAt = useRef(0);
 
@@ -394,7 +413,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
       colliders: [...dauerColliders(welt), ...plaetze.colliders, ...parcoursColliders()],
       platforms: PLATTFORMEN,
-      sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker] }),
+      sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? []),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
@@ -525,7 +544,6 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     let vz = 0;
     let vy = 0;
     let grounded = true;
-    const lim = WELT_R - 20;
     // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
     if (phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
       const [x, z] = SPAWN;
@@ -537,9 +555,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     }
     if (phys && performance.now() > teleportBis.current) {
       const vorher: [number, number] = [s.pos[0], s.pos[2]];
-      s.pos[0] = Math.max(-lim, Math.min(lim, phys.pos[0]));
+      const [px, pz] = begrenze(phys.pos[0], phys.pos[2]);
+      s.pos[0] = px;
       s.pos[1] = phys.pos[1];
-      s.pos[2] = Math.max(-lim, Math.min(lim, phys.pos[2]));
+      s.pos[2] = pz;
       [vx, vy, vz] = phys.vel;
       grounded = phys.grounded;
       const speed = Math.hypot(vx, vz);
@@ -780,7 +799,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} zierde={zierWirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
-        <planeGeometry args={[6000, 6000]} />
+        <planeGeometry args={[7000, 7000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass />
       </mesh>
@@ -800,7 +819,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           parcours.onEreignis(e, spur);
         }}
       />
-      <Gelaende relief={welt.relief} focusRef={state} weite={sicht.gelaende} />
+      <Gelaende relief={welt.relief} focusRef={state} weite={gelaendeWeite} />
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={biome.schilder} />
         <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={state} maxDistance={sicht.fern} />
@@ -814,6 +833,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         )}
         <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />
         {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.nah} />}
+        <FernLand kacheln={fernKacheln} focusRef={state} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} />
         {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
@@ -910,7 +930,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   if (id === 'brueckenhaus') {
     return {
       titel: 'Brückenhaus',
-      text: 'Willkommen in den Echaz-Auen. Westlich der Brücke: Seerosen, Otterrutsche und ganz hinten der Biberdamm. Östlich: der Entensteg.',
+      text: 'Willkommen in den Echaz-Auen. Westlich der Brücke: Seerosen, Otterrutsche und ganz hinten der Biberdamm. Östlich: der Entensteg. Nach Süden führt der Albweg über den Pass bis in die Savanne.',
       buttons: [],
     };
   }
@@ -1139,6 +1159,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
   };
   const [karte, setKarte] = useState(() => karteBauen([SPAWN[0], SPAWN[1]], []));
+  const eigenAufKarte = karte[karte.length - 1]!;
+  const kartenBlatt = blattFuer(eigenAufKarte.x, eigenAufKarte.z);
   const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere, party)), []);
 
   // --- Soziales und Schutz ---
@@ -1563,7 +1585,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
           people: <PeopleBand {...(people ?? { people: [] })} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           world: <WorldChip place={district} {...(you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
-          minimap: <Minimap points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />,
+          minimap: <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />,
           feed: <EventFeed lines={feed.lines} />,
           radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
@@ -1599,7 +1621,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         }}
       >
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
-        {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
+        {karteOffen && <MinimapWindow title={kartenBlatt.titel} hint={kartenBlatt.hinweis} points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
       </HudRoot>

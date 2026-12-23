@@ -115,6 +115,11 @@ class PartyService {
     return code;
   }
 
+  /** Party, in der man ist oder die nach dem Start wieder aufgenommen wird. */
+  savedCode(): string | null {
+    return this.state.code ?? readItem(CODE_KEY);
+  }
+
   join(code: string): void {
     if (!GAME_SERVER) return;
     this.close();

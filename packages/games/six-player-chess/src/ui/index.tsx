@@ -169,7 +169,7 @@ function Board({ view, legalMoves, onMove, events, viewer, activeSeat, hint, sea
                     const p = point(i);
                     const style = PLAYERS[piece.s]!;
                     const paper = pieceSet === 'paper';
-                    const url = paper ? paperUri(paperSvg(paperChess(piece.t.toLowerCase() as PaperChessType, style.fill))) : pieceImage(pieceSet, piece.t);
+                    const url = paper ? paperUri(paperSvg(paperChess(piece.t.toLowerCase() as PaperChessType, style.fill), 100, 100, 9)) : pieceImage(pieceSet, piece.t);
                     // Die gemalten Sätze bringen mehr Rand mit als die gezeichneten.
                     const width = R * (pieceSet === 'classic' ? 1.75 : 2.5);
                     return (

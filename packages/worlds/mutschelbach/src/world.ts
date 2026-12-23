@@ -7,8 +7,9 @@ import {
   type WorldStepResult,
 } from '@brett-und-blatt/welt3d/light';
 import { standHoehe } from './bruecke';
+import { begrenze } from './ferne';
 import { meta } from './meta';
-import { SPAWN, WELT_R, WELT_SEED } from './spec';
+import { SPAWN, WELT_SEED } from './spec';
 import { buildWelt, type Welt } from './welt';
 
 /*
@@ -70,10 +71,9 @@ export const worldModule: WorldModule<MutschelState, MutschelEvent, MutschelStat
         const speed = (input.sprintHeld ? RUN : WALK) * Math.min(1, len);
         const [dx, dz] = moveDirection([mx / len, mz / len], input.lookYaw);
         const [nx, nz] = welt.gehe(p.pos[0], p.pos[2], dx * speed * dt, dz * speed * dt, RADIUS);
-        const r = Math.hypot(nx, nz);
-        const k = r > WELT_R - 20 ? (WELT_R - 20) / r : 1;
+        const [px, pz] = begrenze(nx, nz);
         p.vel = [(nx - p.pos[0]) / dt, 0, (nz - p.pos[2]) / dt];
-        p.pos = [nx * k, standHoehe(welt.relief, nx * k, nz * k), nz * k];
+        p.pos = [px, standHoehe(welt.relief, px, pz), pz];
         p.yaw = Math.atan2(dx, dz);
         p.clip = input.sprintHeld ? 'laufen' : 'gehen';
       } else {
