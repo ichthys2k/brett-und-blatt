@@ -5,10 +5,22 @@
 import { nodeById } from '@brett-und-blatt/abenteuer';
 import type { Options } from '@brett-und-blatt/engine';
 import { useState } from 'react';
+import { BookButton } from './BookView';
 import { savedRun } from './runStore';
 import './styles.css';
 
-export function RunSetup({ options, seats, setOption }: { options: Options; seats: number; setOption: (id: string, value: string) => void }) {
+type RunSetupProps = { options: Options; seats: number; setOption: (id: string, value: string) => void };
+
+export function RunSetup(props: RunSetupProps) {
+  return (
+    <>
+      <SavedRun {...props} />
+      <BookButton />
+    </>
+  );
+}
+
+function SavedRun({ options, seats, setOption }: RunSetupProps) {
   const [{ run, outdated }] = useState(savedRun);
   const fresh = options.resume === 'new';
   const possible = run !== null && seats === 1;

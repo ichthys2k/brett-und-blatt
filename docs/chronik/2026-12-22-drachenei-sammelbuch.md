@@ -1,0 +1,1 @@
+**22.12.2026 – Drachenei: Sammelbuch (Refs #2184).** Neues Fenster mit getroffenen Gegenübern, Karten je Held, Andenken und Siegen (`packages/games/dragon-egg/src/ui/bookStore.ts`, `BookView.tsx`), nur auf dem Gerät gespeichert (kein Server-Abgleich). Schaltet nichts frei; bestehende Stände bleiben unverändert.
