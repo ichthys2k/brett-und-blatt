@@ -1,7 +1,8 @@
+import { orderAnswer, orderOfSubmission } from '@brett-und-blatt/engine';
 import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBody, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
-import { cellSuffix, currentQuestion, LEADER, leadingTeams, MODE_NAMES, numberOf, openCell, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
+import { cellSuffix, currentQuestion, LEADER, leadingTeams, modeName, numberOf, openCell, orderPartsOf, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
 import { BoardPicker } from './BoardPicker';
 import './styles.css';
 
@@ -214,7 +215,23 @@ function Tally({ view, leader, onMove }: { view: PrizeState; leader: boolean; on
 
 /** Antworttext eines Platzes, wie ihn diese Sicht kennt. */
 function answerText(view: PrizeState, value: string): ReactNode {
-  return view.ask!.mode === 'choice' ? math(currentQuestion(view)!.options?.[Number(value)] ?? '') : value;
+  const question = currentQuestion(view)!;
+  if (view.ask!.mode === 'choice') return math(question.options?.[Number(value)] ?? '');
+  // Gelegte Reihenfolge: ganz ausgeschrieben statt gekürzt mit Prüfsumme.
+  const parts = view.ask!.mode === 'typed' ? orderPartsOf(question) : null;
+  const order = parts && orderOfSubmission(parts, value);
+  return order ? math(orderAnswer(order)) : value;
+}
+
+/** Die gemischten Teile einer Reihenfolge-Frage für alle: am Beamer und beim mündlichen Antworten. */
+function Parts({ parts }: { parts: string[] }) {
+  return (
+    <ul className="gp-parts" aria-label="Diese Teile in die richtige Reihenfolge bringen">
+      {parts.map((part) => (
+        <li key={part}>{math(part)}</li>
+      ))}
+    </ul>
+  );
 }
 
 /** Nur für die Leitung: alle Antworten, umwerten und für die Wand freigeben. */
@@ -263,7 +280,7 @@ function Released({ view }: { view: PrizeState }) {
 }
 
 /** Frage, Lösung oder Joker – der gemeinsame Teil aller Ansichten. */
-function Question({ view }: { view: PrizeState }) {
+function Question({ view, sorting = false }: { view: PrizeState; sorting?: boolean }) {
   const q = currentQuestion(view);
   if (view.phase === 'joker' || !q) {
     const cell = openCell(view)!;
@@ -276,12 +293,22 @@ function Question({ view }: { view: PrizeState }) {
       </p>
     );
   }
+  const parts = orderPartsOf(q);
   return (
     <>
       <QuestionStem question={q.question} image={q.image} textClassName="gp-question" wrapClassName="gp-media" />
+      {parts && !sorting && view.phase !== 'solution' && <Parts parts={parts} />}
       {view.phase === 'solution' && (
         <div className="gp-solution" role="status">
-          <p className="gp-answer">{math(q.answer)}</p>
+          {parts ? (
+            <ol className="gp-answer gp-order" aria-label="Richtige Reihenfolge">
+              {q.answer.split(' → ').map((part) => (
+                <li key={part}>{math(part)}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="gp-answer">{math(q.answer)}</p>
+          )}
           {q.aliases && <p className="gp-info">Auch richtig: {math(q.aliases.join(', '))}</p>}
           {q.info && <p className="gp-info">{math(q.info)}</p>}
         </div>
@@ -322,7 +349,7 @@ function LeaderStage({ view, legalMoves, names, seconds, onMove }: { view: Prize
             </button>
             {modes.map((mode) => (
               <button key={mode} type="button" className="bub-game-button" onClick={() => onMove({ type: 'ask', mode })}>
-                <span aria-hidden="true">{MODE_ICONS[mode]}</span> {MODE_NAMES[mode]}
+                <span aria-hidden="true">{mode === 'typed' && orderPartsOf(currentQuestion(view)!) ? '🔢' : MODE_ICONS[mode]}</span> {modeName(mode, currentQuestion(view))}
               </button>
             ))}
           </>
@@ -435,7 +462,7 @@ function RoyaleStage({ view, seat, leader, legalMoves, names, seconds, onMove }:
       </p>
       {q && (
         <Fit>
-          <Question view={view} />
+          <Question view={view} sorting={collecting && playing && view.ask!.mode === 'typed'} />
           {view.ask!.mode === 'choice' && !(collecting && playing) && <Choices view={view} />}
           {collecting && playing && <Reply view={view} seat={seat} legalMoves={legalMoves} onMove={onMove} />}
           {view.phase === 'solution' && seat !== null && <Verdict view={view} seat={seat} />}
@@ -538,7 +565,7 @@ function AudienceStage({ view, seat, legalMoves, seconds, onMove }: { view: Priz
         {view.phase === 'collect' && seconds !== null && <span className="gp-clock"> · ⏱ {seconds} s</span>}
       </p>
       <Fit>
-        <Question view={view} />
+        <Question view={view} sorting={view.phase === 'collect' && seat !== null && !own && ask?.mode === 'typed'} />
         {ask?.mode === 'choice' && openCell(view)!.question?.options && (view.phase === 'solution' || seat === null) && <Choices view={view} />}
         {view.phase === 'solution' && ask && (
           <>

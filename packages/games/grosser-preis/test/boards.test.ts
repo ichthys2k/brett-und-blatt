@@ -1,7 +1,7 @@
-import { publicOptions, resolveOptions } from '@brett-und-blatt/engine';
+import { orderSubmit, publicOptions, resolveOptions } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import { BOARD_OPTION_MAX, boardProblem, boardSummary, decodeBoard, encodeBoard, emptyBoard, emptyEntry, exportBoard, gameModule, importNotes, openCell, parseBoard, sanitizeBoard, type PrizeBoard, type PrizeState } from '../src';
+import { BOARD_OPTION_MAX, boardProblem, boardSummary, decodeBoard, encodeBoard, emptyBoard, emptyEntry, exportBoard, gameModule, importNotes, openCell, orderPartsOf, royaleModeOf, parseBoard, sanitizeBoard, type PrizeBoard, type PrizeState } from '../src';
 
 const entry = (points: 20 | 40 | 60 | 80 | 100, question: string, answer: string, wrong: string[] = []) => ({ ...emptyEntry(points), question, answer, wrong });
 
@@ -145,5 +145,58 @@ describe('grosser-preis: Import', () => {
     const { board: read, report } = parseBoard(JSON.stringify(many));
     expect(read.categories).toHaveLength(6);
     expect(report).toMatchObject({ incomplete: 9, overflow: 3, shortened: 6 });
+  });
+});
+
+describe('grosser-preis: Reihenfolge-Fragen', () => {
+  const parts = ['Ei', 'Raupe', 'Puppe', 'Schmetterling'];
+  const sortBoard: PrizeBoard = { title: 'Sortieren', tags: [], categories: [{ name: 'Natur', entries: [{ ...emptyEntry(20), question: 'Wie wird ein Falter groß?', order: parts, info: 'Verwandlung' }, entry(40, 'Wer bellt?', 'Hund')] }] };
+  const tafel = encodeBoard(sortBoard);
+  const open = (seats: number) => gameModule.applyMove(gameModule.setup(seats, resolveOptions(gameModule, { tafel }), 'x'), 0, { type: 'pick', column: 0, row: 0 }).state;
+
+  describe('allgemeine Prüfungen', () => {
+    for (const check of gameContractChecks(gameModule, { seatCounts: [1, 4], randomGames: 4, extraOptionSets: [{ tafel }, { tafel, mode: 'royale' }] })) test(check.name, check.run, 180_000);
+  });
+
+  it('übersteht Speicherform, Optionswert, Ausgabe und Import', () => {
+    expect(decodeBoard(tafel)).toEqual(sortBoard);
+    expect(sanitizeBoard(sortBoard)).toEqual(sortBoard);
+    const { board: read, report } = parseBoard(exportBoard(sortBoard));
+    expect(read).toEqual(sortBoard);
+    expect(importNotes(report)).toEqual([]);
+  });
+
+  it('meldet fehlende Teile und fremde Aufbauten', () => {
+    expect(boardProblem({ ...sortBoard, categories: [{ name: 'A', entries: [{ ...emptyEntry(20), question: 'F?', order: ['a', 'b', ''] }] }] })).toMatch(/leer/);
+    const foreign = { categories: [{ name: 'x', questions: [{ points: 20, type: 'order', question: 'F?', options: ['a', 'b', 'c'] }, { points: 40, question: 'F?', answer: 'ja' }] }] };
+    const { report } = parseBoard(JSON.stringify(foreign));
+    expect(report.ordering).toBe(1);
+  });
+
+  it('die Kinder sehen vor der Auflösung nur die gemischten Teile', () => {
+    let s = open(4);
+    const question = openCell(s)!.question!;
+    const solution = parts.join(' → ');
+    expect(question.answer).toBe(solution);
+    const mixed = orderPartsOf(question)!;
+    expect(mixed).not.toEqual(parts);
+    const hidden = () => [1, 'spectator' as const].map((seat) => JSON.stringify(openCell(gameModule.playerView(s, seat))!.question));
+    for (const view of hidden()) expect(view).not.toContain(solution);
+    s = gameModule.applyMove(s, 0, { type: 'ask', mode: 'typed' }).state;
+    for (const view of hidden()) {
+      expect(view).not.toContain(solution);
+      expect(view).not.toContain('Verwandlung');
+    }
+    expect(gameModule.describeMove!(open(4), { type: 'ask', mode: 'typed' })).toBe('Antworten sammeln: Reihenfolge');
+    s = gameModule.applyMove(s, 1, { type: 'text', text: orderSubmit(parts) }).state;
+    s = gameModule.applyMove(s, 3, { type: 'text', text: orderSubmit(mixed) }).state;
+    expect(s.ask!.answers[1]!.ok).toBe(true);
+    expect(s.ask!.answers[3]!.ok).toBe(false);
+  });
+
+  it('Battle Royale legt die Reihenfolge am Handy', () => {
+    const s = gameModule.setup(4, resolveOptions(gameModule, { tafel, mode: 'royale' }), 'x');
+    expect(s.royale!.pile.map(royaleModeOf)).toContain('typed');
+    for (const q of s.royale!.pile) if (orderPartsOf(q)) expect(royaleModeOf(q)).toBe('typed');
   });
 });

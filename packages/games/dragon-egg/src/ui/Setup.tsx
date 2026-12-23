@@ -4,6 +4,8 @@
  */
 import { nodeById } from '@brett-und-blatt/abenteuer';
 import type { Options } from '@brett-und-blatt/engine';
+import { weekKey } from '@brett-und-blatt/quests';
+import { askConfirm } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { BookButton } from './BookView';
 import { savedRun } from './runStore';
@@ -15,6 +17,7 @@ export function RunSetup(props: RunSetupProps) {
   return (
     <>
       <SavedRun {...props} />
+      <WeekChoice {...props} />
       <BookButton />
     </>
   );
@@ -22,7 +25,7 @@ export function RunSetup(props: RunSetupProps) {
 
 function SavedRun({ options, seats, setOption }: RunSetupProps) {
   const [{ run, outdated }] = useState(savedRun);
-  const fresh = options.resume === 'new';
+  const fresh = options.resume === 'new' || options.week === 'now';
   const possible = run !== null && seats === 1;
 
   if (outdated && seats === 1) return <p className="degg-saved">Dein gespeicherter Lauf passt nicht mehr zu den neuen Regeln. Es beginnt ein neuer.</p>;
@@ -35,10 +38,10 @@ function SavedRun({ options, seats, setOption }: RunSetupProps) {
         <b>Gespeicherter Lauf:</b> Reihe {row} von {run.map.length} · Mut {player.courage}/{player.maxCourage} · {player.deck.length} Karten · {player.coins} Knappen
       </p>
       <div className="degg-saved-choice" role="group" aria-label="Lauf wählen">
-        <button type="button" className="bub-game-button" aria-pressed={!fresh} onClick={() => setOption('resume', '')}>
+        <button type="button" className="bub-game-button" aria-pressed={!fresh} onClick={() => { setOption('resume', ''); setOption('week', ''); }}>
           Fortsetzen
         </button>
-        <button type="button" className="bub-game-button" aria-pressed={fresh} onClick={() => setOption('resume', 'new')}>
+        <button type="button" className="bub-game-button" aria-pressed={fresh} onClick={() => { setOption('resume', 'new'); setOption('week', ''); }}>
           Neu beginnen
         </button>
       </div>
@@ -47,9 +50,39 @@ function SavedRun({ options, seats, setOption }: RunSetupProps) {
   );
 }
 
+/** `2026-w52` → 52 */
+export const weekNumber = (key: string): number => Number(key.slice(key.indexOf('w') + 1));
+
+function WeekChoice({ options, seats, setOption }: RunSetupProps) {
+  const chosen = options.week === 'now';
+  const choose = async (week: boolean) => {
+    // Ein gespeicherter Lauf allein geht nur nach ausdrücklicher Rückfrage verloren.
+    if (week && !chosen && seats === 1 && savedRun().run) {
+      const ok = await askConfirm({ title: 'Gespeicherten Lauf ersetzen?', text: 'Der Wochenweg ist ein neuer Lauf. Nach dem ersten Schritt ist dein gespeicherter Lauf weg.', action: 'Ersetzen' });
+      if (!ok) return;
+    }
+    setOption('week', week ? 'now' : '');
+    setOption('resume', week ? 'new' : '');
+  };
+  return (
+    <section className="degg-saved" aria-label="Weg">
+      <div className="degg-saved-choice" role="group" aria-label="Weg wählen">
+        <button type="button" className="bub-game-button" aria-pressed={!chosen} onClick={() => void choose(false)}>
+          Eigener Weg
+        </button>
+        <button type="button" className="bub-game-button" aria-pressed={chosen} onClick={() => void choose(true)}>
+          Wochenweg {weekNumber(weekKey(Date.now()))}
+        </button>
+      </div>
+      {chosen && <p>Diese Woche wandern alle über dieselben Wegkarten. Keine Rangliste.</p>}
+    </section>
+  );
+}
+
 /** Vor dem Start: den gespeicherten Lauf einsetzen, wenn nichts anderes gewählt ist. */
 export function resumeOptions(options: Options): Options {
-  if (options.resume) return options;
+  if (options.week === 'now') return { ...options, resume: 'new', week: weekKey(Date.now()) };
+  if (options.resume || options.week) return options;
   const { run } = savedRun();
   return run ? { ...options, resume: JSON.stringify(run) } : options;
 }

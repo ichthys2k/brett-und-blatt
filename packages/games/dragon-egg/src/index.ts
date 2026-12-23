@@ -3,7 +3,7 @@ import type { GameModule } from '@brett-und-blatt/engine';
 import { dragonEggBot } from './bots';
 import { meta } from './meta';
 import {
-  applyMove, currentPlayers, legalMoves, MAX_SAVE_LENGTH, playerView, result, resumedRun, sampleHidden, setup, timeoutMove,
+  applyMove, currentPlayers, legalMoves, MAX_SAVE_LENGTH, playerView, result, resumedRun, sampleHidden, setup, timeoutMove, WEEK_PATTERN,
   type DragonEggMove, type DragonEggState, type DragonEggView,
 } from './rules';
 
@@ -26,6 +26,18 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
       pattern: '\\{[\\s\\S]*\\}',
       maxLength: MAX_SAVE_LENGTH,
       validate: (value) => resumedRun(value) !== null,
+    },
+    {
+      id: 'week',
+      label: 'Weg',
+      choices: [
+        { value: '', label: 'Eigener Weg' },
+        { value: 'now', label: 'Wochenweg' },
+      ],
+      default: '',
+      // Nur auf diesem Gerät: Die Oberfläche ersetzt `now` beim Start durch die laufende Kalenderwoche.
+      hidden: true,
+      pattern: WEEK_PATTERN,
     },
   ],
   timePresets: {

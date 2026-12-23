@@ -8,7 +8,8 @@ Quizshow für die Klasse: eine Tafel aus Kategorien und Punktwerten, 2 bis 4 Tea
 2. **Handys (umgesetzt).** Kinder treten über normale Räume bei; das Lehrergerät ist der Leitungsplatz und sieht allein die Lösungen. Teams, Buzzer, Antworten tippen, wählen oder schätzen; die Punkte richten sich nach dem Anteil des Teams.
 3. **Battle Royale (umgesetzt, „Etappe 2b“).** Leben, Ausscheiden, Fragen laufen von selbst.
 4. **Eigene Tafeln (umgesetzt, „Etappe 3“)** mit Editor, Teilen und JSON-Import.
-5. **Medien** (Ton und Video) und Reihenfolge-Fragen.
+5. **Reihenfolge-Fragen (umgesetzt, „Etappe 4“).**
+6. **Medien** (Ton und Video).
 
 ## Etappe 1
 
@@ -59,6 +60,17 @@ Lehrkräfte bauen Tafeln unter `#/tafeln` („Eigene Tafeln“; erreichbar aus d
 - **Teilen:** JSON-Datei oder Code `1t~…` (gzip, Base64url) zum Kopieren; beides enthält die Lösungen. Kein Server.
 - **Import** (Datei bis 512 KB, Code oder eingefügtes JSON), Format der früheren App `{ title, tags, categories: [{ name, isMinigameOnly?, questions: [{ points, type, question, answer, options?, correctOptionIndex?, … }] }] }`; die eigene Ausgabe nutzt dasselbe. Es zählt nur Text. Minispiel- und Reihenfolge-Fragen werden übersprungen, Bild- und Ton-Adressen weggelassen (nichts wird geladen), andere Punktskalen auf 20–100 gebracht; der Prüfbericht nennt alles vor dem Übernehmen. `settings`, `whoCanAnswer` und `requireHostRelease` werden ignoriert; `customText` wird Frage (ohne `question`) oder Zusatz.
 
+## Reihenfolge-Fragen
+
+Frageform „Reihenfolge legen“ als gemeinsamer Baustein: 3 bis 6 Teile (je höchstens 60, zusammen 200 Zeichen, mit Formeln) in die richtige Reihenfolge bringen.
+
+- **Baustein:** reine Logik in `packages/engine/src/order.ts` (Prüfen, Mischen aus dem Seed-Rng, Abgabe, Werkzeug `reihenfolge([…])`), Oberfläche `packages/ui/src/answerTools/reihenfolge/`: Teile nacheinander antippen (nochmal antippen nimmt heraus), „Abgeben“. Kein Ziehen; Finger, Maus, Tastatur, Steuerkreuz und A.
+- **Geheimnis:** Das Werkzeug trägt nur die gemischten Teile. Die Lösung `A → B → C` steht in der Frage als Antwort und damit wie jede Lösung nur im Stand und bei der Leitung; die Abgabe trägt eine Prüfsumme der gelegten Reihenfolge. Richtig ist nur die ganze Reihenfolge.
+- **Tafel-Editor:** je Feld die Art „Reihenfolge“, die Teile in richtiger Reihenfolge eintragen. In Datei und Code: `type: "order"`, `order: […]`.
+- **Spielen:** Die gemischten Teile stehen an der Wand. Die Leitung wertet mündlich oder lässt „Reihenfolge“ (am Handy legen), „Auswahl“ (vier Reihenfolgen) oder Buzzer antworten. Battle Royale legt am Handy. Antwortzeit doppelt.
+- **Lernschicht:** Eine Quizfrage, deren Feld „Richtig“ `reihenfolge(Ei; Raupe; Puppe)` enthält, wird zur Auswahlfrage mit diesem Werkzeug (`learnItemsOf`); damit geht sie in Quizspielen und in der Quiz-Hülle „Mit Fragen“, beim Wählen als vier Reihenfolgen.
+- **Import der früheren App:** Deren Aufbau für Reihenfolge-Fragen ist nicht bekannt; übernommen wird nur das eigene Feld `order`, alles andere meldet der Prüfbericht.
+
 ## Fragen
 
 - Quelle: eigener Lernstoff (Lernart `choice`, mindestens 15) oder das Kompendium des Wissensrads.
@@ -69,7 +81,11 @@ Lehrkräfte bauen Tafeln unter `#/tafeln` („Eigene Tafeln“; erreichbar aus d
 
 ## Offen
 
-- Medien und Reihenfolge-Fragen (Etappen 4 und 5).
+- Medien (Ton und Video).
+- Reihenfolge: Die mitgelieferten Pakete enthalten noch keine solchen Fragen; Zeitleisten-Ereignisse (`eventSeries`) werden noch nicht dazu abgeleitet.
+- Reihenfolge: In Anki selbst und in der Kartenvorschau steht `reihenfolge(…)` als Text auf der Rückseite; der Frage-Editor hat keine eigene Eingabe dafür.
+- Reihenfolge: Gleichrangige Teile (zwei richtige Reihenfolgen) gibt es nicht.
+- Reihenfolge: VR-App und Text-Client haben keine eigene Oberfläche (dort bleiben Auswahl bzw. Aufgeben).
 - Eigene Tafeln: nicht mit einem echten JSON-Export der früheren App erprobt (nur mit erfundenen Daten nach der Formatbeschreibung).
 - Eigene Tafeln: Wer am selben Gerät denselben Pass benutzt, kann sie samt Lösungen öffnen (ein Pass mit Schloss hilft).
 - Battle Royale: Die Leitung kann eine getippte Antwort nicht nachträglich umwerten (die Leben gelten beim Auswerten).

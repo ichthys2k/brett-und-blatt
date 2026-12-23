@@ -19,6 +19,8 @@ export * from './sozial';
 export { MUTSCHEL_HUD } from './hud';
 export * from './landschaften';
 export * from './auen';
+export { baueBiome, gesperrt, type Biom, type BiomInhalt, type BiomTeil } from './biome';
+export { BIOME, GLEIT_ZONE } from './biome/index';
 export * from './schilder';
 export * from './fahnen';
 export * from './atlas';

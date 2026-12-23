@@ -490,3 +490,42 @@ button.gp-option {
 .gp-gone {
   opacity: 0.25;
 }
+
+/* Reihenfolge-Fragen (#2297): die gemischten Teile und die Lösung als nummerierte Liste. */
+.gp-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(clamp(1rem, 4cqmin, 2.4rem) * var(--gp-fit, 1));
+}
+
+.gp-parts li {
+  max-width: 100%;
+  padding: 0.2em 0.7em;
+  border: 2px solid #f59f00;
+  border-radius: 0.6rem;
+  background: #1c3f94;
+  color: #fff;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.gp-order {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2em 1em;
+  list-style: decimal inside;
+  padding-left: 0.6em;
+  font-size: calc(clamp(1.1rem, min(6cqh, 4cqw), 3rem) * var(--gp-fit, 1));
+  overflow-wrap: anywhere;
+}
+
+.gp-order li {
+  margin-left: 0.3em;
+  text-align: left;
+}

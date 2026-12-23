@@ -19,7 +19,7 @@ import { MapLegend, MapView } from './MapView';
 import { applyEvent } from './playback';
 import { keepRun } from './runStore';
 import { Ending, Station } from './Screens';
-import { resumeOptions, RunSetup } from './Setup';
+import { resumeOptions, RunSetup, weekNumber } from './Setup';
 import './styles.css';
 
 interface Scene {
@@ -174,6 +174,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
         {!choosing && (
         <div className="degg-tools">
           <span className="degg-where">
+            {view.week ? `Wochenweg ${weekNumber(view.week)} · ` : ''}
             {(view.acts ?? 1) > 1 ? `Akt ${view.act} · ${land.name} · ` : ''}
             {here ? `Reihe ${here.row + 1} von ${view.map.length}: ${NODE_NAMES[here.type]}` : 'Am Anfang des Weges'}
           </span>

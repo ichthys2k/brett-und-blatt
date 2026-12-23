@@ -252,6 +252,7 @@ export * from './tileTools';
 export * from './rewriteTools';
 export {
   ANSWER_TOOLS,
+  type OrderAnswerTool,
   SIGNED_TOOLS,
   WRITTEN_OP_WORDS,
   writtenToolCode,

@@ -11,6 +11,8 @@ interface Pending {
   code: string;
   gameId: string;
   at: number;
+  /** Schon gewählte verborgene Optionen (Inhalt wie eine eigene Tafel oder ein Lernpaket). */
+  options?: Record<string, string>;
 }
 
 function store(): Storage | null {
@@ -21,9 +23,9 @@ function store(): Storage | null {
   }
 }
 
-export function setPendingRoomGame(code: string, gameId: string, now = Date.now(), storage = store()): void {
+export function setPendingRoomGame(code: string, gameId: string, now = Date.now(), storage = store(), options?: Record<string, string>): void {
   try {
-    storage?.setItem(KEY, JSON.stringify({ code, gameId, at: now } satisfies Pending));
+    storage?.setItem(KEY, JSON.stringify({ code, gameId, at: now, ...(options && Object.keys(options).length ? { options } : {}) } satisfies Pending));
   } catch {
     // Ohne Speicher wählt man das Spiel eben in der Lobby.
   }
@@ -31,6 +33,11 @@ export function setPendingRoomGame(code: string, gameId: string, now = Date.now(
 
 /** Spiel für diesen Raum, falls vorgemerkt; der Eintrag wird dabei verbraucht. */
 export function takePendingRoomGame(code: string, now = Date.now(), storage = store()): string | null {
+  return takePendingRoomSetup(code, now, storage)?.gameId ?? null;
+}
+
+/** Wie `takePendingRoomGame`, dazu die vorgemerkten Optionen. */
+export function takePendingRoomSetup(code: string, now = Date.now(), storage = store()): { gameId: string; options: Record<string, string> } | null {
   try {
     const raw = storage?.getItem(KEY);
     if (!raw) return null;
@@ -38,7 +45,8 @@ export function takePendingRoomGame(code: string, now = Date.now(), storage = st
     if (pending.code !== code) return null;
     storage?.removeItem(KEY);
     if (typeof pending.gameId !== 'string' || typeof pending.at !== 'number' || now - pending.at > MAX_AGE_MS) return null;
-    return pending.gameId;
+    const options = Object.entries(pending.options ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
+    return { gameId: pending.gameId, options: Object.fromEntries(options) };
   } catch {
     return null;
   }

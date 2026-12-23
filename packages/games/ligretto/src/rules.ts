@@ -11,7 +11,7 @@
  *
  * Wertung je Runde: +1 für jede eigene Karte in der Mitte, −2 für jede Karte im Ligretto-Stapel.
  */
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, START_COUNT, START_TICK_MS, countingIn, startCountdown, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 
 export type Suit = 'red' | 'yellow' | 'green' | 'blue';
 
@@ -80,6 +80,8 @@ export interface LigrettoState {
   scores: number[][];
   lastRound: RoundSummary | null;
   rng: RngState;
+  /** Startzähler (#2313); fehlt in älteren Spielständen. */
+  countdown?: number;
 }
 
 export type CardSource = { from: 'ligretto' } | { from: 'talon' } | { from: 'row'; slot: number };
@@ -89,7 +91,9 @@ export type LigrettoMove =
   | { type: 'play'; source: CardSource; pile: number | null }
   | { type: 'flip' }
   | { type: 'stuck' }
-  | { type: 'ready' };
+  | { type: 'ready' }
+  /** Systemzug: der Startzähler. */
+  | { type: 'count' };
 
 export const GOALS: { value: Goal; label: string }[] = [
   { value: 'r1', label: 'Eine Runde' },
@@ -137,10 +141,20 @@ export function setup(seats: number, options: Options, seed: string): LigrettoSt
     scores: Array.from({ length: seats }, () => []),
     lastRound: null,
     rng: rng.state,
+    ...startCountdown(options),
   };
 }
 
+export function systemDelayMs(state: LigrettoState): number {
+  return state.phase === 'play' && countingIn(state) ? START_TICK_MS : 0;
+}
+
+export function systemTimerKey(state: LigrettoState): string {
+  return `${state.round}-${state.countdown ?? 0}`;
+}
+
 export function currentPlayers(state: LigrettoState): Actor[] {
+  if (state.phase === 'play' && countingIn(state)) return ['system'];
   if (state.phase === 'play') return seatsWhere(state, (p) => !p.stuck);
   if (state.phase === 'roundEnd') return seatsWhere(state, (p) => !p.ready);
   return [];
@@ -184,7 +198,8 @@ export function canFlip(player: PlayerState): boolean {
 }
 
 export function legalMoves(state: LigrettoState, actor: Actor): LigrettoMove[] {
-  if (actor === 'system') return [];
+  if (actor === 'system') return state.phase === 'play' && countingIn(state) ? [{ type: 'count' }] : [];
+  if (countingIn(state)) return [];
   const player = state.players[actor];
   if (!player) return [];
   if (state.phase === 'roundEnd') return player.ready ? [] : [{ type: 'ready' }];
@@ -205,8 +220,10 @@ export function legalMoves(state: LigrettoState, actor: Actor): LigrettoMove[] {
  * auf einem anderen passenden Stapel. Erst wenn sie nirgends mehr passt, ist der Zug ungültig.
  */
 export function isLegal(state: LigrettoState, actor: Actor, move: LigrettoMove): boolean {
+  if (actor === 'system') return move.type === 'count' && state.phase === 'play' && countingIn(state);
+  if (countingIn(state)) return false;
   if (move.type !== 'play') return legalMoves(state, actor).some((m) => m.type === move.type);
-  if (actor === 'system' || state.phase !== 'play') return false;
+  if (state.phase !== 'play') return false;
   const player = state.players[actor];
   if (!player || player.stuck) return false;
   const card = cardAt(player, move.source);
@@ -224,6 +241,7 @@ function clonePlayer(p: PlayerState): PlayerState {
 
 export function applyMove(state: LigrettoState, actor: Actor, move: LigrettoMove): MoveResult<LigrettoState> {
   if (!isLegal(state, actor, move)) throw new Error('Dieser Zug ist gerade nicht erlaubt.');
+  if (move.type === 'count') return { state: { ...state, countdown: state.countdown! - 1 }, events: [] };
   const seat = actor as SeatId;
   const next: LigrettoState = {
     ...state,
@@ -332,6 +350,7 @@ function startRound(state: LigrettoState, events: GameEvent[]): void {
   state.cleared = [];
   state.round++;
   state.phase = 'play';
+  if (state.countdown !== undefined) state.countdown = START_COUNT;
   events.push({ type: 'roundStarted', round: state.round });
 }
 

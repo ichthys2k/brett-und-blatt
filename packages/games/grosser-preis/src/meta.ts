@@ -29,6 +29,7 @@ export const meta: GameInfo = {
     'Das Team, das an der Reihe ist, nennt Kategorie und Punktwert. Die Leitung öffnet das Feld.',
     'Mündlich: „Lösung zeigen“ und die Punkte an ein Team, mehrere (zu gleichen Teilen) oder niemanden geben.',
     'An den Handys: Auswahl, Tippen oder Schätzen. Bei Auswahl und Tippen bekommt jedes Team den Anteil seiner richtigen Antworten; beim Schätzen gewinnt das Team, dessen mittlere Schätzung am nächsten liegt. Die Leitung kann vor „Punkte übernehmen“ alles ändern.',
+    'Reihenfolge-Fragen: Drei bis sechs Teile liegen gemischt da. Mündlich sagt das Team die Reihenfolge; an den Handys tippt man die Teile nacheinander an (nochmal antippen nimmt einen wieder heraus) und gibt ab. Richtig ist nur die ganze Reihenfolge.',
     'Buzzer: Je Team zählt der erste Druck. Die Leitung wertet „Richtig“ (volle Punkte) oder „Falsch“ (das Team ist raus, die anderen dürfen weiter buzzern).',
     'Getippte Antworten sieht nur die Leitung; wo es freigeschaltet ist, kann sie einzelne ohne Namen an die Wand bringen. Schätzzahlen darf sie immer zeigen. Falsche Antworten kosten nichts.',
     'Battle Royale (Modus, nur mit Handys ab zwei Mitspielern): Jedes Kind spielt für sich und hat Leben. Die Fragen laufen von selbst; eine falsche oder fehlende Antwort kostet ein Leben. Beim Schätzen verliert nur, wer am weitesten daneben liegt, und wer nicht antwortet. Würden alle Übrigen ihr letztes Leben verlieren, verliert keiner. Wer ausscheidet, schaut weiter zu. Es gewinnt, wer als Letztes übrig ist oder am Ende die meisten Leben hat.',

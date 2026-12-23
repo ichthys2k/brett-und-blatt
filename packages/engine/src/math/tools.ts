@@ -32,6 +32,8 @@
  *   satz(modus; zusatz; Wörter)    im Satz antippen, Kommas setzen, Bausteine ordnen (#2006, `sentence/tool.ts`); entsteht nur aus Satz-Notizen.
  *   gleichung(g)                   Reaktionsgleichung ausgleichen (#2006, `chem/`): Koeffizienten je Stoff einstellen; g ist die Nummer aus `EQUATIONS`,
  *                                 in Vorlagen die Variable `g: gleichung(leicht)` mit Format `chemie:gleichung`; Antwort „2 H₂ + O₂ → 2 H₂O“
+ *   reihenfolge([…])              Teile in die richtige Reihenfolge legen (#2297, `order.ts`): die gemischten Teile, ohne Lösung; entsteht nur aus
+ *                                 Reihenfolge-Fragen (Spiele, Lernschicht), nie aus Aufgabenvorlagen.
  *   formen([…])                    Formentabelle ausfüllen (#2216, `lang/formTableTool.ts`); entsteht nur aus Wortformen-Notizen.
  *   taste(ton)                     Klaviertaste antippen (#2006, `music/keyTool.ts`): ton wie in `music/theory.ts` (`taste(t)`, `taste(fis1)`); Antwort
  *                                 der Tonname, Format `musik:ton`. Die Oktave zählt nicht.
@@ -59,6 +61,7 @@ import {
   type StellenwertMode,
   type ZahlenstrahlMode,
 } from './numberTools';
+import { buildOrderTask, isOrderTool, ORDER_ANSWER_MAX, type OrderTask } from '../order';
 import { equationOf, equationText, type ChemEquation } from '../chem/equations';
 import { characterToolLanguage } from '../lang/characters';
 import { MathError } from './rational';
@@ -70,7 +73,7 @@ import { buildSentenceTask, SENTENCE_MODES, SENTENCE_TOOL_MAX, type SentenceTask
 import { MAX_DECIMALS, validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
 
 /** Namen der bekannten Werkzeuge. */
-export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse', 'kacheln', 'umformen', 'zone', 'satz', 'gleichung', 'taste', 'formen'] as const;
+export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse', 'kacheln', 'umformen', 'zone', 'satz', 'gleichung', 'taste', 'formen', 'reihenfolge'] as const;
 export type AnswerToolName = (typeof ANSWER_TOOLS)[number];
 
 export type WrittenAnswerTool = { kind: 'schriftlich'; task: WrittenTask };
@@ -88,7 +91,8 @@ export type SentenceAnswerTool = { kind: 'satz'; task: SentenceTask };
 export type EquationAnswerTool = { kind: 'gleichung'; task: ChemEquation };
 export type KeyAnswerTool = { kind: 'taste'; task: KeyTask };
 export type FormTableAnswerTool = { kind: 'formen'; task: FormTableTask };
-export type AnswerTool = FormTableAnswerTool | KeyAnswerTool | EquationAnswerTool | SentenceAnswerTool | ZoneAnswerTool | TilesAnswerTool | RewriteAnswerTool | WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool | ParabolaAnswerTool | CashierAnswerTool;
+export type OrderAnswerTool = { kind: 'reihenfolge'; task: OrderTask };
+export type AnswerTool = OrderAnswerTool | FormTableAnswerTool | KeyAnswerTool | EquationAnswerTool | SentenceAnswerTool | ZoneAnswerTool | TilesAnswerTool | RewriteAnswerTool | WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool | ParabolaAnswerTool | CashierAnswerTool;
 
 /** Werkzeuge ohne Wort vor den Zahlen: `malkreuz(a; b)`, `waage(a; b; c; d)`, `gerade(m; b)`. */
 const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse', 'gleichung', 'taste'];
@@ -121,6 +125,7 @@ const EXAMPLES: Readonly<Record<AnswerToolName, string>> = {
   gleichung: 'gleichung(1)',
   taste: 'taste(fis1)',
   formen: 'formen([…])',
+  reihenfolge: 'reihenfolge(["b","a","c"])',
 };
 
 const CALL = /^([a-zäöü]+)\s*\(([\s\S]*)\)$/i;
@@ -168,11 +173,12 @@ const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
   gleichung: [],
   taste: [],
   formen: [],
+  reihenfolge: [],
 };
 
 /** Wie viele Zahlen nach dem Wort folgen müssen: [kleinste, größte]. */
 function arity(name: AnswerToolName, word: string): [number, number] {
-  if (name === 'zone' || name === 'satz' || name === 'formen') return [0, 0];
+  if (name === 'zone' || name === 'satz' || name === 'formen' || name === 'reihenfolge') return [0, 0];
   if (name === 'gleichung' || name === 'taste') return [1, 1];
   if (name === 'malkreuz' || name === 'gerade' || name === 'kasse') return [2, 2];
   if (name === 'parabel' || name === 'betrag' || name === 'wurzel') return [3, 3];
@@ -191,6 +197,7 @@ export function checkToolShape(name: string, args: readonly string[]): { name: A
   if (tool === 'zone') throw new MathError('zone entsteht nur aus Bildzonen, nicht in Vorlagen');
   if (tool === 'satz') throw new MathError('satz entsteht nur aus Satz-Notizen, nicht in Vorlagen');
   if (tool === 'formen') throw new MathError('formen entsteht nur aus Wortformen-Notizen, nicht in Vorlagen');
+  if (tool === 'reihenfolge') throw new MathError('reihenfolge entsteht nur aus Reihenfolge-Fragen, nicht in Vorlagen');
   if (tool === 'waage' && args[0]?.toLowerCase() === SCALE_PAREN_WORD) {
     const numbers = args.slice(1);
     if (numbers.length < 3 || numbers.length > 4) throw new MathError(`Werkzeug waage(klammer; …): 3 oder 4 Zahlen erwartet (a(x + b) = c bzw. a(x + b) = c(x + d)), nicht ${numbers.length}`);
@@ -223,11 +230,16 @@ export const writtenToolCode = (op: WrittenOp, numbers: readonly (number | strin
 
 /** Ist das ein Aufruf des Werkzeugs „satz“? Er trägt den ganzen Satz und darf deshalb länger sein als andere. */
 export const isSentenceTool = (spec: string | undefined): boolean => /^satz\(/.test((spec ?? '').trim());
-const toolMax = (spec: string): number => (isSentenceTool(spec) ? SENTENCE_TOOL_MAX : isFormTableTool(spec) ? FORM_TABLE_TOOL_MAX : 200);
+const toolMax = (spec: string): number => (isSentenceTool(spec) ? SENTENCE_TOOL_MAX : isFormTableTool(spec) ? FORM_TABLE_TOOL_MAX : isOrderTool(spec) ? ORDER_ANSWER_MAX * 3 : 200);
 
 /** Baut die Aufgabe aus einem fertig eingesetzten Aufruf; eine Meldung, wenn sie nicht taugt (Zahlen nur ganz, ab 0, höchstens neun Stellen). */
 function buildTool(spec: string): AnswerTool | string {
   if (typeof spec !== 'string' || !spec.trim()) return 'Werkzeug fehlt.';
+  // Reihenfolge: eigener Leser (JSON).
+  if (isOrderTool(spec)) {
+    const task = buildOrderTask(spec);
+    return typeof task === 'string' ? task : { kind: 'reihenfolge', task };
+  }
   // Formentabelle: eigener Leser (JSON).
   if (isFormTableTool(spec)) {
     const task = buildFormTableTask(spec);
@@ -350,7 +362,7 @@ export function answerToolError(spec: string): string | null {
  */
 export function answerToolResult(tool: AnswerTool): string {
   // Bildzonen (#2012): kein festes Ergebnis, die Antwort ist die gewählte Zonennummer.
-  if (tool.kind === 'zone' || tool.kind === 'satz' || tool.kind === 'formen') return '';
+  if (tool.kind === 'zone' || tool.kind === 'satz' || tool.kind === 'formen' || tool.kind === 'reihenfolge') return '';
   if (tool.kind === 'stellenwert') return placeValueResult(tool.task);
   if (tool.kind === 'zahlenstrahl') return numberLineResult(tool.task);
   if (tool.kind === 'malkreuz') return crossResult(tool.task);

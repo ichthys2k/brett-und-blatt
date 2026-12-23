@@ -169,6 +169,8 @@ async function shoot(browser, converter, id, format, scheme) {
     // Bilder, Schriften und erste Bot-Züge abwarten.
     await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
     await page.waitForTimeout(1_000);
+    // Startzähler der Tempospiele (#2313) abwarten.
+    await page.locator('.bub-start-count[data-counting]').waitFor({ state: 'detached', timeout: 10_000 });
     // Verdeckte Rollen am geteilten Gerät (Wölfe & Schafe): Den Platz am Zug aufdecken statt „Gib das Gerät an …“ zu zeigen.
     const reveal = page.getByRole('button', { name: /^Ich bin .* zeigen$/ });
     if (await reveal.first().isVisible().catch(() => false)) await reveal.first().click();
@@ -194,6 +196,8 @@ async function record(browser, id, scheme) {
     await page.locator('main').waitFor({ timeout: 10_000 });
     await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
     await page.waitForTimeout(800);
+    // Startzähler der Tempospiele (#2313) abwarten.
+    await page.locator('.bub-start-count[data-counting]').waitFor({ state: 'detached', timeout: 10_000 });
     const from = (Date.now() - opened) / 1000;
     // Aufnehmen, bis die Siegerehrung erscheint oder genug Partie im Kasten ist. Der Clip soll das Spielgeschehen
     // zeigen, nicht das Ende: Er endet kurz vor der Siegerehrung (sonst zeigten kurze Partien nur den Jubel).

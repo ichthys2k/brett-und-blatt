@@ -5,6 +5,7 @@ import type { SymbolMatchMove, SymbolMatchView } from './rules';
 
 export function describeMove(view: SymbolMatchView, move: SymbolMatchMove): string {
   if (move.type === 'timeout') return 'Zeit abgelaufen';
+  if (move.type === 'count') return 'Startzähler';
   if (move.symbol < 0) return `Karte auf Platz ${move.target + 1} – Symbol selbst wählen`;
   const own = learnText(view.learn, view.options.order, move.symbol, move.center);
   if (view.learn) return `${own ?? 'Symbol'} auf Platz ${move.target + 1}`;

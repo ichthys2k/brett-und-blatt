@@ -18,7 +18,12 @@ import {
   isTypedText,
   learnOptionSpec,
   mathToPlain,
+  orderAnswer,
+  orderToolCode,
+  parseAnswerTool,
   parseRational,
+  shuffleOrder,
+  wrongOrders,
   Rng,
   TEXT_TOLERANCE_OPTION,
   teamOption,
@@ -273,7 +278,23 @@ function seatTeamsOf(seats: number, teamCount: number, raw: unknown): (number | 
   return range(seats).map((seat) => (seat === LEADER ? null : valid ? parsed[seat]! : (seat - 1) % teamCount));
 }
 
-function boardQuestion(question: PrizeQuestion, rng: Rng): BoardQuestion {
+/** Reihenfolge-Fragen (#2297): Lösung, falsche Reihenfolgen und die gemischten Teile aus dem Seed-Rng. */
+function ordered({ order, ...question }: PrizeQuestion, rng: Rng): PrizeQuestion {
+  if (!order) return question;
+  return { ...question, answer: orderAnswer(order), wrong: wrongOrders(order, rng), tool: orderToolCode(shuffleOrder(order, rng)) };
+}
+
+/** Die angezeigten (gemischten) Teile einer Reihenfolge-Frage, sonst null. */
+export function orderPartsOf(question: Pick<BoardQuestion, 'tool'>): string[] | null {
+  const tool = question.tool ? parseAnswerTool(question.tool) : null;
+  return tool?.kind === 'reihenfolge' ? tool.task.parts : null;
+}
+
+/** Name einer Antwortart; Reihenfolge-Fragen werden gelegt statt getippt. */
+export const modeName = (mode: AskMode, question: Pick<BoardQuestion, 'tool'> | null | undefined): string => (mode === 'typed' && question && orderPartsOf(question) ? 'Reihenfolge' : MODE_NAMES[mode]);
+
+function boardQuestion(source: PrizeQuestion, rng: Rng): BoardQuestion {
+  const question = ordered(source, rng);
   const answers = [question.answer, ...(question.wrong ?? [])].map((a) => a.trim());
   const usable = answers.length > 1 && new Set(answers).size === answers.length;
   const order = rng.shuffle(range(answers.length));
@@ -299,6 +320,7 @@ const boardEntryQuestion = (entry: PrizeBoard['categories'][number]['entries'][n
   id: `t${column}.${row}`,
   question: entry.question,
   answer: entry.answer,
+  ...(entry.order ? { order: entry.order } : {}),
   ...(entry.wrong.length ? { wrong: entry.wrong } : {}),
   ...(entry.info ? { info: entry.info } : {}),
 });
@@ -830,7 +852,7 @@ export function describeMove(view: PrizeState, move: PrizeMove): string {
       return `${category?.name ?? `Spalte ${move.column + 1}`}${twice ? ` (Spalte ${move.column + 1})` : ''} für ${value} Punkte${category ? cellSuffix(category, move.row) : ''} öffnen`;
     }
     case 'ask':
-      return move.mode === 'buzz' ? 'Buzzer freigeben' : `Antworten sammeln: ${MODE_NAMES[move.mode]}`;
+      return move.mode === 'buzz' ? 'Buzzer freigeben' : `Antworten sammeln: ${modeName(move.mode, currentQuestion(view))}`;
     case 'reveal':
       return view.phase === 'collect' ? 'Antworten auswerten' : 'Lösung zeigen';
     case 'judge':
@@ -848,7 +870,8 @@ export function describeMove(view: PrizeState, move: PrizeMove): string {
       return text ? `Antwort „${text}“ wählen` : `Antwort ${move.option + 1} wählen`;
     }
     case 'text':
-      return `Antwort „${move.text}“ abschicken`;
+      // Ohne die Prüfsumme der Werkzeuge „Reihenfolge“ und „Satz“.
+      return `Antwort „${move.text.replace(/ ⟨[0-9a-f]{8}⟩$/, '')}“ abschicken`;
     case 'buzz':
       return 'Buzzer drücken';
     case 'skip':

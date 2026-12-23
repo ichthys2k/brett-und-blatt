@@ -1,7 +1,7 @@
-import { deckStyleOption, type GameModule } from '@brett-und-blatt/engine';
+import { deckStyleOption, startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
 import { speedBot } from './bots';
 import { meta } from './meta';
-import { GOALS, applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, type DrawMode, type SpeedMove, type SpeedState, type SpeedVariant, type SpeedView } from './rules';
+import { GOALS, applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, systemDelayMs, systemTimerKey, type DrawMode, type SpeedMove, type SpeedState, type SpeedVariant, type SpeedView } from './rules';
 import { describeMove } from './describe';
 
 export type { DrawMode, SpeedMove, SpeedState, SpeedVariant, SpeedView } from './rules';
@@ -42,6 +42,7 @@ export const gameModule: GameModule<SpeedState, SpeedMove, SpeedView> = {
       default: 'on',
     },
     deckStyleOption('deck'),
+    startCountdownOption,
   ],
   // Echtzeit: Die Uhr misst nur, wie lange jemand gar nichts tut – dann hilft der Bot aus.
   timePresets: {
@@ -49,7 +50,10 @@ export const gameModule: GameModule<SpeedState, SpeedMove, SpeedView> = {
     normal: { kind: 'perMove', moveMs: 60_000 },
     fast: { kind: 'perMove', moveMs: 30_000 },
   },
+  savedOptions: { countdown: 'off' },
   setup,
+  systemDelayMs,
+  systemTimerKey,
   currentPlayers,
   legalMoves,
   isLegal,
