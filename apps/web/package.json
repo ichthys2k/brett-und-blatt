@@ -13,6 +13,7 @@
     "@anthropic-ai/sdk": "^1.21.0",
     "@bokuweb/zstd-wasm": "0.0.28",
     "@brett-und-blatt/brezelbach": "workspace:*",
+    "@brett-und-blatt/buehne2d": "workspace:*",
     "@brett-und-blatt/dice3d": "workspace:*",
     "@brett-und-blatt/figur3d": "workspace:*",
     "@brett-und-blatt/engine": "workspace:*",

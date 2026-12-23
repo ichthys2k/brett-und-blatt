@@ -134,3 +134,4 @@ button.bn2-unit:is(:hover, :focus-visible) { background: rgba(255, 250, 240, 0.7
   .bn2-card[data-art] { padding-top: 14px; }
   .bn2-card[data-art] .bn2-kind { display: block; }
 }
+.bn2-style-select { position: absolute; z-index: 2; top: 4px; right: 4px; max-width: 45%; min-height: 32px; padding: 0 8px; border: 0; border-radius: 99px; background: rgba(255, 250, 240, 0.85); color: #2b2233; font: 700 12px system-ui, sans-serif; cursor: pointer; }

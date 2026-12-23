@@ -5,7 +5,7 @@ import { ACTIONS, ACTION_MS, FIGURE_IDS, MOODS, figurePose, figureSvg } from '..
 import { buildFigure } from '../src/three';
 import type { FigureId, Mood } from '../src/types';
 
-const sources = import.meta.glob<string>('../src/*.ts', { query: '?raw', import: 'default', eager: true });
+const sources = import.meta.glob<string>('../src/**/*.ts', { query: '?raw', import: 'default', eager: true });
 // CSS liefert Vitest leer aus, deshalb direkt von der Platte lesen.
 const fs = (globalThis as unknown as { process: { getBuiltinModule(name: 'node:fs'): { readFileSync(path: URL, encoding: 'utf8'): string } } }).process.getBuiltinModule('node:fs');
 const css = fs.readFileSync(new URL('../src/buehne2d.css', import.meta.url), 'utf8');
@@ -83,9 +83,24 @@ describe('Bühne: Haupteingang', () => {
       expect(source, file).toBeDefined();
       for (const [, target] of source!.matchAll(/(?:from\s+|import\s*\(?\s*)['"]([^'"]+)['"]/g)) {
         expect(target).not.toMatch(/^three/);
-        if (target!.startsWith('./')) queue.push(`../src/${target!.slice(2)}.ts`);
+        if (!target!.startsWith('.')) continue;
+        const next = new URL(target!, new URL(file, 'file:///p/test/')).pathname.replace('/p/', '../');
+        queue.push(sources[`${next}.ts`] ? `${next}.ts` : `${next}/index.ts`);
       }
     }
     expect(seen.size).toBeGreaterThan(2);
+  });
+});
+
+describe('Stile der Gegenüber', () => {
+  it('zeichnet jedes Gegenüber in jedem Stil und jeder Stimmung eigen', () => {
+    const foes = FIGURE_IDS.filter((id) => !['bear', 'fox', 'hare', 'beaver'].includes(id));
+    for (const id of foes)
+      for (const style of ['kantig', 'wild'] as const) {
+        const drawings = MOODS.map((mood) => figureSvg(id, mood, 'idle', style));
+        expect(new Set(drawings).size, `${id} ${style}`).toBe(MOODS.length);
+        expect(drawings[0]).toContain(`bn2-style-${style}`);
+        expect(drawings.join('')).not.toMatch(/NaN|undefined/);
+      }
   });
 });

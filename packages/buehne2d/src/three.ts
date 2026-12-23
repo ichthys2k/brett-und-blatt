@@ -14,6 +14,7 @@ import {
   Group,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   PerspectiveCamera,
   SphereGeometry,
@@ -21,7 +22,9 @@ import {
   Vector3,
 } from 'three';
 import type { Pose } from './pose';
-import { FIGURE_IDS, MOODS, type FigureId, type Mood } from './types';
+import { relief } from './relief';
+import { STYLE_FIGURES } from './stile';
+import { FIGURE_IDS, MOODS, type FigureId, type FigureStyle, type Mood } from './types';
 
 export * from './types';
 export { ACTION_MS, figurePose, type Pose } from './pose';
@@ -1115,14 +1118,18 @@ function hatchling(k: Kit, mood: Mood, root: Group): Parts {
 
 const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling };
 
-/** Baut eine Figur in der gewünschten Stimmung; `ground` legt die runde Standfläche darunter. */
-export function buildFigure(id: FigureId, mood: Mood = 'normal', { ground = true }: { ground?: boolean } = {}): Figure3d {
+/**
+ * Baut eine Figur in der gewünschten Stimmung; `ground` legt die runde Standfläche darunter. Die Stile „kantig“ und
+ * „wild“ entstehen als Relief aus ihrer Zeichnung (braucht den `DOMParser` des Browsers).
+ */
+export function buildFigure(id: FigureId, mood: Mood = 'normal', { ground = true, style = 'sanft' }: { ground?: boolean; style?: FigureStyle } = {}): Figure3d {
   if (!FIGURE_IDS.includes(id) || !MOODS.includes(mood)) throw new Error('Unbekannte Figur oder Stimmung');
   const tools = kit();
   const group = new Group();
   const rig = tools.sub([0, 0, 0], group);
   const model = tools.sub([0, 0, 0], rig);
-  const { head, arm, yaw } = BUILDERS[id](tools, mood, model);
+  const own = style === 'sanft' ? undefined : STYLE_FIGURES[style][id];
+  const { head, arm, yaw } = own ? relief(own(mood), model) : BUILDERS[id](tools, mood, model);
   model.rotation.y = yaw;
   if (ground) tools.make(new CircleGeometry(id === 'yawn-dragon' || id === 'hatchling' ? 1.7 : 1.1, 32), '#4d5d3a', [0, 0, 0], group, [1, 1, 1], 0, -Math.PI / 2);
 
@@ -1145,7 +1152,7 @@ export function buildFigure(id: FigureId, mood: Mood = 'normal', { ground = true
       group.traverse((object) => {
         if (!(object instanceof Mesh)) return;
         object.geometry.dispose();
-        (object.material as MeshLambertMaterial).dispose();
+        (object.material as MeshLambertMaterial | MeshBasicMaterial).dispose();
       });
     },
   };

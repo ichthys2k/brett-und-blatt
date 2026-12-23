@@ -4,7 +4,7 @@
  */
 import { Scene, WebGLRenderer } from 'three';
 import { buildFigure, figureCamera, figurePose, stageLights, type Figure3d } from '../three';
-import type { Action, FigureId, Mood } from '../types';
+import type { Action, FigureId, FigureStyle, Mood } from '../types';
 
 export const CANVAS_WIDTH = 360;
 export const CANVAS_HEIGHT = 414;
@@ -13,6 +13,7 @@ export interface FigureSlot {
   figure: FigureId;
   mood: Mood;
   action: Action;
+  style: FigureStyle;
   /** Beginn der Bewegung (`performance.now()`). */
   since: number;
   /** Ohne Bewegung: nur die Ruhestellung, nur bei Änderungen gezeichnet. */
@@ -54,12 +55,12 @@ export function figureRenderer(onLost?: () => void): FigureRenderer {
   const draw = (now: number) => {
     frame = entries.size > 0 ? requestAnimationFrame(draw) : 0;
     for (const [entry, onFrame] of entries) {
-      const { figure, mood, action, since, still } = entry.slot();
-      const key = `${figure}/${mood}`;
+      const { figure, mood, action, style, since, still } = entry.slot();
+      const key = `${figure}/${mood}/${style}`;
       if (still && entry.drawn === key) continue;
       let model = models.get(key);
       if (!model) {
-        model = buildFigure(figure, mood);
+        model = buildFigure(figure, mood, { style });
         models.set(key, model);
       }
       model.applyPose(figurePose(still ? 'idle' : action, still ? 0 : now - since, mood));

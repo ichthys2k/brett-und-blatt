@@ -14,6 +14,11 @@ export type Mood = (typeof MOODS)[number];
 export const ACTIONS = ['idle', 'act', 'hit', 'cheer'] as const;
 export type Action = (typeof ACTIONS)[number];
 
+/** Zeichenstil der Gegenüber: sanft (kindlich), kantig (frech), wild (düster). */
+export const FIGURE_STYLES = ['sanft', 'kantig', 'wild'] as const;
+export type FigureStyle = (typeof FIGURE_STYLES)[number];
+export const STYLE_NAMES: Record<FigureStyle, string> = { sanft: 'Sanft', kantig: 'Kantig und frech', wild: 'Wild und düster' };
+
 export const FIGURE_NAMES: Record<FigureId, string> = {
   bear: 'Bär',
   mushroom: 'Grummelpilz',

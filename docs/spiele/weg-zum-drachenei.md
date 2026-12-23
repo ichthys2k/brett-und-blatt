@@ -114,3 +114,7 @@ Zeigt getroffene Gegenüber (lachend, sobald sie mitgezogen sind), je Held die s
 ## Verbindung zum Drachenspiel (23.12.2026)
 
 Von Cornelius gewählt: „Kartenbilder und Länder“ (Vorschlag: https://claude.ai/artifact/5A23axyTr9N2ECagegkUQU). Jede Karte zeigt ein Bild aus dem Drachenspiel, jeder Akt ist das Land eines Hauses (`src/ui/art.ts`; eine neue Karte braucht dort einen Eintrag, der Test verlangt ihn). Die Figuren auf der Bühne bleiben gezeichnet. Offen: eigene Bilder für Karten, die sich ein Motiv teilen; weitere Länder; Verbindung der Sammelstände (ändert gespeicherte Stände, vorher fragen).
+
+## Stile der Gegenüber (23.12.2026)
+
+Cornelius fand die Gegenüber zu kindlich und wollte alle drei Entwürfe wählbar: sanft (`svg.ts`), kantig und wild (`buehne2d/src/stile/`). Ein neues Gegenüber braucht alle drei Zeichnungen (Test). In 3D entsteht kantig/wild als Relief aus der Zeichnung; in VR stehen die sanften Figuren.
