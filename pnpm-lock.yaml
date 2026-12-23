@@ -622,6 +622,9 @@ importers:
       '@brett-und-blatt/abenteuer':
         specifier: workspace:*
         version: link:../../packages/abenteuer
+      '@brett-und-blatt/buehne2d':
+        specifier: workspace:*
+        version: link:../../packages/buehne2d
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
