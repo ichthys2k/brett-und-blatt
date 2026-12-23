@@ -16,6 +16,8 @@
 //   corepack pnpm build
 //   node scripts/bildschirmfotos.mjs [--ziel <Ordner>] [--bestand <Ordner>] [--alle] [--ohne-clips] [Spiel-ids …]
 //
+// Aufgenommen wird im Standard-Aussehen der App (seit 23.12.2026 „Sticker“).
+//
 // Browser wie beim Rauchtest über RAUCHTEST_CHROMIUM.
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
