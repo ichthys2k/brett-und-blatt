@@ -4,6 +4,7 @@
  * Spielansicht nicht (einklappbar, klein am Rand) und ist mit Finger, Maus und Controller bedienbar (große Ziele,
  * natürliche Fokusreihenfolge: Kopf, Verlauf, Symbole, Gruppen, Bausteine).
  */
+import type { CSSProperties } from 'react';
 import { CHAT_GROUPS, CHAT_MIN_INTERVAL_MS, CHAT_SYMBOLS, CHAT_TEXT_MAX, CHAT_TEXT_REFUSAL_MESSAGES, checkChatText, chatBlockText, chatBlocksOfGroup, chatSymbolLabel, type ChatGroup, type ClassChatEntry } from '@brett-und-blatt/online';
 import { Icon } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -11,6 +12,8 @@ import { chatSymbolIcon } from '../chatSymbole';
 import './klassenchat.css';
 
 export interface KlassenChatProps {
+  /** Lage des geschlossenen Knopfs, wenn die Welt ihn neben ihr HUD setzt (sonst gilt das Stylesheet). */
+  buttonStyle?: CSSProperties;
   entries: readonly ClassChatEntry[];
   /** Eigene Mitgliedsnummer (eigene Nachrichten werden hervorgehoben). */
   own: string | null;
@@ -49,7 +52,7 @@ function ChatLine({ entry, own }: { entry: ClassChatEntry; own: boolean }) {
   );
 }
 
-export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freitext = false, onSendText }: KlassenChatProps) {
+export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freitext = false, onSendText, buttonStyle }: KlassenChatProps) {
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<ChatGroup>(CHAT_GROUPS[0].id);
   const [sym, setSym] = useState<string | null>(null);
@@ -74,7 +77,7 @@ export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freit
 
   if (!open) {
     return (
-      <button type="button" className="kzl-btn kzl-chat-auf" data-action="klassenchat-auf" aria-expanded={false} onClick={() => setOpen(true)}>
+      <button type="button" className="kzl-btn kzl-chat-auf" data-action="klassenchat-auf" style={buttonStyle} aria-expanded={false} onClick={() => setOpen(true)}>
         Klassenchat
       </button>
     );
