@@ -2,85 +2,171 @@ import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-import { SICHT, buildTile, chooseTiles, rootTiles, tileIndex, tileName, woodAround, type TileKey } from '../gelaende';
+import { SICHT, TILE_SIZES, TILE_VERTICES, buildTile, chooseTiles, rootTiles, tileIndex, tileName, tileOutline, woodAround, type TileKey, type TileMesh } from '../gelaende';
 import { heightAt, type MapSpec, type Tree } from '../map';
 import type { ClientStore } from './store';
 
 /*
  * Zeichnet das Gelände aus `gelaende.ts`: Die Wurzelkacheln stehen gleich bereit (Übersicht für Flug und Ferne), feinere entstehen
- * beim Näherkommen, je Bild höchstens ein paar Millisekunden lang. Dazu die Bäume als ein Satz gleicher Kegel um die Kamera.
+ * beim Näherkommen, je Bild höchstens ein paar Millisekunden lang. Alle Kacheln zusammen sind ein Zeichenaufruf (`TileSheet`).
+ * Dazu die Bäume als ein Satz gleicher Kegel um die Kamera.
  */
 
 const BUILD_MS = 4;
 const KEEP = 420;
+/** Plätze für Kacheln im Speicher: `KEEP` und Luft für das, was dazukommt, bevor aufgeräumt wird. */
+const SLOTS = KEEP + 60;
 const TREES = 1100;
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
+/** Bildpunkte je Eckpunkt: (Höhe, Normale) und (Farbe, 1). */
+const TEXELS = 2;
+const ROW = TILE_VERTICES * TEXELS * 4;
+
+/**
+ * Alle Kacheln als Instanzen eines Grundrisses: Höhe, Normale und Farbe je Eckpunkt stehen in einer Textur, eine Zeile je Kachel.
+ * Eine neue Kachel lädt nur ihre Zeile hoch; welche zu sehen sind, steht je Bild in `spots` (x0, z0, Kantenlänge, Zeile).
+ */
+export class TileSheet {
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshLambertMaterial>;
+  private readonly texture: THREE.DataTexture;
+  private readonly spots = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS * 4), 4);
+  private readonly free = Array.from({ length: SLOTS }, (_, i) => SLOTS - 1 - i);
+
+  constructor() {
+    this.texture = new THREE.DataTexture(new Float32Array(ROW * SLOTS), TILE_VERTICES * TEXELS, SLOTS, THREE.RGBAFormat, THREE.FloatType);
+    this.texture.needsUpdate = true;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setIndex(new THREE.BufferAttribute(tileIndex(), 1));
+    g.setAttribute('position', new THREE.BufferAttribute(tileOutline(), 3));
+    this.spots.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('sngTile', this.spots);
+    g.instanceCount = 0;
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.sngSheet = { value: this.texture };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\nattribute vec4 sngTile;\nuniform highp sampler2D sngSheet;\nvec4 sngTexel(int k) { return texelFetch(sngSheet, ivec2(gl_VertexID * ${TEXELS} + k, int(sngTile.w + 0.5)), 0); }`)
+        .replace('#include <color_vertex>', 'vColor = sngTexel(1);')
+        .replace('#include <beginnormal_vertex>', 'vec4 sngGround = sngTexel(0);\nvec3 objectNormal = sngGround.yzw;')
+        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(sngTile.x + position.x * sngTile.z, sngGround.x, sngTile.y + position.z * sngTile.z);');
+    };
+    this.mesh = new THREE.Mesh(g, material);
+    // Ausgewählt wird je Kachel (`show`), nicht das Netz als Ganzes.
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
+  }
+
+  /** Legt eine Kachel ab und gibt ihre Zeile zurück; `null`, wenn kein Platz frei ist. */
+  add(tile: TileMesh): number | null {
+    const slot = this.free.pop();
+    if (slot === undefined) return null;
+    const data = this.texture.image.data as Float32Array;
+    const at = slot * ROW;
+    for (let v = 0; v < TILE_VERTICES; v += 1) {
+      const [i, k] = [at + v * TEXELS * 4, v * 3];
+      data[i] = tile.positions[k + 1]!;
+      for (let n = 0; n < 3; n += 1) {
+        data[i + 1 + n] = tile.normals[k + n]!;
+        data[i + 4 + n] = linear(tile.colors[k + n]!);
+      }
+      data[i + 7] = 1;
+    }
+    this.texture.addUpdateRange(at, ROW);
+    this.texture.needsUpdate = true;
+    return slot;
+  }
+
+  remove(slot: number): void {
+    this.free.push(slot);
+  }
+
+  show(list: readonly { t: TileKey; size: number; slot: number }[]): void {
+    list.forEach(({ t, size, slot }, i) => this.spots.setXYZW(i, t.x0, t.z0, size, slot));
+    this.spots.needsUpdate = true;
+    this.mesh.geometry.instanceCount = list.length;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.texture.dispose();
+  }
+}
+
+interface Tile {
+  t: TileKey;
+  size: number;
+  slot: number;
+  box: THREE.Box3;
+}
+
+const frustum = new THREE.Frustum();
+const seen = new THREE.Matrix4();
+
 export const Terrain = memo(function Terrain({ map, store }: { map: MapSpec; store: ClientStore }) {
   const group = useRef<THREE.Group>(null);
   const roots = useMemo(() => rootTiles(map), [map]);
-  const index = useMemo(() => new THREE.BufferAttribute(tileIndex(), 1), []);
-  const material = useMemo(() => new THREE.MeshLambertMaterial({ vertexColors: true }), []);
-  const tiles = useMemo(() => new Map<string, THREE.Mesh>(), [map]);
+  const tiles = useRef(new Map<string, Tile>());
+  const sheet = useRef<TileSheet | null>(null);
 
-  const build = (t: TileKey, size: number): void => {
-    const data = buildTile(map, t.x0, t.z0, size);
-    const g = new THREE.BufferGeometry();
-    g.setIndex(index);
-    g.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(data.colors.map(linear), 3));
-    g.computeBoundingSphere();
-    const mesh = new THREE.Mesh(g, material);
-    mesh.matrixAutoUpdate = false;
-    mesh.visible = false;
-    tiles.set(tileName(t), mesh);
-    group.current!.add(mesh);
-  };
-
-  useEffect(
-    () => () => {
-      for (const m of tiles.values()) {
-        m.geometry.dispose();
-        m.removeFromParent();
-      }
-      tiles.clear();
-    },
-    [tiles],
-  );
-  useEffect(() => () => material.dispose(), [material]);
+  // Im Effekt statt in `useMemo`: Beim doppelten Einhängen im Entwicklungsmodus entsteht so ein frischer Satz.
+  useEffect(() => {
+    const own = new TileSheet();
+    sheet.current = own;
+    group.current!.add(own.mesh);
+    return () => {
+      own.mesh.removeFromParent();
+      own.dispose();
+      sheet.current = null;
+      tiles.current.clear();
+    };
+  }, [map]);
 
   useFrame(({ camera }) => {
-    if (!group.current) return;
-    if (tiles.size === 0) for (const t of roots) build(t, 800);
+    const [all, own] = [tiles.current, sheet.current];
+    if (!own) return;
+    const build = (t: TileKey): boolean => {
+      const size = TILE_SIZES[t.level]!;
+      const data = buildTile(map, t.x0, t.z0, size);
+      const slot = own.add(data);
+      if (slot === null) return false;
+      all.set(tileName(t), { t, size, slot, box: new THREE.Box3(new THREE.Vector3(t.x0, data.minY, t.z0), new THREE.Vector3(t.x0 + size, data.maxY, t.z0 + size)) });
+      return true;
+    };
+    if (all.size === 0) roots.forEach(build);
     const flying = store.view?.phase === 'flight';
     const far = (flying ? SICHT.flug : SICHT.boden).nebel[1];
     const { x, z } = camera.position;
-    const { show, missing } = chooseTiles(roots, camera.position, heightAt(map, x, z), far, (t) => tiles.has(tileName(t)));
-    for (const m of tiles.values()) m.visible = false;
+    const { show, missing } = chooseTiles(roots, camera.position, heightAt(map, x, z), far, (t) => all.has(tileName(t)));
+    const shown = new Set<string>();
+    const list: Tile[] = [];
+    // Die Kamera hat sich in diesem Bild schon bewegt (`Camera` läuft vorher).
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const t of show) {
       const name = tileName(t);
-      const m = tiles.get(name)!;
-      m.visible = true;
-      if (tiles.size > KEEP) {
+      const tile = all.get(name)!;
+      shown.add(name);
+      if (frustum.intersectsBox(tile.box)) list.push(tile);
+      if (all.size > KEEP) {
         // Zuletzt Gezeigtes ans Ende: vorn stehen dann die Kacheln, die weg dürfen.
-        tiles.delete(name);
-        tiles.set(name, m);
+        all.delete(name);
+        all.set(name, tile);
       }
     }
+    own.show(list);
     const start = performance.now();
     for (const t of missing) {
-      if (performance.now() - start > BUILD_MS) break;
-      build(t, 800 / 2 ** t.level);
+      if (performance.now() - start > BUILD_MS || !build(t)) break;
     }
-    if (tiles.size > KEEP) {
-      for (const [name, m] of tiles) {
-        if (tiles.size <= KEEP - 60) break;
-        if (m.visible || name.startsWith('0/')) continue;
-        m.geometry.dispose();
-        m.removeFromParent();
-        tiles.delete(name);
+    if (all.size > KEEP) {
+      for (const [name, tile] of all) {
+        if (all.size <= KEEP - 60) break;
+        if (shown.has(name) || tile.t.level === 0) continue;
+        own.remove(tile.slot);
+        all.delete(name);
       }
     }
   });
