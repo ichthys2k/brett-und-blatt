@@ -13,3 +13,12 @@
   width: 100%;
   overflow: hidden;
 }
+
+/* Blauer Schleier, solange die Kamera unter Wasser ist (#2249). */
+.mutschelbach-unterwasser {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(rgba(40, 130, 190, 0.3), rgba(10, 60, 110, 0.55));
+}

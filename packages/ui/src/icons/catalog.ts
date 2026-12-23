@@ -161,6 +161,7 @@ export const ICONS = {
   'notruf': { label: 'Notruf', glyphs: ['🆘'] },
   'sirene': { label: 'Sirene', glyphs: ['🚨'] },
   'pfeil-lang': { label: 'Pfeil', glyphs: ['➔'] },
+  'pfeil-runter': { label: 'Pfeil nach unten', glyphs: [] },
   'minus': { label: 'Minus', glyphs: ['➖'] },
   'geteilt': { label: 'Geteilt', glyphs: ['➗'] },
   'weiblich': { label: 'Weiblich', glyphs: ['♀'] },

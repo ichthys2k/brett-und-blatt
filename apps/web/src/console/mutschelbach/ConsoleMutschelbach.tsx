@@ -3,7 +3,7 @@ import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
 import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, type Welt, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
+import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -47,7 +47,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   const { camera, gl } = useThree();
   const weite = Number(params.weite ?? 800);
   // Kacheln (Kulisse) in großen Zellen weit, alles andere in kleinen Zellen nah: weniger Zeichenaufrufe.
-  const [ferne, nah] = useMemo(() => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')], [welt]);
+  const [ferne, nah] = useMemo(() => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))], [welt]);
 
   useEffect(() => manager.attach(gl.domElement), [manager, gl]);
 
@@ -70,7 +70,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
       s.pos[2] = nz;
       if (figur.current) figur.current.rotation.y = Math.atan2(wx, wz);
     }
-    s.pos[1] = welt.relief.y(s.pos[0], s.pos[2]);
+    s.pos[1] = standHoehe(welt.relief, s.pos[0], s.pos[2]);
     abstand.current += ((zoomRef.current ?? ORBIT_DEFAULT) - abstand.current) * (1 - Math.exp(-dt * 14));
     if (Math.abs((zoomRef.current ?? ORBIT_DEFAULT) - abstand.current) < 0.05) abstand.current = zoomRef.current ?? ORBIT_DEFAULT;
     const kamera = orbitCamera({

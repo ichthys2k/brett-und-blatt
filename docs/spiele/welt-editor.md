@@ -24,7 +24,7 @@ Werkzeuge 0 bis 9, Z, U und N (Auswählen, Teil setzen, Haus bauen, Straße male
 
 ## Standardstadt für alle (21.12.2026)
 
-Der Betreiber kann einen Bau im Editor „Für alle veröffentlichen“ (Betreiber-Schlüssel, siehe `docs/betreiber.md`); `loadWorldUi` holt ihn vor dem Laden der Mehrspieler-Welt (`apps/web/src/lib/weltbauAnbindung.ts`, `weltbauStandard.ts`), damit alle dieselbe Stadt sehen. Ohne veröffentlichten Stand gelten die lokalen Änderungen des Geräts. „Stand aller laden“ holt den veröffentlichten Bau zum Weiterbauen. Die Entwurfsbegehung `#/mutschelbach` zeigt weiter nur die eigenen Änderungen. Ändert sich der Generator, bleibt der Bau an die Basis `mutschelbach-1` gebunden.
+Der Betreiber kann einen Bau im Editor „Für alle veröffentlichen“ (Betreiber-Schlüssel, siehe `docs/betreiber.md`); `loadWorldUi` holt ihn vor dem Laden der Mehrspieler-Welt (`apps/web/src/lib/weltbauAnbindung.ts`, `weltbauStandard.ts`), damit alle dieselbe Stadt sehen. Läuft die gemeinsame Baustelle, übernimmt das Veröffentlichen den Bau auch dorthin (der alte Stand wird gesichert). Ohne veröffentlichten Stand gelten die lokalen Änderungen des Geräts. „Stand aller laden“ holt den veröffentlichten Bau zum Weiterbauen. Die Entwurfsbegehung `#/mutschelbach` zeigt weiter nur die eigenen Änderungen. Ändert sich der Generator, bleibt der Bau an die Basis `mutschelbach-1` gebunden.
 
 ## Immersive Oberfläche (22.12.2026)
 

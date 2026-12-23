@@ -52,6 +52,8 @@ export interface WorldInputManagerOptions {
   padContext?: () => boolean;
   /** Tasten für den Hecht (Standard `KeyX` und `KeyC`); eine Welt mit HUD-Modus auf `C` nimmt nur `KeyX` (H5 #1808). */
   hechtKeys?: readonly string[];
+  /** Tasten zum Ducken bzw. Tauchen (Standard `KeyZ`); `KeyY` dazu trifft auch die Taste „Z“ deutscher Tastaturen. */
+  crouchKeys?: readonly string[];
   /** Fußleiste aktiv (Strategie-UI): W A S D und Q E gehören dem Tastenraster, bewegt wird nur mit den Pfeiltasten. */
   gridKeys?: boolean;
   /** Tasten, die die Welt anders belegt und die hier nicht drehen (z. B. `KeyE` = Beutel im Klötzchenland, #2211). */
@@ -186,6 +188,7 @@ export class WorldInputManager {
       ...(options.padLayout !== undefined ? { padLayout: options.padLayout } : {}),
       ...(options.padContext !== undefined ? { padContext: options.padContext } : {}),
       ...(options.hechtKeys !== undefined ? { hechtKeys: options.hechtKeys } : {}),
+      ...(options.crouchKeys !== undefined ? { crouchKeys: options.crouchKeys } : {}),
       ...(options.ignoreKeys !== undefined ? { ignoreKeys: options.ignoreKeys } : {}),
     };
   }
@@ -555,7 +558,7 @@ export class WorldInputManager {
           sprintHeld: k.has('ShiftLeft') || k.has('ShiftRight'),
           actionHeld: this.hechtKeys().some((code) => k.has(code)),
           actionQueued: this.keyQueued.action,
-          crouchHeld: k.has('KeyZ'),
+          crouchHeld: (this.options.crouchKeys ?? ['KeyZ']).some((code) => k.has(code)),
           emote: this.keyQueued.emote,
         },
         pointer: {

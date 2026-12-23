@@ -2192,7 +2192,6 @@ importers:
       '@brett-und-blatt/kenney3d':
         specifier: workspace:*
         version: link:../kenney3d
-    devDependencies:
       '@brett-und-blatt/world-mutschelbach':
         specifier: workspace:*
         version: link:../worlds/mutschelbach
