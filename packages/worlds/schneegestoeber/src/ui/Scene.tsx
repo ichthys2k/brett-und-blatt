@@ -104,6 +104,12 @@ function Label({ text, y, scale = 10, range, from = 0 }: { text: string; y: numb
   );
 }
 
+/** Flammen eines Lagerfeuers: Farbe, Höhe der Mitte, Radius und Höhe des Kegels. */
+const FLAMES = [
+  ['#ff8c2a', 1.1, 0.6, 1.6],
+  ['#ffd54a', 0.9, 0.35, 1],
+] as const;
+
 /** Kästen, Orte und Lagerfeuer; gezeichnet wird nur, was im Ausschnitt der Runde oder nah daran liegt. */
 const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
   const flat = isFlat(map);
@@ -111,8 +117,9 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
   const obstacles = useMemo(() => boxesOf(map).filter((b) => inArea(area, b, -250)), [map, area]);
   const near = (p: { x: number; z: number }): boolean => inArea(area, p, -500);
   const boxes = useRef<THREE.InstancedMesh>(null);
-  const caps = useRef<THREE.InstancedMesh>(null);
   const trees = useRef<THREE.InstancedMesh>(null);
+  const pits = useRef<THREE.InstancedMesh>(null);
+  const flames = useRef<THREE.InstancedMesh>(null);
   const spots = useMemo(() => {
     const out: [number, number, number][] = [];
     // Auf Karten mit Höhen steht der Wald an den Hängen (`Terrain.tsx`).
@@ -128,7 +135,6 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
   }, [map]);
   useEffect(() => {
     const body = boxes.current!;
-    const cap = caps.current!;
     obstacles.forEach((b, i) => {
       const y = heightAt(map, b.x, b.z);
       // Am Hang reicht der Sockel bis unter die tiefste Ecke, damit nichts schwebt.
@@ -137,23 +143,33 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
       place(body, i, b.x, y + b.h - tall / 2, b.z, b.w, tall, b.d);
       color.set(b.h >= 3 ? (i % 3 === 0 ? '#a9664a' : i % 3 === 1 ? '#8c7a66' : '#7d8ea3') : '#c9a24b');
       body.setColorAt(i, color);
-      place(cap, i, b.x, y + b.h + 0.18, b.z, b.w + 0.3, 0.36, b.d + 0.3);
+      // Die Schneehaube ist ein weiterer Kasten im selben Netz.
+      place(body, obstacles.length + i, b.x, y + b.h + 0.18, b.z, b.w + 0.3, 0.36, b.d + 0.3);
+      body.setColorAt(obstacles.length + i, color.set('#ffffff'));
     });
-    finish(body, obstacles.length);
-    finish(cap, obstacles.length);
+    finish(body, obstacles.length * 2);
     // Tannen sind nur Schmuck außerhalb der Orte; sie verdecken nichts in den Regeln, deshalb bleiben sie niedrig und schmal.
     spots.forEach(([x, z, s], i) => place(trees.current!, i, x, heightAt(map, x, z) + s, z, s * 0.5, s * 2, s * 0.5));
     finish(trees.current!, spots.length);
   }, [map, flat, obstacles, spots]);
+  useEffect(() => {
+    fires.forEach((c, n) => {
+      const y = heightAt(map, c.x, c.z);
+      place(pits.current!, n, c.x, y + 0.2, c.z);
+      FLAMES.forEach(([tint, up, wide, tall], k) => {
+        const i = n * FLAMES.length + k;
+        place(flames.current!, i, c.x, y + up, c.z, wide, tall, wide);
+        flames.current!.setColorAt(i, color.set(tint));
+      });
+    });
+    finish(pits.current!, fires.length);
+    finish(flames.current!, fires.length * FLAMES.length);
+  }, [map, fires]);
   return (
     <>
-      <instancedMesh ref={boxes} args={[undefined, undefined, obstacles.length]} frustumCulled={false}>
+      <instancedMesh ref={boxes} args={[undefined, undefined, obstacles.length * 2]} frustumCulled={false}>
         <boxGeometry />
         <meshLambertMaterial />
-      </instancedMesh>
-      <instancedMesh ref={caps} args={[undefined, undefined, obstacles.length]} frustumCulled={false}>
-        <boxGeometry />
-        <meshLambertMaterial color="#ffffff" />
       </instancedMesh>
       <instancedMesh ref={trees} args={[undefined, undefined, 420]} frustumCulled={false}>
         <coneGeometry args={[1, 1, 7]} />
@@ -171,12 +187,14 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
           <Label text={p.name} y={map.sites ? 19 : 11} scale={18} range={600} from={map.sites ? 45 : 0} />
         </group>
       ))}
-      {([['#6d6a66', 0.2], ['#ff8c2a', 1.1], ['#ffd54a', 0.9]] as const).map(([tint, y], k) => (
-        <instancedMesh key={tint} args={[undefined, undefined, Math.max(1, fires.length)]} frustumCulled={false} ref={(m: THREE.InstancedMesh | null) => { if (m) { fires.forEach((c, n) => place(m, n, c.x, heightAt(map, c.x, c.z) + y, c.z)); finish(m, fires.length); } }}>
-          {k === 0 ? <cylinderGeometry args={[1.1, 1.3, 0.4, 10]} /> : <coneGeometry args={k === 1 ? [0.6, 1.6, 8] : [0.35, 1, 8]} />}
-          {k === 0 ? <meshLambertMaterial color={tint} /> : <meshBasicMaterial color={tint} />}
-        </instancedMesh>
-      ))}
+      <instancedMesh ref={pits} args={[undefined, undefined, Math.max(1, fires.length)]} frustumCulled={false}>
+        <cylinderGeometry args={[1.1, 1.3, 0.4, 10]} />
+        <meshLambertMaterial color="#6d6a66" />
+      </instancedMesh>
+      <instancedMesh ref={flames} args={[undefined, undefined, Math.max(1, fires.length * FLAMES.length)]} frustumCulled={false}>
+        <coneGeometry args={[1, 1, 8]} />
+        <meshBasicMaterial />
+      </instancedMesh>
       {fires.map((c, i) => (
         <group key={i} position={[c.x, heightAt(map, c.x, c.z), c.z]}>
           <Label text="Lagerfeuer" y={3.4} scale={5} range={90} from={11} />
@@ -192,10 +210,9 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
   const hats = useRef<THREE.InstancedMesh>(null);
   const balls = useRef<THREE.InstancedMesh>(null);
   const puffs = useRef<THREE.InstancedMesh>(null);
-  const walls = useRef<THREE.InstancedMesh>(null);
+  const blocks = useRef<THREE.InstancedMesh>(null);
   const clouds = useRef<THREE.InstancedMesh>(null);
   const balloons = useRef<THREE.InstancedMesh>(null);
-  const crates = useRef<THREE.InstancedMesh>(null);
   const beams = useRef<THREE.InstancedMesh>(null);
   const rings = useRef<THREE.InstancedMesh>(null);
   useFrame(({ clock }) => {
@@ -248,9 +265,13 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
       }
     }
     finish(puffs.current!, p);
+    // Wälle und Pakete teilen sich ein Netz aus Kästen.
     let w = 0;
-    for (const wall of view.walls) if (w < MAX_BOXES) place(walls.current!, w++, wall.x, footOf(map, wall) + wall.h / 2, wall.z, wall.w, wall.h, wall.d);
-    finish(walls.current!, w);
+    for (const wall of view.walls) {
+      if (w >= MAX_BOXES) break;
+      place(blocks.current!, w, wall.x, footOf(map, wall) + wall.h / 2, wall.z, wall.w, wall.h, wall.d);
+      blocks.current!.setColorAt(w++, color.set('#dcebf5'));
+    }
     let c = 0;
     for (const cloud of view.clouds) if (c < 16) place(clouds.current!, c++, cloud.x, (cloud.y ?? heightAt(map, cloud.x, cloud.z)) + 1.5, cloud.z, T.CLOUD_RADIUS);
     finish(clouds.current!, c);
@@ -258,11 +279,12 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     for (const drop of view.drops) {
       if (d >= 4) break;
       const y = heightAt(map, drop.x, drop.z) + (drop.state === 'falling' ? (drop.t / T.DROP_FALL_SECONDS) * 60 : 0);
-      place(crates.current!, d, drop.x, y + 0.6, drop.z, 1.2);
+      place(blocks.current!, w, drop.x, y + 0.6, drop.z, 1.2);
+      blocks.current!.setColorAt(w++, color.set('#b07a3c'));
       place(balloons.current!, d, drop.x, y + (drop.state === 'falling' ? 5 : 30), drop.z, 2);
       d += 1;
     }
-    finish(crates.current!, d);
+    finish(blocks.current!, w);
     finish(balloons.current!, d);
     let q = 0;
     const beam = (i: number, at: { x: number; z: number }, tint: string): void => {
@@ -301,17 +323,13 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
         <sphereGeometry args={[1, 8, 6]} />
         <meshBasicMaterial color="#ffffff" />
       </instancedMesh>
-      <instancedMesh ref={walls} args={[undefined, undefined, MAX_BOXES]} frustumCulled={false}>
+      <instancedMesh ref={blocks} args={[undefined, undefined, MAX_BOXES + 4]} frustumCulled={false}>
         <boxGeometry />
-        <meshLambertMaterial color="#dcebf5" />
+        <meshLambertMaterial />
       </instancedMesh>
       <instancedMesh ref={clouds} args={[undefined, undefined, 16]} frustumCulled={false}>
         <sphereGeometry args={[1, 12, 10]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.6} depthWrite={false} />
-      </instancedMesh>
-      <instancedMesh ref={crates} args={[undefined, undefined, 4]} frustumCulled={false}>
-        <boxGeometry />
-        <meshLambertMaterial color="#b07a3c" />
       </instancedMesh>
       <instancedMesh ref={balloons} args={[undefined, undefined, 4]} frustumCulled={false}>
         <sphereGeometry args={[1, 12, 10]} />
@@ -432,10 +450,8 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
   const cords = useRef<THREE.InstancedMesh>(null);
   const brollies = useRef<THREE.InstancedMesh>(null);
   const flashes = useRef<THREE.InstancedMesh>(null);
-  const legs = useRef<THREE.InstancedMesh>(null);
-  const torsos = useRef<THREE.InstancedMesh>(null);
-  const heads = useRef<THREE.InstancedMesh>(null);
-  const tops = useRef<THREE.InstancedMesh>(null);
+  /** Klötzchen der schlichten Figuren: Beine, Rumpf, Kopf und Haube je Figur. */
+  const bodies = useRef<THREE.InstancedMesh>(null);
   const colors = useMemo(() => new Map<FigureSpec, ReturnType<typeof farColors>>(), []);
   useFrame(({ camera }) => {
     const list = [...store.actors.values()].filter((a) => a.id < SEATS).map((a) => ({ a, at: spotOf(store, a.id)! }));
@@ -502,16 +518,13 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         if (!tint) colors.set(spec, (tint = farColors(spec)));
         // Sitzend liegen die Beine nach vorn auf dem Schlitten.
         const sink = sled ? HIP - SEAT_HEIGHT[sled.kind] : 0;
-        if (sled) part(legs.current!, p, 0, HIP - sink + 0.09, 0.2, 0.3, 0.2, 0.46);
-        else part(legs.current!, p, 0, 0.23, 0, 0.3, 0.46, 0.2);
-        part(torsos.current!, p, 0, 0.68 - sink, 0, 0.46, 0.44, 0.26);
-        part(heads.current!, p, 0, 1.11 - sink, 0, 0.42, 0.4, 0.38);
-        part(tops.current!, p, 0, 1.34 - sink, -0.02, 0.45, 0.12, 0.42);
-        legs.current!.setColorAt(p, color.set(tint.legs));
-        torsos.current!.setColorAt(p, color.set(tint.torso));
-        heads.current!.setColorAt(p, color.set(tint.head));
-        tops.current!.setColorAt(p, color.set(tint.top));
-        p += 1;
+        const m = bodies.current!;
+        if (sled) part(m, p, 0, HIP - sink + 0.09, 0.2, 0.3, 0.2, 0.46);
+        else part(m, p, 0, 0.23, 0, 0.3, 0.46, 0.2);
+        part(m, p + 1, 0, 0.68 - sink, 0, 0.46, 0.44, 0.26);
+        part(m, p + 2, 0, 1.11 - sink, 0, 0.42, 0.4, 0.38);
+        part(m, p + 3, 0, 1.34 - sink, -0.02, 0.45, 0.12, 0.42);
+        for (const c of [tint.legs, tint.torso, tint.head, tint.top]) m.setColorAt(p++, color.set(c));
       }
       if (a.state === 'gliding') {
         part(chutes.current!, c, 0, 3.6, 0);
@@ -531,7 +544,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
     finish(cords.current!, c * 2);
     finish(brollies.current!, b);
     finish(flashes.current!, f);
-    for (const m of [legs, torsos, heads, tops]) finish(m.current!, p);
+    finish(bodies.current!, p);
   });
   return (
     <>
@@ -575,12 +588,10 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         <sphereGeometry args={[0.85, 12, 10]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.55} depthWrite={false} />
       </instancedMesh>
-      {[legs, torsos, heads, tops].map((ref, i) => (
-        <instancedMesh key={i} ref={ref} args={[undefined, undefined, SEATS]} frustumCulled={false}>
-          <boxGeometry />
-          <meshLambertMaterial />
-        </instancedMesh>
-      ))}
+      <instancedMesh ref={bodies} args={[undefined, undefined, SEATS * 4]} frustumCulled={false}>
+        <boxGeometry />
+        <meshLambertMaterial />
+      </instancedMesh>
     </>
   );
 }
@@ -674,6 +685,16 @@ function drape(g: THREE.BufferGeometry, map: MapSpec, x: number, z: number, r: n
   pos.needsUpdate = true;
 }
 
+/** Vier senkrechte Wände um den Ausschnitt, Mitte im Ursprung. */
+export function fenceGeometry(area: Pick<Area, 'w' | 'd'>, tall: number): THREE.BufferGeometry {
+  const [x, y, z] = [area.w / 2, tall / 2, area.d / 2];
+  const corners = [[-x, -z], [x, -z], [x, z], [-x, z]] as const;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners.flatMap(([cx, cz]) => [cx, -y, cz, cx, y, cz]), 3));
+  g.setIndex(corners.flatMap((_, i) => { const [a, b] = [i * 2, ((i + 1) % 4) * 2]; return [a, b, a + 1, b, b + 1, a + 1]; }));
+  return g;
+}
+
 function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: Area }) {
   const whole = areaOf(map);
   const partial = area.w < whole.w || area.d < whole.d;
@@ -684,9 +705,12 @@ function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: A
   }, [map]);
   useEffect(() => () => circle.dispose(), [circle]);
   const draped = useRef('');
-  const border = useRef<THREE.Group>(null);
+  const border = useRef<THREE.Mesh>(null);
   // Mit Höhen muss die Wand vom tiefsten Tal bis über die Hochfläche reichen.
   const [wallY, wallTall] = isFlat(map) ? [30, 70] : [150, 420];
+  // Die vier Seiten des Ausschnitts als ein Netz.
+  const fence = useMemo(() => fenceGeometry(area, wallTall), [area, wallTall]);
+  useEffect(() => () => fence.dispose(), [fence]);
   const wall = useRef<THREE.Mesh>(null);
   const next = useRef<THREE.Group>(null);
   const route = useRef<THREE.Mesh>(null);
@@ -707,6 +731,10 @@ function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: A
     border.current!.visible = wall.current!.visible && partial;
     wall.current!.position.set(st.x, wallY, st.z);
     wall.current!.scale.set(Math.max(0.1, st.r), 1, Math.max(0.1, st.r));
+    // Beide sind durchsichtig: Die fernere Wand wird zuerst gezeichnet, sonst hellt ihr Nebel die nähere auf.
+    const { x, z } = camera.position;
+    const toFence = Math.min(Math.abs(Math.abs(x - area.x) - area.w / 2), Math.abs(Math.abs(z - area.z) - area.d / 2));
+    wall.current!.renderOrder = partial && toFence < Math.abs(st.r - Math.hypot(x - st.x, z - st.z)) ? -2 : 0;
     next.current!.visible = st.stage !== 'done';
     const ringKey = `${st.next.x}/${st.next.z}/${st.next.r}`;
     if (draped.current !== ringKey) {
@@ -735,16 +763,13 @@ function Storm({ store, map, area }: { store: ClientStore; map: MapSpec; area: A
     <>
       <mesh ref={wall}>
         <cylinderGeometry args={[1, 1, wallTall, 96, 1, true]} />
-        <meshBasicMaterial color="#7f93c9" transparent opacity={0.38} side={THREE.DoubleSide} depthWrite={false} />
+        {/* Überall gleiche Farbe: Vorder- und Rückseiten brauchen keine zwei Durchgänge. */}
+        <meshBasicMaterial color="#7f93c9" transparent opacity={0.38} side={THREE.DoubleSide} forceSinglePass depthWrite={false} />
       </mesh>
-      <group ref={border}>
-        {[[0, -area.d / 2, 0], [0, area.d / 2, 0], [-area.w / 2, 0, Math.PI / 2], [area.w / 2, 0, Math.PI / 2]].map(([x, z, turn], i) => (
-          <mesh key={i} position={[area.x + x!, wallY, area.z + z!]} rotation={[0, turn!, 0]}>
-            <planeGeometry args={[turn ? area.d : area.w, wallTall]} />
-            <meshBasicMaterial color="#7f93c9" transparent opacity={0.38} side={THREE.DoubleSide} depthWrite={false} />
-          </mesh>
-        ))}
-      </group>
+      {/* Der Mittelpunkt sagt nichts über die Entfernung der Seiten: zuerst zeichnen, damit Schilder davor nicht getönt werden. */}
+      <mesh ref={border} geometry={fence} position={[area.x, wallY, area.z]} renderOrder={-1}>
+        <meshBasicMaterial color="#7f93c9" transparent opacity={0.38} side={THREE.DoubleSide} forceSinglePass depthWrite={false} />
+      </mesh>
       <group ref={next}>
         <lineSegments geometry={circle} frustumCulled={false}>
           <lineBasicMaterial color="#1f4fb8" />

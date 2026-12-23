@@ -136,7 +136,7 @@ Einen Schlitten holen sie aus bis zu 140 m, wenn die Fahrt samt Umweg mindestens
 
 `src/gelaende.ts` (rein) und `src/ui/Terrain.tsx`: Kacheln in einem Viererbaum, 800 m in der Ferne bis 50 m vor den Füßen, alle mit 20 × 20 Feldern (Gitterweite 40 bis 2,5 m). Die groben Kacheln stehen von Anfang an und sind zugleich das Übersichtsnetz für Flug und Ferne; geteilt wird, wenn eine Kachel näher ist als das 0,75-Fache ihrer Kantenlänge, und erst, wenn alle vier Kinder fertig sind; darum entstehen keine Löcher. Anders als in Mutschelbach (feste 64-m-Kacheln) bleibt so die Zahl der Zeichenaufrufe klein. Farben nach Höhe, Steigung, Wald, Wegen und Orten; die Bäume aus den Regeln bis 260 m um die Kamera (im Flug 320 m) als ein Satz Kegel, höchstens 1100. Die Tannen der flachen Graukarte bleiben reiner Schmuck. Sichtweiten in `SICHT`. Das Bild der Minikarte entsteht beim Start aus dem Höhenfeld.
 
-Figuren kosten am meisten Zeichenaufrufe. Deshalb sind nur die fünf nächsten zur Kamera (die eigene immer) ausführliche Figuren (`FULL_RIGS`), alle übrigen vier Klötzchen aus gemeinsamen Netzen; Ringe, Schneemänner, Gleit- und Regenschirme, Treffer-Belag und der nächste Sturmkreis sind je ein Netz. Im Haut-Netz von `figur3d` kostet das Gesicht einen Zeichenaufruf statt sechs (gilt für alle Welten ohne Umriss).
+Figuren kosten am meisten Zeichenaufrufe. Deshalb sind nur die fünf nächsten zur Kamera (die eigene immer) ausführliche Figuren (`FULL_RIGS`), alle übrigen vier Klötzchen aus einem gemeinsamen Netz; Ringe, Schneemänner, Gleit- und Regenschirme, Treffer-Belag und der nächste Sturmkreis sind je ein Netz. Im Haut-Netz von `figur3d` kostet das Gesicht einen Zeichenaufruf statt sechs (gilt für alle Welten ohne Umriss).
 
 Gemessen am 22.12.2026 mit `renderer.info` (`__schneegestoeber.leistung()`), Rechner ohne Grafikkarte; Richtwert der Quest: 100 Aufrufe, 150 000 Dreiecke. „16 Figuren“: alle vor die eigene gestellt, Sturm weit weg; „alles“ zusätzlich Funde, Mützen, Bälle, Wall, Wolke, Ballon, Zeichen, Glöckchen und Schneemänner.
 
@@ -184,7 +184,34 @@ Mit Möbeln, dunkleren Innenräumen und aufgeschnittenen Bauten (23.12.2026, hö
 | Turm, Plattform | 68 / 71 000 | – | 49 / 53 000 |
 | Höhle | 60–62 / 55 000–58 000 | – | 47 / 42 000 |
 
-Mit Schlitten (23.12.2026, höchster Wert aus etwa fünf Sekunden; alle 32 Figuren und 13 Schlitten vor die eigene gestellt): Bad Urach, Straße 94 / 89 000, Ruine, Hof 97 / 76 000, Handy hochkant 78 / 69 000 und 79 / 64 000. Beide Bauarten und die Spur sind je ein Netz mit Instanzen (`src/ui/Schlitten.tsx`), zusammen höchstens drei Aufrufe. Auf der Fahrt 57–68 / 63 000. Der Abstand zu 100 Aufrufen ist damit klein.
+Mit Schlitten (23.12.2026, höchster Wert aus etwa fünf Sekunden; alle 32 Figuren und 13 Schlitten vor die eigene gestellt): Bad Urach, Straße 94 / 89 000, Ruine, Hof 97 / 76 000, Handy hochkant 78 / 69 000 und 79 / 64 000. Beide Bauarten und die Spur sind je ein Netz mit Instanzen (`src/ui/Schlitten.tsx`), zusammen höchstens drei Aufrufe. Auf der Fahrt 57–68 / 63 000. Der Abstand zu 100 Aufrufen war damit klein (seither zusammengelegt, siehe unten).
+
+**Zusammengelegt (23.12.2026).** Die Aufteilung je Aufruf zeigte: Den größten Teil kostete nicht das Dorf, sondern das Gelände (28 bis 42 Kacheln, jede ein Aufruf) und die Sturm- und Grenzwände (10, weil three.js durchsichtige Flächen mit zwei Seiten doppelt zeichnet). Jetzt ist je ein Aufruf:
+
+- das ganze Gelände (`TileSheet` in `src/ui/Terrain.tsx`): ein Grundriss als Instanzen; Höhe, Normale und Farbe je Eckpunkt liest der Schattierer aus einer Textur mit einer Zeile je Kachel (480 Zeilen, 8 MB). Eine neue Kachel lädt nur ihre Zeile hoch, unsichtbare Kacheln fallen wie bisher weg.
+- die Sturmwand und die vier Grenzwände (`forceSinglePass`, `fenceGeometry`); die fernere der beiden wird zuerst gezeichnet.
+- die Klötzchen der schlichten Figuren (bisher vier), Kästen samt Schneehauben, Flammen der Lagerfeuer, Wälle samt Paketen (je bisher zwei).
+
+`test/grafiklast.test.ts` sichert Gelände und Grenzwände ab. Aufrufe / Dreiecke, 32 Plätze, 1280 × 720, eingefrorene Lage, gleiche Runde vorher und nachher:
+
+| Lage | vorher | jetzt |
+|---|---|---|
+| Bad Urach, Straße | 61 / 65 000 | 23 / 65 000 |
+| Bad Urach, im Haus | 60 / 63 000 | 23 / 62 000 |
+| Turm, Plattform | 70 / 77 000 | 23 / 75 000 |
+| Ruine, Hof | 64 / 70 000 | 21 / 68 000 |
+| Höhle | 64 / 62 000 | 20 / 62 000 |
+| Wasserfall | 66 / 59 000 | 22 / 59 000 |
+| Wald am Hang | 64 / 61 000 | 17 / 59 000 |
+| Schlitten am Weg / auf der Fahrt | 61 / 55 000 · 62 / 62 000 | 20 / 55 000 · 24 / 60 000 |
+| An Bord des Luftschiffs | 69 / 62 000 | 26 / 56 000 |
+| Straße, 32 Figuren und 13 Schlitten vor der eigenen | 78 / 71 000 | 39 / 71 000 |
+| Ruine, ebenso | 82 / 77 000 | 36 / 77 000 |
+| Turm, ebenso | 90 / 86 000 | 41 / 84 000 |
+| Straße, dazu „alles“ | 88 / 87 000 | 38 / 82 000 |
+| Ruine, dazu „alles“ | 91 / 82 000 | 46 / 82 000 |
+
+Handy hochkant (390 × 844): Straße mit 32 Figuren 64 → 32, Ruine mit „alles“ 73 → 43; Graukarte mit „alles“ 86 → 52. Je nachdem, welche fünf Figuren gerade ausführlich sind, schwanken die Werte mit 32 Figuren um etwa zehn Aufrufe; der höchste gemessene nachher ist 52. Die Bildzeit auf dem Rechner ohne Grafikkarte blieb gleich (dort zählt die Füllrate, nicht die Zahl der Aufrufe); auf Handy und Brille ist sie weiter nicht gemessen. Luft nach unten bieten noch die ausführlichen Figuren (Muster und Zubehör je ein eigener Aufruf, `packages/figur3d`).
 
 Der Schnitt zeichnet Vorder- und Rückseiten der Bauten; was das auf einem Handy an Füllrate kostet, ist nicht gemessen.
 

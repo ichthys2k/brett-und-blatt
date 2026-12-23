@@ -120,6 +120,17 @@ function rimOf(): number[] {
 }
 const RIM = rimOf();
 
+/** Grundriss, den sich alle Kacheln teilen: je Eckpunkt die Lage in der Kachel (0..1 nach Osten und Süden), Höhe 0. */
+export function tileOutline(): Float32Array {
+  const w = GRID + 1;
+  const out = new Float32Array(TILE_VERTICES * 3);
+  for (let n = 0; n < TILE_VERTICES; n += 1) {
+    const v = n < w * w ? n : RIM[n - w * w]!;
+    out.set([(v % w) / GRID, 0, Math.floor(v / w) / GRID], n * 3);
+  }
+  return out;
+}
+
 /** Netz der Kachel mit der Nordwestecke `(x0, z0)`. */
 export function buildTile(map: MapSpec, x0: number, z0: number, size: number): TileMesh {
   const w = GRID + 1;
