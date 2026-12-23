@@ -10,6 +10,7 @@
     "./meta": "./src/meta.ts",
     "./tisch": "./src/tisch.ts",
     "./art": "./src/ui/art.ts",
+    "./karte": "./src/ui/karte.tsx",
     "./ui": "./src/ui/index.tsx"
   },
   "dependencies": {

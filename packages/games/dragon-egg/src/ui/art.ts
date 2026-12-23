@@ -46,8 +46,11 @@ export const CARD_PICTURES: Readonly<Record<string, string>> = {
   'beaver-village': 'bug_hive', 'beaver-mill': 'sea_maelstrom',
 };
 
+/** Karten-id des Drachenspiels, deren Bild eine Karte zeigt. */
+export const cardPictureId = (id: string): string | undefined => CARD_PICTURES[id.endsWith(UPGRADE_MARK) ? id.slice(0, -UPGRADE_MARK.length) : id];
+
 export function cardPicture(id: string): string | undefined {
-  const picture = CARD_PICTURES[id.endsWith(UPGRADE_MARK) ? id.slice(0, -UPGRADE_MARK.length) : id];
+  const picture = cardPictureId(id);
   return picture === undefined ? undefined : cardArtUrl(picture);
 }
 
