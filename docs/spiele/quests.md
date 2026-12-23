@@ -16,7 +16,7 @@ Ausführliche Recherche, Leitplanken und Begründungen: Claude-Doc „Questsyste
 2. Kein Zufall bei Belohnungen; keine Truhen.
 3. Nichts zu kaufen; Belohnungen nur in vorhandenen Währungen (siehe unten).
 4. Quest-Buch ist abschaltbar (Pass-Einstellung).
-5. Keine allgemeinen Ranglisten unter Kindern. In einer einzelnen Runde darf es Sieger geben; richtige Ranglisten (z. B. Bestzeiten im Speedrun) nur innerhalb von Gruppen und Klassen (Entscheidung Cornelius, 18.12.2026; Umsetzung hinter dem Schalter `speedrun-liste`, siehe `welten-engine.md` 6.1f).
+5. Ranglisten unter Kindern sind grundsätzlich erlaubt (Entscheidung Cornelius, 23.12.2026; ersetzt „keine allgemeinen Ranglisten“ vom 18.12.2026). Schalter aus `features.ts` (z. B. `speedrun-liste`) und Daten je Kind gelten unverändert.
 6. Lernquests zählen richtige Antworten und Themen, nicht Minuten oder Tage.
 7. Daten je Kind an Lehrkraft oder Familie nur hinter einem Schalter in `FREIGABEN` (`packages/online/src/features.ts`).
 8. Texte ohne Druck: kein „nur noch heute“, „du verlierst“, kein Countdown bis zum Verfall.
