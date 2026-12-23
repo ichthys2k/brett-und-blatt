@@ -37,8 +37,8 @@ export interface ItemPart {
   cut?: readonly [number, number, number];
 }
 
-/** Höchstens so viele Quader und Ringe auf einmal (je 12 bzw. 24 Dreiecke, zusammen unter 10 000). */
-export const ITEMS_MAX_BOXES = 600;
+/** Höchstens so viele Quader und Ringe auf einmal (je 12 bzw. 24 Dreiecke, zusammen 8 400; mit den Werkzeugen in den Händen unter 10 000). */
+export const ITEMS_MAX_BOXES = 500;
 export const ITEMS_MAX_RINGS = 100;
 /** Weiter entfernte Gegenstände zeichnen wir nicht. */
 export const ITEMS_DRAW_DISTANCE = 48;

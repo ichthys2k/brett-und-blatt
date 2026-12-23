@@ -22,13 +22,35 @@ const FOREVER_MS = 1e14;
 
 export const BEUTE_SWITCH_KEY = 'brett-und-blatt:beute';
 /** Beute fällt auch allein zu Boden: standardmäßig an; aus mit `?beute=0` oder gespeichert `0`, dann geht sie direkt in den Beutel. */
-export function beuteEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
+export const beuteEnabled = (loc: { search: string; hash: string } | undefined, stored?: string | null): boolean => switchEnabled('beute', loc, stored);
+
+/** Rückschalter `?<name>=0` in der Adresse oder gespeichert `0`; sonst an. */
+export function switchEnabled(name: string, loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
   const pick = (s: string): string | null => {
     const i = s.indexOf('?');
-    return i < 0 ? null : new URLSearchParams(s.slice(i)).get('beute');
+    return i < 0 ? null : new URLSearchParams(s.slice(i)).get(name);
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
   return !(v === '0' || v === 'aus');
+}
+
+/** Weiter weg nimmt der Server keine Beute an (12 Blöcke, hier mit etwas Luft): etwa nach einem Treffer mit dem Pfeil. */
+export const FUND_REACH = 11;
+/** Fällt der Fund eines aufgelösten Wesens zu Boden? Im Raum nur in der Nähe, sonst geht er wie früher in den Beutel. */
+export const fundFaellt = (room: boolean, feet: readonly number[], pos: readonly number[]): boolean => !room || Math.hypot(pos[0]! - feet[0]!, pos[2]! - feet[2]!) <= FUND_REACH;
+
+/**
+ * Gemeldete Beute, die noch nicht erschienen ist, mit neu Erschienenem verrechnen: nur die Menge, um die ein Stapel wirklich
+ * gewachsen ist. Was der Server auslässt (Rate, Entfernung), bleibt stehen und kommt später in den Beutel.
+ */
+export function settleAwaiting<T extends { item: string; count: number }>(awaiting: readonly T[], item: string, grown: number): T[] {
+  let left = Math.max(0, grown);
+  return awaiting.flatMap((a) => {
+    if (a.item !== item || left === 0) return [a];
+    const taken = Math.min(left, a.count);
+    left -= taken;
+    return taken === a.count ? [] : [{ ...a, count: a.count - taken }];
+  });
 }
 
 type Entries = Record<string, Drop>;

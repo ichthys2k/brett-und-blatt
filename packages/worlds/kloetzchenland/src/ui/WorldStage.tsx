@@ -163,6 +163,7 @@ import {
   type HemisphereLight,
   type Mesh,
   type MeshBasicMaterial,
+  type Object3D,
   type ShaderMaterial,
 } from 'three';
 import {
@@ -242,7 +243,10 @@ import { WorldMobs, createMobLink, type MobLink } from './WorldMobs';
 import { ModusLeiste } from './ModusLeiste';
 import { HitBudget, MOB_HANDOVER_MS, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
 import { emptyHand, handParts, itemInHand, type HandKey, type HeldState } from '../hand';
+import { HAENDE_SWITCH, HaendeNetz } from '../haendeNetz';
+import { switchEnabled } from '../beute';
 import { WorldHaende } from './WorldHaende';
+import { WorldMitspielerHaende } from './WorldMitspielerHaende';
 import { NightHandReader, NightMouse, type NightBridge } from './nachtSteuerung';
 import { NEST_DARK_NOTICE, nestIsDark } from '../nest';
 import { BOSS_GRUSS, BOSS_HINWEIS, DUNGEON_SCHUTZ, SIEG_TEXT, dungeonGeschuetzt, dungeonOffen, dungeonOrt, dungeonOrtText, dungeonTruhe, rastMitte, schildHinweis, truheZu } from '../dungeon';
@@ -1207,10 +1211,12 @@ function KloetzchenSceneController({
       if (res.worn) noteWear(res.worn);
       let bag = kreislauf.stateRef.current;
       for (const used of res.used) bag = takeFromBeutel(bag, used as ItemKey) ?? bag;
-      if (res.drops.length > 0) {
-        bag = collectDrops(bag, res.drops);
-        onSound?.('stein-fallen', { volume: 0.6 });
-        kreislauf.onToolNotice(`Gefunden: ${res.drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`);
+      if (res.found.length > 0) onSound?.('stein-fallen', { volume: 0.6 });
+      // Fund aufgelöster Wesen fällt an Ort und Stelle zu Boden; ohne liegende Beute oder zu weit weg geht er in den Beutel.
+      const direct = res.found.filter((f) => !kreislauf.items?.find(f.drops, f.pos, nextChar.pos)).flatMap((f) => f.drops);
+      if (direct.length > 0) {
+        bag = collectDrops(bag, direct);
+        kreislauf.onToolNotice(`Gefunden: ${direct.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`);
       }
       if (bag !== kreislauf.stateRef.current) kreislauf.onChange(bag);
       if (res.ate) {
@@ -1538,7 +1544,12 @@ function VoxelSceneContent({
   selection = null,
   platz,
   onViewRadius,
+  haendeNetz,
+  getHandBoneRef,
 }: {
+  /** Werkzeuge in den Händen der anderen; `null` = ausgeschaltet. */
+  haendeNetz: HaendeNetz | null;
+  getHandBoneRef: (id: string) => RefObject<Object3D | null>;
   /** Meldet einen neuen Sichtradius (Chunks), wenn die dynamische Sichtweite ihn ändert. */
   onViewRadius?: (radius: number) => void;
   /** Rahmen der Bauwerkzeuge (3.E, #1845), als Drahtrahmen in einem Zeichenaufruf. */
@@ -1856,8 +1867,10 @@ function VoxelSceneContent({
             poseRef={getRemotePoseRef(member.id)}
             quality={quality}
             fadeRef={getRemoteFadeRef(member.id)}
+            handBoneRef={getHandBoneRef(member.id)}
           />
         ))}
+        {haendeNetz && <WorldMitspielerHaende netz={haendeNetz} members={remoteMembers} boneRef={getHandBoneRef} fadeRef={getRemoteFadeRef} playerPoseRef={playerPoseRef} poseRef={getRemotePoseRef} />}
         <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         <MitspielerNamen members={remoteMembers} getPoseRef={getRemotePoseRef} selfPoseRef={playerPoseRef} />
       </group>
@@ -2452,6 +2465,15 @@ export function KloetzchenStage({
     return ref;
   }, [initialSpawn]);
 
+  // Werkzeuge in den Händen der anderen (`haendeNetz.ts`): Stand, eigene Meldung und die Unterarme der Figuren.
+  const haendeNetz = useMemo(() => (switchEnabled(HAENDE_SWITCH, window.location) ? new HaendeNetz() : null), []);
+  const ownHandRef = useRef<HandKey | null>(null);
+  const handBoneRefs = useRef(new Map<string, RefObject<Object3D | null>>());
+  const getHandBoneRef = useCallback((id: string): RefObject<Object3D | null> => {
+    let ref = handBoneRefs.current.get(id);
+    if (!ref) handBoneRefs.current.set(id, (ref = { current: null }));
+    return ref;
+  }, []);
   const syncRemoteAvatars = useCallback((room: RoomMessage | null, youId: string | null) => {
     if (!room || !youId) {
       if (lastRemoteSigRef.current !== '') {
@@ -2477,6 +2499,7 @@ export function KloetzchenStage({
       if (!activeIds.has(key)) {
         remotePoseRefs.current.delete(key);
         remoteFadeRefs.current.delete(key);
+        handBoneRefs.current.delete(key);
       }
     }
     setRemoteMembers(
@@ -3799,6 +3822,10 @@ export function KloetzchenStage({
           showEmote(`${remoteNamesRef.current.get(from) ?? 'Jemand'}: ${text}`);
           return;
         }
+        if (ev.type === 'hand') {
+          haendeNetz?.receive(from, ev.i);
+          return;
+        }
         if (ev.type === 'tag') {
           // Nur die Raumleitung darf die Tageszeit setzen (prüft schon der Filter); ohne Schalter ignorieren.
           if (dayNightRef.current || mobsOnRef.current) daySync.receive(ev.phase, Date.now());
@@ -3908,7 +3935,18 @@ export function KloetzchenStage({
       const offJoin = transport.onPeerJoin((id) => {
         sendDay(id);
         sendWetter(id);
+        haendeNetz?.joined(id);
       });
+      const offLeave = transport.onPeerLeave((id) => haendeNetz?.left(id));
+      const handTimer = haendeNetz
+        ? window.setInterval(() => {
+            for (const m of haendeNetz.tick(ownHandRef.current, Date.now())) {
+              const ev: KloetzchenNetEvent = { type: 'hand', i: m.i, by: you };
+              if (m.to) transport.sendEventTo(m.to, ev);
+              else transport.sendEvent(ev);
+            }
+          }, 250)
+        : null;
       // Wesen (#2230): die Führung schickt ihre Lagen, sobald noch jemand in der Welt ist; ein leerer Stand räumt bei den anderen auf.
       const mobTimer = window.setInterval(() => {
         if (handoverUntil > 0) {
@@ -3953,6 +3991,9 @@ export function KloetzchenStage({
       cleanup = () => {
         offHost();
         offJoin();
+        offLeave();
+        if (handTimer !== null) window.clearInterval(handTimer);
+        haendeNetz?.reset();
         sendDayRef.current = () => undefined;
         window.clearInterval(dayTimer);
         window.clearInterval(wetterTimer);
@@ -3983,6 +4024,7 @@ export function KloetzchenStage({
     daySync,
     docRef,
     forceFallback,
+    haendeNetz,
     iceServerUrl,
     meshAfterDeltas,
     rebuildFromDoc,
@@ -4068,6 +4110,7 @@ export function KloetzchenStage({
   // Werkzeug in der Hand (#1841): das zuletzt benutzte, bis man einen Leistenplatz wählt, sonst Ausrüstung oder Block.
   const [heldToolKey, setHeldToolKey] = useState<WearKey | null>(null);
   const handKey = kreislauf ? itemInHand(heldToolKey, placeItem, kreislauf.stateRef.current.beutel, survival) : null;
+  ownHandRef.current = handKey;
   const heldToolSpec = useMemo(() => (handKey ? toolHandSpec(handKey) : null), [handKey]);
   useEffect(() => {
     if (!kreislauf) return undefined;
@@ -4104,6 +4147,8 @@ export function KloetzchenStage({
           quality={quality}
           heldBlockColor={heldColor}
           heldTool={heldToolSpec}
+          haendeNetz={haendeNetz}
+          getHandBoneRef={getHandBoneRef}
           miningFx={kreislauf?.fx ?? null}
           blockMaterialRef={blockMaterialRef}
           streaming={streaming}
