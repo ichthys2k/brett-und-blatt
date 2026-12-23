@@ -1,12 +1,12 @@
 /**
- * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Probe für Klasse 5 und 6).
+ * „Der Turm der Eule“: eigener Weg des Karten-Abenteuers, in dem das Rechnen selbst der Kampf ist (Probe für Klasse 1 bis 6).
  * Jedes Gegenüber hat für jede Person eine eigene Grummelzahl; eine Karte ist eine Rechnung, die man selbst ausrechnet.
  * Reine Logik, der Stand ist JSON mit eigenem Zufallszustand.
  */
 import { parseRational, rat, ratAdd, ratDiv, ratEq, ratSub, Rng, type Rational, type RngState } from '@brett-und-blatt/engine';
 
-export type Grade = 5 | 6;
-export const TOWER_GRADES: readonly Grade[] = [5, 6];
+export type Grade = 1 | 2 | 3 | 4 | 5 | 6;
+export const TOWER_GRADES: readonly Grade[] = [1, 2, 3, 4, 5, 6];
 export type TowerFoeId = 'tapir' | 'chameleon' | 'pelican' | 'owl';
 
 export const TOWER_ENERGY = 3;
@@ -34,10 +34,10 @@ export interface TowerFloor {
 }
 
 export const TOWER_FLOORS: readonly TowerFloor[] = [
-  { foes: ['tapir'], range: { 5: [36, 72], 6: [6, 11] } },
-  { foes: ['chameleon', 'tapir'], range: { 5: [36, 84], 6: [6, 12] } },
-  { foes: ['pelican', 'chameleon'], range: { 5: [48, 96], 6: [8, 14] } },
-  { foes: ['owl'], range: { 5: [132, 216], 6: [20, 30] } },
+  { foes: ['tapir'], range: { 1: [8, 12], 2: [30, 48], 3: [100, 160], 4: [500, 900], 5: [36, 72], 6: [6, 11] } },
+  { foes: ['chameleon', 'tapir'], range: { 1: [8, 14], 2: [36, 60], 3: [100, 200], 4: [500, 1100], 5: [36, 84], 6: [6, 12] } },
+  { foes: ['pelican', 'chameleon'], range: { 1: [10, 16], 2: [40, 72], 3: [120, 240], 4: [700, 1300], 5: [48, 96], 6: [8, 14] } },
+  { foes: ['owl'], range: { 1: [16, 20], 2: [80, 100], 3: [300, 450], 4: [1500, 2400], 5: [132, 216], 6: [20, 30] } },
 ];
 
 export interface TowerCard {
@@ -58,6 +58,49 @@ const card = (id: string, grade: Grade, op: TowerCard['op'], text: string, value
 
 export const TOWER_CARDS: Readonly<Record<string, TowerCard>> = Object.fromEntries(
   [
+    card('e2', 1, 'sub', '− 2', '2'),
+    card('e3', 1, 'sub', '− 3', '3'),
+    card('e4', 1, 'sub', '− 4', '4'),
+    card('e5', 1, 'sub', '− 5', '5'),
+    card('e6', 1, 'sub', '− 6', '6'),
+    card('e8', 1, 'sub', '− 8', '8'),
+    card('e10', 1, 'sub', '− 10', '10'),
+    card('es1', 1, 'calm', '2 + 3', '5'),
+    card('es2', 1, 'calm', '10 − 4', '6'),
+    card('es3', 1, 'calm', '3 + 4', '7'),
+    card('z6', 2, 'sub', '− 6', '6'),
+    card('z8', 2, 'sub', '− 8', '8'),
+    card('z15', 2, 'sub', '− 15', '15'),
+    card('z20', 2, 'sub', '− 20', '20'),
+    card('zm', 2, 'sub', '− 3 · 4', '12', true),
+    card('zn', 2, 'sub', '− 5 · 5', '25', true),
+    card('z2', 2, 'div', '÷ 2', '2'),
+    card('z5', 2, 'div', '÷ 5', '5'),
+    card('zs1', 2, 'calm', '2 · 3', '6'),
+    card('zs2', 2, 'calm', '15 ÷ 3', '5'),
+    card('zs3', 2, 'calm', '4 · 2', '8'),
+    card('d25', 3, 'sub', '− 25', '25'),
+    card('d40', 3, 'sub', '− 40', '40'),
+    card('d75', 3, 'sub', '− 75', '75'),
+    card('d100', 3, 'sub', '− 100', '100'),
+    card('dm', 3, 'sub', '− 6 · 7', '42', true),
+    card('dn', 3, 'sub', '− 8 · 9', '72', true),
+    card('d2', 3, 'div', '÷ 2', '2'),
+    card('d4', 3, 'div', '÷ 4', '4'),
+    card('d5', 3, 'div', '÷ 5', '5'),
+    card('ds1', 3, 'calm', '56 ÷ 8', '7'),
+    card('ds2', 3, 'calm', '72 ÷ 9', '8'),
+    card('v125', 4, 'sub', '− 125', '125'),
+    card('v250', 4, 'sub', '− 250', '250'),
+    card('v400', 4, 'sub', '− 400', '400'),
+    card('v750', 4, 'sub', '− 750', '750'),
+    card('vm', 4, 'sub', '− 20 · 30', '600', true),
+    card('vn', 4, 'sub', '− 15 · 20', '300', true),
+    card('v4', 4, 'div', '÷ 4', '4'),
+    card('v5', 4, 'div', '÷ 5', '5'),
+    card('v10', 4, 'div', '÷ 10', '10'),
+    card('vs1', 4, 'calm', '240 ÷ 40', '6'),
+    card('vs2', 4, 'calm', '7 · 8 − 48', '8', true),
     card('a7', 5, 'sub', '− 7', '7'),
     card('a9', 5, 'sub', '− 9', '9'),
     card('a12', 5, 'sub', '− 12', '12'),
@@ -94,15 +137,27 @@ export const towerCard = (id: string): TowerCard => {
 };
 
 export const STARTER_DECKS: Record<Grade, readonly string[]> = {
+  1: ['e2', 'e3', 'e3', 'e4', 'e5', 'e5', 'e6', 'es1', 'es2', 'e4'],
+  2: ['z6', 'z8', 'z8', 'z15', 'zm', 'z2', 'z5', 'zs1', 'zs2', 'z15'],
+  3: ['d25', 'd25', 'd40', 'd75', 'dm', 'd2', 'd4', 'ds1', 'ds2', 'd40'],
+  4: ['v125', 'v125', 'v250', 'v400', 'vn', 'v4', 'v5', 'vs1', 'vs2', 'v250'],
   5: ['a7', 'a7', 'a9', 'a12', 'a2', 'a3', 'k1', 's1', 's2', 'a12'],
   6: ['b14', 'b14', 'b34', 'b25', 'b2', 'b3', 'f1', 't1', 't2', 'b25'],
 };
 const REWARDS: Record<Grade, readonly string[]> = {
+  1: ['e8', 'e10', 'e6', 'es3', 'e5'],
+  2: ['z20', 'zn', 'zm', 'zs3', 'z2', 'z15'],
+  3: ['d100', 'dn', 'd5', 'd75', 'dm', 'ds2'],
+  4: ['v750', 'vm', 'v10', 'v400', 'v5', 'vn'],
   5: ['a25', 'a4', 'k2', 'k3', 's3', 'a3', 'a12'],
   6: ['b42', 'bh', 'f2', 'f3', 't3', 'b3', 'b25'],
 };
 /** Was die Grundkarte abziehen kann; sie liegt immer bereit, damit es stets einen Weg gibt. */
 export const FEATHER: Record<Grade, readonly string[]> = {
+  1: ['1', '2', '3'],
+  2: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+  3: ['1', '2', '5', '10', '20'],
+  4: ['1', '5', '10', '50', '100'],
   5: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
   6: ['1/4', '1/2', '3/4', '1', '2', '3'],
 };
@@ -240,7 +295,7 @@ export function applyOp(number: string, op: 'sub' | 'div', value: string, grade:
   const current = fromText(number);
   const next = op === 'sub' ? ratSub(current, fromText(value)) : ratDiv(current, fromText(value));
   if (next.n < 0) return null;
-  const allowed = grade === 5 ? [1] : [1, 2, 4];
+  const allowed = grade === 6 ? [1, 2, 4] : [1];
   return allowed.includes(next.d) ? toText(next) : null;
 }
 
@@ -347,8 +402,13 @@ function startRound(ctx: Ctx, fight: TowerFight): void {
   }
 }
 
-/** Grummelzahl für eine Klasse: in Klasse 5 oft gut teilbar, in Klasse 6 in Viertelschritten. */
+/** Schrittweite der Grummelzahlen in der Grundschule. */
+const STEP: Partial<Record<Grade, number>> = { 1: 1, 2: 1, 3: 5, 4: 10 };
+
+/** Grummelzahl für eine Klasse: in der Grundschule glatte Schritte, in Klasse 5 oft gut teilbar, in Klasse 6 in Viertelschritten. */
 function grummel(rng: Rng, grade: Grade, [low, high]: [number, number]): string {
+  const step = STEP[grade];
+  if (step) return String(step * (Math.ceil(low / step) + rng.int(Math.floor(high / step) - Math.ceil(low / step) + 1)));
   if (grade === 5) {
     const base = 12 * (Math.ceil(low / 12) + rng.int(Math.floor(high / 12) - Math.ceil(low / 12) + 1));
     return String(base + rng.pick([0, 0, 1, 3, 5]));
@@ -537,7 +597,8 @@ export function towerBotMove(view: TowerView, skill: number, rng: Rng): TowerMov
   const seat = view.seat;
   const moves = towerLegalMoves(view, seat);
   const { phase } = view;
-  if (phase.kind === 'grade') return moves[0]!;
+  // Ohne eigene Klasse rechnet der Mitspieler wie in Klasse 5.
+  if (phase.kind === 'grade') return moves.find((m) => m.type === 'grade' && m.grade === 5) ?? moves[0]!;
   if (phase.kind !== 'fight') return moves.find((m) => m.type === 'take-card') ?? moves[0]!;
   const { fight } = phase;
   const fighter = fight.fighters[seat]!;
