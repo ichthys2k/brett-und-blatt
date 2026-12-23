@@ -24,8 +24,7 @@ const folderOf = (path: string) => path.split('/')[3]!;
  * Ausnahme nur mit Cornelius' Zustimmung (20.11.2026, Maulwurfsgänge, #568); sobald das Wappen da ist,
  * den Eintrag streichen – der Test unten meldet einen überflüssigen Eintrag.
  */
-// Der große Preis (#2297): Das Wappen wird noch gemalt (Auftrag in scripts/grafik/manifeste/wappen.json); Zustimmung steht aus.
-const WITHOUT_CREST = new Set<string>(['grosser-preis']);
+const WITHOUT_CREST = new Set<string>([]);
 
 const games = Object.entries(metas).map(([path, info]) => ({ folder: folderOf(path), info }));
 

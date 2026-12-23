@@ -1,5 +1,5 @@
 import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
 import { LEADER, leadingTeams, openCell, share, TEAM_SYMBOLS, teamName, type PrizeMove, type PrizeState } from '../rules';
 import './styles.css';
@@ -65,6 +65,42 @@ function Grid({ view, canPick, onMove }: { view: PrizeState; canPick: boolean; o
   );
 }
 
+/**
+ * Verkleinert Schrift und Bild (`--gp-fit`), bis alles in die Fläche passt – am Beamer mit 720 Zeilen wäre sonst die Lösung
+ * hinter der Knopfleiste abgeschnitten. Passt es auch dann nicht, lässt sich scrollen.
+ */
+function Fit({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const fit = () => {
+    const box = ref.current;
+    if (!box) return;
+    let scale = 1;
+    box.style.setProperty('--gp-fit', '1');
+    while (scale > 0.45 && box.scrollHeight > box.clientHeight + 1) {
+      scale -= 0.05;
+      box.style.setProperty('--gp-fit', scale.toFixed(2));
+    }
+  };
+  useLayoutEffect(fit);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    // Bilder sind erst nach dem Laden so hoch wie sie sind.
+    box.addEventListener('load', fit, true);
+    return () => {
+      observer.disconnect();
+      box.removeEventListener('load', fit, true);
+    };
+  }, []);
+  return (
+    <div ref={ref} className="gp-content">
+      {children}
+    </div>
+  );
+}
+
 /** Das offene Feld: Frage, nach dem Aufdecken die Lösung und die Vergabe der Punkte. */
 function Stage({ view, leader, onMove }: { view: PrizeState; leader: boolean; onMove: (move: PrizeMove) => void }) {
   const [picked, setPicked] = useState<number[]>([]);
@@ -78,7 +114,7 @@ function Stage({ view, leader, onMove }: { view: PrizeState; leader: boolean; on
       <p className="gp-head">
         {view.categories[view.open!.column]!.name} · {cell.value} Punkte · {teamName(view.turn)} ist dran
       </p>
-      <div className="gp-content">
+      <Fit>
         {view.phase === 'joker' || !q ? (
           <p className="gp-joker" role="status">
             <span aria-hidden="true">🃏</span> Joker!
@@ -98,7 +134,7 @@ function Stage({ view, leader, onMove }: { view: PrizeState; leader: boolean; on
             )}
           </>
         )}
-      </div>
+      </Fit>
       {leader && (
         <div className="gp-actions">
           {view.phase === 'question' && (
