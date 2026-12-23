@@ -10,7 +10,7 @@ import { useReducedMotion } from '@brett-und-blatt/buehne2d/react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
-import type { DragonEggMove, DragonEggView } from '../rules';
+import type { DragonEggMove, DragonEggRunView, DragonEggView } from '../rules';
 import { landBackdrop, landOf, lordPicture } from './art';
 import { addToBook, bookOf } from './bookStore';
 import { BookButton } from './BookView';
@@ -133,6 +133,7 @@ function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, h
           onDeck={() => setDeck(seat)}
           reduced={reduced}
           onDone={outro ? done : undefined}
+          charge={outro ? undefined : (view as DragonEggRunView).charge}
           backdrop={landBackdrop(landOf(outro ? scene.outro!.act : view.act))}
         />
         {/* Vorräte und Deck stehen im Lauf beim Platz; in der Begegnung zählt, was dort übrig ist. */}
@@ -278,6 +279,12 @@ export const gameUi: GameUi<DragonEggView, DragonEggMove> = {
     upgraded: 'basteln-fertig',
   },
   SetupExtra: RunSetup,
+  learning: {
+    report: (view, seat) =>
+      (isTower(view) ? [] : ((view as DragonEggRunView).charge?.results ?? []))
+        .filter((r) => r.seat === seat)
+        .map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })),
+  },
   prepareOptions: resumeOptions,
   fullBleed: true,
   seatLabel: (seat) => `Platz ${seat + 1}`,

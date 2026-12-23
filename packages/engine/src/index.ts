@@ -62,6 +62,7 @@ export * from './quiz-hull';
 export * from './quiz-hulls';
 export * from './question-stem';
 export * from './typed-answers';
+export * from './recharge';
 export * from './table';
 export * from './math';
 export * from './geo';

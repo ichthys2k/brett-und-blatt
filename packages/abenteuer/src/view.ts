@@ -28,5 +28,5 @@ export function sampleHidden(view: EncounterView, rng: Rng): EncounterState {
     const seen = new Set([...player.hand, ...player.discard, ...player.exhausted, ...player.habits].map((c) => c.uid));
     return { ...player, draw: rng.shuffle(deck.filter((c) => !seen.has(c.uid))) };
   });
-  return structuredClone({ round: view.round, foes: view.foes, outcome: view.outcome, players, rng: Rng.fromSeed(String(rng.next()), 'sample').state });
+  return structuredClone({ round: view.round, foes: view.foes, outcome: view.outcome, ...(view.recharge ? { recharge: true } : {}), players, rng: Rng.fromSeed(String(rng.next()), 'sample').state });
 }

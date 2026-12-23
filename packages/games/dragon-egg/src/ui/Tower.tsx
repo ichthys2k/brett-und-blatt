@@ -18,6 +18,7 @@ import type { FigureId } from '@brett-und-blatt/buehne2d';
 import type { SeatId } from '@brett-und-blatt/engine';
 import { TypedAnswer, type BoardProps } from '@brett-und-blatt/ui';
 import { useState } from 'react';
+import { useEndRound } from './turnEnd';
 
 const PARTY: readonly FigureId[] = ['bear', 'fox', 'hare', 'beaver'];
 
@@ -46,6 +47,8 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
   const act = own ? own.onMove : onMove;
   const name = (i: number) => (count === 1 ? 'Du' : (seatNames[i] ?? `Platz ${i + 1}`));
   const me = seat === null ? undefined : view.players[seat];
+  const round = view.phase.kind === 'fight' ? view.phase.fight.round : 0;
+  const endRound = useEndRound(`${seat}-${view.floor}-${round}`, moves, () => act({ type: 'ready' }), count > 1 ? 'Fertig' : 'Runde beenden');
 
   const switcher = count > 1 && active.length > 1 && (
     <div className="degg-tools" role="group" aria-label="Wer rechnet">
@@ -327,7 +330,7 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
                 className="bub-game-button bub-game-primary degg-end"
                 aria-disabled={busy || undefined}
                 data-hint={hint?.type === 'ready' || undefined}
-                onClick={() => !busy && act({ type: 'ready' })}
+                onClick={() => !busy && endRound()}
               >
                 {count > 1 ? 'Fertig' : 'Runde beenden'}
               </button>

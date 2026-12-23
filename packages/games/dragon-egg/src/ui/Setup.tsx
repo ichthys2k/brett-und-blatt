@@ -5,8 +5,9 @@
 import { nodeById } from '@brett-und-blatt/abenteuer';
 import type { Options } from '@brett-und-blatt/engine';
 import { weekKey } from '@brett-und-blatt/quests';
-import { askConfirm } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { askConfirm, LearnPicker } from '@brett-und-blatt/ui';
+import { useEffect, useState } from 'react';
+import { RECHARGE_MIN_ITEMS } from '@brett-und-blatt/engine';
 import { BookButton } from './BookView';
 import { savedRun } from './runStore';
 import './styles.css';
@@ -20,6 +21,9 @@ export function RunSetup(props: RunSetupProps) {
     <>
       <SavedRun {...props} />
       <WeekChoice {...props} />
+      {props.options.tatendrang === 'aufgaben' && (
+        <LearnPicker options={props.options} setOption={props.setOption} optionId="stoff" kind="choice" min={RECHARGE_MIN_ITEMS} images="files" />
+      )}
       <BookButton />
     </>
   );
@@ -30,6 +34,12 @@ function SavedRun({ options, seats, setOption }: RunSetupProps) {
   const fresh = options.resume === 'new' || options.week === 'now';
   const possible = run !== null && seats === 1;
 
+  // Ein Lauf behält seine Regel: Lädt er durch Aufgaben, braucht er auch wieder einen Stoff.
+  const needsStock = possible && !fresh && run.recharge !== undefined;
+  useEffect(() => {
+    if (needsStock && options.tatendrang !== 'aufgaben') setOption('tatendrang', 'aufgaben');
+  }, [needsStock, options.tatendrang]);
+
   if (outdated && seats === 1) return <p className="degg-saved">Dein gespeicherter Lauf passt nicht mehr zu den neuen Regeln. Es beginnt ein neuer.</p>;
   if (!possible) return null;
   const player = run.players[0]!;
@@ -39,6 +49,7 @@ function SavedRun({ options, seats, setOption }: RunSetupProps) {
       <p>
         <b>Gespeicherter Lauf:</b> Reihe {row} von {run.map.length} · Mut {player.courage}/{player.maxCourage} · {player.deck.length} Karten · {player.coins} Knappen
       </p>
+      {needsStock && <p>Dieser Lauf lädt durch Aufgaben. Wähle einen Stoff, sonst ist der Tatendrang wie immer.</p>}
       <div className="degg-saved-choice" role="group" aria-label="Lauf wählen">
         <button type="button" className="bub-game-button" aria-pressed={!fresh} onClick={() => { setOption('resume', ''); setOption('week', ''); }}>
           Fortsetzen
