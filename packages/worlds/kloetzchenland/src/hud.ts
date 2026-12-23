@@ -258,14 +258,14 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'kerze', name: 'Kerzenblock', needs: [{ item: 'schnee', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'kerze', count: 2 }] },
   { id: 'schild', name: 'Schild', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'schild', count: 2 }] },
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
-  // Überlebensmodus (#2230); die Oberfläche zeigt sie nur mit Schalter.
+  // Überlebensmodus (#2230); die Oberfläche zeigt sie nur, solange er läuft.
   ...GEAR_RECIPES,
   { id: 'pfeil', name: 'Pfeile', needs: [{ item: 'zweig', count: 1 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'pfeil', count: 4 }] },
   { id: 'gebaeck', name: 'Beerengebäck', needs: [{ item: 'broesel', count: 3 }, { item: 'beere', count: 2 }], makes: [{ item: 'gebaeck', count: 2 }] },
 ];
 
 const SURVIVAL_ONLY = new Set<string>([...GEAR_ITEMS, ...SURVIVAL_ITEMS].map((i) => i.id));
-/** Gehört nur zum Überlebensmodus (ohne Schalter nirgends angeboten). */
+/** Gehört nur zum Überlebensmodus (im friedlichen Modus nirgends angeboten). */
 export const isSurvivalItem = (item: string): boolean => SURVIVAL_ONLY.has(item);
 
 /** Kennung des Zählbeutels. */
@@ -423,7 +423,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
 
 /**
  * Dieselbe Belegung mit Mut und Hunger (#2230, Etappe 2), nur solange der Überlebensmodus läuft. Die beiden Leisten stehen direkt unter
- * dem Menüknopf bzw. der Ortsanzeige; ohne Schalter zeigt die Bühne weiter `KLOETZCHEN_HUD`.
+ * dem Menüknopf bzw. der Ortsanzeige; friedlich zeigt die Bühne weiter `KLOETZCHEN_HUD`.
  */
 export const KLOETZCHEN_HUD_UEBERLEBEN: HudSpec = {
   ...KLOETZCHEN_HUD,

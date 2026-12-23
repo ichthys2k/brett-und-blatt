@@ -85,6 +85,29 @@ describe('Tiefe Welt im Raum', () => {
     expect(flat.room.snapshot().worldState?.gen).toBe(2);
   });
 
+  it('ein bestehender Raum mit flachen Bauten wird nie nachträglich tief, nur durch Zurücksetzen', () => {
+    const e = setup();
+    e.join(e.room, 'c0');
+    expect(e.last('c0').worldFlat).toBeUndefined();
+    e.raw('c0', { type: 'delta', delta: [0, 1, 0, 5, 3], by: e.you('c0'), v: 4 });
+    expect(e.last('c0').worldFlat).toBe(true);
+    e.raw('c0', { type: 'welt', gen: 3, seed: 'a', v: 5 });
+    expect(e.last('c0').worldGen).toBeUndefined();
+    // Gespeichert wie bisher (kein neues Feld), nach dem Laden weiter geschützt – auch wenn die Chunks getrennt liegen.
+    const snap = JSON.parse(JSON.stringify(e.room.snapshot())) as ReturnType<Room['snapshot']>;
+    expect(snap.worldState).toEqual({ seed: null, allowGuests: true, chunks: { '0,1,0': expect.anything() } });
+    delete snap.worldState!.chunks;
+    const back = Room.restore(snap, e.deps);
+    e.join(back, 'c0');
+    expect(e.last('c0').worldFlat).toBe(true);
+    const send = (p: object) => back.receive('c0', JSON.stringify({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p }) }));
+    send({ type: 'welt', gen: 3, seed: 'a', v: 5 });
+    expect(back.snapshot().worldState?.gen).toBeUndefined();
+    send({ type: 'reset', seed: 'a', gen: 3, v: 5, by: e.last('c0').hostId });
+    expect(e.last('c0')).toMatchObject({ worldGen: 3 });
+    expect(e.last('c0').worldFlat).toBeUndefined();
+  });
+
   it('erkennt nur Bauen und Zurücksetzen als veraltet', () => {
     const w = (p: object) => JSON.stringify({ k: 'e', s: 1, p });
     expect(worldEventOutdated(w({ type: 'delta', v: 4 }))).toBe(true);

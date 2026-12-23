@@ -14,7 +14,7 @@
 //
 // Mit `--kurs` misst Gipfelhüpfer diesen Kurs statt des ersten (z. B. `--kurs dorfplatz`, #1851).
 //
-// `WELT_SUCHE='?ueberleben=1&start=x,z,y'` hängt etwas an die Adresse der Welt, z. B. für eine Höhle (#2230).
+// `WELT_SUCHE='?start=x,z,y'` hängt etwas an die Adresse der Welt, z. B. für eine Höhle (#2230).
 //
 // Grenzen: HUD je Auge höchstens 8 Zeichenaufrufe, 2000 Dreiecke, 0 Lichter (Leitplanke 8); Welt je Auge in PERF_BUDGET
 // (100 Aufrufe, 150 000 Dreiecke, 4 Lichter).

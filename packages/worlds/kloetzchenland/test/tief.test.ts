@@ -32,13 +32,15 @@ describe('Tiefe Welten: Dokument und Speicher (#2230, Etappe 5)', () => {
     expect(genOfDoc(parseKloetzchenDoc(JSON.stringify({ rev: 1, seed: 'a', gen: 4, deltas: [] })))).toBe(1);
   });
 
-  it('liegt unter eigenem Schlüssel, damit ein älterer Stand sie nicht überschreibt; es gibt immer nur eine Welt', () => {
+  it('liegt unter eigenem Schlüssel, damit ein älterer Stand sie nicht überschreibt; eine flache daneben wird nie gelöscht', () => {
     const flat = createStarterKloetzchenDoc('a', true, 2);
     saveStoredKloetzchenDoc(flat);
     expect([...store.keys()]).toEqual([KLOETZCHEN_STORAGE_KEY]);
     const deep = appendDeltaToDoc(createStarterKloetzchenDoc('a', true, 3), top);
     saveStoredKloetzchenDoc(deep);
-    expect([...store.keys()]).toEqual([deepStorageKey(KLOETZCHEN_STORAGE_KEY)]);
+    expect([...store.keys()]).toEqual([KLOETZCHEN_STORAGE_KEY, deepStorageKey(KLOETZCHEN_STORAGE_KEY)]);
+    expect(store.get(KLOETZCHEN_STORAGE_KEY)).toBe(serializeKloetzchenDoc(flat));
+    expect(loadStoredKloetzchenDoc()).toEqual(deep);
     // Älterer Stand: findet nichts, legt eine flache Welt an – die tiefe bleibt und wird weiter geladen.
     store.set(KLOETZCHEN_STORAGE_KEY, serializeKloetzchenDoc(flat));
     expect(loadStoredKloetzchenDoc()).toEqual(deep);

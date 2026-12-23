@@ -33,6 +33,8 @@ export function writeLocalWorldText(text: string, gen: WorldSlotData['gen']): vo
   const [own, other] = gen === 3 ? [KLOETZCHEN_DEEP_KEY, KLOETZCHEN_LOCAL_KEY] : [KLOETZCHEN_LOCAL_KEY, KLOETZCHEN_DEEP_KEY];
   window.localStorage.setItem(own, text);
   window.localStorage.removeItem(other);
+  // Merkzettel „Raum aus dieser Welt“ (`roomOfWorldKey` im Weltpaket): gilt für die ersetzte Welt nicht mehr.
+  window.localStorage.removeItem(`${KLOETZCHEN_LOCAL_KEY}:raum`);
 }
 
 export type WorldSlotTarget = { kind: 'pass' } | { kind: 'class'; code: string };

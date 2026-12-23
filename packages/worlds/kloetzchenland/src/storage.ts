@@ -291,15 +291,49 @@ export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile, freshG
   }
 }
 
+/** Generator-Version der gespeicherten Welt; `null`, wenn auf diesem Gerät keine liegt. */
+export function storedKloetzchenGen(profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): VoxelGeneratorVersion | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
+    const raw = window.localStorage.getItem(deepStorageKey(key)) ?? window.localStorage.getItem(key);
+    return raw === null ? null : genOfDoc(parseKloetzchenDoc(raw));
+  } catch {
+    return null;
+  }
+}
+
+/** Merkzettel: aus der gespeicherten Welt wurde dieser Raum geöffnet (nur auf dem Gerät), damit sie nach dem Neuladen weitergeht. */
+export const roomOfWorldKey = (storageKey: string): string => `${storageKey}:raum`;
+
+export function rememberRoomOfWorld(profile: Pick<KloetzchenStoreProfile, 'storageKey'>, code: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (code) window.localStorage.setItem(roomOfWorldKey(profile.storageKey), code);
+    else window.localStorage.removeItem(roomOfWorldKey(profile.storageKey));
+  } catch {
+    /* ohne Speicher kein Merkzettel */
+  }
+}
+
+export function isRoomOfWorld(profile: Pick<KloetzchenStoreProfile, 'storageKey'>, code: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(roomOfWorldKey(profile.storageKey)) === code;
+  } catch {
+    return false;
+  }
+}
+
 /** Speichert das Dokument; `false`, wenn der Speicher des Geräts es nicht aufnimmt (voll oder privater Modus). */
 export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): boolean {
   if (typeof window === 'undefined') return true;
   try {
     const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
-    const [own, other] = doc.gen === 3 ? [deepStorageKey(key), key] : [key, deepStorageKey(key)];
-    window.localStorage.setItem(own, serializeKloetzchenDoc(doc));
-    // Es gibt immer nur eine gespeicherte Welt je Ausprägung; erst der neue Stand, dann das Aufräumen.
-    window.localStorage.removeItem(other);
+    window.localStorage.setItem(doc.gen === 3 ? deepStorageKey(key) : key, serializeKloetzchenDoc(doc));
+    // Geladen wird die tiefe Welt vor der flachen. Eine flache daneben bleibt liegen (nichts wird gelöscht, ein älterer Stand der App
+    // zeigt sie weiter); nur wer eine flache Welt speichert, ersetzt damit die tiefe.
+    if (doc.gen !== 3) window.localStorage.removeItem(deepStorageKey(key));
     return true;
   } catch {
     // Speicherlimit oder privater Modus: der alte Stand bleibt, die Oberfläche zeigt einen Hinweis.

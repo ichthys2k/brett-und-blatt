@@ -88,7 +88,7 @@ export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
   mapRadius: 40,
   kenneyGelaende: true,
   resetTitle: 'Klötzchenland zurücksetzen?',
-  resetText: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
+  resetText: 'Dadurch verschwinden alle Bauten, und die Startlandschaft kommt zurück. Eine ältere Welt bekommt dabei tiefe Höhlen und Dungeons.',
 };
 
 /** Index des nächsten Tischplatzes oder `null`, wenn keiner innerhalb von `radius` Blöcken liegt. */

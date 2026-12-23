@@ -10,11 +10,13 @@ import { DaySync, dayPhase } from '../src/tageszeit';
 const loc = (search = '', hash = '') => ({ search, hash });
 
 describe('Überleben: Schalter und Regeln', () => {
-  it('ist ohne Schalter aus', () => {
-    for (const l of [undefined, loc(), loc('?ueberleben=0'), loc('', '#/welten/kloetzchenland?tag=1')]) expect(survivalEnabled(l)).toBe(false);
+  it('ist für alle an, die Notbremse schaltet ab', () => {
+    for (const l of [undefined, loc(), loc('', '#/welten/kloetzchenland?tag=1')]) expect(survivalEnabled(l)).toBe(true);
     expect(survivalEnabled(loc('?ueberleben=1'))).toBe(true);
     expect(survivalEnabled(loc('', '#/welten/kloetzchenland?ueberleben=1'))).toBe(true);
     expect(survivalEnabled(loc(), '1')).toBe(true);
+    expect(survivalEnabled(loc(), '0')).toBe(false);
+    expect(survivalEnabled(loc('', '#/welt/kloetzchenland?ueberleben=0'))).toBe(false);
     expect(survivalEnabled(loc('?ueberleben=0'), '1')).toBe(false);
   });
 

@@ -247,6 +247,7 @@ import { MUT_HIGHFIVE } from '../mut';
 import { bestShield, isFood, isHandGear } from '../ausruestung';
 import { LightProbe } from '../dunkel';
 import { MUT_MAX, SATT_MAX } from '../mut';
+import { worldForRoom } from '../raumWelt';
 import { SURVIVAL_DAY_MS, SURVIVAL_SWITCH_KEY, WORLD_MODE_NAMES, survivalEnabled, type WorldMode } from '../ueberleben';
 import { modeOfDoc, withModeInDoc } from '../storage';
 import { WorldUmgebung } from './WorldUmgebung';
@@ -329,7 +330,7 @@ import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
 import { KlassenChat } from './KlassenChat';
 import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
-import { isSocialType, phraseText } from '@brett-und-blatt/online';
+import { isSocialType, phraseText, worldModeAllowed } from '@brett-und-blatt/online';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import {
   STREAM_CHUNKS_PER_FRAME,
@@ -382,6 +383,9 @@ import {
   kloetzchenNearlyFull,
   loadStoredKloetzchenDoc,
   saveStoredKloetzchenDoc,
+  storedKloetzchenGen,
+  rememberRoomOfWorld,
+  isRoomOfWorld,
   withKisteInDoc,
   type KloetzchenDocument,
 } from '../storage';
@@ -630,7 +634,7 @@ export interface KloetzchenStageProps {
   jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
-  /** Klötzchen-Wesen (#2230), nur mit `?ueberleben=1` und nie in öffentlichen Welten. */
+  /** Klötzchen-Wesen (#2230), nie in öffentlichen Welten (`PUBLIC_WORLDS_PEACEFUL`). */
   mobsOn?: boolean;
   /** Überlebensmodus läuft (#2230, Etappe 2): Ablauf der Nacht und Rückruf bei neuem Mut oder Hunger; `null` = friedlich. */
   /** `morning`: der Modus begann gerade hier (nicht nur dazugekommen), der Tag fängt am Morgen an. */
@@ -3732,6 +3736,7 @@ export function KloetzchenStage({
         serverUrl: iceServerUrl,
         // Welt-Räume (#1669/#1670): bis 64 Spieler gehen nur über den Server, der Posen nach Nähe verteilt.
         forceFallback: Boolean(forceFallback) || latestRoomRef.current?.world === true,
+        keepAlone: (ev) => ev.type === 'delta' || ev.type === 'bau' || ev.type === 'reset' || ev.type === 'setRights',
         allowBuild: docRef.current.allowGuestsBuild,
         plausibility: { bounds: KLOETZCHEN_WORLD_BOUNDS },
         // Stöße (#1763) prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.
@@ -4345,7 +4350,7 @@ export interface KloetzchenWorldViewProps {
 /** Landschaften (3.F, #1847): neue Welten der Version 2 nur mit Schalter und nie auf einer festen Karte (Dorf). */
 const freshGenOf = (variant: KloetzchenVariant): 1 | 2 => (!terrainForSeed(variant.seed) && landschaftenEnabled() ? 2 : 1);
 /**
- * Tiefe Welten (Version 3, #2230) entstehen nur neu, nur im Überlebensmodus-Schalter und nur mit Streaming. In einem Raum beginnt
+ * Tiefe Welten (Version 3, #2230) entstehen nur neu, nicht mit der Notbremse `?ueberleben=0` und nur mit Streaming. In einem Raum beginnt
  * sie erst mit „Zurücksetzen“ der Raumleitung: vorher weiß niemand sicher, ob dort schon etwas gebaut steht.
  */
 const isHostOf = (st: { you?: string | null; room?: { hostId?: string | null } | null } | null | undefined): boolean => Boolean(st?.you) && st?.room?.hostId === st?.you;
@@ -4448,12 +4453,12 @@ export function KloetzchenWorldView({
     }
     return kreislaufEnabled(window.location, stored);
   }, [variant]);
-  // Alles hinter `?ueberleben=1`; allein steht der Modus im Dokument, im Raum führt ihn der Server.
+  // Spielmodus (#2230, Notbremse `?ueberleben=0`): allein steht er im Dokument, im Raum führt ihn der Server.
   const survivalOn = useMemo(() => !variant.lobby && readSwitchValue(SURVIVAL_SWITCH_KEY, survivalEnabled), [variant]);
-  const closedRoom = !code || (roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true);
+  const modeHere = !code || (roomState?.room != null && worldModeAllowed({ isPublic: roomState.room.lobby.isPublic, strangers: roomState.room.tavern === true || roomState.room.dorf === true }));
   const modeInfo = code ? roomState?.room?.worldMode : undefined;
   const worldMode: WorldMode = code ? (modeInfo?.mode ?? 'friedlich') : modeOfDoc(doc);
-  const survivalActive = survivalOn && closedRoom && kreislaufOn && worldMode === 'ueberleben';
+  const survivalActive = survivalOn && modeHere && kreislaufOn && worldMode === 'ueberleben';
   const hudSpec = variant.hud ?? (survivalActive ? KLOETZCHEN_HUD_UEBERLEBEN : KLOETZCHEN_HUD);
   const HOTBAR = hudSpec.hotbars[0] ?? null;
   /** Ortsanzeige statt Kopfzeilen-Ortsname und Tageszeit-Wort (G2 #1967). */
@@ -4465,6 +4470,33 @@ export function KloetzchenWorldView({
   const freshGen = useMemo(() => newWorldGenOf(variant), [variant]);
   const docRef = useRef(doc);
   docRef.current = doc;
+
+  // Eigene Welt und Raum (#2230, `raumWelt.ts`): einmal je Raum entscheiden, welche Welt gezeigt und ob sie gespeichert wird.
+  const entryRef = useRef<{ code: string | null; save: boolean; carried: boolean }>({ code: null, save: !code, carried: !code });
+  const entryRoom = code ? (roomState?.room ?? null) : null;
+  const entryHost = isHostOf(roomState);
+  useEffect(() => {
+    const entry = entryRef.current;
+    const show = (next: KloetzchenDocument) => {
+      docRef.current = next;
+      setDoc(next);
+      actionTriggerRef.current?.adoptWorld(next);
+    };
+    if (!code) {
+      if (entry.code === null && entry.carried) return;
+      // Zurück aus einem fremden Raum: weiter in der eigenen Welt, nicht in der des Raums.
+      if (!entry.save) show(loadStoredKloetzchenDoc(variant, newWorldGenOf(variant)));
+      entryRef.current = { code: null, save: true, carried: true };
+      return;
+    }
+    if (entry.code === code || !entryRoom || !roomState?.you) return;
+    const deep = entryRoom.worldGen === 3;
+    const world = worldForRoom({ carried: entry.carried, gen: genOfDoc(docRef.current), stored: storedKloetzchenGen(variant), host: entryHost, remembered: isRoomOfWorld(variant, code), deep, flat: entryRoom.worldFlat === true });
+    entryRef.current = { code, save: world.save, carried: world.mine };
+    if (world.mine) rememberRoomOfWorld(variant, code);
+    if (world.show === 'stored') show(loadStoredKloetzchenDoc(variant));
+    else if (world.show === 'fresh') show(createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, deep ? 3 : freshGenOf(variant)));
+  }, [code, entryHost, entryRoom, roomState?.you, variant]);
 
   // Tiefe Welt im Raum (#2230): Der Server nennt sie im Raumstand; wer mit flachem Gelände angefangen hat, baut einmal um.
   const roomDeep = Boolean(code) && roomState?.room?.worldGen === 3;
@@ -4483,12 +4515,14 @@ export function KloetzchenWorldView({
     return () => window.clearInterval(timer);
   }, [connection, tellDeep]);
   useEffect(() => {
-    if (!roomDeep || genOfDoc(docRef.current) === 3) return;
+    // Erst der Eintritt in den Raum (`worldForRoom`), dann spätere Wechsel; die eigene gespeicherte Welt bleibt dabei liegen.
+    if (!roomDeep || genOfDoc(docRef.current) === 3 || entryRef.current.code !== code) return;
+    entryRef.current.save = storedKloetzchenGen(variant) === null;
     const next = { ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, 3), rev: docRef.current.rev };
     actionTriggerRef.current?.adoptWorld(next);
     docRef.current = next;
     setDoc(next);
-  }, [roomDeep]);
+  }, [code, roomDeep, variant]);
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
   const shellRef = useRef<HTMLDivElement>(null);
@@ -5010,9 +5044,11 @@ export function KloetzchenWorldView({
         nearlyFullShownRef.current = true;
         feedRef.current.push(KLOETZCHEN_NEARLY_FULL_NOTICE, 'info');
       }
+      // Setzt eine andere Leitung die Welt zurück, ist es nicht mehr die eigene: Die gespeicherte bleibt, wie sie ist.
+      if (code && !isHost && (genOfDoc(nextDoc) !== genOfDoc(docRef.current) || (nextDoc.deltas.length === 0 && docRef.current.deltas.length > 0))) entryRef.current.save = storedKloetzchenGen(variant) === null;
       docRef.current = nextDoc;
       setDoc(nextDoc);
-      if (!code || isHost) {
+      if (!code || (isHost && entryRef.current.code === code && entryRef.current.save)) {
         // Passt die Welt nicht mehr in den Speicher des Geräts: einmal ruhig sagen statt still zu verlieren (WA-I1).
         if (!saveStoredKloetzchenDoc(nextDoc, variant) && !storageFullShownRef.current) {
           storageFullShownRef.current = true;
@@ -5027,7 +5063,7 @@ export function KloetzchenWorldView({
     [code, isHost, variant],
   );
 
-  // Spielmodus (#2230): allein steht er im Dokument, im Raum führt ihn der Server (Abstimmung). Alles hinter `?ueberleben=1`.
+  // Spielmodus (#2230): allein steht er im Dokument, im Raum führt ihn der Server (Abstimmung).
   const ballotKey = modeInfo?.ballot ? `${modeInfo.ballot.by}:${modeInfo.ballot.until}` : null;
   const [modeVote, setModeVote] = useState<{ key: string; yes: boolean } | null>(null);
   const lastModeRef = useRef<{ mode: WorldMode; ballot: boolean; code: string | null } | null>(null);
@@ -5074,6 +5110,7 @@ export function KloetzchenWorldView({
       allowGuestsBuild: docRef.current.allowGuestsBuild,
     };
     actionTriggerRef.current?.rebuildFromDoc(fresh);
+    if (!code) rememberRoomOfWorld(variant, null);
     handleDocumentChanged(fresh, resetEventOf(fresh, youId));
     showNotice('Startlandschaft wiederhergestellt.');
   }, [code, freshGen, handleDocumentChanged, isHost, showNotice, youId]);
@@ -5131,8 +5168,8 @@ export function KloetzchenWorldView({
   );
   const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
   const sammelbuch = useMemo(
-    () => (kreislaufBridge && bookOpen ? kloetzchenSammelbuch({ gesammelt: kreislaufState.gesammelt, gebastelt: kreislaufState.gebastelt, tiere: animalsOn ? seenAnimals : null, ueberleben: survivalOn }) : null),
-    [survivalOn, kreislaufBridge, bookOpen, kreislaufState.gesammelt, kreislaufState.gebastelt, animalsOn, seenAnimals],
+    () => (kreislaufBridge && bookOpen ? kloetzchenSammelbuch({ gesammelt: kreislaufState.gesammelt, gebastelt: kreislaufState.gebastelt, tiere: animalsOn ? seenAnimals : null, ueberleben: survivalActive }) : null),
+    [survivalActive, kreislaufBridge, bookOpen, kreislaufState.gesammelt, kreislaufState.gebastelt, animalsOn, seenAnimals],
   );
   const crosshairOn = cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort);
   const touchShown = forceTouch || coarsePointer();
@@ -6156,8 +6193,8 @@ export function KloetzchenWorldView({
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
-    ...(survivalOn && closedRoom
-      ? [{ id: 'spielmodus', label: 'Spielmodus', value: WORLD_MODE_NAMES[worldMode], hint: 'Friedlich: Die Klötzchen-Wesen hüpfen nur herum. Überleben: Im Dunkeln schubsen sie und kosten Mut; Licht hält sie fern. Verloren geht nie etwas. Zusammen teilt ihr die Funde, und ein Highfive macht beiden Mut.', disabled: ballotKey !== null, onSelect: () => void askMode(), attrs: { 'data-action': 'spielmodus' } }]
+    ...(survivalOn && modeHere
+      ? [{ id: 'spielmodus', label: 'Spielmodus', value: WORLD_MODE_NAMES[worldMode], hint: 'Friedlich: Die Klötzchen-Wesen hüpfen nur herum. Überleben: Im Dunkeln schubsen sie und kosten Mut; Licht hält sie fern. Dann gibt es beim Basteln auch Schwert, Bogen und Schild. Verloren geht nie etwas. Zusammen teilt ihr die Funde, und ein Highfive macht beiden Mut.', disabled: ballotKey !== null, onSelect: () => void askMode(), attrs: { 'data-action': 'spielmodus' } }]
       : []),
     ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund im Raum tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
     ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
@@ -6314,7 +6351,7 @@ export function KloetzchenWorldView({
           wetterOn={wetterOn}
           jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
-          mobsOn={survivalOn && closedRoom}
+          mobsOn={survivalOn && modeHere}
           night={nightProps}
           weltklaengeOn={weltklaengeOn}
           hiddenIds={hiddenPeople}
@@ -6451,7 +6488,7 @@ export function KloetzchenWorldView({
               onSendText={(txt) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', txt, by: roomState?.you ?? '' } }) })}
             />
           )}
-          {connection && survivalOn && closedRoom && (
+          {connection && survivalOn && modeHere && (
             <ModusLeiste
               info={modeInfo}
               own={roomState?.you ?? null}
@@ -6583,7 +6620,7 @@ export function KloetzchenWorldView({
                 <>
                   <RecipeBook
                     title="Basteln"
-                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => (!survivalOn && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
+                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={KLOETZCHEN_ITEMS}
                     have={haveInBeutel}
                     stations={hudSpec.stations}

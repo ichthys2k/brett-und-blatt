@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PROTOCOL_VERSION, ROOM_EMOJIS, Room, WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_PAUSE_MS, WORLD_MODE_VOTE_MS,
-  freshWorldMode, parseClientMessage, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeInfo, worldModeMajority,
+  PROTOCOL_VERSION, PUBLIC_WORLDS_PEACEFUL, ROOM_EMOJIS, Room, WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_PAUSE_MS, WORLD_MODE_VOTE_MS,
+  freshWorldMode, parseClientMessage, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeAllowed, worldModeInfo, worldModeMajority,
   type RoomDeps, type ServerMessage, type WorldModeState,
 } from '../src';
 
@@ -134,6 +134,13 @@ describe('Spielmodus: Raum', () => {
       leave(e);
       expect(e.last('c0').worldMode).toEqual({ mode: 'ueberleben' });
     }
+  });
+
+  it('eine Stelle entscheidet: öffentliche Welten bleiben friedlich, Taverne, Dorf und Tische immer', () => {
+    expect(PUBLIC_WORLDS_PEACEFUL).toBe(true);
+    expect(worldModeAllowed({ isPublic: false })).toBe(true);
+    expect(worldModeAllowed({ isPublic: true })).toBe(false);
+    expect(worldModeAllowed({ isPublic: false, strangers: true })).toBe(false);
   });
 
   it('gibt es nicht in öffentlichen Welten und nicht außerhalb der Welt', () => {

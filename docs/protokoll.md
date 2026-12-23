@@ -253,7 +253,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
-| 22.12.2026 | 1 | Tiefe Welten (#2230): Feld `RoomMessage.worldGen` (`3`), Welt-Ereignis `reset` mit `gen: 3`; Bau-Ereignisse brauchen dort `v` ≥ 5 |
+| 22.12.2026 | 1 | Tiefe Welten (#2230): Feld `RoomMessage.worldGen` (`3`), `RoomMessage.worldFlat` (`true`: hier steht schon etwas aus einer flachen Welt, der Raum wird nur durch Zurücksetzen tief), Welt-Ereignis `reset` mit `gen: 3`; Bau-Ereignisse brauchen dort `v` ≥ 5 |
 | 22.12.2026 | 1 | Spielmodus der Welten (#2230): Nachrichten `worldMode` und `worldModeVote`, Feld `RoomMessage.worldMode`, Welt-Ereignis `mobs` |
 | 13.11.2026 | 1 | Protokoll offengelegt: Zugang ohne `Origin` mit `?client=…`, Ratenbegrenzung, Fehlercode `tooFast` |
 | 13.11.2026 | 1 | Neues Feld `GameMessage.moveLabels` mit Zugtexten für elf Spiele (#335) |

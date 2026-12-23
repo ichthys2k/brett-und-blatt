@@ -2828,6 +2828,11 @@
           "const": 3,
           "description": "Generator-Version der Welt, nur bei tiefen Welten (#2230): Wer in den Raum kommt, baut damit gleich das richtige Gelände auf."
         },
+        "worldFlat": {
+          "type": "boolean",
+          "const": true,
+          "description": "Im Raum steht schon etwas, das nicht in einer tiefen Welt gebaut wurde (#2230): Niemand baut hier sein tiefes Gelände auf."
+        },
         "party": {
           "type": "string",
           "description": "Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen."

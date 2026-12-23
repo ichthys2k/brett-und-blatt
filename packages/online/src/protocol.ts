@@ -490,6 +490,8 @@ export interface RoomMessage {
   worldMode?: WorldModeInfo;
   /** Generator-Version der Welt, nur bei tiefen Welten (#2230): Wer in den Raum kommt, baut damit gleich das richtige Gelände auf. */
   worldGen?: 3;
+  /** Im Raum steht schon etwas, das nicht in einer tiefen Welt gebaut wurde (#2230): Niemand baut hier sein tiefes Gelände auf. */
+  worldFlat?: true;
   /** Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen. */
   party?: string;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */

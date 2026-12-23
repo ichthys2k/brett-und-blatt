@@ -44,7 +44,7 @@ import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } fro
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
-import { WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_MAX_PRESENT, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeInfo, worldMobHandoverValid, worldMobHitValid, worldMobKind, worldMobsValid, type WorldMobKind, type WorldModeInfo, type WorldModeState } from './worldMode';
+import { WORLD_MOBS_PER_SECOND, WORLD_MOB_HITS_PER_SECOND, WORLD_MODE_MAX_PRESENT, freshWorldMode, proposeWorldMode, restoreWorldMode, settleWorldMode, voteWorldMode, worldModeAllowed, worldModeInfo, worldMobHandoverValid, worldMobHitValid, worldMobKind, worldMobsValid, type WorldMobKind, type WorldModeInfo, type WorldModeState } from './worldMode';
 import type { RoomReport } from './tournament';
 import type { RankReport } from './rank';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -628,6 +628,11 @@ export class Room {
   private worldSeed: string | null = null;
   /** Generator-Version der Welt (3.F, #1847) aus dem letzten `reset`; `null` = Version 1. */
   private worldGen: 2 | 3 | null = null;
+  /**
+   * Hier steht schon etwas, das nicht in einer tiefen Welt gebaut wurde (#2230): Bauten mit Blockformat vor 5 oder ein geladener
+   * Stand ohne Version 3. So ein Raum wird nur durch ausdrückliches Zurücksetzen tief.
+   */
+  private worldFlat = false;
   /** Block-Änderungen je Chunk (WA-I1, #1844). */
   private worldChunks = new WorldChunkStore();
   /** Weltgegenstände (#2038): nur im Speicher des Raums, nie im Schnappschuss. */
@@ -1414,6 +1419,8 @@ export class Room {
       room.worldGen = worldGenOf(snapshot.worldState.gen);
       room.worldAllowGuests = snapshot.worldState.allowGuests;
       room.restoreWorldState(snapshot.worldState);
+      // Bestehende Räume (auch mit Chunks im eigenen Speicher des Adapters) bleiben, wie sie sind.
+      room.worldFlat = room.worldGen !== 3;
       if (snapshot.worldState.chest) room.worldChest = CircleChest.restore(snapshot.worldState.chest);
       if (snapshot.worldState.trade) room.worldTrade = TradeBook.restore(snapshot.worldState.trade);
       for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
@@ -1632,8 +1639,8 @@ export class Room {
       return;
     }
     if (message.type === 'worldMode' || message.type === 'worldModeVote') {
-      // Spielmodus (#2230): nur in geschlossenen Räumen und nur, wer gerade in der Welt ist.
-      if (this.publicWorld || this.strangers || this.tableRoom || this.deps.worldChecks === false) return deny();
+      // Spielmodus (#2230): öffentliche Welten bleiben friedlich (`PUBLIC_WORLDS_PEACEFUL`), und nur, wer gerade in der Welt ist.
+      if (!this.modeAllowed || this.deps.worldChecks === false) return deny();
       const state = this.worldMode ?? freshWorldMode();
       const present = this.worldPresent();
       const now = this.deps.now();
@@ -1773,8 +1780,8 @@ export class Room {
         this.lobby.isPublic = message.isPublic;
         // Öffentliche Räume ohne Sprachchat (#352).
         if (message.isPublic) this.dropVoice();
-        // Öffentliche Welten bleiben friedlich (#2230).
-        if (message.isPublic) this.worldMode = null;
+        // Öffentliche Welten bleiben friedlich (#2230, `PUBLIC_WORLDS_PEACEFUL`).
+        if (!this.modeAllowed) this.worldMode = null;
         return this.broadcastRoom();
       case 'setOption': {
         const module = this.lobbyModule();
@@ -2812,7 +2819,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.partyName !== null ? { partyName: this.partyName } : {}), ...(this.partyCode ? { party: this.partyCode } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.klassenstadt ? { klassenstadt: { ...(this.quiet ? { quiet: true as const } : {}) } } : {}), ...(this.tables.size > 0 ? { tables: Object.fromEntries(this.tables) } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...this.worldModeField(), ...(this.worldGen === 3 ? { worldGen: 3 as const } : this.worldFlat ? { worldFlat: true as const } : {}), ...(this.deps.chatFreitext === true && this.classChatAllowed ? { freitext: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -3278,7 +3285,7 @@ export class Room {
    * Gerät und nur im Überlebensmodus, ebenso die Übergabe (`mobstand`) nach einem Wechsel der Führung.
    */
   private handleWorldMobs(member: Member, message: Extract<ClientMessage, { type: 'worldEvent' }>, kind: WorldMobKind, limits: { mobs?: Map<string, number[]>; mobHits?: number[] }, now: number): void {
-    if (this.publicWorld) return;
+    if (!this.modeAllowed) return;
     const checks = this.deps.worldChecks !== false;
     const host = this.worldHostId();
     if (checks && !worldEventAllowed(message.payload, member.id, host, this.worldAllowGuests, message.to !== undefined)) return;
@@ -3315,6 +3322,11 @@ export class Room {
   /** Öffentliche Welt (Dorf, Taverne, offene Runde): hier kennt der Raum keinen gemeinsamen Kreis und Dritte dürfen spät mitnehmen. */
   private get publicWorld(): boolean {
     return this.lobby.isPublic || this.strangers || this.tableRoom;
+  }
+
+  /** Spielmodus und Klötzchen-Wesen (#2230): hier erlaubt? */
+  private get modeAllowed(): boolean {
+    return worldModeAllowed({ isPublic: this.lobby.isPublic, strangers: this.strangers || this.tableRoom });
   }
 
   /** Kreis eines Mitglieds: im privaten Raum der ganze Raum, sonst der gemeldete (Party, Klasse, Freunde) oder keiner. */
@@ -3664,7 +3676,7 @@ export class Room {
   private noteDeepWorld(payload: string, senderId: string): void {
     // Raum aus der eigenen tiefen Welt heraus (#2230): Ohne `reset` erführe der Raum die Version sonst nie, und wer später kommt,
     // finge flach an. Nur die Raumleitung, nur solange nichts anderes festliegt; weitergereicht wird es nicht.
-    if (this.deps.worldState === false || senderId !== this.hostId || this.worldGen !== null || this.worldSeed !== null) return;
+    if (this.deps.worldState === false || senderId !== this.hostId || this.worldGen !== null || this.worldSeed !== null || this.worldFlat) return;
     let p: { gen?: unknown; seed?: unknown } | undefined;
     try {
       p = (JSON.parse(payload) as { p?: typeof p } | null)?.p;
@@ -3691,8 +3703,10 @@ export class Room {
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
       const deepBefore = this.worldGen === 3;
+      const flatBefore = this.worldFlat;
       this.worldGen = worldGenOf(p.gen);
-      if (deepBefore !== (this.worldGen === 3)) this.broadcastRoom();
+      this.worldFlat = this.worldGen !== 3;
+      if (deepBefore !== (this.worldGen === 3) || flatBefore !== this.worldFlat) this.broadcastRoom();
       // Jede neue Welt startet friedlich (#2230).
       this.applyWorldMode(this.worldMode && freshWorldMode());
       // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
@@ -3711,6 +3725,10 @@ export class Room {
       else return;
     } else if ((p.type === 'delta' && Array.isArray(p.delta)) || (p.type === 'bau' && Array.isArray(p.deltas))) {
       // Je Chunk festhalten (WA-I1): kein stilles Verwerfen; über `WORLD_CHUNKS_MAX` hinaus ein ruhiger Hinweis.
+      if (this.worldGen !== 3 && !this.worldFlat && worldEventOutdated(payload)) {
+        this.worldFlat = true;
+        this.broadcastRoom();
+      }
       const notice = this.worldChunks.apply(p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]]);
       if (notice) notify?.(worldChunkNoticePayload(notice));
     } else if (p.type !== 'setRights') return;

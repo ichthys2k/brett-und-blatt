@@ -76,11 +76,11 @@ export interface SammelbuchStand {
   gebastelt: Readonly<Partial<Record<string, number>>>;
   /** Gesehene Tierarten (Merkliste); `null`, wenn es in dieser Welt keine Tiere gibt (dann fehlt der Abschnitt). */
   tiere: ReadonlySet<string> | null;
-  /** Überlebensmodus eingeschaltet (#2230): auch Ausrüstung, Pfeile und Essen zeigen. */
+  /** Der Überlebensmodus läuft (#2230): auch Ausrüstung, Pfeile und Essen zeigen; Gefundenes davon bleibt immer sichtbar. */
   ueberleben?: boolean;
 }
 
-const shown = (stand: SammelbuchStand, id: string): boolean => stand.ueberleben === true || !isSurvivalItem(id);
+const shown = (stand: SammelbuchStand, id: string): boolean => stand.ueberleben === true || !isSurvivalItem(id) || (stand.gesammelt[id] ?? 0) > 0 || (stand.gebastelt[id] ?? 0) > 0;
 
 function fundEntries(stand: SammelbuchStand): CollectionEntry[] {
   return KLOETZCHEN_ITEMS.filter((def) => shown(stand, def.id) && !MADE.has(def.id) && !isToolKey(def.id) && def.id !== 'brezel').map((def) => {

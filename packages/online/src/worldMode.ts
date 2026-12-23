@@ -12,6 +12,15 @@ export type WorldMode = 'friedlich' | 'ueberleben';
 export const WORLD_MODES: readonly WorldMode[] = ['friedlich', 'ueberleben'];
 export const isWorldMode = (v: unknown): v is WorldMode => v === 'friedlich' || v === 'ueberleben';
 
+/**
+ * Öffentliche Welten bleiben friedlich, ohne Abstimmung und ohne Wesen (Entscheidung Cornelius, 22.12.2026). Nur diese eine
+ * Stelle ändern, wenn das anders werden soll; Server und App lesen sie über `worldModeAllowed`.
+ */
+export const PUBLIC_WORLDS_PEACEFUL: boolean = true;
+
+/** Darf in diesem Raum abgestimmt werden, und gibt es dort Klötzchen-Wesen? Nie in Taverne, Dorf und Tisch-Räumen. */
+export const worldModeAllowed = (room: { isPublic: boolean; strangers?: boolean }): boolean => !room.strangers && !(room.isPublic && PUBLIC_WORLDS_PEACEFUL);
+
 /** So lange ist eine Abstimmung offen; wer nicht antwortet, zählt als „bleibt, wie es ist“. */
 export const WORLD_MODE_VOTE_MS = 45_000;
 /** Nach einer abgelehnten Abstimmung gibt es so lange keine neue (niemand wird immer wieder gefragt). */

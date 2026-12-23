@@ -413,9 +413,8 @@ async function dungeonScenario() {
   const size = { viewport: { width: 960, height: 540 } };
   const ctxA = await browser.newContext(size);
   const ctxB = await browser.newContext(size);
-  for (const ctx of [ctxA, ctxB]) await ctx.addInitScript(() => localStorage.setItem('brett-und-blatt:ueberleben', '1'));
   // Zwei Blöcke vor der Truhe (128, 13, -61), Blick nach Norden.
-  const query = '?ueberleben=1&start=128,-59,13';
+  const query = '?start=128,-59,13';
   const says = (page, text, timeout = 12_000) => page.waitForFunction((t) => document.body.innerText.includes(t), text, { timeout }).catch(async (err) => {
     console.error(`Dungeon, „${text}“ fehlt:`, await page.evaluate(() => ({ text: document.body.innerText.slice(0, 900), pos: window.__worldContext?.player.pos, wesen: [...(window.__kloetzchenNacht?.welt.mobs.values() ?? [])].map((m) => [m.def.id, m.courage, m.extra, m.gone]) })), errors);
     throw err;
@@ -496,7 +495,6 @@ async function ueberlebenScenario() {
   const ctxA = await browser.newContext(size);
   const ctxB = await browser.newContext(size);
   const ctxC = await browser.newContext(size);
-  for (const ctx of [ctxA, ctxB, ctxC]) await ctx.addInitScript(() => localStorage.setItem('brett-und-blatt:ueberleben', '1'));
   const pages = {};
   const until = async (label, page, fn, arg, timeout = 30_000) =>
     page.waitForFunction(fn, arg, { timeout }).catch(async (err) => {

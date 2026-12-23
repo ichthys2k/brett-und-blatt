@@ -2,13 +2,13 @@
  * Regelkern des Überlebensmodus (#2230, Etappe 0): reine Regeln ohne three, React und DOM.
  *
  * Jede Welt startet friedlich. Umgeschaltet wird allein auf dem Gerät, im Raum per Mehrheit (`packages/online/src/worldMode.ts`,
- * der Server zählt). Alles liegt hinter dem Schalter `?ueberleben=1`, bis die erste Nacht spielbar ist; ohne ihn gibt es
- * weder Wesen noch den Menüpunkt, und ein gespeicherter Modus bleibt einfach unbeachtet liegen.
+ * der Server zählt); öffentliche Welten bleiben friedlich (`PUBLIC_WORLDS_PEACEFUL` dort). Seit 22.12.2026 für alle an; die
+ * Notbremse `?ueberleben=0` nimmt Wesen und Menüpunkt weg und lässt neue Welten flach, gespeicherte bleiben unberührt.
  */
 import type { WorldMode } from '@brett-und-blatt/online';
 export type { WorldMode, WorldModeInfo } from '@brett-und-blatt/online';
 
-/** Schalter: an mit `?ueberleben=1` (Adresse oder Hash) oder gespeichert `1` unter diesem Schlüssel. Standard aus. */
+/** Notbremse: aus mit `?ueberleben=0` (Adresse oder Hash) oder gespeichert `0` unter diesem Schlüssel. Standard an. */
 export const SURVIVAL_SWITCH_KEY = 'brett-und-blatt:ueberleben';
 
 export function survivalEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
@@ -17,7 +17,7 @@ export function survivalEnabled(loc: { search: string; hash: string } | undefine
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('ueberleben');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** Anzeigename je Modus. */

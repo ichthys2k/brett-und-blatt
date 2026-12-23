@@ -72,6 +72,11 @@ export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
   forceRelayOnly?: boolean;
   /** Test-Schalter: deaktiviert WebRTC-Datenkanäle und erzwingt den 10-Hz-WebSocket-Rückfall. */
   forceFallback?: boolean;
+  /**
+   * Ereignisse, die der Server auch dann bekommt, wenn sonst niemand in der Welt ist (nur mit `forceFallback`): Ein Welt-Raum
+   * merkt sich so auch, was jemand allein darin baut.
+   */
+  keepAlone?: (event: Event) => boolean;
   fallbackAfterMs?: number;
   poseIntervalMs?: number;
   fallbackPoseIntervalMs?: number;
@@ -103,6 +108,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private readonly now: () => number;
   private readonly forceRelayOnly: boolean;
   private readonly forceFallback: boolean;
+  private readonly keepAlone: ((event: Event) => boolean) | undefined;
   private readonly fallbackAfterMs: number;
   private readonly poseIntervalMs: number;
   private readonly fallbackPoseIntervalMs: number;
@@ -157,6 +163,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.now = options.now ?? (() => Date.now());
     this.forceRelayOnly = Boolean(options.forceRelayOnly);
     this.forceFallback = Boolean(options.forceFallback);
+    this.keepAlone = options.keepAlone;
     this.fallbackAfterMs = options.fallbackAfterMs ?? DEFAULT_FALLBACK_AFTER_MS;
     this.poseIntervalMs = options.poseIntervalMs ?? DEFAULT_RTC_POSE_INTERVAL_MS;
     this.fallbackPoseIntervalMs = Math.max(100, options.fallbackPoseIntervalMs ?? DEFAULT_FALLBACK_POSE_INTERVAL_MS);
@@ -406,6 +413,11 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   sendEvent(event: Event): void {
     if (this.disposed) return;
     const wire: WorldWireMessage<Event, Snapshot> = { k: 'e', s: this.eventSeqOut++, p: event };
+    if (this.activePeers.length === 0 && this.forceFallback && this.keepAlone?.(event)) {
+      const encoded = encodeWorldWireMessage(wire, MAX_EVENT_MESSAGE_BYTES);
+      if (encoded) this.bridge.send({ type: 'worldEvent', payload: encoded });
+      return;
+    }
     this.sendWireBroadcast(wire);
   }
 
