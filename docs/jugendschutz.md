@@ -169,3 +169,6 @@ In Online-Partien sieht man im 3D-Tisch der Web-App als Ring in Platzfarbe, wora
 - [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 8 je Sekunde und Person (das Gerät sendet höchstens 5), dazu die Bremse je Verbindung; nur Sitzende der laufenden Partie, nur an diesen Raum.
 - [x] Personenbezogenes gespeichert? **Nein.** Weder am Server noch auf dem Gerät (dort nur die Wahl „Zeiger zeigen“); ein Zeiger verfällt nach etwa 3 s.
 
+## Geprüft: Abgabe zum digitalen Arbeitsblatt (#2247, Weg C, 23.12.2026)
+
+Schalter `blatt-abgabe`, in Produktion aus. Ein Kind schickt auf Knopfdruck seine Antworten (auch frei Geschriebenes) an die Leitung der eigenen, geschlossenen Klasse. Kein Kanal zwischen Kindern, keine Antwort zurück, keine Rangliste; nur die Leitung kann lesen (verschlüsselt), Fremde sehen nichts. Zurückziehen geht jederzeit, Löschung spätestens nach 90 Tagen. Einen Melde-Knopf gibt es nicht: Die Lehrkraft ist selbst die verantwortliche erwachsene Person. Vor dem Einschalten: Datenschutztext (`docs/datenschutz-blatt-abgabe.md`).

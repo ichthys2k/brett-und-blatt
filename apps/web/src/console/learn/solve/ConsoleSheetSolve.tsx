@@ -1,21 +1,29 @@
 import type { Worksheet } from '@brett-und-blatt/engine';
 import { KnsBanner, KnsButton, KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
+import { useFeature } from '../../../lib/features';
 import { navigate, paths } from '../../../lib/router';
 import { loadReceivedSheet, saveReceivedSheet } from '../../../lib/worksheetAnswers';
 import { fetchSharedWorksheet } from '../../../lib/worksheetShare';
 import { useWorksheets } from '../../../lib/worksheetStore';
+import { SheetSubmit } from '../../classes/SheetSubmit';
 import { ConsoleFrame } from '../../ConsoleFrame';
 import { ConsoleLoading } from '../../ConsoleState';
 import { SolveSheet } from './SolveSheet';
 
 /*
  * `#/blatt` (#2247, Etappe 6): ein Arbeitsblatt am Gerät lösen. `?k=` ein weitergegebenes Blatt (verschlüsselt abgelegt, Schlüssel im
- * Link), `?id=` ein eigenes Blatt zum Ausprobieren; `&f=B` die zweite Fassung.
+ * Link), `?id=` ein eigenes Blatt zum Ausprobieren; `&f=B` die zweite Fassung. `&klasse=…&a=…`: ein Blatt der Klasse, dessen
+ * Antworten sich mit Schalter `blatt-abgabe` auf Knopfdruck an die Leitung abgeben lassen (Weg C, `classes/SheetSubmit.tsx`).
  */
 
-export function ConsoleSheetSolve({ sheet, shareKey, version }: { sheet?: string; shareKey?: string; version: 'A' | 'B' }) {
-  return <ConsoleFrame tab="learn">{shareKey ? <Received shareKey={shareKey} version={version} /> : <Own id={sheet ?? ''} version={version} />}</ConsoleFrame>;
+interface ClassRef {
+  classCode?: string;
+  classSheet?: string;
+}
+
+export function ConsoleSheetSolve({ sheet, shareKey, version, classCode, classSheet }: { sheet?: string; shareKey?: string; version: 'A' | 'B' } & ClassRef) {
+  return <ConsoleFrame tab="learn">{shareKey ? <Received shareKey={shareKey} version={version} classCode={classCode} classSheet={classSheet} /> : <Own id={sheet ?? ''} version={version} />}</ConsoleFrame>;
 }
 
 const missing = <KnsEmpty icon="📄" title="Dieses Arbeitsblatt gibt es nicht (mehr). Ist der Link vollständig?" />;
@@ -32,7 +40,8 @@ function Own({ id, version }: { id: string; version: 'A' | 'B' }) {
   );
 }
 
-function Received({ shareKey, version }: { shareKey: string; version: 'A' | 'B' }) {
+function Received({ shareKey, version, classCode, classSheet }: { shareKey: string; version: 'A' | 'B' } & ClassRef) {
+  const submitOn = useFeature('blatt-abgabe', classCode) && !!classCode && !!classSheet;
   // Zuerst die Kopie vom letzten Mal (auch ohne Netz), dann der aktuelle Stand.
   const [sheet, setSheet] = useState<Worksheet | null>(() => loadReceivedSheet(shareKey));
   const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'error'>('loading');
@@ -59,7 +68,7 @@ function Received({ shareKey, version }: { shareKey: string; version: 'A' | 'B' 
       </KnsPage>
     );
   return (
-    <SolveSheet sheet={sheet} version={version}>
+    <SolveSheet sheet={sheet} version={version} submit={submitOn ? (rendered, value) => <SheetSubmit code={classCode} sheetId={classSheet} rendered={rendered} value={value} /> : undefined}>
       {state === 'missing' && <KnsBanner title="Dieses Blatt wird nicht mehr weitergegeben. Du siehst die Fassung von deinem letzten Besuch." />}
       {state === 'error' && <KnsBanner title="Keine Verbindung: Du siehst die Fassung von deinem letzten Besuch." action={retry} />}
     </SolveSheet>
