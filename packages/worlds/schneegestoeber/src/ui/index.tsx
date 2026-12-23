@@ -4,8 +4,10 @@ import { KnsButton, KnsChoiceRow, KnsPage, KnsSection, type SoundName } from '@b
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { MAPS, URACHER_KESSEL, URACH_SOURCE, mapById, type MapId } from '../karten';
+import { stage, type Lage } from '../lagen';
 import { meta } from '../meta';
-import { SLOT_CHOICES, SQUAD_CHOICES, type RoundSetup } from '../net';
+import { SLOT_CHOICES, SQUAD_CHOICES, type Ack, type RoundSetup } from '../net';
+import { Predictor } from '../predict';
 import { sectionFor } from '../tuning';
 import type { BotLevelId, SquadSize } from '../types';
 import type { SquadView } from '../view';
@@ -49,7 +51,7 @@ export function SnowView(props: SnowViewProps) {
   const store = useMemo(() => new ClientStore(), []);
   const controller = useMemo(() => new Controller(store), [store]);
   const figureText = useMemo(() => serializePlayerFigure(playerFigure), [playerFigure]);
-  const onFrame = useCallback((view: SquadView, me: number) => store.apply(view, me), [store]);
+  const onFrame = useCallback((view: SquadView, me: number, _round: number, ack?: Ack) => store.apply(view, me, ack), [store]);
   const round = useRound({
     connection,
     roomState,
@@ -60,8 +62,14 @@ export function SnowView(props: SnowViewProps) {
     figure: figureText,
     takeInput: () => controller.take(),
     onFrame,
+    onSent: (n) => store.predictor?.sent(n),
   });
   const { lobby } = round;
+  store.held = () => controller.held();
+  // Gäste rechnen die eigene Bewegung voraus; die Leitung hat keine Verzögerung.
+  useEffect(() => {
+    store.predictor = round.online && !round.isHost ? new Predictor() : null;
+  }, [store, round.online, round.isHost]);
   const people = useRef(props.people);
   people.current = props.people;
   // Die Kennung im Leuteband trägt ein Präfix vor der Mitgliedskennung.
@@ -107,6 +115,8 @@ export function SnowView(props: SnowViewProps) {
       leistung: () => (store.render ? { calls: store.render.calls, triangles: store.render.triangles } : null),
       /** Für Vorschaubilder: `seconds` vorspulen, dabei spielen Bots alle Figuren. */
       demo: (seconds: number) => round.hostRef.current?.fastForward(seconds),
+      /** Testlage herstellen (`LAGEN` in `src/lagen.ts`), nur bei der Raumleitung. */
+      lage: (name: Lage) => (round.hostRef.current && store.me >= 0 ? stage(round.hostRef.current.state, store.me, name) : null),
     };
     return () => {
       if (w.__worldContext === context) delete w.__worldContext;
