@@ -1,6 +1,5 @@
 import { Rng, type QuizQuestion, type SeatId } from '@brett-und-blatt/engine';
 import {
-  BASE_INCOME,
   BENCH_SIZE,
   BOND_STEPS,
   BONDS,
@@ -15,7 +14,8 @@ import {
   AUGMENT_IDS,
   type AugmentId,
   MAX_ACTIONS,
-  NEUTRAL_ROUNDS,
+  paceOf,
+  type Species,
   POOL_COPIES,
   sellValue,
   SHOP_ODDS,
@@ -33,7 +33,7 @@ import {
   type ItemId,
 } from './data';
 import { flipFilm, type Film, type Lineup, type SideReport } from './sim';
-import { actionProblem, bondIncome, fieldLimit, fieldUnits, interestMax, rerollCost, type Carousel, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState, type LearnPart } from './rules';
+import { actionProblem, bondIncome, fieldLimit, fieldUnits, interestMax, poolOf, rerollCost, type Carousel, type Fight, type FightResult, type Hand, type Income, type OwnedUnit, type Phase, type PlayerState, type TafelrundeState, type LearnPart } from './rules';
 
 /*
  * Die Sicht eines Platzes: alles, was die Oberfläche zeigt, fertig ausgerechnet. Fremde Läden, Mutscheln, Bänke und der
@@ -156,6 +156,8 @@ export interface TafelrundeView {
   carousel: Carousel | null;
   withCarousel: boolean;
   withAugments: boolean;
+  /** Kurzmodus: die fehlende Spielart; null: normale Partie. */
+  short: { out: Species } | null;
   own: OwnView | null;
 }
 
@@ -182,7 +184,7 @@ export function rankingOf(players: readonly Pick<PlayerState, 'place' | 'courage
     });
 }
 
-function ownView(p: PlayerState): OwnView {
+function ownView(p: PlayerState, baseIncome: number): OwnView {
   const field = fieldUnits(p.units);
   const singles = (figure: FigureId, stars: number): number => p.units.filter((u) => u.figure === figure && u.stars === stars).length;
   const orchard = bondIncome(p.units);
@@ -226,7 +228,7 @@ function ownView(p: PlayerState): OwnView {
     nextOdds: SHOP_ODDS[p.level] ?? null,
     bonds: bondStatus(field.map((u) => u.figure)),
     income: p.income,
-    nextIncome: { base: BASE_INCOME, interest, streak, orchard, augment: allowance, total: BASE_INCOME + interest + streak + orchard + allowance },
+    nextIncome: { base: baseIncome, interest, streak, orchard, augment: allowance, total: baseIncome + interest + streak + orchard + allowance },
     fieldCount: field.length,
     fieldMax: fieldLimit(p),
     benchFree: BENCH_SIZE - waiting,
@@ -270,7 +272,7 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
     learn: state.learn ? { name: state.learn.name, results: state.learn.results.filter((r) => r.seat === me) } : null,
     phase: state.phase,
     round: state.round,
-    neutral: state.round >= 1 && state.round <= NEUTRAL_ROUNDS,
+    neutral: state.round >= 1 && state.round <= paceOf(state.short).neutralRounds,
     planMs: state.planMs,
     players: state.players.map((p, i) => ({
       seat: i,
@@ -294,7 +296,8 @@ export function playerView(state: TafelrundeState, seat: SeatId | 'spectator'): 
     carousel: state.carousel ?? null,
     withCarousel: state.withCarousel,
     withAugments: state.withAugments,
-    own: me === null || state.players[me]!.place !== null ? null : ownView(state.players[me]!),
+    short: state.short ?? null,
+    own: me === null || state.players[me]!.place !== null ? null : ownView(state.players[me]!, paceOf(state.short).baseIncome),
   };
 }
 
@@ -303,7 +306,7 @@ const PLACEHOLDER_QUESTION: QuizQuestion = { id: 'probe', question: '?', options
 
 /** Ein möglicher Spielstand zur Sicht: Eigenes genau, fremde Läden, Mutscheln und Bänke geraten. */
 export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): TafelrundeState {
-  const pool = FIGURE_IDS.map((id) => POOL_COPIES[FIGURES[id].cost - 1]!);
+  const pool = poolOf(view.short);
   const take = (figure: FigureKind, copies: number): void => {
     const i = FIGURE_IDS.indexOf(figure as FigureId);
     if (i >= 0) pool[i] = Math.max(0, pool[i]! - copies);
@@ -355,5 +358,5 @@ export function sampleHidden(view: TafelrundeView, seat: SeatId, rng: Rng): Tafe
     return { ...r, film: shown.film && (home ? shown.film : flipFilm(shown.film)), reports: home ? [shown.report, rival] : [rival, shown.report] };
   });
   for (const offer of view.carousel?.offers ?? []) if (offer.takenBy === null) take(offer.figure, 1);
-  return { seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, withAugments: view.withAugments, planMs: view.planMs, learn: view.learn && { name: view.learn.name, questions: [PLACEHOLDER_QUESTION], next: 0, results: view.learn.results.map((r) => ({ ...r })) }, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
+  return { ...(view.short ? { short: view.short } : {}), seats: view.seats, phase: view.phase, round: view.round, players, pool, pairs: view.pairs, fights, carousel: view.carousel, withCarousel: view.withCarousel, withAugments: view.withAugments, planMs: view.planMs, learn: view.learn && { name: view.learn.name, questions: [PLACEHOLDER_QUESTION], next: 0, results: view.learn.results.map((r) => ({ ...r })) }, rng: Rng.fromSeed(`${rng.next()}`, 'stichprobe').state };
 }

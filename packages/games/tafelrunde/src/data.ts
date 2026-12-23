@@ -356,7 +356,7 @@ export const RANK_MIN_ROUND = 4;
 
 /** Alle so viele Runden kommt vor dem Planen das Karussell (6, 12, 18 …). */
 export const CAROUSEL_EVERY = 6;
-export const isCarouselRound = (round: number): boolean => round % CAROUSEL_EVERY === 0;
+export const isCarouselRound = (round: number, every: number = CAROUSEL_EVERY): boolean => round % every === 0;
 /** Kostenstufe der Figuren je Karussell; ab dem letzten Eintrag bleibt es dabei. */
 export const CAROUSEL_COSTS: readonly Cost[] = [2, 3, 4, 4, 5];
 
@@ -392,6 +392,45 @@ export const AUGMENTS: Readonly<Record<AugmentId, AugmentDef>> = {
   rampart: augment('rampart', 'Schneemauer', `Deine vorderste Reihe startet mit einem Schutz von ${AUGMENT_VALUES.rampart} % ihrer Trockenheit.`),
   lookout: augment('lookout', 'Hochsitz', 'Deine hinterste Reihe wirft 1 Feld weiter.'),
 };
+
+// ---------------------------------------------------------------- Spieltempo
+
+/** Alles, worin sich der Kurzmodus von der normalen Partie unterscheidet (außer dem Figurensatz, `shortFigureSet`). */
+export interface Pace {
+  startCourage: number;
+  baseIncome: number;
+  xpPerRound: number;
+  neutralRounds: number;
+  carouselEvery: number;
+  augmentRounds: readonly number[];
+  /** Grundverlust an Mut je Niederlage. */
+  roundLoss(round: number): number;
+}
+export const PACES: Readonly<Record<'normal' | 'short', Pace>> = {
+  normal: {
+    startCourage: START_COURAGE,
+    baseIncome: BASE_INCOME,
+    xpPerRound: XP_PER_ROUND,
+    neutralRounds: NEUTRAL_ROUNDS,
+    carouselEvery: CAROUSEL_EVERY,
+    augmentRounds: AUGMENT_ROUNDS,
+    roundLoss,
+  },
+  short: {
+    startCourage: 50,
+    baseIncome: 7,
+    xpPerRound: 4,
+    neutralRounds: 2,
+    carouselEvery: 4,
+    augmentRounds: [3, 7, 11],
+    roundLoss: (round) => 2 + Math.floor(round / 2),
+  },
+};
+export const paceOf = (short: unknown): Pace => PACES[short ? 'short' : 'normal'];
+
+/** Im Kurzmodus fehlt je Partie eine Spielart und die Zunft Gaukler: 20 statt 30 Figuren, je Kostenstufe 4. */
+export const SHORT_GUILD: Guild = 'juggler';
+export const inShortSet = (figure: FigureId, out: Species): boolean => FIGURES[figure].species !== out && FIGURES[figure].guild !== SHORT_GUILD;
 
 // ---------------------------------------------------------------- Lernfrage
 
