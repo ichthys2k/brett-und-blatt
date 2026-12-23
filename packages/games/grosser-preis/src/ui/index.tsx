@@ -1,7 +1,8 @@
 import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBody, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
-import { currentQuestion, LEADER, leadingTeams, MODE_NAMES, numberOf, openCell, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
+import { cellSuffix, currentQuestion, LEADER, leadingTeams, MODE_NAMES, numberOf, openCell, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
+import { BoardPicker } from './BoardPicker';
 import './styles.css';
 
 type Send = (move: PrizeMove) => void;
@@ -43,6 +44,8 @@ function Teams({ view, mine, fix, onMove }: { view: PrizeState; mine: number | n
 }
 
 function Grid({ view, canPick, onMove }: { view: PrizeState; canPick: boolean; onMove: Send }) {
+  // Eigene Tafeln haben unterschiedlich volle Spalten: Platzhalter halten die Felder gleich hoch.
+  const rows = Math.max(...view.categories.map((category) => category.cells.length));
   return (
     <div className="gp-grid" style={{ gridTemplateColumns: `repeat(${view.categories.length}, minmax(0, 1fr))` }}>
       {view.categories.map((category, column) => (
@@ -57,11 +60,14 @@ function Grid({ view, canPick, onMove }: { view: PrizeState; canPick: boolean; o
               className="gp-cell"
               data-done={cell.done || undefined}
               disabled={cell.done || !canPick}
-              aria-label={`${category.name} für ${cell.value} Punkte${cell.done ? ', gespielt' : ''}`}
+              aria-label={`${category.name} für ${cell.value} Punkte${cellSuffix(category, row)}${cell.done ? ', gespielt' : ''}`}
               onClick={() => onMove({ type: 'pick', column, row })}
             >
               {cell.done ? <span className="gp-taken">{cell.awarded.length ? cell.awarded.map((t) => TEAM_SYMBOLS[t]).join('') : '–'}</span> : cell.value}
             </button>
+          ))}
+          {Array.from({ length: rows - category.cells.length }, (_, i) => (
+            <span key={`leer-${i}`} className="gp-blank" aria-hidden="true" />
           ))}
         </div>
       ))}
@@ -629,8 +635,13 @@ export const gameUi: GameUi<PrizeState, PrizeMove> = {
   Board,
   SetupExtra: ({ options, setOption }) => (
     <>
-      <LearnPicker options={options} setOption={setOption} kind="choice" min={LEARN_MIN} images="files" arrange={arrangeForBoard} />
-      <p className="text-sm text-muted">Ohne eigenen Stoff kommen die Fragen aus dem Allgemeinwissen.</p>
+      <BoardPicker value={options.tafel} setOption={setOption} />
+      {!options.tafel && (
+        <>
+          <LearnPicker options={options} setOption={setOption} kind="choice" min={LEARN_MIN} images="files" arrange={arrangeForBoard} />
+          <p className="text-sm text-muted">Ohne eigene Tafel oder eigenen Stoff kommen die Fragen aus dem Allgemeinwissen.</p>
+        </>
+      )}
     </>
   ),
   SeatSymbol: ({ seat, className = '' }) => <span className={className}>{seat === LEADER ? '🎓' : '🙂'}</span>,

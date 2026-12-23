@@ -5,6 +5,7 @@ import { meta } from './meta';
 import { applyMove, currentPlayers, describeMove, isLegal, legalMoves, options, playerView, result, REVEAL_MS, sampleHidden, setup, type PrizeMove, type PrizeState } from './rules';
 
 export { meta } from './meta';
+export * from './boards';
 export * from './questions';
 export * from './rules';
 export { prizeBot } from './bots';

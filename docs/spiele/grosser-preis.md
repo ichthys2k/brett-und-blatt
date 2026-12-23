@@ -7,7 +7,7 @@ Quizshow für die Klasse: eine Tafel aus Kategorien und Punktwerten, 2 bis 4 Tea
 1. **Gerät am Beamer (umgesetzt).** Die Leitung bedient, geantwortet wird mündlich, läuft ohne Netz.
 2. **Handys (umgesetzt).** Kinder treten über normale Räume bei; das Lehrergerät ist der Leitungsplatz und sieht allein die Lösungen. Teams, Buzzer, Antworten tippen, wählen oder schätzen; die Punkte richten sich nach dem Anteil des Teams.
 3. **Battle Royale (umgesetzt, „Etappe 2b“).** Leben, Ausscheiden, Fragen laufen von selbst.
-4. **Eigene Tafeln** mit Editor und JSON-Import.
+4. **Eigene Tafeln (umgesetzt, „Etappe 3“)** mit Editor, Teilen und JSON-Import.
 5. **Medien** (Ton und Video) und Reihenfolge-Fragen.
 
 ## Etappe 1
@@ -47,6 +47,18 @@ Option „Modus“ (Quizshow | Battle Royale), Option „Leben“ (1, 3, 5; Stan
 - **Ausgeschiedene** sehen weiter zu und haben keine Züge.
 - **Sichtbarkeit:** wie in der Quizshow; kommende Fragen kennt nur die Leitung. Getippte Antworten kommen hier nie an die Wand. Keine Tempowertung, je Kind wird nichts gespeichert.
 
+## Eigene Tafeln
+
+Lehrkräfte bauen Tafeln unter `#/tafeln` („Eigene Tafeln“; erreichbar aus der Einrichtung des Spiels, der Lobby und „Meine Pakete“). Code: `packages/games/grosser-preis/src/boards.ts` (Format, Grenzen, Import), `boardStore.ts` (Speicher), `ui/BoardPicker.tsx` (Auswahl), `apps/web/src/console/boards/ConsolePrizeBoards.tsx` (Seite), `apps/web/src/lib/prizeBoardCode.ts` (Code zum Kopieren).
+
+- **Aufbau:** Titel, Schlagwörter, höchstens 6 Kategorien mit je höchstens 8 Feldern, Werte 20, 40, 60, 80, 100 (auch doppelt). Je Feld Frage, Lösung, bis zu drei falsche Antworten (für die Auswahl am Handy), Zusatz – oder Joker. Änderungen werden sofort gespeichert; spielbar ist eine Tafel, wenn jede Kategorie Namen und Felder hat und jede Frage eine Lösung.
+- **Spielen:** Die Wahl geht als verborgene Option `tafel` in die Partie. Sie ersetzt Lernstoff, Kompendium, „Kategorien“ und „Joker-Felder“. Battle Royale nimmt die Fragen der Tafel ohne Joker (Wert = Stufe); ist keine davon am Handy beantwortbar, läuft die Quizshow.
+- **Geheimnis:** Online kennt nur der Server die Tafel; die Clients bekommen Titel und Größe (`OptionSpec.redact`).
+- **Größe:** Der Optionswert fasst 14 000 Zeichen (wie `lern`; eine Raum-Nachricht fasst 16 000). Das Limit ist nicht angehoben; der Editor zeigt den Verbrauch und sagt, wenn gekürzt werden muss.
+- **Speicher:** `brett-und-blatt:preis-tafeln`, je Pass, nur auf diesem Gerät (`DEVICE_ONLY_KEYS`: auch „Pass schicken“ nimmt sie nicht mit), höchstens 50.
+- **Teilen:** JSON-Datei oder Code `1t~…` (gzip, Base64url) zum Kopieren; beides enthält die Lösungen. Kein Server.
+- **Import** (Datei bis 512 KB, Code oder eingefügtes JSON), Format der früheren App `{ title, tags, categories: [{ name, isMinigameOnly?, questions: [{ points, type, question, answer, options?, correctOptionIndex?, … }] }] }`; die eigene Ausgabe nutzt dasselbe. Es zählt nur Text. Minispiel- und Reihenfolge-Fragen werden übersprungen, Bild- und Ton-Adressen weggelassen (nichts wird geladen), andere Punktskalen auf 20–100 gebracht; der Prüfbericht nennt alles vor dem Übernehmen. `settings`, `whoCanAnswer` und `requireHostRelease` werden ignoriert; `customText` wird Frage (ohne `question`) oder Zusatz.
+
 ## Fragen
 
 - Quelle: eigener Lernstoff (Lernart `choice`, mindestens 15) oder das Kompendium des Wissensrads.
@@ -57,7 +69,9 @@ Option „Modus“ (Quizshow | Battle Royale), Option „Leben“ (1, 3, 5; Stan
 
 ## Offen
 
-- Eigene Tafeln, Medien und Reihenfolge-Fragen (Etappen 4 und 5).
+- Medien und Reihenfolge-Fragen (Etappen 4 und 5).
+- Eigene Tafeln: nicht mit einem echten JSON-Export der früheren App erprobt (nur mit erfundenen Daten nach der Formatbeschreibung).
+- Eigene Tafeln: Wer am selben Gerät denselben Pass benutzt, kann sie samt Lösungen öffnen (ein Pass mit Schloss hilft).
 - Battle Royale: Die Leitung kann eine getippte Antwort nicht nachträglich umwerten (die Leben gelten beim Auswerten).
 - Battle Royale: Die Lobby blendet die Teamwahl aus, die Raumoption „Teams“ wirkt dort nicht.
 - Später Beitretende bekommen keinen Platz in der laufenden Partie.
