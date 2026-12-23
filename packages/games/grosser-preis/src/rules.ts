@@ -39,6 +39,7 @@ import {
   type SeatId,
   type TextTolerance,
 } from '@brett-und-blatt/engine';
+import { actionInfo, ACTIONS, MATH_LEVELS, MATH_TASKS, mathTasks, type BoardAction, type MathTask } from './actions';
 import { BOARD_OPTION_MAX, decodeBoard, redactBoard, type PrizeBoard } from './boards';
 import { meta } from './meta';
 import { buildColumns, LEARN_MIN, questionSource, VALUES, type PrizeQuestion, type SourceQuestion } from './questions';
@@ -49,6 +50,9 @@ export const DEFAULT_SECONDS = 20;
 export const DEFAULT_LIVES = 3;
 /** So viele Fragen hat eine Battle Royale höchstens; danach zählen die Leben. */
 export const ROYALE_QUESTIONS = 40;
+/** Längste gestoppte Zeit (Stoppuhr). */
+export const WATCH_MAX_MS = 3_600_000;
+const TALLY_MAX = 99;
 /** So lange steht im Battle Royale die Auflösung, bis die nächste Frage kommt. */
 export const REVEAL_MS = 7000;
 export const TEAM_NAMES = ['Team Rot', 'Team Blau', 'Team Grün', 'Team Gelb'] as const;
@@ -76,6 +80,26 @@ export interface Cell {
   question: BoardQuestion | null;
   /** Teams, die für dieses Feld Punkte bekommen haben. */
   awarded: number[];
+  /** Aktionsfeld; in Sichten ohne Leitung nur beim offenen Feld. */
+  action?: BoardAction;
+  /** Kopfrechnen: Aufgaben je Stufe; in Sichten ohne Leitung nur die gezeigte, ohne Lösung. */
+  tasks?: MathTask[][];
+}
+
+/** Stand beim offenen Aktionsfeld. */
+export interface Activity {
+  /** Strichliste je Team. */
+  tally: number[];
+  /**
+   * Uhr: Restzeit, bei der Stoppuhr die gelaufene Zeit, in Millisekunden – beim letzten Start oder Anhalten. Läuft sie, zählt jedes
+   * Gerät selbst ab dem Empfang.
+   */
+  clock: { running: boolean; ms: number };
+  /** Gestoppte Zeit je Team (nur Stoppuhr). */
+  times: (number | null)[];
+  /** Kopfrechnen: gezeigte Aufgabe. */
+  level: number;
+  task: number;
 }
 
 export interface Category {
@@ -138,7 +162,7 @@ export interface Royale {
   spared: boolean;
 }
 
-export type PrizePhase = 'ready' | 'board' | 'question' | 'collect' | 'buzz' | 'joker' | 'solution' | 'finished';
+export type PrizePhase = 'ready' | 'board' | 'question' | 'collect' | 'buzz' | 'joker' | 'action' | 'solution' | 'finished';
 
 export interface PrizeState {
   seats: number;
@@ -160,6 +184,8 @@ export interface PrizeState {
   ask: Ask | null;
   /** Battle Royale; null in der Quizshow. */
   royale: Royale | null;
+  /** Offenes Aktionsfeld, sonst null. */
+  activity: Activity | null;
 }
 
 export type PrizeMove =
@@ -178,6 +204,13 @@ export type PrizeMove =
   | { type: 'adjust'; team: number; delta: number }
   | { type: 'turn'; team: number }
   | { type: 'finish' }
+  // Aktionsfelder
+  | { type: 'clock'; act: 'start' | 'reset' }
+  | { type: 'clock'; act: 'pause'; ms: number }
+  | { type: 'timeUp' }
+  | { type: 'tally'; team: number; delta: number }
+  | { type: 'time'; team: number; ms: number }
+  | { type: 'task'; level: number; task: number }
   // Mitspieler
   | { type: 'choose'; option: number }
   | { type: 'text'; text: string }
@@ -227,6 +260,14 @@ export const options: OptionSpec[] = [
     description: 'Ohne Frage: Das Team an der Reihe bekommt die Punkte. Höchstens eines je Kategorie.',
     choices: [0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? 'Keine' : String(n) })),
     default: '2',
+  },
+  {
+    id: 'actions',
+    when: { mode: ['show'], tafel: [''] },
+    label: 'Aktionsfelder',
+    description: 'Statt einer Frage ein kleines Spiel für alle Teams, z. B. Pantomime oder Kopfrechnen. Höchstens eines je Kategorie.',
+    choices: [0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? 'Keine' : String(n) })),
+    default: '0',
   },
   {
     id: 'seconds',
@@ -314,7 +355,7 @@ export function royaleModeOf(question: BoardQuestion): AskMode | null {
 const boardSource = (board: PrizeBoard): SourceQuestion[] =>
   board.categories.flatMap((category, column) =>
     // Fragen mit Datei fallen weg: Die Handys haben sie nicht.
-    category.entries.flatMap((entry, row) => (entry.joker || entry.media ? [] : [{ ...boardEntryQuestion(entry, column, row), level: entry.points / 20 }])),
+    category.entries.flatMap((entry, row) => (entry.joker || entry.media || entry.action !== undefined ? [] : [{ ...boardEntryQuestion(entry, column, row), level: entry.points / 20 }])),
   );
 
 const boardEntryQuestion = (entry: PrizeBoard['categories'][number]['entries'][number], column: number, row: number): PrizeQuestion => ({
@@ -358,6 +399,7 @@ function royaleSetup(seats: number, opts: Options, rng: Rng): PrizeState | null 
     textLevel: textToleranceOf(opts.tippfehler),
     freeText: false,
     ask: null,
+    activity: null,
     royale: { maxLives, lives: range(seats).map((seat) => (seat === LEADER ? 0 : maxLives)), question: null, pile, number: 0, total: pile.length, lost: [], spared: false },
   };
 }
@@ -375,10 +417,22 @@ function drawnCategories(opts: Options, rng: Rng): Category[] {
     cell.joker = true;
     cell.question = null;
   }
+  const actions = Math.min(categories.length, Math.max(0, Number(opts.actions ?? 0) || 0));
+  if (actions > 0) {
+    const games = rng.shuffle([...ACTIONS]);
+    for (const [i, column] of rng.shuffle(range(categories.length)).slice(0, actions).entries()) {
+      const free = categories[column]!.cells.filter((cell) => !cell.joker);
+      const cell = free[rng.int(free.length)]!;
+      cell.question = null;
+      Object.assign(cell, actionCell(games[i]!.id, rng));
+    }
+  }
   return categories;
 }
 
-/** Eigene Tafel: Spalten, Werte und Joker-Felder genau wie gebaut. */
+const actionCell = (action: BoardAction, rng: Rng): Pick<Cell, 'action' | 'tasks'> => ({ action, ...(actionInfo(action).math ? { tasks: mathTasks(rng) } : {}) });
+
+/** Eigene Tafel: Spalten, Werte, Joker- und Aktionsfelder genau wie gebaut. */
 const boardCategories = (board: PrizeBoard, rng: Rng): Category[] =>
   board.categories.map((category, column) => ({
     name: category.name,
@@ -386,8 +440,9 @@ const boardCategories = (board: PrizeBoard, rng: Rng): Category[] =>
       value: entry.points,
       done: false,
       joker: entry.joker === true,
-      question: entry.joker ? null : boardQuestion(boardEntryQuestion(entry, column, row), rng),
+      question: entry.joker || entry.action !== undefined ? null : boardQuestion(boardEntryQuestion(entry, column, row), rng),
       awarded: [],
+      ...(entry.action !== undefined ? actionCell(entry.action, rng) : {}),
     })),
   }));
 
@@ -413,10 +468,48 @@ export function setup(seats: number, opts: Options, seed: string): PrizeState {
     freeText: opts.freitext === 'an',
     ask: null,
     royale: null,
+    activity: null,
   };
 }
 
 export const openCell = (state: Pick<PrizeState, 'categories' | 'open'>): Cell | null => (state.open ? state.categories[state.open.column]!.cells[state.open.row]! : null);
+
+/** Dauer der Uhr beim offenen Aktionsfeld in Millisekunden; 0: Stoppuhr. */
+export const durationMs = (state: Pick<PrizeState, 'categories' | 'open'>): number => actionInfo(openCell(state)!.action!).seconds * 1000;
+
+const newActivity = (state: PrizeState, action: BoardAction): Activity => ({
+  tally: new Array<number>(state.teamCount).fill(0),
+  clock: { running: false, ms: actionInfo(action).seconds * 1000 },
+  times: new Array<number | null>(state.teamCount).fill(null),
+  level: 0,
+  task: 0,
+});
+
+/** Die erlaubten Züge beim offenen Aktionsfeld, ohne Abbrechen und Beenden. */
+function actionMoves(state: PrizeState): PrizeMove[] {
+  const { clock, tally, level, task } = state.activity!;
+  const duration = durationMs(state);
+  const teams = range(state.teamCount);
+  return [
+    ...(!clock.running && (duration === 0 || clock.ms > 0) ? ([{ type: 'clock', act: 'start' }] as PrizeMove[]) : []),
+    ...(clock.running ? ([{ type: 'clock', act: 'pause', ms: clock.ms }] as PrizeMove[]) : []),
+    ...(clock.running || clock.ms !== duration ? ([{ type: 'clock', act: 'reset' }] as PrizeMove[]) : []),
+    ...(clock.running && duration > 0 ? ([{ type: 'timeUp' }] as PrizeMove[]) : []),
+    ...teams.flatMap((team): PrizeMove[] => [
+      ...(tally[team]! < TALLY_MAX ? ([{ type: 'tally', team, delta: 1 }] as PrizeMove[]) : []),
+      ...(tally[team]! > 0 ? ([{ type: 'tally', team, delta: -1 }] as PrizeMove[]) : []),
+      ...(duration === 0 && (clock.running || clock.ms > 0) ? ([{ type: 'time', team, ms: clock.ms }] as PrizeMove[]) : []),
+    ]),
+    ...(openCell(state)!.tasks
+      ? [
+          ...(task + 1 < MATH_TASKS ? [{ level, task: task + 1 }] : []),
+          ...(task > 0 ? [{ level, task: task - 1 }] : []),
+          ...range(MATH_LEVELS.length).flatMap((other) => (other === level ? [] : [{ level: other, task: 0 }])),
+        ].map((to): PrizeMove => ({ type: 'task', ...to }))
+      : []),
+    ...teamSets(state.teamCount).map((winners): PrizeMove => ({ type: 'award', teams: winners })),
+  ];
+}
 
 export const playerSeats = (state: Pick<PrizeState, 'seats'>): SeatId[] => range(state.seats).filter((seat) => seat !== LEADER);
 
@@ -556,6 +649,8 @@ export function legalMoves(state: PrizeState, actor: Actor): PrizeMove[] {
       return [...(state.ask!.queue.length > 0 ? ([{ type: 'judge', ok: true }, { type: 'judge', ok: false }] as PrizeMove[]) : []), { type: 'reveal' }, cancel, finish];
     case 'joker':
       return [{ type: 'award', teams: [state.turn] }, cancel, finish];
+    case 'action':
+      return [...actionMoves(state), cancel, finish];
     case 'solution': {
       const ask = state.ask;
       if (!ask) return [...teamSets(state.teamCount).map((teams): PrizeMove => ({ type: 'award', teams })), cancel, finish];
@@ -584,6 +679,12 @@ export function isLegal(state: PrizeState, actor: Actor, move: PrizeMove): boole
   if (move.type === 'text') {
     if (!moves.some((m) => m.type === 'text') || !isTypedText(move.text)) return false;
     return state.ask!.mode !== 'estimate' || numberOf(move.text) !== null;
+  }
+  // Die Uhr läuft auf dem Gerät der Leitung: Sie nennt die angehaltene Zeit selbst.
+  if ((move.type === 'clock' && move.act === 'pause') || move.type === 'time') {
+    const max = state.activity ? durationMs(state) || WATCH_MAX_MS : 0;
+    if (!Number.isInteger(move.ms) || move.ms! < 0 || move.ms! > max) return false;
+    return moves.some((m) => canonicalJson({ ...m, ms: move.ms }) === canonicalJson(move));
   }
   const text = canonicalJson(move);
   return moves.some((m) => canonicalJson(m) === text);
@@ -672,6 +773,7 @@ function close(state: PrizeState, points: number[], events: GameEvent[]): PrizeS
     turn: (state.turn + 1) % state.teamCount,
     open: null,
     ask: null,
+    activity: null,
     phase: over ? 'finished' : 'board',
   };
 }
@@ -680,12 +782,29 @@ export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): Mov
   if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug.');
   const events: GameEvent[] = [];
   const next = (patch: Partial<PrizeState>): MoveResult<PrizeState> => ({ state: { ...state, ...patch }, events });
+  const activity = (patch: Partial<Activity>) => next({ activity: { ...state.activity!, ...patch } });
   switch (move.type) {
     case 'pick': {
-      const joker = state.categories[move.column]!.cells[move.row]!.joker;
+      const { joker, action } = state.categories[move.column]!.cells[move.row]!;
       events.push({ type: joker ? 'joker' : 'picked' });
-      return next({ open: { column: move.column, row: move.row }, phase: joker ? 'joker' : 'question' });
+      const open = { column: move.column, row: move.row };
+      if (action !== undefined) return next({ open, phase: 'action', activity: newActivity(state, action) });
+      return next({ open, phase: joker ? 'joker' : 'question' });
     }
+    case 'clock': {
+      const { clock } = state.activity!;
+      if (move.act === 'start') return activity({ clock: { running: true, ms: clock.ms } });
+      return activity({ clock: { running: false, ms: move.act === 'pause' ? move.ms : durationMs(state) }, ...(move.act === 'reset' ? { times: state.activity!.times.map(() => null) } : {}) });
+    }
+    case 'timeUp':
+      events.push({ type: 'timeUp' });
+      return activity({ clock: { running: false, ms: 0 } });
+    case 'tally':
+      return activity({ tally: state.activity!.tally.map((n, t) => (t === move.team ? n + move.delta : n)) });
+    case 'time':
+      return activity({ times: state.activity!.times.map((n, t) => (t === move.team ? move.ms : n)) });
+    case 'task':
+      return activity({ level: move.level, task: move.task });
     case 'ask': {
       events.push({ type: 'asked' });
       return next({ phase: move.mode === 'buzz' ? 'buzz' : 'collect', ask: newAsk(state, move.mode, openCell(state)!.question!.tool) });
@@ -755,7 +874,7 @@ export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): Mov
     }
     case 'cancel':
       events.push({ type: 'cancelled' });
-      return next({ open: null, ask: null, phase: 'board' });
+      return next({ open: null, ask: null, activity: null, phase: 'board' });
     case 'adjust':
       events.push({ type: 'adjusted' });
       return next({ scores: state.scores.map((s, t) => (t === move.team ? s + move.delta : s)) });
@@ -765,7 +884,7 @@ export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): Mov
     case 'finish':
       if (state.royale) return { state: royaleEnd(state, events), events };
       events.push({ type: 'gameOver' });
-      return next({ open: null, ask: null, phase: 'finished' });
+      return next({ open: null, ask: null, activity: null, phase: 'finished' });
   }
 }
 
@@ -797,7 +916,13 @@ export function playerView(state: PrizeState, seat: SeatId | 'spectator'): Prize
       ...category,
       cells: category.cells.map((cell, r) => {
         const open = state.open?.column === c && state.open.row === r;
-        if (!open) return { ...cell, joker: false, question: null };
+        const { action, tasks, ...plain } = cell;
+        if (!open) return { ...plain, joker: false, question: null };
+        // Kopfrechnen: nur die gezeigte Aufgabe, ohne Lösung.
+        if (tasks) {
+          const { level, task } = state.activity!;
+          return { ...plain, action: action!, tasks: tasks.map((list, l) => list.map((t, i) => (l === level && i === task ? { prompt: t.prompt, answer: '' } : { prompt: '', answer: '' }))) };
+        }
         if (!cell.question || solved) return cell;
         return { ...cell, question: hiddenQuestion(state, cell.question) };
       }),
@@ -898,5 +1023,15 @@ export function describeMove(view: PrizeState, move: PrizeMove): string {
       return `${teamName(move.team)} ist an der Reihe`;
     case 'finish':
       return 'Spiel beenden';
+    case 'clock':
+      return move.act === 'start' ? 'Uhr starten' : move.act === 'pause' ? 'Uhr anhalten' : 'Uhr neu stellen';
+    case 'timeUp':
+      return 'Die Zeit ist um';
+    case 'tally':
+      return `${teamName(move.team)}: Strich ${move.delta > 0 ? 'dazu' : 'weg'}`;
+    case 'time':
+      return `${teamName(move.team)}: Zeit stoppen`;
+    case 'task':
+      return `Rechenaufgabe ${move.task + 1} (${MATH_LEVELS[move.level]}) zeigen`;
   }
 }

@@ -1,10 +1,12 @@
 import { orderAnswer, orderOfSubmission } from '@brett-und-blatt/engine';
 import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBody, QuestionStem } from '@brett-und-blatt/ui';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
 import { cellSuffix, currentQuestion, LEADER, leadingTeams, modeName, numberOf, openCell, orderPartsOf, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
+import { ActionStage } from './ActionStage';
 import { BoardMedia } from './BoardMedia';
 import { BoardPicker } from './BoardPicker';
+import { Fit } from './Fit';
 import './styles.css';
 
 type Send = (move: PrizeMove) => void;
@@ -73,44 +75,6 @@ function Grid({ view, canPick, onMove }: { view: PrizeState; canPick: boolean; o
           ))}
         </div>
       ))}
-    </div>
-  );
-}
-
-/**
- * Verkleinert Schrift und Bild (`--gp-fit`), bis alles in die Fläche passt – am Beamer mit 720 Zeilen wäre sonst die Lösung
- * hinter der Knopfleiste abgeschnitten. Passt es auch dann nicht, lässt sich scrollen.
- */
-function Fit({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const fit = () => {
-    const box = ref.current;
-    if (!box) return;
-    let scale = 1;
-    box.style.setProperty('--gp-fit', '1');
-    while (scale > 0.45 && box.scrollHeight > box.clientHeight + 1) {
-      scale -= 0.05;
-      box.style.setProperty('--gp-fit', scale.toFixed(2));
-    }
-  };
-  useLayoutEffect(fit);
-  useEffect(() => {
-    const box = ref.current;
-    if (!box || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(fit);
-    observer.observe(box);
-    // Bilder sind erst nach dem Laden so hoch wie sie sind.
-    box.addEventListener('load', fit, true);
-    box.addEventListener('loadedmetadata', fit, true);
-    return () => {
-      observer.disconnect();
-      box.removeEventListener('load', fit, true);
-      box.removeEventListener('loadedmetadata', fit, true);
-    };
-  }, []);
-  return (
-    <div ref={ref} className="gp-content">
-      {children}
     </div>
   );
 }
@@ -629,6 +593,8 @@ function Board({ view, legalMoves, onMove, viewer, display, seatNames, systemDue
         <RoyaleStage key={stageKey} view={view} seat={seat} leader={leader} legalMoves={legalMoves} names={seatNames} seconds={seconds} onMove={onMove} />
       ) : !view.open ? (
         <Grid view={view} canPick={leader} onMove={onMove} />
+      ) : view.phase === 'action' ? (
+        <ActionStage key={stageKey} view={view} leader={leader} legalMoves={legalMoves} onMove={onMove} />
       ) : leader ? (
         <LeaderStage key={stageKey} view={view} legalMoves={legalMoves} names={seatNames} seconds={seconds} onMove={onMove} />
       ) : (
@@ -715,6 +681,7 @@ export const gameUi: GameUi<PrizeState, PrizeMove> = {
   sounds: {
     picked: 'quiz-seite',
     joker: 'ansage-glocke',
+    timeUp: 'zeit-um',
     buzzed: 'los-pfiff',
     judged: (event) => (event.ok ? 'quiz-richtig' : 'quiz-falsch'),
     revealed: 'quiz-aufloesung',

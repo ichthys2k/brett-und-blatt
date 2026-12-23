@@ -29,7 +29,8 @@ export function BoardPicker({ value, setOption }: { value: unknown; setOption: (
       {summary && (
         <p className="flex items-center justify-between gap-2 text-sm">
           <span>
-            Es spielt: <strong>{summary.title}</strong> ({summary.categories} {summary.categories === 1 ? 'Kategorie' : 'Kategorien'}, {summary.questions} {summary.questions === 1 ? 'Frage' : 'Fragen'})
+            Es spielt: <strong>{summary.title}</strong> ({summary.categories} {summary.categories === 1 ? 'Kategorie' : 'Kategorien'}, {summary.questions} {summary.questions === 1 ? 'Frage' : 'Fragen'}
+            {summary.actions ? `, ${summary.actions} ${summary.actions === 1 ? 'Aktion' : 'Aktionen'}` : ''})
           </span>
           <button type="button" className="text-muted underline" onClick={() => setOption('tafel', '')}>
             Nicht verwenden
