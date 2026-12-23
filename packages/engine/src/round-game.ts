@@ -1,3 +1,4 @@
+import { describeLeadMove, isLeadMove, leadAllowed, type LeadHook, type LeadMove, type ReviewMark, type ReviewOutcome } from './lead';
 import { Rng } from './random';
 import type { Actor, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, OptionSpec, PrepareContext, Result, SeatId } from './types';
 
@@ -37,9 +38,11 @@ export interface RoundState<Q, A> {
   stage?: number;
   stageMs?: number;
   answerStages?: (number | null)[];
+  /** Für die Nachlese (#2346): je erledigte Runde, wie es je Platz ausging; `skipped` = von der Leitung übersprungen. Nie in der Sicht. */
+  history?: { round: number; skipped?: true; outcomes: (ReviewOutcome | null)[] }[];
 }
 
-export type RoundMove<A> = { type: 'answer'; answer: A } | { type: 'close' } | { type: 'next' } | { type: 'hint' };
+export type RoundMove<A> = { type: 'answer'; answer: A } | { type: 'close' } | { type: 'next' } | { type: 'hint' } | Extract<LeadMove, { type: 'solve' | 'skip' }>;
 
 /** Dauer einer Hinweisstufe ohne Zeitlimit. */
 export const ROUND_STAGE_MS_UNLIMITED = 15_000;
@@ -68,6 +71,8 @@ export interface RoundGameSpec<Q, A> {
   learnRow?(question: Q): string | undefined;
   /** Saß die Antwort? Für den Karteikasten (Gut bzw. Schwer). */
   learnSure?(question: Q, answer: A): boolean;
+  /** Nachlese (#2346): Frage und Lösung als Text und ob eine Antwort richtig ist; fehlt sie, gibt es keine Nachlese. */
+  review?(question: Q): { question: string; answer: string; image?: string; right(answer: A): boolean } | null;
 }
 
 /** Für `GameUi.learning` (#793): je aufgelöste Frage eigenen Stoffs, ob die Antwort dieses Platzes saß. */
@@ -119,9 +124,13 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
     const question = state.questions[state.round]!;
     const gained = spec.scoreRound(question, state.answers, state.answerStages ?? state.answers.map(() => 0));
     events.push({ type: 'revealed', round: state.round });
+    const check = spec.review?.(question);
+    const history = check
+      ? { history: [...(state.history ?? []), { round: state.round, outcomes: state.answers.map((a): ReviewOutcome => (a === null ? 'skipped' : check.right(a) ? 'right' : 'wrong')) }] }
+      : {};
     const row = spec.learnRow?.(question);
     const learned = row && spec.learnSure ? { learned: [...(state.learned ?? []), { row, sure: state.answers.map((a) => (a === null ? null : spec.learnSure!(question, a))) }] } : {};
-    return { ...state, ...learned, phase: 'reveal', gained, scores: state.scores.map((score, seat) => score + (gained[seat] ?? 0)) };
+    return { ...state, ...learned, ...history, phase: 'reveal', gained, scores: state.scores.map((score, seat) => score + (gained[seat] ?? 0)) };
   };
 
   const next = (state: State, events: GameEvent[]): State => {
@@ -135,7 +144,23 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
     return { ...state, ...staged, round, phase: 'answer', answers: new Array(state.seats).fill(null), answered: new Array(state.seats).fill(false) };
   };
 
+  const lead: LeadHook<State> = { moves: (state) => (state.phase === 'answer' ? [{ type: 'solve' }, { type: 'skip' }] : []) };
+
   const module: GameModule<State, Move> = {
+    lead,
+    ...(spec.review
+      ? {
+          review: (state: State): ReviewMark[] =>
+            (state.history ?? []).flatMap<ReviewMark>((entry) => {
+              const question = state.questions[entry.round];
+              const check = question ? spec.review!(question) : null;
+              if (!check) return [];
+              const base = { key: String(entry.round), question: check.question, answer: check.answer, ...(check.image ? { image: check.image } : {}) };
+              if (entry.skipped) return [{ ...base, seat: null, outcome: 'skipped' as const }];
+              return entry.outcomes.flatMap((outcome, seat) => (outcome ? [{ ...base, seat, outcome }] : []));
+            }),
+        }
+      : {}),
     info: spec.info,
     options: [...(spec.options ?? []), ...roundOptions(spec.defaultSeconds)],
     timePresets: { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } },
@@ -179,6 +204,7 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
     },
     isLegal(state, actor, move) {
       if (!move || typeof move !== 'object') return false;
+      if (isLeadMove(move)) return leadAllowed(lead, state, actor, move);
       if (move.type === 'answer') return state.phase === 'answer' && actor !== 'system' && !state.answered[actor] && spec.isValidAnswer(state.questions[state.round]!, move.answer);
       return module.legalMoves(state, actor).some((m) => m.type === move.type);
     },
@@ -187,6 +213,12 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
       const events: GameEvent[] = [];
       if (move.type === 'close') return { state: reveal(state, events), events };
       if (move.type === 'next') return { state: next(state, events), events };
+      if (move.type === 'solve') return { state: reveal(state, events), events };
+      if (move.type === 'skip') {
+        const skipped = spec.review ? { history: [...(state.history ?? []), { round: state.round, skipped: true as const, outcomes: [] }] } : {};
+        events.push({ type: 'skipped', round: state.round });
+        return { state: next({ ...state, ...skipped, gained: new Array(state.seats).fill(0) }, events), events };
+      }
       if (move.type === 'hint') {
         const stage = (state.stage ?? 0) + 1;
         events.push({ type: 'hint', round: state.round, stage });
@@ -209,6 +241,7 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
     },
     systemTimerKey: (state) => `${state.phase}:${state.round}${state.stages ? `:${state.stage ?? 0}` : ''}`,
     describeMove(view, move) {
+      if (isLeadMove(move)) return describeLeadMove(move);
       if (move.type === 'close') return 'Zeit ist um';
       if (move.type === 'next') return 'Weiter';
       if (move.type === 'hint') return 'Nächster Hinweis';
@@ -217,8 +250,9 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
     },
     playerView(state, seat) {
       const shown = state.phase !== 'answer';
+      const { history: _history, ...visible } = state;
       return {
-        ...state,
+        ...visible,
         questions: state.questions.map((question, i) => {
           if (question === null || i > state.round) return null;
           return i === state.round && !shown ? spec.publicQuestion(question, state.stage ?? 0) : question;

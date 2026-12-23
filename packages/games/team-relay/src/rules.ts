@@ -13,7 +13,15 @@ import {
   answerTimeFactor,
   checkTyped,
   decodeLearnOption,
+  describeLeadMove,
+  isLeadMove,
   isTypedText,
+  judgeMoves,
+  leadAllowed,
+  type LeadAnswer,
+  type LeadHook,
+  type LeadMove,
+  type ReviewMark,
   learnOptionSpec,
   typedFieldsOf,
   typedQuestionFlags,
@@ -101,6 +109,10 @@ export interface RelayState {
   textLevel?: TextTolerance;
   /** Eigener Lernstoff: je beantwortete Frage die Karteikarte, die Plätze der Gruppe und ob sie saß. */
   learned?: { row: string; seats: SeatId[]; sure: boolean }[];
+  /** Leitung (#2346): je Gruppe der getippte Text und der Stand vor der Antwort. Nie in der Sicht. */
+  judge?: ({ said: string; streak: number; best: number } | null)[];
+  /** Für die Nachlese (#2346): je erledigte Frage Gruppe, Frage und Ausgang. Nie in der Sicht. */
+  history?: { group: number; question: number; seats: SeatId[]; outcome: 'right' | 'wrong' | 'skipped' }[];
 }
 
 export type RelayMove =
@@ -108,7 +120,8 @@ export type RelayMove =
   | { type: 'typed'; text: string }
   /** Bots beim Tippen (#2216): Sie kennen die Frage nicht; die Regeln würfeln. */
   | { type: 'quizBot'; level: BotLevel }
-  | { type: 'next' };
+  | { type: 'next' }
+  | Exclude<LeadMove, { type: 'extend' }>;
 
 /** Wer beim Tippen die Antwort eingibt: reihum durch die Gruppe. */
 export const writerOf = (group: Pick<RelayGroup, 'members' | 'step'>): SeatId => group.members[group.step % group.members.length]!;
@@ -232,8 +245,78 @@ function legalMoves(state: RelayState, actor: Actor): RelayMove[] {
   return (state.deal[actor] ?? []).map((option) => ({ type: 'pick' as const, option }));
 }
 
+function judgeable(state: RelayState): LeadAnswer[] {
+  if (!state.typed || state.over) return [];
+  return state.groups.flatMap((group, g) => {
+    const entry = state.judge?.[g];
+    const question = current(state, group);
+    if (!entry || !question || group.phase !== 'feedback' || !group.pick) return [];
+    return [{ seat: group.pick.seat, ok: group.pick.ok, said: entry.said, question: question.text, solution: question.options[question.correct]! }];
+  });
+}
+
+export const relayLead: LeadHook<RelayState> = {
+  moves(state) {
+    if (state.over) return [];
+    const open: LeadMove[] = state.groups.some((g) => g.phase === 'ask') ? [{ type: 'solve' }, { type: 'skip' }] : [];
+    return [...open, ...judgeMoves(judgeable(state))];
+  },
+  answers: judgeable,
+};
+
+/** Zählt die Antwort einer Gruppe: Serie, Bestwert und, falls erreicht, der Sieg. */
+function count(state: RelayState, index: number, ok: boolean, events: GameEvent[]): void {
+  const group = state.groups[index]!;
+  group.streak = ok ? group.streak + 1 : 0;
+  group.best = Math.max(group.best, group.streak);
+  if (ok) group.right++;
+  else group.wrong++;
+  if (ok && group.streak >= state.goal) {
+    state.winner = index;
+    state.over = true;
+    events.push({ type: 'gameOver' });
+  }
+}
+
+/** Nächste Frage der Gruppe oder fertig. */
+function advanceGroup(state: RelayState, index: number, events: GameEvent[]): void {
+  const group = state.groups[index]!;
+  group.pick = null;
+  if (state.judge) state.judge = state.judge.map((entry, g) => (g === index ? null : entry));
+  group.step++;
+  if (group.step >= group.order.length) {
+    group.phase = 'done';
+    group.members.forEach((m) => {
+      state.deal[m] = null;
+    });
+    events.push({ type: 'groupDone', group: index });
+    if (allDone(state)) {
+      state.over = true;
+      events.push({ type: 'gameOver' });
+    }
+  } else {
+    group.phase = 'ask';
+    if (!state.typed) dealGroup(state, group, index, state.deal);
+    events.push({ type: 'nextQuestion', group: index });
+  }
+}
+
+/** Skip und Auflösen gelten für alle Gruppen, die noch über ihrer Frage sitzen. */
+function leadGroups(state: RelayState, move: Extract<RelayMove, { type: 'solve' | 'skip' }>): MoveResult<RelayState> {
+  const next: RelayState = { ...state, groups: state.groups.map((g) => ({ ...g })), deal: [...state.deal], history: [...(state.history ?? [])] };
+  const events: GameEvent[] = [{ type: move.type === 'skip' ? 'skipped' : 'solved' }];
+  next.groups.forEach((group, index) => {
+    if (group.phase !== 'ask') return;
+    next.history!.push({ group: index, question: group.order[group.step]!, seats: group.members, outcome: 'skipped' });
+    if (move.type === 'skip') advanceGroup(next, index, events);
+    else group.phase = 'feedback';
+  });
+  return { state: next, events };
+}
+
 function isLegal(state: RelayState, actor: Actor, move: RelayMove): boolean {
   if (!move || typeof move !== 'object') return false;
+  if (isLeadMove(move)) return leadAllowed(relayLead, state, actor, move);
   if (move.type === 'next') return legalMoves(state, actor).some((m) => m.type === 'next');
   if (move.type === 'typed' || move.type === 'quizBot') {
     if (!state.typed || !legalMoves(state, actor).some((m) => m.type === 'typed')) return false;
@@ -248,6 +331,27 @@ function allDone(state: RelayState): boolean {
 
 function applyMove(state: RelayState, actor: Actor, move: RelayMove): MoveResult<RelayState> {
   if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug.');
+  if (move.type === 'solve' || move.type === 'skip') return leadGroups(state, move);
+  if (move.type === 'judge') {
+    const index = state.groups.findIndex((g) => g.pick?.seat === move.seat && g.phase === 'feedback');
+    const before = state.judge![index]!;
+    const next: RelayState = { ...state, groups: state.groups.map((g) => ({ ...g })), deal: [...state.deal] };
+    const group = next.groups[index]!;
+    const events: GameEvent[] = [{ type: 'judged', seat: move.seat, ok: move.ok, group: index }];
+    // Stand vor der Antwort wiederherstellen und neu zählen.
+    group.right -= group.pick!.ok ? 1 : 0;
+    group.wrong -= group.pick!.ok ? 0 : 1;
+    group.streak = before.streak;
+    group.best = before.best;
+    group.pick = { ...group.pick!, ok: move.ok };
+    const at = (state.history ?? []).map((h) => h.group === index && h.question === group.order[group.step]).lastIndexOf(true);
+    if (at >= 0) next.history = state.history!.map((h, i) => (i === at ? { ...h, outcome: move.ok ? 'right' : 'wrong' } : h));
+    const row = current(state, state.groups[index]!)?.row;
+    const learnedAt = row ? (state.learned ?? []).map((e) => e.row === row && e.seats === state.groups[index]!.members).lastIndexOf(true) : -1;
+    if (learnedAt >= 0) next.learned = state.learned!.map((e, i) => (i === learnedAt ? { ...e, sure: move.ok } : e));
+    count(next, index, move.ok, events);
+    return { state: next, events };
+  }
   const seat = actor as SeatId;
   const index = state.groupOf[seat]!;
   const next: RelayState = { ...state, groups: state.groups.map((g) => ({ ...g })), deal: [...state.deal], ...(state.learned ? { learned: [...state.learned] } : {}) };
@@ -260,38 +364,16 @@ function applyMove(state: RelayState, actor: Actor, move: RelayMove): MoveResult
     else if (move.type === 'quizBot') option = Rng.fromSeed(state.seed, `bot:${index}:${group.step}`).chance(BOT_TYPED_KNOWS) ? question.correct : -1;
     else option = move.option;
     const ok = option === question.correct;
+    if (move.type === 'typed') next.judge = next.groups.map((_, g) => (g === index ? { said: move.text, streak: group.streak, best: group.best } : (state.judge?.[g] ?? null)));
     group.pick = { seat, option, ok };
     group.phase = 'feedback';
-    group.streak = ok ? group.streak + 1 : 0;
-    group.best = Math.max(group.best, group.streak);
-    if (ok) group.right++;
-    else group.wrong++;
     events.push({ type: 'picked', seat, group: index, ok });
     if (question.row) next.learned = [...(next.learned ?? []), { row: question.row, seats: group.members, sure: ok }];
-    if (ok && group.streak >= next.goal) {
-      next.winner = index;
-      next.over = true;
-      events.push({ type: 'gameOver' });
-    }
+    next.history = [...(state.history ?? []), { group: index, question: group.order[group.step]!, seats: group.members, outcome: ok ? 'right' : 'wrong' }];
+    count(next, index, ok, events);
     return { state: next, events };
   }
-  group.pick = null;
-  group.step++;
-  if (group.step >= group.order.length) {
-    group.phase = 'done';
-    group.members.forEach((m) => {
-      next.deal[m] = null;
-    });
-    events.push({ type: 'groupDone', group: index });
-    if (allDone(next)) {
-      next.over = true;
-      events.push({ type: 'gameOver' });
-    }
-  } else {
-    group.phase = 'ask';
-    if (!next.typed) dealGroup(next, group, index, next.deal);
-    events.push({ type: 'nextQuestion', group: index });
-  }
+  advanceGroup(next, index, events);
   return { state: next, events };
 }
 
@@ -319,8 +401,9 @@ function playerView(state: RelayState, seat: SeatId | 'spectator'): RelayState {
   const group = mine;
   const cur = group && group.phase !== 'done' ? group.order[group.step]! : -1;
   const feedback = group?.phase === 'feedback';
+  const { judge: _judge, history: _history, ...visible } = state;
   return {
-    ...state,
+    ...visible,
     seed: '',
     pool: state.pool.map((q, i) =>
       q && i === cur
@@ -347,6 +430,7 @@ function result(state: RelayState): Result | null {
 }
 
 function describeMove(view: RelayState, move: RelayMove): string {
+  if (isLeadMove(move)) return describeLeadMove(move);
   if (move.type === 'next') return 'Weiter zur nächsten Frage';
   if (move.type === 'typed') return `Antwort „${move.text}“ für die Gruppe geben`;
   if (move.type === 'quizBot') return 'Bot antwortet';
@@ -381,11 +465,23 @@ export const gameModule: GameModule<RelayState, RelayMove> = {
   isLegal,
   applyMove,
   describeMove,
+  lead: relayLead,
+  review: relayReview,
   playerView,
   sampleHidden: (view) => structuredClone(view),
   result,
   bots: [relayBot],
 };
+
+/** Nachlese (#2346): eine Antwort zählt für die ganze Gruppe; Computergruppen fallen weg. */
+export function relayReview(state: RelayState): ReviewMark[] {
+  return (state.history ?? []).flatMap((entry) => {
+    const question = state.pool[entry.question];
+    if (!question) return [];
+    const base = { key: question.id, question: question.text, answer: question.options[question.correct]!, ...(question.image ? { image: question.image } : {}) };
+    return entry.seats.map((seat) => ({ ...base, seat, outcome: entry.outcome }));
+  });
+}
 
 /** Für `GameUi.learning` (#793): je beantwortete Frage eigenen Stoffs, ob die Gruppe sie richtig hatte. */
 export function relayLearningReport(state: RelayState, seat: SeatId): { row: string; sure: boolean }[] {

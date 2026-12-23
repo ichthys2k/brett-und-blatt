@@ -17,7 +17,16 @@ import {
   answerTimeFactor,
   checkTyped,
   decodeLearnOption,
+  describeLeadMove,
+  isLeadMove,
   isTypedText,
+  judgeMoves,
+  leadAllowed,
+  type LeadAnswer,
+  type LeadHook,
+  type LeadMove,
+  type ReviewMark,
+  type ReviewOutcome,
   learnOptionSpec,
   redactTypedQuestion,
   typedFieldsOf,
@@ -121,6 +130,11 @@ export interface ClassState {
   advance: 'auto' | 'lead';
   /** Eigener Lernstoff: Karteikarte, Platz und ob er richtig lag (in der Sicht nur der eigene Platz). */
   learned?: { row: string; seat: SeatId; sure: boolean }[];
+  /** Leitung (#2346): getippte Texte der laufenden Frage und Stand vor der Auflösung, damit sich eine Antwort ändern lässt. Nie in der Sicht. */
+  said?: (string | null)[];
+  judgeBase?: { classScore: number; challengerScore: number; behind: boolean[]; learned: number; history: number };
+  /** Für die Nachlese (#2346). Nie in der Sicht. */
+  history?: { round: number; outcomes: (ReviewOutcome | null)[]; skipped?: true }[];
 }
 
 export type ClassMove =
@@ -130,7 +144,8 @@ export type ClassMove =
   | { type: 'quizBot'; level: BotLevel }
   | { type: 'joker'; kind: 'ask' | 'fifty' }
   | { type: 'close' }
-  | { type: 'next' };
+  | { type: 'next' }
+  | Exclude<LeadMove, { type: 'extend' }>;
 
 /** Antwortzeit für die laufende Frage; beim Tippen je nach Werkzeug länger. Null: ohne Zeitlimit. */
 export const answerMsOf = (state: Pick<ClassState, 'answerMs' | 'typed' | 'questions' | 'round'>): number | null =>
@@ -303,8 +318,26 @@ export function legalMoves(state: ClassState, actor: Actor): ClassMove[] {
   }
 }
 
+/** Antworten, die die Leitung gelten lassen oder streichen kann: getippte, nach der Auflösung. */
+function judgeable(state: ClassState): LeadAnswer[] {
+  const question = state.questions[state.round];
+  if (!state.typed || state.phase !== 'reveal' || !question) return [];
+  return (state.said ?? []).flatMap((said, seat) =>
+    said === null || said === undefined ? [] : [{ seat, ok: state.answers[seat] === question.correct, said, question: question.text, solution: question.options[question.correct]! }],
+  );
+}
+
+export const classLead: LeadHook<ClassState> = {
+  moves(state) {
+    if (state.phase === 'class' || state.phase === 'challenger') return [{ type: 'solve' }, { type: 'skip' }];
+    return judgeMoves(judgeable(state));
+  },
+  answers: judgeable,
+};
+
 export function isLegal(state: ClassState, actor: Actor, move: ClassMove): boolean {
   if (!move || typeof move !== 'object') return false;
+  if (isLeadMove(move)) return leadAllowed(classLead, state, actor, move);
   if (move.type === 'typed' || move.type === 'quizBot') {
     // Erlaubt, solange der Beispielzug erlaubt ist.
     if (!state.typed || actor === 'system' || !legalMoves(state, actor).some((m) => m.type === 'typed')) return false;
@@ -316,6 +349,30 @@ export function isLegal(state: ClassState, actor: Actor, move: ClassMove): boole
     if (m.type === 'joker') return move.type === 'joker' && m.kind === move.kind;
     return true;
   });
+}
+
+function nextRound(state: ClassState, events: GameEvent[]): ClassState {
+  const round = state.round + 1;
+  if (round >= state.questions.length) {
+    events.push({ type: 'gameOver' });
+    return { ...state, phase: 'finished' };
+  }
+  events.push({ type: 'nextRound', round });
+  const challenger = state.challengers[round] ?? 0;
+  const { said: _said, judgeBase: _judgeBase, ...rest } = state;
+  return {
+    ...rest,
+    round,
+    phase: 'class',
+    answers: new Array(state.seats).fill(null),
+    answered: falses(state.seats),
+    chosen: null,
+    removed: [],
+    classDist: null,
+    used: { ask: false, fifty: false },
+    outcome: null,
+    everChallenger: state.everChallenger.map((was, s) => was || s === challenger),
+  };
 }
 
 /** Die Klasse ist fertig (oder die Zeit läuft ab): Verteilung festhalten, der Herausforderer ist dran. */
@@ -344,8 +401,11 @@ function reveal(state: ClassState, events: GameEvent[]): ClassState {
     ? [...(state.learned ?? []), ...state.answers.flatMap((a, seat) => (a === null ? [] : [{ row: question.row!, seat, sure: a === question.correct }]))]
     : state.learned;
   events.push({ type: 'revealed', round: state.round, ok: challengerRight });
+  const outcomes = state.answers.map((a): ReviewOutcome => (a === null ? 'skipped' : a === question.correct ? 'right' : 'wrong'));
   return {
     ...state,
+    judgeBase: { classScore: state.classScore, challengerScore: state.challengerScore, behind: state.behind, learned: state.learned?.length ?? 0, history: state.history?.length ?? 0 },
+    history: [...(state.history ?? []), { round: state.round, outcomes }],
     phase: 'reveal',
     behind,
     classScore: state.classScore + classGain,
@@ -360,30 +420,37 @@ export function applyMove(state: ClassState, actor: Actor, move: ClassMove): Mov
   const events: GameEvent[] = [];
   const question = state.questions[state.round]!;
 
-  if (move.type === 'next') {
-    const round = state.round + 1;
-    if (round >= state.questions.length) {
-      events.push({ type: 'gameOver' });
-      return { state: { ...state, phase: 'finished' }, events };
-    }
-    events.push({ type: 'nextRound', round });
-    const challenger = state.challengers[round] ?? 0;
-    return {
-      state: {
-        ...state,
-        round,
-        phase: 'class',
-        answers: new Array(state.seats).fill(null),
-        answered: falses(state.seats),
-        chosen: null,
-        removed: [],
-        classDist: null,
-        used: { ask: false, fifty: false },
-        outcome: null,
-        everChallenger: state.everChallenger.map((was, s) => was || s === challenger),
-      },
-      events,
+  if (move.type === 'next') return { state: nextRound(state, events), events };
+
+  if (move.type === 'solve') {
+    // Die Verteilung der Klasse gehört zur Auflösung, auch wenn die Klasse noch nicht fertig war.
+    const closed = state.phase === 'class' ? closeClass(state, events) : state;
+    return { state: reveal(closed, events), events };
+  }
+
+  if (move.type === 'skip') {
+    events.push({ type: 'skipped', round: state.round });
+    const history = [...(state.history ?? []), { round: state.round, outcomes: [], skipped: true as const }];
+    return { state: nextRound({ ...state, history }, events), events };
+  }
+
+  if (move.type === 'judge') {
+    // Zurück auf den Stand vor der Auflösung, die eine Antwort ändern und neu auflösen.
+    const base = state.judgeBase!;
+    const answers = [...state.answers];
+    answers[move.seat] = move.ok ? question.correct : -1;
+    const before: ClassState = {
+      ...state,
+      answers,
+      chosen: move.seat === challengerOf(state) ? answers[move.seat]! : state.chosen,
+      classScore: base.classScore,
+      challengerScore: base.challengerScore,
+      behind: base.behind,
+      ...(state.learned ? { learned: state.learned.slice(0, base.learned) } : {}),
+      history: (state.history ?? []).slice(0, base.history),
     };
+    events.push({ type: 'judged', seat: move.seat, ok: move.ok });
+    return { state: reveal({ ...before, classDist: state.classDist }, []), events };
   }
 
   if (move.type === 'close') {
@@ -409,6 +476,7 @@ export function applyMove(state: ClassState, actor: Actor, move: ClassMove): Mov
   } else option = move.option;
   const answers = [...state.answers];
   answers[seat] = option;
+  if (move.type === 'typed') state = { ...state, said: Array.from({ length: state.seats }, (_, s) => (s === seat ? move.text : (state.said?.[s] ?? null))) };
   const answered = [...state.answered];
   answered[seat] = true;
   events.push({ type: 'answered', seat });
@@ -421,8 +489,9 @@ export function applyMove(state: ClassState, actor: Actor, move: ClassMove): Mov
 export function playerView(state: ClassState, seat: SeatId | 'spectator'): ClassState {
   const shown = state.phase === 'reveal' || state.phase === 'finished';
   const open = state.phase !== 'finished';
+  const { said: _said, judgeBase: _judgeBase, history: _history, ...visible } = state;
   return {
-    ...state,
+    ...visible,
     questions: state.questions.map((q, i) => (q && i === state.round && open ? { ...(shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1 }), fifty: [] } : null)),
     // Beim Tippen verriete „−1“, dass die eigene Antwort sicher falsch ist: Bis zur Auflösung heißt es nur „abgegeben“.
     answers: state.answers.map((a, i) => (i !== seat || a === null ? null : state.typed && !shown ? -1 : a)),
@@ -445,6 +514,7 @@ export function result(state: ClassState): Result | null {
 }
 
 export function describeMove(view: ClassState, move: ClassMove): string {
+  if (isLeadMove(move)) return describeLeadMove(move);
   switch (move.type) {
     case 'typed':
       return `Antwort „${move.text}“ tippen`;
@@ -517,6 +587,8 @@ export const gameModule: GameModule<ClassState, ClassMove> = {
   isLegal,
   applyMove,
   describeMove,
+  lead: classLead,
+  review: classReview,
   systemDelayMs: (state) => (state.phase === 'class' || state.phase === 'challenger' ? (answerMsOf(state) ?? 0) : state.phase === 'reveal' ? state.revealMs : 0),
   systemTimerKey: (state) => `${state.phase}:${state.round}`,
   playerView,
@@ -524,6 +596,17 @@ export const gameModule: GameModule<ClassState, ClassMove> = {
   result,
   bots: [classBot],
 };
+
+/** Nachlese (#2346): je erledigte Runde Frage, Lösung und wie es je Platz ausging. */
+export function classReview(state: ClassState): ReviewMark[] {
+  return (state.history ?? []).flatMap<ReviewMark>((entry) => {
+    const question = state.questions[entry.round];
+    if (!question) return [];
+    const base = { key: question.id, question: question.text, answer: question.options[question.correct]!, ...(question.image ? { image: question.image } : {}) };
+    if (entry.skipped) return [{ ...base, seat: null, outcome: 'skipped' as const }];
+    return entry.outcomes.flatMap((outcome, seat) => (outcome ? [{ ...base, seat, outcome }] : []));
+  });
+}
 
 /** Für `GameUi.learning` (#793): je beantwortete Frage eigenen Stoffs, ob der Platz richtig lag. */
 export function classLearningReport(state: ClassState, seat: SeatId): { row: string; sure: boolean }[] {

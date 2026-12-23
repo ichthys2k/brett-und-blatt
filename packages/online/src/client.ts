@@ -6,7 +6,10 @@ import {
   type BotRunner,
   type ClockReading,
   type GameSession,
+  type LeadCommand,
+  type LeadState,
   type PublicSessionConfig,
+  type ReviewItem,
   type ReplayData,
   type Result,
   type SeatId,
@@ -149,7 +152,22 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
   }
 
   get paused(): boolean {
-    return false;
+    return this.message.paused === true;
+  }
+
+  /** Leiten kann nur die Raumleitung: Der Server schickt nur ihr, was zur Wahl steht (#2346). */
+  leadState(): LeadState | null {
+    return this.message.lead ?? null;
+  }
+
+  lead(command: LeadCommand): boolean {
+    if (!this.message.lead) return false;
+    this.deps.send({ type: 'lead', command });
+    return true;
+  }
+
+  review(): ReviewItem[] {
+    return this.message.result ? (this.message.review ?? []) : [];
   }
 
   get result(): Result | null {
@@ -224,7 +242,10 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
 
   pause(): void {}
 
-  resume(): void {}
+  /** Nur nach einer Pause der Leitung; wer sie nicht ist, kann nichts fortsetzen. */
+  resume(): void {
+    if (this.paused) this.lead({ kind: 'resume' });
+  }
 
   returnSeat(seat: SeatId): void {
     if (seat === this.message.yourSeat) this.deps.send({ type: 'returnSeat' });

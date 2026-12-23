@@ -76,7 +76,7 @@ function BandCardBox({ question, stage, open, speaking = false }: { question: Ti
       </ol>
       {open && (
         <p className="tl-hint">
-          Stufe {Math.min(stage, BAND_STAGES - 1) + 1} von {BAND_STAGES}: jetzt festlegen bringt bis zu {bandMaxPoints(stage)} Punkte
+          Stufe {Math.min(stage, BAND_STAGES - 1) + 1} von {BAND_STAGES}: {question.flat ? `richtig bringt bis zu ${bandMaxPoints(0)} Punkte, egal wann` : `jetzt festlegen bringt bis zu ${bandMaxPoints(stage)} Punkte`}
         </p>
       )}
     </div>
@@ -204,8 +204,11 @@ function Board(props: BoardProps<TimelineState, TimelineMove>) {
 function OrderBoard({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardProps<TimelineState, TimelineMove>) {
   const me = typeof viewer === 'number' ? viewer : null;
   const question = view.questions[view.round]!;
-  const [order, setOrder] = useState<number[]>(() => question.items.map((_, i) => i));
-  useEffect(() => setOrder(question.items.map((_, i) => i)), [view.round, question.id]);
+  // Die Reihenfolge gehört zu ihrer Frage: Überspringt die Leitung (#2346), wechselt sie ohne Auflösung dazwischen.
+  const key = `${view.round}:${question.id}`;
+  const [sorted, setSorted] = useState<{ key: string; order: number[] } | null>(null);
+  const order = sorted?.key === key ? sorted.order : question.items.map((_, i) => i);
+  const setOrder = (next: number[]) => setSorted({ key, order: next });
   const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
   // Vorlesen (#1508): Titel und Einträge in der Reihenfolge auf dem Bildschirm; in der Auflösung die richtige Reihenfolge.
   const spokenItems = view.phase === 'answer' ? (canAnswer ? order : question.items.map((_, i) => i)) : question.order!;

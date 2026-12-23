@@ -1,7 +1,9 @@
 import { Clocks, type ClockReading, type ClocksState } from './clock';
 import type { GameSession } from './game-session';
 import type { ReplayData } from './replay-frames';
+import { buildReview, LEAD_MORE_MS, leadMoveOf, type LeadCommand, type LeadState, type ReviewItem } from './lead';
 import { describeMoves, isBotOnlyMove, isLegalMove, isSelfCallMove, optionsForLog, replay, seatActors } from './module-helpers';
+import { sameValue } from './canonical';
 import { Rng } from './random';
 import type { Actor, BotLevel, GameEvent, GameModule, Options, Result, SeatId, TimeControl } from './types';
 
@@ -61,6 +63,13 @@ export interface SessionRuntime {
   systemDue?: number | null;
   /** Uhrenstand vor Zügen von Menschen (Logindex → Stand), für `undoSeat`; fehlt in älteren Schnappschüssen. */
   clockMarks?: [number, ClocksState][];
+  /** Die Leitung hat angehalten: Restzeit des Systemzugs und sein Abschnitt. */
+  leadPause?: LeadPause;
+}
+
+export interface LeadPause {
+  leftMs: number | null;
+  key: string | null;
 }
 
 export interface BotRequest<V = unknown> {
@@ -147,6 +156,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   /** Wie viele Nebenzüge (`GameModule.keepsClock`) es gab: Sie verwerfen keinen rechnenden Bot. */
   private sideCommits = 0;
   private _paused = false;
+  /** Von der Leitung angehalten (`lead`); beim Weiter läuft die Zeit dort weiter, wo sie stand. */
+  private leadPause: LeadPause | null = null;
   /** `holdBots`: Bot-Züge bleiben geparkt, bis die Oberfläche sie freigibt. */
   private botsHeld = false;
   private _disposed = false;
@@ -209,6 +220,10 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       this.systemDue = runtime.systemDue ?? null;
       for (const [index, mark] of runtime.clockMarks ?? []) if (index < this._log.length) this.clockMarks.set(index, mark);
       this.systemKey = this.module.systemTimerKey?.(this._state);
+      if (runtime.leadPause) {
+        this.leadPause = { ...runtime.leadPause };
+        this._paused = true;
+      }
     }
     this.advance();
     // Ein übernommener Systemzug-Wecker muss auch hier klingeln, nicht nur beim Server-Wecker.
@@ -408,9 +423,79 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
     if (!this._paused) return;
     this._paused = false;
     this.clocks.resume(this.now());
+    const held = this.leadPause;
+    this.leadPause = null;
     this.bump();
     this.advance();
+    // Nach einer Pause der Leitung läuft die Restzeit weiter, statt von vorn zu beginnen.
+    if (held && held.leftMs !== null && this.systemDue !== null && held.key === (this.systemKey ?? null)) {
+      this.systemDue = this.now() + held.leftMs;
+      this.armParkTimer();
+      this.deadlineChanged?.();
+    }
     this.notify([{ type: 'resumed' }], null);
+  }
+
+  /** Was der Leitung gerade zur Wahl steht (#2346); null, wenn das Spiel keine Leitung kennt oder vorbei ist. */
+  leadState(): LeadState | null {
+    const hook = this.module.lead;
+    if (!hook || this._disposed || this.result) return null;
+    const moves = hook.moves(this._state);
+    const paused = this.leadPause !== null && this._paused;
+    const timer = paused ? this.leadPause!.leftMs !== null : this.systemDue !== null;
+    const more = hook.ownTime ? moves.some((m) => m.type === 'extend') : timer || (this.clocks.enabled && this.currentSeats().some((s) => this.isHuman(s)));
+    return { paused, more, skip: moves.some((m) => m.type === 'skip'), reveal: moves.some((m) => m.type === 'solve'), answers: hook.answers?.(this._state) ?? [] };
+  }
+
+  /** Ein Befehl der Leitung; wer ihn geben darf, prüft der Aufrufer (online der Raum). */
+  lead(command: LeadCommand): boolean {
+    const hook = this.module.lead;
+    if (!hook || this._disposed || this.result) return false;
+    if (command.kind === 'pause') {
+      if (this._paused) return false;
+      this.leadPause = { leftMs: this.systemDue === null ? null : Math.max(0, this.systemDue - this.now()), key: this.systemKey ?? null };
+      this.pause();
+      return true;
+    }
+    if (command.kind === 'resume') {
+      if (!this._paused || !this.leadPause) return false;
+      this.resume();
+      return true;
+    }
+    if (command.kind === 'more' && !hook.ownTime) return this.addTime(LEAD_MORE_MS);
+    const move = leadMoveOf(command) as M | null;
+    if (move === null || !hook.moves(this._state).some((m) => sameValue(m, move))) return false;
+    this.commit('system', move, 'system');
+    return true;
+  }
+
+  /** Nachlese (#2346): erst nach Partieende, nur über die Menschen und ohne Plätze. */
+  review(): ReviewItem[] {
+    if (!this.result || !this.module.review) return [];
+    const humans = new Set(this.config.seats.flatMap((s, seat) => (s.kind === 'human' ? [seat] : [])));
+    return buildReview(this.module.review(this._state), humans);
+  }
+
+  private addTime(ms: number): boolean {
+    let added = false;
+    if (this.leadPause && this._paused) {
+      if (this.leadPause.leftMs !== null) {
+        this.leadPause = { ...this.leadPause, leftMs: this.leadPause.leftMs + ms };
+        added = true;
+      }
+    } else if (this.systemDue !== null) {
+      this.systemDue += ms;
+      this.armParkTimer();
+      this.deadlineChanged?.();
+      added = true;
+    }
+    if (this.clocks.enabled) {
+      for (const seat of this.currentSeats()) if (this.isHuman(seat)) added = this.clocks.addTime(seat, ms) || added;
+    }
+    if (!added) return false;
+    this.bump();
+    this.notify([{ type: 'moreTime', ms }], null);
+    return true;
   }
 
   /** Ein abwesender Mensch übernimmt seinen Platz wieder vom Bot. */
@@ -578,6 +663,7 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
         away: [...this.away],
         timeouts: [...this.consecutiveTimeouts],
         systemDue: this.systemDue,
+        ...(this.leadPause && this._paused ? { leadPause: { ...this.leadPause } } : {}),
         ...(this.clockMarks.size > 0 ? { clockMarks: [...this.clockMarks] } : {}),
       },
     };

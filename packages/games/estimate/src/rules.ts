@@ -131,6 +131,7 @@ const baseModule = makeRoundGame<EstimateQuestion, number>({
   scoreRound: (q, answers) => scoreEstimate(q.answer!, answers),
   learnRow: (q) => (q.id.startsWith('lern:') ? q.id.slice('lern:'.length) : undefined),
   learnSure: (q, a) => (q.answer === 0 ? a === 0 : Math.abs(a - q.answer!) <= Math.abs(q.answer!) * 0.1),
+  review: (q) => (q.answer === null ? null : { question: q.text, answer: `${q.answer.toLocaleString('de-DE')} ${q.unit}`.trim(), ...(q.image ? { image: q.image } : {}), right: (a) => (q.answer === 0 ? a === 0 : Math.abs(a - q.answer!) <= Math.abs(q.answer!) * 0.1) }),
   botAnswer(q, level, rng) {
     // Der Bot kennt die Lösung aus dem Katalog und liegt je nach Stufe mehr oder weniger daneben (bei eigenem Stoff rät er).
     const truth = (catalog ?? []).flatMap((p) => p.questions).find((x) => x.id === q.id)?.answer ?? (q.min + q.max) / 2;

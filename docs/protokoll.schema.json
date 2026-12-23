@@ -1082,6 +1082,22 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "lead"
+            },
+            "command": {
+              "$ref": "#/definitions/LeadCommand"
+            }
+          },
+          "required": [
+            "type",
+            "command"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "returnSeat"
             }
           },
@@ -2210,6 +2226,22 @@
             }
           ],
           "description": "Seed und Zugliste zum Nachspielen (#99) – nur nach Partieende (der Seed verriete sonst alles Verdeckte) und nur bei überschaubarer Länge. Fehlt bei älteren Servern."
+        },
+        "lead": {
+          "$ref": "#/definitions/LeadState",
+          "description": "Nur an die Raumleitung: was sie gerade leiten kann (`ClientMessage` `lead`)."
+        },
+        "paused": {
+          "type": "boolean",
+          "const": true,
+          "description": "Die Leitung hat die Partie angehalten."
+        },
+        "review": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReviewItem"
+          },
+          "description": "Nachlese nach Partieende: am häufigsten falsch oder offen gebliebene Fragen, zusammengefasst und ohne Namen."
         }
       },
       "required": [
@@ -2233,6 +2265,148 @@
         "serverNow",
         "events"
       ]
+    },
+    "LeadAnswer": {
+      "type": "object",
+      "properties": {
+        "seat": {
+          "$ref": "#/definitions/SeatId"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "said": {
+          "type": "string",
+          "description": "Was getippt wurde."
+        },
+        "question": {
+          "type": "string"
+        },
+        "solution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "seat",
+        "ok"
+      ],
+      "description": "Eine abgegebene Antwort, die die Leitung ändern kann. Nur für die Leitung, nie Teil einer Sicht."
+    },
+    "LeadCommand": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pause"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "resume"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "more"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "skip"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "reveal"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "judge"
+            },
+            "seat": {
+              "$ref": "#/definitions/SeatId"
+            },
+            "ok": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "seat",
+            "ok"
+          ]
+        }
+      ],
+      "description": "Was die Leitung der Spielleitung sagt."
+    },
+    "LeadState": {
+      "type": "object",
+      "properties": {
+        "paused": {
+          "type": "boolean"
+        },
+        "more": {
+          "type": "boolean"
+        },
+        "skip": {
+          "type": "boolean"
+        },
+        "reveal": {
+          "type": "boolean"
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LeadAnswer"
+          }
+        }
+      },
+      "required": [
+        "paused",
+        "more",
+        "skip",
+        "reveal",
+        "answers"
+      ],
+      "description": "Was der Leitung gerade zur Wahl steht."
     },
     "LobbySeat": {
       "anyOf": [
@@ -2726,6 +2900,37 @@
           ]
         }
       ]
+    },
+    "ReviewItem": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        },
+        "wrong": {
+          "type": "number"
+        },
+        "skipped": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "question",
+        "answer",
+        "wrong",
+        "skipped",
+        "total"
+      ],
+      "description": "Eine Zeile der Nachlese: zusammengefasst, ohne Plätze und Namen."
     },
     "RoomMessage": {
       "type": "object",

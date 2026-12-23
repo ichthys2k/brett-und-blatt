@@ -16,6 +16,8 @@ import {
   systemDelayMs,
   type TowerMove,
   type TowerState,
+  towerLead,
+  towerReview,
 } from './rules';
 
 export * from './rules';
@@ -119,6 +121,8 @@ export const gameModule: GameModule<TowerState, TowerMove> = {
   playerView,
   sampleHidden,
   describeMove,
+  lead: towerLead,
+  review: towerReview,
   redactMove: (move) => (move.type === 'typed' ? { type: 'typed', text: '?' } : move),
   eventView,
   result,

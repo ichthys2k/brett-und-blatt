@@ -9,6 +9,8 @@ import {
 } from './questions';
 import {
   applyMove,
+  bibleLead,
+  bibleReview,
   currentPlayers,
   isLegal,
   legalMoves,
@@ -93,6 +95,8 @@ export const gameModule: GameModule<BibleQuizState, BibleQuizMove> = {
   applyMove,
   playerView,
   describeMove,
+  lead: bibleLead,
+  review: bibleReview,
   sampleHidden,
   strictTime: true,
   timeoutMove,

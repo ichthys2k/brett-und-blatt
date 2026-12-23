@@ -16,6 +16,12 @@ import {
   answerModeOptions,
   checkTyped,
   decodeLearnOption,
+  isLeadMove,
+  leadAllowed,
+  LEAD_MORE_MS,
+  type LeadHook,
+  type LeadMove,
+  type ReviewMark,
   isTypedText,
   learnOptionSpec,
   poolTimeFactor,
@@ -111,7 +117,7 @@ export interface Climber {
   falls: number;
   best: number;
   /** Nach der Antwort: richtig?, und welche Antwort richtig war (nur in der eigenen Sicht). */
-  last: { ok: boolean; correct: string; stage: Stage } | null;
+  last: { ok: boolean; correct: string; stage: Stage; led?: true } | null;
 }
 
 export interface FloodState {
@@ -159,6 +165,8 @@ export interface TowerState {
   typed?: boolean;
   textLevel?: TextTolerance;
   pace?: number;
+  /** Für die Nachlese (#2346): je Antwort Frage, Lösung, Platz und Ausgang. Nie in der Sicht. */
+  history?: { question: string; answer: string; image?: string; seat: SeatId | null; outcome: 'right' | 'wrong' | 'skipped' }[];
 }
 
 export type TowerMove =
@@ -171,7 +179,9 @@ export type TowerMove =
   | { type: 'pause' }
   | { type: 'surge' }
   /** Systemzug: ein Takt vergeht. */
-  | { type: 'tick' };
+  | { type: 'tick' }
+  /** Leitung (#2346): auflösen, überspringen, im Wettklettern mehr Zeit. */
+  | Exclude<LeadMove, { type: 'judge' }>;
 
 // ---------------------------------------------------------------- Optionen
 
@@ -428,8 +438,40 @@ export function legalMoves(state: TowerState, actor: Actor): TowerMove[] {
   return [...moves, ...hostMoves(state, actor)];
 }
 
+export const towerLead: LeadHook<TowerState> = {
+  ownTime: true,
+  moves(state) {
+    if (result(state)) return [];
+    const open: LeadMove[] = state.climbers.some((c) => c.question) ? [{ type: 'solve' }, { type: 'skip' }] : [];
+    return [...open, ...(state.climb ? ([{ type: 'extend' }] as const) : [])];
+  },
+};
+
+/** Löst alle offenen Fragen auf bzw. nimmt sie weg – ohne Abzug. */
+function leadMove(state: TowerState, move: Extract<TowerMove, { type: 'solve' | 'skip' | 'extend' }>): MoveResult<TowerState> {
+  if (move.type === 'extend') {
+    return { state: { ...state, climb: { ...state.climb!, endTick: state.climb!.endTick + Math.round(LEAD_MORE_MS / TICK_MS) } }, events: [{ type: 'moreTime', ms: LEAD_MORE_MS }] };
+  }
+  const history = [...(state.history ?? [])];
+  const climbers = state.climbers.map((c): Climber => {
+    const q = c.question;
+    if (!q) return c;
+    history.push({ ...reviewEntry(q), seat: c.seat, outcome: 'skipped' });
+    return { ...c, phase: 'pick', stage: null, question: null, last: move.type === 'solve' ? { ok: false, correct: q.choices[q.answer!] ?? '', stage: q.stage, led: true } : null };
+  });
+  return { state: { ...state, climbers, history }, events: [{ type: move.type === 'skip' ? 'skipped' : 'solved' }] };
+}
+
+const reviewEntry = (q: TowerQuestion) => ({ question: q.prompt, answer: q.choices[q.answer!] ?? '', ...(q.image ? { image: q.image } : {}) });
+
+/** Nachlese (#2346). */
+export function towerReview(state: TowerState): ReviewMark[] {
+  return (state.history ?? []).map((entry) => ({ ...entry, key: `${entry.question}|${entry.answer}` }));
+}
+
 export function isLegal(state: TowerState, actor: Actor, move: TowerMove): boolean {
   if (result(state) || !move || typeof move !== 'object') return false;
+  if (isLeadMove(move)) return leadAllowed(towerLead, state, actor, move);
   if (actor === 'system') return move.type === 'tick';
   const c = state.climbers[actor];
   if (!c) return false;
@@ -454,6 +496,7 @@ export function isLegal(state: TowerState, actor: Actor, move: TowerMove): boole
 
 export function applyMove(state: TowerState, actor: Actor, move: TowerMove): MoveResult<TowerState> {
   if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug in Turmbau.');
+  if (move.type === 'solve' || move.type === 'skip' || move.type === 'extend') return leadMove(state, move);
   if (actor === 'system') return tick(state);
   const flood = state.flood;
   if (move.type === 'pause' && flood) {
@@ -500,6 +543,7 @@ export function applyMove(state: TowerState, actor: Actor, move: TowerMove): Mov
     blockedUntil: ok ? c.blockedUntil : state.ticks + 1,
     last: { ok, correct: q.choices[q.answer!] ?? '', stage },
   };
+  const history = [...(state.history ?? []), { ...reviewEntry(q), seat: actor as SeatId, outcome: ok ? ('right' as const) : ('wrong' as const) }];
   const events: GameEvent[] = [{ type: ok ? 'right' : 'wrong', seat: actor, stage }];
   if (flood) {
     const floorsBefore = towerFloors(flood);
@@ -511,7 +555,7 @@ export function applyMove(state: TowerState, actor: Actor, move: TowerMove): Mov
     else if (stones < flood.stones) events.push({ type: 'crumble', seat: actor });
     const floorsAfter = towerFloors(nextFlood);
     if (floorsAfter > floorsBefore) events.push({ type: 'floor', floors: floorsAfter });
-    const next = { ...withClimber(state, climber), flood: nextFlood, learned };
+    const next = { ...withClimber(state, climber), flood: nextFlood, learned, history };
     if (nextFlood.goal > 0 && floorsAfter >= nextFlood.goal) return { state: { ...next, over: 'goal' }, events: [...events, { type: 'goal' }] };
     return checkFlooded(next, events);
   }
@@ -527,7 +571,7 @@ export function applyMove(state: TowerState, actor: Actor, move: TowerMove): Mov
     climber = { ...base, height: c.camp, falls: c.falls + (c.height > c.camp ? 1 : 0) };
     if (c.height > c.camp) events.push({ type: 'fall', seat: actor, from: c.height, to: c.camp });
   }
-  const next = { ...withClimber(state, climber), learned };
+  const next = { ...withClimber(state, climber), learned, history };
   if (climber.height >= climb.summit) return { state: { ...next, over: 'summit' }, events: [...events, { type: 'summit', seat: actor }] };
   return { state: next, events };
 }
@@ -570,8 +614,9 @@ function maskQuestion(q: TowerQuestion | null, typed: boolean): TowerQuestion | 
 
 /** Eigene Frage ohne Lösung; fremde Fragen, Stoff, Schlüssel und fremde Karteikarten bleiben verborgen. */
 export function playerView(state: TowerState, seat: SeatId | 'spectator'): TowerState {
+  const { history: _history, ...visible } = state;
   return {
-    ...state,
+    ...visible,
     pool: [],
     seedKey: '',
     climbers: state.climbers.map((c) => (c.seat === seat ? { ...c, question: maskQuestion(c.question, !!state.typed) } : { ...c, question: null, last: null })),

@@ -125,6 +125,15 @@ export class Clocks {
     return true;
   }
 
+  /** Mehr Zeit von der Leitung (#2346): in die Zeitbank bzw. die Restzeit. */
+  addTime(seat: SeatId, ms: number): boolean {
+    if (this.control.kind === 'none') return false;
+    const clock = this.clock(seat);
+    if (this.control.kind === 'perMove') clock.bankMs += ms;
+    else clock.remainingMs += ms;
+    return true;
+  }
+
   /** Bricht einen Zug ab, ohne Zeit zu verbuchen (z. B. nach „Zug zurück“). */
   cancel(seat: SeatId): void {
     const clock = this.seats[seat];

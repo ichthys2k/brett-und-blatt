@@ -1,3 +1,4 @@
+import type { LeadHook, ReviewMark } from './lead';
 import type { Rng } from './random';
 
 /** Platz am Tisch: 0, 1, 2, … in Sitzreihenfolge. */
@@ -334,6 +335,10 @@ export interface GameModule<S, M, V = S> {
    * für dich gezogen“, wenn sie abläuft (#2212).
    */
   strictTime?: boolean;
+  /** Leitung einer Partie (`lead.ts`, #2346): Frage überspringen, auflösen, Antworten ändern. Mit `lead` gibt es auch Pause und mehr Zeit. */
+  lead?: LeadHook<S>;
+  /** Nachlese (`lead.ts`, #2346): je aufgelöster Frage, wie es ausging. Nur aus dem vollen Spielstand, nie Teil einer Sicht. */
+  review?(state: S): ReviewMark[];
   /** Standardzug bei Zeitablauf; fehlt er, zieht der Bot. */
   timeoutMove?(state: S, seat: SeatId): M;
   /** Pflicht bei verdeckten Informationen: füllt Unbekanntes passend zur Sicht auf. */

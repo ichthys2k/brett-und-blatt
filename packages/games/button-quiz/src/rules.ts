@@ -12,7 +12,15 @@ import {
   answerTimeFactor,
   checkTyped,
   decodeLearnOption,
+  describeLeadMove,
+  isLeadMove,
   isTypedText,
+  judgeMoves,
+  leadAllowed,
+  type LeadAnswer,
+  type LeadHook,
+  type LeadMove,
+  type ReviewMark,
   learnOptionSpec,
   redactTypedQuestion,
   typedFieldsOf,
@@ -99,6 +107,10 @@ export interface ButtonState {
   botSeed?: string;
   /** Eigener Lernstoff: Karteikarte, Platz und ob er richtig lag. */
   learned?: { row: string; seat: SeatId; sure: boolean }[];
+  /** Leitung (#2346): der zuletzt getippte Text dieser Frage. Nie in der Sicht. */
+  said?: { seat: SeatId; text: string };
+  /** Für die Nachlese (#2346): je erledigte Frage, wer falsch lag und wer sie löste. Nie in der Sicht. */
+  history?: { round: number; wrong: SeatId[]; solver: SeatId | null; skipped?: true }[];
 }
 
 export type ButtonMove =
@@ -108,7 +120,8 @@ export type ButtonMove =
   /** Bots beim Tippen (#2216): Die Regeln würfeln je Stufe, ob sie es wissen. */
   | { type: 'quizBot'; level: BotLevel }
   | { type: 'close' }
-  | { type: 'next' };
+  | { type: 'next' }
+  | Exclude<LeadMove, { type: 'extend' }>;
 
 /** Zeit zum Antworten für die laufende Frage; beim Tippen je nach Werkzeug länger. */
 export const answerMsOf = (state: Pick<ButtonState, 'answerMs' | 'typed' | 'questions' | 'round'>): number =>
@@ -161,8 +174,8 @@ export const options: OptionSpec[] = [
   {
     id: 'seconds',
     label: 'Zeit zum Buzzern',
-    description: 'So lange läuft die Frage, bevor ohne Buzzer aufgelöst wird.',
-    choices: [10, 20, 30].map((n) => ({ value: String(n), label: `${n} s` })),
+    description: 'So lange läuft die Frage, bevor ohne Buzzer aufgelöst wird. Ohne Zeitlimit läuft auch beim Antworten keine Uhr.',
+    choices: [...[10, 20, 30].map((n) => ({ value: String(n), label: `${n} s` })), { value: 'none', label: 'Ohne Zeitlimit' }],
     default: String(DEFAULT_SECONDS),
   },
   {
@@ -195,8 +208,8 @@ function setup(seats: number, opts: Options, seed: string): ButtonState {
     gained: new Array(seats).fill(0),
     solver: null,
     last: null,
-    askMs: (Number(opts.seconds) || DEFAULT_SECONDS) * 1000,
-    answerMs: ANSWER_MS,
+    askMs: opts.seconds === 'none' ? 0 : (Number(opts.seconds) || DEFAULT_SECONDS) * 1000,
+    answerMs: opts.seconds === 'none' ? 0 : ANSWER_MS,
     revealMs: REVEAL_MS,
     penalty: opts.penalty === 'half' ? 'half' : 'full',
     ...(typedSettingOf(opts).typed ? { ...typedSettingOf(opts), botSeed: seed } : {}),
@@ -208,9 +221,9 @@ const seatsList = (state: ButtonState): SeatId[] => Array.from({ length: state.s
 function currentPlayers(state: ButtonState): Actor[] {
   switch (state.phase) {
     case 'ask':
-      return [...seatsList(state).filter((s) => !state.locked.includes(s)), 'system'];
+      return [...seatsList(state).filter((s) => !state.locked.includes(s)), ...(state.askMs > 0 ? (['system'] as const) : [])];
     case 'answer':
-      return [state.buzzer!, 'system'];
+      return [state.buzzer!, ...(state.answerMs > 0 ? (['system'] as const) : [])];
     case 'reveal':
       return [0, 'system'];
     default:
@@ -221,10 +234,10 @@ function currentPlayers(state: ButtonState): Actor[] {
 function legalMoves(state: ButtonState, actor: Actor): ButtonMove[] {
   switch (state.phase) {
     case 'ask':
-      if (actor === 'system') return [{ type: 'close' }];
+      if (actor === 'system') return state.askMs > 0 ? [{ type: 'close' }] : [];
       return state.locked.includes(actor) ? [] : [{ type: 'buzz' }];
     case 'answer':
-      if (actor === 'system') return [{ type: 'close' }];
+      if (actor === 'system') return state.answerMs > 0 ? [{ type: 'close' }] : [];
       if (actor !== state.buzzer) return [];
       // Getippt: ein Beispielzug, erlaubt ist jeder kurze Text (isLegal); die Antworten stehen nicht in den Zügen.
       if (state.typed) return [{ type: 'typed', text: '?' }];
@@ -236,8 +249,34 @@ function legalMoves(state: ButtonState, actor: Actor): ButtonMove[] {
   }
 }
 
+/** Die letzte getippte Antwort, solange die Frage offen ist oder niemand danach richtig lag. */
+function judgeable(state: ButtonState): LeadAnswer[] {
+  const question = state.questions[state.round];
+  const said = state.said;
+  if (!state.typed || !said || !question) return [];
+  const ok = state.phase === 'reveal' && state.solver === said.seat;
+  const wrong = !ok && state.locked.includes(said.seat) && (state.phase === 'ask' || (state.phase === 'reveal' && state.solver === null));
+  // Die Lösung erst mit der Auflösung: Solange weitergebuzzert wird, spielt die Leitung vielleicht selbst mit.
+  const solved = state.phase === 'reveal' ? { solution: question.options[question.correct]! } : {};
+  return ok || wrong ? [{ seat: said.seat, ok, said: said.text, question: question.text, ...solved }] : [];
+}
+
+export const buttonLead: LeadHook<ButtonState> = {
+  moves(state) {
+    const open: LeadMove[] = state.phase === 'ask' || state.phase === 'answer' ? [{ type: 'solve' }, { type: 'skip' }] : [];
+    return [...open, ...judgeMoves(judgeable(state))];
+  },
+  answers: judgeable,
+};
+
+/** Hält fest, wie die laufende Frage ausging (eine Änderung der Leitung ersetzt den Eintrag). */
+function remember(state: ButtonState, entry: { wrong: SeatId[]; solver: SeatId | null; skipped?: true }): ButtonState {
+  return { ...state, history: [...(state.history ?? []).filter((h) => h.round !== state.round), { round: state.round, ...entry }] };
+}
+
 function isLegal(state: ButtonState, actor: Actor, move: ButtonMove): boolean {
   if (!move || typeof move !== 'object') return false;
+  if (isLeadMove(move)) return leadAllowed(buttonLead, state, actor, move);
   if (move.type === 'typed' || move.type === 'quizBot') {
     if (!state.typed || state.phase !== 'answer' || actor !== state.buzzer) return false;
     return move.type === 'typed' ? isTypedText(move.text) : ['easy', 'medium', 'hard'].includes(move.level);
@@ -247,7 +286,7 @@ function isLegal(state: ButtonState, actor: Actor, move: ButtonMove): boolean {
 
 function reveal(state: ButtonState, solver: SeatId | null, events: GameEvent[]): ButtonState {
   events.push({ type: 'revealed', round: state.round, solver });
-  return { ...state, phase: 'reveal', buzzer: null, solver };
+  return remember({ ...state, phase: 'reveal', buzzer: null, solver }, { wrong: state.locked, solver });
 }
 
 function applyMove(state: ButtonState, actor: Actor, move: ButtonMove): MoveResult<ButtonState> {
@@ -255,19 +294,51 @@ function applyMove(state: ButtonState, actor: Actor, move: ButtonMove): MoveResu
   const events: GameEvent[] = [];
   const question = state.questions[state.round]!;
 
+  if (move.type === 'solve') return { state: reveal(state, null, events), events };
+
+  if (move.type === 'judge') {
+    const seat = move.seat;
+    // Gelten lassen: Abzug zurück, Punkte her. Streichen: umgekehrt.
+    const sign = move.ok ? 1 : -1;
+    const delta = sign * (POINTS + loss(state));
+    const locked = move.ok ? state.locked.filter((s) => s !== seat) : [...state.locked, seat];
+    const solver = move.ok ? seat : null;
+    const at = question.row ? (state.learned ?? []).map((e) => e.seat === seat && e.row === question.row).lastIndexOf(true) : -1;
+    events.push({ type: 'judged', seat, ok: move.ok });
+    const next: ButtonState = {
+      ...state,
+      phase: 'reveal',
+      buzzer: null,
+      solver,
+      locked,
+      scores: state.scores.map((v, s) => (s === seat ? v + delta : v)),
+      gained: state.gained.map((v, s) => (s === seat ? v + delta : v)),
+      last: { seat, option: move.ok ? question.correct : -1, ok: move.ok },
+      ...(at >= 0 ? { learned: state.learned!.map((e, i) => (i === at ? { ...e, sure: move.ok } : e)) } : {}),
+    };
+    return { state: remember(next, { wrong: locked, solver }), events };
+  }
+
   if (move.type === 'buzz') {
     events.push({ type: 'buzzed', seat: actor as SeatId });
     return { state: { ...state, phase: 'answer', buzzer: actor as SeatId }, events };
   }
 
-  if (move.type === 'next') {
-    const round = state.round + 1;
-    if (round >= state.questions.length) {
+  const advance = (from: ButtonState): MoveResult<ButtonState> => {
+    const round = from.round + 1;
+    const { said: _said, ...rest } = from;
+    if (round >= from.questions.length) {
       events.push({ type: 'gameOver' });
-      return { state: { ...state, phase: 'finished', buzzer: null }, events };
+      return { state: { ...rest, phase: 'finished', buzzer: null }, events };
     }
     events.push({ type: 'nextRound', round });
-    return { state: { ...state, round, phase: 'ask', buzzer: null, locked: [], ruledOut: [], gained: new Array(state.seats).fill(0), solver: null, last: null }, events };
+    return { state: { ...rest, round, phase: 'ask', buzzer: null, locked: [], ruledOut: [], gained: new Array(from.seats).fill(0), solver: null, last: null }, events };
+  };
+
+  if (move.type === 'next') return advance(state);
+  if (move.type === 'skip') {
+    events.push({ type: 'skipped', round: state.round });
+    return advance(remember(state, { wrong: [], solver: null, skipped: true }));
   }
 
   // Falsche oder fehlende Antwort des Buzzers: Minuspunkte, Platz gesperrt, Antwort scheidet aus.
@@ -294,6 +365,7 @@ function applyMove(state: ButtonState, actor: Actor, move: ButtonMove): MoveResu
   }
 
   const seat = state.buzzer!;
+  if (move.type === 'typed') state = { ...state, said: { seat, text: move.text } };
   let option: number;
   if (move.type === 'typed') {
     if (!checkTyped(move.text, question, state.textLevel).right) return miss(state, null);
@@ -318,8 +390,9 @@ function applyMove(state: ButtonState, actor: Actor, move: ButtonMove): MoveResu
 
 function playerView(state: ButtonState): ButtonState {
   const shown = state.phase === 'reveal' || state.phase === 'finished';
+  const { said: _said, history: _history, ...visible } = state;
   return {
-    ...state,
+    ...visible,
     questions: state.questions.map((q, i) => (q && i === state.round && state.phase !== 'finished' ? (shown ? q : state.typed ? redactTypedQuestion(q) : { ...q, correct: -1 }) : null)),
     ...(state.typed ? { botSeed: '' } : {}),
   };
@@ -332,6 +405,7 @@ function result(state: ButtonState): Result | null {
 }
 
 function describeMove(view: ButtonState, move: ButtonMove): string {
+  if (isLeadMove(move)) return describeLeadMove(move);
   if (move.type === 'buzz') return 'Buzzer drücken';
   if (move.type === 'next') return 'Weiter zur nächsten Frage';
   if (move.type === 'typed') return `Antwort „${move.text}“ tippen`;
@@ -386,6 +460,8 @@ export const gameModule: GameModule<ButtonState, ButtonMove> = {
   isLegal,
   applyMove,
   describeMove,
+  lead: buttonLead,
+  review: buttonReview,
   systemDelayMs: (state) => (state.phase === 'ask' ? state.askMs : state.phase === 'answer' ? answerMsOf(state) : state.phase === 'reveal' ? state.revealMs : 0),
   systemTimerKey: (state) => `${state.phase}:${state.round}:${state.locked.length}`,
   playerView,
@@ -393,6 +469,19 @@ export const gameModule: GameModule<ButtonState, ButtonMove> = {
   result,
   bots: [buttonBot],
 };
+
+/** Nachlese (#2346): falsche Antworten je Frage; löste sie niemand und versuchte es niemand, gilt sie als übersprungen. */
+export function buttonReview(state: ButtonState): ReviewMark[] {
+  return (state.history ?? []).flatMap((entry) => {
+    const question = state.questions[entry.round];
+    if (!question) return [];
+    const base = { key: question.id, question: question.text, answer: question.options[question.correct]!, ...(question.image ? { image: question.image } : {}) };
+    const marks: ReviewMark[] = entry.wrong.map((seat) => ({ ...base, seat, outcome: 'wrong' as const }));
+    if (entry.solver !== null) marks.push({ ...base, seat: entry.solver, outcome: 'right' as const });
+    else if (entry.skipped || marks.length === 0) marks.push({ ...base, seat: null, outcome: 'skipped' as const });
+    return marks;
+  });
+}
 
 /** Für `GameUi.learning` (#793): je beantwortete Frage eigenen Stoffs, ob der Platz richtig lag. */
 export function buttonLearningReport(state: ButtonState, seat: SeatId): { row: string; sure: boolean }[] {

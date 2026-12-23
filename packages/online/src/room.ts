@@ -1222,6 +1222,8 @@ export class Room {
       if (successor) {
         this.hostId = successor.id;
         this.broadcastRoom();
+        // Die neue Raumleitung bekommt damit auch die Leitung der laufenden Partie.
+        this.broadcastGame([]);
       }
     }
     this.deps.changed?.();
@@ -2092,6 +2094,14 @@ export class Room {
         }
         return;
       }
+      case 'lead': {
+        // Nur die Raumleitung eines geschlossenen Raums; nie in Turnierpartien oder unter Fremden.
+        const session = this.game?.session;
+        if (!isHost || this.strangers || this.lobby.isPublic || this.match || this.phase !== 'playing' || !session) return deny();
+        // Pause und Weiter melden sich selbst, die Leitungszüge wie jeder Zug.
+        if (!session.lead(message.command)) return deny();
+        return;
+      }
       case 'resign': {
         const seat = this.seatOf(member.id);
         if (seat === null || this.phase !== 'playing') return deny();
@@ -2519,8 +2529,10 @@ export class Room {
     this.tavernReports.forget(member.id);
     this.memberSources.delete(member.id);
     this.tokens.delete(member.token);
-    if (this.hostId === member.id) this.hostId = [...this.members.values()].find((m) => m.disconnectedAt === null)?.id ?? this.members.keys().next().value ?? null;
+    const wasHost = this.hostId === member.id;
+    if (wasHost) this.hostId = [...this.members.values()].find((m) => m.disconnectedAt === null)?.id ?? this.members.keys().next().value ?? null;
     this.broadcastRoom();
+    if (wasHost) this.broadcastGame([]);
     this.settleModeVote();
     this.settleTakeBack();
     if (this.after) {
@@ -3022,11 +3034,11 @@ export class Room {
     if (this.displays.has(connectionId)) return this.deps.send(connectionId, this.gameMessage(null, events, this.protocols.get(connectionId)));
     const member = this.memberOf(connectionId);
     if (!member) return;
-    this.deps.send(connectionId, this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId)));
+    this.deps.send(connectionId, this.gameMessage(this.seatOf(member.id), events, this.protocols.get(connectionId), member.id === this.hostId));
   }
 
   /** Was ein Platz von der Partie erfährt: nur seine Sicht, seine Züge und gefilterte Ereignisse. */
-  private gameMessage(seat: SeatId | null, events: GameEvent[], protocol = PROTOCOL_VERSION): GameMessage {
+  private gameMessage(seat: SeatId | null, events: GameEvent[], protocol = PROTOCOL_VERSION, hostView = false): GameMessage {
     const { module, session, seats, time } = this.game!;
     const viewer = seat ?? 'spectator';
     // Der Zugtext nach Zeitablauf (#2212) stammt aus der Sicht des betroffenen Platzes und geht nur an ihn.
@@ -3039,7 +3051,10 @@ export class Room {
     const now = this.deps.now();
     const voting = Boolean(this.game!.takeBack?.pending);
     const clocks = seats.map((_, i) => session.clock(i));
-    const allMoves = seat !== null && !session.isAway(seat) && !voting ? session.legalMoves(seat) : [];
+    const allMoves = seat !== null && !session.isAway(seat) && !voting && !session.paused ? session.legalMoves(seat) : [];
+    // Leiten darf nur die Raumleitung; ihr Tisch-Bildschirm bekommt nichts davon.
+    const lead = hostView && !this.strangers && !this.lobby.isPublic && !this.match ? session.leadState() : null;
+    const review = session.result ? session.review() : [];
     // Ohne Verratenes (z. B. das richtige Symbol bei „Fix gefunden!“) – auch für Clients mit Protokoll 1 (SRV-B-07):
     // Die Version wählt der Client selbst, sonst ließe sich die Lösung mit `protocol: 1` abholen.
     const legalMoves = module.redactMove ? allMoves.map((m) => module.redactMove!(m)) : allMoves;
@@ -3074,6 +3089,9 @@ export class Room {
       ...(session.systemDueAt() !== null ? { systemDue: session.systemDueAt()! } : {}),
       events: filtered,
       replay: this.replayFor(session),
+      ...(lead ? { lead } : {}),
+      ...(session.paused && !voting && !session.result ? { paused: true as const } : {}),
+      ...(review.length > 0 ? { review } : {}),
     };
   }
 

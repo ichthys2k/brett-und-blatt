@@ -272,7 +272,7 @@ function Board({
                   Korrekt! <span className="bq-sys-emoji">✅</span> <span className="bq-feedback-praise">{praise}</span>
                 </>
               ) : (
-                <>Leider falsch <span className="bq-sys-emoji">❌</span></>
+                <>{myAnswer ? 'Leider falsch' : 'Aufgelöst'} <span className="bq-sys-emoji">{myAnswer ? '❌' : 'ℹ️'}</span></>
               )}
             </h3>
 

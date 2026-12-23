@@ -1,3 +1,4 @@
+import { describeLeadMove, isLeadMove, judgeMoves, leadAllowed, type LeadAnswer, type LeadHook, type LeadMove, type ReviewMark } from './lead';
 import { decodeLearnOption, LEARN_OPTION_ID, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import type { TextTolerance } from './math/textAnswer';
 import { stemFromChoice, type QuestionStem } from './question-stem';
@@ -48,6 +49,10 @@ export interface QuizLast {
   question: QuizQuestion;
   chosen: number;
   right: boolean;
+  /** Der getippte Text (für die Leitung, #2346). */
+  said?: string;
+  /** Die Leitung hat aufgelöst; niemand hat geantwortet. */
+  led?: true;
 }
 
 export interface QuizPart {
@@ -73,6 +78,8 @@ export interface QuizPart {
   free?: boolean;
   /** Für den Karteikasten: je beantwortete Frage, wer und ob richtig. In der Sicht bis zum Ende nur die eigenen. */
   results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
+  /** Von der Leitung aufgelöste oder übersprungene Fragen, für die Nachlese. Nie in der Sicht. */
+  skipped?: string[];
   /** Antworten tippen statt wählen (#1129, Option `antworten`); dann zeigt die Sicht die Antworten der offenen Frage nicht. */
   typed?: boolean;
   /** Tippfehler beim Tippen von Wörtern (#2010, Option `tippfehler`). */
@@ -100,7 +107,8 @@ export type QuizMove<M> =
   /** Nur von der Spielleitung bei Zeitablauf (`BOT_ONLY_MOVE_TYPES`): Menschen können damit keine Frage überspringen. */
   | { type: 'quizTimeout' }
   /** Wie `quizTimeout`, wenn das Spiel keinen erlaubten Standardzug hat: Die Frage entfällt, danach zieht der Bot. */
-  | { type: 'quizSkip' };
+  | { type: 'quizSkip' }
+  | Exclude<LeadMove, { type: 'extend' }>;
 
 /** Züge, die nie Zwangszüge sind, auch wenn nur einer aufgelistet ist: Würfeln ist der Zug selbst, die Flotte ist nur ein Beispiel. */
 const NEVER_FORCED = new Set(['roll', 'placeFleet']);
@@ -283,7 +291,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
   };
 
   /** Nach einer Antwort: nächste Frage für diesen Platz, Ergebnis merken, bei richtig den Zug freigeben. */
-  const answer = (state: State, seat: SeatId, right: boolean, chosen: number): MoveResult<State> => {
+  const answer = (state: State, seat: SeatId, right: boolean, chosen: number, said?: string): MoveResult<State> => {
     const quiz = state.quiz;
     const question = quiz.questions[quiz.asked[seat]! % quiz.questions.length]!;
     const trap = question.traps?.[chosen];
@@ -311,7 +319,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
           next: quiz.next + 1,
           cleared: quiz.cleared.map((c, s) => (s === seat ? right : c)),
           used: quiz.used.map((u, s) => (s === seat ? false : u)),
-          lasts: quiz.lasts.map((l, s) => (s === seat ? { seat, question, chosen, right } : l)),
+          lasts: quiz.lasts.map((l, s) => (s === seat ? { seat, question, chosen, right, ...(said !== undefined ? { said } : {}) } : l)),
           results: [...quiz.results, { row: question.id, seat, right, ...(!right && trap && trap !== '-' ? { trap } : {}) }],
         },
       },
@@ -319,7 +327,74 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     };
   };
 
+  const questionAt = (quiz: QuizPart, seat: SeatId) => quiz.questions[quiz.asked[seat]! % quiz.questions.length]!;
+
+  /** Wer gerade dran ist und auf seine Antwort wartet. */
+  const stuck = (state: State): SeatId[] => seatsNow(state.inner).filter((seat) => questionFor(state.quiz, seat) !== null);
+
+  /** Getippte letzte Antworten, deren Ausgang sich noch ändern lässt: Ein schon genutzter Zug lässt sich nicht mehr streichen. */
+  const judgeable = (state: State): LeadAnswer[] => {
+    const quiz = state.quiz;
+    if (!quiz.typed || quiz.oldRules || module.result(state.inner)) return [];
+    return quiz.lasts.flatMap((last, seat) => {
+      if (!last || last.said === undefined) return [];
+      if (last.right ? !quiz.cleared[seat] || quiz.used[seat] : quiz.cleared[seat]) return [];
+      return [{ seat, ok: last.right, said: last.said, question: last.question.question, solution: last.question.options[last.question.correct]! }];
+    });
+  };
+
+  const lead: LeadHook<State> = {
+    moves(state) {
+      if (state.quiz.own === null || module.result(state.inner)) return [];
+      const open: LeadMove[] = stuck(state).length > 0 ? [{ type: 'solve' }, { type: 'skip' }] : [];
+      return [...open, ...judgeMoves(judgeable(state))];
+    },
+    answers: judgeable,
+  };
+
+  const applyLead = (state: State, move: Extract<Move, { type: 'solve' | 'skip' | 'judge' }>): MoveResult<State> => {
+    let quiz = state.quiz;
+    if (move.type === 'judge') {
+      const seat = move.seat;
+      const at = quiz.results.map((r) => r.seat).lastIndexOf(seat);
+      quiz = {
+        ...quiz,
+        cleared: quiz.cleared.map((c, s) => (s === seat ? move.ok : c)),
+        used: quiz.used.map((u, s) => (s === seat ? false : u)),
+        lasts: quiz.lasts.map((l, s) => (s === seat && l ? { ...l, right: move.ok } : l)),
+        results: quiz.results.map((r, i) => (i === at ? { row: r.row, seat, right: move.ok } : r)),
+      };
+      return { state: { ...state, quiz }, events: [{ type: 'judged', seat, ok: move.ok }] };
+    }
+    const events: GameEvent[] = [];
+    for (const seat of stuck(state)) {
+      const question = questionAt(quiz, seat);
+      const last: QuizLast | null = move.type === 'solve' ? { seat, question, chosen: -1, right: false, led: true } : null;
+      events.push({ type: move.type === 'skip' ? 'skipped' : 'solved', seat });
+      quiz = {
+        ...quiz,
+        asked: quiz.asked.map((a, s) => (s === seat ? quiz.next : a)),
+        next: quiz.next + 1,
+        lasts: quiz.lasts.map((l, s) => (s === seat ? last : l)),
+        skipped: [...(quiz.skipped ?? []), question.id],
+      };
+    }
+    return { state: { ...state, quiz }, events };
+  };
+
+  /** Nachlese (#2346): die Fragen der Hülle, dazu die des Spiels darunter. */
+  const review = (state: State): ReviewMark[] => {
+    const byId = new Map(state.quiz.questions.map((q) => [q.id, q]));
+    const mark = (row: string, seat: SeatId | null, outcome: ReviewMark['outcome']): ReviewMark[] => {
+      const q = byId.get(row);
+      return q ? [{ key: row, question: q.question, answer: q.options[q.correct]!, ...(q.image ? { image: q.image } : {}), seat, outcome }] : [];
+    };
+    return [...state.quiz.results.flatMap((r) => mark(r.row, r.seat, r.right ? 'right' : 'wrong')), ...(state.quiz.skipped ?? []).flatMap((row) => mark(row, null, 'skipped'))];
+  };
+
   const hullModule: GameModule<State, Move, View> = {
+    lead,
+    review,
     info: quizHullInfo(module.info, hull),
     options: [
       ...module.options,
@@ -368,6 +443,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     },
     isLegal(state, actor, move) {
       if (!move || typeof move !== 'object') return false;
+      if (isLeadMove(move)) return leadAllowed(lead, state, actor, move);
       if (move.type === 'play') {
         if (needsQuestion(state.quiz, actor) && !isSelfCallMove(move)) {
           const forced = forcedMove(state.inner, actor);
@@ -388,6 +464,10 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       return false;
     },
     applyMove(state, actor, move) {
+      if (move.type === 'solve' || move.type === 'skip' || move.type === 'judge') {
+        if (!leadAllowed(lead, state, actor, move)) throw new Error('Unerlaubter Zug.');
+        return applyLead(state, move);
+      }
       if (move.type === 'play') {
         const forced = typeof actor === 'number' ? forcedMove(state.inner, actor) : null;
         const type = moveType(move.move);
@@ -411,7 +491,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       if (move.type === 'quizAnswer') return answer(state, seat, move.option === q.correct, move.option);
       if (move.type === 'quizTyped') {
         const { right, option } = checkTyped(move.text, q, state.quiz.textLevel);
-        return answer(state, seat, right, option);
+        return answer(state, seat, right, option, move.text);
       }
       const rng = new Rng(state.quiz.rng);
       const right = rng.chance(QUIZ_BOT_KNOWS[move.level]);
@@ -433,7 +513,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const last = seat === 'spectator' ? null : (quiz.lasts[seat] ?? null);
       // Was andere falsch haben, geht erst am Ende hinaus (dann zählt der Lernstand aller, die an diesem Gerät spielen).
       const results = module.result(state.inner) ? quiz.results : quiz.results.filter((r) => r.seat === seat);
-      return { inner: innerView(state, seat), quiz: { ...quiz, questions: [], next: 0, lasts: [], results, current, last, free, rng: HIDDEN_RNG } };
+      const { skipped: _skipped, ...visible } = quiz;
+      return { inner: innerView(state, seat), quiz: { ...visible, questions: [], next: 0, lasts: [], results, current, last, free, rng: HIDDEN_RNG } };
     },
     result: (state) => module.result(state.inner),
     ...(module.resignMove ? { resignMove: (state: State, seat: SeatId, reason?: 'resign' | 'time') => {
@@ -465,6 +546,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     ...(module.evaluate ? { evaluate: (state: State, seat: SeatId) => module.evaluate!(state.inner, seat) } : {}),
     ...(module.eventView ? { eventView: module.eventView.bind(module) } : {}),
     describeMove(view, move) {
+      if (isLeadMove(move)) return describeLeadMove(move);
       if (move.type === 'quizTimeout' || move.type === 'quizSkip') return 'Zeit abgelaufen';
       if (move.type === 'quizAnswer') {
         // Die Sicht gehört dem Platz, der antwortet; nur seine Frage steht darin.

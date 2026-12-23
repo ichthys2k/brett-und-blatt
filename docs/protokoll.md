@@ -88,6 +88,9 @@ In der Partie schickt der Server nach jeder Änderung eine `game`-Nachricht (`Ga
 | `figureTexts` | Beschreibung je Zeichnung der Sicht (`figur:…` → Text), für Clients, die nicht zeichnen; nur wenn die Sicht Zeichnungen enthält (#2216) |
 | `systemDue` | bis wann die Spielleitung wartet (Serverzeit, wie `serverNow`), etwa die Planungszeit der Tafelrunde; nur bei Spielen, die diese Frist nicht geheim halten |
 | `current` | wer gerade am Zug ist |
+| `paused` | `true`, solange die Raumleitung angehalten hat; `legalMoves` ist dann leer (#2346) |
+| `lead` | nur an die Raumleitung eines privaten Raums: was sie gerade darf (siehe „Leitung“) |
+| `review` | nach dem Ende bei Fragespielen: die zusammengefasste Nachlese, ohne Plätze und Namen (siehe „Leitung“) |
 | `clocks`, `serverNow` | Uhrenstände; der Client zählt zur Anzeige selbst weiter, der Server entscheidet |
 | `events` | was seit der letzten Nachricht passiert ist, schon für diesen Platz gefiltert (für Klänge und Animationen) |
 | `result` | Ergebnis, sobald die Partie zu Ende ist |
@@ -157,6 +160,18 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 ### Alle an die Plätze (optional, #916)
 
 `{ "type": "gather" }` darf nur die Raumleitung eines privaten Raums schicken (Lehrkraft in der Klassen-Taverne), höchstens einmal je 5 Sekunden. Alle bekommen `{ "type": "gather", "from": "<id>" }`. Die VR-App setzt dann alle an ihren Platz am Spieltisch zurück. Clients ohne 3D-Tisch übergehen die Nachricht. In öffentlichen Räumen und Tavernen wird sie abgelehnt.
+
+### Leitung und Nachlese (optional, #2346)
+
+In Fragespielen (Turmbau, Buzzer, Staffel, Einer gegen alle, Bibel-Quiz, Schätzen, Zeitband, „Mit Fragen“) darf die Raumleitung eines privaten Raums die laufende Partie führen:
+
+```json
+{ "type": "lead", "command": { "kind": "pause" } }
+```
+
+`kind` ist `pause`, `resume`, `more` (30 Sekunden bzw. beim Turm mehr Ticks), `skip` (Frage überspringen), `reveal` (sofort auflösen) oder `judge` mit `seat` und `ok` (getippte Antwort gelten lassen bzw. streichen). Alle anderen bekommen `error`/`notAllowed`, ebenso in öffentlichen Räumen, Tavernen und Turnierpartien. Die Raumleitung bekommt in `game.lead` `{ paused, more, skip, reveal, answers }`; `answers` nennt die schon aufgelösten getippten Antworten samt Lösung. Clients ohne diese Felder spielen unverändert weiter.
+
+`game.review` ist nach dem Ende eine Liste `{ question, answer, image?, wrong, skipped, total }` (höchstens acht), gezählt nur über Menschen.
 
 ### Party-Name (optional, #1971)
 
@@ -259,6 +274,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
+| 23.12.2026 | 1 | Leitung und Nachlese (#2346): Nachricht `lead`, Felder `GameMessage.lead`, `paused`, `review` |
 | 22.12.2026 | 1 | Tiefe Welten (#2230): Feld `RoomMessage.worldGen` (`3`), `RoomMessage.worldFlat` (`true`: hier steht schon etwas aus einer flachen Welt, der Raum wird nur durch Zurücksetzen tief), Welt-Ereignis `reset` mit `gen: 3`; Bau-Ereignisse brauchen dort `v` ≥ 5 |
 | 22.12.2026 | 1 | Spielmodus der Welten (#2230): Nachrichten `worldMode` und `worldModeVote`, Feld `RoomMessage.worldMode`, Welt-Ereignis `mobs` |
 | 23.12.2026 | 1 | Spielmodus und Klötzchen-Wesen auch in öffentlichen Welten (keine neuen Felder) |
