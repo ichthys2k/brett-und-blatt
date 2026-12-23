@@ -1,0 +1,1 @@
+**23.12.2026 – „Sticker“ ist das normale Aussehen.** Wer nichts gewählt hat, sieht „Sticker“; „Taverne“ und „Schlicht“ bleiben unter Optionen, Oberfläche wählbar, eine gespeicherte Wahl gilt weiter (`apps/web/src/lib/look.ts`). Farbe der Browserleiste und der installierten App passen dazu.
