@@ -113,6 +113,8 @@ export interface GroundItem {
   count: number;
   x: number;
   z: number;
+  /** Höhe, wenn der Gegenstand nicht auf dem Gelände liegt (im Haus, auf dem Turm). */
+  y?: number;
   /** Nur bei Mützen: Figur, der sie gehört. */
   owner?: number;
 }

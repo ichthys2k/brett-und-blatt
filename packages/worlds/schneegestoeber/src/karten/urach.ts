@@ -1,5 +1,6 @@
 import { Rng } from '@brett-und-blatt/engine';
 
+import type { SitePlan } from '../bau/orte';
 import type { Box, MapSpec, Place } from '../map';
 import { URACH_WEGE } from './urach-wege';
 
@@ -54,7 +55,7 @@ const CAMPFIRES = [
   { x: -2200, z: -980 }, { x: -2760, z: -980 }, { x: -920, z: -2260 }, { x: 960, z: 2380 }, { x: 2760, z: 2300 },
 ];
 
-/** Häuser je Ort und einzelne Deckungen in der Landschaft, aus einem festen Startwert. */
+/** Einzelne Deckungen in der Landschaft (verschneite Holzstapel), aus einem festen Startwert. */
 function boxes(): Box[] {
   const rng = Rng.fromSeed('uracher-kessel');
   const out: Box[] = [];
@@ -68,21 +69,34 @@ function boxes(): Box[] {
       }
       return false;
     });
-  for (const p of URACH_PLACES) {
-    const houses = p.class === 'village' ? 5 : p.id === 'bad-urach' ? 16 : 9;
-    for (let i = 0; i < houses; i += 1) {
-      const a = (i / houses) * Math.PI * 2 + rng.next() * 0.4;
-      const d = p.r * (0.3 + rng.next() * 0.65);
-      const b = { x: Math.round(p.x + Math.cos(a) * d), z: Math.round(p.z + Math.sin(a) * d), w: 5 + rng.int(6), d: 5 + rng.int(6), h: 3 };
-      if (offPath(b.x, b.z)) out.push(b);
-    }
-  }
   for (let i = 0; i < 900; i += 1) {
     const b = { x: rng.int(5900) - 2950, z: rng.int(4900) - 2450, w: 2 + rng.int(3), d: 2 + rng.int(3), h: 2 };
     if (offPath(b.x, b.z)) out.push(b);
   }
   return out;
 }
+
+/** Bauten je Ort. Fest gesetzt sind nur die Wahrzeichen: Ruine, Höhlen und Wasserfall; alles andere verteilt `settle` auf ebene Stellen. */
+export const URACH_SITES: Readonly<Record<string, SitePlan>> = {
+  'bad-urach': { kits: { fachwerk: 7, huette: 3, scheune: 1, turm: 1 } },
+  talmuehle: { kits: { fachwerk: 3, scheune: 1, huette: 2 } },
+  saegewerk: { kits: { scheune: 3, huette: 3, turm: 1 } },
+  schmiede: { kits: { fachwerk: 1, huette: 2 } },
+  dreitaelereck: { kits: { fachwerk: 3, scheune: 1, huette: 1, turm: 1 } },
+  flusswiesen: { kits: { scheune: 1, huette: 2 } },
+  'untere-muehle': { kits: { fachwerk: 3, scheune: 1, huette: 2 } },
+  obstwiesen: { kits: { scheune: 1, huette: 2 } },
+  wasserfall: { kits: { huette: 1 }, fixed: [{ kit: 'wasserfall', x: -23, z: 6, turn: 3 }] },
+  hohenurach: { kits: {}, fixed: [{ kit: 'ruine', x: 0, z: 5 }] },
+  rutschenfelsen: { kits: { turm: 1, huette: 2 } },
+  grotte: { kits: { huette: 1 }, fixed: [{ kit: 'hoehle', x: -2, z: -15 }] },
+  hoehle: { kits: { huette: 1 }, fixed: [{ kit: 'hoehle', x: 14, z: -16, turn: 1 }] },
+  'hof-am-trauf': { kits: { fachwerk: 2, scheune: 2, huette: 2 } },
+  nordhof: { kits: { fachwerk: 2, scheune: 2, huette: 2 } },
+  kuppenhof: { kits: { fachwerk: 1, scheune: 1, turm: 1 } },
+  schafhof: { kits: { fachwerk: 1, scheune: 3, huette: 2 } },
+  albweiler: { kits: { fachwerk: 4, scheune: 1, huette: 2, turm: 1 } },
+};
 
 export const URACHER_KESSEL: MapSpec = {
   id: 'uracher-kessel',
@@ -93,5 +107,6 @@ export const URACHER_KESSEL: MapSpec = {
   places: URACH_PLACES,
   obstacles: boxes(),
   campfires: CAMPFIRES,
+  sites: URACH_SITES,
   paths: URACH_WEGE,
 };

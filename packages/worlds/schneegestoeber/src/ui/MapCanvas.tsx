@@ -1,7 +1,8 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 
 import { reliefPixels } from '../gelaende';
-import { areaOf, areaSize, type Area, type MapSpec } from '../map';
+import { outlines } from '../bau/orte';
+import { areaOf, areaSize, boxesOf, buildingsOf, type Area, type MapSpec } from '../map';
 import type { Vec2 } from '../types';
 import type { Controller } from './controller';
 import { returnMarks } from './progress';
@@ -11,6 +12,29 @@ import type { ClientStore } from './store';
  * Karte als Zeichenfläche: Orte, Lagerfeuer, Route des Luftschiffs, Sturmkreis und nächster Kreis, eigenes Squad,
  * gesehene Fremde, Marken, Glöckchen und Absprungziel. Norden ist oben (-z).
  */
+
+/** Orte, einzelne Kästen und die Umrisse der Bauten; steht fest, wird also nur einmal gezeichnet. */
+function drawPlan(g: CanvasRenderingContext2D, map: MapSpec, x: number, z: number, size: number): void {
+  const k = PICTURE / size;
+  const [ox, oz] = [x - size / 2, z - size / 2];
+  for (const p of map.places) {
+    g.beginPath();
+    g.arc((p.x - ox) * k, (p.z - oz) * k, p.r * k, 0, Math.PI * 2);
+    g.fillStyle = p.class === 'hot' ? '#d9b48a' : p.class === 'town' ? '#a9c9e0' : '#b9d9ae';
+    g.fill();
+  }
+  g.fillStyle = '#8a7a68';
+  for (const b of boxesOf(map)) g.fillRect((b.x - b.w / 2 - ox) * k, (b.z - b.d / 2 - oz) * k, Math.max(1, b.w * k), Math.max(1, b.d * k));
+  for (const b of buildingsOf(map)) {
+    const rock = b.kit === 'hoehle' || b.kit === 'wasserfall';
+    g.fillStyle = rock ? '#5f646b' : b.kit === 'ruine' || b.kit === 'turm' ? '#4a4038' : '#8c3f2f';
+    // Mindestens so groß, dass man das Haus auch auf der kleinen Karte sieht.
+    for (const r of outlines(b)) {
+      const [w, d] = [Math.max(b.kit === 'ruine' ? 1.2 : 3, (r.x1 - r.x0) * k), Math.max(b.kit === 'ruine' ? 1.2 : 3, (r.z1 - r.z0) * k)];
+      g.fillRect(((r.x0 + r.x1) / 2 - ox) * k - w / 2, ((r.z0 + r.z1) / 2 - oz) * k - d / 2, w, d);
+    }
+  }
+}
 
 /** Reliefbild des gezeigten Quadrats, einmal aus dem Höhenfeld berechnet. */
 const pictures = new Map<string, HTMLCanvasElement>();
@@ -23,9 +47,15 @@ function picture(map: MapSpec, x: number, z: number, size: number): HTMLCanvasEl
     c.width = c.height = PICTURE;
     const g = c.getContext('2d');
     if (g) {
-      const data = g.createImageData(PICTURE, PICTURE);
-      data.data.set(reliefPixels(map, x, z, size, PICTURE));
-      g.putImageData(data, 0, 0);
+      if (map.relief) {
+        const data = g.createImageData(PICTURE, PICTURE);
+        data.data.set(reliefPixels(map, x, z, size, PICTURE));
+        g.putImageData(data, 0, 0);
+      } else {
+        g.fillStyle = '#e3edf4';
+        g.fillRect(0, 0, PICTURE, PICTURE);
+      }
+      drawPlan(g, map, x, z, size);
     }
     if (pictures.size > 3) pictures.clear();
     pictures.set(key, c);
@@ -61,14 +91,7 @@ export function MapCanvas({ map, store, controller, size, names = false, onPick,
           g.stroke();
         }
       };
-      if (map.relief) g.drawImage(picture(map, midX, midZ, span), 0, 0, px, px);
-      else {
-        g.fillStyle = '#e3edf4';
-        g.fillRect(0, 0, px, px);
-      }
-      for (const p of map.places) dot(p.x, p.z, p.r * k, p.class === 'hot' ? '#d9b48a' : p.class === 'town' ? '#a9c9e0' : '#b9d9ae');
-      g.fillStyle = '#8a7a68';
-      for (const b of map.obstacles) g.fillRect(...at(b.x - b.w / 2, b.z - b.d / 2), Math.max(1, b.w * k), Math.max(1, b.d * k));
+      g.drawImage(picture(map, midX, midZ, span), 0, 0, px, px);
       if (names) {
         g.font = `bold ${Math.round(px / 40)}px sans-serif`;
         g.textAlign = 'center';

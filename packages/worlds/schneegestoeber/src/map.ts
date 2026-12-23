@@ -1,6 +1,9 @@
 import { Rng } from '@brett-und-blatt/engine';
+import type { KitId } from './bau/saetze';
+import { ZONE, erect, settle, type Building, type SitePlan } from './bau/orte';
+import { covers, cutPart, topAt, type Part } from './bau/teile';
 import { nearPath, reliefOf, sampleField } from './relief';
-import { DOWNHILL_MAX, FIGURE_RADIUS, MAX_SLOPE, PATH_FACTOR, PATH_HALF, SLOPE_SPAN, UPHILL, UPHILL_STEEP } from './tuning';
+import { DOWNHILL_MAX, BODY_HEIGHT, FIGURE_RADIUS, MAX_SLOPE, PATH_FACTOR, PATH_HALF, SLOPE_SPAN, STEP_HEIGHT, UPHILL, UPHILL_STEEP } from './tuning';
 
 /* Karte als reine Daten: Rechteck mit Mitte im Ursprung, x nach rechts, z nach vorn. */
 
@@ -22,6 +25,8 @@ export interface Box {
   w: number;
   d: number;
   h: number;
+  /** Fußhöhe, wenn der Kasten nicht auf dem Gelände steht (Schneewall im Haus). */
+  y?: number;
 }
 
 /** Runder Hügel; ohne Hügel ist die Karte flach. */
@@ -58,6 +63,8 @@ export interface MapSpec {
   /** Feste Bäume (für Prüfkarten); ohne Angabe wächst auf Karten mit Höhenfeld der Wald aus `treesOf`. */
   trees?: readonly Tree[];
   campfires: readonly { x: number; z: number }[];
+  /** Bauten je Ort (Kennung → Bausätze); gesetzt werden sie erst mit dem Höhenfeld (`buildingsOf`). */
+  sites?: Readonly<Record<string, SitePlan>>;
 }
 
 /** Rechteckiger Teil der Karte, in dem die Runde spielt: Mitte und Kantenlängen. */
@@ -141,7 +148,7 @@ function cellsOf(boxes: readonly Box[]): Map<number, Box[]> {
 
 /** Feste Kästen in den Rasterfeldern um einen Punkt (für Umkreise bis `CELL`). */
 export function obstaclesNear(map: MapSpec, x: number, z: number, r: number): Set<Box> {
-  const grid = cellsOf(map.obstacles);
+  const grid = cellsOf(boxesOf(map));
   const out = new Set<Box>();
   for (let cx = cellAxis(x - r); cx <= cellAxis(x + r); cx += 1) for (let cz = cellAxis(z - r); cz <= cellAxis(z + r); cz += 1) for (const b of grid.get(cellKey(cx, cz)) ?? NONE) out.add(b);
   return out;
@@ -149,13 +156,23 @@ export function obstaclesNear(map: MapSpec, x: number, z: number, r: number): Se
 
 export const offMap = (map: MapSpec, x: number, z: number): boolean => Math.abs(x) > map.size / 2 || Math.abs(z) > (map.depth ?? map.size) / 2;
 
-/** `trees = false` prüft nur Kästen (an Bäumen gleitet man vorbei). */
-export function blockedAt(map: MapSpec, walls: readonly Box[], x: number, z: number, margin = FIGURE_RADIUS, trees = true): boolean {
+/** Fuß eines Kastens: auf dem Gelände oder auf eigener Höhe. */
+export const footOf = (map: MapSpec, b: Box): number => b.y ?? heightAt(map, b.x, b.z);
+
+/**
+ * Ist hier für eine Figur auf Höhe `y` (Standard: auf dem Boden) etwas im Weg? Kanten bis `STEP_HEIGHT` steigt sie hinauf, unter Decken ab
+ * `BODY_HEIGHT` geht sie hindurch. `trees = false` lässt Bäume aus (an ihnen gleitet man vorbei).
+ */
+export function blockedAt(map: MapSpec, walls: readonly Box[], x: number, z: number, margin = FIGURE_RADIUS, trees = true, y = heightAt(map, x, z)): boolean {
   if (offMap(map, x, z)) return true;
+  const step = y + STEP_HEIGHT;
   // Spielraum bis `GRID_PAD` ist im Raster mitgedacht.
-  for (const b of cellsOf(map.obstacles).get(cellKey(cellAxis(x), cellAxis(z))) ?? NONE) if (insideBox(b, x, z, margin)) return true;
-  for (const b of walls) if (insideBox(b, x, z, margin)) return true;
-  return trees && treeAt(map, x, z, margin) !== null;
+  for (const b of cellsOf(boxesOf(map)).get(cellKey(cellAxis(x), cellAxis(z))) ?? NONE) if (insideBox(b, x, z, margin) && footOf(map, b) + b.h > step) return true;
+  for (const b of walls) if (insideBox(b, x, z, margin) && footOf(map, b) + b.h > step && footOf(map, b) < y + BODY_HEIGHT) return true;
+  if (partsBlock(map, x, z, y, margin)) return true;
+  if (!trees) return false;
+  const tree = treeAt(map, x, z, margin);
+  return tree !== null && heightAt(map, tree.x, tree.z) + tree.h > step;
 }
 
 /** Abschnitt der Strecke (Anteile 0..1) über dem Grundriss des Kastens, sonst `null`. (Schnitt je Achse.) */
@@ -189,7 +206,7 @@ const RAY_STEP = 8;
 export function sightLine(map: MapSpec, walls: readonly Box[], ax: number, az: number, bx: number, bz: number, eye: number, ya = heightAt(map, ax, az) + eye, yb = heightAt(map, bx, bz) + eye): boolean {
   const hides = (b: Box): boolean => {
     const t = crosses(b, ax, az, bx, bz);
-    return t !== null && heightAt(map, b.x, b.z) + b.h >= Math.min(ya + (yb - ya) * t[0], ya + (yb - ya) * t[1]);
+    return t !== null && footOf(map, b) + b.h >= Math.min(ya + (yb - ya) * t[0], ya + (yb - ya) * t[1]);
   };
   const reach = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
   if (!isFlat(map)) {
@@ -199,7 +216,8 @@ export function sightLine(map: MapSpec, walls: readonly Box[], ax: number, az: n
       if (heightAt(map, ax + (bx - ax) * k, az + (bz - az) * k) > ya + (yb - ya) * k) return false;
     }
   }
-  const grid = cellsOf(map.obstacles);
+  if (firstPart(map, ax, ya, az, bx, yb, bz) !== null) return false;
+  const grid = cellsOf(boxesOf(map));
   const wood = treeGrid(map);
   const dx = bx - ax;
   const dz = bz - az;
@@ -224,6 +242,167 @@ export function sightLine(map: MapSpec, walls: readonly Box[], ax: number, az: n
     }
   }
   return !walls.some(hides);
+}
+
+/* ---------- Bauten ---------- */
+
+const NO_BUILDINGS: readonly Building[] = [];
+const erected = new Map<string, readonly Building[]>();
+
+/** Alle Häuser, Ruinen und Höhlen der Karte (bei Karten mit Höhenfeld muss es geladen sein); auf jedem Gerät gleich. */
+export function buildingsOf(map: MapSpec): readonly Building[] {
+  if (!map.sites) return NO_BUILDINGS;
+  let list = erected.get(map.id);
+  if (!list) {
+    list = settle({ id: map.id, places: map.places, campfires: map.campfires, ground: (x, z) => heightAt(map, x, z), pathNear: (x, z) => nearPath(map, x, z)?.d ?? 99 }, map.sites);
+    erected.set(map.id, list);
+  }
+  return list;
+}
+
+const buildingGrids = new WeakMap<readonly Building[], Map<number, Building[]>>();
+const inZone = (b: Building, x: number, z: number, margin = ZONE): boolean => x >= b.x0 - margin && x <= b.x1 + margin && z >= b.z0 - margin && z <= b.z1 + margin;
+
+/** Bauten, deren Randzone das Rasterfeld des Punkts berührt. */
+function buildingsNear(map: MapSpec, x: number, z: number): readonly Building[] {
+  const list = buildingsOf(map);
+  if (list.length === 0) return NO_BUILDINGS;
+  let grid = buildingGrids.get(list);
+  if (!grid) {
+    grid = new Map();
+    for (const b of list) {
+      for (let cx = cellAxis(b.x0 - ZONE); cx <= cellAxis(b.x1 + ZONE); cx += 1) {
+        for (let cz = cellAxis(b.z0 - ZONE); cz <= cellAxis(b.z1 + ZONE); cz += 1) {
+          const key = cellKey(cx, cz);
+          const cell = grid.get(key);
+          if (cell) cell.push(b);
+          else grid.set(key, [b]);
+        }
+      }
+    }
+    buildingGrids.set(list, grid);
+  }
+  return grid.get(cellKey(cellAxis(x), cellAxis(z))) ?? NO_BUILDINGS;
+}
+
+/** Bauwerk, in dem oder an dem (Randzone) der Punkt liegt. */
+export function zoneAt(map: MapSpec, x: number, z: number): Building | null {
+  for (const b of buildingsNear(map, x, z)) if (inZone(b, x, z)) return b;
+  return null;
+}
+
+const freeBoxes = new WeakMap<readonly Box[], readonly Box[]>();
+/** Einzelne Kästen der Landschaft; wo ein Bauwerk steht, weichen sie. */
+export function boxesOf(map: MapSpec): readonly Box[] {
+  if (!map.sites) return map.obstacles;
+  let list = freeBoxes.get(map.obstacles);
+  if (!list) {
+    list = map.obstacles.filter((o) => !buildingsOf(map).some((b) => inZone(b, o.x, o.z, ZONE + Math.max(o.w, o.d) / 2)));
+    freeBoxes.set(map.obstacles, list);
+  }
+  return list;
+}
+
+function partsBlock(map: MapSpec, x: number, z: number, y: number, margin: number): boolean {
+  for (const b of buildingsNear(map, x, z)) {
+    if (!inZone(b, x, z, margin)) continue;
+    for (const p of b.parts) if (covers(p, x, z, margin) && p.y0 < y + BODY_HEIGHT && topAt(p, x, z) > y + STEP_HEIGHT) return true;
+  }
+  return false;
+}
+
+/** Fläche, auf der eine Figur steht, die von Höhe `y` kommt: das Gelände oder die höchste Oberkante, die sie mit einem Schritt erreicht. */
+export function floorAt(map: MapSpec, x: number, z: number, y: number): number {
+  let floor = heightAt(map, x, z);
+  for (const b of buildingsNear(map, x, z)) {
+    if (!inZone(b, x, z, 0)) continue;
+    for (const p of b.parts) {
+      if (!covers(p, x, z)) continue;
+      const top = topAt(p, x, z);
+      if (top > floor && top <= y + STEP_HEIGHT) floor = top;
+    }
+  }
+  return floor;
+}
+
+/** Unterkante der nächsten Decke über `y`. */
+export function ceilingAt(map: MapSpec, x: number, z: number, y: number): number {
+  let ceiling = Infinity;
+  for (const b of buildingsNear(map, x, z)) for (const p of b.parts) if (p.y0 > y + STEP_HEIGHT && p.y0 < ceiling && covers(p, x, z)) ceiling = p.y0;
+  return ceiling;
+}
+
+/** Oberkante des höchsten Bauteils über dem Punkt oder `null`, wenn dort nur Gelände ist. */
+export function roofAt(map: MapSpec, x: number, z: number, margin = 0): number | null {
+  let top: number | null = null;
+  for (const b of buildingsNear(map, x, z)) for (const p of b.parts) if (covers(p, x, z, margin)) top = Math.max(top ?? -Infinity, topAt(p, x, z));
+  return top;
+}
+
+/**
+ * Schiebt eine Figur aus Bauteilen heraus, in deren Rand sie geraten ist (etwa beim Sturz von einer Kante), höchstens `most` Meter
+ * über die nächste Seite. Gibt `null` zurück, wenn sie frei steht.
+ */
+export function easeOut(map: MapSpec, x: number, z: number, y: number, most: number): { x: number; z: number } | null {
+  const m = FIGURE_RADIUS + 1e-3;
+  for (const b of buildingsNear(map, x, z)) {
+    for (const p of b.parts) {
+      if (!covers(p, x, z, FIGURE_RADIUS) || p.y0 >= y + BODY_HEIGHT || topAt(p, x, z) <= y + STEP_HEIGHT) continue;
+      const ways = [[p.x0 - m - x, 0], [p.x1 + m - x, 0], [0, p.z0 - m - z], [0, p.z1 + m - z]] as const;
+      const [dx, dz] = ways.reduce((a, c) => (Math.abs(c[0] + c[1]) < Math.abs(a[0] + a[1]) ? c : a));
+      const k = Math.min(1, most / Math.max(1e-6, Math.abs(dx + dz)));
+      return { x: x + dx * k, z: z + dz * k };
+    }
+  }
+  return null;
+}
+
+/** Erster Treffer der Strecke auf ein Bauteil (Anteil 0..1) oder `null`; `grow` ist der Radius dessen, was da fliegt. */
+export function firstPart(map: MapSpec, ax: number, ay: number, az: number, bx: number, by: number, bz: number, grow = 0): number | null {
+  if (buildingsOf(map).length === 0) return null;
+  let best: number | null = null;
+  const seen = new Set<Building>();
+  const [lx, hx, lz, hz] = [Math.min(ax, bx) - grow, Math.max(ax, bx) + grow, Math.min(az, bz) - grow, Math.max(az, bz) + grow];
+  const low = Math.min(ay, by) - grow;
+  const pieces = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / CELL));
+  for (let i = 0; i < pieces; i += 1) {
+    const [x0, x1] = [ax + ((bx - ax) * i) / pieces, ax + ((bx - ax) * (i + 1)) / pieces];
+    const [z0, z1] = [az + ((bz - az) * i) / pieces, az + ((bz - az) * (i + 1)) / pieces];
+    for (const [x, z] of [[x0, z0], [x1, z1], [x0, z1], [x1, z0]] as const) {
+      for (const b of buildingsNear(map, x, z)) {
+        if (seen.has(b)) continue;
+        seen.add(b);
+        if (b.x0 > hx || b.x1 < lx || b.z0 > hz || b.z1 < lz || b.y1 < low) continue;
+        for (const p of b.parts) {
+          if (p.x0 > hx || p.x1 < lx || p.z0 > hz || p.z1 < lz || p.y1 < low) continue;
+          const t = cutPart(p, ax, ay, az, bx, by, bz, grow);
+          if (t !== null && (best === null || t < best)) best = t;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/** Bauteile im Umkreis (als Quadrat) eines Punkts. */
+export function partsNear(map: MapSpec, x: number, z: number, r: number): Part[] {
+  const out: Part[] = [];
+  const seen = new Set<Building>();
+  for (const [px, pz] of [[x - r, z - r], [x + r, z - r], [x - r, z + r], [x + r, z + r]] as const) {
+    for (const b of buildingsNear(map, px, pz)) {
+      if (seen.has(b)) continue;
+      seen.add(b);
+      if (inZone(b, x, z, r)) for (const p of b.parts) if (covers(p, x, z, r)) out.push(p);
+    }
+  }
+  return out;
+}
+
+/** Ein einzelnes Haus auf einer Prüfkarte ohne Höhenfeld. */
+export function withBuilding(map: MapSpec, kit: KitId, x: number, z: number, turn = 0): MapSpec {
+  const spec: MapSpec = { ...map, id: `${map.id}/${kit}/${x}/${z}/${turn}`, sites: {}, obstacles: [...map.obstacles] };
+  erected.set(spec.id, [erect(kit, 'pruefung', x, z, turn, (px, pz) => heightAt(spec, px, pz))]);
+  return spec;
 }
 
 /* ---------- Wald ---------- */
@@ -278,6 +457,7 @@ function growTrees(map: MapSpec): Tree[] {
       if (c >= woodAt(map, x, z, slopeAt(map, x, z).steep)) continue;
       if ((nearPath(map, x, z)?.d ?? 99) < 7) continue;
       if (map.obstacles.length && [...obstaclesNear(map, x, z, 4)].some((o) => insideBox(o, x, z, 3))) continue;
+      if (zoneAt(map, x, z)) continue;
       if (map.campfires.some((f) => (f.x - x) ** 2 + (f.z - z) ** 2 < 100)) continue;
       out.push({ x, z, r: tenth(1 + d * (TREE_MAX_RADIUS - 1)), h: tenth(6 + e * 4) });
     }

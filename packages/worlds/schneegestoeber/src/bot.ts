@@ -1,8 +1,10 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { HAND, ITEMS, LAUNCHERS, WARM_ITEMS, clothingHits, type LauncherDef } from './items';
-import { blockedAt, heightAt, inArea, isFlat, sightLine } from './map';
+import { wayThrough, type Point } from './bau/wege';
+import type { Building } from './bau/orte';
+import { blockedAt, buildingsOf, heightAt, inArea, isFlat, obstaclesNear, sightLine, treesNear, zoneAt } from './map';
 import { findWay } from './nav';
-import { gliderLanding, glideRange, stepRound } from './sim';
+import { canReach, gliderLanding, glideRange, itemHeight, stepRound } from './sim';
 import * as T from './tuning';
 import type { BotLevelId, Figure, FigureInput, GroundItem, Inputs, RoundState, Vec2 } from './types';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
@@ -29,16 +31,36 @@ export interface BotMind {
   last: Vec2 | null;
   /** Weg über das Gelände zum Ziel `goal` mit dem nächsten Punkt `at`; `t` ist der Schritt der Suche. */
   way: { goal: Vec2; points: Vec2[]; at: number; t: number } | null;
+  /** Genauer Weg durch oder um ein Bauwerk; ihm folgt der Bot in jedem Schritt (`steer`), nicht nur bei jeder Entscheidung. */
+  trail: Trail | null;
+  /** Zuletzt gesuchter Weg dieser Art, solange er noch passt. */
+  path: Trail | null;
+  /** Fund, zu dem der Bot unterwegs ist, und bis wann; danach lässt er ihn liegen (`skip`). Sonst pendelte er zwischen zwei Geschossen. */
+  loot: { id: number; until: number } | null;
+  skip: Set<number>;
+  /** Bis wann er in Deckung läuft und ab wann er wieder darf. */
+  cover: { until: number; again: number };
   /** Sturmschritt, für den der Bot zum nächsten Kreis aufgebrochen ist, und ob er gerade zur Leitfigur aufschließt. */
   zone: number;
   follow: boolean;
   dodged: number;
 }
 
+interface Trail {
+  zone: Building;
+  goal: Vec2;
+  points: Point[];
+  at: number;
+  t: number;
+  /** Richtung am Ende: weiter nach draußen oder stehen bleiben. */
+  leave: Vec2;
+}
+type Spot = Vec2 & { y?: number };
+
 export function createBot(seed: string, id: number, squad: number, level: BotLevelId): BotMind {
   return {
     id, level, rng: Rng.fromSeed(seed, `bot-${id}`), squadRoll: Rng.fromSeed(seed, `squad-${squad}`).next(), roundRoll: Rng.fromSeed(seed, 'landung').next(),
-    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, zone: -1, follow: false, dodged: -1,
+    nextThink: 0, held: {}, target: null, seen: new Map(), detour: { until: 0, side: 1 }, last: null, way: null, trail: null, path: null, loot: null, skip: new Set(), cover: { until: 0, again: 0 }, zone: -1, follow: false, dodged: -1,
   };
 }
 
@@ -138,7 +160,9 @@ function via(view: SquadView, mind: BotMind, me: Figure, to: Vec2): Vec2 {
     way = { goal: { ...to }, points: findWay(view.map, me, to) ?? [], at: 0, t: view.tick };
     mind.way = way;
   }
-  while (way.at < way.points.length && dist(me, way.points[way.at]!) < 12) way.at += 1;
+  const zone = zoneAt(view.map, me.x, me.z);
+  const passed = (p: Vec2): boolean => dist(me, p) < 12 || (zone !== null && zoneAt(view.map, p.x, p.z) === zone);
+  while (way.at < way.points.length && passed(way.points[way.at]!)) way.at += 1;
   return way.points[way.at] ?? to;
 }
 
@@ -155,14 +179,80 @@ function leap(view: SquadView, me: Figure, to: Vec2): FigureInput | null {
 /** So nah am Ziel bleibt ein Bot stehen (kleiner als jede Reichweite zum Aufheben oder Helfen). */
 const ARRIVED = 1.5;
 
+/** So nah muss ein Bot an einen Punkt des genauen Wegs heran, bevor der nächste gilt (ein Schritt ist 0,25 m lang). */
+const TRAIL_NEAR = 0.3;
+
+/** Folgt dem genauen Weg einen Schritt weiter. */
+function steer(trail: Trail, me: Point): Vec2 {
+  while (trail.at < trail.points.length && dist(me, trail.points[trail.at]!) < TRAIL_NEAR && Math.abs(me.y - trail.points[trail.at]!.y) < 0.8) trail.at += 1;
+  const p = trail.points[trail.at];
+  if (!p) return trail.leave;
+  const d = Math.max(0.01, dist(me, p));
+  return { x: (p.x - me.x) / d, z: (p.z - me.z) / d };
+}
+
+/** In der Randzone eines Bauwerks: genauer Weg zum Ziel darin oder hinaus in Richtung des nächsten Wegpunkts. */
+function findTrail(view: SquadView, mind: BotMind, me: Figure, goal: Spot): Trail | null {
+  const zone = zoneAt(view.map, me.x, me.z);
+  if (!zone) return null;
+  const inside = zoneAt(view.map, goal.x, goal.z) === zone;
+  const to = inside ? goal : via(view, mind, me, goal);
+  const old = mind.path;
+  if (old && old.zone === zone && dist(old.goal, to) < 1 && view.tick - old.t < 4 * T.TICK_HZ) {
+    const p = old.points[old.at];
+    if (p ? dist(me, p) < 1.2 && Math.abs(p.y - me.y) < 1 : inside && dist(me, to) < 1) return old;
+  }
+  const points = wayThrough(view.map, zone, me, { x: to.x, z: to.z, y: goal.y !== undefined && inside ? goal.y : heightAt(view.map, to.x, to.z) });
+  if (!points) return null;
+  return { zone, goal: { x: to.x, z: to.z }, points, at: 0, t: view.tick, leave: inside ? { x: 0, z: 0 } : towards(points.at(-1) ?? me, to) };
+}
+
+/** Deckung vor `foe` in höchstens so vielen Metern: hinter einem Baum oder Kasten oder in einem Haus. */
+const COVER_REACH = 14;
+function coverFrom(view: SquadView, me: Figure, foe: Stranger): Spot | null {
+  const { map } = view;
+  const behind = (x: number, z: number, r: number): Spot => {
+    const d = Math.max(0.1, Math.hypot(x - foe.x, z - foe.z));
+    return { x: x + ((x - foe.x) / d) * r, z: z + ((z - foe.z) / d) * r };
+  };
+  const spots: Spot[] = [
+    ...[...treesNear(map, me.x, me.z, COVER_REACH)].map((t) => behind(t.x, t.z, t.r + 0.8)),
+    ...[...obstaclesNear(map, me.x, me.z, COVER_REACH)].map((b) => behind(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 0.6)),
+    ...buildingsOf(map).filter((b) => dist(b, me) < COVER_REACH + 6).flatMap((b) => b.loot),
+  ];
+  return (
+    spots
+      .map((p) => ({ p, d: dist(me, p) }))
+      .filter((e) => e.d <= COVER_REACH && Math.abs((e.p.y ?? me.y) - me.y) < 2)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 6)
+      .find(({ p }) => !sightLine(map, view.walls, p.x, p.z, foe.x, foe.z, 1.2, (p.y ?? heightAt(map, p.x, p.z)) + 1.2, foe.y + 1.2))?.p ?? null
+  );
+}
+
 /** Geht zum Ziel; bleibt der Bot an einem Kasten hängen, weicht er eine Weile seitlich aus. */
-function walk(view: SquadView, mind: BotMind, me: Figure, goal: Vec2): Vec2 {
+function walk(view: SquadView, mind: BotMind, me: Figure, goal: Spot): Vec2 {
   // Nah genug: stehen bleiben, statt bei jeder Entscheidung über das Ziel hinaus zu pendeln.
-  if (dist(me, goal) < ARRIVED) return { x: 0, z: 0 };
+  const zone = zoneAt(view.map, me.x, me.z);
+  if (!zone && dist(me, goal) < ARRIVED) return { x: 0, z: 0 };
+  const stuck = mind.last && mind.held.move && Math.hypot(mind.held.move.x, mind.held.move.z) > 0.5 && dist(mind.last, me) < 0.2;
+  if (zone && view.tick >= mind.detour.until) {
+    if (stuck) {
+      // Jemand oder etwas Neues steht im Weg: kurz in eine zufällige Richtung, dann neu suchen.
+      mind.path = null;
+      mind.detour = { until: view.tick + 6 + mind.rng.int(10), side: 1 };
+      const a = mind.rng.next() * Math.PI * 2;
+      return { x: Math.cos(a), z: Math.sin(a) };
+    }
+    mind.path = findTrail(view, mind, me, goal);
+    if (mind.path) {
+      mind.trail = mind.path;
+      return steer(mind.trail, me);
+    }
+  }
   const dir = towards(me, via(view, mind, me, goal));
   if (view.tick < mind.detour.until) return { x: -dir.z * mind.detour.side + dir.x * 0.3, z: dir.x * mind.detour.side + dir.z * 0.3 };
   const ahead = blockedAt(view.map, view.walls, me.x + dir.x * 1.2, me.z + dir.z * 1.2, T.FIGURE_RADIUS, false);
-  const stuck = mind.last && mind.held.move && Math.hypot(mind.held.move.x, mind.held.move.z) > 0.5 && dist(mind.last, me) < 0.2;
   if (ahead || stuck) {
     if (stuck) mind.way = null;
     mind.detour = { until: view.tick + 30 + mind.rng.int(30), side: mind.rng.chance(0.5) ? 1 : -1 };
@@ -213,8 +303,32 @@ export function nearestFire(view: SquadView, me: Vec2): Vec2 | undefined {
   return usable.sort((a, b) => cost(a) - cost(b))[0];
 }
 
+/** Höchstens einige Sekunden in Deckung laufen, dann eine Weile nicht: Sonst wichen sich zwei Figuren ohne Schneebälle endlos aus. */
+function mayHide(view: SquadView, mind: BotMind): boolean {
+  if (view.tick >= mind.cover.again) mind.cover = { until: view.tick + 3 * T.TICK_HZ, again: view.tick + 15 * T.TICK_HZ };
+  return view.tick < mind.cover.until;
+}
+
+/** Der nächste lohnende Fund; ein einmal gewählter bleibt es, bis er weg ist oder der Weg zu lange dauert. */
+function chooseLoot(view: SquadView, mind: BotMind, me: Figure, candidates: readonly GroundItem[]): GroundItem | undefined {
+  const kept = mind.loot && candidates.find((i) => i.id === mind.loot!.id);
+  if (kept) {
+    if (view.tick < mind.loot!.until) return kept;
+    mind.skip.add(kept.id);
+  }
+  // Ein Stockwerk zählt wie ein Umweg von gut zehn Metern.
+  const cost = (i: GroundItem): number => dist(me, i) + Math.abs(itemHeight(view.map, i) - me.y) * 4;
+  const next = candidates.filter((i) => !mind.skip.has(i.id)).sort((a, b) => cost(a) - cost(b) || a.id - b.id)[0];
+  mind.loot = next ? { id: next.id, until: view.tick + (15 + dist(me, next) / 2) * T.TICK_HZ } : null;
+  return next;
+}
+
+/** Fund als Ziel mit seiner Höhe. */
+const lying = (view: SquadView, i: GroundItem): Spot => ({ x: i.x, z: i.z, y: itemHeight(view.map, i) });
+
 function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const tune = T.BOT_TUNE[mind.level];
+  mind.trail = null;
   const mates = view.own.filter((f) => f.id !== me.id);
   const strangers = view.others.filter((o) => o.state === 'up').sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
   const foe: Stranger | undefined = strangers.find((o) => sightLine(view.map, view.walls, me.x, me.z, o.x, o.z, 1.2, me.y + 1.2, o.y + 1.2));
@@ -229,7 +343,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const out: FigureInput = {};
   // Bessere Kleidung, Wurfgerät oder Fund direkt vor den Füßen.
   const itemsNear = view.items.filter((i) => wants(me, i)).sort((a, b) => dist(me, a) - dist(me, b) || a.id - b.id);
-  if (itemsNear[0] && dist(me, itemsNear[0]) <= T.PICKUP_REACH) out.pickup = true;
+  if (itemsNear.some((i) => dist(me, i) <= T.PICKUP_REACH && canReach(view.map, me, i))) out.pickup = true;
 
   const ammo = me.ammo >= 0 ? me.bar[me.ammo] : null;
   if (!ammo) {
@@ -251,7 +365,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   // Eingeschneite Mitglieder auftauen.
   const fallen = mates.filter((m) => m.state === 'snowed' && dist(me, m) < 80).sort((a, b) => dist(me, a) - dist(me, b))[0];
   if (fallen && near > 8) {
-    if (dist(me, fallen) <= T.THAW_REACH - 0.3) return { ...out, thaw: true };
+    if (dist(me, fallen) <= T.THAW_REACH - 0.3 && Math.abs(me.y - fallen.y) < 1.4) return { ...out, thaw: true };
     return { ...out, move: walk(view, mind, me, fallen), look: foe ? yawTo(me, foe) : yawTo(me, fallen) };
   }
 
@@ -259,7 +373,7 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   const fire = returning && me.caps.length > 0 ? nearestFire(view, me) : undefined;
   const cap = returning ? view.items.find((i) => i.type === 'cap' && dist(me, i) < CAP_REACH && !mustMove(view, i)) : undefined;
 
-  let goal: Vec2 | null = null;
+  let goal: Spot | null = null;
   if (mustMove(view, me)) mind.zone = view.storm.step;
   else if (view.storm.stage === 'done' || dist(me, view.storm.next) <= view.storm.next.r * ZONE_DONE + 1) mind.zone = -1;
   if (mind.zone === view.storm.step) goal = zoneGoal(view, me);
@@ -288,7 +402,9 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     if (fire) {
       if (dist(me, fire) <= T.REDEEM_REACH - 0.5) return { ...out, thaw: true };
       goal = fire;
-    } else if (cap) goal = cap;
+    } else if (cap) goal = lying(view, cap);
+    // Ohne Schneeball vor einer fremden Figur: erst hinter einen Baum oder ins Haus, dort wird geformt.
+    else if (foe && !armed && near < 30 && mayHide(view, mind) && (goal = coverFrom(view, me, foe))) return { ...out, move: walk(view, mind, me, goal) };
     else if (foe && armed && near < 45) {
       // Auf Wurfweite bleiben und dabei zur Seite gehen.
       const dir = towards(me, foe);
@@ -306,9 +422,9 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
     const behind = leader && leader.id !== me.id ? dist(me, leader) : 0;
     mind.follow = behind > (mind.follow ? FOLLOW_DONE : FOLLOW_FAR);
     // Funde, von denen es gleich wieder in die Zone ginge oder die weit von der Leitfigur liegen, bleiben liegen.
-    const loot = itemsNear.find((i) => !mustMove(view, i) && (!leader || leader.id === me.id || dist(i, leader) <= FOLLOW_LOOT));
+    const loot = chooseLoot(view, mind, me, itemsNear.filter((i) => !mustMove(view, i) && (!leader || leader.id === me.id || dist(i, leader) <= FOLLOW_LOOT)));
     if (mind.follow) goal = leader!;
-    else if (loot) goal = loot;
+    else if (loot) goal = lying(view, loot);
     else {
       if (!mind.target || dist(me, mind.target) < 3 || dist(mind.target, view.storm.next) > view.storm.next.r) {
         const n = view.storm.next;
@@ -325,6 +441,12 @@ function decide(view: SquadView, mind: BotMind, me: Figure): FigureInput {
   if (jump) return jump;
   out.move = walk(view, mind, me, goal);
   return out;
+}
+
+/** Zwischen zwei Entscheidungen: Gehaltenes weiter, auf dem genauen Weg mit neuer Richtung. */
+function follow(mind: BotMind, me: Point): FigureInput {
+  if (mind.trail && mind.held.move) mind.held = { ...mind.held, move: steer(mind.trail, me) };
+  return mind.held;
 }
 
 /** Die Eingabe eines Bots für diesen Schritt. */
@@ -351,6 +473,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
       const roll = mind.rng.next();
       if (roll < tune.catch) return { ...mind.held, move: undefined, look: Math.atan2(-b.vx, b.vz), catch: true };
       if (roll < tune.catch + tune.dodge) {
+        mind.trail = null;
         mind.held = { move: { x: -b.vz, z: b.vx } };
         mind.nextThink = view.tick + 8;
         return mind.held;
@@ -358,7 +481,7 @@ export function botInput(view: SquadView, mind: BotMind): FigureInput {
     }
   }
 
-  if (view.tick < mind.nextThink) return mind.held;
+  if (view.tick < mind.nextThink) return follow(mind, me);
   mind.nextThink = view.tick + Math.max(1, Math.round((tune.think + mind.rng.next() * 0.1) / T.DT));
   const input = decide(view, mind, me);
   for (const o of view.others) mind.seen.set(o.id, { x: o.x, z: o.z, tick: view.tick });
@@ -389,7 +512,7 @@ export function botInputs(s: RoundState, bots: readonly BotMind[]): Inputs {
         : s.tick >= mind.nextThink ||
           s.balls.some((b) => b.id > mind.dodged && b.squad !== f.squad && Math.abs(b.x - f.x) < 12 && Math.abs(b.z - f.z) < 12 && (f.x - b.x) * b.vx + (f.z - b.z) * b.vz > 0);
     if (!busy) {
-      out[mind.id] = mind.held;
+      out[mind.id] = follow(mind, f);
       continue;
     }
     let view = views.get(f.squad);
