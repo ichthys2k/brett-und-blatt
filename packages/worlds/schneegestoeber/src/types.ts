@@ -39,6 +39,8 @@ export interface FigureInput {
   pickup?: boolean;
   /** Helfen: eingeschneites Mitglied auftauen oder am Lagerfeuer eine Mütze einlösen. */
   thaw?: boolean;
+  /** Auf den Schlitten in Reichweite steigen oder von ihm herunter. */
+  ride?: boolean;
   /** Absprung aus dem Luftschiff mit Zielpunkt; im Gleitflug ein neuer Zielpunkt (Lenken). */
   jump?: Vec2;
   ping?: Vec2 & { kind: PingKind };
@@ -94,9 +96,28 @@ export interface Figure {
   /** Restzeit, bis der Gleitschirm wieder trägt. */
   gliderT: number;
   pingT: number;
+  /** Schlitten, auf dem die Figur sitzt; -1 = keiner. Ihr Zustand bleibt dabei `up`. */
+  sled: number;
+  /** Restzeit der Benommenheit nach einem Rempler (kostet keine Wärme). */
+  dazeT: number;
   /** Eigene Werte; es wird nirgends festgehalten, wer wen getroffen hat. */
   hits: number;
   thawed: number;
+}
+
+export type SledKind = 'rodel' | 'hoerner';
+
+export interface Sled {
+  id: number;
+  kind: SledKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  /** Tempo in Fahrtrichtung (m/s). */
+  v: number;
+  /** Figuren auf dem Schlitten; die erste lenkt. */
+  riders: number[];
 }
 
 export interface Squad {
@@ -216,6 +237,7 @@ export interface RoundState {
   squads: Squad[];
   items: GroundItem[];
   balls: Ball[];
+  sleds: Sled[];
   walls: Box[];
   clouds: Cloud[];
   drops: Drop[];

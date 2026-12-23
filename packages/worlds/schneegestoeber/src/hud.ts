@@ -35,7 +35,7 @@ export const HUD_ACTIONS = {
 const ACTIONS: ActionDef[] = [
   act(HUD_ACTIONS.throw, 'Schneeball werfen', 'Werfen', 'schneeball', 'use', { worldInput: 'primary' }),
   act(HUD_ACTIONS.catch, 'Schneeball fangen', 'Fangen', 'schild', 'use', { worldInput: 'secondary' }),
-  act(HUD_ACTIONS.use, 'Aufheben und helfen', 'Benutzen', 'teilen', 'use'),
+  act(HUD_ACTIONS.use, 'Aufheben, helfen, Schlitten', 'Benutzen', 'teilen', 'use'),
   act(HUD_ACTIONS.jump, 'Absprung', 'Absprung', 'sprung', 'use', { worldInput: 'jump' }),
   act(HUD_ACTIONS.pack, 'Schneeball formen', 'Formen', 'hoeher', 'command'),
   act(HUD_ACTIONS.ping, 'Zeigen', 'Zeigen', 'ping', 'social'),
