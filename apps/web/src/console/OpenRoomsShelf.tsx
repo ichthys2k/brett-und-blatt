@@ -2,13 +2,12 @@ import { KnsShelf, KnsTile } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { openRoomSeatsText } from '../components/OpenRooms';
 import { t } from '../i18n';
-import { crestUrl } from '../lib/crest';
 import { loadHidden } from '../lib/hiddenRooms';
 import { useActiveLook } from '../lib/look';
 import { useMyRooms, type MyRoom } from '../lib/myRooms';
 import { useOpenRooms, type OpenRoomListing } from '../lib/online';
 import { paths } from '../lib/router';
-import { useTileScene } from './GameTile';
+import { tileArtUrl, useTileScene } from './GameTile';
 import { openRoomHref, sortOpenRooms } from './openRooms';
 
 /** Was A auf der Kachel tut. */
@@ -17,9 +16,9 @@ function roomAction(room: OpenRoomListing): string {
 }
 
 function RoomTile({ room }: { room: OpenRoomListing }) {
-  const tavern = useActiveLook() === 'tavern';
+  const look = useActiveLook();
   const scene = useTileScene(room.gameId);
-  const crest = tavern ? crestUrl(room.gameId) : undefined;
+  const crest = tileArtUrl(look, room.gameId);
   const seats = openRoomSeatsText(room);
   return (
     <KnsTile
@@ -60,9 +59,9 @@ export function OpenRoomsShelf() {
 }
 
 function MyRoomTile({ room }: { room: MyRoom }) {
-  const tavern = useActiveLook() === 'tavern';
+  const look = useActiveLook();
   const scene = useTileScene(room.gameId ?? '');
-  const crest = tavern && room.gameId ? crestUrl(room.gameId) : undefined;
+  const crest = room.gameId ? tileArtUrl(look, room.gameId) : undefined;
   const state = room.phase === 'playing' ? t('console.myRooms.playing') : t('console.myRooms.lobby');
   const meta = room.correspondence ? `${state} · ${t('console.myRooms.correspondence')}` : state;
   return (

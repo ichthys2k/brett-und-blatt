@@ -5,7 +5,6 @@ import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
 import { t } from '../i18n';
 import { controllerGrade } from '../lib/controllerGrade';
-import { crestUrl } from '../lib/crest';
 import { useFavorites } from '../lib/favorites';
 import { supportsOnline } from '../lib/gameCatalog';
 import { LEVELS, levelStats, suggest } from '../lib/botRating';
@@ -18,7 +17,7 @@ import { humansMissing, visibleOptionsOf } from '../lib/setupDraftCore';
 import { useSetupDraft, type ReadySetupState } from '../lib/useSetupDraft';
 import { ConsoleFrame } from './ConsoleFrame';
 import { ConsoleFailed, ConsoleLoading } from './ConsoleState';
-import { GRADE_BADGE, playerCountText } from './GameTile';
+import { GRADE_BADGE, playerCountText, tileArtUrl } from './GameTile';
 import { GameRunning } from './GameRunning';
 import { GameShots } from './GameShots';
 import { LinkDialog } from './LinkDialog';
@@ -71,7 +70,8 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
       alive = false;
     };
   }, [onlineOpen]);
-  const tavern = useActiveLook() === 'tavern';
+  const look = useActiveLook();
+  const tavern = look === 'tavern';
   const { favorites, toggle } = useFavorites();
   useInitialFocus(ref, `spiel:${gameId}`, Boolean(state.game && state.draft), true);
 
@@ -129,7 +129,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
   const { game, draft } = state;
   const { info } = game;
-  const crest = tavern ? crestUrl(info.id) : undefined;
+  const crest = tileArtUrl(look, info.id);
   const grade = controllerGrade(info.id);
   const missing = humansMissing(game, draft);
   const favorite = favorites.includes(baseGameId(info.id));

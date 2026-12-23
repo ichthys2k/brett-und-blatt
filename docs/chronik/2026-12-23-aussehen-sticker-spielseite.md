@@ -1,0 +1,1 @@
+**23.12.2026 – Sticker: Aufkleber auch außerhalb der Kacheln.** Spielseite, Lobby und offene Räume zeigen im Aussehen „Sticker“ den Aufkleber des Spiels statt des Emojis (`tileArtUrl` in `apps/web/src/console/GameTile.tsx`, wie die Wappen in der Taverne).
