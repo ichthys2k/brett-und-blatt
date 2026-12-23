@@ -156,6 +156,8 @@ export interface RumpelStageProps {
   quality: Figure3dQuality;
   forceTouch: boolean;
   resetNonce: number;
+  /** Einzelspiel: Zählt „Nochmal laufen“ weiter, beginnt die Runde sofort neu (Vorlauf, Gatter, Zeit). */
+  restartNonce?: number;
   /** Zahl der Testgeister (0 bis 63), die den Weg ablaufen, um 64 Läufer nachzustellen. */
   ghosts: number;
   connection?: RoomConnection | null;
@@ -735,6 +737,7 @@ export function RumpelStage({
   quality,
   forceTouch,
   resetNonce,
+  restartNonce = 0,
   ghosts,
   connection = null,
   roomState = null,
@@ -1039,6 +1042,13 @@ export function RumpelStage({
     playerPoseRef.current = { pos: [...startSlot(slotRef.current)], vel: [0, 0, 0], yaw: Math.PI / 2, grounded: false, action: null };
     manager.setLookAngles(COURSE_LOOK_YAW, 0);
   }, [resetNonce, manager]);
+
+  useEffect(() => {
+    if (restartNonce === 0 || onlineRef.current) return;
+    soloOriginRef.current = Date.now();
+    finishedMsRef.current = null;
+    boardRef.current = createBoard(0);
+  }, [restartNonce]);
 
   const handleSensorEvent = useCallback(
     (ev: WorldSensorEvent) => {
