@@ -79,7 +79,7 @@ export function useBoard(): [BoardState, BoardActions] {
         else if (message.type === 'pushState') setState((s) => ({ ...s, push: message.enabled }));
         else if (message.type === 'boardError') setState((s) => ({ ...s, error: message.error }));
         else if (message.type === 'matched') {
-          notifyHidden('Schwarzes Brett', 'Dein Raum steht – komm herein!');
+          notifyHidden('Gesuch', 'Dein Tisch steht – komm herein!');
           if (message.party) partyOffer.set(message.party);
           navigate(paths.room(message.code));
         }

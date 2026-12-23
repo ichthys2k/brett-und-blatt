@@ -42,7 +42,7 @@ describe('Zettel und Anwesenheit', () => {
     expect(presenceText(n, PRESENCE_FRESH_MS + 1)).toBe('nicht sichtbar');
     expect(presenceText(note(undefined), 1000)).toBe('nicht sichtbar');
     expect(presenceText(note({ where: 'online' }), 1000)).toBe('online');
-    expect(presenceText(note({ where: 'raum', game: 'Skat' }), 1000)).toBe('wartet im Raum auf Skat');
+    expect(presenceText(note({ where: 'raum', game: 'Skat' }), 1000)).toBe('wartet am Tisch auf Skat');
   });
 
   it('nachkommen: öffentlich direkt, privat nur mit Anklopfen, ohne Raum gar nicht', () => {

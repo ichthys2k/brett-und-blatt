@@ -54,11 +54,11 @@ export function stadtPortal(id: string): StadtPortal | undefined {
   return STADT_PORTALE.find((p) => p.id === id);
 }
 
-/** Schildtext: Art des Ziels, Hinweis zu Experimenten und der VR-App, sonst Leute in offenen Runden. */
+/** Schildtext: Art des Ziels, Hinweis zu Experimenten und der VR-App, sonst Leute an offenen Tischen. */
 export function stadtPortalText(portal: StadtPortal, rooms: readonly OpenRoomListing[] | null): string {
   if (portal.extern) return `${portal.art}. Öffnet die VR-App. Du brauchst eine VR-Brille.`;
   const n = portal.hub ? portalSpielende(rooms, portal.hub) : null;
-  const leute = n === null || n === 0 ? '' : ` · ${n === 1 ? 'eine Person' : `${n} Personen`} in offenen Runden`;
+  const leute = n === null || n === 0 ? '' : ` · ${n === 1 ? 'eine Person' : `${n} Personen`} an offenen Tischen`;
   return `${portal.experiment ? 'Experiment: unfertig, kann wackeln. ' : ''}${portal.art}${leute}`;
 }
 

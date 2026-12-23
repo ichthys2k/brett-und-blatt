@@ -536,12 +536,12 @@ export function FarbenlandView(props: FarbenlandViewProps) {
   const room: WorldMenuItem[] = !code
     ? [
         ...(props.onCreateRoom ? [{ id: 'create-room', label: props.roomBusy ? 'Erstelle …' : 'Online mit anderen', ...(props.roomBusy ? { disabled: true } : {}), onSelect: props.onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
-        ...(props.onJoinRoom ? [{ id: 'join-room', label: 'Raum beitreten', onSelect: props.onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+        ...(props.onJoinRoom ? [{ id: 'join-room', label: 'Tisch beitreten', onSelect: props.onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
       ]
     : [
-        { id: 'room-code', label: 'Raumcode', value: code },
+        { id: 'room-code', label: 'Tischcode', value: code },
         ...(props.onCopyRoom ? [{ id: 'copy-room', label: props.copied ? 'Kopiert!' : 'Link kopieren', onSelect: props.onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
-        ...(props.onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: props.onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+        ...(props.onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: props.onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const menuSections: WorldMenuSection[] = [
     {
@@ -600,7 +600,7 @@ export function FarbenlandView(props: FarbenlandViewProps) {
             { label: TEAM_INFO[1].name, value: `${(a / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %` },
             { label: TEAM_INFO[2].name, value: `${(b / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %` },
           ]}
-          note={`${why} ${own}${match.isHost ? '' : ' Die Raumleitung startet die nächste Runde.'}`}
+          note={`${why} ${own}${match.isHost ? '' : ' Die Tischleitung startet die nächste Runde.'}`}
           onAgain={match.isHost ? match.start : () => setClosedResult(true)}
           onBack={match.isHost ? match.toLobby : onBack}
           againLabel={match.isHost ? 'Nochmal' : 'Karte ansehen'}

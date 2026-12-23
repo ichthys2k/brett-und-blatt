@@ -31,7 +31,7 @@ const compare = (label, x, y) => {
 };
 
 const a = await open('A', XR);
-await a.getByRole('button', { name: 'Neuen Raum anlegen' }).click();
+await a.getByRole('button', { name: 'Neuen Tisch eröffnen' }).click();
 await a.getByText('Lobby').waitFor();
 const code = decodeURIComponent(new URL(a.url()).hash.slice(1));
 const roomUrl = `${XR}#${encodeURIComponent(code)}`;

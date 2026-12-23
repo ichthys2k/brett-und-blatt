@@ -278,7 +278,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
           setPendingRoomGame(room, gameId);
           target = paths.room(room);
         } catch (e) {
-          await askAlert({ title: 'Online-Raum nicht erreichbar', text: t(onlineErrorKey(e)) });
+          await askAlert({ title: 'Online-Tisch nicht erreichbar', text: t(onlineErrorKey(e)) });
           return;
         }
       }
@@ -305,7 +305,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       if (!GAME_SERVER) return;
       if (lobby) for (const w of tischZaehlWelten(worldId)) countWorldEvent(w, 'tisch');
       const inStadt = worldId === LOBBY_WORLD_ID;
-      const tischOrt = inStadt ? tischOrtVonSpiel(gameId) : null;
+      const tischOrt = inStadt ? (ortId ?? tischOrtVonSpiel(gameId)) : null;
       // Party (Paket D1, #2161): Leitet man eine Party, wird der Tisch ein privater Raum, und die anderen bekommen das Angebot „Mitkommen“.
       if (inStadt && party.leads()) {
         stadtRueckwegMerken(tischOrt);
@@ -330,7 +330,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
           const at = amTisch ? stadtTische.current.seatOf(amTisch) : null;
           if (amTisch && stadtTische.current.isClass) {
             target = await createRoom({ isPublic: false, classTable: true });
-            stadtTische.current.announce(amTisch, target, gameId);
+            await stadtTische.current.announce(amTisch, target, gameId);
           } else {
             target = await createRoom({ isPublic: true, table: true, ...(at ? { tableAt: at } : {}) });
           }
@@ -599,7 +599,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({
-        title: 'Online-Raum nicht erreichbar',
+        title: 'Online-Tisch nicht erreichbar',
         text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.',
       });
     } finally {
@@ -614,7 +614,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       return await createRoom({ isPublic: false, world: true, hub: worldId });
     } catch {
       await askAlert({
-        title: 'Online-Raum nicht erreichbar',
+        title: 'Online-Tisch nicht erreichbar',
         text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.',
       });
       return null;
@@ -632,8 +632,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const handleJoinRoom = useCallback(async () => {
     const answer = await askText(
       {
-        title: `${info?.name ?? 'Welt'}-Raum beitreten`,
-        text: 'Gib den 4-Bilder-Raumcode oder den Einladungs-Link ein.',
+        title: `${info?.name ?? 'Welt'}-Tisch beitreten`,
+        text: 'Gib den 4-Bilder-Tischcode oder den Einladungs-Link ein.',
         action: 'Beitreten',
       },
       '',
@@ -642,8 +642,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     const parsed = parseWorldRoomInput(answer);
     if (!parsed) {
       await askAlert({
-        title: 'Ungültiger Raumcode',
-        text: 'Der Code besteht aus genau vier bekannten Raum-Bildern oder einem gültigen Welt-Link.',
+        title: 'Ungültiger Tischcode',
+        text: 'Der Code besteht aus genau vier bekannten Tisch-Bildern oder einem gültigen Welt-Link.',
       });
       return;
     }

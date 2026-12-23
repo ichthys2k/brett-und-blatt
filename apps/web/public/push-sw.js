@@ -14,9 +14,9 @@
     tournamentStarted: 'Das Turnier hat begonnen.',
     tournamentFinished: 'Das Turnier ist beendet.',
     yourTurn: 'Du bist am Zug.',
-    boardYes: 'Jemand hat auf deinem Zettel „Bin dabei“ gesagt.',
-    boardProposal: 'Ein Vorschlag am Schwarzen Brett wartet auf deine Zusage.',
-    boardRoom: 'Dein Raum steht – komm herein!',
+    boardYes: 'Jemand hat auf dein Gesuch „Bin dabei“ gesagt.',
+    boardProposal: 'Ein Vorschlag zum Mitspielen wartet auf deine Zusage.',
+    boardRoom: 'Dein Tisch steht – komm herein!',
   };
   var FALLBACK = 'Es gibt etwas Neues.';
   // Ziel nur innerhalb der App: #/raum/<Code>, #/turnier/<Code> oder #/brett.

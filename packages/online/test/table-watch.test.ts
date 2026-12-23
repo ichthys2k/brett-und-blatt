@@ -41,6 +41,15 @@ function setup(kind: 'table' | 'plain' | 'private') {
 }
 
 describe('Zuschauen am Tisch', () => {
+  it('nennt das Spiel nur für Tische, die für eine Klasse geöffnet wurden', () => {
+    for (const forClass of [true, false]) {
+      const env = setup('private');
+      if (forClass) env.room.makeClassTable();
+      env.play();
+      expect(env.room.classTableGame()).toBe(forClass ? 'tic-tac-toe' : null);
+    }
+  });
+
   it('öffentliche Tischrunden lassen 64 Tisch-Bildschirme zu, andere Räume nur 3', () => {
     expect(MAX_TABLE_DISPLAYS).toBe(64);
     expect(MAX_DISPLAYS).toBe(3);

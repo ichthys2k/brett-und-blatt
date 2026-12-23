@@ -165,7 +165,7 @@ export interface ClassRoomEntry {
 }
 /** So lange bleibt ein Raum der Klasse in der Liste (ein Raum lebt höchstens 24 h; die Klasse zeigt ihn kürzer). */
 export const CLASS_ROOM_TTL_MS = 6 * 60 * 60 * 1000;
-export const CLASS_MAX_ROOMS = 5;
+export const CLASS_MAX_ROOMS = 16;
 
 export interface ClassMember {
   id: string;
@@ -890,7 +890,7 @@ export function announceClassRoom(state: ClassState, token: unknown, roomCode: u
   const member = validToken(token) ? state.members[token] : undefined;
   if (!member) return fail('Du bist nicht in dieser Klasse.');
   const code = typeof roomCode === 'string' ? parseRoomCode(roomCode) : null;
-  if (!code) return fail('Ungültiger Raumcode.');
+  if (!code) return fail('Ungültiger Tischcode.');
   // Klassendorf (D5 #1906): nur die Leitung öffnet es; ein neues ersetzt das alte.
   if (village && !member.lead) return fail('Das Klassendorf öffnet nur die Leitung.');
   const rooms = liveClassRooms(state, now).filter((room) => room.code !== code && !(village && room.dorf));
@@ -906,8 +906,8 @@ export function closeClassRoom(state: ClassState, token: unknown, roomCode: unkn
   if (!member) return fail('Du bist nicht in dieser Klasse.');
   const rooms = state.rooms ?? [];
   const found = rooms.find((room) => room.code === roomCode);
-  if (!found) return fail('Diesen Raum gibt es in der Liste nicht.');
-  if (found.by !== member.id && !member.lead) return fail('Das darf nur, wer den Raum geöffnet hat, oder die Leitung.');
+  if (!found) return fail('Diesen Tisch gibt es in der Liste nicht.');
+  if (found.by !== member.id && !member.lead) return fail('Das darf nur, wer den Tisch eröffnet hat, oder die Leitung.');
   state.rooms = rooms.filter((room) => room !== found);
   return ok;
 }

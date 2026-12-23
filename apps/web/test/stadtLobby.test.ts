@@ -5,7 +5,7 @@ import { PARTY_FOLLOW_MS, inDerStadt, partyFollow } from '../src/lib/partyFollow
 import { STADT_ANKUNFT_KEY, ankunftNehmen } from '../src/lib/mutschelbachPortale';
 import { stadtFensterAnkunft, stadtFensterFuer, stadtOrtAuskunft } from '../src/lib/stadtOrte';
 import { STADT_ADRESSE, STADT_RUECKWEG_KEY, stadtRueckwegMerken } from '../src/lib/stadtRueckweg';
-import { tischOrtVonSpiel, tischZaehlWelten } from '../src/lib/stadtTische';
+import { tischOrtVonSpiel, tischZaehlWelten, tischeVerteilen, wartendeTische } from '../src/lib/stadtTische';
 import { tafelTurniere } from '../src/lib/stadtTurniere';
 import type { KnownTournament } from '../src/lib/storage';
 import { WORLD_RETURN_KEY } from '../src/console/ConsoleFrame';
@@ -36,6 +36,50 @@ describe('Tische der Stadt (Paket D1, #2161)', () => {
   it('zählt Tische der Stadt auch für die Dorftisch-Quest, andere Welten nur für sich', () => {
     expect(tischZaehlWelten('mutschelbach')).toEqual(['mutschelbach', 'dorf']);
     expect(tischZaehlWelten('dorf')).toEqual(['dorf']);
+  });
+});
+
+describe('Wartende Tische an freien Plätzen der Stadt', () => {
+  const jetzt = Date.UTC(2026, 11, 21, 12);
+  const tische = ORTE.filter((o) => o.art === 'tisch');
+  const heute = tischSpiel(tische[0]!, jetzt);
+  const wartet = (code: string, createdAt: number, gameId = heute) => ({ code, gameId, createdAt });
+
+  it('nimmt nur offene, freie, ungebundene öffentliche Tische', () => {
+    const rooms = [
+      runde('A'),
+      runde('B', { running: true }),
+      runde('C', { filledSeats: 8 }),
+      runde('D', { tournament: true }),
+      runde('E', { hub: 'rumpelpfad' }),
+      runde('F', { table: { stadt: 1, ort: 'tisch-brett-1' } }),
+    ];
+    expect(wartendeTische(rooms).map((r) => r.code)).toEqual(['A']);
+  });
+
+  it('setzt den Tisch an den Platz mit seinem Spiel, unabhängig von der Reihenfolge der Liste', () => {
+    const liste = [wartet('AAAA', 1), wartet('BBBB', 2), wartet('CCCC', 3)];
+    const erst = tischeVerteilen(liste, new Set(), jetzt);
+    expect(tischeVerteilen([...liste].reverse(), new Set(), jetzt)).toEqual(erst);
+    const ort = Object.keys(erst).find((o) => erst[o]!.code === 'AAAA')!;
+    expect(tischSpiel(ortMitId(ort)!, jetzt)).toBe(heute);
+    expect(Object.keys(erst)).toHaveLength(3);
+  });
+
+  it('belegt keinen besetzten Platz und verschiebt Ältere nicht, wenn Neue dazukommen', () => {
+    const belegt = new Set([tische[0]!.id]);
+    const eins = tischeVerteilen([wartet('AAAA', 1)], belegt, jetzt);
+    const zwei = tischeVerteilen([wartet('AAAA', 1), wartet('BBBB', 2)], belegt, jetzt);
+    expect(zwei).toMatchObject(eins);
+    expect(Object.keys(zwei)).not.toContain(tische[0]!.id);
+  });
+
+  it('lässt ausgeschlossene Spiele und überzählige Tische nur in der Liste', () => {
+    expect(tischeVerteilen([wartet('AAAA', 1, 'poker'), wartet('BBBB', 2, 'scrabble')], new Set(), jetzt)).toEqual({});
+    const viele = Array.from({ length: 15 }, (_, i) => wartet(`R${i}`, i));
+    const plaetze = Object.values(tischeVerteilen(viele, new Set(), jetzt)).map((t) => t.code);
+    expect(plaetze).toHaveLength(12);
+    expect(plaetze).not.toContain('R12');
   });
 });
 

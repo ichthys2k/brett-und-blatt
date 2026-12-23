@@ -40,7 +40,7 @@ describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
   it('schreibt Schildtexte: Experiment, VR-App und Leute in offenen Runden', () => {
     expect(stadtPortalText(stadtPortal('dorf')!, null)).toContain('Experiment: unfertig, kann wackeln.');
     expect(stadtPortalText(stadtPortal('vr-app')!, null)).toContain('Öffnet die VR-App. Du brauchst eine VR-Brille.');
-    expect(stadtPortalText(stadtPortal('rumpelpfad')!, [room('rumpelpfad', 3), room('rumpelpfad', 1)])).toContain('4 Personen in offenen Runden');
+    expect(stadtPortalText(stadtPortal('rumpelpfad')!, [room('rumpelpfad', 3), room('rumpelpfad', 1)])).toContain('4 Personen an offenen Tischen');
     expect(stadtPortalText(stadtPortal('gipfelhuepfer')!, [room('gipfelhuepfer', 1)])).toContain('eine Person');
     expect(stadtPortalText(stadtPortal('minigolf')!, [room('minigolf', 5)])).not.toContain('Personen');
     expect(stadtPortale(null)).toHaveLength(14);

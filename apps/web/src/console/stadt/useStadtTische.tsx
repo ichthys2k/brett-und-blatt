@@ -2,6 +2,8 @@ import { mutschelbachNumber, type ClientMessage, type OpenRoomListing, type Room
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { isTableRoom, pickOpenRoom, pickTableRoom, tableStatus, type TableStatus } from '../../lib/dorfTische';
 import { useTischLive } from '../../lib/tischLive';
+import { tischeVerteilen, wartendeTische } from '../../lib/stadtTische';
+import { useKlassenTische } from '../../lib/useKlassenTische';
 import { seatMember } from '../../lib/seatIdentity';
 import type { RoomState } from '../../lib/online';
 import { TISCH_SPIELE } from '../../../../../packages/worlds/dorf/src/tische';
@@ -9,6 +11,7 @@ import { TISCH_SPIELE } from '../../../../../packages/worlds/dorf/src/tische';
 /*
  * Spieltische in Mutschelbach (#2161): Eine Runde gehört zu einem Tisch einer Stadt. In der öffentlichen Stadt steht sie im
  * Verzeichnis der offenen Runden, in der Klassenstadt merkt sie sich die Stadt selbst (private Räume, nur für die Klasse).
+ * Wartende Tische ohne festen Platz (aus dem Menü bzw. von der Klassenseite) rücken an freie Plätze (`tischeVerteilen`).
  * Der nächste Tisch wird als Tisch-Bildschirm verbunden: Die Stadt zeigt die Sitzenden und die Partie in 3D.
  */
 
@@ -71,9 +74,19 @@ export function useStadtTische({ enabled, code, room, openRooms, connection, onJ
   onJoin: (ort: string, code: string) => void;
 }) {
   const stadt = code ? mutschelbachNumber(code) : null;
-  const klasse = room?.klassenstadt ? (room.tables ?? {}) : null;
+  const inKlasse = enabled && Boolean(room?.klassenstadt);
+  const klassenTische = useKlassenTische(code, inKlasse);
+  const eigene = room?.klassenstadt ? (room.tables ?? {}) : null;
+  const klasse = eigene
+    ? { ...tischeVerteilen(klassenTische.tische.filter((t) => !Object.values(eigene).some((r) => r.code === t.code)), new Set(Object.keys(eigene))), ...eigene }
+    : null;
+  // Öffentliche Stadt: Tische aus dem Menü an freie Plätze; an Plätzen mit eigener Runde ändert sich nichts.
+  const offen = klasse ? [] : wartendeTische(openRooms ?? []);
+  const belegt = new Set((openRooms ?? []).filter((r) => isTableRoom(r) && r.table && (stadt === null || r.table.stadt === stadt)).map((r) => r.table!.ort));
+  const gesetzt = enabled ? tischeVerteilen(offen, belegt) : {};
+  const rundeAn = (ort: string): TischRunde | null => roundAt(ort, stadt, klasse, openRooms) ?? gesetzt[ort] ?? null;
   const [near, setNear] = useState<string | null>(null);
-  const listed = enabled && near ? roundAt(near, stadt, klasse, openRooms) : null;
+  const listed = enabled && near ? rundeAn(near) : null;
   // Nach dem Ende fällt die Runde aus dem Verzeichnis: Wer noch am Tisch steht, sieht das Schlussbild weiter.
   const [held, setHeld] = useState<{ ort: string; code: string } | null>(null);
   useEffect(() => {
@@ -94,6 +107,8 @@ export function useStadtTische({ enabled, code, room, openRooms, connection, onJ
     }
     return out;
   }, [enabled, klasse !== null, openRooms, stadt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alleCounts = { ...counts };
+  for (const [ort, runde] of Object.entries(gesetzt)) alleCounts[ort] = offen.find((r) => r.code === runde.code)!.filledSeats;
 
   const watched =
     near && watchCode && live.state && liveRoom
@@ -108,7 +123,7 @@ export function useStadtTische({ enabled, code, room, openRooms, connection, onJ
         }
       : null;
 
-  const game = (ort: string): string | null => roundAt(ort, stadt, klasse, openRooms)?.gameId ?? (ort === near && watchCode ? (liveRoom?.lobby.gameId ?? null) : null);
+  const game = (ort: string): string | null => rundeAn(ort)?.gameId ?? (ort === near && watchCode ? (liveRoom?.lobby.gameId ?? null) : null);
 
   const status = (gameId: string, ort: string): Pick<TableStatus, 'text' | 'action'> => {
     const spiel = TISCH_SPIELE.find((s) => s.id === gameId);
@@ -117,8 +132,10 @@ export function useStadtTische({ enabled, code, room, openRooms, connection, onJ
       const fertig = Boolean(ort === near && live.state?.game?.session.result);
       if (!round || fertig) return tableStatus(null, gameId, spiel?.min, spiel?.max);
       const laeuft = ort === near && liveRoom !== null && liveRoom.phase !== 'lobby';
-      return laeuft ? { text: 'Partie läuft, nur Zuschauen', action: 'watch' } : { text: 'Deine Klasse hat hier eine Runde eröffnet', action: 'join' };
+      return laeuft ? { text: 'Partie läuft, nur Zuschauen', action: 'watch' } : { text: 'Deine Klasse hat hier einen Tisch eröffnet', action: 'join' };
     }
+    const wartet = offen.find((r) => r.code === gesetzt[ort]?.code);
+    if (wartet) return tableStatus([wartet], gameId, spiel?.min, spiel?.max);
     const round = roundAt(ort, stadt, null, openRooms);
     const at = stadt ?? openRooms?.find((r) => r.code === round?.code)?.table?.stadt ?? null;
     return tableStatus(openRooms, gameId, spiel?.min, spiel?.max, at === null ? undefined : { stadt: at, ort });
@@ -129,18 +146,22 @@ export function useStadtTische({ enabled, code, room, openRooms, connection, onJ
     if (klasse || !openRooms) return null;
     const open = pickOpenRoom(openRooms, gameId);
     if (!open) return null;
-    const label = open.table && open.table.stadt !== stadt ? `In Mutschelbach ${open.table.stadt} mitspielen` : 'Offener Runde beitreten';
+    const label = open.table && open.table.stadt !== stadt ? `In Mutschelbach ${open.table.stadt} mitspielen` : 'Offenem Tisch beitreten';
     return { label, run: () => onJoin(ort, open.code) };
   };
 
   return {
     /** Die Runde, der man sich an diesem Tisch setzt; null: eine neue eröffnen. */
-    roundFor: (ort: string): TischRunde | null => (ort === near && live.state?.game?.session.result ? null : roundAt(ort, stadt, klasse, openRooms)),
+    roundFor: (ort: string): TischRunde | null => (ort === near && live.state?.game?.session.result ? null : rundeAn(ort)),
     /** Nur in der öffentlichen Stadt mit bekannter Nummer: die Bindung für eine neue Runde. */
     seatOf: (ort: string) => (stadt === null || klasse ? null : { stadt, ort }),
     isClass: klasse !== null,
-    announce: (ort: string, roomCode: string, gameId: string) => connection?.send({ type: 'tableRound', ort, code: roomCode, gameId }),
+    /** Klassenstadt: den neuen Tisch in der Stadt und auf der Klassenseite zeigen. */
+    announce: async (ort: string, roomCode: string, gameId: string) => {
+      connection?.send({ type: 'tableRound', ort, code: roomCode, gameId });
+      await klassenTische.melden(roomCode);
+    },
     status,
-    tables: enabled ? { game, counts, watched, onNear: setNear, elsewhere } : null,
+    tables: enabled ? { game, counts: alleCounts, watched, onNear: setNear, elsewhere } : null,
   };
 }

@@ -254,7 +254,7 @@ export function App() {
     return (
       <main className="xr-start">
         <h1>Brett &amp; Blatt am Tavernentisch</h1>
-        <p>Spiele mit der Meta Quest oder im Browser gegen Freunde am Handy oder gegen Bots – mit denselben Raumcodes wie auf spiele.lipponer.de.</p>
+        <p>Spiele mit der Meta Quest oder im Browser gegen Freunde am Handy oder gegen Bots – mit denselben Tischcodes wie auf spiele.lipponer.de.</p>
         <label>
           Dein Name
           <input value={profile.name} maxLength={16} onChange={(e) => setProfile({ ...profile, name: e.target.value })} onBlur={() => saveProfile(profile)} />
@@ -301,7 +301,7 @@ export function App() {
             }
           }}
         >
-          Neuen Raum anlegen
+          Neuen Tisch eröffnen
         </button>
         <button
           type="button"
@@ -321,13 +321,13 @@ export function App() {
           onSubmit={(e) => {
             e.preventDefault();
             const parsed = parseRoomCode(joining);
-            if (!parsed) return setProblem('Der Raumcode besteht aus vier Emoji.');
+            if (!parsed) return setProblem('Der Tischcode besteht aus vier Emoji.');
             saveProfile(profile);
             enter(parsed);
           }}
         >
           <label>
-            Raumcode
+            Tischcode
             <input value={joining} onChange={(e) => setJoining(e.target.value)} placeholder="🐻🦊🌈🚀" />
           </label>
           <CodeKeyboard value={joining} onChange={setJoining} />
@@ -371,9 +371,9 @@ export function App() {
         <TouchSticks />
         <GestureWheel send={send} />
       </div>
-      <aside className="xr-bar" aria-label="Raum und Züge">
+      <aside className="xr-bar" aria-label="Tisch und Züge">
         <header>
-          <strong>{tavern ? `🏰 Öffentliche Taverne ${tavernNumber(code ?? '') ?? ''}` : `Raum ${code}`}</strong>
+          <strong>{tavern ? `🏰 Öffentliche Taverne ${tavernNumber(code ?? '') ?? ''}` : `Tisch ${code}`}</strong>
           <span className="xr-status">{room.status === 'open' ? '' : room.status === 'reconnecting' ? 'verbinde neu …' : room.status === 'closed' ? 'Verbindung verloren' : 'verbinde …'}</span>
           {vrSupported && (
             <button type="button" className="xr-primary" onClick={() => void store.enterVR()}>
@@ -389,7 +389,7 @@ export function App() {
             {watching ? '👀 Zum Zuschauerplatz' : '🪑 Zurück zum Platz'}
           </button>
           {!tavern && !room.room?.lobby.isPublic && room.room?.hostId === room.you && (
-            <button type="button" onClick={() => send({ type: 'gather' })} title="Alle im Raum kehren an ihre Plätze am Spieltisch zurück">
+            <button type="button" onClick={() => send({ type: 'gather' })} title="Alle am Tisch kehren an ihre Plätze am Spieltisch zurück">
               📣 Alle an ihre Plätze
             </button>
           )}
@@ -400,7 +400,7 @@ export function App() {
             🧹 Aufräumen
           </button>
           <button type="button" onClick={() => { location.hash = ''; setCode(null); }}>
-            Raum verlassen
+            Tisch verlassen
           </button>
         </header>
         <p className="xr-help xr-help-maus">Laufen: WASD oder Pfeiltasten · Umsehen: rechte Maustaste halten · Drehen: Q/E · Hingehen: Boden anklicken · Zurück zum Platz: R · Gesten: G · mit Gamepad: linker Stick gehen, rechter umsehen.</p>
@@ -452,7 +452,7 @@ export function App() {
             <>
               <label>
                 <input type="checkbox" checked={voiceOff !== 'closed'} onChange={(e) => send({ type: 'setVoice', allowed: e.target.checked })} /> Sprachchat erlauben (nur du als
-                Raumleitung, du bist für deine Gruppe verantwortlich)
+                Tischleitung, du bist für deine Gruppe verantwortlich)
               </label>
               {voiceMuted.length > 0 && (
                 <ul className="xr-seats" aria-label="Gemeldet und stumm">
@@ -471,9 +471,9 @@ export function App() {
             </>
           )}
           {voiceOff ? (
-            <p>{voiceOff === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : voiceOff === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.'}</p>
+            <p>{voiceOff === 'public' ? 'Sprachchat gibt es nur an privaten Tischen.' : voiceOff === 'closed' ? 'Die Tischleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.'}</p>
           ) : mutedByRoom ? (
-            <p role="status">Du wurdest gemeldet und bist stumm, bis die Raumleitung dich freigibt.</p>
+            <p role="status">Du wurdest gemeldet und bist stumm, bis die Tischleitung dich freigibt.</p>
           ) : !voiceState.joined ? (
             <>
               {voiceState.error && <p role="alert">{voiceState.error}</p>}
@@ -509,7 +509,7 @@ export function App() {
                       type="button"
                       aria-label={`${m.name} melden`}
                       onClick={() => {
-                        if (window.confirm(`${m.name} melden? ${m.name} ist dann für alle stumm, bis die Raumleitung wieder freigibt.`)) send({ type: 'reportVoice', member: m.id });
+                        if (window.confirm(`${m.name} melden? ${m.name} ist dann für alle stumm, bis die Tischleitung wieder freigibt.`)) send({ type: 'reportVoice', member: m.id });
                       }}
                     >
                       ⚠ Melden
@@ -588,7 +588,7 @@ export function App() {
         )}
         {room.knock && (
           <section aria-label="Anklopfen">
-            <p role="status">{room.knock === 'waiting' ? '🚪 Du hast angeklopft. Warte, bis die Raumleitung dich hereinlässt.' : room.knock === 'denied' ? 'Die Raumleitung hat dich diesmal nicht hereingelassen.' : 'Niemand hat geantwortet. Versuch es später noch einmal.'}</p>
+            <p role="status">{room.knock === 'waiting' ? '🚪 Du hast angeklopft. Warte, bis die Tischleitung dich hereinlässt.' : room.knock === 'denied' ? 'Die Tischleitung hat dich diesmal nicht hereingelassen.' : 'Niemand hat geantwortet. Versuch es später noch einmal.'}</p>
           </section>
         )}
         <PassPanel server={server} room={room.room} gameName={game ? gameName(game.gameId) : room.room?.lobby.gameId ? gameName(room.room.lobby.gameId) : null} onEnter={follow} onLinked={onLinked} />
