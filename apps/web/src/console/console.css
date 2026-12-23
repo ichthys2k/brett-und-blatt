@@ -647,10 +647,6 @@
   object-fit: cover;
 }
 
-:root[data-shell='console'] .kns-online-rooms {
-  padding: calc(1 * var(--kns-u));
-}
-
 :root[data-shell='console'] .kns-online-text {
   margin: 0 0 calc(2 * var(--kns-u));
 }
@@ -803,6 +799,23 @@
 
 :root[data-shell='console'] .kns-board-notes {
   padding: calc(1 * var(--kns-u));
+}
+
+/* „Jetzt“: Tisch und Gesuch tragen verschieden gefärbte Ränder, zusätzlich zum Wort in der Zeile. */
+:root[data-shell='console'] .kns-board .kns-now-table {
+  border-inline-start: calc(0.75 * var(--kns-u)) solid var(--color-accent);
+}
+
+:root[data-shell='console'] .kns-board .kns-now-seek {
+  border-inline-start: calc(0.75 * var(--kns-u)) dashed var(--color-muted);
+}
+
+/* „Meine Leute“: Party und Freunde untereinander, die Abschnitte mit demselben Abstand wie auf der Seite. */
+:root[data-shell='console'] .kns-people-part {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--kns-u));
+  margin-bottom: calc(3 * var(--kns-u));
 }
 
 :root[data-shell='console'] .kns-board-avatar {

@@ -3034,7 +3034,7 @@ export function KloetzchenStage({
         return;
       }
       if (!canBuildHereRef.current) {
-        onNotice(lobbyRef.current ? 'Im Dorf wird nicht gebaut – hier trifft man sich.' : 'Nur die Raumleitung darf gerade bauen.', 'warning');
+        onNotice(lobbyRef.current ? 'Im Dorf wird nicht gebaut – hier trifft man sich.' : 'Nur die Tischleitung darf gerade bauen.', 'warning');
         return;
       }
       const grid = gridRef.current;
@@ -5146,7 +5146,7 @@ export function KloetzchenWorldView({
 
   const handleResetWorld = useCallback(async () => {
     if (code && !isHost) {
-      showNotice('Nur die Raumleitung kann die Welt zurücksetzen.');
+      showNotice('Nur die Tischleitung kann die Welt zurücksetzen.');
       return;
     }
     const ok = await askConfirm({
@@ -6243,21 +6243,21 @@ export function KloetzchenWorldView({
   ];
   const roomItems: WorldMenuItem[] = !code
     ? [
-        ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', hint: 'Mit Freunden zusammen bauen', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
-        ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', hint: 'Mit Raumcode oder Link', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+        ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', hint: 'Mit Freunden zusammen bauen', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+        ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', hint: 'Mit Tischcode oder Link', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
       ]
     : [
-        { id: 'room-code', label: 'Raumcode', value: code },
+        { id: 'room-code', label: 'Tischcode', value: code },
         ...(isHost ? [{ id: 'guest-build', label: 'Mitbauen der Gäste', value: BUILD_LEVEL_LABELS[buildLevelOf(doc)], onSelect: handleToggleGuestRights, stay: true, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
         ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
-        ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+        ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
     ...(survivalOn && modeHere
       ? [{ id: 'spielmodus', label: 'Spielmodus', value: WORLD_MODE_NAMES[worldMode], hint: 'Friedlich: Die Klötzchen-Wesen hüpfen nur herum. Überleben: Im Dunkeln schubsen sie und kosten Mut; Licht hält sie fern. Dann wirkt das Schwert, und beim Basteln gibt es auch Bogen und Schild. Verloren geht nie etwas. Zusammen teilt ihr die Funde, und ein Highfive macht beiden Mut.', disabled: ballotKey !== null, onSelect: () => void askMode(), attrs: { 'data-action': 'spielmodus' } }]
       : []),
-    ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund im Raum tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
-    ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
+    ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund am Tisch tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
+    ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen am Tisch: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
     ...(kreislaufBridge ? [{ id: 'eigene-kiste', label: 'Eigene Kiste', hint: 'Dein Fach: nur du kommst heran, nichts verfällt', onSelect: () => setEigeneOpen(true), attrs: { 'data-action': 'eigene-kiste' } }] : []),
     ...(!variant.lobby
       ? [
@@ -6390,7 +6390,7 @@ export function KloetzchenWorldView({
           forceFallback={forceFallback}
           onHudUpdate={setHud}
           onDocumentChanged={handleDocumentChanged}
-          onHostRightsChange={(allow) => showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.')}
+          onHostRightsChange={(allow) => showNotice(allow ? 'Tischleitung erlaubt das Mitbauen.' : 'Tischleitung baut jetzt allein.')}
           onSound={onSound}
           onGameEvent={onGameEvent}
           onSelectSlot={setSelectedSlot}
@@ -6568,7 +6568,7 @@ export function KloetzchenWorldView({
               spec={hudSpec}
               containers={[
                 { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
-                { container: kisteBlockView, label: 'Kiste', emptyText: kistenNet ? 'Noch leer – lege etwas für alle im Raum hinein.' : 'Noch leer – lege etwas hinein.' },
+                { container: kisteBlockView, label: 'Kiste', emptyText: kistenNet ? 'Noch leer – lege etwas für alle am Tisch hinein.' : 'Noch leer – lege etwas hinein.' },
               ]}
               onIntent={handleKistenIntent}
               onClose={() => {
@@ -6620,7 +6620,7 @@ export function KloetzchenWorldView({
               spec={hudSpec}
               containers={[
                 { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
-                { container: kreisContainer, label: 'Kreiskiste', emptyText: 'Noch leer – lege etwas für alle im Raum hinein.' },
+                { container: kreisContainer, label: 'Kreiskiste', emptyText: 'Noch leer – lege etwas für alle am Tisch hinein.' },
               ]}
               onIntent={handleKreisIntent}
               onClose={() => setKreisOpen(false)}
@@ -6657,7 +6657,7 @@ export function KloetzchenWorldView({
                 kreislaufBridge
                   ? { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' }
                   : { container: BAUKASTEN, label: 'Baukasten', hideCounts: true },
-                ...(kreislaufBridge && kisteView ? [{ container: kisteView, label: 'Gemeinsame Kiste', emptyText: 'Noch leer – lege etwas für alle im Raum hinein.' }] : []),
+                ...(kreislaufBridge && kisteView ? [{ container: kisteView, label: 'Gemeinsame Kiste', emptyText: 'Noch leer – lege etwas für alle am Tisch hinein.' }] : []),
               ]}
               // Der Zählbeutel kennt keine Plätze zum Umsortieren; Verschieben heißt hier: auf einen Leistenplatz legen.
               // Im Raum gehen Züge mit der gemeinsamen Kiste an die Raumleitung (H4).

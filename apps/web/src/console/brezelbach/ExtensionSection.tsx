@@ -16,7 +16,7 @@ function syncText(lastSync: number): string {
 export function ExtensionSection() {
   const ext = useExtension();
   if (!ext.present && !extensionSupported()) return null;
-  const hint = 'Die Mutschel gibt es auch als Erweiterung für Chrome und Edge: Ein Klick auf die Mutschel oben im Browser backt eine Mutschel, ein Rechtsklick öffnet Mutschelstube, Schwarzes Brett und offene Runden.';
+  const hint = 'Die Mutschel gibt es auch als Erweiterung für Chrome und Edge: Ein Klick auf die Mutschel oben im Browser backt eine Mutschel, ein Rechtsklick öffnet Mutschelstube, Gesuche und offene Tische.';
   if (!ext.present) {
     return (
       <KnsSection title="Mutschel in der Symbolleiste" hint={hint}>

@@ -78,9 +78,9 @@ export function ConsoleThreeD() {
           </KnsGrid>
         </KnsSection>
         {GAME_SERVER && (
-          <KnsSection title="Offene Runden" hint="Tippe eine Runde an, um mitzuspielen.">
+          <KnsSection title="Offene Tische" hint="Tippe einen Tisch an, um mitzuspielen.">
             {open.length === 0 ? (
-              <KnsEmpty icon="🧊" title="Gerade keine offene Runde" text="Öffne ein Spiel und eröffne dort einen Online-Raum; er erscheint hier und in der Liste offener Runden." />
+              <KnsEmpty icon="🧊" title="Gerade kein offener Tisch" text="Öffne ein Spiel und eröffne dort einen Online-Tisch; er erscheint hier und in der Liste offener Tische." />
             ) : (
               <KnsGrid>
                 {open.map((room) => (

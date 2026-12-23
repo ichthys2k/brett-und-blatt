@@ -907,6 +907,11 @@ export class Room {
     if (!this.lobby.isPublic) this.classTable = true;
   }
 
+  /** Spiel an einem Tisch der Klasse, damit die Klassenstadt ihn zeigen kann; für alle anderen Räume `null`. */
+  classTableGame(): string | null {
+    return this.classTable ? (this.lobby.gameId ?? null) : null;
+  }
+
   makeTable(at?: TableSeat): void {
     if (!this.lobby.isPublic) return;
     this.tableRoom = true;
@@ -1592,7 +1597,7 @@ export class Room {
     if (!member) {
       const matchSeat = this.match ? this.match.config.tokens.indexOf(message.token) : -1;
       if (matchSeat < 0 && this.members.size >= this.capacity() && !this.evictAbsent()) {
-        this.error(connectionId, 'roomFull', 'Der Raum ist voll.');
+        this.error(connectionId, 'roomFull', 'Der Tisch ist voll.');
         return this.deps.close(connectionId);
       }
       const id = `m${this.nextMember++}`;
@@ -1863,7 +1868,7 @@ export class Room {
         if (!isHost || this.phase !== 'lobby') return deny();
         // Eigene Wörter (#2346, Jugendschutz): Der Raum darf nicht nachträglich öffentlich werden.
         if (message.isPublic && hasPrivateOptions(this.lobbyModule(), this.lobby.options)) {
-          return this.error(connectionId, 'notAllowed', 'Ein Raum mit eigenen Wörtern bleibt privat. Lösche zuerst die eigenen Wörter.');
+          return this.error(connectionId, 'notAllowed', 'Ein Tisch mit eigenen Wörtern bleibt privat. Lösche zuerst die eigenen Wörter.');
         }
         this.lobby.isPublic = message.isPublic;
         // Öffentliche Räume ohne Sprachchat (#352).
@@ -1879,7 +1884,7 @@ export class Room {
         // Freigabe-Optionen setzt nur der Server beim Start.
         if (!isHost || this.phase !== 'lobby' || !fits || module!.featureOptions?.[message.id] !== undefined) return deny();
         if (spec!.privateOnly && message.value !== spec!.default && (this.lobby.isPublic || this.strangers || this.match)) {
-          return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur in privaten Räumen. Stelle den Raum zuerst auf privat.');
+          return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur an privaten Tischen. Stelle den Tisch zuerst auf privat.');
         }
         this.lobby.options = { ...this.lobby.options, [message.id]: message.value };
         this.applyTeams();
@@ -2280,7 +2285,7 @@ export class Room {
     }
     // Zur Sicherheit auch beim Start: eigene Wörter nie unter Fremden (#2346).
     if ((this.lobby.isPublic || this.strangers) && hasPrivateOptions(module, this.lobby.options)) {
-      return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur in privaten Räumen.');
+      return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur an privaten Tischen.');
     }
     const seats = module.info.joinMidGame ? this.lobby.seats : occupied;
     const lobbyIndex = module.info.joinMidGame
@@ -3303,10 +3308,10 @@ export class Room {
       const set = message.type === 'xr' ? this.xrConnections : this.voiceConnections;
       if (message.type === 'voice' && message.on && this.voiceOff()) {
         const why = this.voiceOff();
-        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : why === 'feature' ? 'Sprache in Welten ist noch nicht freigeschaltet.' : why === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
+        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur an privaten Tischen.' : why === 'feature' ? 'Sprache in Welten ist noch nicht freigeschaltet.' : why === 'closed' ? 'Die Tischleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
       }
       if (message.type === 'voice' && message.on && this.voiceMuted.has(member.id)) {
-        return this.error(connectionId, 'notAllowed', 'Du wurdest gemeldet und bist stumm, bis die Raumleitung dich freigibt.');
+        return this.error(connectionId, 'notAllowed', 'Du wurdest gemeldet und bist stumm, bis die Tischleitung dich freigibt.');
       }
       const before = message.type === 'xr' ? this.isXrMember(member) : this.isVoiceMember(member);
       if (message.on) set.add(connectionId);
@@ -3319,8 +3324,8 @@ export class Room {
     if (message.type === 'setVoice') {
       if (this.klassendorf) return this.error(connectionId, 'notAllowed', 'Im Klassendorf gibt es keinen Sprachchat.');
       // Nur die Raumleitung erlaubt Sprache für ihren privaten Raum (Entscheidung vom 16.11.2026, keine Altersabfrage).
-      if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Raumleitung.');
-      if (message.allowed && this.lobby.isPublic) return this.error(connectionId, 'notAllowed', 'Sprachchat gibt es nur in privaten Räumen.');
+      if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Tischleitung.');
+      if (message.allowed && this.lobby.isPublic) return this.error(connectionId, 'notAllowed', 'Sprachchat gibt es nur an privaten Tischen.');
       if (message.allowed && this.voiceOff() === 'feature') return this.error(connectionId, 'notAllowed', 'Sprache in Welten ist noch nicht freigeschaltet.');
       if ((this.lobby.voice ?? false) === message.allowed) return;
       if (message.allowed) this.lobby.voice = true;
@@ -3334,7 +3339,7 @@ export class Room {
       return;
     }
     if (message.type === 'releaseVoice') {
-      if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Raumleitung.');
+      if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Tischleitung.');
       if (!this.voiceMuted.delete(message.member)) return;
       this.broadcastRoom();
       this.deps.changed?.();

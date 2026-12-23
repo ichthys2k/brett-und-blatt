@@ -52,7 +52,7 @@ async function copyCode(): Promise<void> {
 export function PlasmaSection() {
   if (!plasmaSupported()) return null;
   return (
-    <KnsSection title="Mutschel in der KDE-Leiste" hint="Unter KDE Plasma gibt es die Mutschel auch als Widget für die Kontrollleiste: Ein Klick backt eine Mutschel, das Ausklappfenster zeigt Schwarzes Brett und offene Runden.">
+    <KnsSection title="Mutschel in der KDE-Leiste" hint="Unter KDE Plasma gibt es die Mutschel auch als Widget für die Kontrollleiste: Ein Klick backt eine Mutschel, das Ausklappfenster zeigt Gesuche und offene Tische.">
       <KnsActionRow label="Widget installieren" hint="Noch nicht im KDE Store – die Anleitung erklärt, wie es trotzdem geht." action="Anleitung" onAction={() => window.open(GUIDE_URL, '_blank', 'noopener')} />
       <KnsActionRow label="Verbindungscode" hint="Damit wird das Widget ein eigenes Gerät deines Passes: Seine Mutscheln landen in diesem Dorf." action="Kopieren" variant="primary" onAction={() => void copyCode()} />
     </KnsSection>

@@ -1,5 +1,5 @@
 import { parsePairingCode } from '@brett-und-blatt/online';
-import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { followMode, presenceText } from '../lib/friendsCore';
@@ -7,14 +7,13 @@ import { acceptFriendEnvelope, confirmFriendCode, enterFriendCode, friendCodeChe
 import { formatPairingCode } from '../lib/pairing';
 import { sendVrPass, startVrPass } from '../lib/vrPass';
 import { navigate, paths } from '../lib/router';
-import { ConsoleFrame } from './ConsoleFrame';
 import { CheckEmojis, useCountdown, usePairingPoll } from './pass/ConsolePairing';
 
 /**
- * Freunde und Anwesenheit (#1120) unter Online: Sichtbarkeit (Standard aus), Freundesliste mit Anwesenheit und
+ * Abschnitt „Freunde“ auf „Meine Leute“, Freunde und Anwesenheit (#1120): Sichtbarkeit (Standard aus), Freundesliste mit Anwesenheit und
  * „Nachkommen“, Freundescode zeigen bzw. eingeben (über den Kopplungsweg mit Prüfbild). Logik in `lib/friends.ts`.
  */
-export function ConsoleFriends({ code }: { code?: string }) {
+export function FriendsSection({ code }: { code?: string }) {
   const friends = useFriends();
   const visible = usePresenceOn();
   const { notes, refresh } = useFriendNotes();
@@ -26,8 +25,9 @@ export function ConsoleFriends({ code }: { code?: string }) {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <ConsoleFrame tab="together">
-      <KnsPage title={t('friends.title')} subtitle={t('friends.subtitle')}>
+    <div className="kns-people-part">
+      <h2 className="kns-section-title">🤝 {t('friends.title')}</h2>
+      <p className="kns-page-sub">{t('friends.subtitle')}</p>
         {notice && (
           <KnsBanner tone="info" onClose={() => setNotice(null)}>
             {notice}
@@ -129,8 +129,7 @@ export function ConsoleFriends({ code }: { code?: string }) {
             }}
           />
         )}
-      </KnsPage>
-    </ConsoleFrame>
+    </div>
   );
 }
 

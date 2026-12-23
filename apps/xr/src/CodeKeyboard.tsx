@@ -14,7 +14,7 @@ export function CodeKeyboard({ value, onChange }: { value: string; onChange: (ne
   const chosen = codeEmojis(value);
   const full = chosen.length >= ROOM_CODE_LENGTH;
   return (
-    <div className="xr-codekeys" role="group" aria-label="Raumcode wählen">
+    <div className="xr-codekeys" role="group" aria-label="Tischcode wählen">
       <div className="xr-codeslots" aria-live="polite">
         {Array.from({ length: ROOM_CODE_LENGTH }, (_, i) => (
           <span key={i} className="xr-codeslot" aria-label={chosen[i] ? NAMES[chosen[i]!] : 'leer'}>

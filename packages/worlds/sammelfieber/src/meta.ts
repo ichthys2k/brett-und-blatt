@@ -23,7 +23,7 @@ export const meta: WorldInfo = {
     'Auf dem Eis rutschst du, Förderbänder tragen dich mit (das Wechselband dreht im Takt um), das Sprungfeld schleudert dich hoch und der Aufwind trägt dich zum Turm. Auf dem Turm liegen zwei goldene Mutscheln: Klettere an der Leiter hoch (Stick nach vorn), greife die Kante im Sprung oder lass dich vom Sprungfeld und vom Aufwind hinaufwerfen.',
     'Der Drehbalken und das Schiebetor werfen dich nur zurück; spring drüber oder warte den Takt ab. Wer stolpert, lässt höchstens eine Mutschel fallen – sie liegt dann wieder auf dem Feld, nichts geht verloren.',
     'Nach drei Minuten zählt der gemeinsame Vorrat: Je mehr, desto mehr Sterne gibt es für alle.',
-    'Allein oder mit wenigen Leuten helfen dir Bots beim Sammeln; online spielt ihr zu zweit bis zu acht im selben Raum.',
+    'Allein oder mit wenigen Leuten helfen dir Bots beim Sammeln; online spielt ihr zu zweit bis zu acht am selben Tisch.',
     'Mit C (am Controller LB, am Handy der Modusknopf) wechselst du ins Befehlen: Wähle Helfer mit einem Rahmen (Maus ziehen), einem Lasso (Finger), per Antippen, mit „Alle“ oder „Nähe“ und schick sie los – „Sammeln“ lässt sie frei sammeln, „Zum Korb“ bringt ihre Mutscheln heim, „Bei mir“ oder ein Rechtsklick bzw. Tippen auf den Boden schickt sie zum Sammeln dorthin. Umschalt + 1–4 merkt eine Gruppe, 1–4 ruft sie wieder. M öffnet die Karte.',
   ],
 };

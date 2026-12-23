@@ -320,7 +320,7 @@ export const MODES: Readonly<Record<ModeId, ModeTune>> = {
     name: 'Gemeinsam gegen Bots',
     tightFrom: 3,
     unjam: true,
-    hint: 'Alle im Raum sind ein Team gegen Bot-Squads. Geschafft ist es, wenn zuletzt noch jemand von euch dabei ist.',
+    hint: 'Alle am Tisch sind ein Team gegen Bot-Squads. Geschafft ist es, wenn zuletzt noch jemand von euch dabei ist.',
   },
 };
 export const isMode = (v: unknown): v is ModeId => MODE_IDS.includes(v as ModeId);

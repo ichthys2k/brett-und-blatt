@@ -155,8 +155,8 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       rows.push([{ label: voice.off === 'closed' ? 'Sprachchat erlauben' : '✓ Sprachchat erlaubt', press: () => voice.allow(voice.off === 'closed'), active: voice.off !== 'closed' }]);
       for (const m of voice.mutedMembers) rows.push([{ label: `${m.name} freigeben`, press: () => voice.release(m.id) }]);
     }
-    if (voice.off) lines.push(voice.off === 'public' ? 'Nur in privaten Räumen.' : voice.off === 'closed' ? 'Die Raumleitung hat ihn nicht eingeschaltet.' : 'Für diese Runde abgeschaltet.');
-    else if (voice.mutedByRoom) lines.push('Du wurdest gemeldet und bist stumm,', 'bis die Raumleitung dich freigibt.');
+    if (voice.off) lines.push(voice.off === 'public' ? 'Nur an privaten Tischen.' : voice.off === 'closed' ? 'Die Tischleitung hat ihn nicht eingeschaltet.' : 'Für diese Runde abgeschaltet.');
+    else if (voice.mutedByRoom) lines.push('Du wurdest gemeldet und bist stumm,', 'bis die Tischleitung dich freigibt.');
     else if (!voice.joined) {
       if (voice.error) lines.push(voice.error);
       rows.push([{ label: '🎙 Mitsprechen', press: voice.join, active: true }]);
@@ -244,7 +244,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
     rows.push([back]);
   } else if (room.phase === 'lobby' || !game) {
     const lobby = room.lobby;
-    lines.push(`Raum ${room.code}`);
+    lines.push(`Tisch ${room.code}`);
     if (host) {
       const index = Math.max(0, GAME_CHOICES.findIndex((g) => g.id === lobby.gameId));
       const step = (d: number) => send({ type: 'setGame', gameId: GAME_CHOICES[(index + d + GAME_CHOICES.length) % GAME_CHOICES.length]!.id });
@@ -290,7 +290,7 @@ export function Panel({ room, game, you, send, boardMoves, onMove, adjust, place
       ]);
     }
     if (host) rows.push([{ label: 'Partie beginnen', press: () => send({ type: 'start' }), active: true, disabled: !lobby.gameId }]);
-    else lines.push('Die Raumleitung beginnt die Partie.');
+    else lines.push('Die Tischleitung beginnt die Partie.');
     rows.push([
       { label: '💬 Nachricht', press: () => setMode('phrases') },
       { label: voice.joined ? (voice.muted ? '🔇 Sprache' : '🎙 Sprache') : '🎙 Sprache', press: () => setMode('voice'), active: voice.joined && !voice.muted },

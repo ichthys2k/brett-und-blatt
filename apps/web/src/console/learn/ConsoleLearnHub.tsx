@@ -623,8 +623,8 @@ function PlayPart() {
         </KnsSection>
       )}
       <MathPart />
-      <KnsSection title="3. Runde" hint="Allein oder am Tisch: Das Spiel öffnet die Einrichtung mit dem Stapel, dort „Los“. Mit der Klasse online: Raum öffnen, Spiel wählen und in der Lobby den Stapel wählen; nur der Server kennt die Lösungen. Am Beamer: der Tisch-Bildschirm des Raums.">
-        <KnsLinkRow label="🌐 Raum für die Klasse öffnen" href={paths.online} />
+      <KnsSection title="3. Runde" hint="Allein oder am Tisch: Das Spiel öffnet die Einrichtung mit dem Stapel, dort „Los“. Mit der Klasse online: Tisch eröffnen, Spiel wählen und in der Lobby den Stapel wählen; nur der Server kennt die Lösungen. Am Beamer: der Tisch-Bildschirm des Tisches.">
+        <KnsLinkRow label="🌐 Tisch für die Klasse öffnen" href={paths.online} />
         <KnsLinkRow label="📺 Tisch-Bildschirm und Turnier" href={paths.tournaments} />
       </KnsSection>
     </>
@@ -679,7 +679,7 @@ function ClassPart() {
       <KnsSection title="Mit der Klasse lernen" hint="Lernstoff teilen, gemeinsam spielen und den Lernstand der Klasse sehen (nur mit Zustimmung der Kinder, Ende-zu-Ende verschlüsselt).">
         <KnsLinkRow label="🏫 Klassen" hint="Klasse anlegen, Pakete in die Klasse legen, Lernstand ansehen." href={paths.classes} />
         <KnsLinkRow label="📦 Paket teilen" hint="In „Meine Pakete“ ein Paket mit der Klasse teilen." href={paths.library} />
-        <KnsLinkRow label="🌐 Klassenspiel starten" hint="Raum öffnen, Quiz-Spiel wählen, in der Lobby den Stapel wählen; die Kinder kommen per Code oder QR." href={paths.online} />
+        <KnsLinkRow label="🌐 Klassenspiel starten" hint="Tisch eröffnen, Quiz-Spiel wählen, in der Lobby den Stapel wählen; die Kinder kommen per Code oder QR." href={paths.online} />
       </KnsSection>
       <ClassTasksOverview />
     </>

@@ -5,7 +5,7 @@ import { LOBBY_WORLD_ID, publishedWorlds, worldGenreLabel, worldSymbol } from '.
 
 /*
  * „Brezelbach 3D“: der Sammeleintrag der Bibliothek für alle Spiele in der 3D-Engine. Jedes Spiel hat eine
- * Kennung (`hub`), unter der seine öffentlichen Online-Räume in der Liste offener Runden stehen.
+ * Kennung (`hub`), unter der seine öffentlichen Online-Räume in der Liste offener Tische stehen.
  */
 
 export interface ThreeDGame {
@@ -78,11 +78,11 @@ export function withHubNames(room: OpenRoomListing): OpenRoomListing {
   return game ? { ...room, gameName: game.name, gameEmoji: game.symbol } : room;
 }
 
-/** Fragt beim Eröffnen eines 3D-Raums, ob er in der Liste offener Runden stehen soll. Esc und „Privat“ geben `false`. */
+/** Fragt beim Eröffnen eines 3D-Raums, ob er in der Liste offener Tische stehen soll. Esc und „Privat“ geben `false`. */
 export async function askRoomPublic(): Promise<boolean> {
   return askConfirm({
     title: 'Wer darf mitspielen?',
-    text: 'Öffentlich: Der Raum steht in der Liste offener Runden, ohne Sprachchat. Privat: nur mit Code oder Link, mit Sprachchat.',
+    text: 'Öffentlich: Der Tisch steht in der Liste offener Tische, ohne Sprachchat. Privat: nur mit Code oder Link, mit Sprachchat.',
     action: 'Öffentlich',
     cancel: 'Privat',
   });

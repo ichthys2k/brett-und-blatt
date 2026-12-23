@@ -14,10 +14,10 @@ export function stadtOrtAuskunft(placeId: string, zeilen: readonly HeuteZeile[])
   switch (placeId) {
     case 'rathaus':
       return {
-        text: 'Rathaus: Quests, Turniere, offene Runden und deine Party.',
+        text: 'Rathaus: Quests, Turniere, offene Tische und deine Party.',
         actions: [
           { id: 'party', label: 'Party' },
-          { id: 'runden', label: 'Offene Runden' },
+          { id: 'runden', label: 'Offene Tische' },
           { id: 'turniere', label: 'Turniere' },
           { id: 'questbuch', label: 'Questbuch' },
         ],

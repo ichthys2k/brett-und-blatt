@@ -153,21 +153,21 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await expectState('Kategorie nach Neuladen', () => document.querySelector('.kns-split-tab[aria-current="true"]')?.getAttribute('data-kns-id') === 'cat:input');
   await press(LB);
-  await expectState('Unterreiter bei Gemeinsam', () => location.hash === '#/online' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Runden');
+  await expectState('Unterreiter bei Gemeinsam', () => location.hash === '#/online' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Jetzt');
   for (const hash of ['#/lernen', '#/einzelspieler', '#/']) {
     await press(LB);
     await expectState(`zurück zu ${hash}`, (h) => location.hash === h, hash);
   }
 
-  // 2c. Online (#641): Raum eröffnen nur mit Controller-Tasten – nur mit lokalem Spieleserver
+  // 2c. Online (#641): Tisch eröffnen nur mit Controller-Tasten – nur mit lokalem Spieleserver
   //     (Build mit VITE_GAME_SERVER=http://127.0.0.1:8787, Server läuft, PROBE_GAME_SERVER=1).
   if (process.env.PROBE_GAME_SERVER === '1') {
     await page.evaluate(() => localStorage.setItem('brett-und-blatt:profil', JSON.stringify({ name: 'Probe', avatar: '🦊' })));
     await page.goto(`${baseUrl}/#/online`, { waitUntil: 'networkidle' });
     await expectState('Online', () => !!document.querySelector('[data-kns-id="online:new"]'));
-    if ((await steerTo('[data-kns-id="online:new"]')) !== 'here') throw new Error('Konsolen-Probe: „Raum eröffnen“ nicht erreichbar');
+    if ((await steerTo('[data-kns-id="online:new"]')) !== 'here') throw new Error('Konsolen-Probe: „Tisch eröffnen“ nicht erreichbar');
     await press(A);
-    await expectState('Fenster Raum eröffnen', () => document.activeElement?.closest('[aria-modal="true"]') && document.activeElement.textContent === 'Offen für alle');
+    await expectState('Fenster Tisch eröffnen', () => document.activeElement?.closest('[aria-modal="true"]') && document.activeElement.textContent === 'Offen für alle');
     await press(A);
     await expectState('Lobby', () => location.hash.startsWith('#/raum/'));
     await page.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' });
@@ -234,7 +234,7 @@ try {
   await expectState('Weiterspielen', () => !!document.querySelector('.kns-resume') && document.activeElement?.getAttribute('data-kns-id') === 'resume');
 
   if (errors.length > 0) throw new Error(`Browser-Fehler: ${errors.join('; ')}`);
-  console.log(process.env.PROBE_GAME_SERVER === '1' ? '✓ Online: Raum eröffnen nur mit Controller-Tasten.' : '  (Online übersprungen: ohne PROBE_GAME_SERVER=1)');
+  console.log(process.env.PROBE_GAME_SERVER === '1' ? '✓ Online: Tisch eröffnen nur mit Controller-Tasten.' : '  (Online übersprungen: ohne PROBE_GAME_SERVER=1)');
   console.log('✓ Konsolen-Probe erfolgreich (Start, Schnellzugriff, fünf Reiter nach Absicht, Optionen, Bibliothek, Suche, Spielseite, Partie, Menü, Weiterspielen).');
 } finally {
   await browser.close();

@@ -146,7 +146,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
       const nextCode = await createRoom({ isPublic, world: true, hub: 'rumpelpfad', voice: !isPublic });
       navigate(paths.obstacleRaceRoom(nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
-      await askAlert({ title: 'Online-Raum nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
+      await askAlert({ title: 'Online-Tisch nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
     } finally {
       setRoomBusy(false);
     }
@@ -154,13 +154,13 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
 
   const handleJoinRoom = useCallback(async () => {
     const answer = await askText(
-      { title: 'Rumpelpfad-Raum beitreten', text: 'Gib den 4-Emoji-Raumcode oder den Einladungs-Link ein.', action: 'Beitreten' },
+      { title: 'Rumpelpfad-Tisch beitreten', text: 'Gib den 4-Emoji-Tischcode oder den Einladungs-Link ein.', action: 'Beitreten' },
       '',
     );
     if (!answer) return;
     const parsed = parsePlaygroundRoomInput(answer);
     if (!parsed) {
-      await askAlert({ title: 'Ungültiger Raumcode', text: 'Der Code besteht aus genau vier bekannten Raum-Bildern oder einem gültigen Rumpelpfad-Link.' });
+      await askAlert({ title: 'Ungültiger Tischcode', text: 'Der Code besteht aus genau vier bekannten Tisch-Bildern oder einem gültigen Rumpelpfad-Link.' });
       return;
     }
     navigate(paths.obstacleRaceRoom(parsed, forceFallback ? { fallback: true } : undefined));
@@ -215,7 +215,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     ? roomState?.status === 'open'
       ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Mitspieler: ${hud.peerCount ?? 0} · Kanal: ${netModeLabel(hud.netMode)}`
       : roomState?.status === 'gone'
-        ? 'Raum nicht gefunden'
+        ? 'Tisch nicht gefunden'
         : 'Verbinde...'
     : null;
   // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
@@ -243,14 +243,14 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
         ? []
         : !code
           ? [
-              { id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: () => void handleCreateRoom(), attrs: { 'data-action': 'create-room' } },
+              { id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', disabled: roomBusy, onSelect: () => void handleCreateRoom(), attrs: { 'data-action': 'create-room' } },
               { id: 'join-room', label: 'Beitreten', onSelect: () => void handleJoinRoom(), attrs: { 'data-action': 'join-room' } },
             ]
           : [
-              { id: 'room-code', label: 'Raumcode', value: code },
+              { id: 'room-code', label: 'Tischcode', value: code },
               ...(roomStatus ? [{ id: 'netz', label: roomStatus }] : []),
               { id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', stay: true, onSelect: handleCopyLink, attrs: { 'data-action': 'copy-room' } },
-              { id: 'leave-room', label: 'Raum verlassen', onSelect: handleLeaveRoom, attrs: { 'data-action': 'leave-room' } },
+              { id: 'leave-room', label: 'Tisch verlassen', onSelect: handleLeaveRoom, attrs: { 'data-action': 'leave-room' } },
             ],
     },
     { id: 'restart', items: [{ id: 'reset', label: 'Zurück zum Start', onSelect: handleReset }] },

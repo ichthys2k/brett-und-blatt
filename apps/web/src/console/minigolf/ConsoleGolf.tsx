@@ -33,17 +33,17 @@ function useRoomMenu(): WorldMenuSection[] {
       const code = await createRoom({ isPublic: false, world: true });
       navigate(paths.minigolfRoom(code));
     } catch {
-      await askAlert({ title: 'Online-Raum nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
+      await askAlert({ title: 'Online-Tisch nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
     } finally {
       setBusy(false);
     }
   }, [busy]);
   const join = useCallback(async () => {
-    const answer = await askText({ title: 'Minigolf-Raum beitreten', text: 'Gib den Raumcode oder den Einladungs-Link ein.', action: 'Beitreten' }, '');
+    const answer = await askText({ title: 'Minigolf-Tisch beitreten', text: 'Gib den Tischcode oder den Einladungs-Link ein.', action: 'Beitreten' }, '');
     if (!answer) return;
     const parsed = parsePlaygroundRoomInput(answer);
     if (!parsed) {
-      await askAlert({ title: 'Ungültiger Raumcode', text: 'Der Code besteht aus genau vier bekannten Raum-Bildern oder einem gültigen Minigolf-Link.' });
+      await askAlert({ title: 'Ungültiger Tischcode', text: 'Der Code besteht aus genau vier bekannten Tisch-Bildern oder einem gültigen Minigolf-Link.' });
       return;
     }
     navigate(paths.minigolfRoom(parsed));
@@ -54,8 +54,8 @@ function useRoomMenu(): WorldMenuSection[] {
       id: 'mehrspieler',
       title: 'Zu mehreren',
       items: [
-        { id: 'create-room', label: busy ? 'Erstelle...' : 'Neuer Raum mit Freunden', disabled: busy, onSelect: () => void create(), attrs: { 'data-action': 'create-room' } },
-        { id: 'join-room', label: 'Raum beitreten', onSelect: () => void join(), attrs: { 'data-action': 'join-room' } },
+        { id: 'create-room', label: busy ? 'Erstelle...' : 'Neuer Tisch mit Freunden', disabled: busy, onSelect: () => void create(), attrs: { 'data-action': 'create-room' } },
+        { id: 'join-room', label: 'Tisch beitreten', onSelect: () => void join(), attrs: { 'data-action': 'join-room' } },
       ],
     },
   ];

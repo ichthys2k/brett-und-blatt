@@ -1,6 +1,6 @@
-import { SEEK_ANY, SEEK_MAX_GAMES, SEEK_MOODS, SEEK_SEATS, type SeekMood, type SeekNoteView, type SeekSeats } from '@brett-und-blatt/online';
-import { KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsPage, KnsSection } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { SEEK_ANY, SEEK_MAX_GAMES, SEEK_MOODS, SEEK_SEATS, type OpenRoomListing, type SeekMood, type SeekNoteView, type SeekSeats } from '@brett-und-blatt/online';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { ConsolePush } from './ConsolePush';
@@ -15,38 +15,54 @@ import { party } from '../lib/party';
 import { navigate, paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { BOARD_GAMES, ERRORS, MOODS, SEATS, gameLabel, matchesSeats, minutesLeft, useNow } from '../lib/boardText';
-import { ConsoleFrame } from './ConsoleFrame';
+import { formatTimeAgo, openRoomSeatsText } from '../components/OpenRooms';
+import { nowEntries, openRoomHref } from './openRooms';
+import { useSectionFocus } from './useSectionFocus';
 
 const ALL = 'alle';
 
-/**
- * Schwarzes Brett der Konsole (#643, U8), Muster „Liste mit Aktion“: der eigene Zettel oben (bzw. „Zettel
- * anheften“ als Fenster), dann Vorschlag, Filter und die Zettel der anderen. Verbindung und Aktionen kommen aus
- * `lib/board.ts`, Texte und Helfer aus `screens/Board.tsx`.
- */
-export function ConsoleBoard() {
-  const hidden = useBoardHidden();
-  if (hidden) {
-    return (
-      <ConsoleFrame tab="together">
-        <KnsPage title={t('console.board.title')}>
-          <KnsEmpty
-            icon="🙈"
-            title={t('console.board.hidden')}
-            action={
-              <KnsButton variant="primary" onClick={() => setBoardHidden(false)}>
-                {t('console.board.show')}
-              </KnsButton>
-            }
-          />
-        </KnsPage>
-      </ConsoleFrame>
-    );
-  }
-  return <BoardBody />;
+export interface NowListProps {
+  /** Offene und laufende Tische; `null`, solange die Liste noch kommt. */
+  rooms: OpenRoomListing[] | null;
+  now: number;
+  /** Zeile über der Liste (Weg in die Stadt). */
+  above?: ReactNode;
+  /** Die Adresse meint die Gesuche (`#/brett`): dorthin rollen und den Fokus setzen. */
+  focus: boolean;
 }
 
-function BoardBody() {
+/**
+ * Die eine Liste auf „Jetzt“: offene Tische und Gesuche (#643, U8). Wer die Spielersuche ausgeblendet hat, sieht nur
+ * die Tische und baut keine Verbindung zum Brett auf. Verbindung und Aktionen kommen aus `lib/board.ts`.
+ */
+export function ConsoleNowList(props: NowListProps) {
+  const hidden = useBoardHidden();
+  return hidden ? <TablesOnly {...props} /> : <TablesAndSeeks {...props} />;
+}
+
+function TablesOnly({ rooms, now, above, focus }: NowListProps) {
+  const ref = useSectionFocus(focus, true);
+  const entries = nowEntries(rooms ?? [], []);
+  return (
+    <div className="kns-board" ref={ref}>
+      {above}
+      <KnsSection title={t('console.now.tables')}>
+        <div className="kns-board-notes" aria-live="polite">
+          {entries.length === 0 ? (
+            <KnsEmpty icon={rooms ? '🌙' : '⏳'} title={rooms ? t('console.now.empty') : t('online.connecting')} text={rooms ? t('console.online.emptyHint') : undefined} />
+          ) : (
+            <KnsList>
+              {entries.map((entry) => entry.kind === 'table' && <TableItem key={entry.room.code} room={entry.room} now={now} />)}
+            </KnsList>
+          )}
+        </div>
+      </KnsSection>
+      <KnsActionRow label={t('console.board.hidden')} action={t('console.board.show')} onAction={() => setBoardHidden(false)} />
+    </div>
+  );
+}
+
+function TablesAndSeeks({ rooms, now: roomNow, above, focus }: NowListProps) {
   const [state, actions] = useBoard();
   const now = useNow();
   const mine = state.notes.find((note) => note.mine) ?? null;
@@ -54,6 +70,7 @@ function BoardBody() {
   const [gameFilter, setGameFilter] = useState(ALL);
   const [seatsFilter, setSeatsFilter] = useState<SeekSeats>('any');
   const [moodFilter, setMoodFilter] = useState<SeekMood | typeof ALL>(ALL);
+  const ref = useSectionFocus(focus, state.status !== 'connecting');
   const others = state.notes.filter(
     (note) =>
       !note.mine &&
@@ -61,70 +78,71 @@ function BoardBody() {
       matchesSeats(note, seatsFilter) &&
       (moodFilter === ALL || note.mood === moodFilter),
   );
+  const entries = nowEntries((rooms ?? []).filter((room) => gameFilter === ALL || room.gameId === gameFilter), others);
+  const filteredOut = (rooms?.length ?? 0) > 0 || state.notes.some((note) => !note.mine);
 
   return (
-    <ConsoleFrame tab="together">
-      <KnsPage
-        title={t('console.board.title')}
-        subtitle={t('console.board.subtitle')}
-        actions={
-          !mine && (
-            <KnsButton variant="primary" disabled={state.status !== 'open'} data-kns-autofocus="" aria-haspopup="dialog" onClick={() => setWriting(true)}>
+    <div className="kns-board" ref={ref}>
+      {state.status !== 'open' && <KnsBanner>{state.status === 'offline' ? t('console.board.offline') : t('console.board.connecting')}</KnsBanner>}
+      {state.error && <KnsBanner tone="danger">{ERRORS[state.error] ?? ERRORS.unknown}</KnsBanner>}
+
+      {state.proposal && <Proposal state={state} now={now} onConfirm={actions.confirm} />}
+
+      {mine && <MyNote note={mine} now={now} actions={actions} />}
+
+      {state.push !== null && (
+        <ConsolePush
+          enabled={state.push}
+          onEnable={actions.pushOn}
+          onDisable={actions.pushOff}
+          explain="Auch bei geschlossener App: eine Meldung, wenn jemand auf dein Gesuch „Bin dabei“ sagt, ein Vorschlag auf deine Zusage wartet oder dein Tisch steht. Dein Gesuch bleibt dann stehen, bis es abläuft. Die Meldung nennt keine Namen."
+          note="Gilt nur für dieses Gesuch und endet mit ihm."
+        />
+      )}
+
+      {above}
+
+      <KnsSection title={t('console.now.list', { n: entries.length })}>
+        {!mine && (
+          <div className="kns-board-buttons">
+            <KnsButton variant="primary" disabled={state.status !== 'open'} aria-haspopup="dialog" onClick={() => setWriting(true)}>
               📌 {t('console.board.post')}
             </KnsButton>
-          )
-        }
-      >
-        <div className="kns-board">
-          {state.status !== 'open' && <KnsBanner>{state.status === 'offline' ? t('console.board.offline') : t('console.board.connecting')}</KnsBanner>}
-          {state.error && <KnsBanner tone="danger">{ERRORS[state.error] ?? ERRORS.unknown}</KnsBanner>}
-
-          {state.proposal && <Proposal state={state} now={now} onConfirm={actions.confirm} />}
-
-          {mine && <MyNote note={mine} now={now} actions={actions} />}
-
-          {state.push !== null && (
-            <ConsolePush
-              enabled={state.push}
-              onEnable={actions.pushOn}
-              onDisable={actions.pushOff}
-              explain="Auch bei geschlossener App: eine Meldung, wenn jemand auf deinem Zettel „Bin dabei“ sagt, ein Vorschlag auf deine Zusage wartet oder dein Raum steht. Dein Zettel bleibt dann hängen, bis er abläuft. Die Meldung nennt keine Namen."
-              note="Gilt nur für diesen Zettel und endet mit ihm."
+          </div>
+        )}
+        <div className="kns-board-notes">
+          {entries.length === 0 ? (
+            <KnsEmpty
+              icon={rooms ? '🌙' : '⏳'}
+              title={!rooms ? t('online.connecting') : filteredOut ? t('console.now.noMatch') : t('console.now.empty')}
+              text={rooms && !filteredOut ? t('console.now.emptyHint') : undefined}
             />
-          )}
-
-          <KnsSection title={t('console.board.filter')}>
-            <KnsChoiceRow
-              label={t('console.board.filterGame')}
-              value={gameFilter}
-              mode="dialog"
-              onChange={setGameFilter}
-              choices={[{ value: ALL, label: t('console.board.allGames') }, ...BOARD_GAMES.map((game) => ({ value: game.id, label: `${game.emoji} ${game.name}` }))]}
-            />
-            <KnsChoiceRow<SeekSeats> label={t('console.board.seats')} value={seatsFilter} onChange={setSeatsFilter} choices={SEEK_SEATS.map((value) => ({ value, label: value === 'any' ? 'alle' : SEATS[value] }))} />
-            <KnsChoiceRow<SeekMood | typeof ALL>
-              label={t('console.board.mood')}
-              value={moodFilter}
-              onChange={setMoodFilter}
-              choices={[{ value: ALL, label: 'alle' }, ...SEEK_MOODS.map((value) => ({ value, label: `${MOODS[value].emoji} ${MOODS[value].label}` }))]}
-            />
-          </KnsSection>
-
-          <KnsSection title={t('console.board.notes', { n: others.length })}>
-            <div className="kns-board-notes">
-              {others.length === 0 ? (
-                <KnsEmpty icon="📭" title={state.notes.some((note) => !note.mine) ? 'Kein Zettel passt zu deiner Auswahl.' : 'Gerade hängt kein Zettel.'} text={state.notes.some((note) => !note.mine) ? undefined : 'Hänge deinen auf – wer Lust hat, sagt „Bin dabei“.'} />
-              ) : (
-                <KnsList>
-                  {others.map((note) => (
-                    <NoteItem key={note.id} note={note} now={now} actions={actions} />
-                  ))}
-                </KnsList>
+          ) : (
+            <KnsList>
+              {entries.map((entry) =>
+                entry.kind === 'table' ? <TableItem key={entry.room.code} room={entry.room} now={roomNow} /> : <NoteItem key={entry.note.id} note={entry.note} now={now} actions={actions} />,
               )}
-            </div>
-          </KnsSection>
+            </KnsList>
+          )}
         </div>
-      </KnsPage>
+      </KnsSection>
+
+      <KnsSection title={t('console.board.filter')}>
+        <KnsChoiceRow
+          label={t('console.board.filterGame')}
+          value={gameFilter}
+          mode="dialog"
+          onChange={setGameFilter}
+          choices={[{ value: ALL, label: t('console.board.allGames') }, ...BOARD_GAMES.map((game) => ({ value: game.id, label: `${game.emoji} ${game.name}` }))]}
+        />
+        <KnsChoiceRow<SeekSeats> label={t('console.board.seats')} value={seatsFilter} onChange={setSeatsFilter} choices={SEEK_SEATS.map((value) => ({ value, label: value === 'any' ? 'alle' : SEATS[value] }))} />
+        <KnsChoiceRow<SeekMood | typeof ALL>
+          label={t('console.board.mood')}
+          value={moodFilter}
+          onChange={setMoodFilter}
+          choices={[{ value: ALL, label: 'alle' }, ...SEEK_MOODS.map((value) => ({ value, label: `${MOODS[value].emoji} ${MOODS[value].label}` }))]}
+        />
+      </KnsSection>
       {writing && (
         <NewNoteDialog
           disabled={state.status !== 'open'}
@@ -135,12 +153,31 @@ function BoardBody() {
           }}
         />
       )}
-    </ConsoleFrame>
+    </div>
+  );
+}
+
+/** Ein offener oder laufender Tisch in der Liste. */
+function TableItem({ room, now }: { room: OpenRoomListing; now: number }) {
+  const action = room.running ? t('join.watch') : t('home.openGames.join');
+  const seats = openRoomSeatsText(room);
+  const kind = room.running ? `👀 ${t('console.now.running')}` : `🚪 ${t('console.now.table')}`;
+  return (
+    <KnsListItem
+      className="kns-now-table"
+      focusId={`room:${room.code}`}
+      leading={room.gameEmoji}
+      title={room.gameName}
+      meta={`${kind} · ${room.hostAvatar} ${room.hostName} · ${seats} · ${formatTimeAgo(room.updatedAt, now)}`}
+      trailing={action}
+      label={`${kind}: ${room.gameName}, ${room.hostName}, ${seats}: ${action}`}
+      href={openRoomHref(room)}
+    />
   );
 }
 
 function noteMeta(note: SeekNoteView, now: number): string {
-  return `${MOODS[note.mood].emoji} ${MOODS[note.mood].label} · ${SEATS[note.seats]} · ${minutesLeft(note, now)}`;
+  return `📌 ${t('console.now.seek')} · ${MOODS[note.mood].emoji} ${MOODS[note.mood].label} · ${SEATS[note.seats]} · ${minutesLeft(note, now)}`;
 }
 
 function NoteItem({ note, now, actions }: { note: SeekNoteView; now: number; actions: BoardActions }) {
@@ -152,6 +189,7 @@ function NoteItem({ note, now, actions }: { note: SeekNoteView; now: number; act
   if (note.party !== undefined) {
     return (
       <KnsListItem
+        className="kns-now-seek"
         leading={leading}
         title={`${note.name} – ${t('console.board.partyLooking')}`}
         meta={noteMeta(note, now)}
@@ -167,6 +205,7 @@ function NoteItem({ note, now, actions }: { note: SeekNoteView; now: number; act
   if (note.room !== undefined) {
     return (
       <KnsListItem
+        className="kns-now-seek"
         leading={leading}
         title={`${note.name} – ${gameLabel(note.games[0]!)}`}
         meta={noteMeta(note, now)}
@@ -178,6 +217,7 @@ function NoteItem({ note, now, actions }: { note: SeekNoteView; now: number; act
   }
   return (
     <KnsListItem
+      className="kns-now-seek"
       leading={leading}
       title={note.name}
       meta={noteMeta(note, now)}
@@ -201,13 +241,13 @@ function MyNote({ note, now, actions }: { note: SeekNoteView; now: number; actio
     note.party !== undefined
       ? 'Wer Lust hat, tritt mit „Party beitreten“ deiner Party bei. Die Sprache bleibt im Ruhemodus, bis du ihn in der Party aufhebst.'
       : note.room !== undefined
-      ? 'Wer Lust hat, kommt mit „Mitspielen“ direkt in deinen Raum. Der Zettel verschwindet, sobald die Runde voll ist oder startet.'
+      ? 'Wer Lust hat, kommt mit „Mitspielen“ direkt an deinen Tisch. Das Gesuch verschwindet, sobald der Tisch voll ist oder die Partie startet.'
       : votes === 0
-        ? 'Noch hat niemand „Bin dabei“ gesagt. Lass diese Seite offen – sobald genug Leute zusagen, fragt das Brett dich.'
+        ? 'Noch hat niemand „Bin dabei“ gesagt. Lass diese Seite offen – sobald genug Leute zusagen, wirst du gefragt.'
         : `${votes} ${votes === 1 ? 'Person ist' : 'Personen sind'} dabei.`;
   return (
     <KnsSection title={`📌 ${t('console.board.mine')}`} hint={minutesLeft(note, now)}>
-      <KnsInfoRow label={note.party !== undefined ? 'Deine Party' : note.room !== undefined ? 'Deine offene Runde' : 'Spiele'} value={note.party !== undefined ? 'Party sucht Mitglieder' : note.games.map(gameLabel).join(' · ')} />
+      <KnsInfoRow label={note.party !== undefined ? 'Deine Party' : note.room !== undefined ? 'Dein offener Tisch' : 'Spiele'} value={note.party !== undefined ? 'Party sucht Mitglieder' : note.games.map(gameLabel).join(' · ')} />
       <KnsInfoRow label="Stimmung · Plätze" value={`${MOODS[note.mood].label} · ${SEATS[note.seats]}`} />
       <KnsInfoRow label="Stand" value={status} />
       <div className="kns-board-buttons">
@@ -264,7 +304,7 @@ function NewNoteDialog({ disabled, onClose, onPost }: { disabled: boolean; onClo
   if (!profile) {
     return (
       <KnsDialog title={t('console.board.post')} size="m" onClose={onClose}>
-        <p className="kns-board-text">Wie sollen dich die anderen nennen? Dein Name und dein Bild stehen auf dem Zettel.</p>
+        <p className="kns-board-text">Wie sollen dich die anderen nennen? Dein Name und dein Bild stehen beim Gesuch.</p>
         <ConsoleProfileForm
           initial={null}
           submitLabel="Weiter"
@@ -319,7 +359,7 @@ function NewNoteDialog({ disabled, onClose, onPost }: { disabled: boolean; onClo
         <span aria-hidden="true">
           <Avatar value={profile.avatar} />{' '}
         </span>
-        <strong>{profile.name}</strong> – so stehst du auf dem Zettel. Er hängt 30 Minuten (du kannst ihn verlängern) und verschwindet, wenn du die Seite schließt.
+        <strong>{profile.name}</strong> – so stehst du beim Gesuch. Es bleibt 30 Minuten (du kannst es verlängern) und verschwindet, wenn du die Seite schließt.
       </p>
     </KnsDialog>
   );

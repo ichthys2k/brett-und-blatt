@@ -177,7 +177,7 @@ export interface MutschelbachWorldViewProps {
   /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
-  /** Zustand eines Tischs zu einem Spiel (Platz nehmen, Runde eröffnen, Zuschauen) und die Aktion dazu. */
+  /** Zustand eines Tischs zu einem Spiel (Platz nehmen, Tisch eröffnen, Zuschauen) und die Aktion dazu. */
   tableStatus?: (gameId: string, ortId?: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
   onSitAtTable?: (gameId: string, ortId?: string) => void;
   /** Zuschauen am Tisch (#2161): welche Runde an welchem Tisch liegt und wie der nächste Tisch aussieht. */
@@ -1000,7 +1000,7 @@ interface PanelModell {
   buttons: { label: string; run: () => void; bleibt?: boolean }[];
 }
 
-const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Runde eröffnen', watch: 'Zuschauen' } as const;
+const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Tisch eröffnen', watch: 'Zuschauen' } as const;
 
 /** Was das Panel in der Nähe eines Ortes zeigt: Name, Text und Knöpfe; der erste Knopf gehört zu E und Controller A. */
 export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
@@ -1589,12 +1589,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       id: 'room',
       items: !you
         ? [
-            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
             ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
           ]
         : [
             ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
-            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
           ],
     },
     {

@@ -19,7 +19,7 @@ export function ConsoleDorf() {
       const code = await createRoom({ isPublic: false, world: true });
       navigate(paths.worldRoom('dorf', code));
     } catch {
-      await askAlert({ title: 'Online-Raum nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
+      await askAlert({ title: 'Online-Tisch nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
     } finally {
       setBusy(false);
     }
@@ -27,7 +27,7 @@ export function ConsoleDorf() {
 
   return (
     <ConsoleFrame tab={null}>
-      <KnsPage title="Dorf Mutschelland" subtitle="Ein Experiment: das alte Dorf zum Erkunden, allein oder in einem privaten Raum">
+      <KnsPage title="Dorf Mutschelland" subtitle="Ein Experiment: das alte Dorf zum Erkunden, allein oder an einem privaten Tisch">
         <KnsBanner tone="info" title="Öffentlich geht es in Mutschelbach weiter">
           Die offene Stadt mit Tischen, Portalen und allen, die gerade da sind, ist Mutschelbach. Das Dorf bleibt als Experiment erhalten.
         </KnsBanner>
@@ -35,10 +35,10 @@ export function ConsoleDorf() {
           <KnsLinkRow label="Rundgang allein" hint="Das Dorf ohne andere erkunden." href={paths.world('dorf')} />
           {GAME_SERVER && (
             <KnsButton variant="primary" size="l" data-kns-autofocus="" disabled={busy} onClick={() => void openPrivate()}>
-              {busy ? 'Einen Moment …' : 'Privaten Raum öffnen'}
+              {busy ? 'Einen Moment …' : 'Privaten Tisch eröffnen'}
             </KnsButton>
           )}
-          <KnsInfoRow label="Privater Raum" hint="Nur wer den Raumcode kennt, kommt hinein. Den Code gibst du selbst weiter." value="" />
+          <KnsInfoRow label="Privater Tisch" hint="Nur wer den Tischcode kennt, kommt hinein. Den Code gibst du selbst weiter." value="" />
         </KnsSection>
         <KnsSection title="Zur Stadt">
           <KnsLinkRow label="Mutschelbach betreten" hint="Die öffentliche Hauptlobby für alle." href={paths.world('mutschelbach')} />

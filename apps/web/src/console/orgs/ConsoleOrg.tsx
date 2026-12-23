@@ -184,21 +184,21 @@ function OrgRooms({ code, view, busy, act }: { code: string; view: OrgView; busy
   const rooms = view.rooms ?? [];
   const staff = view.me!.roles.includes('operator') || view.me!.roles.includes('lead');
   return (
-    <KnsSection title="Offene Räume des Vereins" hint="Der Raum ist nicht öffentlich: Nur Mitglieder dieses Vereins sehen ihn hier. Er bleibt sechs Stunden in der Liste.">
+    <KnsSection title="Offene Tische des Vereins" hint="Der Tisch ist nicht öffentlich: Nur Mitglieder dieses Vereins sehen ihn hier. Er bleibt sechs Stunden in der Liste.">
       {rooms.length === 0 ? (
-        <KnsInfoRow label="Gerade ist kein Raum für den Verein offen." value="" />
+        <KnsInfoRow label="Gerade ist kein Tisch für den Verein offen." value="" />
       ) : (
         <KnsList>
           {rooms.map((room) => (
             <KnsListItem
               key={room.code}
               leading={<Avatar value={room.avatar} />}
-              title={`Raum von ${room.name}`}
+              title={`Tisch von ${room.name}`}
               trailing="Beitreten ›"
               href={paths.room(room.code)}
               actions={
                 room.mine || staff ? (
-                  <KnsButton variant="quiet" aria-label={`Raum von ${room.name} aus der Liste nehmen`} disabled={busy} onClick={() => void act('closeRoom', { room: room.code })}>
+                  <KnsButton variant="quiet" aria-label={`Tisch von ${room.name} aus der Liste nehmen`} disabled={busy} onClick={() => void act('closeRoom', { room: room.code })}>
                     ✕
                   </KnsButton>
                 ) : undefined
@@ -208,7 +208,7 @@ function OrgRooms({ code, view, busy, act }: { code: string; view: OrgView; busy
         </KnsList>
       )}
       <KnsActionRow
-        label="Raum für den Verein öffnen"
+        label="Tisch für den Verein öffnen"
         action="➕"
         variant="primary"
         disabled={busy}

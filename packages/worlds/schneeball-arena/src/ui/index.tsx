@@ -142,14 +142,14 @@ export function ArenaView(props: ArenaViewProps) {
 
   const roomItems: WorldMenuItem[] = !props.code
     ? [
-        ...(props.onCreateRoom ? [{ id: 'create-room', label: props.roomBusy ? 'Erstelle …' : 'Online-Raum', disabled: props.roomBusy ?? false, onSelect: props.onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+        ...(props.onCreateRoom ? [{ id: 'create-room', label: props.roomBusy ? 'Erstelle …' : 'Online-Tisch', disabled: props.roomBusy ?? false, onSelect: props.onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
         ...(props.onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: props.onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
       ]
     : [
-        { id: 'room-code', label: 'Raumcode', value: props.code },
-        { id: 'netz', label: roomState?.status === 'open' ? `${match.isHost ? 'Raumleitung' : 'Mitspieler'} · ${match.peers + 1} im Raum` : roomState?.status === 'gone' ? 'Raum nicht gefunden' : 'Verbinde …' },
+        { id: 'room-code', label: 'Tischcode', value: props.code },
+        { id: 'netz', label: roomState?.status === 'open' ? `${match.isHost ? 'Tischleitung' : 'Mitspieler'} · ${match.peers + 1} am Tisch` : roomState?.status === 'gone' ? 'Tisch nicht gefunden' : 'Verbinde …' },
         ...(props.onCopyRoom ? [{ id: 'copy-room', label: props.copied ? 'Kopiert!' : 'Link kopieren', onSelect: props.onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' as const } }] : []),
-        ...(props.onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: props.onLeaveRoom, attrs: { 'data-action': 'leave-room' as const } }] : []),
+        ...(props.onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: props.onLeaveRoom, attrs: { 'data-action': 'leave-room' as const } }] : []),
       ];
 
   return (

@@ -2118,7 +2118,8 @@ export default {
         if (blockedFor) return rateLimited(blockedFor, cors);
         const exists = await roomStub(env, code).exists();
         if (!exists) await brakeMiss(env, request, 'room');
-        return json({ exists }, 200, { ...cors, 'Cache-Control': 'no-store' });
+        const gameId = exists ? await roomStub(env, code).classTableGame() : null;
+        return json({ exists, ...(gameId ? { gameId } : {}) }, 200, { ...cors, 'Cache-Control': 'no-store' });
       }
       if (!access) return new Response('Origin nicht erlaubt', { status: 403 });
       const blockedFor = await brakeWaitFor(env, request, 'room');
@@ -2264,6 +2265,10 @@ export class GameRoom extends DurableObject<Env> {
     return this.room !== null;
   }
 
+  async classTableGame(): Promise<string | null> {
+    return this.room?.classTableGame() ?? null;
+  }
+
   /** Ranglisten: bestätigtes Ergebnis als JSON für eine Klasse oder die öffentliche Liste (nur server-zu-server). */
   async rankReport(token: string): Promise<string | null> {
     const report = this.room?.rankReport(token) ?? null;
@@ -2276,9 +2281,9 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   override async fetch(request: Request): Promise<Response> {
-    if (!this.room) return new Response('Diesen Raum gibt es nicht (mehr).', { status: 404 });
+    if (!this.room) return new Response('Diesen Tisch gibt es nicht (mehr).', { status: 404 });
     // Obergrenze je Raum (SRV-B-14): offene, nie angemeldete Verbindungen sollen ihn nicht fluten.
-    if (!this.room.acceptsConnection()) return new Response('Zu viele Verbindungen zu diesem Raum.', { status: 503, headers: { 'Retry-After': '10' } });
+    if (!this.room.acceptsConnection()) return new Response('Zu viele Verbindungen zu diesem Tisch.', { status: 503, headers: { 'Retry-After': '10' } });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     const id = crypto.randomUUID();

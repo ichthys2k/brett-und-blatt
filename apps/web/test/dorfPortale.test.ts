@@ -48,7 +48,7 @@ describe('Portale im Dorf (D3 #1897)', () => {
     expect(portalSpielende(rooms, 'gipfelhuepfer')).toBe(3);
     expect(portalSpielende(null, 'gipfelhuepfer')).toBeNull();
     const g = { id: 'gipfelhuepfer', meta: '3D-Jump’n’Run · 1–8 Spieler', online: true };
-    expect(portalText(g, rooms)).toBe('3D-Jump’n’Run · 1–8 Spieler · 3 Personen in offenen Runden');
+    expect(portalText(g, rooms)).toBe('3D-Jump’n’Run · 1–8 Spieler · 3 Personen an offenen Tischen');
     expect(portalText(g, null)).toBe(g.meta);
     expect(portalText(g, [])).toBe(g.meta);
     expect(portalText({ ...g, online: false }, rooms)).toBe(g.meta);

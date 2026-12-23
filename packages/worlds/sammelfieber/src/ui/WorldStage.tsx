@@ -1708,7 +1708,7 @@ export function SammelWorldView({
     lastStarsRef.current = hud.stars;
   }, [hud.teamScore, hud.stars, push]);
   useEffect(() => {
-    pin('helfer', mode === 'befehlen' && helpers.length === 0 ? { text: online ? 'Keine Helfer im Raum: Der Host stellt Bots ein.' : 'Keine Helfer: Oben bei „Bots“ welche dazunehmen.' } : null);
+    pin('helfer', mode === 'befehlen' && helpers.length === 0 ? { text: online ? 'Keine Helfer am Tisch: Der Host stellt Bots ein.' : 'Keine Helfer: Oben bei „Bots“ welche dazunehmen.' } : null);
   }, [helpers.length, mode, online, pin]);
   useEffect(() => {
     pin('leistung', technikOn() && hud.warnings.length > 0 ? { text: hud.warnings[0]!, tone: 'warning' } : null);
@@ -1769,22 +1769,22 @@ export function SammelWorldView({
       id: 'room',
       items: !code
         ? [
-            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
             ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
           ]
         : [
-            { id: 'room-code', label: 'Raumcode', value: code },
+            { id: 'room-code', label: 'Tischcode', value: code },
             {
               id: 'netz',
               label:
                 roomState?.status === 'open'
                   ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
                   : roomState?.status === 'gone'
-                    ? 'Raum nicht gefunden'
+                    ? 'Tisch nicht gefunden'
                     : 'Verbinde...',
             },
             ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
-            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
           ],
     },
     { id: 'restart', items: canRestart ? [{ id: 'restart', label: 'Neue Runde', onSelect: handleRestart, attrs: { 'data-action': 'restart' } }] : [] },

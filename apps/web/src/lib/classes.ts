@@ -118,13 +118,13 @@ export function rememberClass(entry: { code: string; name: string }): void {
 export async function openClassRoom(classCode: string): Promise<{ room: string; warning?: string } | { error: string }> {
   let room: string;
   try {
-    room = await createRoom({ isPublic: false });
+    room = await createRoom({ isPublic: false, classTable: true });
   } catch {
-    return { error: 'Der Raum ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
+    return { error: 'Der Tisch ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
   }
   const reply = await classAct(classCode, 'announceRoom', { room });
   // Auch wenn die Meldung scheitert, ist der Raum offen – die Person kann ihn trotzdem betreten und den Code weitergeben.
-  return reply.ok ? { room } : { room, warning: `Der Raum ist offen, steht aber nicht in der Liste der Klasse: ${reply.error}` };
+  return reply.ok ? { room } : { room, warning: `Der Tisch ist offen, steht aber nicht in der Liste der Klasse: ${reply.error}` };
 }
 
 /**

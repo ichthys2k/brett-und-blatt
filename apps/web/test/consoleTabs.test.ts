@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pickInitialFocus } from '../src/console/consoleFocus';
 import { CONSOLE_TABS, ROUTES_WITHOUT_PLACE, neighborTab, placeForRoute, tabForRoute } from '../src/console/consoleTabs';
+import { parseRoute } from '../src/lib/router';
 
 describe('Navigation der Konsole (#614, #638)', () => {
   it('ordnet Routen Haupt- und Unterreitern zu', () => {
@@ -14,8 +15,11 @@ describe('Navigation der Konsole (#614, #638)', () => {
     expect(placeForRoute('learning')).toEqual({ tab: 'learn', sub: 'learn' });
     expect(placeForRoute('quests')).toEqual({ tab: 'learn', sub: 'quests' });
     expect(placeForRoute('class')).toEqual({ tab: 'learn', sub: 'classes' });
-    expect(placeForRoute('room')).toEqual({ tab: 'together', sub: 'play' });
-    expect(placeForRoute('board')).toEqual({ tab: 'together', sub: 'board' });
+    expect(placeForRoute('online')).toEqual({ tab: 'together', sub: 'now' });
+    expect(placeForRoute('room')).toEqual({ tab: 'together', sub: 'now' });
+    expect(placeForRoute('board')).toEqual({ tab: 'together', sub: 'now' });
+    expect(placeForRoute('party')).toEqual({ tab: 'together', sub: 'people' });
+    expect(placeForRoute('friends')).toEqual({ tab: 'together', sub: 'people' });
     expect(placeForRoute('series')).toEqual({ tab: 'together', sub: 'tournaments' });
     expect(placeForRoute('org')).toEqual({ tab: 'learn', sub: 'classes' });
     expect(placeForRoute('passView')).toEqual({ tab: 'me', sub: 'pass' });
@@ -50,6 +54,13 @@ describe('Navigation der Konsole (#614, #638)', () => {
     expect(CONSOLE_TABS.map((tab) => tab.id)).toEqual(['start', 'play', 'learn', 'together', 'me']);
     expect(CONSOLE_TABS.map((tab) => tab.path)).toEqual(['#/', '#/einzelspieler', '#/lernen', '#/online', '#/pass']);
     for (const tab of CONSOLE_TABS) expect(tab.sub.length, tab.id).toBeLessThanOrEqual(5);
+  });
+
+  it('Gemeinsam hat drei Unterreiter, alte Adressen bleiben gültig', () => {
+    expect(CONSOLE_TABS.find((tab) => tab.id === 'together')!.sub.map((sub) => sub.id)).toEqual(['now', 'people', 'tournaments']);
+    for (const [hash, sub] of [['#/online', 'now'], ['#/brett', 'now'], ['#/party', 'people'], ['#/party/abc', 'people'], ['#/freunde', 'people'], ['#/freunde/abc', 'people']] as const) {
+      expect(placeForRoute(parseRoute(hash).name), hash).toEqual({ tab: 'together', sub });
+    }
   });
 
   it('Nachbarn ohne Umlauf, von null aus Start', () => {

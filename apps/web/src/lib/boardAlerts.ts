@@ -19,11 +19,11 @@ export function boardAlerts(previous: SeekBoardView | null, next: SeekBoardView)
   const alerts: BoardAlert[] = [];
   const before = votesOnMine(previous);
   const after = votesOnMine(next);
-  if (after > before) alerts.push({ title: 'Schwarzes Brett', body: after - before === 1 ? 'Jemand hat auf deinem Zettel „Bin dabei“ gesagt.' : `${after - before} Leute haben auf deinem Zettel „Bin dabei“ gesagt.` });
+  if (after > before) alerts.push({ title: 'Gesuch', body: after - before === 1 ? 'Jemand hat auf dein Gesuch „Bin dabei“ gesagt.' : `${after - before} Leute haben auf dein Gesuch „Bin dabei“ gesagt.` });
   const proposal = next.proposal;
   const had = previous.proposal;
   if (proposal && !proposal.youConfirmed && (!had || had.noteId !== proposal.noteId || had.gameId !== proposal.gameId)) {
-    alerts.push({ title: 'Schwarzes Brett', body: `${gameName(proposal.gameId)} mit ${proposal.names.join(', ')} – los geht’s? Bitte bestätigen.` });
+    alerts.push({ title: 'Gesuch', body: `${gameName(proposal.gameId)} mit ${proposal.names.join(', ')} – los geht’s? Bitte bestätigen.` });
   }
   return alerts;
 }

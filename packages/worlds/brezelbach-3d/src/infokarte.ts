@@ -55,7 +55,7 @@ export function villageInfoCard(ctx: InfoCardContext): InfoCardData | null {
     const moving = placing.ignoreId !== undefined;
     const cost = moving ? 0 : effectiveBuildCost(spec, ctx.mode, ctx.unlockedIds);
     const blocked: string[] = [];
-    if (!ctx.canBuild) blocked.push('Hier darf nur die Raumleitung bauen.');
+    if (!ctx.canBuild) blocked.push('Hier darf nur die Tischleitung bauen.');
     if (!fit.ok) blocked.push(shortReason(fit.reason));
     else if (!moving && ctx.stars < cost) blocked.push(`Es fehlen ${cost - ctx.stars} ${cost - ctx.stars === 1 ? 'Stern' : 'Sterne'}.`);
     const rows: InfoCardRow[] = [sizeRow(spec.gridSize, ctx.rot)];
@@ -84,7 +84,7 @@ export function villageInfoCard(ctx: InfoCardContext): InfoCardData | null {
     title: spec.name,
     subtitle: CATEGORY_LABELS[spec.category],
     rows: [sizeRow(spec.gridSize, target.rot), { label: 'Ausrichtung', value: `${(((target.rot % 4) + 4) % 4) * 90}°` }],
-    blocked: ctx.canBuild ? [] : ['Hier darf nur die Raumleitung ändern.'],
+    blocked: ctx.canBuild ? [] : ['Hier darf nur die Tischleitung ändern.'],
     ok: verb,
   };
 }

@@ -21,7 +21,7 @@ export const meta: WorldInfo = {
     'Drei Tore (Nord, Süd, West) führen durch die Stadtmauer hinaus zu Feldern, Wald, Fluss mit Brücke und der Windmühle. Über Treppen an der Innenseite erreichst du den Wehrgang auf der Mauer.',
     'Mit G öffnest du die Reaktionen (Winken, Jubeln …), mit der Ansicht-Taste wechselst du zwischen Ego- und 3rd-Person-Sicht und die Tageszeit wechselt von selbst.',
     'Im Dorf wird nicht gebaut: Blöcke setzen und abbauen sind aus, damit das Dorf für alle gleich bleibt. Zum Bauen geh ins Klötzchenland.',
-    'Mit dem Raumcode kommen Freunde in dasselbe Dorf; bis zu 64 Leute sehen sich gegenseitig laufen und winken.',
+    'Mit dem Tischcode kommen Freunde in dasselbe Dorf; bis zu 64 Leute sehen sich gegenseitig laufen und winken.',
   ],
   draft: false,
   experiment: true,

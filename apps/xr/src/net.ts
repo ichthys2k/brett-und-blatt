@@ -52,7 +52,7 @@ export function saveProfile(profile: Stored): void {
 
 export async function createRoom(server: string): Promise<string> {
   const response = await fetch(`${server}/rooms`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: false }) });
-  if (response.status !== 201) throw new Error(`Raum anlegen ging nicht (HTTP ${response.status}).`);
+  if (response.status !== 201) throw new Error(`Tisch eröffnen ging nicht (HTTP ${response.status}).`);
   return ((await response.json()) as { code: string }).code;
 }
 

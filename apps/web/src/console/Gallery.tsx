@@ -123,7 +123,7 @@ function Buttons() {
       </KnsSection>
       <KnsSection title="KnsCode">
         <div className="p-4">
-          <KnsCode value="🦊🍀🎲🌙" label="Raumcode" />
+          <KnsCode value="🦊🍀🎲🌙" label="Tischcode" />
         </div>
       </KnsSection>
       {dialog && (
@@ -300,8 +300,8 @@ function Lists() {
           ) : (
             <KnsEmpty
               icon="🌙"
-              title="Gerade keine offenen Runden"
-              text="Eröffne selbst einen Raum."
+              title="Gerade keine offenen Tische"
+              text="Eröffne selbst einen Tisch."
               action={
                 <KnsButton onClick={() => setHidden([])}>
                   Wieder zeigen

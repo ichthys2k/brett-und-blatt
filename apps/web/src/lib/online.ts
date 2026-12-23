@@ -50,6 +50,14 @@ export async function roomExists(code: string): Promise<boolean> {
   return response.ok && ((await response.json()) as { exists: boolean }).exists;
 }
 
+/** Spiel am Tisch einer Klasse; der Server nennt es nur für Tische, die für die Klasse geöffnet wurden. */
+export async function roomGame(code: string): Promise<{ exists: boolean; gameId?: string }> {
+  const response = await fetch(`${GAME_SERVER}/rooms/${encodeURIComponent(code)}`);
+  if (response.status === 429) throw new TooManyAttemptsError();
+  if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
+  return (await response.json()) as { exists: boolean; gameId?: string };
+}
+
 /** Gibt es eine Party bzw. ein Turnier mit diesem Code? Dieselbe Bremse wie beim Raum. */
 async function codeExists(path: 'parties' | 'turniere', code: string): Promise<boolean> {
   const response = await fetch(`${GAME_SERVER}/${path}/${encodeURIComponent(code)}`);
