@@ -24,13 +24,25 @@ export function rastenXZ(x: number, z: number, modus: RasterModus): [number, num
   return [rasten(x, s), rasten(z, s)];
 }
 
-export function drehen(rotY: KenneyRotY, richtung: 1 | -1 = 1): KenneyRotY {
-  return ((((rotY + 90 * richtung) % 360) + 360) % 360) as KenneyRotY;
+/** Winkel auf 0 bis unter 360 Grad, auf ein Zehntelgrad genau. */
+export function winkel(grad: number): number {
+  return (((Math.round(grad * 10) % 3600) + 3600) % 3600) / 10;
 }
 
-/** Dreht einen Punkt um `(cx, cz)` um 90° so, wie three.js `rotation.y` es tut (x, z) → (z, −x). */
-export function drehePunkt(x: number, z: number, cx: number, cz: number, richtung: 1 | -1 = 1): [number, number] {
+export function drehen(rotY: KenneyRotY, richtung: 1 | -1 = 1, schritt = 90): KenneyRotY {
+  return winkel(rotY + schritt * richtung);
+}
+
+/** Dreht einen Punkt um `(cx, cz)` um `grad` so, wie three.js `rotation.y` es tut; 90° bildet (x, z) auf (z, −x) ab. */
+export function drehePunkt(x: number, z: number, cx: number, cz: number, grad = 90): [number, number] {
   const dx = x - cx;
   const dz = z - cz;
-  return richtung === 1 ? [cx + dz, cz - dx] : [cx - dz, cz + dx];
+  const g = winkel(grad);
+  if (g === 0) return [x, z];
+  if (g === 90) return [cx + dz, cz - dx];
+  if (g === 180) return [cx - dx, cz - dz];
+  if (g === 270) return [cx - dz, cz + dx];
+  const c = Math.cos((g * Math.PI) / 180);
+  const s = Math.sin((g * Math.PI) / 180);
+  return [rasten(cx + dx * c + dz * s, 0), rasten(cz - dx * s + dz * c, 0)];
 }
