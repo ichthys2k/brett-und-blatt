@@ -1,6 +1,7 @@
 import { cleanCrest } from '@brett-und-blatt/engine';
 import { TERRAIN_BOOK_KEY } from '@brett-und-blatt/hud/light';
 import { queueMapPurge } from '@brett-und-blatt/hud/map-data';
+import { MEDIA_BOOK_KEY, queueMediaPurge } from '../../../../packages/games/grosser-preis/src/mediaStore';
 import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
 
@@ -155,12 +156,14 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:blatt-empfangen',
   // Eigene Tafeln von „Der große Preis“ (#2297): enthalten Lösungen, je Pass, nur auf diesem Gerät.
   'brett-und-blatt:preis-tafeln',
+  // Kennung des Dateibuchs dazu: Bilder, Ton und Video liegen in IndexedDB, nur auf diesem Gerät.
+  'brett-und-blatt:preis-medien',
   'brett-und-blatt:blatt-links',
   // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
   'brett-und-blatt:blatt-abgabe',
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:preis-tafeln'];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien'];
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
 function randomId(): string {
@@ -219,11 +222,13 @@ export function createPassBook(store: Store) {
     const prefix = `${STASH_PREFIX}${id}:`;
     // Die erkundeten Kacheln liegen in IndexedDB: Kennung vormerken, bevor der Schlüssel verschwindet.
     queueMapPurge(store, `${prefix}${TERRAIN_BOOK_KEY}`);
+    queueMediaPurge(store, `${prefix}${MEDIA_BOOK_KEY}`);
     for (const key of store.keys().filter((k) => k.startsWith(prefix))) store.remove(key);
   }
   /** Daten des aktiven Passes endgültig löschen. */
   function purgeActiveData(): void {
     queueMapPurge(store);
+    queueMediaPurge(store);
     for (const key of store.keys().filter(isScoped)) store.remove(key);
   }
 
