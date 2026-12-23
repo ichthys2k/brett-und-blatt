@@ -27,6 +27,7 @@ import { useInputSettings } from '../lib/inputSettings';
 import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
+import { LeadDialog, ReviewDialog } from '../components/LeadControls';
 import { SeatReactionFigure } from '../components/SeatReactionFigure';
 import type { TablePointers } from '../components/table3d/pointers';
 import { Table3DReactions } from '../components/Table3DReactions';
@@ -207,6 +208,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const [peek, setPeek] = useState<{ data: ReplayData; step: number } | null>(null);
   /** Notizblock (#105) geöffnet. */
   const [notesOpen, setNotesOpen] = useState(false);
+  /** Fenster der Leitung bzw. der Nachlese (#2346). */
+  const [leadOpen, setLeadOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   /** Anki-Kartenset Modal geöffnet. */
   const [showCustomCards, setShowCustomCards] = useState(false);
 
@@ -219,6 +223,14 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     () =>
       session.subscribe((change) => {
         eventsRef.current = change.events;
+        // „Mehr Zeit“ (#2346): laufende Zeitbalken entsprechend verlängern, die Uhr selbst führt die Spielleitung.
+        for (const event of change.events) {
+          if (event.type !== 'moreTime') continue;
+          for (const animation of tableRef.current?.getAnimations?.({ subtree: true }) ?? []) {
+            const { duration, iterations } = animation.effect?.getTiming() ?? {};
+            if (typeof duration === 'number' && duration >= 3000 && iterations === 1) animation.effect?.updateTiming({ duration: duration + Number(event.ms) });
+          }
+        }
         setEvents(change.events);
         setHint(null);
         setHintMissing(false);
@@ -572,8 +584,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       )
     ) : null;
+  const review = useMemo(() => (result ? (session.review?.() ?? []) : []), [session, session.version, Boolean(result)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leadState = online?.display ? null : (session.leadState?.() ?? null);
   const resultActions = (
     <>
+      {review.length > 0 && !online?.display && <Button onClick={() => setReviewOpen(true)}>📋 {t('review.title')}</Button>}
       {replayButton}
       {info.ranking && <Button onClick={() => navigate(paths.rank)}>{t('rank.open')}</Button>}
       {resultActionsBase}
@@ -627,7 +642,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       // Wer bewusst im Menü ist (Start, LB/RB), bleibt dort; nur ein verlorener Fokus oder einer außerhalb des Tischs springt ins Spielfeld.
       focusInBoard: requireLost ? !focusLost : Boolean(active && (zone?.contains(active) || menuZone?.contains(active))),
       menuOpen: sideOpen,
-      dialogOpen: showHowTo || systemOpen || document.querySelector('.bub-vkb-key, .bub-inspect-panel') !== null,
+      dialogOpen: showHowTo || systemOpen || leadOpen || reviewOpen || document.querySelector('.bub-vkb-key, .bub-inspect-panel') !== null,
       handover: handoverSeat !== null,
       result: Boolean(result),
       yourMove,
@@ -650,7 +665,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     const frame = requestAnimationFrame(() => placeBoardFocus(false));
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yourMove, handoverSeat, Boolean(result), ceremonyClosed, sideOpen, showHowTo, systemOpen, inputSource]);
+  }, [yourMove, handoverSeat, Boolean(result), ceremonyClosed, sideOpen, showHowTo, systemOpen, leadOpen, reviewOpen, inputSource]);
   // Nach jedem Zug: nur eingreifen, wenn der Fokus verloren ging (z. B. das gewählte Feld verschwand).
   useEffect(() => {
     const frame = requestAnimationFrame(() => placeBoardFocus(true));
@@ -858,6 +873,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     </>
   ) : (
     <>
+      {leadState && <Button onClick={() => setLeadOpen(true)}>🎓 {t('lead.title')}</Button>}
       {notesButton}
       {!online && humans.length > 0 && !info.noUndo && (
         <Button disabled={!session.canUndo()} onClick={() => session.undo()}>
@@ -1207,6 +1223,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         className={`bub-table relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain ${fullBleed ? 'p-0' : collapsedSide ? 'px-1 py-0' : 'px-3 side:py-2 side:px-4'}`}
         data-category={categoryOf(info.id)}
         data-collapsed={collapsedSide || undefined}
+        data-paused={(session.paused && !result) || undefined}
       >
         {yourMove && <div key={`${session.version}`} className="bub-turn-frame" aria-hidden="true" />}
         {yourMove && legalMoves.length > 0 && !confirm.pending && (
@@ -1335,10 +1352,18 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             </div>
           </div>
         ) : session.paused && !result && !chatter?.table?.dealPending && (
+          online && !leadState ? (
+            <div className="absolute inset-0 z-40 grid place-items-center bg-bg/80 px-6 text-center text-xl font-semibold backdrop-blur-sm" role="status">
+              ⏸ {t('play.leadPaused')}
+            </div>
+          ) : (
           <button type="button" className="absolute inset-0 z-40 grid place-items-center bg-bg/80 text-xl font-semibold backdrop-blur-sm" onClick={() => session.resume()}>
             ▶ {t('play.resume')}
           </button>
+          )
         )}
+        {leadOpen && leadState && <LeadDialog session={session} seatNames={seats.map((seat) => seat.name)} onClose={() => setLeadOpen(false)} />}
+        {reviewOpen && review.length > 0 && <ReviewDialog items={review} onClose={() => setReviewOpen(false)} />}
       </main>
       {confirmOn && !result && (
         <ConfirmBar
