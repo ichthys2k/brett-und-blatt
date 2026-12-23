@@ -737,6 +737,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         roomState={roomState}
         connection={connection}
         iceServerUrl={GAME_SERVER}
+        iceProof={GAME_SERVER && code ? { room: code, token: storage.deviceToken() } : undefined}
         forceFallback={forceFallback}
         onBack={handleBack}
         people={people}

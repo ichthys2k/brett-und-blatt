@@ -31,7 +31,7 @@ import { AI_LEARN_PROMPTS } from '../../lib/aiPrompt';
 import { exportApkg } from '../../lib/ankiPackage';
 import { downloadFile } from '../../lib/download';
 import { filterTopics, fitText, gameFit, kindBadges, NO_FILTER, topicEntries, type TopicEntry, type TopicFilter } from '../../lib/learnHub';
-import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
+import { loadOfficialPack, loadSources, missingOfficialPacks, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
 import { loadLearnBook, loadTraps } from '../../lib/learnStore';
 import { MATH_ARTS_PACK, MATH_TOPICS } from '../../lib/mathTopics';
 import { serloLinkForSources } from '../../lib/serlo';
@@ -230,6 +230,11 @@ function StuffPart() {
         <KnsTextRow label="Suchen" value={filter.query} onChange={(query) => setFilterState((f) => ({ ...f, query }))} placeholder="Thema oder Begriff" type="search" />
       </KnsSection>
       {sources === null && <KnsEmpty icon="⏳" title="Lädt …" />}
+      {missingOfficialPacks() !== 0 && (
+        <p role="alert">
+          Offizielle Lernpakete fehlen, sie ließen sich nicht laden. <KnsButton onClick={reload}>Erneut versuchen</KnsButton>
+        </p>
+      )}
       {sources !== null && all.length === 0 && <KnsEmpty icon="📚" title="Noch kein Lernstoff." text="Unter „Erstellen“ legst du Fragen an oder liest ein Anki-Paket ein." />}
       {all.length > 0 && shown.length === 0 && (
         <KnsEmpty icon="🔎" title="Kein Thema passt zum Filter." text="Fach und Klasse kommen aus den Schlagwörtern fach:: und klasse:: oder aus dem Stapelnamen, z. B. „Religion 5::Advent“." />

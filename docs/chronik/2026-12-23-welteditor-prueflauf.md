@@ -1,0 +1,1 @@
+**23.12.2026 – Welt-Editor: Prüflauf für die Stadt (#2116).** „Stadt prüfen“ im Editor-Menü findet unfertige Aufträge, zu Fuß unerreichbare Stationen, Reviere ohne Platz und volle Zonen und fliegt auf Klick dorthin (`packages/weltbau/src/pruefen.ts`, `apps/web/src/console/mutschelbach/weltbau/PruefFenster.tsx`).

@@ -147,7 +147,7 @@ export { PackPicker, LIBRARY_KEY, LEARN_KEY, setImportedPairsSource, importedDec
 export { TypedAnswer } from './packs/TypedAnswer';
 export * from './answerTools';
 export { classifyLearnItem, filterLevel, learnTopics, LEARN_LEVELS, levelsOf, NO_SUBJECT, topicChoiceItems, topicGroup, topicLabel, topicSources, type LearnLevel, type LearnTopic, type TopicInfo, type TopicPart } from './packs/learnTopics';
-export { LearnPicker, setLearnSources, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, learnSampleNote, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
+export { LearnPicker, setLearnSources, setLearnCatalog, type LearnCatalog, learnChoiceItems, loadLearnMappings, saveLearnMappings, setPendingLearnChoice, pendingChoice, learnSampleNote, LEARN_MAPPING_KEY, type LearnSource } from './packs/LearnPicker';
 export {
   RoundSummary,
   calculateRanks,
@@ -237,3 +237,4 @@ export { SeatCompanion } from './figure/SeatCompanion';
 export { nextIdleClip, useFigureIdle, type FigureIdleOptions, type FigureIdleState } from './figure/useFigureIdle';
 export { useFigureWalk, walkPlan, type FigureWalkOptions, type FigureWalkState, type WalkPlan, type WalkPoint } from './figure/useFigureWalk';
 export { figureSvg, FIGURE_VIEWS, type FigureView, type FigureSvgOptions } from './figure/figureSvg';
+export { buildTopicCatalog, displayVariant, type CatalogTopic, type DisplayVariant } from './packs/learnTopics';

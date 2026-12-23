@@ -16,6 +16,15 @@ export function ladeEntwurf(): KulisseDoc {
   return doc;
 }
 
+/** Gibt es schon einen selbst gebauten Entwurf? */
+export function hatEntwurf(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Speichert und zeigt den Entwurf. `false`, wenn der Browser nicht speichern kann. */
 export function speichereEntwurf(doc: KulisseDoc): boolean {
   eigeneKulisse.set(doc);

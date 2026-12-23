@@ -1,4 +1,4 @@
-import { PLAN_HALB, STIMMUNGEN, VORLAGEN, WERKZEUGE, entferne, griffe, lesen, mitStimmung, setze, skaliere, stimmungVon, vergroesserbar, verschiebe, type Griff, type GriffRef, type KulisseDoc } from '@brett-und-blatt/tisch3d';
+import { PLAN_HALB, STIMMUNGEN, VORLAGEN, WETTER, WETTER_NAMEN, mitWetter, WERKZEUGE, entferne, griffe, lesen, mitStimmung, setze, skaliere, stimmungVon, vergroesserbar, verschiebe, type Griff, type GriffRef, type KulisseDoc } from '@brett-und-blatt/tisch3d';
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsPage, KnsSection, askConfirm } from '@brett-und-blatt/ui';
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { SceneStats } from '../../components/table3d/Table3D';
@@ -97,6 +97,7 @@ export function ConsoleBackdropBuild() {
             ))}
           </div>
           <KnsChoiceRow label="Stimmung" value={stimmungVon(doc) ?? ''} choices={STIMMUNGEN.map((s) => ({ value: s.id, label: s.name }))} onChange={(id) => uebernimm(mitStimmung(doc, id))} />
+          <KnsChoiceRow label="Wetter" value={doc.wetter ?? 'klar'} choices={WETTER.map((w) => ({ value: w, label: WETTER_NAMEN[w] }))} onChange={(w) => uebernimm(mitWetter(doc, w))} />
         </KnsSection>
         <KnsSection title="Setzen" hint="Werkzeug wählen, dann in die Draufsicht tippen. Gesetztes lässt sich ziehen.">
           {GRUPPEN.map((g) => (

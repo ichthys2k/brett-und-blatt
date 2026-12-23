@@ -2,7 +2,9 @@ import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/onl
 import { MeshHostTransport, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
-import { DEFAULT_SETUP, FRAME_HZ, LOCAL_ID, NET_SLOTS, RoundHost, acceptWire, packView, unpackView, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire } from '../net';
+import {
+  DEFAULT_SETUP, FRAME_HZ, FrameReader, FrameWriter, LOCAL_ID, NET_SLOTS, RoundHost, SERVER_FRAMES_PER_SECOND, ServerMeter, SlowLane, acceptWire, heirsOf, slimLobby, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire,
+} from '../net';
 import { mapById } from '../karten';
 import * as T from '../tuning';
 import type { SquadView } from '../view';
@@ -10,7 +12,8 @@ import { loadMap, mapReady } from './laden';
 
 /*
  * Verbindung der Runde: nur die Raumleitung rechnet (`RoundHost`), die übrigen schicken Eingaben und bekommen die Sicht
- * ihres Squads. Aufbau nach `useMatch` der Strategie-Spiele; allein läuft alles auf dem eigenen Gerät.
+ * ihres Squads. Aufbau nach `useMatch` der Strategie-Spiele; allein läuft alles auf dem eigenen Gerät. Die Geräte bilden
+ * einen Stern: Gäste verbinden sich nur mit der Leitung, damit auch 32 Plätze gehen (Plan, Abschnitt „Netz“).
  */
 
 export interface RoundConnection {
@@ -32,6 +35,8 @@ export interface RoundInput {
   connection: RoundConnection | null;
   roomState: RoundRoomInfo | null;
   iceServerUrl: string | null;
+  /** Nachweis der Raummitgliedschaft; ohne ihn gibt der Server keine Umweg-Adressen (TURN) heraus. */
+  iceProof?: { room: string; token: string } | undefined;
   forceFallback: boolean;
   localName: string;
   figure: string | undefined;
@@ -57,17 +62,34 @@ export interface Round {
   setPaused: (on: boolean) => void;
 }
 
+const figureEntry = (figure: string | undefined): { figure?: string } => (figure && figure.length <= 320 ? { figure } : {});
 const newSeed = (): string => Math.floor(Math.random() * 1e9).toString(36);
-/** Rahmen über den Raum-Server: höchstens so viele je Sekunde an alle zusammen (der Raum lässt 10 Ereignisse durch). */
-const FALLBACK_PER_SECOND = 6;
 const SYNC_EVERY_MS = 5000;
 /** Der Übergabe-Stand hat mehrere Teile; sie gehen einzeln hinaus, damit die Raumbremse keinen verschluckt. */
 const SYNC_PART_MS = 400;
+/** Über den Raum-Server langsamer, sonst bliebe für die Rahmen zu wenig übrig. */
+const SYNC_PART_SLOW_MS = 1000;
 const LOBBY_EVERY_MS = 3000;
+/** Geänderte Aufstellung (Beitritt, Einstellung) geht gesammelt hinaus: 31 Beitritte auf einmal wären sonst 31 Nachrichten. */
+const LOBBY_GAP_MS = 250;
 const INPUT_EVERY_MS = 100;
+/** Unveränderte gehaltene Eingaben schickt ein Gast nur so oft (`HELD_TICKS` der Leitung ist länger). */
+const INPUT_IDLE_MS = 500;
+/** Steckt so viel in der Leitung zu einem Gast, wartet der nächste Rahmen: Veraltetes hilft niemandem. */
+const BACKLOG_BYTES = 32_000;
+/** So viele Mitglieder ohne direkte Verbindung bekommen den Übergabe-Stand über den Raum-Server. */
+const SLOW_HEIRS = 2;
+
+interface Outgoing {
+  lobbyDirty: boolean;
+  writers: Map<string, FrameWriter>;
+  lane: SlowLane;
+}
 
 export function useRound(input: RoundInput): Round {
   const { connection, iceServerUrl, forceFallback, localName, figure } = input;
+  const proofRoom = input.iceProof?.room;
+  const proofToken = input.iceProof?.token;
   const online = Boolean(connection);
   const you = input.roomState?.you ?? null;
   const me = online ? (you ?? '') : LOCAL_ID;
@@ -106,6 +128,8 @@ export function useRound(input: RoundInput): Round {
   takeRef.current = input.takeInput;
   const onFrameRef = useRef(input.onFrame);
   onFrameRef.current = input.onFrame;
+  const out = useRef<Outgoing>({ lobbyDirty: false, writers: new Map(), lane: new SlowLane() });
+  const reader = useRef(new FrameReader());
   const frameNo = useRef(0);
   const lastSeen = useRef(-1);
   const save = useRef<{ round: number; parts: string[] } | null>(null);
@@ -114,8 +138,7 @@ export function useRound(input: RoundInput): Round {
   const setLobby = useCallback((next: LobbyState, tell = true) => {
     lobbyRef.current = next;
     setLobbyState(next);
-    const t = transportRef.current;
-    if (tell && t?.isHost) t.sendEvent({ t: 'lobby', lobby: next });
+    if (tell) out.current.lobbyDirty = true;
   }, []);
 
   useEffect(() => {
@@ -134,7 +157,7 @@ export function useRound(input: RoundInput): Round {
         onWorldPose: (h) => connection.onWorldPose((m) => h({ from: m.from, packet: m.packet })),
         onWorldEvent: (h) => connection.onWorldEvent((m) => h({ from: m.from, payload: m.payload })),
       };
-      const transport = new MeshHostTransport<Wire, null>({ bridge, localMemberId: you, serverUrl: iceServerUrl, forceFallback, eventFilter: (from, ev, hostId) => acceptWire(from, ev, hostId) });
+      const transport = new MeshHostTransport<Wire, null>({ bridge, localMemberId: you, serverUrl: iceServerUrl, forceFallback, topology: 'star', ...(proofRoom && proofToken ? { iceProof: { room: proofRoom, token: proofToken } } : {}), eventFilter: (from, ev, hostId) => acceptWire(from, ev, hostId) });
       transportRef.current = transport;
       const refreshRoster = () => {
         if (!transport.isHost) return;
@@ -143,7 +166,7 @@ export function useRound(input: RoundInput): Round {
         const roster: RosterEntry[] = room.members
           .filter((m) => m.connected && (m.id === you || Boolean(m.world)))
           .slice(0, NET_SLOTS)
-          .map((m) => ({ id: m.id, name: m.name.slice(0, 64), ...(m.figure && m.figure.length <= 320 ? { figure: m.figure } : {}) }));
+          .map((m) => ({ id: m.id, name: m.name.slice(0, 64), ...figureEntry(m.figure) }));
         const cur = lobbyRef.current;
         // Beitrittsreihenfolge behalten, damit die Squads beim Nachrücken gleich bleiben.
         const known = cur.roster.flatMap((r) => roster.filter((x) => x.id === r.id));
@@ -155,8 +178,14 @@ export function useRound(input: RoundInput): Round {
       const offEvent = transport.onEvent((from, ev) => {
         if (ev.t === 'lobby') {
           if (transport.isHost) return;
-          if (ev.lobby.round !== lobbyRef.current.round || ev.lobby.phase !== lobbyRef.current.phase) lastSeen.current = -1;
-          setLobby(ev.lobby, false);
+          if (ev.lobby.round !== lobbyRef.current.round || ev.lobby.phase !== lobbyRef.current.phase) {
+            lastSeen.current = -1;
+            reader.current.reset();
+          }
+          // Spielfiguren stehen nicht in der Nachricht, der Raum kennt sie. Gleiches nicht neu setzen: Das baute die Szene neu auf.
+          const known = new Map(connection.getState().room?.members.map((m) => [m.id, m.figure]));
+          const next: LobbyState = { ...ev.lobby, roster: ev.lobby.roster.map((r) => ({ ...r, ...figureEntry(known.get(r.id)) })) };
+          if (JSON.stringify(next) !== JSON.stringify(lobbyRef.current)) setLobby(next, false);
           setReady(true);
         } else if (ev.t === 'in') {
           if (transport.isHost && ev.round === lobbyRef.current.round) hostRef.current?.input(from, ev.h, ev.o);
@@ -165,7 +194,7 @@ export function useRound(input: RoundInput): Round {
           lastSeen.current = ev.n;
           const seen = mapById(lobbyRef.current.setup.map)!;
           if (!mapReady(seen)) return;
-          const frame = unpackView(ev.f, seen);
+          const frame = reader.current.read(ev.f, seen);
           if (frame) onFrameRef.current(frame.view, frame.me, ev.round);
         } else if (ev.t === 'sync' && !transport.isHost) {
           // Erst ein vollständiger Stand ersetzt den letzten; halbe Stände bleiben in `partial`.
@@ -178,6 +207,8 @@ export function useRound(input: RoundInput): Round {
       const offHost = transport.onHostChange((_id, host) => {
         leads.current = host;
         setIsHost(host);
+        out.current = { lobbyDirty: host, writers: new Map(), lane: new SlowLane() };
+        reader.current.reset();
         if (!host) {
           hostRef.current = null;
           return;
@@ -197,11 +228,16 @@ export function useRound(input: RoundInput): Round {
         setLobby(lobbyRef.current);
         setReady(true);
       });
-      const offJoin = transport.onPeerJoin(() => {
+      const offJoin = transport.onPeerJoin((id) => {
         setPeers(transport.peers.length);
-        if (transport.isHost) transport.sendEvent({ t: 'lobby', lobby: lobbyRef.current });
+        out.current.lobbyDirty = true;
+        out.current.writers.delete(id);
       });
-      const offLeave = transport.onPeerLeave(() => setPeers(transport.peers.length));
+      const offLeave = transport.onPeerLeave((id) => {
+        setPeers(transport.peers.length);
+        out.current.writers.delete(id);
+        out.current.lane.forget(id);
+      });
       let last: RoomMessage | null = null;
       const sync = () => {
         const room = connection.getState().room;
@@ -228,7 +264,7 @@ export function useRound(input: RoundInput): Round {
       window.clearTimeout(timer);
       cleanup?.();
     };
-  }, [connection, you, iceServerUrl, forceFallback, setLobby]);
+  }, [connection, you, iceServerUrl, forceFallback, proofRoom, proofToken, setLobby]);
 
   // Uhr: Zeitgeber statt Bildschleife, damit die Runde der Raumleitung auch im Hintergrund weiterläuft.
   useEffect(() => {
@@ -240,10 +276,13 @@ export function useRound(input: RoundInput): Round {
     let lastLobby = 0;
     let lastInput = 0;
     let syncNo = 0;
+    let lastHeld = '';
+    let lastRetry = 0;
+    let writersRound = -1;
+    const meter = new ServerMeter();
     let outbox: Extract<Wire, { t: 'sync' }>[] = [];
     let lastPart = 0;
     let fallbackAcc = 0;
-    let turn = 0;
     let pending: OneShot = {};
     const run = () => {
       const now = performance.now();
@@ -254,21 +293,40 @@ export function useRound(input: RoundInput): Round {
       if (online && !t?.isHost) {
         // Gast: Eingaben gesammelt und höchstens zehnmal je Sekunde an die Raumleitung.
         if (!t?.hostMemberId || lobbyRef.current.phase !== 'run' || now - lastInput < INPUT_EVERY_MS) return;
-        lastInput = now;
         const { held, one } = takeRef.current();
         pending = { ...pending, ...one };
+        const text = JSON.stringify(held);
+        if (text === lastHeld && Object.keys(pending).length === 0 && now - lastInput < INPUT_IDLE_MS) return;
+        lastInput = now;
+        lastHeld = text;
         t.sendEventTo(t.hostMemberId, { t: 'in', round, h: held, ...(Object.keys(pending).length ? { o: pending } : {}) });
         pending = {};
         return;
       }
-      if (t && now - lastLobby > LOBBY_EVERY_MS) {
+      const direct = new Set<string>();
+      const slow: string[] = [];
+      for (const p of t?.getPeerStatuses() ?? []) {
+        if (p.mode === 'webrtc') direct.add(p.memberId);
+        else slow.push(p.memberId);
+      }
+      if (t && now - lastRetry > 1000) {
+        lastRetry = now;
+        t.retryStalled();
+      }
+      // Reihenfolge nach Wichtigkeit: Aufstellung, Übergabe-Stand, Rahmen. Der Zähler deckt alle drei Wege über den Raum-Server.
+      if (t && (now - lastLobby > LOBBY_EVERY_MS || (out.current.lobbyDirty && now - lastLobby > LOBBY_GAP_MS)) && (slow.length === 0 || meter.take(now))) {
         lastLobby = now;
-        t.sendEvent({ t: 'lobby', lobby: lobbyRef.current });
+        out.current.lobbyDirty = false;
+        t.sendEvent({ t: 'lobby', lobby: slimLobby(lobbyRef.current) });
       }
       if (t && outbox.length && now - lastPart >= SYNC_PART_MS) {
-        lastPart = now;
-        const part = outbox.shift()!;
-        if (part.round === round) t.sendEvent(part);
+        const heirs = heirsOf((connection?.getState().room?.members ?? []).map((m) => m.id).filter((id) => direct.has(id) || slow.includes(id)));
+        const viaServer = heirs.filter((id) => !direct.has(id)).slice(0, SLOW_HEIRS);
+        if (viaServer.length === 0 || (now - lastPart >= SYNC_PART_SLOW_MS && meter.take(now, viaServer.length))) {
+          lastPart = now;
+          const part = outbox.shift()!;
+          if (part.round === round) for (const id of heirs) if (direct.has(id) || viaServer.includes(id)) t.sendEventTo(id, part);
+        }
       }
       const host = hostRef.current;
       if (!host || lobbyRef.current.phase !== 'run') return;
@@ -293,21 +351,24 @@ export function useRound(input: RoundInput): Round {
       if (!t || frameAcc < every) return;
       frameAcc = Math.min(frameAcc - every, every);
       const n = (frameNo.current += 1);
+      const { writers, lane } = out.current;
+      if (round !== writersRound) {
+        writersRound = round;
+        writers.clear();
+      }
       const send = (id: string) => {
         const f = host.frameFor(id);
-        t.sendEventTo(id, { t: 'frame', round, n, f: packView(f.view, f.me) });
+        let writer = writers.get(id);
+        if (!writer) writers.set(id, (writer = new FrameWriter(writers.size)));
+        t.sendEventTo(id, { t: 'frame', round, n, f: writer.write(f.view, f.me) });
       };
-      const slow: string[] = [];
-      for (const p of t.getPeerStatuses()) {
-        if (p.mode === 'webrtc') send(p.memberId);
-        else slow.push(p.memberId);
-      }
-      // Ohne direkte Verbindung reihum über den Raum, damit dessen Bremse nie greift.
-      fallbackAcc = Math.min(2, fallbackAcc + (FALLBACK_PER_SECOND * every) / 1000);
-      while (slow.length > 0 && fallbackAcc >= 1) {
+      for (const id of direct) if (t.backlog(id) < BACKLOG_BYTES) send(id);
+      // Ohne direkte Verbindung über den Raum, die Dringendsten zuerst und nie mehr, als dessen Bremse durchlässt.
+      fallbackAcc = Math.min(1.5, fallbackAcc + (SERVER_FRAMES_PER_SECOND * every) / 1000);
+      if (slow.length > 0 && fallbackAcc >= 1 && meter.take(now, 1, SERVER_FRAMES_PER_SECOND)) {
         fallbackAcc -= 1;
-        send(slow[turn % slow.length]!);
-        turn += 1;
+        const id = lane.next(slow, now, (m) => host.urgency(m));
+        if (id) send(id);
       }
       if (now - lastSync > SYNC_EVERY_MS && outbox.length === 0 && t.peers.length > 0) {
         lastSync = now;
@@ -318,7 +379,7 @@ export function useRound(input: RoundInput): Round {
     };
     const id = window.setInterval(run, 33);
     return () => window.clearInterval(id);
-  }, [online, you]);
+  }, [online, you, connection]);
 
   const setSetup = useCallback(
     (setup: RoundSetup) => {

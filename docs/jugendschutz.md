@@ -139,7 +139,7 @@ Zahlen (Partien, Siege, Punkte, Plätze) auf dem Gerät, optional im verschlüss
 - [x] Personenbezogenes gespeichert? **Ja, hinter den Schaltern:** je Mitglied bzw. Eintrag Zahlen (öffentlich dazu Name, unter Prüfwert der Kennung, höchstens 500, ein Jahr). Löschen beim Verlassen der Klasse bzw. Austreten aus der Liste. Offen: Datenschutztext.
 
 ## Geprüft: Schneegestöber (#2204, 22.12.2026)
-Runde mit bis zu 16 Plätzen; neue Verständigung nur im eigenen Squad: Zeigen (vier feste Arten) und fünf feste Sätze.
+Runde mit bis zu 32 Plätzen (bis 22.12.2026: 16); neue Verständigung nur im eigenen Squad: Zeigen (vier feste Arten) und fünf feste Sätze.
 - [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Zeichen und Sätze sind feste Listen im Regelkern; die Raumleitung verwirft alles andere. Fremde Squads bekommen sie nie. Sprache gibt es nur, wo die Plattform sie im Raum ohnehin erlaubt.
 - [x] Abschaltbar? **Je Raum** durch Verlassen bzw. privaten Raum; **je Person** blendet „Ausblenden“ im Leuteband auch Zeichen und Sätze dieser Person aus. Ein Schalter, der Zeichen für den ganzen Raum abstellt, fehlt.
 - [x] Melden, Ausblenden, Hilfe? Leuteband wie in den anderen Welten, mit Maus, Finger und Controller erreichbar.

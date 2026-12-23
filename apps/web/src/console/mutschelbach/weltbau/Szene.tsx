@@ -1,7 +1,9 @@
+import type { LebensRaum } from '@brett-und-blatt/weltbau';
 import type { KenneyBox, KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { KenneyMerged, KenneyParts } from '@brett-und-blatt/kenney3d';
 import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type AufgeloestesTeil, type Mitbauer, FLAECHE_ZELLE, eckeVon, zaunZwischen, zellenImKreis } from '@brett-und-blatt/weltbau';
-import type { Wirkung } from '@brett-und-blatt/weltbau';
+import { Wesen } from '@brett-und-blatt/welt3d/wesen';
+import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { WASSER_Y, type Relief } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/gelaende-ui';
@@ -131,6 +133,8 @@ interface Ziehen {
 }
 
 export interface SzeneProps {
+  /** Wo sich Bewohner und Tiere aufhalten dürfen (aus der bearbeiteten Stadt). */
+  umgebung: LebensRaum;
   zustand: RefObject<EditorZustand>;
   aktionen: RefObject<Aktionen>;
   zellen: readonly Zelle[];
@@ -167,24 +171,25 @@ function MitbauerZeiger({ leute }: { leute: readonly Mitbauer[] }) {
 }
 
 const NEBEL = [900, 2600] as const;
+const KEINE: readonly never[] = [];
 
 /** Wo eine gesetzte Wirkung liegt und wie weit sie reicht (nur beim Setzen sichtbar). */
-function WirkRing({ w }: { w: Wirkung }) {
+function WirkRing({ w, farbe = '#8a4fd6' }: { w: { p: [number, number, number]; r: number }; farbe?: string }) {
   return (
     <group position={[w.p[0], w.p[1] + 0.2, w.p[2]]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[Math.max(0, w.r - 0.25), w.r, 64]} />
-        <meshBasicMaterial color="#8a4fd6" transparent opacity={0.8} depthWrite={false} />
+        <meshBasicMaterial color={farbe} transparent opacity={0.8} depthWrite={false} />
       </mesh>
       <mesh position={[0, 0.8, 0]}>
         <octahedronGeometry args={[0.5]} />
-        <meshBasicMaterial color="#8a4fd6" />
+        <meshBasicMaterial color={farbe} />
       </mesh>
     </group>
   );
 }
 
-export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer }: SzeneProps) {
+export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer, umgebung }: SzeneProps) {
   const { camera, gl } = useThree();
   const pinselZug = useRef<{ x: number; y: number; ziel: number; senken: boolean; start: [number, number] | null; hoeheStart: number; takt: number; version: number } | null>(null);
   const zeiger = useRef<{ clientX: number; clientY: number } | null>(null);
@@ -386,6 +391,12 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
         const weg = z.wirk.entfernen || e.shiftKey;
         if (d !== null && d < boden) aktionen.current.wirkungAn(r.origin.x + r.direction.x * d, r.origin.y + r.direction.y * d, r.origin.z + r.direction.z * d, weg);
         else if (p) aktionen.current.wirkungAn(p[0], grundHoehe(z, p[0], p[1]), p[1], weg);
+      } else if (z.werkzeug === 'leben') {
+        const p = gelaendePunkt(e);
+        if (p) aktionen.current.lebenAn(p[0], grundHoehe(z, p[0], p[1]), p[1], z.leben.entfernen || e.shiftKey);
+      } else if (z.werkzeug === 'auftrag') {
+        const p = gelaendePunkt(e);
+        if (p) aktionen.current.stationAn(p[0], grundHoehe(z, p[0], p[1]), p[1], z.auftrag.entfernen || e.shiftKey);
       } else if (z.werkzeug === 'pipette') {
         const i = treffer(e);
         if (i !== null) aktionen.current.pipette(z.teile[i]!.id);
@@ -702,8 +713,8 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
   function zeigeRinge() {
     const z = zustand.current;
     const p = z.werkzeug === 'gelaende' && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
-    const g = (z.werkzeug === 'gebiet' || z.werkzeug === 'stimmung') && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
-    const radius = z.werkzeug === 'stimmung' ? z.wirk.radius : z.gebiet.radius;
+    const g = (z.werkzeug === 'gebiet' || z.werkzeug === 'stimmung' || z.werkzeug === 'leben') && zeiger.current && !orbit.current ? gelaendePunkt(zeiger.current) : null;
+    const radius = z.werkzeug === 'stimmung' ? z.wirk.radius : z.werkzeug === 'leben' ? z.leben.radius : z.gebiet.radius;
     ringe.aussen.visible = !!p || !!g;
     ringe.innen.visible = !!p && z.pinsel.weich < 0.99;
     if (g) {
@@ -785,6 +796,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
   }, [z.auswahl, z.boxen, z.indexVonId]);
 
   const fokus = useMemo(() => ({ get current() { return cam.current; } }) as RefObject<{ tx: number; tz: number }>, []);
+  const boden3d = useCallback((x: number, z: number) => relief.y(x, z), [relief]);
   const atmoFokus = useCallback((): [number, number, number] => [cam.current.tx, relief.y(cam.current.tx, cam.current.tz), cam.current.tz], [relief]);
   const hart = vorschau?.hinweise.some((h) => h.art === 'hart') ?? false;
   const weich = vorschau?.hinweise.some((h) => h.art === 'weich') ?? false;
@@ -794,6 +806,9 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer 
   return (
     <>
       <Atmosphaere stimmung={zustand.current.doc.stimmung} wirkungen={zustand.current.doc.wirkungen} fokus={atmoFokus} nebel={NEBEL} weite={250} />
+      <Auftraege auftraege={zustand.current.doc.auftraege ?? KEINE} boden={boden3d} fokus={atmoFokus} bauen />
+      <Wesen wesen={zustand.current.doc.wesen ?? KEINE} umgebung={umgebung} boden={boden3d} fokus={atmoFokus} reagiert={false} weite={120} />
+      {zustand.current.werkzeug === 'leben' && (zustand.current.doc.wesen ?? []).map((w) => <WirkRing key={w.id} w={w} farbe="#d2562f" />)}
       {zustand.current.werkzeug === 'stimmung' && (zustand.current.doc.wirkungen ?? []).map((w) => <WirkRing key={w.id} w={w} />)}
       {/* Wasserspiegel: Senken unter ihm laufen voll. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
