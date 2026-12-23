@@ -27,6 +27,8 @@ export type Route =
   | { name: 'orgs' }
   | { name: 'org'; code: string; invite?: string }
   | { name: 'library' }
+  /** Eigene Tafeln für „Der große Preis“ (#2297). */
+  | { name: 'prizeBoards' }
   | { name: 'learn' }
   | { name: 'learning'; source: string }
   /** Lernen-Hub (#794): Stoffe, Erstellen, Spielen, Klasse, Auswertung, Ausgeben. */
@@ -166,6 +168,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'org' && parts[1] && parts[2] === 'klasse' && parts[3]) return { name: 'schoolClass', org: decodeSafe(parts[1]), code: decodeSafe(parts[3]) };
   if (parts[0] === 'org' && parts[1]) return { name: 'org', code: decodeSafe(parts[1]), ...(params.einladung ? { invite: params.einladung.slice(0, 20) } : {}) };
   if (parts[0] === 'bibliothek') return { name: 'library', ...(params.rubrik ? { filter: params.rubrik } : {}) };
+  if (parts[0] === 'tafeln') return { name: 'prizeBoards' };
   if (parts[0] === 'lernstoff') {
     const part = (LEARN_HUB_PARTS as readonly string[]).includes(parts[1] ?? '') ? (parts[1] as LearnHubPart) : 'stoffe';
     return { name: 'learnHub', part, ...(part === 'rechnen' && params.u ? { practice: params.u.slice(0, 120) } : {}), ...(part === 'blaetter' ? worksheetView(params) : {}) };
@@ -301,6 +304,8 @@ export const paths = {
   orgs: '#/organisationen',
   org: (code: string) => `#/org/${encodeURIComponent(code)}`,
   library: '#/bibliothek',
+  /** Eigene Tafeln für „Der große Preis“ (#2297). */
+  prizeBoards: '#/tafeln',
   /** Lernen mit Karteikasten (#101, L5): Übersicht und eine Quelle (`meine` oder die Kennung eines importierten Pakets). */
   learn: '#/lernen',
   learning: (source: string) => `#/lernen/${encodeURIComponent(source)}`,

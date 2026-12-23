@@ -85,6 +85,7 @@ export function ConsoleMyPacks() {
         </div>
         <KnsSection title="Weitere Werkzeuge">
           <KnsLinkRow label="✏️ Notizen und Notiztypen bearbeiten" href={paths.collection(OWN)} />
+          <KnsLinkRow label="💰 Eigene Tafeln für „Der große Preis“" href={paths.prizeBoards} />
           <KnsActionRow label="🎴 Spielkarten-Vorlagen für Anki" hint="Offizielle Kartensätze als Anki-Paket" action="Öffnen" onAction={() => setDialog('templates')} />
           <KnsActionRow label="🤖 Karten mit einer KI erzeugen" action="Öffnen" onAction={() => setDialog('ai')} />
         </KnsSection>

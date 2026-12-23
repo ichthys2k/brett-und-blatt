@@ -7,7 +7,7 @@ import type { GameInfo } from '@brett-und-blatt/engine';
 export const meta: GameInfo = {
   id: 'grosser-preis',
   name: 'Der große Preis',
-  description: 'Quizshow für die Klasse: Teams wählen Felder auf der Tafel, die Leitung zeigt Frage und Lösung am Beamer und vergibt die Punkte. Fragen aus jedem Lernpaket.',
+  description: 'Quizshow für die Klasse: Teams wählen Felder auf der Tafel, die Leitung zeigt Frage und Lösung am Beamer und vergibt die Punkte. Fragen aus jedem Lernpaket oder von eigenen Tafeln.',
   emoji: '💰',
   players: { min: 1, max: 40 },
   modes: ['solo', 'hotseat', 'online'],
@@ -33,6 +33,7 @@ export const meta: GameInfo = {
     'Getippte Antworten sieht nur die Leitung; wo es freigeschaltet ist, kann sie einzelne ohne Namen an die Wand bringen. Schätzzahlen darf sie immer zeigen. Falsche Antworten kosten nichts.',
     'Battle Royale (Modus, nur mit Handys ab zwei Mitspielern): Jedes Kind spielt für sich und hat Leben. Die Fragen laufen von selbst; eine falsche oder fehlende Antwort kostet ein Leben. Beim Schätzen verliert nur, wer am weitesten daneben liegt, und wer nicht antwortet. Würden alle Übrigen ihr letztes Leben verlieren, verliert keiner. Wer ausscheidet, schaut weiter zu. Es gewinnt, wer als Letztes übrig ist oder am Ende die meisten Leben hat.',
     'Quizshow: Hinter manchen Feldern steckt ein Joker: Ohne Frage bekommt das Team an der Reihe die Punkte.',
+    'Eigene Tafeln: Unter „Eigene Tafeln“ (in der Einrichtung) baut die Lehrkraft Kategorien mit Fragen und Werten von 20 bis 100, teilt sie als Datei oder Code und liest JSON-Kataloge ein. Die Tafeln bleiben auf dem Gerät. Joker-Felder stehen dort, wo man sie setzt.',
     'Unter „Korrigieren“ lassen sich Punkte um 10 ändern und das Team an der Reihe wählen. Das Spiel endet, wenn alle Felder gespielt sind oder die Leitung es beendet.',
   ],
 };

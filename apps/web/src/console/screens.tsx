@@ -32,6 +32,7 @@ const ConsoleLearnPack = lazy(() => import('./learn/ConsoleLearnPack').then((m) 
 const ConsolePackView = lazy(() => import('./learn/ConsolePackView').then((m) => ({ default: m.ConsolePackView })));
 const ConsoleSheetSolve = lazy(() => import('./learn/solve/ConsoleSheetSolve').then((m) => ({ default: m.ConsoleSheetSolve })));
 const ConsoleMyPacks = lazy(() => import('./packs/ConsoleMyPacks').then((m) => ({ default: m.ConsoleMyPacks })));
+const ConsolePrizeBoards = lazy(() => import('./boards/ConsolePrizeBoards').then((m) => ({ default: m.ConsolePrizeBoards })));
 const ConsoleCollection = lazy(() => import('./collection/ConsoleCollection').then((m) => ({ default: m.ConsoleCollection })));
 const ConsoleHelpers = lazy(() => import('./helpers/ConsoleHelpers').then((m) => ({ default: m.ConsoleHelpers })));
 const ConsoleLegal = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleLegal })));
@@ -164,6 +165,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePackView key={route.key} passKey={route.key} archive={route.archive === true} />);
     case 'library':
       return later(<ConsoleMyPacks />);
+    case 'prizeBoards':
+      return later(<ConsolePrizeBoards />);
     case 'sheetSolve':
       return later(<ConsoleSheetSolve key={`${route.key ?? route.sheet ?? ''}:${route.version}:${route.classSheet ?? ''}`} sheet={route.sheet} shareKey={route.key} version={route.version} classCode={route.classCode} classSheet={route.classSheet} />);
     case 'collection':

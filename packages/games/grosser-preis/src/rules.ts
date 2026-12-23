@@ -34,8 +34,9 @@ import {
   type SeatId,
   type TextTolerance,
 } from '@brett-und-blatt/engine';
+import { BOARD_OPTION_MAX, decodeBoard, redactBoard, type PrizeBoard } from './boards';
 import { meta } from './meta';
-import { buildColumns, LEARN_MIN, questionSource, VALUES, type PrizeQuestion } from './questions';
+import { buildColumns, LEARN_MIN, questionSource, VALUES, type PrizeQuestion, type SourceQuestion } from './questions';
 
 export const LEADER: SeatId = 0;
 export const ADJUST_STEP = 10;
@@ -208,7 +209,7 @@ export const options: OptionSpec[] = [
   },
   {
     id: 'columns',
-    when: { mode: ['show'] },
+    when: { mode: ['show'], tafel: [''] },
     label: 'Kategorien',
     description: 'So viele Spalten hat die Tafel höchstens. Sie hat weniger, wenn der Stoff nicht reicht.',
     choices: [3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) })),
@@ -216,7 +217,7 @@ export const options: OptionSpec[] = [
   },
   {
     id: 'joker',
-    when: { mode: ['show'] },
+    when: { mode: ['show'], tafel: [''] },
     label: 'Joker-Felder',
     description: 'Ohne Frage: Das Team an der Reihe bekommt die Punkte. Höchstens eines je Kategorie.',
     choices: [0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? 'Keine' : String(n) })),
@@ -245,6 +246,18 @@ export const options: OptionSpec[] = [
       { value: 'an', label: 'an' },
     ],
     default: 'aus',
+  },
+  {
+    // Eigene Tafel (füllt die Oberfläche, `ui/BoardPicker.tsx`): ersetzt Lernstoff, Kategorien und Joker.
+    id: 'tafel',
+    label: 'Eigene Tafel',
+    hidden: true,
+    pattern: '[\\s\\S]*',
+    maxLength: BOARD_OPTION_MAX,
+    validate: (value) => value === '' || decodeBoard(value) !== null,
+    redact: redactBoard,
+    choices: [{ value: '', label: 'keine' }],
+    default: '',
   },
   { ...TEXT_TOLERANCE_OPTION, choices: [...TEXT_TOLERANCE_OPTION.choices] },
   learnOptionSpec(['choice'], LEARN_MIN),
@@ -276,10 +289,25 @@ export function royaleModeOf(question: BoardQuestion): AskMode | null {
   return (['estimate', 'choice', 'typed'] as const).find((mode) => modes.includes(mode)) ?? null;
 }
 
+/** Die Fragen einer eigenen Tafel für die Battle Royale; der Punktwert ist die Stufe. */
+const boardSource = (board: PrizeBoard): SourceQuestion[] =>
+  board.categories.flatMap((category, column) =>
+    category.entries.flatMap((entry, row) => (entry.joker ? [] : [{ ...boardEntryQuestion(entry, column, row), level: entry.points / 20 }])),
+  );
+
+const boardEntryQuestion = (entry: PrizeBoard['categories'][number]['entries'][number], column: number, row: number): PrizeQuestion => ({
+  id: `t${column}.${row}`,
+  question: entry.question,
+  answer: entry.answer,
+  ...(entry.wrong.length ? { wrong: entry.wrong } : {}),
+  ...(entry.info ? { info: entry.info } : {}),
+});
+
 /** Fragen für die Battle Royale: zufällig gezogen, dann nach Stufe aufsteigend. */
 function royalePile(opts: Options, rng: Rng): BoardQuestion[] {
+  const board = decodeBoard(opts.tafel);
   return rng
-    .shuffle(questionSource(opts.lern))
+    .shuffle(board ? boardSource(board) : questionSource(opts.lern))
     .map(({ category: _category, level = 3, ...question }) => ({ level, question: boardQuestion(question, rng) }))
     .filter((entry) => royaleModeOf(entry.question) !== null)
     .slice(0, ROYALE_QUESTIONS)
@@ -287,9 +315,11 @@ function royalePile(opts: Options, rng: Rng): BoardQuestion[] {
     .map((entry) => entry.question);
 }
 
-function royaleSetup(seats: number, opts: Options, rng: Rng): PrizeState {
+function royaleSetup(seats: number, opts: Options, rng: Rng): PrizeState | null {
   const maxLives = [1, 3, 5].includes(Number(opts.lives)) ? Number(opts.lives) : DEFAULT_LIVES;
   const pile = royalePile(opts, rng);
+  // Keine Frage am Handy beantwortbar (nur bei eigenen Tafeln möglich): dann Quizshow.
+  if (pile.length === 0) return null;
   return {
     seats,
     teamCount: 0,
@@ -307,11 +337,8 @@ function royaleSetup(seats: number, opts: Options, rng: Rng): PrizeState {
   };
 }
 
-export function setup(seats: number, opts: Options, seed: string): PrizeState {
-  const rng = Rng.fromSeed(seed, meta.id);
-  // Erst ab zwei Mitspielern gibt es etwas auszuscheiden.
-  if (opts.mode === 'royale' && seats >= 3) return royaleSetup(seats, opts, rng);
-  const teamCount = Math.min(4, Math.max(2, Number(opts.teamCount ?? 2) || 2));
+/** Tafel aus Lernstoff oder Kompendium, mit zufälligen Joker-Feldern. */
+function drawnCategories(opts: Options, rng: Rng): Category[] {
   const columns = buildColumns(questionSource(opts.lern), Math.min(6, Math.max(3, Number(opts.columns ?? 5) || 5)), rng);
   const categories: Category[] = columns.map((column) => ({
     name: column.name,
@@ -323,6 +350,30 @@ export function setup(seats: number, opts: Options, seed: string): PrizeState {
     cell.joker = true;
     cell.question = null;
   }
+  return categories;
+}
+
+/** Eigene Tafel: Spalten, Werte und Joker-Felder genau wie gebaut. */
+const boardCategories = (board: PrizeBoard, rng: Rng): Category[] =>
+  board.categories.map((category, column) => ({
+    name: category.name,
+    cells: category.entries.map((entry, row) => ({
+      value: entry.points,
+      done: false,
+      joker: entry.joker === true,
+      question: entry.joker ? null : boardQuestion(boardEntryQuestion(entry, column, row), rng),
+      awarded: [],
+    })),
+  }));
+
+export function setup(seats: number, opts: Options, seed: string): PrizeState {
+  const rng = Rng.fromSeed(seed, meta.id);
+  // Erst ab zwei Mitspielern gibt es etwas auszuscheiden.
+  const royale = opts.mode === 'royale' && seats >= 3 ? royaleSetup(seats, opts, rng) : null;
+  if (royale) return royale;
+  const teamCount = Math.min(4, Math.max(2, Number(opts.teamCount ?? 2) || 2));
+  const board = decodeBoard(opts.tafel);
+  const categories = board ? boardCategories(board, rng) : drawnCategories(opts, rng);
   return {
     seats,
     teamCount,
@@ -759,6 +810,13 @@ export function result(state: PrizeState): Result | null {
   return winners.length === 0 || top.length === state.teamCount ? { kind: 'draw', reason } : { kind: 'win', winners, reason };
 }
 
+/** Eigene Tafeln dürfen einen Wert doppelt haben: dann nennt der Zugtext die Stelle. */
+export function cellSuffix(category: Category, row: number): string {
+  const value = category.cells[row]?.value;
+  const same = category.cells.flatMap((cell, r) => (cell.value === value ? [r] : []));
+  return same.length > 1 ? ` (${same.indexOf(row) + 1}. Feld)` : '';
+}
+
 export function describeMove(view: PrizeState, move: PrizeMove): string {
   switch (move.type) {
     case 'start':
@@ -767,7 +825,9 @@ export function describeMove(view: PrizeState, move: PrizeMove): string {
       return royaleOver(view) ? 'Zur Siegerehrung' : 'Nächste Frage';
     case 'pick': {
       const category = view.categories[move.column];
-      return `${category?.name ?? `Spalte ${move.column + 1}`} für ${category?.cells[move.row]?.value ?? 0} Punkte öffnen`;
+      const value = category?.cells[move.row]?.value ?? 0;
+      const twice = category && view.categories.filter((c) => c.name === category.name).length > 1;
+      return `${category?.name ?? `Spalte ${move.column + 1}`}${twice ? ` (Spalte ${move.column + 1})` : ''} für ${value} Punkte${category ? cellSuffix(category, move.row) : ''} öffnen`;
     }
     case 'ask':
       return move.mode === 'buzz' ? 'Buzzer freigeben' : `Antworten sammeln: ${MODE_NAMES[move.mode]}`;

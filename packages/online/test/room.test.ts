@@ -1,6 +1,7 @@
 import { EXTRA_TIME_MS, encodeLearnOption, encodePairsOption, inlineBotRunner, learnOptionSpec, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
 import { gameModule as blackPeter } from '@brett-und-blatt/game-black-peter';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
+import { encodeBoard, gameModule as grosserPreis } from '../../games/grosser-preis/src';
 import { ENCOUNTER_COOLDOWN_MS, ENCOUNTER_TTL_MS } from '@brett-und-blatt/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -2391,5 +2392,25 @@ describe('Freigabe-Optionen (GameModule.featureOptions)', () => {
     expect(run()).toEqual({ seen: 'aus', refused: true });
     expect(run(() => false)).toEqual({ seen: 'aus', refused: true });
     expect(run((feature) => feature === 'grosser-preis-freitext')).toEqual({ seen: 'an', refused: true });
+  });
+});
+
+describe('Geheime eigene Tafel („Der große Preis“, #2297)', () => {
+  it('die Raumleitung wählt sie; an die Clients gehen nur Titel und Größe, an die Kinder keine Lösung', () => {
+    modules.set(grosserPreis.info.id, grosserPreis as AnyGameModule);
+    const env = setup();
+    const lead = env.client('anna');
+    const child = env.client('ben');
+    lead.hello();
+    child.hello();
+    lead.send({ type: 'setGame', gameId: 'grosser-preis' });
+    const value = encodeBoard({ title: 'Probe', tags: [], categories: [{ name: 'Tiere', entries: [{ points: 20, question: 'Wer bellt?', answer: 'Dackel', wrong: [], info: '' }] }] });
+    lead.send({ type: 'setOption', id: 'tafel', value });
+    expect(child.room().lobby.options.tafel).toBe('{"n":"Probe","k":1,"q":1}');
+    lead.send({ type: 'start' });
+    lead.send({ type: 'move', move: { type: 'pick', column: 0, row: 0 }, version: lead.game().version });
+    expect(JSON.stringify(lead.game())).toContain('Dackel');
+    expect(JSON.stringify(child.all())).not.toContain('Dackel');
+    modules.delete(grosserPreis.info.id);
   });
 });
