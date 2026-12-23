@@ -1,0 +1,7 @@
+/* Erzeugt von scripts/emoji-schrift/sticker.mjs – nicht von Hand bearbeiten. */
+@font-face {
+  font-family: 'Brett und Blatt Sticker';
+  src: url('./bub-emoji-bilder-sticker.woff2') format('woff2');
+  unicode-range: U+23F3, U+2600, U+2699, U+2B50, U+1F319, U+1F333, U+1F381, U+1F39F, U+1F3AF, U+1F3B2, U+1F3C6, U+1F3D8, U+1F3D9, U+1F3DB, U+1F3E0, U+1F44B, U+1F451, U+1F465, U+1F48C, U+1F4D6, U+1F517, U+1F522, U+1F527, U+1F56F, U+1F590, U+1F5BC, U+1F6AA, U+1F947, U+1F948, U+1F949, U+1F9CA, U+1F9EE, U+1FA91, U+1FA99, U+1FAB5, U+1FAD9;
+  font-display: swap;
+}
