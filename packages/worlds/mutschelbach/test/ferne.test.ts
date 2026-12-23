@@ -88,13 +88,16 @@ describe('Weg, Pass und Savanne', () => {
     expect(begrenze(2000, 0)).toEqual([ALT_GRENZE, 0]);
     expect(begrenze(900, 1500)).toEqual([900, ALT_GRENZE]);
     expect(begrenze(-200, 4000)).toEqual([-200, FERN_GEBIET.z1]);
-    expect(begrenze(-900, 2500)).toEqual([FERN_GEBIET.x0, 2500]);
+    // Westlich der Savanne liegen die Bambusberge (#2385, `bambus.test.ts`); daneben geht es zum nächsten Gebiet zurück.
+    expect(begrenze(-900, 2500)).toEqual([-900, 2500]);
+    expect(begrenze(-900, 2900)).toEqual([-900, 2860]);
+    expect(begrenze(-760, 2920)).toEqual([FERN_GEBIET.x0, 2920]);
   });
 
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
     expect(landschaftAn(-200, 1600)?.name).toBe('Albpass');
     expect(landschaftAn(-200, 2400)?.name).toBe('Savanne');
-    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albpass', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Wasserloch']);
+    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albpass', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Nebelschlucht', 'Nebelschlucht', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sprungfelsen', 'Teehaus', 'Wasserloch']);
     expect(blattFuer(0, 0)).toBe(STADTPLAN);
     expect(blattFuer(-200, 2400)).toBe(FERNPLAN);
     const punkte = karteBauen([-200, 2400], [[0, 0], [-100, 2300]]);
@@ -122,7 +125,7 @@ describe('Kacheln des fernen Landes', () => {
   it('ergeben zusammen genau die ganze Streuung, jede Pflanze einmal', () => {
     const k = new FernKacheln(welt);
     const ids: string[] = [];
-    for (let ix = -7; ix <= 3; ix += 1) for (let iz = 10; iz <= 23; iz += 1) {
+    for (let ix = -12; ix <= 3; ix += 1) for (let iz = 10; iz <= 23; iz += 1) {
       const kachel = k.at(ix, iz);
       for (const t of [...(kachel?.gross ?? []), ...(kachel?.klein ?? [])]) {
         ids.push(t.id);
@@ -147,7 +150,7 @@ describe('Kacheln des fernen Landes', () => {
     expect(kachelnUm(0, 5, 420)).toEqual([]);
     // So viele werden am Rechner höchstens zugleich gebraucht: weniger, als behalten werden.
     let meiste = 0;
-    for (let z = 1500; z < 2900; z += 60) for (let x = -700; x < 300; x += 60) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
+    for (let z = 1500; z < 2900; z += 60) for (let x = -1500; x < 300; x += 60) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => a.at(ix, iz)).length);
     expect(meiste).toBeLessThanOrEqual(KACHELN_MAX);
   });
 });

@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Dou
 import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
-import { FERN_GEBIET, FERN_SAUM } from '../ferne';
+import { FERN_GEBIETE, FERN_SAUM } from '../ferne';
 import { WELT_R, WELT_SEED } from '../spec';
 
 /*
@@ -70,7 +70,7 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
         for (let cz = Math.floor((fz - rad) / KACHEL); cz <= Math.floor((fz + rad) / KACHEL); cz += 1) {
           const mx = (cx + 0.5) * KACHEL;
           const mz = (cz + 0.5) * KACHEL;
-          const fern = mz > 0 && mz < FERN_GEBIET.z1 + FERN_SAUM && mx > FERN_GEBIET.x0 - FERN_SAUM && mx < FERN_GEBIET.x1 + FERN_SAUM;
+          const fern = mz > 0 && FERN_GEBIETE.some((r) => mz < r.z1 + FERN_SAUM && mx > r.x0 - FERN_SAUM && mx < r.x1 + FERN_SAUM);
           if (!fern && (Math.abs(mx) > lim || Math.abs(mz) > lim)) continue;
           const dist = Math.hypot(mx - fx, mz - fz);
           if (dist > rad) continue;

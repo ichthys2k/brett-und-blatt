@@ -27,6 +27,9 @@ const WEGWEISER: readonly Schild[] = [
   namensSchild('wegweiser-savanne', 'Savanne', 'Dem Albweg folgen', 8, 309, 180),
   namensSchild('wegweiser-alb', 'Savanne', 'Über die Alb zum Pass', -172, 812, 180),
   namensSchild('wegweiser-hochflaeche', 'Savanne', 'Geradeaus zum Pass', -226, 1040, 180),
+  // Aus der Savanne in die Bambusberge (#2385): beim Rastlager und am Westrand des Kessels.
+  namensSchild('wegweiser-bambus', 'Bambusberge', 'Nach Westen durch die Schlucht', -190, 2128, 0),
+  namensSchild('wegweiser-westschlucht', 'Bambusberge', 'Durch die Westschlucht hinauf', -534, 2408, 90),
 ];
 
 /** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern. */

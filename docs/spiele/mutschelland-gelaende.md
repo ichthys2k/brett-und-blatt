@@ -22,6 +22,14 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - Südlich von z = 1488 (`FERN_AB` in `ferne.ts`) schließt neues Gelände an: Albpass und Savannenkessel. Innerhalb der alten Welt darf sich keine Höhe ändern, sonst verrutscht Gebautes; `test/ferne.test.ts` prüft das mit Prüfsummen, die nie angepasst werden.
 - Ein weiteres Land bekommt seine Formel in `ferne.ts`, sein Gebiet in den Grenzen (`begrenze`, `randColliders`) und seine Landschaft in `FERNE_BIOME`; Pflanzen kommen kachelweise aus `fernKacheln.ts`.
 
+## Bambusberge (#2385)
+
+- Das zweite ferne Land liegt westlich des Savannenkessels (`BAMBUS_GEBIET` in `bambus.ts`, x −1500 bis −740, z 1900 bis 2860). Zu Fuß führt die Westschlucht vom Kesselrand hinauf (Wegweiser beim Rastlager und am Kesselrand), dazu Schnellreise „Bambusberge“ und ein eigenes Kartenblatt.
+- Gelände: ringsum ein Bergrand zur alten Hochfläche (rund 90 m), darin Terrassen von 40 bis 58 m, ein Aussichtshügel und die Nebelschlucht (18 m tief, Wände nicht erkletterbar, an beiden Enden Rampen). Zwei Hängebrücken mit Seilen; aus dem Grund kommt man nach Norden und Süden wieder hinauf.
+- Am Bestand ändert sich nur der Einschnitt am Westrand des Kessels (x < −520, z 2340 bis 2500): Dort wird nur abgetragen, und die Pflanzen am Hang folgen der neuen Höhe. Höhen, Pflanzen und Orte von Albpass und Savanne sonst hält `test/bambus.test.ts` mit Prüfsummen fest, die nie angepasst werden.
+- Orte: Teehaus, Rastplatz, Aussichtsterrasse, Sprungfelsen; Pandas und Koalas (`ZIERTIERE`). Bambus hat keinen festen Kern, deshalb darf am Handy jeder zweite wegbleiben (`duennerBambus`).
+- Ältere Geräte kennen das Gelände nicht: Sie sehen Reisende dort im Berg (nicht zu sehen), sonst ändert sich nichts.
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.

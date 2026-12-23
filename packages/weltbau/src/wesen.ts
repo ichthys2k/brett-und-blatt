@@ -45,6 +45,9 @@ export const ZIERTIERE = {
   loewe: { name: 'Löwen', kit: 'cube-pets', model: 'animal-lion', skala: 0.95, tempo: 1, scheu: 0 },
   affe: { name: 'Affen', kit: 'cube-pets', model: 'animal-monkey', skala: 0.5, tempo: 1.7, scheu: 3 },
   warzenschwein: { name: 'Warzenschweine', kit: 'cube-pets', model: 'animal-hog', skala: 0.55, tempo: 1.4, scheu: 5 },
+  // Bambusberge (#2385).
+  panda: { name: 'Pandas', kit: 'cube-pets', model: 'animal-panda', skala: 0.85, tempo: 0.45, scheu: 0 },
+  koala: { name: 'Koalas', kit: 'cube-pets', model: 'animal-koala', skala: 0.55, tempo: 0.35, scheu: 1.5 },
   // Nebenwelten (#2258): Höhlenkrebse und für Geschrumpfte riesige Insekten.
   hoehlenkrebs: { name: 'Höhlenkrebse', kit: 'cube-pets', model: 'animal-crab', skala: 0.45, tempo: 0.5, scheu: 2 },
   riesenbiene: { name: 'Riesenbienen', kit: 'cube-pets', model: 'animal-bee', skala: 1.5, tempo: 2, scheu: 0, flug: 2.6 },
