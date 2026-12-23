@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { GameCard, RoundSummary, cardOverrideOf, getNoteField, useCardCosmetics, type BoardProps, type GameUi, type RoundSummaryPlayer } from '@brett-und-blatt/ui';
+import { GameCard, RoundSummary, ScoreSheet, cardOverrideOf, getNoteField, useCardCosmetics, type BoardProps, type GameUi, type RoundSummaryPlayer } from '@brett-und-blatt/ui';
 import { hiddenSlots, openSum, type LowFlightMove, type LowFlightView } from '../rules';
 import './styles.css';
 import { fruitImage, planeImage } from './bilder';
+import { lowFlightBreakdown } from '../breakdown';
 
 type ViewCell = LowFlightView['players'][number]['grid'][number];
 
@@ -447,6 +448,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
       {view.phase === 'roundEnd' && view.lastRound && (
         <RoundSummary
           title={`Runde ${view.lastRound.round} beendet`}
+          roundDetail={<ScoreSheet sections={lowFlightBreakdown(view.lastRound, view.players, (seat) => name(seatNames, seat))} />}
           subtitle={
             view.lastRound.doubled
               ? `${name(seatNames, view.lastRound.ender)} hat beendet, hatte aber nicht allein die niedrigste Summe – verdoppelt!`
