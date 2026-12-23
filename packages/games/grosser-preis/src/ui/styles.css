@@ -589,3 +589,64 @@ button.gp-option {
 .gp-time {
   font-variant-numeric: tabular-nums;
 }
+
+/* Aktionsfelder */
+.gp-action-title {
+  margin: 0;
+  font-size: calc(clamp(1.4rem, min(9cqh, 6cqw), 5rem) * var(--gp-fit, 1));
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.gp-material,
+.gp-rules {
+  max-width: 60ch;
+  margin: 0;
+  font-size: calc(clamp(0.95rem, min(4cqh, 2.6cqw), 2.2rem) * var(--gp-fit, 1));
+  overflow-wrap: anywhere;
+}
+
+.gp-timer {
+  margin: 0;
+  font-size: calc(clamp(2.5rem, min(18cqh, 14cqw), 10rem) * var(--gp-fit, 1));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.gp-timer[data-over] {
+  color: #e03131;
+}
+
+.gp-task {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.gp-word {
+  margin: 0.2em 0;
+  font-size: clamp(1.2rem, 5cqmin, 2.4rem);
+  font-weight: 700;
+}
+
+.gp-score-chip {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.gp-strokes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+/* Jeder fünfte Strich liegt quer. */
+.gp-strokes > span[data-full] {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.12em;
+}
