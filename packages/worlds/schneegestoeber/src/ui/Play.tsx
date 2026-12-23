@@ -13,6 +13,7 @@ import { HUD_ACTIONS, SNOW_HUD } from '../hud';
 import { ITEMS, RARITY_NAMES } from '../items';
 import type { MapSpec } from '../map';
 import type { RosterEntry } from '../net';
+import { SLEDS } from '../schlitten';
 import * as T from '../tuning';
 import { PHRASES, type Figure } from '../types';
 import type { SquadView } from '../view';
@@ -32,6 +33,8 @@ const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${Strin
 const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
 /** Controller-Taste je Hinweisknopf; alles Übrige liegt auf der Kontexttaste LT. */
 const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
+/** Beim Lenken: absteigen und zeigen. */
+const LEGEND_DRIVE: readonly ActionId[] = [HUD_ACTIONS.use, HUD_ACTIONS.ping, HUD_ACTIONS.map];
 /** Eingeschneit oder als Eule geht nur noch das: wechseln und zeigen. */
 const LEGEND_IDLE: readonly ActionId[] = [HUD_ACTIONS.ping, HUD_ACTIONS.radial];
 
@@ -121,8 +124,8 @@ export function Play(p: PlayProps) {
   // Feste Hinweiszeilen mit Knopf, solange der Anlass besteht.
   const mates = view?.own.filter((f) => f.id !== store.me) ?? [];
   const watched = view?.own.find((f) => f.id === store.spectate);
-  const help = me ? controller.helpAt(me) : null;
-  const itemNear = me?.state === 'up' ? view!.items.find((i) => Math.hypot(i.x - me.x, i.z - me.z) <= T.PICKUP_REACH) : undefined;
+  const here = me ? controller.contextAt(me) : null;
+  const driving = store.driving();
   // Kurz halten: Text und Knopf teilen sich auf dem Handy eine Zeile.
   const prompt = !view || !me || showResult ? null
     : me.state === 'ship' ? { text: controller.target ? 'Ziel gewählt.' : 'Ziel auf der Karte wählen.', label: 'Absprung', run: () => controller.jump() }
@@ -131,9 +134,11 @@ export function Play(p: PlayProps) {
     : me.state === 'out' && view.place === 0 ? { text: `Eule bei ${watched ? mateName(watched, p.roster) : 'deinem Squad'}`, label: 'Nächstes', run: () => controller.nextMate() }
     : controller.thawing ? { text: 'Bleib stehen …', label: 'Abbrechen', run: () => controller.use() }
     : controller.packing ? { text: `Du formst (${me.balls} Bälle)`, label: 'Fertig', run: () => controller.togglePack() }
-    : help === 'thaw' ? { text: 'Mitglied helfen', label: 'Auftauen', run: () => controller.use() }
-    : help === 'redeem' ? { text: 'Mütze ans Feuer', label: 'Einlösen', run: () => controller.use() }
-    : itemNear ? { text: itemNear.type === 'cap' ? 'Squad-Mütze' : `${ITEMS[itemNear.type].name} (${RARITY_NAMES[itemNear.rarity]})`, label: 'Aufheben', run: () => controller.use() }
+    : here?.kind === 'off' ? { text: driving ? 'Du lenkst' : 'Du fährst mit', label: 'Absteigen', run: () => controller.use() }
+    : here?.kind === 'thaw' ? { text: 'Mitglied helfen', label: 'Auftauen', run: () => controller.use() }
+    : here?.kind === 'redeem' ? { text: 'Mütze ans Feuer', label: 'Einlösen', run: () => controller.use() }
+    : here?.kind === 'sled' ? { text: here.sled.riders.length ? 'Platz zum Mitfahren' : SLEDS[here.sled.kind].name, label: 'Aufsteigen', run: () => controller.use() }
+    : here?.kind === 'item' ? { text: here.item.type === 'cap' ? 'Squad-Mütze' : `${ITEMS[here.item.type].name} (${RARITY_NAMES[here.item.rarity]})`, label: 'Aufheben', run: () => controller.use() }
     : null;
   const promptRun = useRef(prompt?.run);
   promptRun.current = prompt?.run;
@@ -154,12 +159,13 @@ export function Play(p: PlayProps) {
   const slots = pad ? bar.map((s, i) => (i === selected && s.kind === 'real' ? { ...s, label: `${s.label}, in der Hand` } : s)) : bar;
   const action = (id: string): ActionDef | undefined => SNOW_HUD.actions.find((a) => a.id === id);
   // Eingeschneit oder als Eule bleibt nur der Hilfsknopf (Hilfe zeigen bzw. wechseln).
-  const thumbs = (me && me.state !== 'up' && !flying ? [HUD_ACTIONS.use] : (SNOW_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])).map(action).filter((a): a is ActionDef => Boolean(a));
+  const thumbs = (me && ((me.state !== 'up' && !flying) || driving) ? [HUD_ACTIONS.use] : (SNOW_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])).map(action).filter((a): a is ActionDef => Boolean(a));
   // Die Tastenhilfe zeigt nur, was gerade geht; am Boden steht das Fangen vor den festen Sätzen.
   const legend = legendEntries(SNOW_HUD, mode, device, SNOW_HUD.actions.length + 1)
-    .filter((e) => e.action === null || (flying ? e.action === HUD_ACTIONS.jump || e.action === HUD_ACTIONS.map : (me?.state === 'up' ? LEGEND : LEGEND_IDLE).includes(e.action)))
+    .filter((e) => e.action === null || (flying ? e.action === HUD_ACTIONS.jump || e.action === HUD_ACTIONS.map : (driving ? LEGEND_DRIVE : me?.state === 'up' ? LEGEND : LEGEND_IDLE).includes(e.action)))
     .sort((a, b) => (a.action ? LEGEND.indexOf(a.action) : -1) - (b.action ? LEGEND.indexOf(b.action) : -1))
     .slice(0, KEY_LEGEND_MAX)
+    .map((e) => (driving && e.action === null && e.verb === 'Laufen' ? { ...e, verb: 'Lenken' } : e))
     .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB/RB, ${e.key}` } : e));
 
   const sections: WorldMenuSection[] = [
@@ -226,7 +232,7 @@ export function Play(p: PlayProps) {
             </button>
           ),
           hotbar: <Hotbar slots={slots} selected={pad ? controller.cursor : selected} onSelect={slot} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
-          crosshair: (me?.state === 'up' || me?.state === 'snowed') && <Cross store={store} dot={me.state === 'up'} />,
+          crosshair: (me?.state === 'up' || me?.state === 'snowed') && <Cross store={store} dot={me.state === 'up' && !driving} />,
           bagButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.bag)} onPress={() => setBagOpen(true)}>Beutel</HudActionButton>,
           modeButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.pack)} pressed={controller.packing} onPress={() => controller.togglePack()}>Formen</HudActionButton>,
           radialButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.radial)} onPress={() => setWheelOpen(true)}>Sätze</HudActionButton>,

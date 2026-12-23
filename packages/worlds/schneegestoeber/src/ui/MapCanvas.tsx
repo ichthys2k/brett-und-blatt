@@ -144,6 +144,7 @@ export function MapCanvas({ map, store, controller, size, names = false, onPick,
       for (const c of map.campfires) dot(c.x, c.z, unit * (goal && c.x === goal.x && c.z === goal.z ? 5 : 2.6), '#ff8c2a', '#7a3d0a');
       for (const d of view.drops) dot(d.x, d.z, unit * 4, '#d8432f', '#ffffff');
       for (const b of view.bells) dot(b.x, b.z, unit * 3, '#d4a017', '#5b4300');
+      for (const s of view.sleds) if (s.riders.length === 0) dot(s.x, s.z, unit * 2.8, '#7a4a21', '#ffe9c9');
       for (const o of view.others) dot(o.x, o.z, unit * 2.8, '#c2562f', '#ffffff');
       for (const p of view.pings) dot(p.x, p.z, unit * 4.5, p.kind === 'hilfe' ? '#e0444a' : '#2f8fe0', '#ffffff');
       for (const i of view.items) if (i.type === 'cap') dot(i.x, i.z, unit * 4, '#ffb347', '#7a3d0a');

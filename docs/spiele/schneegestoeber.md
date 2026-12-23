@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die erste Geländekarte „Uracher Kessel“ (S4/S5 in klein) mit begehbaren Orten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die erste Geländekarte „Uracher Kessel“ (S4/S5 in klein) mit begehbaren Orten, dazu Schlitten (S9, erster Teil)** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -67,6 +67,7 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Eingeschneit | Bei 0: langsam, kann nicht werfen. Auftauen durch ein Mitglied in 2 m, 5 s ohne Unterbrechung, dann Wärme 1. Nach 30 s ohne Hilfe ausgeschieden (im Sturm doppelt so schnell). Weitere Bälle gehen vorbei. Ist das ganze Squad eingeschneit, scheidet es sofort aus (allein also gleich). |
 | Rückkehr | Nur in Sturmschritt 1–3 bleibt die Mütze liegen. Ein Mitglied hebt sie auf und hält 3 s am Lagerfeuer „Helfen“; Rückkehr im Gleitflug mit Wärme 2 und 3 Bällen. |
 | Bäume | Deckung wie ein Kasten: Würfe bleiben hängen, die Sicht endet, niemand läuft hindurch; an einem Stamm gleitet man seitlich vorbei. |
+| Schlitten | Rodel (ein Platz) und Hörnerschlitten (zwei), siehe unten. |
 | Bälle | Beutel höchstens 12, Start 3, Formen 1 s je Ball im Stehen. Flug als Bogen mit Flugzeit; Treffer als Kugel gegen Kapsel; Kästen geben Deckung; das eigene Squad wird nie getroffen. |
 | Fangen | Fenster 0,35 s, Abklingzeit 1,5 s; nur Bälle von vorn (±72°) wandern in den Beutel. |
 | Wurfgeräte | Hand (17 m/s, Pause 1 s), Schleuder (23, 1,1), Wurfarm (27, 0,95), Ballonschleuder (17, 2 s, 2 Bälle, 2 m Fläche). Je Seltenheitsstufe 6 % schneller. |
@@ -78,6 +79,19 @@ Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem ande
 | Sieg | Letztes Squad mit einer warmen Figur. Gleichzeitiges Ausscheiden: Treffer und Hilfen, sonst Los. |
 | Sicht | Eigenes Squad ganz; Fremde bis 250 m ohne Deckung oder Wolke dazwischen (nur Ort, Blick, Zustand, Schirm); Funde in 60 m; Sturm, Ballons und Route immer. Kein Zufallszustand, kein Startwert. |
 
+### Schlitten
+
+`src/schlitten.ts` (rein), Zahlen im Block „Schlitten“ in `src/tuning.ts`.
+
+- **Verteilung:** allein aus dem Startwert, 0,4 je Platz (6 bei 16, 13 bei 32), zuerst je Ort einer, dann an Wegen und lieber oben als unten. Vier von fünf Squads kommen im Lauf der Runde einem auf 60 m nahe. Sie stehen immer auf dem Gelände, nie auf oder in Bauten.
+- **Auf- und Absteigen** mit der Kontexttaste in 2,2 m, wenn der Schlitten höchstens 3 m/s schnell ist; dazusteigen kann nur das eigene Squad. Der erste lenkt, der zweite kann werfen, fangen, formen und sich wärmen. Steigt der Lenker ab, rückt der Mitfahrer nach vorn.
+- **Tempo:** Gefälle treibt an, höchstens 15 m/s (das Dreifache des Laufens in der Ebene); eben 9 m/s auf Wegen und 6,5 im Schnee, bergauf immer langsamer, ab 25 % Steigung steht er. Wald bremst bis 45 %. Gegen die Fahrtrichtung lenken bremst.
+- **Rempler:** Ab 6 m/s mitten gegen Wand, Kasten, Baum oder Steilhang purzeln alle herunter und sind 1,2 s benommen (nicht laufen, nicht werfen). Das kostet **nie Wärme**. Wer etwas nur streift (die Mitte des Schlittens geht vorbei) oder langsam ist, gleitet vorbei oder bleibt stehen.
+- **Niemand wird überfahren:** Vor Figuren und anderen Schlitten hält er an und schiebt nur sanft.
+- Treffer und Sturm wirken wie zu Fuß. Wer eingeschneit ist, fällt ab; der Schlitten rollt aus und bleibt liegen, auch für andere.
+- **Sicht:** Schlitten sieht man bis 150 m auch hinter Deckung (man hört die Kufen), wer darauf sitzt aber nur, wenn man die Figur selbst sehen könnte.
+- Spur (14 s) und Schneestaub zeichnet jedes Gerät für sich; sie gehen nicht durchs Netz und verraten Bots nichts.
+
 ## Bots
 
 Sie sehen nur die Sicht ihres Squads (`SquadView`): an einem erreichbaren Ort landen (bei bis zu vier Squads jedes an einem anderen, notfalls auf freiem Feld an der Route), sammeln, rechtzeitig in die Zone gehen, Bälle formen, mit Vorhalt werfen, fangen oder ausweichen, auftauen, Mützen einlösen. Die Stufen unterscheiden sich in Reaktionszeit, Streuung, Wurfweite und Fang- bzw. Ausweichquote.
@@ -87,6 +101,8 @@ In und um Bauten (Rand 2,5 m) laufen sie auf einem 0,5-m-Raster mit Geschossen (
 Auf Karten mit Höhen suchen sie ihren Weg auf einem 20-m-Raster (`src/nav.ts`, A* mit Laufzeit als Kosten): Steilhänge sind gesperrt, Wege günstiger. `welt3d/src/nav` passt dafür nicht, es rechnet mit ganzzahligen Höhenstufen und ohne Steigungskosten. Einen Gleitschirm nutzen sie, wenn er sie ihrem Ziel deutlich näher bringt. Bäume nutzen sie nur als solche kurze Deckung; die Wegsuche kennt sie nicht, weil man an einem Stamm vorbeigleitet.
 
 Damit sie nicht zwischen zwei Zielen hin und her laufen (so sahen die früher „festhängenden“ Figuren aus), gilt: Wer zum nächsten Kreis aufbricht, läuft bis auf 65 % seines Radius; Funde und Mützen, von denen es gleich zurück in die Zone ginge, bleiben liegen; zur Leitfigur schließen sie ab 25 m auf und bleiben bis 12 m dran; 1,5 m vor dem Ziel bleiben sie stehen.
+
+Einen Schlitten holen sie aus bis zu 140 m, wenn die Fahrt samt Umweg mindestens 3 s spart (`ridePlan`), meist auf dem Weg in den nächsten Kreis. Mit dem Hörnerschlitten warten sie bis 4 s auf Mitglieder in der Nähe. Vor Fremden unter 18 m, bei einem eingeschneiten Mitglied, am Ziel und wenn es nicht vorangeht, steigen sie ab. Einen Schlitten, der an seiner Stelle nicht loskam, versucht derselbe Bot dort nicht noch einmal (`duds`).
 
 ## Darstellung und Leistung
 
@@ -140,6 +156,8 @@ Mit Möbeln, dunkleren Innenräumen und aufgeschnittenen Bauten (23.12.2026, hö
 | Turm, Plattform | 68 / 71 000 | – | 49 / 53 000 |
 | Höhle | 60–62 / 55 000–58 000 | – | 47 / 42 000 |
 
+Mit Schlitten (23.12.2026, höchster Wert aus etwa fünf Sekunden; alle 32 Figuren und 13 Schlitten vor die eigene gestellt): Bad Urach, Straße 94 / 89 000, Ruine, Hof 97 / 76 000, Handy hochkant 78 / 69 000 und 79 / 64 000. Beide Bauarten und die Spur sind je ein Netz mit Instanzen (`src/ui/Schlitten.tsx`), zusammen höchstens drei Aufrufe. Auf der Fahrt 57–68 / 63 000. Der Abstand zu 100 Aufrufen ist damit klein.
+
 Der Schnitt zeichnet Vorder- und Rückseiten der Bauten; was das auf einem Handy an Füllrate kostet, ist nicht gemessen.
 
 Die Spalte „vorher“ stammt für die 16 Figuren vom Stand mit Bäumen, aber vor dem Bündeln; die Werte an Bord und im Gleitflug aus der ersten Messung der Karte (höchster Wert damals 116 an der Talmühle). Bilder je Sekunde sind nicht gemessen; echte Handys und eine Brille stehen aus.
@@ -154,6 +172,7 @@ Eigene, schlanke Runde (`src/net.ts`, `src/ui/useRound.ts`) statt `useMatch`/`St
 
 - Nur die Raumleitung rechnet `stepRound` (20 Schritte je Sekunde). Gäste schicken gehaltene und einmalige Eingaben höchstens zehnmal je Sekunde, unveränderte nur alle 0,5 s; jede wird geprüft und wirkt nur auf die eigene Figur.
 - **Vorhersage beim Gast** (`src/predict.ts`): Die eigene Bewegung rechnet der Gast mit denselben Regeln (`moveStep`) sofort mit. Eingaben sind nummeriert; jeder Rahmen quittiert die letzte (`Ack`), dann werden nur die offenen Schritte neu gerechnet. Kleine Abweichungen klingen weich aus, ab 4 m (`SNAP`) springt die Figur. Alle übrigen Figuren gleiten zwischen zwei Rahmen im gemessenen Rahmenabstand (`Track`). Die Leitung entscheidet weiter allein; Treffer, Fangen und Aufheben werden nicht vorhergesagt.
+- **Schlitten im Rahmen:** Nummer, Art, Ort, Richtung, Tempo und Mitfahrende in drei Listen (vom eigenen Squad besetzte auf 1 cm, fremde fahrende und stehende auf 10 cm), damit ein fahrender nicht alle stehenden mitschickt; die Höhe rechnet der Gast aus dem Gelände. Der Übergabe-Stand enthält alle. Wer lenkt, rechnet den Schlitten mit `driveStep` voraus wie das Laufen; der Mitfahrer gleitet zwischen den Rahmen, weil er die Eingaben des Lenkers nicht kennt.
 - **Stern statt Netz:** Gäste verbinden sich nur mit der Leitung (`MeshHostTransport`, Option `topology: 'star'`; die anderen Welten bleiben beim Netz). Mit 32 Geräten sind das 31 statt 496 Verbindungen. Angebot und Antwort tragen ihre Kandidaten gleich mit (`bundleCandidatesMs` in `packages/rtc`), denn der Raum lässt je Gerät nur 120 Vermittlungsnachrichten je Minute durch. Kommt eine Verbindung nach 15 s nicht zustande, versucht es die Leitung bis zu dreimal neu. Mit dem Raumnachweis (`iceProof`) gibt der Server auch Umweg-Adressen (TURN) heraus, wenn er welche hat; ohne sie liefe ein öffentlicher Raum ganz über den Raum-Server.
 - Jedes Mitglied bekommt nur die Sicht seines Squads als gepackten Rahmen (unter 8000 Byte, notfalls mit weniger Funden und Bällen), direkt zehnmal je Sekunde. Alle zwei Sekunden geht ein ganzer Rahmen hinaus, dazwischen nur geänderte Felder (`FrameWriter`, `FrameReader`); Fremde ab 90 m Entfernung werden 2,5-mal je Sekunde aufgefrischt. Mitglieder eines Squads teilen sich die berechnete Sicht. Staut sich die Leitung zu einem Gast, fällt ein Rahmen aus.
 - Ohne direkte Verbindung geht es über den Raum-Server. Er lässt der Leitung zehn Ereignisse je Sekunde; sie nutzt höchstens neun (`ServerMeter`), davon acht für Rahmen aller Betroffenen zusammen. Zuerst bekommt, wer Fremde in der Nähe hat, zuletzt, wer ausgeschieden ist (`SlowLane`).
@@ -175,6 +194,8 @@ Eigene, schlanke Runde (`src/net.ts`, `src/ui/useRound.ts`) statt `useMatch`/`St
 
 Mit den Bauten (23.12.2026, gleicher Aufruf; vorher → nachher am selben Tag auf demselben Rechner): Rahmen im Mittel 345 → 326 Byte allein und 662 → 562 zu viert, höchstens 2246 → 2217 und 4061 → 4023; ein Gast empfängt 3,4 → 3,3 und 6,6 → 5,6 kB/s; Übergabe unverändert sechs Teile und knapp 5 kB/s. Der Schritt mit allen Bots dauert länger: 0,19 → 0,31 ms und 0,32 → 0,48 ms im Mittel. Es ist je eine Runde; ein Teil der Unterschiede ist Zufall des Verlaufs.
 
+Mit Schlitten (23.12.2026, je eine Runde, allein / zu viert): Rahmen im Mittel 303 / 508 Byte, höchstens 2302 / 4179 (vorher 325 / 502 und 2217 / 4023); ein Gast empfängt 3,0 / 5,1 kB/s, die Leitung sendet 116 / 180 kB/s mit Übergabe, weiter sechs Teile je Stand. Schritt mit allen Bots im Mittel 0,25 / 0,38 ms.
+
 Ein Nachfolger empfängt zusätzlich knapp 5 kB/s (sechs Teile je Stand). Der höchste Wert je Schritt ist ein einzelner Aussetzer, vermutlich beim ersten Aufbau des Wegrasters.
 
 Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echtes WebRTC, alles auf einem Rechner):
@@ -194,6 +215,8 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Werfen | Linksklick, F | RT | Werfen-Knopf |
 | Fangen | R, Rechtsklick | X | Fangen-Knopf |
 | Aufheben, Auftauen, Mütze einlösen | H | LT | Benutzen-Knopf, Knopf in der Meldung |
+| Auf den Schlitten, wieder herunter | H | LT | Benutzen-Knopf, Knopf in der Meldung |
+| Schlitten lenken (nach hinten bremst) | W A S D | linker Stick | Stick |
 | Schneeball formen | T, Leistenplatz | Steuerkreuz hoch | Leistenplatz, Beutel |
 | Platz der Leiste benutzen | 1–6 | LB und RB blättern, Steuerkreuz rechts nimmt den Platz | Platz antippen |
 | Zeigen | V, Leistenplatz | Steuerkreuz links | Beutel bzw. Karte antippen |
@@ -201,6 +224,8 @@ Im Browser (`node scripts/schneegestoeber-netz-probe.mjs`, lokaler Server, echte
 | Absprung, Lenken | Leertaste, Lauftasten | A, linker Stick | Knopf in der Meldung oder Karte, Stick |
 | Ziel oder Marke auf der großen Karte | anklicken | rechter Stick führt ein Fadenkreuz, A bestätigt | antippen |
 | Als Eule das Mitglied wechseln | H | LT | Knopf in der Meldung, Benutzen-Knopf |
+
+Gelenkt wird wie gelaufen, also in Blickrichtung; die Kamera steht beim Fahren weiter weg und dreht weich in Fahrtrichtung mit, außer man sieht sich gerade um. „Benutzen“ nimmt das Nähere von Fund und Schlitten, Helfen geht vor.
 
 Am Controller zeigt der Rahmen der Leiste den Zeiger; was in der Hand ist, steht im Namen darüber. Leere Plätze werden übersprungen. Die ganze Runde mit dem Controller prüft `node scripts/schneegestoeber-controller-probe.mjs` nach dem Bauen (`PROBE_URL` nimmt einen laufenden Dev-Server, `--bilder <Ordner>` legt Bilder ab): Aufstellung, Karte, Absprung, Gleiten, Laufen, Werfen, Fangen, Formen und Aufheben im Spiel; Leiste, Auftauen, Eule und Rundenende mit gestellten Lagen. Sie läuft nicht in der CI.
 
@@ -210,7 +235,7 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 
 ## Prüfen
 
-`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`). Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
+`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`; mit Schlitten `schlitten`, `fahrt`, `zuzweit`, `rempler`). Fahrregeln, Netz, Vorhersage und Bots auf Schlitten prüft `test/schlitten.test.ts`. Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
 
 ## Kennzahlen der Bot-Runden
 
@@ -226,6 +251,27 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 | Siegquote je Squad nach Landeort (`hot` / `town` / `village`) | 5,8 / 5,9 / 4,9 % |
 
 Damit keine Runde unter 8 Minuten endet, werfen die Bots absichtlich ungenau (Streuung 0,34 im Bogenmaß, erst ab 13 m bei „mittel“); mit genauen Bots waren Runden nach 6–8 Minuten vorbei. Die vorgegebenen Sturmzeiten bleiben. Viele Runden gehen jetzt bis zum Ende des Sturms; das ist mit Menschen neu zu messen. Im Test laufen nur 9 Runden (200 wären für die CI zu langsam).
+
+### Mit Schlitten
+
+Je 30 Runden, 23.12.2026, vorher → nachher:
+
+| Kennzahl | 16, allein | 16, zu viert | 32, allein | 32, zu viert |
+|---|---|---|---|---|
+| Dauer Mittel (min) | 13,5 → 12,9 | 14,3 → 14,0 | 15,1 → 15,0 | 15,3 → 14,9 |
+| Kürzeste–längste nachher (min) | 9,9–15,4 | 11,2–15,4 | 12,3–16,0 | 9,9–16,0 |
+| Genau ein Sieger-Squad | 30 von 30 | 30 von 30 | 30 von 30 | 30 von 30 |
+| Ausscheiden durch den Sturm | 4,7 → 4,0 % | 26,6 → 11,5 % | 4,9 → 4,4 % | 10,5 → 12,4 % |
+| Rückkehr der früh Ausgeschiedenen | – | 6,0 → 10,7 % | – | 16,5 → 12,9 % |
+| Über 20 s nicht vom Fleck | 0 → 0 | 0 → 0 | 0 → 0 | 1 → 0 |
+| Gefahren: Figuren / Squads | 5,8 / 5,8 % | 20,6 / 48,3 % | 4,5 / 4,5 % | 9,3 / 22,1 % |
+| Squads, die einem auf 60 m nahe kamen | 82 % | 76 % | 80 % | 89 % |
+| Fahrten, Mittel | 31 zu 218 m | 129 zu 253 m | 53 zu 219 m | 130 zu 318 m |
+| Rempler in 30 Runden | 14 | 54 | 12 | 32 |
+
+Quoten aus 30 Runden schwanken stark. Belastbarer ist der Vergleich über je 60 Runden mit denselben Startwerten, einmal mit Bots, die nie fahren (Zwischenstand vor der schärferen Rempler-Regel): Ausscheiden durch den Sturm zu viert 26,0 → 20,5 % (16 Plätze) und 13,0 → 10,0 % (32), Rückkehr 8,3 → 16,2 % und 15,9 → 14,9 %. Mit 32 Plätzen hilft der Schlitten also wenig: Die meisten scheiden dort erst in Sturmschritt 5 und 6 aus, wenn der Kreis klein ist.
+
+In 60 Runden allein mit 32 Plätzen (derselbe Zwischenstand) kamen drei von 1920 Figuren über 20 s nicht vom Fleck, eine 61 s. Alle waren zu Fuß und sind nie gefahren; der längste Fall drückte am Hang gegen einen Baum.
 
 ### Mit Möbeln und Landen auf Dächern
 
@@ -318,12 +364,12 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 | S6 | Geländekarte: „Uracher Kessel“ statt der Insel Kaltenau (Entscheidung 22.12.2026; im Auftrag „S4/S5 in klein“) | umgesetzt; seit 23.12.2026 mit begehbaren Häusern, Ruine, Höhlen und Wasserfall (Etappe „Orte“) |
 | S7 | Touch, Controller und Leistung auf Handys | Bedienung umgesetzt (23.12.2026): ganze Runde mit Controller und mit Touch, Kamera und Licht in Innenräumen, Möbel, Landen auf Dächern; offen: Leistung und Spieltest auf echten Handys |
 | S8 | Jugendschutz-Prüfung für Fremde, Namen und Zeichen | Vorschlag |
-| S9 | Fahrzeuge (Schlitten) und größere Karte | Vorschlag |
+| S9 | Fahrzeuge (Schlitten) und größere Karte | Schlitten umgesetzt (23.12.2026): Rodel und Hörnerschlitten, online, Bots fahren mit; offen: größere Karte |
 | S10 | Feinschliff, Balance mit Spieltests, Freischaltung in der Bibliothek | Vorschlag |
 
 ## Offene Punkte der Karte „Uracher Kessel“
 
-- Auf der ganzen Karte liefen fast alle Runden bis zum Ende des Sturms; deshalb spielen auch 32 Plätze in einem Ausschnitt. Für die ganze Karte bräuchte es Fahrzeuge (S9).
+- Auf der ganzen Karte liefen fast alle Runden bis zum Ende des Sturms; deshalb spielen auch 32 Plätze in einem Ausschnitt. Ob die Schlitten (S9) für die ganze Karte reichen, ist nicht gemessen.
 - Höhlen und Wasserfall sind auf das Gelände gesetzt; echte Hohlräume im Berg bräuchten ein anderes Geländemodell.
 - Keine Leitern, keine Türflügel; Innenräume sind nur über die Eckpunktfarben dunkler (keine eigenen Lichter).
 - Beim Aufschneiden sieht man drinnen seitlich ins Freie, auch an Stellen, an denen eine Wand steht. Neben hohen Mauern bleibt eine dunkle Schnittkante im Bild.
@@ -331,6 +377,14 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Auf Türmen und an Fenstern sind Menschen im Vorteil, weil Bots solche Stellen nicht gezielt nutzen.
 - Figuren jenseits der fünf nächsten sind schlichte Klötzchen ohne Gehbewegung.
 - Die Bäume kosten beim Öffnen einmal Rechenzeit (auf dem Messrechner 0,3 s); auf Handys nicht gemessen.
+
+## Offene Punkte zu den Schlitten
+
+- Noch nicht von Menschen gefahren: Tempo, Lenkung und Kamera sind nur in Bildern und mit gestellten Eingaben auf einem langsamen Rechner ohne Grafikkarte geprüft, nicht auf Gefühl und Flüssigkeit.
+- Kein Klang für Kufen, Aufsteigen und Rempler.
+- Allein fahren Bots selten (rund 5 % der Figuren): Oft lohnt der Umweg nicht oder ein Fremder ist nahe.
+- Der Mitfahrer sieht den Schlitten um etwa einen Rahmen verzögert.
+- Ein Bot kann an einem Baum am Hang selten bis zu einer Minute hängen (zu Fuß, siehe Kennzahlen).
 
 ## Offene Punkte zu 32 Plätzen
 

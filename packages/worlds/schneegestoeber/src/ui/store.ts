@@ -1,7 +1,9 @@
 import type { SoundName } from '@brett-und-blatt/ui';
 
 import { ITEMS } from '../items';
-import { PHRASES, type FigureState, type PingKind } from '../types';
+import { heightAt } from '../map';
+import { headingOf, isDriver, seatOf, sledOf } from '../schlitten';
+import { PHRASES, type FigureState, type PingKind, type Sled, type SledKind } from '../types';
 import type { Ack, Held } from '../net';
 import { Predictor, SNAP, createTrack, retarget, stepTrack, type Track } from '../predict';
 import { busyOf, helpersOf, type Busy, type SquadView } from '../view';
@@ -30,7 +32,40 @@ export interface Actor {
   /** Restzeit der Wurfbewegung (s). */
   throwT: number;
   busy: Busy;
+  /** Sitzplatz auf einem Schlitten (0 = lenkt) oder `null`. */
+  ride: { sled: number; seat: number } | null;
 }
+
+/** Schlitten im Bild, weich nachgeführt. */
+export interface SledActor {
+  id: number;
+  kind: SledKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  /** Gezeigtes Tempo (m/s). */
+  v: number;
+  riders: number[];
+  track: Track;
+  /** Letzte Marke der Spur. */
+  mark: { x: number; z: number };
+}
+
+/** Stück der Fahrspur im Schnee. */
+export interface SledTrack {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  age: number;
+}
+/** Abstand der Marken (m), Dauer (s) und Vorrat für alle Schlitten zusammen. */
+export const TRACK_GAP = 1.2;
+export const TRACK_SECONDS = 14;
+export const MAX_TRACKS = 480;
+/** Ab diesem Tempo stäubt der Schnee. */
+const DUST_SPEED = 5;
 
 export interface Puff {
   x: number;
@@ -63,6 +98,8 @@ export class ClientStore {
   /** Zeit des letzten Rahmens (für die Vorausschau der Bälle). */
   at = 0;
   readonly actors = new Map<number, Actor>();
+  readonly sleds = new Map<number, SledActor>();
+  tracks: SledTrack[] = [];
   puffs: Puff[] = [];
   /** Zuletzt gesehene Blickrichtung des eigenen Kreises (für die Eule). */
   spectate = 0;
@@ -93,6 +130,8 @@ export class ClientStore {
     this.view = null;
     this.me = -1;
     this.actors.clear();
+    this.sleds.clear();
+    this.tracks = [];
     this.puffs = [];
     this.spectate = 0;
     this.predictor?.reset();
@@ -121,7 +160,7 @@ export class ClientStore {
     if (before) this.gap += (Math.min(0.4, (now - this.at) / 1000) - this.gap) * 0.1;
     this.at = now;
     const mine = view.own.find((f) => f.id === me);
-    if (mine) this.predictor?.correct({ map: view.map, walls: view.walls }, mine, ack);
+    if (mine) this.predictor?.correct({ map: view.map, walls: view.walls }, mine, ack, view.sleds);
     if (before) this.compare(before, view, me);
     const helping = helpersOf(view.own);
     const seen = new Set<number>();
@@ -129,7 +168,7 @@ export class ClientStore {
       seen.add(id);
       const a = this.actors.get(id);
       if (!a || Math.hypot(a.x - x, a.z - z) > 40) {
-        this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vz: 0, own, umbrella, busy, flash: a?.flash ?? 0, throwT: 0 });
+        this.actors.set(id, { id, squad, state, x, y, z, yaw, track: createTrack({ x, y, z, yaw }), vx: 0, vz: 0, own, umbrella, busy, flash: a?.flash ?? 0, throwT: 0, ride: null });
         return;
       }
       retarget(a.track, { x, y, z, yaw }, this.gap);
@@ -138,7 +177,71 @@ export class ClientStore {
     for (const f of view.own) if (f.state !== 'out') put(f.id, f.squad, f.state, f.x, f.y, f.z, f.yaw, true, f.shield >= 0, busyOf(f, helping));
     for (const o of view.others) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella, o.busy);
     for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
+    this.applySleds(view.sleds);
     if (!before || before.phase !== view.phase || before.place !== view.place || this.at - this.lastEmit > 120) this.emit();
+  }
+
+  private applySleds(list: readonly Sled[]): void {
+    for (const a of this.actors.values()) a.ride = null;
+    const known = new Set(list.map((s) => s.id));
+    for (const id of this.sleds.keys()) if (!known.has(id)) this.sleds.delete(id);
+    for (const s of list) {
+      const { x, y, z, yaw } = s;
+      let a = this.sleds.get(s.id);
+      if (!a || Math.hypot(a.x - x, a.z - z) > 40) this.sleds.set(s.id, (a = { id: s.id, kind: s.kind, x, y, z, yaw, v: s.v, riders: [], track: createTrack({ x, y, z, yaw }), mark: { x, z } }));
+      else retarget(a.track, { x, y, z, yaw }, this.gap);
+      a.v = s.v;
+      a.riders = [...s.riders];
+      s.riders.forEach((id, seat) => {
+        const actor = this.actors.get(id);
+        if (actor) actor.ride = { sled: s.id, seat };
+      });
+    }
+  }
+
+  /** Lenkt die eigene Figur? */
+  driving(): boolean {
+    const me = this.view?.own.find((f) => f.id === this.me);
+    return Boolean(me && isDriver(sledOf(this.view!.sleds, me), me.id));
+  }
+
+  /** Schlitten je Bild: am Lenker ausgerichtet, damit Figur und Schlitten nie auseinanderlaufen; dazu Spur und Staub. */
+  private stepSleds(dt: number): void {
+    const own = this.predictor?.ride() ?? null;
+    for (const s of this.sleds.values()) {
+      stepTrack(s.track, dt);
+      Object.assign(s, { x: s.track.x, y: s.track.y, z: s.track.z, yaw: own?.id === s.id ? own.yaw : s.track.yaw });
+      const driver = this.actors.get(s.riders[0] ?? -1);
+      if (driver) {
+        const seat = seatOf(s, 0);
+        Object.assign(s, { x: s.x + driver.x - seat.x, y: driver.y, z: s.z + driver.z - seat.z });
+      }
+      // Wer hinten sitzt, folgt dem gezeigten Schlitten.
+      const back = this.actors.get(s.riders[1] ?? -1);
+      if (back) {
+        const seat = seatOf(s, 1);
+        Object.assign(back, { x: seat.x, y: s.y, z: seat.z });
+      }
+      for (const id of s.riders) {
+        const a = this.actors.get(id);
+        if (a) a.yaw = s.yaw;
+      }
+      const gone = Math.hypot(s.x - s.mark.x, s.z - s.mark.z);
+      if (gone < TRACK_GAP) continue;
+      if (gone < 8 && this.view) {
+        const n = Math.floor(gone / TRACK_GAP);
+        const yaw = Math.atan2(s.x - s.mark.x, -(s.z - s.mark.z));
+        const h = headingOf(yaw);
+        for (let i = 1; i <= n; i += 1) {
+          const [x, z] = [s.mark.x + h.x * TRACK_GAP * (i - 0.5), s.mark.z + h.z * TRACK_GAP * (i - 0.5)];
+          this.tracks.push({ x, y: heightAt(this.view.map, x, z), z, yaw, age: 0 });
+        }
+        if (s.v > DUST_SPEED) this.puffs.push({ x: s.x - h.x, y: s.y + 0.1, z: s.z - h.z, age: 0.12 });
+        s.mark = { x: s.mark.x + h.x * TRACK_GAP * n, z: s.mark.z + h.z * TRACK_GAP * n };
+      } else s.mark = { x: s.x, z: s.z };
+    }
+    for (const t of this.tracks) t.age += dt;
+    if (this.tracks.length > MAX_TRACKS || (this.tracks[0]?.age ?? 0) > TRACK_SECONDS) this.tracks = this.tracks.filter((t) => t.age <= TRACK_SECONDS).slice(-MAX_TRACKS);
   }
 
   private compare(a: SquadView, b: SquadView, me: number): void {
@@ -193,6 +296,10 @@ export class ClientStore {
         }
         else if (f.state === 'up' && o.state === 'gliding' && mine) sound('schritt-schnee', 0.6);
       }
+      if (mine && f.dazeT > o.dazeT) {
+        note({ text: 'Hoppla! Du bist vom Schlitten gepurzelt.', tone: 'info' });
+        sound('schritt-schnee', 0.6);
+      } else if (mine && f.sled >= 0 && o.sled < 0) sound('schritt-schnee', 0.5);
       if (mine) {
         const count = (x: typeof f) => x.bar.reduce((n, s) => n + (s ? s.count : 0), 0) + x.clothing;
         if (count(f) > count(o)) {
@@ -254,6 +361,7 @@ export class ClientStore {
       if (a.throwT > 0) a.throwT = Math.max(0, a.throwT - dt);
       if (a.flash > 0) a.flash = Math.max(0, a.flash - dt);
     }
+    this.stepSleds(dt);
     const ship = view?.ship;
     if (ship) {
       const near = Math.hypot(ship.x - this.ship.x, ship.z - this.ship.z) < 40 ? Math.min(1, dt * 8) : 1;

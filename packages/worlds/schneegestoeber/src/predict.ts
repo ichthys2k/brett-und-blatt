@@ -1,7 +1,8 @@
 import { moveStep, type MoveWorld } from './sim';
+import { driveStep, isDriver, seatRider, sledOf, tumble } from './schlitten';
 import * as T from './tuning';
 import type { Ack, Held } from './net';
-import type { Figure } from './types';
+import type { Figure, Sled } from './types';
 
 /*
  * Flüssige Bewegung zwischen den Rahmen, rein und ohne DOM.
@@ -9,7 +10,8 @@ import type { Figure } from './types';
  * `Predictor`: Ein Gast rechnet nur die eigene Bewegung mit den Regeln der Runde (`moveStep`) weiter und wartet nicht auf die
  * Raumleitung. Jede Eingabe trägt eine Nummer; der Rahmen nennt die letzte angekommene und wie viele Schritte sie schon wirkt.
  * Von diesem Stand aus werden die späteren eigenen Schritte neu gerechnet. Die Leitung bleibt maßgeblich: Der Unterschied zum
- * bisher Gezeigten wird nicht gesprungen, sondern klingt ab.
+ * bisher Gezeigten wird nicht gesprungen, sondern klingt ab. Wer einen Schlitten lenkt, rechnet ihn mit `driveStep` genauso voraus; der
+ * Mitfahrer nicht, denn er kennt die Eingaben des Lenkers nicht.
  *
  * `Track`: Zwischenwerte für alle anderen Figuren, gleichmäßig von Rahmen zu Rahmen.
  */
@@ -32,10 +34,13 @@ export class Predictor {
   private acc = 0;
   private now: Figure | null = null;
   private before: Spot | null = null;
+  /** Gelenkter Schlitten und seine Richtung vor dem letzten Schritt. */
+  private sled: Sled | null = null;
+  private yaw = 0;
   private readonly off = { x: 0, y: 0, z: 0 };
 
   reset(): void {
-    this.now = this.before = null;
+    this.now = this.before = this.sled = null;
     this.past.length = 0;
     this.sentAt.clear();
     this.off.x = this.off.y = this.off.z = 0;
@@ -48,16 +53,20 @@ export class Predictor {
   }
 
   /** Neuer Rahmen: ab dem bestätigten Stand die eigenen späteren Schritte neu rechnen. */
-  correct(world: MoveWorld, figure: Figure, ack: Ack | undefined): void {
+  correct(world: MoveWorld, figure: Figure, ack: Ack | undefined, sleds: readonly Sled[] = []): void {
     const at = ack ? this.sentAt.get(ack[0]) : undefined;
     if ((figure.state !== 'up' && figure.state !== 'snowed') || at === undefined) return this.follow();
+    const ride = sledOf(sleds, figure);
+    if (figure.sled >= 0 && !isDriver(ride, figure.id)) return this.follow();
     const shown = this.spot();
     const f: Figure = { ...figure };
+    this.sled = ride ? { ...ride, riders: [...ride.riders] } : null;
+    if (this.sled) this.yaw = this.sled.yaw;
     let last: Spot = { x: f.x, y: f.y, z: f.z };
     for (const p of this.past) {
       if (p.tick <= at + ack![1]) continue;
       last = { x: f.x, y: f.y, z: f.z };
-      moveStep(world, f, p.held);
+      this.step(world, f, p.held);
     }
     this.now = f;
     this.before = last;
@@ -68,7 +77,18 @@ export class Predictor {
 
   /** Nicht vorhersagbar (Luftschiff, Gleitflug, Eule): Es gilt der Rahmen. Die Eingaben bleiben gemerkt. */
   private follow(): void {
-    this.now = this.before = null;
+    this.now = this.before = this.sled = null;
+  }
+
+  /** Ein eigener Schritt: zu Fuß oder als Lenker. Ein Rempler wirft auch hier gleich ab; die Leitung bestätigt ihn. */
+  private step(world: MoveWorld, f: Figure, held: Held): void {
+    const sled = this.sled;
+    if (!sled) return moveStep(world, f, held);
+    this.yaw = sled.yaw;
+    if (driveStep(world, sled, held.move, true) >= T.SLED_BUMP) {
+      tumble(world, sled, f);
+      this.sled = null;
+    } else seatRider(sled, f);
   }
 
   /** Je Bild: volle Schritte rechnen und den Fehler abklingen lassen. */
@@ -81,7 +101,7 @@ export class Predictor {
       if (this.past.length > HISTORY) this.past.shift();
       if (!this.now) continue;
       this.before = { x: this.now.x, y: this.now.y, z: this.now.z };
-      moveStep(world, this.now, held);
+      this.step(world, this.now, held);
     }
     const k = Math.exp(-HEAL * dt);
     this.off.x *= k;
@@ -96,6 +116,13 @@ export class Predictor {
     const mix = (a: number, b: number): number => a + (b - a) * k;
     const o = raw ? { x: 0, y: 0, z: 0 } : this.off;
     return { x: mix(this.before.x, this.now.x) + o.x, y: mix(this.before.y, this.now.y) + o.y, z: mix(this.before.z, this.now.z) + o.z };
+  }
+
+  /** Fahrtrichtung und Tempo des gelenkten Schlittens; seine Mitte ergibt sich aus dem Platz des Lenkers. */
+  ride(): { id: number; yaw: number; v: number } | null {
+    if (!this.now || !this.sled) return null;
+    const turn = Math.atan2(Math.sin(this.sled.yaw - this.yaw), Math.cos(this.sled.yaw - this.yaw));
+    return { id: this.sled.id, yaw: this.yaw + turn * (this.acc / T.DT), v: this.sled.v };
   }
 }
 
