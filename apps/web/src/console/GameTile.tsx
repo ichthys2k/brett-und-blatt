@@ -7,6 +7,7 @@ import { crestUrl } from '../lib/crest';
 import { useGameClip } from '../lib/gameShots';
 import { sceneFor, sceneUrl } from '../lib/gameScene';
 import { useActiveLook, useScenesOn } from '../lib/look';
+import { tileStickerUrl } from '../lib/tileSticker';
 
 export const GRADE_BADGE: Record<ControllerGrade, string> = { direct: '🎮', carousel: '🎮↔', cursor: '🖱️' };
 
@@ -20,6 +21,13 @@ export function useTileScene(gameId: string): string | undefined {
   const tavern = useActiveLook() === 'tavern';
   const scenes = useScenesOn();
   return tavern && scenes ? sceneUrl(sceneFor(gameId)) : undefined;
+}
+
+/** Bild der Kachel: in der Taverne das gemalte Wappen, im Aussehen „Sticker“ der Aufkleber; sonst das Emoji. */
+export function useTileArt(gameId: string): string | undefined {
+  const look = useActiveLook();
+  if (look === 'tavern') return crestUrl(gameId);
+  return look === 'sticker' ? tileStickerUrl(gameId) : undefined;
 }
 
 /** Verweilen, bevor der Clip lädt – flüchtiges Überstreichen lädt nichts. */
@@ -57,9 +65,8 @@ export function useTileClip(gameId: string) {
  */
 /** `released`: Erscheinungsdatum („23.11.2026“), erscheint in der Bibliothek unter „Neueste Spiele“ hinter der Spielerzahl (auf der Kachel kurz „23.11.26“, vorgelesen vollständig). */
 export function GameTile({ info, href, favorite, grade, released, restoreId, autoFocus }: { info: GameInfo; href: string; favorite?: boolean; grade?: ControllerGrade; released?: string; restoreId?: string; autoFocus?: boolean }) {
-  const tavern = useActiveLook() === 'tavern';
+  const art = useTileArt(info.id);
   const scene = useTileScene(info.id);
-  const crest = tavern ? crestUrl(info.id) : undefined;
   const players = playerCountText(info);
   const { preview, handlers } = useTileClip(info.id);
   const label = [info.name, players, released ? `seit ${released}` : '', favorite ? t('console.favorite') : '', grade ? t(`console.grade.${grade}` as Parameters<typeof t>[0]) : '']
@@ -69,7 +76,7 @@ export function GameTile({ info, href, favorite, grade, released, restoreId, aut
     <KnsTile
       href={href}
       image={scene}
-      art={crest ? <img src={crest} alt="" loading="lazy" decoding="async" /> : info.emoji}
+      art={art ? <img src={art} alt="" loading="lazy" decoding="async" /> : info.emoji}
       title={info.name}
       meta={released ? `${players} · ${released.slice(0, 6)}${released.slice(8)}` : players}
       badge={grade ? GRADE_BADGE[grade] : undefined}

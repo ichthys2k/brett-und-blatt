@@ -227,3 +227,28 @@
 :root[data-shell='console'][data-look='sticker'] .kns-start-actions :is(.kns-tile-name, .kns-tile-meta) {
   white-space: normal;
 }
+
+/* ---------- Gezeichnete Aufkleber (Etappe 3): Der Rand steckt im Bild, kein zweiter darum. ---------- */
+
+:root[data-shell='console'][data-look='sticker'] .kns-tile-art:has(img) {
+  filter: none;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-tile-art img {
+  filter: none;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-nav-icon img {
+  display: block;
+  width: calc(4 * var(--kns-u));
+  height: calc(4 * var(--kns-u));
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-nav-icon {
+  filter: none;
+  opacity: 1;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile-art img {
+  height: calc(7 * var(--kns-u));
+}
