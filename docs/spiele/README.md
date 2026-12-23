@@ -6,7 +6,7 @@ Jeder Plan folgt derselben Gliederung: Steckbrief, Regeln, Optionen, Spielmodell
 
 **Offen und als Nächstes:** [Offene Pläne – Übergabe](offene-plaene.md). Geplant, noch nicht gebaut: [Marktplatz](marktplatz.md), [Fragen-Kompendium Klasse 3–7](fragen-kompendium.md) (Recherche 1.12.2026), [Grafschaft](grafschaft.md), [Plattenjahr (privat, Spotify)](plattenjahr-privat.md) mit [Druckversion](plattenjahr-druck.md), [Discord](discord.md); Recherche: [Die Schatzleiter](schatzleiter.md) (Quiz-Leiter nach dem Vorbild „Wer wird Millionär“, eigene Fassung), [Tabletop Simulator](tabletop-simulator.md), [Weitere Plattformen (Meta Quest u. a.)](weitere-plattformen.md), [VR-Taverne](vr-taverne.md) (begehbare Taverne mit Körpern, Physik und offenen Tischen, Vorhaben #906), [Spiele in 2D, 3D und VR](spiele-3d-und-vr.md) (Tisch-Baukasten für alle Formate, Bewertung aller Spiele in VR, Drachenspiel und Narrenhof, Vorhaben #963), [Echte 3D-Spielfelder mit Figuren und Physik](3d-physik.md) (Vorhaben #1461), [Super Nintendo (ROM)](snes.md), [Vorleser für Aufgaben und Lösungen](vorleser.md) (#1432); Etappen: [Abarbeitungsplan](abarbeitungsplan.md).
 
-Strategie: [Farbenland (RTS) und Schneeball-Arena (MOBA)](strategie-spiele.md), beide spielbar.
+Strategie: [Farbenland (RTS) und Schneeball-Arena (MOBA)](strategie-spiele.md), beide spielbar. [Ameisenbau](ameisenbau.md): Prototyp gegen den Bot, nicht in der Bibliothek (#2259).
 
 Battle Royale: [Schneegestöber](schneegestoeber.md), gewaltfrei mit Schneebällen; in 3D spielbar unter `#/welt/schneegestoeber` (S0–S2 und Geländekarten „Uracher Kessel“ und „Achalm“, Experiment, #2204).
 

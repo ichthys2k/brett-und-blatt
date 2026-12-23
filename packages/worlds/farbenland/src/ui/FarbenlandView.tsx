@@ -2,15 +2,14 @@ import { ResultCard, modalOpen, useStratForm, type PeopleBandProps, type WorldMe
 import { dismissAlert, expireAlerts, pushAlert, type AlertTone, type DeckCommand, type HudAlert } from '@brett-und-blatt/hud/light';
 import { BOT_LEVELS, BOT_LEVEL_NAMES, TEAM_INFO, TEAM_PHRASES, busiestSpot, type PingKind } from '@brett-und-blatt/strategie/light';
 import { StratStage, type StageApi } from '@brett-und-blatt/strategie/stage';
-import { LobbyOption, MatchLobby, useMatch, type MatchConnection, type MatchRoomInfo } from '@brett-und-blatt/strategie/ui';
+import { InputLayer, LobbyOption, MatchLobby, PadControls, useMatch, type MatchConnection, type MatchRoomInfo } from '@brett-und-blatt/strategie/ui';
 import type { SoundName } from '@brett-und-blatt/ui';
 import type { WorldContext, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { FARBENLAND_HUD, LAND_ACTIONS, LAND_CIRCLE } from '../hud';
 import { meta } from '../meta';
 import { BUILDINGS, LAND_ACTOR_KINDS, LAND_FX, LAND_NEWS, MAP_SIZE, MILL, createLand, landGame, landNews, snapBuilding, type LandFrame, type LandOptions, type LandTheme } from '../rules';
 import { GameHud } from './GameHud';
-import { InputLayer } from './InputLayer';
-import { PadControls } from './PadControls';
 import { LandActions, type ActionHooks } from './actions';
 import { demoOf } from './demo';
 import { unitOf } from './kinds';
@@ -48,6 +47,8 @@ const LANDS: readonly { value: LandTheme; label: string; hint: string }[] = [
 const LEVEL_HINTS = { leicht: 'Die Bots lassen sich viel Zeit.', mittel: 'Die Bots spielen ordentlich mit.', schwer: 'Die Bots bauen schnell und färben überall.' } as const;
 const EDGE_KEY = 'brett-und-blatt:farbenland-rand';
 const START_DIST = 27;
+/** Knöpfe fürs Steuerkreuz. */
+const PAD_BUTTONS = '.hud-deck-grid button, .hud-prodqueue button, .hud-ctrlgroups button, .fbl-overview button, .hud-units button, .fbl-touch button, .fbl-quick button, .fbl-banner button, .hud-alert button';
 /** Meldungen ohne sinnvollen Ort. */
 const NO_PLACE = new Set<number>([LAND_NEWS.minute, LAND_NEWS.vorsprung, LAND_NEWS.vorrat, LAND_NEWS.plaetze]);
 
@@ -636,7 +637,7 @@ export function FarbenlandView(props: FarbenlandViewProps) {
           apiRef={apiRef}
           onTick={onTick}
         />
-        {running && <InputLayer actions={actions} lasso={lasso} onLassoDone={() => setLasso(false)} onHover={setHover} />}
+        {running && <InputLayer prefix="fbl" actions={actions} lasso={lasso} onLassoDone={() => setLasso(false)} onHover={setHover} />}
         {hoverText && hover && (
           <div className="fbl-hover" style={{ left: hover.x + 16, top: hover.y + 14 }} aria-hidden="true">
             {hoverText}
@@ -647,7 +648,7 @@ export function FarbenlandView(props: FarbenlandViewProps) {
       {running ? (
         <>
           {live && (
-            <PadControls actions={actions} root={shell} enabled={!menuOpen && !overlayOpen} onMap={() => setBigMap((o) => !o)} onPhrases={() => (wheel ? setWheel(false) : openPhrases())} onUse={() => setPadUsed(true)} />
+            <PadControls spec={FARBENLAND_HUD} ids={LAND_ACTIONS} mode="befehlen" circle={LAND_CIRCLE} selector={PAD_BUTTONS} actions={actions} root={shell} enabled={!menuOpen && !overlayOpen} onMap={() => setBigMap((o) => !o)} onPhrases={() => (wheel ? setWheel(false) : openPhrases())} onUse={() => setPadUsed(true)} />
           )}
           <GameHud
             s={session}

@@ -1,12 +1,12 @@
 import type { AlertTone } from '@brett-und-blatt/hud/light';
-import type { PingKind } from '@brett-und-blatt/strategie/light';
+import type { ActorView, PingKind } from '@brett-und-blatt/strategie/light';
 import type { SoundName } from '@brett-und-blatt/ui';
 import { BUILDINGS } from '../data';
 import { blockedFromRows, buildingCells, canPlace, snapBuilding, type Land } from '../rules';
 import type { BuildingKind, LandCommand, LandAbility, ResourceKind, UnitKind, UpgradeId } from '../types';
 import { UPGRADES } from '../types';
 import { actorLabel, buildingOf, unitOf } from './kinds';
-import { ABILITY, ABILITY_OF, buildBlock, contextOrder, gatherCommand, targetOrder, trainBlock, trainerFor, upgradeBlock, type Order } from './orders';
+import { ABILITY, ABILITY_OF, buildBlock, contextOrder, gatherCommand, tapSelects, targetOrder, trainBlock, trainerFor, upgradeBlock, type Order } from './orders';
 import { isFighter, type LandSession } from './session';
 
 /*
@@ -50,6 +50,9 @@ export class LandActions {
     const kinds = this.s.selectedKinds();
     if (ids.length > 0) this.hooks.sound('stein-setzen', 0.35);
     if (kinds.includes('bauer')) this.hooks.tip('waehlen');
+  }
+  tapSelects(target: ActorView): boolean {
+    return tapSelects(this.s, target);
   }
   clear(): void {
     this.s.targeting = null;
