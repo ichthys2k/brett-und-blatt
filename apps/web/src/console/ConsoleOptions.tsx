@@ -220,11 +220,12 @@ function LookCategory() {
       <KnsSection title={t('look.title')}>
         <KnsChoiceRow<Look>
           label={t('look.title')}
-          hint={contrastForcesPlain() ? t('look.contrast') : look === 'tavern' ? t('look.tavern.text') : t('look.plain.text')}
+          hint={contrastForcesPlain() ? t('look.contrast') : t(`look.${look}.text`)}
           value={look}
           onChange={setLook}
           choices={[
             { value: 'tavern', label: t('look.tavern') },
+            { value: 'sticker', label: t('look.sticker') },
             { value: 'plain', label: t('look.plain') },
           ]}
         />

@@ -20,6 +20,7 @@
 @import '../../../packages/ui/src/stammtisch/quiet.css';
 @import '@fontsource/almendra/latin-700.css';
 @import './look.css';
+@import './sticker.css';
 
 /* Tailwind soll auch die Klassen im Baukasten und in den Spielen finden. */
 @source '../../../packages';

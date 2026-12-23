@@ -1877,6 +1877,8 @@ const de = {
   'pieces.hint': 'Gemalte Figuren in Holz, Metall oder Märchen statt der gezeichneten. Die Wahl gilt je Spiel auf diesem Gerät und wirkt sofort, auch mitten in der Partie.',
   'look.plain': 'Schlicht',
   'look.plain.text': 'Klar und ruhig, auch für Unterricht und Beamer.',
+  'look.sticker': 'Sticker',
+  'look.sticker.text': 'Hell und aufgeräumt, wie die Papierfiguren. Zum Ausprobieren.',
   'look.tavern': 'Taverne',
   'look.tavern.text': 'Holz, Pergament und Kerzenschein rund um die Spiele.',
   'look.table.title': 'Tischoberfläche',
