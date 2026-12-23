@@ -63,7 +63,7 @@ export class Baustelle {
   }
 
   private async lade(): Promise<void> {
-    const meta = (await this.ablage.get('meta')) as { stopp?: boolean; zaehler?: number; letzteSicherung?: number } | undefined;
+    const meta = (await this.ablage.get('meta')) as { stopp?: boolean; zaehler?: number; letzteSicherung?: number; uebernommen?: boolean } | undefined;
     this.einladungen = ((await this.ablage.get('einladungen')) as Einladung[] | undefined) ?? [];
     this.stopp = meta?.stopp === true;
     this.zaehler = meta?.zaehler ?? 0;
@@ -72,6 +72,10 @@ export class Baustelle {
     if (!meta) {
       const doc = await this.umgebung.saat();
       if (doc) await this.speichere(zerlegen(doc), [...zerlegen(doc).keys()]);
+      await this.speichereMeta();
+    } else if (!meta.uebernommen) {
+      // Einmalig (23.12.2026): Was vorher veröffentlicht wurde, kam nie auf der Baustelle an.
+      await this.ersetzeDurchVeroeffentlichtes();
       await this.speichereMeta();
     }
   }
@@ -85,7 +89,7 @@ export class Baustelle {
   }
 
   private speichereMeta(): Promise<void> {
-    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung } });
+    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung, uebernommen: true } });
   }
 
   private async speichere(neu: Map<string, Eintrag>, geaendert: readonly string[]): Promise<void> {
@@ -178,12 +182,17 @@ export class Baustelle {
 
   async sicherungen(): Promise<{ z: number; anzahl: number; teile: number }[]> {
     await this.laden();
+    return this.liste();
+  }
+
+  /** Ohne `laden`, damit auch das Laden selbst sichern kann. */
+  private async liste(): Promise<{ z: number; anzahl: number; teile: number }[]> {
     return [...(await this.ablage.list('s:')).values()].map((v) => v as { z: number; anzahl: number; teile: number }).sort((a, b) => b.z - a.z);
   }
 
   private async raeumeAuf(): Promise<void> {
     const jetzt = this.umgebung.jetzt();
-    const alte = (await this.sicherungen()).filter((s, i) => i >= SICHERUNG_MAX || jetzt - s.z > SICHERUNG_TAGE * TAG);
+    const alte = (await this.liste()).filter((s, i) => i >= SICHERUNG_MAX || jetzt - s.z > SICHERUNG_TAGE * TAG);
     const weg = alte.flatMap((s) => [`s:${zeit(s.z)}`, ...Array.from({ length: s.teile }, (_, i) => `sd:${zeit(s.z)}:${i}`)]);
     const verlauf = [...(await this.ablage.list('j:'))].sort(([a], [b]) => (a < b ? -1 : 1));
     const zuViel = verlauf.length - VERLAUF_EINTRAEGE_MAX;
@@ -207,6 +216,24 @@ export class Baustelle {
   }
 
   // ---------- Betreiber ----------
+
+  /**
+   * Der veröffentlichte Stand wird zur gemeinsamen Stadt („Für alle veröffentlichen“): Er ersetzt die Baustelle, der jetzige
+   * Stand wird vorher gesichert. `null` ohne veröffentlichten Stand.
+   */
+  async uebernimmVeroeffentlichtes(): Promise<number | null> {
+    await this.laden();
+    return this.ersetzeDurchVeroeffentlichtes();
+  }
+
+  private async ersetzeDurchVeroeffentlichtes(): Promise<number | null> {
+    const doc = await this.umgebung.saat();
+    if (!doc) return null;
+    const ziel = zerlegen(doc);
+    const sicherung = await this.sichere();
+    await this.speichere(ziel, [...new Set([...this.stand.keys(), ...ziel.keys()])]);
+    return sicherung;
+  }
 
   async einladen(kuerzel: unknown): Promise<{ id: string; token: string } | null> {
     await this.laden();

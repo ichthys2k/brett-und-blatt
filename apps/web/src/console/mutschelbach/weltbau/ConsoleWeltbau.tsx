@@ -92,6 +92,7 @@ import { StimmungLade } from './StimmungLade';
 import { LebenLade } from './LebenLade';
 import { AuftragLade } from './AuftragLade';
 import { PruefFenster } from './PruefFenster';
+import { leitungsAufruf } from '../../../lib/baustelleLeitung';
 import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
 import { WERKZEUGE, type Aktionen, type EditorZustand, type GebietWahl, type PinselModus, type PinselWahl, type Werkzeug, type WirkWahl, type LebenWahl, type AuftragWahl } from './typen';
@@ -657,10 +658,16 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     setMeldung(r === 'ok' ? ok : r === 'schluessel' ? 'Der Betreiber-Schlüssel stimmt nicht (oder die Funktion ist auf dem Server aus).' : r === 'gross' ? 'Der Bau ist zu groß zum Veröffentlichen.' : 'Das hat nicht geklappt (keine Verbindung).');
   const veroeffentlichen = async () => {
     if (istLeer(doc)) return setMeldung('Es gibt noch keine Änderungen zum Veröffentlichen.');
-    if (!(await askConfirm({ title: 'Für alle veröffentlichen?', text: 'Dieser Bau ersetzt die Stadt Mutschelbach für alle Spieler der Mehrspieler-Welt (bei ihrem nächsten Laden). Das darf nur der Betreiber.', action: 'Weiter' }))) return;
+    if (!(await askConfirm({ title: 'Für alle veröffentlichen?', text: 'Dieser Bau ersetzt die Stadt Mutschelbach für alle, auch alles, was auf der gemeinsamen Baustelle gebaut wurde (der alte Stand bleibt 14 Tage als Sicherung unter „Baustelle leiten“). Das darf nur der Betreiber.', action: 'Weiter' }))) return;
     const schluessel = await askText({ title: 'Betreiber-Schlüssel', text: 'Wird nur für diese Anfrage gesendet und nicht gespeichert.', action: 'Veröffentlichen', secret: true });
     if (!schluessel) return;
-    meldeErgebnis(await veroeffentlicheStandardBau(doc, schluessel), 'Veröffentlicht. Alle sehen die Stadt beim nächsten Laden der Welt.');
+    const r = await veroeffentlicheStandardBau(doc, schluessel);
+    if (r !== 'ok') return meldeErgebnis(r, '');
+    // Läuft die gemeinsame Baustelle, ist sie die Stadt, die alle sehen: Der Stand muss dort ankommen (404: Schalter aus).
+    const b = await leitungsAufruf(schluessel, { action: 'uebernehmen' });
+    if (b.ok) return setMeldung('Veröffentlicht. Die Stadt ist jetzt für alle auf diesem Stand.');
+    if (b.status === 404) return setMeldung('Veröffentlicht. Alle sehen die Stadt beim nächsten Laden der Welt.');
+    setMeldung('Gespeichert, aber noch nicht in der gemeinsamen Stadt angekommen. Bitte noch einmal veröffentlichen.');
   };
   const standardLaden = async () => {
     const r = await holeStandardBau();
@@ -670,10 +677,10 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     setAuswahl([]);
   };
   const zurueckziehen = async () => {
-    if (!(await askConfirm({ title: 'Veröffentlichung zurückziehen?', text: 'Alle sehen danach wieder die ursprüngliche Stadt.', action: 'Weiter', danger: true }))) return;
+    if (!(await askConfirm({ title: 'Veröffentlichung zurückziehen?', text: 'Die veröffentlichte Datei wird gelöscht. Die gemeinsame Baustelle bleibt, wie sie ist.', action: 'Weiter', danger: true }))) return;
     const schluessel = await askText({ title: 'Betreiber-Schlüssel', text: 'Wird nur für diese Anfrage gesendet und nicht gespeichert.', action: 'Zurückziehen', secret: true });
     if (!schluessel) return;
-    meldeErgebnis(await zieheStandardBauZurueck(schluessel), 'Zurückgezogen. Alle sehen wieder die ursprüngliche Stadt.');
+    meldeErgebnis(await zieheStandardBauZurueck(schluessel), 'Zurückgezogen.');
   };
   const alleZurueck = async () => {
     if (istLeer(doc)) return;
