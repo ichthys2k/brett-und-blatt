@@ -23,7 +23,7 @@ vi.mock('../src/lib/playerPass', () => ({ passSyncSoon: () => undefined }));
 vi.mock('../src/lib/chronikStore', () => ({ rememberReplay: () => undefined }));
 
 const quests = await import('../../../packages/quests/src');
-const { builtinChain, BACKSTUBE_ID, matchesAnswer } = await import('../src/lib/escapeQuests');
+const { builtinChain, BACKSTUBE_ID, matchesAnswer, riddleTool } = await import('../src/lib/escapeQuests');
 const { BUILTIN_QUESTS } = await import('../src/lib/questCatalog');
 const store = await import('../src/lib/raetsel');
 const { loadQuests, takeCompletedQuests } = await import('../src/lib/questStore');
@@ -71,6 +71,29 @@ describe('Die verschlossene Backstube', () => {
     expect(quests.questView(def, state, 100).status).toBe('done');
     expect(def.rewardChoice).toBe(true);
     expect(def.rewards).toHaveLength(3);
+  });
+
+  it('gibt nur den vier Aufgaben der Vorratskammer das Werkzeug „Schriftlich rechnen“, passend zur Lösung', () => {
+    const chain = backstube();
+    chain.locks[1]!.tasks.forEach((task, j) => {
+      const tool = riddleTool(chain, 1, j)!;
+      const [, a, b] = /^schriftlich\(plus; (\d+); (\d+)\)$/.exec(tool)!;
+      expect(String(Number(a) + Number(b))).toBe(task.answer);
+    });
+    for (const i of [0, 2]) chain.locks[i]!.tasks.forEach((_, j) => expect(riddleTool(chain, i, j)).toBeUndefined());
+    expect(riddleTool({ ...chain, author: { by: 'family', label: 'Mama' } }, 1, 0)).toBeUndefined();
+  });
+
+  it('zeigt in der Vorratskammer vier Rechenblätter statt Eingabefelder', () => {
+    data.clear();
+    store.resetRaetselCache();
+    store.saveRun(backstube(), { opened: 1, parts: {} });
+    const html = renderToStaticMarkup(createElement(RiddlePlayer, { chain: backstube(), onBack: () => undefined }));
+    expect(html).toContain('Die Vorratskammer');
+    expect(html.match(/kns-riddle-tool/g)).toHaveLength(4);
+    expect(html).not.toContain('class="kns-input"');
+    data.clear();
+    store.resetRaetselCache();
   });
 
   it('nimmt gleichwertige Schreibweisen an (Wortschloss: Huhn, Henne; Zahl mit Leerzeichen)', () => {

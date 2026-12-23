@@ -4573,6 +4573,18 @@
   max-width: calc(60 * var(--kns-u));
 }
 
+:root[data-shell='console'] .kns-riddle-tool {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--kns-u));
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-riddle-tool > p {
+  margin: 0;
+  font-weight: 700;
+}
+
 :root[data-shell='console'] .kns-riddle-solved,
 :root[data-shell='console'] .kns-riddle-slip,
 :root[data-shell='console'] .kns-riddle-by,
