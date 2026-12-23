@@ -3,6 +3,8 @@ import { cardRank, type CardId, type Suit } from '@brett-und-blatt/engine';
 import {
   CardFan,
   dragTilt,
+  HandSortBar,
+  useHandOrder,
   useCallDeadline,
   PlayingCard,
   resolveSharedCardBack,
@@ -16,7 +18,10 @@ import { mauMauCardDescription } from '../cardDescription';
 import { getNextPlayer } from '../rules';
 import type { MauMauDeckStyle, MauMauMove, MauMauState } from '../types';
 import { describeMove } from '../describe';
+import { sortHand } from '../handOrder';
 import './styles.css';
+
+const SORT_KEY = 'brett-und-blatt:mau-mau-sortierung';
 
 /** Breite der Handkarten nach verfügbarem Platz (vorher per CSS: 3,1–4,75 rem). */
 /** Am Tisch ist Platz: Die Hand wächst mit der Fensterhöhe. */
@@ -111,7 +116,14 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
 
   const actor = typeof viewer === 'number' ? viewer : null;
   const isActor = activeSeat !== null && activeSeat === actor;
-  const myHand: CardId[] = actor !== null ? state.hands[actor] ?? [] : [];
+  // Sortierung der eigenen Hand: nur Anzeige, der Spielstand bleibt unberührt.
+  const handOrder = useHandOrder<CardId>({
+    storageKey: SORT_KEY,
+    hand: actor !== null ? state.hands[actor] ?? [] : [],
+    seat: actor,
+    sortBy: sortHand,
+  });
+  const { sort: handSort, hand: myHand, arranging, picked, moved } = handOrder;
   const deckStyle = state.options.deckStyle;
 
   const playMoves = useMemo(
@@ -208,8 +220,13 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
   const { dragState, bindDrag } = usePointerDrag<CardId>({
     threshold: 8,
     targetAttribute: 'data-drop-target',
-    disabled: !isActor,
+    disabled: handSort !== 'manual' && !isActor,
     onDrop: (cardId, targetId) => {
+      // Eigene Reihenfolge: Karte vor die Karte ziehen, auf der sie losgelassen wird.
+      if (handSort === 'manual' && targetId?.startsWith('hand:')) {
+        handOrder.drag(cardId, targetId.slice(5));
+        return true;
+      }
       if (targetId !== 'discard') return false;
       if (!playableCardIds.has(cardId)) return false;
       justDroppedCardIdRef.current = cardId;
@@ -218,6 +235,11 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
     },
     onClick: (cardId) => handleCardClick(cardId),
   });
+
+  // Nach dem Umstellen bleibt der Fokus (Controller, Tastatur) auf der verschobenen Karte.
+  useEffect(() => {
+    if (moved) cardRefs.current.get(moved.id as CardId)?.querySelector<HTMLElement>('button')?.focus();
+  }, [moved]);
 
   // Flug-Animationen aus den Ereignissen des letzten Zuges.
   useEffect(() => {
@@ -541,6 +563,15 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
               📣 Mau! rufen
             </button>
           )}
+
+          {myHand.length > 1 && (
+            <HandSortBar
+              className="mau-sort"
+              sort={handSort}
+              onChoose={handOrder.choose}
+              arrange={{ active: arranging, picked: picked !== null, onToggle: handOrder.toggleArranging }}
+            />
+          )}
         </div>
 
         <div className="mau-hand">
@@ -566,28 +597,47 @@ export const MauMauBoard: React.FC<BoardProps<MauMauState, MauMauMove>> = ({
                   ? { transform: 'translate3d(0, 0, 0)', zIndex: 60 }
                   : {};
 
+              // Beim Umstellen wird getippt statt gezogen; sonst zieht man spielbare Karten, bei „Eigene“ alle.
+              const dragProps = !arranging && (handSort === 'manual' || (isPlayable && isActor)) ? bindDrag(card) : undefined;
+              const description = mauMauCardDescription(card, state);
+
               return (
                 <div
                   ref={(el) => {
                     if (el) cardRefs.current.set(card, el);
                     else cardRefs.current.delete(card);
                   }}
+                  data-drop-target={handSort === 'manual' ? `hand:${card}` : undefined}
                   className={`mau-hand-card ${isDragged ? 'mau-card-dragging' : ''} ${
                     isSnapping ? 'mau-card-snapping' : ''
                   }`}
                   // Erst die Eigenschaften zum Ziehen, dann der Stil: Sonst überschreibt `touch-action` aus
                   // bindDrag die Verschiebung, und die gezogene Karte folgt dem Zeiger nicht (#421).
-                  {...(isPlayable && isActor ? bindDrag(card) : {})}
-                  style={{ ...(isPlayable && isActor ? { touchAction: 'none' as const } : {}), ...dragStyle }}
+                  onPointerDown={dragProps?.onPointerDown}
+                  style={{ ...dragProps?.style, ...dragStyle }}
                 >
                   <PlayingCard
                     card={card}
                     deckStyle={deckStyle}
-                    description={mauMauCardDescription(card, state)}
+                    description={description}
                     // Spielbare Karten nennen den Zug (#335); die Wunschfarbe folgt im Dialog.
-                    label={isPlayable && isActor ? `${describeMove(state, { type: 'play', cardId: card })} – ${mauMauCardDescription(card, state)}` : undefined}
-                    highlight={isPlayable ? 'hint' : null}
-                    onClick={() => !dragState.isDragging && handleCardClick(card)}
+                    label={
+                      arranging
+                        ? picked === null
+                          ? `${description} – zum Verschieben wählen`
+                          : picked === card
+                            ? `${description} – gewählt`
+                            : `Gewählte Karte an den Platz von ${description} legen`
+                        : isPlayable && isActor
+                          ? `${describeMove(state, { type: 'play', cardId: card })} – ${description}`
+                          : undefined
+                    }
+                    selected={picked === card}
+                    highlight={isPlayable && !arranging ? 'hint' : null}
+                    onClick={() => {
+                      if (arranging) handOrder.tap(card);
+                      else if (!dragState.isDragging) handleCardClick(card);
+                    }}
                   />
                 </div>
               );

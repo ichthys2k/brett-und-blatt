@@ -10,10 +10,11 @@ import { createBot, createBots, botInputs, type BotMind } from './bot';
 import { ITEM_TYPES, type ItemType, type Rarity } from './items';
 import { MAP_IDS, mapById, type MapId } from './karten';
 import { GRAUKARTE_1KM, heightAt, type MapSpec } from './map';
+import { SLED_KINDS } from './schlitten';
 import { createRound, stepRound } from './sim';
 import { viewFor, type SeenBall, type SquadView, type Stranger } from './view';
 import * as T from './tuning';
-import type { BotLevelId, Figure, FigureInput, FigureState, GroundItem, Inputs, Phase, RoundState, SquadSize } from './types';
+import type { BotLevelId, Figure, FigureInput, FigureState, GroundItem, Inputs, Phase, RoundState, Sled, SquadSize } from './types';
 
 /** Höchstens so viele Plätze online und in der Aufstellung (Regeln erlauben mehr). */
 export const NET_SLOTS = T.MAX_SLOTS;
@@ -66,7 +67,7 @@ export interface LobbyState {
 }
 
 export type Held = Pick<FigureInput, 'move' | 'look' | 'pack' | 'thaw'>;
-export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'pickup' | 'jump' | 'ping' | 'say'>;
+export type OneShot = Pick<FigureInput, 'throw' | 'catch' | 'use' | 'pickup' | 'ride' | 'jump' | 'ping' | 'say'>;
 
 export type Ack = readonly [n: number, ticks: number];
 
@@ -136,6 +137,7 @@ export function sanitizeOneShot(v: unknown): OneShot {
   if (isObj(v.throw) && num(v.throw.yaw) && num(v.throw.pitch) && num(v.throw.power)) out.throw = { yaw: v.throw.yaw, pitch: v.throw.pitch, power: v.throw.power };
   if (v.catch === true) out.catch = true;
   if (v.pickup === true) out.pickup = true;
+  if (v.ride === true) out.ride = true;
   if (num(v.use) && Number.isInteger(v.use) && v.use >= 0 && v.use < T.BAR_SLOTS) out.use = v.use;
   if (isObj(v.jump) && num(v.jump.x) && num(v.jump.z)) out.jump = { x: v.jump.x, z: v.jump.z };
   if (isObj(v.ping) && num(v.ping.x) && num(v.ping.z) && (v.ping.kind === 'hier' || v.ping.kind === 'dahin' || v.ping.kind === 'gesehen' || v.ping.kind === 'hilfe')) out.ping = { x: v.ping.x, z: v.ping.z, kind: v.ping.kind };
@@ -186,6 +188,15 @@ const merged = (before: Fields, patch: Fields): Fields => {
 };
 
 const packStranger = (o: Stranger): number[] => [o.id, o.squad, STATES.indexOf(o.state), d(o.x), d(o.y), d(o.z), Math.round(o.yaw * 100), o.umbrella ? 1 : 0, o.busy];
+/*
+ * Schlitten in drei Listen, damit ein fahrender nicht alle stehenden mitschickt: vom eigenen Squad besetzte genau (für die Vorhersage),
+ * fremde fahrende und stehende grob. Die Höhe fehlt, denn Schlitten stehen immer auf dem Gelände.
+ */
+const packSled = (s: Sled, fine: number): number[] => [s.id, SLED_KINDS.indexOf(s.kind), Math.round(s.x * fine), Math.round(s.z * fine), Math.round(s.yaw * fine * 10), Math.round(s.v * fine), ...s.riders];
+const readSled = (map: MapSpec, p: readonly number[], fine: number): Sled => {
+  const [x, z] = [p[2]! / fine, p[3]! / fine];
+  return { id: p[0]!, kind: SLED_KINDS[p[1]!] ?? 'rodel', x, y: heightAt(map, x, z), z, yaw: p[4]! / fine / 10, v: p[5]! / fine, riders: p.slice(6) };
+};
 /** Höhe eines Funds im Haus über dem Gelände (dm); im Freien nichts, so bleibt der Rahmen klein. */
 const raised = (map: MapSpec, i: GroundItem): number[] => (i.y === undefined ? [] : [d(i.y - heightAt(map, d(i.x) / 10, d(i.z) / 10))]);
 const lifted = (map: MapSpec, x: number, z: number, dm: number | undefined): { y?: number } => (dm === undefined ? {} : { y: heightAt(map, x, z) + dm / 10 });
@@ -224,7 +235,8 @@ export class FrameWriter {
 
   private fields(view: SquadView, me: number, limit: (typeof FRAME_LIMITS)[number]): Fields {
     const mine = view.own.find((f) => f.id === me) ?? view.own[0];
-    const { map: _map, own, others, items, balls, ...rest } = view;
+    const { map: _map, own, others, items, balls, sleds, ...rest } = view;
+    const ours = new Set(own.map((f) => f.sled));
     const eyes = own.filter((f) => f.state !== 'out');
     const isFar = (o: Stranger): boolean => eyes.every((e) => (e.x - o.x) ** 2 + (e.z - o.z) ** 2 > FAR_FROM ** 2);
     const distant = others.filter(isFar);
@@ -237,6 +249,9 @@ export class FrameWriter {
       own: Object.fromEntries(own.map((f) => [f.id, f])),
       near: others.filter((o) => !isFar(o)).map(packStranger),
       far: this.far.list,
+      rides: sleds.filter((s) => ours.has(s.id)).map((s) => packSled(s, 100)),
+      runs: sleds.filter((s) => !ours.has(s.id) && s.v > 0).map((s) => packSled(s, 10)),
+      parked: sleds.filter((s) => !ours.has(s.id) && s.v <= 0).map((s) => packSled(s, 10)),
       // Nach Nummer sortiert, damit sich die Liste beim Laufen nicht dauernd ändert.
       items: nearest(items, mine, limit.items).sort((a, b) => a.id - b.id).map((i) => [i.id, i.type === 'cap' ? -1 : ITEM_TYPES.indexOf(i.type), i.rarity, i.count, d(i.x), d(i.z), ...(i.owner === undefined ? [] : [i.owner]), ...raised(view.map, i)]),
       balls: nearest(balls, mine, limit.balls).map((b) => [b.id, BALL_KINDS.indexOf(b.kind), b.own ? 1 : 0, d(b.x), d(b.y), d(b.z), d(b.vx), d(b.vy), d(b.vz)]),
@@ -259,7 +274,7 @@ export class FrameReader {
       if (!isObj(frame) || !isObj(frame.v)) return null;
       if (frame.k !== 1 && !this.last) return null;
       const all = frame.k === 1 ? frame.v : merged(this.last!, frame.v);
-      const { me, own, near, far, items: packedItems, balls: packedBalls, ...rest } = all as Fields & { me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
+      const { me, own, near, far, items: packedItems, balls: packedBalls, rides, runs, parked, ...rest } = all as Fields & { rides: number[][]; runs: number[][]; parked: number[][]; me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
       if (!Number.isInteger(me) || !isObj(own) || !Array.isArray(near) || !Array.isArray(far) || !PHASES.includes(rest.phase as Phase) || !isObj(rest.storm) || !isObj(rest.ship)) return null;
       const others: Stranger[] = [...near, ...far].map((o) => ({ id: o[0]!, squad: o[1]!, state: STATES[o[2]!] ?? 'up', x: o[3]! / 10, y: o[4]! / 10, z: o[5]! / 10, yaw: o[6]! / 100, umbrella: o[7] === 1, busy: o[8] === 1 ? 1 : o[8] === 2 ? 2 : 0 }));
       const items: GroundItem[] = packedItems.map((i) => ({
@@ -268,8 +283,9 @@ export class FrameReader {
         ...lifted(map, i[4]! / 10, i[5]! / 10, i[i[1]! < 0 ? 7 : 6]),
       }));
       const balls: SeenBall[] = packedBalls.map((b) => ({ id: b[0]!, kind: BALL_KINDS[b[1]!] ?? 'snow', own: b[2] === 1, x: b[3]! / 10, y: b[4]! / 10, z: b[5]! / 10, vx: b[6]! / 10, vy: b[7]! / 10, vz: b[8]! / 10 }));
+      const sleds = [...(rides ?? []).map((s) => readSled(map, s, 100)), ...[...(runs ?? []), ...(parked ?? [])].map((s) => readSled(map, s, 10))].sort((a, b) => a.id - b.id);
       this.last = all;
-      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'others' | 'items' | 'balls'>), map, own: Object.values(own), others, items, balls } };
+      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'others' | 'items' | 'balls' | 'sleds'>), map, own: Object.values(own), others, items, balls, sleds } };
     } catch {
       return null;
     }
@@ -454,7 +470,7 @@ export class RoundHost {
     const data = {
       seed: s.seed, map: s.map.id, squadSize: s.squadSize, botLevel: s.botLevel, slots: s.figures.length,
       tick: s.tick, phase: s.phase, phaseT: s.phaseT, rng: s.rng, nextId: s.nextId, winner: s.winner,
-      ship: s.ship, storm: s.storm, drops: s.drops, walls: s.walls, squads: s.squads, stats: s.stats,
+      ship: s.ship, storm: s.storm, drops: s.drops, walls: s.walls, sleds: s.sleds, squads: s.squads, stats: s.stats,
       figures: s.figures,
       removed: [...this.initialItems].filter((id) => !present.has(id)),
       added: s.items.filter((i) => !this.initialItems.has(i.id)),
@@ -476,6 +492,7 @@ export class RoundHost {
       for (const key of ['tick', 'phase', 'phaseT', 'rng', 'nextId', 'winner', 'ship', 'storm', 'drops', 'walls', 'squads', 'stats', 'figures'] as const) {
         (s as unknown as Record<string, unknown>)[key] = data[key];
       }
+      if (Array.isArray(data.sleds)) s.sleds = data.sleds as Sled[];
       s.items = [...s.items.filter((i) => !gone.has(i.id)), ...data.added];
       return new RoundHost(s, initial);
     } catch {

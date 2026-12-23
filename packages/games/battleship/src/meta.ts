@@ -9,6 +9,7 @@ export const meta: GameInfo = {
   modes: ['solo', 'hotseat', 'online'],
   patterns: ['hidden', 'simultaneous'],
   hiddenInformation: true,
+  hints: true,
   ruleVersion: 1,
   howToPlay: [
     'Beide stellen gleichzeitig ihre Flotte verdeckt auf: Schiffe liegen gerade und dürfen sich nicht berühren, auch nicht über Eck.',

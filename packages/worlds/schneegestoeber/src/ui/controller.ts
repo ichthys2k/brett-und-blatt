@@ -1,9 +1,10 @@
 import { WorldInputManager } from '@brett-und-blatt/welt3d';
 
-import { gliderFrom, launcherOf } from '../sim';
+import { sledInReach, sledOf } from '../schlitten';
+import { canReach, gliderFrom, launcherOf } from '../sim';
 import type { Held, OneShot } from '../net';
 import * as T from '../tuning';
-import type { Figure, PingKind, Vec2 } from '../types';
+import type { Figure, GroundItem, PingKind, Sled, Vec2 } from '../types';
 import type { ClientStore } from './store';
 
 /*
@@ -12,6 +13,12 @@ import type { ClientStore } from './store';
  */
 
 export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.cos(yaw) });
+
+/** Was die Kontexttaste hier tut. */
+export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem } | { kind: 'sled'; sled: Sled } | null;
+
+/** So lange (s) nach dem letzten Umsehen dreht die Kamera beim Lenken wieder mit dem Schlitten. */
+const LOOK_REST = 0.7;
 
 export class Controller {
   readonly manager: WorldInputManager;
@@ -29,6 +36,10 @@ export class Controller {
   private queue: OneShot = {};
   private thawT = 0;
   private glideT = 0;
+  /** Drehung, die die Kamera beim Fahren zum Umsehen dazubekommt. */
+  private turn = 0;
+  private seenYaw = 0;
+  private lookT = 0;
 
   constructor(private readonly store: ClientStore) {
     this.manager = new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => true, onToolStep: (d) => this.stepSlot(d) });
@@ -51,7 +62,8 @@ export class Controller {
       return;
     }
     // `lookYaw` zählt nach links, die Regeln nach rechts.
-    this.yaw = -input.lookYaw;
+    this.followSled(-input.lookYaw, dt);
+    this.yaw = -input.lookYaw + this.turn;
     this.pitch = Math.max(-0.6, Math.min(0.8, lookPitch));
     const [mx, mz] = input.move;
     const f = forwardOf(this.yaw);
@@ -61,7 +73,7 @@ export class Controller {
     if (input.jumpPressed) this.jump();
     if (input.primaryPressed) this.throwBall();
     if (input.secondaryPressed || input.actionPressed) this.queue.catch = true;
-    if (this.move) {
+    if (this.move && me.sled < 0) {
       this.packing = false;
       this.thawing = false;
     }
@@ -79,9 +91,22 @@ export class Controller {
     }
   }
 
+  /** Beim Lenken dreht die Kamera weich in Fahrtrichtung; so lenkt „links“ immer weiter nach links. */
+  private followSled(look: number, dt: number): void {
+    if (Math.abs(look - this.seenYaw) > 1e-4) this.lookT = LOOK_REST;
+    this.seenYaw = look;
+    this.lookT = Math.max(0, this.lookT - dt);
+    if (this.lookT > 0 || !this.store.driving()) return;
+    const sled = this.store.sleds.get(this.mine!.sled);
+    if (!sled || sled.v < 1) return;
+    const off = sled.yaw - look - this.turn;
+    this.turn += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 1.8);
+  }
+
   throwBall(): void {
     const me = this.mine;
     if (!me || me.state !== 'up') return;
+    if (this.store.driving()) return this.store.hooks.note({ text: 'Beim Lenken sind beide Hände am Schlitten.', tone: 'info' });
     this.packing = false;
     this.queue.throw = { yaw: this.yaw, pitch: this.aimPitch(), power: 1 };
   }
@@ -110,15 +135,36 @@ export class Controller {
     // Eingeschneit: um Hilfe bitten.
     if (me.state === 'snowed') return this.ping();
     if (me.state !== 'up') return;
+    const at = this.contextAt(me)?.kind;
+    if (at === 'off' || at === 'sled') {
+      this.queue.ride = true;
+      this.packing = this.thawing = false;
+      return;
+    }
     this.queue.pickup = true;
     this.thawing = this.helpAt(me) ? !this.thawing : false;
     this.thawT = 0;
   }
 
+  /** Was „Benutzen“ hier tut: absteigen, helfen, sonst das Nähere von Fund und Schlitten. */
+  contextAt(me: Figure): Context {
+    const view = this.store.view;
+    if (!view || me.state !== 'up') return null;
+    const on = sledOf(view.sleds, me);
+    if (on) return { kind: 'off', sled: on };
+    const help = this.helpAt(me);
+    if (help) return { kind: help };
+    const far = (p: Vec2): number => Math.hypot(p.x - me.x, p.z - me.z);
+    const item = view.items.filter((i) => far(i) <= T.PICKUP_REACH && canReach(view.map, me, i)).sort((a, b) => far(a) - far(b))[0];
+    const sled = sledInReach(view.map, view.sleds, me, (id) => view.own.find((f) => f.id === id)?.squad);
+    if (sled && (!item || far(sled) < far(item))) return { kind: 'sled', sled };
+    return item ? { kind: 'item', item } : null;
+  }
+
   /** Wobei die Figur hier helfen kann: ein Mitglied auftauen oder eine Mütze einlösen. */
   helpAt(me: Figure): 'thaw' | 'redeem' | null {
     const view = this.store.view;
-    if (!view || me.state !== 'up') return null;
+    if (!view || me.state !== 'up' || me.sled >= 0) return null;
     const near = (p: Vec2, r: number): boolean => (p.x - me.x) ** 2 + (p.z - me.z) ** 2 <= r * r;
     if (view.own.some((m) => m.id !== me.id && m.state === 'snowed' && near(m, T.THAW_REACH))) return 'thaw';
     if (me.caps.length > 0 && view.storm.step < T.RETURN_STEPS && view.map.campfires.some((c) => near(c, T.REDEEM_REACH))) return 'redeem';
@@ -134,7 +180,7 @@ export class Controller {
 
   togglePack(): void {
     const me = this.mine;
-    this.packing = !this.packing && me?.state === 'up' && me.balls < T.BAG_MAX;
+    this.packing = !this.packing && me?.state === 'up' && !this.store.driving() && me.balls < T.BAG_MAX;
   }
 
   /** Zeiger auf den nächsten belegten Platz; leere Plätze werden übersprungen. */

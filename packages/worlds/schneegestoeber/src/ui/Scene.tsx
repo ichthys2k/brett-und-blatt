@@ -17,6 +17,7 @@ import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
 import { cutMaterial, type Cut } from './schnitt';
 import { barOf, returnMarks } from './progress';
+import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
 
@@ -31,6 +32,7 @@ const SQUAD_OTHER = '#c2562f';
 const MAX_ITEMS = 128;
 const MAX_BALLS = 64;
 const MAX_BOXES = 24;
+const MAX_PUFFS = 160;
 const AIM_DOTS = 28;
 
 export interface SceneProps {
@@ -239,7 +241,7 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     finish(balls.current!, b);
     let p = 0;
     for (const puff of store.puffs) {
-      for (let k = 0; k < 5 && p < 80; k += 1) {
+      for (let k = 0; k < 5 && p < MAX_PUFFS; k += 1) {
         const a = (k / 5) * Math.PI * 2;
         const spread = 0.2 + puff.age * 1.8;
         place(puffs.current!, p++, puff.x + Math.cos(a) * spread, puff.y + 0.1 + puff.age * (k % 2 ? 0.8 : 0.3), puff.z + Math.sin(a) * spread, 0.2 * (1 - puff.age / PUFF_SECONDS) + 0.03);
@@ -295,7 +297,7 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
         <sphereGeometry args={[1, 10, 8]} />
         <meshLambertMaterial emissive="#8899aa" />
       </instancedMesh>
-      <instancedMesh ref={puffs} args={[undefined, undefined, 80]} frustumCulled={false}>
+      <instancedMesh ref={puffs} args={[undefined, undefined, MAX_PUFFS]} frustumCulled={false}>
         <sphereGeometry args={[1, 8, 6]} />
         <meshBasicMaterial color="#ffffff" />
       </instancedMesh>
@@ -342,8 +344,11 @@ function spotOf(store: ClientStore, id: number): { x: number; y: number; z: numb
   return { x: store.ship.x + Math.cos(turn) * dx + Math.sin(turn) * dz, y: view.ship.y, z: store.ship.z - Math.sin(turn) * dx + Math.cos(turn) * dz, aboard: true };
 }
 
+/** Höhe der Hüfte im Sitzen über den Füßen der stehenden Figur. */
+const HIP = 0.42;
+
 /** Die ausführliche Figur; sichtbar nur, solange sie zu den nächsten gehört. */
-const FigureView = memo(function FigureView({ id, spec, store, near }: { id: number; spec: FigureSpec; store: ClientStore; near: RefObject<Set<number>> }) {
+const FigureView = memo(function FigureView({ id, spec, store, map, near }: { id: number; spec: FigureSpec; store: ClientStore; map: MapSpec; near: RefObject<Set<number>> }) {
   const root = useRef<THREE.Group>(null);
   const pose = useRef<AvatarPoseRefState>({ pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, grounded: true });
   useFrame(() => {
@@ -353,14 +358,20 @@ const FigureView = memo(function FigureView({ id, spec, store, near }: { id: num
     if (!g) return;
     g.visible = Boolean(a && at) && a!.state !== 'snowed' && near.current.has(id);
     if (!g.visible) return;
+    const sled = a!.ride ? store.sleds.get(a!.ride.sled) : undefined;
     g.position.set(at!.x, at!.y, at!.z);
+    if (sled) {
+      // Sitzend: Der Clip senkt die Hüfte nicht, deshalb rückt die Figur bis auf die Sitzfläche herunter; am Hang neigt sie sich mit.
+      lieOn(map, sled.x, sled.z, Math.PI, g.quaternion);
+      g.position.add(normal.set(0, SEAT_HEIGHT[sled.kind] - HIP, 0).applyQuaternion(g.quaternion));
+    } else g.quaternion.identity();
     const p = pose.current;
     p.pos = [0, 0, 0];
-    p.vel = at!.aboard ? [0, 0, 0] : [a!.vx, 0, a!.vz];
+    p.vel = at!.aboard || sled ? [0, 0, 0] : [a!.vx, 0, a!.vz];
     p.yaw = Math.PI - a!.yaw;
     p.grounded = a!.state !== 'gliding';
     // Werfen geht vor; Helfen, Einlösen und Formen reiben die Hände (Clips in `FIGURE_WORLD_CLIPS`).
-    p.action = a!.throwT > 0 ? 'schneewurf' : a!.busy !== 0 && a!.state === 'up' ? 'warmreiben' : null;
+    p.action = a!.throwT > 0 ? 'schneewurf' : sled ? 'sitzen' : a!.busy !== 0 && a!.state === 'up' ? 'warmreiben' : null;
   });
   return (
     <group ref={root}>
@@ -446,12 +457,15 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
     let k = 0;
     for (const { a, at } of list) {
       world.position.set(at.x, at.y, at.z);
-      world.rotation.set(0, Math.PI - a.yaw, 0);
+      const sled = a.ride ? store.sleds.get(a.ride.sled) : undefined;
+      if (sled) lieOn(map, sled.x, sled.z, sled.yaw, world.quaternion);
+      else world.rotation.set(0, Math.PI - a.yaw, 0);
       world.updateMatrix();
       // Der Ring liegt am Hang schräg auf dem Boden.
       const lean = (a.state === 'up' || a.state === 'snowed') && at.y < heightAt(map, at.x, at.z) + 0.1 ? slopeAt(map, at.x, at.z) : { gx: 0, gz: 0 };
-      dummy.position.set(at.x, at.y + 0.14, at.z);
-      dummy.scale.set(1, 1, 1);
+      // Auf dem Schlitten liegt ein größerer Ring um beide; der Mitfahrer braucht keinen eigenen.
+      dummy.position.set(sled?.x ?? at.x, at.y + 0.14, sled?.z ?? at.z);
+      dummy.scale.setScalar(sled ? (a.ride!.seat > 0 ? 0.001 : 1.8) : 1);
       dummy.quaternion.setFromUnitVectors(FORWARD, normal.set(-lean.gx, 1, -lean.gz).normalize());
       dummy.updateMatrix();
       rings.current!.setMatrixAt(r, dummy.matrix);
@@ -486,10 +500,13 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
         const spec = specOf(a.id);
         let tint = colors.get(spec);
         if (!tint) colors.set(spec, (tint = farColors(spec)));
-        part(legs.current!, p, 0, 0.23, 0, 0.3, 0.46, 0.2);
-        part(torsos.current!, p, 0, 0.68, 0, 0.46, 0.44, 0.26);
-        part(heads.current!, p, 0, 1.11, 0, 0.42, 0.4, 0.38);
-        part(tops.current!, p, 0, 1.34, -0.02, 0.45, 0.12, 0.42);
+        // Sitzend liegen die Beine nach vorn auf dem Schlitten.
+        const sink = sled ? HIP - SEAT_HEIGHT[sled.kind] : 0;
+        if (sled) part(legs.current!, p, 0, HIP - sink + 0.09, 0.2, 0.3, 0.2, 0.46);
+        else part(legs.current!, p, 0, 0.23, 0, 0.3, 0.46, 0.2);
+        part(torsos.current!, p, 0, 0.68 - sink, 0, 0.46, 0.44, 0.26);
+        part(heads.current!, p, 0, 1.11 - sink, 0, 0.42, 0.4, 0.38);
+        part(tops.current!, p, 0, 1.34 - sink, -0.02, 0.45, 0.12, 0.42);
         legs.current!.setColorAt(p, color.set(tint.legs));
         torsos.current!.setColorAt(p, color.set(tint.torso));
         heads.current!.setColorAt(p, color.set(tint.head));
@@ -589,7 +606,7 @@ function Figures({ store, roster, seed, own, map }: SceneProps) {
     <group>
       <Crowd store={store} map={map} specOf={specOf} near={near} />
       {Array.from({ length: count }, (_, id) => (
-        <FigureView key={id} id={id} spec={specOf(id)} store={store} near={near} />
+        <FigureView key={id} id={id} spec={specOf(id)} store={store} map={map} near={near} />
       ))}
     </group>
   );
@@ -752,7 +769,7 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     const me = store.view?.own.find((f) => f.id === store.me);
     const actor = store.actors.get(store.me);
     const gear = controller.launcher();
-    if (!me || !actor || !gear || me.state !== 'up' || controller.frozen) return finish(mesh, 0);
+    if (!me || !actor || !gear || me.state !== 'up' || store.driving() || controller.frozen) return finish(mesh, 0);
     const lift = 1000;
     const bonus = 1 + RARITY_BONUS * (gear.rarity - 1);
     const flight = launchThrow([actor.x, actor.y + T.HAND_HEIGHT + lift, actor.z], { yaw: 0, pitch: controller.aimPitch(), power: 1 }, { ...SNOWBALL, minSpeed: gear.def.minSpeed * bonus, maxSpeed: gear.def.maxSpeed * bonus });
@@ -787,6 +804,8 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
 
 /** Kameraabstand draußen und unter einem Dach. */
 const FAR = 6.5;
+/** So viel weiter weg ist sie auf dem Schlitten, bei vollem Tempo doppelt so viel. */
+const RIDE_BACK = 1.6;
 const NEAR = 4.4;
 /** Hochkant ist das Bild schmal: drinnen etwas mehr Abstand und die Figur näher an der Bildmitte. */
 const NEAR_TALL = 5.4;
@@ -798,7 +817,7 @@ const CUT_HOLD = 0.4;
 function Camera({ store, controller, map, cut }: { store: ClientStore; controller: Controller; map: MapSpec; cut: Cut }) {
   const last = useRef(false);
   /** Wie weit die Figur „drinnen“ ist (0..1), Stärke des Schnitts und wann zuletzt etwas im Weg stand. */
-  const soft = useRef({ inside: 0, cut: 0, hold: 0, ceiling: 0 });
+  const soft = useRef({ ride: 0, inside: 0, cut: 0, hold: 0, ceiling: 0 });
   useFrame(({ camera }, dt) => {
     controller.frame(dt);
     store.step(dt);
@@ -814,10 +833,12 @@ function Camera({ store, controller, map, cut }: { store: ClientStore; controlle
     const flying = view.phase === 'flight' && me.state === 'ship';
     const tall = (camera as THREE.PerspectiveCamera).aspect < 1;
     const target = flying ? { x: store.ship.x, y: view.ship.y + 2, z: store.ship.z } : (followed ?? { x: me.x, y: me.y, z: me.z });
-    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : FAR + ((tall ? NEAR_TALL : NEAR) - FAR) * soft.current.inside;
+    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : FAR + soft.current.ride * RIDE_BACK + ((tall ? NEAR_TALL : NEAR) - FAR) * soft.current.inside;
     const roofY = flying ? Infinity : ceilingAt(map, target.x, target.z, target.y);
     const indoors = roofY - target.y < CEILING;
     const s = soft.current;
+    const sled = followed && 'ride' in followed && followed.ride ? store.sleds.get(followed.ride.sled) : undefined;
+    s.ride += ((sled ? 1 + Math.min(1, sled.v / T.SLED_TOP) : 0) - s.ride) * Math.min(1, dt * 2);
     if (indoors) s.ceiling = s.inside < 0.05 ? roofY : s.ceiling + (roofY - s.ceiling) * Math.min(1, dt * 6);
     s.inside += ((indoors ? 1 : 0) - s.inside) * Math.min(1, dt * 5);
     const elev = Math.max(0.02, Math.min(1.2, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
@@ -875,6 +896,7 @@ export const Scene = memo(function Scene({ version, ...props }: SnowSceneProps) 
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />
+      <Schlitten store={props.store} map={map} />
       <Airship store={props.store} />
       <Storm key={`${area.x}|${area.z}`} store={props.store} map={map} area={area} />
       <AimPreview store={props.store} controller={props.controller} map={map} />

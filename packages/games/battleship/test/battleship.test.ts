@@ -205,3 +205,26 @@ describe('Vertrag für Spielmodule', () => {
   for (const check of gameContractChecks(gameModule, { randomGames: 16 })) test(check.name, check.run);
 });
 
+
+describe('Tipp', () => {
+  // Wie `hint()` der Spielleitung: erster Bot, Stufe „schwer“, nur die eigene Sicht, 1,5 s Budget.
+  const hint = (view: BattleshipState) => computeBotMove(gameModule, { gameId: 'battleship', botId: gameModule.bots[0]!.id, level: 'hard', seat: 0, view, seed: 'tipp', timeBudgetMs: 1500 }) as BattleshipMove;
+
+  it('schlägt beim Aufstellen und beim Schießen einen erlaubten Zug innerhalb des Zeitbudgets vor', () => {
+    expect(gameModule.info.hints).toBe(true);
+    for (const state of [start(), placed(), shoot(shoot(placed(), 0), 1)]) {
+      const view = gameModule.playerView(state, 0);
+      const before = performance.now();
+      const move = hint(view);
+      expect(performance.now() - before).toBeLessThan(1500);
+      expect(gameModule.isLegal!(state, 0, move)).toBe(true);
+    }
+  });
+
+  it('hängt nicht von der verdeckten Flotte ab', () => {
+    const state = placed();
+    const other: BattleshipState = { ...state, fleets: [state.fleets[0]!, state.fleets[0]!] };
+    expect(gameModule.playerView(other, 0)).toEqual(gameModule.playerView(state, 0));
+    expect(hint(gameModule.playerView(other, 0))).toEqual(hint(gameModule.playerView(state, 0)));
+  });
+});

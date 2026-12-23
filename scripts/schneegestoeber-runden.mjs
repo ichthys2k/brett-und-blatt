@@ -26,6 +26,8 @@ const started = performance.now();
 let spent = 0;
 const total = { rounds: 0, winners: 0, out: 0, storm: 0, returns: 0, caps: 0 };
 const landing = {};
+/** Schlitten: Figuren, die gefahren sind, Squads mit Fahrt, Fahrzeit und -strecke, Rempler (Stürze); `found` = Squads, die einem Schlitten auf 60 m nahe kamen. */
+const sleds = { placed: 0, figures: 0, squads: 0, of: 0, ofSquads: 0, seconds: 0, metres: 0, rides: 0, bumps: 0, pairs: 0, found: 0 };
 for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
   const times = [];
   /** Rückkehr: Ausgeschiedene in den Sturmschritten 1–3, liegen gebliebene Mützen, eingesammelte Mützen, Rückkehren. */
@@ -42,7 +44,7 @@ for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
           const f = state.figures[b.id];
           const walks = f.state === 'up' && b.held.move && Math.hypot(b.held.move.x, b.held.move.z) > 0.5;
           const m = marks.get(b.id);
-          if (!walks || !m || Math.hypot(f.x - m.x, f.z - m.z) > 3) marks.set(b.id, { x: f.x, z: f.z, t: state.phaseT });
+          if (!walks || f.sled >= 0 || !m || Math.hypot(f.x - m.x, f.z - m.z) > 3) marks.set(b.id, { x: f.x, z: f.z, t: state.phaseT });
           else if (state.phaseT - m.t > 20) {
             stuck.longest = Math.max(stuck.longest, state.phaseT - m.t);
             stuck.seconds += 1;
@@ -59,7 +61,9 @@ for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
         }
       }
     };
-    const was = s.figures.map(() => ({ out: false, caps: 0 }));
+    const found = new Set();
+    const was = s.figures.map(() => ({ out: false, caps: 0, sled: -1, daze: 0, rode: false }));
+    sleds.placed += s.sleds.length;
     while (s.phase !== 'over' && s.tick < 20 * 60 * G.TICK_HZ) {
       G.stepRound(s, G.botInputs(s, bots));
       for (const f of s.figures) {
@@ -70,10 +74,24 @@ for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
           if (s.figures.some((m) => m.squad === f.squad && m.state !== 'out')) back.left += 1;
         }
         if (f.caps.length > b.caps) back.caps += f.caps.length - b.caps;
-        [b.out, b.caps] = [out, f.caps.length];
+        if (f.sled >= 0) {
+          sleds.seconds += G.DT;
+          sleds.metres += s.sleds[f.sled].v * G.DT;
+          if (b.sled < 0) sleds.rides += 1;
+          if (b.sled < 0 && s.sleds[f.sled].riders.length > 1) sleds.pairs += 1;
+          b.rode = true;
+        }
+        if (f.dazeT > b.daze) sleds.bumps += 1;
+        [b.out, b.caps, b.sled, b.daze] = [out, f.caps.length, f.sled, f.dazeT];
       }
+      if (s.phase === 'play' && s.tick % 40 === 0) for (const f of s.figures) if (f.state === 'up' && !found.has(f.squad) && s.sleds.some((d) => Math.hypot(d.x - f.x, d.z - f.z) < 60)) found.add(f.squad);
       watch(s);
     }
+    sleds.figures += was.filter((b) => b.rode).length;
+    sleds.of += was.length;
+    sleds.squads += s.squads.filter((q) => s.figures.some((f) => f.squad === q.id && was[f.id].rode)).length;
+    sleds.ofSquads += s.squads.length;
+    sleds.found += found.size;
     const seconds = s.tick * G.DT;
     stuck.figures += hung.size;
     stuck.total += bots.length;
@@ -101,6 +119,7 @@ console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);
 console.log(`Ausscheiden durch Sturm: ${pct(total.storm, total.out)} (${total.storm} von ${total.out})`);
 console.log(`Rückkehrquote (Rückkehren je Ausscheiden, alle Größen): ${pct(total.returns, total.out)} (${total.returns})`);
 for (const [kind, v] of Object.entries(landing)) console.log(`Landeort ${kind}: ${v.squads} Squads, Siegquote ${pct(v.wins, v.squads)}`);
+console.log(`Schlitten: ${(sleds.placed / total.rounds).toFixed(1)} je Runde; ${pct(sleds.found, sleds.ofSquads)} der Squads kamen einem nahe; gefahren ${pct(sleds.figures, sleds.of)} der Figuren, ${pct(sleds.squads, sleds.ofSquads)} der Squads; ${sleds.rides} Fahrten zu ${(sleds.metres / Math.max(1, sleds.rides)).toFixed(0)} m und ${(sleds.seconds / Math.max(1, sleds.rides)).toFixed(0)} s im Mittel, davon ${sleds.pairs} als Mitfahrer; ${sleds.bumps} Rempler`);
 console.log(`Festhängen: ${stuck.figures} von ${stuck.total} Figuren (${pct(stuck.figures, stuck.total)}), zusammen ${stuck.seconds} s, längstens ${stuck.longest.toFixed(0)} s`);
 console.log(`Rechenzeit: ${((performance.now() - started) / spent / G.TICK_HZ).toFixed(3)} ms je Schritt mit allen Bots`);
 await server.close();

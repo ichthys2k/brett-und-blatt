@@ -15,8 +15,6 @@ export interface NightBridge {
   hit: (strike: MobStrike) => void;
   /** Lagerfeuer in der Nähe? */
   nearFire: (pos: Vec3) => boolean;
-  /** Sekunden seit dem letzten Schlag, für die Bewegung in der Hand. */
-  swing: number;
   /** Mut oder Hunger haben sich geändert. */
   onVitals: () => void;
   onDown: () => void;

@@ -1,15 +1,16 @@
 import type { KitId } from './bau/saetze';
 import { turned } from './bau/teile';
-import { areaOf, blockedAt, buildingsOf, clampTo, floorAt, heightAt, inArea, roofAt, slopeAt, treesOf } from './map';
+import { areaOf, blockedAt, buildingsOf, clampTo, floorAt, heightAt, inArea, roofAt, slopeAt, treesNear, treesOf } from './map';
+import { dismount, mount, sledOf } from './schlitten';
 import * as T from './tuning';
-import type { Figure, RoundState, Vec2 } from './types';
+import type { Figure, RoundState, SledKind, Vec2 } from './types';
 
 /*
  * Testlagen: stellen in einer laufenden Runde gezielt eine Lage her (Fangen, Auftauen, Rückkehr, Eule, Rundenende), damit
  * Proben und Bildschirmfotos nicht auf den Zufall warten müssen. Nur über `window.__schneegestoeber.lage(…)` und in Tests.
  */
 
-export const LAGEN = ['fangen', 'treffer', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld'] as const;
+export const LAGEN = ['fangen', 'treffer', 'eingeschneit', 'auftauen', 'muetze', 'feuer', 'eule', 'ende', 'strasse', 'haus', 'oben', 'scheune', 'turm', 'ruine', 'bergfried', 'hoehle', 'eingang', 'wasserfall', 'wald', 'feld', 'schlitten', 'fahrt', 'zuzweit', 'rempler'] as const;
 export type Lage = (typeof LAGEN)[number];
 
 /**
@@ -29,9 +30,32 @@ const SCENES: Partial<Record<Lage, { place: string; kit: KitId; x: number; z: nu
   wasserfall: { place: 'wasserfall', kit: 'wasserfall', x: 1, z: 13 },
 };
 
+/** Stelle auf einem Weg, von der es möglichst lange bergab geht, samt Richtung. */
+function slopeRun(s: RoundState): (Vec2 & { yaw: number }) | null {
+  let best: (Vec2 & { yaw: number }) | null = null;
+  let most = 0;
+  for (const path of s.map.paths ?? []) {
+    for (const dir of [2, -2]) {
+      for (let i = dir > 0 ? 0 : path.length - 2; i >= 0 && i < path.length; i += dir) {
+        const at = { x: path[i]!, z: path[i + 1]! };
+        if (!inArea(s.area, at, 60)) continue;
+        let [far, j] = [0, i];
+        while (far < 160 && j + dir >= 0 && j + dir < path.length) {
+          far += Math.hypot(path[j + dir]! - path[j]!, path[j + dir + 1]! - path[j + 1]!);
+          j += dir;
+        }
+        const fall = (heightAt(s.map, at.x, at.z) - heightAt(s.map, path[j]!, path[j + 1]!)) / Math.max(120, far);
+        if (fall > most && j !== i) [most, best] = [fall, { ...at, yaw: Math.atan2(path[i + dir]! - at.x, -(path[i + dir + 1]! - at.z)) }];
+      }
+    }
+  }
+  return best;
+}
+
 /** Stelle einer Schauplatz-Lage auf der Karte; `null`, wenn die Karte den Ort nicht hat. */
-function sceneSpot(s: RoundState, lage: Lage): (Vec2 & { y?: number }) | null {
-  if (lage === 'wald') {
+function sceneSpot(s: RoundState, lage: Lage): (Vec2 & { y?: number; yaw?: number }) | null {
+  if (lage === 'fahrt' || lage === 'zuzweit') return slopeRun(s);
+  if (lage === 'wald' || lage === 'rempler') {
     // Mitten im dichtesten Hangwald des Ausschnitts, neben einem Stamm.
     const all = treesOf(s.map).filter((q) => inArea(s.area, q, 200) && slopeAt(s.map, q.x, q.z).steep < 0.35);
     const crowd = (q: Vec2): number => all.filter((o) => Math.hypot(o.x - q.x, o.z - q.z) < 60).length;
@@ -64,9 +88,14 @@ function near(s: RoundState, p: Vec2): Vec2 {
 }
 
 function put(s: RoundState, f: Figure, p: Vec2 & { y?: number }, yaw = 0): void {
+  const sled = sledOf(s.sleds, f);
+  if (sled) {
+    dismount(s, sled, f);
+    sled.v = 0;
+  }
   Object.assign(f, {
     state: 'up', x: p.x, z: p.z, y: p.y ?? heightAt(s.map, p.x, p.z), yaw, warmth: T.MAX_WARMTH, clothing: 0, glide: null, thaw: null, using: null, snowT: 0, coldT: 0,
-    cooldown: 0, catchT: 0, catchCooldown: 0, slowT: 0, springT: 0, redeemT: 0, packT: 0, shield: -1, caps: [], balls: Math.max(f.balls, T.START_BALLS),
+    cooldown: 0, catchT: 0, catchCooldown: 0, slowT: 0, springT: 0, redeemT: 0, packT: 0, sled: -1, dazeT: 0, shield: -1, caps: [], balls: Math.max(f.balls, T.START_BALLS),
   } satisfies Partial<Figure>);
 }
 
@@ -96,6 +125,34 @@ export function stage(s: RoundState, me: number, lage: Lage): Vec2 {
   const mate = mates[0];
   const cap = (x: number, z: number): void => void s.items.push({ id: s.nextId++, type: 'cap', rarity: 1, count: 1, x, z, owner: mate!.id });
   const leave = (f: Figure): void => void Object.assign(f, { state: 'out', warmth: 0, balls: 0, clothing: 0, caps: [] });
+  /** Stellt einen freien Schlitten der Art hierher (notfalls wird einer umgebaut). */
+  const park = (kind: SledKind, p: Vec2, yaw: number, skip = -1) => {
+    const list = s.sleds.filter((d) => d.riders.length === 0 && d.id !== skip);
+    const sled = list.find((d) => d.kind === kind) ?? list[0]!;
+    return Object.assign(sled, { kind, x: p.x, z: p.z, y: heightAt(s.map, p.x, p.z), yaw, v: 0 });
+  };
+  if (lage === 'schlitten') {
+    const one = park('rodel', near(s, { x: at.x + 1.5, z: at.z - 0.6 }), 0.5);
+    park('hoerner', near(s, { x: at.x - 3.5, z: at.z - 2.5 }), -0.4, one.id);
+  } else if (lage === 'fahrt' || lage === 'zuzweit') {
+    const sled = park(lage === 'fahrt' ? 'rodel' : 'hoerner', at, (spot as { yaw?: number } | null)?.yaw ?? 0);
+    mount(sled, mine);
+    if (lage === 'zuzweit' && mate) mount(sled, mate);
+    mine.yaw = sled.yaw;
+    sled.v = 7;
+  } else if (lage === 'rempler') {
+    // Genau auf den nächsten Stamm zu, mit freier Strecke davor.
+    const trees = [...treesNear(s.map, at.x, at.z, 60)].filter((t) => slopeAt(s.map, t.x, t.z).steep < 0.4).sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
+    for (const t of trees) {
+      const from = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: t.x + Math.cos(i * 0.785) * 7, z: t.z + Math.sin(i * 0.785) * 7 })).find((p) => [0, 0.35, 0.7].every((k) => free(s, { x: p.x + (t.x - p.x) * k, z: p.z + (t.z - p.z) * k }) && heightAt(s.map, p.x, p.z) >= heightAt(s.map, t.x, t.z)));
+      if (!from) continue;
+      const sled = park('rodel', from, Math.atan2(t.x - from.x, -(t.z - from.z)));
+      mount(sled, mine);
+      mine.yaw = sled.yaw;
+      sled.v = 12;
+      break;
+    }
+  }
   if (lage === 'fangen' || lage === 'treffer') {
     const foe = foes.find((f) => f.state !== 'out')!;
     put(s, foe, near(s, { x: at.x, z: at.z - 11 }), Math.PI);

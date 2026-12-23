@@ -118,7 +118,7 @@ const BUCKET_ITEM_DEFS: readonly (ItemDef & { id: ItemKey })[] = [
 ];
 
 const GEAR_TEXT: Readonly<Record<GearKind, string>> = {
-  schwert: 'Flink. Gedrückt halten: ein Rundschwung, der alle Klötzchen-Wesen um dich herum trifft.',
+  schwert: 'Flink. Gedrückt halten: ein Rundschwung, der alle Klötzchen-Wesen um dich herum trifft. In friedlichen Welten ein Schmuckstück für die Hand.',
   schlaegel: 'Langsam, aber kräftig: schubst Klötzchen-Wesen weit weg.',
   speer: 'Reicht weit: So bleibt der Abstand groß.',
   bogen: 'Halten spannt, Loslassen schickt den Pfeil los. Braucht Pfeile im Beutel.',
@@ -264,7 +264,9 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'gebaeck', name: 'Beerengebäck', needs: [{ item: 'broesel', count: 3 }, { item: 'beere', count: 2 }], makes: [{ item: 'gebaeck', count: 2 }] },
 ];
 
-const SURVIVAL_ONLY = new Set<string>([...GEAR_ITEMS, ...SURVIVAL_ITEMS].map((i) => i.id));
+/** Das Schwert gibt es überall, in friedlichen Welten als Schmuck ohne Wirkung (Entscheidung Cornelius, 23.12.2026). */
+export const isSword = (item: string): boolean => item.startsWith('schwert-');
+const SURVIVAL_ONLY = new Set<string>([...GEAR_ITEMS, ...SURVIVAL_ITEMS].map((i) => i.id).filter((id) => !isSword(id)));
 /** Gehört nur zum Überlebensmodus (im friedlichen Modus nirgends angeboten). */
 export const isSurvivalItem = (item: string): boolean => SURVIVAL_ONLY.has(item);
 

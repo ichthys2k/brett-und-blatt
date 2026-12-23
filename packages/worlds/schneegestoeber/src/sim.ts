@@ -3,6 +3,7 @@ import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/wel
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
 import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, slopeAt, slopeFactor, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
 import { inPart } from './bau/teile';
+import { dismount, driveStep, driverOf, isDriver, mount, placeSleds, seatRider, sledInReach, sledOf, tumble } from './schlitten';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
 
@@ -55,7 +56,7 @@ function newFigure(id: number, by: string, squad: number): Figure {
   return {
     id, by, squad, state: 'ship', x: 0, y: T.GLIDE_HEIGHT, z: 0, yaw: 0, warmth: T.MAX_WARMTH, clothing: 0, balls: T.START_BALLS,
     bar: Array.from({ length: T.BAR_SLOTS }, () => null), gear: -1, ammo: -1, shield: -1, cooldown: 0, packT: 0, catchT: 0, catchCooldown: 0,
-    using: null, slowT: 0, springT: 0, snowT: 0, thaw: null, redeemT: 0, caps: [], coldT: 0, glide: null, gliderT: 0, pingT: 0, hits: 0, thawed: 0,
+    using: null, slowT: 0, springT: 0, snowT: 0, thaw: null, redeemT: 0, caps: [], coldT: 0, glide: null, gliderT: 0, pingT: 0, sled: -1, dazeT: 0, hits: 0, thawed: 0,
   };
 }
 
@@ -182,7 +183,7 @@ export function createRound(options: RoundOptions): RoundState {
     storm: { step: 0, stage: 'wait', t: T.STORM_STEPS[0]!.wait * k, x: area.x, z: area.z, r: size * T.STORM_START_SHARE, k, from: { x: 0, z: 0, r: 0 }, next: { x: 0, z: 0, r: 0 } },
     figures: Array.from({ length: count }, (_, i) => newFigure(i, players[i] ?? '', Math.floor(i / squadSize))),
     squads: Array.from({ length: Math.ceil(count / squadSize) }, (_, i) => ({ id: i, place: 0 })),
-    items: [], balls: [], walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
+    items: [], balls: [], sleds: placeSleds(options.seed, map, area, slots, squadSize), walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
   };
   withRng(s, (rng) => {
     const angle = rng.next() * Math.PI * 2;
@@ -296,6 +297,7 @@ function capItem(s: RoundState, owner: number, f: Figure): void {
 /** Scheidet eine Figur aus: Ausrüstung bleibt liegen, in den ersten Sturmschritten auch die Mütze. */
 function eliminate(s: RoundState, f: Figure, cause: 'storm' | 'snow'): void {
   if (f.state === 'out') return;
+  leaveSled(s, f);
   f.state = 'out';
   f.thaw = null;
   f.glide = null;
@@ -313,7 +315,15 @@ function eliminate(s: RoundState, f: Figure, cause: 'storm' | 'snow'): void {
   else s.stats.outBySnow += 1;
 }
 
+/** Herunter vom Schlitten, falls die Figur auf einem sitzt; er rollt ohne sie aus. */
+function leaveSled(s: RoundState, f: Figure): void {
+  const sled = sledOf(s.sleds, f);
+  if (sled) dismount(s, sled, f);
+  f.sled = -1;
+}
+
 function snowIn(s: RoundState, f: Figure): void {
+  leaveSled(s, f);
   f.state = 'snowed';
   f.snowT = T.SNOWED_SECONDS;
   f.thaw = null;
@@ -390,7 +400,7 @@ function clearSlot(f: Figure, i: number): void {
 const LIFT = 1000;
 
 function throwBall(s: RoundState, f: Figure, aim: { yaw: number; pitch: number; power: number }): void {
-  if (f.cooldown > 0 || f.shield >= 0 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
+  if (f.cooldown > 0 || f.dazeT > 1e-9 || f.shield >= 0 || !finite(aim.yaw) || !finite(aim.pitch) || !finite(aim.power)) return;
   const { def, rarity } = launcherOf(f);
   const ammo = f.ammo >= 0 ? f.bar[f.ammo] : null;
   const kind: Ball['kind'] = ammo ? (ammo.type as Ball['kind']) : 'snow';
@@ -579,6 +589,7 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
     const across = Math.abs(dz) >= Math.abs(dx);
     const wall: Box = { x: f.x + dx * T.WALL.distance, z: f.z + dz * T.WALL.distance, w: across ? T.WALL.width : T.WALL.depth, d: across ? T.WALL.depth : T.WALL.width, h: T.WALL.height, ...levelOf(s.map, f.x, f.y, f.z) };
     if (s.figures.some((o) => (o.state === 'up' || o.state === 'snowed') && insideBox(wall, o.x, o.z, T.FIGURE_RADIUS))) return;
+    if (s.sleds.some((o) => insideBox(wall, o.x, o.z, T.SLED_RADIUS))) return;
     s.walls.push(wall);
     spend();
   }
@@ -608,6 +619,7 @@ function unstick(s: MoveWorld, f: Figure): void {
 
 function move(s: MoveWorld, f: Figure, input: FigureInput): boolean {
   const v = input.move;
+  if (f.dazeT > 1e-9) return false;
   if (!v || !finite(v.x) || !finite(v.z)) return false;
   const len = Math.hypot(v.x, v.z);
   if (len < 0.05) return false;
@@ -671,6 +683,7 @@ export function moveStep(s: MoveWorld, f: Figure, input: FigureInput): void {
   const base = f.y - hopHeight(f.springT);
   f.slowT = down(f.slowT);
   f.springT = down(f.springT);
+  f.dazeT = down(f.dazeT);
   const hopping = f.springT > 1e-9;
   move(s, f, input);
   settle(s, f, hopping, base);
@@ -694,6 +707,8 @@ function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number): void {
   else if (hop <= 0) {
     const free = easeOut(s.map, f.x, f.z, f.y, 0.15);
     if (free) [f.x, f.z] = [free.x, free.z];
+    // Am Hang gerät man von oben auf einen Holzstapel und dahinter in ihn hinein; dann säße man fest.
+    else if (solidFor(s, f, f.x, f.z)) unstick(s, f);
   }
 }
 
@@ -730,6 +745,36 @@ function signal(s: RoundState, f: Figure, input: FigureInput): void {
   }
 }
 
+/** Was der Mitfahrer auf dem Schlitten benutzen kann; alles andere braucht festen Boden unter den Füßen. */
+const RIDE_ITEMS: ReadonlySet<string> = new Set<ItemType>(['sling', 'arm', 'balloon', 'ice', 'slush', 'powder', 'cocoa', 'soup', 'bottle', 'umbrella']);
+
+/** Alle Schlitten einen Schritt weiter: fahren, sanft anstoßen, bei einem Rempler herunterfallen. */
+function sledStep(s: RoundState, inputs: Inputs): void {
+  for (const sled of s.sleds) {
+    const driver = s.figures[driverOf(sled)];
+    const move = driver ? inputs[driver.id]?.move : undefined;
+    if (!move && sled.v <= 0) continue;
+    const [ox, oz] = [sled.x, sled.z];
+    const [oy, was] = [sled.y, { x: ox, z: oz }];
+    const bump = driveStep(s, sled, move, driver !== undefined);
+    // Figuren und andere Schlitten werden nie überfahren: vorher bleibt der Schlitten stehen und schiebt nur sanft.
+    const ahead = <P extends { x: number; y: number; z: number }>(o: P): boolean => Math.abs(o.y - sled.y) < 1.5 && dist2(o, sled) < T.SLED_GAP ** 2 && dist2(o, sled) < dist2(o, was);
+    const near = s.figures.filter((o) => (o.state === 'up' || o.state === 'snowed') && o.sled !== sled.id && ahead(o));
+    if (near.length > 0 || s.sleds.some((o) => o !== sled && ahead(o))) {
+      for (const o of near) {
+        if (o.sled >= 0 || o.state !== 'up') continue;
+        const d = Math.sqrt(dist2(o, sled)) || 1;
+        const [x, z] = [o.x + ((o.x - sled.x) / d) * 0.1, o.z + ((o.z - sled.z) / d) * 0.1];
+        if (!solidFor(s, o, x, z)) [o.x, o.z] = [x, z];
+      }
+      [sled.x, sled.y, sled.z] = [ox, oy, oz];
+      sled.v = Math.min(sled.v, 1);
+    }
+    if (bump >= T.SLED_BUMP) for (const id of [...sled.riders]) tumble(s, sled, s.figures[id]!);
+    for (const id of sled.riders) seatRider(sled, s.figures[id]!);
+  }
+}
+
 function act(s: RoundState, f: Figure, input: FigureInput): void {
   if (finite(input.look)) f.yaw = input.look;
   signal(s, f, input);
@@ -738,6 +783,23 @@ function act(s: RoundState, f: Figure, input: FigureInput): void {
     return;
   }
   if (f.state !== 'up') return;
+  let riding = sledOf(s.sleds, f);
+  if (input.ride) {
+    if (riding) dismount(s, riding, f);
+    else {
+      const sled = sledInReach(s.map, s.sleds, f, (id) => s.figures[id]?.squad);
+      if (sled) mount(sled, f);
+    }
+    riding = sledOf(s.sleds, f);
+  }
+  // Wer lenkt, hat die Hände voll; gefahren wird in `sledStep`.
+  if (riding && isDriver(riding, f.id)) {
+    f.using = null;
+    f.packT = f.redeemT = 0;
+    f.shield = -1;
+    return;
+  }
+  if (riding) input = { ...input, move: undefined, pickup: false, thaw: false, use: input.use !== undefined && RIDE_ITEMS.has(f.bar[input.use]?.type ?? '') ? input.use : undefined };
   if (input.use !== undefined) useSlot(s, f, input.use);
   if (input.catch && f.catchCooldown <= 0 && f.shield < 0) {
     f.catchT = T.CATCH_WINDOW;
@@ -789,7 +851,7 @@ function thawStep(s: RoundState, f: Figure, inputs: Inputs): void {
   const helper = s.figures[thaw.by]!;
   const input = inputs[helper.id];
   const moving = !!input?.move && Math.hypot(input.move.x, input.move.z) >= 0.05;
-  if (helper.state !== 'up' || !input?.thaw || moving || dist2(helper, f) > T.THAW_REACH ** 2 || Math.abs(helper.y - f.y) > 1.6) {
+  if (helper.state !== 'up' || helper.sled >= 0 || !input?.thaw || moving || dist2(helper, f) > T.THAW_REACH ** 2 || Math.abs(helper.y - f.y) > 1.6) {
     f.thaw = null;
     return;
   }
@@ -863,6 +925,7 @@ function timers(f: Figure): void {
   f.springT = down(f.springT);
   f.pingT = down(f.pingT);
   f.gliderT = down(f.gliderT);
+  f.dazeT = down(f.dazeT);
 }
 
 export function stepRound(s: RoundState, inputs: Inputs = {}): void {
@@ -931,10 +994,12 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
       const hopping = f.springT > 1e-9;
       act(s, f, inputs[f.id] ?? {});
       // Der Gleitschirm kann die Figur gerade in die Luft gebracht haben.
-      if (f.glide) continue;
+      if (f.glide || f.sled >= 0) continue;
       settle(s, f, hopping, base);
     }
   }
+
+  sledStep(s, inputs);
 
   let alive = 0;
   for (let i = 0; i < s.balls.length; i += 1) {

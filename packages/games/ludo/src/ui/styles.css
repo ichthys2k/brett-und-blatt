@@ -108,3 +108,31 @@
 .ludo-die3d-old {
   opacity: 0.4;
 }
+
+/* Tipp: dunkler Grund unter gelben Strichen, damit der Ring auf Holz und auf jeder Spielerfarbe auffällt. */
+.ludo-hint-ring {
+  fill: none;
+  pointer-events: none;
+}
+
+.ludo-hint-ring circle:first-of-type {
+  stroke: #1e293b;
+  stroke-width: 13;
+}
+
+.ludo-hint-ring circle:last-of-type {
+  stroke: #facc15;
+  stroke-width: 7;
+  stroke-dasharray: 18 12;
+}
+
+.ludo-hint-dice {
+  stroke: #1e293b;
+  stroke-width: 12;
+  stroke-dasharray: 22 14;
+}
+
+.ludo-hint-pass {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 3px;
+}
