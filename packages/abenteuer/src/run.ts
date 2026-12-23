@@ -64,6 +64,8 @@ export interface RunState {
   /** Aktueller Akt und Länge des Laufs; fehlen beide, ist es ein Lauf mit einem Akt. */
   act?: number;
   acts?: number;
+  /** Wochenweg: Kalenderwoche (`2026-w52`), aus der die Wegkarten aller Akte stammen. */
+  week?: string;
   /** Reihen der Wegkarte. */
   map: MapNode[][];
   /** Feld, auf dem die Gruppe steht; `null` vor der ersten Wahl. */
@@ -109,7 +111,12 @@ export type RunEvent =
 export interface RunConfig {
   /** Fehlt ein Held, beginnt der Lauf mit der Heldenwahl. */
   players: { hero?: HeroId }[];
+  /** Wochenweg: Alle mit derselben Woche bekommen dieselben Wegkarten und denselben Zufall. */
+  week?: string;
 }
+
+/** Die Wegkarte eines Akts; im Wochenweg hängt sie nur an Woche und Akt, nicht am Spielverlauf. */
+const mapFor = (week: string | undefined, act: number, rng: Rng): MapNode[][] => createMap(week ? Rng.fromSeed(`week:${week}`, `map-${act}`) : rng);
 
 function newPlayer(hero: HeroId): RunPlayer {
   const { courage, starterDeck } = HEROES[hero];
@@ -132,13 +139,13 @@ const waiting = (count: number): boolean[] => Array.from({ length: count }, () =
 export function createRun(config: RunConfig, seed: string): RunState {
   const count = config.players.length;
   if (count < 1 || count > MAX_PLAYERS) throw new Error(`Spielerzahl muss 1 bis ${MAX_PLAYERS} sein: ${count}`);
-  const rng = Rng.fromSeed(seed, 'run');
+  const rng = Rng.fromSeed(config.week ? `week:${config.week}` : seed, 'run');
   // Bis zur Wahl steht der Bär als Platzhalter da.
   const players = config.players.map(({ hero }) => newPlayer(hero ?? 'bear'));
   const choosing = config.players.some((p) => p.hero === undefined);
-  const map = createMap(rng);
+  const map = mapFor(config.week, 1, rng);
   return {
-    version: RUN_RULES_VERSION, rng: rng.state, act: 1, acts: ACTS, map, position: null, players, seenEvents: [],
+    version: RUN_RULES_VERSION, rng: rng.state, act: 1, acts: ACTS, map, position: null, players, seenEvents: [], ...(config.week && { week: config.week }),
     phase: choosing ? { kind: 'heroes', done: config.players.map((p) => p.hero !== undefined) } : { kind: 'map', votes: players.map(() => null) },
     outcome: null,
   };
@@ -344,7 +351,7 @@ function afterFight(ctx: Ctx, kind: FightKind, encounter: EncounterState): void 
 function nextAct(ctx: Ctx): void {
   const { state } = ctx;
   state.act = (state.act ?? 1) + 1;
-  state.map = createMap(ctx.rng);
+  state.map = mapFor(state.week, state.act, ctx.rng);
   state.position = null;
   ctx.events.push({ type: 'act', act: state.act });
   const cards = state.players.map((player, seat) => {
