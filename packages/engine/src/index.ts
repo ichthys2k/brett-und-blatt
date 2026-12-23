@@ -7,6 +7,7 @@ export * from './tricks';
 export * from './series';
 export * from './round-series';
 export * from './rule-packs';
+export type * from './premove';
 export * from './draw-offer';
 export * from './words';
 export * from './vote';

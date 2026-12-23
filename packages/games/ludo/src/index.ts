@@ -13,6 +13,7 @@ import {
   type LudoState,
 } from './rules';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export * from './rules';
 export * from './bots';
@@ -95,6 +96,7 @@ export const gameModule: GameModule<LudoState, LudoMove> = {
   applyMove,
   playerView,
   describeMove,
+  premoves,
   result,
   timeoutMove,
   bots: [ludoBot, ...generalBots<LudoState, LudoMove, LudoState>()],

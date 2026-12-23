@@ -4,6 +4,7 @@ import { applyMove, currentPlayers, isLegal, legalMoves, result, setup, type Che
 import { bookMoves } from './book';
 import { ChessSearch } from './search';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export type { BoardMove, ChessEnd, ChessMove, ChessState, Promotion } from './rules';
 export { loadFromPgn, setupFromFen, toPgn, turnSeat, validateFen } from './rules';
@@ -124,6 +125,7 @@ export const gameModule: GameModule<ChessState, ChessMove> = {
   result,
   // Kurzer Text je Zug für fremde Clients und den Bildschirmleser (#335).
   describeMove,
+  premoves,
   // Die allgemeine Monte-Carlo-Suche ist für Schach zu schwach und zu langsam; der Zufallsbot bleibt zum Testen.
   bots: [chessBot, stockfishBot, randomBot as unknown as BotDefinition<ChessState, ChessMove>],
 };

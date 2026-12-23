@@ -14,6 +14,7 @@ export const meta: GameInfo = {
   // Teams nur im Kreuzbinokel (vier Plätze, Option „Zu viert“ = Kreuz); die Partner wählt die Lobby.
   teams: { count: 2, names: ['Partei A', 'Partei B'], minPerTeam: 2, when: { option: 'fourTable', value: 'kreuz', seats: 4 } },
   hints: true,
+  autoMoves: ['play'],
   howToPlay: [
     'Gespielt wird mit doppeltem Blatt: Sau 11, Zehn 10, König 4, Ober 3, Unter 2 Augen; der letzte Stich bringt 10 dazu.',
     'Reizen: Wer am meisten bietet (in Zehnerschritten ab dem Mindestgebot), wird Spielmacher. Er nimmt den offenen Dabb auf, drückt ebenso viele Karten und sagt Trumpf an.',

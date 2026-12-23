@@ -3,6 +3,7 @@ import { dominoBot } from './bots';
 import { meta } from './meta';
 import { applyMove, currentPlayers, eventView, isLegal, learnOption, legalMoves, learningReport, playerView, result, sampleHidden, setup, type DominoMove, type DominoState } from './rules';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export { DOMINO_LEARN_MIN, fitsHalf, learnStoneTable, learnText, learningReport, pointsOf, stonesOf } from './rules';
 export type { ChainStone, DominoDisplay, DominoLearn, DominoEnd, DominoMove, DominoState, DominoVariant, RoundSummary, StoneId, TrainTarget } from './rules';
@@ -93,6 +94,7 @@ export const gameModule: GameModule<DominoState, DominoMove> = {
   applyMove,
   playerView,
   describeMove,
+  premoves,
   publicMove: () => true,
   result,
   sampleHidden,

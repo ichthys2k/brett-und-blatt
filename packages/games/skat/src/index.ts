@@ -29,6 +29,7 @@ export {
   nextPossibleBid,
 } from './rules.js';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export const gameModule: GameModule<SkatState, SkatMove> = {
   // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
@@ -102,6 +103,7 @@ export const gameModule: GameModule<SkatState, SkatMove> = {
   sampleHidden,
   // Kurzer Text je Zug für fremde Clients und den Bildschirmleser (#335).
   describeMove,
+  premoves,
   publicMove: (move) => move.type !== 'discard',
   bots: [skatBot, ...skatFigureBots, ...generalBots<SkatState, SkatMove, SkatState>()],
 };

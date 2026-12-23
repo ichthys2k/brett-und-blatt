@@ -31,6 +31,7 @@ export {
   createSchafkopfDeck,
 } from './rules.js';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export const gameModule: GameModule<SchafkopfState, SchafkopfMove> = {
   // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
@@ -107,6 +108,7 @@ export const gameModule: GameModule<SchafkopfState, SchafkopfMove> = {
   applyMove,
   playerView,
   describeMove,
+  premoves,
   publicMove: () => true,
   result,
   sampleHidden,

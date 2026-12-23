@@ -17,6 +17,7 @@ import {
   type DokoState,
 } from './rules.js';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export type {
   DokoAnnouncement,
@@ -86,6 +87,7 @@ export const gameModule: GameModule<DokoState, DokoMove> = {
   applyMove,
   playerView,
   describeMove,
+  premoves,
   publicMove: () => true,
   result,
   sampleHidden,

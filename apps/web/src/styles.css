@@ -215,6 +215,24 @@ body {
   min-height: 2.75rem;
 }
 
+/* Die Leiste der Vorwahl steht unter dem Feld; ihr Text bricht um, statt am Handy abgeschnitten zu werden. */
+.bub-auto-moves .bub-move-confirm-text {
+  white-space: normal;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+/* Auswahl zum Vormerken (#2358, components/AutoMoves.tsx). */
+.bub-premove-hint {
+  margin-bottom: 0.75rem;
+}
+
+.bub-premove-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.5rem;
+}
+
 /* Startzähler der Tempospiele (components/StartCountdown.tsx, #2313): verdeckt das Feld, bis es losgeht. */
 .bub-start-count {
   position: absolute;

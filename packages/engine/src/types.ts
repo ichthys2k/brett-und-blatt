@@ -1,3 +1,4 @@
+import type { PremoveSpec } from './premove';
 import type { LeadHook, ReviewMark } from './lead';
 import type { Rng } from './random';
 import type { RulePacks } from './rule-packs';
@@ -35,6 +36,12 @@ export interface GameInfo {
    * abschicken lassen (#2313) – für Spiele, in denen ein Fehlgriff teuer ist. Die Zugtexte kommen aus `describeMove`.
    */
   confirmMoves?: readonly string[];
+  /**
+   * Zugarten (`type` bzw. `t`), die sich mit der Geräte-Einstellung „Einzigen Zug ausführen“ von selbst abschicken lassen,
+   * wenn sie der einzige erlaubte Zug sind (#2358). Nur nennen, wo damit keine Entscheidung vorweggenommen wird: keine
+   * Ansage, kein Zuruf und kein Zug außerhalb von `legalMoves` darf dadurch verloren gehen.
+   */
+  autoMoves?: readonly string[];
   /**
    * Als Rundenserie spielbar (#2358, `round-series.ts`): Die Einrichtung bietet eine, drei oder fünf Runden an. Nur für
    * Spiele, deren Partie eine einzelne Runde ohne eigene Zählung ist.
@@ -303,6 +310,12 @@ export interface GameModule<S, M, V = S> {
   /** Blendet Geheimes aus. Bei Spielen ohne Geheimnisse ist die Sicht der ganze Spielstand. */
   playerView(state: S, seat: SeatId | 'spectator'): V;
   result(state: S): Result | null;
+
+  /**
+   * Vormerken (#2358): die Züge, die sich dieser Platz aus seiner Sicht schon wählen kann, während andere dran sind;
+   * null, wenn gerade nichts vorzumerken ist. Nur Eigenes und Sichtbares, nichts Verdecktes.
+   */
+  premoves?(view: V, seat: SeatId): PremoveSpec<M> | null;
 
   /**
    * Aufgeben als Spielzug: Nur dieser Platz scheidet aus, die anderen spielen weiter.

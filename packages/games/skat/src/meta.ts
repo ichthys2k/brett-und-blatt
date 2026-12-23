@@ -9,6 +9,7 @@ export const meta: GameInfo = {
   players: { min: 3, max: 4 },
   modes: ['solo', 'hotseat', 'online'],
   hints: true,
+  autoMoves: ['play'],
   patterns: ['hidden'],
   hiddenInformation: true,
   ruleVersion: 3,

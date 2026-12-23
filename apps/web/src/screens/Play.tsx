@@ -28,6 +28,8 @@ import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
 import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
 import { AfterGameBar } from '../components/AfterGameBar';
+import { AutoMovesBar, useAutoMoves } from '../components/AutoMoves';
+import { autoMoveSetting, premoveSetting } from '../lib/autoMoves';
 import { Ceremony } from '../components/Ceremony';
 import { LeadDialog, ReviewDialog } from '../components/LeadControls';
 import { SeatReactionFigure } from '../components/SeatReactionFigure';
@@ -630,8 +632,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     position: () => JSON.stringify(session.view(viewer)),
     blocked: Boolean(result) || session.paused || handoverSeat !== null,
   });
+  // Vorwahl und Automatik (#2358): nur mit genau einem Platz an diesem Gerät, nie beim Weitergeben.
+  const comfortSeat = online ? (online.display ? null : online.yourSeat) : humans.length === 1 && !local?.demo ? humans[0]! : null;
+  const comfort = useAutoMoves({
+    session,
+    game,
+    seat: comfortSeat,
+    blocked: Boolean(result) || handoverSeat !== null,
+    covered: systemOpen || soundOpen || showHowTo || sideOpen || notesOpen || leadOpen || historyOpen || peek !== null || confirm.pending !== null,
+    submit: (seat, move) => {
+      confirm.clear();
+      const ok = session.submit(seat, move);
+      countHumanMove(ok);
+      return ok;
+    },
+  });
   const sendMove = (seat: SeatId, move: unknown): boolean => {
     const ok = session.submit(seat, move);
+    if (ok) comfort.manual();
     countHumanMove(ok);
     triggerGamepadHaptic(ok ? 'confirm' : 'error', loadHapticsPref());
     return ok;
@@ -1026,6 +1044,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               <KnsActionRow label={t('play.soundRow')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
               {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
               {canHistory && <KnsActionRow label={t('history.title')} hint={t('history.hint')} action={t('history.open')} onAction={() => setHistoryOpen(true)} />}
+              {comfort.canPremove && <KnsToggleRow label={t('premove.toggle')} hint={t('premove.toggleHint')} checked={comfort.premoveOn} onChange={premoveSetting.save} />}
+              {comfort.canAuto && <KnsToggleRow label={t('auto.toggle')} hint={t('auto.toggleHint')} checked={comfort.autoOn} onChange={autoMoveSetting.save} />}
               {canConfirm && <KnsToggleRow label={t('play.confirm.toggle')} hint={t('play.confirm.hint')} checked={confirmSetting} onChange={saveConfirmMoves} />}
               {around && !result && (
                 <>
@@ -1392,6 +1412,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         {leadOpen && leadState && <LeadDialog session={session} seatNames={seats.map((seat) => seat.name)} onClose={() => setLeadOpen(false)} />}
         {reviewOpen && review.length > 0 && <ReviewDialog items={review} onClose={() => setReviewOpen(false)} />}
       </main>
+      {comfort.visible && <AutoMovesBar state={comfort} />}
       {confirmOn && !result && (
         <ConfirmBar
           text={pendingText}

@@ -3,6 +3,7 @@ import { binokelBot } from './bot/index';
 import { meta } from './meta';
 import { applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, type BinokelMove, type BinokelState } from './rules';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export { activeSeats, teamOf } from './rules';
 export type { BinokelMove, BinokelPhase, BinokelState, RoundResult } from './rules';
@@ -95,6 +96,7 @@ export const gameModule: GameModule<BinokelState, BinokelMove> = {
   applyMove,
   playerView,
   describeMove,
+  premoves,
   publicMove: (move) => move.type !== 'discard',
   result,
   sampleHidden,
