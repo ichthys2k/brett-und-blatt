@@ -329,6 +329,7 @@ import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
 import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
 import { KlassenChat } from './KlassenChat';
+import { chatPlatz } from './chatPlatz';
 import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
 import { isSocialType, phraseText, worldModeAllowed } from '@brett-und-blatt/online';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
@@ -4583,6 +4584,7 @@ export function KloetzchenWorldView({
     writeCalmMode(typeof window === 'undefined' ? null : window.localStorage, on);
   }, []);
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const chatStelle = placement?.size ? chatPlatz(placement.size, Object.values(placement.rects)) : null;
   const [hudPrefs, setHudPrefs] = useHudPrefs();
   const [katalogOffen, setKatalogOffen] = useState(false);
   const [vorlage, setVorlageState] = useState<Vorlage | null>(null);
@@ -6502,6 +6504,7 @@ export function KloetzchenWorldView({
           />
           {connection && classChatOn && (
             <KlassenChat
+              buttonStyle={chatStelle ? { ...chatStelle, bottom: 'auto' } : undefined}
               entries={roomState?.classChat ?? []}
               own={roomState?.you ?? null}
               isHost={roomState?.room?.hostId === roomState?.you || roomState?.classLead === true}
