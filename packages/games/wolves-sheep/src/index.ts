@@ -92,7 +92,7 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
         { value: 'on', label: 'an' },
         { value: 'off', label: 'aus' },
       ],
-      default: 'on',
+      default: 'off',
     },
     {
       id: 'narrator',

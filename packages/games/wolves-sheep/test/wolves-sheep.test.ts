@@ -214,8 +214,8 @@ describe('Geistertipps (#2346)', () => {
     expect(playerView({ ...tipped.state, phase: 'done' }, 0).ghostTips).toHaveLength(1);
   });
 
-  it('neue Partien haben Geistertipps', () => {
-    expect(gameModule.options.find((o) => o.id === 'ghosts')?.default).toBe('on');
+  it('neue Partien sind ohne Geistertipps, die Wahl ist freiwillig', () => {
+    expect(gameModule.options.find((o) => o.id === 'ghosts')?.default).toBe('off');
   });
 });
 
