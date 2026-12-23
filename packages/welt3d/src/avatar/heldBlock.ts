@@ -56,7 +56,6 @@ export function createHeldBlockAttachment(size = 2.4): HeldBlockHandle {
   const tool = new Group();
   tool.name = 'welt3d-hand-werkzeug';
   tool.position.copy(mesh.position);
-  tool.rotation.set(0.18, 0.32, 0);
   tool.visible = false;
   const handleMat = new MeshToonMaterial({ color: '#8a5a2c', gradientMap: gradient });
   const headMat = new MeshToonMaterial({ color: '#9aa0a6', gradientMap: gradient });
@@ -138,7 +137,7 @@ type Triple = [number, number, number];
 const TOOL_SHAPES: Readonly<Record<HeldToolSpec['kind'], { size: Triple; at: Triple; stem?: [scale: number, y: number] }>> = {
   spitzhacke: { size: [3.2, 0.7, 0.7], at: [0, 3.2, 0] },
   axt: { size: [1.5, 1.3, 0.6], at: [0.7, 2.9, 0] },
-  schaufel: { size: [1.1, 1.5, 0.4], at: [0, 3.2, 0] },
+  schaufel: { size: [0.4, 1.9, 1.4], at: [0, 3.2, 0] },
   schwert: { size: [0.8, 4.6, 0.3], at: [0, 3.2, 0], stem: [0.45, 0] },
   schlaegel: { size: [2.4, 1.7, 1.7], at: [0, 3.4, 0], stem: [1.15, 1] },
   speer: { size: [0.7, 1.5, 0.4], at: [0, 5.4, 0], stem: [2, 1.2] },
@@ -151,6 +150,16 @@ function shapeToolHead(handle: HeldBlockHandle, tool: HeldToolSpec): void {
   (handle.toolMaterials[1] as MeshToonMaterial).color.set(tool.headColor);
   if (handle.toolKind === tool.kind) return;
   handle.toolKind = tool.kind;
+  // Bogen und Schild stehen aufrecht vor der Hand; alles andere zeigt aus der Faust nach vorn, die Schneide nach unten.
+  if (tool.kind === 'bogen' || tool.kind === 'schutzschild') {
+    handle.tool.position.copy(handle.mesh.position);
+    handle.tool.rotation.set(0.18, 0.32, 0);
+    handle.tool.scale.setScalar(1);
+  } else {
+    handle.tool.position.set(0, -3.4, 0.8);
+    handle.tool.rotation.set(0.85, -Math.PI / 2, 0);
+    handle.tool.scale.setScalar(1.7);
+  }
   head.geometry.dispose();
   const { size, at, stem } = TOOL_SHAPES[tool.kind];
   head.geometry = new BoxGeometry(...size);
