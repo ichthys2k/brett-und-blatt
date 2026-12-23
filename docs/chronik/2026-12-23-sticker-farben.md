@@ -1,0 +1,1 @@
+**23.12.2026 – Sticker-Aussehen in den Farben „Ruhig“.** Cornelius hat aus drei Varianten gewählt: warmes Papier, weiße Kacheln und dunkelrote Knöpfe, mit passender dunkler Fassung; Farbe kommt von den Figuren (`apps/web/src/sticker.css`, `lib/look.ts`).

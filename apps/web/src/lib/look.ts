@@ -74,7 +74,8 @@ function loadScenes(): boolean {
 }
 
 
-const contrastQuery = window.matchMedia('(prefers-contrast: more)');
+// Ohne Browser (Tests in Node) gibt es kein `matchMedia`; der Konsolen-Rahmen lädt dieses Modul auch dort.
+const contrastQuery = typeof window === 'undefined' || !window.matchMedia ? { matches: false, addEventListener: () => {} } : window.matchMedia('(prefers-contrast: more)');
 const listeners = new Set<() => void>();
 let chosen = loadLook();
 let chosenTable = loadTable();
@@ -100,7 +101,7 @@ export function activeRoom(): RoomScene {
 const BAR_COLORS: Record<Look, { light: string; dark: string }> = {
   plain: { light: '#1f6f5c', dark: '#121417' },
   tavern: { light: '#5a3b22', dark: '#1d1510' },
-  sticker: { light: '#fbf5e8', dark: '#1e1a26' },
+  sticker: { light: '#f3efe6', dark: '#1c1916' },
 };
 
 /** Vorab-Laden der gewählten Tisch-Textur (#313). */
@@ -217,4 +218,4 @@ export const scenesEnabled = (): boolean => chosenScenes;
 export const contrastForcesPlain = (): boolean => contrastQuery.matches;
 
 contrastQuery.addEventListener('change', apply);
-apply();
+if (typeof document !== 'undefined') apply();

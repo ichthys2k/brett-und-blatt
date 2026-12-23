@@ -5,48 +5,48 @@
  * Dicke Konturen nur um Antippbares.
  */
 :root[data-look='sticker'] {
-  --color-bg: #fbf5e8;
-  --color-surface: #fffdf6;
-  --color-surface-2: #f4ead6;
-  --color-ink: #2b2233;
-  --color-muted: #5d5368;
-  --color-line: #d8ccb6;
-  --color-accent: #256b4c;
+  --color-bg: #f3efe6;
+  --color-surface: #fffdf8;
+  --color-surface-2: #e8e1d2;
+  --color-ink: #26211c;
+  --color-muted: #5c544a;
+  --color-line: #d3c9b6;
+  --color-accent: #8a2f22;
   --color-accent-ink: #ffffff;
   --color-warning: #8a4b14;
   --color-danger: #a32a1c;
-  --stk-edge: #2b2233;
-  --stk-shadow: #2b223338;
-  --stk-highlight: #fde7a8;
-  --stk-tile-1: #cfe3f5;
-  --stk-tile-2: #fbd9c9;
-  --stk-tile-3: #ddecc4;
-  --stk-tile-4: #f9e2a2;
-  --stk-tile-5: #cdebe6;
-  --stk-tile-6: #e9dbf3;
+  --stk-edge: #26211c;
+  --stk-shadow: #26211c38;
+  --stk-highlight: #f6dc9a;
+  --stk-tile-1: #fffdf8;
+  --stk-tile-2: #fffdf8;
+  --stk-tile-3: #fffdf8;
+  --stk-tile-4: #fffdf8;
+  --stk-tile-5: #fffdf8;
+  --stk-tile-6: #fffdf8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-look='sticker'] {
-    --color-bg: #1e1a26;
-    --color-surface: #2a2434;
-    --color-surface-2: #352d42;
-    --color-ink: #f7f0e3;
-    --color-muted: #c3bacd;
-    --color-line: #4a4159;
-    --color-accent: #7fd3ad;
-    --color-accent-ink: #14251d;
+    --color-bg: #1c1916;
+    --color-surface: #27231e;
+    --color-surface-2: #332d26;
+    --color-ink: #f5efe3;
+    --color-muted: #c2b8a8;
+    --color-line: #4a4238;
+    --color-accent: #f09a85;
+    --color-accent-ink: #2b0f09;
     --color-warning: #eda45a;
     --color-danger: #ff8a75;
-    --stk-edge: #cfc6da;
+    --stk-edge: #cfc5b2;
     --stk-shadow: #00000066;
-    --stk-highlight: #6a5622;
-    --stk-tile-1: #24405a;
-    --stk-tile-2: #5a352a;
-    --stk-tile-3: #35471f;
-    --stk-tile-4: #57451a;
-    --stk-tile-5: #1f4640;
-    --stk-tile-6: #43305a;
+    --stk-highlight: #5e4a1a;
+    --stk-tile-1: #302a23;
+    --stk-tile-2: #302a23;
+    --stk-tile-3: #302a23;
+    --stk-tile-4: #302a23;
+    --stk-tile-5: #302a23;
+    --stk-tile-6: #302a23;
   }
 }
 
@@ -72,7 +72,7 @@
   box-shadow: 0 3px 0 var(--stk-shadow);
 }
 
-/* ---------- Spielkacheln: Farbfelder statt Holz, Symbol mit weißem Stanzrand ---------- */
+/* ---------- Spielkacheln: weiße Felder statt Holz (Farbe kommt von den Figuren), Symbol mit weißem Stanzrand ---------- */
 
 :root[data-look='sticker'] .kns-tile {
   border-radius: calc(2.25 * var(--kns-u));
@@ -117,5 +117,113 @@
 
 /* Kacheln mit zweizeiligem Hinweis: Symbol kleiner, damit es den Namen nicht verdeckt. */
 :root[data-shell='console'][data-look='sticker'] .kns-linktile .kns-tile-art {
+  inset: calc(0.5 * var(--kns-u)) 0 calc(10 * var(--kns-u));
+  font-size: calc(var(--kns-hero) * 0.6);
+}
+
+/* ---------- Eigenes Bild oben rechts und Schiene links (Etappe 2) ---------- */
+
+:root[data-shell='console'][data-look='sticker'] .kns-status-me {
+  text-decoration: none;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-status-me[aria-current='page'] {
+  background: var(--stk-highlight);
+  box-shadow: 0 0 0 2px var(--stk-edge);
+  color: var(--color-ink);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-status-me:focus-visible {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-frame[data-rail] {
+  --stk-rail: calc(17 * var(--kns-u));
+  padding-left: var(--stk-rail);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-rail {
+  position: absolute;
+  top: var(--kns-bar);
+  bottom: 0;
+  left: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: calc(1 * var(--kns-u));
+  width: var(--stk-rail);
+  padding: calc(2 * var(--kns-u)) calc(1 * var(--kns-u));
+  overflow-y: auto;
+  border-top: 0;
+  border-right: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-rail .kns-nav-tab {
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-rail .kns-nav-tab[aria-current='page'] {
+  border-color: var(--stk-edge);
+  background: var(--stk-highlight);
+  color: var(--color-ink);
+}
+
+/* Die Kopfzeile reicht über die Schiene. */
+:root[data-shell='console'][data-look='sticker'] .kns-frame[data-rail] .kns-bar {
+  margin-left: calc(-1 * var(--stk-rail));
+}
+
+:root[data-shell='console'][data-look='sticker'][data-welt-vollbild] .kns-rail {
+  display: none;
+}
+
+:root[data-shell='console'][data-look='sticker'][data-welt-vollbild] .kns-frame[data-rail] {
+  padding-left: 0;
+}
+
+/* ---------- Startseite (Etappe 2) ---------- */
+
+:root[data-look='sticker'] .kns-start-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(2 * var(--kns-u));
+  margin: 0 0 calc(3 * var(--kns-u));
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-look='sticker'] .kns-start-actions .kns-tile {
+  width: 100%;
+  height: 100%;
+}
+
+/* Die Stadt bleibt, aber flach: ohne Fließtext. */
+:root[data-look='sticker'] .kns-stadt-einstieg .kns-stadt-einstieg-text {
+  display: none;
+}
+
+/* Die drei Wege vom Start: Symbol über dem Text statt dahinter. */
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile {
+  justify-content: center;
+  align-items: center;
+  gap: calc(1 * var(--kns-u));
+  height: 100%;
+  padding: calc(1.5 * var(--kns-u)) 0 0;
+  text-align: center;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile-art {
+  position: static;
+  flex: none;
   font-size: var(--kns-hero);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile-text {
+  max-width: 100%;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions :is(.kns-tile-name, .kns-tile-meta) {
+  white-space: normal;
 }

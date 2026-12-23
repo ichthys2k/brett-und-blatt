@@ -19,6 +19,8 @@ const WIESE = { x: 0, z: 24, r: 10 };
 const PILZE = { x: -20, z: -4, r: 12 };
 const TEICH = { x: 17, z: -14, r: 11 };
 const BERG = { x: -2, z: -23, r: 9 };
+/** Ameisenhügel neben der Ameisenstraße: führt in das Spiel „Ameisenbau“ (#2259). */
+const HUEGEL = { x: 18, z: 1, r: 5 };
 
 export function baueMiniatur(): Nebenwelt {
   const { teile, blocker, teil, block } = sammler('mini', MITTE);
@@ -66,6 +68,11 @@ export function baueMiniatur(): Nebenwelt {
   // Kieselberg: Stufen zu 0,9 m, mit einem Sprung zu schaffen.
   const stufen: readonly (readonly [number, number, number])[] = [[0, -26, 3.6], [-5, -24.5, 2.7], [-6.6, -20.5, 1.8], [-3, -18.5, 0.9]];
   stufen.forEach(([x, z, hoch], i) => teil({ model: 'rock_largeA', x, z, dy: 0, rotY: 0, scale: [4.6, hoch / 0.21, 3.6], farbe: i % 2 ? [176, 168, 158] : [154, 148, 144], kern: [1.6, hoch, 1.6] }));
+  // Ameisenhügel: Erdstufen, oben das dunkle Loch.
+  const erde: readonly (readonly [number, number, number, number, readonly [number, number, number]])[] = [
+    [0, 0, 7.4, 1.1, [150, 108, 70]], [0.3, -0.2, 5.2, 2.1, [164, 120, 78]], [0.1, 0, 3.2, 3, [178, 132, 86]], [0.1, 0, 1.4, 3.12, [52, 36, 26]],
+  ];
+  erde.forEach(([x, z, breit, hoch, farbe], i) => teil({ model: 'rock_largeA', x: HUEGEL.x + x, z: HUEGEL.z + z, dy: -0.05, rotY: drehung(seed, i + 40), scale: [breit, hoch / 0.21, breit], farbe: [...farbe], ...(i === 0 ? { kern: [2.4, 1.1, 2.4] as const } : i === 1 ? { kern: [1.6, 2.1, 1.6] as const } : {}) }));
   // Seerosenblatt am Teich.
   for (const [x, z, s] of [[14, -12, 17], [21, -17, 13]] as const) teil({ model: 'lily_large', x, z, dy: -0.04 * s, scale: s });
 
@@ -110,8 +117,19 @@ export function baueMiniatur(): Nebenwelt {
       namensSchild('mini-pilze', 'Pilzwald', 'Dächer aus Pilzen', MX - 10, MZ - 1, 90),
       namensSchild('mini-teich', 'Tautropfenteich', 'Ein Tropfen ist ein See', MX + 8, MZ - 9, 315),
       namensSchild('mini-berg', 'Kieselberg', 'Hinaufspringen', MX + 5, MZ - 19, 0),
+      namensSchild('mini-ameisen', 'Ameisenhügel', 'Hineinschauen', MX + 14.8, MZ - 4.2, 270),
     ],
-    orte: [ort('wiese', 'Schrumpfwiese', WIESE), ort('pilze', 'Pilzwald', PILZE), ort('teich', 'Tautropfenteich', TEICH), ort('berg', 'Kieselberg', BERG)],
+    orte: [ort('wiese', 'Schrumpfwiese', WIESE), ort('pilze', 'Pilzwald', PILZE), ort('teich', 'Tautropfenteich', TEICH), ort('berg', 'Kieselberg', BERG), ort('ameisen', 'Ameisenhügel', HUEGEL)],
+    spiel: {
+      id: 'ameisenbau',
+      x: MX + HUEGEL.x,
+      z: MZ + HUEGEL.z,
+      r: 5.5,
+      ankunft: [MX + 13.5, MZ + 1],
+      titel: 'Ameisenhügel',
+      text: 'Ein eigenes Spiel im Bau: Gänge graben, Futter sammeln, das Volk wachsen lassen. Es ist ein Prototyp und noch nicht fertig.',
+      knopf: 'Hineinkrabbeln',
+    },
     wasser: [{ x: MX + TEICH.x, z: MZ + TEICH.z, r: 8.5, farbe: '#7cc8ea' }],
     kristalle: [],
     glimmen: [],

@@ -1,9 +1,12 @@
-import { KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { withPassPet } from '@brett-und-blatt/engine';
 import { PlayerFigure } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
 import { useFigure } from '../lib/figureStore';
+import { ConsolePassSwitch } from './pass/ConsolePassSwitch';
+import { useActiveLook } from '../lib/look';
 import { ConsoleFigure } from './pass/ConsoleFigure';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
@@ -162,6 +165,9 @@ function Chronik() {
 export function ConsolePass({ tab }: { tab?: string }) {
   const [profile, setProfile] = useState<Profile | null>(() => storage.loadProfile());
   const [current, setCurrent] = useState<PassTab>(() => parsePassTab(tab));
+  // Aussehen „Sticker“: Oben rechts führt das eigene Bild hierher, „Wer spielt?“ steht deshalb im Pass.
+  const sticker = useActiveLook() === 'sticker';
+  const [switching, setSwitching] = useState(false);
   const select = (id: string) => {
     const next = parsePassTab(id);
     setCurrent(next);
@@ -178,6 +184,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
                 <ConsolePartialPass link={Boolean(GAME_SERVER)} />
                 {GAME_SERVER && <ConsoleAccountOffer />}
                 <KnsSection>
+                  {sticker && <KnsActionRow label={t('passes.button')} action={t('console.pass.switch')} onAction={() => setSwitching(true)} />}
                   <ConsoleShare online={Boolean(GAME_SERVER)} />
                   <KnsLinkRow label={`📚 ${t('console.pass.packages')}`} href={paths.library} />
                   <QuestBookSwitch />
@@ -205,6 +212,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
             )}
           </div>
         </KnsSplit>
+        {switching && createPortal(<ConsolePassSwitch onClose={() => setSwitching(false)} />, document.body)}
       </div>
     </ConsoleFrame>
   );
