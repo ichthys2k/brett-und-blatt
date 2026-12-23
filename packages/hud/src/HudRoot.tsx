@@ -191,6 +191,7 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
       prefs,
       touchButtons: buttons,
       statusBars: spec.statusBars ?? 1,
+      ...(spec.minimapCaption ? { minimapCaption: spec.minimapCaption } : {}),
       ...(card ? { commandSlots: card.slots, commandPages: card.pages } : {}),
     });
   }, [spec, form, size, safe, hotbarSlots, touch, shownWidgets, prefs, buttons, card]);

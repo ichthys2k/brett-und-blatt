@@ -145,6 +145,8 @@ export interface HudSpec {
    * Belegungsprüfung (HUD 8) verlangt sie nicht überall, `HudRoot` legt sie ohne eigenen Platz über die Zonen.
    */
   softWidgets?: readonly HudWidgetKind[];
+  /** Höhe (px) der Zeile unter der Minikarte (Koordinaten und Landschaft der Geländekarte). */
+  minimapCaption?: number;
   /** Welche Bausteine die Welt überhaupt benutzt. */
   widgets: readonly HudWidgetKind[];
   /** Nur Abweichungen von `DEFAULT_LAYOUTS` (H1). */

@@ -6,6 +6,7 @@
 export { XrHud, XR_BUTTONS, measureHud, type XrHudProps, type XrWindow } from './XrHud';
 export { HudPanel3D, XrHudContext, headPoseOf, usePanelPose, useXrPointerHub, type HudPanel3DProps } from './HudPanel3D';
 export { HandBar, type HandBarButton, type HandBarProps } from './HandBar';
+export { MapPanel3D, type XrMapData } from './MapPanel3D';
 export { TargetMarker, type TargetMarkerProps } from './TargetMarker';
 export { InfoPanel3D, WindowPanel3D, XR_CLOSE, XR_WINDOW_COLUMNS, type XrInfo, type XrTile } from './panels';
 export { XrPointerHub, XR_RAY_LENGTH, XR_TOUCH_DEPTH, XR_TOUCH_REARM, xrPulse, type XrHand, type XrTarget } from './pointer';

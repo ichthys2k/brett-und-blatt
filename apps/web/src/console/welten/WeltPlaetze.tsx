@@ -86,7 +86,7 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
       const world = reply?.ok ? (reply.value.world as WorldSlotData | undefined) : undefined;
       if (!world) return void setNote(String(reply?.value.error ?? 'Laden hat nicht geklappt.'));
       try {
-        writeLocalWorldText(docTextFromSlotData(world, localAllowGuestsBuild(readLocalWorldText())), world.gen);
+        writeLocalWorldText(docTextFromSlotData(world, localAllowGuestsBuild(readLocalWorldText())), world.gen, slot);
       } catch {
         return void setNote('Diese Welt passt nicht in den Speicher dieses Geräts.');
       }

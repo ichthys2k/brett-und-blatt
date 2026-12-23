@@ -1,3 +1,4 @@
+import { stampTerrainBook } from '@brett-und-blatt/hud/light';
 import {
   WORLD_CHUNKS_MAX,
   decodeWorldChunk,
@@ -29,12 +30,14 @@ export const KLOETZCHEN_DEEP_KEY = `${KLOETZCHEN_LOCAL_KEY}:tief`;
 export const readLocalWorldText = (): string | null => window.localStorage.getItem(KLOETZCHEN_DEEP_KEY) ?? window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY);
 
 /** Ersetzt die Klötzchenland-Welt auf diesem Gerät; wirft, wenn der Speicher voll ist (dann bleibt die alte). */
-export function writeLocalWorldText(text: string, gen: WorldSlotData['gen']): void {
+export function writeLocalWorldText(text: string, gen: WorldSlotData['gen'], slot?: number): void {
   const [own, other] = gen === 3 ? [KLOETZCHEN_DEEP_KEY, KLOETZCHEN_LOCAL_KEY] : [KLOETZCHEN_LOCAL_KEY, KLOETZCHEN_DEEP_KEY];
   window.localStorage.setItem(own, text);
   window.localStorage.removeItem(other);
   // Merkzettel „Raum aus dieser Welt“ (`roomOfWorldKey` im Weltpaket): gilt für die ersetzte Welt nicht mehr.
   window.localStorage.removeItem(`${KLOETZCHEN_LOCAL_KEY}:raum`);
+  // Geländekarte: Die geladene Welt bekommt ihr eigenes Blatt im Kartenbuch, damit sich Welten nicht mischen.
+  if (slot !== undefined) stampTerrainBook(window.localStorage, KLOETZCHEN_LOCAL_KEY, `platz-${slot}`, () => crypto.randomUUID());
 }
 
 export type WorldSlotTarget = { kind: 'pass' } | { kind: 'class'; code: string };

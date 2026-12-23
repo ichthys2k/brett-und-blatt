@@ -25,6 +25,15 @@ Kindgerechte Mini-Voxel-Welt im Minecraft-/Roblox-Stil als eigenes Workspace-Pak
 - **Emotes (`src/emotes.ts`, `net.ts`, Knopf „Emotes“ oben rechts, nur in Räumen):** Feste Auswahl (Winken, Jubeln, Danke, Hilfe, Los bauen), nie Freitext. Sie gehen als WorldNet-Ereignis `{ type: 'emote', id, by }` an alle; Namen setzt der Empfänger aus dem Raum ein. Eigene Abkühlzeit 1,5 s, Anzeige 3,5 s als Hinweiszeile (`role="status"`), die eigene Figur spielt die zugehörige Aktion (1,2 s, auch ohne Bauen; vorher überschrieb der Bildschirmtakt sie sofort). **Fremde Emotes (#1714):** Die fremde Figur spielt dieselbe Aktion 1,2 s lang (`RemoteEmotes` in `src/emotes.ts`, überschreibt die gesampelte Pose, ohne Netzänderung). Serverseitig begrenzt `worldEventAllowed` (`packages/online/src/room.ts`): Absender muss stimmen, Kennung nur 1 bis 12 Kleinbuchstaben; dazu gilt die vorhandene Grenze von 10 Ereignissen je Sekunde.
 - **Prüfungen:** `corepack pnpm exec vitest run packages/worlds/kloetzchenland/test/tiere.test.ts packages/worlds/kloetzchenland/test/tageszeit.test.ts packages/worlds/kloetzchenland/test/emotes.test.ts packages/worlds/kloetzchenland/test/tageszeitNetz.test.ts`; Rauchtest mit `?tiere=1&tag=1`.
 
+## Karten (23.12.2026)
+
+Minikarte oben rechts und große Karte im Vollbild zeigen nur, was man selbst erkundet hat (Norden oben oder mitdrehend, Zoom mit + und −); das Dorf behält seine schlichte Karte. Erkundete Kacheln liegen je Pass und Welt **nur auf diesem Gerät** in IndexedDB (`packages/hud/src/terrainStore.ts`, Höhlen `caveStore.ts`), Wegpunkte, Filter und Ansicht in `localStorage`; beim Entfernen eines Passes werden die Kacheln beim nächsten Start gelöscht (`mapData.ts`).
+
+- **Höhenebenen:** Unter der Erde schaltet die Automatik auf die eigene Ebene und deckt nur auf, was man durch Luft erreicht (etwa 10 Blöcke, `light/caveMap.ts`); im Vollbild wählt man Ebenen per Schieber, Liste, Bild auf/ab oder LB/RB. Tiere erscheinen auf einer Ebene nur, wenn sie etwa auf ihr stehen.
+- **Wegpunkte:** feste Namen, Zeichen und Farben (kein Freitext). Der aktive steht als Lichtsäule in seiner Farbe in der Welt (`src/ui/WorldLichtsaeule.tsx`, ein Zeichenaufruf, ohne Nebel; ferne Ziele rücken auf 64 Blöcke in ihre Richtung heran); Ausschalten des Wegpunkts entfernt sie.
+- **VR:** Eine mitlaufende Tafel links zeigt Karte bzw. eigene Ebene, die eigene Lage und alle Wegpunkte (`packages/hud/src/xr/MapPanel3D.tsx`, Baustein `minimap` aus `DEFAULT_PANELS`); gewählt und gesetzt wird am Bildschirm.
+- **Code:** `src/ui/useKarte.tsx` (Anbindung der Bühne), `packages/welt3d/src/voxel/karte.ts` (Spalten lesen, Flutfüllung), `packages/hud` (`TerrainMap`, `FullMap`, `light/terrainMap.ts`, `light/fullMap.ts`).
+
 ## Prüfungen
 - **Voxel-Engine- & Vertrags-Tests:** `corepack pnpm exec vitest run packages/welt3d/test/welt3d-voxel-engine.test.ts packages/worlds/kloetzchenland/test/` (darin `kiste.test.ts`: zwei Teilnehmer und Nachzügler über `LoopbackWorldNetHub`)
 - **Gemeinsame Kiste im Browser:** `node scripts/welt-net-probe.mjs --nur kiste`
