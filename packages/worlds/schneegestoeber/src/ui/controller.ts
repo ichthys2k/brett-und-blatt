@@ -18,6 +18,8 @@ export const forwardOf = (yaw: number): Vec2 => ({ x: Math.sin(yaw), z: -Math.co
 export type Context = { kind: 'off'; sled: Sled } | { kind: 'thaw' | 'redeem' } | { kind: 'item'; item: GroundItem } | { kind: 'sled'; sled: Sled } | null;
 
 /** So lange (s) nach dem letzten Umsehen dreht die Kamera beim Lenken wieder mit dem Schlitten. */
+/** Lenkziel des Sticks im Gleitflug: weiter als jede Gleitweite. */
+const GLIDE_AHEAD = 1000;
 const LOOK_REST = 0.7;
 
 export class Controller {
@@ -86,7 +88,8 @@ export class Controller {
       this.glideT -= dt;
       if (this.glideT <= 0) {
         this.glideT = 0.2;
-        this.queue.jump = { x: me.x + this.move.x * 60, z: me.z + this.move.z * 60 };
+        // Weit voraus: Der Stick gibt nur die Richtung, die Gleitweite begrenzt die Spielleitung. Ein nahes Ziel hieße Sturzflug und danach Schweben knapp über dem Boden.
+        this.queue.jump = { x: me.x + this.move.x * GLIDE_AHEAD, z: me.z + this.move.z * GLIDE_AHEAD };
       }
     }
   }

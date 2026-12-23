@@ -251,7 +251,14 @@ function startGlide(s: RoundState, f: Figure, from: Vec2, target: Vec2, height: 
 function steer(s: RoundState, f: Figure, target: Vec2): void {
   const g = f.glide;
   if (!g || !finite(target.x) || !finite(target.z) || (target.x - g.tx) ** 2 + (target.z - g.tz) ** 2 < 9) return;
-  const to = landing(s, f, target, g.left);
+  // Im Endanflug wird nicht mehr gelenkt: Sonst beginnt jeder neue Wunsch den letzten Meter von vorn, und die Figur setzt nie auf.
+  if (g.d - g.t < T.GLIDE_FINAL_SECONDS) return;
+  let to = landing(s, f, target, g.left);
+  // Ohne Höhe keine Weite: Tief über dem Boden (hier oder am Ziel) reicht es nur noch ein kurzes Stück, statt lange flach dahinzuschweben.
+  const reach = Math.max(T.GLIDE_LOW_REACH, Math.max(0, Math.min(f.y - to.y, f.y - heightAt(s.map, f.x, f.z))) * T.GLIDE_STEER_RATIO);
+  if (Math.hypot(to.x - f.x, to.z - f.z) > reach) to = landing(s, f, target, Math.min(g.left, reach));
+  // Zählt der Landepunkt, nicht der Wunsch: Wer weiter vorauslenkt, als die Gleitweite reicht (gehaltener Stick), bekommt jeden Tick denselben Punkt und darf den Flug nicht jedes Mal neu beginnen, sonst setzt er nie auf.
+  if ((to.x - g.tx) ** 2 + (to.z - g.tz) ** 2 < 9) return;
   const ty = to.y;
   const least = Math.min(T.GLIDE_MIN_SECONDS, (T.GLIDE_MIN_SECONDS * Math.max(0, f.y - ty)) / T.GLIDE_HEIGHT);
   Object.assign(g, { fx: f.x, fy: f.y, fz: f.z, tx: to.x, ty, tz: to.z, t: 0, d: Math.max(0.3, least, Math.hypot(to.x - f.x, to.z - f.z) / g.v) });

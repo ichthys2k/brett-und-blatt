@@ -173,6 +173,23 @@ describe('Gleitflug', () => {
     expect(f.y).toBeCloseTo(heightAt(map, f.x, f.z), 3);
   });
 
+  it('gehaltener Stick: wer dauernd weit vorauslenkt, setzt trotzdem auf und schwebt nicht knapp über dem Boden', () => {
+    const s = createRound({ seed: 'gleiten', squadSize: 1, players: ['ich'], slots: 2, map });
+    run(s, 5 + DT + 15);
+    const f = s.figures[0]!;
+    run(s, DT, { 0: { jump: { x: s.ship.x + 400, z: s.ship.z } } });
+    let [low, flown] = [0, 0];
+    // Wie die Steuerung: alle 0,2 s ein Ziel weit voraus, auch wenn die Gleitweite längst verbraucht ist.
+    for (let i = 0; i < 60 * TICK_HZ && f.state === 'gliding'; i += 1) {
+      stepRound(s, i % 4 === 0 ? { 0: { jump: { x: f.x + 1000, z: f.z } } } : {});
+      flown += DT;
+      if (f.state === 'gliding' && f.y - heightAt(map, f.x, f.z) < 3) low += DT;
+    }
+    expect(f.state).toBe('up');
+    expect(flown).toBeLessThan(45);
+    expect(low).toBeLessThan(3);
+  });
+
   it('Gleitschirm: Absprung nur an einer Kante, danach Pause', () => {
     const { x, z } = edge();
     const { s, figures } = field(map, [[x, z], [475, -175]]);

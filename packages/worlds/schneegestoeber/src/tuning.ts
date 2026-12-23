@@ -20,6 +20,11 @@ export const GLIDE_RANGE_SHARE = 0.25;
 export const GLIDE_SPEED = 25;
 export const GLIDE_MIN_SECONDS = 3;
 export const GLIDE_HEIGHT = 80;
+/** Beim Lenken im Gleitflug: höchstens so viele Meter weit je Meter Höhe über dem Boden und dem Landepunkt, mindestens `GLIDE_LOW_REACH` Meter. */
+export const GLIDE_STEER_RATIO = 12;
+export const GLIDE_LOW_REACH = 10;
+/** So kurz vor dem Aufsetzen nimmt der Gleitflug kein neues Ziel mehr an. */
+export const GLIDE_FINAL_SECONDS = 0.6;
 
 /** Startet der Gleitflug höher als `GLIDE_HEIGHT` über dem Boden, wächst die Gleitweite je Meter um so viel, höchstens auf das `GLIDE_GAIN_MAX`-fache. */
 export const GLIDE_GAIN = 1;
