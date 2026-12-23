@@ -66,6 +66,19 @@ describe('Baustelle auf dem Server', () => {
     expect(b.alles().map(([k]) => k)).toEqual(['t:a-n1']);
   });
 
+  it('schützt beim Übernehmen den alten Boden am Fluss und behält vorhandenen Schutz', async () => {
+    const ablage = speicher();
+    let stadt = { ...setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'p' }, [teil(2)]).doc, alt: [[1, 2]] as [number, number][] };
+    const mit = { ...umgebung, saat: async () => stadt };
+    const b = new Baustelle(ablage, mit);
+    await b.uebernimmVeroeffentlichtes();
+    stadt = { ...stadt, alt: [[3, 4]] };
+    await b.uebernimmVeroeffentlichtes();
+    const neu = new Baustelle(ablage, mit);
+    await neu.laden();
+    expect(neu.alles().map(([k]) => k).filter((k) => k.startsWith('h:')).sort()).toEqual(['h:1,2', 'h:3,4']);
+  });
+
   it('holt eine schon veröffentlichte Stadt einmalig nach', async () => {
     const ablage = speicher();
     const alt = new Baustelle(ablage, umgebung);
