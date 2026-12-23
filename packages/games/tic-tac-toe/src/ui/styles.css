@@ -124,3 +124,8 @@
     opacity: 0;
   }
 }
+
+/* Zuletzt gesetztes Zeichen. */
+.ttt-board .ttt-last {
+  box-shadow: inset 0 0 0 3px rgb(224 176 0 / 0.75);
+}

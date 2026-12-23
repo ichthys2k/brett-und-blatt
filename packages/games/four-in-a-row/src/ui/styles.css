@@ -221,3 +221,8 @@
 [data-pieces-four-in-a-row] .c4-symbol {
   opacity: 0.7;
 }
+
+/* Zuletzt eingeworfener Stein. */
+.c4-last .c4-disc {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgb(0 0 0 / 0.55);
+}
