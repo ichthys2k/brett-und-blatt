@@ -16,6 +16,9 @@ export const SICHT = {
   vr: { fern: 400, nah: 72, gelaende: 220, zelleFern: 160, zelleNah: 16, nebel: [60, 260], jederBaum: 3, zelleAue: 32, aue: 45 },
 } as const;
 
+/** Sichtweiten der Pflanzen im fernen Land (#2257) in Metern: Bäume und Felsen, Gras; am Handy gilt `HANDY_FERN`. */
+export const SICHT_FERN = { bildschirm: { gross: 420, klein: 130 }, vr: { gross: 130, klein: 45 } } as const;
+
 /** Teure Fensterwände (286 Dreiecke) werden in VR durch das schlichte Fenster desselben Pakets (102) ersetzt. */
 const VR_ERSATZ: Readonly<Record<string, string>> = { 'wall-window-shutters': 'wall-window-small' };
 

@@ -1,4 +1,5 @@
 import { ACHALM, ACHALM_TOP, echazDistance, traufZ } from './geografie';
+import { fernHoehe } from './ferne';
 import { seedNumber, valueNoise } from './rng';
 import { STADT_R, WELT_R, WELT_SEED } from './spec';
 
@@ -9,7 +10,7 @@ import { STADT_R, WELT_R, WELT_SEED } from './spec';
  *
  * Aufbau: sanfte Hügel im Umland, Planierung unter der Stadt (Höhe 0), Achalm als Kegel mit ebener Kuppe für die Burg,
  * Albtrauf als Bergkette im Süden, die Echaz als schwimmbar tiefes Flussbett (bei x = 0 überspannt sie die Brücke aus `bruecke.ts`),
- * abfallender Rand der Welt.
+ * abfallender Rand der Welt. Südlich davon schließt das ferne Land an (`ferne.ts`); innen ändert es keine Höhe.
  */
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
@@ -105,7 +106,7 @@ export function buildRelief(seedText: string = WELT_SEED): Relief {
     h -= (UFER_Y - BETT_Y) * (1 - smooth(3.5, 8.5, d));
     // Wo Hügel an den Fluss stoßen, bleibt ein begehbarer Hang (rund 35°), damit man überall wieder an Land kommt.
     h = Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
-    return randUndStadt(x, z, h);
+    return fernHoehe(seed, x, z, randUndStadt(x, z, h));
   };
   return { y, steigung: (x, z) => steigungVon(y, x, z) };
 }

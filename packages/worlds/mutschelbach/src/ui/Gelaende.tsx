@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Dou
 import { KACHEL, baueKachel, kachelStufe, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
+import { FERN_GEBIET, FERN_SAUM } from '../ferne';
 import { WELT_R, WELT_SEED } from '../spec';
 
 /*
@@ -20,8 +21,8 @@ interface Eintrag {
 export interface GelaendeProps {
   relief: Relief;
   focusRef: { current: { pos: readonly number[] } };
-  /** Sichtweite in Metern. */
-  weite: number;
+  /** Sichtweite in Metern, fest oder je Ort der Figur. */
+  weite: number | ((x: number, z: number) => number);
 }
 
 const BAU_BUDGET_MS = 5;
@@ -61,7 +62,7 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
       pruefAb.current = 0.25;
       // Baut der Editor um, zählt `relief.version`; schon während einer Mal-Bewegung wird öfter geprüft.
       if (relief.version !== undefined) pruefAb.current = 0.08;
-      const rad = weite + KACHEL;
+      const rad = (typeof weite === 'function' ? weite(fx, fz) : weite) + KACHEL;
       const lim = WELT_R + 200;
       const gebraucht = new Set<string>();
       const queue: { cx: number; cz: number; stufe: Stufe; dist: number }[] = [];
@@ -69,7 +70,8 @@ export function Gelaende({ relief, focusRef, weite }: GelaendeProps) {
         for (let cz = Math.floor((fz - rad) / KACHEL); cz <= Math.floor((fz + rad) / KACHEL); cz += 1) {
           const mx = (cx + 0.5) * KACHEL;
           const mz = (cz + 0.5) * KACHEL;
-          if (Math.abs(mx) > lim || Math.abs(mz) > lim) continue;
+          const fern = mz > 0 && mz < FERN_GEBIET.z1 + FERN_SAUM && mx > FERN_GEBIET.x0 - FERN_SAUM && mx < FERN_GEBIET.x1 + FERN_SAUM;
+          if (!fern && (Math.abs(mx) > lim || Math.abs(mz) > lim)) continue;
           const dist = Math.hypot(mx - fx, mz - fz);
           if (dist > rad) continue;
           const key = `${cx},${cz}`;

@@ -7,6 +7,12 @@
 /** Sichtweiten (m) und Zellgrößen der drei zusätzlichen Schichten am Handy. */
 export const HANDY_SICHT = { klein: 45, zelleKlein: 32, baum: 70, zelleBaum: 48, zelleBaumFern: 160 } as const;
 
+/**
+ * Sichtweiten (m) im fernen Land (#2257) am Handy: Bäume und Felsen, Gras, und das Gelände, sobald man unten in der Savanne
+ * ist (vom Pass aus bleibt der weite Blick). Der Nebel zieht mit (`landschaften.ts`).
+ */
+export const HANDY_FERN = { gross: 220, klein: 55, zelleKlein: 64, gelaende: 480, abZ: 1960 } as const;
+
 const KLEIN = /^(grass|flower)/;
 const BAUM = /^tree/;
 
