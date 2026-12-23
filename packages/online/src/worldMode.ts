@@ -13,18 +13,32 @@ export const WORLD_MODES: readonly WorldMode[] = ['friedlich', 'ueberleben'];
 export const isWorldMode = (v: unknown): v is WorldMode => v === 'friedlich' || v === 'ueberleben';
 
 /**
- * Öffentliche Welten bleiben friedlich, ohne Abstimmung und ohne Wesen (Entscheidung Cornelius, 22.12.2026). Nur diese eine
- * Stelle ändern, wenn das anders werden soll; Server und App lesen sie über `worldModeAllowed`.
+ * Auch in öffentlichen Welten stimmt die Mehrheit der Anwesenden ab (Entscheidung Cornelius, 23.12.2026; am 22.12.2026 noch
+ * „bleiben friedlich“). `true` stellt nur an dieser Stelle zurück; Server und App lesen sie über `worldModeAllowed`.
  */
-export const PUBLIC_WORLDS_PEACEFUL: boolean = true;
+export const PUBLIC_WORLDS_PEACEFUL: boolean = false;
 
-/** Darf in diesem Raum abgestimmt werden, und gibt es dort Klötzchen-Wesen? Nie in Taverne, Dorf und Tisch-Räumen. */
+/**
+ * Darf in diesem Raum abgestimmt werden, und gibt es dort Klötzchen-Wesen? `isPublic` = öffentlicher Raum einer Welt.
+ * `strangers` = Taverne, Dorf und Tisch-Räume (Treffpunkte, keine Bauwelten): dort nie.
+ */
 export const worldModeAllowed = (room: { isPublic: boolean; strangers?: boolean }): boolean => !room.strangers && !(room.isPublic && PUBLIC_WORLDS_PEACEFUL);
 
 /** So lange ist eine Abstimmung offen; wer nicht antwortet, zählt als „bleibt, wie es ist“. */
 export const WORLD_MODE_VOTE_MS = 45_000;
 /** Nach einer abgelehnten Abstimmung gibt es so lange keine neue (niemand wird immer wieder gefragt). */
 export const WORLD_MODE_PAUSE_MS = 30_000;
+
+/** Wie lange nach einer Abstimmung Ruhe ist: nach einem Nein und nach einem Wechsel. */
+export interface WorldModePause {
+  rejected: number;
+  changed: number;
+}
+const CLOSED_PAUSE: WorldModePause = { rejected: WORLD_MODE_PAUSE_MS, changed: 0 };
+/** Unter Fremden länger, damit niemand die anderen im Dauertakt fragt oder den Modus hin und her schaltet. */
+export const WORLD_MODE_PUBLIC_PAUSE: WorldModePause = { rejected: 120_000, changed: 30_000 };
+export const worldModePause = (isPublic: boolean): WorldModePause => (isPublic ? WORLD_MODE_PUBLIC_PAUSE : CLOSED_PAUSE);
+
 /** Mit mehr Anwesenden bleibt eine Welt friedlich, bis ein Lasttest vorliegt. */
 export const WORLD_MODE_MAX_PRESENT = 32;
 
@@ -50,21 +64,22 @@ export interface WorldModeInfo {
   ballot?: { want: WorldMode; by: string; yes: number; no: number; of: number; until: number };
 }
 
-export const freshWorldMode = (): WorldModeState => ({ mode: 'friedlich', ballot: null, pausedUntil: 0 });
+/** Friedlich ohne Abstimmung; `pausedUntil` übernehmen, wenn dieselben Leute dableiben (sonst höbe eine neue Welt die Pause auf). */
+export const freshWorldMode = (pausedUntil = 0): WorldModeState => ({ mode: 'friedlich', ballot: null, pausedUntil });
 
 /** Nötige Ja-Stimmen: mehr als die Hälfte der Anwesenden. */
 export const worldModeMajority = (present: number): number => Math.floor(present / 2) + 1;
 
 /** Ergebnis festhalten, sobald es feststeht (auch nach Weggehen oder Ablauf); unverändert dasselbe Objekt. */
-export function settleWorldMode(state: WorldModeState, present: readonly string[], now: number): WorldModeState {
+export function settleWorldMode(state: WorldModeState, present: readonly string[], now: number, pause: WorldModePause = CLOSED_PAUSE): WorldModeState {
   const b = state.ballot;
   if (!b) return state;
   const here = new Set(present);
   const yes = b.yes.filter((id) => here.has(id)).length;
   const no = b.no.filter((id) => here.has(id)).length;
   const need = worldModeMajority(here.size);
-  if (here.size > 0 && yes >= need) return { mode: b.want, ballot: null, pausedUntil: 0 };
-  if (here.size === 0 || here.size - no < need || now >= b.until) return { mode: state.mode, ballot: null, pausedUntil: now + WORLD_MODE_PAUSE_MS };
+  if (here.size > 0 && yes >= need) return { mode: b.want, ballot: null, pausedUntil: here.size > 1 && pause.changed > 0 ? now + pause.changed : 0 };
+  if (here.size === 0 || here.size - no < need || now >= b.until) return { mode: state.mode, ballot: null, pausedUntil: now + pause.rejected };
   return state;
 }
 
@@ -72,21 +87,21 @@ export function settleWorldMode(state: WorldModeState, present: readonly string[
  * Wechsel vorschlagen. Allein gilt er sofort, sonst beginnt eine Abstimmung mit der eigenen Ja-Stimme. `lead` = Leitung der
  * Klasse: „friedlich“ gilt sofort und beendet eine offene Abstimmung. `null`, wenn der Vorschlag gerade nicht geht.
  */
-export function proposeWorldMode(state: WorldModeState, by: string, want: WorldMode, present: readonly string[], now: number, lead = false): WorldModeState | null {
+export function proposeWorldMode(state: WorldModeState, by: string, want: WorldMode, present: readonly string[], now: number, lead = false, pause: WorldModePause = CLOSED_PAUSE): WorldModeState | null {
   if (!present.includes(by)) return null;
   if (lead && want === 'friedlich') return state.mode === 'friedlich' && !state.ballot ? null : freshWorldMode();
   if (want === 'ueberleben' && present.length > WORLD_MODE_MAX_PRESENT) return null;
   if (state.ballot || want === state.mode || now < state.pausedUntil) return null;
-  return settleWorldMode({ ...state, ballot: { want, by, yes: [by], no: [], until: now + WORLD_MODE_VOTE_MS } }, present, now);
+  return settleWorldMode({ ...state, ballot: { want, by, yes: [by], no: [], until: now + WORLD_MODE_VOTE_MS } }, present, now, pause);
 }
 
 /** Stimme abgeben oder ändern; `null` ohne offene Abstimmung oder wenn die Person nicht in der Welt ist. */
-export function voteWorldMode(state: WorldModeState, by: string, yes: boolean, present: readonly string[], now: number): WorldModeState | null {
+export function voteWorldMode(state: WorldModeState, by: string, yes: boolean, present: readonly string[], now: number, pause: WorldModePause = CLOSED_PAUSE): WorldModeState | null {
   const b = state.ballot;
   if (!b || !present.includes(by)) return null;
   const without = (list: readonly string[]) => list.filter((id) => id !== by);
   const ballot = { ...b, yes: yes ? [...without(b.yes), by] : without(b.yes), no: yes ? without(b.no) : [...without(b.no), by] };
-  return settleWorldMode({ ...state, ballot }, present, now);
+  return settleWorldMode({ ...state, ballot }, present, now, pause);
 }
 
 /** Sicht für alle; `undefined`, solange die Welt einfach friedlich ist. */

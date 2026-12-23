@@ -1,8 +1,9 @@
-import { runBotMove, type RunState } from '@brett-und-blatt/abenteuer';
+import { ACTS, CARDS, runBotMove, type RunState } from '@brett-und-blatt/abenteuer';
 import { Rng } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule } from '../src';
+import { CARD_PICTURES, cardPicture, dragonPicture, landBackdrop, landOf, LANDS, lordPicture } from '../src/ui/art';
 import { bookOf, mergeBooks, sanitizeBook } from '../src/ui/bookStore';
 import { mergeRunSlots, sanitizeRunSlot } from '../src/ui/runStore';
 
@@ -127,5 +128,25 @@ describe('Sammelbuch', () => {
     expect(mergeBooks(met, met)).toEqual(met);
     expect(mergeBooks(met, after)).toEqual(mergeBooks(after, met));
     expect(sanitizeBook({ met: ['fort', 'crow', 'crow'], wins: ['niemand:x'] })).toMatchObject({ met: ['crow'], wins: [] });
+  });
+});
+
+describe('Bilder aus dem Drachenspiel', () => {
+  it('gibt jeder Karte und jeder verbesserten Fassung ein vorhandenes Bild', () => {
+    for (const id of Object.keys(CARDS)) {
+      expect(cardPicture(id), id).toBeTruthy();
+      expect(cardPicture(`${id}+`), `${id}+`).toBe(cardPicture(id));
+    }
+    expect(Object.keys(CARD_PICTURES).filter((id) => !CARDS[id])).toEqual([]);
+  });
+
+  it('hat für jeden Akt Tisch, Herrn und Jungdrachen', () => {
+    for (let act = 1; act <= ACTS; act++) {
+      const land = landOf(act);
+      expect(land).toBe(LANDS[act - 1]);
+      expect(lordPicture(land)).toBeTruthy();
+      expect(dragonPicture(land)).toBeTruthy();
+      expect(landBackdrop(land)).toBeTruthy();
+    }
   });
 });

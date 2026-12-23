@@ -37,7 +37,7 @@ export function turnIndex(i: number, seat: number): number {
 export function table(view: FourChessState, moves: readonly FourChessMove[], seat: number | null): TableSpec {
   const me = seat ?? 0;
   const at = (i: number) => turnIndex(i, me);
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', shared: { at: Array.from({ length: N * N }, (_, i) => turnIndex(i, 4 - me)) }, cols: N, rows: N, cell: CELL, plate: [N * CELL + 0.03, N * CELL + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'], holes: HOLES.map(at) }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', shared: { at: Array.from({ length: N * N }, (_, i) => turnIndex(i, 4 - me)) }, cols: N, rows: N, cell: CELL, plate: [N * CELL + 0.03, N * CELL + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#7a5130'], holes: HOLES.map(at) }];
   const last = view.lastMove ? new Set([view.lastMove.from, view.lastMove.to]) : new Set<number>();
   const objects: TableObject[] = view.board.flatMap((p, i) => (p ? [{ id: `vier-${i}-${p.c}${p.t}${p.d ? 'd' : ''}`, shape: SHAPES[p.t] ?? 'pawn', color: p.d ? ('grey' as const) : (COLORS[p.c] ?? 'grey'), spot: { zone: 'brett', at: at(i) }, ...(last.has(i) ? { mark: 'last' as const } : {}) }] : []));
   const routes: Route[] = [];

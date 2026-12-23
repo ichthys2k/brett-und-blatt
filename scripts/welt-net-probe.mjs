@@ -14,6 +14,8 @@
 //    Snapshot. Nur dieses Szenario: `--nur kiste`.
 // 7. Überlebensmodus zu dritt (#2230, Etappe 3), nur mit `--nur ueberleben`: Abstimmung, dieselben Wesen auf allen Geräten,
 //    Treffer eines Gasts, gemeinsame Beute, Highfive, Wechsel der Raumleitung und ihre Rückkehr ohne Verlust.
+//    Davor dasselbe Umschalten in einem öffentlichen Raum: Abstimmung ohne Namen, Bauten vorher und nachher gleich, Hinweis
+//    für Neuankömmlinge, Pause nach einem Nein, wieder friedlich, sobald alle weg waren.
 // 8. Dungeon zu zweit (#2230, Etappe 6), nur mit `--nur dungeon`: derselbe Boss, Truhe erst nach dem Sieg, Fund je Person.
 //
 //   node scripts/welt-net-probe.mjs
@@ -490,6 +492,106 @@ async function dungeonScenario() {
   }
 }
 
+async function ueberlebenOeffentlichScenario() {
+  const size = { viewport: { width: 960, height: 540 } };
+  const ctxs = { a: await browser.newContext(size), b: await browser.newContext(size), c: await browser.newContext(size) };
+  const pages = {};
+  const until = (label, page, fn, arg, timeout = 30_000) =>
+    page.waitForFunction(fn, arg, { timeout }).catch(async (err) => {
+      console.error(`Überleben öffentlich, ${label}:`, await page.evaluate(() => ({ net: window.__worldNet, text: document.body.innerText.slice(0, 600) })), errors);
+      throw err;
+    });
+  const says = (label, page, text, timeout = 12_000) => until(label, page, (t) => document.body.innerText.includes(t), text, timeout);
+  const shot = async (page, name) => { if (process.env.PROBE_BILDER) await page.screenshot({ path: `${process.env.PROBE_BILDER}/oeffentlich-${name}.png` }); };
+  /** Alle Blöcke um den Startplatz, als Text zum Vergleichen. */
+  const blocks = (page, at) => page.evaluate(([x0, y0, z0]) => {
+    const out = [];
+    for (let y = Math.max(0, y0 - 8); y < y0 + 14; y += 1) for (let z = z0 - 14; z < z0 + 14; z += 1) for (let x = x0 - 14; x < x0 + 14; x += 1) out.push(window.__kloetzchenGitter.getBlock(x, y, z));
+    return out.join();
+  }, at);
+  const place = async (page) => {
+    const before = await page.evaluate(() => window.__worldNet?.deltaCount ?? window.__worldContext.player.score);
+    await page.locator('[data-hud-slot="3"]').click();
+    await menuClick(page, '[data-action="place-block"]');
+    await until('Block gesetzt', page, (n) => (window.__worldNet?.deltaCount ?? window.__worldContext.player.score) > n, before, 10_000);
+  };
+  const ask = async (page) => {
+    await page.locator('[data-hud-world-menu-open]').first().click();
+    await page.locator('[data-action="spielmodus"]').first().click();
+    await page.getByRole('button', { name: 'Fragen' }).click();
+  };
+  const night = () => Boolean(window.__kloetzchenNacht);
+  try {
+    pages.a = await openKloetzchen(ctxs.a, `${webBase}/#/welt/kloetzchenland`, 'ÖA', { fachwerk: 5 });
+    await pages.a.locator('[data-hud-world-menu-open]').first().click();
+    await pages.a.locator('[data-action="create-room"]').first().click();
+    await pages.a.getByRole('button', { name: 'Öffentlich' }).click();
+    await until('Raum', pages.a, () => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true);
+    const roomUrl = `${webBase}/${await pages.a.evaluate(() => window.location.hash)}`;
+    pages.b = await openKloetzchen(ctxs.b, roomUrl, 'ÖB', { fachwerk: 5 });
+    pages.c = await openKloetzchen(ctxs.c, roomUrl, 'ÖC', {});
+    for (const p of Object.values(pages)) await until('Mitspieler', p, () => (window.__worldNet?.peers?.length ?? 0) === 2);
+    const at = (await pages.a.evaluate(() => window.__worldContext.player.pos)).map(Math.floor);
+    const natural = await blocks(pages.c, at);
+    await place(pages.a);
+    await place(pages.b);
+    await until('Bauten bei C', pages.c, () => (window.__worldNet?.deltaCount ?? 0) >= 2);
+    await pages.c.waitForTimeout(1500);
+    const before = await blocks(pages.a, at);
+    assert(before !== natural, 'Überleben öffentlich: Es wurde nichts gebaut');
+    const same = async (label) => {
+      for (const [k, p] of Object.entries(pages)) assert((await blocks(p, at)) === before, `Überleben öffentlich, ${label}: Bauten bei ${k} verändert`);
+    };
+    await same('vor der Abstimmung');
+
+    await ask(pages.a);
+    await pages.b.locator('[data-action="modus-ja"]').waitFor();
+    const bar = await pages.b.locator('[data-kzl-modus]').innerText();
+    assert(bar.startsWith('Jemand fragt'), `Überleben öffentlich: Die Abstimmung nennt einen Namen (${bar})`);
+    await shot(pages.b, 'abstimmung');
+    assert(!(await pages.a.evaluate(night)), 'Überleben öffentlich: Eine von drei Stimmen reicht schon');
+    await pages.b.locator('[data-action="modus-ja"]').click();
+    for (const p of Object.values(pages)) await until('Modus', p, night);
+    // Wesen mitten in den Bauten, eine Weile laufen lassen.
+    await pages.a.evaluate(([x, y, z]) => { for (let i = 0; i < 6; i += 1) window.__kloetzchenNacht.welt.add(i % 3, [x + (i % 3) - 1 + 0.5, y, z + (i % 2) * 2 - 1 + 0.5]); }, at);
+    await pages.a.waitForTimeout(12_000);
+    await same('im Überleben');
+
+    // Neu dazugekommen: der Hinweis steht da, bis man ihn wegklickt.
+    await pages.c.close();
+    pages.c = await openKloetzchen(ctxs.c, roomUrl, 'ÖC2', {});
+    await pages.c.locator('[data-kzl-modus-hinweis]').waitFor({ timeout: 20_000 });
+    await shot(pages.c, 'hinweis');
+    await pages.c.locator('[data-action="modus-verstanden"]').click();
+    await pages.c.locator('[data-kzl-modus-hinweis]').waitFor({ state: 'detached' });
+    assert((await pages.a.locator('[data-kzl-modus-hinweis]').count()) === 0, 'Überleben öffentlich: Hinweis auch bei denen, die schon da waren');
+
+    // Zurück fragen (nach der Pause), zweimal Nein: es bleibt, und gleich noch einmal fragen geht nicht.
+    await pages.c.waitForTimeout(20_000);
+    await ask(pages.c);
+    for (const k of ['a', 'b']) await pages[k].locator('[data-action="modus-nein"]').click();
+    await says('Es bleibt', pages.c, 'Es bleibt beim Modus Überleben');
+    await ask(pages.c);
+    await says('Pause', pages.c, 'ist kurz Pause');
+    await same('nach dem Nein');
+
+    // Alle weg: Wer später kommt, findet dieselben Bauten in einer friedlichen Welt.
+    const stored = await pages.a.evaluate(() => localStorage.getItem('brett-und-blatt:welt:kloetzchenland:v1') ?? '');
+    assert(!stored.includes('"modus"'), 'Überleben öffentlich: Der Modus landet in der eigenen Welt der Raumleitung');
+    for (const p of Object.values(pages)) await p.close();
+    for (const k of Object.keys(pages)) delete pages[k];
+    await sleep(1500);
+    pages.c = await openKloetzchen(ctxs.c, roomUrl, 'ÖC3', {});
+    await until('Bauten vom Server', pages.c, () => (window.__worldNet?.deltaCount ?? 0) >= 2);
+    await pages.c.waitForTimeout(3000);
+    assert(!(await pages.c.evaluate(night)) && (await pages.c.locator('[data-kzl-modus-hinweis]').count()) === 0, 'Überleben öffentlich: Die leere Welt ist nicht wieder friedlich');
+    await same('nach der Rückkehr');
+    summary.ueberlebenOeffentlich = { abstimmung: bar.replace(/\s+/g, ' '), verglicheneBloecke: before.split(',').length, bautenGleich: true, nachLeererWelt: 'friedlich' };
+  } finally {
+    for (const ctx of Object.values(ctxs)) await ctx.close().catch(() => {});
+  }
+}
+
 async function ueberlebenScenario() {
   const size = { viewport: { width: 960, height: 540 } };
   const ctxA = await browser.newContext(size);
@@ -606,9 +708,10 @@ try {
     process.exit(0);
   }
   if (onlyUeberleben) {
+    await ueberlebenOeffentlichScenario();
     await ueberlebenScenario();
     assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
-    console.log(JSON.stringify(summary.ueberleben, null, 2));
+    console.log(JSON.stringify({ oeffentlich: summary.ueberlebenOeffentlich, privat: summary.ueberleben }, null, 2));
     await browser.close();
     stopChildren();
     process.exit(0);

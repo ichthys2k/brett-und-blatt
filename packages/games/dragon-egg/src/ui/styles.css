@@ -89,6 +89,13 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
 .degg-tile[data-tone='keepsake'] .degg-tile-title { background: #e8c96a; }
 .degg-tile[data-tone='snack'] .degg-tile-title { background: #d8b9e6; }
 .degg-tile-text { flex: 1; }
+.degg-tile-art { width: 100%; aspect-ratio: 4 / 3; border-radius: 8px; object-fit: cover; object-position: 50% 30%; pointer-events: none; }
+
+/* Das Land des Akts: sein Herr am Wegrand, am Ende sein Jungdrache. */
+.degg-land { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 13px; }
+.degg-land img { width: 40px; height: 52px; border: 2px solid #2b2233; border-radius: 99px 99px 6px 6px; object-fit: cover; object-position: 50% 20%; }
+.degg-hatched { width: 120px; height: 160px; flex: none; border: 4px solid #2b2233; border-radius: 99px 99px 12px 12px; object-fit: cover; }
+@media (max-height: 520px) { .degg-land { display: none; } .degg-hatched { width: 72px; height: 96px; } }
 .degg-tile-price { font-weight: 800; }
 .degg-wait { font-weight: 700; }
 
