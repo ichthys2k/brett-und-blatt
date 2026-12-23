@@ -43,11 +43,17 @@ const WORLDS = {
   minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['apps/web/src/console/minigolf'] },
   schneeball: { hash: '#/schneeball', keys: [], jump: false, throws: true, still: 6, watch: ['apps/web/src/console/schneeball'] },
   bewegungslabor: { hash: '#/bewegungslabor', camera: 'side25d', keys: ['KeyD'], jump: true, still: 7, watch: ['apps/web/src/console/bewegungslabor'] },
+  spielwiese: { hash: '#/spielwiese', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/spielwiese', 'packages/physik3d'] },
 };
 /** Änderungen hier betreffen jede Welt. */
 const SHARED = ['scripts/welten-bilder.mjs', 'packages/welt3d', 'packages/hud', 'packages/kenney3d', 'packages/engine/src/table'];
 
 const VIEWPORT = { width: 1280, height: 720 };
+/** Fenster während der Clip-Aufnahme: Der Clip ist nur 640 px breit, und ein Viertel der Bildpunkte rendert Software-WebGL deutlich schneller. */
+const CLIP_VIEWPORT = { width: 640, height: 360 };
+/** So viele Bilder braucht ein Clip mindestens; langsame Welten laufen dafür länger als RECORD_SECONDS, höchstens RECORD_LIMIT. */
+const MIN_FRAMES = 8;
+const RECORD_LIMIT_SECONDS = 30;
 const LOAD_MS = 9_000;
 const THUMB_WIDTH = 960;
 const CLIP_WIDTH = 640;
@@ -188,24 +194,25 @@ async function canvasBox(page) {
 }
 
 /** Eigene Eingabe: Tasten halten, zwischendurch springen – nur wenn die Welt Tasten kennt. */
-async function drive(page, id, seconds) {
+async function drive(page, id, seconds, enough = () => true) {
   const { keys, jump, throws } = WORLDS[id];
-  await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+  const { width, height } = page.viewportSize();
+  await page.mouse.move(width / 2, height / 2);
+  const start = Date.now();
+  const running = () => Date.now() < start + seconds * 1000 || (!enough() && Date.now() < start + RECORD_LIMIT_SECONDS * 1000);
   if (throws) {
     // Schleuder: nach unten ziehen = Stärke, loslassen = Wurf; die Bälle fliegen noch, wenn das Bild entsteht.
-    const end = Date.now() + seconds * 1000;
-    for (let i = 0; Date.now() < end; i++) {
-      await page.mouse.move(VIEWPORT.width / 2 + ((i % 3) - 1) * 40, VIEWPORT.height / 2);
+    for (let i = 0; running(); i++) {
+      await page.mouse.move(width / 2 + ((i % 3) - 1) * 40, height / 2);
       await page.mouse.down();
-      await page.mouse.move(VIEWPORT.width / 2 + ((i % 3) - 1) * 40, VIEWPORT.height / 2 + 150, { steps: 4 });
+      await page.mouse.move(width / 2 + ((i % 3) - 1) * 40, height / 2 + height / 5, { steps: 4 });
       await page.mouse.up();
       await page.waitForTimeout(450);
     }
     return;
   }
   for (const key of keys) await page.keyboard.down(key);
-  const end = Date.now() + seconds * 1000;
-  while (Date.now() < end) {
+  while (running()) {
     if (jump) await page.keyboard.press('Space');
     await page.waitForTimeout(1_100);
   }
@@ -247,20 +254,23 @@ async function record(browser, id) {
   const dir = mkdtempSync(`${tmpdir()}/bub-welt-`);
   const { context, page } = await open(browser, id);
   try {
+    await page.setViewportSize(CLIP_VIEWPORT);
+    await page.waitForTimeout(1_500);
+    await page.evaluate(HIDE_UI);
     const clip = await canvasBox(page);
     // Bilder der 3D-Fläche in einer Schleife aufnehmen, während die Figur läuft. Software-WebGL liefert nur wenige
     // Bilder je Sekunde; ffmpeg setzt sie später mit der gemessenen Rate zusammen (Echtzeit-Tempo bleibt erhalten).
     let driving = true;
-    const run = drive(page, id, RECORD_SECONDS).finally(() => (driving = false));
-    const started = Date.now();
     let count = 0;
+    const run = drive(page, id, RECORD_SECONDS, () => count >= MIN_FRAMES).finally(() => (driving = false));
+    const started = Date.now();
     while (driving) {
       const jpeg = await page.screenshot({ type: 'jpeg', quality: 80, clip });
       writeFileSync(`${dir}/f${String(count++).padStart(4, '0')}.jpg`, jpeg);
     }
     await run;
     const seconds = (Date.now() - started) / 1000;
-    if (count < 6) throw new Error('zu wenige Bilder aufgenommen');
+    if (count < MIN_FRAMES) throw new Error('zu wenige Bilder aufgenommen');
     const rate = count / seconds;
     const out = `${dir}/clip.webm`;
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', rate.toFixed(3), '-i', `${dir}/f%04d.jpg`, '-an', '-vf', `fps=${CLIP_FPS},scale=${CLIP_WIDTH}:-2`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '40', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', out]);
@@ -294,11 +304,12 @@ if (ids.length > 0) {
         const webp = await shoot(browser, converter, id);
         mkdirSync(`${target}/${id}`, { recursive: true });
         writeFileSync(`${target}/${id}/tv-hell.webp`, webp);
-        if (clips) writeFileSync(`${target}/${id}/clip-hell.webm`, await record(browser, id));
+        // Das Bild zählt auch dann, wenn die Aufnahme des Clips scheitert.
         done.push(id);
+        if (clips) writeFileSync(`${target}/${id}/clip-hell.webm`, await record(browser, id));
         console.log(`${id}: Bild${clips ? ' und Clip' : ''}`);
       } catch (error) {
-        problems.push(`${id}: ${error.message.split('\n')[0]}`);
+        problems.push(`${id}${done.includes(id) ? ' (nur Clip)' : ''}: ${error.message.split('\n')[0]}`);
       }
     }
   } finally {
