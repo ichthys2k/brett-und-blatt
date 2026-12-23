@@ -7,6 +7,7 @@ export const meta: GameInfo = {
   emoji: '🎲',
   players: { min: 2, max: 10 },
   modes: ['solo', 'hotseat', 'online'],
+  hints: true,
   patterns: ['hidden'],
   hiddenInformation: true,
   // Am selben Gerät reicht der Becher: Den Wurf sieht man nur, solange man ihn gedrückt hält.

@@ -841,3 +841,9 @@
   outline: 3px solid #1c5fd4;
   outline-offset: -3px;
 }
+
+/* Tipp: der vorgeschlagene Knopf. */
+.fc-hint-button {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 2px;
+}

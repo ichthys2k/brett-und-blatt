@@ -70,6 +70,8 @@ import {
   Mesh,
   MeshToonMaterial,
   SRGBColorSpace,
+  Sprite,
+  Vector3,
   type Object3D,
 } from 'three';
 import type { RoomConnection, RoomState } from '../../lib/online';
@@ -156,6 +158,8 @@ export interface RumpelStageProps {
   quality: Figure3dQuality;
   forceTouch: boolean;
   resetNonce: number;
+  /** Einzelspiel: Zählt „Nochmal laufen“ weiter, beginnt die Runde sofort neu (Vorlauf, Gatter, Zeit). */
+  restartNonce?: number;
   /** Zahl der Testgeister (0 bis 63), die den Weg ablaufen, um 64 Läufer nachzustellen. */
   ghosts: number;
   connection?: RoomConnection | null;
@@ -237,6 +241,10 @@ function RampMesh({ index }: { index: number }) {
   );
 }
 
+/** Abstand (m), in dem ein Abschnittsschild zu sehen ist. */
+const LABEL_NEAR = 10;
+const LABEL_FAR = 46;
+
 /** Abschnittsschild als flaches Schild (Canvas-Textur, ein Draw-Call je Schild). */
 function Label({ text, position }: { text: string; position: [number, number, number] }) {
   const texture = useMemo(() => {
@@ -261,8 +269,20 @@ function Label({ text, position }: { text: string; position: [number, number, nu
     return t;
   }, [text]);
   useEffect(() => () => texture.dispose(), [texture]);
+  // Lesbar aus der Ferne, nie groß im Weg: Das Schild wächst mit dem Abstand; ganz nah läge es hinter den Menüknöpfen,
+  // ganz fern stapelten sich die Schilder mehrerer Abschnitte, dort bleibt es jeweils weg.
+  const ref = useRef<Sprite>(null);
+  const at = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }) => {
+    const sprite = ref.current;
+    if (!sprite) return;
+    const distance = camera.position.distanceTo(sprite.getWorldPosition(at));
+    const size = Math.max(0.8, Math.min(3.2, distance / 12));
+    sprite.scale.set(3.6 * size, 1.05 * size, 1);
+    sprite.visible = distance > LABEL_NEAR && distance < LABEL_FAR;
+  });
   return (
-    <sprite position={position} scale={[3.6, 1.05, 1]}>
+    <sprite ref={ref} position={position} scale={[3.6, 1.05, 1]}>
       <spriteMaterial map={texture} depthWrite={false} />
     </sprite>
   );
@@ -735,6 +755,7 @@ export function RumpelStage({
   quality,
   forceTouch,
   resetNonce,
+  restartNonce = 0,
   ghosts,
   connection = null,
   roomState = null,
@@ -1040,6 +1061,13 @@ export function RumpelStage({
     manager.setLookAngles(COURSE_LOOK_YAW, 0);
   }, [resetNonce, manager]);
 
+  useEffect(() => {
+    if (restartNonce === 0 || onlineRef.current) return;
+    soloOriginRef.current = Date.now();
+    finishedMsRef.current = null;
+    boardRef.current = createBoard(0);
+  }, [restartNonce]);
+
   const handleSensorEvent = useCallback(
     (ev: WorldSensorEvent) => {
       if (ev.kind !== 'goal' || finishedMsRef.current !== null) return;
@@ -1137,7 +1165,7 @@ export function RumpelStage({
             <Label
               key={b.id}
               text={b.label!}
-              position={b.labelAt ? [b.labelAt[0], b.labelAt[1], b.labelAt[2]] : [b.center[0] - b.size[0] / 2 + 3, b.center[1] + b.size[1] / 2 + 3.2, -RUMPEL_HALF_WIDTH + 0.5]}
+              position={b.labelAt ? [b.labelAt[0], b.labelAt[1], b.labelAt[2]] : [b.center[0] - b.size[0] / 2 + 3, b.center[1] + b.size[1] / 2 + 3.2, -RUMPEL_HALF_WIDTH / 2]}
             />
           ))}
           {/* Tiefe: eine weite Fläche weit unten, damit die Leere nicht leer wirkt */}

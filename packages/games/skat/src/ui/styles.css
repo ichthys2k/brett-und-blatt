@@ -53,3 +53,9 @@
 .bub-quiet-actions:has(.skat-quiet-declare) { min-width: 0; }
 /* Schmal: Der Tisch wird nie breiter als der Bildschirm (sonst sind zehn Karten und die Knöpfe abgeschnitten). */
 .bub-quiet:has(.skat-quiet-hand) { grid-template-columns: minmax(0, 1fr); }
+
+/* Tipp: der vorgeschlagene Knopf. */
+.skat-hint {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 2px;
+}

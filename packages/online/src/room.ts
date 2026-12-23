@@ -276,6 +276,8 @@ export function worldEventAllowed(
   }
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
+  // Werkzeug in der Hand: nur eine kurze Kennung wie `axt-stein` oder leer, sonst keine Felder; der Absender muss stimmen.
+  if (e.type === 'hand') return e.by === senderId && typeof e.i === 'string' && /^([a-z]{1,16}-[a-z]{1,8})?$/.test(e.i) && Object.keys(e).length === 3;
   // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
   if (e.type === 'phrase') return e.by === senderId && isPhraseId(e.id) && !directed;
   // Klassenchat (#1865): ein Baustein aus der festen Liste plus optional ein Symbol, nie gerichtet; Absender stimmt.

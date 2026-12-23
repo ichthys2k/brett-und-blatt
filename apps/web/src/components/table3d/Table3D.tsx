@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
+import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
@@ -43,6 +43,8 @@ export interface Table3DProps {
   gameId: string;
   view: unknown;
   legalMoves: readonly unknown[];
+  /** Vorschlag des Tipp-Knopfs: Die Stellen seines Wegs bekommen einen goldenen Ring. */
+  hint?: unknown;
   /** Platz, dessen Züge gerade gelten (für den eigenen Vorrat); null = nur zuschauen. */
   seat: number | null;
   onMove: (move: unknown) => void;
@@ -532,7 +534,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -572,6 +574,11 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     return { moves: kept.map((i) => legalMoves[i]), labels: kept.map((i) => labels[i] ?? '') };
   }, [hull, legalMoves, labels]);
   const spec: TableSpec | null = useMemo(() => (table ? table(view, tableMoves.moves, seat) : null), [table, view, tableMoves, seat]);
+  const hintMarkers = useMemo(() => {
+    const index = hint === null ? -1 : tableMoves.moves.findIndex((move) => sameValue(move, hint));
+    const path = index < 0 ? [] : (spec?.actions.find((action) => action.move === index && !action.set)?.path ?? []);
+    return path.map((spot) => ({ zone: spot.zone, at: spot.at, seat: seat ?? 0, color: '#f2b705' }));
+  }, [hint, spec, tableMoves, seat]);
   // Kulisse (#1498): gewählt über die Zuordnung je Tischart bzw. Spiel.
   // Mit Fragen und ohne teilen sich ein Spiel die Kulisse.
   const kulissenSpiel = baseGameId(gameId);
@@ -599,7 +606,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={pointer.markers} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
+      <TableView spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={[...pointer.markers, ...hintMarkers]} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
     </TableHostProvider>
   ) : null;
   return (

@@ -88,6 +88,11 @@ export function createHeldBlockAttachment(size = 2.4): HeldBlockHandle {
   };
 }
 
+/** Knochen, an dem hängt, was die rechte Hand hält. */
+export function handBoneOf(avatarRoot: Object3D): Object3D | null {
+  return avatarRoot.getObjectByName('foreArmR') ?? avatarRoot.getObjectByName('armR') ?? avatarRoot.getObjectByName('body') ?? null;
+}
+
 /** Hängt das Hand-Klötzchen an den `foreArmR`-Knochen eines gerenderten Avatars und aktualisiert die Farbe. */
 export function syncHeldBlockOnAvatar(
   handle: HeldBlockHandle,
@@ -101,10 +106,7 @@ export function syncHeldBlockOnAvatar(
     return false;
   }
 
-  const foreArmR =
-    avatarRoot.getObjectByName('foreArmR') ??
-    avatarRoot.getObjectByName('armR') ??
-    avatarRoot.getObjectByName('body');
+  const foreArmR = handBoneOf(avatarRoot);
   if (!foreArmR) {
     handle.mesh.visible = false;
     handle.tool.visible = false;

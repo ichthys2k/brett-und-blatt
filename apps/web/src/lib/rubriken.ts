@@ -74,7 +74,7 @@ export const CATEGORIES: readonly CategorySpec[] = [
     title: 'Familien-, Lege- & Gesellschaftsspiele',
     room: 'Festsaal',
     subtitle: 'Gemeinsam würfeln, kombinieren, merken und raten – auch in großer Runde.',
-    gameIds: ['scrabble', 'word-salad', 'hangman', 'category-sprint', 'describe-duel', 'who-am-i', 'bible-quiz', 'treasure-ladder', 'estimate', 'majority', 'team-relay', 'button-quiz', 'einer-gegen-alle', 'timeline', 'ludo', 'marketplace', 'turnip-patch', 'whisper-wood', 'dominoes', 'color-and-shape', 'battleship', 'maexle', 'kniffel', 'mutscheltag', 'low-flight', 'symbol-match', 'pairs', 'bingo', 'wolves-sheep'],
+    gameIds: ['scrabble', 'word-salad', 'hangman', 'category-sprint', 'describe-duel', 'who-am-i', 'bible-quiz', 'treasure-ladder', 'estimate', 'majority', 'team-relay', 'button-quiz', 'einer-gegen-alle', 'grosser-preis', 'timeline', 'ludo', 'marketplace', 'turnip-patch', 'whisper-wood', 'dominoes', 'color-and-shape', 'battleship', 'maexle', 'kniffel', 'mutscheltag', 'low-flight', 'symbol-match', 'pairs', 'bingo', 'wolves-sheep'],
   },
   {
     id: 'math',

@@ -71,7 +71,7 @@ function TowerView({
   );
 }
 
-function StatusBar({ view, seatNames, canPass, onPass }: { view: DragonTowersState; seatNames: string[]; canPass: boolean; onPass: () => void }) {
+function StatusBar({ view, seatNames, canPass, onPass, hinted }: { view: DragonTowersState; seatNames: string[]; canPass: boolean; onPass: () => void; hinted: boolean }) {
   const name = (seat: SeatId) => seatNames[seat] || LABELS[seat] || `Platz ${seat + 1}`;
   if (view.end !== null && view.winner !== null) {
     return (
@@ -105,7 +105,7 @@ function StatusBar({ view, seatNames, canPass, onPass }: { view: DragonTowersSta
         )}
       </span>
       {canPass && (
-        <button type="button" className="dt-pass bub-game-button" onClick={onPass}>
+        <button type="button" className={`dt-pass bub-game-button${hinted ? ' dt-hint-button' : ''}`} onClick={onPass}>
           Aussetzen
         </button>
       )}
@@ -185,7 +185,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint, seatNames }
   return (
     <FitBox ratio={8 / 9} className="dt-fit">
       <div className={`dt-wrap ${ART.className}`} style={ART.style}>
-        <StatusBar view={view} seatNames={seatNames} canPass={passMove !== undefined} onPass={() => passMove && onMove(passMove)} />
+        <StatusBar view={view} seatNames={seatNames} canPass={passMove !== undefined} onPass={() => passMove && onMove(passMove)} hinted={hint?.type === 'pass'} />
         <GridBoard
           cols={SIZE}
           rows={SIZE}

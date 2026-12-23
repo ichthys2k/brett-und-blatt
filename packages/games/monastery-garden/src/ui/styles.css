@@ -33,7 +33,7 @@
 
 .kg-seasons li.kg-season-now {
   background: color-mix(in srgb, #3f8f4a 30%, var(--color-surface));
-  color: var(--color-text);
+  color: var(--color-ink);
   font-weight: 700;
 }
 
