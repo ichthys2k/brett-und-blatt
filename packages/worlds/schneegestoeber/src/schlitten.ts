@@ -237,7 +237,9 @@ export function placeSleds(seed: string, map: MapSpec, area: Area, slots: number
     }
     return best;
   };
-  const places = rng.shuffle(map.places.filter((p) => inArea(area, p)));
+  const mixed = rng.shuffle(map.places.filter((p) => inArea(area, p)));
+  const first = map.rules?.sleds;
+  const places = first ? [...first.flatMap((id) => mixed.filter((p) => p.id === id)), ...mixed.filter((p) => !first.includes(p.id))] : mixed;
   for (const place of places) {
     if (out.length >= count) break;
     const spot = search(() => {

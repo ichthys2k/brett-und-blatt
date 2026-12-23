@@ -26,11 +26,12 @@ function drawPlan(g: CanvasRenderingContext2D, map: MapSpec, x: number, z: numbe
   g.fillStyle = '#8a7a68';
   for (const b of boxesOf(map)) g.fillRect((b.x - b.w / 2 - ox) * k, (b.z - b.d / 2 - oz) * k, Math.max(1, b.w * k), Math.max(1, b.d * k));
   for (const b of buildingsOf(map)) {
+    const wall = b.kit === 'ruine' || b.kit === 'burgrest' || b.kit === 'pferch';
     const rock = b.kit === 'hoehle' || b.kit === 'wasserfall';
-    g.fillStyle = rock ? '#5f646b' : b.kit === 'ruine' || b.kit === 'turm' ? '#4a4038' : '#8c3f2f';
+    g.fillStyle = rock ? '#5f646b' : wall || b.kit === 'turm' ? '#4a4038' : '#8c3f2f';
     // Mindestens so groß, dass man das Haus auch auf der kleinen Karte sieht.
     for (const r of outlines(b)) {
-      const [w, d] = [Math.max(b.kit === 'ruine' ? 1.2 : 3, (r.x1 - r.x0) * k), Math.max(b.kit === 'ruine' ? 1.2 : 3, (r.z1 - r.z0) * k)];
+      const [w, d] = [Math.max(wall ? 1.2 : 3, (r.x1 - r.x0) * k), Math.max(wall ? 1.2 : 3, (r.z1 - r.z0) * k)];
       g.fillRect(((r.x0 + r.x1) / 2 - ox) * k - w / 2, ((r.z0 + r.z1) / 2 - oz) * k - d / 2, w, d);
     }
   }

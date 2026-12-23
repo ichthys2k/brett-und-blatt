@@ -102,7 +102,7 @@ describe('Landen auf Dächern und Plattformen', () => {
     expect(Math.hypot(seen.x - me.x, seen.y - me.y, seen.z - me.z)).toBeLessThan(0.4);
   });
 
-  it.each(['huette', 'fachwerk', 'scheune', 'turm'] as const)('ein Bot, der auf dem Dach landet, findet zu einem Fund auf der Wiese: %s', (kit) => {
+  it.each(['huette', 'fachwerk', 'scheune', 'turm', 'gasthof'] as const)('ein Bot, der auf dem Dach landet, findet zu einem Fund auf der Wiese: %s', (kit) => {
     const map = withBuilding(BARE, kit, 0, 0);
     for (const [x, z] of [[0.6, 0.8], [-1.4, -1.6], [2, -1]] as const) {
       const { s, me } = land(map, x, z);

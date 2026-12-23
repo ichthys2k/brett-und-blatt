@@ -1,7 +1,7 @@
 /*
- * Berechnet die Wege der Karte „Uracher Kessel“ aus dem Höhenfeld (keine fremden Wegedaten): Zwischen je zwei Orten sucht
- * es auf einem 20-m-Raster die Linie mit sanftem Anstieg, glättet sie und schreibt `src/karten/urach-wege.ts`.
- * Aufruf nach Änderungen an den Orten: node scripts/schneegestoeber-wege.mjs
+ * Berechnet die Wege einer Geländekarte aus dem Höhenfeld (keine fremden Wegedaten): Zwischen je zwei Orten sucht
+ * es auf einem 20-m-Raster die Linie mit sanftem Anstieg, glättet sie und schreibt `src/karten/<Karte>-wege.ts`.
+ * Aufruf nach Änderungen an den Orten: node scripts/schneegestoeber-wege.mjs [uracher-kessel | achalm]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,17 +13,27 @@ const pkg = `${root}packages/worlds/schneegestoeber/`;
 const { createServer } = await import(require.resolve('vite', { paths: [`${root}apps/web`] }));
 const server = await createServer({ root, configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const G = await server.ssrLoadModule('/packages/worlds/schneegestoeber/src/index.ts');
-const map = G.URACHER_KESSEL;
-await G.installRelief(map.relief, readFileSync(`${pkg}data/urach-10m.bin`));
+const map = G.mapById(process.argv[2] ?? 'uracher-kessel');
 
-/** Verbindungen zwischen Orten; Steigen verbinden Tal und Hochfläche. */
-const LINKS = [
-  ['talmuehle', 'saegewerk'], ['saegewerk', 'bad-urach'], ['saegewerk', 'obstwiesen'], ['obstwiesen', 'wasserfall'], ['bad-urach', 'schmiede'],
-  ['bad-urach', 'dreitaelereck'], ['bad-urach', 'flusswiesen'], ['flusswiesen', 'untere-muehle'], ['flusswiesen', 'grotte'], ['bad-urach', 'hoehle'],
-  ['bad-urach', 'hohenurach'], ['wasserfall', 'hohenurach'], ['wasserfall', 'rutschenfelsen'], ['bad-urach', 'hof-am-trauf'], ['hof-am-trauf', 'albweiler'],
-  ['rutschenfelsen', 'albweiler'], ['untere-muehle', 'albweiler'], ['saegewerk', 'nordhof'], ['schmiede', 'nordhof'], ['schmiede', 'kuppenhof'],
-  ['dreitaelereck', 'kuppenhof'], ['hoehle', 'schafhof'], ['untere-muehle', 'schafhof'],
-];
+/** Je Karte: Datei, Name der Liste und Verbindungen zwischen Orten; Steigen verbinden Tal und Höhe. */
+const PLANS = {
+  'uracher-kessel': { file: 'urach-wege.ts', name: 'URACH_WEGE', links: [
+    ['talmuehle', 'saegewerk'], ['saegewerk', 'bad-urach'], ['saegewerk', 'obstwiesen'], ['obstwiesen', 'wasserfall'], ['bad-urach', 'schmiede'],
+    ['bad-urach', 'dreitaelereck'], ['bad-urach', 'flusswiesen'], ['flusswiesen', 'untere-muehle'], ['flusswiesen', 'grotte'], ['bad-urach', 'hoehle'],
+    ['bad-urach', 'hohenurach'], ['wasserfall', 'hohenurach'], ['wasserfall', 'rutschenfelsen'], ['bad-urach', 'hof-am-trauf'], ['hof-am-trauf', 'albweiler'],
+    ['rutschenfelsen', 'albweiler'], ['untere-muehle', 'albweiler'], ['saegewerk', 'nordhof'], ['schmiede', 'nordhof'], ['schmiede', 'kuppenhof'],
+    ['dreitaelereck', 'kuppenhof'], ['hoehle', 'schafhof'], ['untere-muehle', 'schafhof'],
+  ] },
+  // Um die Burgreste und den Gasthof führt der Weg herum.
+  achalm: { file: 'achalm-wege.ts', name: 'ACHALM_WEGE', avoid: ['burgrest', 'gasthof', 'pferch'], links: [
+    ['wiesenhof', 'nordhuette'], ['obsthof', 'gipfel'], ['gasthof', 'gipfel'], ['gasthof', 'scheibengipfel'], ['gasthof', 'schafstall'], ['schafstall', 'weinberg'], ['weinberg', 'obsthof'], ['obsthof', 'eningen'],
+    ['obsthof', 'obstwiesen'], ['obstwiesen', 'wiesenhof'], ['scheibengipfel', 'reutlingen'], ['schafstall', 'reutlingen'], ['weinberg', 'suedhof'], ['suedhof', 'eningen'],
+    ['suedhof', 'reutlingen'], ['scheibengipfel', 'nordhuette'],
+  ] },
+};
+const PLAN = PLANS[map?.id];
+if (!PLAN) throw new Error('Unbekannte Karte');
+await G.installRelief(map.relief, readFileSync(`${pkg}data/${map.relief}.bin`));
 
 const STEP = 20;
 const W = map.size / STEP;
@@ -35,6 +45,9 @@ const steep = new Float32Array(W * H);
 for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) {
   height[j * W + i] = G.heightAt(map, X(i), Z(j));
   steep[j * W + i] = Math.max(...[[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].map(([a, b]) => G.slopeAt(map, X(i) + a, Z(j) + b).steep));
+}
+for (const b of PLAN.avoid ? G.buildingsOf(map).filter((q) => PLAN.avoid.includes(q.kit)) : []) {
+  for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) if (X(i) > b.x0 - 8 && X(i) < b.x1 + 8 && Z(j) > b.z0 - 8 && Z(j) < b.z1 + 8) steep[j * W + i] = 9;
 }
 const DIRS = [];
 for (let a = -2; a <= 2; a += 1) for (let b = -2; b <= 2; b += 1) if ((a || b) && (Math.abs(a) === 1 || Math.abs(b) === 1 || Math.abs(a) + Math.abs(b) === 1)) DIRS.push([a, b]);
@@ -102,7 +115,7 @@ function route(a, b) {
 }
 
 const place = (id) => map.places.find((p) => p.id === id);
-const ways = LINKS.map(([a, b]) => {
+const ways = PLAN.links.map(([a, b]) => {
   const way = route(place(a), place(b));
   let [len, top] = [0, 0];
   for (let i = 0; i + 3 < way.length; i += 2) {
@@ -113,7 +126,7 @@ const ways = LINKS.map(([a, b]) => {
   console.log(`${a} – ${b}: ${Math.round(len)} m, größte Steigung ${Math.round(top * 100)} %`);
   return way;
 });
-writeFileSync(`${pkg}src/karten/urach-wege.ts`, `/* Erzeugt von \`scripts/schneegestoeber-wege.mjs\` aus dem Höhenfeld; nicht von Hand ändern. */\nexport const URACH_WEGE: readonly (readonly number[])[] = [\n${ways.map((w) => `  [${w.join(', ')}],`).join('\n')}\n];\n`);
+writeFileSync(`${pkg}src/karten/${PLAN.file}`, `/* Erzeugt von \`scripts/schneegestoeber-wege.mjs\` aus dem Höhenfeld; nicht von Hand ändern. */\nexport const ${PLAN.name}: readonly (readonly number[])[] = [\n${ways.map((w) => `  [${w.join(', ')}],`).join('\n')}\n];\n`);
 for (const p of map.places) {
   let worst = 0;
   for (let a = 0; a < 6.3; a += 0.3) for (let r = 0; r <= p.r; r += p.r / 4) worst = Math.max(worst, G.slopeAt(map, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r).steep);

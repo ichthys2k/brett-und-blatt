@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
-import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, slopeAt, slopeFactor, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
+import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
 import { inPart } from './bau/teile';
 import { dismount, driveStep, driverOf, isDriver, mount, placeSleds, seatRider, sledInReach, sledOf, tumble } from './schlitten';
 import * as T from './tuning';
@@ -151,7 +151,7 @@ function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: num
 /** Teil der Karte für diese Runde: auf großen Karten ein zufälliges Quadrat mit genug Orten (Größe nach Plätzen), sonst alles. */
 export function chooseArea(seed: string, map: MapSpec, slots: number, mode: T.ModeId = 'klassisch'): Area {
   const whole = areaOf(map);
-  const section = T.modeTune(mode).section(slots);
+  const section = sectionOf(map, mode, slots);
   if (whole.w <= section.size && whole.d <= section.size) return whole;
   const rng = Rng.fromSeed(seed, 'ausschnitt');
   const grid = 50;
@@ -160,7 +160,9 @@ export function chooseArea(seed: string, map: MapSpec, slots: number, mode: T.Mo
   let most = -1;
   for (let i = 0; i < 300; i += 1) {
     const a = { x: pick(whole.w), z: pick(whole.d), w: section.size, d: section.size };
-    const n = map.places.filter((p) => inArea(a, p, p.r)).length;
+    const inside = map.places.filter((p) => inArea(a, p, p.r));
+    if (map.rules?.landmark && !inside.some((p) => p.id === map.rules!.landmark)) continue;
+    const n = inside.length;
     if (n >= section.places) return a;
     if (n > most) [best, most] = [a, n];
   }
@@ -185,7 +187,7 @@ export function createRound(options: RoundOptions): RoundState {
   const tune = T.modeTune(mode);
   const area = chooseArea(options.seed, map, slots, mode);
   const size = areaSize(area);
-  const k = tune.stormTime(size);
+  const k = stormTimeOf(map, mode, size);
   const s: RoundState = {
     seed: options.seed, rng: Rng.fromSeed(options.seed, 'runde').state, map, area, squadSize, mode, allies: mode === 'koop' ? Math.max(1, Math.ceil(Math.min(players.length, count) / squadSize)) : 0, botLevel: options.botLevel ?? 'mittel',
     tick: 0, phase: 'lobby', phaseT: 0, ship: { fx: 0, fz: 0, tx: 0, tz: 0, x: 0, y: shipHeight(map, area), z: 0 },
