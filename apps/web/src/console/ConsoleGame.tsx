@@ -1,5 +1,5 @@
 import { Icon, KnsBanner, KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
-import { baseGameId, type BotLevel } from '@brett-und-blatt/engine';
+import { baseGameId, dailyDate, type BotLevel } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import { ConsoleTournamentCreate } from './ConsoleTournamentCreate';
 import { ConsoleSetupForm } from './ConsoleSetupForm';
@@ -29,6 +29,9 @@ import { createRoom, GAME_SERVER, onlineErrorKey } from '../lib/online';
 import { storage } from '../lib/storage';
 import { canHostTournament } from '../lib/useTournamentDraft';
 import { setPendingRoomGame } from '../lib/pendingRoomGame';
+import { sheetBest } from '../lib/sheetStore';
+import { dailyTask, startSheet } from '../lib/sheets';
+import { germanDate, sheetValue } from '../lib/useSheet';
 import { seatSummary } from './setupSummary';
 import { useInitialFocus } from './useInitialFocus';
 
@@ -142,6 +145,22 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const botLevels = draft.seats.filter((seat) => seat.kind === 'bot').map((seat) => seat.level);
   const strongest = botLevels.length > 0 ? LEVELS[Math.max(...botLevels.map((level) => LEVELS.indexOf(level)))] : undefined;
   const botHint = !hintClosed && botHintsOn() && strongest ? suggest(levelStats(loadBook(), info.id), strongest, info.players.max === 2) : null;
+  // Tagesaufgabe (#2369): zu den gewählten Einstellungen, ohne eigenen Stoff; Bestwerte nur von diesem Gerät.
+  const today = dailyDate();
+  const daily = info.daily ? dailyTask(game, draft.options, today) : null;
+  const best = daily?.key ? sheetBest(daily.key) : null;
+  const dailyText = info.daily
+    ? [
+        t('sheet.dailySub', { date: germanDate(today) }),
+        best?.day?.date === today ? t('sheet.dayBest', { score: sheetValue(best.day.best, info.daily.unit) }) : null,
+        best ? t('sheet.best', { score: sheetValue(best.best, info.daily.unit) }) : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  const startDaily = async () => {
+    if (daily && (await startSheet(game, daily.options, daily.seed))) navigate(paths.play);
+  };
   // Übungslink & QR-Code für Tafel und Arbeitsblatt: genau diese Einstellung, wahlweise mit Direktstart.
   const publicOptions: Record<string, string> = {};
   for (const spec of visibleOptionsOf(game, draft)) {
@@ -244,6 +263,15 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             >
               {t(botHint.kind === 'up' ? 'botrating.up' : 'botrating.down', { p: Math.round(botHint.rate * 100), n: botHint.games, from: levelLabel(botHint.from), to: levelLabel(botHint.to) })}
             </KnsBanner>
+          )}
+
+          {info.daily && (
+            <button type="button" className="kns-action" data-kns-id="daily" onClick={() => void startDaily()}>
+              <span className="kns-action-label">
+                <Icon name="stern" size={22} /> {t('sheet.daily')}
+              </span>
+              <span className="kns-action-sub">{dailyText}</span>
+            </button>
           )}
 
           <button ref={configureRef} type="button" className="kns-action" data-kns-id="configure" aria-expanded={panel === 'configure'} onClick={() => open('configure')}>
