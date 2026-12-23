@@ -22,3 +22,26 @@
   pointer-events: none;
   background: linear-gradient(rgba(40, 130, 190, 0.3), rgba(10, 60, 110, 0.55));
 }
+
+/* Unter der großen Karte (#2366): Blattwahl in einer Zeile, Reiseziele in Spalten. */
+.mutschelbach-kartenwahl,
+.mutschelbach-reisen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em;
+  width: 100%;
+}
+
+.mutschelbach-reisen > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.mutschelbach-reisepunkt {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+}

@@ -1,5 +1,5 @@
 import { KnsDialog } from '@brett-und-blatt/ui';
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useHud } from './HudRoot';
 import { minimapProject, minimapSpeech, minimapUnproject, type MinimapBounds, type MinimapKind, type MinimapPoint } from './light';
 
@@ -167,16 +167,20 @@ export interface MinimapWindowProps extends Omit<MinimapProps, 'onExpand' | 'siz
   /** Hinweis unter der Karte, z. B. „Tippe auf die Karte: Die Auswahl geht dorthin.“ */
   hint?: string;
   onClose: () => void;
+  /** Zusätzliches unter der Karte, z. B. Blattwahl und Schnellreise. */
+  children?: ReactNode;
 }
 
 /** Große Karte als Fenster (`KnsDialog`): B, Esc und Schließen beenden; Antippen meldet den Weltpunkt. */
-export function MinimapWindow({ title, hint, onClose, ...map }: MinimapWindowProps) {
-  const edge = typeof window !== 'undefined' ? Math.max(160, Math.min(520, window.innerWidth - 80, window.innerHeight - 220)) : 320;
+export function MinimapWindow({ title, hint, onClose, children, ...map }: MinimapWindowProps) {
+  // Unter Zusätzlichem (Knöpfe) braucht die Karte selbst weniger Höhe.
+  const edge = typeof window !== 'undefined' ? Math.max(160, Math.min(520, window.innerWidth - 80, window.innerHeight - (children ? 440 : 220))) : 320;
   return (
     <KnsDialog title={title} onClose={onClose} size="m" className="hud-window hud-map-window" data-hud-map-window="">
       <div className="hud-map-body">
         <Minimap {...map} size={edge} />
         {hint && <p className="hud-map-hint">{hint}</p>}
+        {children}
       </div>
     </KnsDialog>
   );
