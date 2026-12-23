@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /*
- * Aussehen der App, je Gerät: „Taverne“ (Standard), „Sticker“ oder „Schlicht“. Die Farben
+ * Aussehen der App, je Gerät: „Sticker“ (Standard, seit 23.12.2026), „Taverne“ oder „Schlicht“. Die Farben
  * stehen in look.css bzw. sticker.css und hängen am Attribut data-look auf <html>. Wer erhöhten
  * Kontrast eingestellt hat, bekommt immer „Schlicht“.
  *
@@ -26,7 +26,7 @@ const SCENES_KEY = 'brett-und-blatt:kulissen';
 const THEME_KEY = 'brett-und-blatt:helligkeit';
 
 /**
- * Einmalig je Pass (Entscheidung Cornelius, 22.11.2026): „Taverne“ ist der Standard. Eine früher gespeicherte Wahl
+ * Einmalig je Pass (Entscheidung Cornelius, 22.11.2026): Eine vor diesem Tag gespeicherte Wahl
  * „Schlicht“ wird beim ersten Start danach entfernt; wer danach wieder „Schlicht“ wählt, behält es. Der Merker
  * wandert mit dem Pass (`SCOPED_KEYS` in `passes.ts`); das Entfernen gleicht der Pass-Abgleich auf andere Geräte ab.
  */
@@ -42,9 +42,9 @@ function loadLook(): Look {
   try {
     resetPlainOnce(window.localStorage);
     const stored = window.localStorage.getItem(LOOK_KEY);
-    return stored === 'plain' || stored === 'sticker' ? stored : 'tavern';
+    return stored === 'plain' || stored === 'tavern' ? stored : 'sticker';
   } catch {
-    return 'tavern';
+    return 'sticker';
   }
 }
 

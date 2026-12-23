@@ -1938,7 +1938,7 @@ const de = {
   'look.plain': 'Schlicht',
   'look.plain.text': 'Klar und ruhig, auch für Unterricht und Beamer.',
   'look.sticker': 'Sticker',
-  'look.sticker.text': 'Hell und aufgeräumt, wie die Papierfiguren. Zum Ausprobieren.',
+  'look.sticker.text': 'Aufgeräumt, mit Aufklebern wie die Papierfiguren.',
   'look.theme.title': 'Helligkeit',
   'look.theme.auto': 'Wie das Gerät',
   'look.theme.light': 'Hell',
