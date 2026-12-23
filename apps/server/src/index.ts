@@ -5,6 +5,7 @@ import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
 import { ackNotes, ackQuestItems, addNote, addQuestConfirmation, addQuestOffer, applyQuestSetting, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxQuest, type MailboxSettings, type MailboxStand, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
+import { LIMITS } from '@brett-und-blatt/weltbau';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
@@ -802,7 +803,7 @@ function publicLibraryStub(env: Env): DurableObjectStub<PublicLibrary> {
 
 /** Ablageschlüssel und Höchstgröße der Standardstadt von Mutschelbach (#2116). */
 const WELT_STANDARD_KEY = 'welt-standard/mutschelbach.json';
-const WELT_STANDARD_MAX_CHARS = 600_000;
+const WELT_STANDARD_MAX_CHARS = LIMITS.zeichen + LIMITS.altZeichen;
 
 function buildSiteStub(env: Env): DurableObjectStub<BuildSite> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.BUILD_SITE : env.BUILD_SITE.jurisdiction('eu');
