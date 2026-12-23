@@ -1,10 +1,10 @@
 import { describeRunMove, describeTowerMove, isTower, type RunMove, type RunView, type TowerMove, type TowerView } from '@brett-und-blatt/abenteuer';
-import type { GameModule } from '@brett-und-blatt/engine';
+import { isChargeMove, learnOptionSpec, RECHARGE_MIN_ITEMS, type GameModule } from '@brett-und-blatt/engine';
 import { dragonEggBot } from './bots';
 import { meta } from './meta';
 import {
   applyMove, currentPlayers, isLegal, legalMoves, MAX_SAVE_LENGTH, playerView, result, resumedRun, sampleHidden, setup, timeoutMove, WEEK_PATTERN,
-  type DragonEggMove, type DragonEggState, type DragonEggView,
+  type DragonEggMove, type DragonEggRunView, type DragonEggState, type DragonEggView,
 } from './rules';
 
 export type { DragonEggMove, DragonEggState, DragonEggView } from './rules';
@@ -38,6 +38,18 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
       validate: (value) => resumedRun(value) !== null,
     },
     {
+      id: 'tatendrang',
+      label: 'Tatendrang',
+      description: 'Mit Aufgaben beginnt jede Runde mit einem Tatendrang weniger. Bis zu zwei Aufgaben laden nach: leicht +1, knifflig +2. Gilt für neue Läufe.',
+      choices: [
+        { value: '', label: 'Wie immer' },
+        { value: 'aufgaben', label: 'Durch Aufgaben laden' },
+      ],
+      default: '',
+      when: { path: [''] },
+    },
+    { ...learnOptionSpec(['choice'], RECHARGE_MIN_ITEMS), id: 'stoff', when: { path: [''], tatendrang: ['aufgaben'] } },
+    {
       id: 'week',
       label: 'Weg',
       choices: [
@@ -62,8 +74,14 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
   applyMove,
   playerView,
   result,
-  describeMove: (view, move) =>
-    isTower(view) ? describeTowerMove(view as TowerView, view.seat, move as TowerMove) : describeRunMove(view as RunView, view.seat, move as RunMove),
+  describeMove: (view, move) => {
+    if (isTower(view)) return describeTowerMove(view as TowerView, view.seat, move as TowerMove);
+    if (!isChargeMove(move)) return describeRunMove(view as RunView, view.seat, move as RunMove);
+    const open = (view as DragonEggRunView).charge?.seats[(view as DragonEggRunView).seat]?.current;
+    if (move.type === 'charge') return move.level === 'leicht' ? 'Leichte Aufgabe (+1 Tatendrang)' : 'Knifflige Aufgabe (+2 Tatendrang)';
+    if (move.type === 'chargeAnswer') return `Antwort ${move.option + 1}: ${open?.options[move.option] ?? ''}`;
+    return move.type === 'chargeTyped' ? 'Antwort abgeben' : 'Aufgabe lösen';
+  },
   sampleHidden,
   timeoutMove,
   bots: [dragonEggBot],

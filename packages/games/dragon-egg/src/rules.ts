@@ -26,12 +26,17 @@ import {
   type TowerState,
   type TowerView,
 } from '@brett-und-blatt/abenteuer';
-import type { Actor, MoveResult, Options, Result, Rng, SeatId } from '@brett-und-blatt/engine';
+import {
+  applyCharge, buildRecharge, chargeMoves, chargeView, isChargeLegal, isChargeMove, newChargeRound, sampleCharge,
+  type Actor, type ChargeMove, type MoveResult, type Options, type RechargePart, type RechargeView, type Result, type Rng, type SeatId,
+} from '@brett-und-blatt/engine';
 
 /** Zwei Wege: der Lauf zum Drachenei oder der Turm der Eule (Mathe). */
-export type DragonEggState = RunState | TowerState;
-export type DragonEggView = RunView | TowerView;
-export type DragonEggMove = RunMove | TowerMove;
+export type DragonEggRun = RunState & { learn?: RechargePart };
+export type DragonEggRunView = RunView & { charge?: RechargeView };
+export type DragonEggState = DragonEggRun | TowerState;
+export type DragonEggView = DragonEggRunView | TowerView;
+export type DragonEggMove = RunMove | TowerMove | ChargeMove;
 
 /** Höchstlänge eines gespeicherten Laufs (Zeichen); der Pass-Block bleibt damit unter 64 KB. */
 export const MAX_SAVE_LENGTH = 40_000;
@@ -50,8 +55,21 @@ export function resumedRun(value: string | undefined, seats?: number): RunState 
 export function setup(seats: number, options: Options, seed: string): DragonEggState {
   if (options.path === 'tower') return createTower(seats, seed);
   const week = new RegExp(`^${WEEK_PATTERN}$`).test(options.week ?? '') ? options.week : undefined;
-  return resumedRun(options.resume, seats) ?? createRun({ players: Array.from({ length: seats }, () => ({})), week }, seed);
+  const resumed = resumedRun(options.resume, seats);
+  const run: DragonEggRun = resumed ?? createRun({ players: Array.from({ length: seats }, () => ({})), week }, seed);
+  // Ob ein Lauf durch Aufgaben lädt, steht beim Start fest; ein gespeicherter behält seine Regel.
+  if (!resumed && options.tatendrang === 'aufgaben') run.recharge = true;
+  if (run.recharge === undefined) return run;
+  const learn = buildRecharge(options, 'stoff', seats, seed);
+  // Ohne Stoff ruht die Regel: Der Tatendrang ist dann wie immer, beim nächsten Fortsetzen geht es wieder.
+  run.recharge = !!learn;
+  if (run.phase.kind === 'encounter') run.phase.encounter.recharge = run.recharge;
+  return learn ? { ...run, learn } : run;
 }
+
+/** Darf dieser Platz gerade laden? Nur in einer Begegnung, solange er noch zieht. */
+const charging = (state: DragonEggRun, actor: SeatId): boolean =>
+  !!state.learn && state.phase.kind === 'encounter' && currentSeats(state).includes(actor);
 
 /** Alle, die gerade etwas tun können, sind gleichzeitig am Zug. */
 export function currentPlayers(state: DragonEggState): Actor[] {
@@ -60,24 +78,44 @@ export function currentPlayers(state: DragonEggState): Actor[] {
 
 export function legalMoves(state: DragonEggState, actor: Actor): DragonEggMove[] {
   if (actor === 'system') return [];
-  return isTower(state) ? towerLegalMoves(state, actor) : runLegalMoves(state, actor);
+  if (isTower(state)) return towerLegalMoves(state, actor);
+  const moves: DragonEggMove[] = runLegalMoves(state, actor);
+  return charging(state, actor) ? [...moves, ...chargeMoves(state.learn!, actor)] : moves;
 }
 
 /** Im Turm ist jede getippte Antwort erlaubt, nicht nur der Platzhalter aus der Zugliste. */
 export function isLegal(state: DragonEggState, actor: Actor, move: DragonEggMove): boolean {
   if (actor === 'system') return false;
   if (isTower(state)) return isTowerMoveLegal(state, actor, move as TowerMove);
+  if (isChargeMove(move)) return charging(state, actor) && isChargeLegal(state.learn!, actor, move);
   return runLegalMoves(state, actor).some((open) => JSON.stringify(open) === JSON.stringify(move));
 }
 
 export function applyMove(state: DragonEggState, actor: Actor, move: DragonEggMove): MoveResult<DragonEggState> {
   if (actor === 'system') throw new Error('Es gibt keine Systemzüge.');
-  return isTower(state) ? towerApplyMove(state, actor, move as TowerMove) : runApplyMove(state, actor, move as RunMove);
+  if (isTower(state)) return towerApplyMove(state, actor, move as TowerMove);
+  if (isChargeMove(move)) {
+    if (!isLegal(state, actor, move)) throw new Error(`Platz ${actor}: unerlaubter Zug ${JSON.stringify(move)}.`);
+    const next = structuredClone(state);
+    const { gain } = applyCharge(next.learn!, actor, move);
+    if (gain && next.phase.kind === 'encounter') next.phase.encounter.players[actor]!.energy += gain;
+    return { state: next, events: [] };
+  }
+  const step = runApplyMove(state, actor, move as RunMove);
+  const learn = (step.state as DragonEggRun).learn;
+  if (learn && step.events.some((e) => e.type === 'round')) {
+    const next = structuredClone(learn);
+    newChargeRound(next);
+    return { state: { ...step.state, learn: next } as DragonEggRun, events: step.events };
+  }
+  return step;
 }
 
 export function playerView(state: DragonEggState, seat: SeatId | 'spectator'): DragonEggView {
   const own = seat === 'spectator' ? -1 : seat;
-  return isTower(state) ? towerPlayerView(state, own) : runPlayerView(state, own);
+  if (isTower(state)) return towerPlayerView(state, own);
+  const { learn, ...run } = state;
+  return learn ? { ...runPlayerView(run, own), charge: chargeView(learn) } : runPlayerView(run, own);
 }
 
 export function result(state: DragonEggState): Result | null {
@@ -88,7 +126,10 @@ export function result(state: DragonEggState): Result | null {
 
 /** Füllt die Nachziehstapel passend zur Sicht; nur Reihenfolge und Zufall sind neu. */
 export function sampleHidden(view: DragonEggView, _seat: SeatId, rng: Rng): DragonEggState {
-  return isTower(view) ? sampleTowerHidden(view as TowerView, rng) : sampleRunHidden(view, rng);
+  if (isTower(view)) return sampleTowerHidden(view as TowerView, rng);
+  const { charge, ...run } = view as DragonEggRunView;
+  const state = sampleRunHidden(run, rng);
+  return charge ? { ...state, learn: sampleCharge(charge, rng) } : state;
 }
 
 /** Läuft die Zugzeit ab, wird die harmloseste Wahl getroffen. */

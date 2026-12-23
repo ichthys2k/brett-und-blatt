@@ -63,7 +63,9 @@ export function keepRun(view: RunView): void {
   }
   // Vor dem ersten Schritt gibt es nichts zu bewahren; ein alter Lauf bleibt so lange liegen.
   if (view.position === null) return;
-  const run = sampleRunHidden(view, Rng.fromSeed(JSON.stringify([view.position, view.players, view.phase])));
+  // Aufgaben und Antworten gehören nicht in den gespeicherten Lauf; der Stoff wird beim Fortsetzen neu gewählt.
+  const { charge: _charge, ...plain } = view as RunView & { charge?: unknown };
+  const run = sampleRunHidden(plain, Rng.fromSeed(JSON.stringify([view.position, view.players, view.phase])));
   const text = JSON.stringify(run);
   if (text.length > MAX_SAVE_LENGTH || text === JSON.stringify(stored)) return;
   write({ at: Date.now(), run });

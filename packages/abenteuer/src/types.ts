@@ -193,6 +193,8 @@ export interface EncounterState {
   foes: FoeState[];
   outcome: Outcome | null;
   rng: RngState;
+  /** Aufladen durch Aufgaben: Jede Runde beginnt mit einem Tatendrang weniger. */
+  recharge?: boolean;
 }
 
 export interface PlayerConfig {
@@ -212,6 +214,7 @@ export interface EncounterConfig {
   /** Grummel und Lärm in Prozent; fehlen sie, gilt die Tabelle `GROUPS`. */
   grummelPercent?: number;
   loudnessPercent?: number;
+  recharge?: boolean;
 }
 
 /** `target` ist je nach Karte die Nummer eines Gegenübers oder ein Platz. */
@@ -256,4 +259,5 @@ export interface EncounterView {
   players: PlayerView[];
   foes: FoeState[];
   outcome: Outcome | null;
+  recharge?: boolean;
 }

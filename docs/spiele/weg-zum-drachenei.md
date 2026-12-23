@@ -134,3 +134,7 @@ Eigener Weg (Option `path=tower`), in dem das Rechnen selbst der Kampf ist. Rege
 - Vier Stockwerke: Teiler-Tapir (Teilen kostet nichts), Klammer-Chamäleon (Termkarten schützen), Bruch-Pelikan (wird bei Fehlern lauter), Rätseleule.
 - Klasse 5 rechnet mit ganzen Zahlen, Klasse 6 mit Brüchen und Dezimalzahlen in Viertelschritten.
 - Offen: Balance mit Menschen, Klassen 1–4 und 7–8, Aufladen durch Aufgaben im Drachenei-Weg, Freihandzeichnen, Speichern, Sammelbuch, Klänge.
+
+## Aufladen durch Aufgaben (23.12.2026)
+
+Einstellung „Tatendrang: Durch Aufgaben laden“, nur für den Weg zum Drachenei (nicht für den Turm der Eule). Regel: 2 Tatendrang je Runde plus bis zu zwei Aufgaben (leicht +1, knifflig +2). Baustein: `packages/engine/src/recharge.ts`; Balance: `BALANCE.recharge` in `packages/abenteuer/src/balance.ts`. Gemessen mit Bots, die immer „knifflig“ wählen und dort 10 Punkte seltener treffen: 50 % / 70 % / 90 % Trefferquote → 17 % / 63 % / 91 % gewonnene Läufe allein, zu zweit 12 % / 65 % / 89 %.
