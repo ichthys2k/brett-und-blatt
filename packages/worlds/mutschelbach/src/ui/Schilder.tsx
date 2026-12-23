@@ -117,8 +117,8 @@ function tischSchilder(tische: readonly { o: Ort; name: string }[]): Schild[] {
 }
 
 /** Baut Atlas und Netz für alle Schilder (und die Tischschilder des Tages). */
-export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], hoeheAn: (x: number, z: number) => number, weitere: readonly Schild[] = []): { canvas: HTMLCanvasElement; geo: THREE.BufferGeometry } {
-  const alle: Schild[] = [...SCHILDER, ...tischSchilder(tische), ...weitere];
+export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], hoeheAn: (x: number, z: number) => number, weitere: readonly Schild[] = [], mitStadt = true): { canvas: HTMLCanvasElement; geo: THREE.BufferGeometry } {
+  const alle: Schild[] = [...(mitStadt ? SCHILDER : []), ...tischSchilder(tische), ...weitere];
   const quellen: Quelle[] = alle.map((schild) => ({ schild, vorn: schild.text, hinten: schild.textRueck ?? schild.text }));
   // Zellen deduplizieren: gleiche Schilder teilen sich eine Zelle.
   const zellen = new Map<string, { s: Schild; text: string; w: number; h: number }>();
@@ -187,15 +187,15 @@ export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], ho
   return { canvas, geo };
 }
 
-export function SchilderZeichnung({ relief, tische, weitere }: { relief: Relief; tische: readonly { o: Ort; name: string }[]; weitere?: readonly Schild[] | undefined }) {
+export function SchilderZeichnung({ relief, tische, weitere, mitStadt = true }: { relief: Pick<Relief, 'y'>; tische: readonly { o: Ort; name: string }[]; weitere?: readonly Schild[] | undefined; mitStadt?: boolean }) {
   const gl = useThree((s) => s.gl);
   const { tex, geo } = useMemo(() => {
-    const { canvas, geo } = baueSchilderNetz(tische, (x, z) => relief.y(x, z), weitere);
+    const { canvas, geo } = baueSchilderNetz(tische, (x, z) => relief.y(x, z), weitere, mitStadt);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy());
     return { tex, geo };
-  }, [relief, tische, weitere, gl]);
+  }, [relief, tische, weitere, mitStadt, gl]);
   useEffect(
     () => () => {
       tex.dispose();

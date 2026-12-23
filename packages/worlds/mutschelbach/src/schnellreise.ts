@@ -1,6 +1,7 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
+import { nebenweltAn, type Nebenwelt } from './nebenwelt/index';
 import { ORTE } from './orte';
 import { STADT_R } from './spec';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
@@ -96,14 +97,31 @@ export const FERNPLAN: KartenBlatt = {
   ],
 };
 
+/** Karte einer Nebenwelt (#2258): Plätze und Rücktor. */
+function nebenPlan(n: Nebenwelt): KartenBlatt {
+  const [mx, mz] = n.mitte;
+  return {
+    titel: n.name,
+    hinweis: `${n.orte.map((o) => o.name).join(', ')}. Quadrat: Tor zurück, Stern: deine Party.`,
+    grenzen: { minX: mx - n.halb, maxX: mx + n.halb, minZ: mz - n.halb, maxZ: mz + n.halb },
+    gebiete: n.orte.map((o) => ({ x0: o.x - o.r, z0: o.z - o.r, x1: o.x + o.r, z1: o.z + o.r, color: n.boden, name: o.name })),
+    orte: [{ id: `${n.id}-ausgang`, kind: 'goal', x: n.ausgang[0], z: n.ausgang[1] }],
+  };
+}
+
 /** Welche Karte gilt an diesem Ort? */
-export const blattFuer = (x: number, z: number): KartenBlatt => (inFerne(x, z) ? FERNPLAN : STADTPLAN);
+export function blattFuer(x: number, z: number): KartenBlatt {
+  const neben = nebenweltAn(x, z);
+  if (neben) return nebenPlan(neben);
+  return inFerne(x, z) ? FERNPLAN : STADTPLAN;
+}
 
 /** Alle Punkte: feste Orte, Mitspieler und die eigene Figur (zuletzt, wird obenauf gezeichnet). */
 export function karteBauen(eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[] = []): MinimapPoint[] {
   const blatt = blattFuer(eigen[0], eigen[1]);
-  // Auf der Karte des fernen Landes stehen nur, wer auch dort ist.
-  const drauf = (p: readonly [number, number]) => blatt === STADTPLAN || inFerne(p[0], p[1]);
+  // Auf jeder Karte stehen nur, wer auch dort ist (Nebenwelt, fernes Land oder Stadt).
+  const hier = nebenweltAn(eigen[0], eigen[1]);
+  const drauf = (p: readonly [number, number]) => nebenweltAn(p[0], p[1]) === hier && (hier !== null || blatt === STADTPLAN || inFerne(p[0], p[1]));
   return [
     ...blatt.orte,
     ...andere.filter(drauf).map((p, i) => ({ id: `p${i}`, kind: 'player' as const, x: p[0], z: p[1] })),

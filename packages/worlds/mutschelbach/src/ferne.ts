@@ -1,5 +1,5 @@
 import { valueNoise } from './rng';
-import { WELT_R } from './spec';
+import { NEBEN_AB_X, WELT_R } from './spec';
 
 /*
  * Das erste ferne Land (#2257, Etappe 9 der Tier-Biome): ein Bergsattel am Südrand der Alb und dahinter der Kessel der
@@ -29,6 +29,8 @@ export const inFerne = (x: number, z: number): boolean => z > FERN_GEBIET.z0 && 
 
 /** Der nächste Punkt der begehbaren Welt (altes Quadrat und fernes Land). */
 export function begrenze(x: number, z: number): [number, number] {
+  // Die Nebenwelten (#2258) weit im Osten halten mit eigenen Wänden.
+  if (x >= NEBEN_AB_X) return [x, z];
   if (inFerne(x, z)) return [x, z];
   const in1 = (r: Rechteck): [number, number] => [Math.max(r.x0, Math.min(r.x1, x)), Math.max(r.z0, Math.min(r.z1, z))];
   const alt = in1({ x0: -ALT_GRENZE, z0: -ALT_GRENZE, x1: ALT_GRENZE, z1: ALT_GRENZE });

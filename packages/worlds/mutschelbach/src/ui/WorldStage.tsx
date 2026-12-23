@@ -62,7 +62,7 @@ import { emoteById, emoteDuration, emoteReady, emoteText, RemoteEmotes } from '@
 import { BUBBLE_MAX, PhraseBubbles, phraseReady, readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
 import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } from '@brett-und-blatt/welt3d/sozial/schutzblase';
 import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
-import { MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
+import { MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
@@ -101,7 +101,12 @@ import { OrteZeichnung } from './Orte';
 import { WASSER_Y } from '../relief';
 import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
 import { DoubleSide } from 'three';
-import { dauerColliders, weltAbschnitte } from '../physik';
+import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
+import { Kollision } from '../kollision';
+import { nebenOrtName, nebenweltAn, nebenwelten } from '../nebenwelt/index';
+import { TOR_PLAETZE, TOR_REICHWEITE, baueNebenTore, torFront } from '../nebenwelt/tore';
+import type { Nebenwelt, NebenweltId } from '../nebenwelt/typen';
+import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
 import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
 import { SPAWN, WELT_ID } from '../spec';
 import { Gelaende } from './Gelaende';
@@ -115,6 +120,21 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
 const KAMERA_FOV = 55;
 const KEINE_WESEN: readonly never[] = [];
 const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
+const FLACH = () => 0;
+
+/** Höhe des Bodens: in den Nebenwelten (#2258) eben, sonst das Relief. */
+const hoeheBei = (welt: Welt, x: number, z: number): number => (nebenweltAn(x, z) ? 0 : welt.relief.y(x, z));
+
+/** Freie Höhe unter den Tropfsteinen: Höher steigt die Kamera in der Höhle nicht. */
+const KAMERA_UNTER_DECKE = 2.4;
+
+/** Ein Tor in Reichweite: wohin „Benutzen“ führt. */
+interface TorNah {
+  welt: NebenweltId;
+  drinnen: boolean;
+  /** Ziel: x, z und Kamerawinkel. */
+  ziel: readonly [number, number, number];
+}
 
 /*
  * Bühne von „Mutschelbach in Kenney-Optik“ (#2101, P5): eigenes, schlankes Welt-Modul ohne Voxel. Die Welt kommt als Daten aus
@@ -272,6 +292,10 @@ interface SceneProps {
   dammStufe: number;
   /** Glockenlauf: Parcours im Kirchviertel. */
   parcours: ParcoursSzene;
+  /** Ein Tor zu einer Nebenwelt (oder zurück) ist in Reichweite. */
+  onTor: (tor: TorNah | null) => void;
+  /** Die Figur hat die Szene gewechselt (`null`: Stadt). */
+  onNeben: (id: NebenweltId | null) => void;
 }
 
 interface VrSzene {
@@ -324,7 +348,11 @@ interface ParcoursSzene {
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, onNeben }: SceneProps) {
+  // Nebenwelten (#2258): Welche Szene gilt, folgt allein aus der Lage.
+  const [neben, setNeben] = useState<Nebenwelt | null>(() => nebenweltAn(start.x, start.z));
+  const nebenRef = useRef(neben);
+  const torKennung = useRef('');
   const tischNah = useRef<string | null>(null);
   const tischAt = useRef(0);
   const [fern, setFern] = useState<Readonly<Record<string, number>>>({});
@@ -342,6 +370,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     [welt],
   );
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
+  // Blickpunkt der Stadt: bleibt stehen, solange man in einer Nebenwelt ist, so ist sie beim Zurückkommen gleich da.
+  const stadtFokus = useRef({ pos: [...state.current.pos] as [number, number, number] });
+  const figurFokus = useRef(state.current);
   const atmoFokus = useCallback(() => state.current.pos, []);
   // Am Handy (Finger statt Maus) kürzere Sichten (`../sicht.ts`); in VR und am Rechner nicht.
   const [amFinger] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
@@ -350,18 +381,25 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // „Wenn geschafft, dann …“: Wirkungen, die nur diese Person sieht, bis sie die Stadt verlässt.
   const [belohnung, setBelohnung] = useState<Wirkung[]>([]);
   const wirkungen = useMemo(() => (belohnung.length ? [...(welt.wirkungen ?? []), ...belohnung] : welt.wirkungen), [welt, belohnung]);
-  const boden = useCallback((x: number, z: number) => welt.relief.y(x, z), [welt]);
+  const boden = useCallback((x: number, z: number) => hoeheBei(welt, x, z), [welt]);
+  const tore = useMemo(() => baueNebenTore(welt), [welt]);
   const biome = useMemo(() => {
     const [nahe, ferne] = [baueBiome(welt, BIOME), fernOrte(welt)];
+    // Die Streuung hält den Toren Platz frei, auch für die Kamera davor.
+    const amTor = (x: number, z: number) => tore.tore.some((t) => Math.hypot(t.x - x, t.z - z) < 14);
+    const frei = <T extends { pos: readonly number[] }>(teile: readonly T[]) => teile.filter((t) => !amTor(t.pos[0]!, t.pos[2]!));
     return {
-      gross: [...nahe.gross, ...ferne.gross],
-      klein: nahe.klein,
-      blocker: [...nahe.blocker, ...ferne.blocker],
+      gross: [...frei(nahe.gross), ...ferne.gross, ...tore.teile],
+      klein: frei(nahe.klein),
+      blocker: [...nahe.blocker.filter((b) => !amTor((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)), ...ferne.blocker, ...tore.blocker],
       wirkungen: [...nahe.wirkungen, ...ferne.wirkungen],
       wesen: [...nahe.wesen, ...ferne.wesen],
-      schilder: [...nahe.schilder, ...ferne.schilder],
+      schilder: [...nahe.schilder, ...ferne.schilder, ...tore.schilder],
     };
-  }, [welt]);
+  }, [welt, tore]);
+  const nebenKollision = useMemo(() => (neben ? new Kollision(neben.blocker) : null), [neben]);
+  const nebenUmgebung = useMemo(() => (neben ? { frei: (x: number, z: number) => !nebenKollision!.blocked(x, z, 0.35) } : null), [neben, nebenKollision]);
+  const nebenLandschaft = useMemo(() => (neben ? [neben.landschaft] : []), [neben]);
   // Pflanzen des fernen Landes entstehen erst in der Nähe, für Zeichnung und Physik aus denselben Kacheln (#2257).
   const fernKacheln = useMemo(() => new FernKacheln(welt), [welt]);
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
@@ -405,6 +443,16 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader, abschnittsweise rund um die Figur geladen.
   const physikOptions = useMemo<WorldPhysicsOptions>(
     () => {
+      if (neben) {
+        const [x, y, z] = state.current.pos;
+        const [mx, mz] = neben.mitte;
+        return {
+          spawn: [x, Math.max(0, y) + 0.05, z] as [number, number, number],
+          colliders: [{ kind: 'cuboid' as const, id: 'neben-boden', position: [mx, -1, mz] as [number, number, number], half: [neben.halb + 10, 1, neben.halb + 10] as [number, number, number] }, ...blockColliders({ relief: { y: FLACH } as unknown as Welt['relief'], blocker: neben.blocker }, 'neben')],
+          selfId: 'ich',
+          character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
+        };
+      }
       // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
       const [sx, sz] = freierPlatz(welt, state.current.pos[0], state.current.pos[2]);
       const sy = welt.relief.y(sx, sz);
@@ -422,7 +470,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     },
     // Start und Welt gelten für die ganze Sitzung; ein Teleport läuft über `warp`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [welt],
+    [welt, neben],
   );
   const physikRef = useRef<CharacterMotionState | null>(null);
   const pushRef = useRef<PushEvent[]>([]);
@@ -445,11 +493,25 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const aktionLatch = useRef(false);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
 
+  // Szenenwechsel: Der Stand der alten Physik gilt nicht mehr, bis die neue läuft.
+  const wechsle = useCallback(
+    (nach: Nebenwelt | null) => {
+      if (nach === nebenRef.current) return;
+      nebenRef.current = nach;
+      physikRef.current = null;
+      setNeben(nach);
+      onNeben(nach?.id ?? null);
+    },
+    [onNeben],
+  );
+
   // Prüfhaken für Bildschirmfotos und Proben: setzt die Figur und die Kameradrehung.
   useEffect(() => {
     const w = window as unknown as { __mutschelWarp?: (x: number, z: number, yaw?: number, hoehe?: number) => void };
     const warp = (x: number, z: number, yaw?: number, hoehe?: number) => {
-      const y = hoehe ?? standHoehe(welt.relief, x, z);
+      const nach = nebenweltAn(x, z);
+      const y = hoehe ?? (nach ? 0 : standHoehe(welt.relief, x, z));
+      wechsle(nach);
       state.current.pos = [x, y, z];
       teleportRef.current = [x, y + 0.05, z];
       onAufstehen();
@@ -465,7 +527,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
-  }, [welt, warpRef, onAufstehen]);
+  }, [welt, warpRef, onAufstehen, wechsle]);
 
   // In VR gleitet man mit dem linken Stick (kein Teleport: die Stadt hat kein Blockraster zum Zielen).
   useEffect(() => {
@@ -545,9 +607,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     let vy = 0;
     let grounded = true;
     // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
+    const hier = nebenRef.current;
     if (phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
-      const [x, z] = SPAWN;
-      const y = standHoehe(welt.relief, x, z);
+      const [x, z] = hier ? [hier.ankunft[0], hier.ankunft[1]] : SPAWN;
+      const y = hier ? 0 : standHoehe(welt.relief, x, z);
       s.pos = [x, y, z];
       teleportRef.current = [x, y + 0.05, z];
       teleportBis.current = performance.now() + 250;
@@ -573,7 +636,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         if (schritt.current.strecke >= SCHRITT_STRECKE && jetzt - schritt.current.letzterMs > 220) {
           schritt.current.strecke = 0;
           schritt.current.letzterMs = jetzt;
-          const name = schrittKlangAt(welt.relief, s.pos[0], s.pos[2]);
+          const name = hier ? (hier.id === 'hoehlen' ? 'schritt-stein' : 'schritt-gras') : schrittKlangAt(welt.relief, s.pos[0], s.pos[2]);
           if (name) onSound(name, { volume: sprint ? 0.5 : 0.4 });
         }
       }
@@ -615,7 +678,31 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     pose.current.clip = clip;
     const eigenEmote = sozial.ownEmote.current;
     pose.current.action = eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz || gleitet ? 'sitzen' : null;
-    const teil = stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren';
+    const dort = nebenweltAn(s.pos[0], s.pos[2]);
+    wechsle(dort);
+    if (!dort) {
+      stadtFokus.current.pos[0] = s.pos[0];
+      stadtFokus.current.pos[1] = s.pos[1];
+      stadtFokus.current.pos[2] = s.pos[2];
+    }
+    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (stadtteilAt(s.pos[0], s.pos[2])?.name ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren');
+    let tor: TorNah | null = null;
+    if (dort) {
+      if (Math.hypot(dort.ausgang[0] - s.pos[0], dort.ausgang[1] - s.pos[2]) <= TOR_REICHWEITE) {
+        const draussen = tore.tore.find((t) => t.welt === dort.id);
+        const [fx, fz] = draussen?.front ?? torFront(TOR_PLAETZE[dort.id][0]!);
+        const [tx, tz] = draussen ? [draussen.x, draussen.z] : TOR_PLAETZE[dort.id][0]!;
+        tor = { welt: dort.id, drinnen: true, ziel: [fx, fz, Math.atan2(fx - tx, fz - tz)] };
+      }
+    } else {
+      const t = tore.tore.find((e) => Math.hypot(e.x - s.pos[0], e.z - s.pos[2]) <= TOR_REICHWEITE);
+      if (t) tor = { welt: t.welt, drinnen: false, ziel: nebenwelten()[t.welt].ankunft };
+    }
+    const torJetzt = tor ? `${tor.welt}:${tor.drinnen}` : '';
+    if (torJetzt !== torKennung.current) {
+      torKennung.current = torJetzt;
+      onTor(tor);
+    }
     if (teil !== districtId.current) {
       districtId.current = teil;
       onDistrict(teil);
@@ -685,9 +772,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         elevation: s.pitch,
         distance: abstand.current,
         eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
-        blocked: (x, z, y) => welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y),
+        blocked: (x, z, y) =>
+          dort
+            ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
+            : welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y),
         // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
-        ground: (x, z) => (taucht ? welt.relief.y(x, z) : Math.max(schwimmt ? welt.relief.y(x, z) : standHoehe(welt.relief, x, z), WASSER_Y)),
+        ground: (x, z) => (dort ? 0 : taucht ? welt.relief.y(x, z) : Math.max(schwimmt ? welt.relief.y(x, z) : standHoehe(welt.relief, x, z), WASSER_Y)),
       });
       // Beim Tauchen und beim Schwimmen nahe der Brücke geht die Kamera tief mit, sonst verdeckt Wasser oder Steg die Figur.
       // In der Ich-Ansicht bleibt die Kamera am Auge (sonst blickte sie senkrecht nach unten).
@@ -702,7 +792,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         camera.position.set(...kamera.position);
         camera.lookAt(...kamera.target);
       }
-      const tisch = blickRef.current ? ortMitId(blickRef.current) : null;
+      const tisch = blickRef.current && !dort ? ortMitId(blickRef.current) : null;
       if (tisch) {
         // Blick auf den Tisch: Umsehen dreht um das Brett, das Mausrad holt näher heran.
         const hoch = Math.min(1.45, Math.max(0.55, s.pitch + 0.75));
@@ -720,7 +810,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       if (zoomRef.current === 0) pose.current.yaw = s.yaw + Math.PI;
     }
     warInVr.current = xrSession !== null;
-    const unter = xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;
+    const unter = !dort && xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;
     if (unter !== wasser.current.unter) {
       wasser.current.unter = unter;
       onUnterWasser(unter);
@@ -783,6 +873,8 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
 
   return (
     <>
+      {/* Die Stadt ruht unsichtbar, solange man in einer Nebenwelt ist. */}
+      <group visible={!neben}>
       {welt.auftraege && (
         <Auftraege
           auftraege={welt.auftraege}
@@ -797,13 +889,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         />
       )}
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
-      <Atmosphaere stimmung={welt.stimmung} wirkungen={wirkungen} zierde={zierWirkungen} landschaften={landschaften} fokus={atmoFokus} nebel={sicht.nebel} onKlang={onKlang} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[7000, 7000]} />
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass />
       </mesh>
-      <WorldPhysics options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}
@@ -819,23 +909,49 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           parcours.onEreignis(e, spur);
         }}
       />
-      <Gelaende relief={welt.relief} focusRef={state} weite={gelaendeWeite} />
+      <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} />
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} schilder={biome.schilder} />
-        <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={state} maxDistance={sicht.fern} />
-        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={state} maxDistance={sicht.nah} />
+        {tore.tore.map((t) => (
+          <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
+        ))}
+        <KenneyMerged placements={ferne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
+        <KenneyMerged placements={handy?.rest ?? vrNah} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />
         {handy && (
           <>
-            <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={state} maxDistance={HANDY_SICHT.klein} />
-            <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={state} maxDistance={HANDY_SICHT.baum} />
-            <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={state} maxDistance={sicht.nah} />
+            <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={HANDY_SICHT.klein} />
+            <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={HANDY_SICHT.baum} />
+            <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} />
           </>
         )}
-        <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.nah} />}
-        <FernLand kacheln={fernKacheln} focusRef={state} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} />
-        {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />}
+        <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
+        {!handy && <KenneyMerged placements={biome.gross} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} />}
+        <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={amHandy ? HANDY_FERN.zelleKlein : sicht.zelleAue} />
+        {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
+        {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
+      </Suspense>
+      </group>
+      <Atmosphaere
+        stimmung={neben ? undefined : welt.stimmung}
+        wirkungen={neben ? neben.wirkungen : wirkungen}
+        zierde={neben ? undefined : zierWirkungen}
+        landschaften={neben ? nebenLandschaft : landschaften}
+        fokus={atmoFokus}
+        nebel={sicht.nebel}
+        onKlang={onKlang}
+      />
+      <WorldPhysics options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      {neben && (
+        <>
+          <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
+          <Wesen wesen={KEINE_WESEN} zierde={neben.wesen} umgebung={nebenUmgebung!} boden={FLACH} fokus={atmoFokus} reagiert={!vr.presenting} />
+          <Suspense fallback={null}>
+            <TorOeffnung welt={neben.id} x={neben.ausgang[0]} y={0} z={neben.ausgang[1]} drehung={180} drinnen />
+          </Suspense>
+        </>
+      )}
+      <Suspense fallback={null}>
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
         {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet hidePerson={ichAnsicht} outline={false} />}
         {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
@@ -846,7 +962,6 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           }
           return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
-        {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         <ZeigeMarken marks={sozial.marks} />
         <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
         <MitspielerNamen
@@ -914,6 +1029,23 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
     text: info?.text,
     buttons: (info?.actions ?? []).map((a) => ({ label: a.label, run: () => r.onPlaceAction?.(o.ort, a.id) })),
   };
+}
+
+const TOR_PANEL: Record<NebenweltId, { hinein: [titel: string, text: string, knopf: string]; zurueck: [string, string, string] }> = {
+  hoehlen: {
+    hinein: ['Albhöhlen', 'Hinter dem Felsentor liegt eine Tropfsteinhöhle mit Fledermäusen, Kristallen und einem See.', 'Hineingehen'],
+    zurueck: ['Höhlenausgang', 'Hier geht es zurück ans Tageslicht.', 'Hinausgehen'],
+  },
+  miniatur: {
+    hinein: ['Schrumpftor', 'Wer hindurchgeht, wird so klein wie ein Käfer. Zurück geht es durch dasselbe Tor.', 'Schrumpfen'],
+    zurueck: ['Wachstumstor', 'Hier wirst du wieder so groß wie vorher.', 'Wieder groß werden'],
+  },
+};
+
+/** Fenster an den Toren der Nebenwelten (#2258). */
+export function torPanelFor(tor: Pick<TorNah, 'welt' | 'drinnen'>, run: () => void): PanelModell {
+  const [titel, text, label] = TOR_PANEL[tor.welt][tor.drinnen ? 'zurueck' : 'hinein'];
+  return { titel, text, buttons: [{ label, run, bleibt: true }] };
 }
 
 interface AuenPanelRueckrufe {
@@ -1004,6 +1136,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [auenOrt, setAuenOrt] = useState<AuenOrtId | null>(null);
   const [holz, setHolz] = useState(false);
   const [dammStufe, setDammStufe] = useState(0);
+  // Tore zu den Nebenwelten (#2258).
+  const [tor, setTor] = useState<TorNah | null>(null);
+  const [neben, setNebenId] = useState<NebenweltId | null>(null);
   // Bank geht vor nichts: Orte (Tische, Portale) haben Vorrang, sitzend gibt es nur „Aufstehen“.
   const bankPanel: PanelModell | null = sitzt
     ? { titel: 'Bank', buttons: [{ label: 'Aufstehen', run: aufstehen }] }
@@ -1027,7 +1162,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       })
     : null;
   // Orte der Stadt und Bänke gehen vor den Orten in den Auen.
-  const panel = blickPanel ?? bankPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : auenPanel);
+  const durchsTor = (t: TorNah) => {
+    parcoursApi.current?.abbrechen();
+    aufstehen();
+    warpRef.current?.(t.ziel[0], t.ziel[1], t.ziel[2]);
+  };
+  const torPanel: PanelModell | null = tor ? torPanelFor(tor, () => durchsTor(tor)) : null;
+  const panel = blickPanel ?? bankPanel ?? torPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : auenPanel);
   // --- VR (#2161): Knopf im Weltmenü, Laufen wie in den anderen Welten, HUD-Tafeln nur in der Sitzung. ---
   const vrStore = useMemo<WorldVrStore>(() => createWorldVrStore(), []);
   const vrSupported = useWorldVrSupported();
@@ -1073,7 +1214,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Außer Reichweite: die Orts-Tafel schließt.
   useEffect(() => {
     setVrTafelState((t) => (t === 'ort' ? null : t));
-  }, [near?.id, auenOrt]);
+  }, [near?.id, auenOrt, tor]);
   // Die Stadt ändert sich, während man in ihr ist (gemeinsame Baustelle, #2116).
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1119,7 +1260,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     [],
   );
   const nearIdRef = useRef<string | null>(null);
-  nearIdRef.current = near?.id ?? null;
+  nearIdRef.current = near?.id ?? (tor ? `tor-${tor.welt}` : null);
   useEffect(() => {
     manager.setSuspended(Boolean(overlayOpen) || (vrPresenting ? vrTafel !== null : fensterOffen));
   }, [manager, overlayOpen, fensterOffen, vrPresenting, vrTafel]);
@@ -1224,7 +1365,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         const yaw = ownYaw.current;
         const x = p[0] + Math.sin(yaw) * POINT_DISTANCE;
         const z = p[2] + Math.cos(yaw) * POINT_DISTANCE;
-        marks.add({ memberId: ownId, x, y: welt.relief.y(x, z), z, at: now });
+        marks.add({ memberId: ownId, x, y: hoeheBei(welt, x, z), z, at: now });
       }
     },
     [marks, ownId, push, welt, you],
@@ -1264,7 +1405,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         localMemberId: you,
         serverUrl: iceServerUrl ?? undefined,
         forceFallback: Boolean(forceFallback),
-        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: WORLD_NET_RADIUS, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS } },
+        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: MUTSCHELBACH_SCENE_MAX_X, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS } },
         travelTargets: MUTSCHELBACH_TRAVEL_TARGETS,
         // Nur Emotes und Schnellsätze mit fester Kennung; der Absender kommt vom Transport und ist nicht fälschbar.
         eventFilter: (from, ev) => isValidMutschelEvent(ev, from),
@@ -1290,7 +1431,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           if (emoteById(ev.id)?.marker) {
             const x = pose.current.pos[0] + Math.sin(pose.current.yaw) * POINT_DISTANCE;
             const z = pose.current.pos[2] + Math.cos(pose.current.yaw) * POINT_DISTANCE;
-            marks.add({ memberId: from, x, y: weltRef.current.relief.y(x, z), z, at: Date.now() });
+            marks.add({ memberId: from, x, y: hoeheBei(weltRef.current, x, z), z, at: Date.now() });
           }
           return;
         }
@@ -1446,7 +1587,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     {
       id: 'world',
-      items: [...(menuExtra ?? []), ...(onEditCity ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
+      items: [...(menuExtra ?? []), ...(onEditCity && !neben ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
     },
   ];
 
@@ -1477,7 +1618,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     } else if (id.startsWith('ort:')) {
       const knopf = panel?.buttons[Number(id.slice(4))];
       setVrTafel(null);
-      if (knopf) nachVr(knopf.run);
+      if (knopf) (knopf.bleibt ? knopf.run : () => nachVr(knopf.run))();
     }
   };
   const vrHud = (): Omit<XrHudProps, 'onCapture'> => {
@@ -1549,6 +1690,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           blickRef={blickRef}
           onBlickEnde={blickEnde}
           onAuenOrt={setAuenOrt}
+          onTor={setTor}
+          onNeben={setNebenId}
           dammStufe={dammStufe}
           vr={{ presenting: vrPresenting, walk: vrWalk, turn: vrLoco.turn, vignette: vrLoco.vignette, comfort: vrComfort, triggerSperre }}
         />

@@ -166,7 +166,7 @@ function checkBudget(label, sum) {
 }
 
 /** Stadt Mutschelbach (#2161): Stellen (x, z, Kameradrehung), an denen die Welt gemessen wird. */
-const STADT_STELLEN = { start: null, markt: [0, 6], glockenlauf: [17, -21], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270], buche: [-222, -170], koehler: [-318, -240], sonne: [-232, 140], obst: [182, 104], horst: [426, 696], abflug: [415, 628], alb: [-234, 1060], pass: [-200, 1590], passhang: [-200, 1690], savanne: [-190, 1880], lager: [-168, 2100], wasserloch: [-118, 2210], elefanten: [-52, 2208], giraffen: [-262, 2210], affenfelsen: [-352, 2396], loewen: [-196, 2440], savanneost: [36, 2408], savannesued: [-100, 2676] };
+const STADT_STELLEN = { start: null, markt: [0, 6], glockenlauf: [17, -21], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270], buche: [-222, -170], koehler: [-318, -240], sonne: [-232, 140], obst: [182, 104], horst: [426, 696], abflug: [415, 628], alb: [-234, 1060], pass: [-200, 1590], passhang: [-200, 1690], savanne: [-190, 1880], lager: [-168, 2100], wasserloch: [-118, 2210], elefanten: [-52, 2208], giraffen: [-262, 2210], affenfelsen: [-352, 2396], loewen: [-196, 2440], savanneost: [36, 2408], savannesued: [-100, 2676], hoehlentor: [-78, 506], schrumpftor: [152, 118], hoehle: [3600, 14], hoehlendom: [3597, -6], grotte: [3618, -18], hoehlensee: [3581, -17], miniatur: [3600, 618], miniaturmitte: [3600, 600], miniaturteich: [3608, 592] };
 
 /** Kopf um die Hochachse drehen (Grad). */
 async function turnHead(page, deg) {
@@ -192,6 +192,26 @@ async function messeStadt(page, errors) {
     for (const key of Object.keys(max)) if (typeof max[key] === 'number') max[key] = Math.max(...je.map((j) => j[key]));
     max.weltLichter = (await info())?.lights ?? 0;
     result.stellen[name] = max;
+  }
+  // Tore der Nebenwelten (#2258): Der Abzug führt hinein und zurück, die VR-Sitzung läuft weiter.
+  result.tore = {};
+  await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);
+  for (const [name, draussen, ruecktor] of [['hoehlen', [-72.4, 506], [3600, 23]], ['miniatur', [152, 124.6], [3600, 629]]]) {
+    const durch = async (stelle, drinnen) => {
+      await page.evaluate(([x, z]) => window.__mutschelWarp(x, z, 0), stelle);
+      await page.waitForSelector('.mutschelbach-panel', { state: 'attached', timeout: 20_000 });
+      await page.waitForTimeout(800);
+      await tap(page, 'right', 'trigger');
+      await page.waitForFunction((d) => (window.__mutschelPos()[0] > 3400) === d, drinnen, { timeout: 10_000 });
+      await page.waitForTimeout(1500);
+    };
+    await durch(draussen, true);
+    await shot(page, `mutschelbach-tor-${name}-drinnen`);
+    await durch(ruecktor, false);
+    const zurueck = await page.evaluate(() => window.__mutschelPos());
+    assert(Math.hypot(zurueck[0] - draussen[0], zurueck[2] - draussen[1]) < 1.5, `Mutschelbach: nach ${name} nicht wieder am Tor (${zurueck})`);
+    assert(await page.evaluate(() => window.__hudXr?.presenting === true), `Mutschelbach: VR endete am Tor ${name}`);
+    result.tore[name] = 'hinein und zurück';
   }
   // Sagen und Gesten: linker Stick drücken öffnet die Tafel mit den festen Schnellsätzen.
   await page.evaluate(() => window.__mutschelWarp(0, 6, 0));
