@@ -3,7 +3,7 @@ import type { ClientMessage } from '@brett-und-blatt/online';
 import { FIGURE_COLORS } from '@brett-und-blatt/engine';
 import { WorldItemsFx, prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { WorldItemsView, type Vec3, type ItemEntry, type ItemViewer, type WorldItemsMessage } from '@brett-und-blatt/welt3d/light';
-import { BeuteZettel, BEUTE_KEY, BEUTE_SWITCH_KEY, EigeneBeute, beuteEnabled, fundFaellt, settleAwaiting } from '../beute';
+import { BeuteZettel, BEUTE_KEY, BEUTE_SWITCH_KEY, EigeneBeute, beuteEnabled, fundFaellt, fundStelle, settleAwaiting } from '../beute';
 import { groundModel } from '../bodenmodelle';
 import { ITEM_KEYS, ITEM_NAMES, collectDrops, type Drop, type ItemKey, type KreislaufState } from '../kreislauf';
 import type { MiningFx } from './miningFx';
@@ -125,7 +125,7 @@ export function useBeute({ kreislauf, room, connection, viewer, ownColor, onSoun
     function runInRoom(conn: Connection): () => void {
       const spawn = (drops: readonly Drop[], pos: Vec3, src: 'mine' | 'find') => {
         for (const d of drops) bridge.awaiting.push({ item: d.item, count: d.count, at: performance.now() });
-        conn.send({ type: 'worldItemSpawn', items: drops.map((d) => ({ item: d.item, count: d.count, pos: [...pos], src })) });
+        conn.send({ type: 'worldItemSpawn', items: drops.map((d, i) => ({ item: d.item, count: d.count, pos: src === 'find' ? fundStelle(pos, live.current.viewer().id, i) : [...pos], src })) });
       };
       const bridge: ItemsBridge = {
         ...base,
@@ -163,7 +163,7 @@ export function useBeute({ kreislauf, room, connection, viewer, ownColor, onSoun
         viewer: () => ({ id: 'lokal', group: null, publicWorld: false }),
         drop,
         find: (drops, pos) => {
-          drop(drops, pos);
+          drops.forEach((d, i) => drop([d], fundStelle(pos, 'lokal', i)));
           return true;
         },
         send: (m) => {

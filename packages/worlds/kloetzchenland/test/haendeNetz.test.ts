@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS_MAX_BOXES, ITEMS_MAX_RINGS, MeshHostTransport, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
 import type { RoomMessage } from '@brett-und-blatt/online';
-import { settleAwaiting, fundFaellt, switchEnabled } from '../src/beute';
+import { settleAwaiting, fundFaellt, fundStelle, switchEnabled } from '../src/beute';
 import { HAND_MAX_PARTS, REMOTE_HANDS_MAX_PARTS } from '../src/hand';
 import { HAND_MIN_MS, HAND_REPEAT_MS, HaendeNetz } from '../src/haendeNetz';
 import { applyKloetzchenEvent, isValidKloetzchenEvent, type KloetzchenNetEvent } from '../src/net';
@@ -95,6 +95,12 @@ describe('Beute der Wesen am Boden', () => {
     expect(fundFaellt(true, [0, 5, 0], [8, 5, 0])).toBe(true);
     expect(fundFaellt(true, [0, 5, 0], [20, 5, 0])).toBe(false);
     expect(fundFaellt(false, [0, 5, 0], [20, 5, 0])).toBe(true);
+  });
+
+  it('Funde mehrerer Personen liegen nebeneinander, aber in der Zelle des Wesens', () => {
+    const spots = ['m1', 'm2', 'm3'].flatMap((id) => [0, 1].map((i) => fundStelle([-3.1, 5, 8.9], id, i)));
+    for (const [x, , z] of spots) expect([Math.floor(x), Math.floor(z)]).toEqual([-4, 8]);
+    expect(new Set(spots.map((p) => `${p[0].toFixed(1)},${p[2].toFixed(1)}`)).size).toBe(spots.length);
   });
 
   it('was der Server auslässt, bleibt offen und kommt in den Beutel', () => {

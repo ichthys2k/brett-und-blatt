@@ -40,6 +40,17 @@ export const FUND_REACH = 11;
 export const fundFaellt = (room: boolean, feet: readonly number[], pos: readonly number[]): boolean => !room || Math.hypot(pos[0]! - feet[0]!, pos[2]! - feet[2]!) <= FUND_REACH;
 
 /**
+ * Stelle für das `i`-te Fundstück einer Person: Im Raum fallen gleiche Funde für mehrere an derselben Stelle, sie sollen
+ * nebeneinander liegen. Bleibt in der Zelle des Wesens, damit nichts in einer Wand landet.
+ */
+export function fundStelle(pos: readonly [number, number, number], owner: string, i: number): [number, number, number] {
+  let h = 7;
+  for (let k = 0; k < owner.length; k += 1) h = (h * 31 + owner.charCodeAt(k)) >>> 0;
+  const a = h * 2.4 + i * 2.1;
+  return [Math.floor(pos[0]) + 0.5 + Math.cos(a) * 0.36, pos[1], Math.floor(pos[2]) + 0.5 + Math.sin(a) * 0.36];
+}
+
+/**
  * Gemeldete Beute, die noch nicht erschienen ist, mit neu Erschienenem verrechnen: nur die Menge, um die ein Stapel wirklich
  * gewachsen ist. Was der Server auslässt (Rate, Entfernung), bleibt stehen und kommt später in den Beutel.
  */

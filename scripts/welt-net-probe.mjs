@@ -892,7 +892,9 @@ async function haendeScenario() {
       throw err;
     });
   try {
-    const a = await openKloetzchen(ctxA, `${webBase}/#/welt/kloetzchenland`, 'HA', { 'schaufel-stein': 1 });
+    // Freies Feld neben dem Startplatz.
+    const query = argValue('--start') ?? '?start=40,40';
+    const a = await openKloetzchen(ctxA, `${webBase}/${query}#/welt/kloetzchenland`, 'HA', { 'schaufel-stein': 1 });
     await menuClick(a, '[data-action="create-room"]');
     await a.waitForFunction(() => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true, null, { timeout: 25_000 });
     const hash = await a.evaluate(() => window.location.hash);
@@ -903,15 +905,16 @@ async function haendeScenario() {
     await a.waitForTimeout(2500);
     await a.keyboard.up('KeyF');
     const altBase = argValue('--alt')?.replace(/\/+$/, '');
-    const alt = altBase ? await openKloetzchen(ctxAlt, `${altBase}/${hash}`, 'HAlt', {}) : null;
-    const b = await openKloetzchen(ctxB, `${webBase}/${hash}`, 'HB', { 'axt-erz': 1, 'schaufel-erz': 1 });
+    const alt = altBase ? await openKloetzchen(ctxAlt, `${altBase}/${query}${hash}`, 'HAlt', {}) : null;
+    const b = await openKloetzchen(ctxB, `${webBase}/${query}${hash}`, 'HB', { 'axt-erz': 1, 'schaufel-erz': 1 });
     const idB = await b.evaluate(() => window.__worldNet?.localMemberId ?? null) ?? (await b.waitForFunction(() => window.__worldNet?.localMemberId, null, { timeout: 25_000 }).then((h) => h.jsonValue()));
     await until('Nachzügler', b, (id) => window.__kloetzchenHaende?.andere[id] === 'schaufel-stein' && window.__kloetzchenHaende.figuren === 1, idA);
     // Leistenplatz gewählt: Die Hand ist wieder leer.
     await a.keyboard.press('Digit2');
     await until('leere Hand', b, (id) => !(id in window.__kloetzchenHaende.andere) && window.__kloetzchenHaende.quader === 0, idA);
     // B gräbt, A sieht es.
-    await blickSenken(b, 195);
+    await blickSenken(b, 175, 150);
+    await b.bringToFront();
     await b.keyboard.down('KeyF');
     await until('Wechsel', a, (id) => window.__kloetzchenHaende?.andere[id] === 'schaufel-erz', idB);
     await b.keyboard.up('KeyF');
@@ -944,13 +947,33 @@ async function haendeScenario() {
   }
 }
 
-/** A schaut auf B mit dem Werkzeug in der Hand, dazwischen liegt der Fund. */
+/** A schaut auf B mit dem Werkzeug in der Hand, davor liegen Funde. */
 async function haendeBild(a, b, datei) {
-  await b.mouse.click(640, 360);
-  await b.keyboard.down('KeyW');
-  await b.waitForTimeout(700);
-  await b.keyboard.up('KeyW');
-  await a.waitForTimeout(500);
+  await blickSenken(a, -150);
+  await blickSenken(b, -190, 330);
+  await b.keyboard.down('KeyA');
+  await b.waitForTimeout(900);
+  await b.keyboard.up('KeyA');
+  await b.keyboard.down('KeyS');
+  await b.waitForTimeout(150);
+  await b.keyboard.up('KeyS');
+  // Ein Schritt zurück: Die Figur schaut zu A.
+  await b.keyboard.down('KeyD');
+  await b.waitForTimeout(100);
+  await b.keyboard.up('KeyD');
+  await a.evaluate(() => {
+    const w = window.__kloetzchenNacht.welt;
+    const [x, y, z] = window.__worldContext.player.pos;
+    [[4, 0.1], [6, 1.3], [0, 0.7]].forEach(([art, dx], i) => w.hit(w.add(art, [x + dx, y, z - 2 - (i % 2) * 0.8]).nr, 99, [0, 0], 0));
+  });
+  await a.waitForTimeout(1500);
+  // Kein Wesen soll vor der Figur stehen.
+  await a.evaluate(() => { const w = window.__kloetzchenNacht.welt; w.step = () => {}; w.mobs.clear(); });
+  // Tastenhilfe und Reaktionsknopf verdecken sonst die Werkzeughand.
+  await a.evaluate(() => {
+    for (const el of document.querySelectorAll('*')) if (/^(WASDLaufen.*Benutzen|ReaktionenG)$/.test(el.textContent ?? '')) el.style.visibility = 'hidden';
+  });
+  await a.waitForTimeout(400);
   await a.screenshot({ path: datei });
   await b.screenshot({ path: datei.replace(/(\.\w+)$/, '-b$1') });
 }
