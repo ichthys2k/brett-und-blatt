@@ -529,3 +529,63 @@ button.gp-option {
   margin-left: 0.3em;
   text-align: left;
 }
+
+/* Eigene Bilder, Ton und Video. */
+.gp-picture {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.gp-picture img {
+  display: block;
+  max-width: 90cqw;
+  max-height: calc(42cqh * var(--gp-fit, 1));
+  border-radius: 0.5rem;
+}
+
+.gp-mark {
+  position: absolute;
+  width: 12%;
+  min-width: 2rem;
+  aspect-ratio: 1;
+  border: 0.3rem solid #e03131;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 0.15rem #fff,
+    inset 0 0 0 0.15rem #fff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.gp-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gp-player video {
+  max-width: 90cqw;
+  max-height: calc(42cqh * var(--gp-fit, 1));
+  background: #000;
+  border-radius: 0.5rem;
+}
+
+.gp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gp-controls .bub-game-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.gp-time {
+  font-variant-numeric: tabular-nums;
+}

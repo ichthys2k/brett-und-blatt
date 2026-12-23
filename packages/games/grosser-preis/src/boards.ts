@@ -1,4 +1,5 @@
 import { ORDER_MAX, ORDER_PART_MAX, orderProblem, orderToolCode } from '@brett-und-blatt/engine';
+import { isMediaId } from './media';
 
 /*
  * Eigene Tafeln (Etappe 3): Aufbau, Grenzen, Prüfung, der Wert der verborgenen Option `tafel`, Ausgabe und Import. Reine Logik ohne
@@ -39,6 +40,10 @@ export interface BoardEntry {
   info: string;
   /** „Reihenfolge legen“: die Teile in der richtigen Reihenfolge; dann sind `answer` und `wrong` leer. */
   order?: string[];
+  /** Bild, Ton oder Video auf diesem Gerät: nur die zufällige Kennung (`media.ts`, `mediaStore.ts`). */
+  media?: string;
+  /** „Stelle im Bild zeigen“: Die Markierung liegt beim Bild; geantwortet wird mündlich. */
+  spot?: true;
 }
 
 export interface BoardCategory {
@@ -74,14 +79,15 @@ function sanitizeEntry(value: unknown): BoardEntry | null {
   if (!isObject(value)) return null;
   const points = toPoints(Number(value.points));
   if (value.joker === true) return { ...emptyEntry(points), joker: true };
+  const media = isMediaId(value.media) ? value.media : null;
   if (Array.isArray(value.order)) {
     // Leere Teile bleiben beim Bearbeiten stehen; `boardProblem` meldet sie.
     const order = value.order.slice(0, ORDER_MAX).map((part) => clip(part, ORDER_PART_MAX));
-    return { ...emptyEntry(points), question: clip(value.question, QUESTION_MAX), info: clip(value.info, INFO_MAX), order };
+    return { ...emptyEntry(points), question: clip(value.question, QUESTION_MAX), info: clip(value.info, INFO_MAX), order, ...(media ? { media } : {}) };
   }
   const answer = clip(value.answer, ANSWER_MAX);
   const wrong = [...new Set(list(value.wrong).map((w) => clip(w, ANSWER_MAX)))].filter((w) => w && w !== answer).slice(0, WRONG_MAX);
-  return { points, question: clip(value.question, QUESTION_MAX), answer, wrong, info: clip(value.info, INFO_MAX) };
+  return { points, question: clip(value.question, QUESTION_MAX), answer, wrong, info: clip(value.info, INFO_MAX), ...(media ? { media, ...(value.spot ? { spot: true as const } : {}) } : {}) };
 }
 
 /** Eine gespeicherte Tafel wieder in Form bringen; unfertige Fragen bleiben erhalten. */
@@ -109,10 +115,11 @@ function compact(board: PrizeBoard): string {
       c.name,
       c.entries.map((e) => {
         if (e.joker) return [e.points];
-        if (e.order) return [e.points, e.question, e.order, ...(e.info ? [[], e.info] : [])];
+        if (e.order) return [e.points, e.question, e.order, ...(e.info || e.media ? [[], e.info] : []), ...(e.media ? [e.media] : [])];
         const row: unknown[] = [e.points, e.question, e.answer];
-        if (e.wrong.length || e.info) row.push(e.wrong);
-        if (e.info) row.push(e.info);
+        if (e.wrong.length || e.info || e.media) row.push(e.wrong);
+        if (e.info || e.media) row.push(e.info);
+        if (e.media) row.push(e.media, ...(e.spot ? [1] : []));
         return row;
       }),
     ]),
@@ -166,9 +173,9 @@ export function decodeBoard(value: unknown): PrizeBoard | null {
       categories: data.c.map((c) => ({
         name: list(c)[0],
         entries: list(list(c)[1]).map((row) => {
-          const [points, question, answer, wrong, info] = list(row);
+          const [points, question, answer, wrong, info, media, spot] = list(row);
           if (list(row).length === 1) return { points, joker: true };
-          return Array.isArray(answer) ? { points, question, order: answer, info } : { points, question, answer, wrong, info };
+          return Array.isArray(answer) ? { points, question, order: answer, info, media } : { points, question, answer, wrong, info, media, spot };
         }),
       })),
     });

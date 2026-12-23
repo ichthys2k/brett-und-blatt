@@ -4,6 +4,7 @@ import { runMapPurge } from '@brett-und-blatt/hud/map-data';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { runMediaPurge } from '../../../packages/games/grosser-preis/src/mediaStore';
 import { startAppUpdates } from './lib/appUpdate';
 import './lib/look';
 import './lib/shell';
@@ -40,6 +41,8 @@ syncPassEntry();
 passSyncSoon(3000);
 // Erkundete Karten entfernter Pässe nachlöschen.
 void runMapPurge({ get: (k) => window.localStorage.getItem(k), set: (k, v) => window.localStorage.setItem(k, v) });
+// Ebenso die Dateien zu eigenen Tafeln („Der große Preis“).
+void runMediaPurge({ get: (k) => window.localStorage.getItem(k), set: (k, v) => window.localStorage.setItem(k, v) });
 // Browser-Erweiterung „Brezelbach“ (#1027): meldet sich, wenn sie installiert ist.
 startExtensionBridge();
 

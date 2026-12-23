@@ -21,6 +21,10 @@ export interface PrizeQuestion extends TypedFields {
   wrong?: string[];
   /** „Reihenfolge legen“ aus eigenen Tafeln: Teile in richtiger Reihenfolge. Nur in der Quelle, nie im Spielstand. */
   order?: string[];
+  /** Eigene Tafeln: Kennung einer Datei auf dem Gerät der Leitung (`media.ts`). */
+  media?: string;
+  /** „Stelle im Bild zeigen“: nur mündlich. */
+  spot?: boolean;
 }
 
 export interface SourceQuestion extends PrizeQuestion {

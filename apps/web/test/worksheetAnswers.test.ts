@@ -46,7 +46,7 @@ describe('Antworten zum Arbeitsblatt', () => {
     stubStorage({});
     const { createPassBook, DEVICE_ONLY_KEYS } = await import('../src/lib/passes');
     const { WORKSHEET_ANSWERS_KEY, RECEIVED_SHEETS_KEY } = await import('../src/lib/worksheetAnswers');
-    expect(DEVICE_ONLY_KEYS).toEqual([WORKSHEET_ANSWERS_KEY, RECEIVED_SHEETS_KEY, 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:preis-tafeln']);
+    expect(DEVICE_ONLY_KEYS).toEqual([WORKSHEET_ANSWERS_KEY, RECEIVED_SHEETS_KEY, 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien']);
     const data = new Map<string, string>();
     const book = createPassBook({ get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v), remove: (k) => void data.delete(k), keys: () => [...data.keys()] });
     const me = { name: 'Kim', avatar: 'x', hasCode: false };

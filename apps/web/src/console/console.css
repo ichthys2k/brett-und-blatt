@@ -5371,3 +5371,51 @@
   width: 100%;
   resize: vertical;
 }
+
+/* Eigene Tafeln: Bild, Ton, Video im Feld-Fenster. */
+:root[data-shell='console'] .kns-board-media {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 0;
+}
+
+:root[data-shell='console'] .kns-board-media audio {
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-board-media video,
+:root[data-shell='console'] .kns-board-media img {
+  display: block;
+  max-width: 100%;
+  max-height: 40vh;
+}
+
+:root[data-shell='console'] .kns-board-picture {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+:root[data-shell='console'] .kns-board-picture[data-mark] img {
+  cursor: crosshair;
+}
+
+:root[data-shell='console'] .kns-board-mark {
+  position: absolute;
+  width: 12%;
+  min-width: 2rem;
+  aspect-ratio: 1;
+  border: 0.3rem solid #e03131;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 0.15rem #fff,
+    inset 0 0 0 0.15rem #fff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .kns-board-arrows {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}

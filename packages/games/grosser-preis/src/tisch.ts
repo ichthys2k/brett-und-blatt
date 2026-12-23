@@ -11,7 +11,7 @@ export function table(view: PrizeState, moves: readonly PrizeMove[], _seat: numb
   const q = currentQuestion(view);
   // Reihenfolge-Fragen: die gemischten Teile gehören zur Frage.
   const parts = q && view.phase !== 'solution' ? orderPartsOf(q) : null;
-  const mixed = parts ? [parts.join(' · ')] : [];
+  const mixed = [...(parts ? [parts.join(' · ')] : []), ...(q?.media ? ['Bild/Ton dazu: in der flachen Ansicht am Gerät der Leitung'] : [])];
   const lines = view.royale
     ? [
         'Battle Royale',

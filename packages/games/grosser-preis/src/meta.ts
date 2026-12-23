@@ -35,6 +35,7 @@ export const meta: GameInfo = {
     'Battle Royale (Modus, nur mit Handys ab zwei Mitspielern): Jedes Kind spielt für sich und hat Leben. Die Fragen laufen von selbst; eine falsche oder fehlende Antwort kostet ein Leben. Beim Schätzen verliert nur, wer am weitesten daneben liegt, und wer nicht antwortet. Würden alle Übrigen ihr letztes Leben verlieren, verliert keiner. Wer ausscheidet, schaut weiter zu. Es gewinnt, wer als Letztes übrig ist oder am Ende die meisten Leben hat.',
     'Quizshow: Hinter manchen Feldern steckt ein Joker: Ohne Frage bekommt das Team an der Reihe die Punkte.',
     'Eigene Tafeln: Unter „Eigene Tafeln“ (in der Einrichtung) baut die Lehrkraft Kategorien mit Fragen und Werten von 20 bis 100, teilt sie als Datei oder Code und liest JSON-Kataloge ein. Die Tafeln bleiben auf dem Gerät. Joker-Felder stehen dort, wo man sie setzt.',
+    'Bild, Ton und Video: In eigenen Tafeln kann jedes Feld eine Datei bekommen. Sie bleibt auf dem Gerät, auf dem die Tafel liegt, und wird nur dort gezeigt oder abgespielt (Ton und Video erst auf Knopfdruck); die Handys zeigen „Bild/Ton läuft am Gerät der Leitung“. Beim Teilen gehen die Dateien nicht mit. Bei „Stelle im Bild zeigen“ setzt man im Editor eine Markierung, die erst mit der Lösung erscheint; geantwortet wird mündlich oder über den Buzzer. Im Battle Royale fallen Felder mit Dateien weg.',
     'Unter „Korrigieren“ lassen sich Punkte um 10 ändern und das Team an der Reihe wählen. Das Spiel endet, wenn alle Felder gespielt sind oder die Leitung es beendet.',
   ],
 };
