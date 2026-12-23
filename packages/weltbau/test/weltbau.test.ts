@@ -118,14 +118,14 @@ describe('Setzen und Bearbeiten', () => {
     const doc0 = setzen(leer, [lang, b]).doc;
     const sel = angewendet(doc0).teile.filter((t) => t.neuImDokument);
     const vorher = unionBox(sel.map((t) => placementBox(t)))!;
-    const doc1 = drehenAuswahl(doc0, sel, 1);
+    const doc1 = drehenAuswahl(doc0, sel, 90);
     const nachher = unionBox(angewendet(doc1).teile.filter((t) => t.neuImDokument).map((t) => placementBox(t)))!;
     // Vier Drehungen ergeben wieder den Ausgangszustand; eine Drehung vertauscht Breite und Tiefe um die Mitte.
     const breite = (box: typeof vorher, k: 0 | 2) => box.max[k] - box.min[k];
     expect(breite(nachher, 0)).toBeCloseTo(breite(vorher, 2), 2);
     expect(breite(nachher, 2)).toBeCloseTo(breite(vorher, 0), 2);
     let doc = doc0;
-    for (let i = 0; i < 4; i += 1) doc = drehenAuswahl(doc, angewendet(doc).teile.filter((t) => t.neuImDokument), 1, [3.6, 0]);
+    for (let i = 0; i < 4; i += 1) doc = drehenAuswahl(doc, angewendet(doc).teile.filter((t) => t.neuImDokument), 90, [3.6, 0]);
     expect(doc.neu.map((t) => t.pos)).toEqual(doc0.neu.map((t) => t.pos));
     expect(doc.neu.map((t) => t.rotY)).toEqual(doc0.neu.map((t) => t.rotY));
   });

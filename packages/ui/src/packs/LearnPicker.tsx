@@ -210,7 +210,10 @@ export function LearnPicker({
   images = false,
   emojis = false,
   optionId = LEARN_OPTION_ID,
+  arrange,
 }: {
+  /** Ordnet die gemischten Einträge vor dem Kürzen auf die Länge der Option (z. B. volle Kategorien nach vorn). */
+  arrange?: (items: LearnItem[]) => LearnItem[];
   /** Unter welcher Option der Stoff in die Partie geht (Quiz-Hülle um Spiele mit eigenem `lern`). */
   optionId?: string;
   options: Record<string, string>;
@@ -271,7 +274,8 @@ export function LearnPicker({
   const use = (choice: Choice, items: LearnItem[]) => {
     const rng = Rng.fromSeed(String(Math.random()), 'mischen');
     setChosenTotal({ name: choice.name, total: items.length });
-    setOption(optionId, encodeLearnOption({ name: choice.name, kind: choice.kind, items: rng.shuffle(items) as never }));
+    const mixed = rng.shuffle(items);
+    setOption(optionId, encodeLearnOption({ name: choice.name, kind: choice.kind, items: (arrange ? arrange(mixed) : mixed) as never }));
   };
   const choose = (choice: Choice) => {
     const mine = ++request.current;

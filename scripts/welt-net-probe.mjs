@@ -17,6 +17,9 @@
 //    Davor dasselbe Umschalten in einem öffentlichen Raum: Abstimmung ohne Namen, Bauten vorher und nachher gleich, Hinweis
 //    für Neuankömmlinge, Pause nach einem Nein, wieder friedlich, sobald alle weg waren.
 // 8. Dungeon zu zweit (#2230, Etappe 6), nur mit `--nur dungeon`: derselbe Boss, Truhe erst nach dem Sieg, Fund je Person.
+// 9. Beute am Boden, nur mit `--nur beute`: allein abbauen, darüberlaufen, mit `O` und per Antippen aufheben, Neuladen, Absturz und
+//    Wechsel in einen Raum ohne Verlust; dort sieht B die Beute von A und darf sie nach 5 s nehmen (gebucht genau einmal).
+//    Mit `--bild <Datei>` zusätzlich ein Bildschirmfoto mit vielen Arten.
 //
 //   node scripts/welt-net-probe.mjs
 //   node scripts/welt-net-probe.mjs --server http://127.0.0.1:8787 --web http://127.0.0.1:5173
@@ -204,11 +207,13 @@ const summary = {
   kiste: null,
   ueberleben: null,
   dungeon: null,
+  beute: null,
 };
 const onlySammel = argValue('--nur') === 'sammelfieber';
 const onlyKiste = argValue('--nur') === 'kiste';
 const onlyUeberleben = argValue('--nur') === 'ueberleben';
 const onlyDungeon = argValue('--nur') === 'dungeon';
+const onlyBeute = argValue('--nur') === 'beute';
 
 async function openSammel(context, url, label) {
   const page = await context.newPage();
@@ -698,7 +703,186 @@ async function ueberlebenScenario() {
   }
 }
 
+const beuteOf = (page) => page.evaluate(() => window.__kloetzchenBeute?.() ?? null);
+/** Bestand im gespeicherten Beutel (Kassenbuch je Gerät: Zugang minus Abgang) als Text der Beutelansicht. */
+async function imBeutel(page, item) {
+  await page.keyboard.press('KeyE');
+  await page.locator('[data-hud-window]').first().waitFor({ timeout: 10_000 });
+  const text = await page.locator(`[data-hud-container="beutel"][data-item="${item}"]`).first().innerText({ timeout: 500 }).catch(() => '');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-hud-window]').first().waitFor({ state: 'hidden', timeout: 5_000 });
+  return Number(/\d+/.exec(text)?.[0] ?? (text ? 1 : 0));
+}
+
+/** Schlägt mit gehaltener Taste, bis etwas liegen bleibt. Was zu nah fällt, hebt die Figur gleich auf: dann den Blick heben. */
+async function abbauen(page) {
+  const count = async () => ((await beuteOf(page))?.liegt ?? []).reduce((sum, i) => sum + i.count, 0);
+  for (let versuch = 0; versuch < 5; versuch += 1) {
+    await page.keyboard.down('KeyF');
+    for (let i = 0; i < 60 && (await count()) < 1; i += 1) await page.waitForTimeout(100);
+    await page.keyboard.up('KeyF');
+    await page.waitForTimeout(1500);
+    const got = await count();
+    if (got > 0) return got;
+    await blickSenken(page, -30, 20);
+  }
+  throw new Error('Beute: Nach dem Abbauen liegt nichts am Boden');
+}
+
+/** Blick senken und drehen (Bildpunkte mit der Maus); frischer Boden liegt jedes Mal woanders. */
+async function blickSenken(page, px, seitlich = 0) {
+  await page.mouse.click(640, 360);
+  await page.waitForTimeout(400);
+  for (let i = 1; i <= 10; i += 1) {
+    await page.mouse.move(640 + (seitlich * i) / 10, 360 + (px * i) / 10);
+    await page.waitForTimeout(30);
+  }
+}
+
+/** Läuft mit W, A, S und D zum nächsten Gegenstand, bis nichts mehr liegt. */
+async function laufeHin(page) {
+  for (let i = 0; i < 80; i += 1) {
+    const weg = await page.evaluate(() => {
+      const p = window.__worldContext.player.pos;
+      const { liegt, yaw } = window.__kloetzchenBeute();
+      if (liegt.length === 0) return null;
+      const dx = liegt[0].pos[0] - p[0];
+      const dz = liegt[0].pos[2] - p[2];
+      // Vorwärts ist (−sin, −cos) der Blickrichtung.
+      return [dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)];
+    });
+    if (!weg) return;
+    const tasten = [...(Math.abs(weg[0]) > 0.3 ? [weg[0] > 0 ? 'KeyD' : 'KeyA'] : []), ...(Math.abs(weg[1]) > 0.3 ? [weg[1] > 0 ? 'KeyW' : 'KeyS'] : [])];
+    for (const k of tasten) await page.keyboard.down(k);
+    await page.waitForTimeout(150);
+    for (const k of tasten) await page.keyboard.up(k);
+    await page.waitForTimeout(150);
+  }
+}
+
+async function beuteScenario() {
+  const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctxB = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctxT = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const nimm = (page) => page.addInitScript(() => {
+    const send = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (data) {
+      window.__weltSocket = this;
+      return send.call(this, data);
+    };
+  });
+  await nimm(ctxA);
+  try {
+    // Allein: Abgebautes liegt erst da, dann hebt „Benutzen“ es gezielt auf.
+    const a = await openKloetzchen(ctxA, `${webBase}/#/welt/kloetzchenland`, 'BA', { planken: 3 });
+    /** Vergleicht den Beutel mit vorher: genau die liegende Menge muss dazugekommen sein. */
+    const kommtDazu = async (seite, was, tun) => {
+      const n = await abbauen(seite);
+      const vorher = await imBeutel(seite, 'erde');
+      const danach = (await tun()) ?? seite;
+      const jetzt = await imBeutel(danach, 'erde');
+      assert(jetzt === vorher + n, `Beute (${was}): ${jetzt} im Beutel statt ${vorher} + ${n}`);
+      return jetzt;
+    };
+    const leer = (seite, ms) => seite.waitForFunction(() => window.__kloetzchenBeute().liegt.length === 0, null, { timeout: ms });
+    await blickSenken(a, 195);
+    await kommtDazu(a, 'Benutzen', async () => {
+      await a.waitForFunction(() => window.__kloetzchenBeute().imBlick !== null, null, { timeout: 8_000 });
+      await a.keyboard.press('KeyO');
+      await leer(a, 5_000);
+    });
+    await blickSenken(a, -20, 60);
+    await kommtDazu(a, 'Darüberlaufen', async () => {
+      await laufeHin(a);
+      await leer(a, 3_000);
+    });
+    // Neuladen, dann Absturz (kein `pagehide`): der Rest liegt danach im Beutel.
+    await kommtDazu(a, 'Neuladen', async () => {
+      await a.reload();
+      await a.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5 && window.__kloetzchenBeute, null, { timeout: 30_000 });
+    });
+    await blickSenken(a, 175, -110);
+    let a2;
+    const allein = await kommtDazu(a, 'Absturz', async () => {
+      const cdp = await ctxA.newCDPSession(a);
+      const weg = a.waitForEvent('crash', { timeout: 10_000 });
+      cdp.send('Page.crash').catch(() => {});
+      await weg;
+      a2 = await openKloetzchen(ctxA, `${webBase}/#/welt/kloetzchenland`, 'BA2', {});
+      return a2;
+    });
+    await a.close().catch(() => {});
+    assert((await imBeutel(a2, 'planken')) === 3, 'Beute: Der alte Beutel hat sich verändert');
+
+    // Handy: Blick wischen, abbauen, die Beute im Bild antippen.
+    const t = await openKloetzchen(ctxT, `${webBase}/#/welt/kloetzchenland`, 'BT', {});
+    const finger = await ctxT.newCDPSession(t);
+    const touch = (type, x, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await touch('touchStart', 195, 300);
+    for (let k = 1; k <= 8; k += 1) await touch('touchMove', 195, 300 + (130 * k) / 8);
+    await touch('touchEnd');
+    await abbauen(t);
+    assert((await beuteOf(t)).imBlick, 'Beute: Am Handy kam keine Beute in den Blick');
+    const mitte = await t.locator('[data-world-stage="kloetzchenland"] canvas').first().boundingBox();
+    await touch('touchStart', mitte.x + mitte.width / 2, mitte.y + mitte.height / 2);
+    await touch('touchEnd');
+    await t.waitForFunction(() => window.__kloetzchenBeute().liegt.length === 0, null, { timeout: 4_000 });
+    await ctxT.close();
+
+    // Mit liegender Beute in einen Raum: der Rest kommt in den Beutel.
+    await blickSenken(a2, 175, 200);
+    const imRaum = await kommtDazu(a2, 'Wechsel in den Raum', async () => {
+      await a2.evaluate(() => document.exitPointerLock());
+      await menuClick(a2, '[data-action="create-room"]');
+      await a2.waitForFunction(() => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true, null, { timeout: 25_000 });
+    });
+    const roomUrl = `${webBase}/${await a2.evaluate(() => window.location.hash)}`;
+    const b = await openKloetzchen(ctxB, roomUrl, 'BB', {});
+    await b.waitForFunction(() => (window.__worldNet?.peers?.length ?? 0) >= 1, null, { timeout: 25_000 });
+
+    // Zu zweit: A baut ab, B sieht dieselbe Beute; nach 5 s darf der Kreis zugreifen.
+    await blickSenken(a2, -15, 150);
+    const n = await abbauen(a2);
+    await b.waitForFunction((k) => (window.__kloetzchenBeute()?.liegt ?? []).reduce((s, i) => s + i.count, 0) === k, n, { timeout: 5_000 });
+    await b.waitForTimeout(5_000);
+    // A geht zur Seite, sonst schiebt B die Figur in die Beute.
+    await a2.keyboard.down('KeyS');
+    await a2.waitForTimeout(1_200);
+    await a2.keyboard.up('KeyS');
+    const vonA = await imBeutel(a2, 'erde');
+    await laufeHin(b);
+    await a2.waitForFunction(() => window.__kloetzchenBeute().liegt.length === 0, null, { timeout: 5_000 });
+    const beiB = await imBeutel(b, 'erde');
+    assert(beiB === n, `Beute: B hat ${beiB} statt der liegenden ${n} bekommen`);
+    assert((await imBeutel(a2, 'erde')) === vonA, 'Beute: A hat etwas bekommen, das B aufgehoben hat');
+    summary.beute = { allein, imRaum, zuZweit: n };
+
+    const bild = argValue('--bild');
+    if (bild) {
+      const arten = argValue('--arten')?.split(',') ?? ['gras', 'stein', 'holz', 'backstein', 'laub', 'treppe-planken', 'axt-stein', 'spitzhacke-erz', 'schwert-holz', 'zweig', 'beere', 'brezel', 'kiste', 'eimer-wasser'];
+      await a2.evaluate((list) => {
+        const p = window.__worldContext.player.pos;
+        window.__weltSocket.send(JSON.stringify({ type: 'worldItemSpawn', items: list.slice(0, 8).map((item, i) => ({ item, count: i === 1 ? 40 : 1, pos: [p[0] - 1.9 + (i % 4) * 1.2, p[1] + 1, p[2] - 2.6 - Math.floor(i / 4) * 1.1], src: 'mine' })) }));
+      }, arten);
+      await a2.waitForTimeout(300);
+      await a2.screenshot({ path: bild });
+    }
+  } finally {
+    await ctxA.close().catch(() => {});
+    await ctxB.close().catch(() => {});
+    await ctxT.close().catch(() => {});
+  }
+}
+
 try {
+  if (onlyBeute) {
+    await beuteScenario();
+    assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
+    console.log(JSON.stringify(summary.beute, null, 2));
+    await browser.close();
+    stopChildren();
+    process.exit(0);
+  }
   if (onlyDungeon) {
     await dungeonScenario();
     assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);

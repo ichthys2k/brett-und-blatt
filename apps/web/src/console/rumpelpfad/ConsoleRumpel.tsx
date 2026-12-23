@@ -95,6 +95,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   const [quality, setQuality] = useState<Figure3dQuality>(() => figure3dQuality());
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
+  const [restartNonce, setRestartNonce] = useState(0);
   const [ghostStep, setGhostStep] = useState(() => {
     const n = Number(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('geister'));
     const i = GHOST_STEPS.findIndex((g) => g === n);
@@ -279,6 +280,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
               quality={quality}
               forceTouch={forceTouch}
               resetNonce={resetNonce}
+              restartNonce={restartNonce}
               ghosts={ghosts}
               connection={connection}
               roomState={roomState}
@@ -338,11 +340,19 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
                   stars={{ have: lastRun!.stars, total: RUMPEL_STARS }}
                   note={`Richtzeit für drei Sterne: ${Math.round(RUMPEL_PAR_MS / 1000)} s`}
                   team={team}
-                  againLabel="Zurück zum Start"
+                  againLabel={code ? 'Zurück zum Start' : 'Nochmal laufen'}
                   backLabel="Weiter umschauen"
                   onAgain={() => {
-                    setDismissedRound(hud.round);
                     handleReset();
+                    if (code) {
+                      // Im Raum läuft die Runde für alle weiter.
+                      setDismissedRound(hud.round);
+                      return;
+                    }
+                    // Allein beginnt sofort ein neuer Lauf, statt bis zum Rundenende zu warten.
+                    setRestartNonce((n) => n + 1);
+                    setLastRun(null);
+                    recordedRound.current = -1;
                   }}
                   onBack={() => setDismissedRound(hud.round)}
                 />

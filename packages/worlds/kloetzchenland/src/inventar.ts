@@ -1,5 +1,5 @@
 import { inventoryWritable, loadWorldInventory, onInventoryBookChange, saveWorldInventory } from '@brett-und-blatt/hud/store';
-import { KLOETZCHEN_HUD, isSurvivalItem } from './hud';
+import { KLOETZCHEN_HUD, isSurvivalItem, isSword } from './hud';
 import { VITALS_KEY, freshVitals, parseVitals, serializeVitals, type Vitals } from './mut';
 import { ITEM_BLOCK, ITEM_KEYS, KREISLAUF_STORAGE_KEY, parseKreislauf, serializeKreislauf, type Beutel, type ItemKey, type KreislaufState } from './kreislauf';
 
@@ -60,6 +60,11 @@ export function onBeutelChange(listener: (beutel: Beutel) => void): () => void {
   return onInventoryBookChange(() => listener(loadWorldInventory(WORLD_ID, ITEM_KEYS)));
 }
 
+/** Gespeicherter Beutel dieses Passes; `null` beim Gast, dessen Beutel nur im Arbeitsspeicher lebt. */
+export function storedBeutel(): Beutel | null {
+  return inventoryWritable() ? loadWorldInventory(WORLD_ID, ITEM_KEYS) : null;
+}
+
 /*
  * Belegung der Schnellleiste (HUD H1, #1804): neun virtuelle Plätze, die aus dem Beutel zählen (`Hotbar.editable`). Das Kind
  * legt im Beutelfenster Gegenstände auf Plätze; die Belegung gilt je Gerät (wie ein Layout, kein Pass-Block).
@@ -70,9 +75,9 @@ export const LEISTE_KEY = 'brett-und-blatt:kloetzchenland:leiste';
 /** Gegenstände, die als Block gesetzt werden können (nur sie dürfen auf die Leiste). */
 export const LEISTE_ITEMS: readonly ItemKey[] = ITEM_KEYS.filter((k) => ITEM_BLOCK[k] !== undefined);
 
-/** `ueberleben` (#2230): auch Ausrüstung und Essen dürfen auf die Leiste, damit man sie in die Hand nimmt. */
+/** Blöcke und Schwerter; `ueberleben` (#2230): auch übrige Ausrüstung und Essen, damit man sie in die Hand nimmt. */
 export function isLeisteItem(item: string, ueberleben = false): item is ItemKey {
-  return (LEISTE_ITEMS as readonly string[]).includes(item) || (ueberleben && isSurvivalItem(item) && item !== 'pfeil' && item !== 'broesel' && !item.startsWith('andenken-'));
+  return (LEISTE_ITEMS as readonly string[]).includes(item) || isSword(item) || (ueberleben && isSurvivalItem(item) && item !== 'pfeil' && item !== 'broesel' && !item.startsWith('andenken-'));
 }
 
 /** Grundbelegung aus der HudSpec (`KLOETZCHEN_HUD.hotbars[0]`). */

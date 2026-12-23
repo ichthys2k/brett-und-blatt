@@ -28,6 +28,8 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [33.6, 0, 21],
   [-27, 0, 9],
   [33, 0, -5.5],
+  // Start des Glockenlaufs (Parcours im Kirchviertel).
+  [17, 0, -21],
 ];
 
 /** Höchstzahl je Instanz (gleich dem früheren Dorf). */

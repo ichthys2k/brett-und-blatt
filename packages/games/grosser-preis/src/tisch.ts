@@ -1,0 +1,24 @@
+/**
+ * Tischbeschreibung (Tisch-Baukasten): Die offene Frage oder der Punktestand auf dem Schild, jede Handlung der Leitung ein Knopf.
+ * Die Lösung erscheint erst nach dem Aufdecken auf dem Schild.
+ */
+import { moveButtons, signImageLines, tableQuestion, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { describeMove, openCell, teamName, type PrizeMove, type PrizeState } from './rules';
+
+export function table(view: PrizeState, moves: readonly PrizeMove[], _seat: number | null): TableSpec {
+  const cell = openCell(view);
+  const scores = view.scores.map((score, team) => `${teamName(team)} ${score}`).join(' · ');
+  const q = cell?.question;
+  const lines = !cell
+    ? ['Der große Preis', `${teamName(view.turn)} ist an der Reihe`, scores]
+    : [
+        `${view.categories[view.open!.column]!.name} · ${cell.value} Punkte`,
+        ...(q ? [q.question, ...signImageLines(q.image)] : ['Joker!']),
+        ...(view.phase === 'solution' && q ? [`Lösung: ${q.answer}`] : []),
+        scores,
+      ];
+  const zones: Zone[] = [{ kind: 'sign', id: 'frage', lines, at: [0, -0.3] }];
+  const buttons = moveButtons(moves, (m) => describeMove(view, m));
+  if (buttons.zone) zones.push(buttons.zone);
+  return { zones, objects: [], actions: buttons.actions, ...tableQuestion(q?.question ?? '', q) };
+}

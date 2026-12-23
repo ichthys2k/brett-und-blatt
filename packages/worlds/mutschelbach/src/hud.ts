@@ -36,7 +36,7 @@ export const MUTSCHEL_HUD: HudSpec = {
     { id: 'laufen', label: 'Laufen', touchActions: ['jump', 'sprint', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
     { id: 'schwimmen', label: 'Schwimmen', touchActions: ['jump', 'tauchen', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
   ],
-  widgets: ['feed', 'minimap', 'touchMove', 'touchActions', 'menuButton', 'world', 'modeButton', 'radialButton', 'keyLegend', 'people'],
+  widgets: ['feed', 'minimap', 'touchMove', 'touchActions', 'menuButton', 'world', 'modeButton', 'radialButton', 'keyLegend', 'people', 'run', 'result'],
   menu: { sections: ['back', 'view', 'touch', 'layout', 'room', 'world'] },
   // Ducken liegt auf Z, am Controller auf B (#1831); im Wasser heißt es Tauchen.
   crouch: true,
