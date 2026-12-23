@@ -75,6 +75,8 @@ export interface RunState {
   seenEvents: string[];
   phase: RunPhase;
   outcome: 'won' | 'lost' | null;
+  /** Aufladen durch Aufgaben (seit dem Start des Laufs); `false`: ruht, weil kein Stoff gewählt wurde. */
+  recharge?: boolean;
 }
 
 export type RunMove =
@@ -314,8 +316,9 @@ function startFight(ctx: Ctx, kind: FightKind): void {
     {
       players: players.map((p) => ({ hero: p.hero, courage: p.courage, maxCourage: p.maxCourage, deck: p.deck, keepsakes: p.keepsakes, snacks: p.snacks })),
       opponents,
-      grummelPercent: Math.round((scale.grummel[count - 1]! * (extra?.grummel[count - 1] ?? 100)) / 100),
-      loudnessPercent: Math.round((scale.loudness[count - 1]! * (extra?.loudness[count - 1] ?? 100)) / 100),
+      recharge: ctx.state.recharge,
+      grummelPercent: Math.round((scale.grummel[count - 1]! * (extra?.grummel[count - 1] ?? 100) * (ctx.state.recharge ? BALANCE.recharge.grummel : 100)) / 10_000),
+      loudnessPercent: Math.round((scale.loudness[count - 1]! * (extra?.loudness[count - 1] ?? 100) * (ctx.state.recharge ? BALANCE.recharge.loudness : 100)) / 10_000),
     },
     String(ctx.rng.next()),
   );

@@ -21,7 +21,8 @@
 @media (max-height: 520px) {
   .degg-root { min-height: 300px; gap: 1px; padding: 2px; }
   .degg-root > .bn2-stage { min-height: 140px; }
-  .degg-root > .degg-message { min-height: 1.25em; -webkit-line-clamp: 1; font-size: 12px; }
+  .degg-root .degg-message { min-height: 1.25em; -webkit-line-clamp: 1; font-size: 12px; }
+  .degg-root .degg-charge { min-height: 34px; }
   .degg-root > .bn2-hand { padding-top: 14px; }
   .degg-root .bn2-tags { min-height: 0; }
   .degg-root .bn2-note { min-height: 0; }
@@ -178,3 +179,26 @@ button.degg-node:is(:hover, :focus-visible) .degg-node-name { opacity: 1; }
 .degg-feather button[aria-pressed='true'] { outline: 4px solid #3b8fe0; }
 .degg-message[data-wrong] { color: #b3261e; }
 
+
+.degg-charge-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.degg-charge-result {
+  margin: 0 0 12px;
+}
+.degg-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.degg-line > .degg-message {
+  flex: 1;
+  min-width: 0;
+}
+.degg-charge {
+  min-height: 44px;
+  white-space: nowrap;
+}

@@ -45,7 +45,7 @@ export function createEncounter(config: EncounterConfig, seed: string): { state:
     const loudness = config.loudnessPercent ?? group.loudnessPercent;
     return { id, grummel, maxGrummel: grummel, calm: 0, statuses: {}, loudness, intent: { move: '', target: null }, history: [] };
   });
-  const ctx: Ctx = { state: { round: 0, players, foes, outcome: null, rng: rng.state }, rng, events: [] };
+  const ctx: Ctx = { state: { round: 0, players, foes, outcome: null, rng: rng.state, ...(config.recharge ? { recharge: true } : {}) }, rng, events: [] };
   startRound(ctx);
   ctx.state.players.forEach((player, seat) => {
     if (player.out) return;
@@ -436,7 +436,7 @@ function startRound(ctx: Ctx): void {
     if (player.out) return;
     player.ready = false;
     player.calm = 0;
-    player.energy = HEROES[player.hero].energy - (player.statuses.sleepy ? 1 : 0);
+    player.energy = HEROES[player.hero].energy - (player.statuses.sleepy ? 1 : 0) - (state.recharge ? 1 : 0);
     tick(player.statuses, 'sleepy');
     // Anlauf hält nur eine Runde.
     if (HEROES[player.hero].reserve.gain === 'card') player.honey = 0;

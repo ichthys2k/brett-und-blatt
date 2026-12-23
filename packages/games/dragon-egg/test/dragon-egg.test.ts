@@ -1,8 +1,10 @@
 import { ACTS, CARDS, runBotMove, type RunMove, type RunState, type RunView } from '@brett-und-blatt/abenteuer';
-import { Rng, type GameModule } from '@brett-und-blatt/engine';
+import { encodeLearnOption, resolveOptions, Rng, type ChoiceItem, type GameModule } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import { gameModule } from '../src';
+import { gameModule, type DragonEggMove } from '../src';
+import { dragonEggBot } from '../src/bots';
+import type { DragonEggRun, DragonEggRunView } from '../src/rules';
 import { CARD_PICTURES, cardPicture, dragonPicture, landBackdrop, landOf, LANDS, lordPicture } from '../src/ui/art';
 import { bookOf, mergeBooks, sanitizeBook } from '../src/ui/bookStore';
 import { mergeRunSlots, sanitizeRunSlot } from '../src/ui/runStore';
@@ -161,5 +163,82 @@ describe('Bilder aus dem Drachenspiel', () => {
       expect(dragonPicture(land)).toBeTruthy();
       expect(landBackdrop(land)).toBeTruthy();
     }
+  });
+});
+
+describe('Aufladen durch Aufgaben', () => {
+  const items: ChoiceItem[] = Array.from({ length: 12 }, (_, i) => ({
+    kind: 'choice', id: `a-${i}`, question: `Frage ${i}`, correct: String(i + 1), wrong: ['21', '22', '23'],
+    ...(i % 2 === 0 ? { tool: `zahlenstrahl(einordnen; 0; 20; 1; ${i + 1})` } : {}),
+  }));
+  const stoff = encodeLearnOption({ name: 'Probe', kind: 'choice', items });
+  const options = resolveOptions(gameModule, { tatendrang: 'aufgaben', stoff });
+  type Run = DragonEggRun;
+  const module = gameModule as unknown as GameModule<Run, DragonEggMove, DragonEggRunView>;
+
+  function fight(seed = 'laden'): Run {
+    let state = module.setup(1, options, seed);
+    state = module.applyMove(state, 0, { type: 'hero', hero: 'bear' }).state;
+    return module.applyMove(state, 0, { type: 'vote', node: state.map[0]![0]!.id }).state;
+  }
+  const energy = (state: Run) => (state.phase.kind === 'encounter' ? state.phase.encounter.players[0]!.energy : -1);
+  const solve = (state: Run, right: boolean): Run => {
+    const open = state.learn!.seats[0]!.open!;
+    const q = state.learn!.pools[open.level][open.index % state.learn!.pools[open.level].length]!;
+    const move: DragonEggMove = q.typed
+      ? { type: 'chargeTyped', text: right ? q.options[q.correct]! : '999' }
+      : { type: 'chargeAnswer', option: right ? q.correct : (q.correct + 1) % q.options.length };
+    expect(module.isLegal!(state, 0, move)).toBe(true);
+    return module.applyMove(state, 0, move).state;
+  };
+
+  it('beginnt jede Runde mit einem Tatendrang weniger und lädt zweimal nach', () => {
+    let state = fight();
+    expect(energy(state)).toBe(2);
+    state = module.applyMove(state, 0, { type: 'charge', level: 'leicht' }).state;
+    expect(energy(state)).toBe(2);
+    state = solve(state, true);
+    expect(energy(state)).toBe(3);
+    state = module.applyMove(state, 0, { type: 'charge', level: 'knifflig' }).state;
+    state = solve(state, true);
+    expect(energy(state)).toBe(5);
+    expect(module.legalMoves(state, 0).some((m) => m.type === 'charge')).toBe(false);
+    state = module.applyMove(state, 0, { type: 'ready' }).state;
+    expect(energy(state)).toBe(2);
+    expect(module.legalMoves(state, 0).filter((m) => m.type === 'charge')).toHaveLength(2);
+  });
+
+  it('kostet bei falscher Antwort nichts, zeigt die Lösung erst danach und bringt die Aufgabe wieder', () => {
+    let state = module.applyMove(fight(), 0, { type: 'charge', level: 'leicht' }).state;
+    const open = module.playerView(state, 0).charge!.seats[0]!.current!;
+    expect(open.correct).toBe(-1);
+    expect(JSON.stringify(module.playerView(state, 0))).not.toContain('"pools"');
+    state = solve(state, false);
+    expect(energy(state)).toBe(2);
+    expect(module.playerView(state, 0).charge!.seats[0]!.last).toMatchObject({ right: false });
+    expect(state.learn!.seats[0]!.redo).toHaveLength(1);
+  });
+
+  it('lässt ohne Stoff alles beim Alten und behält die Regel eines gespeicherten Laufs', () => {
+    const plain = module.setup(1, resolveOptions(gameModule, {}), 'ohne');
+    expect(plain.recharge).toBeUndefined();
+    const saved = JSON.stringify(module.sampleHidden!(module.playerView(fight(), 0), 0, Rng.fromSeed('s')));
+    const resting = module.setup(1, resolveOptions(gameModule, { resume: JSON.stringify({ ...JSON.parse(saved), learn: undefined }) }), 'weiter');
+    expect(resting.recharge).toBe(false);
+    expect(resting.learn).toBeUndefined();
+    const running = module.setup(1, resolveOptions(gameModule, { resume: JSON.stringify(plain) , tatendrang: 'aufgaben', stoff }), 'alt');
+    expect(running.recharge).toBeUndefined();
+  });
+
+  it('läuft mit dem Bot durch und lädt dabei', () => {
+    let state = fight('bot');
+    const rng = Rng.fromSeed('bot');
+    for (let step = 0; !module.result(state) && step < 3000; step++) {
+      const seat = module.currentPlayers(state)[0] as number;
+      const move = dragonEggBot.chooseMove({ view: module.playerView(state, seat), seat, level: 'medium', rng } as never) as DragonEggMove;
+      state = module.applyMove(state, seat, move).state;
+    }
+    expect(module.result(state)).not.toBeNull();
+    expect(state.learn!.results.length).toBeGreaterThan(3);
   });
 });
