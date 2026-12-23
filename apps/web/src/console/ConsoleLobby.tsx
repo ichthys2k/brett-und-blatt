@@ -37,6 +37,7 @@ import { parseCatalogOption } from '../components/LobbyParts';
 import { ConsoleCardSetRow, ConsoleMemberRow, ConsolePinRoomRow, ConsoleSeatRow, ConsoleTeamSummary } from './lobby/LobbyRows';
 import { ConsolePush } from './ConsolePush';
 import { InviteBlock } from './InviteBlock';
+import { InviteFriends } from './InviteFriends';
 import { t } from '../i18n';
 import { describeTime } from '../lib/format';
 import { useActiveLook } from '../lib/look';
@@ -313,6 +314,7 @@ export function ConsoleLobby({
         <KnsDialog title={t('console.lobby.invite')} size="m" onClose={() => setDialog(null)}>
           <div className="kns-lobby-invite">
             <InviteBlock code={room.code} codeLabel={t('online.room')} link={l.link} shareText={t('online.shareText', { code: room.code })} />
+            <InviteFriends code={room.code} gameId={lobby.gameId ?? undefined} />
             <KnsSection title={t('display.open')} hint={t('display.openHint')}>
               <KnsActionRow label={t('display.open')} action="📺" onAction={() => window.open(l.displayLink, '_blank', 'noopener')} />
               <KnsActionRow label={t('display.copyLink')} action="🔗" onAction={() => void navigator.clipboard?.writeText(l.displayLink).catch(() => undefined)} />

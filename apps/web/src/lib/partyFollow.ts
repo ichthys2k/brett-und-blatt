@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { paths } from './router';
 
 /**
  * Angebot „Mitkommen“ (Refs #2161, Paket D1): Geht die Party-Leitung aus der Stadt durch ein Portal oder an einen Tisch,
@@ -50,4 +51,27 @@ export function usePartyFollow(): FollowOffer | null {
 /** Ob eine Adresse in der Stadt steht (nur dort gibt es das Angebot, sonst folgt die Party wie bisher still). */
 export function inDerStadt(hash: string, stadtId: string): boolean {
   return hash.startsWith(`#/welt/${stadtId}`);
+}
+
+/** 3D-Spiele außerhalb von `#/welt/`, die ihren Raum unter einer eigenen Adresse führen: Kennung → Adresse und Wortlaut. */
+const OWN_ROUTES: Readonly<Record<string, { href: (room: string) => string; ziel: string }>> = {
+  minigolf: { href: paths.minigolfRoom, ziel: 'zum Minigolf' },
+  rumpelpfad: { href: (room) => paths.obstacleRaceRoom(room), ziel: 'zum Rumpelpfad' },
+};
+
+/** Wohin die Party bei „go“ folgt: Spielraum, 3D-Welt oder eines der 3D-Spiele mit eigener Adresse. */
+export function partyHref(world: string | undefined, room: string): string {
+  if (!world) return paths.room(room);
+  return OWN_ROUTES[world]?.href(room) ?? paths.worldRoom(world, room);
+}
+
+/** Ziel für den Text des Angebots „Mitkommen“. */
+export function partyZiel(world: string | undefined): string {
+  if (!world) return 'an einen Tisch';
+  return OWN_ROUTES[world]?.ziel ?? 'in eine Welt';
+}
+
+/** Ob ein Portal der Stadt in ein 3D-Spiel mit eigener Adresse führt. */
+export function hasOwnRoute(id: string): boolean {
+  return Object.hasOwn(OWN_ROUTES, id);
 }

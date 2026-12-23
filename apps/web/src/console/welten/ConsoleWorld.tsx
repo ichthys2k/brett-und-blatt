@@ -56,6 +56,8 @@ import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useWeltPlaetze } from './WeltPlaetze';
 import { party } from '../../lib/party';
+import { hasOwnRoute, partyHref } from '../../lib/partyFollow';
+import { useBringParty, wantBringParty } from '../../lib/partyBring';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
 const WeltOrtFenster = lazy(() => import('./WeltOrtFenster').then((m) => ({ default: m.WeltOrtFenster })));
@@ -178,6 +180,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   }, [code]);
 
   const [rawRoomState, connection] = useRoomConnection(code ?? '', profile);
+  useBringParty(code, rawRoomState, worldId);
   // Öffentliches Dorf (#1837): lokal ausgeblendete Leute zählen für die Bühne als ausgeblendet.
   const [hiddenPeers, setHiddenPeers] = useState<ReadonlySet<string>>(new Set());
   const publicDorf = rawRoomState?.room?.dorf === true;
@@ -418,15 +421,19 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         if (ok) window.open(ziel.href, '_blank', 'noopener,noreferrer');
         return;
       }
-      // Party (Paket D1, #2161): Leitet man eine Party und führt das Portal in eine Welt mit Raum, geht ein privater Raum voran; die anderen
-      // bekommen das Angebot „Mitkommen“ (`party.announce`, `lib/partyFollow.ts`). Ohne Raum (Rumpelpfad, Minigolf, Schneeball …) geht nur man selbst.
-      if (GAME_SERVER && party.leads() && ziel.hub && ziel.href.startsWith('#/welt/')) {
+      // Party (Paket D1, #2161): Leitet man eine Party und führt das Portal in eine Welt oder ein 3D-Spiel mit Raum, geht ein privater Raum
+      // voran; die anderen folgen bzw. bekommen das Angebot „Mitkommen“ (`party.announce`, `lib/partyFollow.ts`). Ohne Raum
+      // (Schneeballwiese, Spielwiese, Labor) geht nur man selbst.
+      const ownRoute = hasOwnRoute(ziel.id);
+      if (GAME_SERVER && party.leads() && (ownRoute || (ziel.hub && ziel.href.startsWith('#/welt/')))) {
         try {
-          const nextCode = await createRoom(ziel.id === 'dorf' ? { isPublic: false, world: true } : { isPublic: false, world: true, hub: ziel.hub, voice: true });
+          // Minigolf wie in `ConsoleGolf` ohne Hub und ohne Sprache; das Dorf bleibt ein schlichter Welt-Raum.
+          const plain = ziel.id === 'dorf' || ziel.id === 'minigolf';
+          const nextCode = await createRoom(plain ? { isPublic: false, world: true } : { isPublic: false, world: true, hub: ziel.hub!, voice: true });
           party.announce(nextCode, ziel.id);
           stadtRueckwegMerken(`portal-${ziel.id}`);
           connection?.leave();
-          navigate(paths.worldRoom(ziel.id, nextCode));
+          navigate(partyHref(ziel.id, nextCode));
           return;
         } catch {
           /* der Raum ließ sich nicht anlegen: ohne Party weiter wie sonst */
@@ -659,6 +666,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       });
       return;
     }
+    wantBringParty(parsed);
     navigate(paths.worldRoom(worldId, parsed, forceFallback ? { fallback: true } : undefined));
   }, [forceFallback, info?.name, worldId]);
 
