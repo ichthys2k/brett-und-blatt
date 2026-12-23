@@ -62,14 +62,21 @@ function zeichne(name: string, party: boolean): { texture: CanvasTexture; ratio:
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = 'rgb(30 22 14 / 0.72)';
+    // Im Aussehen „Sticker“ ein heller Aufkleber mit dunkler Kontur, Party-Mitglieder gelb.
+    const sticker = typeof document !== 'undefined' && document.documentElement?.dataset.look === 'sticker';
+    ctx.fillStyle = sticker ? (party ? '#f6dc9a' : '#fffdf8') : 'rgb(30 22 14 / 0.72)';
     ctx.beginPath();
-    ctx.roundRect(0, 0, canvas.width, h, 26);
+    ctx.roundRect(sticker ? 3 : 0, sticker ? 3 : 0, canvas.width - (sticker ? 6 : 0), h - (sticker ? 6 : 0), 26);
     ctx.fill();
+    if (sticker) {
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#26211c';
+      ctx.stroke();
+    }
     ctx.font = font;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = party ? '#ffd35c' : '#fff4d8';
+    ctx.fillStyle = sticker ? '#26211c' : party ? '#ffd35c' : '#fff4d8';
     ctx.fillText(text, canvas.width / 2, h / 2 + 2);
   }
   const texture = new CanvasTexture(canvas);
