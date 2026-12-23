@@ -55,6 +55,7 @@ export const gameModule: GameModule<GardenState, GardenMove> = {
   applyMove,
   playerView,
   result,
+  dailyScore: (state, seat) => state.final?.[seat]?.total ?? null,
   describeMove,
   publicMove: () => true,
   evaluate,
