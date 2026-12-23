@@ -104,3 +104,7 @@ Offen: Leistungskarte je Zone, Notizen vor Ort.
 ## Sichtweiten am Handy (23.12.2026)
 
 Am Handy und Tablet (Finger statt Maus) zeichnet die Stadt Gepflanztes knapper (`packages/worlds/mutschelbach/src/sicht.ts`): Gras und Blumen nur bis 45 m, zwei von drei Bäumen bis 70 m, jeder dritte so weit wie bisher. Häuser, Mauern und Rechner bleiben unverändert. Gemessen mit der veröffentlichten Stadt im Handyformat am Startplatz: 455.000 auf 364.000 Dreiecke, 130 auf 119 Zeichenaufrufe (leere Stadt: etwa 284.000). Auf echten Geräten noch nicht geprüft.
+
+## Freies Drehen (23.12.2026)
+
+Teile drehen sich in jedem Winkel: Schrittweite 1, 5, 15, 45 oder 90 Grad (R, Umschalt+R andersherum, Standard 15) oder freie Gradzahl im Feld daneben, beim Setzen und für die Auswahl. Schräg gedrehte feste Teile bekommen eine Kollision aus kleinen Stücken. Häuser-Werkzeug und Vorlagen drehen weiter in Vierteln. Gebautes bleibt unverändert. Ein noch offenes älteres Fenster rundet Winkel, die es selbst anfasst, auf 90 Grad.

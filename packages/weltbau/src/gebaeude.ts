@@ -150,7 +150,7 @@ export function stempeln(v: Vorlage, x: number, z: number, viertel = 0): TeilSpe
   return v.teile.map((t) => {
     let px = t.pos[0];
     let pz = t.pos[2];
-    for (let i = 0; i < n; i += 1) [px, pz] = drehePunkt(px, pz, 0, 0, 1);
+    for (let i = 0; i < n; i += 1) [px, pz] = drehePunkt(px, pz, 0, 0, 90);
     const s: TeilSpec = { ...t, pos: [x + px, t.pos[1], z + pz], rotY: ((((t.rotY + 90 * n) % 360) + 360) % 360) as KenneyRotY };
     return s;
   });

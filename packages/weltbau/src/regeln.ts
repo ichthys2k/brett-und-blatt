@@ -1,4 +1,5 @@
 import { hasKenneyModel, type KenneyRotY, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+import { winkel } from './raster';
 import { istTageszeit, istWetter, istWirkArt, wirkRadius, WIRKUNGEN_MAX, type Wirkung } from './atmosphaere';
 import { AUFTRAEGE_MAX, pruefeAuftrag, type WeltAuftrag } from './auftraege';
 import { pruefeWesen, WESEN_MAX, type Wesen } from './wesen';
@@ -28,7 +29,7 @@ function vec(v: unknown): KenneyVec3 | null {
 function rot(v: unknown): KenneyRotY {
   const n = zahl(v);
   if (n === null) return 0;
-  return ((((Math.round(n / 90) * 90) % 360) + 360) % 360) as KenneyRotY;
+  return winkel(n);
 }
 
 function skala(v: unknown): Skala | undefined | null {
