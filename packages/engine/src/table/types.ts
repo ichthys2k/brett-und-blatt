@@ -381,6 +381,8 @@ export interface CardFace {
   caption?: string;
   /** Regeltext unter dem Namen (kurz, bis zu drei Zeilen). */
   text?: string;
+  /** Sonderkarte: Die 3D-Ansicht feiert ihr Ablegen mit einem Lichtring. */
+  special?: boolean;
 }
 
 /** Ein Spielstein mit fester Kennung (für Animationen, Umwerfen, Aufräumen). */
