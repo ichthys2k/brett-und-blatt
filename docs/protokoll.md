@@ -113,6 +113,12 @@ interface TicTacToeMove { type: 'place'; cell: number } // Felder 0–8 zeilenwe
 
 Ein Client kann aber jedes Spiel auch ohne dieses Wissen spielen, indem er die Einträge von `legalMoves` (oder ihre `moveLabels`) als Liste zur Wahl stellt.
 
+### Zeiger am Spieltisch (optional)
+
+Wer in der laufenden Partie sitzt, darf melden, worauf er gerade zeigt oder was er greift: `{ "type": "tableFocus", "zone": "brett", "at": 12 }`; `{ "type": "tableFocus", "zone": null, "at": null }` räumt den Zeiger weg. `zone` passt auf `^[a-z0-9-]{1,32}$`, `at` ist eine ganze Zahl von 0 bis 999 oder `null`; für die eigene verdeckte Hand (`"zone": "hand"`) setzt der Server `at` immer auf `null`. Alle anderen (auch Zuschauende und Tisch-Bildschirme) bekommen `{ "type": "tableFocus", "seat": 0, "zone": "brett", "at": 12 }`. In öffentlichen Räumen reicht der Server keine Zeiger weiter. Nichts wird gespeichert, höchstens 8 je Sekunde und Person, darüber sowie von Nicht-Sitzenden wird still verworfen. Ein Zeiger gilt beim Empfänger etwa 3 s. Die Nachricht darf übergangen werden.
+
+Zonen und Stellen sind die der Tischbeschreibung der Web-App (`packages/games/<id>/src/tisch.ts`), in einer für alle Plätze gleichen Zählung (`shared` dort, Umrechnung `packages/engine/src/table/focus.ts`). Kartenwerte gehen nie mit.
+
 ### VR-Treffpunkt (optional, #351)
 
 Brillen können sich gegenseitig als Figur sehen. Kopf und Hände laufen **direkt zwischen den Geräten** über einen WebRTC-Datenkanal; der Raum vermittelt nur.
@@ -276,6 +282,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 19.12.2026 | 2 | Weltgegenstände (Item-System A1, #2038): optionale Nachrichten `worldItemSpawn`, `worldItemPickup` und `worldItems` (neue Nachrichten, keine Versionsänderung; ältere Clients dürfen `worldItems` übergehen) |
 | 22.12.2026 | 1 | Neues Feld `GameMessage.systemDue` mit der Frist der Spielleitung (Tafelrunde) |
 | 22.12.2026 | 1 | Neues Feld `GameMessage.figureTexts` mit Beschreibungen der Zeichnungen (#2216) |
+| 22.12.2026 | 2 | Zeiger am Spieltisch: optionale Nachricht `tableFocus` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 
 ## Lizenz
 

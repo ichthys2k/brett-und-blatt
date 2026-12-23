@@ -14,7 +14,7 @@ export function table(view: HangmanState, moves: readonly HangmanMove[], seat: n
   const rows = Math.ceil(letters.length / COLS);
   const zones: Zone[] = [
     { kind: 'sign', id: 'wort', lines: [[...board.maskedWord].join(' '), ...signImageLines(imageOf(view, board)), `Fehler: ${board.mistakes} von ${view.maxMistakes}${board.wrongLetters.length ? ` (${board.wrongLetters.join(' ')})` : ''}`], at: [0, -0.3] },
-    { kind: 'grid', id: 'buchstaben', cols: COLS, rows: Math.max(1, rows), cell, plate: [COLS * cell + 0.03, Math.max(1, rows) * cell + 0.03], color: '#3f2a18' },
+    { kind: 'grid', id: 'buchstaben', shared: { zone: 'hand' }, cols: COLS, rows: Math.max(1, rows), cell, plate: [COLS * cell + 0.03, Math.max(1, rows) * cell + 0.03], color: '#3f2a18' },
   ];
   const used = new Set([...board.guessedLetters, ...board.wrongLetters]);
   const objects: TableObject[] = letters.map((l, i) => ({ kind: 'tile', id: `buchstabe-${l}`, spot: { zone: 'buchstaben', at: i }, label: l, background: used.has(l) ? '#8a8580' : '#f3dfae', color: used.has(l) ? '#d9d4cc' : '#1d1510' }));

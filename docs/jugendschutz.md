@@ -156,3 +156,13 @@ Runde mit bis zu 32 Plätzen (bis 22.12.2026: 16); neue Verständigung nur im ei
 - [x] Personenbezogenes gespeichert? **Nein.** Keine Liste, wer wen getroffen hat, keine Rangliste, kein Spielstand auf dem Server.
 
 In offenen Räumen können Unbekannte im selben Squad landen (Reihenfolge des Beitritts). Vor einer Freischaltung in der Bibliothek entscheidet Cornelius, ob der Modus auf private Räume beschränkt werden soll (Etappe S8).
+
+## Geprüft: Zeiger am Spieltisch (22.12.2026)
+Vorerst **nur in privaten Räumen**: In öffentlichen Räumen reicht der Server keine Zeiger weiter. Ob sie auch dort erscheinen sollen, entscheidet Cornelius.
+In Online-Partien sieht man im 3D-Tisch der Web-App als Ring in Platzfarbe, worauf andere Plätze zeigen oder was sie greifen (`tableFocus`). Kein eigener `FREIGABEN`-Schalter: nichts wird gespeichert.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Es gehen nur eine Zonenkennung und eine Nummer über das Netz, nie ein Kartenwert; bei der eigenen Hand und Plättchenbank nicht einmal die Stelle. Offen: Wer einen Ring über das Brett führt, könnte damit flüchtig Formen nachzeichnen; es bleibt keine Spur, und sichtbar ist immer nur ein Punkt.
+- [x] Abschaltbar? **Je Gerät** mit dem Knopf „Zeiger der anderen zeigen“ in den 3D-Werkzeugen (Standard an). **Je Person:** wer im Sprachchat gemeldet oder für mich stumm geschaltet ist, dessen Zeiger fehlt. Ein eigenes „Ausblenden“ je Person haben Spielräume nicht, und einen Schalter je Raum gibt es nicht.
+- [x] Melden, Ausblenden, Hilfe? Der Zeiger bringt keinen neuen Kanal für Inhalte; der Knopf ist mit Maus, Finger und Controller erreichbar. Von anderen ausgeblendete Personen (zwei Meldende, Taverne und Welten) und „Ruhe bitte“ verwirft auch hier der Server.
+- [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 8 je Sekunde und Person (das Gerät sendet höchstens 5), dazu die Bremse je Verbindung; nur Sitzende der laufenden Partie, nur an diesen Raum.
+- [x] Personenbezogenes gespeichert? **Nein.** Weder am Server noch auf dem Gerät (dort nur die Wahl „Zeiger zeigen“); ein Zeiger verfällt nach etwa 3 s.
+
