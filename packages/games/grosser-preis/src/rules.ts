@@ -5,6 +5,9 @@
  * Ablauf: Feld wählen → Frage → mündlich auflösen oder Antworten an den Handys sammeln (Auswahl, Tippen, Schätzen, Buzzer)
  * → Lösung mit Punktevorschlag, den die Leitung ändern kann → Übernehmen → nächstes Team. Ohne Mitspieler-Plätze läuft alles
  * wie in Etappe 1. Joker-Felder haben keine Frage; das Team an der Reihe bekommt die Punkte.
+ *
+ * Battle Royale (Option `mode`, ab zwei Mitspieler-Plätzen): jedes Kind für sich mit Leben. Start → Antworten sammeln →
+ * kurze Auflösung → per Systemzug die nächste Frage, bis höchstens eines übrig ist oder die Fragen ausgehen.
  */
 import {
   answerTimeFactor,
@@ -37,6 +40,11 @@ import { buildColumns, LEARN_MIN, questionSource, VALUES, type PrizeQuestion } f
 export const LEADER: SeatId = 0;
 export const ADJUST_STEP = 10;
 export const DEFAULT_SECONDS = 20;
+export const DEFAULT_LIVES = 3;
+/** So viele Fragen hat eine Battle Royale höchstens; danach zählen die Leben. */
+export const ROYALE_QUESTIONS = 40;
+/** So lange steht im Battle Royale die Auflösung, bis die nächste Frage kommt. */
+export const REVEAL_MS = 7000;
 export const TEAM_NAMES = ['Team Rot', 'Team Blau', 'Team Grün', 'Team Gelb'] as const;
 export const TEAM_SYMBOLS = ['🔴', '🔵', '🟢', '🟨'] as const;
 export const teamName = (team: number): string => TEAM_NAMES[team] ?? `Team ${team + 1}`;
@@ -106,7 +114,25 @@ export interface Ask {
   points: number[];
 }
 
-export type PrizePhase = 'board' | 'question' | 'collect' | 'buzz' | 'joker' | 'solution' | 'finished';
+/** Stand einer Battle Royale. */
+export interface Royale {
+  maxLives: number;
+  /** Leben je Platz; die Leitung hat keine. */
+  lives: number[];
+  /** Die laufende Frage; vor dem Start und am Ende null. */
+  question: BoardQuestion | null;
+  /** Kommende Fragen; in Sichten ohne Leitung leer. */
+  pile: BoardQuestion[];
+  /** Nummer der laufenden Frage (ab 1) und Zahl der vorbereiteten. */
+  number: number;
+  total: number;
+  /** Plätze, die bei der letzten Auswertung ein Leben verloren haben. */
+  lost: SeatId[];
+  /** Alle Übrigen hätten ihr letztes Leben verloren, deshalb verlor keiner. */
+  spared: boolean;
+}
+
+export type PrizePhase = 'ready' | 'board' | 'question' | 'collect' | 'buzz' | 'joker' | 'solution' | 'finished';
 
 export interface PrizeState {
   seats: number;
@@ -126,9 +152,13 @@ export interface PrizeState {
   freeText: boolean;
   /** Antworten an den Handys zur offenen Frage; null beim mündlichen Antworten. */
   ask: Ask | null;
+  /** Battle Royale; null in der Quizshow. */
+  royale: Royale | null;
 }
 
 export type PrizeMove =
+  | { type: 'start' }
+  | { type: 'next' }
   | { type: 'pick'; column: number; row: number }
   | { type: 'ask'; mode: AskMode }
   | { type: 'reveal' }
@@ -153,13 +183,32 @@ export type PrizeMove =
 
 export const options: OptionSpec[] = [
   {
+    id: 'mode',
+    label: 'Modus',
+    description: 'Battle Royale: jeder für sich mit Leben. Braucht mindestens zwei Mitspieler mit Handys, sonst läuft die Quizshow.',
+    choices: [
+      { value: 'show', label: 'Quizshow' },
+      { value: 'royale', label: 'Battle Royale' },
+    ],
+    default: 'show',
+  },
+  {
+    id: 'lives',
+    label: 'Leben',
+    choices: [1, 3, 5].map((n) => ({ value: String(n), label: String(n) })),
+    default: String(DEFAULT_LIVES),
+    when: { mode: ['royale'] },
+  },
+  {
     id: 'teamCount',
+    when: { mode: ['show'] },
     label: 'Teams',
     choices: [2, 3, 4].map((n) => ({ value: String(n), label: `${n} Teams` })),
     default: '2',
   },
   {
     id: 'columns',
+    when: { mode: ['show'] },
     label: 'Kategorien',
     description: 'So viele Spalten hat die Tafel höchstens. Sie hat weniger, wenn der Stoff nicht reicht.',
     choices: [3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) })),
@@ -167,6 +216,7 @@ export const options: OptionSpec[] = [
   },
   {
     id: 'joker',
+    when: { mode: ['show'] },
     label: 'Joker-Felder',
     description: 'Ohne Frage: Das Team an der Reihe bekommt die Punkte. Höchstens eines je Kategorie.',
     choices: [0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? 'Keine' : String(n) })),
@@ -175,7 +225,7 @@ export const options: OptionSpec[] = [
   {
     id: 'seconds',
     label: 'Antwortzeit am Handy',
-    description: 'Zeit zum Wählen; zum Tippen und Schätzen gibt es mehr. Gilt nur, wenn mit Handys gespielt wird.',
+    description: 'Zeit zum Wählen; zum Tippen und Schätzen gibt es mehr. Gilt nur, wenn mit Handys gespielt wird. Battle Royale: ohne Frist gilt 20 s.',
     choices: [
       { value: '10', label: '10 s' },
       { value: '20', label: '20 s' },
@@ -218,8 +268,49 @@ function boardQuestion(question: PrizeQuestion, rng: Rng): BoardQuestion {
   return { ...question, ...(usable ? { options: order.map((i) => answers[i]!), correct: order.indexOf(0) } : {}), input };
 }
 
+/** Antwortart einer Battle-Royale-Frage; null, wenn sie am Handy nicht zu beantworten ist. */
+export function royaleModeOf(question: BoardQuestion): AskMode | null {
+  const modes = modesOf(question);
+  // Aufgaben mit eigenem Werkzeug werden getippt, Zahlen geschätzt, sonst wird gewählt oder getippt.
+  if (question.tool && modes.includes('typed')) return 'typed';
+  return (['estimate', 'choice', 'typed'] as const).find((mode) => modes.includes(mode)) ?? null;
+}
+
+/** Fragen für die Battle Royale: zufällig gezogen, dann nach Stufe aufsteigend. */
+function royalePile(opts: Options, rng: Rng): BoardQuestion[] {
+  return rng
+    .shuffle(questionSource(opts.lern))
+    .map(({ category: _category, level = 3, ...question }) => ({ level, question: boardQuestion(question, rng) }))
+    .filter((entry) => royaleModeOf(entry.question) !== null)
+    .slice(0, ROYALE_QUESTIONS)
+    .sort((a, b) => a.level - b.level)
+    .map((entry) => entry.question);
+}
+
+function royaleSetup(seats: number, opts: Options, rng: Rng): PrizeState {
+  const maxLives = [1, 3, 5].includes(Number(opts.lives)) ? Number(opts.lives) : DEFAULT_LIVES;
+  const pile = royalePile(opts, rng);
+  return {
+    seats,
+    teamCount: 0,
+    seatTeams: new Array<null>(seats).fill(null),
+    categories: [],
+    scores: [],
+    turn: 0,
+    open: null,
+    phase: 'ready',
+    seconds: Number(opts.seconds ?? DEFAULT_SECONDS) || DEFAULT_SECONDS,
+    textLevel: textToleranceOf(opts.tippfehler),
+    freeText: false,
+    ask: null,
+    royale: { maxLives, lives: range(seats).map((seat) => (seat === LEADER ? 0 : maxLives)), question: null, pile, number: 0, total: pile.length, lost: [], spared: false },
+  };
+}
+
 export function setup(seats: number, opts: Options, seed: string): PrizeState {
   const rng = Rng.fromSeed(seed, meta.id);
+  // Erst ab zwei Mitspielern gibt es etwas auszuscheiden.
+  if (opts.mode === 'royale' && seats >= 3) return royaleSetup(seats, opts, rng);
   const teamCount = Math.min(4, Math.max(2, Number(opts.teamCount ?? 2) || 2));
   const columns = buildColumns(questionSource(opts.lern), Math.min(6, Math.max(3, Number(opts.columns ?? 5) || 5)), rng);
   const categories: Category[] = columns.map((column) => ({
@@ -245,12 +336,29 @@ export function setup(seats: number, opts: Options, seed: string): PrizeState {
     textLevel: textToleranceOf(opts.tippfehler),
     freeText: opts.freitext === 'an',
     ask: null,
+    royale: null,
   };
 }
 
 export const openCell = (state: Pick<PrizeState, 'categories' | 'open'>): Cell | null => (state.open ? state.categories[state.open.column]!.cells[state.open.row]! : null);
 
-const playerSeats = (state: Pick<PrizeState, 'seats'>): SeatId[] => range(state.seats).filter((seat) => seat !== LEADER);
+export const playerSeats = (state: Pick<PrizeState, 'seats'>): SeatId[] => range(state.seats).filter((seat) => seat !== LEADER);
+
+/** Die Frage, um die es gerade geht: aus dem offenen Feld oder die laufende der Battle Royale. */
+export const currentQuestion = (state: Pick<PrizeState, 'categories' | 'open' | 'royale'>): BoardQuestion | null => (state.royale ? state.royale.question : (openCell(state)?.question ?? null));
+
+/** Wer in der Battle Royale noch Leben hat. */
+export const survivors = (state: Pick<PrizeState, 'seats' | 'royale'>): SeatId[] => playerSeats(state).filter((seat) => (state.royale?.lives[seat] ?? 0) > 0);
+
+/** Battle Royale: Nach dieser Frage kommt keine mehr. */
+export const royaleOver = (state: Pick<PrizeState, 'seats' | 'royale'>): boolean => survivors(state).length <= 1 || state.royale!.number >= state.royale!.total;
+
+/** Die Plätze mit den meisten Leben (alle bei Gleichstand). */
+export function royaleWinners(state: Pick<PrizeState, 'seats' | 'royale'>): SeatId[] {
+  const lives = state.royale!.lives;
+  const best = Math.max(0, ...playerSeats(state).map((seat) => lives[seat]!));
+  return playerSeats(state).filter((seat) => lives[seat] === best);
+}
 
 /** Alle Teams, die Mitspieler haben. */
 const teamsWithPlayers = (state: PrizeState): number[] => range(state.teamCount).filter((team) => state.seatTeams.includes(team));
@@ -261,10 +369,12 @@ const canBuzz = (state: PrizeState, seat: SeatId): boolean => {
   return state.phase === 'buzz' && ask !== null && team !== null && team !== undefined && !ask.locked.includes(team) && !ask.queue.some((s) => state.seatTeams[s] === team);
 };
 
-const waiting = (state: PrizeState): SeatId[] => (state.phase === 'collect' && state.ask ? playerSeats(state).filter((seat) => state.ask!.answers[seat] === null) : []);
+const waiting = (state: PrizeState): SeatId[] =>
+  state.phase === 'collect' && state.ask ? (state.royale ? survivors(state) : playerSeats(state)).filter((seat) => state.ask!.answers[seat] === null) : [];
 
 export function currentPlayers(state: PrizeState): Actor[] {
   if (state.phase === 'finished') return [];
+  if (state.royale && state.phase === 'solution') return [LEADER, 'system'];
   if (state.phase === 'buzz') return [LEADER, ...playerSeats(state).filter((seat) => canBuzz(state, seat))];
   if (state.phase !== 'collect') return [LEADER];
   const open = waiting(state);
@@ -274,7 +384,10 @@ export function currentPlayers(state: PrizeState): Actor[] {
 /** Die Wege, die offene Frage an den Handys zu beantworten. */
 export function askModes(state: PrizeState): AskMode[] {
   const question = openCell(state)?.question;
-  if (!question || state.seats < 2) return [];
+  return question && state.seats >= 2 ? modesOf(question) : [];
+}
+
+function modesOf(question: BoardQuestion): AskMode[] {
   const typable = canTypeAnswer({ correct: question.answer, ...(question.tool ? { tool: question.tool } : {}), ...(question.aliases ? { aliases: question.aliases } : {}) });
   return [
     ...(question.options ? (['choice'] as const) : []),
@@ -328,6 +441,7 @@ function scored(state: PrizeState, ask: Ask): Ask {
 export function legalMoves(state: PrizeState, actor: Actor): PrizeMove[] {
   if (state.phase === 'finished') return [];
   if (actor === 'system') {
+    if (state.royale && state.phase === 'solution') return [{ type: 'next' }];
     if (state.phase !== 'collect') return [];
     return [{ type: 'close' }];
   }
@@ -336,11 +450,15 @@ export function legalMoves(state: PrizeState, actor: Actor): PrizeMove[] {
     if (canBuzz(state, actor)) return [{ type: 'buzz' }];
     if (!ask || state.phase !== 'collect' || !waiting(state).includes(actor)) return [];
     // Getippt: ein Beispielzug; erlaubt ist jeder kurze Text (isLegal), die Lösung steht nicht in den Zügen.
-    if (ask.mode === 'choice') return [...openCell(state)!.question!.options!.map((_, option): PrizeMove => ({ type: 'choose', option })), { type: 'skip' }];
+    if (ask.mode === 'choice') return [...currentQuestion(state)!.options!.map((_, option): PrizeMove => ({ type: 'choose', option })), { type: 'skip' }];
     return [{ type: 'text', text: ask.mode === 'estimate' ? '0' : '?' }, { type: 'skip' }];
   }
   const finish: PrizeMove = { type: 'finish' };
   const cancel: PrizeMove = { type: 'cancel' };
+  if (state.royale) {
+    const main: PrizeMove = { type: state.phase === 'ready' ? 'start' : state.phase === 'collect' ? 'reveal' : 'next' };
+    return [main, finish];
+  }
   switch (state.phase) {
     case 'board':
       return [
@@ -377,6 +495,8 @@ export function legalMoves(state: PrizeState, actor: Actor): PrizeMove[] {
         finish,
       ];
     }
+    case 'ready':
+      return [];
   }
 }
 
@@ -397,6 +517,65 @@ function answered(state: PrizeState, seat: SeatId, answer: Answer): PrizeState {
 }
 
 const toSolution = (state: PrizeState, ask: Ask): PrizeState => ({ ...state, phase: 'solution', ask: scored(state, ask) });
+
+const newAsk = (state: PrizeState, mode: AskMode, tool?: string): Ask => ({
+  mode,
+  ms: askMs(state.seconds, mode, tool),
+  answers: new Array<Answer | null>(state.seats).fill(null),
+  queue: [],
+  locked: [],
+  winner: null,
+  tally: [],
+  extra: new Array<number>(state.teamCount).fill(0),
+  points: [],
+});
+
+/** Battle Royale: die nächste Frage stellen oder, wenn es keine mehr gibt, beenden. */
+function nextQuestion(state: PrizeState, events: GameEvent[]): PrizeState {
+  const royale = state.royale!;
+  const [question, ...pile] = royale.pile;
+  if (!question || (royale.number > 0 && royaleOver(state))) return royaleEnd(state, events);
+  events.push({ type: 'asked' });
+  return {
+    ...state,
+    phase: 'collect',
+    ask: newAsk(state, royaleModeOf(question)!, question.tool),
+    royale: { ...royale, question, pile, number: royale.number + 1, lost: [], spared: false },
+  };
+}
+
+function royaleEnd(state: PrizeState, events: GameEvent[]): PrizeState {
+  events.push({ type: 'gameOver' });
+  return { ...state, phase: 'finished', ask: null, royale: { ...state.royale!, question: null, pile: [] } };
+}
+
+/**
+ * Wer bei dieser Frage ein Leben verliert: falsch oder ohne Antwort. Beim Schätzen ohne Antwort und unter den übrigen nur die
+ * am weitesten entfernte Gruppe – nicht, wenn alle gleich weit liegen.
+ */
+function losers(state: PrizeState): SeatId[] {
+  const ask = state.ask!;
+  const alive = survivors(state);
+  if (ask.mode !== 'estimate') return alive.filter((seat) => !ask.answers[seat]?.ok);
+  const solution = numberOf(state.royale!.question!.answer)!;
+  const off = new Map(alive.flatMap((seat) => {
+    const value = ask.answers[seat]?.value;
+    return value == null ? [] : [[seat, Number(Math.abs(numberOf(value)! - solution).toPrecision(9))] as const];
+  }));
+  const far = Math.max(...off.values());
+  const near = Math.min(...off.values());
+  return alive.filter((seat) => !off.has(seat) || (far > near && off.get(seat) === far));
+}
+
+/** Battle Royale auswerten. Verlören alle Verbliebenen ihr letztes Leben, verliert keiner. */
+function royaleReveal(state: PrizeState): PrizeState {
+  const royale = state.royale!;
+  const alive = survivors(state);
+  const hit = losers(state);
+  const spared = alive.length > 0 && alive.every((seat) => hit.includes(seat) && royale.lives[seat] === 1);
+  const lost = spared ? [] : hit;
+  return { ...state, phase: 'solution', royale: { ...royale, lives: royale.lives.map((n, seat) => (lost.includes(seat) ? n - 1 : n)), lost, spared } };
+}
 
 /** Feld werten und zurück zur Tafel. */
 function close(state: PrizeState, points: number[], events: GameEvent[]): PrizeState {
@@ -431,26 +610,18 @@ export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): Mov
     }
     case 'ask': {
       events.push({ type: 'asked' });
-      const ask: Ask = {
-        mode: move.mode,
-        ms: askMs(state.seconds, move.mode, openCell(state)!.question!.tool),
-        answers: new Array<Answer | null>(state.seats).fill(null),
-        queue: [],
-        locked: [],
-        winner: null,
-        tally: [],
-        extra: new Array<number>(state.teamCount).fill(0),
-        points: [],
-      };
-      return next({ phase: move.mode === 'buzz' ? 'buzz' : 'collect', ask });
+      return next({ phase: move.mode === 'buzz' ? 'buzz' : 'collect', ask: newAsk(state, move.mode, openCell(state)!.question!.tool) });
     }
+    case 'start':
+    case 'next':
+      return { state: nextQuestion(state, events), events };
     case 'choose': {
-      const question = openCell(state)!.question!;
+      const question = currentQuestion(state)!;
       events.push({ type: 'answered' });
       return { state: answered(state, actor as SeatId, { value: String(move.option), ok: move.option === question.correct }), events };
     }
     case 'text': {
-      const question = openCell(state)!.question!;
+      const question = currentQuestion(state)!;
       const text = move.text.trim();
       const ok =
         state.ask!.mode === 'typed'
@@ -477,6 +648,7 @@ export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): Mov
     case 'close':
     case 'reveal':
       events.push({ type: 'revealed' });
+      if (state.royale) return { state: royaleReveal(state), events };
       return { state: state.ask ? toSolution(state, state.ask) : { ...state, phase: 'solution' }, events };
     case 'points': {
       // Vom sichtbaren Vorschlag aus ändern, auch wenn er schon an der Grenze 0 oder beim Feldwert stand.
@@ -513,6 +685,7 @@ export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): Mov
       events.push({ type: 'turnSet' });
       return next({ turn: move.team });
     case 'finish':
+      if (state.royale) return { state: royaleEnd(state, events), events };
       events.push({ type: 'gameOver' });
       return next({ open: null, ask: null, phase: 'finished' });
   }
@@ -536,8 +709,10 @@ function hiddenQuestion(state: PrizeState, question: BoardQuestion): BoardQuesti
 export function playerView(state: PrizeState, seat: SeatId | 'spectator'): PrizeState {
   if (seat === LEADER) return state;
   const solved = state.phase === 'solution';
+  const royale = state.royale;
   return {
     ...state,
+    royale: royale && { ...royale, pile: [], question: !royale.question || solved ? royale.question : hiddenQuestion(state, royale.question) },
     categories: state.categories.map((category, c) => ({
       ...category,
       cells: category.cells.map((cell, r) => {
@@ -571,6 +746,12 @@ export function leadingTeams(state: Pick<PrizeState, 'scores'>): number[] {
 
 export function result(state: PrizeState): Result | null {
   if (state.phase !== 'finished') return null;
+  if (state.royale) {
+    const winners = royaleWinners(state);
+    const lives = state.royale.lives[winners[0]!] ?? 0;
+    const reason = `${lives} Leben übrig`;
+    return winners.length === playerSeats(state).length ? { kind: 'draw', reason } : { kind: 'win', winners, reason };
+  }
   const top = leadingTeams(state);
   const winners = state.seatTeams.flatMap((team, seat) => (team !== null && top.includes(team) ? [seat] : []));
   const reason = `${top.map(teamName).join(' und ')}: ${state.scores[top[0]!]} Punkte`;
@@ -580,6 +761,10 @@ export function result(state: PrizeState): Result | null {
 
 export function describeMove(view: PrizeState, move: PrizeMove): string {
   switch (move.type) {
+    case 'start':
+      return 'Battle Royale starten';
+    case 'next':
+      return royaleOver(view) ? 'Zur Siegerehrung' : 'Nächste Frage';
     case 'pick': {
       const category = view.categories[move.column];
       return `${category?.name ?? `Spalte ${move.column + 1}`} für ${category?.cells[move.row]?.value ?? 0} Punkte öffnen`;
@@ -599,7 +784,7 @@ export function describeMove(view: PrizeState, move: PrizeMove): string {
     case 'apply':
       return 'Punkte übernehmen';
     case 'choose': {
-      const text = openCell(view)?.question?.options?.[move.option];
+      const text = currentQuestion(view)?.options?.[move.option];
       return text ? `Antwort „${text}“ wählen` : `Antwort ${move.option + 1} wählen`;
     }
     case 'text':

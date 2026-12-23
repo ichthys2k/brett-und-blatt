@@ -21,7 +21,7 @@ export const meta: GameInfo = {
   hostSeat: true,
   // Die Zugliste enthält, was Kinder getippt haben.
   noReplay: true,
-  teams: { count: 2, names: ['Team Rot', 'Team Blau', 'Team Grün', 'Team Gelb'], countOption: 'teamCount' },
+  teams: { count: 2, names: ['Team Rot', 'Team Blau', 'Team Grün', 'Team Gelb'], countOption: 'teamCount', when: { option: 'mode', value: 'show' } },
   learn: { kinds: ['choice'], min: 15 },
   howToPlay: [
     'Platz 1 ist die Leitung: Sie bedient das Gerät am Beamer und spielt nicht mit. Zwei bis vier Teams treten an.',
@@ -31,7 +31,8 @@ export const meta: GameInfo = {
     'An den Handys: Auswahl, Tippen oder Schätzen. Bei Auswahl und Tippen bekommt jedes Team den Anteil seiner richtigen Antworten; beim Schätzen gewinnt das Team, dessen mittlere Schätzung am nächsten liegt. Die Leitung kann vor „Punkte übernehmen“ alles ändern.',
     'Buzzer: Je Team zählt der erste Druck. Die Leitung wertet „Richtig“ (volle Punkte) oder „Falsch“ (das Team ist raus, die anderen dürfen weiter buzzern).',
     'Getippte Antworten sieht nur die Leitung; wo es freigeschaltet ist, kann sie einzelne ohne Namen an die Wand bringen. Schätzzahlen darf sie immer zeigen. Falsche Antworten kosten nichts.',
-    'Hinter manchen Feldern steckt ein Joker: Ohne Frage bekommt das Team an der Reihe die Punkte.',
+    'Battle Royale (Modus, nur mit Handys ab zwei Mitspielern): Jedes Kind spielt für sich und hat Leben. Die Fragen laufen von selbst; eine falsche oder fehlende Antwort kostet ein Leben. Beim Schätzen verliert nur, wer am weitesten daneben liegt, und wer nicht antwortet. Würden alle Übrigen ihr letztes Leben verlieren, verliert keiner. Wer ausscheidet, schaut weiter zu. Es gewinnt, wer als Letztes übrig ist oder am Ende die meisten Leben hat.',
+    'Quizshow: Hinter manchen Feldern steckt ein Joker: Ohne Frage bekommt das Team an der Reihe die Punkte.',
     'Unter „Korrigieren“ lassen sich Punkte um 10 ändern und das Team an der Reihe wählen. Das Spiel endet, wenn alle Felder gespielt sind oder die Leitung es beendet.',
   ],
 };

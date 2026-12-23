@@ -6,7 +6,7 @@ Quizshow für die Klasse: eine Tafel aus Kategorien und Punktwerten, 2 bis 4 Tea
 
 1. **Gerät am Beamer (umgesetzt).** Die Leitung bedient, geantwortet wird mündlich, läuft ohne Netz.
 2. **Handys (umgesetzt).** Kinder treten über normale Räume bei; das Lehrergerät ist der Leitungsplatz und sieht allein die Lösungen. Teams, Buzzer, Antworten tippen, wählen oder schätzen; die Punkte richten sich nach dem Anteil des Teams.
-3. **Battle Royale.** Leben, Ausscheiden, Fragen laufen von selbst.
+3. **Battle Royale (umgesetzt, „Etappe 2b“).** Leben, Ausscheiden, Fragen laufen von selbst.
 4. **Eigene Tafeln** mit Editor und JSON-Import.
 5. **Medien** (Ton und Video) und Reihenfolge-Fragen.
 
@@ -36,6 +36,17 @@ Nach dem Öffnen eines Felds wählt die Leitung je Frage: mündlich (wie Etappe 
 - **Zeit:** Option „Antwortzeit am Handy“ (10, 20, 30, 45 s oder ohne; Standard 20 s, beim Tippen länger, beim Schätzen das 1,5-Fache). Haben alle geantwortet oder ist die Zeit um, wird ausgewertet (Systemzug).
 - **Sichtbarkeit:** Handys und Tisch-Bildschirm bekommen weder Lösung noch fremde Antworten. Nach dem Auswerten sieht jedes Kind die eigene Antwort. Ein getippter Text erscheint nur dann an der Wand und bei den anderen, wenn die Leitung ihn einzeln freigibt (ohne Namen) – und das geht nur mit dem Freigabe-Schalter `grosser-preis-freitext` (in Produktion aus). Der Server setzt dafür beim Start die verborgene Option `freitext` (`GameModule.featureOptions`). Schätzzahlen darf die Leitung immer zeigen. Je Kind wird nichts gespeichert.
 
+## Battle Royale
+
+Option „Modus“ (Quizshow | Battle Royale), Option „Leben“ (1, 3, 5; Standard 3). Braucht mindestens zwei Mitspieler-Plätze, sonst läuft die Quizshow. Keine Teams (`teams.when`), Kategorien und Joker entfallen.
+
+- **Ablauf:** Die Leitung startet. Frage mit Antwortzeit (ohne Frist gilt 20 s; haben alle geantwortet, wird sofort ausgewertet) → Auflösung für 7 s (`REVEAL_MS`, Systemzug `next`) → nächste Frage. Die Leitung kann früher auswerten, weiterschalten und jederzeit beenden; die Lösung kann sie vorab aufklappen.
+- **Fragen:** höchstens 40 (`ROYALE_QUESTIONS`) aus derselben Quelle, zufällig gezogen und nach Stufe aufsteigend. Antwortart (`royaleModeOf`): Aufgaben mit Tipp-Werkzeug tippen, Zahlen als Lösung schätzen, sonst Auswahl, ohne Auswahlantworten tippen.
+- **Leben:** falsch oder keine Antwort kostet eines. Beim Schätzen verliert, wer nicht antwortet, und unter den übrigen die am weitesten entfernte Gruppe; liegen alle gleich weit, verliert von ihnen keiner. Verlören alle Verbliebenen ihr letztes Leben, verliert keiner.
+- **Ende:** höchstens eine Person übrig oder keine Frage mehr. Es gewinnen die mit den meisten Leben (Gleichstand geteilt). Die Siegerehrung zeigt nur die Gewinner, keine Reihenfolge der anderen.
+- **Ausgeschiedene** sehen weiter zu und haben keine Züge.
+- **Sichtbarkeit:** wie in der Quizshow; kommende Fragen kennt nur die Leitung. Getippte Antworten kommen hier nie an die Wand. Keine Tempowertung, je Kind wird nichts gespeichert.
+
 ## Fragen
 
 - Quelle: eigener Lernstoff (Lernart `choice`, mindestens 15) oder das Kompendium des Wissensrads.
@@ -46,7 +57,9 @@ Nach dem Öffnen eines Felds wählt die Leitung je Frage: mündlich (wie Etappe 
 
 ## Offen
 
-- Battle Royale, eigene Tafeln, Medien und Reihenfolge-Fragen (Etappen 3 bis 5).
+- Eigene Tafeln, Medien und Reihenfolge-Fragen (Etappen 4 und 5).
+- Battle Royale: Die Leitung kann eine getippte Antwort nicht nachträglich umwerten (die Leben gelten beim Auswerten).
+- Battle Royale: Die Lobby blendet die Teamwahl aus, die Raumoption „Teams“ wirkt dort nicht.
 - Später Beitretende bekommen keinen Platz in der laufenden Partie.
 - Im 3D-Tischmodus gibt es kein Eingabefeld zum Tippen.
 - Die Team-Marken in der Lobby nutzen die allgemeinen Farben und Zeichen; bei Team Rot und Team Gelb passen sie nicht zum Namen.

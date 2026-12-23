@@ -1,7 +1,7 @@
 import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBody, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
-import { LEADER, leadingTeams, MODE_NAMES, numberOf, openCell, share, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
+import { currentQuestion, LEADER, leadingTeams, MODE_NAMES, numberOf, openCell, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
 import './styles.css';
 
 type Send = (move: PrizeMove) => void;
@@ -158,7 +158,7 @@ function Queue({ view, names }: { view: PrizeState; names: string[] | null }) {
 
 /** Die Auswahlantworten für alle: nur zum Lesen, in der Auflösung mit der richtigen. */
 function Choices({ view }: { view: PrizeState }) {
-  const question = openCell(view)!.question!;
+  const question = currentQuestion(view)!;
   return (
     <ul className="gp-options" aria-label="Antworten">
       {question.options!.map((option, i) => (
@@ -208,7 +208,7 @@ function Tally({ view, leader, onMove }: { view: PrizeState; leader: boolean; on
 
 /** Antworttext eines Platzes, wie ihn diese Sicht kennt. */
 function answerText(view: PrizeState, value: string): ReactNode {
-  return view.ask!.mode === 'choice' ? math(openCell(view)!.question!.options?.[Number(value)] ?? '') : value;
+  return view.ask!.mode === 'choice' ? math(currentQuestion(view)!.options?.[Number(value)] ?? '') : value;
 }
 
 /** Nur für die Leitung: alle Antworten, umwerten und für die Wand freigeben. */
@@ -222,10 +222,10 @@ function Answers({ view, legalMoves, names, onMove }: { view: PrizeState; legalM
       {rows.map(({ answer, seat }) => (
         <li key={seat} data-team={view.seatTeams[seat]}>
           <span className="gp-who">
-            {TEAM_SYMBOLS[view.seatTeams[seat]!]} {names[seat]}:
+            {view.royale ? '' : TEAM_SYMBOLS[view.seatTeams[seat]!]} {names[seat]}:
           </span>
           <span className="gp-what">{answerText(view, answer.value!)}</span>
-          {solved && ask.mode !== 'estimate' && (
+          {solved && legalMoves.some((m) => m.type === 'mark' && m.seat === seat) && (
             <button type="button" className="bub-game-button" aria-pressed={!!answer.ok} aria-label={`${names[seat]}: ${answer.ok ? 'richtig' : 'falsch'}, anders werten`} onClick={() => onMove({ type: 'mark', seat })}>
               {answer.ok ? '✓' : '✗'}
             </button>
@@ -258,9 +258,9 @@ function Released({ view }: { view: PrizeState }) {
 
 /** Frage, Lösung oder Joker – der gemeinsame Teil aller Ansichten. */
 function Question({ view }: { view: PrizeState }) {
-  const cell = openCell(view)!;
-  const q = cell.question;
+  const q = currentQuestion(view);
   if (view.phase === 'joker' || !q) {
+    const cell = openCell(view)!;
     return (
       <p className="gp-joker" role="status">
         <span aria-hidden="true">🃏</span> Joker!
@@ -374,11 +374,94 @@ function LeaderStage({ view, legalMoves, names, seconds, onMove }: { view: Prize
   );
 }
 
+const hearts = (lives: number): string => '♥'.repeat(lives);
+
+/** Battle Royale: alle Mitspieler mit ihren Leben; wer eben eines verloren hat, ist markiert. */
+function Lives({ view, names, mine }: { view: PrizeState; names: string[]; mine: number | null }) {
+  const royale = view.royale!;
+  return (
+    <ul className="gp-lives" aria-label="Leben">
+      {playerSeats(view).map((seat) => {
+        const lives = royale.lives[seat]!;
+        return (
+          <li key={seat} className="gp-life" data-out={lives === 0 || undefined} data-lost={royale.lost.includes(seat) || undefined} data-mine={mine === seat || undefined}>
+            <span className="gp-life-name">{names[seat]}</span>
+            <span className="gp-hearts" role="img" aria-label={lives === 0 ? 'ausgeschieden' : `${lives} Leben`}>
+              {lives === 0 ? '✗' : hearts(lives)}
+              {lives > 0 && lives < royale.maxLives && (
+                <span className="gp-gone" aria-hidden="true">
+                  {hearts(royale.maxLives - lives)}
+                </span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Eigenes Ergebnis nach der Auflösung einer Battle-Royale-Frage. */
+function Verdict({ view, seat }: { view: PrizeState; seat: number }) {
+  const royale = view.royale!;
+  const lost = royale.lost.includes(seat);
+  if (!lost && royale.lives[seat] === 0) return null;
+  const text = lost ? (royale.lives[seat] === 0 ? '✗ Du bist raus – schau weiter zu.' : '✗ Ein Leben weg.') : royale.spared ? 'Diesmal verliert keiner.' : '✓ Du bleibst im Spiel!';
+  return (
+    <p className="gp-verdict" role="status" data-ok={!lost || undefined}>
+      {text}
+    </p>
+  );
+}
+
+/** Battle Royale: die laufende Frage für Leitung, Handys und Wand. */
+function RoyaleStage({ view, seat, leader, legalMoves, names, seconds, onMove }: { view: PrizeState; seat: number | null; leader: boolean; legalMoves: PrizeMove[]; names: string[]; seconds: number | null; onMove: Send }) {
+  const royale = view.royale!;
+  const q = royale.question;
+  const collecting = view.phase === 'collect';
+  const playing = seat !== null && (royale.lives[seat] ?? 0) > 0;
+  return (
+    <div className="gp-stage">
+      <p className="gp-head">
+        {q ? `Frage ${royale.number} von ${royale.total} · ` : ''}
+        {survivors(view).length} im Spiel
+        {seconds !== null && <span className="gp-clock"> · {collecting ? `⏱ ${seconds} s` : `weiter in ${seconds} s`}</span>}
+      </p>
+      {q && (
+        <Fit>
+          <Question view={view} />
+          {view.ask!.mode === 'choice' && !(collecting && playing) && <Choices view={view} />}
+          {collecting && playing && <Reply view={view} seat={seat} legalMoves={legalMoves} onMove={onMove} />}
+          {view.phase === 'solution' && seat !== null && <Verdict view={view} seat={seat} />}
+          {view.phase === 'solution' && royale.spared && seat === null && <p className="gp-info">Alle Übrigen hätten ihr letztes Leben verloren – diesmal verliert keiner.</p>}
+          {collecting && seat !== null && !playing && <p className="gp-info">Du bist ausgeschieden und schaust zu.</p>}
+          {collecting && leader && (
+            <details className="gp-peek">
+              <summary>Lösung vorab (nicht an die Wand!)</summary>
+              <p>{math(q.answer)}</p>
+            </details>
+          )}
+        </Fit>
+      )}
+      {!q && <p className="gp-joker">{view.phase === 'finished' ? '🏆' : leader ? 'Sind alle bereit?' : 'Gleich geht’s los!'}</p>}
+      <Lives view={view} names={names} mine={seat} />
+      {leader && q && <Answers view={view} legalMoves={legalMoves} names={names} onMove={onMove} />}
+      {leader && view.phase !== 'finished' && (
+        <div className="gp-actions">
+          <button type="button" className="bub-game-button bub-game-primary" data-gp-main onClick={() => onMove({ type: view.phase === 'ready' ? 'start' : collecting ? 'reveal' : 'next' })}>
+            {view.phase === 'ready' ? 'Start' : collecting ? 'Auswerten' : royaleOver(view) ? 'Zur Siegerehrung' : 'Nächste Frage'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Die Antwort am eigenen Handy. */
 function Reply({ view, legalMoves, seat, onMove }: { view: PrizeState; legalMoves: PrizeMove[]; seat: number; onMove: Send }) {
   const [bad, setBad] = useState(false);
   const ask = view.ask!;
-  const question = openCell(view)!.question!;
+  const question = currentQuestion(view)!;
   const own = ask.answers[seat];
   if (view.phase === 'buzz') {
     const can = legalMoves.some((m) => m.type === 'buzz');
@@ -470,14 +553,21 @@ function AudienceStage({ view, seat, legalMoves, seconds, onMove }: { view: Priz
   );
 }
 
+/** Überschrift am Ende der Battle Royale: nur die Gewinner, keine Reihenfolge der anderen. */
+function royaleTitle(view: PrizeState, names: string[]): string {
+  const winners = royaleWinners(view);
+  if (winners.length === playerSeats(view).length) return 'Unentschieden!';
+  return `${winners.map((seat) => names[seat]).join(', ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!`;
+}
+
 function Board({ view, legalMoves, onMove, viewer, display, seatNames, systemDueAt }: BoardProps<PrizeState, PrizeMove>) {
   const [fix, setFix] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const leader = !display && viewer === LEADER;
   const seat = !display && typeof viewer === 'number' && viewer !== LEADER ? viewer : null;
   const mine = seat !== null ? (view.seatTeams[seat] ?? null) : null;
-  const seconds = useCountdown(view.phase === 'collect' ? view.ask!.ms : 0, systemDueAt ?? null);
-  const step = `${view.phase}:${view.open?.column ?? ''}:${view.open?.row ?? ''}`;
+  const seconds = useCountdown(view.phase === 'collect' ? view.ask!.ms : view.royale && view.phase === 'solution' ? REVEAL_MS : 0, systemDueAt ?? null);
+  const step = `${view.phase}:${view.royale?.number ?? ''}:${view.open?.column ?? ''}:${view.open?.row ?? ''}`;
   const lastStep = useRef(step);
 
   // Controller und Tastatur: Beim Wechsel zwischen Tafel und Frage den Fokus auf den nächsten Knopf setzen.
@@ -496,9 +586,11 @@ function Board({ view, legalMoves, onMove, viewer, display, seatNames, systemDue
   const stageKey = step.split(':').slice(1).join(':');
 
   return (
-    <div ref={root} className="gp" data-phase={view.phase} data-role={leader ? 'leader' : seat !== null ? 'player' : 'display'}>
-      <Teams view={view} mine={mine} fix={fix && leader && view.phase === 'board'} onMove={onMove} />
-      {!view.open ? (
+    <div ref={root} className="gp" data-phase={view.phase} data-mode={view.royale ? 'royale' : 'show'} data-role={leader ? 'leader' : seat !== null ? 'player' : 'display'}>
+      {!view.royale && <Teams view={view} mine={mine} fix={fix && leader && view.phase === 'board'} onMove={onMove} />}
+      {view.royale ? (
+        <RoyaleStage key={stageKey} view={view} seat={seat} leader={leader} legalMoves={legalMoves} names={seatNames} seconds={seconds} onMove={onMove} />
+      ) : !view.open ? (
         <Grid view={view} canPick={leader} onMove={onMove} />
       ) : leader ? (
         <LeaderStage key={stageKey} view={view} legalMoves={legalMoves} names={seatNames} seconds={seconds} onMove={onMove} />
@@ -508,7 +600,9 @@ function Board({ view, legalMoves, onMove, viewer, display, seatNames, systemDue
       {(view.phase === 'finished' || leader || (seat !== null && view.phase === 'board')) && (
         <div className="gp-foot">
           {view.phase === 'finished' ? (
-            <p role="status">{winners.length === view.teamCount ? 'Unentschieden!' : `${winners.map(teamName).join(' und ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!`}</p>
+            <p role="status">
+              {view.royale ? royaleTitle(view, seatNames) : winners.length === view.teamCount ? 'Unentschieden!' : `${winners.map(teamName).join(' und ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!`}
+            </p>
           ) : leader ? (
             <>
               {view.phase === 'board' && (
@@ -520,7 +614,7 @@ function Board({ view, legalMoves, onMove, viewer, display, seatNames, systemDue
                 🏁 Beenden
               </button>
             </>
-          ) : (
+          ) : view.royale ? null : (
             <p>
               Du spielst für {teamName(mine ?? 0)}. {teamName(view.turn)} wählt ein Feld.
             </p>
@@ -541,11 +635,24 @@ export const gameUi: GameUi<PrizeState, PrizeMove> = {
   ),
   SeatSymbol: ({ seat, className = '' }) => <span className={className}>{seat === LEADER ? '🎓' : '🙂'}</span>,
   seatLabel: (seat) => (seat === LEADER ? 'Leitung' : `Platz ${seat + 1}`),
-  seatDetail: (view, seat) => (seat === LEADER ? 'Leitung' : teamName(view.seatTeams[seat] ?? 0)),
+  seatDetail: (view, seat) => {
+    if (seat === LEADER) return 'Leitung';
+    if (!view.royale) return teamName(view.seatTeams[seat] ?? 0);
+    const lives = view.royale.lives[seat] ?? 0;
+    return lives === 0 ? 'ausgeschieden' : hearts(lives);
+  },
   fullBleed: true,
-  // Die Siegerehrung ehrt Teams, nicht Plätze.
-  ceremony: (view) => {
+  // Die Siegerehrung ehrt Teams, nicht Plätze; in der Battle Royale nur die Gewinner, ohne Reihenfolge der Ausgeschiedenen.
+  ceremony: (view, seatNames) => {
     if (view.phase !== 'finished') return null;
+    if (view.royale) {
+      const winners = royaleWinners(view);
+      return {
+        title: royaleTitle(view, seatNames),
+        result: winners.length === playerSeats(view).length ? { kind: 'draw' } : { kind: 'win', winners: winners.map((_, i) => i) },
+        entries: winners.map((seat) => ({ name: seatNames[seat]!, score: view.royale!.lives[seat]!, symbol: <span aria-hidden="true">🏆</span> })),
+      };
+    }
     const winners = leadingTeams(view);
     const names = winners.map(teamName).join(' und ');
     return {

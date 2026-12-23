@@ -433,3 +433,55 @@ button.gp-option {
 .gp-what {
   font-weight: 700;
 }
+
+/* Battle Royale: Leben aller Mitspieler, auch bei voller Klasse ohne eigene Seite zu hoch zu werden. */
+.gp-lives {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 30%;
+  overflow: auto;
+}
+.gp-life {
+  display: flex;
+  gap: 0.35rem;
+  align-items: baseline;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+.gp-life-name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gp-life[data-mine] {
+  border-width: 2px;
+  border-color: currentColor;
+  font-weight: 700;
+}
+.gp-life[data-lost] {
+  border-style: dashed;
+  border-color: #c2413b;
+}
+.gp-life[data-out] {
+  opacity: 0.45;
+}
+.gp-hearts {
+  letter-spacing: 0.05em;
+}
+.gp-peek {
+  font-size: 0.85rem;
+  text-align: center;
+}
+.gp-gone {
+  opacity: 0.25;
+}
