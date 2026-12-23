@@ -15,6 +15,8 @@ export interface TierInfo {
   tempo: number;
   /** So nah darf man kommen, dann weicht es aus. */
   scheu: number;
+  /** Fliegt so hoch über dem Boden (Meter); fehlt = läuft. */
+  flug?: number;
 }
 
 export const TIERE = {
@@ -27,10 +29,23 @@ export const TIERE = {
   reh: { name: 'Rehe', kit: 'cube-pets', model: 'animal-deer', skala: 0.62, tempo: 1.2, scheu: 5 },
   fuchs: { name: 'Füchse', kit: 'cube-pets', model: 'animal-fox', skala: 0.45, tempo: 1.6, scheu: 5 },
   biber: { name: 'Biber', kit: 'cube-pets', model: 'animal-beaver', skala: 0.42, tempo: 0.7, scheu: 2 },
-  biene: { name: 'Bienen', kit: 'cube-pets', model: 'animal-bee', skala: 0.22, tempo: 1.4, scheu: 0 },
+  biene: { name: 'Bienen', kit: 'cube-pets', model: 'animal-bee', skala: 0.22, tempo: 1.4, scheu: 0, flug: 1 },
 } as const satisfies Record<string, TierInfo>;
 export type TierArt = keyof typeof TIERE;
 export type WesenArt = TierArt | 'bewohner';
+
+/** Tiere, die nur als Zierde in Landschaften leben (#2256): im Welt-Editor nicht setzbar und nie gespeichert. */
+export const ZIERTIERE = {
+  wildschwein: { name: 'Wildschweine', kit: 'cube-pets', model: 'animal-hog', skala: 0.52, tempo: 0.8, scheu: 4 },
+  raupe: { name: 'Raupen', kit: 'cube-pets', model: 'animal-caterpillar', skala: 0.22, tempo: 0.25, scheu: 0 },
+  bergvogel: { name: 'Bergvögel', kit: 'cube-pets', model: 'animal-parrot', skala: 0.32, tempo: 2.2, scheu: 0, flug: 6 },
+} as const satisfies Record<string, TierInfo>;
+export type ZierArt = keyof typeof ZIERTIERE;
+
+/** Ein Revier der Zierde: wie ein gesetztes, dazu die Zier-Tiere. */
+export type ZierWesen = Omit<Wesen, 'a'> & { a: WesenArt | ZierArt };
+
+export const tierInfo = (a: TierArt | ZierArt): TierInfo => (Object.hasOwn(ZIERTIERE, a) ? ZIERTIERE[a as ZierArt] : TIERE[a as TierArt]);
 
 /** Was Bewohner sagen können: nur diese Sätze. */
 export const SAETZE = [
@@ -159,7 +174,7 @@ interface Ziel {
 }
 
 /** Ziel des Takts: vom Revier-Mittelpunkt aus erreichbar, sonst der Mittelpunkt selbst. */
-function ziel(w: Wesen, i: number, takt: number, umg: LebensRaum): Ziel {
+function ziel(w: ZierWesen, i: number, takt: number, umg: LebensRaum): Ziel {
   const basis = `${w.id}/${i}/${takt}`;
   const [mx, , mz] = w.p;
   if (w.a === 'bewohner' && umg.sitze && hash01(`${basis}/bank`) < 0.3) {
@@ -188,16 +203,16 @@ export interface Weg {
   ende: Lage;
 }
 
-export function taktBei(w: Pick<Wesen, 'id'>, i: number, ms: number): { takt: number; sek: number } {
+export function taktBei(w: Pick<ZierWesen, 'id'>, i: number, ms: number): { takt: number; sek: number } {
   const versetzt = ms + hash01(`${w.id}/${i}`) * TAKT_MS;
   const takt = Math.floor(versetzt / TAKT_MS);
   return { takt, sek: (versetzt - takt * TAKT_MS) / 1000 };
 }
 
-export function wegBei(w: Wesen, i: number, takt: number, umg: LebensRaum): Weg {
+export function wegBei(w: ZierWesen, i: number, takt: number, umg: LebensRaum): Weg {
   const von = ziel(w, i, takt - 1, umg);
   const nach = ziel(w, i, takt, umg);
-  const tempo = w.a === 'bewohner' ? 1.1 : TIERE[w.a].tempo;
+  const tempo = w.a === 'bewohner' ? 1.1 : tierInfo(w.a).tempo;
   // Direkter Weg, wenn frei, sonst über den Mittelpunkt (von dort sind beide Ziele erreichbar).
   const punkte: [number, number][] = sichtFrei(umg, von.x, von.z, nach.x, nach.z, nach.sitz ? 1.2 : 0)
     ? [[von.x, von.z], [nach.x, nach.z]]
@@ -225,7 +240,7 @@ export function lageAuf(weg: Weg, sek: number): Lage {
 }
 
 /** Wo das `i`-te Wesen eines Reviers zur Zeit `ms` ist und was es tut. */
-export function lageBei(w: Wesen, i: number, ms: number, umg: LebensRaum): Lage {
+export function lageBei(w: ZierWesen, i: number, ms: number, umg: LebensRaum): Lage {
   const { takt, sek } = taktBei(w, i, ms);
   return lageAuf(wegBei(w, i, takt, umg), sek);
 }
