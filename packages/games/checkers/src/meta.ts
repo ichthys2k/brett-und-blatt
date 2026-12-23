@@ -16,6 +16,7 @@ export const meta: GameInfo = {
   patterns: ['open'],
   hiddenInformation: false,
   takeBack: true,
+  series: true,
   ruleVersion: 1,
   howToPlay: [
     'Gespielt wird auf den dunklen Feldern. Weiß beginnt. Einfache Steine ziehen diagonal ein Feld vorwärts.',

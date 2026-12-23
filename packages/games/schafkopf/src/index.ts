@@ -33,6 +33,15 @@ export {
 import { describeMove } from './describe';
 
 export const gameModule: GameModule<SchafkopfState, SchafkopfMove> = {
+  // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
+  rulePacks: {
+    rules: ['sheet', 'rounds', 'extras', 'doubling', 'ifAllPass'],
+    packs: [
+      { id: 'turnier', label: 'Turnier', options: { rounds: '24' } },
+      { id: 'kuechentisch', label: 'Küchentisch', options: { extras: 'all', ifAllPass: 'ramsch' } },
+      { id: 'einsteiger', label: 'Einsteiger', options: { sheet: 'short', rounds: '4', doubling: 'false' } },
+    ],
+  },
   info: meta,
   options: [
     {

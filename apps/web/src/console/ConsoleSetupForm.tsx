@@ -1,5 +1,5 @@
-import { BOT_LEVELS, resolveOptions, teamsFor, timePresetsOf, type TimePresetId, baseGameId } from '@brett-und-blatt/engine';
-import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, OwnWordsField, KnsStepperRow, KnsTextRow, figureName } from '@brett-und-blatt/ui';
+import { BOT_LEVELS, resolveOptions, ruleBadges, teamsFor, timePresetsOf, type TimePresetId, baseGameId } from '@brett-und-blatt/engine';
+import { CardInspectProvider, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsSection, OwnWordsField, KnsStepperRow, RuleBadges, KnsTextRow, figureName } from '@brett-und-blatt/ui';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../lib/activeCardSet';
@@ -12,6 +12,7 @@ import { RANDOM_FIGURE, TIME_PRESETS, figureBotsOf, ownSeatIndex, selectableBots
 import { storage } from '../lib/storage';
 import type { ReadySetupState } from '../lib/useSetupDraft';
 import { PieceSetChoice } from './ConsolePieceSets';
+import { RoundsRow, RulePackRow } from './RulePackRow';
 import { QuizToggle } from './QuizToggle';
 
 type MessageKey = Parameters<typeof t>[0];
@@ -141,8 +142,16 @@ export function ConsoleSetupForm({ state, gameId }: { state: ReadySetupState; ga
         );
       })}
 
+      {info.series && (
+        <KnsSection title={t('series.rounds')} hint={t('series.hint')}>
+          <RoundsRow value={draft.rounds ?? 1} onChange={(rounds) => update({ rounds })} />
+        </KnsSection>
+      )}
+
       {visibleOptions.length > 0 && (
         <KnsSection title={t('setup.rules')}>
+          <RulePackRow module={module} options={draft.options} onApply={(changes) => update({ options: { ...draft.options, ...changes } })} />
+          <RuleBadges badges={ruleBadges(module, draft.options)} />
           {visibleOptions.map((spec) => {
             const current = draft.options[spec.id] ?? spec.default;
             return (

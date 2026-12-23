@@ -1,4 +1,4 @@
-import { baseGameId, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount } from '@brett-und-blatt/engine';
+import { baseGameId, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount, ruleBadges } from '@brett-und-blatt/engine';
 import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import {
   KnsActionRow,
@@ -15,11 +15,13 @@ import {
   KnsTile,
   KnsToggleRow,
   OwnWordsField,
+  RuleBadges,
 } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { countdownLeft } from '../lib/partyLobby';
 import { canFillWithBots, fillWithBotsAndStart } from '../lib/botFill';
 import { QuizToggle } from './QuizToggle';
+import { RoundsRow, RulePackRow } from './RulePackRow';
 
 /**
  * Die Optionen für `SetupExtra` in der Lobby: wie `resolveOptions`, aber geheime Optionen (#793) behalten ihre Kurzform vom Server
@@ -198,9 +200,21 @@ export function ConsoleLobby({
           </KnsSection>
         )}
 
+        {game?.info.series && !game.info.joinMidGame && !room.match && (
+          <KnsSection title={t('series.rounds')} hint={t('series.hint')}>
+            {isHost ? (
+              <RoundsRow value={lobby.rounds ?? 1} onChange={(rounds) => send({ type: 'setRounds', rounds })} />
+            ) : (
+              <KnsInfoRow label={t('series.rounds')} value={(lobby.rounds ?? 1) === 1 ? t('series.one') : t('series.n', { n: lobby.rounds! })} />
+            )}
+          </KnsSection>
+        )}
+
         {game && (visibleOptions.length > 0 || isHost) && (
           <KnsSection title={t('setup.rules')}>
             {isHost && lobby.gameId && <QuizToggle gameId={lobby.gameId} onSwitch={(gameId) => send({ type: 'setGame', gameId })} />}
+            {isHost && <RulePackRow module={game.module} options={lobby.options} onApply={(changes) => Object.entries(changes).forEach(([id, value]) => send({ type: 'setOption', id, value }))} />}
+            <RuleBadges badges={ruleBadges(game.module, lobby.options)} />
             {visibleOptions.map((spec) => {
               const value = String(lobby.options[spec.id] ?? spec.default);
               return isHost ? (

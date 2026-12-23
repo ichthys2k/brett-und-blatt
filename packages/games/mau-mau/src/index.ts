@@ -91,6 +91,15 @@ export const options: OptionSpec[] = [
 ];
 
 export const gameModule: GameModule<MauMauState, MauMauMove> = {
+  // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
+  rulePacks: {
+    rules: ['sevenStack', 'nineReverse', 'aceExtraTurn', 'jackOnEverything', 'jackOnJack', 'mauCall', 'drawRule'],
+    packs: [
+      { id: 'turnier', label: 'Turnier', options: {} },
+      { id: 'kuechentisch', label: 'Küchentisch', options: { aceExtraTurn: 'on', jackOnJack: 'allowed', drawRule: 'untilMatch' } },
+      { id: 'einsteiger', label: 'Einsteiger', options: { sevenStack: 'off', nineReverse: 'off', jackOnJack: 'allowed', mauCall: 'off' } },
+    ],
+  },
   info: meta,
   options,
   timePresets: {

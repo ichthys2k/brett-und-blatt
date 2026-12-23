@@ -30,6 +30,15 @@ export { doppelkopfCardDescription } from './cardDescription.js';
 export { DOKO_RANKS, createDokoDeck } from './rules.js';
 
 export const gameModule: GameModule<DokoState, DokoMove> = {
+  // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
+  rulePacks: {
+    rules: ['rounds', 'mandatorySolo'],
+    packs: [
+      { id: 'turnier', label: 'Turnier', options: { rounds: '24', mandatorySolo: 'true' } },
+      { id: 'kuechentisch', label: 'Küchentisch', options: {} },
+      { id: 'einsteiger', label: 'Einsteiger', options: { rounds: '4' } },
+    ],
+  },
   info: meta,
   options: [
     {

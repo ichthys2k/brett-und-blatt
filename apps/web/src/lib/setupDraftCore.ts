@@ -20,6 +20,8 @@ export interface SetupDraft {
   seats: SeatDraft[];
   options: Options;
   time: TimePresetId;
+  /** Rundenserie (#2358): 3 oder 5; fehlt = eine Runde. */
+  rounds?: number;
 }
 
 export const TIME_PRESETS: TimePresetId[] = ['relaxed', 'normal', 'fast'];

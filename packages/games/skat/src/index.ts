@@ -31,6 +31,15 @@ export {
 import { describeMove } from './describe';
 
 export const gameModule: GameModule<SkatState, SkatMove> = {
+  // Regelpakete (#2358): nur vorhandene Optionen, Standardwerte bleiben.
+  rulePacks: {
+    rules: ['rounds', 'countEyes'],
+    packs: [
+      { id: 'turnier', label: 'Turnier', options: { rounds: '36' } },
+      { id: 'kuechentisch', label: 'Küchentisch', options: {} },
+      { id: 'einsteiger', label: 'Einsteiger', options: { rounds: '6', countEyes: 'true' } },
+    ],
+  },
   info: meta,
   options: [
     {

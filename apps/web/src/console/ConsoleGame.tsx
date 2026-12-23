@@ -156,7 +156,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   // Zuletzt gewählte Einstellungen (samt eigener Tafel oder Lernpaket) sollen im neuen Raum schon stehen.
   const roomContent = (): Record<string, string> => roomOptions(game.module.options, game.ui.prepareOptions ? game.ui.prepareOptions(draft.options) : draft.options, game.module.featureOptions);
   const openRoom = (code: string) => {
-    setPendingRoomGame(code, info.id, undefined, undefined, roomContent(), { time: draft.time, invite: true });
+    setPendingRoomGame(code, info.id, undefined, undefined, roomContent(), { time: draft.time, invite: true, rounds: draft.rounds });
     navigate(paths.room(code));
   };
   // Ohne Zwischenfrage ein privater Raum: offen für alle und alle Regeln lassen sich in der Lobby noch ändern.

@@ -12,6 +12,7 @@ export const meta: GameInfo = {
   patterns: ['open'],
   hiddenInformation: false,
   takeBack: true,
+  series: true,
   ruleVersion: 1,
   ratedAfter: { ms: 20_000, moves: 3 },
   howToPlay: [

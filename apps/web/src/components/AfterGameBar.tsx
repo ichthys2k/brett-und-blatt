@@ -15,6 +15,8 @@ export interface AfterGameBarProps {
   onPropose(gameId: string): void;
   onPick(gameId: string): void;
   onLeave(): void;
+  /** Statt „Nochmal“, z. B. „Nächste Runde“ in einer Rundenserie (#2358). */
+  againLabel?: string;
 }
 
 /**
@@ -22,7 +24,7 @@ export interface AfterGameBarProps {
  * Die Mehrheit entscheidet (bei Gleichstand: Nochmal); wer zu „anderes Spiel“ ein Spiel vorschlägt oder
  * wählt, stimmt damit zugleich für den Wechsel. Wer was gewählt hat, steht erst nach der Entscheidung fest.
  */
-export function AfterGameBar({ after, gameId, seatCount, onVote, onPropose, onPick, onLeave }: AfterGameBarProps) {
+export function AfterGameBar({ after, gameId, seatCount, onVote, onPropose, onPick, onLeave, againLabel }: AfterGameBarProps) {
   const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((after.endsAt - Date.now()) / 1000)));
   const [proposal, setProposal] = useState('');
   useEffect(() => {
@@ -46,7 +48,7 @@ export function AfterGameBar({ after, gameId, seatCount, onVote, onPropose, onPi
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant={choice === 'again' ? 'primary' : 'secondary'} aria-pressed={choice === 'again'} onClick={() => onVote('again')}>
-          🔁 {t('after.again')}
+          🔁 {againLabel ?? t('after.again')}
         </Button>
         <Button variant={choice === 'other' ? 'primary' : 'secondary'} aria-pressed={choice === 'other'} onClick={() => onVote('other')}>
           🎲 {t('after.other')}
