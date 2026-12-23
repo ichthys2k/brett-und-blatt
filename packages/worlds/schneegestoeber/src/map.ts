@@ -66,6 +66,15 @@ export interface MapRules {
   sleds?: readonly string[];
   /** Faktor auf die Sturmzeiten je Spielart. */
   stormTime?: Partial<Record<ModeId, number>>;
+  /** So viele Squads braucht eine Runde mindestens; mit zu wenigen Plätzen für die Squad-Größe wächst sie (`planOf`). */
+  minSquads?: number;
+  /**
+   * Orte am Kartenrand, die ein zufälliger Ausschnitt selten trifft: Im Anteil `share` der Runden liegt einer davon mit allen Bauten im
+   * Ausschnitt und im ersten Sturmkreis.
+   */
+  outskirts?: { places: readonly string[]; share: number };
+  /** Ab diesem Sturmschritt formen Bots auch dicht vor Fremden Bälle (sonst wie `ModeTune.tightFrom`). */
+  tightFrom?: Partial<Record<ModeId, number>>;
 }
 
 export interface MapSpec {
@@ -101,6 +110,9 @@ export interface MapSpec {
 export const sectionOf = (map: MapSpec, mode: ModeId, slots: number): Section => map.rules?.section?.[mode]?.find((s) => slots <= s.upTo) ?? modeTune(mode).section(slots);
 /** Faktor auf die Sturmzeiten bei dieser Kantenlänge des Ausschnitts. */
 export const stormTimeOf = (map: MapSpec, mode: ModeId, size: number): number => map.rules?.stormTime?.[mode] ?? modeTune(mode).stormTime(size);
+
+/** Ab diesem Sturmschritt formen Bots auch dicht vor Fremden Bälle. */
+export const tightFromOf = (map: MapSpec, mode: ModeId): number => map.rules?.tightFrom?.[mode] ?? modeTune(mode).tightFrom;
 
 /** Rechteckiger Teil der Karte, in dem die Runde spielt: Mitte und Kantenlängen. */
 export interface Area {

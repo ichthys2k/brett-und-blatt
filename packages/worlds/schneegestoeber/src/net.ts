@@ -56,19 +56,26 @@ export const modeOf = (setup: RoundSetup): T.ModeId => setup.mode ?? 'klassisch'
 
 /** Platzzahlen, die eine Karte anbietet. */
 export const slotsOf = (map: MapSpec | undefined): readonly RoundSetup['slots'][] => SLOT_CHOICES.filter((n) => map?.rules?.slots?.includes(n) ?? true);
-/** Die gewünschte Platzzahl oder, wenn die Karte sie nicht anbietet, ihre größte. */
-export const fitSlots = (map: MapSpec | undefined, slots: RoundSetup['slots']): RoundSetup['slots'] => (slotsOf(map).includes(slots) ? slots : slotsOf(map).at(-1)!);
+/** Davon die, mit denen bei dieser Squad-Größe genug Squads zusammenkommen (`MapRules.minSquads`), mindestens aber die größte. */
+export function slotsFor(map: MapSpec | undefined, squadSize: SquadSize): readonly RoundSetup['slots'][] {
+  const all = slotsOf(map);
+  const enough = all.filter((n) => n >= (map?.rules?.minSquads ?? 0) * squadSize);
+  return enough.length ? enough : all.slice(-1);
+}
+/** Die gewünschte Platzzahl oder, wenn es sie hier nicht gibt, die nächstgrößere bzw. die größte. */
+export const fitSlots = (map: MapSpec | undefined, slots: RoundSetup['slots'], squadSize: SquadSize = 1): RoundSetup['slots'] => slotsFor(map, squadSize).find((n) => n >= slots) ?? slotsFor(map, squadSize).at(-1)!;
 /** So viele Menschen haben auf dieser Karte gemeinsam gegen Bots höchstens Platz; die übrigen schauen zu. */
 export const coopPeople = (map: MapSpec | undefined): number => slotsOf(map).at(-1)! * T.COOP_TEAM_SHARE;
 
 /**
  * Was wirklich gespielt wird. Gemeinsam gegen Bots gibt es nur Squads zu viert, und wenn das Team mehr als `COOP_TEAM_SHARE` der Plätze
- * belegt, wächst die Runde auf die nächste Größe, damit genug Bot-Squads bleiben.
+ * belegt, wächst die Runde auf die nächste Größe, damit genug Bot-Squads bleiben. Verlangt die Karte mehr Squads (`MapRules.minSquads`),
+ * wachsen die Plätze ebenso.
  */
 export function planOf(setup: RoundSetup, people: number): { mode: T.ModeId; squadSize: SquadSize; slots: RoundSetup['slots']; people: number } {
   const mode = modeOf(setup);
   const map = mapById(setup.map);
-  const wanted = fitSlots(map, setup.slots);
+  const wanted = fitSlots(map, setup.slots, mode === 'koop' ? T.COOP_SQUAD : setup.squadSize);
   if (mode !== 'koop') return { mode, squadSize: setup.squadSize, slots: wanted, people: Math.min(people, wanted) };
   const team = Math.min(coopPeople(map), Math.max(1, Math.ceil(people / T.COOP_SQUAD)) * T.COOP_SQUAD);
   const slots = slotsOf(map).find((n) => n >= wanted && team <= n * T.COOP_TEAM_SHARE) ?? slotsOf(map).at(-1)!;

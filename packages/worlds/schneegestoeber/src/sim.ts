@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
-import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
+import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, sectionOf, slopeAt, slopeFactor, stormTimeOf, treeAt, treesNear, type Area, type Box, type MapSpec, type Place } from './map';
 import { inPart } from './bau/teile';
 import { dismount, driveStep, driverOf, isDriver, mount, placeSleds, seatRider, sledInReach, sledOf, tumble } from './schlitten';
 import * as T from './tuning';
@@ -132,24 +132,63 @@ function placeLoot(s: RoundState): void {
   }
 }
 
-/** Neuer Kreis zufällig innerhalb des alten, möglichst im Ausschnitt und mit begehbarer Mitte. */
-function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: number; r: number }, step: T.StormStep): { x: number; z: number; r: number } {
+/** Neuer Kreis zufällig innerhalb des alten, möglichst im Ausschnitt und mit begehbarer Mitte, mit `goal` möglichst um diesen Ort. */
+function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: number; r: number }, step: T.StormStep, goal?: Place): { x: number; z: number; r: number } {
   const r = (step.diameter * areaSize(area)) / 2;
   const room = Math.max(0, old.r - r);
   const limitX = Math.max(0, area.w / 2 - r);
   const limitZ = Math.max(0, area.d / 2 - r);
-  for (let i = 0; i < 40; i += 1) {
+  const tries = goal ? 1000 : 0;
+  for (let i = 0; i < tries + 40; i += 1) {
     const a = rng.next() * Math.PI * 2;
     const d = Math.sqrt(rng.next()) * room;
     const x = old.x + Math.cos(a) * d;
     const z = old.z + Math.sin(a) * d;
+    if (goal && i < tries && Math.hypot(goal.x - x, goal.z - z) > r) continue;
     if (Math.abs(x - area.x) <= limitX && Math.abs(z - area.z) <= limitZ && slopeAt(map, x, z).steep <= LOOT_SLOPE) return { x, z, r };
   }
   return { x: old.x, z: old.z, r };
 }
 
+/** Schrittweite, in der die Ausschnitte um einen Ort am Kartenrand liegen. */
+const OUTSKIRTS_GRID = 25;
+
+/** Ausschnitt mit einem Ort am Kartenrand samt allen Bauten, falls diese Runde einen bekommt und er neben den festen Ort passt. */
+function outskirtsArea(seed: string, map: MapSpec, slots: number, mode: T.ModeId): { area: Area; goal: Place } | null {
+  const rule = map.rules?.outskirts;
+  if (!rule) return null;
+  const rng = Rng.fromSeed(seed, 'ortsrand');
+  if (rng.next() >= rule.share) return null;
+  const section = sectionOf(map, mode, slots);
+  // Der erste Sturmkreis bleibt im Ausschnitt; ganz in der Ecke erreichte er den Ort nicht mehr.
+  const r = (T.modeTune(mode).storm[0]!.diameter * section.size) / 2;
+  const beyond = (d: number): number => Math.max(0, Math.abs(d) - (section.size / 2 - r));
+  const whole = areaOf(map);
+  const must = map.places.find((p) => p.id === map.rules!.landmark);
+  const [rx, rz] = [whole.w, whole.d].map((span) => Math.floor((span - section.size) / 2 / OUTSKIRTS_GRID)) as [number, number];
+  const options = map.places.filter((p) => rule.places.includes(p.id)).map((goal) => {
+    const houses = buildingsOf(map).filter((b) => b.place === goal.id);
+    const areas: Area[] = [];
+    for (let i = -rx; i <= rx; i += 1) {
+      for (let j = -rz; j <= rz; j += 1) {
+        const a = { x: i * OUTSKIRTS_GRID, z: j * OUTSKIRTS_GRID, w: section.size, d: section.size };
+        if (Math.hypot(beyond(goal.x - a.x), beyond(goal.z - a.z)) > r * 0.8 || (must && !inArea(a, must, must.r)) || !houses.every((b) => inArea(a, { x: b.x0, z: b.z0 }, 1) && inArea(a, { x: b.x1, z: b.z1 }, 1))) continue;
+        if (map.places.filter((p) => p === goal || inArea(a, p, p.r)).length >= section.places) areas.push(a);
+      }
+    }
+    return { goal, areas };
+  }).filter((o) => o.areas.length > 0);
+  if (options.length === 0) return null;
+  const { goal, areas } = options[rng.int(options.length)]!;
+  return { goal, area: areas[rng.int(areas.length)]! };
+}
+
 /** Teil der Karte für diese Runde: auf großen Karten ein zufälliges Quadrat mit genug Orten (Größe nach Plätzen), sonst alles. */
 export function chooseArea(seed: string, map: MapSpec, slots: number, mode: T.ModeId = 'klassisch'): Area {
+  return outskirtsArea(seed, map, slots, mode)?.area ?? randomArea(seed, map, slots, mode);
+}
+
+function randomArea(seed: string, map: MapSpec, slots: number, mode: T.ModeId): Area {
   const whole = areaOf(map);
   const section = sectionOf(map, mode, slots);
   if (whole.w <= section.size && whole.d <= section.size) return whole;
@@ -185,7 +224,8 @@ export function createRound(options: RoundOptions): RoundState {
   const squadSize = options.squadSize;
   const mode = options.mode ?? 'klassisch';
   const tune = T.modeTune(mode);
-  const area = chooseArea(options.seed, map, slots, mode);
+  const outskirts = outskirtsArea(options.seed, map, slots, mode);
+  const area = outskirts?.area ?? randomArea(options.seed, map, slots, mode);
   const size = areaSize(area);
   const k = stormTimeOf(map, mode, size);
   const s: RoundState = {
@@ -197,13 +237,19 @@ export function createRound(options: RoundOptions): RoundState {
     items: [], balls: [], sleds: placeSleds(options.seed, map, area, slots, squadSize), walls: [], clouds: [], drops: [], pings: [], says: [], bells: [], nextId: 1, winner: null, stats: { outByStorm: 0, outBySnow: 0, returns: 0 },
   };
   withRng(s, (rng) => {
-    const angle = rng.next() * Math.PI * 2;
-    const off = (rng.next() * 2 - 1) * T.FLIGHT_OFFSET_SHARE * size;
+    let angle = rng.next() * Math.PI * 2;
+    let off = (rng.next() * 2 - 1) * T.FLIGHT_OFFSET_SHARE * size;
+    // Mit einem Ort am Kartenrand führt die Route so nah vorbei, dass man dort landen kann.
+    const missed = (p: Vec2): boolean => Math.abs((p.z - area.z) * Math.cos(angle) - (p.x - area.x) * Math.sin(angle) - off) > glideRange(map, area) / 2;
+    for (let i = 0; outskirts && i < 60 && missed(outskirts.goal); i += 1) {
+      angle = rng.next() * Math.PI * 2;
+      off = (rng.next() * 2 - 1) * T.FLIGHT_OFFSET_SHARE * size;
+    }
     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
     const len = T.FLIGHT_HALF_SHARE * size;
     const [cx, cz] = [area.x - dz * off, area.z + dx * off];
     s.ship = { ...s.ship, fx: cx - dx * len, fz: cz - dz * len, tx: cx + dx * len, tz: cz + dz * len, x: cx - dx * len, z: cz - dz * len };
-    s.storm.next = nextCircle(rng, map, area, s.storm, tune.storm[0]!);
+    s.storm.next = nextCircle(rng, map, area, s.storm, tune.storm[0]!, outskirts?.goal);
     s.storm.from = { x: s.storm.x, z: s.storm.z, r: s.storm.r };
     const drops = 1 + rng.int(T.DROP_MAX);
     for (let i = 0; i < drops; i += 1) {
@@ -212,7 +258,7 @@ export function createRound(options: RoundOptions): RoundState {
     }
   });
   placeLoot(s);
-  const start = s.allies > 0 ? T.coopStart(s.allies, s.squads.length) : { team: 0, foes: 0 };
+  const start = s.allies > 0 ? T.coopStart(s.allies, s.squads.length, s.figures.filter((f) => f.by).length) : { team: 0, foes: 0 };
   for (const f of s.figures) {
     [f.x, f.y, f.z] = [s.ship.x, s.ship.y, s.ship.z];
     f.clothing = f.squad < s.allies ? start.team : start.foes;
