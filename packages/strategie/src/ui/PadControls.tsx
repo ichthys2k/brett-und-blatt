@@ -1,7 +1,7 @@
 import { modalOpen, useHudPad } from '@brett-und-blatt/hud';
 import { useEffect, useRef, type RefObject } from 'react';
-import { FARBENLAND_HUD, LAND_ACTIONS as A, LAND_CIRCLE } from '../hud';
-import type { LandActions } from './actions';
+import type { HudSpec } from '@brett-und-blatt/hud/light';
+import type { StratInputActions } from './InputLayer';
 
 /*
  * Controller: Der linke Stick schiebt die Kamera unter einem festen Fadenkreuz in der Mitte, der rechte zoomt. A wählt oder
@@ -11,17 +11,41 @@ import type { LandActions } from './actions';
 const DEAD = 0.18;
 const axis = (v: number | undefined): number => (Math.abs(v ?? 0) < DEAD ? 0 : (v ?? 0));
 
+/** Kennungen der Aktionen in der `HudSpec` des Spiels. */
+export interface StratPadIds {
+  ok: string;
+  circle: string;
+  all: string;
+  cancel: string;
+  advance: string;
+  idle: string;
+  group: string;
+  up: string;
+  down: string;
+  left: string;
+  right: string;
+  map: string;
+  phrases?: string;
+}
+
 export interface PadControlsProps {
-  actions: LandActions;
+  spec: HudSpec;
+  ids: StratPadIds;
+  mode: string;
+  /** Halbmesser (m) der Kreiswahl. */
+  circle: number;
+  /** Knöpfe, durch die das Steuerkreuz wandert. */
+  selector: string;
+  actions: StratInputActions;
   root: RefObject<HTMLElement | null>;
   enabled: boolean;
   onMap: () => void;
-  onPhrases: () => void;
+  onPhrases?: () => void;
   /** Der Controller wurde benutzt (Fadenkreuz zeigen). */
   onUse: () => void;
 }
 
-export function PadControls({ actions, root, enabled, onMap, onPhrases, onUse }: PadControlsProps) {
+export function PadControls({ spec, ids: A, mode, circle, selector, actions, root, enabled, onMap, onPhrases, onUse }: PadControlsProps) {
   const latest = useRef({ actions, enabled, onUse });
   latest.current = { actions, enabled, onUse };
 
@@ -29,7 +53,7 @@ export function PadControls({ actions, root, enabled, onMap, onPhrases, onUse }:
     const el = root.current;
     if (!el) return [];
     const wheel = el.querySelectorAll<HTMLElement>('.hud-phrases button');
-    const all = wheel.length > 0 ? wheel : el.querySelectorAll<HTMLElement>('.hud-deck-grid button, .hud-prodqueue button, .hud-ctrlgroups button, .fbl-overview button, .hud-units button, .fbl-touch button, .fbl-quick button, .fbl-banner button, .hud-alert button');
+    const all = wheel.length > 0 ? wheel : el.querySelectorAll<HTMLElement>(selector);
     return [...all].filter((b) => b.getClientRects().length > 0);
   };
   const focused = (): HTMLElement | null => {
@@ -88,8 +112,8 @@ export function PadControls({ actions, root, enabled, onMap, onPhrases, onUse }:
   };
 
   useHudPad({
-    spec: FARBENLAND_HUD,
-    mode: 'befehlen',
+    spec,
+    mode,
     enabled,
     onAction: (id) => {
       onUse();
@@ -113,8 +137,8 @@ export function PadControls({ actions, root, enabled, onMap, onPhrases, onUse }:
         case A.circle: {
           const r = reticle();
           if (!r) return;
-          const near = s.ownUnits().filter((v) => Math.hypot(v.x - r.x, v.z - r.z) <= LAND_CIRCLE).map((v) => v.id);
-          s.api.current?.fx({ kind: 'ring', x: r.x, z: r.z, r: LAND_CIRCLE, seconds: 0.5, color: '#ffffff' });
+          const near = s.ownUnits().filter((v) => Math.hypot(v.x - r.x, v.z - r.z) <= circle).map((v) => v.id);
+          s.api.current?.fx({ kind: 'ring', x: r.x, z: r.z, r: circle, seconds: 0.5, color: '#ffffff' });
           return actions.selectArea(near, actions.shift);
         }
         case A.all:
@@ -143,7 +167,7 @@ export function PadControls({ actions, root, enabled, onMap, onPhrases, onUse }:
         case A.map:
           return onMap();
         case A.phrases:
-          return onPhrases();
+          return onPhrases?.();
         default:
           return undefined;
       }

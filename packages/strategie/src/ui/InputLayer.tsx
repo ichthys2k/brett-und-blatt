@@ -1,10 +1,10 @@
 import { boxFromDrag, unitsInLasso, unitsInRect, type ScreenPoint, type SelectableUnit } from '@brett-und-blatt/hud/light';
 import { useEffect, useRef, useState } from 'react';
-import type { LandActions } from './actions';
-import { tapSelects } from './orders';
+import type { ActorBook, ActorView } from '../light';
+import type { StageApi, StageLive } from '../stage/types';
 
 /*
- * Zeiger und Finger über der Bühne. Maus: links ziehen = Rahmen, Klick = wählen, Doppelklick = alle der Art, rechts =
+ * Zeiger und Finger über der Bühne, gemeinsam für die von oben gelenkten Spiele. Maus: links ziehen = Rahmen, Klick = wählen, Doppelklick = alle der Art, rechts =
  * naheliegender Befehl, Mitte ziehen = Kamera, Rad = Zoom. Finger: ziehen = Kamera, tippen = wählen oder losschicken,
  * lange drücken und ziehen (oder „Auswählen“) = umkreisen, zwei Finger = zoomen.
  */
@@ -14,8 +14,46 @@ const TOUCH_DRAG_PX = 12;
 const HOLD_MS = 380;
 const DOUBLE_MS = 340;
 
+/** Was Zeiger und Controller vom Stand der Ansicht brauchen. */
+export interface StratInputSession {
+  api: { current: StageApi | null };
+  readonly book: ActorBook;
+  readonly live: StageLive;
+  readonly team: 1 | 2;
+  /** Der nächste Klick gehört diesem Befehl; `build` zieht am Finger ein Geisterbild. */
+  readonly targeting: { mode: string } | null;
+  ghost?: { x: number; z: number } | null;
+  pointer: { x: number; y: number; touch: boolean } | null;
+  isOwnUnit: (id: number) => boolean;
+  isOwnBuilding: (id: number) => boolean;
+  selectedUnits(): ActorView[];
+  ownUnits(): ActorView[];
+}
+/** Handlungen, die Maus, Finger und Controller gemeinsam auslösen. */
+export interface StratInputActions {
+  readonly s: StratInputSession;
+  shift: boolean;
+  select(ids: readonly number[], add?: boolean): void;
+  selectArea(ids: readonly number[], add: boolean): void;
+  selectKindOnScreen(id: number, add: boolean): void;
+  selectFighters(): void;
+  clear(): void;
+  /** Antippen mit Auswahl: Soll dieses Ziel gewählt statt bearbeitet werden? */
+  tapSelects(target: ActorView): boolean;
+  context(targetId: number | null, x: number, z: number, q?: boolean): boolean;
+  target(x: number, z: number, targetId: number | null, keep?: boolean): void;
+  advanceTo(x: number, z: number, targetId: number | null): void;
+  /** Zeichen fürs Team (Alt-Klick); fehlt im Einzelspiel. */
+  ping?(kind: 'hierhin', at: { x: number; z: number }): void;
+  escape(): boolean;
+  nextIdle(): void;
+  nextGroup(): void;
+}
+
 export interface InputLayerProps {
-  actions: LandActions;
+  /** Präfix der CSS-Klassen des Spiels, z. B. `fbl`. */
+  prefix: string;
+  actions: StratInputActions;
   /** Finger wählt mit einem Zug aus statt die Kamera zu schieben. */
   lasso: boolean;
   onLassoDone: () => void;
@@ -36,7 +74,7 @@ interface Press {
   timer: ReturnType<typeof setTimeout> | null;
 }
 
-export function InputLayer({ actions, lasso, onLassoDone, onHover }: InputLayerProps) {
+export function InputLayer({ prefix, actions, lasso, onLassoDone, onHover }: InputLayerProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [shape, setShape] = useState<{ mode: Mode; points: ScreenPoint[] } | null>(null);
   const [grab, setGrab] = useState(false);
@@ -107,7 +145,7 @@ export function InputLayer({ actions, lasso, onLassoDone, onHover }: InputLayerP
       const g = api()?.groundAt(p.x, p.y);
       if (!g) return;
       if (a.s.targeting) return a.target(g[0], g[1], orderPick(p, 3), add);
-      if (alt) return a.ping('hierhin', { x: g[0], z: g[1] });
+      if (alt && a.ping) return a.ping('hierhin', { x: g[0], z: g[1] });
       const id = pickAt(p, 4);
       const now = performance.now();
       if (id !== null && lastClick.id === id && now - lastClick.at < DOUBLE_MS) {
@@ -139,7 +177,7 @@ export function InputLayer({ actions, lasso, onLassoDone, onHover }: InputLayerP
       if (units.length > 0) {
         const v = id === null ? undefined : s.book.byId.get(id);
         if (!v) a.context(null, g[0], g[1]);
-        else if (tapSelects(s, v)) a.select([v.id]);
+        else if (a.tapSelects(v)) a.select([v.id]);
         else if (!a.context(v.id, g[0], g[1]) && v.team === s.team) a.select([v.id]);
         return;
       }
@@ -287,9 +325,9 @@ export function InputLayer({ actions, lasso, onLassoDone, onHover }: InputLayerP
   const box = shape?.mode === 'rect' ? boxFromDrag(shape.points[0]!, shape.points[1]!) : null;
   const aiming = actions.s.targeting !== null;
   return (
-    <div ref={ref} className={`fbl-input${aiming ? ' fbl-input-aim' : ''}${grab ? ' fbl-input-grab' : ''}`} role="application" aria-label="Spielfeld" data-fbl-input="">
+    <div ref={ref} className={`${prefix}-input${aiming ? ` ${prefix}-input-aim` : ''}${grab ? ` ${prefix}-input-grab` : ''}`} role="application" aria-label="Spielfeld" {...{ [`data-${prefix}-input`]: '' }}>
       {shape && (
-        <svg className="fbl-shape" aria-hidden="true">
+        <svg className={`${prefix}-shape`} aria-hidden="true">
           {box ? (
             <rect x={box.x} y={box.y} width={box.width} height={box.height} />
           ) : shape.points.length < 2 ? (
