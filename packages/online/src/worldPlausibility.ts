@@ -55,6 +55,11 @@ export const VISITED_CELL_SIZE = 4;
 export const VISITED_CELLS_MAX = 2048;
 /** Entfernung (m), innerhalb der ein Sprung als „zu einem gemeldeten Ziel“ gilt (#1940). */
 export const TELEPORT_TARGET_RADIUS = 6;
+/**
+ * Halbe Kantenlänge (m) des Bereichs, in dem Empfänger Posen der Stadt annehmen (#2251): Die Welt soll auf etwa 3 km um
+ * den Markt wachsen. Schon heute gesetzt, damit ausgelieferte Geräte die weiter entfernten Figuren später noch sehen.
+ */
+export const WORLD_NET_RADIUS = 3200;
 /** So viele vom Raumleiter gemeldete Ziele (Checkpoints, Start) merkt sich der Raum höchstens. */
 export const WORLD_TARGETS_MAX = 64;
 
@@ -102,10 +107,25 @@ export class WorldMotionTracker {
   }
 
   /**
-   * Prüft eine Pose. `targets` sind die vom Raumleiter gemeldeten Sprungziele: Ist die Liste nicht leer, endet ein
+   * Vergisst nur die letzte Lage, nicht die besuchten Orte: Wer allein in der Welt war, hat nichts gesendet und darf
+   * inzwischen beliebig weit gegangen sein (#2251). Die nächste Pose gilt als neuer Ausgangspunkt.
+   */
+  forgetPosition(): void {
+    this.last = null;
+  }
+
+  /**
+   * Prüft eine Pose. `travel` sind feste Reiseziele der Welt (Schnellreise, #2251); ein Sprung dorthin ist zusätzlich
+   * erlaubt. `targets` sind die vom Raumleiter gemeldeten Sprungziele: Ist die Liste nicht leer, endet ein
    * erlaubter Sprung nur dort (Radius `TELEPORT_TARGET_RADIUS`); ohne Liste gelten wie bisher schon besuchte Orte.
    */
-  check(pos: readonly [number, number, number], flags: number, nowMs: number, targets: readonly (readonly [number, number, number])[] = []): MotionCheckResult {
+  check(
+    pos: readonly [number, number, number],
+    flags: number,
+    nowMs: number,
+    targets: readonly (readonly [number, number, number])[] = [],
+    travel: readonly (readonly [number, number, number])[] = [],
+  ): MotionCheckResult {
     const restore = this.last ? ([...this.last.pos] as [number, number, number]) : null;
     if (!pos.every(Number.isFinite) || !Number.isFinite(nowMs)) return { ok: false, reason: 'nonFinite', restore };
     const lim = this.limits;
@@ -116,7 +136,7 @@ export class WorldMotionTracker {
     // Sprung mit Flag: höchstens alle `teleportMinIntervalMs` und nur an einen schon besuchten Ort (Checkpoint,
     // Start) oder daneben. Das Flag bleibt nach dem Sprung noch kurz gesetzt (Pakete können unterwegs ausgedünnt
     // werden); solche Wiederholungen und Sprünge an unbekannte Orte prüft das Höchsttempo wie jede Pose.
-    if ((flags & WORLD_POSE_FLAG_TELEPORT) !== 0 && nowMs - this.lastTeleportAtMs >= lim.teleportMinIntervalMs && (targets.length > 0 ? nearTarget(pos, targets) : this.nearVisited(pos))) {
+    if ((flags & WORLD_POSE_FLAG_TELEPORT) !== 0 && nowMs - this.lastTeleportAtMs >= lim.teleportMinIntervalMs && (nearTarget(pos, travel) || (targets.length > 0 ? nearTarget(pos, targets) : this.nearVisited(pos)))) {
       this.accept(pos, nowMs, true);
       return { ok: true };
     }
