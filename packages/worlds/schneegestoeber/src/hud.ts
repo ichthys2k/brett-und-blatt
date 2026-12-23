@@ -6,7 +6,7 @@ import * as T from './tuning';
 /*
  * HUD von Schneegestöber als Daten (geprüft von `hudContractChecks`). Belegung wie in allen Welten: RT werfen, LT benutzen
  * (aufheben, auftauen, Mütze einlösen), A Absprung, Y Beutel, Steuerkreuz runter Sätze, Select Karte. X fängt, Steuerkreuz
- * hoch formt, links zeigt. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
+ * hoch formt, links zeigt; LB und RB blättern durch die Leiste, Steuerkreuz rechts nimmt den gewählten Platz. Die Leiste zeigt die sechs Plätze und die zwei Knöpfe „Formen“ und „Zeigen“; auf dem Handy hochkant hat „Formen“ einen eigenen
  * Knopf, damit alle sechs Plätze in die Breite passen.
  */
 
@@ -26,6 +26,7 @@ export const HUD_ACTIONS = {
   jump: 'jump',
   pack: 'formen',
   ping: 'zeigen',
+  slot: 'platz',
   radial: 'radial',
   bag: 'bag',
   map: 'map',
@@ -38,6 +39,8 @@ const ACTIONS: ActionDef[] = [
   act(HUD_ACTIONS.jump, 'Absprung', 'Absprung', 'sprung', 'use', { worldInput: 'jump' }),
   act(HUD_ACTIONS.pack, 'Schneeball formen', 'Formen', 'hoeher', 'command'),
   act(HUD_ACTIONS.ping, 'Zeigen', 'Zeigen', 'ping', 'social'),
+  // Am Controller blättern LB und RB durch die Plätze, Steuerkreuz rechts nimmt den gewählten; sonst tippt man den Platz an.
+  act(HUD_ACTIONS.slot, 'Gewählten Platz benutzen', 'Nehmen', 'auswaehlen', 'use', { prompt: true }),
   act(HUD_ACTIONS.radial, 'Feste Sätze', 'Sätze', 'sprechblase', 'social'),
   act(HUD_ACTIONS.bag, 'Beutel ansehen', 'Beutel', 'lager', 'inventory'),
   act(HUD_ACTIONS.map, 'Karte', 'Karte', 'karte', 'view'),
@@ -88,6 +91,7 @@ export const SNOW_HUD: HudSpec = {
     { action: HUD_ACTIONS.pack, device: 'gamepad', input: 'pad:dpad-up', modes: ['boden'] },
     { action: HUD_ACTIONS.ping, device: 'keyboard', input: 'key:KeyV' },
     { action: HUD_ACTIONS.ping, device: 'gamepad', input: 'pad:dpad-left', modes: ['boden'] },
+    { action: HUD_ACTIONS.slot, device: 'gamepad', input: 'pad:dpad-right', modes: ['boden'] },
     { action: HUD_ACTIONS.use, device: 'keyboard', input: 'key:KeyH' },
   ],
   modes: [

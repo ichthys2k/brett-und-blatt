@@ -63,8 +63,10 @@ function picture(map: MapSpec, x: number, z: number, size: number): HTMLCanvasEl
   return c;
 }
 
-export function MapCanvas({ map, store, controller, size, names = false, onPick, label }: { map: MapSpec; store: ClientStore; controller: Controller; size: number; names?: boolean; onPick?: (at: Vec2) => void; label: string }) {
+export function MapCanvas({ map, store, controller, size, names = false, onPick, label, cursor = null }: { map: MapSpec; store: ClientStore; controller: Controller; size: number; names?: boolean; onPick?: (at: Vec2) => void; label: string; cursor?: Vec2 | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const pointer = useRef(cursor);
+  pointer.current = cursor;
   // Gezeigt wird der Ausschnitt der Runde als Quadrat.
   const area: Area = store.view?.area ?? areaOf(map);
   const span = areaSize(area);
@@ -167,9 +169,24 @@ export function MapCanvas({ map, store, controller, size, names = false, onPick,
         g.lineTo(cx - unit * 5, cy + unit * 5);
         g.stroke();
       }
+      // Fadenkreuz des Controllers.
+      if (pointer.current) {
+        const [cx, cy] = at(pointer.current.x, pointer.current.z);
+        for (const [color, width] of [['#ffffff', 5], ['#b3261e', 2.4]] as const) {
+          g.strokeStyle = color;
+          g.lineWidth = width;
+          g.beginPath();
+          g.arc(cx, cy, 12, 0, Math.PI * 2);
+          for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+            g.moveTo(cx + ux * 6, cy + uy * 6);
+            g.lineTo(cx + ux * 20, cy + uy * 20);
+          }
+          g.stroke();
+        }
+      }
     };
     draw();
-    const id = window.setInterval(draw, 120);
+    const id = window.setInterval(draw, names ? 50 : 120);
     return () => window.clearInterval(id);
   }, [store, controller, map, names, size, midX, midZ, span]);
   const pick = (e: ReactPointerEvent<HTMLCanvasElement>) => {

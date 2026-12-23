@@ -8,13 +8,14 @@ import * as THREE from 'three';
 import { ITEM_TYPES, RARITY_BONUS } from '../items';
 import { SICHT } from '../gelaende';
 import { inPart } from '../bau/teile';
-import { areaOf, boxesOf, firstPart, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
+import { areaOf, boxesOf, ceilingAt, firstPart, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
 import { itemHeight } from '../sim';
 import * as T from '../tuning';
 import { Bauten } from './Bauten';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
+import { cutMaterial, type Cut } from './schnitt';
 import { barOf, returnMarks } from './progress';
 import { PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
@@ -249,7 +250,7 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     for (const wall of view.walls) if (w < MAX_BOXES) place(walls.current!, w++, wall.x, footOf(map, wall) + wall.h / 2, wall.z, wall.w, wall.h, wall.d);
     finish(walls.current!, w);
     let c = 0;
-    for (const cloud of view.clouds) if (c < 16) place(clouds.current!, c++, cloud.x, heightAt(map, cloud.x, cloud.z) + 1.5, cloud.z, T.CLOUD_RADIUS);
+    for (const cloud of view.clouds) if (c < 16) place(clouds.current!, c++, cloud.x, (cloud.y ?? heightAt(map, cloud.x, cloud.z)) + 1.5, cloud.z, T.CLOUD_RADIUS);
     finish(clouds.current!, c);
     let d = 0;
     for (const drop of view.drops) {
@@ -350,7 +351,7 @@ const FigureView = memo(function FigureView({ id, spec, store, near }: { id: num
     const a = store.actors.get(id);
     const at = spotOf(store, id);
     if (!g) return;
-    g.visible = Boolean(a && at) && a!.state !== 'snowed' && near.current.has(id) && !(store.tight && id === store.spectate);
+    g.visible = Boolean(a && at) && a!.state !== 'snowed' && near.current.has(id);
     if (!g.visible) return;
     g.position.set(at!.x, at!.y, at!.z);
     const p = pose.current;
@@ -784,8 +785,20 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
   );
 }
 
-function Camera({ store, controller, map }: { store: ClientStore; controller: Controller; map: MapSpec }) {
+/** Kameraabstand draußen und unter einem Dach. */
+const FAR = 6.5;
+const NEAR = 4.4;
+/** Hochkant ist das Bild schmal: drinnen etwas mehr Abstand und die Figur näher an der Bildmitte. */
+const NEAR_TALL = 5.4;
+/** Decken höher als so weit über der Figur zählen nicht als Innenraum. */
+const CEILING = 5;
+/** So lange (s) bleibt eine Wand nach der letzten Verdeckung ausgeblendet: an Türen und Ecken flackert nichts. */
+const CUT_HOLD = 0.4;
+
+function Camera({ store, controller, map, cut }: { store: ClientStore; controller: Controller; map: MapSpec; cut: Cut }) {
   const last = useRef(false);
+  /** Wie weit die Figur „drinnen“ ist (0..1), Stärke des Schnitts und wann zuletzt etwas im Weg stand. */
+  const soft = useRef({ inside: 0, cut: 0, hold: 0, ceiling: 0 });
   useFrame(({ camera }, dt) => {
     controller.frame(dt);
     store.step(dt);
@@ -799,11 +812,17 @@ function Camera({ store, controller, map }: { store: ClientStore; controller: Co
       followed = store.actors.get(store.spectate);
     } else store.spectate = store.me;
     const flying = view.phase === 'flight' && me.state === 'ship';
+    const tall = (camera as THREE.PerspectiveCamera).aspect < 1;
     const target = flying ? { x: store.ship.x, y: view.ship.y + 2, z: store.ship.z } : (followed ?? { x: me.x, y: me.y, z: me.z });
-    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : 6.5;
+    const dist = flying ? 26 : me.state === 'gliding' ? 13 : me.state === 'out' ? 11 : FAR + ((tall ? NEAR_TALL : NEAR) - FAR) * soft.current.inside;
+    const roofY = flying ? Infinity : ceilingAt(map, target.x, target.z, target.y);
+    const indoors = roofY - target.y < CEILING;
+    const s = soft.current;
+    if (indoors) s.ceiling = s.inside < 0.05 ? roofY : s.ceiling + (roofY - s.ceiling) * Math.min(1, dt * 6);
+    s.inside += ((indoors ? 1 : 0) - s.inside) * Math.min(1, dt * 5);
     const elev = Math.max(0.02, Math.min(1.2, (flying || me.state === 'gliding' ? 0.5 : 0.24) - controller.pitch));
     const f = forwardOf(controller.yaw);
-    const side = flying ? 0 : 0.9;
+    const side = flying ? 0 : tall ? 0.5 : 0.9;
     const want = dummy.position.set(
       target.x - f.x * Math.cos(elev) * dist + Math.cos(controller.yaw) * side,
       target.y + 1.7 + Math.sin(elev) * dist,
@@ -812,16 +831,20 @@ function Camera({ store, controller, map }: { store: ClientStore; controller: Co
     // Über dem Boden bleiben, auch auf halbem Weg zur Figur (Hang im Rücken).
     const mid = heightAt(map, (want.x + target.x) / 2, (want.z + target.z) / 2) + 0.8;
     want.y = Math.max(heightAt(map, want.x, want.z) + 0.8, want.y, mid * 2 - (target.y + 1.4));
-    // Wände zwischen Figur und Kamera: davor bleiben, statt hindurchzusehen; ganz nah verschwindet die eigene Figur.
-    const [hx, hy, hz] = [target.x, target.y + 1.45, target.z];
-    const wall = flying ? null : firstPart(map, hx, hy, hz, want.x, want.y, want.z, 0.34);
-    if (wall !== null) want.set(hx + (want.x - hx) * wall, hy + (want.y - hy) * wall, hz + (want.z - hz) * wall);
-    if (!last.current || wall !== null || camera.position.distanceToSquared(want) > 2500) camera.position.copy(want);
+    // Drinnen unter der Decke bleiben.
+    if (s.inside > 0.01) want.y = Math.min(want.y, want.y + (Math.max(target.y + 1.2, s.ceiling - 0.35) - want.y) * s.inside);
+    if (!last.current || camera.position.distanceToSquared(want) > 2500) camera.position.copy(want);
     else camera.position.lerp(want, Math.min(1, dt * 16));
     last.current = true;
-    store.tight = !flying && Math.hypot(camera.position.x - hx, camera.position.y - hy, camera.position.z - hz) < 1.1;
+    // Steht etwas zwischen Figur und Kamera, werden die Bauten auf der Kameraseite aufgeschnitten, statt dass die Kamera heranspringt.
+    const c = camera.position;
+    const hidden = !flying && (indoors || firstPart(map, target.x, target.y + 1.45, target.z, c.x, c.y, c.z, 0.3) !== null);
+    s.hold = hidden ? CUT_HOLD : Math.max(0, s.hold - dt);
+    s.cut = Math.max(0, Math.min(1, s.cut + (s.hold > 0 ? dt : -dt) * 5));
+    Object.assign(store.eye, { x: c.x, y: c.y, z: c.z, cut: s.cut });
+    cut.set(target.x, target.y, target.z, f.x, f.z, s.cut, indoors ? s.ceiling - 0.04 : 1e6);
     // Hochformat: etwas tiefer schauen, damit die Figur nicht hinter Leiste und Daumenknöpfen steht.
-    const lift = (camera as THREE.PerspectiveCamera).aspect < 1 ? -1.6 : 0;
+    const lift = tall ? -1.6 : -0.7 * s.inside;
     camera.lookAt(target.x + f.x * 6 + Math.cos(controller.yaw) * side, target.y + 1.4 + lift + Math.sin(controller.pitch) * 6, target.z + f.z * 6 + Math.sin(controller.yaw) * side);
   });
   return null;
@@ -836,6 +859,8 @@ export interface SnowSceneProps extends SceneProps {
 export const Scene = memo(function Scene({ version, ...props }: SnowSceneProps) {
   const { map } = props;
   void version;
+  const cut = useMemo(cutMaterial, []);
+  useEffect(() => () => cut.material.dispose(), [cut]);
   const seen = props.store.view?.area;
   const area = useMemo<Area>(() => seen ?? areaOf(map), [map, seen?.x, seen?.z, seen?.w, seen?.d]);
   return (
@@ -844,9 +869,9 @@ export const Scene = memo(function Scene({ version, ...props }: SnowSceneProps) 
       <fog attach="fog" args={['#bcd3e6', 90, 420]} />
       <hemisphereLight args={['#ffffff', '#b4c6d6', 2]} />
       <directionalLight position={[120, 200, 80]} intensity={1.1} />
-      <Camera store={props.store} controller={props.controller} map={map} />
+      <Camera store={props.store} controller={props.controller} map={map} cut={cut} />
       <Terrain map={map} store={props.store} />
-      <Bauten key={`${area.x}:${area.z}`} map={map} area={area} />
+      <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />

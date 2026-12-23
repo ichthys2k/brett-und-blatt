@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
-import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, roofAt, slopeAt, slopeFactor, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
+import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, perchAt, roofAt, slopeAt, slopeFactor, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
 import { inPart } from './bau/teile';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
@@ -40,8 +40,12 @@ export function glideRange(map: MapSpec, area: Area = areaOf(map), height = T.GL
   const base = Math.min(T.GLIDE_RANGE, areaSize(area) * T.GLIDE_RANGE_SHARE);
   return Math.min(base * T.GLIDE_GAIN_MAX, base + Math.max(0, height - T.GLIDE_HEIGHT) * T.GLIDE_GAIN);
 }
-/** Kann hier jemand landen (frei, unter offenem Himmel und nicht zu steil)? */
-const standable = (s: RoundState, x: number, z: number): boolean => !blockedAt(s.map, s.walls, x, z) && roofAt(s.map, x, z, T.FIGURE_RADIUS) === null && slopeAt(s.map, x, z).steep <= T.MAX_SLOPE;
+/** Höhe, auf der hier jemand landen kann (Gelände, Dach oder Plattform); `null`, wenn etwas im Weg oder das Gelände zu steil ist. */
+function landHeight(s: RoundState, x: number, z: number): number | null {
+  const y = perchAt(s.map, x, z);
+  if (y === null || blockedAt(s.map, s.walls, x, z, T.FIGURE_RADIUS, true, y)) return null;
+  return y > heightAt(s.map, x, z) + 0.05 || slopeAt(s.map, x, z).steep <= T.MAX_SLOPE ? y : null;
+}
 export const isWarm = (f: Figure): boolean => f.state === 'ship' || f.state === 'gliding' || f.state === 'up';
 export const squadAlive = (s: RoundState, squad: number): boolean => s.squads[squad]!.place === 0;
 
@@ -202,24 +206,26 @@ export function createRound(options: RoundOptions): RoundState {
 
 /* ---------- Gleitflug ---------- */
 
-/** Zielpunkt des Gleitflugs: höchstens `range` weit, im Ausschnitt, nie in einem Kasten oder an einem Steilhang. */
-function landing(s: RoundState, from: Vec2, target: Vec2, range: number): Vec2 {
+/** Zielpunkt des Gleitflugs mit Höhe: höchstens `range` weit, im Ausschnitt, nie in einem Kasten oder an einem Steilhang; Dächer und Plattformen tragen. */
+function landing(s: RoundState, from: Vec2, target: Vec2, range: number): Vec2 & { y: number } {
   const want = { x: finite(target.x) ? target.x : from.x, z: finite(target.z) ? target.z : from.z };
   const d = Math.hypot(want.x - from.x, want.z - from.z);
   const k = d > range ? range / d : 1;
   let p = clampTo(s.area, { x: from.x + (want.x - from.x) * k, z: from.z + (want.z - from.z) * k });
   // In kleinen Ringen den nächsten freien Punkt suchen.
-  for (let ring = 1; !standable(s, p.x, p.z) && ring <= 40; ring += 1) {
+  let y = landHeight(s, p.x, p.z);
+  for (let ring = 1; y === null && ring <= 40; ring += 1) {
     const a = ring * 2.4;
     p = clampTo(s.area, { x: p.x + Math.cos(a) * ring * 0.5, z: p.z + Math.sin(a) * ring * 0.5 });
+    y = landHeight(s, p.x, p.z);
   }
-  return p;
+  return { ...p, y: y ?? heightAt(s.map, p.x, p.z) };
 }
 
 function startGlide(s: RoundState, f: Figure, from: Vec2, target: Vec2, height: number, range = glideRange(s.map, s.area, height), v = T.GLIDE_SPEED): void {
   const to = landing(s, from, target, range);
   const fy = heightAt(s.map, from.x, from.z) + height;
-  const ty = heightAt(s.map, to.x, to.z);
+  const ty = to.y;
   f.state = 'gliding';
   f.glide = { fx: from.x, fy, fz: from.z, tx: to.x, ty, tz: to.z, t: 0, d: Math.max(T.GLIDE_MIN_SECONDS, Math.hypot(to.x - from.x, to.z - from.z) / v), v, left: range };
   [f.x, f.y, f.z] = [from.x, fy, from.z];
@@ -230,7 +236,7 @@ function steer(s: RoundState, f: Figure, target: Vec2): void {
   const g = f.glide;
   if (!g || !finite(target.x) || !finite(target.z) || (target.x - g.tx) ** 2 + (target.z - g.tz) ** 2 < 9) return;
   const to = landing(s, f, target, g.left);
-  const ty = heightAt(s.map, to.x, to.z);
+  const ty = to.y;
   const least = Math.min(T.GLIDE_MIN_SECONDS, (T.GLIDE_MIN_SECONDS * Math.max(0, f.y - ty)) / T.GLIDE_HEIGHT);
   Object.assign(g, { fx: f.x, fy: f.y, fz: f.z, tx: to.x, ty, tz: to.z, t: 0, d: Math.max(0.3, least, Math.hypot(to.x - f.x, to.z - f.z) / g.v) });
 }
@@ -246,11 +252,12 @@ function glide(s: RoundState, f: Figure): void {
   const line = g.fy + (g.ty - g.fy) * k;
   g.left = Math.max(0, g.left - Math.hypot(f.x - ox, f.z - oz));
   f.yaw = Math.atan2(g.tx - g.fx, -(g.tz - g.fz));
-  // Ein Hang im Weg beendet den Flug dort, wo man stehen kann; über Dächer und Felsen geht es knapp hinweg.
-  if (k >= 1 || (line <= ground && standable(s, f.x, f.z))) {
+  // Ein Hang im Weg beendet den Flug dort, wo man stehen kann; über Dächer und Felsen auf dem Weg geht es knapp hinweg.
+  const land = k >= 1 ? g.ty : line <= ground ? landHeight(s, f.x, f.z) : null;
+  if (land !== null) {
     f.state = 'up';
     f.glide = null;
-    f.y = ground;
+    f.y = land;
   } else f.y = Math.max(line, ground + 1, (roofAt(s.map, f.x, f.z) ?? -Infinity) + 0.5);
 }
 
@@ -264,6 +271,9 @@ export function gliderLanding(map: MapSpec, x: number, z: number, yaw: number): 
   while (d < T.GLIDER_RANGE && !offMap(map, x + dx * (d + 5), z + dz * (d + 5)) && at(d + 5) < y0 + T.GLIDER_LIFT - (d + 5) / T.GLIDER_RATIO) d += 5;
   return { x: x + dx * d, z: z + dz * d };
 }
+
+/** Landepunkt des Gleitschirms für jemanden, der hier steht; unter einem Dach öffnet er sich nicht. */
+export const gliderFrom = (map: MapSpec, f: { x: number; y: number; z: number }, yaw: number): Vec2 | null => (ceilingAt(map, f.x, f.z, f.y) === Infinity ? gliderLanding(map, f.x, f.z, yaw) : null);
 
 /* ---------- Ausscheiden ---------- */
 
@@ -472,7 +482,7 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   if (ball.splash > 0) {
     for (const f of s.figures) if (f !== direct && targetable(f, ball) && inCapsule(f, ball.x, ball.y, ball.z, ball.splash)) touch(s, ball, f);
   }
-  if (ball.kind === 'powder') s.clouds.push({ x: ball.x, z: ball.z, t: T.CLOUD_SECONDS });
+  if (ball.kind === 'powder') s.clouds.push({ x: ball.x, z: ball.z, t: T.CLOUD_SECONDS, ...levelOf(s.map, ball.x, floorAt(s.map, ball.x, ball.z, ball.y), ball.z) });
   return false;
 }
 
@@ -553,13 +563,13 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
     f.using = null;
     spend();
   } else if (slot.type === 'glider') {
-    const to = f.gliderT <= 1e-9 && f.springT <= 1e-9 ? gliderLanding(s.map, f.x, f.z, f.yaw) : null;
+    const to = f.gliderT <= 1e-9 && f.springT <= 1e-9 ? gliderFrom(s.map, f, f.yaw) : null;
     if (!to) return;
     f.gliderT = T.GLIDER_COOLDOWN;
     f.using = null;
     f.packT = 0;
     f.shield = -1;
-    startGlide(s, f, { x: f.x, z: f.z }, to, T.GLIDER_LIFT, T.GLIDER_RANGE, T.GLIDER_SPEED);
+    startGlide(s, f, { x: f.x, z: f.z }, to, Math.max(0, f.y - heightAt(s.map, f.x, f.z)) + T.GLIDER_LIFT, T.GLIDER_RANGE, T.GLIDER_SPEED);
   } else if (slot.type === 'bell') {
     s.bells = s.bells.filter((b) => b.squad !== f.squad);
     s.bells.push({ squad: f.squad, ...clampTo(areaOf(s.map), { x: f.x + Math.sin(f.yaw) * T.BELL_DISTANCE, z: f.z - Math.cos(f.yaw) * T.BELL_DISTANCE }), t: T.BELL_SECONDS });

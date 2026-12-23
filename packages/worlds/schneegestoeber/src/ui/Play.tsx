@@ -17,6 +17,7 @@ import * as T from '../tuning';
 import { PHRASES, type Figure } from '../types';
 import type { SquadView } from '../view';
 import type { Controller } from './controller';
+import { BigMap } from './BigMap';
 import { MapCanvas } from './MapCanvas';
 import { ringOf } from './progress';
 import { Scene } from './Scene';
@@ -28,7 +29,9 @@ const STATE_TEXT: Record<Figure['state'], string> = { ship: 'an Bord', gliding: 
 const clock = (s: number): string => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 /** Reihenfolge der Tastenhilfe am Boden. */
-const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.pack];
+const LEGEND: readonly ActionId[] = [HUD_ACTIONS.throw, HUD_ACTIONS.catch, HUD_ACTIONS.use, HUD_ACTIONS.slot, HUD_ACTIONS.pack];
+/** Controller-Taste je Hinweisknopf; alles Übrige liegt auf der Kontexttaste LT. */
+const PROMPT_PAD: Readonly<Record<string, string>> = { Absprung: 'A', Karte: 'Select', Fertig: 'Kreuz hoch' };
 /** Eingeschneit oder als Eule geht nur noch das: wechseln und zeigen. */
 const LEGEND_IDLE: readonly ActionId[] = [HUD_ACTIONS.ping, HUD_ACTIONS.radial];
 
@@ -58,6 +61,7 @@ export function Play(p: PlayProps) {
   const view = store.view;
   const me = view?.own.find((f) => f.id === store.me) ?? null;
   const device = useInputDevice();
+  const pad = device === 'gamepad';
   const { lines, push, pin } = useEventFeed();
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
@@ -66,6 +70,7 @@ export function Play(p: PlayProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [forceTouch, setForceTouch] = useState(false);
+  const touch = forceTouch || device === 'touch';
   const [hidden, setHidden] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const flying = me?.state === 'ship' || me?.state === 'gliding';
@@ -99,6 +104,7 @@ export function Play(p: PlayProps) {
       if (action === HUD_ACTIONS.use) controller.use();
       else if (action === HUD_ACTIONS.pack) controller.togglePack();
       else if (action === HUD_ACTIONS.ping) controller.ping();
+      else if (action === HUD_ACTIONS.slot) controller.useSlot(controller.cursor);
       else if (action === HUD_ACTIONS.radial) setWheelOpen((o) => !o);
       else if (action === HUD_ACTIONS.bag) setBagOpen((o) => !o);
       else if (action === HUD_ACTIONS.map) setMapOpen((o) => !o);
@@ -120,7 +126,7 @@ export function Play(p: PlayProps) {
   // Kurz halten: Text und Knopf teilen sich auf dem Handy eine Zeile.
   const prompt = !view || !me || showResult ? null
     : me.state === 'ship' ? { text: controller.target ? 'Ziel gewählt.' : 'Ziel auf der Karte wählen.', label: 'Absprung', run: () => controller.jump() }
-    : me.state === 'gliding' ? { text: 'Lauftasten lenken.', label: 'Karte', run: () => setMapOpen(true) }
+    : me.state === 'gliding' ? { text: pad ? 'Linker Stick lenkt.' : touch ? 'Der Stick lenkt.' : 'Lauftasten lenken.', label: 'Karte', run: () => setMapOpen(true) }
     : me.state === 'snowed' ? { text: me.thaw ? 'Hilfe ist da!' : 'Eingeschneit', label: 'Hilfe zeigen', run: () => controller.ping() }
     : me.state === 'out' && view.place === 0 ? { text: `Eule bei ${watched ? mateName(watched, p.roster) : 'deinem Squad'}`, label: 'Nächstes', run: () => controller.nextMate() }
     : controller.thawing ? { text: 'Bleib stehen …', label: 'Abbrechen', run: () => controller.use() }
@@ -132,8 +138,8 @@ export function Play(p: PlayProps) {
   const promptRun = useRef(prompt?.run);
   promptRun.current = prompt?.run;
   useEffect(() => {
-    pin('lage', prompt ? { text: prompt.text, actions: [{ label: prompt.label, onPress: () => promptRun.current?.(), data: { 'sng-prompt': prompt.label } }] } : null);
-  }, [prompt?.text, prompt?.label, pin]);
+    pin('lage', prompt ? { text: prompt.text, actions: [{ label: pad ? `${prompt.label} (${PROMPT_PAD[prompt.label] ?? 'LT'})` : prompt.label, onPress: () => promptRun.current?.(), data: { 'sng-prompt': prompt.label } }] } : null);
+  }, [prompt?.text, prompt?.label, pad, pin]);
 
   const bar = useMemo(() => {
     const c = createContainer(SNOW_HUD.containers[0]!, { kind: 'player', id: 'p0' });
@@ -144,6 +150,8 @@ export function Play(p: PlayProps) {
     return resolveHotbar(SNOW_HUD.hotbars[0]!, { leiste: c }, SNOW_HUD.items, SNOW_HUD.actions).map((s) => (s.kind === 'real' && !s.item ? { ...s, count: null } : s));
   }, [me?.bar]);
   const selected = me ? (me.shield >= 0 ? me.shield : me.gear >= 0 ? me.gear : me.ammo >= 0 ? me.ammo : -1) : -1;
+  // Am Controller zeigt der Rahmen den Zeiger; was in der Hand ist, steht dann im Namen.
+  const slots = pad ? bar.map((s, i) => (i === selected && s.kind === 'real' ? { ...s, label: `${s.label}, in der Hand` } : s)) : bar;
   const action = (id: string): ActionDef | undefined => SNOW_HUD.actions.find((a) => a.id === id);
   // Eingeschneit oder als Eule bleibt nur der Hilfsknopf (Hilfe zeigen bzw. wechseln).
   const thumbs = (me && me.state !== 'up' && !flying ? [HUD_ACTIONS.use] : (SNOW_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])).map(action).filter((a): a is ActionDef => Boolean(a));
@@ -151,8 +159,8 @@ export function Play(p: PlayProps) {
   const legend = legendEntries(SNOW_HUD, mode, device, SNOW_HUD.actions.length + 1)
     .filter((e) => e.action === null || (flying ? e.action === HUD_ACTIONS.jump || e.action === HUD_ACTIONS.map : (me?.state === 'up' ? LEGEND : LEGEND_IDLE).includes(e.action)))
     .sort((a, b) => (a.action ? LEGEND.indexOf(a.action) : -1) - (b.action ? LEGEND.indexOf(b.action) : -1))
-    .slice(0, KEY_LEGEND_MAX);
-  const touch = forceTouch || device === 'touch';
+    .slice(0, KEY_LEGEND_MAX)
+    .map((e) => (e.action === HUD_ACTIONS.slot ? { ...e, key: `LB/RB, ${e.key}` } : e));
 
   const sections: WorldMenuSection[] = [
     { id: 'view', title: 'Ansicht', items: [...fullscreen, { id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }, { id: 'map', label: 'Große Karte', onSelect: () => setMapOpen(true) }] },
@@ -162,7 +170,7 @@ export function Play(p: PlayProps) {
   ];
 
   const storm = view?.storm;
-  const stormText = !view || !storm ? '' : view.phase === 'over' ? 'Runde vorbei' : view.phase === 'flight' && me?.state !== 'ship' ? 'Landen und suchen' : view.phase === 'flight' ? `Flug: ${clock(T.FLIGHT_SECONDS - view.phaseT)}` : view.phase === 'lobby' ? 'Gleich geht es los' : storm.stage === 'wait' ? `Sturm in ${clock(storm.t)}` : storm.stage === 'shrink' ? `Sturm zieht zu: ${clock(storm.t)}` : 'Sturm überall';
+  const stormText = !view || !storm ? '' : view.phase === 'over' ? 'Runde vorbei' : view.phase === 'flight' && me?.state !== 'ship' ? 'Suchzeit' : view.phase === 'flight' ? `Flug: ${clock(T.FLIGHT_SECONDS - view.phaseT)}` : view.phase === 'lobby' ? 'Gleich geht es los' : storm.stage === 'wait' ? `Sturm in ${clock(storm.t)}` : storm.stage === 'shrink' ? `Sturm zieht zu: ${clock(storm.t)}` : 'Sturm überall';
   const squadWord = view?.squadSize === 1 ? 'Spieler' : 'Squads';
 
   return (
@@ -217,7 +225,7 @@ export function Play(p: PlayProps) {
               <MapCanvas map={p.map} store={store} controller={controller} size={200} label="Karte der Umgebung" />
             </button>
           ),
-          hotbar: <Hotbar slots={bar} selected={selected} onSelect={slot} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
+          hotbar: <Hotbar slots={slots} selected={pad ? controller.cursor : selected} onSelect={slot} label="Leiste" items={SNOW_HUD.items} categories={SNOW_HUD.categories} />,
           crosshair: (me?.state === 'up' || me?.state === 'snowed') && <Cross store={store} dot={me.state === 'up'} />,
           bagButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.bag)} onPress={() => setBagOpen(true)}>Beutel</HudActionButton>,
           modeButton: <HudActionButton spec={SNOW_HUD} mode={mode} action={action(HUD_ACTIONS.pack)} pressed={controller.packing} onPress={() => controller.togglePack()}>Formen</HudActionButton>,
@@ -229,28 +237,7 @@ export function Play(p: PlayProps) {
         }}
       >
         {mapOpen && view && !showResult && (
-          <KnsDialog title={flying ? 'Karte: Ziel antippen' : 'Karte'} onClose={() => setMapOpen(false)} size="l" actions={<>
-            {me?.state === 'ship' && <KnsButton variant="primary" onClick={() => { controller.jump(); setMapOpen(false); }}>Absprung</KnsButton>}
-            <KnsButton onClick={() => setMapOpen(false)}>Schließen</KnsButton>
-          </>}>
-            <div className="sng-bigmap">
-              <MapCanvas
-                map={p.map}
-                store={store}
-                controller={controller}
-                size={640}
-                names
-                label="Große Karte"
-                onPick={(at) => {
-                  if (flying) {
-                    controller.target = at;
-                    if (me?.state === 'gliding') controller.jump();
-                  } else controller.ping(at);
-                }}
-              />
-            </div>
-            <p className="sng-hint">{flying ? 'Tippe dein Ziel an; weiter als die Gleitweite kommst du nicht.' : 'Antippen setzt eine Marke für dein Squad.'} Gestrichelt: der nächste Sturmkreis.</p>
-          </KnsDialog>
+          <BigMap map={p.map} store={store} controller={controller} me={me} pad={pad} onClose={() => setMapOpen(false)} />
         )}
         {bagOpen && me && !showResult && (
           <KnsDialog title="Beutel" onClose={() => setBagOpen(false)} actions={<KnsButton onClick={() => setBagOpen(false)}>Schließen</KnsButton>}>
