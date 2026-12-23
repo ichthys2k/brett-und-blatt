@@ -13,7 +13,7 @@ export const meta: WorldInfo = {
   hud: true,
   howToPlay: [
     'Ziel: Färbt mehr Boden ein als das andere Team. Nach 6 oder 12 Minuten zählt die Fläche; wer 20 Sekunden lang 70 % der Karte hält, gewinnt sofort.',
-    'Wählen: Mit der Maus ziehst du einen Rahmen, mit dem Finger tippst du Figuren an oder schaltest „Auswählen“ ein und umkreist sie. Ein Doppelklick nimmt alle derselben Art.',
+    'Wählen: Mit der Maus ziehst du einen Rahmen, mit dem Finger tippst du Figuren oder eure Häuser an oder schaltest „Auswählen“ ein und umkreist sie; „Abwählen“ hebt die Auswahl auf. Ein Doppelklick nimmt alle derselben Art.',
     'Losschicken: Rechtsklick (am Handy antippen) auf eine Blume oder einen Baum sammelt, auf den Boden geht hin, auf fremde Figuren wirft Wasser, auf fremde Gebäude färbt sie um. Mit Umschalt hängst du Befehle aneinander.',
     'Bauern sammeln und bauen: Farbmühlen färben ihr Umland und bringen Farbe, Hütten schaffen Plätze, die Werkstatt stellt Pinselbuben und Springer her, die Burg Turmwagen, Dame und Verbesserungen.',
     'Niemand scheidet aus: Wer nass ist, läuft nach Hause, trocknet dort und spielt weiter. Brunnen und die Dame trocknen Freunde schon unterwegs.',

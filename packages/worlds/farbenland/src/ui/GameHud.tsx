@@ -159,7 +159,7 @@ export function GameHud(p: GameHudProps) {
     const unbuilt = (b.flags & FLAG_UNBUILT) !== 0;
     const q = s.queueOf(b.id);
     const makes = def.trains.length > 0;
-    const note = unbuilt ? 'Im Bau. Mehr Bauern bauen schneller.' : b.dry < 0.995 ? `Wird umgefärbt: noch ${Math.round(b.dry * 100)} %. Bauern bessern aus.` : makes ? (phone ? undefined : 'Rechtsklick setzt den Sammelpunkt') : def.text;
+    const note = unbuilt ? 'Im Bau. Mehr Bauern bauen schneller.' : b.dry < 0.995 ? `Wird umgefärbt: noch ${Math.round(b.dry * 100)} %. Bauern bessern aus.` : makes ? (phone ? undefined : p.touch ? 'Sammelpunkt: Fahnen-Knopf, dann Stelle antippen' : 'Rechtsklick setzt den Sammelpunkt') : def.text;
     return (
       <ProductionPanel
         title={building.length > 1 ? `${def.name} (${building.length} gewählt)` : def.name}
@@ -251,6 +251,8 @@ export function GameHud(p: GameHudProps) {
       Abwählen
     </button>
   );
+  // Ohne Maus und Tasten braucht es den Knopf, auch am großen Bildschirm (Tablet quer).
+  const fingers = phone || p.touch;
   const center = (
     <div className="hud-stack fbl-center">
       {phone && banner}
@@ -272,17 +274,17 @@ export function GameHud(p: GameHudProps) {
               } else actions.select(list);
             }}
           />
-          {phone && (
+          {fingers && (
             <span className="fbl-selection-tools">
-              <button type="button" className="bub-game-button fbl-small" aria-pressed={p.storing} aria-label={p.storing ? 'Merken abbrechen' : 'Auswahl in einer Gruppe merken'} data-fbl-store="" onMouseDown={(e) => e.preventDefault()} onClick={() => p.onStoring(!p.storing)}>
+              {phone && <button type="button" className="bub-game-button fbl-small" aria-pressed={p.storing} aria-label={p.storing ? 'Merken abbrechen' : 'Auswahl in einer Gruppe merken'} data-fbl-store="" onMouseDown={(e) => e.preventDefault()} onClick={() => p.onStoring(!p.storing)}>
                 Merken
-              </button>
+              </button>}
               {clear}
             </span>
           )}
         </div>
       ) : building.length > 0 ? (
-        phone ? (
+        fingers ? (
           <div className="fbl-with-clear">
             {production()}
             {clear}
@@ -291,7 +293,7 @@ export function GameHud(p: GameHudProps) {
           production()
         )
       ) : other ? (
-        phone ? (
+        fingers ? (
           <div className="fbl-with-clear">
             {info()}
             {clear}
