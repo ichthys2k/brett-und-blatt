@@ -79,6 +79,9 @@ const firstSteps = {
 };
 
 async function startGame(page, id) {
+  // Gleicher Start-Zufall beim frischen Laden und nach den anderen Spielen: Sonst vergleicht die CSS-Prüfung zwei
+  // verschiedene Partien (Teamstaffel: eine Flaggenfrage mit Bild ist 672 px hoch, eine kurze Textfrage nur 464 px).
+  await page.evaluate(() => window.__reseed?.());
   await page.goto(`${base}#/neu/${id}?autostart=1`);
   await page.waitForURL(/#\/partie/, { timeout: 10_000 });
   await page.waitForTimeout(1_200);
@@ -119,6 +122,24 @@ const newPage = async () => {
   const page = await browser.newPage(contextOptions);
   // Jede Verletzung der Content-Security-Policy (#322) mitschreiben; sie gilt als Fehler.
   await page.addInitScript(() => {
+    // Fester Zufall (mulberry32), zurücksetzbar je Spielstart; `randomSeed` der Engine liest `crypto.getRandomValues`.
+    let state = 0;
+    const next = () => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return (t ^ (t >>> 14)) >>> 0;
+    };
+    window.__reseed = () => {
+      state = 1;
+    };
+    window.__reseed();
+    Math.random = () => next() / 4294967296;
+    crypto.getRandomValues = (array) => {
+      const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = next() & 255;
+      return array;
+    };
     window.__csp = [];
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
     // Der einmalige Hinweis „Neue Oberfläche“ (#639) liegt sonst über dem unteren Rand.
