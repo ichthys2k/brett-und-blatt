@@ -1,7 +1,8 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { SNOWBALL, THROW_DT, launchThrow, stepThrow } from '@brett-und-blatt/welt3d/light';
 import { HAND, ITEMS, ITEM_TYPES, LAUNCHERS, RARITY_BONUS, WARM_ITEMS, clothingHits, foundCount, type ItemType, type LauncherDef, type Rarity } from './items';
-import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, clampTo, climbable, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, pathFactor, slopeAt, slopeFactor, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
+import { GRAUKARTE_1KM, areaOf, areaSize, blockedAt, buildingsOf, ceilingAt, clampTo, climbable, easeOut, firstPart, floorAt, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, offMap, partsNear, pathFactor, roofAt, slopeAt, slopeFactor, treeAt, treesNear, type Area, type Box, type MapSpec } from './map';
+import { inPart } from './bau/teile';
 import * as T from './tuning';
 import { PHRASES, PING_KINDS, type Ball, type BotLevelId, type Figure, type FigureInput, type GroundItem, type Inputs, type RoundState, type Slot, type SquadSize, type Vec2 } from './types';
 
@@ -39,8 +40,8 @@ export function glideRange(map: MapSpec, area: Area = areaOf(map), height = T.GL
   const base = Math.min(T.GLIDE_RANGE, areaSize(area) * T.GLIDE_RANGE_SHARE);
   return Math.min(base * T.GLIDE_GAIN_MAX, base + Math.max(0, height - T.GLIDE_HEIGHT) * T.GLIDE_GAIN);
 }
-/** Kann hier jemand stehen (frei und nicht zu steil)? */
-const standable = (s: RoundState, x: number, z: number): boolean => !blockedAt(s.map, s.walls, x, z) && slopeAt(s.map, x, z).steep <= T.MAX_SLOPE;
+/** Kann hier jemand landen (frei, unter offenem Himmel und nicht zu steil)? */
+const standable = (s: RoundState, x: number, z: number): boolean => !blockedAt(s.map, s.walls, x, z) && roofAt(s.map, x, z, T.FIGURE_RADIUS) === null && slopeAt(s.map, x, z).steep <= T.MAX_SLOPE;
 export const isWarm = (f: Figure): boolean => f.state === 'ship' || f.state === 'gliding' || f.state === 'up';
 export const squadAlive = (s: RoundState, squad: number): boolean => s.squads[squad]!.place === 0;
 
@@ -71,32 +72,51 @@ function randomItem(rng: Rng, rarity: Rarity, id: number, x: number, z: number):
 /** Steiler legt der Zufall nichts ab (Funde, Abwürfe). */
 const LOOT_SLOPE = 0.55;
 
-/** Freier Punkt in einer Kreisfläche (nicht in einem Kasten, nicht am Steilhang). */
+/** Liegt hier etwas frei auf dem Gelände? */
+const lootable = (map: MapSpec, x: number, z: number): boolean => !blockedAt(map, [], x, z) && roofAt(map, x, z, T.FIGURE_RADIUS) === null && slopeAt(map, x, z).steep <= LOOT_SLOPE;
+
+/** Freier Punkt in einer Kreisfläche (nicht in einem Kasten oder Bau, nicht am Steilhang). */
 function freePoint(rng: Rng, map: MapSpec, area: Area, x: number, z: number, r: number): Vec2 {
   for (let i = 0; i < 40; i += 1) {
     const a = rng.next() * Math.PI * 2;
     const d = Math.sqrt(rng.next()) * r;
     const p = clampTo(area, { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d });
-    if (!blockedAt(map, [], p.x, p.z) && slopeAt(map, p.x, p.z).steep <= LOOT_SLOPE) return p;
+    if (lootable(map, p.x, p.z)) return p;
   }
   return { x, z };
 }
 
-/** Verteilt die Ausrüstung aus dem Startwert: dichter und besser an heißen Orten. */
+/** Höhe, auf der ein Gegenstand liegt. */
+export const itemHeight = (map: MapSpec, i: { x: number; z: number; y?: number }): number => i.y ?? heightAt(map, i.x, i.z);
+
+/** Höhe für `GroundItem.y`: nur, wenn der Platz nicht auf dem Gelände liegt. */
+const levelOf = (map: MapSpec, x: number, y: number, z: number): { y?: number } => (y > heightAt(map, x, z) + 0.05 ? { y } : {});
+
+/** Verteilt die Ausrüstung aus dem Startwert: dichter und besser an heißen Orten, die meiste in den Bauten, die beste in den Wahrzeichen. */
 function placeLoot(s: RoundState): void {
   const rng = Rng.fromSeed(s.seed, 'loot');
-  const add = (p: Vec2, weights: readonly number[]): void => {
-    s.items.push(randomItem(rng, (weighted(rng, weights) + 1) as Rarity, s.nextId++, p.x, p.z));
+  const add = (p: Vec2 & { y?: number }, weights: readonly number[]): void => {
+    s.items.push({ ...randomItem(rng, (weighted(rng, weights) + 1) as Rarity, s.nextId++, p.x, p.z), ...(p.y === undefined ? {} : levelOf(s.map, p.x, p.y, p.z)) });
   };
   const area = s.area;
   for (const place of s.map.places) {
     if (!inArea(area, place)) continue;
-    for (let i = 0; i < T.LOOT_PER_PLACE[place.class]; i += 1) add(freePoint(rng, s.map, area, place.x, place.z, place.r), T.RARITY_WEIGHTS[place.class]);
+    const count = T.LOOT_PER_PLACE[place.class];
+    // Jeder Platz in einem Haus höchstens einmal; was übrig bleibt, liegt im Freien.
+    const spots = buildingsOf(s.map).filter((b) => b.place === place.id).flatMap((b) => b.loot.filter((l) => inArea(area, l, 1)).map((l) => ({ ...l, fine: b.fine })));
+    let inside = Math.min(spots.length, Math.round(count * T.LOOT_INDOORS));
+    for (let i = 0; i < count; i += 1) {
+      if (inside > 0) {
+        inside -= 1;
+        const spot = spots.splice(rng.int(spots.length), 1)[0]!;
+        add({ x: spot.x, y: spot.y, z: spot.z }, T.RARITY_WEIGHTS[spot.fine ? 'fine' : place.class]);
+      } else add(freePoint(rng, s.map, area, place.x, place.z, place.r), T.RARITY_WEIGHTS[place.class]);
+    }
   }
   const wild = Math.round((T.LOOT_WILD_PER_KM2 * area.w * area.d) / 1e6);
   for (let i = 0; i < wild; i += 1) {
     const p = { x: area.x + (rng.next() - 0.5) * (area.w - 4), z: area.z + (rng.next() - 0.5) * (area.d - 4) };
-    if (!blockedAt(s.map, [], p.x, p.z) && slopeAt(s.map, p.x, p.z).steep <= LOOT_SLOPE) add(p, T.RARITY_WEIGHTS.wild);
+    if (lootable(s.map, p.x, p.z)) add(p, T.RARITY_WEIGHTS.wild);
   }
 }
 
@@ -231,7 +251,7 @@ function glide(s: RoundState, f: Figure): void {
     f.state = 'up';
     f.glide = null;
     f.y = ground;
-  } else f.y = Math.max(line, ground + 1);
+  } else f.y = Math.max(line, ground + 1, (roofAt(s.map, f.x, f.z) ?? -Infinity) + 0.5);
 }
 
 /** Landepunkt beim Absprung mit dem Gleitschirm in Blickrichtung; `null`, wenn dort keine Kante ist. */
@@ -247,13 +267,20 @@ export function gliderLanding(map: MapSpec, x: number, z: number, yaw: number): 
 
 /* ---------- Ausscheiden ---------- */
 
-function dropAt(s: RoundState, f: Figure, slot: Slot): void {
-  const i = s.items.length % 8;
-  s.items.push({ id: s.nextId++, type: slot.type, rarity: slot.rarity, count: slot.count, x: f.x + Math.cos(i * 0.8) * 0.8, z: f.z + Math.sin(i * 0.8) * 0.8 });
+/** Platz für etwas, das eine Figur fallen lässt: neben ihr, aber nicht durch eine Wand. */
+function besides(s: RoundState, f: Figure, dx: number, dz: number): Vec2 & { y?: number } {
+  const clear = firstPart(s.map, f.x, f.y + 0.7, f.z, f.x + dx, f.y + 0.7, f.z + dz) === null;
+  const [x, z] = clear ? [f.x + dx, f.z + dz] : [f.x, f.z];
+  return { x, z, ...levelOf(s.map, x, floorAt(s.map, x, z, f.y), z) };
 }
 
-function capItem(s: RoundState, owner: number, x: number, z: number): void {
-  s.items.push({ id: s.nextId++, type: 'cap', rarity: 1, count: 1, x, z, owner });
+function dropAt(s: RoundState, f: Figure, slot: Slot): void {
+  const i = s.items.length % 8;
+  s.items.push({ id: s.nextId++, type: slot.type, rarity: slot.rarity, count: slot.count, ...besides(s, f, Math.cos(i * 0.8) * 0.8, Math.sin(i * 0.8) * 0.8) });
+}
+
+function capItem(s: RoundState, owner: number, f: Figure): void {
+  s.items.push({ id: s.nextId++, type: 'cap', rarity: 1, count: 1, ...besides(s, f, 0, 0), owner });
 }
 
 /** Scheidet eine Figur aus: Ausrüstung bleibt liegen, in den ersten Sturmschritten auch die Mütze. */
@@ -269,9 +296,9 @@ function eliminate(s: RoundState, f: Figure, cause: 'storm' | 'snow'): void {
   f.gear = f.ammo = f.shield = -1;
   f.balls = 0;
   f.clothing = 0;
-  for (const owner of f.caps) capItem(s, owner, f.x, f.z);
+  for (const owner of f.caps) capItem(s, owner, f);
   f.caps = [];
-  if (s.squadSize > 1 && s.storm.step < T.RETURN_STEPS) capItem(s, f.id, f.x, f.z);
+  if (s.squadSize > 1 && s.storm.step < T.RETURN_STEPS) capItem(s, f.id, f);
   if (cause === 'storm') s.stats.outByStorm += 1;
   else s.stats.outBySnow += 1;
 }
@@ -425,6 +452,7 @@ function flyBall(s: RoundState, ball: Ball): boolean {
   const boxes: Box[] = [];
   for (const list of [obstaclesNear(s.map, ball.x, ball.z, near), s.walls]) for (const b of list) if (insideBox(b, ball.x, ball.z, near)) boxes.push(b);
   const trees = [...treesNear(s.map, ball.x, ball.z, near)];
+  const parts = partsNear(s.map, ball.x, ball.z, near);
   const flight = { ...ball, y: ball.y + LIFT, phase: 'flying' as 'flying' | 'hit' | 'landed', hitId: null };
   let done = false;
   let direct: Figure | null = null;
@@ -434,7 +462,8 @@ function flyBall(s: RoundState, ball: Ball): boolean {
     direct = figures.find((f) => inCapsule(f, flight.x, y, flight.z, SNOWBALL.radius)) ?? null;
     if (direct) done = true;
     else if (y <= heightAt(s.map, flight.x, flight.z) + SNOWBALL.radius || flight.steps >= SNOWBALL.maxSteps) done = true;
-    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, SNOWBALL.radius) && y <= heightAt(s.map, b.x, b.z) + b.h)
+    else done = boxes.some((b) => insideBox(b, flight.x, flight.z, SNOWBALL.radius) && y <= footOf(s.map, b) + b.h && y >= footOf(s.map, b) - 1)
+      || parts.some((p) => inPart(p, flight.x, y, flight.z, SNOWBALL.radius))
       || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + SNOWBALL.radius) ** 2 && y <= heightAt(s.map, t.x, t.z) + t.h);
   }
   Object.assign(ball, { x: flight.x, y: flight.y - LIFT, z: flight.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, steps: flight.steps });
@@ -485,11 +514,17 @@ function take(s: RoundState, f: Figure, item: GroundItem): boolean {
   return true;
 }
 
+/** Kommt eine Figur mit den Händen an den Gegenstand: gleiches Geschoss, keine Wand dazwischen? */
+export function canReach(map: MapSpec, f: { x: number; y: number; z: number }, item: { x: number; z: number; y?: number }): boolean {
+  const y = itemHeight(map, item);
+  return Math.abs(y - f.y) < 1.4 && firstPart(map, f.x, f.y + 1, f.z, item.x, y + 1, item.z) === null;
+}
+
 function pickup(s: RoundState, f: Figure): void {
   const reach = T.PICKUP_REACH ** 2;
   const near = s.items
     .map((item) => ({ item, d: dist2(item, f) }))
-    .filter((e) => e.d <= reach)
+    .filter((e) => e.d <= reach && canReach(s.map, f, e.item))
     .sort((a, b) => a.d - b.d || a.item.id - b.item.id);
   for (const { item } of near) {
     if (take(s, f, item)) {
@@ -532,7 +567,7 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
   } else if (slot.type === 'wallkit') {
     const [dx, dz] = [Math.sin(f.yaw), -Math.cos(f.yaw)];
     const across = Math.abs(dz) >= Math.abs(dx);
-    const wall: Box = { x: f.x + dx * T.WALL.distance, z: f.z + dz * T.WALL.distance, w: across ? T.WALL.width : T.WALL.depth, d: across ? T.WALL.depth : T.WALL.width, h: T.WALL.height };
+    const wall: Box = { x: f.x + dx * T.WALL.distance, z: f.z + dz * T.WALL.distance, w: across ? T.WALL.width : T.WALL.depth, d: across ? T.WALL.depth : T.WALL.width, h: T.WALL.height, ...levelOf(s.map, f.x, f.y, f.z) };
     if (s.figures.some((o) => (o.state === 'up' || o.state === 'snowed') && insideBox(wall, o.x, o.z, T.FIGURE_RADIUS))) return;
     s.walls.push(wall);
     spend();
@@ -545,22 +580,19 @@ export const hopHeight = (springT: number): number => (springT > 1e-9 ? T.SPRING
 /** Was die Bewegung von der Runde wissen muss; so rechnet auch ein Gast seine eigene Figur weiter (`predict.ts`). */
 export type MoveWorld = Pick<RoundState, 'map' | 'walls'>;
 
-/** Belegt? Im Sprung zählen nur Kästen, die höher als die Figur sind. */
-function solidFor(s: MoveWorld, f: Figure, x: number, z: number): boolean {
-  const hop = hopHeight(f.springT);
-  if (hop <= 0) return blockedAt(s.map, s.walls, x, z);
-  if (offMap(s.map, x, z)) return true;
-  if ((treeAt(s.map, x, z, T.FIGURE_RADIUS)?.h ?? 0) > hop) return true;
-  return [s.map.obstacles, s.walls].some((list) => list.some((b) => b.h > hop && insideBox(b, x, z, T.FIGURE_RADIUS)));
-}
+/** Ist der Figur dort etwas im Weg? Im Sprung zählt ihre Höhe über dem Boden mit. */
+const solidFor = (s: MoveWorld, f: Figure, x: number, z: number): boolean => blockedAt(s.map, s.walls, x, z, T.FIGURE_RADIUS, true, f.y);
+
+/** Steht die Figur auf einem Bauteil statt auf dem Gelände? */
+const onParts = (map: MapSpec, f: { x: number; y: number; z: number }): boolean => f.y > heightAt(map, f.x, f.z) + 0.05;
 
 /** Wer in einem Kasten landet, rutscht zum nächsten freien Punkt. */
 function unstick(s: MoveWorld, f: Figure): void {
-  for (let ring = 1; blockedAt(s.map, s.walls, f.x, f.z) && ring <= 60; ring += 1) {
+  for (let ring = 1; solidFor(s, f, f.x, f.z) && ring <= 60; ring += 1) {
     const a = ring * 2.4;
     const x = f.x + Math.cos(a) * ring * 0.25;
     const z = f.z + Math.sin(a) * ring * 0.25;
-    if (!blockedAt(s.map, s.walls, x, z)) [f.x, f.z] = [x, z];
+    if (!solidFor(s, f, x, z)) [f.x, f.z] = [x, z];
   }
 }
 
@@ -576,14 +608,15 @@ function move(s: MoveWorld, f: Figure, input: FigureInput): boolean {
     if (f.springT > 0) speed *= T.SPRING_FACTOR;
     if (f.bar.some((b) => b?.type === 'snowshoes')) speed *= T.SNOWSHOE_FACTOR;
   }
-  if (!isFlat(s.map) && f.springT <= 0) {
+  const floor = onParts(s.map, f);
+  if (!isFlat(s.map) && f.springT <= 0 && !floor) {
     const g = slopeAt(s.map, f.x, f.z);
     speed *= slopeFactor((g.gx * v.x + g.gz * v.z) / len) * pathFactor(s.map, f.x, f.z);
   }
   const step = (speed * T.DT * Math.min(1, len)) / len;
   const nx = f.x + v.x * step;
   const nz = f.z + v.z * step;
-  const free = (x: number, z: number): boolean => !solidFor(s, f, x, z) && climbable(s.map, f.x, f.z, x, z);
+  const free = (x: number, z: number): boolean => !solidFor(s, f, x, z) && (floor || climbable(s.map, f.x, f.z, x, z));
   if (free(nx, nz)) [f.x, f.z] = [nx, nz];
   else if (slipPast(s.map, f, nx, nz, free)) return true;
   else if (free(nx, f.z)) f.x = nx;
@@ -613,7 +646,7 @@ function slipPast(map: MapSpec, f: Figure, nx: number, nz: number, free: (x: num
 
 /** Am Steilhang hält sich niemand: Die Figur rutscht hangabwärts, bis es flacher wird. */
 function slide(s: MoveWorld, f: Figure): void {
-  if (isFlat(s.map) || f.springT > 1e-9) return;
+  if (isFlat(s.map) || f.springT > 1e-9 || onParts(s.map, f)) return;
   const g = slopeAt(s.map, f.x, f.z);
   if (g.steep <= T.MAX_SLOPE) return;
   const step = (T.SLIDE_SPEED * T.DT) / g.steep;
@@ -625,18 +658,33 @@ function slide(s: MoveWorld, f: Figure): void {
 /** Nur die Bewegung eines Schritts für eine Figur am Boden, wie in `stepRound`: Zeiten, Laufen, Rutschen, Höhe. */
 export function moveStep(s: MoveWorld, f: Figure, input: FigureInput): void {
   const down = (v: number): number => (v > 1e-9 ? v - T.DT : 0);
+  const base = f.y - hopHeight(f.springT);
   f.slowT = down(f.slowT);
   f.springT = down(f.springT);
   const hopping = f.springT > 1e-9;
   move(s, f, input);
-  settle(s, f, hopping);
+  settle(s, f, hopping, base);
 }
 
-/** Nach dem Laufen: am Steilhang rutschen, auf den Boden (oder in den Sprung) stellen, nach dem Sprung aus Kästen heraus. */
-function settle(s: MoveWorld, f: Figure, hopping: boolean): void {
+/**
+ * Nach dem Laufen: am Steilhang rutschen und auf den Boden, das Bauteil darunter oder in den Sprung stellen (`base` = Höhe des Absprungs).
+ * Von Kanten fällt man herunter, unter Decken endet der Sprung.
+ */
+function settle(s: MoveWorld, f: Figure, hopping: boolean, base: number): void {
   slide(s, f);
-  f.y = heightAt(s.map, f.x, f.z) + hopHeight(f.springT);
+  const drop = T.FALL_SPEED * T.DT;
+  const hop = hopHeight(f.springT);
+  const floor = floorAt(s.map, f.x, f.z, f.y);
+  if (hopping || hop > 0) {
+    const under = floorAt(s.map, f.x, f.z, base);
+    const from = under >= base - 1 ? under : base - drop;
+    f.y = Math.max(from, Math.min(Math.max(floor, from + hop), ceilingAt(s.map, f.x, f.z, from) - T.BODY_HEIGHT));
+  } else f.y = f.y - floor > T.STEP_HEIGHT + 0.1 ? Math.max(floor, f.y - drop) : floor;
   if (hopping && f.springT <= 1e-9) unstick(s, f);
+  else if (hop <= 0) {
+    const free = easeOut(s.map, f.x, f.z, f.y, 0.15);
+    if (free) [f.x, f.z] = [free.x, free.z];
+  }
 }
 
 function redeem(s: RoundState, f: Figure): void {
@@ -716,7 +764,7 @@ function act(s: RoundState, f: Figure, input: FigureInput): void {
 
   if (input.thaw && !moved && !f.using) {
     const mate = s.figures
-      .filter((o) => o.squad === f.squad && o.state === 'snowed' && dist2(o, f) <= T.THAW_REACH ** 2)
+      .filter((o) => o.squad === f.squad && o.state === 'snowed' && dist2(o, f) <= T.THAW_REACH ** 2 && Math.abs(o.y - f.y) < 1.5)
       .sort((a, b) => dist2(a, f) - dist2(b, f) || a.id - b.id)[0];
     if (mate) {
       if (!mate.thaw) mate.thaw = { by: f.id, t: 0 };
@@ -731,7 +779,7 @@ function thawStep(s: RoundState, f: Figure, inputs: Inputs): void {
   const helper = s.figures[thaw.by]!;
   const input = inputs[helper.id];
   const moving = !!input?.move && Math.hypot(input.move.x, input.move.z) >= 0.05;
-  if (helper.state !== 'up' || !input?.thaw || moving || dist2(helper, f) > T.THAW_REACH ** 2) {
+  if (helper.state !== 'up' || !input?.thaw || moving || dist2(helper, f) > T.THAW_REACH ** 2 || Math.abs(helper.y - f.y) > 1.6) {
     f.thaw = null;
     return;
   }
@@ -860,6 +908,7 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
       if (input && squadAlive(s, f.squad)) signal(s, f, input);
       continue;
     }
+    const base = f.y - hopHeight(f.springT);
     timers(f);
     if (f.state === 'gliding') {
       const target = inputs[f.id]?.jump;
@@ -873,7 +922,7 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
       act(s, f, inputs[f.id] ?? {});
       // Der Gleitschirm kann die Figur gerade in die Luft gebracht haben.
       if (f.glide) continue;
-      settle(s, f, hopping);
+      settle(s, f, hopping, base);
     }
   }
 

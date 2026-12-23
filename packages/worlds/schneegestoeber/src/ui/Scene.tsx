@@ -7,9 +7,12 @@ import * as THREE from 'three';
 
 import { ITEM_TYPES, RARITY_BONUS } from '../items';
 import { SICHT } from '../gelaende';
-import { areaOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
+import { inPart } from '../bau/teile';
+import { areaOf, boxesOf, firstPart, footOf, heightAt, inArea, insideBox, isFlat, obstaclesNear, partsNear, slopeAt, treesNear, type Area, type MapSpec } from '../map';
 import type { RosterEntry } from '../net';
+import { itemHeight } from '../sim';
 import * as T from '../tuning';
+import { Bauten } from './Bauten';
 import { ITEM_COLORS } from '../hud';
 import { forwardOf, type Controller } from './controller';
 import { barOf, returnMarks } from './progress';
@@ -102,7 +105,7 @@ function Label({ text, y, scale = 10, range, from = 0 }: { text: string; y: numb
 const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
   const flat = isFlat(map);
   const fires = useMemo(() => map.campfires.filter((c) => inArea(area, c, -500)), [map, area]);
-  const obstacles = useMemo(() => map.obstacles.filter((b) => inArea(area, b, -250)), [map, area]);
+  const obstacles = useMemo(() => boxesOf(map).filter((b) => inArea(area, b, -250)), [map, area]);
   const near = (p: { x: number; z: number }): boolean => inArea(area, p, -500);
   const boxes = useRef<THREE.InstancedMesh>(null);
   const caps = useRef<THREE.InstancedMesh>(null);
@@ -161,7 +164,8 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
               <meshBasicMaterial color={['#d9a066', '#7fb3d5', '#9fcf8e', '#c9a0dc'][i % 4]} transparent opacity={0.28} depthWrite={false} />
             </mesh>
           )}
-          <Label text={p.name} y={11} scale={18} range={600} />
+          {/* Über den Dächern; wer schon am Ort ist, soll das Schild nicht vor der Nase haben. */}
+          <Label text={p.name} y={map.sites ? 19 : 11} scale={18} range={600} from={map.sites ? 45 : 0} />
         </group>
       ))}
       {([['#6d6a66', 0.2], ['#ff8c2a', 1.1], ['#ffd54a', 0.9]] as const).map(([tint, y], k) => (
@@ -198,7 +202,7 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     let n = 0;
     let h = 0;
     for (const item of view.items) {
-      const y = heightAt(map, item.x, item.z);
+      const y = itemHeight(map, item);
       if (item.type === 'cap') {
         if (h < 16) place(hats.current!, h++, item.x, y + 0.45, item.z);
         continue;
@@ -242,7 +246,7 @@ function Things({ store, map }: { store: ClientStore; map: MapSpec }) {
     }
     finish(puffs.current!, p);
     let w = 0;
-    for (const wall of view.walls) if (w < MAX_BOXES) place(walls.current!, w++, wall.x, heightAt(map, wall.x, wall.z) + wall.h / 2, wall.z, wall.w, wall.h, wall.d);
+    for (const wall of view.walls) if (w < MAX_BOXES) place(walls.current!, w++, wall.x, footOf(map, wall) + wall.h / 2, wall.z, wall.w, wall.h, wall.d);
     finish(walls.current!, w);
     let c = 0;
     for (const cloud of view.clouds) if (c < 16) place(clouds.current!, c++, cloud.x, heightAt(map, cloud.x, cloud.z) + 1.5, cloud.z, T.CLOUD_RADIUS);
@@ -346,7 +350,7 @@ const FigureView = memo(function FigureView({ id, spec, store, near }: { id: num
     const a = store.actors.get(id);
     const at = spotOf(store, id);
     if (!g) return;
-    g.visible = Boolean(a && at) && a!.state !== 'snowed' && near.current.has(id);
+    g.visible = Boolean(a && at) && a!.state !== 'snowed' && near.current.has(id) && !(store.tight && id === store.spectate);
     if (!g.visible) return;
     g.position.set(at!.x, at!.y, at!.z);
     const p = pose.current;
@@ -444,7 +448,7 @@ function Crowd({ store, map, specOf, near }: { store: ClientStore; map: MapSpec;
       world.rotation.set(0, Math.PI - a.yaw, 0);
       world.updateMatrix();
       // Der Ring liegt am Hang schräg auf dem Boden.
-      const lean = a.state === 'up' || a.state === 'snowed' ? slopeAt(map, at.x, at.z) : { gx: 0, gz: 0 };
+      const lean = (a.state === 'up' || a.state === 'snowed') && at.y < heightAt(map, at.x, at.z) + 0.1 ? slopeAt(map, at.x, at.z) : { gx: 0, gz: 0 };
       dummy.position.set(at.x, at.y + 0.14, at.z);
       dummy.scale.set(1, 1, 1);
       dummy.quaternion.setFromUnitVectors(FORWARD, normal.set(-lean.gx, 1, -lean.gz).normalize());
@@ -756,13 +760,14 @@ function AimPreview({ store, controller, map }: { store: ClientStore; controller
     flight.vx = Math.sin(controller.yaw) * flat;
     flight.vz = -Math.cos(controller.yaw) * flat;
     let n = 0;
-    const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: heightAt(map, b.x, b.z) + b.h }));
+    const boxes = [...obstaclesNear(map, actor.x, actor.z, 60), ...(store.view?.walls ?? [])].map((b) => ({ ...b, top: footOf(map, b) + b.h }));
+    const parts = partsNear(map, actor.x, actor.z, 40);
     const trees = [...treesNear(map, actor.x, actor.z, 60)].map((t) => ({ ...t, top: heightAt(map, t.x, t.z) + t.h }));
     for (let i = 0; i < 600 && n < AIM_DOTS; i += 1) {
       stepThrow(flight, SNOWBALL, () => []);
       const y = flight.y - lift;
       const ground = heightAt(map, flight.x, flight.z);
-      const down = y <= ground + 0.12 || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
+      const down = y <= ground + 0.12 || parts.some((p) => inPart(p, flight.x, y, flight.z, 0.12)) || boxes.some((b) => insideBox(b, flight.x, flight.z, 0.12) && y <= b.top) || trees.some((t) => (t.x - flight.x) ** 2 + (t.z - flight.z) ** 2 <= (t.r + 0.12) ** 2 && y <= t.top);
       if (down) {
         place(mesh, n++, flight.x, Math.max(ground + 0.15, y), flight.z, 0.28);
         break;
@@ -807,9 +812,14 @@ function Camera({ store, controller, map }: { store: ClientStore; controller: Co
     // Über dem Boden bleiben, auch auf halbem Weg zur Figur (Hang im Rücken).
     const mid = heightAt(map, (want.x + target.x) / 2, (want.z + target.z) / 2) + 0.8;
     want.y = Math.max(heightAt(map, want.x, want.z) + 0.8, want.y, mid * 2 - (target.y + 1.4));
-    if (!last.current || camera.position.distanceToSquared(want) > 2500) camera.position.copy(want);
+    // Wände zwischen Figur und Kamera: davor bleiben, statt hindurchzusehen; ganz nah verschwindet die eigene Figur.
+    const [hx, hy, hz] = [target.x, target.y + 1.45, target.z];
+    const wall = flying ? null : firstPart(map, hx, hy, hz, want.x, want.y, want.z, 0.34);
+    if (wall !== null) want.set(hx + (want.x - hx) * wall, hy + (want.y - hy) * wall, hz + (want.z - hz) * wall);
+    if (!last.current || wall !== null || camera.position.distanceToSquared(want) > 2500) camera.position.copy(want);
     else camera.position.lerp(want, Math.min(1, dt * 16));
     last.current = true;
+    store.tight = !flying && Math.hypot(camera.position.x - hx, camera.position.y - hy, camera.position.z - hz) < 1.1;
     // Hochformat: etwas tiefer schauen, damit die Figur nicht hinter Leiste und Daumenknöpfen steht.
     const lift = (camera as THREE.PerspectiveCamera).aspect < 1 ? -1.6 : 0;
     camera.lookAt(target.x + f.x * 6 + Math.cos(controller.yaw) * side, target.y + 1.4 + lift + Math.sin(controller.pitch) * 6, target.z + f.z * 6 + Math.sin(controller.yaw) * side);
@@ -836,6 +846,7 @@ export const Scene = memo(function Scene({ version, ...props }: SnowSceneProps) 
       <directionalLight position={[120, 200, 80]} intensity={1.1} />
       <Camera store={props.store} controller={props.controller} map={map} />
       <Terrain map={map} store={props.store} />
+      <Bauten key={`${area.x}:${area.z}`} map={map} area={area} />
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />
