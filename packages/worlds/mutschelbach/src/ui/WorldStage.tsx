@@ -70,7 +70,9 @@ import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, 
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
 import './mutschelbach.css';
-import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, schnellreiseZiel } from '../schnellreise';
+import { LANDZIELE, landzielAnkunft } from '../reiseziele';
+import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, type BlattId } from '../schnellreise';
+import { KartenReise } from './KartenReise';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
@@ -175,7 +177,7 @@ export interface MutschelbachWorldViewProps {
   /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
-  /** Zustand eines Tischs zu einem Spiel (Platz nehmen, Runde eröffnen, Zuschauen) und die Aktion dazu. */
+  /** Zustand eines Tischs zu einem Spiel (Platz nehmen, Tisch eröffnen, Zuschauen) und die Aktion dazu. */
   tableStatus?: (gameId: string, ortId?: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
   onSitAtTable?: (gameId: string, ortId?: string) => void;
   /** Zuschauen am Tisch (#2161): welche Runde an welchem Tisch liegt und wie der nächste Tisch aussieht. */
@@ -998,7 +1000,7 @@ interface PanelModell {
   buttons: { label: string; run: () => void; bleibt?: boolean }[];
 }
 
-const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Runde eröffnen', watch: 'Zuschauen' } as const;
+const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Tisch eröffnen', watch: 'Zuschauen' } as const;
 
 /** Was das Panel in der Nähe eines Ortes zeigt: Name, Text und Knöpfe; der erste Knopf gehört zu E und Controller A. */
 export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
@@ -1307,10 +1309,22 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       }
     },
   };
-  const [karte, setKarte] = useState(() => karteBauen([SPAWN[0], SPAWN[1]], []));
-  const eigenAufKarte = karte[karte.length - 1]!;
-  const kartenBlatt = blattFuer(eigenAufKarte.x, eigenAufKarte.z);
-  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere, party)), []);
+  // Lage der Figuren; die Punkte der Karte hängen davon ab, welches Blatt gezeigt wird.
+  const [figuren, setFiguren] = useState<{ eigen: readonly [number, number]; andere: readonly (readonly [number, number])[]; party: readonly (readonly [number, number])[] }>(() => ({ eigen: [SPAWN[0], SPAWN[1]], andere: [], party: [] }));
+  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => setFiguren({ eigen, andere, party }), []);
+  const tore = useMemo(() => baueNebenTore(welt).tore, [welt]);
+  const hierBlatt = blattFuer(figuren.eigen[0], figuren.eigen[1], tore).id;
+  // Die Blätter ändern sich nur mit der Stadt oder beim Wechsel in eine Nebenwelt.
+  const nebenHier = nebenweltAn(figuren.eigen[0], figuren.eigen[1])?.id;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const blaetter = useMemo(() => kartenBlaetter(figuren.eigen[0], figuren.eigen[1], tore), [nebenHier, tore]);
+  const [blattWahl, setBlattWahl] = useState<BlattId | null>(null);
+  useEffect(() => {
+    if (!karteOffen) setBlattWahl(null);
+  }, [karteOffen]);
+  const kartenBlatt = blaetter.find((b) => b.id === hierBlatt)!;
+  const fensterBlatt = blaetter.find((b) => b.id === blattWahl) ?? kartenBlatt;
+  const karte = karteBauen(figuren.eigen, figuren.andere, figuren.party, kartenBlatt);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -1531,8 +1545,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   const reisen = (id: string) => {
     parcoursApi.current?.abbrechen();
-    const z = schnellreiseZiel(id);
+    const z = schnellreiseZiel(id) ?? landzielAnkunft(welt, id, tore);
     if (z) warpRef.current?.(z.x, z.z, z.yaw);
+    else push('Dort ist gerade alles verbaut.', 'warning');
   };
   const menuSections: WorldMenuSection[] = [
     {
@@ -1540,7 +1555,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       items: [
         ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
         { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
-        { id: 'karte', label: 'Stadtplan', hint: 'Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
+        { id: 'karte', label: 'Stadtplan', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
         namenItem,
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
         { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
@@ -1574,12 +1589,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       id: 'room',
       items: !you
         ? [
-            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
             ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
           ]
         : [
             ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
-            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
           ],
     },
     {
@@ -1592,6 +1607,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
         ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
       ],
+    },
+    {
+      id: 'schnellreise-land',
+      title: 'Schnellreise ins Land',
+      hint: 'Setzt dich in die Landschaft oder vor das Tor',
+      items: LANDZIELE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
     },
     {
       id: 'world',
@@ -1772,7 +1793,27 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         }}
       >
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
-        {karteOffen && <MinimapWindow title={kartenBlatt.titel} hint={kartenBlatt.hinweis} points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
+        {karteOffen && (
+          <MinimapWindow
+            title={fensterBlatt.titel}
+            hint={fensterBlatt.hinweis}
+            points={fensterBlatt === kartenBlatt ? karte : karteBauen(figuren.eigen, figuren.andere, figuren.party, fensterBlatt)}
+            areas={fensterBlatt.gebiete}
+            bounds={fensterBlatt.grenzen}
+            names={KARTE_NAMEN}
+            onClose={() => setKarteOffen(false)}
+          >
+            <KartenReise
+              blaetter={blaetter}
+              blatt={fensterBlatt.id}
+              onBlatt={setBlattWahl}
+              onReise={(id) => {
+                setKarteOffen(false);
+                reisen(id);
+              }}
+            />
+          </MinimapWindow>
+        )}
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
       </HudRoot>

@@ -1,8 +1,7 @@
-import { KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsField, KnsLinkRow, KnsList, KnsListItem, KnsPage, KnsSection, KnsTile } from '@brett-und-blatt/ui';
+import { KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsField, KnsLinkRow, KnsPage, KnsSection, KnsTile } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
-import { formatTimeAgo, openRoomSeatsText } from '../components/OpenRooms';
 import { ConsoleOrgNotice } from './ConsoleOrgNotice';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from './ConsoleCodeEntry';
 import { t } from '../i18n';
@@ -12,17 +11,40 @@ import { VR_APP } from '../lib/server';
 import { paths } from '../lib/router';
 import { useOnlineHome } from '../lib/useOnlineHome';
 import { ConsoleFrame } from './ConsoleFrame';
-import { openRoomHref } from './openRooms';
+import { cityPeople } from './openRooms';
+import { ConsoleNowList } from './ConsoleBoard';
+import { MyRoomsShelf } from './OpenRoomsShelf';
+import { fetchMutschelbachStatus, mutschelbachOeffentlich } from '../lib/mutschelbachInstanz';
+import { LOBBY_WORLD_ID } from '../lib/worlds';
 import { consoleArt } from './consoleArt';
 
 type Panel = null | 'new' | 'code';
 
+/** Füllstand der öffentlichen Stadt, alle halbe Minute neu; 0 ohne Stadt oder ohne Antwort. */
+function useCityPeople(): number {
+  const [people, setPeople] = useState(0);
+  useEffect(() => {
+    if (!mutschelbachOeffentlich()) return undefined;
+    let stopped = false;
+    const load = () => void fetchMutschelbachStatus().then((status) => !stopped && setPeople(cityPeople(status)));
+    load();
+    const timer = window.setInterval(load, 30_000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+  return people;
+}
+
 /**
- * Online spielen in der Konsole (#641, U6): zwei große Aktionen „Raum eröffnen“ und „Mit Code beitreten“, darunter
- * die offenen Runden. Logik in `lib/useOnlineHome.ts`, gemeinsam mit der klassischen Seite.
+ * „Jetzt“ unter Gemeinsam (#641, früher „Runden“ und „Schwarzes Brett“): Tisch eröffnen oder mit Code beitreten,
+ * darunter Tische und Gesuche in einer Liste (`ConsoleBoard.tsx`). Logik in `lib/useOnlineHome.ts`.
+ * `section="seek"` (`#/brett`) springt zu den Gesuchen.
  */
-export function ConsoleOnline() {
+export function ConsoleOnline({ section }: { section?: 'seek' }) {
   const { profile, saveProfile, busy, error, setError, create, join, rooms } = useOnlineHome();
+  const city = useCityPeople();
   const [panel, setPanel] = useState<Panel>(null);
   const [pasted, setPasted] = useState('');
   // „vor 3 Min.“ soll mitlaufen, auch wenn keine neue Liste kommt.
@@ -41,14 +63,14 @@ export function ConsoleOnline() {
   if (!GAME_SERVER) {
     return (
       <ConsoleFrame tab="together">
-        <KnsPage title={t('online.title')}>
+        <KnsPage title={t('console.now.title')}>
           <KnsEmpty icon="🌐" title={t('online.unavailable')} />
         </KnsPage>
       </ConsoleFrame>
     );
   }
 
-  if (!profile) {
+  if (!profile && section !== 'seek') {
     return (
       <ConsoleFrame tab="together">
         <KnsPage title={t('console.online.who')} subtitle={t('console.online.whoHint')}>
@@ -60,20 +82,22 @@ export function ConsoleOnline() {
 
   return (
     <ConsoleFrame tab="together">
-      <KnsPage title={t('online.title')} subtitle={t('console.online.subtitle')}>
+      <KnsPage title={t('console.now.title')} subtitle={t('console.online.subtitle')}>
         <ConsoleOrgNotice />
-        <KnsSection>
-          <KnsLinkRow
-            href={paths.pass}
-            label={profile.name}
-            hint={t('console.online.profile')}
-            value={
-              <span className="kns-online-avatar" aria-hidden="true">
-                <Avatar value={profile.avatar} />
-              </span>
-            }
-          />
-        </KnsSection>
+        {profile && (
+          <KnsSection>
+            <KnsLinkRow
+              href={paths.pass}
+              label={profile.name}
+              hint={t('console.online.profile')}
+              value={
+                <span className="kns-online-avatar" aria-hidden="true">
+                  <Avatar value={profile.avatar} />
+                </span>
+              }
+            />
+          </KnsSection>
+        )}
 
         <ul className="kns-online-actions">
           <li>
@@ -89,28 +113,20 @@ export function ConsoleOnline() {
 
         {error && !panel && <KnsBanner tone="danger">{error}</KnsBanner>}
 
-        <KnsSection title={t('home.openGames')}>
-          <div className="kns-online-rooms" aria-live="polite">
-            {!rooms || rooms.length === 0 ? (
-              <KnsEmpty icon={rooms ? '🌙' : '⏳'} title={rooms ? t('home.openGames.none') : t('online.connecting')} text={rooms ? t('console.online.emptyHint') : undefined} />
-            ) : (
-              <KnsList>
-                {rooms.map((room) => (
-                  <KnsListItem
-                    key={room.code}
-                    focusId={`room:${room.code}`}
-                    leading={room.gameEmoji}
-                    title={room.gameName}
-                    meta={`${room.hostAvatar} ${room.hostName} · ${openRoomSeatsText(room)} · ${formatTimeAgo(room.updatedAt, now)}`}
-                    trailing={room.tournament ? t('home.openGames.signUp') : room.running ? t('join.watch') : t('home.openGames.join')}
-                    label={`${room.gameName}, ${room.hostName}, ${openRoomSeatsText(room)}: ${room.tournament ? t('home.openGames.signUp') : room.running ? t('join.watch') : t('home.openGames.join')}`}
-                    href={openRoomHref(room)}
-                  />
-                ))}
-              </KnsList>
-            )}
-          </div>
-        </KnsSection>
+        <MyRoomsShelf />
+
+        <ConsoleNowList
+          rooms={rooms}
+          now={now}
+          focus={section === 'seek'}
+          above={
+            city > 0 && (
+              <KnsSection>
+                <KnsLinkRow href={paths.world(LOBBY_WORLD_ID)} label={city === 1 ? t('console.now.cityOne') : t('console.now.city', { n: city })} value={t('console.now.cityGo')} />
+              </KnsSection>
+            )
+          }
+        />
       </KnsPage>
 
       {panel === 'new' && (

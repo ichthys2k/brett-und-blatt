@@ -1,7 +1,7 @@
 import { PARTY_MAX_MEMBERS, parseRoomCode, type PartyEmote, type PartyMember } from '@brett-und-blatt/online';
 import { parsePlayerFigure } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import { askConfirm, KnsActionRow, KnsBanner, KnsChoiceRow, KnsPage, KnsSection, PaintedIcon, PlayerFigure } from '@brett-und-blatt/ui';
+import { askConfirm, KnsActionRow, KnsBanner, KnsChoiceRow, KnsSection, PaintedIcon, PlayerFigure } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
@@ -15,7 +15,6 @@ import { saveOwnProfile } from '../lib/playerPass';
 import { storage } from '../lib/storage';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { PartyInvite } from './PartyInvite';
-import { ConsoleFrame } from './ConsoleFrame';
 import { useReactionChoices } from './welten/WorldReactions';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
 
@@ -37,10 +36,10 @@ function readBackdrop(): Backdrop {
 }
 
 /*
- * Party-Bühne (#1878): die Mitglieder groß nebeneinander wie in einer Heldenauswahl, darunter Sprache und der Weg ins
+ * Abschnitt „Party“ auf „Meine Leute“: Party-Bühne (#1878): die Mitglieder groß nebeneinander wie in einer Heldenauswahl, darunter Sprache und der Weg ins
  * Spiel. Dieselbe Party wie in der Leiste (`lib/party.ts`); die Bühne ist nur eine zweite Ansicht auf sie.
  */
-export function ConsoleParty({ code }: { code?: string }) {
+export function PartySection({ code }: { code?: string }) {
   const state = usePartyState();
   const [sharing, setSharing] = useState(false);
   const invited = code ? parseRoomCode(code) : null;
@@ -82,24 +81,23 @@ export function ConsoleParty({ code }: { code?: string }) {
 
   if (invited && !profile) {
     return (
-      <ConsoleFrame tab="together">
-        <KnsPage title={`👥 ${t('party.title')} ${invited}`} subtitle={t('console.online.whoHint')}>
-          <ConsoleProfileForm
-            initial={null}
-            submitLabel={t('party.offerYes')}
-            onSave={(next) => {
-              saveOwnProfile(next);
-              setProfile(next);
-            }}
-          />
-        </KnsPage>
-      </ConsoleFrame>
+      <KnsSection title={`👥 ${t('party.title')} ${invited}`} hint={t('console.online.whoHint')}>
+        <ConsoleProfileForm
+          initial={null}
+          submitLabel={t('party.offerYes')}
+          onSave={(next) => {
+            saveOwnProfile(next);
+            setProfile(next);
+          }}
+        />
+      </KnsSection>
     );
   }
 
   return (
-    <ConsoleFrame tab="together">
-      <KnsPage title={`👥 ${t('party.stageTitle')}`} subtitle={t('party.stageSub')}>
+    <div className="kns-people-part">
+      <h2 className="kns-section-title">👥 {t('party.title')}</h2>
+      <p className="kns-page-sub">{t('party.stageSub')}</p>
         {(state.status === 'gone' || state.status === 'full' || state.status === 'kicked') && (
           <KnsBanner tone="warning">{state.status === 'gone' ? t('party.gone') : state.status === 'full' ? t('party.full') : t('party.kicked')}</KnsBanner>
         )}
@@ -206,9 +204,8 @@ export function ConsoleParty({ code }: { code?: string }) {
             {!joining ? <KnsActionRow label={t('party.join')} action="⌨" onAction={() => setJoining(true)} /> : <ConsoleEmojiKeypad onComplete={(code) => party.join(code)} />}
           </KnsSection>
         )}
-      </KnsPage>
       {sharing && state.code && <PartyInvite code={state.code} onClose={() => setSharing(false)} />}
-    </ConsoleFrame>
+    </div>
   );
 }
 

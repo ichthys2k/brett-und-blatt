@@ -14,7 +14,7 @@ describe('Hinweise am Schwarzen Brett', () => {
 
   it('meldet neue Zusagen auf dem eigenen Zettel, nicht auf fremden', () => {
     const alerts = boardAlerts(view([note()]), view([note({ votes: { 'black-peter': 1 } })]));
-    expect(alerts).toEqual([{ title: 'Schwarzes Brett', body: 'Jemand hat auf deinem Zettel „Bin dabei“ gesagt.' }]);
+    expect(alerts).toEqual([{ title: 'Gesuch', body: 'Jemand hat auf dein Gesuch „Bin dabei“ gesagt.' }]);
     expect(boardAlerts(view([note()]), view([note({ votes: { 'black-peter': 3 } })]))[0]!.body).toContain('3 Leute');
     expect(boardAlerts(view([note({ mine: false })]), view([note({ mine: false, votes: { 'black-peter': 1 } })]))).toEqual([]);
   });

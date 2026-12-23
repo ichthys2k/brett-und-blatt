@@ -1,0 +1,1 @@
+**23.12.2026 – Sticker in der Stadt.** Im Aussehen „Sticker“ sind in Mutschelbach Schilder, Wegweiser, Fahnen und Tischschilder sowie die Namensschilder der Mitspieler (alle Welten) helle Aufkleber mit dunkler Kontur statt Holz (`packages/worlds/mutschelbach/src/ui/Schilder.tsx`, `TischGaeste.tsx`, `packages/welt3d/src/sozial/namensschilder.tsx`).

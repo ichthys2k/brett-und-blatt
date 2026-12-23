@@ -206,7 +206,7 @@ export function placeBuilding(
   const actorId = params.actorId ?? 'lokal';
   const hostId = params.hostId ?? null;
   if (!hasBuildPermission(doc, actorId, hostId)) {
-    return { ok: false, reason: 'Nur die Raumleitung darf bauen.' };
+    return { ok: false, reason: 'Nur die Tischleitung darf bauen.' };
   }
   const rot = normalizeRot(params.rot ?? 0);
   const fit = canPlaceBuilding(doc.items, params.typeId, params.gx, params.gz, rot, undefined, params.area);
@@ -247,7 +247,7 @@ export function rotateBuilding(
   hostId: string | null = null,
 ): { ok: true; doc: VillageDocument; item: PlacedBuilding } | { ok: false; reason: string } {
   if (!hasBuildPermission(doc, actorId, hostId)) {
-    return { ok: false, reason: 'Nur die Raumleitung darf drehen.' };
+    return { ok: false, reason: 'Nur die Tischleitung darf drehen.' };
   }
   const idx = doc.items.findIndex((i) => i.id === id);
   if (idx < 0) return { ok: false, reason: 'Objekt nicht gefunden.' };
@@ -278,7 +278,7 @@ export function moveBuilding(
   area?: number,
 ): { ok: true; doc: VillageDocument; item: PlacedBuilding } | { ok: false; reason: string } {
   if (!hasBuildPermission(doc, actorId, hostId)) {
-    return { ok: false, reason: 'Nur die Raumleitung darf versetzen.' };
+    return { ok: false, reason: 'Nur die Tischleitung darf versetzen.' };
   }
   const idx = doc.items.findIndex((i) => i.id === id);
   if (idx < 0) return { ok: false, reason: 'Objekt nicht gefunden.' };
@@ -309,7 +309,7 @@ export function removeBuilding(
   bypassRefund = false,
 ): { ok: true; doc: VillageDocument; removed: PlacedBuilding } | { ok: false; reason: string } {
   if (!hasBuildPermission(doc, actorId, hostId)) {
-    return { ok: false, reason: 'Nur die Raumleitung darf abreißen.' };
+    return { ok: false, reason: 'Nur die Tischleitung darf abreißen.' };
   }
   const idx = doc.items.findIndex((i) => i.id === id);
   if (idx < 0) return { ok: false, reason: 'Objekt nicht gefunden.' };

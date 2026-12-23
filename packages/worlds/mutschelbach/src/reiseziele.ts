@@ -1,0 +1,128 @@
+import { standHoehe } from './bruecke';
+import { LANDSCHAFTEN } from './landschaften';
+import { baueNebenTore, nebenweltAn, type NebenTor, type NebenweltId } from './nebenwelt/index';
+import type { Welt } from './welt';
+
+/*
+ * Schnellreise ins Land rund um die Stadt (#2366): die Landschaften, der Albpass, die Savanne und die Tore der
+ * Nebenwelten (bis vor das Tor, nicht hinein). Nichts wird gespeichert. Jeder Platz steht auch in
+ * `MUTSCHELBACH_TRAVEL_TARGETS` (packages/online), sonst nähme der Raum den Sprung nicht an (Test `reiseziele.test.ts`).
+ * Reine Rechnung ohne three, React und DOM.
+ */
+
+/** Auf welchem Kartenblatt das Ziel liegt. */
+export type ZielBlatt = 'umland' | 'fern';
+
+export interface Landziel {
+  id: string;
+  /** Kurz, damit der Knopf am Handy in eine Zeile passt. */
+  name: string;
+  farbe: string;
+  blatt: ZielBlatt;
+  /** Plätze in Wunschreihenfolge: Ist einer verbaut, gilt der nächste. */
+  plaetze: readonly (readonly [number, number])[];
+  /** Dorthin blickt die Figur nach der Ankunft. */
+  blick: readonly [number, number];
+}
+
+/** Farben der Landschaften auf der Karte und an den Knöpfen. */
+const FARBEN: Record<string, string> = {
+  'echaz-auen': '#4fa8d6',
+  buchenwald: '#2f7d46',
+  sonnensteine: '#d9822b',
+  streuobstwiese: '#8fbf3f',
+  achalm: '#8a6fb3',
+  albpass: '#8f968c',
+  savanne: '#d9b462',
+};
+
+const landschaft = (id: string, blatt: ZielBlatt, blick: readonly [number, number], plaetze: Landziel['plaetze']): Landziel => ({
+  id,
+  name: LANDSCHAFTEN.find((l) => l.id === id)!.name,
+  farbe: FARBEN[id]!,
+  blatt,
+  plaetze,
+  blick,
+});
+
+/** Die Landschaften in der Reihenfolge der Knöpfe. */
+export const LANDSCHAFTSZIELE: readonly Landziel[] = [
+  // Beim Brückenhaus.
+  landschaft('echaz-auen', 'umland', [-18, 250], [[-10, 236], [10, 240], [-30, 224]]),
+  // Bei der alten Buche.
+  landschaft('buchenwald', 'umland', [-232, -176], [[-222, -170], [-240, -164], [-196, -146]]),
+  // Vor der warmen Platte.
+  landschaft('sonnensteine', 'umland', [-232, 128], [[-224, 136], [-214, 130], [-236, 142]]),
+  // Beim Vesperplatz.
+  landschaft('streuobstwiese', 'umland', [140, 76], [[132, 80], [112, 84], [148, 72]]),
+  // Am Fuß des Bergs beim Schild.
+  landschaft('achalm', 'umland', [470, 640], [[430, 512], [452, 516], [414, 516]]),
+  // Ferne: Südlich von 1488 m kann nicht gebaut werden, ein Platz genügt.
+  landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]]),
+  landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]]),
+];
+
+const TORE: Record<NebenweltId, { name: string; farbe: string }> = {
+  hoehlen: { name: 'Albhöhlen', farbe: '#5d5348' },
+  miniatur: { name: 'Schrumpftor', farbe: '#d2562f' },
+};
+
+/** Ein Ziel, wie es Knöpfe und Menü zeigen. */
+export interface LandKnopf {
+  id: string;
+  name: string;
+  farbe: string;
+  blatt: ZielBlatt;
+}
+
+/** Alle Ziele ins Land: erst die Landschaften, dann die Tore. */
+export const LANDZIELE: readonly LandKnopf[] = [
+  ...LANDSCHAFTSZIELE,
+  ...(Object.keys(TORE) as NebenweltId[]).map((id) => ({ id: `tor-${id}`, blatt: 'umland' as const, ...TORE[id] })),
+];
+
+export interface Ankunft {
+  x: number;
+  z: number;
+  /** Kamerawinkel (`yaw` zeigt von der Figur zur Kamera). */
+  yaw: number;
+}
+
+/** So weit weicht die Ankunft um einen Platz aus; bleibt im Umkreis, den der Raum um das Reiseziel annimmt (6 m). */
+const AUSWEICHEN = [0, 1.5, 3, 4] as const;
+
+function frei(welt: Welt, x: number, z: number): boolean {
+  const y = standHoehe(welt.relief, x, z);
+  return !welt.kollision.blockedAt(x, z, 0.6, y) && !welt.relief.boden?.(x, z) && !welt.relief.bearbeitet?.(x - 1, z - 1, x + 1, z + 1);
+}
+
+/** Der erste freie Platz: genau an den Plätzen, sonst knapp daneben. `null`: alles verbaut oder umgegraben. */
+function freierZielplatz(welt: Welt, plaetze: Landziel['plaetze']): readonly [number, number] | null {
+  for (const r of AUSWEICHEN) {
+    for (const [px, pz] of plaetze) {
+      for (let i = 0; i < (r === 0 ? 1 : 8); i += 1) {
+        const w = (i / 8) * Math.PI * 2;
+        const [x, z] = [px + Math.cos(w) * r, pz + Math.sin(w) * r];
+        if (frei(welt, x, z)) return [x, z];
+      }
+    }
+  }
+  return null;
+}
+
+const schauen = (x: number, z: number, [bx, bz]: readonly [number, number]): Ankunft => ({ x, z, yaw: Math.atan2(x - bx, z - bz) });
+
+/**
+ * Wohin die Reise zu `id` geht; `null` bei unbekannter Kennung oder wenn dort gerade kein Platz frei ist (bei Toren:
+ * wenn auf allen ihren Plätzen gebaut ist). `tore` spart das erneute Aufstellen der Tore.
+ */
+export function landzielAnkunft(welt: Welt, id: string, tore?: readonly NebenTor[]): Ankunft | null {
+  const l = LANDSCHAFTSZIELE.find((z) => z.id === id);
+  if (l) {
+    const platz = freierZielplatz(welt, l.plaetze);
+    return platz ? schauen(platz[0], platz[1], l.blick) : null;
+  }
+  const tor = (tore ?? baueNebenTore(welt).tore).find((t) => `tor-${t.welt}` === id);
+  // Wer aus der Nebenwelt kommt, landet an derselben Stelle (`torFront`).
+  return tor && !nebenweltAn(tor.front[0], tor.front[1]) ? schauen(tor.front[0], tor.front[1], [tor.x, tor.z]) : null;
+}

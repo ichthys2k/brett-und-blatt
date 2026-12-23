@@ -127,7 +127,7 @@ export function presenceText(note: Note | null | undefined, now: number): string
   const p = presenceOf(note, now);
   if (!p) return 'nicht sichtbar';
   if (p.where === 'taverne') return 'in der Taverne';
-  if (p.where === 'raum') return p.running ? `spielt ${p.game ?? 'gerade'} (Raum)` : p.game ? `wartet im Raum auf ${p.game}` : 'in einem Raum';
+  if (p.where === 'raum') return p.running ? `spielt ${p.game ?? 'gerade'} (Tisch)` : p.game ? `wartet am Tisch auf ${p.game}` : 'an einem Tisch';
   if (p.where === 'partie') return p.game ? `spielt ${p.game}` : 'spielt gerade';
   return 'online';
 }

@@ -1,8 +1,10 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
-import { nebenweltAn, type Nebenwelt } from './nebenwelt/index';
+import { LANDSCHAFTEN } from './landschaften';
+import { nebenweltAn, type NebenTor, type Nebenwelt, type NebenweltId } from './nebenwelt/index';
 import { ORTE } from './orte';
+import { LANDSCHAFTSZIELE } from './reiseziele';
 import { STADT_R } from './spec';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
 
@@ -56,8 +58,13 @@ export const KARTE_ORTE: readonly MinimapPoint[] = ORTE.map((o) => ({
   z: o.z,
 }));
 
+export type BlattId = 'stadt' | 'umland' | 'fern' | NebenweltId;
+
 export interface KartenBlatt {
+  id: BlattId;
   titel: string;
+  /** Kurzer Name für die Wahl im Kartenfenster. */
+  kurz: string;
   hinweis: string;
   grenzen: MinimapBounds;
   gebiete: readonly MinimapArea[];
@@ -65,7 +72,9 @@ export interface KartenBlatt {
 }
 
 export const STADTPLAN: KartenBlatt = {
+  id: 'stadt',
   titel: 'Stadtplan',
+  kurz: 'Stadt',
   hinweis: 'Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party.',
   grenzen: KARTE_GRENZEN,
   gebiete: KARTE_GEBIETE,
@@ -78,7 +87,9 @@ const BLATT_X = (FERN_GEBIET.x0 + FERN_GEBIET.x1 - BLATT) / 2;
 
 /** Karte des fernen Landes (#2257): Pass, Weg, Savanne und ihre Orte. */
 export const FERNPLAN: KartenBlatt = {
+  id: 'fern',
   titel: 'Albpass und Savanne',
+  kurz: 'Savanne',
   hinweis: 'Grau: Albpass, gelb: Savanne, blau: Wasserloch, braun: Albweg. Kreuz: Pass, Wasserloch und Affenfelsen, Stern: deine Party.',
   grenzen: { minX: BLATT_X, maxX: BLATT_X + BLATT, minZ: FERN_GEBIET.z0, maxZ: FERN_GEBIET.z1 },
   gebiete: [
@@ -97,11 +108,35 @@ export const FERNPLAN: KartenBlatt = {
   ],
 };
 
+/** Ausschnitt des Umlands: von der alten Buche bis zur Achalm. */
+const UMLAND_GRENZEN: MinimapBounds = { minX: -500, maxX: 660, minZ: -370, maxZ: 790 };
+
+/** Karte des Lands um die Stadt (#2366): die Landschaften als Farbflächen, die Stadt grau, die Tore als Quadrate. */
+export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt {
+  return {
+    id: 'umland',
+    titel: 'Rund um die Stadt',
+    kurz: 'Umland',
+    hinweis: 'Grau: Stadt. Die Landschaften haben die Farben ihrer Knöpfe. Quadrat: Tor, Stern: deine Party.',
+    grenzen: UMLAND_GRENZEN,
+    gebiete: [
+      ...LANDSCHAFTEN.flatMap((l) => {
+        const ziel = LANDSCHAFTSZIELE.find((z) => z.id === l.id && z.blatt === 'umland');
+        return ziel ? [{ ...l.gebiet, color: ziel.farbe, name: l.name }] : [];
+      }),
+      { x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' },
+    ],
+    orte: tore.map((t) => ({ id: `tor-${t.welt}`, kind: 'goal' as const, x: t.x, z: t.z })),
+  };
+}
+
 /** Karte einer Nebenwelt (#2258): Plätze und Rücktor. */
 function nebenPlan(n: Nebenwelt): KartenBlatt {
   const [mx, mz] = n.mitte;
   return {
+    id: n.id,
     titel: n.name,
+    kurz: n.id === 'hoehlen' ? 'Höhlen' : 'Miniatur',
     hinweis: `${n.orte.map((o) => o.name).join(', ')}. Quadrat: Tor zurück, Stern: deine Party.`,
     grenzen: { minX: mx - n.halb, maxX: mx + n.halb, minZ: mz - n.halb, maxZ: mz + n.halb },
     gebiete: n.orte.map((o) => ({ x0: o.x - o.r, z0: o.z - o.r, x1: o.x + o.r, z1: o.z + o.r, color: n.boden, name: o.name })),
@@ -110,22 +145,35 @@ function nebenPlan(n: Nebenwelt): KartenBlatt {
 }
 
 /** Welche Karte gilt an diesem Ort? */
-export function blattFuer(x: number, z: number): KartenBlatt {
+export function blattFuer(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt {
   const neben = nebenweltAn(x, z);
   if (neben) return nebenPlan(neben);
-  return inFerne(x, z) ? FERNPLAN : STADTPLAN;
+  if (inFerne(x, z)) return FERNPLAN;
+  return Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX ? STADTPLAN : umlandPlan(tore);
+}
+
+/** Blätter zur Wahl im Kartenfenster: Stadt, Umland, Savanne und, falls man dort ist, die Nebenwelt. */
+export function kartenBlaetter(x: number, z: number, tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] = []): KartenBlatt[] {
+  const neben = nebenweltAn(x, z);
+  return [...(neben ? [nebenPlan(neben)] : []), STADTPLAN, umlandPlan(tore), FERNPLAN];
+}
+
+/** Steht `p` auf diesem Blatt? Auf dem Stadtplan bleiben Ferne am Rand sichtbar. */
+function aufBlatt(blatt: KartenBlatt, p: readonly [number, number]): boolean {
+  const neben = nebenweltAn(p[0], p[1]);
+  if (neben) return neben.id === blatt.id;
+  if (blatt.id === 'stadt') return true;
+  return blatt.id === (inFerne(p[0], p[1]) ? 'fern' : 'umland');
 }
 
 /** Alle Punkte: feste Orte, Mitspieler und die eigene Figur (zuletzt, wird obenauf gezeichnet). */
-export function karteBauen(eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[] = []): MinimapPoint[] {
-  const blatt = blattFuer(eigen[0], eigen[1]);
-  // Auf jeder Karte stehen nur, wer auch dort ist (Nebenwelt, fernes Land oder Stadt).
-  const hier = nebenweltAn(eigen[0], eigen[1]);
-  const drauf = (p: readonly [number, number]) => nebenweltAn(p[0], p[1]) === hier && (hier !== null || blatt === STADTPLAN || inFerne(p[0], p[1]));
+export function karteBauen(eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[] = [], blatt: KartenBlatt = blattFuer(eigen[0], eigen[1])): MinimapPoint[] {
+  const drauf = (p: readonly [number, number]) => aufBlatt(blatt, p);
   return [
     ...blatt.orte,
     ...andere.filter(drauf).map((p, i) => ({ id: `p${i}`, kind: 'player' as const, x: p[0], z: p[1] })),
     ...party.filter(drauf).map((p, i) => ({ id: `party${i}`, kind: 'friend' as const, x: p[0], z: p[1] })),
-    { id: 'self', kind: 'self' as const, x: eigen[0], z: eigen[1] },
+    // Auf einem anderen Blatt als dem eigenen steht man nicht (sonst klebte das Zeichen am Rand).
+    ...(drauf(eigen) ? [{ id: 'self', kind: 'self' as const, x: eigen[0], z: eigen[1] }] : []),
   ];
 }

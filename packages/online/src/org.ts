@@ -454,13 +454,13 @@ export function liveOrgRooms(state: OrgState, now: number): OrgRoomEntry[] {
 
 /** Ein Mitglied eines aktiven Vereins meldet einen Raum, den es für den Verein geöffnet hat (wie bei Klassen, #151). */
 export function announceOrgRoom(state: OrgState, token: unknown, roomCode: unknown, now: number): OrgOutcome {
-  if (state.kind !== 'verein') return fail('Nur Vereine haben eine Raumliste.');
+  if (state.kind !== 'verein') return fail('Nur Vereine haben eine Tischliste.');
   const problem = mayManage(state);
   if (problem) return problem;
   const member = memberOf(state, token);
   if (!member) return fail('Du bist nicht in diesem Verein.');
   const code = typeof roomCode === 'string' ? parseRoomCode(roomCode) : null;
-  if (!code) return fail('Ungültiger Raumcode.');
+  if (!code) return fail('Ungültiger Tischcode.');
   const rooms = liveOrgRooms(state, now).filter((room) => room.code !== code);
   rooms.unshift({ code, by: member.id, at: now });
   state.rooms = rooms.slice(0, ORG_MAX_ROOMS);
@@ -474,8 +474,8 @@ export function closeOrgRoom(state: OrgState, token: unknown, roomCode: unknown)
   if (!member) return fail('Du bist nicht in diesem Verein.');
   const rooms = state.rooms ?? [];
   const found = rooms.find((room) => room.code === roomCode);
-  if (!found) return fail('Diesen Raum gibt es in der Liste nicht.');
-  if (found.by !== member.id && !staffOf(state, token)) return fail('Das darf nur, wer den Raum geöffnet hat, oder die Leitung.');
+  if (!found) return fail('Diesen Tisch gibt es in der Liste nicht.');
+  if (found.by !== member.id && !staffOf(state, token)) return fail('Das darf nur, wer den Tisch eröffnet hat, oder die Leitung.');
   state.rooms = rooms.filter((room) => room !== found);
   return ok;
 }

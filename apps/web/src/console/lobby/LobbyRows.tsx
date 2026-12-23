@@ -266,11 +266,11 @@ export function ConsoleCardSetRow({ gameId, checksum, onSet }: { gameId: string;
 const MOODS: Record<SeekMood, string> = { relaxed: '😌 Locker', serious: '🎯 Ernst', kids: '🧒 Mit Kindern', learning: '📚 Lernen' };
 const SEATS: Record<SeekSeats, string> = { any: 'egal', '2': 'zu zweit', '3-4': '3 bis 4', '5+': '5 oder mehr' };
 const PIN_ERRORS: Record<string, string> = {
-  room: 'Die Runde steht gerade nicht in „Offene Runden“ – sie muss öffentlich sein und freie Plätze haben.',
+  room: 'Der Tisch steht gerade nicht in „Offene Tische“ – er muss öffentlich sein und freie Plätze haben.',
   party: 'Die Party gibt es nicht mehr oder sie ist voll.',
   rate: 'Bitte einen Moment warten und noch einmal versuchen.',
   name: 'Dein Name passt nicht – bitte ändere ihn in deinem Profil.',
-  offline: 'Das Schwarze Brett antwortet gerade nicht.',
+  offline: 'Der Spieleserver antwortet gerade nicht.',
 };
 
 /** Die eigene offene Runde als Zettel „Mitspieler gesucht“ ans Schwarze Brett hängen (#65). */
@@ -280,12 +280,12 @@ export function ConsolePinRoomRow({ code, kind = 'room' }: { code: string; /** `
   const [mood, setMood] = useState<SeekMood>('relaxed');
   const [seats, setSeats] = useState<SeekSeats>('any');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | string>('idle');
-  if (state === 'done') return <KnsActionRow label={party ? '📌 Deine Party hängt am Schwarzen Brett – 30 Minuten. Die Sprache bleibt im Ruhemodus, bis du ihn aufhebst.' : '📌 Deine Runde hängt am Schwarzen Brett – 30 Minuten oder bis sie voll ist.'} action="✓" disabled onAction={() => undefined} />;
+  if (state === 'done') return <KnsActionRow label={party ? '📌 Gesuch für deine Party aufgegeben – 30 Minuten. Die Sprache bleibt im Ruhemodus, bis du ihn aufhebst.' : '📌 Gesuch aufgegeben – 30 Minuten oder bis der Tisch voll ist.'} action="✓" disabled onAction={() => undefined} />;
   return (
     <>
       <KnsActionRow
-        label="📌 Ans Schwarze Brett hängen"
-        hint={party ? 'Party sucht Mitglieder – für alle sichtbar. Die Party geht in den Ruhemodus: Neue sprechen erst, wenn du ihn aufhebst.' : 'Mitspieler gesucht – für alle sichtbar, bis die Runde voll ist.'}
+        label="📌 Gesuch aufgeben"
+        hint={party ? 'Party sucht Mitglieder – für alle sichtbar. Die Party geht in den Ruhemodus: Neue sprechen erst, wenn du ihn aufhebst.' : 'Mitspieler gesucht – für alle sichtbar, bis der Tisch voll ist.'}
         action="📌"
         onAction={() => setOpen(true)}
       />

@@ -642,15 +642,17 @@ describe('Offene Räume der Klasse (#151)', () => {
     expect(state.rooms).toBeUndefined();
   });
 
-  it('meldet denselben Raum nicht doppelt, hält höchstens fünf und lässt alte verfallen', () => {
+  it('meldet denselben Raum nicht doppelt, begrenzt die Liste und lässt alte verfallen', () => {
     const state = withMember();
     announceClassRoom(state, T(1), ROOM, 10);
     announceClassRoom(state, T(1), ROOM, 20);
     expect(classView(state, T(1), 21).rooms).toHaveLength(1);
     const codes = ['🐶🐶🐶🐶', '🐱🐱🐱🐱', '🦊🦊🦊🦊', '🐻🐻🐻🐻', '🐸🐸🐸🐸', '🐧🐧🐧🐧'];
     codes.forEach((code, i) => announceClassRoom(state, T(1), code, 100 + i));
+    const tiere = ['🐶', '🐱', '🦊', '🐻'];
+    for (let i = 0; i < CLASS_MAX_ROOMS; i++) announceClassRoom(state, T(1), `🐸🐧${tiere[i % 4]}${tiere[Math.floor(i / 4)]}`, 150 + i);
     expect(classView(state, T(1), 200).rooms).toHaveLength(CLASS_MAX_ROOMS);
-    expect(classView(state, T(1), 100 + CLASS_ROOM_TTL_MS + 10).rooms).toEqual([]);
+    expect(classView(state, T(1), 200 + CLASS_ROOM_TTL_MS).rooms).toEqual([]);
   });
 
   it('erlaubt das Schließen dem Öffnenden und der Leitung, sonst niemandem', () => {

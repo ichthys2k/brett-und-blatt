@@ -237,11 +237,11 @@ export function ConsoleLobby({
               .filter((spec) => spec.words && (!spec.when || Object.entries(spec.when).every(([id, values]) => values.includes(lobby.options[id] ?? ''))))
               .map((spec) => {
                 const count = ownWordsCount(lobby.options[spec.id], spec.words!);
-                if (!isHost) return count > 0 ? <KnsInfoRow key={spec.id} label={spec.label} value={`${count} von der Raumleitung`} /> : null;
-                if (lobby.isPublic) return <KnsInfoRow key={spec.id} label={spec.label} value="Nur in privaten Räumen" />;
+                if (!isHost) return count > 0 ? <KnsInfoRow key={spec.id} label={spec.label} value={`${count} von der Tischleitung`} /> : null;
+                if (lobby.isPublic) return <KnsInfoRow key={spec.id} label={spec.label} value="Nur an privaten Tischen" />;
                 return <OwnWordsField key={`${lobby.gameId}-${spec.id}`} spec={spec} value={String(lobby.options[spec.id] ?? '')} onChange={(value) => send({ type: 'setOption', id: spec.id, value })} />;
               })}
-            {!isHost && typeof lobby.options.pack === 'string' && lobby.options.pack !== '' && <KnsInfoRow label="📚" value="Eigenes Paket der Raumleitung" />}
+            {!isHost && typeof lobby.options.pack === 'string' && lobby.options.pack !== '' && <KnsInfoRow label="📚" value="Eigenes Paket der Tischleitung" />}
           </KnsSection>
         )}
 

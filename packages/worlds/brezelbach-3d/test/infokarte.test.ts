@@ -42,7 +42,7 @@ describe('Infokarte von Mutschelland 3D (G4 #1969)', () => {
     const free = villageInfoCard({ ...base, mode: 'kreativ', stars: 0 })!;
     expect(free.rows?.find((r) => r.label === 'Kosten')?.value).toBe('frei');
     const guest = villageInfoCard({ ...base, canBuild: false })!;
-    expect(guest.blocked?.[0]).toMatch(/Raumleitung/);
+    expect(guest.blocked?.[0]).toMatch(/Tischleitung/);
   });
 
   it('zeigt beim Abreißen das Gebäude auf dem Feld, sonst nichts', () => {

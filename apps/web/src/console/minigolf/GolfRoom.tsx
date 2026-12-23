@@ -152,11 +152,11 @@ export function GolfRoom({ code, extraMenu }: { code: string; extraMenu: WorldMe
   const menuSections: WorldMenuSection[] = [
     {
       id: 'room',
-      title: 'Raum',
+      title: 'Tisch',
       items: [
-        { id: 'room-code', label: 'Raumcode', value: code },
+        { id: 'room-code', label: 'Tischcode', value: code },
         { id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', stay: true, onSelect: copyLink, attrs: { 'data-action': 'copy-room' } },
-        { id: 'leave-room', label: 'Raum verlassen', onSelect: onLeave, attrs: { 'data-action': 'leave-room' } },
+        { id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeave, attrs: { 'data-action': 'leave-room' } },
       ],
     },
     ...extraMenu,
@@ -166,7 +166,7 @@ export function GolfRoom({ code, extraMenu }: { code: string; extraMenu: WorldMe
     return (
       <ConsoleFrame tab={null}>
         <KnsPage title="Minigolf" subtitle="Zu mehreren">
-          <KnsEmpty title="Kein Spieleserver" text="Für Räume braucht Minigolf den Spieleserver." />
+          <KnsEmpty title="Kein Spieleserver" text="Für Tische braucht Minigolf den Spieleserver." />
         </KnsPage>
       </ConsoleFrame>
     );
@@ -175,7 +175,7 @@ export function GolfRoom({ code, extraMenu }: { code: string; extraMenu: WorldMe
     return (
       <ConsoleFrame tab={null}>
         <KnsPage title="Minigolf" subtitle="Zu mehreren">
-          <KnsEmpty title="Raum nicht gefunden" text="Den Raum gibt es nicht mehr. Lege einen neuen an." />
+          <KnsEmpty title="Tisch nicht gefunden" text="Den Tisch gibt es nicht mehr. Lege einen neuen an." />
         </KnsPage>
       </ConsoleFrame>
     );
@@ -282,7 +282,7 @@ export function GolfRoom({ code, extraMenu }: { code: string; extraMenu: WorldMe
                 Zusammen {golfTeamTotal(state)} Schläge (Par {golfTeamPar(GOLF_LEVELS, GOLF_LEVELS.length, Math.max(1, memberIds.length))}).
               </p>
               <button type="button" className="spw-btn mgf-primary" onClick={onLeave} data-action="ende">
-                Raum verlassen
+                Tisch verlassen
               </button>
             </div>
           )}
