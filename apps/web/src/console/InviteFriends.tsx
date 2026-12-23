@@ -1,12 +1,13 @@
 import { KnsButton, KnsList, KnsListItem } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../i18n';
-import { inviteFriend, isInvited, useFriends } from '../lib/friends';
+import { inviteFriend, isInvited, useFriendNotes, useFriends } from '../lib/friends';
 import { navigate, paths } from '../lib/router';
 
 /** Freunde an diesen Tisch einladen (Lobby, Fenster „Einladen“). Nur gegenseitige Freunde, ohne Freitext. */
 export function InviteFriends({ code, gameId }: { code: string; gameId?: string }) {
   const friends = useFriends();
+  useFriendNotes(); // Zettel lesen, damit frisch gewonnene Freunde hier ihren Namen tragen
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   if (friends.length === 0) {
