@@ -1,0 +1,6 @@
+# 23.12.2026: Mutschelbach – neue Landschaften auf der Karte und per Schnellreise (#2366)
+
+- **Schnellreise ins Land** (`packages/worlds/mutschelbach/src/reiseziele.ts`): Echaz-Auen, Buchenwald, Sonnensteine, Streuobstwiese, Achalm, Albpass, Savanne und vor die Tore von Albhöhlen und Miniaturwelt. Im Weltmenü als eigener Abschnitt und im Kartenfenster als Knöpfe mit Farbpunkt. Ist ein Platz verbaut oder umgegraben, gilt ein Ausweichplatz; ist alles verbaut, erscheint ein Hinweis statt einer Reise.
+- **Karte** (`schnellreise.ts`, `ui/KartenReise.tsx`): neues Blatt „Rund um die Stadt“ für das Umland (Minikarte außerhalb der Mauern); im großen Fenster wählt man Stadt, Umland oder Savanne (in einer Nebenwelt auch deren Plan). Von der Savanne führt „Markt“ zurück. `MinimapWindow` (`packages/hud`) nimmt dafür zusätzlichen Inhalt unter der Karte.
+- **Server:** Die neuen Plätze stehen in `MUTSCHELBACH_TRAVEL_TARGETS` (`packages/online/src/mutschelbach.ts`); neue Reiseziele dort mit eintragen (Test `reiseziele.test.ts`). Der Spieleserver muss mit veröffentlicht werden.
+- Nichts wird neu gespeichert, keine neuen Dateien oder Klänge, das Gelände bleibt. In der VR-Brille gibt es wie bisher keine Schnellreise.
