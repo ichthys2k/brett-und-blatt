@@ -1,5 +1,6 @@
 import type { GameModule } from '@brett-und-blatt/engine';
 import { scrabbleBot } from './bots';
+import { hindsight } from './hindsight';
 import { meta } from './meta';
 import {
   SCRABBLE_LEARN_KINDS,
@@ -81,6 +82,7 @@ export const gameModule: GameModule<ScrabbleState, ScrabbleMove> = {
   applyMove,
   playerView,
   describeMove,
+  hindsight,
   publicMove: (move) => move.type !== 'exchange' && move.type !== 'vote',
   result,
   dailyScore: (state, seat) => state.final?.[seat] ?? null,
