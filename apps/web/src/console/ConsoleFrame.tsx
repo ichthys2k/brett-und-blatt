@@ -1,11 +1,12 @@
-import { iconNode, KnsSubTabs, useInputContext, useInputIntent, useInputSource, usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
+import { iconNode, KnsSubTabs, useInputContext, useInputIntent, useInputSource, usePromptItems, useViewportSize, type PromptItem } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar } from '../components/Avatar';
 import { passBook } from '../lib/passes';
 import { ConsolePassSwitch, usePassStartAsk } from './pass/ConsolePassSwitch';
 import { t } from '../i18n';
-import { navigate, useRoute } from '../lib/router';
+import { useActiveLook } from '../lib/look';
+import { navigate, paths, useRoute } from '../lib/router';
 import { storage } from '../lib/storage';
 import { CONSOLE_TABS, neighborTab, placeForRoute, type ConsoleTab } from './consoleTabs';
 import { BrezelbachBar } from './BrezelbachBar';
@@ -24,8 +25,14 @@ export const CONSOLE_PROMPTS: readonly PromptItem[] = [
 
 type MessageKey = Parameters<typeof t>[0];
 
+/** Im Aussehen „Sticker“ heißen zwei Reiter anders; „Ich“ ist dort das eigene Bild oben rechts. */
+const STICKER_LABELS: Partial<Record<ConsoleTab, MessageKey>> = { play: 'console.tab.games', together: 'console.tab.allTogether' };
+
+/** Ab dieser Breite stehen die Reiter im Aussehen „Sticker“ als Schiene links. */
+const RAIL_MIN_WIDTH = 900;
+
 /** Rechte Seite der Kopfleiste: Brezelzähler (#850), Pass, Controller (im Hochformat ohne Namen und Controller). */
-function ConsoleStatus({ compact }: { compact: boolean }) {
+function ConsoleStatus({ compact, me }: { compact: boolean; me?: { current: boolean } }) {
   const { connectedGamepads } = useInputSource();
   const profile = storage.loadProfile();
   const [switching, setSwitching] = useState(false);
@@ -33,7 +40,15 @@ function ConsoleStatus({ compact }: { compact: boolean }) {
   return (
     <div className="kns-status">
       <BrezelbachBar />
-      {(profile || passBook.list().length > 0) && (
+      {me && (
+        <a href={paths.pass} className="kns-status-pass kns-status-me" aria-label={t('console.tab.me')} aria-current={me.current ? 'page' : undefined}>
+          <span className="kns-status-avatar" aria-hidden="true">
+            {profile ? <Avatar value={profile.avatar} /> : '🙂'}
+          </span>
+          {!compact && <span>{profile?.name ?? t('console.tab.me')}</span>}
+        </a>
+      )}
+      {!me && (profile || passBook.list().length > 0) && (
         // „Wer spielt?“ (#704): Pass wechseln, neu anlegen, mit PIN schützen.
         <button type="button" className="kns-status-pass" aria-label={profile ? `${t('passes.button')}: ${profile.name}` : t('passes.button')} aria-haspopup="dialog" onClick={() => setSwitching(true)}>
           <span className="kns-status-avatar" aria-hidden="true">
@@ -139,6 +154,10 @@ function PlaceHeading({ label }: { label: string }) {
 export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | null; prompts?: readonly PromptItem[]; children: ReactNode }) {
   const layout = useKnsLayout();
   const portrait = layout === 'portrait';
+  const sticker = useActiveLook() === 'sticker';
+  const { width } = useViewportSize();
+  const rail = sticker && !portrait && width >= RAIL_MIN_WIDTH;
+  const bar = portrait || rail;
   const route = useRoute();
   const place = placeForRoute(route.name, route.name === 'home' ? route.filter : undefined);
   const entry = CONSOLE_TABS.find((candidate) => candidate.id === tab);
@@ -162,29 +181,29 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
     return true;
   }, 5);
   const tabs = (
-    <nav className={portrait ? 'kns-nav' : 'kns-tabs'} aria-label={t('console.tabs')}>
-      {CONSOLE_TABS.map((entry) => (
-        <a key={entry.id} href={entry.path} className={portrait ? 'kns-nav-tab' : 'kns-tab'} aria-current={entry.id === tab ? 'page' : undefined}>
-          {portrait && (
+    <nav className={rail ? 'kns-nav kns-rail' : portrait ? 'kns-nav' : 'kns-tabs'} aria-label={t('console.tabs')}>
+      {CONSOLE_TABS.filter((entry) => !sticker || entry.id !== 'me').map((entry) => (
+        <a key={entry.id} href={entry.path} className={bar ? 'kns-nav-tab' : 'kns-tab'} aria-current={entry.id === tab ? 'page' : undefined}>
+          {bar && (
             <span className="kns-nav-icon" aria-hidden="true">
               {iconNode(entry.icon)}
             </span>
           )}
-          <span className={portrait ? 'kns-nav-label' : undefined}>{t(entry.labelKey as MessageKey)}</span>
+          <span className={bar ? 'kns-nav-label' : undefined}>{t(((sticker && STICKER_LABELS[entry.id]) || entry.labelKey) as MessageKey)}</span>
         </a>
       ))}
     </nav>
   );
   return (
-    <div className="kns-frame">
+    <div className="kns-frame" data-rail={rail ? '' : undefined}>
       <div className="kns-scene" aria-hidden="true" />
       <header className="kns-bar">
         {/* Easter Egg (#596): Siebenmal schnell aufs Logo tippen öffnet „Brett & Blatt 16“ (SNES). Bewusst kein Knopf – es ist ein Geheimnis. */}
         <span className="kns-brand" onClick={logoTap}>
           Brett &amp; Blatt
         </span>
-        {!portrait && tabs}
-        <ConsoleStatus compact={portrait} />
+        {!bar && tabs}
+        <ConsoleStatus compact={portrait} me={sticker ? { current: tab === 'me' } : undefined} />
         <button type="button" className="kns-quick-button" aria-label={t('console.quick')} aria-haspopup="dialog" onClick={() => setQuickOpen(true)}>
           ☰
         </button>
@@ -203,7 +222,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
         <PlaceHeading label={placeLabel} />
         {children}
       </main>
-      {portrait && tabs}
+      {bar && tabs}
       {quickOpen && <SystemMenu onClose={() => setQuickOpen(false)} />}
     </div>
   );
