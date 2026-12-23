@@ -141,6 +141,13 @@ const conditionalTeamGame: GameModule<TeamState, RoundMove> = {
   options: [{ id: 'zuViert', label: 'Zu viert', choices: [{ value: 'aussetzen', label: 'Aussetzen' }, { value: 'kreuz', label: 'Kreuz' }], default: 'aussetzen' }, teamOption()],
 };
 
+/** Spiel mit Leitungsplatz (#2297). */
+const hostSeatGame: GameModule<TeamState, RoundMove> = {
+  ...(teamGame as GameModule<TeamState, RoundMove>),
+  info: { ...teamGame.info, id: 'leitspiel', name: 'Leitspiel', players: { min: 1, max: 6 }, hostSeat: true, noReplay: true },
+  waitsForHuman: () => true,
+};
+
 /** Ein Spiel mit geheimer Lern-Option (#793): Tic-Tac-Toe mit Lernstoff, den nur der Server kennen darf. */
 const learnGame = { ...ticTacToe, info: { ...ticTacToe.info, id: 'lernspiel' }, options: [...ticTacToe.options, learnOptionSpec(['pair'], 2)] } as AnyGameModule;
 
@@ -155,6 +162,7 @@ const modules = new Map<string, AnyGameModule>([
   [figureGame.info.id, figureGame],
   [learnGame.info.id, learnGame],
   [teamGame.info.id, teamGame],
+  [hostSeatGame.info.id, hostSeatGame],
   [conditionalTeamGame.info.id, conditionalTeamGame],
   ['menschen', { ...together, info: { ...together.info, id: 'menschen', minHumans: 2 } } as AnyGameModule],
   [round.info.id, round],
@@ -389,6 +397,68 @@ describe('Teams in der Lobby', () => {
     // Andere Spiele kennen keine Teams.
     anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
     expect(anna.room().lobby.seats.every((s) => s.team === undefined)).toBe(true);
+  });
+});
+
+describe('Leitungsplatz (#2297)', () => {
+  function classRoom() {
+    const env = setup();
+    const lehrer = env.client('lehrer');
+    lehrer.hello();
+    lehrer.send({ type: 'setGame', gameId: 'leitspiel' });
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    return { env, lehrer, anna, ben };
+  }
+  const seatIds = (c: Client) => c.room().lobby.seats.map((s) => (s.kind === 'human' ? s.memberId : 'bot'));
+
+  it('setzt die Raumleitung auf Platz 1 und Beitretende auf die folgenden, ohne dass jemand den Platz wegnehmen kann', () => {
+    const { lehrer, anna, ben } = classRoom();
+    expect(seatIds(lehrer)).toEqual(['m1', 'm2', 'm3']);
+    expect(lehrer.room().lobby.seats[0]!.team).toBeUndefined();
+    anna.send({ type: 'takeSeat', index: 0 });
+    expect(anna.last('error')?.code).toBe('notAllowed');
+    lehrer.send({ type: 'leaveSeat' });
+    lehrer.send({ type: 'shuffleTeams' });
+    expect(seatIds(lehrer)[0]).toBe('m1');
+    lehrer.send({ type: 'setSeat', index: 2, seat: { bot: 'easy' } });
+    expect(lehrer.last('error')?.code).toBe('notAllowed');
+    lehrer.send({ type: 'setPublic', isPublic: true });
+    expect(lehrer.room().lobby.isPublic).toBe(false);
+    lehrer.send({ type: 'start' });
+    expect(lehrer.game().yourSeat).toBe(0);
+    expect(anna.game().yourSeat).toBe(1);
+    expect(ben.game().yourSeat).toBe(2);
+  });
+
+  it('auch wer vor der Wahl des Spiels beigetreten ist, verdrängt die Raumleitung nicht', () => {
+    const env = setup();
+    const lehrer = env.client('lehrer');
+    const anna = env.client('anna');
+    lehrer.hello();
+    anna.hello();
+    anna.send({ type: 'takeSeat', index: 0 });
+    lehrer.send({ type: 'setGame', gameId: 'leitspiel' });
+    expect(seatIds(lehrer)[0]).toBe('m1');
+    expect(seatIds(lehrer)).toContain('m2');
+  });
+
+  it('wartet auf die abwesende Raumleitung: keine Übergabe, kein Computer, der Platz bleibt ihrer', () => {
+    const { env, lehrer, anna } = classRoom();
+    lehrer.send({ type: 'start' });
+    env.room.disconnect('lehrer');
+    env.advance(10 * 60_000);
+    env.room.tick();
+    expect(anna.room().hostId).toBe('m1');
+    expect(anna.game().current).toEqual([0]);
+    anna.send({ type: 'unseat', index: 0 });
+    anna.send({ type: 'takeSeat', index: 0 });
+    expect(anna.last('error')?.code).toBe('notAllowed');
+    const wieder = env.client('lehrer2', lehrer.token, 'lehrer');
+    wieder.hello();
+    expect(wieder.game().yourSeat).toBe(0);
   });
 });
 

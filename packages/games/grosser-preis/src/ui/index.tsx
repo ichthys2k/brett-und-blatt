@@ -1,11 +1,15 @@
-import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBody, QuestionStem } from '@brett-und-blatt/ui';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
-import { LEADER, leadingTeams, openCell, share, TEAM_SYMBOLS, teamName, type PrizeMove, type PrizeState } from '../rules';
+import { LEADER, leadingTeams, MODE_NAMES, numberOf, openCell, share, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
 import './styles.css';
 
+type Send = (move: PrizeMove) => void;
+
+const MODE_ICONS: Record<AskMode, string> = { choice: '🔤', typed: '⌨️', estimate: '🎯', buzz: '🔔' };
+
 /** Punktestand je Team; beim Korrigieren mit ±10 und „An die Reihe“. */
-function Teams({ view, mine, fix, onMove }: { view: PrizeState; mine: number | null; fix: boolean; onMove: (move: PrizeMove) => void }) {
+function Teams({ view, mine, fix, onMove }: { view: PrizeState; mine: number | null; fix: boolean; onMove: Send }) {
   return (
     <ul className="gp-teams" aria-label="Punktestand">
       {view.scores.map((score, team) => {
@@ -38,7 +42,7 @@ function Teams({ view, mine, fix, onMove }: { view: PrizeState; mine: number | n
   );
 }
 
-function Grid({ view, canPick, onMove }: { view: PrizeState; canPick: boolean; onMove: (move: PrizeMove) => void }) {
+function Grid({ view, canPick, onMove }: { view: PrizeState; canPick: boolean; onMove: Send }) {
   return (
     <div className="gp-grid" style={{ gridTemplateColumns: `repeat(${view.categories.length}, minmax(0, 1fr))` }}>
       {view.categories.map((category, column) => (
@@ -101,83 +105,378 @@ function Fit({ children }: { children: ReactNode }) {
   );
 }
 
-/** Das offene Feld: Frage, nach dem Aufdecken die Lösung und die Vergabe der Punkte. */
-function Stage({ view, leader, onMove }: { view: PrizeState; leader: boolean; onMove: (move: PrizeMove) => void }) {
-  const [picked, setPicked] = useState<number[]>([]);
+/** Restzeit in Sekunden bis zur Frist der Spielleitung; null ohne Frist. */
+function useCountdown(ms: number, dueAt: number | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (ms <= 0 || dueAt === null) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    setNow(Date.now());
+    return () => window.clearInterval(timer);
+  }, [ms, dueAt]);
+  return ms > 0 && dueAt !== null ? Math.max(0, Math.ceil(Math.min(ms, dueAt - now) / 1000)) : null;
+}
+
+/** Wie viele je Team schon geantwortet haben. */
+function Progress({ view }: { view: PrizeState }) {
+  return (
+    <ul className="gp-progress" aria-label="Antworten je Team">
+      {view.scores.map((_, team) => {
+        const seats = view.seatTeams.flatMap((t, seat) => (t === team ? [seat] : []));
+        if (seats.length === 0) return null;
+        const done = seats.filter((seat) => view.ask!.answers[seat] !== null).length;
+        return (
+          <li key={team} className="gp-chip" data-team={team}>
+            <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span> {done}/{seats.length}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Buzzer: wer in welcher Reihenfolge gedrückt hat und wer schon falsch lag. */
+function Queue({ view, names }: { view: PrizeState; names: string[] | null }) {
+  const ask = view.ask!;
+  if (ask.queue.length === 0 && ask.locked.length === 0) return <p className="gp-info">Buzzer frei – wer weiß es?</p>;
+  return (
+    <ol className="gp-queue" aria-label="Reihenfolge am Buzzer">
+      {ask.queue.map((seat, i) => (
+        <li key={seat} className="gp-chip" data-team={view.seatTeams[seat]} data-first={i === 0 || undefined}>
+          {i + 1}. {TEAM_SYMBOLS[view.seatTeams[seat]!]} {teamName(view.seatTeams[seat]!)}
+          {names && ` (${names[seat]})`}
+        </li>
+      ))}
+      {ask.locked.map((team) => (
+        <li key={`l${team}`} className="gp-chip" data-team={team} data-locked>
+          ✗ {teamName(team)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Die Auswahlantworten für alle: nur zum Lesen, in der Auflösung mit der richtigen. */
+function Choices({ view }: { view: PrizeState }) {
+  const question = openCell(view)!.question!;
+  return (
+    <ul className="gp-options" aria-label="Antworten">
+      {question.options!.map((option, i) => (
+        <li key={i} className="gp-option" data-correct={(view.phase === 'solution' && question.correct === i) || undefined}>
+          <span className="gp-letter">{'ABCD'[i]}</span> {math(option)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Stand je Team in der Auflösung; die Leitung ändert hier die Punkte. */
+function Tally({ view, leader, onMove }: { view: PrizeState; leader: boolean; onMove: Send }) {
+  const ask = view.ask!;
+  const value = openCell(view)!.value;
+  return (
+    <ul className="gp-tally" aria-label="Punkte für diese Frage">
+      {view.scores.map((_, team) => {
+        const tally = ask.tally[team]!;
+        const points = ask.points[team]!;
+        return (
+          <li key={team} className="gp-chip" data-team={team} data-none={points === 0 || undefined}>
+            <span>
+              <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span> {teamName(team)}
+              {(ask.mode === 'choice' || ask.mode === 'typed') && ` · ${tally.right}/${tally.of} richtig`}
+              {ask.mode === 'estimate' && ` · ${tally.guess === undefined ? 'keine Schätzung' : tally.guess.toLocaleString('de-DE')}`}
+            </span>
+            <span className="gp-points">
+              {leader && (
+                <button type="button" className="bub-game-button" disabled={points === 0} aria-label={`${teamName(team)}: Vorschlag 10 weniger`} onClick={() => onMove({ type: 'points', team, delta: -10 })}>
+                  −
+                </button>
+              )}
+              <strong>+{points}</strong>
+              {leader && (
+                <button type="button" className="bub-game-button" disabled={points >= value} aria-label={`${teamName(team)}: Vorschlag 10 mehr`} onClick={() => onMove({ type: 'points', team, delta: 10 })}>
+                  +
+                </button>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Antworttext eines Platzes, wie ihn diese Sicht kennt. */
+function answerText(view: PrizeState, value: string): ReactNode {
+  return view.ask!.mode === 'choice' ? math(openCell(view)!.question!.options?.[Number(value)] ?? '') : value;
+}
+
+/** Nur für die Leitung: alle Antworten, umwerten und für die Wand freigeben. */
+function Answers({ view, names, onMove }: { view: PrizeState; names: string[]; onMove: Send }) {
+  const ask = view.ask!;
+  const solved = view.phase === 'solution';
+  const rows = ask.answers.flatMap((answer, seat) => (answer && answer.value !== null ? [{ answer, seat }] : []));
+  if (rows.length === 0) return null;
+  return (
+    <ul className="gp-answers" aria-label="Antworten der Kinder">
+      {rows.map(({ answer, seat }) => (
+        <li key={seat} data-team={view.seatTeams[seat]}>
+          <span className="gp-who">
+            {TEAM_SYMBOLS[view.seatTeams[seat]!]} {names[seat]}:
+          </span>
+          <span className="gp-what">{answerText(view, answer.value!)}</span>
+          {solved && ask.mode !== 'estimate' && (
+            <button type="button" className="bub-game-button" aria-pressed={!!answer.ok} aria-label={`${names[seat]}: ${answer.ok ? 'richtig' : 'falsch'}, anders werten`} onClick={() => onMove({ type: 'mark', seat })}>
+              {answer.ok ? '✓' : '✗'}
+            </button>
+          )}
+          {solved && ask.mode !== 'choice' && (
+            <button type="button" className="bub-game-button" aria-pressed={!!answer.released} aria-label={`Antwort von ${names[seat]} ${answer.released ? 'verbergen' : 'an die Wand'}`} onClick={() => onMove({ type: 'release', seat })}>
+              📺
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Freigegebene Antworten an der Wand und auf den Handys, ohne Namen. */
+function Released({ view }: { view: PrizeState }) {
+  const rows = view.ask!.answers.flatMap((answer, seat) => (answer?.released && answer.value !== null ? [{ value: answer.value, seat }] : []));
+  if (rows.length === 0) return null;
+  return (
+    <ul className="gp-released" aria-label="Gezeigte Antworten">
+      {rows.map(({ value, seat }) => (
+        <li key={seat} className="gp-chip" data-team={view.seatTeams[seat]}>
+          {TEAM_SYMBOLS[view.seatTeams[seat]!]} {value}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Frage, Lösung oder Joker – der gemeinsame Teil aller Ansichten. */
+function Question({ view }: { view: PrizeState }) {
   const cell = openCell(view)!;
   const q = cell.question;
-  const solved = view.phase === 'solution';
+  if (view.phase === 'joker' || !q) {
+    return (
+      <p className="gp-joker" role="status">
+        <span aria-hidden="true">🃏</span> Joker!
+        <small>
+          {cell.value} Punkte für {teamName(view.turn)} – ohne Frage.
+        </small>
+      </p>
+    );
+  }
+  return (
+    <>
+      <QuestionStem question={q.question} image={q.image} textClassName="gp-question" wrapClassName="gp-media" />
+      {view.phase === 'solution' && (
+        <div className="gp-solution" role="status">
+          <p className="gp-answer">{math(q.answer)}</p>
+          {q.aliases && <p className="gp-info">Auch richtig: {math(q.aliases.join(', '))}</p>}
+          {q.info && <p className="gp-info">{math(q.info)}</p>}
+        </div>
+      )}
+    </>
+  );
+}
+
+const headline = (view: PrizeState): string => `${view.categories[view.open!.column]!.name} · ${openCell(view)!.value} Punkte · ${teamName(view.turn)} ist dran`;
+
+/** Das offene Feld für die Leitung. */
+function LeaderStage({ view, legalMoves, names, seconds, onMove }: { view: PrizeState; legalMoves: PrizeMove[]; names: string[]; seconds: number | null; onMove: Send }) {
+  const [picked, setPicked] = useState<number[]>([]);
+  const cell = openCell(view)!;
+  const ask = view.ask;
   const points = share(cell.value, picked.length);
+  const modes = legalMoves.flatMap((m) => (m.type === 'ask' ? [m.mode] : []));
   const toggle = (team: number) => setPicked((list) => (list.includes(team) ? list.filter((t) => t !== team) : [...list, team].sort((a, b) => a - b)));
   return (
     <div className="gp-stage">
       <p className="gp-head">
-        {view.categories[view.open!.column]!.name} · {cell.value} Punkte · {teamName(view.turn)} ist dran
+        {headline(view)}
+        {view.phase === 'collect' && seconds !== null && <span className="gp-clock"> · ⏱ {seconds} s</span>}
       </p>
       <Fit>
-        {view.phase === 'joker' || !q ? (
-          <p className="gp-joker" role="status">
-            <span aria-hidden="true">🃏</span> Joker!
-            <small>
-              {cell.value} Punkte für {teamName(view.turn)} – ohne Frage.
-            </small>
-          </p>
-        ) : (
-          <>
-            <QuestionStem question={q.question} image={q.image} textClassName="gp-question" wrapClassName="gp-media" />
-            {solved && (
-              <div className="gp-solution" role="status">
-                <p className="gp-answer">{math(q.answer)}</p>
-                {q.aliases && <p className="gp-info">Auch richtig: {math(q.aliases.join(', '))}</p>}
-                {q.info && <p className="gp-info">{math(q.info)}</p>}
-              </div>
-            )}
-          </>
-        )}
+        <Question view={view} />
+        {view.phase === 'collect' && ask!.mode === 'choice' && <Choices view={view} />}
       </Fit>
-      {leader && (
-        <div className="gp-actions">
-          {view.phase === 'question' && (
+      {view.phase === 'collect' && <Progress view={view} />}
+      {view.phase === 'buzz' && <Queue view={view} names={names} />}
+      {view.phase === 'solution' && ask && <Tally view={view} leader onMove={onMove} />}
+      {(view.phase === 'collect' || view.phase === 'solution') && ask && ask.mode !== 'buzz' && <Answers view={view} names={names} onMove={onMove} />}
+      <div className="gp-actions">
+        {view.phase === 'question' && (
+          <>
             <button type="button" className="bub-game-button bub-game-primary" data-gp-main onClick={() => onMove({ type: 'reveal' })}>
               Lösung zeigen
             </button>
-          )}
-          {view.phase === 'joker' && (
-            <button type="button" className="bub-game-button bub-game-primary" data-gp-main onClick={() => onMove({ type: 'award', teams: [view.turn] })}>
-              +{cell.value} für {teamName(view.turn)}
-            </button>
-          )}
-          {solved && (
-            <>
-              <div className="gp-pick" role="group" aria-label="Wer bekommt Punkte?">
-                {view.scores.map((_, team) => (
-                  <button key={team} type="button" className="bub-game-button gp-toggle" data-team={team} data-gp-main={team === view.turn || undefined} aria-pressed={picked.includes(team)} onClick={() => toggle(team)}>
-                    <span aria-hidden="true">{picked.includes(team) ? '✓' : TEAM_SYMBOLS[team]}</span> {teamName(team)}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="bub-game-button bub-game-primary" disabled={picked.length === 0} onClick={() => onMove({ type: 'award', teams: picked })}>
-                {picked.length === 0 ? 'Teams antippen' : picked.length === 1 ? `${points} Punkte geben` : `Je ${points} Punkte geben`}
+            {modes.map((mode) => (
+              <button key={mode} type="button" className="bub-game-button" onClick={() => onMove({ type: 'ask', mode })}>
+                <span aria-hidden="true">{MODE_ICONS[mode]}</span> {MODE_NAMES[mode]}
               </button>
-              <button type="button" className="bub-game-button" onClick={() => onMove({ type: 'award', teams: [] })}>
-                Niemand
-              </button>
-            </>
-          )}
-          <button type="button" className="bub-game-button gp-cancel" onClick={() => onMove({ type: 'cancel' })}>
-            Abbrechen
+            ))}
+          </>
+        )}
+        {view.phase === 'collect' && (
+          <button type="button" className="bub-game-button bub-game-primary" data-gp-main onClick={() => onMove({ type: 'reveal' })}>
+            Auswerten
           </button>
-        </div>
-      )}
+        )}
+        {view.phase === 'buzz' && (
+          <>
+            <button type="button" className="bub-game-button bub-game-primary" data-gp-main disabled={ask!.queue.length === 0} onClick={() => onMove({ type: 'judge', ok: true })}>
+              ✓ Richtig
+            </button>
+            <button type="button" className="bub-game-button" disabled={ask!.queue.length === 0} onClick={() => onMove({ type: 'judge', ok: false })}>
+              ✗ Falsch
+            </button>
+            <button type="button" className="bub-game-button" onClick={() => onMove({ type: 'reveal' })}>
+              Lösung zeigen
+            </button>
+          </>
+        )}
+        {view.phase === 'joker' && (
+          <button type="button" className="bub-game-button bub-game-primary" data-gp-main onClick={() => onMove({ type: 'award', teams: [view.turn] })}>
+            +{cell.value} für {teamName(view.turn)}
+          </button>
+        )}
+        {view.phase === 'solution' && ask && (
+          <button type="button" className="bub-game-button bub-game-primary" data-gp-main onClick={() => onMove({ type: 'apply' })}>
+            Punkte übernehmen
+          </button>
+        )}
+        {view.phase === 'solution' && !ask && (
+          <>
+            <div className="gp-pick" role="group" aria-label="Wer bekommt Punkte?">
+              {view.scores.map((_, team) => (
+                <button key={team} type="button" className="bub-game-button gp-toggle" data-team={team} data-gp-main={team === view.turn || undefined} aria-pressed={picked.includes(team)} onClick={() => toggle(team)}>
+                  <span aria-hidden="true">{picked.includes(team) ? '✓' : TEAM_SYMBOLS[team]}</span> {teamName(team)}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="bub-game-button bub-game-primary" disabled={picked.length === 0} onClick={() => onMove({ type: 'award', teams: picked })}>
+              {picked.length === 0 ? 'Teams antippen' : picked.length === 1 ? `${points} Punkte geben` : `Je ${points} Punkte geben`}
+            </button>
+            <button type="button" className="bub-game-button" onClick={() => onMove({ type: 'award', teams: [] })}>
+              Niemand
+            </button>
+          </>
+        )}
+        <button type="button" className="bub-game-button gp-cancel" onClick={() => onMove({ type: 'cancel' })}>
+          Abbrechen
+        </button>
+      </div>
     </div>
   );
 }
 
-function Board({ view, legalMoves, onMove, viewer }: BoardProps<PrizeState, PrizeMove>) {
+/** Die Antwort am eigenen Handy. */
+function Reply({ view, legalMoves, seat, onMove }: { view: PrizeState; legalMoves: PrizeMove[]; seat: number; onMove: Send }) {
+  const [bad, setBad] = useState(false);
+  const ask = view.ask!;
+  const question = openCell(view)!.question!;
+  const own = ask.answers[seat];
+  if (view.phase === 'buzz') {
+    const can = legalMoves.some((m) => m.type === 'buzz');
+    const team = view.seatTeams[seat]!;
+    return (
+      <>
+        <button type="button" className="gp-buzzer" data-gp-main disabled={!can} onClick={() => onMove({ type: 'buzz' })}>
+          <span aria-hidden="true">🔔</span> {can ? 'Buzzer!' : ask.locked.includes(team) ? 'Dein Team ist raus' : 'Dein Team hat gedrückt'}
+        </button>
+        <Queue view={view} names={null} />
+      </>
+    );
+  }
+  if (own) {
+    return (
+      <p className="gp-sent" role="status">
+        ✓ Abgeschickt{own.value !== null && <>: {answerText(view, own.value)}</>}
+      </p>
+    );
+  }
+  if (ask.mode === 'choice') {
+    return (
+      <div className="gp-choose" role="group" aria-label="Deine Antwort">
+        {question.options!.map((option, i) => (
+          <button key={i} type="button" className="gp-option" disabled={legalMoves.length === 0} onClick={() => onMove({ type: 'choose', option: i })}>
+            <span className="gp-letter">{'ABCD'[i]}</span> <span>{math(option)}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+  const estimate = ask.mode === 'estimate';
+  // Schätzen geht immer mit dem Zahlenfeld, Tippen mit dem Werkzeug der Aufgabe.
+  const tool = estimate ? undefined : question.tool;
+  return (
+    <>
+      <QuestionBody
+        question=""
+        typed={{
+          questionKey: question.id,
+          ...(tool ? { tool } : {}),
+          ...(estimate ? { numeric: true } : { ...question.input, form: question.form, hint: question.hint }),
+          giveUp: false,
+          onSubmit: (text) => {
+            if (estimate && numberOf(text) === null) return setBad(true);
+            setBad(false);
+            onMove({ type: 'text', text });
+          },
+        }}
+      />
+      {bad && (
+        <p className="gp-info" role="alert">
+          Bitte gib eine Zahl ein.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Das offene Feld an den Handys und an der Wand. */
+function AudienceStage({ view, seat, legalMoves, seconds, onMove }: { view: PrizeState; seat: number | null; legalMoves: PrizeMove[]; seconds: number | null; onMove: Send }) {
+  const ask = view.ask;
+  const own = seat !== null ? ask?.answers[seat] : null;
+  return (
+    <div className="gp-stage">
+      <p className="gp-head">
+        {headline(view)}
+        {view.phase === 'collect' && seconds !== null && <span className="gp-clock"> · ⏱ {seconds} s</span>}
+      </p>
+      <Fit>
+        <Question view={view} />
+        {ask?.mode === 'choice' && openCell(view)!.question?.options && (view.phase === 'solution' || seat === null) && <Choices view={view} />}
+        {view.phase === 'solution' && ask && (
+          <>
+            {own && ask.mode !== 'estimate' && (
+              <p className="gp-verdict" role="status" data-ok={own.ok || undefined}>
+                {own.ok ? '✓ Du lagst richtig!' : '✗ Diesmal nicht.'}
+              </p>
+            )}
+            <Released view={view} />
+          </>
+        )}
+        {(view.phase === 'collect' || view.phase === 'buzz') && seat !== null && <Reply view={view} seat={seat} legalMoves={legalMoves} onMove={onMove} />}
+      </Fit>
+      {view.phase === 'collect' && <Progress view={view} />}
+      {view.phase === 'buzz' && seat === null && <Queue view={view} names={null} />}
+      {view.phase === 'solution' && ask && <Tally view={view} leader={false} onMove={onMove} />}
+    </div>
+  );
+}
+
+function Board({ view, legalMoves, onMove, viewer, display, seatNames, systemDueAt }: BoardProps<PrizeState, PrizeMove>) {
   const [fix, setFix] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const leader = legalMoves.length > 0;
-  const mine = typeof viewer === 'number' ? (view.seatTeams[viewer] ?? null) : null;
+  const leader = !display && viewer === LEADER;
+  const seat = !display && typeof viewer === 'number' && viewer !== LEADER ? viewer : null;
+  const mine = seat !== null ? (view.seatTeams[seat] ?? null) : null;
+  const seconds = useCountdown(view.phase === 'collect' ? view.ask!.ms : 0, systemDueAt ?? null);
   const step = `${view.phase}:${view.open?.column ?? ''}:${view.open?.row ?? ''}`;
   const lastStep = useRef(step);
 
@@ -187,40 +486,47 @@ function Board({ view, legalMoves, onMove, viewer }: BoardProps<PrizeState, Priz
     lastStep.current = step;
     const active = document.activeElement;
     if (active && active !== document.body && !root.current?.contains(active)) return;
-    root.current?.querySelector<HTMLElement>('[data-gp-main]:not(:disabled), .gp-cell:not(:disabled)')?.focus({ preventScroll: true });
+    root.current?.querySelector<HTMLElement>('[data-gp-main]:not(:disabled), .gp-option:not(:disabled), .gp-cell:not(:disabled)')?.focus({ preventScroll: true });
   }, [step]);
 
   const finish = async () => {
     if (await askConfirm({ title: 'Spiel beenden?', text: 'Danach folgt die Siegerehrung mit dem jetzigen Punktestand.', action: 'Beenden' })) onMove({ type: 'finish' });
   };
   const winners = leadingTeams(view);
+  const stageKey = step.split(':').slice(1).join(':');
 
   return (
-    <div ref={root} className="gp" data-phase={view.phase}>
+    <div ref={root} className="gp" data-phase={view.phase} data-role={leader ? 'leader' : seat !== null ? 'player' : 'display'}>
       <Teams view={view} mine={mine} fix={fix && leader && view.phase === 'board'} onMove={onMove} />
-      {view.open ? (
-        <Stage key={step.split(':').slice(1).join(':')} view={view} leader={leader} onMove={onMove} />
-      ) : (
+      {!view.open ? (
         <Grid view={view} canPick={leader} onMove={onMove} />
+      ) : leader ? (
+        <LeaderStage key={stageKey} view={view} legalMoves={legalMoves} names={seatNames} seconds={seconds} onMove={onMove} />
+      ) : (
+        <AudienceStage key={stageKey} view={view} seat={seat} legalMoves={legalMoves} seconds={seconds} onMove={onMove} />
       )}
-      <div className="gp-foot">
-        {view.phase === 'finished' ? (
-          <p role="status">{winners.length === view.teamCount ? 'Unentschieden!' : `${winners.map(teamName).join(' und ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!`}</p>
-        ) : leader ? (
-          <>
-            {view.phase === 'board' && (
-              <button type="button" className="bub-game-button" aria-pressed={fix} onClick={() => setFix((on) => !on)}>
-                ✎ Korrigieren
+      {(view.phase === 'finished' || leader || (seat !== null && view.phase === 'board')) && (
+        <div className="gp-foot">
+          {view.phase === 'finished' ? (
+            <p role="status">{winners.length === view.teamCount ? 'Unentschieden!' : `${winners.map(teamName).join(' und ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!`}</p>
+          ) : leader ? (
+            <>
+              {view.phase === 'board' && (
+                <button type="button" className="bub-game-button" aria-pressed={fix} onClick={() => setFix((on) => !on)}>
+                  ✎ Korrigieren
+                </button>
+              )}
+              <button type="button" className="bub-game-button" onClick={finish}>
+                🏁 Beenden
               </button>
-            )}
-            <button type="button" className="bub-game-button" onClick={finish}>
-              🏁 Beenden
-            </button>
-          </>
-        ) : (
-          <p>{typeof viewer === 'number' && viewer !== LEADER ? 'Antworte mit deinem Team. Die Leitung bedient das Spiel.' : 'Die Leitung bedient das Spiel.'}</p>
-        )}
-      </div>
+            </>
+          ) : (
+            <p>
+              Du spielst für {teamName(mine ?? 0)}. {teamName(view.turn)} wählt ein Feld.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -244,7 +550,8 @@ export const gameUi: GameUi<PrizeState, PrizeMove> = {
     const names = winners.map(teamName).join(' und ');
     return {
       title: winners.length === view.teamCount ? 'Unentschieden!' : winners.length > 1 ? `${names} gewinnen!` : `${names} gewinnt!`,
-      result: { kind: 'win', winners },
+      // Liegen alle gleichauf, gibt es kein Treppchen, nur die Liste.
+      result: winners.length === view.teamCount ? { kind: 'draw' } : { kind: 'win', winners },
       entries: view.scores.map((score, team) => ({
         name: teamName(team),
         score,
@@ -259,6 +566,8 @@ export const gameUi: GameUi<PrizeState, PrizeMove> = {
   sounds: {
     picked: 'quiz-seite',
     joker: 'ansage-glocke',
+    buzzed: 'los-pfiff',
+    judged: (event) => (event.ok ? 'quiz-richtig' : 'quiz-falsch'),
     revealed: 'quiz-aufloesung',
     awarded: (event) => (event.ok ? 'quiz-richtig' : 'quiz-falsch'),
   },

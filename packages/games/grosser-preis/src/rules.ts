@@ -1,14 +1,27 @@
 /*
- * Der große Preis: eine Tafel aus Kategorien und Punktwerten. Platz 0 ist die Leitung; nur sie handelt, nur ihre Sicht enthält
- * Lösungen, ungeöffnete Fragen und Joker. Weitere Plätze gehören reihum zu den Teams (`seatTeams`) und sehen nur, was alle sehen.
+ * Der große Preis: eine Tafel aus Kategorien und Punktwerten. Platz 0 ist die Leitung; nur ihre Sicht enthält Lösungen,
+ * ungeöffnete Fragen und Joker. Weitere Plätze gehören zu den Teams (`seatTeams`, Lobby-Wahl oder reihum).
  *
- * Ablauf: Feld wählen → Frage → Lösung → Punkte vergeben (kein Team, eines oder mehrere zu gleichen Teilen) → nächstes Team.
- * Joker-Felder haben keine Frage; das Team an der Reihe bekommt die Punkte.
+ * Ablauf: Feld wählen → Frage → mündlich auflösen oder Antworten an den Handys sammeln (Auswahl, Tippen, Schätzen, Buzzer)
+ * → Lösung mit Punktevorschlag, den die Leitung ändern kann → Übernehmen → nächstes Team. Ohne Mitspieler-Plätze läuft alles
+ * wie in Etappe 1. Joker-Felder haben keine Frage; das Team an der Reihe bekommt die Punkte.
  */
 import {
+  answerTimeFactor,
+  canTypeAnswer,
   canonicalJson,
+  checkTypedChoice,
+  isNumberAnswer,
+  isTypedText,
   learnOptionSpec,
+  mathToPlain,
+  parseRational,
   Rng,
+  TEXT_TOLERANCE_OPTION,
+  teamOption,
+  textToleranceOf,
+  typedQuestionFlags,
+  TEAM_OPTION_ID,
   type Actor,
   type GameEvent,
   type MoveResult,
@@ -16,15 +29,29 @@ import {
   type OptionSpec,
   type Result,
   type SeatId,
+  type TextTolerance,
 } from '@brett-und-blatt/engine';
 import { meta } from './meta';
 import { buildColumns, LEARN_MIN, questionSource, VALUES, type PrizeQuestion } from './questions';
 
 export const LEADER: SeatId = 0;
 export const ADJUST_STEP = 10;
+export const DEFAULT_SECONDS = 20;
 export const TEAM_NAMES = ['Team Rot', 'Team Blau', 'Team Grün', 'Team Gelb'] as const;
 export const TEAM_SYMBOLS = ['🔴', '🔵', '🟢', '🟨'] as const;
 export const teamName = (team: number): string => TEAM_NAMES[team] ?? `Team ${team + 1}`;
+
+export type AskMode = 'choice' | 'typed' | 'estimate' | 'buzz';
+export const MODE_NAMES: Record<AskMode, string> = { choice: 'Auswahl', typed: 'Tippen', estimate: 'Schätzen', buzz: 'Buzzer' };
+
+/** Frage im Spielstand: dazu die beim Aufbau gemischte Auswahl und die Hinweise für die Tastatur. */
+export interface BoardQuestion extends PrizeQuestion {
+  /** Antworten in gemischter Reihenfolge; in Sichten ohne Leitung nur, solange gewählt wird, und in der Auflösung. */
+  options?: string[];
+  /** Index der richtigen Antwort; in Sichten ohne Leitung -1 bis zur Auflösung. */
+  correct?: number;
+  input?: { signs: boolean; numeric: boolean; words?: boolean };
+}
 
 export interface Cell {
   value: number;
@@ -32,7 +59,7 @@ export interface Cell {
   /** In Sichten ohne Leitung bis zum Öffnen falsch. */
   joker: boolean;
   /** In Sichten ohne Leitung nur beim offenen Feld, die Lösung erst nach dem Aufdecken. */
-  question: PrizeQuestion | null;
+  question: BoardQuestion | null;
   /** Teams, die für dieses Feld Punkte bekommen haben. */
   awarded: number[];
 }
@@ -42,7 +69,44 @@ export interface Category {
   cells: Cell[];
 }
 
-export type PrizePhase = 'board' | 'question' | 'joker' | 'solution' | 'finished';
+export interface Answer {
+  /** Gewählte Antwort (Index als Text) oder getippter Text; null: in dieser Sicht verborgen. */
+  value: string | null;
+  /** Gewertet als richtig; null: noch offen oder verborgen. */
+  ok: boolean | null;
+  /** Die Leitung zeigt diesen Text allen (nur getippt und geschätzt). */
+  released?: boolean;
+}
+
+export interface TeamTally {
+  /** Richtige und alle Mitglieder des Teams. */
+  right: number;
+  of: number;
+  /** Mittlere Schätzung des Teams (nur Schätzfragen). */
+  guess?: number;
+}
+
+export interface Ask {
+  mode: AskMode;
+  /** Antwortzeit in Millisekunden; 0 ohne Frist. */
+  ms: number;
+  /** Antwort je Platz; null: (noch) keine. */
+  answers: (Answer | null)[];
+  /** Buzzer: Plätze in der Reihenfolge des Drückens, höchstens einer je Team. */
+  queue: SeatId[];
+  /** Buzzer: Teams, die bei dieser Frage falsch lagen. */
+  locked: number[];
+  /** Buzzer: Team mit der richtigen Antwort. */
+  winner: number | null;
+  /** Nach dem Sammeln: Stand je Team. */
+  tally: TeamTally[];
+  /** Nach dem Sammeln: Änderungen der Leitung an den Punkten je Team. */
+  extra: number[];
+  /** Nach dem Sammeln: Punktevorschlag je Team. */
+  points: number[];
+}
+
+export type PrizePhase = 'board' | 'question' | 'collect' | 'buzz' | 'joker' | 'solution' | 'finished';
 
 export interface PrizeState {
   seats: number;
@@ -55,16 +119,35 @@ export interface PrizeState {
   turn: number;
   open: { column: number; row: number } | null;
   phase: PrizePhase;
+  /** Eingestellte Antwortzeit in Sekunden; 0 ohne Frist. */
+  seconds: number;
+  textLevel: TextTolerance;
+  /** Antworten an den Handys zur offenen Frage; null beim mündlichen Antworten. */
+  ask: Ask | null;
 }
 
 export type PrizeMove =
   | { type: 'pick'; column: number; row: number }
+  | { type: 'ask'; mode: AskMode }
   | { type: 'reveal' }
+  | { type: 'judge'; ok: boolean }
+  | { type: 'points'; team: number; delta: number }
+  | { type: 'mark'; seat: SeatId }
+  | { type: 'release'; seat: SeatId }
+  | { type: 'apply' }
   | { type: 'award'; teams: number[] }
   | { type: 'cancel' }
   | { type: 'adjust'; team: number; delta: number }
   | { type: 'turn'; team: number }
-  | { type: 'finish' };
+  | { type: 'finish' }
+  // Mitspieler
+  | { type: 'choose'; option: number }
+  | { type: 'text'; text: string }
+  | { type: 'buzz' }
+  /** Ein Computerspieler antwortet nicht. */
+  | { type: 'skip' }
+  // Spielleitung
+  | { type: 'close' };
 
 export const options: OptionSpec[] = [
   {
@@ -87,10 +170,40 @@ export const options: OptionSpec[] = [
     choices: [0, 1, 2, 3].map((n) => ({ value: String(n), label: n === 0 ? 'Keine' : String(n) })),
     default: '2',
   },
+  {
+    id: 'seconds',
+    label: 'Antwortzeit am Handy',
+    description: 'Zeit zum Wählen; zum Tippen und Schätzen gibt es mehr. Gilt nur, wenn mit Handys gespielt wird.',
+    choices: [
+      { value: '10', label: '10 s' },
+      { value: '20', label: '20 s' },
+      { value: '30', label: '30 s' },
+      { value: '45', label: '45 s' },
+      { value: '0', label: 'ohne Frist' },
+    ],
+    default: String(DEFAULT_SECONDS),
+  },
+  { ...TEXT_TOLERANCE_OPTION, choices: [...TEXT_TOLERANCE_OPTION.choices] },
   learnOptionSpec(['choice'], LEARN_MIN),
+  teamOption(),
 ];
 
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
+
+/** Teams aus der Lobby (Option `teams`, ein Eintrag je Platz; der der Leitung zählt nicht), sonst reihum. */
+function seatTeamsOf(seats: number, teamCount: number, raw: unknown): (number | null)[] {
+  const parsed = typeof raw === 'string' && raw ? raw.split(',').map(Number) : [];
+  const valid = parsed.length === seats && parsed.every((t, seat) => seat === LEADER || (Number.isInteger(t) && t >= 0 && t < teamCount));
+  return range(seats).map((seat) => (seat === LEADER ? null : valid ? parsed[seat]! : (seat - 1) % teamCount));
+}
+
+function boardQuestion(question: PrizeQuestion, rng: Rng): BoardQuestion {
+  const answers = [question.answer, ...(question.wrong ?? [])].map((a) => a.trim());
+  const usable = answers.length > 1 && new Set(answers).size === answers.length;
+  const order = rng.shuffle(range(answers.length));
+  const input = typedQuestionFlags({ options: answers, correct: 0 });
+  return { ...question, ...(usable ? { options: order.map((i) => answers[i]!), correct: order.indexOf(0) } : {}), input };
+}
 
 export function setup(seats: number, opts: Options, seed: string): PrizeState {
   const rng = Rng.fromSeed(seed, meta.id);
@@ -98,7 +211,7 @@ export function setup(seats: number, opts: Options, seed: string): PrizeState {
   const columns = buildColumns(questionSource(opts.lern), Math.min(6, Math.max(3, Number(opts.columns ?? 5) || 5)), rng);
   const categories: Category[] = columns.map((column) => ({
     name: column.name,
-    cells: column.questions.map((question, row) => ({ value: VALUES[row]!, done: false, joker: false, question, awarded: [] })),
+    cells: column.questions.map((question, row) => ({ value: VALUES[row]!, done: false, joker: false, question: boardQuestion(question, rng), awarded: [] })),
   }));
   const jokers = Math.min(categories.length, Math.max(0, Number(opts.joker ?? 2) || 0));
   for (const column of rng.shuffle(range(categories.length)).slice(0, jokers)) {
@@ -109,18 +222,62 @@ export function setup(seats: number, opts: Options, seed: string): PrizeState {
   return {
     seats,
     teamCount,
-    seatTeams: range(seats).map((seat) => (seat === LEADER ? null : (seat - 1) % teamCount)),
+    seatTeams: seatTeamsOf(seats, teamCount, opts[TEAM_OPTION_ID]),
     categories,
     scores: new Array<number>(teamCount).fill(0),
     turn: 0,
     open: null,
     phase: 'board',
+    seconds: Number(opts.seconds ?? DEFAULT_SECONDS) || 0,
+    textLevel: textToleranceOf(opts.tippfehler),
+    ask: null,
   };
 }
 
-export const currentPlayers = (state: PrizeState): Actor[] => (state.phase === 'finished' ? [] : [LEADER]);
-
 export const openCell = (state: Pick<PrizeState, 'categories' | 'open'>): Cell | null => (state.open ? state.categories[state.open.column]!.cells[state.open.row]! : null);
+
+const playerSeats = (state: Pick<PrizeState, 'seats'>): SeatId[] => range(state.seats).filter((seat) => seat !== LEADER);
+
+/** Alle Teams, die Mitspieler haben. */
+const teamsWithPlayers = (state: PrizeState): number[] => range(state.teamCount).filter((team) => state.seatTeams.includes(team));
+
+const canBuzz = (state: PrizeState, seat: SeatId): boolean => {
+  const team = state.seatTeams[seat];
+  const ask = state.ask;
+  return state.phase === 'buzz' && ask !== null && team !== null && team !== undefined && !ask.locked.includes(team) && !ask.queue.some((s) => state.seatTeams[s] === team);
+};
+
+const waiting = (state: PrizeState): SeatId[] => (state.phase === 'collect' && state.ask ? playerSeats(state).filter((seat) => state.ask!.answers[seat] === null) : []);
+
+export function currentPlayers(state: PrizeState): Actor[] {
+  if (state.phase === 'finished') return [];
+  if (state.phase === 'buzz') return [LEADER, ...playerSeats(state).filter((seat) => canBuzz(state, seat))];
+  if (state.phase !== 'collect') return [LEADER];
+  const open = waiting(state);
+  return [LEADER, ...open, ...(state.ask!.ms > 0 || open.length === 0 ? (['system'] as const) : [])];
+}
+
+/** Die Wege, die offene Frage an den Handys zu beantworten. */
+export function askModes(state: PrizeState): AskMode[] {
+  const question = openCell(state)?.question;
+  if (!question || state.seats < 2) return [];
+  const typable = canTypeAnswer({ correct: question.answer, ...(question.tool ? { tool: question.tool } : {}), ...(question.aliases ? { aliases: question.aliases } : {}) });
+  return [
+    ...(question.options ? (['choice'] as const) : []),
+    ...(typable ? (['typed'] as const) : []),
+    ...(isNumberAnswer(question.answer) ? (['estimate'] as const) : []),
+    'buzz',
+  ];
+}
+
+export const askMs = (seconds: number, mode: AskMode, tool?: string): number =>
+  mode === 'buzz' ? 0 : Math.round(seconds * 1000 * (mode === 'typed' ? answerTimeFactor(tool, true) : mode === 'estimate' ? 1.5 : 1));
+
+/** Zahl einer Schätzung oder Lösung, sonst null. */
+export function numberOf(text: string): number | null {
+  const value = parseRational(mathToPlain(text).trim().replace(/^≈\s*/, ''));
+  return value ? value.n / value.d : null;
+}
 
 /** Alle Auswahlen von Teams, die leere zuerst. */
 const teamSets = (count: number): number[][] => range(1 << count).map((mask) => range(count).filter((t) => mask & (1 << t)));
@@ -128,9 +285,48 @@ const teamSets = (count: number): number[][] => range(1 << count).map((mask) => 
 /** Punkte je Team beim Teilen, gerundet. */
 export const share = (value: number, teams: number): number => (teams > 0 ? Math.round(value / teams) : 0);
 
+const median = (list: number[]): number => {
+  const sorted = [...list].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+};
+
+/** Stand und Punktevorschlag aus den Antworten. */
+function scored(state: PrizeState, ask: Ask): Ask {
+  const value = openCell(state)!.value;
+  const members = range(state.teamCount).map((team) => playerSeats(state).filter((seat) => state.seatTeams[seat] === team));
+  let tally: TeamTally[] = members.map((seats) => ({ right: seats.filter((s) => ask.answers[s]?.ok).length, of: seats.length }));
+  let base = tally.map((t) => (t.of > 0 ? Math.round((value * t.right) / t.of) : 0));
+  if (ask.mode === 'buzz') base = range(state.teamCount).map((team) => (ask.winner === team ? value : 0));
+  if (ask.mode === 'estimate') {
+    const solution = numberOf(openCell(state)!.question!.answer)!;
+    const guesses = members.map((seats) => seats.flatMap((s) => (ask.answers[s]?.value != null ? [numberOf(ask.answers[s]!.value!)!] : [])));
+    tally = members.map((seats, team) => ({ right: 0, of: seats.length, ...(guesses[team]!.length ? { guess: median(guesses[team]!) } : {}) }));
+    // Abstände auf neun Stellen, damit gleich weit (0,4 und 0,6 um 0,5) auch gleich weit bleibt.
+    const off = tally.map((t) => (t.guess === undefined ? Infinity : Number(Math.abs(t.guess - solution).toPrecision(9))));
+    const best = Math.min(...off);
+    base = off.map((d) => (d === best && best !== Infinity ? value : 0));
+  }
+  const points = base.map((p, team) => Math.min(value, Math.max(0, p + (ask.extra[team] ?? 0))));
+  return { ...ask, tally, points };
+}
+
 export function legalMoves(state: PrizeState, actor: Actor): PrizeMove[] {
-  if (actor !== LEADER || state.phase === 'finished') return [];
+  if (state.phase === 'finished') return [];
+  if (actor === 'system') {
+    if (state.phase !== 'collect') return [];
+    return [{ type: 'close' }];
+  }
+  if (actor !== LEADER) {
+    const ask = state.ask;
+    if (canBuzz(state, actor)) return [{ type: 'buzz' }];
+    if (!ask || state.phase !== 'collect' || !waiting(state).includes(actor)) return [];
+    // Getippt: ein Beispielzug; erlaubt ist jeder kurze Text (isLegal), die Lösung steht nicht in den Zügen.
+    if (ask.mode === 'choice') return [...openCell(state)!.question!.options!.map((_, option): PrizeMove => ({ type: 'choose', option })), { type: 'skip' }];
+    return [{ type: 'text', text: ask.mode === 'estimate' ? '0' : '?' }, { type: 'skip' }];
+  }
   const finish: PrizeMove = { type: 'finish' };
+  const cancel: PrizeMove = { type: 'cancel' };
   switch (state.phase) {
     case 'board':
       return [
@@ -143,66 +339,188 @@ export function legalMoves(state: PrizeState, actor: Actor): PrizeMove[] {
         finish,
       ];
     case 'question':
-      return [{ type: 'reveal' }, { type: 'cancel' }, finish];
+      return [{ type: 'reveal' }, ...askModes(state).map((mode): PrizeMove => ({ type: 'ask', mode })), cancel, finish];
+    case 'collect':
+      return [{ type: 'reveal' }, cancel, finish];
+    case 'buzz':
+      return [...(state.ask!.queue.length > 0 ? ([{ type: 'judge', ok: true }, { type: 'judge', ok: false }] as PrizeMove[]) : []), { type: 'reveal' }, cancel, finish];
     case 'joker':
-      return [{ type: 'award', teams: [state.turn] }, { type: 'cancel' }, finish];
-    case 'solution':
-      return [...teamSets(state.teamCount).map((teams): PrizeMove => ({ type: 'award', teams })), { type: 'cancel' }, finish];
+      return [{ type: 'award', teams: [state.turn] }, cancel, finish];
+    case 'solution': {
+      const ask = state.ask;
+      if (!ask) return [...teamSets(state.teamCount).map((teams): PrizeMove => ({ type: 'award', teams })), cancel, finish];
+      const value = openCell(state)!.value;
+      return [
+        { type: 'apply' },
+        ...range(state.teamCount).flatMap((team): PrizeMove[] => [
+          ...(ask.points[team]! < value ? ([{ type: 'points', team, delta: ADJUST_STEP }] as PrizeMove[]) : []),
+          ...(ask.points[team]! > 0 ? ([{ type: 'points', team, delta: -ADJUST_STEP }] as PrizeMove[]) : []),
+        ]),
+        ...(ask.mode === 'choice' || ask.mode === 'typed' ? playerSeats(state).flatMap((seat): PrizeMove[] => (ask.answers[seat] ? [{ type: 'mark', seat }] : [])) : []),
+        ...(ask.mode === 'typed' || ask.mode === 'estimate' ? playerSeats(state).flatMap((seat): PrizeMove[] => (ask.answers[seat] ? [{ type: 'release', seat }] : [])) : []),
+        cancel,
+        finish,
+      ];
+    }
   }
 }
 
-export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): MoveResult<PrizeState> {
+export function isLegal(state: PrizeState, actor: Actor, move: PrizeMove): boolean {
+  if (!move || typeof move !== 'object') return false;
+  const moves = legalMoves(state, actor);
+  if (move.type === 'text') {
+    if (!moves.some((m) => m.type === 'text') || !isTypedText(move.text)) return false;
+    return state.ask!.mode !== 'estimate' || numberOf(move.text) !== null;
+  }
   const text = canonicalJson(move);
-  if (!legalMoves(state, actor).some((m) => canonicalJson(m) === text)) throw new Error('Unerlaubter Zug.');
+  return moves.some((m) => canonicalJson(m) === text);
+}
+
+/** Antwort eines Platzes eintragen. */
+function answered(state: PrizeState, seat: SeatId, answer: Answer): PrizeState {
+  return { ...state, ask: { ...state.ask!, answers: state.ask!.answers.map((a, i) => (i === seat ? answer : a)) } };
+}
+
+const toSolution = (state: PrizeState, ask: Ask): PrizeState => ({ ...state, phase: 'solution', ask: scored(state, ask) });
+
+/** Feld werten und zurück zur Tafel. */
+function close(state: PrizeState, points: number[], events: GameEvent[]): PrizeState {
+  const { column, row } = state.open!;
+  const awarded = range(state.teamCount).filter((team) => points[team]! > 0);
+  const categories = state.categories.map((category, c) =>
+    c !== column ? category : { ...category, cells: category.cells.map((cell, r) => (r !== row ? cell : { ...cell, done: true, awarded })) },
+  );
+  const over = categories.every((category) => category.cells.every((cell) => cell.done));
+  events.push({ type: 'awarded', ok: awarded.length > 0 });
+  if (over) events.push({ type: 'gameOver' });
+  return {
+    ...state,
+    categories,
+    scores: state.scores.map((s, t) => s + points[t]!),
+    turn: (state.turn + 1) % state.teamCount,
+    open: null,
+    ask: null,
+    phase: over ? 'finished' : 'board',
+  };
+}
+
+export function applyMove(state: PrizeState, actor: Actor, move: PrizeMove): MoveResult<PrizeState> {
+  if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug.');
   const events: GameEvent[] = [];
+  const next = (patch: Partial<PrizeState>): MoveResult<PrizeState> => ({ state: { ...state, ...patch }, events });
   switch (move.type) {
     case 'pick': {
       const joker = state.categories[move.column]!.cells[move.row]!.joker;
       events.push({ type: joker ? 'joker' : 'picked' });
-      return { state: { ...state, open: { column: move.column, row: move.row }, phase: joker ? 'joker' : 'question' }, events };
+      return next({ open: { column: move.column, row: move.row }, phase: joker ? 'joker' : 'question' });
     }
+    case 'ask': {
+      events.push({ type: 'asked' });
+      const ask: Ask = {
+        mode: move.mode,
+        ms: askMs(state.seconds, move.mode, openCell(state)!.question!.tool),
+        answers: new Array<Answer | null>(state.seats).fill(null),
+        queue: [],
+        locked: [],
+        winner: null,
+        tally: [],
+        extra: new Array<number>(state.teamCount).fill(0),
+        points: [],
+      };
+      return next({ phase: move.mode === 'buzz' ? 'buzz' : 'collect', ask });
+    }
+    case 'choose': {
+      const question = openCell(state)!.question!;
+      events.push({ type: 'answered' });
+      return { state: answered(state, actor as SeatId, { value: String(move.option), ok: move.option === question.correct }), events };
+    }
+    case 'text': {
+      const question = openCell(state)!.question!;
+      const text = move.text.trim();
+      const ok =
+        state.ask!.mode === 'typed'
+          ? checkTypedChoice(text, { options: [question.answer, ...(question.wrong ?? [])], correct: 0, ...(question.aliases ? { aliases: question.aliases } : {}), ...(question.strict ? { strict: true } : {}), ...(question.typing ? { typing: question.typing } : {}) }, state.textLevel)
+          : null;
+      events.push({ type: 'answered' });
+      return { state: answered(state, actor as SeatId, { value: text, ok }), events };
+    }
+    case 'skip':
+      return { state: answered(state, actor as SeatId, { value: null, ok: false }), events };
+    case 'buzz':
+      events.push({ type: 'buzzed', seat: actor as SeatId });
+      return next({ ask: { ...state.ask!, queue: [...state.ask!.queue, actor as SeatId] } });
+    case 'judge': {
+      const ask = state.ask!;
+      const team = state.seatTeams[ask.queue[0]!]!;
+      events.push({ type: 'judged', ok: move.ok });
+      if (move.ok) return { state: toSolution(state, { ...ask, winner: team }), events };
+      const rest: Ask = { ...ask, queue: ask.queue.slice(1), locked: [...ask.locked, team] };
+      // Alle Teams lagen falsch: auflösen.
+      if (teamsWithPlayers(state).every((t) => rest.locked.includes(t))) return { state: toSolution(state, rest), events };
+      return next({ ask: rest });
+    }
+    case 'close':
     case 'reveal':
       events.push({ type: 'revealed' });
-      return { state: { ...state, phase: 'solution' }, events };
+      return { state: state.ask ? toSolution(state, state.ask) : { ...state, phase: 'solution' }, events };
+    case 'points': {
+      // Vom sichtbaren Vorschlag aus ändern, auch wenn er schon an der Grenze 0 oder beim Feldwert stand.
+      const ask = state.ask!;
+      const base = scored(state, { ...ask, extra: ask.extra.map((e, t) => (t === move.team ? 0 : e)) }).points[move.team]!;
+      const target = Math.min(openCell(state)!.value, Math.max(0, ask.points[move.team]! + move.delta));
+      events.push({ type: 'adjusted' });
+      return next({ ask: scored(state, { ...ask, extra: ask.extra.map((e, t) => (t === move.team ? target - base : e)) }) });
+    }
+    case 'mark': {
+      const ask = state.ask!;
+      const answers = ask.answers.map((a, i) => (i === move.seat && a ? { ...a, ok: !a.ok } : a));
+      events.push({ type: 'adjusted' });
+      return next({ ask: scored(state, { ...ask, answers }) });
+    }
+    case 'release': {
+      const ask = state.ask!;
+      const answers = ask.answers.map((a, i) => (i === move.seat && a ? { ...a, released: !a.released } : a));
+      return next({ ask: { ...ask, answers } });
+    }
+    case 'apply':
+      return { state: close(state, state.ask!.points, events), events };
+    case 'award': {
+      const points = share(openCell(state)!.value, move.teams.length);
+      return { state: close(state, range(state.teamCount).map((t) => (move.teams.includes(t) ? points : 0)), events), events };
+    }
     case 'cancel':
       events.push({ type: 'cancelled' });
-      return { state: { ...state, open: null, phase: 'board' }, events };
-    case 'adjust': {
+      return next({ open: null, ask: null, phase: 'board' });
+    case 'adjust':
       events.push({ type: 'adjusted' });
-      return { state: { ...state, scores: state.scores.map((s, t) => (t === move.team ? s + move.delta : s)) }, events };
-    }
+      return next({ scores: state.scores.map((s, t) => (t === move.team ? s + move.delta : s)) });
     case 'turn':
       events.push({ type: 'turnSet' });
-      return { state: { ...state, turn: move.team }, events };
+      return next({ turn: move.team });
     case 'finish':
       events.push({ type: 'gameOver' });
-      return { state: { ...state, open: null, phase: 'finished' }, events };
-    case 'award': {
-      const { column, row } = state.open!;
-      const points = share(openCell(state)!.value, move.teams.length);
-      const categories = state.categories.map((category, c) =>
-        c !== column ? category : { ...category, cells: category.cells.map((cell, r) => (r !== row ? cell : { ...cell, done: true, awarded: [...move.teams] })) },
-      );
-      const over = categories.every((category) => category.cells.every((cell) => cell.done));
-      events.push({ type: 'awarded', ok: move.teams.length > 0 });
-      if (over) events.push({ type: 'gameOver' });
-      return {
-        state: {
-          ...state,
-          categories,
-          scores: state.scores.map((s, t) => (move.teams.includes(t) ? s + points : s)),
-          turn: (state.turn + 1) % state.teamCount,
-          open: null,
-          phase: over ? 'finished' : 'board',
-        },
-        events,
-      };
-    }
+      return next({ open: null, ask: null, phase: 'finished' });
   }
+}
+
+/** Die offene Frage für alle außer der Leitung: ohne Lösung, bis aufgedeckt ist. */
+function hiddenQuestion(state: PrizeState, question: BoardQuestion): BoardQuestion {
+  const { id, question: text, image, tool, form, hint, options: answers, input } = question;
+  const collecting = state.phase === 'collect' ? state.ask!.mode : null;
+  return {
+    id,
+    question: text,
+    answer: '',
+    ...(image ? { image } : {}),
+    ...(tool ? { tool } : {}),
+    ...(collecting === 'typed' ? { ...(form ? { form } : {}), ...(hint ? { hint } : {}), ...(input ? { input } : {}) } : {}),
+    ...(collecting === 'choice' && answers ? { options: answers, correct: -1 } : {}),
+  };
 }
 
 export function playerView(state: PrizeState, seat: SeatId | 'spectator'): PrizeState {
   if (seat === LEADER) return state;
+  const solved = state.phase === 'solution';
   return {
     ...state,
     categories: state.categories.map((category, c) => ({
@@ -210,15 +528,22 @@ export function playerView(state: PrizeState, seat: SeatId | 'spectator'): Prize
       cells: category.cells.map((cell, r) => {
         const open = state.open?.column === c && state.open.row === r;
         if (!open) return { ...cell, joker: false, question: null };
-        if (!cell.question || state.phase === 'solution') return cell;
-        const { id, question, image } = cell.question;
-        return { ...cell, question: { id, question, answer: '', ...(image ? { image } : {}) } };
+        if (!cell.question || solved) return cell;
+        return { ...cell, question: hiddenQuestion(state, cell.question) };
       }),
     })),
+    // Fremde Antworten bleiben verborgen (nur „hat geantwortet“); gezeigt wird, was die Leitung freigibt.
+    ask: state.ask && {
+      ...state.ask,
+      answers: state.ask.answers.map((a, i) => {
+        if (!a || i === seat) return a;
+        return solved && a.released ? { value: a.value, ok: null, released: true } : { value: null, ok: null };
+      }),
+    },
   };
 }
 
-/** Für Bots anderer Plätze (sie ziehen nie): ein Stand, dessen Sicht wieder diese ist. */
+/** Für Bots anderer Plätze: ein Stand, dessen Sicht wieder diese ist. */
 export function sampleHidden(view: PrizeState): PrizeState {
   return structuredClone(view);
 }
@@ -244,8 +569,32 @@ export function describeMove(view: PrizeState, move: PrizeMove): string {
       const category = view.categories[move.column];
       return `${category?.name ?? `Spalte ${move.column + 1}`} für ${category?.cells[move.row]?.value ?? 0} Punkte öffnen`;
     }
+    case 'ask':
+      return move.mode === 'buzz' ? 'Buzzer freigeben' : `Antworten sammeln: ${MODE_NAMES[move.mode]}`;
     case 'reveal':
-      return 'Lösung zeigen';
+      return view.phase === 'collect' ? 'Antworten auswerten' : 'Lösung zeigen';
+    case 'judge':
+      return move.ok ? 'Richtig' : 'Falsch';
+    case 'points':
+      return `${teamName(move.team)}: Vorschlag ${move.delta > 0 ? '+' : '−'}${Math.abs(move.delta)}`;
+    case 'mark':
+      return `Antwort von Platz ${move.seat + 1} anders werten`;
+    case 'release':
+      return `Antwort von Platz ${move.seat + 1} ${view.ask?.answers[move.seat]?.released ? 'verbergen' : 'allen zeigen'}`;
+    case 'apply':
+      return 'Punkte übernehmen';
+    case 'choose': {
+      const text = openCell(view)?.question?.options?.[move.option];
+      return text ? `Antwort „${text}“ wählen` : `Antwort ${move.option + 1} wählen`;
+    }
+    case 'text':
+      return `Antwort „${move.text}“ abschicken`;
+    case 'buzz':
+      return 'Buzzer drücken';
+    case 'skip':
+      return 'Nicht antworten';
+    case 'close':
+      return 'Antwortzeit ist um';
     case 'cancel':
       return 'Abbrechen, Feld bleibt offen';
     case 'award': {

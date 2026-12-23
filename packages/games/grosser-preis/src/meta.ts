@@ -17,12 +17,20 @@ export const meta: GameInfo = {
   ruleVersion: 1,
   // „Zug zurück“ nach der Auflösung wäre ein Blick auf die Lösung; Punkte korrigiert die Leitung von Hand.
   noUndo: true,
+  // Platz 1 ist die Leitung: Online sitzt dort die Raumleitung (Lösungen nur für sie).
+  hostSeat: true,
+  // Die Zugliste enthält, was Kinder getippt haben.
+  noReplay: true,
+  teams: { count: 2, names: ['Team Rot', 'Team Blau', 'Team Grün', 'Team Gelb'], countOption: 'teamCount' },
   learn: { kinds: ['choice'], min: 15 },
   howToPlay: [
-    'Platz 1 ist die Leitung: Sie bedient das Gerät am Beamer und spielt nicht mit. Die Klasse bildet zwei bis vier Teams und antwortet mündlich.',
-    'Das Team, das an der Reihe ist, nennt Kategorie und Punktwert. Die Leitung öffnet das Feld, die Frage erscheint groß.',
-    'Nach der Antwort tippt die Leitung „Lösung zeigen“ und gibt die Punkte an ein Team, teilt sie auf mehrere auf (gleich viel für jedes) oder gibt sie niemandem. Falsche Antworten kosten nichts.',
-    'Danach ist das nächste Team dran. „Abbrechen“ schließt ein Feld, ohne dass die Reihe weitergeht; das Feld bleibt offen.',
+    'Platz 1 ist die Leitung: Sie bedient das Gerät am Beamer und spielt nicht mit. Zwei bis vier Teams treten an.',
+    'Mit Handys: Die Leitung öffnet einen Raum, die Kinder treten über Code oder QR-Code mit ihrem Profil bei und wählen in der Lobby ihr Team. „Am Fernseher zeigen“ bringt Tafel und Frage groß an die Wand, ohne Lösungen.',
+    'Das Team, das an der Reihe ist, nennt Kategorie und Punktwert. Die Leitung öffnet das Feld.',
+    'Mündlich: „Lösung zeigen“ und die Punkte an ein Team, mehrere (zu gleichen Teilen) oder niemanden geben.',
+    'An den Handys: Auswahl, Tippen oder Schätzen. Bei Auswahl und Tippen bekommt jedes Team den Anteil seiner richtigen Antworten; beim Schätzen gewinnt das Team, dessen mittlere Schätzung am nächsten liegt. Die Leitung kann vor „Punkte übernehmen“ alles ändern.',
+    'Buzzer: Je Team zählt der erste Druck. Die Leitung wertet „Richtig“ (volle Punkte) oder „Falsch“ (das Team ist raus, die anderen dürfen weiter buzzern).',
+    'Getippte Antworten sieht nur die Leitung; an die Wand kommen sie nur, wenn sie sie freigibt. Falsche Antworten kosten nichts.',
     'Hinter manchen Feldern steckt ein Joker: Ohne Frage bekommt das Team an der Reihe die Punkte.',
     'Unter „Korrigieren“ lassen sich Punkte um 10 ändern und das Team an der Reihe wählen. Das Spiel endet, wenn alle Felder gespielt sind oder die Leitung es beendet.',
   ],

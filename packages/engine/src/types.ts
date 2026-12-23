@@ -57,7 +57,15 @@ export interface GameInfo {
    * das Teamspiel nur bei einer bestimmten Option und Platzzahl (Binokel: Kreuzbinokel zu viert,
    * siehe `teamsFor`); `minPerTeam` verlangt Mindestgröße je Team (Kreuzbinokel: 2).
    */
-  teams?: { count: number; names: string[]; minPerTeam?: number; when?: { option: string; value: string; seats?: number } };
+  teams?: { count: number; names: string[]; minPerTeam?: number; when?: { option: string; value: string; seats?: number }; countOption?: string };
+  /**
+   * Platz 0 gehört der Raumleitung (Leitungsplatz, z. B. die Lehrkraft bei „Der große Preis“, #2297): Seine Sicht enthält die
+   * Lösungen. Der Raum setzt die Raumleitung auf diesen Platz, setzt Beitretende von selbst auf freie Plätze, gibt die
+   * Raumleitung und diesen Platz nicht weiter, und lässt weder Bots noch die öffentliche Liste zu.
+   */
+  hostSeat?: boolean;
+  /** Kein Nachspielen nach der Partie, weil die Zugliste Eingaben anderer enthält (z. B. getippte Antworten von Kindern). */
+  noReplay?: boolean;
   /** Mindestens so viele Menschen braucht eine Partie; ohne Gespräch unter Menschen ist sie sinnlos. Fehlt die Angabe, reicht einer. */
   minHumans?: number;
   /** Kein „Zug zurück“: Bei geheimen Rollen an einem Gerät würde das Zurücknehmen Wissen verraten. */
@@ -252,6 +260,11 @@ export interface GameModule<S, M, V = S> {
    * ist erlaubt, was `legalMoves` aufzählt.
    */
   isLegal?(state: S, actor: Actor, move: M): boolean;
+  /**
+   * Ist der Mensch an diesem Platz abwesend, zieht kein Computer für ihn; das Spiel wartet (auf ihn, die Spielleitung oder
+   * eine Frist). Für Leitungsplätze und freiwillige Antworten.
+   */
+  waitsForHuman?(state: S, seat: SeatId): boolean;
   /**
    * Verdeckt in einem Zug, was er verrät, bevor die Zugliste an einen Online-Client geht
    * (Protokoll ab Version 2). Beispiel: Bei „Fix gefunden!“ steht in `legalMoves` das richtige

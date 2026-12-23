@@ -71,7 +71,7 @@ export function teamsFor(info: Pick<GameInfo, 'teams'>, options: Options, seats?
   const teams = info.teams;
   if (!teams) return undefined;
   const when = teams.when;
-  if (!when) return teams;
+  if (!when) return teams.countOption ? { ...teams, count: Number(options[teams.countOption]) || teams.count } : teams;
   if (String(options[when.option] ?? '') !== when.value) return undefined;
   if (when.seats !== undefined && seats !== undefined && seats !== when.seats) return undefined;
   return teams;

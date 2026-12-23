@@ -18,7 +18,8 @@ export function table(view: PrizeState, moves: readonly PrizeMove[], _seat: numb
         scores,
       ];
   const zones: Zone[] = [{ kind: 'sign', id: 'frage', lines, at: [0, -0.3] }];
-  const buttons = moveButtons(moves, (m) => describeMove(view, m));
+  // Freie Eingaben und die Auswertung einzelner Antworten laufen nur über die eigene Oberfläche.
+  const buttons = moveButtons(moves, (m) => describeMove(view, m), { skip: (m) => ['text', 'skip', 'mark', 'release'].includes(m.type) });
   if (buttons.zone) zones.push(buttons.zone);
   return { zones, objects: [], actions: buttons.actions, ...tableQuestion(q?.question ?? '', q) };
 }

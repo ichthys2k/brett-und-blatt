@@ -167,3 +167,11 @@ In Online-Partien sieht man im 3D-Tisch der Web-App als Ring in Platzfarbe, wora
 - [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 8 je Sekunde und Person (das Gerät sendet höchstens 5), dazu die Bremse je Verbindung; nur Sitzende der laufenden Partie, nur an diesen Raum.
 - [x] Personenbezogenes gespeichert? **Nein.** Weder am Server noch auf dem Gerät (dort nur die Wahl „Zeiger zeigen“); ein Zeiger verfällt nach etwa 3 s.
 
+
+## Geprüft: Der große Preis, getippte Antworten an der Wand (#2297, 23.12.2026)
+Quizshow im privaten Raum (Raumcode). Kinder tippen kurze Antworten, die zunächst nur die Leitung (Raumleitung) sieht; einzelne kann sie ohne Namen an die Wand und auf die Handys freigeben.
+- [x] Freitext für Fremde? **Nein.** Die Räume sind nie öffentlich; ohne Freigabe durch die Leitung sieht kein anderes Kind und kein Tisch-Bildschirm den Text.
+- [x] Abschaltbar? **Ja, je Frage:** Ohne Antippen erscheint nichts; die Leitung kann auch mündlich, mit Auswahl oder Buzzer fragen. Melden und Ausblenden je Person bringt das Spiel nicht mit.
+- [x] Ratenbegrenzung? Bestehend je Verbindung; je Kind und Frage genau eine Antwort.
+- [x] Personenbezogenes gespeichert? Antworten stehen nur im laufenden Spielstand des Raums; die Partie wird nicht zum Nachspielen gespeichert.
+- Offen für Cornelius: Leitplanke 5 verlangt für Freitext den Schalter `FREIGABEN`. Diese Funktion hat keinen eigenen; ob sie einen braucht, ist nicht entschieden.

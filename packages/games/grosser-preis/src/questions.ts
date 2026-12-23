@@ -2,7 +2,7 @@
  * Fragen auf die Tafel verteilen: Kategorien werden Spalten, die Stufe 1–5 bestimmt den Punktwert. Reine Logik, Zufall nur über
  * den Seed-Rng. Die Quelle ist eigener Lernstoff (Lernart `choice`) oder – ohne Stoff – das Kompendium des Wissensrads.
  */
-import { decodeLearnOption, stemFromChoice, type ChoiceItem, type LearnItem, type Rng } from '@brett-und-blatt/engine';
+import { decodeLearnOption, stemFromChoice, typedFieldsOf, type ChoiceItem, type LearnItem, type Rng, type TypedFields } from '@brett-und-blatt/engine';
 import { CATEGORIES, hasQuestionCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
 
 export const VALUES = [20, 40, 60, 80, 100] as const;
@@ -10,15 +10,15 @@ export const LEARN_MIN = 15;
 /** So viele Kategorien mit genug Fragen kommen beim Kürzen auf die Länge der Option nach vorn. */
 const ARRANGE_CATEGORIES = 6;
 
-export interface PrizeQuestion {
+export interface PrizeQuestion extends TypedFields {
   id: string;
   question: string;
   /** Emoji, Bilddatei oder Zeichnung (`figur:…`). */
   image?: string;
   answer: string;
-  /** Weitere Schreibweisen, die auch gelten. */
-  aliases?: string[];
   info?: string;
+  /** Falsche Antworten für die Auswahl am Handy (Etappe 2). */
+  wrong?: string[];
 }
 
 export interface SourceQuestion extends PrizeQuestion {
@@ -50,8 +50,9 @@ export function sourceFromLearn(items: readonly ChoiceItem[]): SourceQuestion[] 
       question,
       answer,
       ...(stem.image ? { image: stem.image } : {}),
-      ...(stem.aliases ? { aliases: stem.aliases } : {}),
+      ...typedFieldsOf(stem),
       ...(stem.info ? { info: stem.info } : {}),
+      ...(item.wrong.length > 0 ? { wrong: item.wrong.map((w) => w.trim()).slice(0, 3) } : {}),
       ...(item.category ? { category: item.category } : {}),
       ...(item.level !== undefined ? { level: item.level } : {}),
       // Antippen auf dem Bild oder im Satz geht nur am eigenen Gerät.
@@ -73,6 +74,7 @@ export function sourceFromCatalog(): SourceQuestion[] {
         id: `k${q.id}`,
         question: q.question,
         answer: q.options[0],
+        wrong: q.options.slice(1, 4),
         ...(q.image ? { image: q.image } : {}),
         info: q.info,
         category: q.category,

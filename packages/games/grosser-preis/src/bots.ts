@@ -7,19 +7,23 @@ export const prizeBot: BotDefinition<PrizeState, PrizeMove> = {
   name: 'Quizmeister',
   levels: ['easy', 'medium', 'hard'],
   chooseMove({ view, seat, rng }) {
-    if (seat !== LEADER) throw new Error('Nur die Leitung zieht.');
+    // Mitspieler-Plätze (nur am gemeinsamen Gerät): Der Computer drückt den Buzzer oder antwortet nicht.
+    if (seat !== LEADER) return view.phase === 'buzz' ? { type: 'buzz' } : { type: 'skip' };
     switch (view.phase) {
       case 'question':
+      case 'collect':
         return { type: 'reveal' };
+      case 'buzz':
+        return view.ask!.queue.length > 0 ? { type: 'judge', ok: rng.chance(0.6) } : { type: 'reveal' };
       case 'joker':
         return { type: 'award', teams: [view.turn] };
       case 'solution':
-        return { type: 'award', teams: rng.chance(0.6) ? [view.turn] : [] };
+        return view.ask ? { type: 'apply' } : { type: 'award', teams: rng.chance(0.6) ? [view.turn] : [] };
       default: {
         const open = view.categories.flatMap((category, column) => category.cells.flatMap((cell, row) => (cell.done ? [] : [{ type: 'pick' as const, column, row }])));
         return open.length > 0 ? rng.pick(open) : { type: 'finish' };
       }
     }
   },
-  delayMs: ({ move }) => (move.type === 'reveal' ? 2500 : 1500),
+  delayMs: ({ view, move }) => (move.type === 'reveal' ? (view.phase === 'question' ? 2500 : 8000) : move.type === 'buzz' ? 8000 : 1500),
 };
