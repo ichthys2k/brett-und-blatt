@@ -41,6 +41,7 @@ import { GRAB_INVITE_RADIUS, grabEventValid, grabKindOf } from './grab';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
+import { isFeature, type Feature } from './features';
 import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } from './worldTrade';
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { MUTSCHELBACH_TRAVEL_TARGETS } from './mutschelbach';
@@ -430,6 +431,8 @@ export interface RoomDeps {
    * nur die festen Bausteine.
    */
   chatFreitext?: boolean;
+  /** Ist ein Freigabe-Schalter an? Für `GameModule.featureOptions`; fehlt die Funktion, bleibt alles aus. */
+  featureOn?: (feature: Feature) => boolean;
 
   /**
    * Welt-Räume (WA-I1): Der Adapter speichert die Chunk-Abbilder selbst, getrennt vom Schnappschuss
@@ -1836,7 +1839,8 @@ export class Room {
         const spec = module?.options.find((o) => o.id === message.id);
         // Auswahl oder – bei verborgenen Optionen wie dem eigenen Paket (#218) – ein Wert, der zum Muster passt.
         const fits = spec && (spec.choices.some((c) => c.value === message.value) || (spec.hidden && resolveOptions(module!, { [spec.id]: message.value })[spec.id] === message.value));
-        if (!isHost || this.phase !== 'lobby' || !fits) return deny();
+        // Freigabe-Optionen setzt nur der Server beim Start.
+        if (!isHost || this.phase !== 'lobby' || !fits || module!.featureOptions?.[message.id] !== undefined) return deny();
         this.lobby.options = { ...this.lobby.options, [message.id]: message.value };
         this.applyTeams();
         return this.broadcastRoom();
@@ -2236,7 +2240,7 @@ export class Room {
     );
     const teamCount = teamsFor(module.info, this.lobby.options, seats.length)?.count ?? 0;
     const teamOptions: Options = teamCount >= 2 ? { [TEAM_OPTION_ID]: seats.map((seat, i) => seat.team ?? i % teamCount).join(',') } : {};
-    const resolvedOptions = resolveOptions(module, { ...this.lobby.options, ...teamOptions });
+    const resolvedOptions = { ...resolveOptions(module, { ...this.lobby.options, ...teamOptions }), ...this.featureOptionsOf(module) };
     const config: SessionConfig = {
       gameId: module.info.id,
       seats: publicSeats.map((seat) => (seat.kind === 'bot' ? { kind: 'bot', name: seat.name, level: seat.level, ...(seat.botId ? { botId: seat.botId } : {}) } : { kind: 'human', name: seat.name, avatar: seat.avatar })),
@@ -2252,6 +2256,13 @@ export class Room {
     for (const member of this.members.values()) member.awayByDisconnect = false;
     this.broadcastRoom();
     this.broadcastGame([]);
+  }
+
+  /** Freigabe-Optionen eines Spiels (`GameModule.featureOptions`): immer vom Server, nie aus den Angaben eines Clients. */
+  private featureOptionsOf(module: AnyGameModule): Options {
+    return Object.fromEntries(
+      Object.entries(module.featureOptions ?? {}).map(([id, feature]) => [id, isFeature(feature) && this.deps.featureOn?.(feature) ? 'an' : (module.options.find((o) => o.id === id)?.default ?? '')]),
+    );
   }
 
   private attachGame(game: Game): void {

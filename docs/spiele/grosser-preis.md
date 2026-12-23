@@ -34,7 +34,7 @@ Nach dem Öffnen eines Felds wählt die Leitung je Frage: mündlich (wie Etappe 
 - **Buzzer:** ein Eintrag je Team in Reihenfolge des Eintreffens; „Richtig“ gibt die Punkte, „Falsch“ sperrt das Team für diese Frage.
 - **Leitung:** kann vor „Punkte übernehmen“ jede Antwort als richtig oder falsch werten und je Team ±10 ändern.
 - **Zeit:** Option „Antwortzeit am Handy“ (10, 20, 30, 45 s oder ohne; Standard 20 s, beim Tippen länger, beim Schätzen das 1,5-Fache). Haben alle geantwortet oder ist die Zeit um, wird ausgewertet (Systemzug).
-- **Sichtbarkeit:** Handys und Tisch-Bildschirm bekommen weder Lösung noch fremde Antworten. Nach dem Auswerten sieht jedes Kind die eigene Antwort. Ein getippter Text erscheint erst dann an der Wand und bei den anderen, wenn die Leitung ihn einzeln freigibt (ohne Namen). Je Kind wird nichts gespeichert.
+- **Sichtbarkeit:** Handys und Tisch-Bildschirm bekommen weder Lösung noch fremde Antworten. Nach dem Auswerten sieht jedes Kind die eigene Antwort. Ein getippter Text erscheint nur dann an der Wand und bei den anderen, wenn die Leitung ihn einzeln freigibt (ohne Namen) – und das geht nur mit dem Freigabe-Schalter `grosser-preis-freitext` (in Produktion aus). Der Server setzt dafür beim Start die verborgene Option `freitext` (`GameModule.featureOptions`). Schätzzahlen darf die Leitung immer zeigen. Je Kind wird nichts gespeichert.
 
 ## Fragen
 

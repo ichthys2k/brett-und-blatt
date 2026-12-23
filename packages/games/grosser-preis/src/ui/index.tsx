@@ -212,7 +212,7 @@ function answerText(view: PrizeState, value: string): ReactNode {
 }
 
 /** Nur für die Leitung: alle Antworten, umwerten und für die Wand freigeben. */
-function Answers({ view, names, onMove }: { view: PrizeState; names: string[]; onMove: Send }) {
+function Answers({ view, legalMoves, names, onMove }: { view: PrizeState; legalMoves: PrizeMove[]; names: string[]; onMove: Send }) {
   const ask = view.ask!;
   const solved = view.phase === 'solution';
   const rows = ask.answers.flatMap((answer, seat) => (answer && answer.value !== null ? [{ answer, seat }] : []));
@@ -230,7 +230,7 @@ function Answers({ view, names, onMove }: { view: PrizeState; names: string[]; o
               {answer.ok ? '✓' : '✗'}
             </button>
           )}
-          {solved && ask.mode !== 'choice' && (
+          {solved && legalMoves.some((m) => m.type === 'release' && m.seat === seat) && (
             <button type="button" className="bub-game-button" aria-pressed={!!answer.released} aria-label={`Antwort von ${names[seat]} ${answer.released ? 'verbergen' : 'an die Wand'}`} onClick={() => onMove({ type: 'release', seat })}>
               📺
             </button>
@@ -307,7 +307,7 @@ function LeaderStage({ view, legalMoves, names, seconds, onMove }: { view: Prize
       {view.phase === 'collect' && <Progress view={view} />}
       {view.phase === 'buzz' && <Queue view={view} names={names} />}
       {view.phase === 'solution' && ask && <Tally view={view} leader onMove={onMove} />}
-      {(view.phase === 'collect' || view.phase === 'solution') && ask && ask.mode !== 'buzz' && <Answers view={view} names={names} onMove={onMove} />}
+      {(view.phase === 'collect' || view.phase === 'solution') && ask && ask.mode !== 'buzz' && <Answers view={view} legalMoves={legalMoves} names={names} onMove={onMove} />}
       <div className="gp-actions">
         {view.phase === 'question' && (
           <>

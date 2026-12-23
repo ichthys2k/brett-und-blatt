@@ -12,6 +12,8 @@ export { prizeBot } from './bots';
 export const gameModule: GameModule<PrizeState, PrizeMove> = {
   info: meta,
   options,
+  // Getippte Antworten an die Wand: nur mit Freigabe (Server, `packages/online/src/features.ts`).
+  featureOptions: { freitext: 'grosser-preis-freitext' },
   timePresets: { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } },
   prepare: (context: PrepareContext) => prepareCatalog(context),
   setup,

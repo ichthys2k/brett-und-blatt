@@ -30,7 +30,7 @@ export const meta: GameInfo = {
     'Mündlich: „Lösung zeigen“ und die Punkte an ein Team, mehrere (zu gleichen Teilen) oder niemanden geben.',
     'An den Handys: Auswahl, Tippen oder Schätzen. Bei Auswahl und Tippen bekommt jedes Team den Anteil seiner richtigen Antworten; beim Schätzen gewinnt das Team, dessen mittlere Schätzung am nächsten liegt. Die Leitung kann vor „Punkte übernehmen“ alles ändern.',
     'Buzzer: Je Team zählt der erste Druck. Die Leitung wertet „Richtig“ (volle Punkte) oder „Falsch“ (das Team ist raus, die anderen dürfen weiter buzzern).',
-    'Getippte Antworten sieht nur die Leitung; an die Wand kommen sie nur, wenn sie sie freigibt. Falsche Antworten kosten nichts.',
+    'Getippte Antworten sieht nur die Leitung; wo es freigeschaltet ist, kann sie einzelne ohne Namen an die Wand bringen. Schätzzahlen darf sie immer zeigen. Falsche Antworten kosten nichts.',
     'Hinter manchen Feldern steckt ein Joker: Ohne Frage bekommt das Team an der Reihe die Punkte.',
     'Unter „Korrigieren“ lassen sich Punkte um 10 ändern und das Team an der Reihe wählen. Das Spiel endet, wenn alle Felder gespielt sind oder die Leitung es beendet.',
   ],

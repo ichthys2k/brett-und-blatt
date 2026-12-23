@@ -250,6 +250,13 @@ export interface GameModule<S, M, V = S> {
    */
   savedOptions?: Options;
 
+  /**
+   * Verborgene Optionen, die allein der Spieleserver setzt (Options-id → Name eines Freigabe-Schalters aus
+   * `packages/online/src/features.ts`): Beim Start steht dort „an“, wenn der Schalter an ist, sonst der Standard. Clients
+   * können sie online nicht setzen.
+   */
+  featureOptions?: Record<string, string>;
+
   setup(seats: number, options: Options, seed: string): S;
   /** Wer gerade handeln darf – auch mehrere Plätze gleichzeitig oder 'system'. */
   currentPlayers(state: S): Actor[];

@@ -94,6 +94,11 @@ export const FEATURES = {
     detail: 'Der Server merkt sich je Mitglied das Passtier (Art, Fell, Muster) und den Zeitpunkt der letzten Anmeldung in der Klasse und gibt beides nur der Klassenleitung; die Wiese zeigt damit die Tiere der zuletzt angemeldeten Kinder, ohne Namen. Löschen beim Verlassen und Auflösen. Datenschutztext: Freigabe ausstehend.',
     issues: [1771],
   },
+  'grosser-preis-freitext': {
+    label: 'Getippte Antworten an der Wand (Der große Preis)',
+    detail: 'Die Leitung kann einzelne getippte Antworten (oder Schätzungen) ohne Namen für alle im Raum und den Tisch-Bildschirm freigeben. Ohne Schalter sieht getippten Text nur die Leitung und das Kind selbst; Schätzzahlen der Teams (mittlerer Wert) werden weiterhin gezeigt. Datenschutztext und Jugendschutz: Freigabe ausstehend.',
+    issues: [2297],
+  },
   stadtbau: {
     label: 'Gemeinsame Baustelle in Mutschelbach',
     detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext freigegeben am 22.12.2026.',

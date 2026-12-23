@@ -271,7 +271,7 @@ describe('grosser-preis: Antworten an den Handys', () => {
   });
 
   it('keine Lösung, fremde Antwort oder Auswahl vor der Zeit in Sichten; freigegeben nur auf Wunsch', () => {
-    let s = asking(3, 'typed', { answer: 'Zugspitze', wrong: ['Watzmann'], options: ['Zugspitze', 'Watzmann'], correct: 0, aliases: ['die Zugspitze'] });
+    let s = asking(3, 'typed', { answer: 'Zugspitze', wrong: ['Watzmann'], options: ['Zugspitze', 'Watzmann'], correct: 0, aliases: ['die Zugspitze'] }, { freitext: 'an' });
     s = play(s, 1, { type: 'text', text: 'Feldberg' });
     for (const viewer of [2, 'spectator'] as const) {
       const json = JSON.stringify(gameModule.playerView(s, viewer));
@@ -286,6 +286,15 @@ describe('grosser-preis: Antworten an den Handys', () => {
     // Auswahlantworten sehen die anderen erst, wenn an den Handys gewählt wird.
     const oral = apply(start(3), field(start(3), false));
     expect(openCell(gameModule.playerView(oral, 'spectator'))!.question!.options).toBeUndefined();
+  });
+
+  it('getippte Antworten an die Wand nur mit Freigabe, Schätzzahlen immer', () => {
+    const releases = (s: PrizeState) => gameModule.legalMoves(s, 0).filter((m) => m.type === 'release').length;
+    const typed = (opts = {}) => close(play(asking(3, 'typed', {}, opts), 1, { type: 'text', text: 'Bonn' }));
+    expect(releases(typed())).toBe(0);
+    expect(() => apply(typed(), { type: 'release', seat: 1 })).toThrow();
+    expect(releases(typed({ freitext: 'an' }))).toBe(1);
+    expect(releases(close(play(asking(3, 'estimate', { answer: '10' }), 1, { type: 'text', text: '9' })))).toBe(1);
   });
 
   it('niemand kann die Partie durch Aufgeben beenden, Abwesende vertritt kein Computer', () => {

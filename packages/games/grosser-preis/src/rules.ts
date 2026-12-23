@@ -122,6 +122,8 @@ export interface PrizeState {
   /** Eingestellte Antwortzeit in Sekunden; 0 ohne Frist. */
   seconds: number;
   textLevel: TextTolerance;
+  /** Darf die Leitung getippte Antworten allen zeigen? Online nur mit Freigabe `grosser-preis-freitext`. */
+  freeText: boolean;
   /** Antworten an den Handys zur offenen Frage; null beim mündlichen Antworten. */
   ask: Ask | null;
 }
@@ -183,6 +185,17 @@ export const options: OptionSpec[] = [
     ],
     default: String(DEFAULT_SECONDS),
   },
+  {
+    // Setzt allein der Spieleserver beim Start (`featureOptions`, Freigabe `grosser-preis-freitext`).
+    id: 'freitext',
+    label: 'Antworten an die Wand',
+    hidden: true,
+    choices: [
+      { value: 'aus', label: 'aus' },
+      { value: 'an', label: 'an' },
+    ],
+    default: 'aus',
+  },
   { ...TEXT_TOLERANCE_OPTION, choices: [...TEXT_TOLERANCE_OPTION.choices] },
   learnOptionSpec(['choice'], LEARN_MIN),
   teamOption(),
@@ -230,6 +243,7 @@ export function setup(seats: number, opts: Options, seed: string): PrizeState {
     phase: 'board',
     seconds: Number(opts.seconds ?? DEFAULT_SECONDS) || 0,
     textLevel: textToleranceOf(opts.tippfehler),
+    freeText: opts.freitext === 'an',
     ask: null,
   };
 }
@@ -357,7 +371,8 @@ export function legalMoves(state: PrizeState, actor: Actor): PrizeMove[] {
           ...(ask.points[team]! > 0 ? ([{ type: 'points', team, delta: -ADJUST_STEP }] as PrizeMove[]) : []),
         ]),
         ...(ask.mode === 'choice' || ask.mode === 'typed' ? playerSeats(state).flatMap((seat): PrizeMove[] => (ask.answers[seat] ? [{ type: 'mark', seat }] : [])) : []),
-        ...(ask.mode === 'typed' || ask.mode === 'estimate' ? playerSeats(state).flatMap((seat): PrizeMove[] => (ask.answers[seat] ? [{ type: 'release', seat }] : [])) : []),
+        // Schätzungen sind nur Zahlen und gehen auch ohne Freigabe an die Wand.
+        ...(ask.mode === 'estimate' || (ask.mode === 'typed' && state.freeText) ? playerSeats(state).flatMap((seat): PrizeMove[] => (ask.answers[seat] ? [{ type: 'release', seat }] : [])) : []),
         cancel,
         finish,
       ];

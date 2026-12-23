@@ -2355,3 +2355,41 @@ describe('Fernreisen in Welt-Räumen (#2251)', () => {
     expect(posen(ben)).toBe(1);
   });
 });
+
+describe('Freigabe-Optionen (GameModule.featureOptions)', () => {
+  const run = (featureOn?: RoomDeps['featureOn']) => {
+    const seen: string[] = [];
+    const game = {
+      ...ticTacToe,
+      info: { ...ticTacToe.info, id: 'freigabespiel' },
+      options: [...ticTacToe.options, { id: 'frei', label: 'Frei', hidden: true, choices: [{ value: 'aus', label: 'aus' }, { value: 'an', label: 'an' }], default: 'aus' }],
+      featureOptions: { frei: 'grosser-preis-freitext' },
+      setup: (seats: number, options: Record<string, string>, seed: string) => {
+        seen.push(options.frei!);
+        return ticTacToe.setup(seats, options, seed);
+      },
+    } as AnyGameModule;
+    modules.set(game.info.id, game);
+    const env = setup();
+    if (featureOn) env.deps.featureOn = featureOn;
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    anna.send({ type: 'setGame', gameId: game.info.id });
+    anna.send({ type: 'takeSeat', index: 0 });
+    ben.send({ type: 'takeSeat', index: 1 });
+    // Auch die Raumleitung kann die Option nicht selbst setzen.
+    anna.send({ type: 'setOption', id: 'frei', value: 'an' });
+    const refused = anna.last('error') !== undefined;
+    anna.send({ type: 'start' });
+    modules.delete(game.info.id);
+    return { seen: seen.at(-1), refused };
+  };
+
+  it('setzt nur der Server nach dem Schalter', () => {
+    expect(run()).toEqual({ seen: 'aus', refused: true });
+    expect(run(() => false)).toEqual({ seen: 'aus', refused: true });
+    expect(run((feature) => feature === 'grosser-preis-freitext')).toEqual({ seen: 'an', refused: true });
+  });
+});
