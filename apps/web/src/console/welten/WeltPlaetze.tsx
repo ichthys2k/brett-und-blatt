@@ -5,7 +5,8 @@ import { loadClasses } from '../../lib/classes';
 import { useFeature } from '../../lib/features';
 import { GAME_SERVER } from '../../lib/server';
 import {
-  KLOETZCHEN_LOCAL_KEY,
+  readLocalWorldText,
+  writeLocalWorldText,
   docTextFromSlotData,
   hasWorldSecret,
   listWorldSlotsOf,
@@ -70,7 +71,7 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
   const saveTo = (slot: number, taken: boolean) =>
     run(async () => {
       if (taken && !(await askConfirm({ title: `Platz ${slot + 1} überschreiben?`, text: 'Die Welt, die dort liegt, wird durch diese ersetzt.' }))) return;
-      const data = slotDataFromDocText(window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY));
+      const data = slotDataFromDocText(readLocalWorldText());
       if (!data) return void setNote('Hier gibt es noch keine gebaute Welt zum Sichern.');
       if ('error' in data) return void setNote(data.error);
       const reply = await worldSlotRequest(target, { action: 'worldSave', slot, world: worldId, ...data });
@@ -81,12 +82,11 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
   const loadFrom = (slot: number) =>
     run(async () => {
       if (!(await askConfirm({ title: `Welt von Platz ${slot + 1} laden?`, text: 'Die Welt auf diesem Gerät wird durch die gesicherte ersetzt.' }))) return;
-      const reply = await worldSlotRequest(target, { action: 'worldLoad', slot });
+      const reply = await worldSlotRequest(target, { action: 'worldLoad', slot, maxGen: 3 });
       const world = reply?.ok ? (reply.value.world as WorldSlotData | undefined) : undefined;
       if (!world) return void setNote(String(reply?.value.error ?? 'Laden hat nicht geklappt.'));
       try {
-        const raw = window.localStorage.getItem(KLOETZCHEN_LOCAL_KEY);
-        window.localStorage.setItem(KLOETZCHEN_LOCAL_KEY, docTextFromSlotData(world, localAllowGuestsBuild(raw)));
+        writeLocalWorldText(docTextFromSlotData(world, localAllowGuestsBuild(readLocalWorldText())), world.gen);
       } catch {
         return void setNote('Diese Welt passt nicht in den Speicher dieses Geräts.');
       }

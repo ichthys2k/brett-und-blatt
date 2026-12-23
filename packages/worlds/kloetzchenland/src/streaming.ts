@@ -34,11 +34,11 @@ export function chunkOfPoint(wx: number, wz: number): readonly [cx: number, cz: 
 }
 
 /** Gewünschte Chunks um `(cx, cz)`, nächste zuerst. */
-export function streamWanted(cx: number, cz: number, radius = STREAM_RADIUS): ChunkCoord[] {
+export function streamWanted(cx: number, cz: number, radius = STREAM_RADIUS, maxCy = VOXEL_MAX_CY): ChunkCoord[] {
   const out: { c: ChunkCoord; d: number }[] = [];
   for (let dz = -radius; dz <= radius; dz += 1) {
     for (let dx = -radius; dx <= radius; dx += 1) {
-      for (let cy = VOXEL_MIN_CY; cy <= VOXEL_MAX_CY; cy += 1) {
+      for (let cy = VOXEL_MIN_CY; cy <= maxCy; cy += 1) {
         out.push({ c: [cx + dx, cy, cz + dz], d: dx * dx + dz * dz + cy * 0.01 });
       }
     }
@@ -50,6 +50,31 @@ export function streamWanted(cx: number, cz: number, radius = STREAM_RADIUS): Ch
 /** Bleibt der Chunk geladen? Ein Chunk Rand mehr als gezeichnet, damit Kanten sauber bleiben. */
 export function streamKeeps(coord: ChunkCoord, cx: number, cz: number, radius = STREAM_RADIUS): boolean {
   return Math.abs(coord[0] - cx) <= radius + 1 && Math.abs(coord[2] - cz) <= radius + 1;
+}
+
+/*
+ * Gemeinsam überleben (#2230, Etappe 3): Wer die Wesen rechnet, braucht auch um entfernte Mitspieler das Gelände. Diese Chunks
+ * werden nur erzeugt, nie gezeichnet, und erst, wenn die eigene Umgebung fertig ist.
+ */
+export const FAR_RADIUS = 2;
+/** Um so viele entfernte Orte höchstens (schwache Geräte, Rechner); jeder kostet bis zu 75 Chunks Speicher. */
+export const FAR_CENTERS_SMALL = 2;
+export const FAR_CENTERS_DESKTOP = 5;
+
+/** Chunk-Spalten entfernter Mitspieler, die nicht ohnehin geladen sind, nächste zuerst; nah beieinander Stehende teilen sich eine. */
+export function farCenters(own: readonly [number, number], others: readonly (readonly number[])[], max: number, radius = STREAM_RADIUS): (readonly [number, number])[] {
+  const out: (readonly [number, number])[] = [];
+  const all = others
+    .map((p) => chunkOfPoint(p[0]!, p[2]!))
+    .sort((a, b) => Math.hypot(a[0] - own[0], a[1] - own[1]) - Math.hypot(b[0] - own[0], b[1] - own[1]) || a[0] - b[0] || a[1] - b[1]);
+  for (const c of all) {
+    if (out.length >= max) break;
+    const reach = radius + 1 - FAR_RADIUS;
+    if (Math.abs(c[0] - own[0]) <= reach && Math.abs(c[1] - own[1]) <= reach) continue;
+    if (out.some((o) => o[0] === c[0] && o[1] === c[1])) continue;
+    out.push(c);
+  }
+  return out;
 }
 
 /*

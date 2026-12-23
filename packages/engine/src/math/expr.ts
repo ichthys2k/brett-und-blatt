@@ -128,7 +128,10 @@ const MAX_DEPTH = 400;
 class Parser {
   private i = 0;
   private depth = 0;
-  constructor(private readonly tokens: Token[]) {}
+  constructor(
+    private readonly tokens: Token[],
+    private readonly extra: Readonly<Record<string, number>> = {},
+  ) {}
 
   peek(): Token | undefined {
     return this.tokens[this.i];
@@ -216,7 +219,7 @@ class Parser {
     if (t.t === 'id') {
       if (this.atOp('(')) {
         const fn = t.v.toLowerCase();
-        const spec = FUNCTIONS[fn];
+        const spec = Object.hasOwn(FUNCTIONS, fn) ? FUNCTIONS[fn] : Object.hasOwn(this.extra, fn) ? { min: this.extra[fn]!, max: this.extra[fn]! } : undefined;
         if (!spec) throw new MathError(`Unbekannte Funktion „${t.v}“`);
         this.i++;
         const args: Expr[] = [this.expr()];
@@ -239,12 +242,15 @@ class Parser {
   }
 }
 
-/** Liest einen Ausdruck; wirft `MathError` mit deutscher Meldung, wenn er fehlerhaft ist. */
-export function parseExpr(source: string): Expr {
+/**
+ * Liest einen Ausdruck; wirft `MathError` mit deutscher Meldung, wenn er fehlerhaft ist. `extra` erlaubt weitere Funktionsnamen (mit
+ * Stellenzahl) für eigene Auswerter wie den Funktionsplotter; `evalExpr` kennt sie nicht.
+ */
+export function parseExpr(source: string, extra: Readonly<Record<string, number>> = {}): Expr {
   if (source.length > MAX_TOKENS * 8) throw new MathError('Ausdruck zu lang');
   const tokens = tokenize(source);
   if (tokens.length > MAX_TOKENS) throw new MathError('Ausdruck zu lang');
-  const p = new Parser(tokens);
+  const p = new Parser(tokens, extra);
   const e = p.expr();
   if (!p.done()) throw new MathError(`Unerwartetes „${p.peek()!.v}“`);
   return e;

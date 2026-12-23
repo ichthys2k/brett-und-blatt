@@ -2,7 +2,9 @@ import { CHUNK_SIZE, CHUNK_VOLUME, type ChunkCoord, type ChunkData } from '../li
 import type { BlockAtlasTileId } from './atlas';
 import { hashVoxelSeed } from './generators';
 import { terrainForSeed } from './terrain';
-import { gen2Column, type Gen2Column, type VoxelBiome, type VoxelGeneratorVersion } from './biome';
+import { gen2Column, terrainShift, type Gen2Column, type VoxelBiome, type VoxelGeneratorVersion } from './biome';
+import { applyDungeons } from './dungeons';
+import { applyHoehlen } from './hoehlen';
 import { applyStrukturen, strukturBedeckt } from './strukturen';
 
 /*
@@ -992,6 +994,15 @@ export const DEFAULT_VOXEL_WORLD_BOUNDS: VoxelWorldBounds = {
   maxCz: VOXEL_MAX_CZ,
 };
 
+/** Oberste Chunk-Lage einer Generator-Version: Version 3 ist 64 statt 48 Blöcke hoch. */
+export const maxCyFor = (gen: VoxelGeneratorVersion): number => (gen === 3 ? 3 : VOXEL_MAX_CY);
+
+/** Grenzen einer Welt nach Generator-Version, mit oder ohne Streaming. Bis Version 2 genau die bisherigen. */
+export function voxelBoundsFor(gen: VoxelGeneratorVersion, streaming: boolean): VoxelWorldBounds {
+  const base = streaming ? STREAMING_VOXEL_WORLD_BOUNDS : DEFAULT_VOXEL_WORLD_BOUNDS;
+  return gen === 3 ? { ...base, maxCy: maxCyFor(gen) } : base;
+}
+
 export function isValidVoxelBlockId(id: number): id is VoxelBlockId {
   return Number.isInteger(id) && id >= 0 && id < VOXEL_BLOCK_DEFS.length;
 }
@@ -1201,8 +1212,19 @@ export function generateVoxelChunk(
   const fixed = terrainForSeed(seed);
   if (fixed) return fixed.generate(coord);
   const seedHash = typeof seed === 'number' ? seed >>> 0 : hashVoxelSeed(seed);
-  const blocks = new Uint8Array(CHUNK_VOLUME);
   const [cx, cy, cz] = coord;
+  if (options.gen === 3) {
+    // Version 3 (#2230): die Welt der Version 2 eine Lage höher, darunter Fels; dann die Höhlen hineingraben.
+    const chunk: ChunkData =
+      cy >= 1
+        ? { ...generateVoxelChunk([cx, cy - 1, cz], seed, bounds, { ...options, gen: 2 }), coord }
+        : { coord, blocks: new Uint8Array(CHUNK_VOLUME), revision: 1 };
+    if (cy === 0) fillDeepRock(chunk.blocks, cx * CHUNK_SIZE, cz * CHUNK_SIZE, seedHash);
+    applyHoehlen(chunk.blocks, cx, cy, cz, seedHash);
+    applyDungeons(chunk.blocks, cx, cy, cz, seedHash);
+    return chunk;
+  }
+  const blocks = new Uint8Array(CHUNK_VOLUME);
   const baseX = cx * CHUNK_SIZE;
   const baseY = cy * CHUNK_SIZE;
   const baseZ = cz * CHUNK_SIZE;
@@ -1451,9 +1473,9 @@ export function voxelGeneratedTrees(
   const sz = z0 + ((((2 - z0) % 4) + 4) % 4);
   for (let z = sz; z <= z1; z += 4) {
     for (let x = sx; x <= x1; x += 4) {
-      if (gen === 2) {
+      if (gen >= 2) {
         const t = treeAtGen2(x, z, seedHash, bounds);
-        if (t) out.push({ x, z, ground: t.ground, tanne: t.tanne, biome: gen2Column(x, z, seedHash).surface });
+        if (t) out.push({ x, z, ground: t.ground + terrainShift(gen), tanne: t.tanne, biome: gen2Column(x, z, seedHash).surface });
       } else {
         const g = treeCrownAt(x, z, seedHash, bounds);
         if (g !== null) out.push({ x, z, ground: g, tanne: false, biome: 'wiese' });
@@ -1512,38 +1534,57 @@ function gen2ColumnsOf(baseX: number, baseZ: number, seedHash: number, bounds: V
   return out;
 }
 
+/**
+ * Höhlen und Erz wie Version 1, aber schneller: eine Rauschgitter-Zelle, deren acht Ecken alle unter der Schwelle liegen,
+ * kann nirgends darüber liegen (die Interpolation bleibt zwischen den Ecken) – dann entfällt das teure 3D-Rauschen.
+ */
+function noiseAbove(baseX: number, baseY: number, baseZ: number, freqXZ: number, freqY: number, seed: number, limit: number): (wx: number, wy: number, wz: number, over?: number) => boolean {
+  const x0 = Math.floor(baseX * freqXZ);
+  const y0 = Math.floor(baseY * freqY);
+  const z0 = Math.floor(baseZ * freqXZ);
+  const nx = Math.floor((baseX + CHUNK_SIZE - 1) * freqXZ) - x0 + 1;
+  const ny = Math.floor((baseY + CHUNK_SIZE - 1) * freqY) - y0 + 1;
+  const nz = Math.floor((baseZ + CHUNK_SIZE - 1) * freqXZ) - z0 + 1;
+  const max = new Float64Array(nx * ny * nz).fill(-1);
+  return (wx, wy, wz, over = limit) => {
+    const x = wx * freqXZ;
+    const y = wy * freqY;
+    const z = wz * freqXZ;
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const iz = Math.floor(z);
+    const i = ((ix - x0) * ny + (iy - y0)) * nz + (iz - z0);
+    let m = max[i]!;
+    if (m < 0) {
+      m = 0;
+      for (let k = 0; k < 8; k += 1) m = Math.max(m, hashInt3(ix + (k & 1), iy + ((k >> 1) & 1), iz + ((k >> 2) & 1), seed));
+      max[i] = m;
+    }
+    return m >= over - 1e-9 && voxelNoise3D(x, y, z, seed) > over;
+  };
+}
+
+/** Unterste Lage der Version 3: Fels mit Blasen und Erz, je tiefer, desto mehr. */
+function fillDeepRock(blocks: Uint8Array, baseX: number, baseZ: number, seedHash: number): void {
+  const isCaveAt = noiseAbove(baseX, 0, baseZ, 0.14, 0.17, seedHash ^ 0xdee9, 0.78);
+  const isOreAt = noiseAbove(baseX, 0, baseZ, 0.31, 0.37, seedHash ^ 0x0e3, 0.86);
+  for (let y = 0; y < CHUNK_SIZE; y += 1) {
+    const ore = 0.76 + y * 0.008;
+    for (let lz = 0; lz < CHUNK_SIZE; lz += 1) {
+      for (let lx = 0; lx < CHUNK_SIZE; lx += 1) {
+        const [wx, wz] = [baseX + lx, baseZ + lz];
+        if (y >= 2 && y <= 13 && isCaveAt(wx, y, wz)) continue;
+        blocks[chunkIndex(lx, y, lz)] = y > 0 && isOreAt(wx, y, wz, ore) ? BLOCK_ORE : BLOCK_STONE;
+      }
+    }
+  }
+}
+
 /** Gelände, Pflanzen und Bäume der Version 2 in einen Chunk; im Startbereich genau wie Version 1. */
 function fillTerrainGen2(blocks: Uint8Array, baseX: number, baseY: number, baseZ: number, seedHash: number, bounds: VoxelWorldBounds): void {
   const columns = gen2ColumnsOf(baseX, baseZ, seedHash, bounds);
-  // Höhlen und Erz wie Version 1, aber schneller: eine Rauschgitter-Zelle, deren acht Ecken alle unter der Schwelle liegen,
-  // kann nirgends darüber liegen (die Interpolation bleibt zwischen den Ecken) – dann entfällt das teure 3D-Rauschen.
-  const lattice = (freqXZ: number, freqY: number, seed: number, limit: number) => {
-    const x0 = Math.floor(baseX * freqXZ);
-    const y0 = Math.floor(baseY * freqY);
-    const z0 = Math.floor(baseZ * freqXZ);
-    const nx = Math.floor((baseX + CHUNK_SIZE - 1) * freqXZ) - x0 + 1;
-    const ny = Math.floor((baseY + CHUNK_SIZE - 1) * freqY) - y0 + 1;
-    const nz = Math.floor((baseZ + CHUNK_SIZE - 1) * freqXZ) - z0 + 1;
-    const max = new Float64Array(nx * ny * nz).fill(-1);
-    return (wx: number, wy: number, wz: number): boolean => {
-      const x = wx * freqXZ;
-      const y = wy * freqY;
-      const z = wz * freqXZ;
-      const ix = Math.floor(x);
-      const iy = Math.floor(y);
-      const iz = Math.floor(z);
-      const i = ((ix - x0) * ny + (iy - y0)) * nz + (iz - z0);
-      let m = max[i]!;
-      if (m < 0) {
-        m = 0;
-        for (let k = 0; k < 8; k += 1) m = Math.max(m, hashInt3(ix + (k & 1), iy + ((k >> 1) & 1), iz + ((k >> 2) & 1), seed));
-        max[i] = m;
-      }
-      return m >= limit - 1e-9 && voxelNoise3D(x, y, z, seed) > limit;
-    };
-  };
-  const isCaveAt = lattice(0.14, 0.17, seedHash ^ 0xcafe, 0.72);
-  const isOreAt = lattice(0.31, 0.37, seedHash ^ 0x0e2, 0.9);
+  const isCaveAt = noiseAbove(baseX, baseY, baseZ, 0.14, 0.17, seedHash ^ 0xcafe, 0.72);
+  const isOreAt = noiseAbove(baseX, baseY, baseZ, 0.31, 0.37, seedHash ^ 0x0e2, 0.9);
   const put = (wx: number, wy: number, wz: number, id: VoxelBlockId, onlyAir = false) => {
     if (wx < baseX || wx >= baseX + CHUNK_SIZE || wz < baseZ || wz >= baseZ + CHUNK_SIZE || wy < baseY || wy >= baseY + CHUNK_SIZE) return;
     const idx = chunkIndex(wx - baseX, wy - baseY, wz - baseZ);
@@ -1677,7 +1718,7 @@ export class VoxelWorldGrid {
   readonly chunks = new Map<string, ChunkData>();
   /** Mit Streaming entstehen Chunks erst bei Bedarf (`ensureChunk`) und können wieder weichen (`evict`). */
   readonly streaming: boolean;
-  /** Generator-Version (3.F, #1847): 1 = wie bisher, 2 = Biome und Strukturen. */
+  /** Generator-Version (3.F, #1847): 1 = wie bisher, 2 = Biome und Strukturen, 3 = dazu tiefe Höhlen (#2230). */
   readonly gen: VoxelGeneratorVersion;
   private readonly deltaMap = new Map<string, VoxelDeltaTuple>();
   private readonly chunkDeltas = new Map<string, Map<number, VoxelDeltaTuple>>();
@@ -1691,7 +1732,7 @@ export class VoxelWorldGrid {
     this.seed = seed;
     this.bounds = { ...bounds };
     this.streaming = options.streaming === true;
-    this.gen = options.gen === 2 ? 2 : 1;
+    this.gen = options.gen === 2 || options.gen === 3 ? options.gen : 1;
     if (!this.streaming) {
       for (const coord of enumerateChunkCoords(this.bounds)) {
         this.chunks.set(chunkKey(coord), generateVoxelChunk(coord, this.seed, this.bounds, { gen: this.gen }));
@@ -1932,7 +1973,7 @@ export class VoxelWorldGrid {
           const x = cx + dx;
           const z = cz + dz;
           if (!this.isInsideWorld(x, 2, z)) continue;
-          for (let y = VOXEL_MAX_Y - 3; y >= 1; y -= 1) {
+          for (let y = (this.bounds.maxCy + 1) * CHUNK_SIZE - 3; y >= 1; y -= 1) {
             const here = this.getBlock(x, y, z);
             if (!getVoxelBlockDef(here).solid) continue;
             if (
@@ -1945,7 +1986,7 @@ export class VoxelWorldGrid {
         }
       }
     }
-    return [8.5, 11, 8.5];
+    return [8.5, 11 + terrainShift(this.gen), 8.5];
   }
 }
 

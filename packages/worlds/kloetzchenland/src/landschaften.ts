@@ -1,4 +1,5 @@
-import { hashVoxelSeed, hoehlenfundAt, type VoxelBiome } from '@brett-und-blatt/welt3d/light';
+import { hashVoxelSeed, hoehlenfundAt, nestAt, terrainHeightFor, terrainShift, type VoxelBiome } from '@brett-und-blatt/welt3d/light';
+import { DUNGEON_INHALT, dungeonTruhe } from './dungeon';
 import type { ItemKey } from './hud';
 
 /*
@@ -53,16 +54,35 @@ export const FUND_INHALT: Readonly<Record<VoxelBiome, readonly { item: ItemKey; 
   ],
 };
 
+/** Fester Inhalt der Kiste in einem Nest (#2230, Etappe 5); sie gibt ihn her, sobald es rundum hell ist (`nest.ts`). */
+export const NEST_INHALT: readonly { item: ItemKey; count: number }[] = [
+  { item: 'erz', count: 8 },
+  { item: 'leuchtstein', count: 4 },
+  { item: 'brezel', count: 2 },
+];
+
+/** So tief unter dem gewachsenen Boden zählt jemand als unter der Erde. */
+export const CAVE_DEPTH = 5;
+/** Tiefe unter dem gewachsenen Boden einer tiefen Welt (Version 3), sonst 0. */
+export const depthBelow = (gen: number, pos: readonly [number, number, number], seedHash: number): number =>
+  gen === 3 ? Math.max(0, terrainHeightFor(3, Math.floor(pos[0]), Math.floor(pos[2]), seedHash) - pos[1]) : 0;
+/** Wie sehr Nebel und Licht der Figuren in der Höhle abdunkeln (0 oben, 1 tief unten); in der Rampe gleitet es. */
+export const caveGloom = (depth: number): number => Math.min(1, Math.max(0, (depth - 3) / 9));
+
 /** Schlüssel eines Fundorts in der Merkliste: Welt (Seed) und Ort. */
 export const fundKey = (seed: string, pos: readonly [number, number, number]): string => `${seed}|${pos[0]},${pos[1]},${pos[2]}`;
 
 /**
- * Höhlenfund an der Kisten-Stelle `pos` einer Welt der Version 2, sonst `null`. Gilt nur, solange dort noch der Kisten-
+ * Höhlenfund oder Nest (Version 3) an der Kisten-Stelle `pos` einer Welt ab Version 2, sonst `null`. Gilt nur, solange dort noch der Kisten-
  * block steht (die Bühne fragt beim Öffnen einer Kiste).
  */
-export function fundAt(doc: { seed: string; gen?: 2 }, pos: readonly [number, number, number]): { key: string; biome: VoxelBiome; stacks: readonly { item: ItemKey; count: number }[] } | null {
-  if (doc.gen !== 2) return null;
-  const found = hoehlenfundAt(pos[0], pos[1], pos[2], hashVoxelSeed(doc.seed));
+export function fundAt(doc: { seed: string; gen?: 2 | 3 }, pos: readonly [number, number, number]): { key: string; biome: VoxelBiome; nest?: true; stacks: readonly { item: ItemKey; count: number }[] } | null {
+  if (doc.gen !== 2 && doc.gen !== 3) return null;
+  const hash = hashVoxelSeed(doc.seed);
+  if (doc.gen === 3 && nestAt(pos[0], pos[1], pos[2], hash)) return { key: fundKey(doc.seed, pos), biome: 'wiese', nest: true, stacks: NEST_INHALT };
+  const plan = dungeonTruhe(doc.gen, pos, hash);
+  if (plan) return { key: fundKey(doc.seed, pos), biome: 'wiese', stacks: DUNGEON_INHALT[plan.thema] };
+  const found = hoehlenfundAt(pos[0], pos[1], pos[2], hash, terrainShift(doc.gen));
   return found ? { key: fundKey(doc.seed, pos), biome: found.biome, stacks: FUND_INHALT[found.biome] } : null;
 }
 

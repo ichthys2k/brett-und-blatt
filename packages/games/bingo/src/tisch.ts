@@ -14,7 +14,7 @@ export function table(view: BingoState, moves: readonly BingoMove[], seat: numbe
   const objects: TableObject[] = [];
   const card = seat === null ? undefined : view.cards[seat];
   if (card && card.length > 0) {
-    zones.push({ kind: 'grid', id: 'karte', cols: n, rows: n, cell, plate: [n * cell + 0.03, n * cell + 0.03], color: '#3f2a18' });
+    zones.push({ kind: 'grid', id: 'karte', shared: { zone: 'hand' }, cols: n, rows: n, cell, plate: [n * cell + 0.03, n * cell + 0.03], color: '#3f2a18' });
     card.forEach((id, i) => {
       const marked = Boolean(view.marks[seat!]?.[i]);
       objects.push({ kind: 'tile', id: `feld-${i}`, spot: { zone: 'karte', at: i }, label: id === null ? '★' : faceOf(view.content, id, view.custom), background: marked ? '#2f7d4a' : '#efe3c8', color: marked ? '#fbf5e6' : '#1d1510' });

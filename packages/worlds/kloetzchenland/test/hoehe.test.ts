@@ -17,7 +17,7 @@ import {
 } from '@brett-und-blatt/welt3d/light';
 import { WORLD_BLOCK_ID_LIMIT, WORLD_DELTA_MAX_CY, worldEventAllowed } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
-import { KLOETZCHEN_BLOCK_FORMAT, isValidKloetzchenEvent } from '../src/net';
+import { KLOETZCHEN_BLOCK_FORMAT, blockFormatOf, isValidKloetzchenEvent } from '../src/net';
 import { appendDeltaToDoc, createStarterKloetzchenDoc, parseKloetzchenDoc, serializeKloetzchenDoc } from '../src/storage';
 import { streamWanted } from '../src/streaming';
 
@@ -87,8 +87,10 @@ describe('Welthöhe 48 (3.W2)', () => {
     expect(worldEventAllowed(wire({ type: 'delta', delta: [0, 2, 0, 100, 57, 256], by: 'm1' }), 'm1', null, true)).toBe(false);
   });
 
-  it('das Blockformat im Netz ist 4, ein Gerät mit älterem Stand sieht „Bitte neu laden“ statt stiller Abweichung', () => {
-    expect(KLOETZCHEN_BLOCK_FORMAT).toBe(4);
+  it('Welten bis Version 2 bleiben beim Blockformat 4, ein Gerät mit älterem Stand sieht „Bitte neu laden“ statt stiller Abweichung', () => {
+    expect(blockFormatOf({})).toBe(4);
+    expect(blockFormatOf({ gen: 2 })).toBe(4);
+    expect(KLOETZCHEN_BLOCK_FORMAT).toBe(5);
     const ev = { type: 'delta' as const, delta: [0, 2, 0, 5, 3] as VoxelDeltaTuple, by: 'host', v: 4 };
     expect(isValidKloetzchenEvent(ev, 'host', 'host', true)).toBe(true);
   });

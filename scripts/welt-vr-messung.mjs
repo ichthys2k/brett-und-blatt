@@ -14,6 +14,8 @@
 //
 // Mit `--kurs` misst Gipfelhüpfer diesen Kurs statt des ersten (z. B. `--kurs dorfplatz`, #1851).
 //
+// `WELT_SUCHE='?start=x,z,y'` hängt etwas an die Adresse der Welt, z. B. für eine Höhle (#2230).
+//
 // Grenzen: HUD je Auge höchstens 8 Zeichenaufrufe, 2000 Dreiecke, 0 Lichter (Leitplanke 8); Welt je Auge in PERF_BUDGET
 // (100 Aufrufe, 150 000 Dreiecke, 4 Lichter).
 import { spawn } from 'node:child_process';
@@ -493,7 +495,7 @@ try {
     }
     // Die Stadt hat eine eigene Bühne ohne `data-world-stage`/`__worldContext` und braucht mit `?allein=1` keinen Server.
     const stadt = world === 'mutschelbach';
-    await page.goto(`${base}#/welt/${world}${stadt ? '?allein=1' : ''}`);
+    await page.goto(`${base}#/welt/${world}${stadt ? '?allein=1' : (process.env.WELT_SUCHE ?? '')}`);
     await page.locator(stadt ? '.mutschelbach-stage canvas' : `[data-world-stage="${world}"] canvas`).first().waitFor({ timeout: 30_000 });
     await page.waitForFunction((s) => (s ? Boolean(window.__mutschelInfo?.().triangles > 20_000) : (window.__worldContext?.tick ?? 0) > 5), stadt, { timeout: 90_000 });
     if (world === 'gipfelhuepfer' && gipfelCourse) {

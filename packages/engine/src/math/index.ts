@@ -58,6 +58,7 @@ export {
 } from './units';
 export { formulaToolFor, latexToAnswer, suggestsFormula, toolField } from './latex';
 export { parseExpr, evalExpr, evalSurd, evaluate, exprVariables, parseCondition, checkCondition, type Expr, type Scope, type Condition } from './expr';
+export { compilePlot, niceStep, normalizePlotTerm, plotPath, PLOT_PARAMS, type PlotFunction, type PlotParams, type PlotWindow } from './plot';
 export {
   compileTemplate,
   instantiate,

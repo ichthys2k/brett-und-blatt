@@ -244,6 +244,12 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
           game={loaded}
           online={{
             yourSeat: session.yourSeat,
+            pointers: {
+              seat: session.yourSeat,
+              hidden: seatMembers.flatMap((m, i) => (m && (m.voiceMuted || voiceState.silenced.includes(m.id)) ? [i] : [])),
+              send: (focus) => connection.send({ type: 'tableFocus', zone: focus?.zone ?? null, at: focus?.at ?? null }),
+              subscribe: connection.onTableFocus,
+            },
             displays: room.displays ?? 0,
             isHost,
             ...(room.match ? { finishedNote: room.match.series && !room.match.series.done ? t('tournament.room.seriesNext') : t('tournament.matchOver') } : {}),

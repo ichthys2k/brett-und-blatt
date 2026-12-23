@@ -1,4 +1,5 @@
-import { terrainBaseHeight, terrainColumnHeight, voxelFbm2D, voxelHash2D, voxelNoise2D } from './chunks';
+import { GEN3_SHIFT } from './hoehlen';
+import { VOXEL_WATER_LEVEL, terrainBaseHeight, terrainColumnHeight, voxelFbm2D, voxelHash2D, voxelNoise2D } from './chunks';
 
 /*
  * Landschaften (Welten-Ausbau 3.F, #1847): Biome der Generator-Version 2. Zwei niederfrequente Rauschfelder (Wärme und
@@ -21,13 +22,13 @@ export const VOXEL_BIOME_NAMES: Readonly<Record<VoxelBiome, string>> = {
 
 /**
  * Generator-Version einer Welt: 1 = ein Geländetyp (bis #1846, bleibt unverändert), 2 = Biome und Strukturen (3.F).
- * Gespeicherte Welten ohne Angabe sind Version 1.
+ * 3 = Version 2 eine Chunk-Lage höher, darunter tiefe Höhlen (`hoehlen.ts`, #2230). Gespeicherte Welten ohne Angabe sind Version 1.
  */
-export type VoxelGeneratorVersion = 1 | 2;
-export const VOXEL_GENERATOR_LATEST: VoxelGeneratorVersion = 2;
+export type VoxelGeneratorVersion = 1 | 2 | 3;
+export const VOXEL_GENERATOR_LATEST: VoxelGeneratorVersion = 3;
 
 export function isVoxelGeneratorVersion(v: unknown): v is VoxelGeneratorVersion {
-  return v === 1 || v === 2;
+  return v === 1 || v === 2 || v === 3;
 }
 
 /** Bis zu diesem Abstand vom Ursprung (Blöcke) bleibt alles Wiese wie in Version 1. */
@@ -199,7 +200,13 @@ export function gen2Column(wx: number, wz: number, seedHash: number, out: Gen2Co
   return out;
 }
 
+/** Um so viele Blöcke liegt das ganze Gelände höher als in den Versionen 1 und 2 (Wasserspiegel, Dorf, Bäume, Fundorte). */
+export const terrainShift = (gen: VoxelGeneratorVersion): number => (gen === 3 ? GEN3_SHIFT : 0);
+
+/** Höhe des Wasserspiegels in der gewünschten Generator-Version. */
+export const waterLevelFor = (gen: VoxelGeneratorVersion): number => VOXEL_WATER_LEVEL + terrainShift(gen);
+
 /** Höhe der Spalte in der gewünschten Generator-Version. */
 export function terrainHeightFor(gen: VoxelGeneratorVersion, wx: number, wz: number, seedHash: number): number {
-  return gen === 2 ? terrainColumnHeightGen2(wx, wz, seedHash) : terrainColumnHeight(wx, wz, seedHash);
+  return gen >= 2 ? terrainColumnHeightGen2(wx, wz, seedHash) + terrainShift(gen) : terrainColumnHeight(wx, wz, seedHash);
 }

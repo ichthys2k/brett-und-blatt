@@ -754,6 +754,29 @@ describe('MeshHostTransport mit Room + RtcMesh (#1616)', () => {
   });
 });
 
+describe('Allein im Welt-Raum gebaut', () => {
+  it('geht an den Server, der den Stand hält; alles andere bleibt auf dem Gerät', () => {
+    const sent: string[] = [];
+    const none = () => () => undefined;
+    const make = (forceFallback: boolean) =>
+      new MeshHostTransport<{ type: string }>({
+        bridge: { send: (m) => void (m.type === 'worldEvent' && sent.push(m.payload)), onRtc: none, onWorldPose: none, onWorldEvent: none },
+        localMemberId: 'ich',
+        forceFallback,
+        keepAlone: (ev) => ev.type === 'delta',
+      });
+    const world = make(true);
+    world.sendEvent({ type: 'emote' });
+    world.sendEvent({ type: 'delta' });
+    expect(sent.map((p) => (JSON.parse(p) as { p: unknown }).p)).toEqual([{ type: 'delta' }]);
+    world.dispose();
+    const other = make(false);
+    other.sendEvent({ type: 'delta' });
+    expect(sent).toHaveLength(1);
+    other.dispose();
+  });
+});
+
 // ---------------------------------------------------------------------------
 // 5. Stöße zwischen Spielern (#1763, M4): Drahtformat, Plausibilitätswächter, Weg über Raum und Transport
 

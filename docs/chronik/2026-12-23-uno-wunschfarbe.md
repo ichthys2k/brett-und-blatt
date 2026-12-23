@@ -1,0 +1,1 @@
+**23.12.2026 – Uno in 3D: Wunschfarbe auf Deutsch (Refs #2281).** Der Hinweis nach einer Farbwahl zeigte im 3D-Tisch den englischen Schlüssel („Farbe: red“); `packages/games/uno/src/tisch.ts` nimmt jetzt die deutschen Farbnamen aus `describe.ts`.

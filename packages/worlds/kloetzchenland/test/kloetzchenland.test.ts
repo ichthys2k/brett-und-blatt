@@ -27,7 +27,6 @@ import {
   serializeKloetzchenDoc,
   snapshotFromKloetzchenDoc,
   worldModule,
-  KLOETZCHEN_BLOCK_FORMAT,
   genOfDoc,
   resetEventOf,
 } from '../src/index';
@@ -163,10 +162,10 @@ describe('Landschaften: Generator-Version im Dokument und im Netz (3.F, #1847)',
   it('Zurücksetzen und Schnappschuss tragen die Version; ein Stand ohne Feld ist Version 1', () => {
     const host = createStarterKloetzchenDoc('raum', true, 2);
     const reset = resetEventOf(host, 'host');
-    expect(reset).toMatchObject({ type: 'reset', seed: 'raum', gen: 2, v: KLOETZCHEN_BLOCK_FORMAT });
+    expect(reset).toMatchObject({ type: 'reset', seed: 'raum', gen: 2, v: 4 });
     expect(resetEventOf(createStarterKloetzchenDoc('raum'), 'host')).toEqual({ type: 'reset', seed: 'raum', by: 'host' });
     expect(isValidKloetzchenEvent(reset, 'host', 'host', true)).toBe(true);
-    expect(isValidKloetzchenEvent({ ...reset, gen: 3 }, 'host', 'host', true)).toBe(false);
+    expect(isValidKloetzchenEvent({ ...reset, gen: 4 }, 'host', 'host', true)).toBe(false);
     const guest = applyKloetzchenEvent(createStarterKloetzchenDoc('raum'), reset, 'host');
     expect(guest.gen).toBe(2);
 

@@ -142,14 +142,39 @@ export const WEAR_STAGE_SWINGS: readonly number[] = [0, 150, 400, 800];
 export const WEAR_MAX = WEAR_STAGE_SWINGS[WEAR_STAGE_SWINGS.length - 1]!;
 export const WEAR_LABELS: readonly string[] = ['wie neu', 'gebraucht', 'abgenutzt', 'braucht Pflege'];
 
-/** Abnutzung gibt es für die neun Werkzeuge und den Wasser-Eimer (3.W2; leer und voll teilen einen Zähler). */
-export type WearKey = ToolKey | 'eimer';
+/**
+ * Ausrüstung des Überlebensmodus (#2230, Etappe 2) in denselben drei Stufen; Kräfte und Reichweiten stehen in `ausruestung.ts`.
+ * Der Schlüssel `schild` gehört schon dem Schild mit Text, deshalb heißt der Schild zum Schützen `schutzschild`.
+ */
+export type GearKind = 'schwert' | 'schlaegel' | 'speer' | 'bogen' | 'schutzschild';
+export type GearKey = `${GearKind}-${ToolTier}`;
+export const GEAR_KINDS: readonly GearKind[] = ['schwert', 'schlaegel', 'speer', 'bogen', 'schutzschild'];
+export const GEAR_KEYS: readonly GearKey[] = GEAR_KINDS.flatMap((k) => TOOL_TIERS.map((t) => `${k}-${t}` as GearKey));
+export const GEAR_KIND_NAMES: Readonly<Record<GearKind, string>> = { schwert: 'Schwert', schlaegel: 'Schlägel', speer: 'Speer', bogen: 'Bogen', schutzschild: 'Schutzschild' };
+
+export function isGearKey(key: string | null | undefined): key is GearKey {
+  return typeof key === 'string' && (GEAR_KEYS as readonly string[]).includes(key);
+}
+
+export function gearParts(key: GearKey): { kind: GearKind; tier: ToolTier } {
+  const [kind, tier] = key.split('-') as [GearKind, ToolTier];
+  return { kind, tier };
+}
+
+/** Name wie „Stein-Schwert“. */
+export function gearName(key: GearKey): string {
+  const { kind, tier } = gearParts(key);
+  return `${TOOL_TIER_NAMES[tier]}-${GEAR_KIND_NAMES[kind]}`;
+}
+
+/** Abnutzung gibt es für die neun Werkzeuge, die Ausrüstung und den Wasser-Eimer (3.W2; leer und voll teilen einen Zähler). */
+export type WearKey = ToolKey | GearKey | 'eimer';
 export type WearMap = Partial<Record<WearKey, number>>;
 /** Gegenstände, die zum Eimer gehören (leer und voll). */
 export const BUCKET_ITEMS: readonly string[] = ['eimer', 'eimer-wasser'];
 
 export function isWearKey(key: string): key is WearKey {
-  return key === 'eimer' || isToolKey(key);
+  return key === 'eimer' || isToolKey(key) || isGearKey(key);
 }
 
 /** Ob die Abnutzung zu etwas gehört, das im Beutel liegt (der Eimer in beiden Zuständen). */
@@ -174,12 +199,12 @@ export function wearAfterSwing(wear: WearMap, tool: WearKey): WearMap {
 
 /** Das Werkzeug mit Zustand, z. B. „Holz-Spitzhacke (gebraucht)“. */
 export function toolLabel(tool: WearKey, wear: WearMap): string {
-  return `${tool === 'eimer' ? 'Eimer' : toolName(tool)} (${WEAR_LABELS[wearStageOf(wear[tool] ?? 0)]})`;
+  return `${tool === 'eimer' ? 'Eimer' : isGearKey(tool) ? gearName(tool) : toolName(tool)} (${WEAR_LABELS[wearStageOf(wear[tool] ?? 0)]})`;
 }
 
 /** Ob irgendein Werkzeug Pflege braucht, also eine Reparatur etwas ändert. */
 export function needsRepair(wear: WearMap, beutel: Readonly<Partial<Record<string, number>>>): boolean {
-  return ([...TOOL_KEYS, 'eimer'] as const).some((k) => wearOwned(k, beutel) && (wear[k] ?? 0) > 0);
+  return ([...TOOL_KEYS, ...GEAR_KEYS, 'eimer'] as const).some((k) => wearOwned(k, beutel) && (wear[k] ?? 0) > 0);
 }
 
 /** Stationen in Reichweite: sucht in einem Würfel um die Füße nach einer Werkbank (Abstand höchstens `STATION_RADIUS`). */

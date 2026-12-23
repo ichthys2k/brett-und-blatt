@@ -429,6 +429,11 @@ try {
           if (/Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(txt)) break;
         }
       }
+      // Obstglocke: Ein Zugfenster kommt nur alle 10 bis 20 s und bleibt kurz offen – bis zu 60 s darauf warten.
+      if (id === 'fruit-bell' && before.length === 0) {
+        await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 60_000, polling: 'raf' }).catch(() => {});
+        before = await moves.allTextContents();
+      }
       const pageBefore = await page3d.locator('body').innerText();
       // Echtzeit-Spiele mit Bots (Obstglocke) sind unter Last schon zu Ende, bevor die Seite bereit ist: kein Fehler.
       const over = before.length === 0 && /Revanche|Nachspielen|gewonnen|verloren|Unentschieden|Vorbei|Spielende/.test(pageBefore);
@@ -495,6 +500,19 @@ try {
           await choice.click().catch(() => {});
           await sleep(900);
           if ((await moves.allTextContents()).join('|') !== before.join('|')) break;
+        }
+      }
+      // Obstglocke: Läuten geht nur, solange ein Treffer liegt (etwa 2 s alle 10 bis 20 s, Bots läuten mit). Schließt
+      // das Fenster zwischen Pfeil und Eingabe, ist nichts passiert: auf das nächste Fenster warten und erneut drücken.
+      if (id === 'fruit-bell') {
+        const deadline = Date.now() + 60_000;
+        while (Date.now() < deadline && (await page3d.locator('body').innerText()) === pageBefore) {
+          const open = await page3d.waitForFunction(() => document.querySelectorAll('.bub-3d-moves button').length > 0, null, { timeout: 20_000, polling: 'raf' }).then(() => true, () => false);
+          if (!open) continue;
+          await page3d.locator('.bub-3d-table').focus();
+          await page3d.keyboard.press('ArrowUp');
+          await page3d.keyboard.press('Enter');
+          await sleep(500);
         }
       }
       await sleep(1300);

@@ -1,6 +1,9 @@
 import {
   BLOCK_AIR,
   BLOCK_STONE,
+  LazyVoxelNavGrid,
+  STREAMING_VOXEL_WORLD_BOUNDS,
+  VoxelWorldGrid,
   buildVoxelNavGrid,
   createFlatNavGrid,
   createNavAgent,
@@ -157,5 +160,49 @@ describe('Wegfindung: Figur', () => {
     expect(minD).toBeGreaterThan(0.3);
     expect(Math.hypot(a.pos[0] - 14.5, a.pos[2] - 8.5)).toBeLessThan(0.5);
     expect(navAgentPose(a).id).toBe('g1');
+  });
+});
+
+describe('Wegfindung: träges Raster in Streaming-Welten (#2230)', () => {
+  const grid = () => {
+    const g = new VoxelWorldGrid('nav-test', STREAMING_VOXEL_WORLD_BOUNDS, [], { streaming: true });
+    for (const cy of [0, 1, 2]) for (const cx of [6, 7]) g.ensureChunk([cx, cy, 6]);
+    return g;
+  };
+  /** Boden der Spalte, wie ihn eine Figur sieht. */
+  const floor = (nav: LazyVoxelNavGrid, x: number, z: number) => {
+    for (let y = 40; y > 1; y -= 1) if (nav.isWalkable(x, y, z)) return y;
+    return null;
+  };
+
+  it('findet Wege im Geladenen und erzeugt dabei keine Chunks', () => {
+    const g = grid();
+    const nav = new LazyVoxelNavGrid(g, { height: 0.9 });
+    const before = g.chunks.size;
+    const spots: Vec3[] = [];
+    for (let x = 97; x < 127; x += 1) {
+      const y = floor(nav, x, 104);
+      if (y !== null) spots.push([x + 0.5, y, 104.5]);
+    }
+    expect(spots.length).toBeGreaterThan(5);
+    const path = findPath(nav, spots[0]!, spots[4]!, { maxNodes: 400 });
+    expect(path.points.length).toBeGreaterThan(1);
+    findPath(nav, spots[0]!, [spots[0]![0], spots[0]![1], 300], { maxNodes: 400 });
+    expect(g.chunks.size).toBe(before);
+    expect(nav.isWalkable(300, 10, 300)).toBe(false);
+  });
+
+  it('merkt sich nichts über ungeladenes Gebiet und sieht Bauten nach `forget`', () => {
+    const g = grid();
+    const nav = new LazyVoxelNavGrid(g, { height: 0.9 });
+    expect(floor(nav, 130, 104)).toBeNull();
+    for (const cy of [0, 1, 2]) g.ensureChunk([8, cy, 6]);
+    const spot = [...Array(14).keys()].map((i) => [129 + i, floor(nav, 129 + i, 104)] as const).find(([, y]) => y !== null)!;
+    expect(spot).toBeDefined();
+    const chunk = g.getChunk([Math.floor(spot[0] / 16), Math.floor(spot[1]! / 16), 6])!;
+    chunk.blocks[((spot[1]! & 15) << 8) | (8 << 4) | (spot[0] & 15)] = BLOCK_STONE;
+    expect(nav.isWalkable(spot[0], spot[1]!, 104)).toBe(true);
+    nav.forget();
+    expect(nav.isWalkable(spot[0], spot[1]!, 104)).toBe(false);
   });
 });

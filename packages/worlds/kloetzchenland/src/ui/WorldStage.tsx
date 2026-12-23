@@ -9,7 +9,7 @@ import { nearestPlace, tablesEnabled, type DorfPlaceInfo, type DorfPortal } from
 import { KARTEN_RASTER, himmelsrichtung, imAusschnitt, kartenAusschnitt, naechsterKartenOrt, type KartenOrt } from '../wegpunkt';
 import { clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
-import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
+import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, startHeightFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
 import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
 import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenneyStil';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
@@ -30,6 +30,8 @@ import {
   CollectionBook,
   ContainerWindow,
   Crosshair,
+  StatusBars,
+  type StatusBar,
   EventFeed,
   GoalChip,
   Hotbar,
@@ -83,7 +85,8 @@ import {
   type BauZelle,
   DEFAULT_VOXEL_WORLD_BOUNDS,
   MeshHostTransport,
-  STREAMING_VOXEL_WORLD_BOUNDS,
+  voxelBoundsFor,
+  type VoxelGeneratorVersion,
   WorldPushGuard,
   terrainForSeed,
   applyVoxelPush,
@@ -140,7 +143,9 @@ import {
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
+import {
+  dungeonSiegBlock,
+  dungeonZelle, DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ChunkSight, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, terrainShift, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -187,6 +192,7 @@ import {
   ITEM_BLOCK,
   facingBlock,
   placeFromBeutel,
+  useFromBeutel as takeFromBeutel,
   receiveIntoBeutel,
   stepMining,
   withBeutel,
@@ -194,9 +200,9 @@ import {
   type ItemKey,
   type KreislaufState,
 } from '../kreislauf';
-import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
+import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_HUD_UEBERLEBEN, KLOETZCHEN_ITEMS, isSurvivalItem } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
-import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, needsRepair, toolName, toolParts } from '../werkzeug';
+import { GEAR_KEYS, STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, gearName, gearParts, isGearKey, needsRepair, toolName, toolParts, type GearKey, type WearKey } from '../werkzeug';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
 import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
@@ -205,7 +211,7 @@ import { KreisKistePanel } from './KreisKistePanel';
 import { TauschClient, containerOfTausch, localStorageTradeLog, tauschStepOf, type TradeMessage } from '../tausch';
 import { TauschEdit, TauschLobby, TauschReview } from './TauschPanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
-import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
+import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, loadVitals, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste, saveVitals } from '../inventar';
 import { MiningFx } from './miningFx';
 import { Teilchen, TEILCHEN_ABBAUEN, TEILCHEN_SETZEN } from './teilchen';
 import { WorldWetter, type WetterAnzeige } from './WorldWetter';
@@ -229,6 +235,21 @@ import {
 import { BUCKET_NOTICE_FILLED, BUCKET_NOTICE_NO_WATER, BUCKET_NOTICE_POURED, aimPourCell, aimWaterSource, planBucketFill, planBucketPour } from '../eimer';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
+import { WorldMobs, createMobLink, type MobLink } from './WorldMobs';
+import { ModusLeiste } from './ModusLeiste';
+import { HitBudget, MOB_HANDOVER_MS, MOB_LIMIT_DESKTOP, MOB_LIMIT_SMALL, MOB_SYNC_MS } from '../mobs';
+import { WorldHaende } from './WorldHaende';
+import { NightHandReader, NightMouse, type NightBridge } from './nachtSteuerung';
+import { NEST_DARK_NOTICE, nestIsDark } from '../nest';
+import { BOSS_GRUSS, BOSS_HINWEIS, DUNGEON_SCHUTZ, SIEG_TEXT, dungeonGeschuetzt, dungeonOffen, dungeonOrt, dungeonOrtText, dungeonTruhe, rastMitte, schildHinweis, truheZu } from '../dungeon';
+import { NightRun } from '../nacht';
+import { MUT_HIGHFIVE } from '../mut';
+import { bestShield, isFood, isHandGear } from '../ausruestung';
+import { LightProbe } from '../dunkel';
+import { MUT_MAX, SATT_MAX } from '../mut';
+import { worldForRoom } from '../raumWelt';
+import { SURVIVAL_DAY_MS, SURVIVAL_SWITCH_KEY, WORLD_MODE_NAMES, survivalEnabled, type WorldMode } from '../ueberleben';
+import { modeOfDoc, withModeInDoc } from '../storage';
 import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
 import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
@@ -268,7 +289,7 @@ import {
   type AngelPhase,
   type Angelstelle,
 } from '../angeln';
-import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
+import { FEUER, FEUER_WAERME_RADIUS, SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { WorldBewohner } from './WorldBewohner';
 import { WorldOrte } from './WorldOrte';
@@ -293,6 +314,7 @@ import { bewohnerById, bewohnerEventName, bewohnerLine, gibAuftrag, tausche, tau
 import { LIGHT_SWITCH_KEY, NIGHT_BRIGHTER_KEY, lightEnabled, minLightOf } from '../licht';
 import { WATER_SWITCH_KEY, waterEnabled } from '../wasser';
 import {
+  DAY_LENGTH_MS,
   DAY_NIGHT_SWITCH_KEY,
   DAY_SYNC_INTERVAL_MS,
   DaySync,
@@ -302,24 +324,29 @@ import {
 } from '../tageszeit';
 import { EMOTES, RemoteEmotes, emoteById, emoteDuration, emoteReady, emoteText, emotesAvailable } from '../emotes';
 import { POINT_MAX, PointMarks, pointTarget } from '../zeigen';
-import { GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } from '../zusammen';
+import { HIGHFIVE_ACTION, GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } from '../zusammen';
 import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
 import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
 import { KlassenChat } from './KlassenChat';
 import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
-import { isSocialType, phraseText } from '@brett-und-blatt/online';
+import { isSocialType, phraseText, worldModeAllowed } from '@brett-und-blatt/online';
 import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
   STREAM_RADIUS,
+  STREAM_RADIUS_MAX,
   STREAM_RADIUS_VR,
   STREAMING_SWITCH_KEY,
   chunkOfPoint,
   createViewDistance,
   easeFog,
   fogForRadius,
+  FAR_CENTERS_DESKTOP,
+  FAR_CENTERS_SMALL,
+  FAR_RADIUS,
+  farCenters,
   streamKeeps,
   streamWanted,
   streamingEnabled,
@@ -327,7 +354,8 @@ import {
 import { meta } from '../meta';
 import {
   KLOETZCHEN_BAU_MAX,
-  KLOETZCHEN_BLOCK_FORMAT,
+  blockFormatOf,
+  isOutdatedForDoc,
   KLOETZCHEN_NEWER_WORLD_NOTICE,
   KLOETZCHEN_WORLD_BOUNDS,
   applyKloetzchenEvent,
@@ -337,6 +365,7 @@ import {
   isValidKloetzchenSnapshot,
   mergeKloetzchenSnapshot,
   resetEventOf,
+  KLOETZCHEN_BLOCK_FORMAT,
   snapshotFromKloetzchenDoc,
   type KloetzchenNetDiagnostics,
   type KloetzchenNetEvent,
@@ -354,6 +383,9 @@ import {
   kloetzchenNearlyFull,
   loadStoredKloetzchenDoc,
   saveStoredKloetzchenDoc,
+  storedKloetzchenGen,
+  rememberRoomOfWorld,
+  isRoomOfWorld,
   withKisteInDoc,
   type KloetzchenDocument,
 } from '../storage';
@@ -362,7 +394,7 @@ import {
   computeTargetBlockForPlayer,
   lookDirectionFromYawPitch,
 } from '../world';
-import { fundAt, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
+import { CAVE_DEPTH, caveGloom, depthBelow, fundAt, fundKey, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -602,6 +634,11 @@ export interface KloetzchenStageProps {
   jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
+  /** Klötzchen-Wesen (#2230), nie in öffentlichen Welten (`PUBLIC_WORLDS_PEACEFUL`). */
+  mobsOn?: boolean;
+  /** Überlebensmodus läuft (#2230, Etappe 2): Ablauf der Nacht und Rückruf bei neuem Mut oder Hunger; `null` = friedlich. */
+  /** `morning`: der Modus begann gerade hier (nicht nur dazugekommen), der Tag fängt am Morgen an. */
+  night?: { run: NightRun; onVitals: () => void; morning: boolean } | null;
   /** Schritte und Weltklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?weltklaenge=0`. */
   weltklaengeOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
@@ -650,6 +687,8 @@ export interface KloetzchenActions {
   life?: (action: KloetzchenLifeAction) => void;
   snapTurn: (dir: 1 | -1) => void;
   rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
+  /** Anderes Gelände übernehmen (tiefe Welt eines Raums) und die Änderungen neu beim Server holen. */
+  adoptWorld: (nextDoc: KloetzchenDocument) => void;
   /** Festes Emote senden (nur im Raum, #1714). */
   emote: (id: string) => void;
   /** Festen Schnellsatz senden (nur im Raum, #1868). */
@@ -710,8 +749,8 @@ export interface KreislaufBridge {
   onChange: (next: KreislaufState) => void;
   /** Werkzeuge (#1841): automatische Wahl, zuletzt benutztes Werkzeug in der Hand (bis `until` Sekunden der Bühnenuhr). */
   autoTool: boolean;
-  held: { tool: ToolKey | null; until: number };
-  onHeldTool: (tool: ToolKey | null) => void;
+  held: { tool: WearKey | null; until: number };
+  onHeldTool: (tool: WearKey | null) => void;
   onToolNotice: (text: string) => void;
   /** Stationen (Werkbank) in Reichweite des Spielers; die Bühne setzt das, die Beutelansicht liest es. */
   getStations: () => string[];
@@ -829,6 +868,11 @@ interface KloetzchenSceneControllerProps {
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
   onRequestRenderFrame: () => void;
   onYawBumpRef: RefObject<((deltaYaw: number) => void) | null>;
+  /** Überlebensmodus (#2230): Schlagen, Schild, Bogen, Essen, Mut und Hunger; `null` = friedlich, dann bleibt alles wie zuvor. */
+  night?: NightBridge | null;
+  mobLink: MobLink;
+  /** Ein HUD-Fenster ist offen: keine Schläge und keine Schubser. */
+  stillRef: RefObject<boolean>;
 }
 
 function KloetzchenSceneController({
@@ -879,7 +923,12 @@ function KloetzchenSceneController({
   onHudUpdate,
   onRequestRenderFrame,
   onYawBumpRef,
+  night = null,
+  mobLink,
+  stillRef,
 }: KloetzchenSceneControllerProps) {
+  const nightMouse = useMemo(() => new NightMouse(), []);
+  const nightHands = useMemo(() => new NightHandReader(), []);
   /** Ziel des letzten Bildes ist benutzbar und nah genug (Controller A benutzt dann statt zu springen, #1843). */
   const usableAimRef = useRef(false);
   const { gl, scene } = useThree();
@@ -924,6 +973,7 @@ function KloetzchenSceneController({
       cleanup();
     };
   }, [gl.domElement, manager]);
+  useEffect(() => (night ? nightMouse.attach(gl.domElement) : undefined), [gl.domElement, night, nightMouse]);
 
   useEffect(() => {
     onYawBumpRef.current = (deltaYaw: number) => {
@@ -1029,6 +1079,12 @@ function KloetzchenSceneController({
       sitRef.current = null;
       onStand();
     }
+    // Überlebensmodus (#2230, Etappe 4): Teig oder Schlamm an den Füßen macht kurz langsamer, Springen bleibt gleich.
+    const pace = night?.run.pace ?? 1;
+    if (pace < 1) {
+      const k = pace / Math.max(1, Math.hypot(motionInput.move[0], motionInput.move[1]));
+      motionInput = { ...motionInput, move: [motionInput.move[0] * k, motionInput.move[1] * k] };
+    }
     const sitting = sitRef.current;
     let glideVel: [number, number, number] | null = null;
     if (sitting) {
@@ -1098,9 +1154,95 @@ function KloetzchenSceneController({
       pose.yaw = approachAngle(pose.yaw, Math.atan2(nextChar.vel[0], nextChar.vel[2]), dt * 12);
     }
 
+    /** Abnutzung ist nur Anzeige: Stufe merken, bei einer neuen Stufe freundlich sagen, wo man pflegt (gespeichert wird bei der nächsten Änderung). */
+    const noteWear = (used: WearKey) => {
+      if (!kreislauf) return;
+      const before = wearStageOf(kreislauf.stateRef.current.abnutzung[used] ?? 0);
+      kreislauf.stateRef.current = wearToolSwing(kreislauf.stateRef.current, used);
+      const after = wearStageOf(kreislauf.stateRef.current.abnutzung[used] ?? 0);
+      if (after > before) kreislauf.onToolNotice(after === 3 ? `${toolLabel(used, kreislauf.stateRef.current.abnutzung)} – an der Werkbank wird sie wieder wie neu.` : toolLabel(used, kreislauf.stateRef.current.abnutzung));
+      kreislauf.held.until = clockRef.current + 1.5;
+      if (kreislauf.held.tool !== used) {
+        kreislauf.held.tool = used;
+        kreislauf.onHeldTool(used);
+      }
+    };
+    // Überlebensmodus (#2230): Schläge, Schild, Bogen und Essen gehen dem Abbauen und Setzen vor.
+    let nightTook = false;
+    let handy = false;
+    if (night && kreislauf) {
+      const item = night.item();
+      handy = isHandGear(item);
+      const session = inVrEgo ? xrSession : null;
+      const space = session ? gl.xr.getReferenceSpace() : null;
+      const hands = session && space && xrFrame ? nightHands.read(session, xrFrame as unknown as XRFrame, space, dt) : null;
+      const click = nightMouse.take();
+      const aim = item?.startsWith('bogen-') ? hands?.aim : null;
+      const mobs = mobLink.world?.list() ?? [];
+      const before = night.run.vitals;
+      const res = night.run.step({
+        dt,
+        feet: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]],
+        eye: aim?.from ?? [nextChar.pos[0], nextChar.pos[1] + 1.5, nextChar.pos[2]],
+        look: aim?.look ?? lookDirectionFromYawPitch(viewYaw, viewPitch),
+        // Essen erst beim Loslassen ohne Ziehen, damit Umsehen mit der Maus nichts verbraucht.
+        pressed: isFood(item) ? sample.input.primaryPressed : click || (sample.input.primaryPressed && !nightMouse.echo),
+        held: sample.edge.primaryHeld || nightMouse.held,
+        shield: sample.edge.secondaryHeld || nightMouse.shield || hands?.shield === true,
+        swing: hands?.swing ?? false,
+        draw: hands?.draw ?? null,
+        item,
+        beutel: kreislauf.stateRef.current.beutel,
+        mobs,
+        solid: (x, y, z) => getVoxelBlockDef(grid.getBlock(x, y, z)).solid,
+        nearFire: night.nearFire(nextChar.pos),
+        resting: Boolean(sitting || riding || hand || stillRef.current),
+        together: mobLink.others().length > 0,
+        lamp: mobLink.night?.lamp,
+      });
+      night.swing += dt;
+      if (res.consumed && nightMouse.held) nightMouse.swallow = true;
+      nightTook = res.consumed || (nightMouse.swallow && nightMouse.echo);
+      if (res.act) {
+        night.swing = 0;
+        actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.3 };
+        if (res.act === 'schuss') onSound?.('angeln-wurf', { volume: 0.6 });
+        else if (res.strikes.length > 0) onSound?.('stein-schlagen', { volume: 0.6 });
+      }
+      for (const strike of res.strikes) night.hit(strike);
+      if (res.worn) noteWear(res.worn);
+      let bag = kreislauf.stateRef.current;
+      for (const used of res.used) bag = takeFromBeutel(bag, used as ItemKey) ?? bag;
+      if (res.drops.length > 0) {
+        bag = collectDrops(bag, res.drops);
+        onSound?.('stein-fallen', { volume: 0.6 });
+        kreislauf.onToolNotice(`Gefunden: ${res.drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`);
+      }
+      if (bag !== kreislauf.stateRef.current) kreislauf.onChange(bag);
+      if (res.ate) {
+        onSound?.('basteln-fertig', { volume: 0.5 });
+        kreislauf.onToolNotice(`${ITEM_NAMES[res.ate as ItemKey]} gegessen.`);
+      }
+      if (res.blocked) onSound?.('stein-setzen');
+      if (res.notice) kreislauf.onToolNotice(res.notice === 'satt' ? 'Du bist gerade satt.' : res.notice === 'ofen' ? 'Er glüht noch! Locke oder schubse ihn an die Wasserbecken, bis alle vier Klappen nass sind.' : res.notice === 'schatten' ? 'Im Schatten ist sie kaum zu fassen. Locke sie ins Licht oder stell Lichter auf.' : res.notice === 'glut' ? 'Den Glutling löscht nur Wasser: Eimer ausgießen oder in den Teich schubsen.' : 'Keine Pfeile im Beutel – aus Zweig und Pflaster werden neue.');
+      if (res.bumped) {
+        onSound?.('parcours-stups');
+        // In der Brille bewegt ein Schubser die Kamera nie; dort zeigt nur kurz der Rand des Blickfelds, dass etwas war.
+        const l = Math.hypot(res.bumped[0], res.bumped[1]);
+        if (inVrEgo) vignettePulseRef.current = 0.6;
+        else if (l > 1e-6) charStateRef.current = applyVoxelPush(charStateRef.current, { dir: [res.bumped[0] / l, res.bumped[1] / l], strength: 3 * res.bumpForce }).state;
+      }
+      if (res.down) night.onDown();
+      const now = night.run.vitals;
+      if (now.mut !== before.mut || now.satt !== before.satt) night.onVitals();
+    }
+
     if (sample.input.primaryPressed && !kreislauf) {
       actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.45 };
       onInteract('break');
+    } else if (sample.input.secondaryPressed && handy) {
+      // Mit Ausrüstung oder Essen in der Hand: Türen und Kisten gehen weiter auf, gebaut wird nichts.
+      onUse();
     } else if (sample.input.secondaryPressed) {
       actionUntilRef.current = { action: 'zeigen', until: clockRef.current + 0.45 };
       onInteract('place');
@@ -1168,12 +1310,15 @@ function KloetzchenSceneController({
     if (kreislauf) {
       // Eine Kiste mit Inhalt lässt sich nicht abbauen („Erst ausräumen“, 3.C): gar nicht erst schlagen.
       const fullKiste = Boolean(hit && hit.blockId === BLOCK_KISTE && kistenRef.current?.hasContent(kistenKeyOf(hit.blockPos)));
+      // Mauern eines Dungeons halten bis zum Sieg (#2230, Etappe 6).
+      const fest = Boolean(hit && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2]));
       const mineTarget =
-        hit && canBuildHereRef.current && !fullKiste ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
-      const tap = kreislauf.tapRef.current || sample.input.primaryPressed;
+        hit && canBuildHereRef.current && !fullKiste && !fest ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
+      const tap = kreislauf.tapRef.current || (sample.input.primaryPressed && !nightTook);
       if (fullKiste && tap && canBuildHereRef.current) kreislauf.onToolNotice(KISTE_NOTICE_FULL);
+      else if (fest && tap && canBuildHereRef.current) kreislauf.onToolNotice(DUNGEON_SCHUTZ);
       kreislauf.tapRef.current = false;
-      const held = sample.edge.primaryHeld;
+      const held = sample.edge.primaryHeld && !nightTook;
       const tool = kreislauf.autoTool && mineTarget ? autoTool(kreislauf.stateRef.current.beutel, mineTarget.blockId) : null;
       const result = stepMining(
         kreislauf.stateRef.current.mining,
@@ -1182,17 +1327,7 @@ function KloetzchenSceneController({
       );
       kreislauf.stateRef.current = { ...kreislauf.stateRef.current, mining: result.mining };
       if (result.swung && result.toolUsed) {
-        // Abnutzung ist nur Anzeige: Stufe merken, bei einer neuen Stufe freundlich sagen, wo man pflegt (gespeichert wird beim nächsten Abbauen).
-        const used = result.toolUsed;
-        const before = wearStageOf(kreislauf.stateRef.current.abnutzung[used] ?? 0);
-        kreislauf.stateRef.current = wearToolSwing(kreislauf.stateRef.current, used);
-        const after = wearStageOf(kreislauf.stateRef.current.abnutzung[used] ?? 0);
-        if (after > before) kreislauf.onToolNotice(after === 3 ? `${toolLabel(used, kreislauf.stateRef.current.abnutzung)} – an der Werkbank wird sie wieder wie neu.` : toolLabel(used, kreislauf.stateRef.current.abnutzung));
-        kreislauf.held.until = clockRef.current + 1.5;
-        if (kreislauf.held.tool !== used) {
-          kreislauf.held.tool = used;
-          kreislauf.onHeldTool(used);
-        }
+        noteWear(result.toolUsed);
       } else if (kreislauf.held.tool && clockRef.current > kreislauf.held.until) {
         kreislauf.held.tool = null;
         kreislauf.onHeldTool(null);
@@ -1421,6 +1556,7 @@ function VoxelSceneContent({
   animals,
   life = null,
   bewohner = false,
+  mobs = null,
   orte = null,
   gridRef,
   minLight,
@@ -1453,6 +1589,8 @@ function VoxelSceneContent({
   life?: LifeShared | null;
   /** Bewohner im Dorf zeichnen (3.G). */
   bewohner?: boolean;
+  /** Klötzchen-Wesen (#2230); `null` = ausgeschaltet. */
+  mobs?: { link: MobLink; limit: number; home: readonly [number, number] } | null;
   /** Rätsel-Truhe und Brezelstand zeichnen (`orte.ts`); `null` = ausgeschaltet, sonst der Zustand der Truhe. */
   orte?: TruhenZustand | null;
   gridRef: RefObject<VoxelWorldGrid>;
@@ -1535,6 +1673,32 @@ function VoxelSceneContent({
   const effectiveCamera: WorldCameraMode =
     cameraMode === 'vrDiorama' && vrEgoComfort ? 'first' : cameraMode;
 
+  // Tiefe Welt (#2230): Chunks, die durch keinen Hohlraum zu sehen sind, kosten keinen Zeichenaufruf (`voxel/sicht.ts`).
+  const chunkGroupRef = useRef<Group>(null);
+  const decorGroupRef = useRef<Group>(null);
+  const sightRef = useRef<{ grid: VoxelWorldGrid; sight: ChunkSight; at: string; meshes: readonly ChunkMeshData[]; age: number } | null>(null);
+  const sightEye = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }, dt) => {
+    const grid = gridRef.current;
+    const group = chunkGroupRef.current;
+    if (!group || grid.gen !== 3) return;
+    let st = sightRef.current;
+    if (!st || st.grid !== grid) sightRef.current = st = { grid, sight: new ChunkSight((c) => grid.getChunk(c), grid.bounds), at: '', meshes: [], age: 1 };
+    st.age += dt;
+    group.worldToLocal(camera.getWorldPosition(sightEye));
+    const at = effectiveCamera === 'vrDiorama' ? 'alle' : [sightEye.x, sightEye.y, sightEye.z].map((v) => Math.floor(v / CHUNK_SIZE)).join();
+    // Neue Netze (Laden, Bauen) warten kurz, damit beim Laden nicht jedes Bild neu gerechnet wird; bis dahin sind sie sichtbar.
+    if (at === st.at && (st.meshes === chunkMeshes || st.age < 0.15)) return;
+    st.at = at;
+    st.meshes = chunkMeshes;
+    st.age = 0;
+    const seen = at === 'alle' ? null : st.sight.visibleFrom([sightEye.x, sightEye.y, sightEye.z], STREAM_RADIUS_MAX + 1);
+    let above = seen === null;
+    if (seen) for (const key of seen) above ||= key.split(',')[1] !== '0';
+    for (const child of group.children) child.visible = seen === null || seen.has(child.name.slice('voxel-chunk-'.length));
+    if (decorGroupRef.current) decorGroupRef.current.visible = above;
+  });
+
   // Tag und Nacht (#1689): nur mit Schalter; Himmel, Nebel, Licht und Blockhelligkeit folgen der gemeinsamen Uhr.
   const scene = useThree((st) => st.scene);
   const ambientRef = useRef<AmbientLight>(null);
@@ -1583,7 +1747,12 @@ function VoxelSceneContent({
     }
   });
   const grey = useMemo(() => new Color('#9aa5b0'), []);
-  useFrame((_, dt) => {
+  // Unter der Erde einer tiefen Welt (#2230) sind Nebel und Hintergrund dunkel statt himmelblau.
+  const gloomRef = useRef(0);
+  const gloomEye = useMemo(() => new Vector3(), []);
+  const caveColor = useMemo(() => new Color('#1b1d24'), []);
+  const gen3Hash = useMemo(() => (gridRef.current.gen === 3 ? hashVoxelSeed(gridRef.current.seed) : null), [chunkMeshes]);
+  useFrame(({ camera }, dt) => {
     teilchen?.update(Math.min(dt, 0.1));
     // Jahreszeiten (3.H): nur Tönung über zwei Uniforms (Gras, Laub, Schnee-Hauch) und ein Hauch Himmelsfarbe, nie dunkler als 0,9.
     const jz = jahreszeiten ? jahreszeitStimmung(Date.now()) : null;
@@ -1591,13 +1760,21 @@ function VoxelSceneContent({
     if (jz) tint.set(jz.gruen[0], jz.gruen[1], jz.gruen[2]);
     else tint.set(1, 1, 1);
     materials.opaque.uniforms.uSeasonSnow!.value = jz ? jz.weiss : 0;
-    if (!dayNight && !wetter && !jz) return;
+    const deep = gen3Hash !== null && chunkGroupRef.current !== null;
+    if (!dayNight && !wetter && !jz && !deep) return;
+    if (deep) {
+      chunkGroupRef.current!.worldToLocal(camera.getWorldPosition(gloomEye));
+      const want = effectiveCamera === 'vrDiorama' ? 0 : caveGloom(depthBelow(3, [gloomEye.x, gloomEye.y, gloomEye.z], gen3Hash));
+      gloomRef.current += (want - gloomRef.current) * (1 - Math.exp(-dt * 4));
+    } else gloomRef.current = 0;
+    const gloom = gloomRef.current;
     const sky = dayNight ? skyAt(daySync.phase(Date.now())) : null;
     // Wetter dämpft nur Licht und Nebel über die vorhandenen Uniforms; nie dunkler als 0,78 des Tageswerts.
     const mood = wetter ? wetterStimmung(wetter.anzeigeRef.current.zustand) : { hell: 1, grau: 0, nebel: 1 };
     skyColor.set(sky ? sky.sky : '#cde9fb');
     if (jz) skyColor.set(himmelMitJahreszeit(`#${skyColor.getHexString()}`, jz));
     if (mood.grau > 0) skyColor.lerp(grey, mood.grau);
+    if (gloom > 0) skyColor.lerp(caveColor, gloom);
     scene.background = skyColor;
     if (scene.fog) scene.fog.color.copy(skyColor);
     (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
@@ -1605,9 +1782,9 @@ function VoxelSceneContent({
     materials.opaque.uniforms.uDaylight!.value = daylight;
     materials.water.uniforms.uDaylight!.value = daylight;
     if (sky) {
-      if (ambientRef.current) ambientRef.current.intensity = sky.ambient * mood.hell;
-      if (hemiRef.current) hemiRef.current.intensity = (0.15 + 0.3 * sky.daylight) * mood.hell;
-      if (sunRef.current) sunRef.current.intensity = sky.sun * mood.hell;
+      if (ambientRef.current) ambientRef.current.intensity = sky.ambient * mood.hell * (1 - gloom * 0.35);
+      if (hemiRef.current) hemiRef.current.intensity = (0.15 + 0.3 * sky.daylight) * mood.hell * (1 - gloom * 0.5);
+      if (sunRef.current) sunRef.current.intensity = sky.sun * mood.hell * (1 - gloom * 0.7);
     }
   });
 
@@ -1645,21 +1822,26 @@ function VoxelSceneContent({
       <GroupBandLayer {...bandLayer} />
 
       <group ref={dioramaGroupRef}>
-        {chunkMeshes.map((mesh) => (
-          <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
-        ))}
+        <group ref={chunkGroupRef}>
+          {chunkMeshes.map((mesh) => (
+            <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
+          ))}
+        </group>
         {decor && (
-          <KenneyMerged
-            placements={decor.placements}
-            cellSize={decor.cellSize ?? 32}
-            focusRef={playerPoseRef}
-            maxDistance={() => (streaming ? fogNow.current[1] : 200)}
-          />
+          <group ref={decorGroupRef}>
+            <KenneyMerged
+              placements={decor.placements}
+              cellSize={decor.cellSize ?? 32}
+              focusRef={playerPoseRef}
+              maxDistance={() => (streaming ? fogNow.current[1] : 200)}
+            />
+          </group>
         )}
 
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
+        {mobs && <WorldMobs gridRef={gridRef} playerPoseRef={playerPoseRef} link={mobs.link} limit={mobs.limit} home={mobs.home} />}
         {orte && <WorldOrte gridRef={gridRef} playerPoseRef={playerPoseRef} truhe={orte} />}
         {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {platz && (
@@ -1869,10 +2051,13 @@ function WorldChipView({ place, dayNight, daySync, wetterRef, note, onHome }: { 
   };
   const [state, setState] = useState(read);
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const update = () => {
       const next = read();
       setState((cur) => (cur.daypart?.id === next.daypart?.id && cur.weather?.id === next.weather?.id ? cur : next));
-    }, 10_000);
+    };
+    // Sofort, wenn der Tageslauf mit dem Überlebensmodus an- oder ausgeht, danach im Takt.
+    update();
+    const id = window.setInterval(update, 10_000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [daySync, dayNight, wetterRef]);
@@ -1955,6 +2140,8 @@ export function KloetzchenStage({
   wetterOn = false,
   jahreszeitenOn = true,
   umgebungOn = false,
+  mobsOn = false,
+  night: nightProp = null,
   weltklaengeOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
@@ -1986,11 +2173,24 @@ export function KloetzchenStage({
     }
     return on(window.location, stored);
   }, []);
-  const dayNight = useMemo(() => readSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), [readSwitch]);
+  // Tag und Nacht laufen mit Schalter, im Überlebensmodus immer (#2230).
+  const survival = nightProp !== null;
+  const daySwitch = useMemo(() => readSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), [readSwitch]);
+  const dayNight = daySwitch || survival;
+  const dayNightRef = useRef(dayNight);
+  dayNightRef.current = dayNight;
+  const survivalRef = useRef(survival);
+  survivalRef.current = survival;
+  const sendDayRef = useRef<() => void>(() => undefined);
+  const hitBudget = useMemo(() => new HitBudget(), []);
   const animalsSwitch = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
   // Zähmen und Bewohner (3.G, #1846): `?zaehmen=1` schaltet auch die Tiere ein; nie im Dorf Brezelbach (Lobby).
   const taming = useMemo(() => readSwitch(TAMING_SWITCH_KEY, tamingEnabled), [readSwitch]) && !lobby;
   const animals = animalsSwitch || taming;
+  // Klötzchen-Wesen (#2230): im Raum rechnet nur die Führung der Welt, vor der Verbindung niemand.
+  const mobLink = useMemo(() => createMobLink(), []);
+  const mobsOnRef = useRef(mobsOn);
+  mobsOnRef.current = mobsOn;
   const life = useMemo(() => createLifeShared(), []);
   const voxelLight = useMemo(() => readSwitch(LIGHT_SWITCH_KEY, lightEnabled), [readSwitch]);
   // Fließendes Wasser (3.B, #1848): berechnetes Gleichgewicht im Mesher-Worker, ohne Netzverkehr.
@@ -2059,15 +2259,15 @@ export function KloetzchenStage({
   const showEmote = useCallback((text: string) => onNoticeRef.current(text, 'info'), []);
   const gridRef = useRef<VoxelWorldGrid>(
     streaming
-      ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true, gen: genOfDoc(doc) })
-      : new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas, { gen: genOfDoc(doc) }),
+      ? new VoxelWorldGrid(doc.seed, voxelBoundsFor(genOfDoc(doc), true), doc.deltas, { streaming: true, gen: genOfDoc(doc) })
+      : new VoxelWorldGrid(doc.seed, voxelBoundsFor(genOfDoc(doc), false), doc.deltas, { gen: genOfDoc(doc) }),
   );
   const viewRadiusRef = useRef(STREAM_RADIUS);
   const onViewRadius = useCallback((radius: number) => {
     viewRadiusRef.current = radius;
     streamRef.current.cx = Number.NaN; // Planung beim nächsten Schritt neu
   }, []);
-  const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>() });
+  const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>(), far: [] as (readonly [number, number])[], farQueue: [] as ChunkCoord[] });
   const poolRef = useRef<VoxelMesherPool | null>(null);
   const [chunkMeshes, setChunkMeshes] = useState<Record<string, ChunkMeshData>>({});
   const dioramaGroupRef = useRef<Group | null>(null);
@@ -2081,7 +2281,10 @@ export function KloetzchenStage({
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
   const home = homeProp ?? spawnXZ;
-  const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]), []);
+  const initialSpawn = useMemo<Vec3>(() => {
+    const y = lobby ? null : startHeightFromSearch();
+    return y === null ? gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]) : [spawnXZ[0] + 0.5, y, spawnXZ[1] + 0.5];
+  }, []);
   const incomingPushRef = useRef<PushEvent[]>([]);
   const grabFollowRef = useRef<{ x: number; z: number } | null>(null);
   const charStateRef = useRef<VoxelCharacterState>(
@@ -2136,6 +2339,101 @@ export function KloetzchenStage({
   const kistenRef = useRef<KistenAccess | null>(kisten);
   kistenRef.current = kisten;
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  mobLink.authority = () => (connection ? transportRef.current?.isHost === true : true);
+  mobLink.others = () => [...remotePoseRefs.current.values()].map((r) => r.current.pos);
+  const [homeX, homeZ] = homeProp ?? spawnXZ;
+  const mobLimit = useMemo(() => (coarsePointer() || /OculusBrowser/.test(navigator.userAgent) ? MOB_LIMIT_SMALL : MOB_LIMIT_DESKTOP), []);
+  const mobs = useMemo(() => (mobsOn ? { link: mobLink, limit: mobLimit, home: [homeX, homeZ] as const } : null), [mobsOn, mobLimit, mobLink, homeX, homeZ]);
+  // Die Nacht (#2230, Etappe 2): Licht für die Wesen, Treffer an die Führung, Aufwachen am Lagerfeuer.
+  const onNightNotice = useRef(onNotice);
+  onNightNotice.current = onNotice;
+  const onVitalsRef = useRef(nightProp?.onVitals);
+  onVitalsRef.current = nightProp?.onVitals;
+  const nightRun = nightProp?.run ?? null;
+  const nightRunRef = useRef(nightRun);
+  nightRunRef.current = nightRun;
+  const night = useMemo<NightBridge | null>(() => {
+    if (!nightRun) return null;
+    const fireDistance = (x: number, z: number) => (platzOn ? Math.hypot(x - FEUER.x, z - FEUER.z) : Infinity);
+    return {
+      run: nightRun,
+      item: () => placeRef.current.item,
+      nearFire: (pos) => {
+        if (fireDistance(pos[0], pos[2]) <= FEUER_WAERME_RADIUS) return true;
+        // Der Rastplatz eines Dungeons macht genauso schnell wieder Mut wie das Lagerfeuer.
+        const o = dungeonOrt(gridRef.current.gen, pos, hashVoxelSeed(gridRef.current.seed));
+        return o?.ort === 'rast';
+      },
+      swing: Infinity,
+      hit: ({ nr, power, dir, push }) => {
+        const world = mobLink.world;
+        const mob = world?.mobs.get(nr);
+        if (!world || !mob) return;
+        const transport = transportRef.current;
+        if (mobLink.authority()) {
+          world.hit(nr, power, dir, push);
+          return;
+        }
+        // Gast: Aufblitzen sofort zeigen, entscheiden tut die Führung.
+        if (power > 0) mob.flash = 0.3;
+        const l = Math.hypot(dir[0], dir[1]) || 1;
+        if (transport?.hostMemberId) transport.sendEventTo(transport.hostMemberId, { type: 'mobtreffer', n: nr, k: Math.round(power * 10), x: Math.round((dir[0] / l) * 100), z: Math.round((dir[1] / l) * 100), s: Math.round(push * 10), by: youIdRef.current });
+      },
+      onVitals: () => onVitalsRef.current?.(),
+      onDown: () => {
+        // Im Dungeon wacht man auf dem Rastplatz auf, damit der Weg nicht von vorn beginnt.
+        const o = dungeonOrt(gridRef.current.gen, charStateRef.current.pos, hashVoxelSeed(gridRef.current.seed));
+        const at = o ? rastMitte(o.plan) : gridRef.current.findSpawnPoint(homeX, homeZ);
+        charStateRef.current = createVoxelCharacterState([at[0], at[1], at[2]]);
+        if (o) {
+          onNightNotice.current('Das war aufregend! Du wachst ausgeruht auf dem Rastplatz auf, dein Beutel ist noch voll.', 'info');
+          return;
+        }
+        onNightNotice.current('Das war aufregend! Du wachst ausgeruht am Startplatz auf, dein Beutel ist noch voll.', 'info');
+      },
+    };
+  }, [homeX, homeZ, mobLink, nightRun, platzOn]);
+  const probeRef = useRef<{ grid: VoxelWorldGrid; probe: LightProbe } | null>(null);
+  useEffect(() => {
+    if (!nightRun) return undefined;
+    const probe = () => {
+      if (probeRef.current?.grid !== gridRef.current) probeRef.current = { grid: gridRef.current, probe: new LightProbe(gridRef.current) };
+      return probeRef.current.probe;
+    };
+    let daylight = 1;
+    // Das Lagerfeuer am Startplatz ist kein Block, leuchtet hier aber wie eine Laterne.
+    const fire = (x: number, z: number) => (platzOn ? 15 - Math.hypot(x + 0.5 - FEUER.x, z + 0.5 - FEUER.z) : 0);
+    mobLink.night = {
+      arrows: nightRun.arrows.list,
+      balls: nightRun.throws.list,
+      tick: (dt) => {
+        daylight = skyAt(daySync.phase(Date.now())).daylight;
+        probe().tick(dt);
+      },
+      light: (x, y, z) => Math.max(probe().at(x, y, z, daylight), fire(x, z)),
+      lamp: (x, y, z) => Math.max(probe().block(x, y, z), fire(x, z)),
+    };
+    return () => {
+      mobLink.night = null;
+      probeRef.current = null;
+    };
+  }, [daySync, mobLink, nightRun, platzOn]);
+  // Ein Tag dauert hier zwölf Minuten und beginnt für die Führung (oder allein) am Morgen; Gäste folgen ihr wie immer.
+  const leadsDay = !connection || (you !== null && roomState?.room?.hostId === you);
+  const leadsDayRef = useRef(leadsDay);
+  leadsDayRef.current = leadsDay;
+  const morningRef = useRef(true);
+  morningRef.current = nightProp?.morning ?? true;
+  useEffect(() => {
+    if (!survival) return undefined;
+    daySync.setLength(SURVIVAL_DAY_MS, Date.now());
+    // Wer in eine laufende Nacht (zurück-)kommt, dreht die Uhr nicht zurück; er bekommt sie mit der Übergabe.
+    if (morningRef.current && (transportRef.current?.isHost ?? leadsDayRef.current)) {
+      daySync.receive(0.3, Date.now());
+      sendDayRef.current();
+    }
+    return () => daySync.setLength(DAY_LENGTH_MS, Date.now());
+  }, [daySync, survival]);
   // Tiere (3.G, #1846): Stand, Lage der Besitzer und Nacht für Zeichnung und Ereignisband (lesen immer die aktuellen Refs).
   life.taming = taming;
   life.state = () => docRef.current.tiere;
@@ -2227,7 +2525,7 @@ export function KloetzchenStage({
   const gelaende = useMemo(
     () =>
       kenneyStil
-        ? new GelaendeDekor(doc.seed, genOfDoc(doc), streaming ? STREAMING_VOXEL_WORLD_BOUNDS : DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas)
+        ? new GelaendeDekor(doc.seed, genOfDoc(doc), voxelBoundsFor(genOfDoc(doc), streaming), doc.deltas)
         : null,
     // Die Änderungen des Dokuments kennt `gelaende` über `noteChanges`; nur Seed, Version und Modus bauen es neu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2379,8 +2677,14 @@ export function KloetzchenStage({
         gelaendeRef.current.reset(nextDoc.deltas);
         setGelaendeRev((r) => r + 1);
       }
+      // Dieselbe Landschaft liegt in einer tiefen Welt eine Chunk-Lage höher (#2230): die Figur zieht mit, sonst steckte sie im Fels.
+      const lift = terrainShift(genOfDoc(nextDoc)) - terrainShift(gridRef.current.gen);
+      if (lift !== 0) {
+        const { pos } = charStateRef.current;
+        charStateRef.current = createVoxelCharacterState([pos[0], Math.max(1, pos[1] + lift), pos[2]]);
+      }
       if (streaming) {
-        gridRef.current = new VoxelWorldGrid(nextDoc.seed, STREAMING_VOXEL_WORLD_BOUNDS, nextDoc.deltas, {
+        gridRef.current = new VoxelWorldGrid(nextDoc.seed, voxelBoundsFor(genOfDoc(nextDoc), true), nextDoc.deltas, {
           streaming: true,
           gen: genOfDoc(nextDoc),
         });
@@ -2395,11 +2699,11 @@ export function KloetzchenStage({
         setChunkMeshes({});
         return;
       }
-      gridRef.current = new VoxelWorldGrid(nextDoc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, nextDoc.deltas, { gen: genOfDoc(nextDoc) });
+      gridRef.current = new VoxelWorldGrid(nextDoc.seed, voxelBoundsFor(genOfDoc(nextDoc), false), nextDoc.deltas, { gen: genOfDoc(nextDoc) });
       lightHashRef.current.clear();
       fluidHashRef.current.clear();
       fluidQueueRef.current.clear();
-      meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
+      meshChunkList(enumerateChunkCoords(gridRef.current.bounds));
     },
     [meshChunkList, streaming],
   );
@@ -2411,12 +2715,18 @@ export function KloetzchenStage({
       const st = streamRef.current;
       const grid = gridRef.current;
       const [cx, cz] = chunkOfPoint(px, pz);
-      if (cx !== st.cx || cz !== st.cz) {
+      // Wer die Wesen rechnet, hält auch das Gelände um entfernte Mitspieler bereit (nur Daten, nichts gezeichnet).
+      const others = mobsOnRef.current && transportRef.current?.isHost ? mobLink.others() : [];
+      const far = others.length > 0 ? farCenters([cx, cz], others, mobLimit === MOB_LIMIT_SMALL ? FAR_CENTERS_SMALL : FAR_CENTERS_DESKTOP, viewRadiusRef.current) : [];
+      const farMoved = far.length !== st.far.length || far.some((c, i) => c[0] !== st.far[i]![0] || c[1] !== st.far[i]![1]);
+      if (cx !== st.cx || cz !== st.cz || farMoved) {
+        st.far = far;
+        st.farQueue = far.flatMap((c) => streamWanted(c[0], c[1], FAR_RADIUS, grid.bounds.maxCy));
         st.cx = cx;
         st.cz = cz;
         if (gelaendeRef.current) setGelaendeMitte({ cx, cz, r: viewRadiusRef.current });
-        st.queue = streamWanted(cx, cz, viewRadiusRef.current).filter((c) => !st.meshed.has(chunkKey(c)));
-        const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current));
+        st.queue = streamWanted(cx, cz, viewRadiusRef.current, grid.bounds.maxCy).filter((c) => !st.meshed.has(chunkKey(c)));
+        const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current) || far.some((f) => streamKeeps(c, f[0], f[1], FAR_RADIUS)));
         if (removed.length > 0) {
           for (const c of removed) {
             st.meshed.delete(chunkKey(c));
@@ -2456,15 +2766,22 @@ export function KloetzchenStage({
         meshChunkList([c]);
         budget -= 1;
       }
+      while (budget > 0 && st.farQueue.length > 0) {
+        const c = st.farQueue.shift()!;
+        if (grid.getChunk(c)) continue;
+        grid.ensureChunk(c);
+        chunkFetchRef.current?.want([c]);
+        budget -= 1;
+      }
     },
-    [meshChunkList, streaming, needsRegion],
+    [meshChunkList, streaming, needsRegion, mobLimit, mobLink],
   );
 
   // Mesher-Pool aufbauen und alle 18 Start-Chunks meshen
   useEffect(() => {
     const pool = new VoxelMesherPool({ workerCount: 2 });
     poolRef.current = pool;
-    if (!streaming) meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
+    if (!streaming) meshChunkList(enumerateChunkCoords(gridRef.current.bounds));
     return () => {
       pool.dispose();
       poolRef.current = null;
@@ -2514,6 +2831,14 @@ export function KloetzchenStage({
     [manager],
   );
 
+  // Wechselt ein Daumenknopf (Schwert, Bogen, Essen …), gilt der alte als losgelassen: sein Knopf ist dann nicht mehr da.
+  const thumbIds = touchActions?.map((a) => a.id).join() ?? '';
+  useEffect(() => {
+    if (!survival) return;
+    manager.setTouchButton('primary', false);
+    manager.setTouchButton('secondary', false);
+  }, [manager, survival, thumbIds]);
+
   /** Warteschlange der Bauvorlage: Online Stapel zu 64 Blöcken (`bau`, Rate 120 Blöcke/s des Servers), allein schneller. */
   const stempelQueueRef = useRef<BauZelle[]>([]);
   const stempelStepRef = useRef<() => void>(() => undefined);
@@ -2535,8 +2860,12 @@ export function KloetzchenStage({
 
   /** Mehrere Zellen auf einmal setzen (Tür, Formblöcke, #1843): ein Delta allein als `delta`, mehrere als Stapel `bau`. */
   const applyCells = useCallback(
-    (cells: readonly FormCell[]): VoxelDeltaTuple[] => {
+    (cells: readonly FormCell[], sieg = false): VoxelDeltaTuple[] => {
       const grid = gridRef.current;
+      if (!sieg && cells.some((c) => dungeonGeschuetzt(grid, c.x, c.y, c.z))) {
+        onNoticeRef.current(DUNGEON_SCHUTZ, 'info');
+        return [];
+      }
       const deltas: VoxelDeltaTuple[] = [];
       const dirtyAll: ChunkCoord[] = [];
       for (const c of cells) {
@@ -2558,14 +2887,43 @@ export function KloetzchenStage({
       const actor = youIdRef.current;
       const ev: KloetzchenNetEvent =
         deltas.length === 1
-          ? { type: 'delta', delta: deltas[0]!, by: actor, requiresBuildRight: true, v: KLOETZCHEN_BLOCK_FORMAT }
-          : { type: 'bau', deltas, by: actor, v: KLOETZCHEN_BLOCK_FORMAT };
+          ? { type: 'delta', delta: deltas[0]!, by: actor, requiresBuildRight: true, v: blockFormatOf(docRef.current) }
+          : { type: 'bau', deltas, by: actor, v: blockFormatOf(docRef.current) };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
       return deltas;
     },
     [docRef, kreislauf, meshAfterDeltas, onDocumentChanged],
   );
+
+  // Dungeons (#2230, Etappe 6): Der Sieg wird ein Block der Welt (Siegel → Leuchtstein), und wer den letzten Raum betritt, erfährt, worum es geht.
+  useEffect(() => {
+    mobLink.onSieg = (plan) => {
+      const [x, y, z] = plan.siegel;
+      applyCells([{ x, y, z, block: dungeonSiegBlock(), meta: 0 }], true);
+    };
+    let last = '';
+    const timer = window.setInterval(() => {
+      const grid = gridRef.current;
+      const o = dungeonOrt(grid.gen, charStateRef.current.pos, hashVoxelSeed(grid.seed));
+      const offen = o !== null && dungeonOffen(grid, o.plan);
+      const now = o?.ort === 'arena' ? `${o.plan.region.join()}:${offen ? 'offen' : survivalRef.current ? 'ueberleben' : 'friedlich'}` : '';
+      if (now === last || !mobLink.world) return;
+      const before = last;
+      last = now;
+      if (!o || now === '') return;
+      if (offen) {
+        if (before.startsWith(`${o.plan.region.join()}:`)) {
+          onSound?.('basteln-fertig');
+          onNoticeRef.current(SIEG_TEXT, 'success');
+        }
+      } else onNoticeRef.current((survivalRef.current ? BOSS_HINWEIS : BOSS_GRUSS)[o.plan.thema], 'info');
+    }, 500);
+    return () => {
+      mobLink.onSieg = null;
+      window.clearInterval(timer);
+    };
+  }, [applyCells, mobLink, onSound]);
 
   /** Benutzen (#1843): Tür, Zauntor oder Falltür im Blick auf- oder zumachen; schließt nie auf einer Figur. */
   const operateAtPlayer = useCallback((): boolean => {
@@ -2575,10 +2933,25 @@ export function KloetzchenStage({
     const hit = computeTargetBlockForPlayer(pos, cameraTargetRef.current.yaw, cameraTargetRef.current.pitch, grid.blockQuery(), USE_REACH);
     if (hit && isContainerBlock(hit.blockId)) {
       // Kiste: Fenster mit Beutel und Inhalt öffnen (3.C); der Inhalt liegt im Dokument bzw. beim Raumleiter.
+      const dungeon = dungeonTruhe(grid.gen, hit.blockPos, hashVoxelSeed(grid.seed));
+      if (dungeon && !dungeonOffen(grid, dungeon)) {
+        onNotice(truheZu(dungeon.thema, survivalRef.current), 'info');
+        return true;
+      }
+      // Nest in einer tiefen Welt: Die Kiste geht erst auf, wenn es rundum hell ist.
+      if (nestIsDark(grid, hit.blockPos) && !loadFunde().includes(fundKey(grid.seed, hit.blockPos))) {
+        onNotice(NEST_DARK_NOTICE, 'info');
+        return true;
+      }
       kistenRef.current?.open(kistenKeyOf(hit.blockPos));
       return true;
     }
     if (!hit || !(isUsableBlock(hit.blockId) || isSignBlock(hit.blockId))) return false;
+    if (isSignBlock(hit.blockId) && dungeonGeschuetzt(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2])) {
+      const plan = dungeonZelle(hit.blockPos[0], hit.blockPos[1], hit.blockPos[2], hashVoxelSeed(grid.seed))?.plan;
+      if (plan) onNotice(schildHinweis(plan.thema), 'info');
+      return true;
+    }
     const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
     for (const ref of remotePoseRefs.current.values()) {
       const p = ref.current?.pos;
@@ -2674,7 +3047,7 @@ export function KloetzchenStage({
         const deltas = applyCells([{ x: bx, y: by, z: bz, block: BLOCK_AIR, meta: 0 }, ...extras]);
         if (deltas.length === 0) return;
         if (kreislauf) {
-          const drops = dropsOf(hit.blockId, hit.blockPos);
+          const drops = dropsOf(hit.blockId, hit.blockPos, survivalRef.current);
           if (drops.length > 0) {
             if (kreislauf.items) {
               // Online: die Beute fällt als Weltgegenstand auf den Boden, der Magnet holt sie (A2, #2039).
@@ -2718,6 +3091,10 @@ export function KloetzchenStage({
       }
       const chosenId = facingBlock(placeRef.current.blockId, yaw);
       const itemKey = kreislauf ? placeRef.current.item : null;
+      if (itemKey && ITEM_BLOCK[itemKey] === undefined) {
+        onNotice(`${ITEM_NAMES[itemKey]} kann man nicht setzen.`, 'warning');
+        return;
+      }
       if (kreislauf && itemKey && countOf(kreislauf.stateRef.current.beutel, itemKey) < 1) {
         onNotice(`Kein ${ITEM_NAMES[itemKey]} im Beutel – schürfe oder bastle erst welches.`, 'warning');
         return;
@@ -2768,7 +3145,14 @@ export function KloetzchenStage({
   const runSocial = useCallback((effects: readonly Effect[]) => {
     for (const e of effects) {
       if (e.kind === 'send') transportRef.current?.sendEventTo(e.event.to, e.event);
-      else if (e.kind === 'gesture') ownEmoteRef.current = { action: e.action, until: Date.now() + e.ms };
+      else if (e.kind === 'gesture') {
+        ownEmoteRef.current = { action: e.action, until: Date.now() + e.ms };
+        // Überleben (Etappe 3): Ein Highfive, dem beide zugestimmt haben, macht beiden Mut – jedes Gerät nur für sich.
+        if (e.action === HIGHFIVE_ACTION && nightRunRef.current?.cheer()) {
+          onVitalsRef.current?.();
+          onNoticeRef.current(`Zusammen seid ihr mutiger: +${MUT_HIGHFIVE} Mut!`, 'success');
+        }
+      }
       else onNoticeRef.current(e.text, 'info');
     }
     onSocialChangeRef.current?.();
@@ -3231,6 +3615,10 @@ export function KloetzchenStage({
         onYawBumpRef.current?.(dir * (Math.PI / 6));
       },
       rebuildFromDoc,
+      adoptWorld: (nextDoc) => {
+        rebuildFromDoc(nextDoc);
+        chunkFetchRef.current?.reset();
+      },
     };
     return () => {
       actionTriggerRef.current = null;
@@ -3258,7 +3646,7 @@ export function KloetzchenStage({
         dirtyAll.push(...res.dirty);
         batch.push(res.delta);
         return true;
-      }, { geschuetzt: bauSchutzRef.current });
+      }, { geschuetzt: (x, y, z, block) => bauSchutzRef.current(x, y, z, block) || dungeonGeschuetzt(grid, x, y, z) });
       if (r === 'fremd') {
         if (op) op.fremd += 1;
       } else if (r && op) op.geaendert.push(r);
@@ -3267,7 +3655,7 @@ export function KloetzchenStage({
       stempelLastBauRef.current = now;
       meshAfterDeltas(dirtyAll, batch);
       chunkFetchRef.current?.noteLocal(batch);
-      const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: KLOETZCHEN_BLOCK_FORMAT };
+      const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: blockFormatOf(docRef.current) };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
     }
@@ -3348,6 +3736,7 @@ export function KloetzchenStage({
         serverUrl: iceServerUrl,
         // Welt-Räume (#1669/#1670): bis 64 Spieler gehen nur über den Server, der Posen nach Nähe verteilt.
         forceFallback: Boolean(forceFallback) || latestRoomRef.current?.world === true,
+        keepAlone: (ev) => ev.type === 'delta' || ev.type === 'bau' || ev.type === 'reset' || ev.type === 'setRights',
         allowBuild: docRef.current.allowGuestsBuild,
         plausibility: { bounds: KLOETZCHEN_WORLD_BOUNDS },
         // Stöße (#1763) prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.
@@ -3360,6 +3749,7 @@ export function KloetzchenStage({
             onNoticeRef.current(KLOETZCHEN_NEWER_WORLD_NOTICE, 'warning');
             return false;
           }
+          if (isOutdatedForDoc(ev, docRef.current)) return false;
           return isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild);
         },
         snapshotProvider: () => snapshotFromKloetzchenDoc(docRef.current, kisteRef.current?.snapshotState()),
@@ -3367,6 +3757,26 @@ export function KloetzchenStage({
       transportRef.current = transport;
       const kisteNet = kisteRef.current;
       const kistenNet = kistenRef.current?.net ?? null;
+
+      // Führung der Wesen (Etappe 3): Wer sie neu bekommt und noch keinen Stand kennt, wartet kurz auf die Übergabe.
+      let mobsKnown = false;
+      let wasMobHost = false;
+      let handoverUntil = 0;
+      const endHandover = () => {
+        handoverUntil = 0;
+        mobsKnown = true;
+        sendDayRef.current();
+      };
+      const mobHostChanged = (hostId: string | null, isHost: boolean) => {
+        const before = wasMobHost;
+        wasMobHost = isHost;
+        if (!mobsOnRef.current) return;
+        if (isHost) handoverUntil = !mobsKnown && transport.getPeerStatuses().length > 0 ? Date.now() + MOB_HANDOVER_MS : 0;
+        else if (before && hostId && mobLink.world) {
+          mobsKnown = true;
+          transport.sendEventTo(hostId, { type: 'mobstand', l: mobLink.world.pack(), ...(survivalRef.current ? { p: Math.floor(daySync.phase(Date.now()) * 10_000) } : {}), by: you });
+        }
+      };
 
       const offEvent = transport.onEvent((from, ev) => {
         if (isPushPayload(ev)) {
@@ -3410,12 +3820,32 @@ export function KloetzchenStage({
         }
         if (ev.type === 'tag') {
           // Nur die Raumleitung darf die Tageszeit setzen (prüft schon der Filter); ohne Schalter ignorieren.
-          if (dayNight) daySync.receive(ev.phase, Date.now());
+          if (dayNightRef.current || mobsOnRef.current) daySync.receive(ev.phase, Date.now());
           return;
         }
         if (ev.type === 'wetter') {
           // Nur die Raumleitung darf die Wetteruhr setzen (prüft schon der Filter); ohne Schalter ignorieren.
           if (wetterOnRef.current) wetterSync.receive(ev.uhr, Date.now());
+          return;
+        }
+        if (ev.type === 'mobs') {
+          // Lagen der Wesen (#2230): nur von der Führung (prüft schon der Filter); ohne Schalter ignorieren.
+          if (mobsOnRef.current && !transport.isHost && mobLink.world?.receive(ev.l)) mobsKnown = true;
+          return;
+        }
+        if (ev.type === 'mobstand') {
+          // Übergabe der vorigen Führung: nur, solange dieses Gerät gerade darauf wartet, und nur einmal.
+          if (!transport.isHost || !mobsOnRef.current || handoverUntil === 0) return;
+          mobLink.handover = ev.l;
+          if (ev.p !== undefined && dayNightRef.current) daySync.receive(ev.p / 10_000, Date.now());
+          endHandover();
+          return;
+        }
+        if (ev.type === 'mobtreffer') {
+          // Treffer eines Gasts auf ein Wesen: nur die Führung rechnet, mit Bremse und nur in glaubhafter Nähe.
+          const mob = transport.isHost && survivalRef.current ? mobLink.world?.mobs.get(ev.n) : undefined;
+          const at = remotePoseRefs.current.get(from)?.current.pos;
+          if (mob && at && hitBudget.take(from, Date.now())) mobLink.world?.hitFrom(ev, at);
           return;
         }
         if (ev.type === 'kiste-zug' || ev.type === 'kiste') {
@@ -3457,6 +3887,8 @@ export function KloetzchenStage({
 
       const offSnapshot = transport.onSnapshot((_from, snap) => {
         if (!isValidKloetzchenSnapshot(snap)) return;
+        // Führt gerade ein älterer Stand den Raum, kennt er die tiefe Welt nicht (#2230): dann gilt der Stand des Servers.
+        if (latestRoomRef.current?.worldGen === 3 && snap.gen !== 3) return;
         const nextDoc = mergeKloetzchenSnapshot(docRef.current, snap);
         transport.setAllowBuild(nextDoc.allowGuestsBuild);
         onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
@@ -3471,18 +3903,20 @@ export function KloetzchenStage({
 
       // Tageszeit (#1714): Die Raumleitung schickt ihre Phase regelmäßig, bei jedem Neuen und beim Wechsel.
       const sendDay = (to?: string) => {
-        if (!dayNight || !transport.isHost) return;
+        if (!dayNightRef.current || !transport.isHost || handoverUntil > 0) return;
         const ev: KloetzchenNetEvent = { type: 'tag', phase: daySync.phase(Date.now()), by: you };
         if (to) transport.sendEventTo(to, ev);
         else transport.sendEvent(ev);
       };
+      sendDayRef.current = () => sendDay();
       const sendWetter = (to?: string) => {
         if (!wetterOnRef.current || !transport.isHost) return;
         const ev: KloetzchenNetEvent = { type: 'wetter', uhr: wetterSync.uhr(Date.now()), by: you };
         if (to) transport.sendEventTo(to, ev);
         else transport.sendEvent(ev);
       };
-      const offHost = transport.onHostChange(() => {
+      const offHost = transport.onHostChange((hostId, isHost) => {
+        mobHostChanged(hostId, isHost);
         sendDay();
         sendWetter();
         kisteNet?.hostChanged();
@@ -3494,8 +3928,16 @@ export function KloetzchenStage({
         sendDay(id);
         sendWetter(id);
       });
+      // Wesen (#2230): die Führung schickt ihre Lagen, sobald noch jemand in der Welt ist; ein leerer Stand räumt bei den anderen auf.
+      const mobTimer = window.setInterval(() => {
+        if (handoverUntil > 0) {
+          if (Date.now() < handoverUntil) return;
+          endHandover();
+        }
+        if (mobsOnRef.current && transport.isHost && mobLink.world && remotePoseRefs.current.size > 0) transport.sendEvent({ type: 'mobs', l: mobLink.world.pack(), by: you });
+      }, MOB_SYNC_MS);
       const wetterTimer = window.setInterval(() => sendWetter(), WETTER_SYNC_INTERVAL_MS);
-      const dayTimer = dayNight ? window.setInterval(() => sendDay(), DAY_SYNC_INTERVAL_MS) : null;
+      const dayTimer = window.setInterval(() => sendDay(), DAY_SYNC_INTERVAL_MS);
       // Folgende Tiere (3.G): der Besitzer meldet ihre Lage etwa einmal je Sekunde, die anderen gleichen damit ab.
       const tierTimer = window.setInterval(() => {
         if (!life.taming) return;
@@ -3530,8 +3972,10 @@ export function KloetzchenStage({
       cleanup = () => {
         offHost();
         offJoin();
-        if (dayTimer !== null) window.clearInterval(dayTimer);
+        sendDayRef.current = () => undefined;
+        window.clearInterval(dayTimer);
         window.clearInterval(wetterTimer);
+        window.clearInterval(mobTimer);
         window.clearInterval(tierTimer);
         window.clearInterval(rideTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
@@ -3555,7 +3999,6 @@ export function KloetzchenStage({
     };
   }, [
     connection,
-    dayNight,
     daySync,
     docRef,
     forceFallback,
@@ -3642,8 +4085,9 @@ export function KloetzchenStage({
   const chunkList = useMemo(() => Object.values(chunkMeshes), [chunkMeshes]);
   const heldColor = VOXEL_BLOCK_DEFS.find((b) => b.id === placeBlockId)?.handColor ?? '#8a6a48';
   // Werkzeug in der Hand (#1841): kurz nach einem Schlag das benutzte Werkzeug als Klötzchen-Modell, sonst der Block.
-  const [heldToolKey, setHeldToolKey] = useState<ToolKey | null>(null);
-  const heldToolSpec = useMemo(() => (heldToolKey ? toolHandSpec(heldToolKey) : null), [heldToolKey]);
+  const [heldToolKey, setHeldToolKey] = useState<WearKey | null>(null);
+  const handKey = survival && isGearKey(placeItem) ? placeItem : heldToolKey;
+  const heldToolSpec = useMemo(() => (handKey && handKey !== 'eimer' ? toolHandSpec(handKey) : null), [handKey]);
   useEffect(() => {
     if (!kreislauf) return undefined;
     kreislauf.onHeldTool = setHeldToolKey;
@@ -3692,6 +4136,7 @@ export function KloetzchenStage({
           teilchen={teilchen}
           animals={animals}
           life={life}
+          mobs={mobs}
           bewohner={taming}
           orte={orte}
           gridRef={gridRef}
@@ -3757,7 +4202,11 @@ export function KloetzchenStage({
           onHudUpdate={onHudUpdate}
           onRequestRenderFrame={() => {}}
           onYawBumpRef={onYawBumpRef}
+          night={night}
+          mobLink={mobLink}
+          stillRef={stillRef}
         />
+        {night && <WorldHaende night={night} view={cameraMode === 'first' ? 'first' : cameraMode === 'vrDiorama' && vrEgoComfort ? 'vr' : null} />}
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
         {weltklaengeOn && !lobby && <WorldSchritte gridRef={gridRef} playerPoseRef={playerPoseRef} stillRef={stillRef} onSound={onSound} />}
         {umgebungOn && !lobby && (
@@ -3898,15 +4347,29 @@ export interface KloetzchenWorldViewProps {
   tradeOn?: boolean;
 }
 
+/** Landschaften (3.F, #1847): neue Welten der Version 2 nur mit Schalter und nie auf einer festen Karte (Dorf). */
+const freshGenOf = (variant: KloetzchenVariant): 1 | 2 => (!terrainForSeed(variant.seed) && landschaftenEnabled() ? 2 : 1);
+/**
+ * Tiefe Welten (Version 3, #2230) entstehen nur neu, nicht mit der Notbremse `?ueberleben=0` und nur mit Streaming. In einem Raum beginnt
+ * sie erst mit „Zurücksetzen“ der Raumleitung: vorher weiß niemand sicher, ob dort schon etwas gebaut steht.
+ */
+const isHostOf = (st: { you?: string | null; room?: { hostId?: string | null } | null } | null | undefined): boolean => Boolean(st?.you) && st?.room?.hostId === st?.you;
+const newWorldGenOf = (variant: KloetzchenVariant): VoxelGeneratorVersion =>
+  freshGenOf(variant) === 2 && !variant.lobby && readSwitchValue(SURVIVAL_SWITCH_KEY, survivalEnabled) && readStoredSwitch(STREAMING_SWITCH_KEY, streamingEnabled) ? 3 : freshGenOf(variant);
+
 /** Form und Farbe des Werkzeugs in der Hand. */
-function toolHandSpec(key: ToolKey): HeldToolSpec {
-  const { kind, tier } = toolParts(key);
+function toolHandSpec(key: ToolKey | GearKey): HeldToolSpec {
+  const { kind, tier } = isGearKey(key) ? gearParts(key) : toolParts(key);
   return { kind, headColor: TOOL_TIER_COLORS[tier] };
 }
+
+/** Was unter „Basteln“ als Besitz mit Zustand steht. */
+const OWNED_KEYS = [...TOOL_KEYS, ...GEAR_KEYS];
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
 /** Eintrag im Reaktionsrad, der das Rad „Sagen und Leute“ öffnet (#1868). */
 const SOCIAL_ITEM = 'social:open';
+const HIGHFIVE_ITEM = 'zusammen:highfive';
 /** So schnell folgt, wer an der Hand geht, dem Halter höchstens (Blöcke je Sekunde, etwas über Laufen). */
 const GRAB_FOLLOW_SPEED = 6;
 
@@ -3974,8 +4437,29 @@ export function KloetzchenWorldView({
 }: KloetzchenWorldViewProps) {
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
   // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
-  const hudSpec = variant.hud ?? KLOETZCHEN_HUD;
-  const ignoreKeys = useMemo(() => (hudSpec.bindings.some((b) => b.action === 'bag' && b.input === 'key:KeyE') ? ['KeyE'] : []), [hudSpec]);
+  // Im Überlebensmodus (#2230) kommen Mut und Hunger dazu (`KLOETZCHEN_HUD_UEBERLEBEN`, dieselben Tasten).
+  const ignoreKeys = useMemo(() => ((variant.hud ?? KLOETZCHEN_HUD).bindings.some((b) => b.action === 'bag' && b.input === 'key:KeyE') ? ['KeyE'] : []), [variant]);
+  const [doc, setDoc] = useState<KloetzchenDocument>(() =>
+    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, roomState?.room?.worldGen === 3 ? 3 : freshGenOf(variant)) : loadStoredKloetzchenDoc(variant, newWorldGenOf(variant)),
+  );
+  const kreislaufOn = useMemo(() => {
+    // In der Lobby (Dorf) wird nicht geschürft oder gebastelt
+    if (typeof window === 'undefined' || variant.lobby) return false;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(KREISLAUF_SWITCH_KEY);
+    } catch {
+      stored = null;
+    }
+    return kreislaufEnabled(window.location, stored);
+  }, [variant]);
+  // Spielmodus (#2230, Notbremse `?ueberleben=0`): allein steht er im Dokument, im Raum führt ihn der Server.
+  const survivalOn = useMemo(() => !variant.lobby && readSwitchValue(SURVIVAL_SWITCH_KEY, survivalEnabled), [variant]);
+  const modeHere = !code || (roomState?.room != null && worldModeAllowed({ isPublic: roomState.room.lobby.isPublic, strangers: roomState.room.tavern === true || roomState.room.dorf === true }));
+  const modeInfo = code ? roomState?.room?.worldMode : undefined;
+  const worldMode: WorldMode = code ? (modeInfo?.mode ?? 'friedlich') : modeOfDoc(doc);
+  const survivalActive = survivalOn && modeHere && kreislaufOn && worldMode === 'ueberleben';
+  const hudSpec = variant.hud ?? (survivalActive ? KLOETZCHEN_HUD_UEBERLEBEN : KLOETZCHEN_HUD);
   const HOTBAR = hudSpec.hotbars[0] ?? null;
   /** Ortsanzeige statt Kopfzeilen-Ortsname und Tageszeit-Wort (G2 #1967). */
   const chipOn = hudSpec.widgets.includes('world');
@@ -3983,13 +4467,62 @@ export function KloetzchenWorldView({
   // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
   const bubblePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
   const bubble = variant.schutzblase === true && roomState?.room?.dorf === true && bubblePref;
-  // Landschaften (3.F, #1847): neue Welten der Version 2 nur mit Schalter und nie auf einer festen Karte (Dorf).
-  const freshGen: 1 | 2 = useMemo(() => (!terrainForSeed(variant.seed) && landschaftenEnabled() ? 2 : 1), [variant.seed]);
-  const [doc, setDoc] = useState<KloetzchenDocument>(() =>
-    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, freshGen) : loadStoredKloetzchenDoc(variant, freshGen),
-  );
+  const freshGen = useMemo(() => newWorldGenOf(variant), [variant]);
   const docRef = useRef(doc);
   docRef.current = doc;
+
+  // Eigene Welt und Raum (#2230, `raumWelt.ts`): einmal je Raum entscheiden, welche Welt gezeigt und ob sie gespeichert wird.
+  const entryRef = useRef<{ code: string | null; save: boolean; carried: boolean }>({ code: null, save: !code, carried: !code });
+  const entryRoom = code ? (roomState?.room ?? null) : null;
+  const entryHost = isHostOf(roomState);
+  useEffect(() => {
+    const entry = entryRef.current;
+    const show = (next: KloetzchenDocument) => {
+      docRef.current = next;
+      setDoc(next);
+      actionTriggerRef.current?.adoptWorld(next);
+    };
+    if (!code) {
+      if (entry.code === null && entry.carried) return;
+      // Zurück aus einem fremden Raum: weiter in der eigenen Welt, nicht in der des Raums.
+      if (!entry.save) show(loadStoredKloetzchenDoc(variant, newWorldGenOf(variant)));
+      entryRef.current = { code: null, save: true, carried: true };
+      return;
+    }
+    if (entry.code === code || !entryRoom || !roomState?.you) return;
+    const deep = entryRoom.worldGen === 3;
+    const world = worldForRoom({ carried: entry.carried, gen: genOfDoc(docRef.current), stored: storedKloetzchenGen(variant), host: entryHost, remembered: isRoomOfWorld(variant, code), deep, flat: entryRoom.worldFlat === true });
+    entryRef.current = { code, save: world.save, carried: world.mine };
+    if (world.mine) rememberRoomOfWorld(variant, code);
+    if (world.show === 'stored') show(loadStoredKloetzchenDoc(variant));
+    else if (world.show === 'fresh') show(createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, deep ? 3 : freshGenOf(variant)));
+  }, [code, entryHost, entryRoom, roomState?.you, variant]);
+
+  // Tiefe Welt im Raum (#2230): Der Server nennt sie im Raumstand; wer mit flachem Gelände angefangen hat, baut einmal um.
+  const roomDeep = Boolean(code) && roomState?.room?.worldGen === 3;
+  // Raum aus der eigenen tiefen Welt heraus: dem Server sagen, sonst finge jeder, der später (wieder) kommt, flach an.
+  const tellDeep = Boolean(code && connection) && isHostOf(roomState) && !roomDeep && genOfDoc(doc) === 3;
+  useEffect(() => {
+    if (!tellDeep || !connection) return undefined;
+    const tell = () => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'welt', gen: 3, seed: docRef.current.seed, v: KLOETZCHEN_BLOCK_FORMAT } }) });
+    tell();
+    // Der Server hört erst zu, wenn die Verbindung in der Welt angemeldet ist: wiederholen, bis der Raumstand es bestätigt.
+    let left = 20;
+    const timer = window.setInterval(() => {
+      tell();
+      if ((left -= 1) <= 0) window.clearInterval(timer);
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [connection, tellDeep]);
+  useEffect(() => {
+    // Erst der Eintritt in den Raum (`worldForRoom`), dann spätere Wechsel; die eigene gespeicherte Welt bleibt dabei liegen.
+    if (!roomDeep || genOfDoc(docRef.current) === 3 || entryRef.current.code !== code) return;
+    entryRef.current.save = storedKloetzchenGen(variant) === null;
+    const next = { ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, 3), rev: docRef.current.rev };
+    actionTriggerRef.current?.adoptWorld(next);
+    docRef.current = next;
+    setDoc(next);
+  }, [code, roomDeep, variant]);
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
   const shellRef = useRef<HTMLDivElement>(null);
@@ -4001,7 +4534,14 @@ export function KloetzchenWorldView({
   const [dioramaSpin, setDioramaSpin] = useState(0);
   // Schnellleiste und Beutel über das HUD (H1 #1804): neun Plätze aus `hud.ts`, Belegung je Gerät.
   const [selectedSlot, setSelectedSlotRaw] = useState(0);
-  const [leiste, setLeiste] = useState<ItemKey[]>(() => loadLeiste());
+  const [leiste, setLeiste] = useState<ItemKey[]>(() => loadLeiste(survivalActive));
+  // Mut und Hunger (#2230, Etappe 2): gerechnet wird in der Bühne, hier stehen nur die Zahlen für die Anzeige.
+  const nightRun = useMemo(() => (survivalActive ? new NightRun(loadVitals()) : null), [survivalActive]);
+  const [vitals, setVitals] = useState<{ mut: number; satt: number } | null>(null);
+  useEffect(() => {
+    setLeiste(loadLeiste(survivalActive));
+    setVitals(nightRun ? { mut: nightRun.vitals.mut, satt: nightRun.vitals.satt } : null);
+  }, [nightRun, survivalActive]);
   const [hudMode, setHudMode] = useState<'laufen' | 'bauen' | 'werkzeuge'>('laufen');
   const hudModeRef = useRef(hudMode);
   hudModeRef.current = hudMode;
@@ -4044,7 +4584,8 @@ export function KloetzchenWorldView({
   const [vorlage, setVorlageState] = useState<Vorlage | null>(null);
   const [viertel, setViertel] = useState(0);
   const katalogOn = useMemo(() => katalogEnabled(), []);
-  const dayNight = useMemo(() => readStoredSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), []);
+  const daySwitch = useMemo(() => readStoredSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), []);
+  const dayNight = daySwitch || survivalActive;
   const voxelLightOn = useMemo(() => readStoredSwitch(LIGHT_SWITCH_KEY, lightEnabled), []);
   const formenOn = useMemo(() => readStoredSwitch(FORMEN_SWITCH_KEY, formenEnabled), []);
   // Bauwerkzeuge (3.E, #1845): nur mit Schalter `?bauen=1`; Sitzung (Ecken, Werkzeug, Kopie) und Verlauf je Spieler.
@@ -4169,17 +4710,6 @@ export function KloetzchenWorldView({
       setKatalogOffen(true);
     }
   }, [katalogOn, bauSitzung, bauChanged]);
-  const kreislaufOn = useMemo(() => {
-    // In der Lobby (Dorf) wird nicht geschürft oder gebastelt
-    if (typeof window === 'undefined' || variant.lobby) return false;
-    let stored: string | null = null;
-    try {
-      stored = window.localStorage.getItem(KREISLAUF_SWITCH_KEY);
-    } catch {
-      stored = null;
-    }
-    return kreislaufEnabled(window.location, stored);
-  }, [variant]);
   const [kreislaufState, setKreislaufState] = useState<KreislaufState>(() => {
     if (!kreislaufOn) return createKreislaufState();
     // Beutel aus dem Pass-Block `inventar` (HUD H0, #1803), Zielzähler aus dem bisherigen Schlüssel.
@@ -4326,7 +4856,8 @@ export function KloetzchenWorldView({
   // Ortsanzeige (G4 #1969): ohne eigene Zonen (Klötzchenland) nennt sie den Ort in der Nähe, sonst das Gelände (Wiese, Wald, Wüste …).
   const docGen = genOfDoc(doc);
   const docSeedHash = useMemo(() => hashVoxelSeed(doc.seed), [doc.seed]);
-  const biomeName = !variant.zoneAt && docGen === 2 ? VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
+  const dungeonHere = !variant.zoneAt ? dungeonOrt(docGen, hud.pos, docSeedHash) : null;
+  const biomeName = !variant.zoneAt && docGen >= 2 ? depthBelow(docGen, hud.pos, docSeedHash) > CAVE_DEPTH ? (dungeonHere ? dungeonOrtText(dungeonHere) : 'Höhle') : VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
   // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
   // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
   const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);
@@ -4513,9 +5044,11 @@ export function KloetzchenWorldView({
         nearlyFullShownRef.current = true;
         feedRef.current.push(KLOETZCHEN_NEARLY_FULL_NOTICE, 'info');
       }
+      // Setzt eine andere Leitung die Welt zurück, ist es nicht mehr die eigene: Die gespeicherte bleibt, wie sie ist.
+      if (code && !isHost && (genOfDoc(nextDoc) !== genOfDoc(docRef.current) || (nextDoc.deltas.length === 0 && docRef.current.deltas.length > 0))) entryRef.current.save = storedKloetzchenGen(variant) === null;
       docRef.current = nextDoc;
       setDoc(nextDoc);
-      if (!code || isHost) {
+      if (!code || (isHost && entryRef.current.code === code && entryRef.current.save)) {
         // Passt die Welt nicht mehr in den Speicher des Geräts: einmal ruhig sagen statt still zu verlieren (WA-I1).
         if (!saveStoredKloetzchenDoc(nextDoc, variant) && !storageFullShownRef.current) {
           storageFullShownRef.current = true;
@@ -4530,6 +5063,35 @@ export function KloetzchenWorldView({
     [code, isHost, variant],
   );
 
+  // Spielmodus (#2230): allein steht er im Dokument, im Raum führt ihn der Server (Abstimmung).
+  const ballotKey = modeInfo?.ballot ? `${modeInfo.ballot.by}:${modeInfo.ballot.until}` : null;
+  const [modeVote, setModeVote] = useState<{ key: string; yes: boolean } | null>(null);
+  const lastModeRef = useRef<{ mode: WorldMode; ballot: boolean; code: string | null } | null>(null);
+  useEffect(() => {
+    if (!survivalOn || (code && !roomState?.room)) return;
+    const before = lastModeRef.current;
+    lastModeRef.current = { mode: worldMode, ballot: ballotKey !== null, code: code ?? null };
+    if (!before) return;
+    if (before.mode !== worldMode) {
+      showNotice(`Modus: ${WORLD_MODE_NAMES[worldMode]}`, 'info');
+      // Die Raumleitung hält den Modus in ihrem Stand fest, damit er nach dem Raum noch gilt.
+      if (code && isHost) handleDocumentChanged(withModeInDoc(docRef.current, worldMode));
+    } else if (before.ballot && ballotKey === null) showNotice(`Es bleibt beim Modus ${WORLD_MODE_NAMES[worldMode]}.`, 'info');
+  }, [ballotKey, code, handleDocumentChanged, isHost, roomState?.room, showNotice, survivalOn, worldMode]);
+  const askMode = useCallback(async () => {
+    const want: WorldMode = worldMode === 'ueberleben' ? 'friedlich' : 'ueberleben';
+    const ok = await askConfirm({
+      title: `Modus „${WORLD_MODE_NAMES[want]}“?`,
+      text: code
+        ? 'Alle in der Welt stimmen ab. Es zählt die Mehrheit; bei Gleichstand bleibt alles, wie es ist. Deine Bauten bleiben in jedem Modus erhalten.'
+        : 'Du kannst jederzeit zurückwechseln. Deine Bauten bleiben in jedem Modus erhalten.',
+      action: code ? 'Fragen' : 'Wechseln',
+    });
+    if (!ok) return;
+    if (code) connection?.send({ type: 'worldMode', want });
+    else handleDocumentChanged(withModeInDoc(docRef.current, want));
+  }, [code, connection, handleDocumentChanged, worldMode]);
+
   const handleResetWorld = useCallback(async () => {
     if (code && !isHost) {
       showNotice('Nur die Raumleitung kann die Welt zurücksetzen.');
@@ -4542,12 +5104,13 @@ export function KloetzchenWorldView({
     });
     if (!ok) return;
     const fresh = {
-      // Eine Welt behält beim Zurücksetzen ihre Version; mit Schalter wird sie zur Landschaft.
-      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, freshGen === 2 ? 2 : genOfDoc(docRef.current)),
+      // Eine Welt behält beim Zurücksetzen ihre Version; mit Schalter wird sie zur Landschaft bzw. zur tiefen Welt, nie wieder flacher.
+      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, Math.max(freshGen, genOfDoc(docRef.current)) as VoxelGeneratorVersion),
       rev: docRef.current.rev + 1,
       allowGuestsBuild: docRef.current.allowGuestsBuild,
     };
     actionTriggerRef.current?.rebuildFromDoc(fresh);
+    if (!code) rememberRoomOfWorld(variant, null);
     handleDocumentChanged(fresh, resetEventOf(fresh, youId));
     showNotice('Startlandschaft wiederhergestellt.');
   }, [code, freshGen, handleDocumentChanged, isHost, showNotice, youId]);
@@ -4582,8 +5145,8 @@ export function KloetzchenWorldView({
   const hotbarSlots = useMemo(() => (hotbarDef ? resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, KLOETZCHEN_ITEMS, hudSpec.actions) : []), [hotbarDef, beutelContainer, hudSpec.actions]);
   // Werkzeug in der Hand mit Abnutzungsbalken (G4 #1969): das zuletzt benutzte Werkzeug, solange es im Beutel liegt. Die Schläge zählt die
   // Bühne im Bild, deshalb liest eine gedrosselte Abfrage die Stufe (nur bei Wechsel der Stufe oder des Werkzeugs neu zeichnen).
-  const lastToolRef = useRef<ToolKey | null>(null);
-  const [heldView, setHeldView] = useState<{ tool: ToolKey; stage: number } | null>(null);
+  const lastToolRef = useRef<WearKey | null>(null);
+  const [heldView, setHeldView] = useState<{ tool: WearKey; stage: number } | null>(null);
   useEffect(() => {
     if (!kreislaufBridge) return undefined;
     const read = () => {
@@ -4600,29 +5163,29 @@ export function KloetzchenWorldView({
     return () => window.clearInterval(timer);
   }, [kreislaufBridge]);
   const heldTool = useMemo(
-    () => (heldView ? { label: toolName(heldView.tool), icon: KLOETZCHEN_ITEMS.find((i) => i.id === heldView.tool)?.icon ?? null, meter: wearMeter(heldView.stage, WEAR_LABELS) } : null),
+    () => (heldView ? { label: isToolKey(heldView.tool) ? toolName(heldView.tool) : isGearKey(heldView.tool) ? gearName(heldView.tool) : ITEM_NAMES[heldView.tool], icon: KLOETZCHEN_ITEMS.find((i) => i.id === heldView.tool)?.icon ?? null, meter: wearMeter(heldView.stage, WEAR_LABELS) } : null),
     [heldView],
   );
   const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
   const sammelbuch = useMemo(
-    () => (kreislaufBridge && bookOpen ? kloetzchenSammelbuch({ gesammelt: kreislaufState.gesammelt, gebastelt: kreislaufState.gebastelt, tiere: animalsOn ? seenAnimals : null }) : null),
-    [kreislaufBridge, bookOpen, kreislaufState.gesammelt, kreislaufState.gebastelt, animalsOn, seenAnimals],
+    () => (kreislaufBridge && bookOpen ? kloetzchenSammelbuch({ gesammelt: kreislaufState.gesammelt, gebastelt: kreislaufState.gebastelt, tiere: animalsOn ? seenAnimals : null, ueberleben: survivalActive }) : null),
+    [survivalActive, kreislaufBridge, bookOpen, kreislaufState.gesammelt, kreislaufState.gebastelt, animalsOn, seenAnimals],
   );
   const crosshairOn = cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort);
   const touchShown = forceTouch || coarsePointer();
 
   const assignSlot = useCallback(
     (index: number, item: string) => {
-      if (!isLeisteItem(item)) {
+      if (!isLeisteItem(item, survivalActive)) {
         showNotice(`${ITEM_NAMES[item as ItemKey] ?? item} kann man nicht setzen – daraus wird gebastelt.`, 'warning');
         return;
       }
       const next = assignLeiste(leiste, index, item);
       setLeiste(next);
-      saveLeiste(next);
+      saveLeiste(next, survivalActive);
       setSelectedSlot(index);
     },
-    [leiste, setSelectedSlot, showNotice],
+    [leiste, setSelectedSlot, showNotice, survivalActive],
   );
 
   // Werkbank in der Nähe (#1841): beim offenen Beutel regelmäßig nachsehen, damit „Du brauchst: …“ stimmt.
@@ -4651,8 +5214,18 @@ export function KloetzchenWorldView({
       showNotice(`Gebastelt: ${recipe.makes.count * times}× ${recipe.name}`, 'success');
       onSound?.('basteln-fertig');
       onGameEvent?.(gameEventName('crafted', recipe.id));
+      // Neue Ausrüstung und Gebäck kommen gleich auf einen Leistenplatz, dessen Block gerade fehlt; sonst wählt man selbst einen.
+      const made = recipe.makes.item;
+      if (survivalActive && isHandGear(made) && !leiste.includes(made)) {
+        const free = leiste.findIndex((i) => countOf(next.beutel, i) < 1);
+        if (free >= 0) {
+          const row = assignLeiste(leiste, free, made);
+          setLeiste(row);
+          saveLeiste(row, true);
+        }
+      }
     },
-    [kreislaufBridge, onGameEvent, onSound, showNotice],
+    [kreislaufBridge, leiste, onGameEvent, onSound, showNotice, survivalActive],
   );
 
   /** Pflege an der Werkbank: alle Werkzeuge ohne Kosten wieder wie neu. */
@@ -5156,11 +5729,38 @@ export function KloetzchenWorldView({
     if (windowOpen && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
   }, [windowOpen]);
 
+  const hasShield = survivalActive && bestShield(kreislaufState.beutel) !== null;
+  const statusBars = useMemo<StatusBar[]>(
+    () => (vitals ? [{ id: 'mut', label: 'Mut', value: vitals.mut, max: MUT_MAX, tone: 'good' }, { id: 'satt', label: 'Satt', value: vitals.satt, max: SATT_MAX, tone: 'paint' }] : []),
+    [vitals],
+  );
+  const lastSattRef = useRef(SATT_MAX);
+  const onVitals = useCallback(() => {
+    if (!nightRun) return;
+    const { mut, satt } = nightRun.vitals;
+    saveVitals(nightRun.vitals);
+    if (lastSattRef.current > 0 && satt === 0) feedRef.current.push('Du hast Hunger. Erst nach dem Essen kommt dein Mut zurück.', 'info');
+    lastSattRef.current = satt;
+    setVitals({ mut, satt });
+  }, [nightRun]);
+  const nightProps = useMemo(() => (nightRun ? { run: nightRun, onVitals, morning: !code || (lastModeRef.current?.mode === 'friedlich' && lastModeRef.current.code === code) } : null), [code, nightRun, onVitals]);
   const touchActions = useMemo(() => {
-    const ids = hudSpec.modes.find((m) => m.id === hudMode)?.touchActions ?? [];
+    let ids: readonly string[] = hudSpec.modes.find((m) => m.id === hudMode)?.touchActions ?? [];
+    if (survivalActive && isHandGear(placeItem)) {
+      // Mit Ausrüstung oder Essen in der Hand schlägt, spannt oder isst der Daumen; mit Schild im Beutel hebt er ihn statt des Hechts.
+      const use = isFood(placeItem) ? 'essen' : placeItem?.startsWith('bogen-') ? 'spannen' : 'schlagen';
+      ids = ids.map((id) => (id === 'use' ? use : (id === 'hecht' || id === 'secondary') && hasShield && use !== 'spannen' ? 'schuetzen' : id));
+    }
     return ids.map((id) => actionOf(id)).filter((a): a is ActionDef => Boolean(a));
-  }, [hudMode]);
-  const legend = useMemo(() => legendEntries(hudSpec, hudMode, device), [hudMode, device]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasShield, hudMode, hudSpec, placeItem, survivalActive]);
+  const legend = useMemo(() => {
+    const entries = legendEntries(hudSpec, hudMode, device);
+    // Mit Ausrüstung oder Essen in der Hand nennt die Leiste, was die Taste jetzt tut.
+    if (!survivalActive || !isHandGear(placeItem)) return entries;
+    const verb = isFood(placeItem) ? 'Essen' : placeItem?.startsWith('bogen-') ? 'Spannen' : 'Schlagen';
+    return entries.map((e) => (e.action === 'use' ? { ...e, verb } : e.action === 'secondary' && hasShield ? { ...e, verb: 'Schild' } : e));
+  }, [hudSpec, hudMode, device, survivalActive, placeItem, hasShield]);
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
@@ -5177,7 +5777,7 @@ export function KloetzchenWorldView({
       mode: hudMode,
       view: vrEgoComfort ? 'ego' : 'diorama',
       hotbar: { slots: hotbarSlots, selected: selectedSlot, onSelect: setSelectedSlot, hideCounts: !kreislaufBridge },
-      info: { goal, feed: feed.lines },
+      info: { goal, feed: feed.lines, ...(statusBars.length > 0 ? { bars: statusBars } : {}) },
       bag: {
         title: kreislaufBridge ? 'Beutel' : 'Baukasten',
         hint: `Wählen legt auf Platz ${selectedSlot + 1}`,
@@ -5211,7 +5811,7 @@ export function KloetzchenWorldView({
       tafel: ortTafel && vrEgoComfort && placeHere ? { model: ortTafel.model, toward: { x: placeHere.at[0] + 0.5, z: placeHere.at[1] + 0.5 }, onPress: ortTafel.onPress } : ortTafel ? { model: ortTafel.model, onPress: ortTafel.onPress } : null,
       forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [hudSpec, statusBars, ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -5593,6 +6193,9 @@ export function KloetzchenWorldView({
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
+    ...(survivalOn && modeHere
+      ? [{ id: 'spielmodus', label: 'Spielmodus', value: WORLD_MODE_NAMES[worldMode], hint: 'Friedlich: Die Klötzchen-Wesen hüpfen nur herum. Überleben: Im Dunkeln schubsen sie und kosten Mut; Licht hält sie fern. Dann gibt es beim Basteln auch Schwert, Bogen und Schild. Verloren geht nie etwas. Zusammen teilt ihr die Funde, und ein Highfive macht beiden Mut.', disabled: ballotKey !== null, onSelect: () => void askMode(), attrs: { 'data-action': 'spielmodus' } }]
+      : []),
     ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund im Raum tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
     ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
     ...(kreislaufBridge ? [{ id: 'eigene-kiste', label: 'Eigene Kiste', hint: 'Dein Fach: nur du kommst heran, nichts verfällt', onSelect: () => setEigeneOpen(true), attrs: { 'data-action': 'eigene-kiste' } }] : []),
@@ -5748,6 +6351,8 @@ export function KloetzchenWorldView({
           wetterOn={wetterOn}
           jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
+          mobsOn={survivalOn && modeHere}
+          night={nightProps}
           weltklaengeOn={weltklaengeOn}
           hiddenIds={hiddenPeople}
           calm={calm}
@@ -5776,7 +6381,9 @@ export function KloetzchenWorldView({
             bagButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
             modeButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('mode')} label={hudMode === 'werkzeuge' ? 'Großbauen' : 'Bauen'} pressed={hudMode !== 'laufen'} onPress={toggleMode} />,
             // Aktive Quest aus dem Quest-Stand (G5 #1970); ohne Quest-Stand bzw. ohne offene Quest die feste Kette aus `goalOf`.
-            goal: quest ? <QuestChip quest={quest} /> : goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
+            // Im Überlebensmodus fehlt sie auf kleinen Handys ganz, statt über Mut und Hunger zu liegen.
+            goal: survivalActive && placement && !placement.rects.goal ? null : quest ? <QuestChip quest={quest} /> : goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
+            status: statusBars.length > 0 ? <StatusBars bars={statusBars} /> : null,
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,
             radialButton: hasReactions ? <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
@@ -5823,12 +6430,15 @@ export function KloetzchenWorldView({
             <RadialMenu
               title="Reaktionen"
               items={[
-                ...reactionChoices.slice(0, connection ? 7 : 8).map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) })),
+                ...reactionChoices.slice(0, connection ? (survivalActive ? 6 : 7) : 8).map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) })),
+                // Im Überlebensmodus gleich vorn: Ein Highfive macht beiden Mut (Etappe 3).
+                ...(connection && survivalActive ? [{ id: HIGHFIVE_ITEM, label: 'Highfive', note: 'macht beiden Mut, wenn die nächste Person zustimmt' }] : []),
                 ...(connection ? [{ id: SOCIAL_ITEM, label: 'Sagen und Leute' }] : []),
               ]}
               onPick={(id) => {
                 setRadialOpen(false);
                 if (id === SOCIAL_ITEM) setSocial('main');
+                else if (id === HIGHFIVE_ITEM) zusammenActions.highfiveNearest();
                 else onReactionPick?.(id);
               }}
               onClose={() => setRadialOpen(false)}
@@ -5876,6 +6486,18 @@ export function KloetzchenWorldView({
               onSend={(id, sym) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id, ...(sym ? { sym } : {}), by: roomState?.you ?? '' } }) })}
               freitext={roomState?.room?.freitext === true}
               onSendText={(txt) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', txt, by: roomState?.you ?? '' } }) })}
+            />
+          )}
+          {connection && survivalOn && modeHere && (
+            <ModusLeiste
+              info={modeInfo}
+              own={roomState?.you ?? null}
+              nameOf={nameOfPerson}
+              voted={modeVote && modeVote.key === ballotKey ? modeVote.yes : modeInfo?.ballot?.by === roomState?.you ? true : null}
+              onVote={(yes) => {
+                if (ballotKey) setModeVote({ key: ballotKey, yes });
+                connection.send({ type: 'worldModeVote', yes });
+              }}
             />
           )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} grab={grabOn ? grab : undefined} own={roomState?.you ?? null} />}
@@ -5998,7 +6620,7 @@ export function KloetzchenWorldView({
                 <>
                   <RecipeBook
                     title="Basteln"
-                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => ((isToolKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
+                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => (!survivalActive && isSurvivalItem(m.item)) || ((isToolKey(m.item) || isGearKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={KLOETZCHEN_ITEMS}
                     have={haveInBeutel}
                     stations={hudSpec.stations}
@@ -6015,9 +6637,9 @@ export function KloetzchenWorldView({
                       Werkzeuge pflegen{stations.includes(STATION_WERKBANK) ? '' : ' – Du brauchst: eine Werkbank in der Nähe'}
                     </KnsButton>
                   )}
-                  {TOOL_KEYS.some((k) => countOf(kreislaufState.beutel, k) > 0) && (
+                  {OWNED_KEYS.some((k) => countOf(kreislaufState.beutel, k) > 0) && (
                     <ul className="kzl-werkzeuge" aria-label="Werkzeuge">
-                      {TOOL_KEYS.filter((k) => countOf(kreislaufState.beutel, k) > 0).map((k) => (
+                      {OWNED_KEYS.filter((k) => countOf(kreislaufState.beutel, k) > 0).map((k) => (
                         <li key={k}>{toolLabel(k, kreislaufState.abnutzung)}</li>
                       ))}
                     </ul>

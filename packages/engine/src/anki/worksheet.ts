@@ -21,7 +21,7 @@ export const EXERCISE_FORM_LABELS: Readonly<Record<ExerciseForm, string>> = {
   cloze: 'Lückentext',
   match: 'Zuordnen',
   estimate: 'Schätzen',
-  term: 'Offene Fragen zu Begriffen',
+  term: 'Offene Fragen',
 };
 
 export const EXERCISE_DEFAULT_PROMPTS: Readonly<Record<ExerciseForm, string>> = {
@@ -71,6 +71,8 @@ export interface Worksheet {
   /** Fach und Klasse für den Kopf. */
   subject: string;
   grade: string;
+  /** Unterrichtsreihe zum Ordnen der Blätter; fehlt, wenn keine angegeben ist. */
+  series?: string;
   /** Hinweis unter dem Kopf („Du hast 20 Minuten.“). */
   intro: string;
   nameLine: boolean;
@@ -146,8 +148,11 @@ export function sanitizeWorksheetItem(value: unknown): LearnItem | null {
       const question = str(v.question, FIELD);
       const correct = str(v.correct, FIELD);
       const image = cleanImage(v.image);
-      if (!correct || (!question && !image)) return null;
-      return { ...base, ...info, kind: 'choice', question, correct, wrong: list(v.wrong, 5, FIELD), ...optional('image', image) };
+      // Ohne richtige Antwort nur, wenn sie ausdrücklich leer ist (aus einem Dokument ohne Lösung): Dann stehen alle Möglichkeiten in `wrong`.
+      const open = v.correct === '';
+      const wrong = list(v.wrong, open ? 6 : 5, FIELD);
+      if ((open ? wrong.length < 2 : !correct) || (!question && !image)) return null;
+      return { ...base, ...info, kind: 'choice', question, correct, wrong, ...optional('image', image) };
     }
     case 'cloze': {
       const text = str(v.text, WORKSHEET_LIMITS.text);
@@ -239,6 +244,7 @@ export function sanitizeWorksheet(value: unknown): Worksheet | null {
     title: deletedAt === undefined ? str(v.title, WORKSHEET_LIMITS.title) : '',
     subject: str(v.subject, WORKSHEET_LIMITS.short),
     grade: str(v.grade, WORKSHEET_LIMITS.short),
+    ...(deletedAt === undefined && str(v.series, WORKSHEET_LIMITS.short) ? { series: str(v.series, WORKSHEET_LIMITS.short) } : {}),
     intro: str(v.intro, 500),
     nameLine: v.nameLine !== false,
     dateLine: v.dateLine !== false,
@@ -262,7 +268,7 @@ export function createWorksheet(id: string, now: number, meta: Partial<Pick<Work
 
 // ---------------------------------------------------------------- Befehle
 
-export type WorksheetMeta = Partial<Pick<Worksheet, 'title' | 'subject' | 'grade' | 'intro' | 'nameLine' | 'dateLine' | 'versions' | 'seed'>>;
+export type WorksheetMeta = Partial<Pick<Worksheet, 'title' | 'subject' | 'grade' | 'series' | 'intro' | 'nameLine' | 'dateLine' | 'versions' | 'seed'>>;
 
 export type WorksheetCommand =
   | { type: 'addBlock'; block: WorksheetBlock; index?: number }
@@ -271,7 +277,7 @@ export type WorksheetCommand =
   | { type: 'removeBlock'; id: string }
   | { type: 'setMeta'; patch: WorksheetMeta };
 
-const META_KEYS = ['title', 'subject', 'grade', 'intro', 'nameLine', 'dateLine', 'versions', 'seed'] as const;
+const META_KEYS = ['title', 'subject', 'grade', 'series', 'intro', 'nameLine', 'dateLine', 'versions', 'seed'] as const;
 
 /**
  * Wendet einen Befehl an. Unbekannte oder unmögliche Befehle (fehlender Baustein, voll, zu groß) geben dasselbe Objekt zurück, sonst
@@ -407,6 +413,71 @@ export function exerciseForms(topicItems: readonly LearnItem[]): ExerciseForm[] 
   });
 }
 
+/** Kennung eines Lerneintrags ohne den Zusatz abgeleiteter Fassungen (`#…`): So findet man ihn auf Blättern wieder. */
+export const worksheetItemBase = (id: string): string => id.split('#')[0]!;
+
+/** Die Übungsformen, in denen sich genau ein Eintrag eines Themas drucken lässt, jeweils mit der fertigen Kopie für das Blatt. */
+export function singleItemForms(item: LearnItem, topicItems: readonly LearnItem[], seed: string): { form: ExerciseForm; item: LearnItem }[] {
+  const out: { form: ExerciseForm; item: LearnItem }[] = [];
+  for (const form of EXERCISE_FORMS) {
+    // Falschantworten brauchen das ganze Thema, deshalb erst danach auf den Eintrag einschränken.
+    const found = exerciseCandidates(form, topicItems, seed);
+    const own = found.find((c) => c.id === item.id) ?? found.find((c) => worksheetItemBase(c.id) === worksheetItemBase(item.id));
+    // Ein einzelnes Paar lässt sich nicht zuordnen.
+    if (own && (form !== 'match' || own.kind === 'task')) out.push({ form, item: own });
+  }
+  return out;
+}
+
+/**
+ * Befehl, der einen Eintrag aufs Blatt legt: in den letzten Aufgaben-Baustein gleicher Übungsform mit Platz, sonst als neuen Baustein.
+ * `null`, wenn der Eintrag in dieser Form schon auf dem Blatt steht.
+ */
+export function addItemCommand(sheet: Worksheet, form: ExerciseForm, item: LearnItem, blockId: string): WorksheetCommand | null {
+  const same = sheet.blocks.filter((b): b is ExerciseBlock => b.type === 'exercise' && b.form === form);
+  if (same.some((b) => b.items.some((i) => i.id === item.id))) return null;
+  const last = same.at(-1);
+  if (last && last.items.length < WORKSHEET_LIMITS.items) return { type: 'updateBlock', id: last.id, patch: { items: [...last.items, item] } };
+  return {
+    type: 'addBlock',
+    block: { id: blockId, type: 'exercise', form, prompt: EXERCISE_DEFAULT_PROMPTS[form], items: [item], perItem: form === 'task' ? 2 : 1, points: 1, space: EXERCISE_DEFAULT_SPACE[form], columns: form === 'task' ? 2 : 1 },
+  };
+}
+
+// ---------------------------------------------------------------- Blatt als Datei
+
+export const WORKSHEET_FILE_EXTENSION = '.bubblatt';
+const WORKSHEET_FILE_FORMAT = 'brett-und-blatt/arbeitsblatt';
+/** Größere Dateien werden gar nicht erst gelesen (ein Blatt hat höchstens 40 KB, eingerückt etwas mehr). */
+export const WORKSHEET_FILE_MAX_BYTES = 200_000;
+
+export const worksheetFileText = (sheet: Worksheet): string => `${JSON.stringify({ format: WORKSHEET_FILE_FORMAT, sheet }, null, 1)}\n`;
+
+/**
+ * Liest eine Blatt-Datei als neues Blatt mit eigener Kennung (überschreibt nie ein vorhandenes). Die Datei ist fremde Daten: nur was
+ * `sanitizeWorksheet` durchlässt, kommt an. `null`, wenn es keine Blatt-Datei ist; `dropped` zählt nicht übernommene Bausteine und Einträge.
+ */
+export function readWorksheetFile(text: string, id: string, now: number): { sheet: Worksheet; dropped: number } | null {
+  if (text.length > WORKSHEET_FILE_MAX_BYTES) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const file = record(data);
+  const raw = file?.format === WORKSHEET_FILE_FORMAT ? record(file.sheet) : null;
+  if (!raw || raw.deletedAt !== undefined || !Array.isArray(raw.blocks)) return null;
+  const sheet = sanitizeWorksheet({ ...raw, id, updatedAt: now });
+  if (!sheet) return null;
+  const count = (blocks: readonly unknown[]): number =>
+    blocks.reduce<number>((sum, b) => {
+      const items = record(b)?.items;
+      return sum + 1 + (Array.isArray(items) ? items.length : 0);
+    }, 0);
+  return { sheet, dropped: count(raw.blocks) - count(sheet.blocks) };
+}
+
 // ---------------------------------------------------------------- Druckmodell
 
 export interface RenderedQuestion {
@@ -536,10 +607,12 @@ function renderExercise(sheet: Worksheet, block: ExerciseBlock, label: 'A' | 'B'
         break;
       }
       case 'choice': {
-        const options = [item.correct, ...item.wrong];
-        const a = mixedOrder(options.length, Rng.fromSeed(stream(item, 'A')));
+        const solved = item.correct !== '';
+        const options = solved ? [item.correct, ...item.wrong] : item.wrong;
+        // Ohne Lösung bleibt in Fassung A die Reihenfolge des Dokuments.
+        const a = solved ? mixedOrder(options.length, Rng.fromSeed(stream(item, 'A'))) : options.map((_, i) => i);
         const order = label === 'A' ? a : mixedOrder(options.length, Rng.fromSeed(stream(item, 'B')), a);
-        add({ prompt: item.question, ...(item.image ? { figure: item.image } : {}), answer: item.correct, options: order.map((i) => options[i]!), correct: order.indexOf(0) });
+        add({ prompt: item.question, ...(item.image ? { figure: item.image } : {}), answer: item.correct, options: order.map((i) => options[i]!), ...(solved ? { correct: order.indexOf(0) } : {}) });
         break;
       }
       case 'cloze': {

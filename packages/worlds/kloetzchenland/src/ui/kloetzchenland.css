@@ -432,6 +432,10 @@
   gap: 0.4rem;
   max-width: min(92vw, 30rem);
 }
+/* Abstimmung über den Spielmodus (#2230) steht unter den Einladungen. */
+.kzl-einladungen.kzl-modus {
+  top: 8.4rem;
+}
 .kzl-einladung {
   display: flex;
   flex-wrap: wrap;

@@ -113,6 +113,12 @@ interface TicTacToeMove { type: 'place'; cell: number } // Felder 0–8 zeilenwe
 
 Ein Client kann aber jedes Spiel auch ohne dieses Wissen spielen, indem er die Einträge von `legalMoves` (oder ihre `moveLabels`) als Liste zur Wahl stellt.
 
+### Zeiger am Spieltisch (optional)
+
+Wer in der laufenden Partie sitzt, darf melden, worauf er gerade zeigt oder was er greift: `{ "type": "tableFocus", "zone": "brett", "at": 12 }`; `{ "type": "tableFocus", "zone": null, "at": null }` räumt den Zeiger weg. `zone` passt auf `^[a-z0-9-]{1,32}$`, `at` ist eine ganze Zahl von 0 bis 999 oder `null`; für die eigene verdeckte Hand (`"zone": "hand"`) setzt der Server `at` immer auf `null`. Alle anderen (auch Zuschauende und Tisch-Bildschirme) bekommen `{ "type": "tableFocus", "seat": 0, "zone": "brett", "at": 12 }`. In öffentlichen Räumen reicht der Server keine Zeiger weiter. Nichts wird gespeichert, höchstens 8 je Sekunde und Person, darüber sowie von Nicht-Sitzenden wird still verworfen. Ein Zeiger gilt beim Empfänger etwa 3 s. Die Nachricht darf übergangen werden.
+
+Zonen und Stellen sind die der Tischbeschreibung der Web-App (`packages/games/<id>/src/tisch.ts`), in einer für alle Plätze gleichen Zählung (`shared` dort, Umrechnung `packages/engine/src/table/focus.ts`). Kartenwerte gehen nie mit.
+
 ### VR-Treffpunkt (optional, #351)
 
 Brillen können sich gegenseitig als Figur sehen. Kopf und Hände laufen **direkt zwischen den Geräten** über einen WebRTC-Datenkanal; der Raum vermittelt nur.
@@ -192,6 +198,11 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 | `{ "type": "world", "on": true \| false }` | Teilnahme an der Echtzeit-Welt im Raum an- oder abmelden. |
 | `{ "type": "worldPose", "packet": "<json>" }` | Gedrosselter WebSocket-Rückfall für Spieler-Posen (höchstens 10 Hz / alle 100 ms, bis `WORLD_POSE_MAX = 256` Zeichen); der Server sendet `{ "type": "worldPose", "from": "<id>", "packet": "…" }` an alle anderen `world`-Verbindungen. |
 | `{ "type": "worldEvent", "payload": "<json>", "to"?: "<id>" }` | Gedrosselter WebSocket-Rückfall für verlässliche Welt-Ereignisse und Schnappschüsse (höchstens 10/s, bis `WORLD_EVENT_MAX = 8000` Zeichen); der Server sendet `{ "type": "worldEvent", "from": "<id>", "payload": "…" }` an den Ziel-Peer oder alle anderen `world`-Verbindungen. |
+| `{ "type": "worldMode", "want": "friedlich" \| "ueberleben" }` | Spielmodus vorschlagen (#2230), nur in geschlossenen Räumen und nur, wer in der Welt ist. Allein gilt er sofort, sonst beginnt eine Abstimmung (45 s, eigene Stimme = Ja). Gewechselt wird bei mehr als der Hälfte der Anwesenden; bei Gleichstand oder Ablauf bleibt der Modus, danach 30 s Pause. Die Leitung einer Klasse stellt mit `friedlich` jederzeit sofort zurück. |
+| `{ "type": "worldModeVote", "yes": true \| false }` | Stimme zur offenen Abstimmung (änderbar, solange sie läuft). |
+| `room.worldMode` `{ mode, ballot?: { want, by, yes, no, of, until } }` | Stand für alle: fehlt = friedlich. `ballot` enthält nur Zahlen, nie wer wie gestimmt hat; `until` in Serverzeit. Das Ereignis `reset` (neue Welt) stellt auf friedlich. |
+| `room.worldGen` `3` | Nur bei tiefen Welten (64 Blöcke hoch, Generator-Version 3): Der Server verwirft dort `delta`, `bau` und `reset` ohne `v` ≥ 5, damit ein älterer Client nicht auf falschem Gelände baut. Die Raumleitung meldet eine mitgebrachte tiefe Welt mit `{ type: 'welt', gen: 3, seed, v: 5 }`; der Server reicht das nicht weiter. |
+| Welt-Ereignis `{ "type": "mobs", "l": [[nr, art, x, y, z, gier, zustand], …], "by" }` | Lage der Klötzchen-Wesen, nur von dem Gerät, das die Welt rechnet (Raumleitung, sonst kleinste Kennung in der Welt), höchstens 32 Einträge und 6 Nachrichten je Sekunde (eigenes Kontingent), nie in öffentlichen Welten, nie mit `to`. |
 | `{ "type": "worldItemSpawn", "items": [{ "item", "count", "pos": [x,y,z], "src": "mine"\|"find"\|"drop" }] }` | Weltgegenstände (Item-System A1, #2038): Beute melden, die der Absender gerade abgebaut oder gefunden hat (höchstens 8 je Nachricht, `item` kurze Kennung, `count` 1–99, Lage höchstens 12 Blöcke von der letzten Pose, höchstens 2 je Sekunde, Spitze 12). Erbeuter und Kreis setzt der Server. `drop` (selbst abgelegt) nur in privaten Räumen. |
 | `{ "type": "worldItemPickup", "id": "<id>", "op": "<4–32 Zeichen>" }` | Einen Gegenstand aufheben (höchstens 5 Blöcke entfernt). Dieselbe `op` bucht nichts doppelt; ein neuer Versuch braucht eine neue `op`. |
 | `{ "type": "worldItems", "now", "full"?, "appear"?: [Item], "gone"?: [{ id, why, by? }], "result"?: { op, ok, … } }` | Server an Welten-Teilnehmer: Anfangsstand (`full`, in Teilen zu 40), Erscheinen (gleiche `id` = Menge geändert), Verschwinden (`picked`, `expired`, `evicted`, `reset`) und nur an den Absender die Antwort `result` (`ok` mit `item`, `count`; sonst `why`: `gone`, `locked`, `notYours`, `far`, `tooFast`). Stufen: 0,5 s Sperre, Erbeuter, ab `ownerUntil` der Kreis, ab `partyUntil` in öffentlichen Welten Dritte; Verfall `expiresAt` nach 5 min. Alle Zeiten in Serverzeit. Plan: `docs/spiele/item-system.md`. |
@@ -248,6 +259,8 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
+| 22.12.2026 | 1 | Tiefe Welten (#2230): Feld `RoomMessage.worldGen` (`3`), `RoomMessage.worldFlat` (`true`: hier steht schon etwas aus einer flachen Welt, der Raum wird nur durch Zurücksetzen tief), Welt-Ereignis `reset` mit `gen: 3`; Bau-Ereignisse brauchen dort `v` ≥ 5 |
+| 22.12.2026 | 1 | Spielmodus der Welten (#2230): Nachrichten `worldMode` und `worldModeVote`, Feld `RoomMessage.worldMode`, Welt-Ereignis `mobs` |
 | 13.11.2026 | 1 | Protokoll offengelegt: Zugang ohne `Origin` mit `?client=…`, Ratenbegrenzung, Fehlercode `tooFast` |
 | 13.11.2026 | 1 | Neues Feld `GameMessage.moveLabels` mit Zugtexten für elf Spiele (#335) |
 | 13.11.2026 | 1 | Text-Client `apps/cli` als Vorlage (#336); `avatar` in `hello` ist Pflicht (war es schon, jetzt dokumentiert) |
@@ -269,6 +282,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 19.12.2026 | 2 | Weltgegenstände (Item-System A1, #2038): optionale Nachrichten `worldItemSpawn`, `worldItemPickup` und `worldItems` (neue Nachrichten, keine Versionsänderung; ältere Clients dürfen `worldItems` übergehen) |
 | 22.12.2026 | 1 | Neues Feld `GameMessage.systemDue` mit der Frist der Spielleitung (Tafelrunde) |
 | 22.12.2026 | 1 | Neues Feld `GameMessage.figureTexts` mit Beschreibungen der Zeichnungen (#2216) |
+| 22.12.2026 | 2 | Zeiger am Spieltisch: optionale Nachricht `tableFocus` (Client und Server; keine Versionsänderung, ältere Clients dürfen sie übergehen) |
 
 ## Lizenz
 

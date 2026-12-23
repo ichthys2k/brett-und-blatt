@@ -81,7 +81,7 @@ Das Spiel steht in der Bibliothek (Karten- & Stichspiele) und lässt sich online
 - **Lobby:** Die Raumleitung stellt die Platzzahl ein; freie Plätze fallen beim Start weg. Bedenkzeit ist standardmäßig aus („Gemütlich“). „Normal“ und „Schnell“ geben 90 bzw. 45 Sekunden je Zug; bei Zeitablauf wird die harmloseste Wahl getroffen, nach zweimal in Folge spielt der Bot, bis die Person wieder selbst zieht.
 - **Verbindung weg:** Nach 20 Sekunden übernimmt der Bot den Platz; wer zurückkommt, spielt weiter. Neu laden mitten im Kampf führt an dieselbe Stelle.
 - **Gespeicherter Lauf:** Fortsetzen gibt es nur allein an diesem Gerät; Online-Läufe leben im Raum.
-- **VR:** ohne eigenen 3D-Tisch; die Spieltafel zeigt Gegenüber, Mut und Hand, die Züge stehen als Knöpfe.
+- **VR:** die Spieltafel zeigt Gegenüber, Mut und Hand, die Züge stehen als Knöpfe; davor stehen seit 23.12.2026 die gezeichneten Figuren als kleine Aufsteller (`apps/xr/src/scene/EggFigures.tsx`).
 - **Wappen:** aus den eigenen Figuren gezeichnet (Quelle `scripts/grafik/wappen-quellen/dragon-egg.svg`), noch kein gemaltes Bild wie bei den anderen Spielen.
 - **Offen:** Klänge und eigene Musik, gemaltes Wappen, Sammelbuch und freischaltbare Karten, Balance zu viert, 3D-Tisch.
 
