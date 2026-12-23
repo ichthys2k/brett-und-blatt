@@ -1,0 +1,104 @@
+/* Arbeitsblatt am Gerät lösen (#2247). */
+:root[data-shell='console'] .kns-loesen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  width: 100%;
+  max-width: 52rem;
+  overflow-wrap: anywhere;
+}
+:root[data-shell='console'] .kns-loesen-privat {
+  margin: 0;
+  color: var(--color-muted);
+}
+:root[data-shell='console'] .kns-loesen p {
+  margin: 0;
+}
+:root[data-shell='console'] .kns-loesen-text {
+  white-space: pre-wrap;
+}
+:root[data-shell='console'] .kns-loesen-note {
+  border: 2px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: var(--kns-gap);
+}
+:root[data-shell='console'] .kns-loesen-trenner {
+  width: 100%;
+  border: 0;
+  border-top: 1px dashed var(--color-line);
+}
+:root[data-shell='console'] .kns-loesen-frage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--kns-u);
+  padding: var(--kns-u) var(--kns-gap);
+}
+:root[data-shell='console'] .kns-loesen-frage + .kns-loesen-frage {
+  border-top: 1px solid var(--color-line);
+}
+:root[data-shell='console'] .kns-loesen-frage > .kns-button {
+  align-self: flex-start;
+}
+:root[data-shell='console'] .kns-loesen-eingabe,
+:root[data-shell='console'] .kns-loesen-optionen,
+:root[data-shell='console'] .kns-loesen-ende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kns-u);
+}
+:root[data-shell='console'] .kns-loesen-eingabe > input {
+  flex: 1 1 10rem;
+  max-width: 24rem;
+  min-width: 0;
+}
+:root[data-shell='console'] .kns-loesen .kns-input {
+  min-height: var(--kns-target);
+}
+:root[data-shell='console'] .kns-loesen-feld {
+  display: flex;
+  flex-direction: column;
+  max-width: 24rem;
+}
+:root[data-shell='console'] .kns-loesen-area {
+  width: 100%;
+  resize: vertical;
+}
+:root[data-shell='console'] .kns-loesen-option {
+  max-width: 100%;
+  gap: 0.4em;
+  padding-block: var(--kns-u);
+  white-space: normal;
+  text-align: left;
+}
+:root[data-shell='console'] .kns-loesen-option[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-accent);
+}
+:root[data-shell='console'] .kns-loesen-urteil {
+  font-weight: 700;
+}
+:root[data-shell='console'] .kns-loesen [data-urteil='right'] {
+  color: var(--color-success, inherit);
+}
+:root[data-shell='console'] .kns-loesen-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+:root[data-shell='console'] .kns-loesen-emoji {
+  font-size: 2rem;
+}
+:root[data-shell='console'] .kns-loesen .bub-figure svg {
+  max-width: 100%;
+  max-height: 16rem;
+  width: auto;
+}
+/* Die Party-Pille läge auf „Prüfen“ und den Feldern; ohne laufende Party wird sie hier nicht gebraucht (wie am Spieltisch). */
+:root[data-shell='console']:has(.kns-loesen) .bub-party-pill:not([data-in-party]) {
+  display: none;
+}
+:root[data-shell='console'] .kns-loesen {
+  padding-bottom: calc(2 * var(--kns-target));
+}
