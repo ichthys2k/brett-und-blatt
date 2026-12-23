@@ -1,13 +1,14 @@
 import { GRAUKARTE_1KM, type MapSpec } from '../map';
 import { ACHALM } from './achalm';
+import { LICHTENSTEIN } from './lichtenstein';
 import { URACHER_KESSEL } from './urach';
 
-export { ACHALM, URACHER_KESSEL };
+export { ACHALM, LICHTENSTEIN, URACHER_KESSEL };
 
 /** Karten der Aufstellung, die erste ist der Standard. */
-export const MAPS = [URACHER_KESSEL, ACHALM, GRAUKARTE_1KM] as const satisfies readonly MapSpec[];
-export type MapId = 'uracher-kessel' | 'achalm' | 'graukarte-1km';
-export const MAP_IDS: readonly MapId[] = ['uracher-kessel', 'achalm', 'graukarte-1km'];
+export const MAPS = [URACHER_KESSEL, ACHALM, LICHTENSTEIN, GRAUKARTE_1KM] as const satisfies readonly MapSpec[];
+export type MapId = 'uracher-kessel' | 'achalm' | 'lichtenstein' | 'graukarte-1km';
+export const MAP_IDS: readonly MapId[] = ['uracher-kessel', 'achalm', 'lichtenstein', 'graukarte-1km'];
 export const mapById = (id: unknown): MapSpec | undefined => MAPS.find((m) => m.id === id);
 
 /** Pflichtvermerk für alle Karten mit Höhen aus dem Geländemodell des Landes. */
@@ -17,4 +18,5 @@ export const LGL_SOURCE = 'Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (Gelän
 export const MAP_NOTES: Readonly<Partial<Record<MapId, { text: (km: string) => string; source: string }>>> = {
   'uracher-kessel': { text: (km) => `Echte Landschaft rund um Bad Urach im Winter; jede Runde spielt in einem anderen Ausschnitt von ${km} km Kantenlänge.`, source: LGL_SOURCE },
   achalm: { text: (km) => `Der Reutlinger Hausberg im Winter: eine kleine Karte für kurze Runden mit langen Rodelhängen. Der Berg ist immer dabei, der Ausschnitt von ${km} km Kantenlänge wechselt.`, source: LGL_SOURCE },
+  lichtenstein: { text: (km) => `Schloss, Tal und Hochfläche am Albtrauf über Honau im Winter. Das Schloss auf der Felskante ist immer dabei, der Ausschnitt von ${km} km Kantenlänge wechselt.`, source: LGL_SOURCE },
 };

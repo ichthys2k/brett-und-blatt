@@ -2,12 +2,13 @@ import { Box3, BufferAttribute, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { TILE_VERTICES, buildTile, rootTiles, tileOutline } from '../src/gelaende';
-import { URACHER_KESSEL } from '../src/karten';
+import { ACHALM, LICHTENSTEIN, URACHER_KESSEL } from '../src/karten';
+import { buildingsOf } from '../src/map';
 import { fenceGeometry } from '../src/ui/Scene';
 import { TileSheet } from '../src/ui/Terrain';
-import { loadUrach } from './hoehen';
+import { loadAchalm, loadLichtenstein, loadUrach } from './hoehen';
 
-beforeAll(loadUrach);
+beforeAll(async () => { await loadUrach(); await loadAchalm(); await loadLichtenstein(); });
 
 /** Hält fest, was zu je einem Zeichenaufruf zusammengelegt ist (Messwerte im Plan, „Darstellung und Leistung“). */
 describe('Schneegestöber: Zeichenaufrufe', () => {
@@ -22,10 +23,10 @@ describe('Schneegestöber: Zeichenaufrufe', () => {
     }
   });
 
-  it('zeichnet alle Geländekacheln als Instanzen eines einzigen Netzes', () => {
+  it.each([URACHER_KESSEL, ACHALM, LICHTENSTEIN])('zeichnet alle Geländekacheln von $name als Instanzen eines einzigen Netzes', (map) => {
     const sheet = new TileSheet();
-    const data = tile();
-    const roots = rootTiles(URACHER_KESSEL);
+    const data = buildTile(map, 0, 0, 200);
+    const roots = rootTiles(map);
     const list = roots.map((t) => ({ t, size: 800, slot: sheet.add(data)! }));
     expect(new Set(list.map((e) => e.slot)).size).toBe(roots.length);
     sheet.show(list);
@@ -52,5 +53,11 @@ describe('Schneegestöber: Zeichenaufrufe', () => {
     const g = fenceGeometry({ w: 2000, d: 1000 }, 420);
     expect(g.index!.count).toBe(4 * 6);
     expect(new Box3().setFromBufferAttribute(g.attributes.position as BufferAttribute).getSize(new Vector3()).toArray()).toEqual([2000, 420, 1000]);
+  });
+
+  it('hält Lichtenstein bei höchstens einem Ortsnetz mehr als den Uracher Kessel und das Schloss unter 400 Bauteilen', () => {
+    const places = (map: typeof LICHTENSTEIN) => new Set(buildingsOf(map).map((b) => b.place)).size;
+    expect(places(LICHTENSTEIN)).toBeLessThanOrEqual(places(URACHER_KESSEL) + 1);
+    expect(buildingsOf(LICHTENSTEIN).find((b) => b.kit === 'schloss')!.parts.length).toBeLessThan(400);
   });
 });

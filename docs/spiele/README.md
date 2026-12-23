@@ -8,7 +8,7 @@ Jeder Plan folgt derselben Gliederung: Steckbrief, Regeln, Optionen, Spielmodell
 
 Strategie: [Farbenland (RTS) und Schneeball-Arena (MOBA)](strategie-spiele.md), beide spielbar. [Ameisenbau](ameisenbau.md): Prototyp gegen den Bot, nicht in der Bibliothek (#2259).
 
-Battle Royale: [Schneegestöber](schneegestoeber.md), gewaltfrei mit Schneebällen; in 3D spielbar unter `#/welt/schneegestoeber` (S0–S2 und Geländekarten „Uracher Kessel“ und „Achalm“, Experiment, #2204).
+Battle Royale: [Schneegestöber](schneegestoeber.md), gewaltfrei mit Schneebällen; in 3D spielbar unter `#/welt/schneegestoeber` (S0–S2 und Geländekarten „Uracher Kessel“, „Achalm“ und „Lichtenstein“, Experiment, #2204).
 
 Aufstellspiel: [Tafelrunde](tafelrunde.md), spielbar (2–8, Schneeball-Wettstreit); offen: Karussell, Verstärkungen, Lernmodus, Rangliste, 3D-Figuren.
 

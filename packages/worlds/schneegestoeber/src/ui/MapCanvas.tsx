@@ -26,8 +26,8 @@ function drawPlan(g: CanvasRenderingContext2D, map: MapSpec, x: number, z: numbe
   g.fillStyle = '#8a7a68';
   for (const b of boxesOf(map)) g.fillRect((b.x - b.w / 2 - ox) * k, (b.z - b.d / 2 - oz) * k, Math.max(1, b.w * k), Math.max(1, b.d * k));
   for (const b of buildingsOf(map)) {
-    const wall = b.kit === 'ruine' || b.kit === 'burgrest' || b.kit === 'pferch';
-    const rock = b.kit === 'hoehle' || b.kit === 'wasserfall';
+    const wall = b.kit === 'ruine' || b.kit === 'burgrest' || b.kit === 'pferch' || b.kit === 'schloss';
+    const rock = b.kit === 'hoehle' || b.kit === 'wasserfall' || b.kit === 'quelle';
     g.fillStyle = rock ? '#5f646b' : wall || b.kit === 'turm' ? '#4a4038' : '#8c3f2f';
     // Mindestens so groß, dass man das Haus auch auf der kleinen Karte sieht.
     for (const r of outlines(b)) {
