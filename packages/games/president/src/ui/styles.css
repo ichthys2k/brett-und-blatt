@@ -132,6 +132,11 @@
   opacity: 0.55;
 }
 
+/* Der gerade abgeräumte Stich (#2313). */
+.prs-play-last .prs-card {
+  opacity: 0.55;
+}
+
 .prs-play-top {
   transform: rotate(2deg);
 }

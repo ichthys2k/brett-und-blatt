@@ -238,6 +238,7 @@
 .mst-hand-playable { cursor: pointer; }
 .mst-hand-playable:hover { transform: translateY(-4px); }
 .mst-hand-hint { box-shadow: 0 0 0 3px var(--color-accent); }
+.mst-hand-picked { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--color-warning); }
 
 /* Handy: kleinere Stände; beim Legen braucht es die Hand nicht, und die Tabelle rollt für sich. */
 @media (max-width: 600px) {

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { cardRank, isJoker, rankLabel, type CardId, type DeckStyle, type SeatId } from '@brett-und-blatt/engine';
-import { SeatRing, PlayingCard, RoundSummary, type RoundSummaryPlayer, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { cardValue, groupsOf, JOKER_VALUE, placeKind, placeTitle, topPlay, type PlaceKind, type PresidentMove, type PresidentView, type Titles } from '../rules';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { cardRank, isJoker, rankLabel, type CardId, type DeckStyle, type GameEvent, type SeatId } from '@brett-und-blatt/engine';
+import { LastTrickButton, SeatRing, PlayingCard, RoundSummary, type RoundSummaryPlayer, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { cardValue, groupsOf, JOKER_VALUE, placeKind, placeTitle, topPlay, type PlaceKind, type PresidentMove, type PresidentView, type Titles, type TrickPlay } from '../rules';
 import './styles.css';
 import { badgeImage } from './bilder';
 
@@ -157,7 +157,30 @@ function ExchangeStage({
   );
 }
 
-export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table, handOnly }: BoardProps<PresidentView, PresidentMove>) {
+/**
+ * Der letzte abgeräumte Stich (#2313). Der Spielstand hält ihn nicht fest, deshalb merkt ihn sich nur die Oberfläche:
+ * die Legungen davor plus die letzte aus den Ereignissen. Nach dem Neuladen ist er weg.
+ */
+function useLastTrick(view: PresidentView, events: GameEvent[]): { plays: TrickPlay[]; winner: SeatId } | null {
+  const [last, setLast] = useState<{ round: number; plays: TrickPlay[]; winner: SeatId } | null>(null);
+  const seen = useRef({ key: '', trick: view.trick });
+  useEffect(() => {
+    // Nur echte Änderungen zählen: Dieselbe Lage mit neuen Listen darf den Stich nicht überschreiben.
+    const key = `${view.round}/${view.played.length}/${view.trick.length}`;
+    if (seen.current.key === key) return;
+    const before = seen.current.trick;
+    seen.current = { key, trick: view.trick };
+    const won = events.find((e) => e.type === 'trickWon') as { seat: SeatId } | undefined;
+    if (!won) return;
+    const played = events.find((e) => e.type === 'played') as TrickPlay | undefined;
+    const plays = played && !before.some((p) => p.cards[0] === played.cards[0]) ? [...before, { seat: played.seat, cards: played.cards }] : before;
+    setLast({ round: view.round, plays, winner: won.seat });
+  }, [view, events]);
+  return last && last.round === view.round && view.phase === 'play' ? last : null;
+}
+
+export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, events, hint, table, handOnly }: BoardProps<PresidentView, PresidentMove>) {
+  const lastTrick = useLastTrick(view, events);
   const me = typeof viewer === 'number' ? viewer : null;
   const hand = me !== null ? view.hands[me] ?? [] : [];
   const deckStyle = view.options.deckStyle;
@@ -273,7 +296,17 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
                 <span className="prs-play-who">{top.seat === me ? 'Du' : seatName(seatNames, top.seat)}</span>
               </div>
             ) : (
-              <div className="prs-empty">{view.phase === 'play' ? 'Neuer Stich' : ''}</div>
+              lastTrick ? (
+                // Gerade abgeräumt: Die letzte Legung bleibt blass liegen, bis neu ausgespielt wird.
+                <div className="prs-play prs-play-last">
+                  {lastTrick.plays.at(-1)?.cards.map((c) => (
+                    <PlayingCard key={c} card={c} deckStyle={deckStyle} className="prs-card" />
+                  ))}
+                  <span className="prs-play-who">Stich an {lastTrick.winner === me ? 'dich' : seatName(seatNames, lastTrick.winner)}</span>
+                </div>
+              ) : (
+                <div className="prs-empty">{view.phase === 'play' ? 'Neuer Stich' : ''}</div>
+              )
             )}
           </div>
         )}
@@ -282,6 +315,16 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
         </div>
       </div>
     </>
+  );
+
+  const lastTrickButton = (
+    <LastTrickButton
+      plays={lastTrick?.plays}
+      winner={lastTrick?.winner}
+      nameOf={(seat) => seatName(seatNames, seat)}
+      deckStyle={deckStyle}
+      className="prs-last-button"
+    />
   );
 
   const own = (
@@ -329,6 +372,7 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
             ))}
           </div>
           <div className="prs-actions">
+            {lastTrickButton}
             {canPass && (
               <button type="button" className={`prs-button bub-game-button${hint?.type === 'pass' ? ' prs-tip' : ''}`} onClick={() => onMove({ type: 'pass' })}>
                 Passen

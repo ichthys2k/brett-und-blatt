@@ -1,22 +1,25 @@
 /*
- * Reihenfolge der eigenen Handkarten (Eins!, Mau-Mau): nur Anzeige, der Spielstand bleibt unberührt.
- * Reine Funktionen ohne React; die Sortierung nach Farbe und Zahl bringt jedes Spiel selbst mit.
+ * Reihenfolge der eigenen Handkarten (Eins!, Mau-Mau, Stichspiele u. a.): nur Anzeige, der Spielstand bleibt
+ * unberührt. Reine Funktionen ohne React; die Sortierungen bringt jedes Spiel selbst mit.
  */
 
-/** Wie die eigene Hand angezeigt wird: nach Farbe, nach Zahl oder in selbst gewählter Reihenfolge. */
-export type HandSort = 'color' | 'number' | 'manual';
+/** Sortierungen eines Spiels: die übliche (`auto`), nach Farbe oder nach Zahl. */
+export type AutoHandSort = 'auto' | 'color' | 'number';
+
+/** Wie die eigene Hand angezeigt wird: eine Sortierung des Spiels oder die selbst gewählte Reihenfolge. */
+export type HandSort = AutoHandSort | 'manual';
 
 export const HAND_SORTS: readonly HandSort[] = ['color', 'number', 'manual'];
 
-export const HAND_SORT_LABELS: Record<HandSort, string> = { color: 'Farbe', number: 'Zahl', manual: 'Eigene' };
+export const HAND_SORT_LABELS: Record<HandSort, string> = { auto: 'Üblich', color: 'Farbe', number: 'Zahl', manual: 'Eigene' };
 
-/** Gemerkte Wahl dieses Geräts; ohne Speicher oder mit unbekanntem Wert „Farbe“. */
-export function readHandSort(storageKey: string): HandSort {
+/** Gemerkte Wahl dieses Geräts; ohne Speicher oder mit unbekanntem Wert die erste Sortierung des Spiels. */
+export function readHandSort<M extends HandSort = 'color' | 'number' | 'manual'>(storageKey: string, modes: readonly M[] = HAND_SORTS as readonly M[]): M {
   try {
     const raw = window.localStorage.getItem(storageKey);
-    return raw === 'number' || raw === 'manual' ? raw : 'color';
+    return modes.find((mode) => mode === raw) ?? modes[0]!;
   } catch {
-    return 'color';
+    return modes[0]!;
   }
 }
 
@@ -28,10 +31,10 @@ export function writeHandSort(storageKey: string, mode: HandSort): void {
   }
 }
 
-/** Eine Handkarte: ihre Kennung selbst oder ein Objekt mit `id`. */
-export type HandItem = string | { readonly id: string };
+/** Eine Handkarte: ihre Kennung selbst (Text oder Zahl) oder ein Objekt mit `id`. */
+export type HandItem = string | number | { readonly id: string };
 
-export const handItemId = (item: HandItem): string => (typeof item === 'string' ? item : item.id);
+export const handItemId = (item: HandItem): string => (typeof item === 'object' ? item.id : String(item));
 
 /**
  * Eigene Reihenfolge anwenden: Karten aus `order` stehen an ihrer Stelle, neu gezogene kommen hinten dazu,

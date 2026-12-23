@@ -61,6 +61,7 @@ export { SEAT_SHIELD_SIZE, SeatRingScaleContext, ownSeatScale, seatRingScale, us
 export { SEAT_RING_POKER_CROWDED_MIN_WIDTH, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, type SeatRingFitOptions, type SeatRingProps } from './SeatRing';
 export { COMPACT_SHORT_SIDE, TABLE_BAR_HEIGHT, sideBarWidth, sideShieldSize, tableLayout, type TableLayout, type TableLayoutInput, type TableMode } from './tableLayout';
 export { useCallDeadline } from './useCallDeadline';
+export { LastTrickButton, type LastTrickButtonProps, type LastTrickPlay } from './cards/LastTrick';
 export { cardSuitColor, PlayingCard, SuitShape, type DeckStyle, type PlayingCardProps } from './cards/PlayingCard';
 export {
   CardBack,
@@ -98,7 +99,8 @@ export { TRICK_HAND_MIN_STEP, TrickTable, trickHandCardWidth, useTrickDisplay, t
 export { CardFan, fanLayout, type CardFanProps, type FanLayout } from './cards/CardFan';
 export { applyManualOrder, arrangeTap, HAND_SORT_LABELS, HAND_SORTS, moveBefore, moveTo, type HandItem, type HandSort } from './cards/handOrder';
 export { HandSortBar, type HandSortBarProps } from './cards/HandSortBar';
-export { useHandOrder, type UseHandOrderOptions } from './cards/useHandOrder';
+export { arrangeLabel, useHandOrder, useMovedFocus, type UseHandOrderOptions } from './cards/useHandOrder';
+export { useTrickHand, TrickHandSortBar } from './cards/TrickHandSort';
 export { ContentCard, type ContentCardProps } from './cards/ContentCard';
 export { usePointerDrag } from './dnd/usePointerDrag';
 export { svgDelta } from './dnd/svgDelta';

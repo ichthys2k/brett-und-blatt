@@ -1,6 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, LearnPicker, math, MathText, SeatRing, SpeakButton, speakUiSequence, usePointerDrag } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { arrangeLabel, type BoardProps, type GameUi, HandSortBar, LearnPicker, math, MathText, SeatRing, SpeakButton, speakUiSequence, useHandOrder, useMovedFocus, usePointerDrag } from '@brett-und-blatt/ui';
+import { useRef, useState } from 'react';
 import { DOMINO_LEARN_MIN, halfLabel, isDouble, learningReport, learnText, pointsOf, stoneIdOf, stonesOf, STONES, type ChainStone, type DominoDisplay, type DominoLearn, type DominoEnd, type DominoMove, type DominoState, type StoneId } from '../rules';
 import './styles.css';
 import { hasMath, mathToPlain } from '@brett-und-blatt/engine';
@@ -134,9 +134,26 @@ const stoneName = (s: StoneId, display: DominoDisplay = 'pips', learn?: DominoLe
   return `[${halfLabel(a, display, s, 0)} = ${a} | ${halfLabel(b, display, s, 1)} = ${b}]`;
 };
 
+/** Sortierungen der eigenen Steine; mit Lernstoff gibt es keine Augen. */
+const SORT_MODES = ['auto', 'number'] as const;
+const LEARN_SORT_MODES = ['auto'] as const;
+const SORT_LABELS = { auto: 'Original', number: 'Augen' };
+const sortStones = (stones: readonly StoneId[], mode: (typeof SORT_MODES)[number]) =>
+  mode === 'number' ? [...stones].sort((a, b) => pointsOf({}, b) - pointsOf({}, a) || a - b) : [...stones];
+
 function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handOnly }: BoardProps<DominoState, DominoMove>) {
   const seat = typeof viewer === 'number' ? viewer : null;
-  const hand = seat !== null ? (view.hands[seat] ?? []).filter((s): s is StoneId => s !== null) : [];
+  const handOrder = useHandOrder<StoneId, (typeof SORT_MODES)[number]>({
+    storageKey: 'brett-und-blatt:dominoes-sortierung',
+    hand: seat !== null ? (view.hands[seat] ?? []).filter((s): s is StoneId => s !== null) : [],
+    seat,
+    modes: view.learn ? LEARN_SORT_MODES : SORT_MODES,
+    sortBy: sortStones,
+    round: view.round,
+  });
+  const hand = handOrder.hand;
+  const handRef = useRef<HTMLDivElement>(null);
+  useMovedFocus(handOrder.moved, handRef);
   const [selected, setSelected] = useState<StoneId | null>(null);
   // Vorlesen (#1508, nur Lern-Domino): die eigenen Steine, je Stein beide Hälften; kein Selbststart, weil sich die Hand ständig ändert.
   const [spokenPart, setSpokenPart] = useState<number | null>(null);
@@ -177,6 +194,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
   const activeStone = draggedStone ?? selected;
 
   const tapStone = (stone: StoneId) => {
+    if (handOrder.arranging) return handOrder.tap(stone);
     const options = endsFor(stone);
     if (options.length === 1) onMove(options[0]!);
     else if (options.length > 1) setSelected(selected === stone ? null : stone);
@@ -413,31 +431,45 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
   const own = (
     <>
       {seat !== null && view.learn && <SpeakButton speak={speakHand} label="Meine Steine vorlesen" />}
+      {seat !== null && hand.length > 1 && (
+        <HandSortBar
+          className="dm-sort"
+          sort={handOrder.sort}
+          modes={handOrder.modes}
+          labels={SORT_LABELS}
+          draggable={false}
+          onChoose={handOrder.choose}
+          arrange={{ active: handOrder.arranging, picked: handOrder.picked !== null, onToggle: handOrder.toggleArranging }}
+        />
+      )}
       {seat !== null && (
-        <div className="dm-hand" role="group" aria-label="Deine Steine">
+        <div ref={handRef} className="dm-hand" role="group" aria-label="Deine Steine">
           {hand.map((stone, handIndex) => {
             const [a, b] = stonesOf(view)[stone]!;
             const isPlayable = playable.has(stone);
             const isDragged = (dragState.isDragging || dragState.snapping) && dragState.item === stone;
             const dragTransform = isDragged ? `translate3d(${dragState.delta.x}px, ${dragState.delta.y}px, 0)` : undefined;
-            const dragBind = isPlayable ? bindDrag(stone) : undefined;
+            const dragBind = isPlayable && !handOrder.arranging ? bindDrag(stone) : undefined;
+            const name = `${stoneName(stone, view.display, view.learn)}${isPlayable ? '' : ', passt nicht'}`;
             return (
               <button
                 key={stone}
                 type="button"
                 className={`dm-hand-stone bub-speaking-target ${view.learn ? 'dm-hand-stone-learn' : ''} ${isDragged ? 'bub-dragging' : ''} ${dragState.snapping && isDragged ? 'bub-snapping' : ''}`}
-                disabled={!isPlayable}
-                data-selected={selected === stone || undefined}
+                data-hand-id={stone}
+                disabled={!isPlayable && !handOrder.arranging}
+                aria-pressed={handOrder.arranging ? handOrder.picked === String(stone) : undefined}
+                data-selected={(handOrder.arranging ? handOrder.picked === String(stone) : selected === stone) || undefined}
                 data-speaking={(spokenPart !== null && Math.floor(spokenPart / 2) === handIndex) || undefined}
                 data-hint={hintStone === stone || undefined}
-                aria-label={`${stoneName(stone, view.display, view.learn)}${isPlayable ? '' : ', passt nicht'}`}
+                aria-label={arrangeLabel(handOrder, stone, stoneName(stone, view.display, view.learn)) ?? name}
                 onClick={() => tapStone(stone)}
                 onPointerDown={dragBind?.onPointerDown}
                 style={{
                   transform: dragTransform,
                   position: isDragged ? 'relative' : undefined,
                   zIndex: isDragged ? 1000 : undefined,
-                  touchAction: isPlayable ? 'none' : undefined,
+                  touchAction: dragBind ? 'none' : undefined,
                 }}
               >
                 <Stone stone={stone} display={view.display} learn={view.learn} left={a} right={b} upright />
