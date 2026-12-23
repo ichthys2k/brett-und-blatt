@@ -53,6 +53,13 @@ export const DEFAULT_FALLBACK_AFTER_MS = 5_000;
 export const DEFAULT_RTC_POSE_INTERVAL_MS = 50; // 20 Hz
 export const DEFAULT_FALLBACK_POSE_INTERVAL_MS = 100; // max. 10 Hz über WebSocket-Relay
 export const MAX_PENDING_RTC_SIGNALS = 32;
+/** Stern: Kandidaten höchstens so lange sammeln, damit der Aufbau je Seite möglichst nur eine Vermittlungsnachricht kostet. */
+export const STAR_BUNDLE_MS = 1_000;
+/** Stern: So lange wartet der Aufbau auf die Adressen der Umweg-Server. */
+const STAR_ICE_WAIT_MS = 3_000;
+/** Stern: Steht eine Verbindung nach so langer Zeit nicht, baut die Leitung sie neu auf (jedes Mal doppelt so lange, höchstens dreimal). */
+export const STAR_RETRY_MS = 15_000;
+const STAR_RETRIES = 3;
 
 /** Minimale Brücke zu `RoomConnection` oder einer Test-Raumverbindung. */
 export interface WorldRoomBridge {
@@ -95,6 +102,11 @@ export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
   /** Tempo-Grenzen für fremde Posen (#1764, M5); Standard `DEFAULT_WORLD_MOVEMENT_LIMITS`. */
   movementLimits?: Partial<WorldMovementLimits>;
   now?: () => number;
+  /**
+   * `mesh` (Standard): jedes Gerät ist mit jedem direkt verbunden. `star`: Gäste verbinden sich nur mit der Raumleitung,
+   * Ereignisse eines Gasts gehen nur an sie. Für Welten, in denen allein die Leitung rechnet und viele mitspielen.
+   */
+  topology?: 'mesh' | 'star';
 }
 
 export class MeshHostTransport<Event = unknown, Snapshot = unknown>
@@ -122,7 +134,12 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private readonly movementLimits: WorldMovementLimits;
 
   private budget: WorldMessageBudget;
+  private readonly star: boolean;
   private activePeers: string[] = [];
+  /** Mit wem es eine direkte Verbindung gibt oder geben soll: im Stern bei Gästen nur die Leitung, sonst alle. */
+  private links: string[] = [];
+  private iceReady = true;
+  private retries = new Map<string, number>();
   private blockedIds = new Set<string>();
   private lastMembers: readonly MemberInfo[] = [];
   private _hostMemberId: string | null = null;
@@ -161,6 +178,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.localMemberId = options.localMemberId;
     this.localSeat = options.localSeat ?? 0;
     this.now = options.now ?? (() => Date.now());
+    this.star = options.topology === 'star';
     this.forceRelayOnly = Boolean(options.forceRelayOnly);
     this.forceFallback = Boolean(options.forceFallback);
     this.keepAlone = options.keepAlone;
@@ -189,10 +207,21 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
           this.sendWireTo(id, { k: 'q' });
         }
       },
-    });
+    }, this.star ? { bundleCandidatesMs: STAR_BUNDLE_MS } : {});
 
     if (options.serverUrl && !this.forceFallback) {
-      void this.rtc.loadIceServers(options.serverUrl, options.iceProof);
+      const loaded = this.rtc.loadIceServers(options.serverUrl, options.iceProof);
+      if (this.star) {
+        // Erst verbinden, wenn die Server bekannt sind, sonst fehlte den ersten Verbindungen der Umweg.
+        this.iceReady = false;
+        const go = () => {
+          if (this.iceReady || this.disposed) return;
+          this.iceReady = true;
+          this.connectLinks();
+        };
+        void loaded.then(go);
+        setTimeout(go, STAR_ICE_WAIT_MS);
+      }
     }
 
     this.unsubs.push(
@@ -201,9 +230,11 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
         if (msg.signal.kind === 'bye') {
           this.pendingRtcSignals.delete(msg.from);
           void this.rtc.handle(msg.from, msg.signal);
+          // Im Stern heißt „bye“ auch „neuer Versuch“: gleich wieder bereitstehen.
+          if (this.star && this.links.includes(msg.from)) this.connectLinks();
           return;
         }
-        if (!this.activePeers.includes(msg.from)) {
+        if (!this.links.includes(msg.from) || !this.iceReady) {
           const queue = this.pendingRtcSignals.get(msg.from) ?? [];
           if (queue.length < MAX_PENDING_RTC_SIGNALS) {
             queue.push(msg.signal);
@@ -336,26 +367,13 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       for (const h of this.joinHandlers) h(id);
     }
 
-    if (this.forceFallback) {
-      this.pendingRtcSignals.clear();
-      this.rtc.setPeers([]);
-    } else {
-      const wishes: PeerWish[] = nextPeers.map((id) => ({ id, data: true, audio: false }));
-      this.rtc.setPeers(wishes);
-      for (const id of nextPeers) {
-        if (this.rtc.isOpen(id)) this.connectingSinceByPeer.delete(id);
-        else if (!this.connectingSinceByPeer.has(id)) this.connectingSinceByPeer.set(id, nowMs);
-        const queued = this.pendingRtcSignals.get(id);
-        if (queued) {
-          this.pendingRtcSignals.delete(id);
-          void (async () => {
-            for (const sig of queued) {
-              await this.rtc.handle(id, sig);
-            }
-          })();
-        }
-      }
+    const reach = this.star && !transition.isHost ? nextPeers.filter((id) => id === transition.hostMemberId) : nextPeers;
+    if (this.star) {
+      for (const id of reach) if (!this.links.includes(id)) this.connectingSinceByPeer.set(id, nowMs);
+      for (const id of this.retries.keys()) if (!reach.includes(id)) this.retries.delete(id);
     }
+    this.links = reach;
+    this.connectLinks();
 
     this._hostMemberId = transition.hostMemberId;
     this._isHost = transition.isHost;
@@ -374,6 +392,56 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     } else if (!this._isHost && this._hostMemberId && joined.includes(this._hostMemberId) && !this.hasReceivedSnapshot && this.forceFallback) {
       this.sendWireTo(this._hostMemberId, { k: 'q' });
     }
+  }
+
+  /** Direkte Verbindungen mit `links` abgleichen und aufgehobene Signale nachholen. */
+  private connectLinks(): void {
+    if (this.forceFallback) {
+      this.pendingRtcSignals.clear();
+      this.rtc.setPeers([]);
+      return;
+    }
+    if (!this.iceReady) return;
+    const nowMs = this.now();
+    const wishes: PeerWish[] = this.links.map((id) => ({ id, data: true, audio: false }));
+    this.rtc.setPeers(wishes);
+    for (const id of this.links) {
+      if (this.rtc.isOpen(id)) this.connectingSinceByPeer.delete(id);
+      else if (!this.connectingSinceByPeer.has(id)) this.connectingSinceByPeer.set(id, nowMs);
+      const queued = this.pendingRtcSignals.get(id);
+      if (queued) {
+        this.pendingRtcSignals.delete(id);
+        void (async () => {
+          for (const sig of queued) {
+            await this.rtc.handle(id, sig);
+          }
+        })();
+      }
+    }
+  }
+
+  /**
+   * Nur im Stern, von der Leitung etwa einmal je Sekunde aufgerufen: Verbindungen, die nicht zustande kommen (etwa weil der
+   * Raum eine Vermittlungsnachricht verworfen hat), neu aufbauen. Solange läuft der Weg über den Raum-Server.
+   */
+  retryStalled(): void {
+    if (this.disposed || !this.star || !this._isHost || this.forceFallback || !this.iceReady) return;
+    const wall = Date.now();
+    let again = false;
+    for (const id of this.links) {
+      const since = this.rtc.waitingSince(id);
+      const tries = this.retries.get(id) ?? 0;
+      if (since === null || tries >= STAR_RETRIES || wall - since < STAR_RETRY_MS * 2 ** tries) continue;
+      this.retries.set(id, tries + 1);
+      this.rtc.reset(id);
+      again = true;
+    }
+    if (again) this.connectLinks();
+  }
+
+  /** Byte, die zu diesem Mitglied noch in der direkten Verbindung stecken; 0 ohne direkte Verbindung. */
+  backlog(memberId: string): number {
+    return this.rtc.backlog(memberId);
   }
 
   /** Sendet die eigene Pose gedrosselt über WebRTC (20 Hz) und bei Bedarf über WS-Fallback (<= 10 Hz). */
@@ -541,7 +609,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
 
   private needsPoseFallback(nowMs: number): boolean {
     if (this.forceFallback) return this.activePeers.length > 0;
-    return this.activePeers.some((id) => {
+    return this.links.some((id) => {
       if (this.rtc.isOpen(id)) {
         this.connectingSinceByPeer.delete(id);
         return false;
@@ -566,7 +634,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     if (!encoded || this.activePeers.length === 0) return;
 
     const fallbackPeers: string[] = [];
-    for (const id of this.activePeers) {
+    for (const id of this.links) {
       if (!this.forceFallback && this.rtc.isReliableOpen(id)) {
         this.rtc.sendEvent(encoded, id);
       } else {
@@ -574,7 +642,12 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       }
     }
 
-    if (fallbackPeers.length === this.activePeers.length) {
+    if (this.star && fallbackPeers.length === 1) {
+      this.bridge.send({ type: 'worldEvent', payload: encoded, to: fallbackPeers[0]! });
+    } else if (this.star && fallbackPeers.length > 1) {
+      // Eine Nachricht an alle statt vieler gerichteter; wer sie schon direkt hat, verwirft die zweite an der Folgenummer.
+      this.bridge.send({ type: 'worldEvent', payload: encoded });
+    } else if (fallbackPeers.length === this.activePeers.length) {
       // Alle über WS-Fallback -> nur eine Server-Nachricht verbrauchen.
       this.bridge.send({ type: 'worldEvent', payload: encoded });
     } else {

@@ -1,5 +1,6 @@
 export * from './light';
 export {
+  ladeKenneyAnimiert,
   KenneyParts,
   buildInstancedGroup,
   kenneyModelUrl,

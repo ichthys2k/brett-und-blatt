@@ -257,6 +257,9 @@ export const tafelrundeBot: BotDefinition<TafelrundeState, TafelrundeMove, Tafel
     if (view.phase === 'fight') return { type: 'next' };
     if (view.phase === 'carousel') return takeTurn(view, level, rng);
     if (view.phase === 'augment') return augmentTurn(view, level, rng);
+    // Bots raten die Lernfrage; „schwer“ lässt sie liegen, denn so rechnet auch der Tipp-Knopf, und der soll nichts raten.
+    const question = view.own?.question;
+    if (question && level !== 'hard') return { type: 'answer', option: rng.int(question.options.length) };
     return planTurn(view, seat, level, rng);
   },
   // Kurz und gestaffelt: Bots sind fertig, bevor ein Mensch es ist.

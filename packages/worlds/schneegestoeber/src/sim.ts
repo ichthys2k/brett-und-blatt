@@ -116,19 +116,20 @@ function nextCircle(rng: Rng, map: MapSpec, area: Area, old: { x: number; z: num
   return { x: old.x, z: old.z, r };
 }
 
-/** Teil der Karte für diese Runde: auf großen Karten bei wenigen Plätzen ein zufälliges Quadrat mit genug Orten, sonst alles. */
+/** Teil der Karte für diese Runde: auf großen Karten ein zufälliges Quadrat mit genug Orten (Größe nach Plätzen), sonst alles. */
 export function chooseArea(seed: string, map: MapSpec, slots: number): Area {
   const whole = areaOf(map);
-  if (slots > T.SECTION_SLOTS || (whole.w <= T.SECTION_SIZE && whole.d <= T.SECTION_SIZE)) return whole;
+  const section = T.sectionFor(slots);
+  if (whole.w <= section.size && whole.d <= section.size) return whole;
   const rng = Rng.fromSeed(seed, 'ausschnitt');
   const grid = 50;
-  const pick = (span: number): number => Math.round(((rng.next() - 0.5) * (span - T.SECTION_SIZE)) / grid) * grid;
+  const pick = (span: number): number => Math.round(((rng.next() - 0.5) * (span - section.size)) / grid) * grid;
   let best = whole;
   let most = -1;
   for (let i = 0; i < 300; i += 1) {
-    const a = { x: pick(whole.w), z: pick(whole.d), w: T.SECTION_SIZE, d: T.SECTION_SIZE };
+    const a = { x: pick(whole.w), z: pick(whole.d), w: section.size, d: section.size };
     const n = map.places.filter((p) => inArea(a, p, p.r)).length;
-    if (n >= T.SECTION_PLACES) return a;
+    if (n >= section.places) return a;
     if (n > most) [best, most] = [a, n];
   }
   return best;
@@ -541,8 +542,11 @@ function useSlot(s: RoundState, f: Figure, i: number): void {
 /** Höhe des laufenden Sprungs über dem Boden (0 ohne Sprung). */
 export const hopHeight = (springT: number): number => (springT > 1e-9 ? T.SPRING_HEIGHT * Math.sin(Math.PI * clamp(1 - springT / T.SPRING_SECONDS, 0, 1)) : 0);
 
+/** Was die Bewegung von der Runde wissen muss; so rechnet auch ein Gast seine eigene Figur weiter (`predict.ts`). */
+export type MoveWorld = Pick<RoundState, 'map' | 'walls'>;
+
 /** Belegt? Im Sprung zählen nur Kästen, die höher als die Figur sind. */
-function solidFor(s: RoundState, f: Figure, x: number, z: number): boolean {
+function solidFor(s: MoveWorld, f: Figure, x: number, z: number): boolean {
   const hop = hopHeight(f.springT);
   if (hop <= 0) return blockedAt(s.map, s.walls, x, z);
   if (offMap(s.map, x, z)) return true;
@@ -551,7 +555,7 @@ function solidFor(s: RoundState, f: Figure, x: number, z: number): boolean {
 }
 
 /** Wer in einem Kasten landet, rutscht zum nächsten freien Punkt. */
-function unstick(s: RoundState, f: Figure): void {
+function unstick(s: MoveWorld, f: Figure): void {
   for (let ring = 1; blockedAt(s.map, s.walls, f.x, f.z) && ring <= 60; ring += 1) {
     const a = ring * 2.4;
     const x = f.x + Math.cos(a) * ring * 0.25;
@@ -560,7 +564,7 @@ function unstick(s: RoundState, f: Figure): void {
   }
 }
 
-function move(s: RoundState, f: Figure, input: FigureInput): boolean {
+function move(s: MoveWorld, f: Figure, input: FigureInput): boolean {
   const v = input.move;
   if (!v || !finite(v.x) || !finite(v.z)) return false;
   const len = Math.hypot(v.x, v.z);
@@ -608,7 +612,7 @@ function slipPast(map: MapSpec, f: Figure, nx: number, nz: number, free: (x: num
 }
 
 /** Am Steilhang hält sich niemand: Die Figur rutscht hangabwärts, bis es flacher wird. */
-function slide(s: RoundState, f: Figure): void {
+function slide(s: MoveWorld, f: Figure): void {
   if (isFlat(s.map) || f.springT > 1e-9) return;
   const g = slopeAt(s.map, f.x, f.z);
   if (g.steep <= T.MAX_SLOPE) return;
@@ -616,6 +620,23 @@ function slide(s: RoundState, f: Figure): void {
   const nx = f.x - g.gx * step;
   const nz = f.z - g.gz * step;
   if (!solidFor(s, f, nx, nz)) [f.x, f.z] = [nx, nz];
+}
+
+/** Nur die Bewegung eines Schritts für eine Figur am Boden, wie in `stepRound`: Zeiten, Laufen, Rutschen, Höhe. */
+export function moveStep(s: MoveWorld, f: Figure, input: FigureInput): void {
+  const down = (v: number): number => (v > 1e-9 ? v - T.DT : 0);
+  f.slowT = down(f.slowT);
+  f.springT = down(f.springT);
+  const hopping = f.springT > 1e-9;
+  move(s, f, input);
+  settle(s, f, hopping);
+}
+
+/** Nach dem Laufen: am Steilhang rutschen, auf den Boden (oder in den Sprung) stellen, nach dem Sprung aus Kästen heraus. */
+function settle(s: MoveWorld, f: Figure, hopping: boolean): void {
+  slide(s, f);
+  f.y = heightAt(s.map, f.x, f.z) + hopHeight(f.springT);
+  if (hopping && f.springT <= 1e-9) unstick(s, f);
 }
 
 function redeem(s: RoundState, f: Figure): void {
@@ -852,9 +873,7 @@ export function stepRound(s: RoundState, inputs: Inputs = {}): void {
       act(s, f, inputs[f.id] ?? {});
       // Der Gleitschirm kann die Figur gerade in die Luft gebracht haben.
       if (f.glide) continue;
-      slide(s, f);
-      f.y = heightAt(s.map, f.x, f.z) + hopHeight(f.springT);
-      if (hopping && f.springT <= 1e-9) unstick(s, f);
+      settle(s, f, hopping);
     }
   }
 

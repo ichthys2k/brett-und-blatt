@@ -39,7 +39,7 @@ const KIT_NAMEN: Record<string, string> = {
   'nature-kit': 'Natur',
 };
 
-const AUSGESCHLOSSEN = new Set(['mini-characters']);
+const AUSGESCHLOSSEN = new Set(['mini-characters', 'cube-pets']);
 
 /** Standardgröße je Kit (Meter je Kenney-Einheit); der Editor lässt sie später mit +/− ändern. */
 export function standardSkala(kit: string): Skala {

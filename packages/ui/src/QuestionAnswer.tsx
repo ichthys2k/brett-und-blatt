@@ -22,6 +22,7 @@ export interface AnswerQuestion {
   hint?: string;
   signs?: boolean;
   numeric?: boolean;
+  words?: boolean;
 }
 
 export interface AnswerPadProps extends AnswerQuestion {
@@ -60,7 +61,7 @@ export function AnswerPad({ compact = false, giveUp = true, disabled = false, on
     setOpen(false);
     onSubmit(text);
   };
-  const input = <AnswerInput key={question.questionKey} disabled={disabled} onSubmit={submit} signs={question.signs} numeric={question.numeric} tool={question.tool} form={question.form} hint={question.hint} giveUp={giveUp} />;
+  const input = <AnswerInput key={question.questionKey} disabled={disabled} onSubmit={submit} signs={question.signs} numeric={question.numeric} words={question.words} tool={question.tool} form={question.form} hint={question.hint} giveUp={giveUp} />;
   if (!inSheet) return <div className="bub-answer-pad">{input}</div>;
   return (
     <div className="bub-answer-pad">

@@ -21,7 +21,7 @@ export function table(view: FruitBellView, moves: readonly FruitBellMove[], seat
     const a = (2 * Math.PI * ((s - me + count) % count)) / count;
     const r = s === seat ? 0.2 : 0.22;
     zones.push({ kind: 'pile', id: `offen-${s}`, at: [Math.sin(a) * r, Math.cos(a) * r], count: p.up });
-    if (p.top !== null) objects.push({ kind: 'card', id: `offen-${s}-${p.top}`, spot: { zone: `offen-${s}`, at: 0 }, face: cardFace(p.top) });
+    if (p.top !== null) objects.push({ kind: 'card', id: `offen-${s}-${p.top}`, spot: { zone: `offen-${s}`, at: 0 }, face: cardFace(p.top), card: String(p.top) });
     zones.push({ kind: 'stock', id: `verdeckt-${s}`, at: [Math.sin(a) * (r + 0.1), Math.cos(a) * (r + 0.1)], count: p.down });
   });
   const actions: TableAction[] = [];

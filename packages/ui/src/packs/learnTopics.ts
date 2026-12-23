@@ -287,3 +287,40 @@ export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kin
   }
   return out;
 }
+
+// ---------------------------------------------------------------- Themenverzeichnis der offiziellen Pakete
+
+/** Was ein Spiel von Bildern zeigt, in drei Stufen (nur davon hängt die Anzahl der Einträge ab). */
+export const DISPLAY_VARIANTS = { keine: {}, figuren: { images: true }, alle: { images: 'files' } } as const satisfies Record<string, ImageDisplay>;
+export type DisplayVariant = keyof typeof DISPLAY_VARIANTS;
+export const displayVariant = (display: ImageDisplay): DisplayVariant => (display.images === 'files' ? 'alle' : display.images ? 'figuren' : 'keine');
+
+/** Ein Thema im vorab gebauten Verzeichnis (`inhalte/themen.json`): Name, Umfang und in welchen Paketen es steht. */
+export interface CatalogTopic extends TopicInfo {
+  key: string;
+  /** Pfade der Pakete (`inhalte/<pfad>.txt`). */
+  packs: string[];
+  /** Einträge je Lernart, wie ein Spiel sie bekäme; fehlt eine Lernart, sind es keine. */
+  counts: Record<DisplayVariant, Partial<Record<LearnKind, number>>>;
+}
+
+/** Baut das Verzeichnis aus den offiziellen Paketen (Schlüssel `bub:<pfad>`); läuft beim Bauen der Web-App. */
+export function buildTopicCatalog(sources: readonly LearnSource[]): CatalogTopic[] {
+  return learnTopics(sources, {}, null, { counts: false }).map((topic) => {
+    const counts = Object.fromEntries(
+      Object.entries(DISPLAY_VARIANTS).map(([variant, display]) => {
+        const perKind = LEARN_KINDS.map((kind) => [kind, topicChoiceItems(topic, kind, Rng.fromSeed('auswahl', 'lern'), display).length] as const);
+        return [variant, Object.fromEntries(perKind.filter(([, n]) => n > 0))];
+      }),
+    ) as CatalogTopic['counts'];
+    return {
+      key: topic.key,
+      subject: topic.subject,
+      grade: topic.grade,
+      topic: topic.topic,
+      ...(topic.nr ? { nr: topic.nr } : {}),
+      packs: topic.parts.map(({ source }) => source.key.replace(/^bub:/, '')),
+      counts,
+    };
+  });
+}

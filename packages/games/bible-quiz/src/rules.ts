@@ -57,6 +57,7 @@ export interface RoundQuestion {
   hint?: string;
   signs?: boolean;
   numeric?: boolean;
+  words?: boolean;
 }
 
 export interface PlayerAnswer {

@@ -15,6 +15,8 @@ export const meta: GameInfo = {
   noUndo: true,
   ruleVersion: 1,
   ranking: true,
+  // Eigener Lernstoff (Option `lern`): je Runde eine Auswahlfrage, richtig gibt eine Mutschel.
+  learn: { kinds: ['choice'], min: 8 },
   howToPlay: [
     'Wähle zuerst einen Spielleiter. Jeder hat eine eigene Kraft, die die ganze Partie gilt.',
     'In jeder Runde planen alle gleichzeitig: Kaufe im Laden Figuren und stell sie auf dein Feld. Deine Stufe bestimmt, wie viele aufs Feld dürfen.',
@@ -26,6 +28,7 @@ export const meta: GameInfo = {
     'Die ersten drei Runden gehen gegen Schneefiguren: Wer gewinnt, bekommt eine Ausrüstung.',
     'Vor Runde 6, 12, 18 und so weiter kommt das Karussell: In der Mitte liegen Figuren mit je einer Ausrüstung. Wer am wenigsten Mut hat, nimmt zuerst.',
     'Vor Runde 4, 9 und 15 wählt jeder eine von drei Verstärkungen. Sie gilt den Rest der Partie.',
+    'Mit Lernstoff (wählbar beim Anlegen) gibt es beim Planen je Runde eine Frage: Richtig bringt 1 Mutschel, falsch kostet nichts.',
     'Wer als Letzter übrig ist, gewinnt.',
     'Rangliste: Jede Partie ab Runde 4 gibt Punkte – so viele, wie am Tisch sitzen, weniger dein Platz plus 1. Zu acht bekommt der Sieger 8, der Letzte 1.',
   ],

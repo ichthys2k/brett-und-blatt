@@ -5287,3 +5287,40 @@
 :root[data-shell='console'] .kns-rank-text {
   padding: 0.75rem 1rem;
 }
+
+/* Arbeitsblatt-Editor (#2247): Bausteine links, Papier-Vorschau rechts. */
+:root[data-shell='console'] .kns-ws {
+  display: grid;
+  gap: var(--kns-gap, 1rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1100px) {
+  :root[data-shell='console'] .kns-ws {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 210mm);
+    align-items: start;
+  }
+}
+:root[data-shell='console'] .kns-ws > * {
+  min-width: 0;
+}
+:root[data-shell='console'] .kns-ws-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+:root[data-shell='console'] .kns-ws-paper {
+  background: #fff;
+  color: #000;
+  padding: 5mm;
+  border-radius: 6px;
+  font-family: system-ui, sans-serif;
+  overflow-x: auto;
+}
+:root[data-shell='console'] .kns-ws-paper .bub-druck-seite {
+  margin: 0;
+}
+:root[data-shell='console'] textarea.kns-input {
+  width: 100%;
+  resize: vertical;
+}

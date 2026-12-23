@@ -46,7 +46,7 @@ function useModell(kit: string, model: string): Modell | null {
   return m;
 }
 
-function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig }: { doc: KulisseDoc; art: string; x: number; z: number; r: number; groesse: number; tempo: number; saat: number; ruhig: boolean }) {
+function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig, anlass }: { doc: KulisseDoc; art: string; x: number; z: number; r: number; groesse: number; tempo: number; saat: number; ruhig: boolean; anlass: Anlass }) {
   const modell = useModell('cube-pets', art);
   const figur = useMemo(() => modell?.scene.clone(true) ?? null, [modell]);
   const gruppe = useRef<Group>(null);
@@ -67,17 +67,31 @@ function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig }: { doc: Kulisse
       mixer.stopAllAction();
     };
   }, [figur, modell, doc, x, z, r, saat]);
+  const spiele = (name: string) => {
+    const s = zustand.current;
+    if (!s || s.lauf === name || !s.laeufe[name]) return;
+    s.laeufe[s.lauf]?.fadeOut(0.25);
+    s.laeufe[name]!.reset().fadeIn(0.25).play();
+    s.lauf = name;
+  };
+  /** Stehen bleiben und sich freuen (Antippen oder etwas ist am Tisch passiert). */
+  const freuen = (name: string, dauer: number) => {
+    if (!zustand.current || ruhig) return;
+    zustand.current.warten = dauer;
+    spiele(name);
+  };
+  const gesehen = useRef(anlass.nr);
   useFrame((_, dt) => {
     const s = zustand.current;
     const g = gruppe.current;
     if (!s || !g || ruhig) return;
     const d = Math.min(dt, 0.05);
-    const spiele = (name: string) => {
-      if (s.lauf === name || !s.laeufe[name]) return;
-      s.laeufe[s.lauf]?.fadeOut(0.25);
-      s.laeufe[name]!.reset().fadeIn(0.25).play();
-      s.lauf = name;
-    };
+    if (gesehen.current !== anlass.nr) {
+      gesehen.current = anlass.nr;
+      // Bei einem großen Ereignis tanzen alle, sonst schaut ab und zu eines auf.
+      if (anlass.gross) freuen('dance', 2.5);
+      else if (s.rnd() < 0.2) freuen('gesture-positive', 1.5);
+    }
     const dx = s.ziel[0] - s.pos[0];
     const dz = s.ziel[1] - s.pos[1];
     const rest = Math.hypot(dx, dz);
@@ -103,13 +117,29 @@ function Tier({ doc, art, x, z, r, groesse, tempo, saat, ruhig }: { doc: Kulisse
     }
     s.mixer?.update(d);
   });
-  return <group ref={gruppe}>{figur && <primitive object={figur} scale={groesse} />}</group>;
+  return (
+    <group
+      ref={gruppe}
+      onClick={(e) => {
+        e.stopPropagation();
+        freuen('gesture-positive', 2);
+      }}
+    >
+      {figur && <primitive object={figur} scale={groesse} />}
+    </group>
+  );
 }
 
-export function Tiere({ doc, ruhig }: { doc: KulisseDoc; ruhig: boolean }) {
+/** Zähler für „am Tisch ist etwas passiert“. */
+export interface Anlass {
+  nr: number;
+  gross: boolean;
+}
+
+export function Tiere({ doc, ruhig, anlass }: { doc: KulisseDoc; ruhig: boolean; anlass: Anlass }) {
   return (
     <>
-      {doc.tiere.flatMap((t, i) => Array.from({ length: t.anzahl }, (_, k) => <Tier key={`${t.art}-${i}-${k}`} doc={doc} {...t} saat={i * 100 + k + 1} ruhig={ruhig} />))}
+      {doc.tiere.flatMap((t, i) => Array.from({ length: t.anzahl }, (_, k) => <Tier key={`${t.art}-${i}-${k}`} doc={doc} {...t} saat={i * 100 + k + 1} ruhig={ruhig} anlass={anlass} />))}
     </>
   );
 }

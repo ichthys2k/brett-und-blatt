@@ -42,7 +42,7 @@ import {
   validateWorldPose,
   type WorldPosePacket,
 } from '@brett-und-blatt/welt3d/light';
-import { MeshHostTransport, type WorldRoomBridge } from '../src/net/MeshHostTransport';
+import { MeshHostTransport, STAR_RETRY_MS, type WorldRoomBridge } from '../src/net/MeshHostTransport';
 import { Room, type ClientMessage, type RoomDeps, type RoomMessage, type RtcSignal, type ServerMessage } from '@brett-und-blatt/online';
 import { inlineBotRunner } from '@brett-und-blatt/engine';
 
@@ -616,6 +616,86 @@ describe('MeshHostTransport mit Room + RtcMesh (#1616)', () => {
 
     earlyA.dispose();
     trA.dispose();
+  });
+
+  describe('Stern (viele Gäste, nur die Leitung rechnet)', () => {
+    type Ev = { t: string; n: number };
+    const starRig = (count: number, topology: 'mesh' | 'star', forceFallback = false) => {
+      const rig = makeRoomRig();
+      const seats = Array.from({ length: count }, (_, i) => {
+        const j = rig.join(`c${i}`, `Gast ${i}`);
+        const sent: ClientMessage[] = [];
+        const got: Ev[] = [];
+        const bridge: WorldRoomBridge = { ...j.bridge, send: (m) => (sent.push(m), j.bridge.send(m)) };
+        const tr = new MeshHostTransport<Ev>({ bridge, localMemberId: j.memberId, topology, forceFallback, now: rig.now });
+        tr.onEvent((_from, ev) => got.push(ev));
+        j.onRoom((r) => tr.syncRoom(r));
+        return { ...j, tr, sent, got };
+      });
+      return { rig, seats, done: () => seats.forEach((x) => x.tr.dispose()) };
+    };
+    const links = (tr: MeshHostTransport<Ev>) => Object.keys(tr.rtc.status());
+
+    it('32 Geräte: die Leitung hält 31 Verbindungen, jeder Gast genau eine; im Netz ohne Option jeder 31', () => {
+      const { seats, done } = starRig(32, 'star');
+      const hostId = seats[0]!.memberId;
+      expect(seats[0]!.tr.isHost).toBe(true);
+      expect(links(seats[0]!.tr)).toHaveLength(31);
+      for (const g of seats.slice(1)) {
+        expect(links(g.tr)).toEqual([hostId]);
+        expect(g.tr.peers).toHaveLength(31);
+      }
+      done();
+      const mesh = starRig(5, 'mesh');
+      for (const g of mesh.seats) expect(links(g.tr)).toHaveLength(4);
+      mesh.done();
+    });
+
+    it('geht die Leitung, bildet sich der Stern um die nächste neu', () => {
+      const { seats, rig, done } = starRig(8, 'star');
+      seats[0]!.disconnect();
+      rig.room.tick?.();
+      const next = seats.slice(1).find((x) => x.tr.isHost)!;
+      expect(next).toBeDefined();
+      expect(links(next.tr)).toHaveLength(6);
+      for (const g of seats.slice(1)) if (g !== next) expect(links(g.tr)).toEqual([next.memberId]);
+      done();
+    });
+
+    it('über den Raum-Server: ein Ereignis an alle kostet die Leitung eine Nachricht, ein Gast erreicht nur sie', () => {
+      const { seats, rig, done } = starRig(6, 'star', true);
+      rig.advance(2000);
+      const host = seats[0]!;
+      const before = host.sent.length;
+      host.tr.sendEvent({ t: 'lobby', n: 1 });
+      expect(host.sent.length - before).toBe(1);
+      for (const g of seats.slice(1)) expect(g.got).toEqual([{ t: 'lobby', n: 1 }]);
+      seats[1]!.tr.sendEvent({ t: 'in', n: 2 });
+      expect(host.got).toEqual([{ t: 'in', n: 2 }]);
+      for (const g of seats.slice(2)) expect(g.got).toHaveLength(1);
+      done();
+    });
+
+    it('eine stockende Verbindung baut die Leitung neu auf und gibt der Gegenseite Bescheid', () => {
+      const { seats, done } = starRig(2, 'star');
+      const [host, guest] = [seats[0]!, seats[1]!];
+      const realNow = Date.now;
+      try {
+        const count = FakeRtcPeerConnection.instances.length;
+        host.tr.retryStalled();
+        expect(FakeRtcPeerConnection.instances).toHaveLength(count);
+        Date.now = () => realNow() + STAR_RETRY_MS + 100;
+        host.tr.retryStalled();
+        // Beide Seiten legen je eine neue Verbindung mit Datenkanal an.
+        expect(FakeRtcPeerConnection.instances).toHaveLength(count + 2);
+        expect(FakeRtcPeerConnection.instances.at(-1)!.channels).toHaveLength(2);
+        guest.tr.retryStalled();
+        expect(FakeRtcPeerConnection.instances).toHaveLength(count + 2);
+      } finally {
+        Date.now = realNow;
+        done();
+      }
+    });
   });
 
   it('steuert Baurechte live über setAllowBuild und isBuildAllowed', () => {

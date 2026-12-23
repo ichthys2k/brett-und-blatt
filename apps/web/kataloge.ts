@@ -2,9 +2,10 @@ import { bildMime, kompendiumBilder } from './kompendiumBilder';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { relative, resolve } from 'node:path';
-import type { Plugin } from 'vite';
+import { runnerImport, type Plugin } from 'vite';
 import { buildApkg, COMPENDIUM_CATEGORIES, compendiumCatalogFromTexts, contentFormatOf, contentPackCollection, figureMediaSvg, loadAllMaps, readContentPack, usedMedia, type ApkgDeps } from '../../packages/engine/src';
 import { sqlDeps } from './src/lib/ankiSql';
+import { bundleOf, isForLearning } from './src/lib/notForLearning';
 
 /*
  * Inhalte, die ein Spiel erst zur Laufzeit lädt, statt sie ins JS-Bundle zu backen.
@@ -127,9 +128,32 @@ export function inhaltsVerzeichnis(root: string): { pfad: string; stapel: string
   });
 }
 
+/** Ein Bündel je oberstem Ordner: alle Lernpakete darin als `{ pfad: Anki-Text }`, damit niemand Tausende Dateien einzeln holt. */
+export function inhaltsBuendel(root: string): Map<string, string> {
+  const bundles = new Map<string, Record<string, string>>();
+  for (const pfad of inhaltsdateien(root).filter(isForLearning)) {
+    const bundle = bundles.get(bundleOf(pfad)) ?? {};
+    bundle[pfad] = readFileSync(resolve(root, 'content', `${pfad}.txt`), 'utf8');
+    bundles.set(bundleOf(pfad), bundle);
+  }
+  return new Map([...bundles].map(([name, packs]) => [name, JSON.stringify(packs)]));
+}
+
+/** Das Themenverzeichnis der Stoffauswahl (`inhalte/themen.json`). */
+export async function themenVerzeichnis(root: string): Promise<string> {
+  // Über Vite geladen: Die Konfiguration selbst kann die Workspace-Pakete (TypeScript ohne Endungen) nicht importieren.
+  const { module } = await runnerImport<typeof import('../../packages/ui/src/packs/learnTopics')>(resolve(root, 'packages/ui/src/packs/learnTopics.ts'), { configFile: false, root: resolve(root, 'apps/web') });
+  const sources = inhaltsdateien(root)
+    .filter(isForLearning)
+    .map((pfad) => ({ key: `bub:${pfad}`, group: 'Offizielle Pakete', col: contentPackCollection(readContentPack(readFileSync(resolve(root, 'content', `${pfad}.txt`), 'utf8'), `content/${pfad}.txt`)) }));
+  return JSON.stringify(module.buildTopicCatalog(sources));
+}
+
 export function kataloge(): Plugin {
   let base = '/';
   let root = '';
+  // Im Dev-Server einmal je Start gerechnet.
+  let themen: Promise<string> | null = null;
 
   return {
     name: 'brett-und-blatt:kataloge',
@@ -173,6 +197,21 @@ export function kataloge(): Plugin {
           }
           return;
         }
+        if (path === '/inhalte/themen.json') {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          (themen ??= themenVerzeichnis(root)).then(
+            (json) => res.end(json),
+            (error: unknown) => next(error),
+          );
+          return;
+        }
+        const buendel = /^\/inhalte\/buendel\/([a-z0-9-]+)\.json$/.exec(path);
+        const inhaltsBuendelText = buendel ? inhaltsBuendel(root).get(buendel[1]!) : undefined;
+        if (inhaltsBuendelText) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(inhaltsBuendelText);
+          return;
+        }
         if (path === '/inhalte/index.json') {
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.end(JSON.stringify(inhaltsVerzeichnis(root)));
@@ -190,6 +229,8 @@ export function kataloge(): Plugin {
         this.emitFile({ type: 'asset', fileName: `inhalte/${pfad}.txt`, source: readFileSync(resolve(root, 'content', `${pfad}.txt`)) });
         this.emitFile({ type: 'asset', fileName: `inhalte/${pfad}.apkg`, source: await inhaltApkg(root, pfad) });
       }
+      this.emitFile({ type: 'asset', fileName: 'inhalte/themen.json', source: await themenVerzeichnis(root) });
+      for (const [name, source] of inhaltsBuendel(root)) this.emitFile({ type: 'asset', fileName: `inhalte/buendel/${name}.json`, source });
       this.emitFile({ type: 'asset', fileName: 'inhalte/index.json', source: JSON.stringify(inhaltsVerzeichnis(root)) });
     },
   };

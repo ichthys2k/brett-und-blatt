@@ -2608,14 +2608,14 @@ export function GipfelWorldView({
         return;
       }
       const match = /^Digit([1-4])$/.exec(ev.code);
-      if (match && !typedRiddles) {
+      if (match && (!typedRiddles || currentRiddle?.choose)) {
         ev.preventDefault();
         handleAnswerRiddle(Number(match[1]) - 1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeGate, handleAnswerRiddle, typedRiddles]);
+  }, [activeGate, handleAnswerRiddle, typedRiddles, currentRiddle]);
 
   const nextCourseId = useMemo(() => {
     const idx = GIPFEL_COURSE_ORDER.indexOf(courseId);
@@ -2874,10 +2874,10 @@ export function GipfelWorldView({
                   image={currentRiddle.image}
                   compact
                   enlarge={false}
-                  typed={typedRiddles ? { questionKey: `${currentRiddle.id}:${riddleAttempt}`, tool: currentRiddle.tool, form: currentRiddle.form, hint: currentRiddle.hint, onSubmit: handleTypedRiddle } : null}
+                  typed={typedRiddles && !currentRiddle.choose ? { questionKey: `${currentRiddle.id}:${riddleAttempt}`, tool: currentRiddle.tool, form: currentRiddle.form, hint: currentRiddle.hint, onSubmit: handleTypedRiddle } : null}
                 />
               </div>
-              <div className="gpf-riddle-grid" style={typedRiddles ? { display: 'none' } : undefined}>
+              <div className="gpf-riddle-grid" style={typedRiddles && !currentRiddle.choose ? { display: 'none' } : undefined}>
                 {currentRiddle.options.map((opt, idx) => (
                   <button
                     key={`${currentRiddle.id}-${idx}`}

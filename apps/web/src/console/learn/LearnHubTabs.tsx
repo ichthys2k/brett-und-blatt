@@ -9,6 +9,7 @@ export const LEARN_HUB_TABS = [
   { id: 'erstellen', label: 'Erstellen', href: paths.learnHub('erstellen') },
   { id: 'spielen', label: 'Spielen', href: paths.learnHub('spielen') },
   { id: 'rechnen', label: 'Rechnen', href: paths.learnHub('rechnen') },
+  { id: 'blaetter', label: 'Blätter', href: paths.learnHub('blaetter') },
   { id: 'klasse', label: 'Klasse', href: paths.learnHub('klasse') },
   { id: 'auswertung', label: 'Auswertung', href: paths.learnHub('auswertung') },
   { id: 'ausgeben', label: 'Ausgeben', href: paths.learnHub('ausgeben') },

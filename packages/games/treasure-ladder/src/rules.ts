@@ -29,6 +29,7 @@ import {
   type SeatId,
   type TimePresets,
   fitsAnswerMode,
+  typedQuestionFlags,
 } from '@brett-und-blatt/engine';
 import {
   LADDER_LEARN_MIN,
@@ -116,6 +117,7 @@ export interface LadderQuestionView {
   signs?: boolean;
   /** Die Antwort ist eine Zahl: beim Tippen Zifferntastatur statt Buchstaben. Nur in der Sicht gesetzt. */
   numeric?: boolean;
+  words?: boolean;
 }
 
 export interface Advice {
@@ -372,7 +374,10 @@ function plan(rng: Rng, pool: readonly LadderQuestion[]): { planned: string[]; s
 function customPool(gameOptions: Options): { name: string; questions: LadderQuestion[] } | null {
   const decoded = decodeLearnOption(gameOptions.lern, LADDER_LEARN_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
-  const questions = ladderQuestionsFromLearn((decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, gameOptions.antworten === 'tippen')));
+  const typed = gameOptions.antworten === 'tippen';
+  const fitting = (decoded.items as ChoiceItem[]).filter((item) => fitsAnswerMode(item, typed));
+  const short = typed ? ladderQuestionsFromLearn(fitting.filter((item) => !item.long)) : [];
+  const questions = short.length >= STAGES ? short : ladderQuestionsFromLearn(fitting);
   return questions.length >= STAGES ? { name: decoded.name, questions } : null;
 }
 
@@ -589,7 +594,7 @@ export function playerView(state: LadderState, _viewer: SeatId | 'spectator'): L
     question:
       state.phase === 'question'
         ? state.typed
-          ? { ...withoutSolution(state.question), options: ['', '', '', ''], signs: isComparisonOptions(state.question.options), numeric: state.question.numeric ?? isNumberAnswer(state.question.options[state.question.correct] ?? '') }
+          ? { ...withoutSolution(state.question), options: ['', '', '', ''], ...typedQuestionFlags(state.question) }
           : withoutSolution(state.question)
         : state.question,
     planned: state.planned.slice(0, state.stage),

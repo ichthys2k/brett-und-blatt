@@ -40,6 +40,7 @@ export interface QuizQuestion extends QuestionStem {
   signs?: boolean;
   /** Die Antwort ist eine Zahl: beim Tippen Zifferntastatur statt Buchstaben. Nur in der Sicht gesetzt. */
   numeric?: boolean;
+  words?: boolean;
 }
 
 export interface QuizLast {

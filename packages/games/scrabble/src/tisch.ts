@@ -22,8 +22,9 @@ const valueOf = (letter: string, blank?: boolean): number | undefined => (blank 
 export function table(view: ScrabbleState, moves: readonly ScrabbleMove[], seat: number | null): TableSpec {
   const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: BOARD_SIZE, rows: BOARD_SIZE, cell: CELL, plate: [BOARD_SIZE * CELL + 0.03, BOARD_SIZE * CELL + 0.03], color: '#3f2a18', lines: true, lineColor: '#1f5a3f', tints }];
   const objects: TableObject[] = [];
+  const last = new Set(view.lastMove?.kind === 'play' ? view.lastMove.cells : []);
   view.board.forEach((c, i) => {
-    if (c) objects.push({ kind: 'tile', id: `buchstabe-${i}`, spot: { zone: 'brett', at: i }, label: c.letter, ...(valueOf(c.letter, c.blank) !== undefined ? { points: valueOf(c.letter, c.blank) } : {}), background: c.blank ? '#d8cbb0' : '#f3dfae' });
+    if (c) objects.push({ kind: 'tile', id: `buchstabe-${i}`, spot: { zone: 'brett', at: i }, label: c.letter, ...(valueOf(c.letter, c.blank) !== undefined ? { points: valueOf(c.letter, c.blank) } : {}), background: c.blank ? '#d8cbb0' : '#f3dfae', ...(last.has(i) ? { mark: 'last' as const } : {}) });
   });
   const rack = seat === null ? [] : (view.racks[seat] ?? []).flatMap((t) => (t === null ? [] : [t as string]));
   if (seat !== null) {

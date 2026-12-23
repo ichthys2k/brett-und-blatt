@@ -21,8 +21,9 @@ export interface SnowWorldState {
 export const worldModule: WorldModule<SnowWorldState, never> = {
   info: meta,
   setup(seats, _options, seed) {
-    const players = Array.from({ length: Math.max(1, Math.min(16, seats)) }, (_, i) => `p${i}`);
-    return { round: createRound({ seed, squadSize: 1, players, slots: 16 }), carry: 0, steps: 0 };
+    const count = Math.max(1, Math.min(T.MAX_SLOTS, seats));
+    const players = Array.from({ length: count }, (_, i) => `p${i}`);
+    return { round: createRound({ seed, squadSize: 1, players, slots: count > 16 ? T.MAX_SLOTS : 16 }), carry: 0, steps: 0 };
   },
   step(state, inputs: ReadonlyMap<string, WorldInput>, dt) {
     const next: SnowWorldState = { round: structuredClone(state.round), carry: state.carry + Math.max(0, Math.min(0.25, dt)), steps: state.steps + 1 };

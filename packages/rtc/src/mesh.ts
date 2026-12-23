@@ -43,12 +43,23 @@ interface Peer {
   wish: PeerWish;
   started: number;
   pending: RTCIceCandidateInit[];
+  /** Kandidaten stecken gerade in der nächsten Beschreibung und gehen nicht einzeln hinaus. */
+  bundling: boolean;
 }
 
 /** So lange (ms) wird ein zu früh eingetroffenes Signal aufgehoben. */
 export const EARLY_SIGNAL_MS = 15_000;
 const EARLY_MAX_SENDERS = 8;
 const EARLY_MAX_SIGNALS = 24;
+
+export interface RtcMeshOptions {
+  /**
+   * Kandidaten sammeln und zusammen mit Angebot oder Antwort in einer Nachricht schicken; gewartet wird höchstens so viele
+   * Millisekunden, spätere Kandidaten gehen einzeln hinterher. Für Räume, in denen ein Gerät viele Verbindungen auf einmal
+   * aufbaut: Der Raum lässt je Verbindung nur 120 Vermittlungsnachrichten je Minute durch. Ohne Angabe geht jeder Kandidat einzeln.
+   */
+  bundleCandidatesMs?: number;
+}
 
 export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
@@ -74,6 +85,7 @@ export class RtcMesh {
     private readonly send: (message: ClientMessage) => void,
     private readonly you: string,
     private readonly events: RtcMeshEvents = {},
+    private readonly options: RtcMeshOptions = {},
   ) {}
 
   /**
@@ -153,10 +165,10 @@ export class RtcMesh {
 
   private create(id: string, wish: PeerWish, rebuilding = false): Peer {
     const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: this.relayOnly ? 'relay' : 'all' });
-    const peer: Peer = { pc, polite: this.you > id, makingOffer: false, ignoreOffer: false, channel: null, reliable: null, audioSender: null, wish, started: Date.now(), pending: [] };
+    const peer: Peer = { pc, polite: this.you > id, makingOffer: false, ignoreOffer: false, channel: null, reliable: null, audioSender: null, wish, started: Date.now(), pending: [], bundling: this.options.bundleCandidatesMs !== undefined };
     this.peers.set(id, peer);
     pc.onicecandidate = (event) => {
-      if (event.candidate) this.send({ type: 'rtc', to: id, signal: { kind: 'ice', candidate: event.candidate.candidate, sdpMid: event.candidate.sdpMid, sdpMLineIndex: event.candidate.sdpMLineIndex } });
+      if (event.candidate && !peer.bundling) this.send({ type: 'rtc', to: id, signal: { kind: 'ice', candidate: event.candidate.candidate, sdpMid: event.candidate.sdpMid, sdpMLineIndex: event.candidate.sdpMLineIndex } });
     };
     pc.onnegotiationneeded = async () => {
       // Beim symmetrischen Datenkanal-Erstaufbau startet allein der unhöfliche Peer (`you < id`),
@@ -166,6 +178,7 @@ export class RtcMesh {
       try {
         peer.makingOffer = true;
         await pc.setLocalDescription();
+        if (peer.bundling && !(await this.gather(id, peer))) return;
         const description = pc.localDescription;
         if (description) this.send({ type: 'rtc', to: id, signal: { kind: description.type === 'answer' ? 'answer' : 'offer', sdp: description.sdp } });
       } catch {
@@ -194,6 +207,23 @@ export class RtcMesh {
     }
     this.syncAudio(id, peer);
     return peer;
+  }
+
+  /** Wartet, bis die Kandidaten in der eigenen Beschreibung stehen; `false`, wenn die Verbindung inzwischen abgelöst wurde. */
+  private async gather(id: string, peer: Peer): Promise<boolean> {
+    const { pc } = peer;
+    if (pc.iceGatheringState !== 'complete') {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, this.options.bundleCandidatesMs);
+        pc.onicegatheringstatechange = () => {
+          if (pc.iceGatheringState !== 'complete') return;
+          clearTimeout(timer);
+          resolve();
+        };
+      });
+    }
+    peer.bundling = false;
+    return this.peers.get(id) === peer;
   }
 
   /** Eigene Tonspur zur Verbindung hinzufügen oder entfernen, je nach Wunsch und Mikrofon. */
@@ -257,6 +287,7 @@ export class RtcMesh {
         for (const candidate of peer.pending.splice(0)) await pc.addIceCandidate(candidate).catch(() => {});
         if (signal.kind === 'offer') {
           await pc.setLocalDescription();
+          if (peer.bundling && !(await this.gather(from, peer))) return;
           const answer = pc.localDescription;
           if (answer) this.send({ type: 'rtc', to: from, signal: { kind: 'answer', sdp: answer.sdp } });
         }
@@ -285,6 +316,18 @@ export class RtcMesh {
     const peer = this.peers.get(id);
     if (!peer || !peer.wish.data || this.isOpen(id)) return null;
     return peer.started;
+  }
+
+  /** Byte, die auf dem Kanal „ereignis“ zu diesem Mitglied noch nicht hinausgegangen sind (langsame Leitung). */
+  backlog(id: string): number {
+    return this.peers.get(id)?.reliable?.bufferedAmount ?? 0;
+  }
+
+  /** Verbindung aufgeben und der Gegenseite Bescheid geben; der nächste Abgleich (`setPeers`) baut sie neu auf. */
+  reset(id: string): void {
+    if (!this.peers.has(id)) return;
+    this.send({ type: 'rtc', to: id, signal: { kind: 'bye' } });
+    this.drop(id, null);
   }
 
   /** Text an alle offenen Datenkanäle. */

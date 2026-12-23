@@ -15,3 +15,5 @@ export * from './bot';
 export * from './net';
 export { meta } from './meta';
 export { worldModule } from './world';
+export * from './predict';
+export * from './lagen';

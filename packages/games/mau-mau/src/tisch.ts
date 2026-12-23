@@ -10,17 +10,22 @@ import type { MauMauMove, MauMauState } from './types';
 export function table(view: MauMauState, moves: readonly MauMauMove[], seat: number | null): TableSpec {
   const deck = view.options?.deckStyle ?? 'four-color';
   const count = view.hands.length;
+  /** Offene Karte mit Kennung (Bewegungsplan), ohne erkennbares Bild auch ohne Kennung. */
+  const known = (card: string) => {
+    const face = frenchFace(card, deck);
+    return face ? { face, card } : { face };
+  };
   const zones: Zone[] = [
     { kind: 'pile', id: 'ablage', at: [0.05, -0.04], count: view.discard.length },
     { kind: 'stock', id: 'stapel', at: [-0.08, -0.04], count: view.stock.length },
   ];
   const objects: CardObject[] = [];
   const top = view.discard[view.discard.length - 1];
-  if (top) objects.push({ kind: 'card', id: `ablage-${top}`, spot: { zone: 'ablage', at: 0 }, face: frenchFace(top, deck) });
+  if (top) objects.push({ kind: 'card', id: `ablage-${top}`, spot: { zone: 'ablage', at: 0 }, ...known(top) });
   const mine = seat === null ? [] : (view.hands[seat] ?? []);
   if (seat !== null) {
     zones.push({ kind: 'hand', id: 'hand', owner: seat });
-    mine.forEach((card, i) => objects.push({ kind: 'card', id: card, spot: { zone: 'hand', at: i }, face: frenchFace(card, deck) }));
+    mine.forEach((card, i) => objects.push({ kind: 'card', id: card, spot: { zone: 'hand', at: i }, ...known(card) }));
   }
   for (let s = 0; s < count; s++) {
     if (s === seat) continue;
@@ -28,7 +33,7 @@ export function table(view: MauMauState, moves: readonly MauMauMove[], seat: num
     zones.push({ kind: 'seat-hand', id: `hand-${s}`, seat: s, count: hand.length });
     // Nach Spielende liegen die Karten offen.
     hand.forEach((card, i) => {
-      if (card !== HIDDEN_CARD) objects.push({ kind: 'card', id: `offen-${s}-${card}`, spot: { zone: `hand-${s}`, at: i }, face: frenchFace(card, deck) });
+      if (card !== HIDDEN_CARD) objects.push({ kind: 'card', id: `offen-${s}-${card}`, spot: { zone: `hand-${s}`, at: i }, ...known(card) });
     });
   }
   const actions: TableAction[] = [];

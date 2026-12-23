@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  DT, GLIDER_COOLDOWN, HEIGHT_SCALE, MAX_SLOPE, SECTION_PLACES, SECTION_SIZE, STORM_STEPS, TICK_HZ, TILE_SIZES, URACHER_KESSEL,
+  DT, GLIDER_COOLDOWN, HEIGHT_SCALE, MAX_SLOPE, SECTION_PLACES, SECTION_PLACES_LARGE, SECTION_SIZE, SECTION_SIZE_LARGE, STORM_STEPS, TICK_HZ, TILE_SIZES, URACHER_KESSEL,
   botInputs, buildTile, chooseArea, chooseTiles, createBots, createRound, findWay, gliderLanding, glideRange, heightAt, inArea, nearPath, outsideZone, reliefOf,
   reliefPixels, rootTiles, sightLine, slopeAt, stepRound, tileName, viewFor,
   type Figure, type Inputs, type MapSpec, type RoundState,
@@ -207,7 +207,13 @@ describe('Ausschnitt', () => {
     }
     expect(seen.size).toBeGreaterThan(30);
     expect(chooseArea('a', map, 16)).toEqual(chooseArea('a', map, 16));
-    expect(chooseArea('a', map, 32)).toEqual({ x: 0, z: 0, w: 6000, d: 5000 });
+    for (let i = 0; i < 30; i += 1) {
+      const a = chooseArea(`a${i}`, map, 32);
+      expect([a.w, a.d]).toEqual([SECTION_SIZE_LARGE, SECTION_SIZE_LARGE]);
+      expect(Math.abs(a.x) + SECTION_SIZE_LARGE / 2).toBeLessThanOrEqual(3000);
+      expect(Math.abs(a.z) + SECTION_SIZE_LARGE / 2).toBeLessThanOrEqual(2500);
+      expect(map.places.filter((p) => inArea(a, p)).length).toBeGreaterThanOrEqual(SECTION_PLACES_LARGE);
+    }
   });
 
   it('Funde, Sturmkreise und Route liegen im Ausschnitt; außerhalb stürmt es von Anfang an', () => {

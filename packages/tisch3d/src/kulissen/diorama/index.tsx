@@ -18,7 +18,7 @@ function Bauernhof(props: BackdropProps) {
 
 export const bauernhof: Backdrop = {
   id: 'bauernhof',
-  name: 'Bauernhof (Probe)',
+  name: 'Bauernhof',
   description: 'Ein Hof mit Feldern, Weide, Teich, Windmühle und Tieren, der direkt am Brett beginnt.',
   kinds: ['brett', 'stern', 'gestell', 'wuerfel', 'lege', 'plaetze', 'karten', 'kampf'],
   camera: (footprint) => dioramaCamera(footprint),

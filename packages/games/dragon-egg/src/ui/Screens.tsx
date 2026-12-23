@@ -2,6 +2,7 @@
 import { BALANCE, cardDef, EVENTS, HEROES, keepsakeDef, SNACK_SLOTS, UPGRADE_MARK, type HeroId, type RunMove, type RunView } from '@brett-und-blatt/abenteuer';
 import { Figure } from '@brett-und-blatt/buehne2d/react';
 import { useState } from 'react';
+import { BookButton } from './BookView';
 import { CardTile, DeckPanel, KeepsakeTile, Panel, SnackTile } from './cards';
 
 export interface ScreenProps {
@@ -262,6 +263,7 @@ export function Ending({ view, name, reduced, onDeck }: { view: RunView; name: (
           {name(seat)}: {player.deck.length} Karten, {player.keepsakes.length} Andenken
         </button>
       ))}
+      <BookButton />
     </div>
   );
 }

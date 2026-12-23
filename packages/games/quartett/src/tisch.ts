@@ -18,6 +18,8 @@ export function table(view: QuartettState, moves: readonly QuartettMove[], seat:
   const objects: CardObject[] = [];
   const count = view.mode === 'trump' ? view.stacks.length : view.hands.length;
   if (view.mode === 'trump') {
+    // Ohne `card`: Von den Stapeln ist nur die oberste eigene Karte zu sehen; der Bewegungsplan würde die nächste
+    // sonst aus einem fremden Stapel anfliegen lassen.
     view.stacks.forEach((stack, s) => {
       if (s === seat) {
         zones.push({ kind: 'hand', id: 'hand', owner: s });
@@ -29,7 +31,7 @@ export function table(view: QuartettState, moves: readonly QuartettMove[], seat:
     view.hands.forEach((hand, s) => {
       if (s === seat) {
         zones.push({ kind: 'hand', id: 'hand', owner: s });
-        hand.forEach((c, i) => c && objects.push({ kind: 'card', id: `karte-${c}`, spot: { zone: 'hand', at: i }, face: face(c) }));
+        hand.forEach((c, i) => c && objects.push({ kind: 'card', id: `karte-${c}`, spot: { zone: 'hand', at: i }, face: face(c), card: c }));
       } else zones.push({ kind: 'seat-hand', id: `hand-${s}`, seat: s, count: hand.length });
     });
   }

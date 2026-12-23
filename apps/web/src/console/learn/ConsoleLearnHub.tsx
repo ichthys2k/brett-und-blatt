@@ -31,7 +31,7 @@ import { AI_LEARN_PROMPTS } from '../../lib/aiPrompt';
 import { exportApkg } from '../../lib/ankiPackage';
 import { downloadFile } from '../../lib/download';
 import { filterTopics, fitText, gameFit, kindBadges, NO_FILTER, topicEntries, type TopicEntry, type TopicFilter } from '../../lib/learnHub';
-import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
+import { loadOfficialPack, missingOfficialPacks, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
 import { loadLearnBook, loadTraps } from '../../lib/learnStore';
 import { MATH_ARTS_PACK, MATH_TOPICS } from '../../lib/mathTopics';
 import { serloLinkForSources } from '../../lib/serlo';
@@ -52,6 +52,8 @@ import { PracticePart } from './PracticePart';
 import { PracticePlay } from './PracticePlay';
 import { ExamSection } from './ExamPrint';
 import { PrintSection } from './PrintSheets';
+import { useSources } from './useLearnSources';
+import { WorksheetPart } from './Worksheets';
 
 /*
  * Der Lernen-Hub (#794, Konzept `docs/spiele/lernen-hub.md`, Abschnitt 7): Stoff → Spiel → Runde. Unterreiter Heute (der Karteikasten,
@@ -76,39 +78,19 @@ const rememberedDeck = (): string => {
   }
 };
 
-/** Eigene Sammlung als Quelle (wie in `LearnPicker`, Schlüssel `own`). */
-const ownSource = (): LearnSource => ({ key: 'own', group: 'Eigene Sammlung', col: loadCollection(), own: true });
-
-/** Alle Quellen: eigene Sammlung, importierte Anki-Pakete, offizielle Pakete. */
-function useSources(): { sources: LearnSource[] | null; reload: () => void } {
-  const [sources, setSources] = useState<LearnSource[] | null>(null);
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    setSources([ownSource()]);
-    loadSources().then(
-      (more) => !cancelled && setSources([ownSource(), ...more]),
-      () => undefined,
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [round]);
-  return { sources, reload: () => setRound((r) => r + 1) };
-}
-
-export function ConsoleLearnHub({ part, practice }: { part: LearnHubPart; practice?: string }) {
+export function ConsoleLearnHub({ part, practice, sheet }: { part: LearnHubPart; practice?: string; sheet?: string }) {
   // Der Link einer geteilten Rechenübung (#1777) führt gleich in die Übung, ohne die Reiter des Hubs.
   if (part === 'rechnen' && practice) return <PracticePlay code={practice} />;
   return (
     <ConsoleFrame tab="learn">
-      <KnsPage title="Lernen" subtitle="Ein Stoff, viele Spiele: Fach und Klasse wählen, Thema antippen, Runde starten." className={part === 'stoffe' ? 'kns-page-wide' : undefined}>
+      <KnsPage title="Lernen" subtitle="Ein Stoff, viele Spiele: Fach und Klasse wählen, Thema antippen, Runde starten." className={part === 'stoffe' || (part === 'blaetter' && sheet) ? 'kns-page-wide' : undefined}>
         <LearnHubTabs current={part} />
         {part === 'stoffe' && <StuffPart />}
         {part === 'bibliothek' && <ConsolePublicLibrary />}
         {part === 'erstellen' && <CreatePart />}
         {part === 'spielen' && <PlayPart />}
         {part === 'rechnen' && <PracticePart />}
+        {part === 'blaetter' && <WorksheetPart sheetId={sheet} />}
         {part === 'klasse' && <ClassPart />}
         {part === 'auswertung' && <StatsPart />}
         {part === 'ausgeben' && <ExportPart />}
@@ -230,6 +212,11 @@ function StuffPart() {
         <KnsTextRow label="Suchen" value={filter.query} onChange={(query) => setFilterState((f) => ({ ...f, query }))} placeholder="Thema oder Begriff" type="search" />
       </KnsSection>
       {sources === null && <KnsEmpty icon="⏳" title="Lädt …" />}
+      {missingOfficialPacks() !== 0 && (
+        <p role="alert">
+          Offizielle Lernpakete fehlen, sie ließen sich nicht laden. <KnsButton onClick={reload}>Erneut versuchen</KnsButton>
+        </p>
+      )}
       {sources !== null && all.length === 0 && <KnsEmpty icon="📚" title="Noch kein Lernstoff." text="Unter „Erstellen“ legst du Fragen an oder liest ein Anki-Paket ein." />}
       {all.length > 0 && shown.length === 0 && (
         <KnsEmpty icon="🔎" title="Kein Thema passt zum Filter." text="Fach und Klasse kommen aus den Schlagwörtern fach:: und klasse:: oder aus dem Stapelnamen, z. B. „Religion 5::Advent“." />
