@@ -1,6 +1,6 @@
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { neueGruppenKennung, neueKennung } from './kennung';
-import { drehePunkt } from './raster';
+import { drehePunkt, winkel } from './raster';
 import { LIMITS, type AufgeloestesTeil, type BauGruppe, type BauTeil, type BewegtTeil, type Skala, type TeilSpec, type WeltBau } from './types';
 
 /*
@@ -122,16 +122,16 @@ export function mitte(sel: readonly AufgeloestesTeil[]): [number, number] {
   return [(x0 + x1) / 2, (z0 + z1) / 2];
 }
 
-/** Dreht die Auswahl um 90° um ihre Mitte (Positionen und Drehung der Teile). */
-export function drehenAuswahl(doc: WeltBau, sel: readonly AufgeloestesTeil[], richtung: 1 | -1 = 1, um?: readonly [number, number]): WeltBau {
+/** Dreht die Auswahl um `grad` (Standard 90°, negativ: andersherum) um ihre Mitte, Positionen und Drehung der Teile. */
+export function drehenAuswahl(doc: WeltBau, sel: readonly AufgeloestesTeil[], grad = 90, um?: readonly [number, number]): WeltBau {
   if (sel.length === 0) return doc;
   const [cx, cz] = um ?? mitte(sel);
   return aendernViele(
     doc,
     sel.map((t) => {
-      const [x, z] = drehePunkt(t.pos[0], t.pos[2], cx, cz, richtung);
-      const rotY = ((((t.rotY ?? 0) + 90 * richtung) % 360) + 360) % 360;
-      return [t, { pos: [x, t.pos[1], z] as KenneyVec3, rotY: rotY as KenneyRotY }] as const;
+      const [x, z] = drehePunkt(t.pos[0], t.pos[2], cx, cz, grad);
+      const rotY = winkel((t.rotY ?? 0) + grad);
+      return [t, { pos: [x, t.pos[1], z] as KenneyVec3, rotY }] as const;
     }),
   );
 }

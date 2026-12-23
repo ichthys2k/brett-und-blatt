@@ -44,6 +44,7 @@ import {
   aufloesen,
   dachFuer,
   drehen,
+  winkel,
   drehenAuswahl,
   duplizieren,
   ersetzenModell,
@@ -126,7 +127,7 @@ const TASTEN: ReadonlyArray<[string, string]> = [
   [', / .', 'Kamera drehen'],
   ['Q W E / A S D / Y X C', 'Werkzeuge der Fußleiste (Tastenraster)'],
   ['1 bis 7', 'Werkzeug wählen'],
-  ['R', 'Drehen'],
+  ['R / Umschalt+R', 'Drehen (Schrittweite wählbar, Gradzahl frei eingeben)'],
   ['+ / − (Gelände)', 'Pinselgröße'],
   ['Umschalt beim Anheben', 'Absenken'],
   ['Bild ↑ / Bild ↓', 'Höher / tiefer um eine halbe Zelle'],
@@ -276,6 +277,8 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   const [paletteWahl, setPaletteWahl] = useState<PaletteEintrag | null>(null);
   const [fest, setFest] = useState(true);
   const [rotY, setRotY] = useState<KenneyRotY>(0);
+  // Schrittweite beim Drehen (R, Umschalt+R andersherum); freie Werte über das Gradfeld.
+  const [drehSchritt, setDrehSchritt] = useState(15);
   const [hoehe, setHoehe] = useState(0);
   const [skalaFaktor, setSkalaFaktor] = useState(1);
   const [raster, setRaster] = useState<RasterModus>('zelle');
@@ -510,14 +513,24 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     uebernimm(r.doc);
     setAuswahl(r.ids);
   };
-  const drehenAktion = () => {
+  const drehenAktion = (richtung: 1 | -1 = 1) => {
     const w = zustand.current.werkzeug;
     if (w === 'wahlen') {
-      if (neuste.current.sel.length > 0) wende((d) => drehenAuswahl(d, neuste.current.sel, 1));
+      if (neuste.current.sel.length > 0) wende((d) => drehenAuswahl(d, neuste.current.sel, richtung * drehSchritt));
     } else if (w === 'haus') {
       setHaus((h) => ({ ...h, tuer: ({ n: 'o', o: 's', s: 'w', w: 'n' } as const)[h.tuer] }));
     } else if (w === 'vorlage') setViertel((n) => (n + 1) % 4);
-    else setRotY((r) => drehen(r, 1));
+    else setRotY((r) => drehen(r, richtung, drehSchritt));
+  };
+  /** Gradzahl aus dem Feld: Bei einer Auswahl dreht sie sich so, dass das erste Teil genau diesen Winkel hat. */
+  const setzeWinkel = (text: string) => {
+    const grad = Number(text.replace(',', '.'));
+    if (text.trim() === '' || !Number.isFinite(grad)) return;
+    if (zustand.current.werkzeug !== 'wahlen') return setRotY(winkel(grad));
+    const erstes = neuste.current.sel[0];
+    if (!erstes) return;
+    const delta = winkel(grad - (erstes.rotY ?? 0));
+    if (delta !== 0) wende((d) => drehenAuswahl(d, neuste.current.sel, delta));
   };
   const hoeherTiefer = (richtung: 1 | -1) => {
     if (zustand.current.werkzeug === 'wahlen') {
@@ -555,7 +568,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
       } else if (k === 'delete' || k === 'backspace') {
         e.preventDefault();
         loeschen();
-      } else if (k === 'r') drehenAktion();
+      } else if (k === 'r') drehenAktion(e.shiftKey ? -1 : 1);
       else if (k === 'pageup') {
         e.preventDefault();
         hoeherTiefer(1);
@@ -1182,7 +1195,29 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
               </span>
             )}
             {werkzeug === 'wahlen' && !einzel && <span style={{ padding: '0 6px', fontWeight: 600 }}>{sel.length} Teile</span>}
-            <IconKnopf symbol="drehen" label="Drehen" taste="R" onClick={drehenAktion} />
+            <IconKnopf symbol="drehen" label="Drehen" taste="R" onClick={() => drehenAktion()} />
+            {(werkzeug === 'wahlen' || (setzend && werkzeug !== 'haus' && werkzeug !== 'vorlage')) && (
+              <>
+                <input
+                  key={`${werkzeug}:${werkzeug === 'wahlen' ? `${sel[0]?.id}:${sel[0]?.rotY ?? 0}` : rotY}`}
+                  aria-label="Drehung in Grad"
+                  title="Drehung in Grad (frei eingeben, Eingabetaste)"
+                  inputMode="decimal"
+                  defaultValue={werkzeug === 'wahlen' ? (sel[0]?.rotY ?? 0) : rotY}
+                  onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                  onBlur={(e) => setzeWinkel(e.target.value)}
+                  style={{ ...feld, height: 44, width: 60, color: '#2a2118', textAlign: 'right' }}
+                />
+                <span style={{ font: '600 13px system-ui' }}>°</span>
+                <select aria-label="Drehschritt" title="Drehschritt für R (Umschalt+R andersherum)" style={{ ...feld, height: 44, color: '#2a2118' }} value={drehSchritt} onChange={(e) => setDrehSchritt(Number(e.target.value))}>
+                  {[1, 5, 15, 45, 90].map((g) => (
+                    <option key={g} value={g}>
+                      {g}°-Schritte
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             {werkzeug === 'wahlen' && <IconKnopf symbol="kopieren" label="Kopieren" taste="Strg+D" onClick={kopieren} />}
             {werkzeug === 'wahlen' && <IconKnopf symbol="loeschen" label="Löschen" taste="Entf" onClick={loeschen} />}
             {trenner}
@@ -1193,8 +1228,12 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
             {setzend && (
               <span style={{ font: '600 12px system-ui', lineHeight: 1.3, minWidth: 74 }} title="Höhe · Größe · Drehung beim Setzen">
                 {hoehe.toFixed(1)} m · ×{skalaFaktor}
-                <br />
-                {werkzeug === 'vorlage' ? viertel * 90 : rotY}°
+                {werkzeug === 'vorlage' && (
+                  <>
+                    <br />
+                    {viertel * 90}°
+                  </>
+                )}
               </span>
             )}
             {werkzeug === 'wahlen' && (
