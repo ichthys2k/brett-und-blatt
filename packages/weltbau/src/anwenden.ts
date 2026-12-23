@@ -21,6 +21,44 @@ function grundriss(t: KenneyPlacement): BasisBlocker | null {
   return { x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2], from: 'bau' };
 }
 
+/** Größte Kantenlänge eines Stücks, in das ein schräg gedrehtes Teil für die Kollision zerlegt wird. */
+const STUECK = 0.6;
+
+/**
+ * Die Grundrissboxen eines Teils. Schräg gedrehte Teile (kein Vielfaches von 90°) werden in kleine Stücke zerlegt, sonst
+ * wäre die eine achsparallele Box um eine schräge Mauer viel größer als die Mauer.
+ */
+function grundrisse(t: KenneyPlacement): BasisBlocker[] {
+  const rotY = t.rotY ?? 0;
+  if (rotY % 90 === 0) {
+    const b = grundriss(t);
+    return b ? [b] : [];
+  }
+  const gerade = grundriss({ ...t, rotY: 0, pos: [0, 0, 0] });
+  if (!gerade) return [];
+  const { x0, z0, x1, z1 } = gerade;
+  // Sehr große Teile bekommen gröbere Stücke, höchstens 12 je Richtung.
+  const nx = Math.max(1, Math.min(12, Math.ceil((x1 - x0) / STUECK)));
+  const nz = Math.max(1, Math.min(12, Math.ceil((z1 - z0) / STUECK)));
+  const c = Math.cos((rotY * Math.PI) / 180);
+  const s = Math.sin((rotY * Math.PI) / 180);
+  const out: BasisBlocker[] = [];
+  for (let i = 0; i < nx; i += 1) {
+    for (let j = 0; j < nz; j += 1) {
+      const hx = (x1 - x0) / nx / 2;
+      const hz = (z1 - z0) / nz / 2;
+      const mx = x0 + (2 * i + 1) * hx;
+      const mz = z0 + (2 * j + 1) * hz;
+      const x = t.pos[0] + mx * c + mz * s;
+      const z = t.pos[2] + mz * c - mx * s;
+      const rx = Math.abs(hx * c) + Math.abs(hz * s);
+      const rz = Math.abs(hx * s) + Math.abs(hz * c);
+      out.push({ x0: x - rx, z0: z - rz, x1: x + rx, z1: z + rz, from: 'bau' });
+    }
+  }
+  return out;
+}
+
 /** Jedes feste Teil hat genau einen Blocker: je entferntem Teil fällt der größte Blocker in seiner Box weg (gleiche Herkunft zuerst). */
 function ohneBlockerVon(blocker: readonly BasisBlocker[], boxen: readonly BasisBlocker[]): BasisBlocker[] {
   const weg = new Set<number>();
@@ -105,27 +143,21 @@ export function anwenden(basis: readonly BasisTeil[], blocker: readonly BasisBlo
     const g = gruppeVon.get(id);
     if (g) neu.gruppe = g;
     teile.push(neu);
-    if (neu.solid) {
-      const box = grundriss(neu);
-      if (box) neueBoxen.push(box);
-    }
+    if (neu.solid) neueBoxen.push(...grundrisse(neu));
   });
 
   for (const t of doc.neu) {
     const a = bewegt.get(t.id);
     const teil = a ? mitAenderung(teilAusBau(t), a) : teilAusBau(t);
     teile.push(teil);
-    if (teil.solid) {
-      const box = grundriss(teil);
-      if (box) neueBoxen.push(box);
-    }
+    if (teil.solid) neueBoxen.push(...grundrisse(teil));
   }
 
   const rest = entfernteBoxen.length === 0 ? [...blocker] : ohneBlockerVon(blocker, entfernteBoxen);
   const fest = [...rest, ...neueBoxen];
   if (doc.flaechen && doc.flaechen.length > 0) {
     // Auf Häusern, Straßen und im Wasser wächst nichts.
-    const wege = teile.filter((t) => t.model.startsWith('road') || istFluss(t)).map(grundriss).filter((b): b is BasisBlocker => b !== null);
+    const wege = teile.filter((t) => t.model.startsWith('road') || istFluss(t)).flatMap(grundrisse);
     for (const s of streuen(doc.flaechen, hoehe, [...fest, ...wege])) {
       if (weg.has(s.id)) continue;
       const a = bewegt.get(s.id);
@@ -133,10 +165,7 @@ export function anwenden(basis: readonly BasisTeil[], blocker: readonly BasisBlo
       const g = gruppeVon.get(s.id);
       if (g) teil.gruppe = g;
       teile.push(teil);
-      if (teil.solid) {
-        const box = grundriss(teil);
-        if (box) fest.push(box);
-      }
+      if (teil.solid) fest.push(...grundrisse(teil));
     }
   }
   const verwaist: string[] = [];
