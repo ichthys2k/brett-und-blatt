@@ -195,4 +195,23 @@ describe('ICE-Server laden (Audit SRV-B-09)', () => {
     expect(calls[1]!.url).not.toContain('T');
     expect(JSON.parse(calls[1]!.init!.body as string)).toEqual({ room: 'R', token: 'T' });
   });
+
+  it('mit Bündelung stecken die Kandidaten in der Beschreibung, spätere gehen einzeln', async () => {
+    const sent: { signal: { kind: string } }[] = [];
+    const mesh = new RtcMesh((m) => sent.push(m as unknown as { signal: { kind: string } }), 'a', {}, { bundleCandidatesMs: 20 });
+    mesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    const pc = lastPc as unknown as { onnegotiationneeded(): Promise<void>; onicecandidate(e: unknown): void };
+    const candidate = { candidate: { candidate: 'x', sdpMid: '0', sdpMLineIndex: 0 } };
+    const offer = pc.onnegotiationneeded();
+    pc.onicecandidate(candidate);
+    pc.onicecandidate(candidate);
+    expect(sent).toHaveLength(0);
+    await offer;
+    expect(sent.map((m) => m.signal.kind)).toEqual(['offer']);
+    pc.onicecandidate(candidate);
+    expect(sent.map((m) => m.signal.kind)).toEqual(['offer', 'ice']);
+    mesh.reset('b');
+    expect(sent.at(-1)!.signal.kind).toBe('bye');
+    expect(mesh.status()).toEqual({});
+  });
 });

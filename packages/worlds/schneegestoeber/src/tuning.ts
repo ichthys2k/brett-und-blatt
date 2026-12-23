@@ -53,14 +53,23 @@ export const GLIDER_SPEED = 14;
 export const GLIDER_COOLDOWN = 25;
 
 /* ---- Ausschnitt ---- */
-/** Auf großen Karten spielt eine Runde bis zu dieser Platzzahl in einem Quadrat von `SECTION_SIZE` Metern. */
+/** Auf großen Karten spielt eine Runde in einem Quadrat dieser Kantenlänge mit mindestens so vielen Orten. */
+export interface Section {
+  size: number;
+  places: number;
+}
 export const SECTION_SLOTS = 16;
 export const SECTION_SIZE = 2000;
 export const SECTION_PLACES = 4;
+/** Bis `SECTION_SLOTS` Plätze 2 × 2 km, darüber gut die doppelte Fläche, damit je Figur gleich viel Platz bleibt. */
+export const SECTION_SIZE_LARGE = 2800;
+export const SECTION_PLACES_LARGE = 6;
+export const sectionFor = (slots: number): Section =>
+  slots <= SECTION_SLOTS ? { size: SECTION_SIZE, places: SECTION_PLACES } : { size: SECTION_SIZE_LARGE, places: SECTION_PLACES_LARGE };
 
 /* ---- Sturm ---- */
-/** Faktor auf Warte- und Zuziehzeiten nach Kantenlänge: bis 1 km, bis 2 km, größer. */
-export const stormTimeFactor = (size: number): number => (size <= 1000 ? 1 : size <= 2000 ? 1.15 : 1.3);
+/** Faktor auf Warte- und Zuziehzeiten nach Kantenlänge: bis 1 km, bis 2 km, bis 3 km, größer. */
+export const stormTimeFactor = (size: number): number => (size <= 1000 ? 1 : size <= 2000 ? 1.15 : size <= 3000 ? 1.2 : 1.3);
 export interface StormStep {
   wait: number;
   shrink: number;
