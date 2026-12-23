@@ -11,8 +11,8 @@ import type { TenStagesMove, TenStagesView } from './rules';
 const TONES = ['#b3261e', '#b8860b', '#2e7d32', '#1e5bb8'];
 function face(id: number): CardFace {
   const c = cardOf(id);
-  if (c.kind === 'joker') return { center: '🃏', corner: 'J', color: '#7b2fa8', background: '#fbf5e6' };
-  if (c.kind === 'skip') return { center: '⛔', corner: 'S', color: '#1d1510', background: '#fbf5e6' };
+  if (c.kind === 'joker') return { center: '🃏', corner: 'J', color: '#7b2fa8', background: '#fbf5e6', special: true };
+  if (c.kind === 'skip') return { center: '⛔', corner: 'S', color: '#1d1510', background: '#fbf5e6', special: true };
   return { center: String(c.value), corner: COLOR_SYMBOLS[c.color], color: TONES[c.color]!, background: '#fbf5e6' };
 }
 
