@@ -43,14 +43,17 @@ import {
   setRoomScene,
   setScenes,
   setTableSurface,
+  setTheme,
   TABLE_SURFACES,
   useChosenLook,
   useChosenRoom,
   useChosenTable,
+  useChosenTheme,
   useScenesOn,
   type Look,
   type RoomScene,
   type TableSurface,
+  type Theme,
 } from '../lib/look';
 import { music, setMusicPrefs, toggleExcluded, toggleStar, useCurrentTrack, useMusicPrefs } from '../lib/music';
 import { loadPushWish, pushAvailability } from '../lib/push';
@@ -210,6 +213,7 @@ function IconSetPreview({ set }: { set: ItemIconSet }) {
 function LookCategory() {
   const [iconSet, setIconSet] = useItemIconSet();
   const look = useChosenLook();
+  const theme = useChosenTheme();
   const table = useChosenTable();
   const room = useChosenRoom();
   const scenes = useScenesOn();
@@ -227,6 +231,16 @@ function LookCategory() {
             { value: 'tavern', label: t('look.tavern') },
             { value: 'sticker', label: t('look.sticker') },
             { value: 'plain', label: t('look.plain') },
+          ]}
+        />
+        <KnsChoiceRow<Theme>
+          label={t('look.theme.title')}
+          value={theme}
+          onChange={setTheme}
+          choices={[
+            { value: 'auto', label: t('look.theme.auto') },
+            { value: 'light', label: t('look.theme.light') },
+            { value: 'dark', label: t('look.theme.dark') },
           ]}
         />
         {tavern && <KnsToggleRow label={t('look.scenes.title')} hint={t('look.scenes.text')} checked={scenes} onChange={setScenes} />}

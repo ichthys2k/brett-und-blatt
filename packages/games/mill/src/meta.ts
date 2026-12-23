@@ -12,6 +12,7 @@ export const meta: GameInfo = {
   patterns: ['open'],
   hiddenInformation: false,
   takeBack: true,
+  series: true,
   ruleVersion: 1,
   howToPlay: [
     'Zuerst setzt ihr abwechselnd eure neun Steine auf freie Punkte, danach zieht ihr sie entlang der Linien auf einen freien Nachbarpunkt.',

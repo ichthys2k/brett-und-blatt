@@ -758,6 +758,22 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "setRounds"
+            },
+            "rounds": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "rounds"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "setSeatCount"
             },
             "count": {
@@ -2138,6 +2154,10 @@
           },
           "description": "Beschreibung je Zeichnung der Sicht (`figur:…` → „Uhr …“, #2216), für Clients, die nicht zeichnen können (Text-Client, Bildschirmleser). Verrät nichts, was das Bild nicht auch zeigt."
         },
+        "tally": {
+          "$ref": "#/definitions/SeriesTally",
+          "description": "Tischstand der Rundenserie (#2358), Plätze wie in `seats`; fehlt bei einer einzelnen Partie."
+        },
         "canResign": {
           "type": "boolean",
           "description": "Darf der eigene Platz aufgeben? (Nicht mehr, wenn er schon ausgeschieden ist.)"
@@ -2498,6 +2518,10 @@
         "voice": {
           "type": "boolean",
           "description": "Erlaubt die Raumleitung den Sprachchat (#352)? Fehlt: aus. Nur in privaten Räumen wirksam; die Raumleitung trägt die Verantwortung für ihre Gruppe (keine Altersabfrage)."
+        },
+        "rounds": {
+          "type": "number",
+          "description": "Rundenserie (#2358): 3 oder 5 Runden; fehlt = eine Partie. Gilt nur bei Spielen mit `GameInfo.series`."
         }
       },
       "required": [
@@ -3227,6 +3251,42 @@
     "SeatId": {
       "type": "number",
       "description": "Platz am Tisch: 0, 1, 2, … in Sitzreihenfolge."
+    },
+    "SeriesTally": {
+      "type": "object",
+      "properties": {
+        "rounds": {
+          "type": "number"
+        },
+        "round": {
+          "type": "number"
+        },
+        "wins": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Die letzte Runde ist zu Ende."
+        },
+        "champions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SeatId"
+          },
+          "description": "Gesamtsieger (mehrere bei Gleichstand); leer, solange die Serie läuft oder wenn niemand eine Runde gewonnen hat."
+        }
+      },
+      "required": [
+        "rounds",
+        "round",
+        "wins",
+        "done",
+        "champions"
+      ],
+      "description": "Der Tischstand, wie ihn die Oberfläche zeigt: alles nach den Plätzen der laufenden Runde."
     },
     "ServerMessage": {
       "anyOf": [

@@ -6,7 +6,7 @@
  */
 import {
   cardDef, EVENTS, foeName, intentText, NODE_NAMES, nodeById, type RunView,
-  HEROES,
+  HEROES, isTower, TOWER_FLOORS, TOWER_FOES, towerCard, towerNumber, type TowerView,
 } from '@brett-und-blatt/abenteuer';
 import { baseGameId, isQuizHullId, mathToPlain, signImageLines } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
@@ -45,6 +45,23 @@ export function tafelLines(game: GameMessage): string[] {
 }
 
 /** Der Weg zum Drachenei: Begegnung bzw. Station; die Züge stehen als Knöpfe im Fenster darüber. */
+/** Turm der Eule: Grummelzahlen je Person, Mut und die eigene Hand. */
+function towerLines(game: GameMessage, view: TowerView): string[] {
+  const { phase } = view;
+  const me = game.yourSeat;
+  if (phase.kind === 'grade') return ['Turm der Eule', 'In welcher Klasse bist du?'];
+  if (phase.kind === 'reward') return [`Stockwerk ${view.floor + 1} von ${TOWER_FLOORS.length} geschafft`, 'Eine neue Karte?'];
+  if (phase.kind === 'over') return [view.outcome === 'won' ? 'Die Eule lacht mit!' : 'Der Mut ist aufgebraucht.'];
+  const { fight } = phase;
+  const hand = me === null ? [] : (fight.fighters[me]?.hand ?? []);
+  return [
+    `Stockwerk ${view.floor + 1} von ${TOWER_FLOORS.length} · Runde ${fight.round}`,
+    ...fight.foes.map((foe) => `${TOWER_FOES[foe.id].name}: ${foe.numbers.map((n, i) => `${name(game, i)} ${towerNumber(n)}`).join(', ')} · Lärm ${foe.noise}`),
+    ...view.players.map((p, i) => `${name(game, i)}: Mut ${p.courage}/${p.maxCourage} · Tatendrang ${fight.fighters[i]!.energy}`),
+    hand.length > 0 ? `Deine Hand: ${hand.map((c) => towerCard(c.card).text).join(', ')}` : '',
+  ].filter(Boolean);
+}
+
 function dragonEggLines(game: GameMessage, view: RunView): string[] {
   const me = game.yourSeat;
   const { phase } = view;
@@ -96,7 +113,7 @@ function rawTafelLines(game: GameMessage): string[] {
       return [q?.text ?? '', ...signImageLines(q?.image), ...(q?.options.map((o, i) => `${String.fromCharCode(65 + i)}: ${o}`) ?? []), ...scoreLine(game, view)].filter(Boolean);
     }
     case 'dragon-egg':
-      return dragonEggLines(game, view as unknown as RunView);
+      return isTower(view) ? towerLines(game, view as unknown as TowerView) : dragonEggLines(game, view as unknown as RunView);
     case 'tafelrunde': {
       const v = view as { phase: string; round: number; ranking: number[]; players: { courage: number; level: number; place: number | null }[]; own: { gold: number; level: number; fieldCount: number; fieldMax: number; question: { question: string; options: string[] } | null } | null; carousel: { order: number[]; turn: number } | null };
       const phase = v.phase === 'pick' ? 'Spielleiter wählen' : v.phase === 'plan' ? `Runde ${v.round}: Planen` : v.phase === 'fight' ? `Runde ${v.round}: Wettstreit` : v.phase === 'augment' ? `Verstärkung vor Runde ${v.round + 1}` : v.phase === 'carousel' ? `Karussell vor Runde ${v.round + 1}` : 'Entschieden';

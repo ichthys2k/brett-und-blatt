@@ -68,7 +68,8 @@ export function MatchLobby(p: MatchLobbyProps) {
   const myTeam = p.roster.find((r) => r.id === p.me)?.team ?? 1;
   return (
     <div className="strat-lobby" data-strat-lobby="">
-      <div className="strat-lobby-card bub-game-panel">
+      {/* `role="dialog"`: Nur in einem Fenster lässt `useWorldIntentGuard` Steuerkreuz, Pfeiltasten und A zu; sonst startet mit dem Controller keine Runde. */}
+      <div className="strat-lobby-card bub-game-panel" role="dialog" aria-label={`${p.title}: Aufstellung`}>
         <header className="strat-lobby-head">
           <h1>{p.title}</h1>
           <p>{p.subtitle}</p>

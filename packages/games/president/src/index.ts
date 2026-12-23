@@ -3,6 +3,7 @@ import { presidentBot } from './bots';
 import { meta } from './meta';
 import { applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, type PresidentMove, type PresidentState, type PresidentView } from './rules';
 import { describeMove } from './describe';
+import { premoves } from './premoves';
 
 export type { PresidentMove, PresidentState, PresidentView } from './rules';
 
@@ -90,6 +91,7 @@ export const gameModule: GameModule<PresidentState, PresidentMove, PresidentView
   applyMove,
   playerView,
   describeMove,
+  premoves,
   publicMove: (move) => move.type !== 'give',
   result,
   sampleHidden,

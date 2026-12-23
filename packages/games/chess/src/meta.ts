@@ -12,6 +12,7 @@ export const meta: GameInfo = {
   takeBack: true,
   ruleVersion: 1,
   hints: true,
+  autoMoves: ['move'],
   confirmMoves: ['move'],
   howToPlay: [
     'Weiß beginnt. Jede Figur zieht auf ihre Weise: König ein Feld, Dame beliebig weit in alle Richtungen, Turm gerade, Läufer schräg, Springer im L-Sprung, Bauern ein Feld vorwärts (vom Start auch zwei) und schlagen schräg.',

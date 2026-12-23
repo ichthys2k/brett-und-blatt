@@ -1,3 +1,4 @@
+import type { SeriesTally } from '@brett-und-blatt/engine';
 import {
   isSelfCallMove,
   sameValue,
@@ -164,6 +165,10 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
     if (!this.message.lead) return false;
     this.deps.send({ type: 'lead', command });
     return true;
+  }
+
+  tally(): SeriesTally | null {
+    return this.message.tally ?? null;
   }
 
   review(): ReviewItem[] {

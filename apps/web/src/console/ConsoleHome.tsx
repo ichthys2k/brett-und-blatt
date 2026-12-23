@@ -5,7 +5,6 @@ import { t } from '../i18n';
 import { discardGame } from '../lib/activeGame';
 import { loadBookRecent } from '../lib/chronikStore';
 import { controllerGrade } from '../lib/controllerGrade';
-import { crestUrl } from '../lib/crest';
 import { pickFavorites, useFavorites } from '../lib/favorites';
 import { groupGames } from '../lib/gameCatalog';
 import { useActiveLook } from '../lib/look';
@@ -13,10 +12,11 @@ import { findGame, games } from '../lib/registry';
 import { GAME_SERVER } from '../lib/online';
 import { navigate, paths } from '../lib/router';
 import { storage } from '../lib/storage';
+import { navStickerUrl } from '../lib/tileSticker';
 import { WorldTile } from './dreiD/ConsoleThreeD';
 import { featuredWorlds, LOBBY_WORLD_ID, worldGenreLabel, worldSymbol } from '../lib/worlds';
 import { ConsoleFrame } from './ConsoleFrame';
-import { GameTile, useTileScene } from './GameTile';
+import { GameTile, useTileArt, useTileScene } from './GameTile';
 import { HeraldCard } from './HeraldCard';
 import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
 import { ConsoleStartNotices } from './pass/PassAccount';
@@ -27,13 +27,12 @@ import { useInitialFocus } from './useInitialFocus';
 
 /** Breites Feld „Laufende Partie“ mit Weiterspielen und Verwerfen. */
 function ResumePanel({ snapshot, info, onDiscard }: { snapshot: SessionSnapshot; info: GameInfo; onDiscard: () => void }) {
-  const tavern = useActiveLook() === 'tavern';
   const scene = useTileScene(info.id);
-  const crest = tavern ? crestUrl(info.id) : undefined;
+  const art = useTileArt(info.id);
   return (
     <section className="kns-resume" data-image={scene ? '' : undefined} style={scene ? { backgroundImage: `url("${scene}")` } : undefined} aria-label={t('home.resume')}>
       <span className="kns-resume-art" aria-hidden="true">
-        {crest ? <img src={crest} alt="" decoding="async" /> : info.emoji}
+        {art ? <img src={art} alt="" decoding="async" /> : info.emoji}
       </span>
       <div className="kns-resume-text">
         <p className="kns-resume-kicker">{t('home.resume')}</p>
@@ -57,9 +56,9 @@ const START_GROUPS = 3;
 
 /** Aussehen „Sticker“: die drei Wege vom Start aus, immer da, auch für neue Gäste. */
 const START_ACTIONS = [
-  { id: 'games', art: '🎲', name: 'console.start.games', hint: 'console.start.gamesHint', href: paths.home },
-  { id: 'together', art: '🤝', name: 'console.start.together', hint: 'console.start.togetherHint', href: paths.online },
-  { id: 'learn', art: '📚', name: 'console.start.learn', hint: 'console.start.learnHint', href: paths.learn },
+  { id: 'games', art: 'play', name: 'console.start.games', hint: 'console.start.gamesHint', href: paths.home },
+  { id: 'together', art: 'together', name: 'console.start.together', hint: 'console.start.togetherHint', href: paths.online },
+  { id: 'learn', art: 'learn', name: 'console.start.learn', hint: 'console.start.learnHint', href: paths.learn },
 ] as const;
 
 /** Start-Bildschirm der Konsole (#607, K4): laufende Partie und Regale mit Spielen; die übrigen Bereiche erreicht man über die Reiter (#638). */
@@ -110,7 +109,7 @@ export function ConsoleHome() {
           <ul className="kns-start-actions">
             {START_ACTIONS.map((action) => (
               <li key={action.id}>
-                <KnsTile variant="link" title={t(action.name)} meta={t(action.hint)} art={action.art} href={action.href} data-kns-id={`start:${action.id}`} />
+                <KnsTile variant="link" title={t(action.name)} meta={t(action.hint)} art={<img src={navStickerUrl(action.art)} alt="" />} href={action.href} data-kns-id={`start:${action.id}`} />
               </li>
             ))}
           </ul>

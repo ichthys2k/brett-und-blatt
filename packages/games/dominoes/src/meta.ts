@@ -11,6 +11,7 @@ export const meta: GameInfo = {
   hiddenInformation: true,
   ruleVersion: 1,
   hints: true,
+  autoMoves: ['play', 'draw', 'pass'],
   // Lern-Domino (#1139): jede Hälfte trägt A oder B eines Paares, angelegt wird, was zusammengehört.
   learn: { kinds: ['pair'], min: 7 },
   howToPlay: [

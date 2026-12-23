@@ -227,3 +227,55 @@
 :root[data-shell='console'][data-look='sticker'] .kns-start-actions :is(.kns-tile-name, .kns-tile-meta) {
   white-space: normal;
 }
+
+/* ---------- Gezeichnete Aufkleber (Etappe 3): Der Rand steckt im Bild, kein zweiter darum. ---------- */
+
+:root[data-shell='console'][data-look='sticker'] .kns-tile-art:has(img) {
+  filter: none;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-tile-art img {
+  filter: none;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-nav-icon img {
+  display: block;
+  width: calc(4 * var(--kns-u));
+  height: calc(4 * var(--kns-u));
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-nav-icon {
+  filter: none;
+  opacity: 1;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile-art img {
+  height: calc(7 * var(--kns-u));
+}
+
+/* ---------- In den Spielen: Knöpfe, Fenster und Karten mit derselben Kontur ---------- */
+
+:root[data-shell='console'][data-look='sticker'] .bub-game-button {
+  border: 2px solid var(--stk-edge);
+  box-shadow: 0 3px 0 var(--stk-shadow);
+}
+
+:root[data-shell='console'][data-look='sticker'] .bub-game-button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--stk-shadow);
+}
+
+:root[data-shell='console'][data-look='sticker'] .bub-game-button:disabled {
+  box-shadow: none;
+}
+
+:root[data-shell='console'][data-look='sticker'] .bub-game-panel {
+  border: 2px solid var(--stk-edge);
+  box-shadow: 0 4px 0 var(--stk-shadow);
+}
+
+/* Kontur als `outline`, damit die Schatten für „gewählt“ und „spielbar“ bleiben; mit Fokus gilt der Fokusrahmen. */
+:root[data-look='sticker'] .bub-card:not(:focus) {
+  outline: 1.5px solid #26211c;
+  outline-offset: -0.5px;
+}

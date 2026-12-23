@@ -8,15 +8,21 @@ export type PropId =
   | 'wasser' | 'schnee' | 'karte' | 'wuerfel' | 'brezel' | 'herz' | 'pinsel'
   | 'keks' | 'bonusherz' | 'stern' | 'farbe'
   | 'sammelfahne' | 'welle' | 'puetze'
-  | 'tasse' | 'schneemauer' | 'ofen';
+  | 'tasse' | 'schneemauer' | 'ofen'
+  | 'krume';
 
-export const PROP_IDS: readonly PropId[] = ['wasser', 'schnee', 'karte', 'wuerfel', 'brezel', 'herz', 'pinsel', 'keks', 'bonusherz', 'stern', 'farbe', 'sammelfahne', 'welle', 'puetze', 'tasse', 'schneemauer', 'ofen'];
+export const PROP_IDS: readonly PropId[] = ['wasser', 'schnee', 'karte', 'wuerfel', 'brezel', 'herz', 'pinsel', 'keks', 'bonusherz', 'stern', 'farbe', 'sammelfahne', 'welle', 'puetze', 'tasse', 'schneemauer', 'ofen', 'krume'];
 export const PROP_BUDGET = 500;
 
 const RED = '#e8455a';
 const WOOD = '#a86a38';
 
 const DRAW: Readonly<Record<PropId, (b: GeoBuilder) => void>> = {
+  krume(b) {
+    b.ball(0.3, '#f0c987', { scale: [1.05, 0.85, 1] }, 7, 5);
+    b.ball(0.17, '#c98a45', { at: [0.17, 0.1, 0.08] }, 6, 4);
+    b.ball(0.15, '#c98a45', { at: [-0.14, 0.08, -0.12] }, 6, 4);
+  },
   wasser(b) {
     b.ball(0.26, '#4db8ee', {}, 10, 7);
     b.ball(0.12, '#c9efff', { at: [0.09, 0.13, 0.12] }, 6, 4);

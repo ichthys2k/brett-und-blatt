@@ -1,3 +1,4 @@
+import { seriesTally, type RoundSeries, type SeriesTally } from './round-series';
 import { Clocks, type ClockReading, type ClocksState } from './clock';
 import type { GameSession } from './game-session';
 import type { ReplayData } from './replay-frames';
@@ -31,6 +32,8 @@ export interface SessionConfig {
   time: TimeControl;
   /** Nur Schachuhr: Bei Zeitablauf verliert man (klassisch) oder der Bot zieht. */
   onTimeout?: 'bot' | 'lose';
+  /** Rundenserie (#2358): Stand vor dieser Runde; fehlt bei einer einzelnen Partie. */
+  series?: RoundSeries;
 }
 
 export type MoveCause = 'player' | 'bot' | 'timeout' | 'system';
@@ -470,6 +473,10 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   }
 
   /** Nachlese (#2346): erst nach Partieende, nur über die Menschen und ohne Plätze. */
+  tally(): SeriesTally | null {
+    return this.config.series ? seriesTally(this.config.series, this.result) : null;
+  }
+
   review(): ReviewItem[] {
     if (!this.result || !this.module.review) return [];
     const humans = new Set(this.config.seats.flatMap((s, seat) => (s.kind === 'human' ? [seat] : [])));

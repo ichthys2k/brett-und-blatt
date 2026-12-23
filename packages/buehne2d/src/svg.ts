@@ -5,6 +5,7 @@
  */
 import { SEA_SANFT } from './sea';
 import { STYLE_FIGURES } from './stile';
+import { SANFT as MATH_SANFT } from './stile/gruppe6';
 import { ACTIONS, FIGURE_IDS, FIGURE_NAMES, FIGURE_STYLES, MOODS, MOOD_NAMES, type Action, type FigureId, type FigureStyle, type Mood } from './types';
 
 export const INK = '#2b2233';
@@ -1000,7 +1001,7 @@ function hatchling(mood: Mood): string {
   ].join('');
 }
 
-const FIGURES: Record<FigureId, (mood: Mood) => string> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling, ...SEA_SANFT };
+const FIGURES: Record<FigureId, (mood: Mood) => string> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling, ...SEA_SANFT, tapir: MATH_SANFT.tapir!, chameleon: MATH_SANFT.chameleon!, pelican: MATH_SANFT.pelican! };
 
 /**
  * Eine Figur als SVG-Text (ViewBox 218 × 246, Boden bei y = 228). Die Stile liegen in

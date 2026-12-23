@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 
+import { ANT_STRUCTURES, ANT_STRUCTURE_SIZE } from './ants';
 import { GeoBuilder, MOVE, TEAM, TEAM_DARK, TEAM_LIGHT, heartShape, polyShape, roundRect, starShape, type Paint, type Vec3 } from './geo';
 import type { StructureId } from './types';
 
@@ -8,7 +9,7 @@ import type { StructureId } from './types';
  * Teamfarbe. Vorderseite nach +z (zur Kamera), Mitte im Ursprung, Maße in Metern.
  */
 
-export const STRUCTURE_IDS: readonly StructureId[] = ['haus', 'huette', 'muehle', 'werkstatt', 'brunnen', 'burg', 'farbblume', 'baum', 'schneemann', 'teamfahne', 'bude', 'lager'];
+export const STRUCTURE_IDS: readonly StructureId[] = ['haus', 'huette', 'muehle', 'werkstatt', 'brunnen', 'burg', 'farbblume', 'baum', 'schneemann', 'teamfahne', 'bude', 'lager', ...(Object.keys(ANT_STRUCTURES) as (keyof typeof ANT_STRUCTURES)[])];
 
 /** Grundfläche in Metern (Kantenlänge) und Höhe, für Schatten, Gerüst und Bau. */
 export const STRUCTURE_SIZE: Readonly<Record<StructureId, { side: number; height: number; round?: boolean }>> = {
@@ -24,6 +25,7 @@ export const STRUCTURE_SIZE: Readonly<Record<StructureId, { side: number; height
   teamfahne: { side: 2.6, height: 5.4, round: true },
   bude: { side: 3, height: 3.1 },
   lager: { side: 3.4, height: 1.4, round: true },
+  ...ANT_STRUCTURE_SIZE,
 };
 export const STRUCTURE_BUDGET = 2600;
 
@@ -138,6 +140,7 @@ function leafBlob(b: GeoBuilder, at: Vec3, r: number, color: string, squash = 0.
 type Draw = (b: GeoBuilder) => void;
 
 const DRAW: Readonly<Record<StructureId, Draw>> = {
+  ...ANT_STRUCTURES,
   haus(b) {
     b.box(3.7, 0.24, 3.4, STONE, { at: [0, 0.12, 0] });
     b.box(3.2, 1.5, 2.7, WALL, { at: [0, 0.98, -0.1] });

@@ -1,7 +1,7 @@
 import type { OpenRoomListing } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
 import { VR_APP_URL, threeDExperiments, threeDGames, threeDMain } from '../src/lib/dreiD';
-import { STADT_PORTALE, ankunftMerken, ankunftNehmen, stadtPortal, stadtPortale, stadtPortalText } from '../src/lib/mutschelbachPortale';
+import { NEBEN_SPIELE, STADT_PORTALE, ankunftMerken, ankunftNehmen, nebenSpiel, stadtPortal, stadtPortale, stadtPortalText } from '../src/lib/mutschelbachPortale';
 import { STADT_ORTE, stadtOrtAuskunft } from '../src/lib/stadtOrte';
 import { parseRoute } from '../src/lib/router';
 import { featuredWorlds, isLobbyWorld, worldInfoById } from '../src/lib/worlds';
@@ -27,6 +27,17 @@ describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
       expect(p.href.startsWith('#/')).toBe(true);
       expect(parseRoute(p.href).name, p.id).not.toBe('home');
       if (p.href.startsWith('#/welt/')) expect(worldInfoById(decodeURIComponent(p.href.slice('#/welt/'.length))), p.id).toBeDefined();
+    }
+  });
+
+  it('hält Spiele aus Nebenwelten getrennt: Prototyp mit Rückweg, kein Portal der Stadt', () => {
+    for (const s of NEBEN_SPIELE) {
+      expect(stadtPortal(s.id)).toBeUndefined();
+      expect(nebenSpiel(s.id)).toBe(s);
+      expect(s.href).toBe(`#/welt/${s.id}`);
+      expect(worldInfoById(s.id)?.draft).toBe(true);
+      expect(s.ankunft).toBe(`nebenspiel-${s.id}`);
+      expect(featuredWorlds.some((w) => w.id === s.id)).toBe(false);
     }
   });
 

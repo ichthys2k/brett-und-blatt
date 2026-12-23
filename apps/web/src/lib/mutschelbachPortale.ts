@@ -54,6 +54,18 @@ export function stadtPortal(id: string): StadtPortal | undefined {
   return STADT_PORTALE.find((p) => p.id === id);
 }
 
+/**
+ * Spiele, die nur in einer Nebenwelt der Stadt zu finden sind (#2259), kein Portal der Stadt: heute der Prototyp
+ * „Ameisenbau“ am Ameisenhügel der Miniaturwelt. `ankunft` ist die Kennung der Bühne für den Rückweg (`spielAnkunft`).
+ */
+export const NEBEN_SPIELE: readonly { id: string; href: string; ankunft: string }[] = [
+  { id: 'ameisenbau', href: paths.world('ameisenbau'), ankunft: 'nebenspiel-ameisenbau' },
+];
+
+export function nebenSpiel(id: string): (typeof NEBEN_SPIELE)[number] | undefined {
+  return NEBEN_SPIELE.find((s) => s.id === id);
+}
+
 /** Schildtext: Art des Ziels, Hinweis zu Experimenten und der VR-App, sonst Leute an offenen Tischen. */
 export function stadtPortalText(portal: StadtPortal, rooms: readonly OpenRoomListing[] | null): string {
   if (portal.extern) return `${portal.art}. Öffnet die VR-App. Du brauchst eine VR-Brille.`;

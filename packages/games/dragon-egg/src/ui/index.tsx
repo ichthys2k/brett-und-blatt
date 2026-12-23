@@ -4,12 +4,13 @@
  */
 import {
   cardDef, HEROES, keepsakeDef, NODE_NAMES, snackDef,
-  type EncounterEvent, type EncounterView, type Move, type RunEvent, type RunMove, type RunView,
+  isTower, type EncounterEvent, type EncounterView, type Move, type RunEvent, type RunMove, type RunView, type TowerMove, type TowerView,
 } from '@brett-und-blatt/abenteuer';
 import { useReducedMotion } from '@brett-und-blatt/buehne2d/react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
+import type { DragonEggMove, DragonEggView } from '../rules';
 import { landBackdrop, landOf, lordPicture } from './art';
 import { addToBook, bookOf } from './bookStore';
 import { BookButton } from './BookView';
@@ -20,6 +21,7 @@ import { applyEvent } from './playback';
 import { keepRun } from './runStore';
 import { Ending, Station } from './Screens';
 import { resumeOptions, RunSetup, weekNumber } from './Setup';
+import { TowerBoard } from './Tower';
 import './styles.css';
 
 interface Scene {
@@ -73,7 +75,7 @@ function newsText(news: RunEvent[], seat: number): string {
   return parts.join(' · ');
 }
 
-function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, humanSeats, invite }: BoardProps<RunView, RunMove>) {
+function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, humanSeats, invite }: BoardProps<RunView, RunMove>) {
   const count = view.players.length;
   const reduced = useReducedMotion();
   const [scene, done] = useScene(view, events, reduced);
@@ -248,11 +250,16 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
   );
 }
 
+/** Der Weg wird in der Einrichtung gewählt: Lauf zum Drachenei oder Turm der Eule. */
+function Board(props: BoardProps<DragonEggView, DragonEggMove>) {
+  return isTower(props.view) ? <TowerBoard {...(props as unknown as BoardProps<TowerView, TowerMove>)} /> : <RunBoard {...(props as unknown as BoardProps<RunView, RunMove>)} />;
+}
+
 function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string }) {
   return <span className={`degg-seat ${className}`}>{seat + 1}</span>;
 }
 
-export const gameUi: GameUi<RunView, RunMove> = {
+export const gameUi: GameUi<DragonEggView, DragonEggMove> = {
   keys: [{ keys: 'Esc', label: 'Fenster schließen oder Zielwahl abbrechen' }],
   Board,
   SeatSymbol,
@@ -275,6 +282,7 @@ export const gameUi: GameUi<RunView, RunMove> = {
   fullBleed: true,
   seatLabel: (seat) => `Platz ${seat + 1}`,
   seatDetail: (view, seat) => {
+    if (isTower(view)) return `Mut ${view.players[seat]?.courage ?? 0}`;
     if (view.phase.kind === 'heroes' && !view.phase.done[seat]) return null;
     const player = view.phase.kind === 'encounter' ? view.phase.encounter.players[seat] : view.players[seat];
     return player ? `Mut ${player.courage}` : null;
