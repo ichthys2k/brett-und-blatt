@@ -90,6 +90,7 @@ export const gameModule: GameModule<PresidentState, PresidentMove, PresidentView
   applyMove,
   playerView,
   describeMove,
+  publicMove: (move) => move.type !== 'give',
   result,
   sampleHidden,
   bots: [presidentBot],

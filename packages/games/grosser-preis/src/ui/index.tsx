@@ -3,6 +3,7 @@ import { askConfirm, type BoardProps, type GameUi, LearnPicker, math, QuestionBo
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { arrangeForBoard, LEARN_MIN } from '../questions';
 import { cellSuffix, currentQuestion, LEADER, leadingTeams, modeName, numberOf, openCell, orderPartsOf, playerSeats, REVEAL_MS, royaleOver, royaleWinners, share, survivors, TEAM_SYMBOLS, teamName, type AskMode, type PrizeMove, type PrizeState } from '../rules';
+import { BoardMedia } from './BoardMedia';
 import { BoardPicker } from './BoardPicker';
 import './styles.css';
 
@@ -100,9 +101,11 @@ function Fit({ children }: { children: ReactNode }) {
     observer.observe(box);
     // Bilder sind erst nach dem Laden so hoch wie sie sind.
     box.addEventListener('load', fit, true);
+    box.addEventListener('loadedmetadata', fit, true);
     return () => {
       observer.disconnect();
       box.removeEventListener('load', fit, true);
+      box.removeEventListener('loadedmetadata', fit, true);
     };
   }, []);
   return (
@@ -280,7 +283,7 @@ function Released({ view }: { view: PrizeState }) {
 }
 
 /** Frage, Lösung oder Joker – der gemeinsame Teil aller Ansichten. */
-function Question({ view, sorting = false }: { view: PrizeState; sorting?: boolean }) {
+function Question({ view, sorting = false, leader = false }: { view: PrizeState; sorting?: boolean; leader?: boolean }) {
   const q = currentQuestion(view);
   if (view.phase === 'joker' || !q) {
     const cell = openCell(view)!;
@@ -297,6 +300,7 @@ function Question({ view, sorting = false }: { view: PrizeState; sorting?: boole
   return (
     <>
       <QuestionStem question={q.question} image={q.image} textClassName="gp-question" wrapClassName="gp-media" />
+      {q.media && <BoardMedia key={q.media} id={q.media} solved={view.phase === 'solution'} leader={leader} />}
       {parts && !sorting && view.phase !== 'solution' && <Parts parts={parts} />}
       {view.phase === 'solution' && (
         <div className="gp-solution" role="status">
@@ -334,7 +338,7 @@ function LeaderStage({ view, legalMoves, names, seconds, onMove }: { view: Prize
         {view.phase === 'collect' && seconds !== null && <span className="gp-clock"> · ⏱ {seconds} s</span>}
       </p>
       <Fit>
-        <Question view={view} />
+        <Question view={view} leader />
         {view.phase === 'collect' && ask!.mode === 'choice' && <Choices view={view} />}
       </Fit>
       {view.phase === 'collect' && <Progress view={view} />}

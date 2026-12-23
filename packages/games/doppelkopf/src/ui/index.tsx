@@ -10,6 +10,8 @@ import {
   type RoundSummaryPlayer,
   TRICK_HAND_MIN_STEP,
   SeatRing,
+  LastScoreButton,
+  ScoreSheet,
   LastTrickButton,
   TrickTable,
   trickHandCardWidth,
@@ -28,6 +30,7 @@ import {
   type DokoMove,
   type DokoState,
 } from '../rules.js';
+import { doppelkopfBreakdown } from '../breakdown';
 import './styles.css';
 
 /** Handkarten in der Hand-Ansicht (#100): Es gibt nur die Hand, also dürfen sie größer sein. */
@@ -123,6 +126,7 @@ export function DokoBoard({
             nameOf={(seat) => seatNames[seat] ?? `Spieler ${seat + 1}`}
             deckStyle={view.deckStyle}
           />
+          {view.phase !== 'roundOver' && view.history.length > 0 && <LastScoreButton sections={doppelkopfBreakdown(view.history[view.history.length - 1]!, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} />}
         </div>
       </div>
 
@@ -335,19 +339,7 @@ export function DokoBoard({
               'Runde beendet'
             )
           }
-          roundDetail={
-            lastSummary ? (
-              <span>
-                Augen: Re {lastSummary.reEyes} : Kontra {lastSummary.kontraEyes} • {lastSummary.points}{' '}
-                {Math.abs(lastSummary.points) === 1 ? 'Punkt' : 'Punkte'}
-                {lastSummary.noWinner ? ' für Re' : ''}
-                {lastSummary.calls && lastSummary.calls.length > 0 ? ` • ${formatCalls(lastSummary.calls)}` : ''}
-                {lastSummary.extra && (lastSummary.extra.re > 0 || lastSummary.extra.kontra > 0)
-                  ? ` • Sonderpunkte Re ${lastSummary.extra.re} : Kontra ${lastSummary.extra.kontra}`
-                  : ''}
-              </span>
-            ) : null
-          }
+          roundDetail={lastSummary ? <ScoreSheet sections={doppelkopfBreakdown(lastSummary, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} /> : null}
           note={
             lastSummary?.mandatory
               ? 'Pflichtsolo – zählt nicht als Spiel der Serie, der Geber gibt noch einmal.'

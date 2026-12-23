@@ -361,6 +361,13 @@ export interface GameModule<S, M, V = S> {
   describeMove?(view: V, move: M): string;
 
   /**
+   * Nur für Spiele mit Verdecktem: War dieser Zug für alle am Tisch zu sehen? Dann darf er mit seinem Zugtext auch bei
+   * den anderen im Verlauf stehen (#2338); sonst erscheint dort „verdeckter Zug“. Fehlt die Funktion, hat das Spiel
+   * keinen Verlauf. Im Zweifel `false`.
+   */
+  publicMove?(move: M): boolean;
+
+  /**
    * Ranglisten (Tafelrunde): Platz je Sitz einer beendeten, wertbaren Partie, sonst `null`. Der Server liest ihn aus dem
    * eigenen Spielstand, damit niemand ein Ergebnis behaupten kann.
    */

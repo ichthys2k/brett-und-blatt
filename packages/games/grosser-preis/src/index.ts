@@ -6,6 +6,7 @@ import { applyMove, currentPlayers, describeMove, isLegal, legalMoves, options, 
 
 export { meta } from './meta';
 export * from './boards';
+export * from './media';
 export * from './questions';
 export * from './rules';
 export { prizeBot } from './bots';

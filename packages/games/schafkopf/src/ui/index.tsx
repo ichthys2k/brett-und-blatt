@@ -10,6 +10,8 @@ import {
   type RoundSummaryPlayer,
   TRICK_HAND_MIN_STEP,
   SeatRing,
+  LastScoreButton,
+  ScoreSheet,
   LastTrickButton,
   TrickTable,
   trickHandCardWidth,
@@ -20,6 +22,7 @@ import {
 } from '@brett-und-blatt/ui';
 import { schafkopfCardDescription } from '../cardDescription.js';
 import { useState } from 'react';
+import { schafkopfBreakdown } from '../breakdown';
 import './styles.css';
 import {
   getContract,
@@ -107,6 +110,7 @@ export function SchafkopfBoard({
             nameOf={(seat) => seatNames[seat] ?? `Spieler ${seat + 1}`}
             deckStyle={view.deckStyle}
           />
+          {view.phase !== 'roundOver' && view.history.length > 0 && <LastScoreButton sections={schafkopfBreakdown(view.history[view.history.length - 1]!, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} />}
         </div>
       </div>
 
@@ -331,7 +335,20 @@ export function SchafkopfBoard({
               'Kein Spiel angesagt.'
             )
           }
-          roundDetail={lastSummary ? roundDetail(view) : null}
+          roundDetail={
+            lastSummary ? (
+              <>
+                <p>{roundDetail(view)}</p>
+                <ScoreSheet
+                  sections={schafkopfBreakdown(
+                    lastSummary,
+                    (s) => seatNames[s] ?? `Spieler ${s + 1}`,
+                    Object.fromEntries([0, 1, 2, 3].map((s) => [s, view.completedTricks.filter((t) => t.winner === s).reduce((sum, t) => sum + t.points, 0)])),
+                  )}
+                />
+              </>
+            ) : null
+          }
           players={roundPlayers}
           actions={
             <button

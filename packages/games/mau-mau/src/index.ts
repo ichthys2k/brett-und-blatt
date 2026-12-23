@@ -122,5 +122,6 @@ export const gameModule: GameModule<MauMauState, MauMauMove> = {
   result,
   // Kurzer Text je Zug für fremde Clients und den Bildschirmleser (#335).
   describeMove,
+  publicMove: () => true,
   bots: [mauMauBot],
 };

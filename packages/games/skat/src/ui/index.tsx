@@ -1,4 +1,4 @@
-import { sortHand, cardEyePoints, cardSuit, type CardId, type SeatId } from '@brett-und-blatt/engine';
+import { sortHand, cardEyePoints, cardName, cardSuit, type CardId, type SeatId } from '@brett-und-blatt/engine';
 import {
   CardFan,
   arrangeLabel,
@@ -10,6 +10,8 @@ import {
   type RoundSummaryPlayer,
   SeatRing,
   TRICK_HAND_MIN_STEP,
+  LastScoreButton,
+  ScoreSheet,
   LastTrickButton,
   TrickTable,
   trickHandCardWidth,
@@ -21,6 +23,7 @@ import {
   type TrickTableSlot,
 } from '@brett-und-blatt/ui';
 import { biddingStrength } from '../bots.js';
+import { skatBreakdown } from '../breakdown';
 import './styles.css';
 import { skatCardDescription } from '../cardDescription.js';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -107,6 +110,7 @@ export function SkatBoard({
             nameOf={(seat) => seatNames[seat] ?? `Spieler ${seat + 1}`}
             deckStyle={view.deckStyle}
           />
+          {view.phase !== 'roundOver' && view.history.length > 0 && <LastScoreButton sections={skatBreakdown(view.history[view.history.length - 1]!, view.playerCount, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} />}
         </div>
       </div>
   );
@@ -327,10 +331,9 @@ export function SkatBoard({
           }
           roundDetail={
             lastSummary ? (
-              <span>
-                Spielwert: {lastSummary.gameValue} (Reizwert: {lastSummary.highestBid})
-                {' • '}Augen: {lastSummary.declarerEyes} : {120 - lastSummary.declarerEyes}
-              </span>
+              <ScoreSheet sections={skatBreakdown(lastSummary, view.playerCount, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} />
+            ) : view.phase === 'passedOut' ? (
+              <ScoreSheet sections={[{ title: 'Skat', rows: [{ label: view.skat.map((c) => cardName(c)).join(', ') }] }]} />
             ) : null
           }
           players={roundPlayers}
@@ -588,6 +591,7 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
       top={
         <>
           Spiel <b>{view.gameNumber}</b>/{view.totalGames} · Du {view.scores[mySeat] ?? 0} Pkt
+          {view.phase !== 'roundOver' && view.history.length > 0 && <LastScoreButton className="skat-quiet-score" sections={skatBreakdown(view.history[view.history.length - 1]!, view.playerCount, (s) => seatNames[s] ?? `Spieler ${s + 1}`)} />}
         </>
       }
       seats={others}

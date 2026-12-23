@@ -93,6 +93,7 @@ export const gameModule: GameModule<LowFlightState, LowFlightMove, LowFlightView
   eventView,
   playerView,
   describeMove,
+  publicMove: () => true,
   result,
   sampleHidden,
   bots: [lowFlightBot],

@@ -62,6 +62,7 @@ export const gameModule: GameModule<GrafschaftState, GrafschaftMove> = {
   applyMove,
   playerView,
   describeMove,
+  publicMove: () => true,
   sampleHidden,
   result,
   evaluate,

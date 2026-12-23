@@ -71,6 +71,7 @@ export const gameModule: GameModule<TenStagesState, TenStagesMove, TenStagesView
   eventView,
   playerView,
   describeMove,
+  publicMove: (move) => move.type !== 'save',
   result,
   sampleHidden,
   timeoutMove,
