@@ -17,7 +17,7 @@ export function table(view: BattleshipState, moves: readonly BattleshipMove[], s
   const other = me === 0 ? 1 : 0;
   const left = -SEA / 2 - 0.02;
   const right = SEA / 2 + 0.02;
-  const sea = (id: string, x: number): Zone => ({ kind: 'grid', id, cols: SIZE, rows: SIZE, cell: CELL, plate: [SEA + 0.01, SEA + 0.01], at: [x, 0], color: '#2c5a7a', lines: true, lineColor: '#9cc3dd' });
+  const sea = (id: string, x: number): Zone => ({ kind: 'grid', id, shared: { zone: `meer-${id === 'meine' ? me : other}` }, cols: SIZE, rows: SIZE, cell: CELL, plate: [SEA + 0.01, SEA + 0.01], at: [x, 0], color: '#2c5a7a', lines: true, lineColor: '#9cc3dd' });
   const zones: Zone[] = [sea('meine', left), sea('gegner', right)];
   const objects: TableObject[] = [];
   for (const [k, ship] of (view.fleets[me] ?? []).entries()) for (const i of ship.cells) objects.push({ id: `schiff-${k}-${i}`, ...(ship.sunk ? SUNK : SHIP), spot: { zone: 'meine', at: i } });

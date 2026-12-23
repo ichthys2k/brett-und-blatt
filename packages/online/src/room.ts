@@ -1,3 +1,4 @@
+import { MessageBudget } from './access';
 import {
   LocalSession,
   describeMoves,
@@ -118,6 +119,8 @@ export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export const CORRESPONDENCE_ROOM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Mindestabstand zwischen zwei Signalen (Emoji, Schnellnachricht) eines Mitglieds. */
 export const SIGNAL_INTERVAL_MS = 1000;
+/** So viele Zeiger-Nachrichten (`tableFocus`) je Person und Sekunde reicht der Raum weiter. */
+const TABLE_FOCUS_PER_SECOND = 8;
 /** Zeitfenster für die Begrenzung von Signalen. */
 export const SIGNAL_WINDOW_MS = 60_000;
 /** Maximale Anzahl an Signalen innerhalb des Zeitfensters. */
@@ -695,6 +698,7 @@ export class Room {
   private lastGatherAt = -Infinity;
   /** Wurde die gerade bearbeitete Nachricht abgewiesen, ohne etwas zu ändern? (SRV-B-02) */
   private rejected = false;
+  private focusBudgets = new WeakMap<Member, MessageBudget>();
 
   constructor(
     readonly code: string,
@@ -1058,7 +1062,27 @@ export class Room {
     if (message.type === 'hello') return this.hello(connectionId, message);
     const member = this.memberOf(connectionId);
     if (!member) return this.error(connectionId, 'notReady', 'Erst anmelden.');
+    // Zeiger am Spieltisch: flüchtig, ohne Speichern (nicht über `handleAndSave`).
+    if (message.type === 'tableFocus') return this.relayTableFocus(member, message);
     this.handleAndSave(connectionId, member, message);
+  }
+
+  /**
+   * Zeiger am Spieltisch an alle anderen weiterreichen. Nur von Plätzen der laufenden Partie; wer nicht sitzt, zu schnell
+   * sendet, ausgeblendet ist oder unter „Ruhe bitte“ fällt, wird still übergangen. Gespeichert wird nichts.
+   */
+  private relayTableFocus(member: Member, message: Extract<ClientMessage, { type: 'tableFocus' }>): void {
+    // Nur in privaten Räumen: Fremde sollen vorerst nicht sehen, worauf man zeigt (docs/jugendschutz.md).
+    if (this.lobby.isPublic) return;
+    const seat = this.seatOf(member.id);
+    if (this.phase !== 'playing' || seat === null) return;
+    const now = this.deps.now();
+    if ((this.quiet && !this.quietExempt(member)) || this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    let budget = this.focusBudgets.get(member);
+    if (!budget) this.focusBudgets.set(member, (budget = new MessageBudget(now, TABLE_FOCUS_PER_SECOND, TABLE_FOCUS_PER_SECOND)));
+    if (!budget.take(now)) return;
+    const relay: ServerMessage = { type: 'tableFocus', seat, zone: message.zone, at: message.zone === 'hand' ? null : message.at };
+    for (const [connection, memberId] of this.connections) if (memberId !== member.id && (memberId || this.displays.has(connection))) this.deps.send(connection, relay);
   }
 
   /** Bearbeitet eine Nachricht und speichert nur, wenn sie nicht abgewiesen wurde (SRV-B-02). */
