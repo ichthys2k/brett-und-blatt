@@ -3,7 +3,7 @@ import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
 import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen } from '@brett-und-blatt/world-mutschelbach';
+import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -46,6 +46,8 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   const landschaften = useMemo(() => landschaftenFuer(window.location.hash), []);
   const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
+  // Die Orte der Auen (#2254) zeigt auch der Editor, damit man sieht, wo sie stehen.
+  const aueTeile = useMemo(() => [...auen.teile, ...auenOrte(welt).teile], [welt, auen]);
   const abstand = useRef(zoomRef.current ?? ORBIT_DEFAULT);
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
@@ -121,7 +123,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
       <Suspense fallback={null}>
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />
-        <KenneyMerged placements={auen.teile} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 180)} />
+        <KenneyMerged placements={aueTeile} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 180)} />
         <group ref={figur}>
           <mesh position={[0, 0.7, 0]}>
             <capsuleGeometry args={[0.3, 0.8, 4, 10]} />
