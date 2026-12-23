@@ -55,6 +55,8 @@ export interface StageProps {
   onSkip?: () => void;
   onUnavailable?: () => void;
   label: string;
+  /** Gemalter Grund hoch- und querkant; ohne ihn zeichnet die Bühne Papierhügel. */
+  backdrop?: { tall: string; wide: string };
   children?: ReactNode;
 }
 
@@ -92,14 +94,18 @@ function Unit({ unit, dimension, still, onUnavailable }: { unit: StageUnit; dime
   );
 }
 
-export function Stage({ units, dimension, still, shake = 0, onSkip, onUnavailable, label, children }: StageProps) {
+export function Stage({ units, dimension, still, shake = 0, onSkip, onUnavailable, label, backdrop, children }: StageProps) {
   const side = (which: 'party' | 'foe') => units.filter((u) => u.side === which);
   return (
-    <div className="bn2-stage" role="group" aria-label={label} onClick={onSkip}>
+    <div className="bn2-stage" role="group" aria-label={label} data-backdrop={backdrop ? '' : undefined} onClick={onSkip}>
+      {backdrop ? (
+        <div className="bn2-backdrop" aria-hidden="true" style={{ '--bn2-tall': `url("${backdrop.tall}")`, '--bn2-wide': `url("${backdrop.wide}")` } as CSSProperties} />
+      ) : (
       <svg className="bn2-hills" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 62 Q18 34 38 62 Q58 26 80 62 Q92 46 100 56 V62Z" />
         <path d="M0 70 Q26 52 52 68 Q76 54 100 66 V100 H0Z" />
       </svg>
+      )}
       <div key={shake} className="bn2-scene" data-shake={shake > 0 || undefined}>
         {(['party', 'foe'] as const).map((which) => (
           <div key={which} className="bn2-side" data-side={which} data-crowded={side(which).length >= 4 || undefined} style={{ '--bn2-count': side(which).length } as CSSProperties}>
