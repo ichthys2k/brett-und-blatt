@@ -109,9 +109,28 @@ button.bn2-unit:is(:hover, :focus-visible) { background: rgba(255, 250, 240, 0.7
 .bn2-card[data-tone='stance'] .bn2-title { background: #9fd0e8; }
 .bn2-card[data-tone='habit'] .bn2-title { background: #b7dc9a; }
 .bn2-text { font-size: 11px; overflow: hidden; }
+/* Mit Bild: es füllt oben, was der Text übrig lässt; die Art der Karte zeigt die Farbe des Namens. */
+.bn2-card[data-art] { height: 164px; padding-top: 0; overflow: visible; }
+.bn2-card[data-art] .bn2-kind { display: none; }
+.bn2-card[data-art] .bn2-cost { z-index: 1; }
+.bn2-art { flex: 1 1 0; width: calc(100% + 6px); min-height: 26px; margin: 0 -3px; border-radius: 9px 9px 0 0; object-fit: cover; object-position: 50% 30%; pointer-events: none; }
+.bn2-card[data-art] .bn2-title, .bn2-card[data-art] .bn2-text { flex: none; }
+.bn2-card[data-art] .bn2-text { max-height: 84px; }
+
+/* Bemalter Grund (Land eines Akts) statt der Papierhügel; die Schrift darauf ist hell. */
+.bn2-backdrop { position: absolute; inset: 0; background: var(--bn2-wide) center / cover; pointer-events: none; }
+@container (max-aspect-ratio: 1/1) { .bn2-backdrop { background-image: var(--bn2-tall); } }
+.bn2-stage[data-backdrop] :is(.bn2-name, .bn2-tags) { color: #fffaf0; text-shadow: 0 0 3px #000, 0 0 2px #000; }
 
 @media (prefers-reduced-motion: reduce) {
   .bn2-scene[data-shake] { animation: none; }
   .bn2-card, .bn2-bar i { transition: none; }
   .bn2-bursts { display: none; }
+}
+
+/* Niedrige Fenster: Für Bilder auf den Handkarten ist kein Platz. */
+@media (max-height: 520px) {
+  .bn2-art { display: none; }
+  .bn2-card[data-art] { padding-top: 14px; }
+  .bn2-card[data-art] .bn2-kind { display: block; }
 }

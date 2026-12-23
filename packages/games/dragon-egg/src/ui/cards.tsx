@@ -2,12 +2,14 @@
 import { cardDef, cardText, isUpgraded, keepsakeDef, snackDef, snackText, TYPE_NAMES, UPGRADE_MARK, type RunPlayer } from '@brett-und-blatt/abenteuer';
 import { useInputIntent, useInspect, type InspectContent } from '@brett-und-blatt/ui';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { cardPicture } from './art';
 
 export function cardContent(id: string): InspectContent {
   const card = cardDef(id);
   const better = isUpgraded(id) ? null : cardDef(`${id}${UPGRADE_MARK}`);
   return {
     title: card.name,
+    ...(cardPicture(id) ? { image: { src: cardPicture(id)! } } : {}),
     subtitle: `${TYPE_NAMES[card.type]}${card.rarity ? ' · selten' : ''}`,
     lines: [cardText(card), ...(better ? [`Verbessert (${better.cost} Tatendrang): ${cardText(better)}`] : [])],
     stats: [{ label: 'Tatendrang', value: String(card.cost), tone: 'cost' }],
@@ -25,7 +27,7 @@ interface TileProps {
   badge?: string;
 }
 
-function Tile({ title, text, kind, tone, cost, content, onPick, blocked, hinted, price, sold, badge }: TileProps & { title: string; text: string; kind: string; tone: string; cost?: number; content: () => InspectContent }) {
+function Tile({ title, text, kind, tone, cost, art, content, onPick, blocked, hinted, price, sold, badge }: TileProps & { title: string; text: string; kind: string; tone: string; cost?: number; art?: string; content: () => InspectContent }) {
   const inspect = useInspect();
   const label = `${title}${cost === undefined ? '' : `, ${cost} Tatendrang`}. ${text}${price === undefined ? '' : ` Preis ${price} Knappen.`}${sold ? ' Verkauft.' : ''}`;
   return (
@@ -40,6 +42,7 @@ function Tile({ title, text, kind, tone, cost, content, onPick, blocked, hinted,
     >
       {cost !== undefined && <span className="degg-tile-cost">{cost}</span>}
       {badge && <span className="degg-tile-badge">{badge}</span>}
+      {art ? <img className="degg-tile-art" src={art} alt="" draggable={false} /> : null}
       <span className="degg-tile-kind">{kind}</span>
       <span className="degg-tile-title">{title}</span>
       <span className="degg-tile-text">{text}</span>
@@ -50,7 +53,7 @@ function Tile({ title, text, kind, tone, cost, content, onPick, blocked, hinted,
 
 export function CardTile({ id, ...props }: TileProps & { id: string }) {
   const card = cardDef(id);
-  return <Tile {...props} title={card.name} text={cardText(card)} kind={TYPE_NAMES[card.type]} tone={card.type} cost={card.cost} content={() => cardContent(id)} />;
+  return <Tile {...props} title={card.name} text={cardText(card)} kind={TYPE_NAMES[card.type]} tone={card.type} cost={card.cost} art={cardPicture(id)} content={() => cardContent(id)} />;
 }
 
 export function KeepsakeTile({ id, ...props }: TileProps & { id: string }) {

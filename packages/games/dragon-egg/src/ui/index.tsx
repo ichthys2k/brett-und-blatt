@@ -10,6 +10,7 @@ import { useReducedMotion } from '@brett-und-blatt/buehne2d/react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
 import { CardInspectProvider, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
+import { landBackdrop, landOf, lordPicture } from './art';
 import { addToBook, bookOf } from './bookStore';
 import { BookButton } from './BookView';
 import { DeckPanel, Panel } from './cards';
@@ -25,7 +26,9 @@ interface Scene {
   events: GameEvent[];
   encounter: EncounterView | null;
   /** Die gerade beendete Begegnung, bis ihre Wiedergabe durch ist. */
-  outro: { view: EncounterView; events: GameEvent[] } | null;
+  outro: { view: EncounterView; events: GameEvent[]; act: number } | null;
+  /** Akt beim letzten Stand: Nach dem Wächter ist der Lauf schon im nächsten Land. */
+  act: number;
   /** Was der letzte Zug gebracht hat, für die Zeile der neuen Station. */
   news: RunEvent[];
   kind: string;
@@ -35,7 +38,7 @@ const encounterOf = (view: RunView) => (view.phase.kind === 'encounter' ? view.p
 
 /** Merkt sich die Begegnung, damit ihr Ende noch zu sehen ist, obwohl der Lauf schon weiter ist. */
 function useScene(view: RunView, events: GameEvent[], reduced: boolean): [Scene, () => void] {
-  const [scene, setScene] = useState<Scene>(() => ({ events, encounter: encounterOf(view), outro: null, news: [], kind: view.phase.kind }));
+  const [scene, setScene] = useState<Scene>(() => ({ events, encounter: encounterOf(view), outro: null, news: [], kind: view.phase.kind, act: view.act ?? 1 }));
   let next = scene;
   if (scene.events !== events) {
     const list = events as unknown as RunEvent[];
@@ -45,11 +48,12 @@ function useScene(view: RunView, events: GameEvent[], reduced: boolean): [Scene,
       ? {
           view: list.reduce((shown, event) => applyEvent(shown, event as EncounterEvent, scene.encounter!), scene.encounter!),
           events,
+          act: scene.act,
         }
       : encounter
         ? null
         : scene.outro;
-    next = { events, encounter, outro, news: view.phase.kind === scene.kind ? scene.news : list, kind: view.phase.kind };
+    next = { events, encounter, outro, news: view.phase.kind === scene.kind ? scene.news : list, kind: view.phase.kind, act: view.act ?? 1 };
     setScene(next);
   }
   const done = useCallback(() => setScene((s) => (s.outro ? { ...s, outro: null } : s)), []);
@@ -127,6 +131,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
           onDeck={() => setDeck(seat)}
           reduced={reduced}
           onDone={outro ? done : undefined}
+          backdrop={landBackdrop(landOf(outro ? scene.outro!.act : view.act))}
         />
         {/* Vorräte und Deck stehen im Lauf beim Platz; in der Begegnung zählt, was dort übrig ist. */}
         {deck !== null && view.players[deck] && (
@@ -141,6 +146,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
   const here = view.position === null ? null : view.map.flat().find((n) => n.id === view.position)!;
   const news = seat === null ? '' : newsText(scene.news, seat);
   const me = seat === null ? undefined : view.players[seat];
+  const land = landOf(view.act);
 
   return (
     <CardInspectProvider>
@@ -168,7 +174,7 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
         {!choosing && (
         <div className="degg-tools">
           <span className="degg-where">
-            {(view.acts ?? 1) > 1 ? `Akt ${view.act} · ` : ''}
+            {(view.acts ?? 1) > 1 ? `Akt ${view.act} · ${land.name} · ` : ''}
             {here ? `Reihe ${here.row + 1} von ${view.map.length}: ${NODE_NAMES[here.type]}` : 'Am Anfang des Weges'}
           </span>
           {phase.kind !== 'map' && phase.kind !== 'over' && (
@@ -191,6 +197,14 @@ function Board({ view, legalMoves, onMove, events, hint, viewer, seatNames, huma
         )}
         {phase.kind === 'map' && (
           <>
+            {view.position === null && (
+              <p className="degg-land">
+                <img src={lordPicture(land)} alt="" />
+                <span>
+                  Willkommen in <b>{land.name}</b>, sagt {land.lord}.
+                </span>
+              </p>
+            )}
             <p className="degg-message" role="status">
               {seat !== null && votes[seat] !== null
                 ? 'Gewählt. Die anderen überlegen noch.'

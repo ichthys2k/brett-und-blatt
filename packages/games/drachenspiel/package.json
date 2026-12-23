@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
     "./tisch": "./src/tisch.ts",
+    "./art": "./src/ui/art.ts",
     "./ui": "./src/ui/index.tsx"
   },
   "dependencies": {
