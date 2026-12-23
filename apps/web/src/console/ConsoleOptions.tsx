@@ -228,8 +228,8 @@ function LookCategory() {
           value={look}
           onChange={setLook}
           choices={[
-            { value: 'tavern', label: t('look.tavern') },
             { value: 'sticker', label: t('look.sticker') },
+            { value: 'tavern', label: t('look.tavern') },
             { value: 'plain', label: t('look.plain') },
           ]}
         />

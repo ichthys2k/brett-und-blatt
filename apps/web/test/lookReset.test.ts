@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-/** „Taverne“ ist Standard: eine gespeicherte Wahl „Schlicht“ wird einmal je Pass entfernt (22.11.2026). */
+/** „Sticker“ ist Standard; eine alte Wahl „Schlicht“ wird einmal je Pass entfernt (22.11.2026). */
 async function lade(store: Record<string, string>) {
   vi.resetModules();
   vi.stubGlobal('window', {
@@ -19,16 +19,21 @@ async function lade(store: Record<string, string>) {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('Taverne als Standard', () => {
-  it('ohne Eintrag gilt die Taverne', async () => {
+describe('Sticker als Standard', () => {
+  it('ohne Eintrag gilt „Sticker“', async () => {
     const look = await lade({});
+    expect(look.activeLook()).toBe('sticker');
+  });
+
+  it('wer die Taverne gewählt hat, behält sie', async () => {
+    const look = await lade({ 'brett-und-blatt:aussehen': 'tavern' });
     expect(look.activeLook()).toBe('tavern');
   });
 
   it('eine alte Wahl „Schlicht“ wird einmal zurückgesetzt', async () => {
     const store: Record<string, string> = { 'brett-und-blatt:aussehen': 'plain' };
     const look = await lade(store);
-    expect(look.activeLook()).toBe('tavern');
+    expect(look.activeLook()).toBe('sticker');
     expect(store['brett-und-blatt:aussehen']).toBeUndefined();
     expect(store['brett-und-blatt:aussehen-taverne']).toBe('1');
   });
