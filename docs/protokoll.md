@@ -70,6 +70,7 @@ Der Server schickt nach jeder Änderung die ganze `room`-Nachricht: Phase, Mitgl
 | `{ "type": "setSeat", "index": 1, "seat": { "bot": "easy" } }` | Raumleitung | Platz mit einem Bot (`easy`, `medium`, `hard`) oder `"open"` besetzen; optional `"botId"` für einen wählbaren Bot des Spiels (z. B. `"mst-wolf"` im Poker, `"stockfish"` im Schach). Unbekannte Kennungen werden zum Standard-Bot; der Platz erscheint dann in `lobby.seats` und `game.seats` mit `botId` und dem Namen des Bots |
 | `{ "type": "takeSeat", "index": 0 }` / `{ "type": "leaveSeat" }` | alle | sich setzen oder aufstehen; `takeSeat` auf den Platz, auf dem man schon sitzt, ist kein Fehler |
 | `{ "type": "setOption", "id": "…", "value": "…" }`, `setTime`, `setSeatCount` | Raumleitung | Einstellungen |
+| `{ "type": "setRounds", "rounds": 3 }` | Raumleitung | Rundenserie mit 1, 3 oder 5 Runden (#2358, `lobby.rounds`); wirkt nur bei Spielen, die das anbieten. `start` mit `rotate: true` (bzw. „Nochmal“ in der Abstimmung) beginnt nach einer beendeten Runde die nächste, die Plätze rücken um eins weiter; `toLobby` beendet die Serie |
 | `{ "type": "start" }` | Raumleitung | Partie beginnen |
 
 **Wer beitritt, sitzt sofort.** In der Lobby gewöhnlicher Spielräume (auch Tischrunden der Stadt und der Klassenstadt sowie Räume, die eine Party startet) setzt der Server ein neues Mitglied auf den ersten freien Menschenplatz; wählt die Raumleitung das Spiel erst später (`setGame`), setzt er alle verbundenen Mitglieder ohne Platz in Beitrittsreihenfolge, auch die Raumleitung. Die Platzzahl wächst dabei nicht. Ein Client braucht also kein `takeSeat` mehr, darf es aber weiter senden; er prüft am besten in `room.lobby.seats`, ob er schon sitzt. Nicht von selbst gesetzt wird: beim Wiederkommen; wer aufgestanden ist (`leaveSeat`) oder von der Raumleitung vom Platz genommen oder ersetzt wurde, bis er wieder sitzt; in Turnier- und Serienpartien (feste Plätze), Welten (auch Klassendorf und Klassenstadt), 3D-Runden, Taverne, Dorf, laufenden Partien und als Tisch-Bildschirm. Leitungsplatz-Spiele setzen Neue wie bisher selbst.
@@ -93,6 +94,7 @@ In der Partie schickt der Server nach jeder Änderung eine `game`-Nachricht (`Ga
 | `paused` | `true`, solange die Raumleitung angehalten hat; `legalMoves` ist dann leer (#2346) |
 | `lead` | nur an die Raumleitung eines privaten Raums: was sie gerade darf (siehe „Leitung“) |
 | `review` | nach dem Ende bei Fragespielen: die zusammengefasste Nachlese, ohne Plätze und Namen (siehe „Leitung“) |
+| `tally` | nur in einer Rundenserie: `{ rounds, round, wins, done, champions }`; `wins` (Rundensiege) und `champions` (Gesamtsieger, erst bei `done`) nach den Plätzen in `seats` (#2358) |
 | `clocks`, `serverNow` | Uhrenstände; der Client zählt zur Anzeige selbst weiter, der Server entscheidet |
 | `events` | was seit der letzten Nachricht passiert ist, schon für diesen Platz gefiltert (für Klänge und Animationen) |
 | `result` | Ergebnis, sobald die Partie zu Ende ist |
@@ -276,6 +278,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 
 | Datum | Version | Änderung |
 | --- | --- | --- |
+| 23.12.2026 | 1 | Rundenserie (#2358): Nachricht `setRounds`, Felder `LobbySettings.rounds` und `GameMessage.tally` |
 | 23.12.2026 | 1 | Leitung und Nachlese (#2346): Nachricht `lead`, Felder `GameMessage.lead`, `paused`, `review` |
 | 22.12.2026 | 1 | Tiefe Welten (#2230): Feld `RoomMessage.worldGen` (`3`), `RoomMessage.worldFlat` (`true`: hier steht schon etwas aus einer flachen Welt, der Raum wird nur durch Zurücksetzen tief), Welt-Ereignis `reset` mit `gen: 3`; Bau-Ereignisse brauchen dort `v` ≥ 5 |
 | 22.12.2026 | 1 | Spielmodus der Welten (#2230): Nachrichten `worldMode` und `worldModeVote`, Feld `RoomMessage.worldMode`, Welt-Ereignis `mobs` |

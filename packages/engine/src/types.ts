@@ -1,5 +1,6 @@
 import type { LeadHook, ReviewMark } from './lead';
 import type { Rng } from './random';
+import type { RulePacks } from './rule-packs';
 
 /** Platz am Tisch: 0, 1, 2, … in Sitzreihenfolge. */
 export type SeatId = number;
@@ -34,6 +35,11 @@ export interface GameInfo {
    * abschicken lassen (#2313) – für Spiele, in denen ein Fehlgriff teuer ist. Die Zugtexte kommen aus `describeMove`.
    */
   confirmMoves?: readonly string[];
+  /**
+   * Als Rundenserie spielbar (#2358, `round-series.ts`): Die Einrichtung bietet eine, drei oder fünf Runden an. Nur für
+   * Spiele, deren Partie eine einzelne Runde ohne eigene Zählung ist.
+   */
+  series?: true;
   /** Bietet die Oberfläche einen „Tipp“-Knopf an? Der Tipp kommt vom Standard-Bot. */
   hints?: boolean;
   /**
@@ -266,6 +272,9 @@ export interface GameModule<S, M, V = S> {
    * können sie online nicht setzen.
    */
   featureOptions?: Record<string, string>;
+
+  /** Regelpakete (#2358, `rule-packs.ts`): Schnellwahl über die Optionen und Plaketten der abweichenden Regeln. */
+  rulePacks?: RulePacks;
 
   setup(seats: number, options: Options, seed: string): S;
   /** Wer gerade handeln darf – auch mehrere Plätze gleichzeitig oder 'system'. */

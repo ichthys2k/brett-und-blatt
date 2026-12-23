@@ -1,3 +1,4 @@
+import { isSeriesRounds, newRoundSeries, nextRound, rotateSeats, seriesTally, type RoundSeries } from '@brett-und-blatt/engine';
 import { MessageBudget } from './access';
 import {
   LocalSession,
@@ -75,6 +76,7 @@ import {
   type ClientMessage,
   type ErrorCode,
   type GameMessage,
+  type LobbySeat,
   type LobbySettings,
   type MemberInfo,
   type OpenRoomListing,
@@ -379,6 +381,15 @@ interface TakeBackState {
   nextAllowed: number[];
 }
 
+/** Rundenserie im Raum (#2358): `keys` benennt je Platz der laufenden Runde, wer dort sitzt. */
+interface RoomTally {
+  series: RoundSeries;
+  keys: string[];
+}
+
+/** Woran der Raum eine Person (oder einen Bot) von Runde zu Runde wiedererkennt. */
+const seatKey = (seat: LobbySeat): string => (seat.kind === 'bot' ? `bot:${seat.level}:${seat.botId ?? ''}` : `m:${seat.memberId}`);
+
 /** Eine Partie im Auftrag eines Turniers: feste Plätze, keine Raumleitung. */
 export interface MatchRoomConfig {
   tournament: string;
@@ -547,6 +558,8 @@ export interface RoomSnapshot {
   after?: AfterGameState;
   game: { session: SessionSnapshot; seatMembers: (string | null)[]; seatTokens?: (string | null)[]; seats: PublicSeat[]; lobbyIndex?: number[]; time: LobbySettings['time']; version: number; round: number; takeBack?: TakeBackState } | null;
   match?: { config: MatchRoomConfig; noShow: RoomReport | null; reported: boolean; series?: SeriesState };
+  /** Rundenserie (#2358): Stand vor der laufenden Runde und wer auf welchem Platz sitzt. */
+  tally?: RoomTally;
   /** Sprachchat gemeldet in Runde … (#352). */
   voiceReported?: number;
   /** Im Sprachchat gemeldete Mitglieder, stumm bis zur Freigabe durch die Raumleitung (#352). */
@@ -678,6 +691,8 @@ export class Room {
   private turnSeen: SeatId[] = [];
   /** Läuft nach der Partie gerade eine Abstimmung (#298)? */
   private after: AfterGameState | null = null;
+  /** Rundenserie (#2358); null bei einer einzelnen Partie. */
+  private tally: RoomTally | null = null;
   private nextMember = 1;
   /** Wer gerade anklopft (#1120): Kennung → Verbindung, Anmeldung und Zeitpunkt. Nur im Speicher. */
   private knocks = new Map<string, { connectionId: string; hello: Extract<ClientMessage, { type: 'hello' }>; name: string; avatar: string; at: number }>();
@@ -1390,6 +1405,7 @@ export class Room {
         ? { session: game.session.snapshot(), seatMembers: [...game.seatMembers], ...(game.seatTokens ? { seatTokens: [...game.seatTokens] } : {}), seats: game.seats, ...(game.lobbyIndex ? { lobbyIndex: game.lobbyIndex } : {}), time: game.time, version: this.gameVersion(), round: game.round, ...(game.takeBack ? { takeBack: structuredClone(game.takeBack) } : {}) }
         : null,
       ...(this.after ? { after: structuredClone(this.after) } : {}),
+      ...(this.tally ? { tally: structuredClone(this.tally) } : {}),
       ...(this.match ? { match: structuredClone(this.match) } : {}),
       ...(this.voiceReported !== null ? { voiceReported: this.voiceReported } : {}),
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
@@ -1500,6 +1516,7 @@ export class Room {
     } else if (saved) {
       room.phase = 'lobby';
     }
+    if (snapshot.tally && room.game) room.tally = structuredClone(snapshot.tally);
     if (snapshot.after && room.phase === 'finished' && room.game?.round === snapshot.after.round) room.after = structuredClone(snapshot.after);
     return room;
   }
@@ -1886,6 +1903,11 @@ export class Room {
         if (!isHost || this.phase !== 'lobby') return deny();
         this.lobby.time = message.time;
         return this.broadcastRoom();
+      case 'setRounds':
+        if (!isHost || this.phase !== 'lobby' || this.match) return deny();
+        if (message.rounds === 1) delete this.lobby.rounds;
+        else this.lobby.rounds = message.rounds;
+        return this.broadcastRoom();
       case 'setSeatCount': {
         const module = this.lobbyModule();
         if (!isHost || this.phase !== 'lobby' || !module) return deny();
@@ -2041,7 +2063,7 @@ export class Room {
       }
       case 'start': {
         if (!isHost) return deny();
-        if (message.rotate) this.swapTwoSeats();
+        if (message.rotate) this.rotateStart();
         return this.start(connectionId);
       }
       case 'toLobby':
@@ -2268,6 +2290,7 @@ export class Room {
       ? seats.map((s, i) => (s.kind === 'human' && s.memberId === null ? i : -1)).filter((i) => i >= 0)
       : [];
     this.clearAfter();
+    this.tally = this.tallyFor(module.info.id, module.info.joinMidGame ? [] : occupied);
     if (this.game) {
       this.lastVersion = this.gameVersion();
       this.game.unsubscribe();
@@ -2413,6 +2436,7 @@ export class Room {
       this.game.session.dispose();
     }
     this.game = null;
+    this.tally = null;
     this.phase = 'lobby';
   }
 
@@ -2646,6 +2670,38 @@ export class Room {
     this.lobby.seats[secondIndex] = temp;
   }
 
+  /** Wie viele Runden die Serie hat (1 = keine Serie): nur für passende Spiele und nie in Turnierpartien. */
+  private seriesRounds(): number {
+    const info = this.lobbyModule()?.info;
+    return !this.match && info?.series && !info.joinMidGame && isSeriesRounds(this.lobby.rounds) ? this.lobby.rounds : 1;
+  }
+
+  /** Vor einer neuen Partie: Anfang wechseln – in einer Serie rücken alle besetzten Plätze weiter, sonst tauschen zwei. */
+  private rotateStart(): void {
+    if (this.seriesRounds() === 1) return this.swapTwoSeats();
+    const occupied = this.lobby.seats.flatMap((s, i) => (s.kind === 'bot' || s.memberId !== null ? [i] : []));
+    const turned = rotateSeats(occupied.map((i) => this.lobby.seats[i]!));
+    occupied.forEach((index, k) => (this.lobby.seats[index] = turned[k]!));
+  }
+
+  /**
+   * Stand der Serie für die Partie, die gleich beginnt (vor dem Entsorgen der alten): weiterzählen, wenn die letzte Runde
+   * zu Ende ist und dieselben Leute weitergerückt sitzen; Neustart mitten in der Runde behält sie; sonst von vorn.
+   */
+  private tallyFor(gameId: string, seats: readonly LobbySeat[]): RoomTally | null {
+    const rounds = this.seriesRounds();
+    if (rounds === 1) return null;
+    const keys = seats.map(seatKey);
+    const fresh = { series: newRoundSeries(rounds, keys.length), keys };
+    const tally = this.tally;
+    if (!tally || tally.series.rounds !== rounds || this.game?.module.info.id !== gameId) return fresh;
+    const result = this.game.session.result;
+    if (result && tally.series.round >= rounds) return fresh;
+    const expected = result ? rotateSeats(tally.keys) : tally.keys;
+    if (expected.length !== keys.length || expected.some((key, i) => key !== keys[i])) return fresh;
+    return { series: result ? nextRound(tally.series, result) : tally.series, keys };
+  }
+
   /** Stellt ein Spiel in der Lobby ein: Plätze bleiben, Optionen gehen auf die Standardwerte. */
   private applyGame(module: AnyGameModule): void {
     const { min, max } = module.info.players;
@@ -2734,7 +2790,7 @@ export class Room {
     // Gleichstand: Nochmal (die kleinste Änderung).
     if (other > again && this.resolveOtherGame(after, voted)) return;
     this.clearAfter();
-    this.swapTwoSeats();
+    this.rotateStart();
     this.start('');
   }
 
@@ -3149,6 +3205,7 @@ export class Room {
       ...(lead ? { lead } : {}),
       ...(session.paused && !voting && !session.result ? { paused: true as const } : {}),
       ...(review.length > 0 ? { review } : {}),
+      ...(this.tally ? { tally: seriesTally(this.tally.series, session.result) } : {}),
     };
   }
 

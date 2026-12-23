@@ -5,6 +5,8 @@ export { canonicalJson, sameValue } from './canonical';
 export * from './cards';
 export * from './tricks';
 export * from './series';
+export * from './round-series';
+export * from './rule-packs';
 export * from './draw-offer';
 export * from './words';
 export * from './vote';
