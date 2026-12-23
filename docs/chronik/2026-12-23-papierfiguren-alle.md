@@ -1,0 +1,1 @@
+**23.12.2026 – Figurensatz „Papier“ für alle Brettspiele.** Nach der Probe jetzt in allen Spielen mit Figurensätzen. Die Zeichnungen stehen an einer Stelle (`packages/ui/src/pieces/paper.ts`); Spiele mit vielen Platzfarben (Vierer- und Sechser-Schach, Sternhalma, Ludo, Flüsterwald) zeichnen sie zur Laufzeit in der Farbe, statt das Bild zu tönen.
