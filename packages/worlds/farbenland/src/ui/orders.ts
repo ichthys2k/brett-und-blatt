@@ -54,6 +54,16 @@ export function contextOrder(s: LandSession, target: ActorView | undefined, x: n
   return { commands: [go(all)], tone: 'gehen', x, z };
 }
 
+/**
+ * Antippen mit gewählten Figuren auf ein eigenes Gebäude: Es wird ausgewählt (#tablet). Nur wenn Bauern dabei sind und
+ * am Haus noch gebaut oder ausgebessert werden muss, bleibt das Antippen ein Arbeitsauftrag.
+ */
+export function tapSelects(s: LandSession, target: ActorView): boolean {
+  if (!s.isOwnBuilding(target.id)) return false;
+  const work = (target.flags & FLAG_UNBUILT) !== 0 || target.dry < 0.995;
+  return !work || s.selectedKinds().every((k) => k !== 'bauer');
+}
+
 export function rallyCommands(s: LandSession, target: ActorView | undefined, x: number, z: number): LandCommand[] {
   return s
     .selectedBuildings()
