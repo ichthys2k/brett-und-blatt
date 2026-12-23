@@ -74,7 +74,8 @@ function loadScenes(): boolean {
 }
 
 
-const contrastQuery = window.matchMedia('(prefers-contrast: more)');
+// Ohne Browser (Tests in Node) gibt es kein `matchMedia`; der Konsolen-Rahmen lädt dieses Modul auch dort.
+const contrastQuery = typeof window === 'undefined' || !window.matchMedia ? { matches: false, addEventListener: () => {} } : window.matchMedia('(prefers-contrast: more)');
 const listeners = new Set<() => void>();
 let chosen = loadLook();
 let chosenTable = loadTable();
@@ -217,4 +218,4 @@ export const scenesEnabled = (): boolean => chosenScenes;
 export const contrastForcesPlain = (): boolean => contrastQuery.matches;
 
 contrastQuery.addEventListener('change', apply);
-apply();
+if (typeof document !== 'undefined') apply();

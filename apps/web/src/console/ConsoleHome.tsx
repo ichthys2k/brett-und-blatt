@@ -1,5 +1,5 @@
 import type { GameInfo, SessionSnapshot } from '@brett-und-blatt/engine';
-import { KnsButton, KnsEmpty, KnsShelf } from '@brett-und-blatt/ui';
+import { KnsButton, KnsEmpty, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
 import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import { discardGame } from '../lib/activeGame';
@@ -55,10 +55,19 @@ function ResumePanel({ snapshot, info, onDiscard }: { snapshot: SessionSnapshot;
 /** Wie viele Rubriken der Start zeigt; alle Spiele stehen in „Spielen“ (#1886, N5). */
 const START_GROUPS = 3;
 
+/** Aussehen „Sticker“: die drei Wege vom Start aus, immer da, auch für neue Gäste. */
+const START_ACTIONS = [
+  { id: 'games', art: '🎲', name: 'console.start.games', hint: 'console.start.gamesHint', href: paths.home },
+  { id: 'together', art: '🤝', name: 'console.start.together', hint: 'console.start.togetherHint', href: paths.online },
+  { id: 'learn', art: '📚', name: 'console.start.learn', hint: 'console.start.learnHint', href: paths.learn },
+] as const;
+
 /** Start-Bildschirm der Konsole (#607, K4): laufende Partie und Regale mit Spielen; die übrigen Bereiche erreicht man über die Reiter (#638). */
 export function ConsoleHome() {
   const ref = useRef<HTMLDivElement>(null);
-  const tavern = useActiveLook() === 'tavern';
+  const look = useActiveLook();
+  const tavern = look === 'tavern';
+  const sticker = look === 'sticker';
   const [snapshot, setSnapshot] = useState(() => storage.loadActive());
   const { favorites, toggle } = useFavorites();
   useFavoriteKey(favorites, toggle);
@@ -97,8 +106,17 @@ export function ConsoleHome() {
     >
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
+        {sticker && (
+          <ul className="kns-start-actions">
+            {START_ACTIONS.map((action) => (
+              <li key={action.id}>
+                <KnsTile variant="link" title={t(action.name)} meta={t(action.hint)} art={action.art} href={action.href} data-kns-id={`start:${action.id}`} />
+              </li>
+            ))}
+          </ul>
+        )}
         {featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) && <StadtEinstieg idPrefix="start" autoFocus={!(snapshot && resumeInfo)} />}
-        {!(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
+        {!sticker && !(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
           <KnsEmpty
             icon="🎲"
             title="Was möchtest du spielen?"

@@ -117,5 +117,113 @@
 
 /* Kacheln mit zweizeiligem Hinweis: Symbol kleiner, damit es den Namen nicht verdeckt. */
 :root[data-shell='console'][data-look='sticker'] .kns-linktile .kns-tile-art {
+  inset: calc(0.5 * var(--kns-u)) 0 calc(10 * var(--kns-u));
+  font-size: calc(var(--kns-hero) * 0.6);
+}
+
+/* ---------- Eigenes Bild oben rechts und Schiene links (Etappe 2) ---------- */
+
+:root[data-shell='console'][data-look='sticker'] .kns-status-me {
+  text-decoration: none;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-status-me[aria-current='page'] {
+  background: var(--stk-highlight);
+  box-shadow: 0 0 0 2px var(--stk-edge);
+  color: var(--color-ink);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-status-me:focus-visible {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-frame[data-rail] {
+  --stk-rail: calc(17 * var(--kns-u));
+  padding-left: var(--stk-rail);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-rail {
+  position: absolute;
+  top: var(--kns-bar);
+  bottom: 0;
+  left: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: calc(1 * var(--kns-u));
+  width: var(--stk-rail);
+  padding: calc(2 * var(--kns-u)) calc(1 * var(--kns-u));
+  overflow-y: auto;
+  border-top: 0;
+  border-right: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-rail .kns-nav-tab {
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-rail .kns-nav-tab[aria-current='page'] {
+  border-color: var(--stk-edge);
+  background: var(--stk-highlight);
+  color: var(--color-ink);
+}
+
+/* Die Kopfzeile reicht über die Schiene. */
+:root[data-shell='console'][data-look='sticker'] .kns-frame[data-rail] .kns-bar {
+  margin-left: calc(-1 * var(--stk-rail));
+}
+
+:root[data-shell='console'][data-look='sticker'][data-welt-vollbild] .kns-rail {
+  display: none;
+}
+
+:root[data-shell='console'][data-look='sticker'][data-welt-vollbild] .kns-frame[data-rail] {
+  padding-left: 0;
+}
+
+/* ---------- Startseite (Etappe 2) ---------- */
+
+:root[data-look='sticker'] .kns-start-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(2 * var(--kns-u));
+  margin: 0 0 calc(3 * var(--kns-u));
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-look='sticker'] .kns-start-actions .kns-tile {
+  width: 100%;
+  height: 100%;
+}
+
+/* Die Stadt bleibt, aber flach: ohne Fließtext. */
+:root[data-look='sticker'] .kns-stadt-einstieg .kns-stadt-einstieg-text {
+  display: none;
+}
+
+/* Die drei Wege vom Start: Symbol über dem Text statt dahinter. */
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile {
+  justify-content: center;
+  align-items: center;
+  gap: calc(1 * var(--kns-u));
+  height: 100%;
+  padding: calc(1.5 * var(--kns-u)) 0 0;
+  text-align: center;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile-art {
+  position: static;
+  flex: none;
   font-size: var(--kns-hero);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions .kns-tile-text {
+  max-width: 100%;
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-start-actions :is(.kns-tile-name, .kns-tile-meta) {
+  white-space: normal;
 }
