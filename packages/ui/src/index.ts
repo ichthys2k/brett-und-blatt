@@ -50,6 +50,7 @@ export {
   type Board3DFigures,
   type Table3DFigureSet,
 } from './pieces/board3d';
+export { BOARD_STYLE_GAMES, BOARD_STYLE_IDS, BOARD_STYLE_LABELS, DEFAULT_BOARD_STYLE, reloadBoardStyle, resolveBoardStyle, setBoardStyle, useBoardStyle, type BoardStyleId } from './pieces/boardStyle';
 export { PIECE_SET_DEFAULTS, PIECE_SET_IDS, PIECE_SET_LABELS, chosenPieceSet, reloadPieceSets, resolvePieceSet, setPieceImageResolver, setPieceSet, usePieceSet, type PieceSetId } from './pieces/pieceSets';
 export { ClockRing, PlayerChip, formatClock, type PlayerChipProps } from './PlayerChip';
 export { clockTone, type ClockTone } from './clockTone';

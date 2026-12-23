@@ -19,22 +19,22 @@ export const PIECE_SET_LABELS: Record<PieceSetId, string> = {
 };
 
 /**
- * Standardsatz je Spiel für alle, die selbst nichts gewählt haben: überall Holz (Wunsch von Cornelius, 15.11.2026).
+ * Standardsatz je Spiel für alle, die selbst nichts gewählt haben: überall Papier (Wunsch von Cornelius, 23.12.2026; davor Holz).
  * Fehlt ein Spiel, gilt „classic“. Eine eigene Wahl, auch „Klassisch“, geht vor; bei erhöhtem Kontrast und im
  * Aussehen „Schlicht“ gilt „classic“.
  */
 export const PIECE_SET_DEFAULTS: Readonly<Record<string, PieceSetId>> = {
-  chess: 'wood',
-  'four-player-chess': 'wood',
-  checkers: 'wood',
-  mill: 'wood',
-  reversi: 'wood',
-  go: 'wood',
-  'four-in-a-row': 'wood',
-  'tic-tac-toe': 'wood',
-  ludo: 'wood',
-  'chinese-checkers': 'wood',
-  battleship: 'wood',
+  chess: 'paper',
+  'four-player-chess': 'paper',
+  checkers: 'paper',
+  mill: 'paper',
+  reversi: 'paper',
+  go: 'paper',
+  'four-in-a-row': 'paper',
+  'tic-tac-toe': 'paper',
+  ludo: 'paper',
+  'chinese-checkers': 'paper',
+  battleship: 'paper',
 };
 
 const KEY = 'brett-und-blatt:figuren';

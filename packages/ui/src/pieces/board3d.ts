@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { resolveBoardStyle, subscribeBoardStyle } from './boardStyle';
 
 /**
  * 3D-Brett als Darstellungs-Option (#710): je Spiel und Gerät gespeichert, wechselt sofort, auch mitten in der
@@ -10,33 +11,32 @@ export const BOARD_3D_GAMES: readonly string[] = ['chess'];
 /** Spiele, die ohne gespeicherte Wahl gleich in 3D starten (Schach seit 6.12.2026, Dame seit 9.12.2026; Wunsch Cornelius). */
 export const BOARD_3D_DEFAULT_ON: readonly string[] = ['chess', 'checkers'];
 
-const defaultOn = (gameId: string) => BOARD_3D_DEFAULT_ON.includes(gameId);
+// Die Brettstile liegen auf dem flachen Brett: Solange einer gilt, starten auch diese Spiele flach.
+const defaultOn = (gameId: string) => BOARD_3D_DEFAULT_ON.includes(gameId) && resolveBoardStyle() === 'classic';
 
 const key = (gameId: string) => `brett-und-blatt:brett-3d:${gameId}`;
 const listeners = new Set<() => void>();
-const cache = new Map<string, boolean>();
+/** Eigene Wahl je Spiel; `null`: keine, es gilt die Voreinstellung. */
+const cache = new Map<string, boolean | null>();
 
 function read(gameId: string): boolean {
   if (!cache.has(gameId)) {
-    let on = defaultOn(gameId);
+    let stored: string | null = null;
     try {
-      const stored = typeof window !== 'undefined' ? window.localStorage.getItem(key(gameId)) : null;
-      if (stored === '1') on = true;
-      else if (stored === '0') on = false;
+      stored = typeof window !== 'undefined' ? window.localStorage.getItem(key(gameId)) : null;
     } catch {
       // Ohne Speicher gilt die Voreinstellung des Spiels.
     }
-    cache.set(gameId, on);
+    cache.set(gameId, stored === '1' ? true : stored === '0' ? false : null);
   }
-  return cache.get(gameId)!;
+  return cache.get(gameId) ?? defaultOn(gameId);
 }
 
 export function setBoard3D(gameId: string, on: boolean): void {
   cache.set(gameId, on);
   try {
-    // Die Wahl bleibt ausdrücklich gespeichert, damit „aus“ auch bei Spielen gilt, die in 3D starten.
-    if (on === defaultOn(gameId)) window.localStorage.removeItem(key(gameId));
-    else window.localStorage.setItem(key(gameId), on ? '1' : '0');
+    // Die Wahl bleibt immer ausdrücklich gespeichert: Die Voreinstellung hängt vom Brettstil ab.
+    window.localStorage.setItem(key(gameId), on ? '1' : '0');
   } catch {
     // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
   }
@@ -242,3 +242,7 @@ export function usePhysics3DActive(): boolean {
   const reduced = usePrefersReducedMotion();
   return wanted && !reduced;
 }
+
+subscribeBoardStyle(() => {
+  for (const listener of listeners) listener();
+});

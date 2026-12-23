@@ -29,10 +29,10 @@ async function lade(store: Record<string, string>, opts: { contrast?: boolean; l
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Figurensätze (#325)', () => {
-  it('ohne Wahl gilt der Standard des Spiels: überall Holz, unbekannte Spiele klassisch', async () => {
+  it('ohne Wahl gilt der Standard des Spiels: überall Papier, unbekannte Spiele klassisch', async () => {
     const p = await lade({});
-    expect(p.resolvePieceSet('chess')).toBe('wood');
-    expect(p.resolvePieceSet('battleship')).toBe('wood');
+    expect(p.resolvePieceSet('chess')).toBe('paper');
+    expect(p.resolvePieceSet('battleship')).toBe('paper');
     expect(p.resolvePieceSet('unbekannt')).toBe('classic');
     expect(p.chosenPieceSet('chess')).toBeNull();
   });
@@ -44,22 +44,22 @@ describe('Figurensätze (#325)', () => {
     expect(p.resolvePieceSet('chess')).toBe('wood');
     p.setPieceSet('chess', 'metal');
     expect(p.resolvePieceSet('chess')).toBe('metal');
-    expect(p.resolvePieceSet('checkers')).toBe('wood');
+    expect(p.resolvePieceSet('checkers')).toBe('paper');
     expect(JSON.parse(store[KEY]!)).toEqual({ chess: 'metal' });
     expect(attributes['data-pieces-chess']).toBe('metal');
     p.setPieceSet('chess', 'classic');
     expect(p.resolvePieceSet('chess')).toBe('classic');
     expect(attributes['data-pieces-chess']).toBeUndefined();
     p.setPieceSet('chess', null);
-    expect(p.resolvePieceSet('chess')).toBe('wood');
-    expect(attributes['data-pieces-chess']).toBe('wood');
+    expect(p.resolvePieceSet('chess')).toBe('paper');
+    expect(attributes['data-pieces-chess']).toBe('paper');
   });
 
   it('ignoriert ungültige gespeicherte Werte', async () => {
     const p = await lade({ [KEY]: JSON.stringify({ chess: 'gold', go: 'metal', ludo: 5 }) });
-    expect(p.resolvePieceSet('chess')).toBe('wood');
+    expect(p.resolvePieceSet('chess')).toBe('paper');
     expect(p.resolvePieceSet('go')).toBe('metal');
-    expect(p.resolvePieceSet('ludo')).toBe('wood');
+    expect(p.resolvePieceSet('ludo')).toBe('paper');
   });
 
   it('bei erhöhtem Kontrast und im Aussehen „Schlicht“ bleibt es klassisch, eine eigene Wahl gewinnt', async () => {
