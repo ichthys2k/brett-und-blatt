@@ -1,0 +1,1 @@
+**23.12.2026 – Clips der 3D-Welten im Vollbild.** Welten, die ins Vollbild schalten, ließen sich in der Headless-Shell der CI nicht für die Clip-Aufnahme verkleinern; `scripts/welten-bilder.mjs` verlässt jetzt vorher das Vollbild.
