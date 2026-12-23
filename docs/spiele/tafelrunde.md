@@ -65,9 +65,13 @@ Grenzen: Die eigenen Zahlen und die Freundesliste entstehen nur, wenn das Gerät
 
 Vor dem Einschalten offen: Datenschutztext (Klasse, öffentliche Liste, Freundes-Zettel) und für die öffentliche Liste ein Weg zum Melden.
 
+## 3D-Wettstreit
+
+Knopf „3D“ neben den Tempo-Knöpfen (Standard 2D, die Wahl merkt sich das Gerät unter `brett-und-blatt:tafelrunde-3d`). `src/ui/Arena.tsx` wählt 2D oder 3D; `src/ui/three/` (`Arena3d.tsx`, `models.ts`, `camera.ts`) lädt three.js erst beim ersten Einschalten. Beide Ansichten spielen dasselbe Filmprotokoll (`filmStateAt`). Die Figuren sind aus Grundkörpern gebaut (Form = Spielart, Kopfschmuck = Zunft, Farben aus `look.ts`), Balken, Sterne, Ausrüstung und Namen bleiben HTML. Gezeichnet wird nur, wenn sich der Film bewegt. Ohne WebGL fehlt der Knopf; scheitert das Zeichnen, bleibt 2D. Geplant und gekauft wird weiter in 2D.
+
 ## Offene Etappen
 
-1. **3D-Figuren** und 3D-Wettstreit aus demselben Filmprotokoll.
+Die geplanten Etappen sind gebaut. Offen ist die Balance mit Menschen.
 
 ## Bekannte Grenzen
 

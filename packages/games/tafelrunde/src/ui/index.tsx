@@ -9,7 +9,8 @@ import { LEARN_MIN, AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS
 import { describeMove, spotName } from '../describe';
 import { actionProblem, takeTarget, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
 import type { FightView, Offer, OwnUnit, TafelrundeView } from '../view';
-import { FilmArena, useFilmClock } from './Film';
+import { Arena, useArena3d } from './Arena';
+import { useFilmClock } from './Film';
 import { AugmentIcon, BondIcon, CoachArt, Coin, FigureArt, ItemIcon, Stars } from './figures';
 import { COST_COLOR, SEAT_COLOR, SEAT_NAME } from './look';
 import { BondStrip, Ranking, Scout, SeatBadge, Standings } from './Panels';
@@ -738,6 +739,7 @@ function Fight({ view, legalMoves, onMove, seatNames, size }: Props & { size: { 
   const film = fight?.film ?? null;
   const [speed, setSpeed] = useState(1);
   const [time, skip] = useFilmClock(film, `${view.round}:${fight?.seat}`, speed);
+  const depth = useArena3d();
   const done = !film || time >= film.ticks;
   const wide = size.width >= 760;
   // Handy quer: Überschrift und Knöpfe rücken an die Seite, damit das Feld die ganze Höhe bekommt.
@@ -760,6 +762,11 @@ function Fight({ view, legalMoves, onMove, seatNames, size }: Props & { size: { 
   );
   const controls = (
     <div className="tr-controls">
+      {depth.possible && (
+        <button type="button" className={`tr-button bub-game-button${depth.on ? ' tr-pressed' : ''}`} aria-pressed={depth.on} onClick={depth.toggle}>
+          3D
+        </button>
+      )}
       {!done ? (
         <>
           {[1, 2].map((s) => (
@@ -782,7 +789,7 @@ function Fight({ view, legalMoves, onMove, seatNames, size }: Props & { size: { 
     <div className={`tr-fight${wide ? ' tr-fight-wide' : ''}${flat ? ' tr-fight-flat' : ''}${done ? ' tr-fight-done' : ''}`}>
       <div className="tr-stage">
         {!flat && versus}
-        <FilmArena film={film} time={time} cell={cell} />
+        <Arena film={film} time={time} cell={cell} maxWidth={wide ? size.width - 384 : size.width - 28} three={depth.on} onFail={depth.fail} />
         {!flat && controls}
       </div>
       <div className={`tr-side${flat ? ' tr-side-flat' : ''}`}>
