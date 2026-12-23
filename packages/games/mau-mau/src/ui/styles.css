@@ -682,3 +682,15 @@
     width: clamp(5.2rem, 7vw, 7rem);
   }
 }
+
+/* Sortierknöpfe stehen in der Aktionszeile und brechen nur bei Bedarf um, damit die Tischmitte Platz behält. */
+.mau-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-height: 720px) {
+  .mau-sort .bub-hand-sort-label,
+  .mau-sort .bub-hand-sort-hint {
+    display: none;
+  }
+}

@@ -10,6 +10,8 @@ export interface GomokuState {
   winner: SeatId | null;
   /** Die fünf Felder der Gewinnreihe – für die Hervorhebung in der Oberfläche. */
   winLine: number[] | null;
+  /** Feld des zuletzt gesetzten Steins. Fehlt in Ständen, die vor dieser Angabe gespeichert wurden. */
+  lastMove?: number | null;
 }
 
 export interface GomokuMove {

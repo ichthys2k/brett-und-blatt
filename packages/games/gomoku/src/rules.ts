@@ -18,6 +18,7 @@ export function setup(): GomokuState {
     turn: 0,
     winner: null,
     winLine: null,
+    lastMove: null,
   };
 }
 
@@ -118,6 +119,7 @@ export function applyMove(state: GomokuState, actor: Actor, move: GomokuMove): M
       turn: 1 - actor,
       winner: winLine ? actor : null,
       winLine: winLine ? [...winLine] : null,
+      lastMove: move.cell,
     },
     events,
   };
