@@ -3,17 +3,24 @@
  * anderen (verdeckt). Ausspielen = Karte antippen, beim Buben danach die Wunschfarbe; „Weiter“ und
  * „Mau vergessen“ als Knöpfe.
  */
-import { SUITS, frenchFace, suitLabel, type CardObject, type TableAction, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { SUITS, cardRank, frenchFace, suitLabel, type CardObject, type TableAction, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { HIDDEN_CARD } from './rules';
 import type { MauMauMove, MauMauState } from './types';
+
+/** Karten mit Sonderwirkung nach den gewählten Regeln: 7, 8, Bube, dazu 9 und Ass, wenn eingeschaltet. */
+function isSpecial(card: string, view: MauMauState): boolean {
+  const rank = cardRank(card);
+  return rank === 7 || rank === 8 || rank === 11 || (rank === 9 && view.options?.nineReverse === 'on') || (rank === 1 && view.options?.aceExtraTurn === 'on');
+}
 
 export function table(view: MauMauState, moves: readonly MauMauMove[], seat: number | null): TableSpec {
   const deck = view.options?.deckStyle ?? 'four-color';
   const count = view.hands.length;
   /** Offene Karte mit Kennung (Bewegungsplan), ohne erkennbares Bild auch ohne Kennung. */
   const known = (card: string) => {
-    const face = frenchFace(card, deck);
-    return face ? { face, card } : { face };
+    const base = frenchFace(card, deck);
+    if (!base) return { face: base };
+    return { face: isSpecial(card, view) ? { ...base, special: true } : base, card };
   };
   const zones: Zone[] = [
     { kind: 'pile', id: 'ablage', at: [0.05, -0.04], count: view.discard.length },
