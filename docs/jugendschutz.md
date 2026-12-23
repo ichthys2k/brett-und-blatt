@@ -181,3 +181,7 @@ Quizshow im privaten Raum (Raumcode). Kinder tippen kurze Antworten, die nur die
 ## Geprüft: Abgabe zum digitalen Arbeitsblatt (#2247, Weg C, 23.12.2026)
 
 Schalter `blatt-abgabe`, für alle aus, Probe nur mit einer Testklasse (`FREIGABEN_TEST`). Ein Kind schickt auf Knopfdruck seine Antworten (auch frei Geschriebenes) an die Leitung der eigenen, geschlossenen Klasse. Kein Kanal zwischen Kindern, keine Antwort zurück, keine Rangliste; nur die Leitung kann lesen (verschlüsselt), Fremde sehen nichts. Zurückziehen geht jederzeit, Löschung spätestens nach 90 Tagen. Einen Melde-Knopf gibt es nicht: Die Lehrkraft ist selbst die verantwortliche erwachsene Person. Datenschutztext: `docs/datenschutz-blatt-abgabe.md`.
+
+## Geprüft: Schnelleingabe eigener Wörter (#2346, 23.12.2026)
+
+Beim Aufbau lassen sich eigene Wörter eintippen (Galgenmännchen, Verboten!, Wer bin ich?, Bingo, Kategorien-Sprint, Mehrheitsfrage). Das ist Freitext und erreicht deshalb nie Fremde: nur lokal und in privaten Räumen. Der Server lehnt die Option in öffentlich gelisteten Räumen, Taverne, Dorf und Turnierpartien ab, ein Raum mit eigenen Wörtern lässt sich nicht öffentlich stellen, erscheint in keiner Raumliste und startet nicht unter Fremden (`packages/online/src/room.ts`, Test in `packages/online/test/room.test.ts`). Die Liste geht an keinen Client zurück (nur die Anzahl); im Spiel sehen die Mitspielenden nur die Wörter, die das Spiel gerade aufdeckt. Gespeichert wird sie nur im Raumstand, solange der Raum besteht. Keine neue Freigabe, kein Schalter.
