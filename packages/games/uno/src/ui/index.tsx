@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PaintedIcon, SeatRing, seatRingPosition, CardFan, dragTilt, useCallDeadline, useElementSize, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { PaintedIcon, SeatRing, seatRingPosition, CardFan, dragTilt, useCallDeadline, useElementSize, usePointerDrag, HandSortBar, useHandOrder, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { cardsLeftAfter, getActiveFace, targetKind, targetSeats } from '../rules';
 import { DARK_COLORS, LIGHT_COLORS, type UnoCard, type UnoColor, type UnoMove, type UnoState } from '../types';
 import './styles.css';
@@ -9,7 +9,7 @@ import { LauncherDevice } from './Launcher';
 import { WheelMini } from './Wheel';
 import { withSpectacle } from './Spectacle';
 import { unoCardDescription } from '../cardDescription';
-import { applyManualOrder, moveBefore, sortHand, type HandSort } from '../handOrder';
+import { sortHand } from '../handOrder';
 
 interface FlyingCard {
   id: string;
@@ -33,16 +33,6 @@ interface FlyingCard {
 }
 
 const SORT_KEY = 'brett-und-blatt:uno-sortierung';
-const SORT_LABELS: Record<HandSort, string> = { color: 'Farbe', number: 'Zahl', manual: 'Eigene' };
-
-function readSort(): HandSort {
-  try {
-    const raw = window.localStorage.getItem(SORT_KEY);
-    return raw === 'number' || raw === 'manual' ? raw : 'color';
-  } catch {
-    return 'color';
-  }
-}
 
 /** Handkarten: auf schmalen Bildschirmen 64 px, sonst 80 px breit (wie die Kartengröße „md“). */
 const handCardWidth = (containerWidth: number) => (containerWidth >= 600 ? 80 : 64);
@@ -139,22 +129,13 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
   const dealtHand: UnoCard[] = actor !== null ? state.hands[actor] ?? [] : [];
 
   // Sortierung der eigenen Hand: nur Anzeige, der Spielstand bleibt unberührt.
-  const [handSort, setHandSort] = useState<HandSort>(readSort);
-  const [manualOrder, setManualOrder] = useState<string[]>([]);
-  const myHand: UnoCard[] = useMemo(
-    () => (handSort === 'manual' ? applyManualOrder(dealtHand, manualOrder) : sortHand(dealtHand, handSort, state.activeSide)),
-    [dealtHand, handSort, manualOrder, state.activeSide],
-  );
-  const chooseSort = (mode: HandSort) => {
-    // Beim Wechsel zu „Eigene“ bleibt die Hand zunächst, wie sie gerade aussieht.
-    if (mode === 'manual' && handSort !== 'manual') setManualOrder(myHand.map((card) => card.id));
-    setHandSort(mode);
-    try {
-      window.localStorage.setItem(SORT_KEY, mode);
-    } catch {
-      /* ohne Speicher gilt die Wahl nur für diese Sitzung */
-    }
-  };
+  const handOrder = useHandOrder<UnoCard>({
+    storageKey: SORT_KEY,
+    hand: dealtHand,
+    seat: actor,
+    sortBy: (hand, mode) => sortHand(hand, mode, state.activeSide),
+  });
+  const { sort: handSort, hand: myHand } = handOrder;
 
   // Kann der Spieler eine bestimmte Karte legen?
   const playableCardIds = useMemo(() => {
@@ -305,8 +286,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
     onDrop: (card, targetId) => {
       // Eigene Reihenfolge: Karte vor die Karte ziehen, auf der sie losgelassen wird (oder ans Ende).
       if (handSort === 'manual' && targetId?.startsWith('hand:')) {
-        const before = targetId.slice(5);
-        setManualOrder(moveBefore(myHand.map((c) => c.id), card.id, before === card.id ? null : before));
+        handOrder.drag(card.id, targetId.slice(5));
         return true;
       }
       if (targetId === 'discard' && !playableCardIds.has(card.id)) return false;
@@ -782,23 +762,7 @@ export const UnoBoard: React.FC<BoardProps<UnoState, UnoMove>> = ({
           )}
         </div>
 
-        {myHand.length > 1 && (
-          <div className="uno-sort" role="group" aria-label="Handkarten sortieren">
-            <span className="uno-sort-label">Sortieren:</span>
-            {(['color', 'number', 'manual'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className="uno-sort-btn bub-game-button"
-                aria-pressed={handSort === mode}
-                onClick={() => chooseSort(mode)}
-              >
-                {SORT_LABELS[mode]}
-              </button>
-            ))}
-            {handSort === 'manual' && <span className="uno-sort-hint">Karten ziehen und vor eine andere legen</span>}
-          </div>
-        )}
+        {myHand.length > 1 && <HandSortBar className="uno-sort" sort={handSort} onChoose={handOrder.choose} />}
 
         {/* Handkarten-Fächer mit Pointer Drag & Drop – bricht um, damit jede Karte sichtbar bleibt */}
         <div className="uno-hand-container">

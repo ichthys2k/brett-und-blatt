@@ -82,6 +82,20 @@
     inset 0 0 0 1px rgb(0 0 0 / 0.25);
 }
 
+/* Letzter Zug: Punkt in der Mitte des Steins, auf Schwarz wie auf Weiß sichtbar. */
+.gomoku-last .gomoku-stone::after {
+  content: '';
+  position: absolute;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: #e0442f;
+}
+
+.gomoku-last .gomoku-stone {
+  position: relative;
+}
+
 .gomoku-win {
   animation: gomoku-pulse 0.9s ease-in-out infinite alternate;
 }

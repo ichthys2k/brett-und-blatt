@@ -283,6 +283,10 @@ function Placement({ view, size, onDone, hint }: { view: BattleshipState; size: 
 function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint }: BoardProps<BattleshipState, BattleshipMove>) {
   const [ref, { width, height }] = useElementSize<HTMLDivElement>();
   const [ownBig, setOwnBig] = useState(false);
+  // Ein Schuss-Tipp liegt im Meer des Gegners: Ist gerade die eigene Flotte groß, zurückwechseln.
+  useEffect(() => {
+    if (hint?.type === 'shoot') setOwnBig(false);
+  }, [hint]);
   const placing = legalMoves.some((m) => m.type === 'placeFleet');
   const canShoot = legalMoves.some((m) => m.type === 'shoot');
   const shootable = useMemo(() => new Set(legalMoves.flatMap((m) => (m.type === 'shoot' ? [m.cell] : []))), [legalMoves]);

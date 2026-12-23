@@ -94,6 +94,9 @@ export { isPaintedCardBack, PAINTED_CARD_BACK_IDS, paintedCardBackFile, paintedC
 export { RoundFrame, RoundStandings, RoundWall, type RoundFrameProps } from './classroom/RoundFrame';
 export { TRICK_HAND_MIN_STEP, TrickTable, trickHandCardWidth, useTrickDisplay, type TrickTableProps, type TrickTableSlot } from './cards/TrickTable';
 export { CardFan, fanLayout, type CardFanProps, type FanLayout } from './cards/CardFan';
+export { applyManualOrder, arrangeTap, HAND_SORT_LABELS, HAND_SORTS, moveBefore, moveTo, type HandItem, type HandSort } from './cards/handOrder';
+export { HandSortBar, type HandSortBarProps } from './cards/HandSortBar';
+export { useHandOrder, type UseHandOrderOptions } from './cards/useHandOrder';
 export { ContentCard, type ContentCardProps } from './cards/ContentCard';
 export { usePointerDrag } from './dnd/usePointerDrag';
 export { svgDelta } from './dnd/svgDelta';

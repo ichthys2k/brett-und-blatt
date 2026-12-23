@@ -20,16 +20,9 @@ import { biddingStrength } from '../bots.js';
 import './styles.css';
 import { skatCardDescription } from '../cardDescription.js';
 import { useState, type ReactNode } from 'react';
+import { BidControl, DeclareControl, formatDeclaration } from './controls.js';
 import {
   getContract,
-  plainDeclaration,
-  ALL_BID_VALUES,
-  SKAT_BASE_VALUES,
-  calculateGameValue,
-  countSpitzen,
-  nextPossibleBid,
-  type SkatDeclaration,
-  type SkatGameType,
   type SkatMove,
   type SkatState,
 } from '../rules.js';
@@ -53,7 +46,6 @@ export function SkatBoard({
   const myHand: CardId[] = sortHand(view.hands[mySeat] || [], getContract(view));
 
   const [selectedToDiscard, setSelectedToDiscard] = useState<CardId[]>([]);
-  const [selectedGameType, setSelectedGameType] = useState<SkatGameType>('grand');
 
   const displayTrick = useTrickDisplay(view.currentTrick, view.completedTricks);
 
@@ -73,6 +65,8 @@ export function SkatBoard({
 
   // Erlaubte Karten heben sich ab; unerlaubte Klicks lehnt die Spielleitung ohnehin ab.
   const playableCards = new Set(legalMoves.flatMap((m) => (m.type === 'play' ? [m.card] : [])));
+
+  const openHand = <OpenHand view={view} mySeat={display ? null : mySeat} seatNames={seatNames} />;
 
   // Kopfzeile mit Status und Spielstand
   const header = (
@@ -116,7 +110,7 @@ export function SkatBoard({
           </p>
 
           {view.biddingSpeaker === mySeat && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium bub-game-button"
@@ -124,34 +118,16 @@ export function SkatBoard({
               >
                 Passe
               </button>
-              {view.currentBidValue === 0 && !view.biddingAwaitingAnswer ? (
+              {legalMoves.some((m) => m.type === 'hold') && (
                 <button
                   type="button"
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
-                  onClick={() => onMove({ type: 'bid', value: 18 })}
+                  onClick={() => onMove({ type: 'hold' })}
                 >
-                  18 sagen
+                  {view.currentBidValue === 0 ? 'Spielen (18)' : `Halten (${view.currentBidValue})`}
                 </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
-                    onClick={() => onMove({ type: 'hold' })}
-                  >
-                    {view.currentBidValue === 0 ? 'Spielen (18)' : `Halten (${view.currentBidValue})`}
-                  </button>
-                  {view.currentBidValue > 0 && (
-                    <button
-                      type="button"
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
-                      onClick={() => onMove({ type: 'bid', value: nextPossibleBid(view.currentBidValue) })}
-                    >
-                      {nextPossibleBid(view.currentBidValue)} sagen
-                    </button>
-                  )}
-                </>
               )}
+              <BidControl legalMoves={legalMoves} onMove={onMove} turn={`${view.gameNumber}:${mySeat}`} />
             </div>
           )}
         </div>
@@ -207,35 +183,7 @@ export function SkatBoard({
       {view.phase === 'declare' && isDeclarer && (
         <div className="p-4 bg-stone-50 dark:bg-stone-800/80 border border-stone-300 dark:border-stone-700 rounded-xl">
           <h3 className="font-semibold text-stone-900 dark:text-stone-100 mb-2">Spiel ansagen</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-            {(['grand', 'C', 'S', 'H', 'D', 'null'] as SkatGameType[]).map((g) => (
-              <button
-                key={g}
-                type="button"
-                className={`p-3 rounded-lg border text-left transition-all ${
-                  selectedGameType === g
-                    ? 'border-amber-500 bg-amber-100 dark:bg-amber-900/40 font-bold'
-                    : 'border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
-                }`}
-                onClick={() => setSelectedGameType(g)}
-              >
-                <div className="text-sm">{formatGameTypeName(g)}</div>
-                <div className="text-xs text-stone-500 dark:text-stone-400">
-                  Grundwert {SKAT_BASE_VALUES[g]}
-                </div>
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
-            onClick={() => {
-              onMove(plainDeclaration(view, selectedGameType));
-            }}
-          >
-            {formatGameTypeName(selectedGameType)} ansagen
-          </button>
+          <DeclareControl legalMoves={legalMoves} onMove={onMove} />
         </div>
       )}
 
@@ -412,12 +360,14 @@ export function SkatBoard({
         >
           {dialogs}
           {roundEnd}
+          {openHand}
           {trick}
         </SeatRing>
       ) : handOnly ? (
         // Hand-Ansicht (#100): der Stich klein als Zusammenfassung des Tisches, darunter die eigene Hand.
         <>
           {dialogs}
+          {openHand}
           <div className="flex min-h-[170px] flex-col">
             <TrickTable slots={trickSlots} bottomSeat={mySeat} deckStyle={view.deckStyle} cardWidth={44} collecting={displayTrick.collecting} />
           </div>
@@ -427,6 +377,7 @@ export function SkatBoard({
       ) : (
         <>
           {dialogs}
+          {openHand}
           {trick}
           {!display && hand}
           {roundEnd}
@@ -436,30 +387,26 @@ export function SkatBoard({
   );
 }
 
-function formatGameTypeName(type: SkatGameType): string {
-  switch (type) {
-    case 'grand':
-      return 'Grand';
-    case 'null':
-      return 'Null';
-    case 'C':
-      return 'Kreuz';
-    case 'S':
-      return 'Pik';
-    case 'H':
-      return 'Herz';
-    case 'D':
-      return 'Karo';
-  }
-}
-
-function formatDeclaration(decl: SkatDeclaration): string {
-  let text = formatGameTypeName(decl.gameType);
-  if (decl.hand) text += ' Hand';
-  if (decl.ouvert) text += ' Ouvert';
-  if (decl.schneider) text += ' Schneider';
-  if (decl.schwarz) text += ' Schwarz';
-  return text;
+/** Ouvert: Beim Ausspielen liegt das Blatt des Alleinspielers für alle anderen offen. */
+function OpenHand({ view, mySeat, seatNames, cardWidth = 40 }: { view: SkatState; mySeat: number | null; seatNames: readonly string[]; cardWidth?: number }) {
+  const seat = view.declarerSeat;
+  if (view.phase !== 'play' || !view.declaration?.ouvert || seat === null || seat === mySeat) return null;
+  const cards = sortHand((view.hands[seat] ?? []).filter((c) => c !== 'back'), getContract(view));
+  if (cards.length === 0) return null;
+  const label = `Offenes Blatt von ${seatNames[seat] ?? `Spieler ${seat + 1}`}`;
+  return (
+    <div className="skat-open">
+      <span className="skat-open-label">{label}</span>
+      <CardFan
+        className="w-full"
+        count={cards.length}
+        label={label}
+        cardWidth={cardWidth}
+        keyOf={(idx) => cards[idx]!}
+        renderCard={(idx) => <PlayingCard card={cards[idx]!} deckStyle={view.deckStyle} description={skatCardDescription(cards[idx]!, view)} />}
+      />
+    </div>
+  );
 }
 
 /**
@@ -472,7 +419,6 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
   const isDeclarer = mySeat === view.declarerSeat;
   const myHand: CardId[] = sortHand(view.hands[mySeat] || [], getContract(view));
   const [discard, setDiscard] = useState<CardId[]>([]);
-  const [gameType, setGameType] = useState<SkatGameType>('grand');
   const displayTrick = useTrickDisplay(view.currentTrick, view.completedTricks);
   const playable = new Set(legalMoves.flatMap((m) => (m.type === 'play' ? [m.card] : [])));
   const nameOf = (seat: number) => (seat === mySeat ? 'Du' : (table.figures[seat as SeatId]?.name ?? seatNames[seat] ?? `Spieler ${seat + 1}`));
@@ -507,6 +453,7 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
       ) : (
         <p className="skat-quiet-game">{speaking ?? (view.declarerSeat !== null ? `${nameOf(view.declarerSeat)} ${view.declarerSeat === mySeat ? 'hast' : 'hat'} das Reizen gewonnen (${view.highestBid})` : ' ')}</p>
       )}
+      <OpenHand view={view} mySeat={mySeat} seatNames={seatNames} cardWidth={32} />
       <div className="skat-quiet-trick">
         <TrickTable slots={slots} bottomSeat={mySeat} deckStyle={view.deckStyle} cardWidth={60} collecting={displayTrick.collecting} />
       </div>
@@ -557,15 +504,12 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
         <button type="button" className="skat-quiet-btn bub-game-button" onClick={() => onMove({ type: 'pass' })}>
           {view.biddingAwaitingAnswer ? 'Weg' : 'Passe'}
         </button>
-        {view.biddingAwaitingAnswer ? (
+        {can('hold') && (
           <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-hold" onClick={() => onMove({ type: 'hold' })}>
             Hab ich ({Math.max(18, view.currentBidValue)})
           </button>
-        ) : (
-          <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-bid" onClick={() => onMove({ type: 'bid', value: view.currentBidValue === 0 ? 18 : nextPossibleBid(view.currentBidValue) })}>
-            {view.currentBidValue === 0 ? 18 : nextPossibleBid(view.currentBidValue)} sagen
-          </button>
         )}
+        <BidControl legalMoves={legalMoves} onMove={onMove} quiet turn={`${view.gameNumber}:${mySeat}`} />
       </div>
     );
   } else if (view.phase === 'skatDecision' && isDeclarer) {
@@ -597,20 +541,7 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
       </div>
     );
   } else if (view.phase === 'declare' && isDeclarer) {
-    actions = (
-      <div className="skat-quiet-declare">
-        <div className="skat-quiet-row">
-          {(['grand', 'C', 'S', 'H', 'D', 'null'] as SkatGameType[]).map((g) => (
-            <button key={g} type="button" className="skat-quiet-chip bub-game-button" aria-pressed={gameType === g} onClick={() => setGameType(g)}>
-              {formatGameTypeName(g)}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="skat-quiet-btn skat-quiet-primary bub-game-button bub-game-primary" data-bub-autofocus="quiet-declare" onClick={() => onMove(plainDeclaration(view, gameType))}>
-          {formatGameTypeName(gameType)} ansagen
-        </button>
-      </div>
-    );
+    actions = <DeclareControl legalMoves={legalMoves} onMove={onMove} quiet />;
   }
 
   return (
