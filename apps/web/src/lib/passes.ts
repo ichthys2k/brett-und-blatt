@@ -145,6 +145,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:blatt-antworten',
   'brett-und-blatt:blatt-empfangen',
   'brett-und-blatt:blatt-links',
+  // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
+  'brett-und-blatt:blatt-abgabe',
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
 export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen'];

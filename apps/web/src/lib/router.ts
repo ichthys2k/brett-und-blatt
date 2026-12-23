@@ -37,7 +37,7 @@ export type Route =
   | { name: 'operator' }
   | { name: 'packView'; key: string; archive?: boolean }
   /** Ein Arbeitsblatt am Gerät lösen (#2247): eigenes Blatt (`sheet`) oder empfangenes (`key`). */
-  | { name: 'sheetSolve'; sheet?: string; key?: string; version: 'A' | 'B' }
+  | { name: 'sheetSolve'; sheet?: string; key?: string; version: 'A' | 'B'; classCode?: string; classSheet?: string }
   | { name: 'class'; code: string }
   | { name: 'room'; code: string; knock?: true }
   | { name: 'display'; code: string; leader?: true }
@@ -173,7 +173,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeSafe(parts[1]) } : { name: 'learn' };
   if (parts[0] === 'sammlung') return { name: 'collection', source: decodeSafe(parts[1] ?? 'meine') };
   if (parts[0] === 'betreiber') return { name: 'operator' };
-  if (parts[0] === 'blatt') return { name: 'sheetSolve', ...(params.k ? { key: params.k.slice(0, 80) } : params.id ? { sheet: params.id.slice(0, 40) } : {}), version: params.f === 'B' ? 'B' : 'A' };
+  if (parts[0] === 'blatt') return { name: 'sheetSolve', ...(params.k ? { key: params.k.slice(0, 80) } : params.id ? { sheet: params.id.slice(0, 40) } : {}), version: params.f === 'B' ? 'B' : 'A', ...(params.k && params.klasse && params.a ? { classCode: params.klasse.slice(0, 40), classSheet: params.a.slice(0, 8) } : {}) };
   if (parts[0] === 'paket') return { name: 'packView', key: params.k ?? '', ...(params.t === 'apkg' ? { archive: true } : {}) };
   if (parts[0] === 'klasse' && parts[1]) return { name: 'class', code: decodeSafe(parts[1]) };
   if (parts[0] === 'raum' && parts[1]) return { name: 'room', code: decodeSafe(parts[1]), ...(params.anklopfen === '1' ? { knock: true as const } : {}) };
@@ -308,6 +308,8 @@ export const paths = {
   worksheet: (id: string) => `#/lernstoff/blaetter?blatt=${encodeURIComponent(id)}`,
   /** Werkstatt-Überblick: alle Stoffe und Aufgaben (#2247). */
   sheetSolve: (id: string, version: 'A' | 'B' = 'A') => `#/blatt?id=${encodeURIComponent(id)}${version === 'B' ? '&f=B' : ''}`,
+  /** Ein Blatt der Klasse (#2247, Weg C): wie ein weitergegebenes, dazu die Klasse zum Abgeben. */
+  classSheet: (key: string, version: 'A' | 'B', classCode: string, sheetId: string) => `#/blatt?k=${key}${version === 'B' ? '&f=B' : ''}&klasse=${encodeURIComponent(classCode)}&a=${sheetId}`,
   worksheetStuff: '#/lernstoff/blaetter?ansicht=stoff',
   /** Vorführen am Beamer (#2247): Blätter und Werkzeuge bzw. ein Blatt im Vollbild. */
   worksheetShow: '#/lernstoff/blaetter?ansicht=vorfuehren',
