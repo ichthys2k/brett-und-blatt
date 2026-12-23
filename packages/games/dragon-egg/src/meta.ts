@@ -29,5 +29,7 @@ export const meta: GameInfo = {
     'Im Sammelbuch stehen alle, die du getroffen und zum Lachen gebracht hast, deine Karten und Andenken. Es schaltet nichts frei.',
     'Beim Wochenweg bekommen alle in derselben Kalenderwoche dieselben Wegkarten. Ihr wählt ihn auf diesem Gerät in der Einrichtung; eine Rangliste gibt es nicht.',
     'Ein Lauf allein wird gespeichert: In der Einrichtung kannst du ihn fortsetzen.',
+    'Turm der Eule (Probe für Klasse 5 und 6): Jedes Gegenüber hat für dich eine Grummelzahl. Eine Karte ist eine Rechnung. Nur wenn du das Ergebnis richtig tippst, wirkt sie. Bei 0 zieht das Gegenüber mit.',
+    'Im Turm wählt jede Person ihre Klasse. Die Eulenfeder liegt immer bereit und zieht eine kleine Zahl ab. Der Turm wird nicht gespeichert.',
   ],
 };

@@ -1,6 +1,6 @@
 /** Gemeinsame Begriffe der Bühne: 2D und 3D benutzen dieselben Namen. */
 
-export const FIGURE_IDS = ['bear', 'mushroom', 'crow', 'hedgehog', 'frog', 'goat', 'badger', 'squirrel', 'owl', 'yawn-dragon', 'fox', 'hare', 'beaver', 'snail', 'goose', 'mole', 'sheep', 'peacock', 'hatchling', 'crab', 'jellyfish', 'pufferfish', 'seagull', 'octopus', 'shark', 'tide-dragon'] as const;
+export const FIGURE_IDS = ['bear', 'mushroom', 'crow', 'hedgehog', 'frog', 'goat', 'badger', 'squirrel', 'owl', 'yawn-dragon', 'fox', 'hare', 'beaver', 'snail', 'goose', 'mole', 'sheep', 'peacock', 'hatchling', 'crab', 'jellyfish', 'pufferfish', 'seagull', 'octopus', 'shark', 'tide-dragon', 'tapir', 'chameleon', 'pelican'] as const;
 export type FigureId = (typeof FIGURE_IDS)[number];
 
 /**
@@ -46,6 +46,9 @@ export const FIGURE_NAMES: Record<FigureId, string> = {
   octopus: 'Chaos-Krake',
   shark: 'Großmaul-Hai',
   'tide-dragon': 'Gezeitendrache',
+  tapir: 'Teiler-Tapir',
+  chameleon: 'Klammer-Chamäleon',
+  pelican: 'Bruch-Pelikan',
 };
 
 export const MOOD_NAMES: Record<Mood, string> = {

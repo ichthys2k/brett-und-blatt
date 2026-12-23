@@ -14,6 +14,8 @@ import './styles.css';
 type RunSetupProps = { options: Options; seats: number; setOption: (id: string, value: string) => void };
 
 export function RunSetup(props: RunSetupProps) {
+  // Der Turm der Eule hat keinen Wochenweg, keinen gespeicherten Lauf und noch kein Buch.
+  if (props.options.path === 'tower') return null;
   return (
     <>
       <SavedRun {...props} />
@@ -81,6 +83,7 @@ function WeekChoice({ options, seats, setOption }: RunSetupProps) {
 
 /** Vor dem Start: den gespeicherten Lauf einsetzen, wenn nichts anderes gewählt ist. */
 export function resumeOptions(options: Options): Options {
+  if (options.path === 'tower') return { ...options, resume: '', week: '' };
   if (options.week === 'now') return { ...options, resume: 'new', week: weekKey(Date.now()) };
   if (options.resume || options.week) return options;
   const { run } = savedRun();

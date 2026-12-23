@@ -24,6 +24,7 @@ import {
 import type { Pose } from './pose';
 import { relief } from './relief';
 import { STYLE_FIGURES } from './stile';
+import { MATH_BUILDERS } from './threeMath';
 import { SEA_BUILDERS } from './threeSea';
 import { FIGURE_IDS, MOODS, type FigureId, type FigureStyle, type Mood } from './types';
 
@@ -1117,7 +1118,7 @@ function hatchling(k: Kit, mood: Mood, root: Group): Parts {
   return { head, arm, yaw: -0.15 };
 }
 
-const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling, ...SEA_BUILDERS };
+const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling, ...SEA_BUILDERS, ...MATH_BUILDERS };
 
 /**
  * Baut eine Figur in der gewünschten Stimmung; `ground` legt die runde Standfläche darunter. Die Stile „kantig“ und
