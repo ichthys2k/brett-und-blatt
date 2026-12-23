@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { KLOETZ_RAHMEN, ORTE, tischSpiel, type Ort } from '../orte';
 import { PORTAL_DEKO, type DekoTeil } from '../portalDeko';
 import type { Relief } from '../relief';
-import { STIL_FARBEN } from '../schilder';
+import { STIL_FARBEN, type Schild } from '../schilder';
 import { SchilderZeichnung } from './Schilder';
 
 /*
@@ -266,7 +266,7 @@ function spielName(gameId: string): string {
 }
 
 /** Portale, Spiegel, Schilder und Fahnen. `tag` ändert sich täglich, damit die Tischschilder das neue Spiel zeigen. */
-export function OrteZeichnung({ relief, tag }: { relief: Relief; tag: number }) {
+export function OrteZeichnung({ relief, tag, schilder }: { relief: Relief; tag: number; schilder?: readonly Schild[] | undefined }) {
   // Prüfhaken für die Messung der Zeichenaufrufe (Proben und Bildschirmfotos): `__mutschelInfo()`.
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -290,7 +290,7 @@ export function OrteZeichnung({ relief, tag }: { relief: Relief; tag: number }) 
       <Flaechen relief={relief} />
       <PortalAufbauten relief={relief} />
       {kloetz && <KloetzchenPortal ort={kloetz} y={relief.y(kloetz.x, kloetz.z)} />}
-      <SchilderZeichnung relief={relief} tische={tische} />
+      <SchilderZeichnung relief={relief} tische={tische} weitere={schilder} />
     </>
   );
 }

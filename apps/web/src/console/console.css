@@ -483,6 +483,8 @@
 :root[data-shell='console'][data-kns-layout='portrait'] .kns-game {
   display: flex;
   flex-direction: column;
+  /* Sonst richtet sich die Breite nach dem längsten Listentitel und die Seite läuft über. */
+  align-items: stretch;
   gap: calc(2 * var(--kns-u));
 }
 

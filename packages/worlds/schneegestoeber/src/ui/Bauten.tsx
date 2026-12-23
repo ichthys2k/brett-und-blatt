@@ -178,7 +178,7 @@ function Falls({ map, of }: { map: MapSpec; of: Building }) {
   return (
     <mesh position={[of.x + dx, (foot + top) / 2, of.z + dz]} rotation={[0, -of.turn * (Math.PI / 2), 0]}>
       <planeGeometry args={[4.6, top - foot]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} side={THREE.DoubleSide} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass />
     </mesh>
   );
 }

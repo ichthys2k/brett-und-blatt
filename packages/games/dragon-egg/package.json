@@ -15,6 +15,7 @@
     "@brett-und-blatt/buehne2d": "workspace:*",
     "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/game-drachenspiel": "workspace:*",
+    "@brett-und-blatt/quests": "workspace:*",
     "@brett-und-blatt/ui": "workspace:*"
   },
   "peerDependencies": {

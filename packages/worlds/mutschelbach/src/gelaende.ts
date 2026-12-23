@@ -1,3 +1,5 @@
+import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
+import { BIOME } from './biome/index';
 import { hash2 } from './rng';
 import type { Relief } from './relief';
 import { bodenAt, type Boden } from './umland';
@@ -55,8 +57,19 @@ function linear(c: number): number {
   return (c / 255) ** 2.2;
 }
 
-function farbe(boden: Boden, h: number, licht: number): [number, number, number] {
-  const [r, g, b] = FARBEN[boden];
+/** Bodenfarbe mit der Tönung der Landschaften (#2256): Wiese, Acker und Fels, Wege und Sand bleiben. */
+function grundFarbe(boden: Boden, x: number, z: number): readonly [number, number, number] {
+  const f = FARBEN[boden];
+  if (boden === 'weg' || boden === 'sand') return f;
+  for (const { landschaft, boden: t } of BIOME) {
+    const a = landschaftsAnteil(landschaft, x, z) * t.staerke;
+    if (a > 0) return [f[0] + (t.farbe[0] - f[0]) * a, f[1] + (t.farbe[1] - f[1]) * a, f[2] + (t.farbe[2] - f[2]) * a];
+  }
+  return f;
+}
+
+function farbe(boden: Boden, h: number, licht: number, grund: readonly [number, number, number] = FARBEN[boden]): [number, number, number] {
+  const [r, g, b] = grund;
   // Höhere Wiese etwas heller und gelber; Fels oben heller.
   const hoch = Math.min(1, Math.max(0, h / 60));
   const mixR = boden === 'wiese' ? r + 30 * hoch : boden === 'fels' ? r + 30 * hoch : r;
@@ -104,7 +117,11 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
     const mz = (az + bz + czp) / 3;
     const my = (ay + by + cy) / 3;
     const licht = 0.94 + 0.12 * hash2(seed + 61, Math.round(mx * 4), Math.round(mz * 4));
-    return farbe(relief.boden?.(mx, mz) ?? bodenAt(seed, mx, mz, my, steigung), my, licht);
+    // Vom Welt-Editor bemalter Boden behält seine Farbe.
+    const bemalt = relief.boden?.(mx, mz);
+    if (bemalt) return farbe(bemalt, my, licht);
+    const art = bodenAt(seed, mx, mz, my, steigung);
+    return farbe(art, my, licht, grundFarbe(art, mx, mz));
   };
   for (let j = 0; j < n; j += 1) {
     for (let i = 0; i < n; i += 1) {

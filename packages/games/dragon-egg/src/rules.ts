@@ -24,6 +24,9 @@ export type DragonEggMove = RunMove;
 /** Höchstlänge eines gespeicherten Laufs (Zeichen); der Pass-Block bleibt damit unter 64 KB. */
 export const MAX_SAVE_LENGTH = 40_000;
 
+/** Kalenderwoche als Wert der Option `week`; die Oberfläche setzt sie beim Start ein. */
+export const WEEK_PATTERN = '\\d{4}-w\\d{2}';
+
 /** Der Lauf hinter der Option `resume`, falls er gültig ist, noch läuft und zur Spielerzahl passt. */
 export function resumedRun(value: string | undefined, seats?: number): RunState | null {
   if (!value || value.length > MAX_SAVE_LENGTH) return null;
@@ -33,7 +36,8 @@ export function resumedRun(value: string | undefined, seats?: number): RunState 
 }
 
 export function setup(seats: number, options: Options, seed: string): DragonEggState {
-  return resumedRun(options.resume, seats) ?? createRun({ players: Array.from({ length: seats }, () => ({})) }, seed);
+  const week = new RegExp(`^${WEEK_PATTERN}$`).test(options.week ?? '') ? options.week : undefined;
+  return resumedRun(options.resume, seats) ?? createRun({ players: Array.from({ length: seats }, () => ({})), week }, seed);
 }
 
 /** Alle, die gerade etwas tun können, sind gleichzeitig am Zug. */
