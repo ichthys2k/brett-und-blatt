@@ -100,7 +100,7 @@ function Step({ game, set, lesson, count, onClose, onBack, onNext }: StepProps) 
     setOutcome('solved');
   };
 
-  const names = Array.from({ length: set.seats }, (_, i) => (i === seat ? t('lesson.you') : t('lesson.other')));
+  const names = set.names ? [...set.names] : Array.from({ length: set.seats }, (_, i) => (i === seat ? t('lesson.you') : t('lesson.other')));
   return (
     <div className="kns-lesson" data-outcome={outcome}>
       <header className="kns-lesson-head">

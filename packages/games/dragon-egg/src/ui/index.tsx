@@ -18,6 +18,7 @@ import { DeckPanel, Panel } from './cards';
 import { Encounter } from './Encounter';
 import { MapLegend, MapView } from './MapView';
 import { applyEvent } from './playback';
+import { lessonSets } from '../lessons';
 import { keepRun } from './runStore';
 import { Ending, Station } from './Screens';
 import { resumeOptions, RunSetup, weekNumber } from './Setup';
@@ -260,6 +261,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<DragonEggView, DragonEggMove> = {
+  lessons: lessonSets,
   keys: [{ keys: 'Esc', label: 'Fenster schließen oder Zielwahl abbrechen' }],
   Board,
   SeatSymbol,

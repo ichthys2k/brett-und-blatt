@@ -34,6 +34,8 @@ export interface LessonSet<S = any, M = any> {
   hint: string;
   /** Plätze am Tisch. */
   seats: number;
+  /** Namen am Tisch; ohne Angabe „Du“ und „Gegenüber“. */
+  names?: readonly string[];
   lessons: readonly Lesson<S, M>[];
 }
 

@@ -78,7 +78,7 @@ export const lessons: readonly Lesson<SorterState, SorterMove>[] = [
   {
     id: 'jahrmarkt',
     title: 'Der Jahrmarkt',
-    text: 'Nach einer gewonnenen Audienz gibst du deine Mutscheln aus. Narren helfen dir dauerhaft. Kauf den Jongleur: +2 Lachen je gewertete Karte.',
+    text: 'Nach einer gewonnenen Audienz gibst du deine Mutscheln aus. Narren helfen dir dauerhaft. Tippe das erste Angebot an – den Jongleur – und kauf ihn: +2 Lachen je gewertete Karte.',
     position: fair,
     solution: { type: 'buy', index: 0 },
     success: 'Der Jongleur gehört jetzt zu deiner Narrentruppe und wirkt bei jeder Vorführung.',

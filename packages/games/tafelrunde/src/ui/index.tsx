@@ -7,6 +7,7 @@ import { answerSpeechParts, CardInspectProvider, GridBoard, LearnPicker, math, Q
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LEARN_MIN, AUGMENTS, BENCH_SIZE, BONDS, COACHES, FIELD_COLS, FIELD_ROWS, FIGURES, ITEMS, RANK_MIN_ROUND, SHOP_SIZE, abilityText, type ItemId } from '../data';
 import { GUIDE_STEPS, restartGuide, useGuide } from './guide';
+import { lessonSets } from '../lessons';
 import { describeMove, spotName } from '../describe';
 import { actionProblem, takeTarget, type PlanAction, type Spot, type TafelrundeMove } from '../rules';
 import type { FightView, Offer, OwnUnit, TafelrundeView } from '../view';
@@ -902,6 +903,8 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<TafelrundeView, TafelrundeMove> = {
+  // Die Lektionen bauen volle Spielstände; die App zeigt davon die Sicht (#2384).
+  lessons: lessonSets,
   Board,
   SeatSymbol,
   helpActions: [{ label: 'Führung erneut zeigen', run: restartGuide }],

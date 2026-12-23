@@ -176,7 +176,7 @@ interface Fly {
   to: { x: number; y: number };
 }
 
-function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: anyHint, seatNames }: BoardProps<ChessState, ChessMove>) {
+function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: anyHint, seatNames, practice }: BoardProps<ChessState, ChessMove>) {
   // Remis-Züge haben kein Feld; das Brett kennt nur Brettzüge.
   const legalMoves = allMoves.filter((m): m is BoardMove => m.type === 'move');
   const hint = anyHint?.type === 'move' ? anyHint : null;
@@ -508,7 +508,8 @@ function Board({ view, legalMoves: allMoves, onMove, viewer, activeSeat, hint: a
       </button>
     </div>
   ) : null;
-  const drawBar = !reviewing && (
+  // In einer Lektion (#2384) gibt es kein Remis anzubieten.
+  const drawBar = !reviewing && !practice && (
     <DrawOfferBar
       offer={view.drawOffer}
       legalMoves={allMoves}

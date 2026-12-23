@@ -24,6 +24,7 @@ import {
 } from '@brett-und-blatt/ui';
 import { biddingStrength } from '../bots.js';
 import { skatBreakdown } from '../breakdown';
+import { lessonSets } from '../lessons';
 import './styles.css';
 import { skatCardDescription } from '../cardDescription.js';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -614,6 +615,7 @@ function Board(props: BoardProps<SkatState, SkatMove>) {
 }
 
 export const gameUi: GameUi<SkatState, SkatMove> = {
+  lessons: lessonSets,
   handView: true,
   quietTable: true,
   // Marotten (#1069, F4b): beim Reizen verrät die Figur ab und zu, wie gut ihr Blatt ist.
