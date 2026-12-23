@@ -9,7 +9,7 @@ import { FIELD_COLS, FIGURES } from '../../data';
 import { ARENA_ROWS, filmStateAt, FULL_PUSTE, type Film, type FilmState } from '../../sim';
 import { ItemIcon, Stars } from '../figures';
 import { TEAM_COLOR } from '../look';
-import { boardPoint, fitCamera, toScreen } from './camera';
+import { boardPoint, filmBox, fitCamera, toScreen } from './camera';
 import { buildFigure, createKit, type Kit } from './models';
 
 interface Piece {
@@ -64,7 +64,7 @@ function buildStage(canvas: HTMLCanvasElement, film: Film): Stage {
   const pieces = film.units.map((unit): Piece => {
     const root = new THREE.Group();
     const model = buildFigure(unit.figure, kit);
-    const size = 0.9 + (unit.stars - 1) * 0.08;
+    const size = 1.12 + (unit.stars - 1) * 0.07;
     model.scale.setScalar(size);
     // Sockel in der Farbe der Seite.
     const base = new THREE.Mesh(kit.geo('base', () => new THREE.CylinderGeometry(0.42, 0.45, 0.07, 28)), kit.mat(TEAM_COLOR[unit.side]));
@@ -136,14 +136,17 @@ function update(stage: Stage, film: Film, state: FilmState, time: number, still:
   });
 }
 
-export default function Arena3d({ film, time, cell, onFail }: { film: Film; time: number; cell: number; onFail: () => void }) {
+export default function Arena3d({ film, time, cell, maxWidth, onFail }: { film: Film; time: number; cell: number; maxWidth: number; onFail: () => void }) {
   const still = usePrefersReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
-  const width = FIELD_COLS * cell;
   const height = ARENA_ROWS * cell;
+  // In 3D darf das Bild breiter sein als das 2D-Feld.
+  const width = Math.max(FIELD_COLS * cell, Math.floor(Math.min(maxWidth, height * 1.4)));
   const state = filmStateAt(film, time);
-  const camera = useMemo(() => fitCamera(width, height), [width, height]);
+  const box = filmBox(film);
+  const { minX, maxX, minY, maxY } = box;
+  const camera = useMemo(() => fitCamera(width, height, { minX, maxX, minY, maxY }), [width, height, minX, maxX, minY, maxY]);
   const failed = useRef(onFail);
   failed.current = onFail;
 
@@ -189,7 +192,8 @@ export default function Arena3d({ film, time, cell, onFail }: { film: Film; time
   });
 
   const trocken = (side: number) => state.units.filter((u, i) => !u.out && film.units[i]!.side === side).length;
-  const em = width / FIELD_COLS;
+  // Breite eines Feldes vorn im Bild, daran hängt die Größe der Beschriftung.
+  const em = toScreen(camera, boardPoint(1, maxY), width, height).left - toScreen(camera, boardPoint(0, maxY), width, height).left;
   return (
     <div className="tr-arena tr-arena-3d" style={{ width, height, ['--tr-cell' as string]: `${cell}px` }} role="img" aria-label={`Wettstreit in 3D: ${trocken(0)} eigene und ${trocken(1)} andere Figuren sind noch trocken.`}>
       <canvas ref={canvas} style={{ width, height }} />
@@ -197,17 +201,13 @@ export default function Arena3d({ film, time, cell, onFail }: { film: Film; time
         film.units.map((unit, i) => {
           const now = state.units[i]!;
           // Unter der Figur (wie in 2D), damit die Balken die Reihe dahinter nicht verdecken.
-          const foot = toScreen(camera, boardPoint(now.x, now.y + 0.4, 0.08), width, height);
+          const foot = toScreen(camera, boardPoint(now.x, now.y + 0.47, 0.06), width, height);
           return (
-            <span key={i} className="tr-tag" style={{ left: foot.left, top: Math.min(height - 4, foot.top), width: em * 0.66, zIndex: 3 + Math.round(now.y) }}>
+            <span key={i} className="tr-tag" style={{ left: foot.left, top: Math.min(height - 18, foot.top), width: Math.min(44, em * 0.6), zIndex: 3 + Math.round(now.y) }}>
               {now.out ? (
                 <span className="tr-wet-label">nass</span>
               ) : (
                 <>
-                  <span className="tr-tag-line">
-                    <Stars count={unit.stars} />
-                    {unit.item && <ItemIcon item={unit.item} className="tr-tag-item" />}
-                  </span>
                   <span className="tr-bar">
                     <span className="tr-bar-dry" style={{ width: `${(100 * now.dry) / unit.max}%`, background: TEAM_COLOR[unit.side] }} />
                     {now.shield > 0 && <span className="tr-bar-shield" style={{ width: `${Math.min(100, (100 * now.shield) / unit.max)}%` }} />}
@@ -217,6 +217,10 @@ export default function Arena3d({ film, time, cell, onFail }: { film: Film; time
                       <span className="tr-bar-puste" style={{ width: `${(100 * now.puste) / FULL_PUSTE}%` }} />
                     </span>
                   )}
+                  <span className="tr-tag-line">
+                    <Stars count={unit.stars} />
+                    {unit.item && <ItemIcon item={unit.item} className="tr-tag-item" />}
+                  </span>
                 </>
               )}
             </span>
@@ -224,7 +228,7 @@ export default function Arena3d({ film, time, cell, onFail }: { film: Film; time
         })}
       {stage &&
         state.abilities.map((ability) => {
-          const at = toScreen(camera, boardPoint(ability.x, ability.y, 1.5), width, height);
+          const at = toScreen(camera, boardPoint(ability.x, ability.y, 1.7), width, height);
           return (
             <span key={ability.unit} className="tr-callout" style={{ left: Math.max(40, Math.min(width - 40, at.left)), top: Math.max(10, at.top) }}>
               {FIGURES[film.units[ability.unit]!.figure].ability?.name}

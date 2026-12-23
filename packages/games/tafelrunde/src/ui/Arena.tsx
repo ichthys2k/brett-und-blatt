@@ -61,13 +61,13 @@ class Fallback extends Component<{ onFail: () => void; fallback: ReactNode; chil
   }
 }
 
-export function Arena({ film, time, cell, three, onFail }: { film: Film; time: number; cell: number; three: boolean; onFail: () => void }) {
+export function Arena({ film, time, cell, maxWidth, three, onFail }: { film: Film; time: number; cell: number; maxWidth: number; three: boolean; onFail: () => void }) {
   const flat = <FilmArena film={film} time={time} cell={cell} />;
   if (!three) return flat;
   return (
     <Fallback onFail={onFail} fallback={flat}>
       <Suspense fallback={flat}>
-        <Arena3d film={film} time={time} cell={cell} onFail={onFail} />
+        <Arena3d film={film} time={time} cell={cell} maxWidth={maxWidth} onFail={onFail} />
       </Suspense>
     </Fallback>
   );

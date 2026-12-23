@@ -789,7 +789,7 @@ function Fight({ view, legalMoves, onMove, seatNames, size }: Props & { size: { 
     <div className={`tr-fight${wide ? ' tr-fight-wide' : ''}${flat ? ' tr-fight-flat' : ''}${done ? ' tr-fight-done' : ''}`}>
       <div className="tr-stage">
         {!flat && versus}
-        <Arena film={film} time={time} cell={cell} three={depth.on} onFail={depth.fail} />
+        <Arena film={film} time={time} cell={cell} maxWidth={wide ? size.width - 384 : size.width - 28} three={depth.on} onFail={depth.fail} />
         {!flat && controls}
       </div>
       <div className={`tr-side${flat ? ' tr-side-flat' : ''}`}>
