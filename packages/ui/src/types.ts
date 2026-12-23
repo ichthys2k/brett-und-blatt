@@ -1,4 +1,4 @@
-import type { ClockReading, CompanionReaction, FigureSpec, GameEvent, Options, Result, SeatId } from '@brett-und-blatt/engine';
+import type { ClockReading, CompanionReaction, FigureSpec, GameEvent, LessonSet, Options, Result, SeatId } from '@brett-und-blatt/engine';
 import type { ComponentType, ReactNode } from 'react';
 import type { HapticMap, SoundMap } from './audio/sound';
 
@@ -54,6 +54,11 @@ export interface BoardProps<V, M> {
    * Nur Spiele mit `GameUi.handView` bekommen das gesetzt.
    */
   handOnly?: boolean;
+  /**
+   * Das Brett zeigt eine Lektion (#2384): Das Spiel speichert nichts (kein Lauf, keine Sammlung, keine Fortschritte)
+   * und blendet eigene Erstlauf-Hinweise aus.
+   */
+  practice?: boolean;
   /**
    * Das Spielfeld läuft auf einem Tisch-Bildschirm (#100): Es gibt keinen eigenen Platz und keine eigene Hand,
    * alle Plätze sollen gleich aussehen (statt des ersten Platzes als „Ich“ wie bei Zuschauern).
@@ -255,4 +260,6 @@ export interface GameUi<V = unknown, M = unknown> {
    * eingefügte Partie. `options` ist nur zum Lesen; Werte setzt der Abschnitt über `setOption`.
    */
   SetupExtra?: ComponentType<{ options: Options; seats: number; setOption: (id: string, value: string) => void }>;
+  /** Geführter Einstieg mit vorbereiteten Stellungen (#2384); je Eintrag ein Knopf auf der Spielseite. */
+  lessons?: readonly LessonSet[];
 }

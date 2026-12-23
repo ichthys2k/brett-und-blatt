@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BLACK, estimateOwnership, WHITE } from '../board';
 import { describeMove, pointName } from '../describe';
 import { handicapPoints, scoreOf, toSgf, type GoMove, type GoState } from '../rules';
+import { lessonSets } from '../lessons';
 import { explainScore } from './explain';
 import { SgfImportModal } from './SgfImport';
 import './styles.css';
@@ -288,6 +289,7 @@ export const gameUi: GameUi<GoState, GoMove> = {
   SeatSymbol,
   SetupExtra,
   resultNote: explainScore,
+  lessons: lessonSets,
   sounds: { placed: (event) => (((event.captured as number[] | undefined)?.length ?? 0) > 1 ? ['stein-schlagen', 'go-gefangene'] : (event.captured as number[] | undefined)?.length ? 'stein-schlagen' : 'stein-schiefer') },
   seatLabel: (seat) => LABELS[seat] ?? `Platz ${seat + 1}`,
   seatDetail: (view, seat) => `${view.captures[seat]} gefangen`,

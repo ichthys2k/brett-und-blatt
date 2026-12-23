@@ -358,6 +358,15 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
             </button>
           )}
 
+          {game.ui.lessons?.map((set) => (
+            <button key={set.id} type="button" className="kns-action" data-kns-id={`lesson-${set.id}`} onClick={() => navigate(paths.setup(info.id, { einstieg: set.id }))}>
+              <span className="kns-action-label">
+                <Icon name="buch" size={22} /> {set.title}
+              </span>
+              <span className="kns-action-sub">{set.hint}</span>
+            </button>
+          ))}
+
           <button ref={howtoRef} type="button" className="kns-action" data-kns-id="howto" aria-expanded={panel === 'howto'} onClick={() => open('howto')}>
             <span className="kns-action-label">
               <Icon name="buch" size={22} /> {t('howto.title')}

@@ -3,6 +3,7 @@ import { ConsoleLoadingPage } from './ConsoleState';
 import type { Route } from '../lib/router';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
+import { ConsoleLesson } from './ConsoleLesson';
 import { ConsoleLibrary } from './ConsoleLibrary';
 import { ConsoleThreeD } from './dreiD/ConsoleThreeD';
 import { ConsoleApps } from './ConsoleApps';
@@ -82,6 +83,8 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'setup':
       // Elternschalter „erst Aufgabe, dann spielen“ (Q3): freundlicher Zwischenhalt mit Weg zur Aufgabe, nie bei Lernspielen.
       if (homeFirstApplies(route.gameId)) return <HomeFirstGate gameId={route.gameId} />;
+      // Geführter Einstieg (#2384): `?einstieg=<satz>` zeigt die Lektionen statt der Spielseite.
+      if (route.params?.einstieg) return <ConsoleLesson key={`${route.gameId}-${route.params.einstieg}`} gameId={route.gameId} setId={route.params.einstieg} />;
       // Der Sofortstart (`?autostart=1`) läuft weiter über die klassische Seite, ohne Zwischenbild.
       if (route.params?.autostart === '1') return null;
       return <ConsoleGame key={`${route.gameId}-${JSON.stringify(route.params ?? {})}`} gameId={route.gameId} params={route.params} />;
