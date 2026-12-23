@@ -1,13 +1,14 @@
 import { KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { drawSelfArrow } from './TerrainMap';
+import { LayerControl, LayerPanel, layerName, type LayerState } from './LayerControl';
+import { surfaceSheet, type MapSheet } from './mapSheet';
+import { drawSelfArrow, mapColors } from './TerrainMap';
 import {
   FULL_FILTERS,
   FULL_FILTER_KEY,
   FULL_REGION_BLOCKS,
   FULL_REGION_TILES,
   MAP_ICON_PATHS,
-  TERRAIN_PARCHMENT,
   TERRAIN_TILE,
   WAYPOINT_COLORS,
   WAYPOINT_MAX,
@@ -22,9 +23,7 @@ import {
   fullZoomAt,
   parseFullFilter,
   terrainHeightMark,
-  terrainRgb,
   terrainSurfaceAt,
-  terrainTilePixels,
   waypointColorHex,
   waypointLabel,
   type FullFilterId,
@@ -52,7 +51,13 @@ export interface TerrainFullMapProps {
   markers: readonly FullMapMarker[];
   waypoints: Waypoints;
   onClose: () => void;
-  /** Rand rechts für spätere Bedienelemente (Höhenebenen). */
+  /** Höhenebenen: Schieber am rechten Rand, Schnellwahl, Bild auf/ab und LB/RB. */
+  layers?: LayerState;
+  /** Kartenblatt der gezeigten Ebene; `null` = Oberfläche. */
+  sheet?: MapSheet | null;
+  /** Höhe der Füße auf dem gewachsenen Boden, für neue Wegpunkte an der Oberfläche. */
+  heightAt?: (x: number, z: number) => number;
+  /** Zusätzlich rechts neben der Karte. */
   edge?: ReactNode;
 }
 
@@ -77,22 +82,19 @@ export function MapIcon({ icon, color, size = 24 }: { icon: MapIconId; color: st
 
 interface Region {
   version: number;
+  sheet: MapSheet;
   canvas: HTMLCanvasElement;
 }
 
-function paintRegion(book: TerrainTileBook, rx: number, rz: number, color: (block: number) => readonly [number, number, number], canvas: HTMLCanvasElement): void {
+function paintRegion(sheet: MapSheet, rx: number, rz: number, canvas: HTMLCanvasElement): void {
   canvas.width = FULL_REGION_BLOCKS;
   canvas.height = FULL_REGION_BLOCKS;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   for (let tz = 0; tz < FULL_REGION_TILES; tz += 1) {
     for (let tx = 0; tx < FULL_REGION_TILES; tx += 1) {
-      const cx = rx * FULL_REGION_TILES + tx;
-      const cz = rz * FULL_REGION_TILES + tz;
-      const tile = book.tile(cx, cz);
-      if (!tile) continue;
-      const north = book.tile(cx, cz - 1) ?? null;
-      ctx.putImageData(new ImageData(terrainTilePixels(tile, north, color), TERRAIN_TILE, TERRAIN_TILE), tx * TERRAIN_TILE, tz * TERRAIN_TILE);
+      const pixels = sheet.pixels(rx * FULL_REGION_TILES + tx, rz * FULL_REGION_TILES + tz);
+      if (pixels) ctx.putImageData(new ImageData(pixels, TERRAIN_TILE, TERRAIN_TILE), tx * TERRAIN_TILE, tz * TERRAIN_TILE);
     }
   }
 }
@@ -148,7 +150,9 @@ function useFilter(): [readonly FullFilterId[], (id: FullFilterId) => void] {
 
 type Panel = { kind: 'menu' } | { kind: 'point'; id: string } | null;
 
-export function TerrainFullMap({ title, book, blockColor, getView, markers, waypoints, onClose, edge }: TerrainFullMapProps) {
+export function TerrainFullMap({ title, book, blockColor, getView, markers, waypoints, onClose, layers, sheet = null, heightAt, edge }: TerrainFullMapProps) {
+  const surfaceMap = useMemo(() => surfaceSheet(book, mapColors(blockColor)), [book, blockColor]);
+  const level = layers?.level ?? null;
   const [hidden, toggleFilter] = useFilter();
   const [panel, setPanel] = useState<Panel>(null);
   const [status, setStatus] = useState('');
@@ -164,13 +168,14 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
 
   const shown = useMemo<readonly FullMapMarker[]>(() => {
     const own = waypoints.points.map(
-      (p): FullMapMarker => ({ id: p.id, group: 'wegpunkte', icon: p.symbol, color: waypointColorHex(p.color), x: p.x, z: p.z, label: waypointLabel(waypoints.points, p) }),
+      (p): FullMapMarker => ({ id: p.id, group: 'wegpunkte', icon: p.symbol, color: waypointColorHex(p.color), x: p.x, z: p.z, ...(p.y === undefined ? {} : { y: p.y }), label: waypointLabel(waypoints.points, p) }),
     );
     return [...markers, ...own].filter((m) => !hidden.includes(m.group));
   }, [markers, waypoints.points, hidden]);
 
-  const latest = useRef({ shown, waypoints, panel, getView, onClose, book });
-  latest.current = { shown, waypoints, panel, getView, onClose, book };
+  const now = { shown, waypoints, panel, getView, onClose, book, layers, level, sheet: sheet ?? surfaceMap, heightAt };
+  const latest = useRef(now);
+  latest.current = now;
 
   const toMe = useCallback(() => {
     const me = latest.current.getView();
@@ -206,7 +211,11 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
       setPanel(null);
       return;
     }
-    const made = l.waypoints.add(hit?.x ?? at.x, hit?.z ?? at.z);
+    // Höhe: die des getroffenen Zeichens, sonst die gezeigte Ebene, neben mir meine eigene, sonst der gewachsene Boden.
+    const [wx, wz] = [hit?.x ?? at.x, hit?.z ?? at.z];
+    const me = l.getView();
+    const y = hit?.y ?? l.level ?? (Math.hypot(wx - me.x, wz - me.z) <= 3 ? me.y : l.heightAt?.(wx, wz));
+    const made = l.waypoints.add(wx, wz, y);
     if (made) setPanel({ kind: 'point', id: made.id });
     else setNotice(`Mehr als ${WAYPOINT_MAX} Wegpunkte gehen nicht. Lösche zuerst einen.`);
   }, []);
@@ -215,12 +224,6 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
 
   /* Zeichnen: nur bei Änderungen. */
   useEffect(() => {
-    const colors = new Map<number, readonly [number, number, number]>();
-    const color = (block: number) => {
-      let c = colors.get(block);
-      if (!c) colors.set(block, (c = terrainRgb(blockColor(block))));
-      return c;
-    };
     const cache = new Map<string, Region>();
     const paths = new Map<MapIconId, Path2D>();
     let frame = 0;
@@ -239,7 +242,7 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
       const me = l.getView();
       view.current ??= { x: me.x, z: me.z, scale: fullInitialScale(width, height) };
       const v = view.current;
-      const key = [v.x.toFixed(2), v.z.toFixed(2), v.scale.toFixed(3), width, height, me.x.toFixed(1), me.z.toFixed(1), me.yaw.toFixed(2), l.book.version, l.waypoints.active].join('|');
+      const key = [v.x.toFixed(2), v.z.toFixed(2), v.scale.toFixed(3), width, height, me.x.toFixed(1), me.y.toFixed(1), me.z.toFixed(1), me.yaw.toFixed(2), l.book.version, l.sheet.version, l.level, l.waypoints.active].join('|');
       if (key === drawn && l.shown === drawnShown) return;
       drawn = key;
       drawnShown = l.shown;
@@ -249,20 +252,25 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = TERRAIN_PARCHMENT;
+      ctx.fillStyle = l.sheet.background;
       ctx.fillRect(0, 0, width, height);
       ctx.imageSmoothingEnabled = v.scale < 1;
       let budget = PAINT_BUDGET;
       for (const [rx, rz] of fullVisibleRegions(v, width, height)) {
         const id = `${rx},${rz}`;
-        const version = l.book.regionVersion(rx, rz);
+        const version = l.sheet.regionVersion(rx, rz);
         let region = cache.get(id);
-        if (version > 0 && region?.version !== version) {
-          if (budget > 0) {
+        if (region?.version !== version || region.sheet !== l.sheet) {
+          if (version === 0) {
+            // Ein anderes Blatt darf nicht das alte Bild stehen lassen.
+            if (region && region.sheet !== l.sheet) cache.delete(id);
+            region = region?.sheet === l.sheet ? region : undefined;
+          } else if (budget > 0) {
             budget -= 1;
-            region ??= { version, canvas: document.createElement('canvas') };
+            region ??= { version, sheet: l.sheet, canvas: document.createElement('canvas') };
             region.version = version;
-            paintRegion(l.book, rx, rz, color, region.canvas);
+            region.sheet = l.sheet;
+            paintRegion(l.sheet, rx, rz, region.canvas);
           } else {
             drawn = '';
           }
@@ -299,8 +307,8 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
           ctx.stroke();
         }
         drawIcon(ctx, paths, m.icon, m.color, at.x, at.y, m.group === 'wegpunkte' ? 24 : 20);
-        const y = m.y ?? (m.group === 'wegpunkte' ? terrainSurfaceAt(l.book.tile, m.x, m.z) : null);
-        const mark = y === null ? null : terrainHeightMark(y - me.y);
+        const y = m.y ?? (m.group === 'wegpunkte' || l.level !== null ? terrainSurfaceAt(l.book.tile, m.x, m.z) : null);
+        const mark = y === null ? null : terrainHeightMark(y - (l.level ?? me.y));
         if (mark) label(ctx, mark, at.x + 15, at.y - 6);
         const first = active || m === center;
         if (first || (v.scale >= 3 && (m.group === 'wegpunkte' || m.group === 'orte' || m.group === 'funde'))) names.push({ text: m.label, x: at.x, y: at.y + 22, first });
@@ -325,16 +333,17 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
         }
         ctx.stroke();
       }
-      const ground = terrainSurfaceAt(l.book.tile, v.x, v.z);
+      const ground = l.level === null ? terrainSurfaceAt(l.book.tile, v.x, v.z) : null;
+      const heightText = l.level !== null ? layerName(l.level) : ground === null ? 'unerkundet' : `Höhe ${ground}`;
       setStatus(
-        [`X ${Math.floor(v.x)} Z ${Math.floor(v.z)}`, ground === null ? 'unerkundet' : `Höhe ${ground}`, center?.label, `${Math.round(Math.hypot(v.x - me.x, v.z - me.z))} m entfernt`]
+        [`X ${Math.floor(v.x)} Z ${Math.floor(v.z)}`, heightText, center?.label, `${Math.round(Math.hypot(v.x - me.x, v.z - me.z))} m entfernt`]
           .filter(Boolean)
           .join(' · '),
       );
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [blockColor]);
+  }, []);
 
   /* Maus und Finger. */
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -437,8 +446,17 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
         else setPanel(null);
         return;
       }
+      // Bild auf/ab wechselt die Höhenebene, auch bei offenem Fenster.
+      if (e.key === 'PageUp' || e.key === 'PageDown') {
+        e.preventDefault();
+        e.stopPropagation();
+        latest.current.layers?.onStep(e.key === 'PageUp' ? 1 : -1);
+        return;
+      }
       // In einem Fenster der Karte bedienen die Tasten dessen Knöpfe.
       if (open) return;
+      // Der Schieber nimmt seine Pfeiltasten selbst.
+      if (e.key.startsWith('Arrow') && e.target instanceof Element && e.target.closest('[data-layer-slider]')) return;
       e.stopPropagation();
       // Ein fokussierter Knopf bekommt Enter und Leertaste selbst.
       if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLButtonElement) return;
@@ -462,6 +480,11 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
   /* Controller: Tasten über die Absichten der Plattform, Stick, Steuerkreuz, LT/RT und Select direkt. */
   useInputIntent((intent, source) => {
     if (source !== 'gamepad' || intent === 'menu' || intent === 'toggleCursor') return false;
+    // LB tiefer, RB höher.
+    if (intent === 'zonePrev' || intent === 'zoneNext') {
+      latest.current.layers?.onStep(intent === 'zoneNext' ? 1 : -1);
+      return true;
+    }
     const open = latest.current.panel;
     if (open) {
       if (intent === 'cancel' || (intent === 'secondary' && open.kind === 'menu')) {
@@ -536,7 +559,7 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
           +
         </KnsButton>
         <KnsButton aria-pressed={panel?.kind === 'menu'} onClick={() => setPanel(panel?.kind === 'menu' ? null : { kind: 'menu' })} data-fullmap="menu">
-          Filter und Wegpunkte
+          {layers ? 'Filter, Ebenen, Wegpunkte' : 'Filter und Wegpunkte'}
         </KnsButton>
       </div>
       <div className="hud-fullmap-main">
@@ -556,15 +579,21 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
         >
           <canvas ref={canvasRef} aria-hidden="true" />
         </div>
-        {edge && <div className="hud-fullmap-edge">{edge}</div>}
+        {(layers || edge) && (
+          <div className="hud-fullmap-edge">
+            {layers && <LayerControl layer={layers} />}
+            {edge}
+          </div>
+        )}
         {panel && (
           <div ref={panelRef} className="hud-fullmap-panel" data-scroll-container data-fullmap="panel" style={shield ? { pointerEvents: 'none' } : undefined}>
             {panel.kind === 'menu' && (
               <>
+                {layers && <LayerPanel layer={layers} />}
                 <h3>Anzeigen</h3>
                 <div className="hud-fullmap-choices">
                   {FULL_FILTERS.map((f, i) => (
-                    <KnsButton key={f.id} aria-pressed={!hidden.includes(f.id)} onClick={() => toggleFilter(f.id)} data-fullmap-filter={f.id} {...(i === 0 ? { 'data-bub-autofocus': '' } : {})}>
+                    <KnsButton key={f.id} aria-pressed={!hidden.includes(f.id)} onClick={() => toggleFilter(f.id)} data-fullmap-filter={f.id} {...(i === 0 && !layers ? { 'data-bub-autofocus': '' } : {})}>
                       {hidden.includes(f.id) ? '○' : '✓'} {f.label}
                     </KnsButton>
                   ))}

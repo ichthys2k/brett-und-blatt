@@ -3,7 +3,6 @@ import { useHud } from './HudRoot';
 import { MAP_MARKER_ORDER, drawMapMarker } from './Minimap';
 import {
   TERRAIN_CAPTION_HEIGHT,
-  TERRAIN_PARCHMENT,
   TERRAIN_TILE,
   minimapSpeech,
   terrainClampToEdge,
@@ -12,13 +11,13 @@ import {
   terrainProject,
   terrainRgb,
   terrainSurfaceAt,
-  terrainTilePixels,
   terrainUnproject,
   type MinimapKind,
   type MinimapPoint,
-  type TerrainTile,
+  type TerrainRgb,
   type TerrainView,
 } from './light';
+import { surfaceSheet, type MapSheet } from './mapSheet';
 import type { TerrainTileBook } from './terrainStore';
 
 /*
@@ -37,6 +36,9 @@ export interface TerrainMapProps {
   /** Aktueller Standort und Blick; wird je Bild gelesen. */
   getView: () => TerrainView;
   markers: readonly TerrainMarker[];
+  /** Kartenblatt einer Höhenebene samt Schnitthöhe; `null` = Oberfläche. */
+  sheet?: MapSheet | null;
+  layer?: number | null;
   /** Blöcke über die Breite der Karte (Zoom). */
   blocks: number;
   rotate?: boolean;
@@ -53,31 +55,29 @@ export interface TerrainMapProps {
 const FRAME_MS = 66;
 
 interface Cached {
-  tile: TerrainTile;
-  north: TerrainTile | null;
+  pixels: Uint8ClampedArray<ArrayBuffer>;
   canvas: HTMLCanvasElement;
 }
 
 interface Paint {
   book: TerrainTileBook;
+  sheet: MapSheet;
   cache: Map<string, Cached>;
-  color: (block: number) => readonly [number, number, number];
 }
 
 function tileCanvas(paint: Paint, cx: number, cz: number): HTMLCanvasElement | null {
-  const tile = paint.book.tile(cx, cz);
-  if (!tile) return null;
-  const north = paint.book.tile(cx, cz - 1) ?? null;
+  const pixels = paint.sheet.pixels(cx, cz);
+  if (!pixels) return null;
   const key = `${cx},${cz}`;
   const have = paint.cache.get(key);
-  if (have && have.tile === tile && have.north === north) return have.canvas;
+  if (have && have.pixels === pixels) return have.canvas;
   const canvas = have?.canvas ?? document.createElement('canvas');
   canvas.width = TERRAIN_TILE;
   canvas.height = TERRAIN_TILE;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  ctx.putImageData(new ImageData(terrainTilePixels(tile, north, paint.color), TERRAIN_TILE, TERRAIN_TILE), 0, 0);
-  paint.cache.set(key, { tile, north, canvas });
+  ctx.putImageData(new ImageData(pixels, TERRAIN_TILE, TERRAIN_TILE), 0, 0);
+  paint.cache.set(key, { pixels, canvas });
   return canvas;
 }
 
@@ -97,7 +97,7 @@ function draw(canvas: HTMLCanvasElement, paint: Paint, view: TerrainView, size: 
   if (round) ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
   else ctx.roundRect(0, 0, size, size, 6);
   ctx.clip();
-  ctx.fillStyle = TERRAIN_PARCHMENT;
+  ctx.fillStyle = paint.sheet.background;
   ctx.fillRect(0, 0, size, size);
 
   ctx.imageSmoothingEnabled = false;
@@ -136,8 +136,10 @@ function draw(canvas: HTMLCanvasElement, paint: Paint, view: TerrainView, size: 
       const at = terrainClampToEdge(raw.x, raw.y, size, round, margin);
       drawMapMarker(ctx, kind, at.x, at.y, k * (at.outside ? 0.8 : 1));
       // Ohne eigene Höhe zählt nur beim Wegpunkt das Gelände; bei Orten läge sonst oft ein Dach darüber.
-      const y = m.y ?? (m.kind === 'target' ? terrainSurfaceAt(paint.book.tile, m.x, m.z) : null);
-      const mark = y === null ? null : terrainHeightMark(y - view.y);
+      // Auf einer Höhenebene zeigt ▲/▼ den Abstand zur Ebene, auch für Orte an der Oberfläche.
+      const level = props.layer ?? null;
+      const y = m.y ?? (m.kind === 'target' || level !== null ? terrainSurfaceAt(paint.book.tile, m.x, m.z) : null);
+      const mark = y === null ? null : terrainHeightMark(y - (level ?? view.y));
       // Das Höhenzeichen steht zur Kartenmitte hin, damit es nicht am Rand abgeschnitten wird.
       if (mark) label(mark, at.x + (at.x > size / 2 ? -9 : 9) * k, at.y + (at.y > size / 2 ? -5 : 5) * k);
     }
@@ -148,6 +150,16 @@ function draw(canvas: HTMLCanvasElement, paint: Paint, view: TerrainView, size: 
   // Eigener Pfeil: zeigt die Blickrichtung (bei gedrehter Karte immer nach oben).
   drawSelfArrow(ctx, size / 2, size / 2, f.turn - view.yaw, k);
   ctx.restore();
+}
+
+/** Blockfarben als RGB, je Art einmal umgerechnet. */
+export function mapColors(blockColor: (block: number) => string): (block: number) => TerrainRgb {
+  const colors = new Map<number, TerrainRgb>();
+  return (block) => {
+    let c = colors.get(block);
+    if (!c) colors.set(block, (c = terrainRgb(blockColor(block))));
+    return c;
+  };
 }
 
 /** Der eigene Pfeil beider Karten. */
@@ -171,7 +183,7 @@ export function drawSelfArrow(ctx: CanvasRenderingContext2D, x: number, y: numbe
 }
 
 export function TerrainMap(props: TerrainMapProps) {
-  const { book, blockColor, markers, names, size, caption, onExpand, onPick, round = false } = props;
+  const { book, blockColor, sheet = null, markers, names, size, caption, onExpand, onPick, round = false } = props;
   const hud = useHud();
   const zone = hud.rects.minimap;
   // Auf dem Handy behält die Karte ihre ganze Zone; die Zeile (nur Anzeige) steht darunter im freien Rand.
@@ -181,18 +193,8 @@ export function TerrainMap(props: TerrainMapProps) {
   const [coords, setCoords] = useState('');
   const latest = useRef(props);
   latest.current = props;
-  const paint = useMemo<Paint>(() => {
-    const colors = new Map<number, readonly [number, number, number]>();
-    return {
-      book,
-      cache: new Map(),
-      color: (block) => {
-        let c = colors.get(block);
-        if (!c) colors.set(block, (c = terrainRgb(blockColor(block))));
-        return c;
-      },
-    };
-  }, [book, blockColor]);
+  const surface = useMemo(() => surfaceSheet(book, mapColors(blockColor)), [book, blockColor]);
+  const paint = useMemo<Paint>(() => ({ book, sheet: sheet ?? surface, cache: new Map() }), [book, sheet, surface]);
 
   useEffect(() => {
     let frame = 0;
@@ -206,7 +208,7 @@ export function TerrainMap(props: TerrainMapProps) {
       at = now;
       const p = latest.current;
       const view = p.getView();
-      const key = [view.x.toFixed(1), view.y.toFixed(1), view.z.toFixed(1), view.yaw.toFixed(2), paint.book.version, p.blocks, p.rotate, p.round, edge].join('|');
+      const key = [view.x.toFixed(1), view.y.toFixed(1), view.z.toFixed(1), view.yaw.toFixed(2), paint.sheet.version, p.layer, p.blocks, p.rotate, p.round, edge].join('|');
       if (key === drawn && p.markers === drawnMarkers) return;
       drawn = key;
       drawnMarkers = p.markers;
@@ -229,13 +231,14 @@ export function TerrainMap(props: TerrainMapProps) {
     onPick(world.x, world.z);
   };
   const canvas = <canvas ref={ref} className="hud-minimap-canvas" style={{ width: edge, height: edge }} aria-hidden="true" />;
+  const layerData = typeof props.layer === 'number' ? { 'data-hud-layer': props.layer } : {};
   const shape = `hud-minimap hud-terrain${round ? ' hud-terrain-round' : ''}`;
   const map = onExpand ? (
-    <button type="button" className={`${shape} bub-game-button`} data-hud-minimap="" data-hud-terrain="" aria-label={`${speech}. Große Karte öffnen`} onClick={onExpand} style={{ width: edge, height: edge }}>
+    <button type="button" className={`${shape} bub-game-button`} data-hud-minimap="" data-hud-terrain="" {...layerData} aria-label={`${speech}. Große Karte öffnen`} onClick={onExpand} style={{ width: edge, height: edge }}>
       {canvas}
     </button>
   ) : (
-    <div className={shape} role="img" aria-label={speech} data-hud-minimap="" data-hud-terrain="" style={{ width: edge, height: edge }} onClick={pick}>
+    <div className={shape} role="img" aria-label={speech} data-hud-minimap="" data-hud-terrain="" {...layerData} style={{ width: edge, height: edge }} onClick={pick}>
       {canvas}
     </div>
   );

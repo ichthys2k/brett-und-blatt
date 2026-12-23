@@ -1,18 +1,39 @@
 import type { MemberInfo, RoomMessage } from '@brett-und-blatt/online';
-import { TerrainFullMap, TerrainMap, TerrainTileBook, useTerrainPrefs, useWaypoints, type TerrainMarker, type Waypoints, type WorldMenuItem } from '@brett-und-blatt/hud';
+import { CaveBook, TerrainFullMap, TerrainMap, TerrainTileBook, caveSheet, mapColors, useTerrainPrefs, useWaypoints, type TerrainMarker, type Waypoints, type WorldMenuItem } from '@brett-und-blatt/hud';
 import {
+  CAVE_SURFACE,
   TERRAIN_ZOOM_BLOCKS,
   TERRAIN_ZOOM_NAMES,
+  caveLevels,
   clampTerrainZoom,
+  layerLevel,
+  layerStep,
   readTerrainBook,
+  stepCaveView,
   waypointLabel,
   type FullMapMarker,
+  type LayerChoice,
   type MinimapKind,
   type MinimapPoint,
   type TerrainView,
 } from '@brett-und-blatt/hud/light';
 import { NAMEN_REICHWEITE_OEFFENTLICH, istOeffentlicherRaum, namenAuswahl, namenLage } from '@brett-und-blatt/welt3d/sozial/namen';
-import { CHUNK_SIZE, columnChunks, mapBlockColor, scanColumnTile, type ChunkData, type VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
+import {
+  BLOCK_WATER,
+  CHUNK_SIZE,
+  columnChunks,
+  floodVisibleCells,
+  hashVoxelSeed,
+  mapBlockColor,
+  mapCellGetter,
+  mapOpenBlock,
+  mapRoofed,
+  scanColumnTile,
+  terrainHeightFor,
+  type ChunkData,
+  type VoxelGeneratorVersion,
+  type VoxelWorldGrid,
+} from '@brett-und-blatt/welt3d/light';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { dungeonEntdeckt, kartenFunde, loadDungeons, saveDungeons } from '../kartenZeichen';
 import { loadFunde } from '../landschaften';
@@ -69,6 +90,8 @@ export interface KarteOptions extends KartenWelt {
 export interface Wegpunkt {
   x: number;
   z: number;
+  /** Fußhöhe, falls gespeichert. */
+  y?: number;
   name: string | null;
 }
 
@@ -89,7 +112,7 @@ export function useWegpunkte(welt: KartenWelt): Wegpunkte {
   const [fluechtig, setFluechtig] = useState<Wegpunkt | null>(null);
   const point = saved.points.find((p) => p.id === saved.active);
   const label = point ? waypointLabel(saved.points, point) : null;
-  const gespeichert = useMemo(() => (point ? { x: point.x, z: point.z, name: label } : null), [point, label]);
+  const gespeichert = useMemo(() => (point ? { x: point.x, z: point.z, ...(point.y === undefined ? {} : { y: point.y }), name: label } : null), [point, label]);
   const activate = saved.activate;
   const setWaypoint = useCallback(
     (next: Wegpunkt | null) => {
@@ -162,12 +185,63 @@ function useScan(book: TerrainTileBook | null, seed: string, gen: number, action
   }, [book, seed, gen, actionsRef]);
 }
 
+/** Unter der Erde ist nur die nahe Umgebung bekannt: Die Minikarte geht näher heran. */
+const CAVE_ZOOM = 0.6;
+const CAVE_RULES = { open: mapOpenBlock, water: (id: number) => id === BLOCK_WATER };
+
+/**
+ * Höhenebenen: deckt auf, was man von der eigenen Stelle aus durch Luft erreicht (nur bei neuer Zelle oder geändertem
+ * Gelände in der Nähe), und meldet unter der Erde die eigene Ebene (`null` = Oberfläche).
+ */
+function useCave(book: CaveBook | null, seed: string, gen: number, actionsRef: KarteOptions['actionsRef']): number | null {
+  const [level, setLevel] = useState<number | null>(null);
+  useEffect(() => {
+    if (!book) return;
+    const hash = hashVoxelSeed(seed);
+    let view = CAVE_SURFACE;
+    let seen = '';
+    const step = () => {
+      const source = actionsRef.current?.mapSource();
+      if (!source || source.grid.seed !== seed || source.grid.gen !== gen) return;
+      const { grid, pos } = source;
+      const get = mapCellGetter((c) => grid.getChunk(c));
+      const [x, y, z] = [Math.floor(pos[0]), Math.floor(pos[1] + 0.1), Math.floor(pos[2])];
+      let stamp = `${x},${y},${z}`;
+      for (const dx of [-11, 0, 11]) {
+        for (const dy of [-11, 0, 11]) {
+          for (const dz of [-11, 0, 11]) stamp += `:${grid.getChunk([Math.floor((x + dx) / CHUNK_SIZE), Math.floor((y + dy) / CHUNK_SIZE), Math.floor((z + dz) / CHUNK_SIZE)])?.revision ?? 0}`;
+        }
+      }
+      if (stamp !== seen) {
+        seen = stamp;
+        book.reveal(floodVisibleCells(get, pos));
+      }
+      const depth = terrainHeightFor(gen as VoxelGeneratorVersion, x, z, hash) + 1 - pos[1];
+      view = stepCaveView(view, { depth, roofed: mapRoofed(get, pos), y: pos[1] });
+      setLevel(view.level);
+    };
+    const timer = window.setInterval(step, SCAN_MS);
+    const flush = () => void book.flush();
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', flush);
+      flush();
+      setLevel(null);
+    };
+  }, [book, seed, gen, actionsRef]);
+  return level;
+}
+
 export function useKarte(options: KarteOptions) {
   const { variant, seed, gen, actionsRef, points, others, pos, room, members, hidden, code, place, names, orte, wege } = options;
   const active = hatGelaende(variant);
   const key = active ? worldKey(options) : null;
   const book = useMemo(() => (active ? new TerrainTileBook(key ?? 'ohne') : null), [active, key]);
   useScan(key ? book : null, seed, gen, actionsRef);
+  const cave = useMemo(() => (active ? new CaveBook(key ?? 'ohne') : null), [active, key]);
+  const level = useCave(key ? cave : null, seed, gen, actionsRef);
+  const sheet = useMemo(() => (cave && level !== null ? caveSheet(cave, level, CAVE_RULES, mapColors(mapBlockColor)) : null), [cave, level]);
   const [prefs, setPrefs] = useTerrainPrefs();
   const zoom = useCallback((step: number) => setPrefs((p) => ({ zoom: clampTerrainZoom(p.zoom + step) })), [setPrefs]);
 
@@ -229,16 +303,17 @@ export function useKarte(options: KarteOptions) {
 
   const reset = useCallback(() => {
     void book?.clear();
+    void cave?.clear();
     if (key) saveDungeons(key, []);
-  }, [book, key]);
+  }, [book, cave, key]);
 
   const minimap = (onExpand: () => void): ReactNode =>
     book && (
-      <TerrainMap book={book} blockColor={mapBlockColor} getView={getView} markers={markers} names={names} blocks={TERRAIN_ZOOM_BLOCKS[prefs.zoom]!} rotate={prefs.rotate} round={prefs.round} caption={{ place }} onExpand={onExpand} />
+      <TerrainMap book={book} blockColor={mapBlockColor} sheet={sheet} layer={level} getView={getView} markers={markers} names={names} blocks={TERRAIN_ZOOM_BLOCKS[prefs.zoom]! * (level === null ? 1 : CAVE_ZOOM)} rotate={prefs.rotate} round={prefs.round} caption={{ place }} onExpand={onExpand} />
     );
   const bigWindow = (props: { title: string; onClose: () => void }): ReactNode =>
-    book && key && (
-      <Vollbildkarte {...props} book={book} world={key} seed={seed} gen={gen} getView={getView} actionsRef={actionsRef} markers={markers} orte={orte} entdeckt={dungeons} waypoints={wege.saved} />
+    book && cave && key && (
+      <Vollbildkarte {...props} book={book} cave={cave} autoLevel={level} world={key} seed={seed} gen={gen} getView={getView} actionsRef={actionsRef} markers={markers} orte={orte} entdeckt={dungeons} waypoints={wege.saved} />
     );
 
   return { active, menuItems, reset, minimap, window: bigWindow };
@@ -251,6 +326,8 @@ function Vollbildkarte({
   title,
   onClose,
   book,
+  cave,
+  autoLevel,
   world,
   seed,
   gen,
@@ -264,6 +341,9 @@ function Vollbildkarte({
   title: string;
   onClose: () => void;
   book: TerrainTileBook;
+  cave: CaveBook;
+  /** Ebene der Automatik, `null` = Oberfläche. */
+  autoLevel: number | null;
   world: string;
   seed: string;
   gen: number;
@@ -298,5 +378,37 @@ function Vollbildkarte({
     return [...funde, ...places, ...animals, ...players];
   }, [orte, markers, funde, actionsRef, tick]);
 
-  return <TerrainFullMap title={title} book={book} blockColor={mapBlockColor} getView={getView} markers={all} waypoints={waypoints} onClose={onClose} />;
+  // Höhenebene: beim Öffnen automatisch, von Hand gewählt gilt sie bis zum Schließen.
+  const [choice, setChoice] = useState<LayerChoice>('auto');
+  const myY = getView().y;
+  const level = layerLevel(choice, autoLevel, myY);
+  const sheet = useMemo(() => (level === null ? null : caveSheet(cave, level, CAVE_RULES, mapColors(mapBlockColor))), [cave, level]);
+  const heightAt = useCallback((x: number, z: number) => terrainHeightFor(gen as VoxelGeneratorVersion, Math.floor(x), Math.floor(z), hashVoxelSeed(seed)) + 1, [gen, seed]);
+  const [levels, setLevels] = useState<readonly number[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void cave.loadAll().then(() => {
+      const hash = hashVoxelSeed(seed);
+      if (alive) setLevels(caveLevels(cave.sections(), cave.cell, (x, z) => terrainHeightFor(gen as VoxelGeneratorVersion, x, z, hash), CAVE_RULES));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [cave, gen, seed]);
+  const max = gen === 3 ? 63 : 47;
+
+  return (
+    <TerrainFullMap
+      title={title}
+      book={book}
+      blockColor={mapBlockColor}
+      getView={getView}
+      markers={all}
+      waypoints={waypoints}
+      onClose={onClose}
+      sheet={sheet}
+      heightAt={heightAt}
+      layers={{ choice, level, myY, levels, min: 1, max, onChoose: setChoice, onStep: (step) => setChoice((c) => layerStep(layerLevel(c, autoLevel, getView().y), getView().y, step, 1, max)) }}
+    />
+  );
 }

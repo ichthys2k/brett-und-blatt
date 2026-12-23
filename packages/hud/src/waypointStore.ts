@@ -34,7 +34,7 @@ function save(world: string, set: WaypointSet): void {
 
 export interface Waypoints extends WaypointSet {
   /** Neuer aktiver Wegpunkt; `null`, wenn die Liste voll ist. */
-  add: (x: number, z: number) => Waypoint | null;
+  add: (x: number, z: number, y?: number) => Waypoint | null;
   change: (id: string, patch: Partial<Pick<Waypoint, 'name' | 'symbol' | 'color'>>) => void;
   remove: (id: string) => void;
   activate: (id: string | null) => void;
@@ -57,10 +57,10 @@ export function useWaypoints(world: string | null): Waypoints {
     [world],
   );
   const add = useCallback(
-    (x: number, z: number) => {
+    (x: number, z: number, y?: number) => {
       if (!world) return null;
       const id = `w${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
-      const made = addWaypoint(load(world), x, z, id);
+      const made = addWaypoint(load(world), x, z, id, y);
       if (!made) return null;
       apply(() => made.set);
       return made.point;

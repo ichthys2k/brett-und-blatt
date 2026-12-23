@@ -5920,14 +5920,17 @@ export function KloetzchenWorldView({
     const dz = waypoint.z - hud.pos[2];
     const dist = Math.hypot(dx, dz);
     // Wer bei offener Karte den eigenen Standort markiert, ist erst beim Schließen „da“.
-    if (dist < 3 && !(mapOpen && karte.active)) {
+    // Mit gespeicherter Höhe ist man erst auf derselben Ebene „da“.
+    const dy = waypoint.y === undefined ? 0 : waypoint.y - hud.pos[1];
+    const ebene = Math.abs(dy) < 4 ? '' : `, ${Math.round(Math.abs(dy))} m ${dy > 0 ? 'höher' : 'tiefer'}`;
+    if (dist < 3 && !ebene && !(mapOpen && karte.active)) {
       pin('wegpunkt', null);
       feed.push(`Du bist da${waypoint.name ? `: ${waypoint.name}` : ''}.`, 'success');
       setWaypoint(null);
       return;
     }
     pin('wegpunkt', {
-      text: `Wegpunkt${waypoint.name ? ` ${waypoint.name}` : ''}: ${Math.round(dist)} m nach ${himmelsrichtung(dx, dz)}`,
+      text: `Wegpunkt${waypoint.name ? ` ${waypoint.name}` : ''}: ${Math.round(dist)} m nach ${himmelsrichtung(dx, dz)}${ebene}`,
       actions: [{ label: karte.active ? 'Ausschalten' : 'Entfernen', onPress: () => setWaypoint(null), data: { 'dorf-wegpunkt': 'weg' } }],
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

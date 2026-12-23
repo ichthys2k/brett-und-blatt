@@ -75,6 +75,8 @@ export interface Waypoint {
   name: WaypointName;
   symbol: WaypointSymbol;
   color: WaypointColor;
+  /** Fußhöhe; alte Wegpunkte haben keine. */
+  y?: number;
 }
 
 export interface WaypointSet {
@@ -99,11 +101,11 @@ export function waypointLabel(points: readonly Waypoint[], point: Waypoint): str
 }
 
 /** Neuer, gleich aktiver Wegpunkt; `null`, wenn die Liste voll ist. Farbe wechselt der Reihe nach. */
-export function addWaypoint(set: WaypointSet, x: number, z: number, id: string): { set: WaypointSet; point: Waypoint } | null {
+export function addWaypoint(set: WaypointSet, x: number, z: number, id: string, y?: number): { set: WaypointSet; point: Waypoint } | null {
   if (set.points.length >= WAYPOINT_MAX) return null;
   const used = set.points.map((p) => p.color);
   const color = WAYPOINT_COLORS.map((c) => c.id).find((c) => !used.includes(c)) ?? WAYPOINT_COLORS[set.points.length % WAYPOINT_COLORS.length]!.id;
-  const point: Waypoint = { id, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, name: 'merker', symbol: 'flagge', color };
+  const point: Waypoint = { id, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, name: 'merker', symbol: 'flagge', color, ...(y === undefined ? {} : { y: Math.round(y) }) };
   return { set: { points: [...set.points, point], active: id }, point };
 }
 
@@ -129,7 +131,7 @@ function parseSet(raw: unknown): WaypointSet {
   for (const p of v.points as Partial<Waypoint>[]) {
     if (!p || typeof p.id !== 'string' || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
     if (!WAYPOINT_NAMES.some((n) => n.id === p.name) || !WAYPOINT_SYMBOLS.some((s) => s.id === p.symbol) || !WAYPOINT_COLORS.some((c) => c.id === p.color)) continue;
-    points.push({ id: p.id, x: p.x!, z: p.z!, name: p.name!, symbol: p.symbol!, color: p.color! });
+    points.push({ id: p.id, x: p.x!, z: p.z!, name: p.name!, symbol: p.symbol!, color: p.color!, ...(Number.isFinite(p.y) ? { y: p.y! } : {}) });
   }
   const list = points.slice(0, WAYPOINT_MAX);
   return { points: list, active: typeof v.active === 'string' && list.some((p) => p.id === v.active) ? v.active : null };
