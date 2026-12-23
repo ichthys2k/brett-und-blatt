@@ -19,8 +19,8 @@ export const MUTSCHELBACH_PUBLIC = true;
 
 /**
  * Feste Reiseziele der Stadt (#2251): Schnellreise je Stadtteil (der Markt ist auch der Start). Raum und Empfänger lassen
- * Sprünge dorthin zu, sonst blieben Reisende für die anderen unsichtbar. Muss zu `SCHNELLREISE` der Welt passen (Test
- * dort); neue Fernreisen (Ballon, ferne Länder) kommen hier dazu.
+ * Sprünge dorthin zu, sonst blieben Reisende für die anderen unsichtbar. Muss zu `SCHNELLREISE` und `LANDZIELE` der Welt
+ * passen (Tests dort); neue Fernreisen (Ballon, ferne Länder) kommen hier dazu.
  */
 export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, number])[] = [
   [0, 0, 5.4],
@@ -39,6 +39,25 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [152, 0.6, 124.6],
   [170, 0.8, 137.6],
   [130, 0.4, 143.6],
+  // Land rund um die Stadt (#2366, `reiseziele.ts` der Welt): Echaz-Auen, Buchenwald, Sonnensteine, Streuobstwiese und
+  // Achalm mit Ausweichplätzen, dann Albpass und Savanne. Die Tore der Nebenwelten stehen oben.
+  [-10, 6.6, 236],
+  [10, 6.7, 240],
+  [-30, 5.1, 224],
+  [-222, 0.8, -170],
+  [-240, 0.6, -164],
+  [-196, 1.3, -146],
+  [-224, 9, 136],
+  [-214, 9.6, 130],
+  [-236, 8.2, 142],
+  [132, 1.6, 80],
+  [112, 0.7, 84],
+  [148, 2, 72],
+  [430, 11.2, 512],
+  [452, 13.7, 516],
+  [414, 11, 516],
+  [-192, 94.4, 1612],
+  [-178, 3.4, 2118],
 ];
 
 /**
