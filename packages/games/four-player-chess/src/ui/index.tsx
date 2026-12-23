@@ -520,7 +520,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
             </div>
           </div>
           {claim && (
-            <button type="button" className="fc-claim bub-game-button bub-game-primary" onClick={() => onMove(claim)}>
+            <button type="button" className={`fc-claim bub-game-button bub-game-primary${hint?.t === 'claim' ? ' fc-hint-button' : ''}`} onClick={() => onMove(claim)}>
               🏆 Sieg beanspruchen
             </button>
           )}
@@ -532,7 +532,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
                     <button
                       key={m.pr}
                       type="button"
-                      className={`fc-piece fc-${m.p}`}
+                      className={`fc-piece fc-${m.p}${hintMove && hintMove.f === m.f && hintMove.to === m.to && hintMove.pr === m.pr ? ' fc-hint-button' : ''}`}
                       onClick={() => {
                         setPromotion(null);
                         onMove(m);

@@ -104,6 +104,8 @@ const SEAT_COLORS = ['#e0402f', '#2f7de0', '#f2c230', '#3fa35a', '#9b4fd0', '#f0
 /** Zeiger eines anderen Platzes (`tableFocus`): Stelle in gemeinsamer Zählung, `hand` = dessen verdeckte Hand. */
 export interface TableMarker extends TableFocus {
   seat: number;
+  /** Eigene Ringfarbe statt der Platzfarbe (Tipp-Knopf). */
+  color?: string;
 }
 const LINE = '#2f1f12';
 /** Ziele auf hellen Sechseckfeldern (Sechser-Schach): Gold ginge im Holz unter. */
@@ -1608,14 +1610,14 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         const p = markerPos(marker);
         if (!p) return null;
         return (
-          <group key={`zeiger-${marker.seat}`} position={p} rotation={[-Math.PI / 2, 0, 0]}>
+          <group key={`zeiger-${marker.seat}-${marker.zone}-${marker.at}`} position={p} rotation={[-Math.PI / 2, 0, 0]}>
             <mesh renderOrder={5} raycast={() => null}>
               <ringGeometry args={[0.017, 0.031, 32]} />
               <meshBasicMaterial color="#1d1510" transparent opacity={0.7} depthTest={false} toneMapped={false} />
             </mesh>
             <mesh renderOrder={6} raycast={() => null}>
               <ringGeometry args={[0.02, 0.028, 32]} />
-              <meshBasicMaterial color={SEAT_COLORS[marker.seat % SEAT_COLORS.length]} transparent depthTest={false} toneMapped={false} />
+              <meshBasicMaterial color={marker.color ?? SEAT_COLORS[marker.seat % SEAT_COLORS.length]} transparent depthTest={false} toneMapped={false} />
             </mesh>
           </group>
         );

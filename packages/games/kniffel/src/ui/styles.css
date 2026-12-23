@@ -278,3 +278,9 @@
     font-size: 0.75rem;
   }
 }
+
+/* Tipp: der vorgeschlagene Knopf. */
+.kniffel-hint {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 2px;
+}

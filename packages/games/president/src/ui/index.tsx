@@ -330,7 +330,7 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
           </div>
           <div className="prs-actions">
             {canPass && (
-              <button type="button" className="prs-button bub-game-button" onClick={() => onMove({ type: 'pass' })}>
+              <button type="button" className={`prs-button bub-game-button${hint?.type === 'pass' ? ' prs-tip' : ''}`} onClick={() => onMove({ type: 'pass' })}>
                 Passen
               </button>
             )}
@@ -421,7 +421,7 @@ export function PresidentBoard({ view, legalMoves, onMove, viewer, seatNames, hi
             canReady ? (
               <button
                 type="button"
-                className="bub-round-summary-btn"
+                className={`bub-round-summary-btn${hint?.type === 'ready' ? ' prs-tip' : ''}`}
                 onClick={() => onMove({ type: 'ready' })}
               >
                 Nächste Runde

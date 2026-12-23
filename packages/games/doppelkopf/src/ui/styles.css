@@ -1,0 +1,5 @@
+/* Tipp: der vorgeschlagene Knopf. */
+.doko-hint {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 2px;
+}
