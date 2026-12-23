@@ -1,5 +1,6 @@
 import { describeLeadMove, isLeadMove, leadAllowed, type LeadHook, type LeadMove, type ReviewMark, type ReviewOutcome } from './lead';
 import { Rng } from './random';
+import { sharedGoalOptions, sharedResult, sharedTargetOf } from './shared-goal';
 import type { Actor, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, OptionSpec, PrepareContext, Result, SeatId } from './types';
 
 /*
@@ -38,6 +39,9 @@ export interface RoundState<Q, A> {
   stage?: number;
   stageMs?: number;
   answerStages?: (number | null)[];
+  /** Gemeinsames Klassenziel in Prozent (#2346), dazu die übersprungenen Runden. Fehlt bei der Rangliste. */
+  shared?: number;
+  skippedRounds?: number;
   /** Für die Nachlese (#2346): je erledigte Runde, wie es je Platz ausging; `skipped` = von der Leitung übersprungen. Nie in der Sicht. */
   history?: { round: number; skipped?: true; outcomes: (ReviewOutcome | null)[] }[];
 }
@@ -71,6 +75,8 @@ export interface RoundGameSpec<Q, A> {
   learnRow?(question: Q): string | undefined;
   /** Saß die Antwort? Für den Karteikasten (Gut bzw. Schwer). */
   learnSure?(question: Q, answer: A): boolean;
+  /** Gemeinsames Klassenziel (#2346): Höchstpunktzahl je Platz und Runde und was dabei zählt; fehlt es, gibt es nur die Rangliste. */
+  shared?: { max: number; counted: string };
   /** Nachlese (#2346): Frage und Lösung als Text und ob eine Antwort richtig ist; fehlt sie, gibt es keine Nachlese. */
   review?(question: Q): { question: string; answer: string; image?: string; right(answer: A): boolean } | null;
 }
@@ -162,7 +168,7 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
         }
       : {}),
     info: spec.info,
-    options: [...(spec.options ?? []), ...roundOptions(spec.defaultSeconds)],
+    options: [...(spec.options ?? []), ...roundOptions(spec.defaultSeconds), ...(spec.shared ? sharedGoalOptions(spec.shared.counted) : [])],
     timePresets: { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } },
     prepare: spec.prepare,
     setup(seats, options, seed) {
@@ -188,6 +194,7 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
         revealMs: 9000,
         advance: options.advance === 'lead' ? 'lead' : 'auto',
         ...staged,
+        ...(spec.shared && sharedTargetOf(options) !== undefined ? { shared: sharedTargetOf(options), skippedRounds: 0 } : {}),
       };
     },
     currentPlayers(state): Actor[] {
@@ -217,7 +224,8 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
       if (move.type === 'skip') {
         const skipped = spec.review ? { history: [...(state.history ?? []), { round: state.round, skipped: true as const, outcomes: [] }] } : {};
         events.push({ type: 'skipped', round: state.round });
-        return { state: next({ ...state, ...skipped, gained: new Array(state.seats).fill(0) }, events), events };
+        const counted = state.shared === undefined ? {} : { skippedRounds: (state.skippedRounds ?? 0) + 1 };
+        return { state: next({ ...state, ...skipped, ...counted, gained: new Array(state.seats).fill(0) }, events), events };
       }
       if (move.type === 'hint') {
         const stage = (state.stage ?? 0) + 1;
@@ -263,6 +271,11 @@ export function makeRoundGame<Q, A>(spec: RoundGameSpec<Q, A>): GameModule<Round
     sampleHidden: (view) => structuredClone(view),
     result(state): Result | null {
       if (state.phase !== 'finished') return null;
+      if (state.shared !== undefined && spec.shared) {
+        const done = state.scores.reduce((sum, score) => sum + score, 0);
+        const max = state.seats * spec.shared.max * (state.questions.length - (state.skippedRounds ?? 0));
+        return sharedResult(done, max, state.shared, state.scores.map((_, seat) => seat));
+      }
       const best = Math.max(...state.scores);
       return { kind: 'win', winners: state.scores.flatMap((score, seat) => (score === best ? [seat] : [])) };
     },

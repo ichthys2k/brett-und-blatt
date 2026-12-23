@@ -15,6 +15,8 @@ import {
   proposeEncounter,
   type EncounterState,
   publicOptions,
+  hasPrivateOptions,
+  withoutPrivateOptions,
   sameValue,
   resolveOptions,
   type AnyGameModule,
@@ -976,7 +978,7 @@ export class Room {
     const module = this.deps.findGame(config.gameId);
     if (!module) return false;
     this.match = { config, noShow: null, reported: false, ...(config.bestOf && config.bestOf > 1 && config.tokens.length === 2 ? { series: newSeries(config.bestOf) } : {}) };
-    this.lobby = { gameId: config.gameId, options: resolveOptions(module, config.teams ? { ...config.options, [TEAM_OPTION_ID]: config.teams.join(',') } : config.options), time: config.time, seats: config.tokens.map((_, i) => ({ kind: 'human' as const, memberId: null, ...(config.teams ? { team: config.teams[i] } : {}) })), isPublic: false };
+    this.lobby = { gameId: config.gameId, options: resolveOptions(module, withoutPrivateOptions(module, (config.teams ? { ...config.options, [TEAM_OPTION_ID]: config.teams.join(',') } : config.options) ?? {})), time: config.time, seats: config.tokens.map((_, i) => ({ kind: 'human' as const, memberId: null, ...(config.teams ? { team: config.teams[i] } : {}) })), isPublic: false };
     return true;
   }
 
@@ -1308,6 +1310,7 @@ export class Room {
     if (!this.lobby.gameId) return null;
     const module = this.deps.findGame(this.lobby.gameId);
     if (!module) return null;
+    if (hasPrivateOptions(module, this.lobby.options)) return null;
     const playingJoinable = this.phase === 'playing' && Boolean(module.info.joinMidGame) && Boolean(this.game && !this.game.session.result);
     // Läuft die Partie schon, aber Zuschauer dürfen anfragen (#299): „läuft – Anfrage möglich“.
     // Öffentliche Tischrunden sind immer zum Zuschauen gelistet, auch mit fester Spielerzahl (Mutschelbach, Zuschauen am Tisch).
@@ -1832,6 +1835,10 @@ export class Room {
       }
       case 'setPublic':
         if (!isHost || this.phase !== 'lobby') return deny();
+        // Eigene Wörter (#2346, Jugendschutz): Der Raum darf nicht nachträglich öffentlich werden.
+        if (message.isPublic && hasPrivateOptions(this.lobbyModule(), this.lobby.options)) {
+          return this.error(connectionId, 'notAllowed', 'Ein Raum mit eigenen Wörtern bleibt privat. Lösche zuerst die eigenen Wörter.');
+        }
         this.lobby.isPublic = message.isPublic;
         // Öffentliche Räume ohne Sprachchat (#352).
         if (message.isPublic) this.dropVoice();
@@ -1845,6 +1852,9 @@ export class Room {
         const fits = spec && (spec.choices.some((c) => c.value === message.value) || (spec.hidden && resolveOptions(module!, { [spec.id]: message.value })[spec.id] === message.value));
         // Freigabe-Optionen setzt nur der Server beim Start.
         if (!isHost || this.phase !== 'lobby' || !fits || module!.featureOptions?.[message.id] !== undefined) return deny();
+        if (spec!.privateOnly && message.value !== spec!.default && (this.lobby.isPublic || this.strangers || this.match)) {
+          return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur in privaten Räumen. Stelle den Raum zuerst auf privat.');
+        }
         this.lobby.options = { ...this.lobby.options, [message.id]: message.value };
         this.applyTeams();
         return this.broadcastRoom();
@@ -2228,6 +2238,10 @@ export class Room {
     }
     if (occupied.filter((s) => s.kind === 'human').length < (module.info.minHumans ?? 1)) {
       return this.error(connectionId, 'notAllowed', `Dieses Spiel braucht mindestens ${module.info.minHumans} Menschen.`);
+    }
+    // Zur Sicherheit auch beim Start: eigene Wörter nie unter Fremden (#2346).
+    if ((this.lobby.isPublic || this.strangers) && hasPrivateOptions(module, this.lobby.options)) {
+      return this.error(connectionId, 'notAllowed', 'Eigene Wörter gehen nur in privaten Räumen.');
     }
     const seats = module.info.joinMidGame ? this.lobby.seats : occupied;
     const lobbyIndex = module.info.joinMidGame

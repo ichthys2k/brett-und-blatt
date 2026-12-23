@@ -1,4 +1,4 @@
-import { baseGameId, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId } from '@brett-und-blatt/engine';
+import { baseGameId, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount } from '@brett-und-blatt/engine';
 import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import {
   KnsActionRow,
@@ -14,6 +14,7 @@ import {
   KnsStepperRow,
   KnsTile,
   KnsToggleRow,
+  OwnWordsField,
 } from '@brett-und-blatt/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { countdownLeft } from '../lib/partyLobby';
@@ -203,6 +204,14 @@ export function ConsoleLobby({
                 <game.ui.SetupExtra options={withRedacted(game.module, lobby.options)} seats={lobby.seats.length} setOption={(id, value) => send({ type: 'setOption', id, value })} />
               </div>
             )}
+            {game.module.options
+              .filter((spec) => spec.words && (!spec.when || Object.entries(spec.when).every(([id, values]) => values.includes(lobby.options[id] ?? ''))))
+              .map((spec) => {
+                const count = ownWordsCount(lobby.options[spec.id], spec.words!);
+                if (!isHost) return count > 0 ? <KnsInfoRow key={spec.id} label={spec.label} value={`${count} von der Raumleitung`} /> : null;
+                if (lobby.isPublic) return <KnsInfoRow key={spec.id} label={spec.label} value="Nur in privaten Räumen" />;
+                return <OwnWordsField key={`${lobby.gameId}-${spec.id}`} spec={spec} value={String(lobby.options[spec.id] ?? '')} onChange={(value) => send({ type: 'setOption', id: spec.id, value })} />;
+              })}
             {!isHost && typeof lobby.options.pack === 'string' && lobby.options.pack !== '' && <KnsInfoRow label="📚" value="Eigenes Paket der Raumleitung" />}
           </KnsSection>
         )}

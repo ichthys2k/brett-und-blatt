@@ -234,12 +234,24 @@ export function defaultQuizHull(info: GameInfo): QuizHullInfo {
   return { id: `quiz-${info.id}`, name: `Quiz: ${info.name}`, description: `${info.name} mit Lernstoff: Vor jedem Zug eine Frage.` };
 }
 
+/** Optionen ohne die, die eine Uhr der Spielleitung einschaltet; was nur ohne sie gilt, gilt dann immer. */
+function withoutClock(options: readonly OptionSpec[], clock: string | undefined): OptionSpec[] {
+  if (!clock) return [...options];
+  return options.flatMap((spec): OptionSpec[] => {
+    if (spec.id === clock) return [];
+    if (!spec.when || !(clock in spec.when)) return [spec];
+    if (!spec.when[clock]!.includes('off')) return [];
+    const { [clock]: _clock, ...when } = spec.when;
+    return [{ ...spec, when }];
+  });
+}
+
 /**
  * Die gehüllte Fassung eines Spiels: eigenes `id` (z. B. `quiz-tic-tac-toe`), nur im Lernen-Hub (`unlisted`, `learn.hull`), Optionen des
  * Spiels plus `lern`. Ohne Stoff spielt sie sich wie das Spiel selbst.
  */
 export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInfo = defaultQuizHull(module.info)): GameModule<QuizState<S>, QuizMove<M>, QuizView<V>> {
-  if (module.systemDelayMs) throw new Error(`Quiz-Hülle: ${module.info.id} läuft in Echtzeit und passt nicht in die Hülle.`);
+  if (module.systemDelayMs && !module.clockOption) throw new Error(`Quiz-Hülle: ${module.info.id} läuft in Echtzeit und passt nicht in die Hülle.`);
   type State = QuizState<S>;
   type Move = QuizMove<M>;
   type View = QuizView<V>;
@@ -397,7 +409,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
     review,
     info: quizHullInfo(module.info, hull),
     options: [
-      ...module.options,
+      // Die Zeitrunde (`clockOption`) gibt es in der Hülle nicht: Für eine Frage wäre keine Pause.
+      ...withoutClock(module.options, module.clockOption),
       { ...learnOptionSpec(['choice'], QUIZ_HULL_MIN), id: optionId, ...(optionId === LEARN_OPTION_ID ? {} : { label: 'Lernstoff für die Fragen' }) },
       ...answerModeOptions().filter((spec) => !module.options.some((o) => o.id === spec.id)),
       ...(PILOT_GAMES.has(module.info.id) ? [QUIZ_RULES_OPTION] : []),

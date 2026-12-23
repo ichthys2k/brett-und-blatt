@@ -1,4 +1,4 @@
-import { EXTRA_TIME_MS, encodeLearnOption, encodePairsOption, inlineBotRunner, learnOptionSpec, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
+import { EXTRA_TIME_MS, encodeLearnOption, encodePairsOption, inlineBotRunner, learnOptionSpec, ownWordsOptionSpec, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
 import { gameModule as blackPeter } from '@brett-und-blatt/game-black-peter';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
 import { encodeBoard, gameModule as grosserPreis } from '../../games/grosser-preis/src';
@@ -159,7 +159,11 @@ const figureGame = {
   bots: [...ticTacToe.bots, { ...ticTacToe.bots[0]!, id: 'mst-wolf', name: 'Der Wolf', selectable: true }],
 } as AnyGameModule;
 
+/** Ein Spiel mit Schnelleingabe (#2346). */
+const wordsGame = { ...ticTacToe, info: { ...ticTacToe.info, id: 'wortspiel' }, options: [...ticTacToe.options, ownWordsOptionSpec({ min: 2, hint: 'x' })] } as AnyGameModule;
+
 const modules = new Map<string, AnyGameModule>([
+  [wordsGame.info.id, wordsGame],
   [figureGame.info.id, figureGame],
   [learnGame.info.id, learnGame],
   [teamGame.info.id, teamGame],
@@ -563,6 +567,27 @@ describe('Raum und Lobby', () => {
     anna.send({ type: 'start' });
     expect(anna.room().phase).toBe('playing');
     expect(JSON.stringify(anna.game().view)).toMatch(/"set":"eigen"|Hauptst|Paris|Rom/);
+  });
+
+  it('eigene Wörter gehen nur in private Räume und nie an die Clients (#2346)', () => {
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    anna.send({ type: 'setGame', gameId: 'wortspiel' });
+    // Öffentlich gelistet (Standard): abgelehnt.
+    anna.send({ type: 'setOption', id: 'ownWords', value: 'GEHEIM-eins\nGEHEIM-zwei' });
+    expect(anna.room().lobby.options.ownWords ?? '').toBe('');
+    anna.send({ type: 'setPublic', isPublic: false });
+    anna.send({ type: 'setOption', id: 'ownWords', value: 'GEHEIM-eins\nGEHEIM-zwei' });
+    expect(anna.room().lobby.options.ownWords).toBe('{"c":2}');
+    for (const c of [anna, ben]) expect(JSON.stringify(c.all())).not.toContain('GEHEIM');
+    // Nachträglich öffentlich stellen geht nicht.
+    anna.send({ type: 'setPublic', isPublic: true });
+    expect(anna.room().lobby.isPublic).toBe(false);
+    anna.send({ type: 'setOption', id: 'ownWords', value: '' });
+    anna.send({ type: 'setPublic', isPublic: true });
+    expect(anna.room().lobby.isPublic).toBe(true);
   });
 
   it('Lernstoff in der geheimen Option geht nicht an die Clients, nur Name und Anzahl (#793)', () => {

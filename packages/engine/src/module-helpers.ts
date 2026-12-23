@@ -45,9 +45,9 @@ export function seatActors(actors: Actor[]): SeatId[] {
  * Zugtypen, die ein Platz auch außer der Reihe ins Spiel rufen darf: „Mau!“/„Eins!“ (callMau/callUno),
  * „Gesagt!“ in „Verboten!“ (buzz) und die Glocke in der Obstglocke (ring). Ob der Zug gerade
  * passt, prüft das Spiel mit `isLegal`. Dazu die Antworten der Quiz-Hülle (`quizAnswer`, `quizTyped`, #2216): Man darf vorarbeiten,
- * während andere ziehen.
+ * während andere ziehen. `ghost`: Tipp der Ausgeschiedenen bei „Wölfe im Schafspelz“ (#2346).
  */
-export const SELF_CALL_MOVE_TYPES: readonly string[] = ['callMau', 'callUno', 'buzz', 'ring', 'quizAnswer', 'quizTyped'];
+export const SELF_CALL_MOVE_TYPES: readonly string[] = ['callMau', 'callUno', 'buzz', 'ring', 'quizAnswer', 'quizTyped', 'ghost'];
 
 /** Ist das ein Zug, der außer der Reihe gerufen werden darf (`SELF_CALL_MOVE_TYPES`)? */
 export function isSelfCallMove(move: unknown): boolean {
@@ -62,7 +62,7 @@ export function isSelfCallMove(move: unknown): boolean {
  * die Antwort weiß. Schickte ein Mensch ihn, träfe er ohne Wissen mit 50–90 % (SPL-2-2, PKG-1); `submit` lehnt sie ab.
  * `quizTimeout` und `quizSkip` (Quiz-Hülle, #2216) kommen nur von der Spielleitung bei Zeitablauf, sonst ließe sich die Frage überspringen.
  */
-export const BOT_ONLY_MOVE_TYPES: readonly string[] = ['quizBot', 'quizTimeout', 'quizSkip'];
+export const BOT_ONLY_MOVE_TYPES: readonly string[] = ['quizBot', 'quizTimeout', 'quizSkip', 'botWait'];
 
 /** Ist das ein Zug, den nur ein Bot schicken darf (`BOT_ONLY_MOVE_TYPES`)? */
 export function isBotOnlyMove(move: unknown): boolean {
