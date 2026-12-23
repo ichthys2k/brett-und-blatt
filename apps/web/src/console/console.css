@@ -5434,3 +5434,54 @@
   justify-content: center;
   gap: 0.5rem;
 }
+
+/* Geführter Einstieg (#2384): Kopf, Erklärung, Spielbrett, Knöpfe – ohne Reiter, damit das Brett Platz hat. */
+:root[data-shell='console'] .kns-lesson {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--color-bg);
+}
+
+:root[data-shell='console'] .kns-lesson-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0;
+}
+
+:root[data-shell='console'] .kns-lesson-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+:root[data-shell='console'] .kns-lesson-text,
+:root[data-shell='console'] .kns-lesson-feedback {
+  max-width: 44rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.35rem 0.75rem 0;
+}
+
+:root[data-shell='console'] .kns-lesson-feedback {
+  min-height: 1.6rem;
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-lesson-board {
+  position: relative;
+  flex: 1;
+  min-height: 14rem;
+  overflow: auto;
+}
+
+:root[data-shell='console'] .kns-lesson-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}

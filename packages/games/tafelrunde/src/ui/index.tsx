@@ -311,7 +311,7 @@ function ShopCard({ view, offer, slot, onBuy, hinted }: { view: TafelrundeView; 
   );
 }
 
-function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout, systemDueAt }: Props & { size: { width: number; height: number }; onScout: (seat: SeatId) => void }) {
+function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout, systemDueAt, practice }: Props & { size: { width: number; height: number }; onScout: (seat: SeatId) => void }) {
   const own = view.own!;
   const inspect = useInspect();
   const open = legalMoves.length > 0;
@@ -321,7 +321,9 @@ function Plan({ view, legalMoves, onMove, hint, events, seatNames, size, onScout
   /** Die Frage ist vertagt bzw. die Auflösung gelesen. */
   const [learnClosed, setLearnClosed] = useState<string | null>(null);
   const countdown = useCountdown(view.planMs, `${view.round}`, systemDueAt ?? null);
-  const guide = useGuide();
+  const ownGuide = useGuide();
+  // Im Einstieg (#2384) erklärt die Lektion; die Führung der ersten Runde bleibt für die echte Partie.
+  const guide = practice ? { ...ownGuide, step: null } : ownGuide;
   const guideBox = useRef<HTMLElement>(null);
   const { inputSource } = useInputSource();
   // Steuerkreuz und Tastatur: Jeder neue Hinweis holt sich den Fokus auf „Weiter“.

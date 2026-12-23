@@ -4,6 +4,7 @@ import { pieceImage } from './bilder';
 import { Chess, type Move, type Square } from 'chess.js';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { describeMove } from '../describe';
+import { lessonSets } from '../lessons';
 import { START_FEN, toPgn, type BoardMove, type ChessMove, type ChessState, type Promotion } from '../rules';
 import { SandboxSetup } from './SandboxSetup';
 import { getCheckWarning, type CheckWarning } from './checkWarning';
@@ -892,6 +893,7 @@ export const gameUi: GameUi<ChessState, ChessMove> = {
   /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
   keys: [{ keys: '← →', label: 'Partie nachspielen (Rückschau)' }, { keys: 'Esc', label: 'Rückschau beenden' }],
   Board,
+  lessons: lessonSets,
   SetupExtra: SandboxSetup,
   SeatSymbol,
   sounds: {

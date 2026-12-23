@@ -75,7 +75,7 @@ function newsText(news: RunEvent[], seat: number): string {
   return parts.join(' · ');
 }
 
-function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, humanSeats, invite }: BoardProps<RunView, RunMove>) {
+function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, humanSeats, invite, practice }: BoardProps<RunView, RunMove>) {
   const count = view.players.length;
   const reduced = useReducedMotion();
   const [scene, done] = useScene(view, events, reduced);
@@ -99,13 +99,13 @@ function RunBoard({ view, legalMoves, onMove, events, hint, viewer, seatNames, h
   const name = (i: number) => (count === 1 ? HEROES[view.players[i]!.hero].name : (seatNames[i] ?? `Platz ${i + 1}`));
 
   // Speichern nur, wenn hier wirklich gespielt wird (nicht beim Zuschauen oder Nachspielen) oder der Lauf vorbei ist.
-  const playable = !invite && typeof viewer === 'number' && (legalMoves.length > 0 || active.length > 0 || view.outcome !== null);
+  const playable = !practice && !invite && typeof viewer === 'number' && (legalMoves.length > 0 || active.length > 0 || view.outcome !== null);
   useEffect(() => {
     if (playable) keepRun(view);
   }, [playable, view]);
 
   // Ins Sammelbuch kommt, was die Menschen an diesem Gerät selbst erlebt haben.
-  const mine = !invite && typeof viewer === 'number' && viewer >= 0 ? (humanSeats?.map((h) => h.seat as number) ?? [viewer]).join() : '';
+  const mine = !practice && !invite && typeof viewer === 'number' && viewer >= 0 ? (humanSeats?.map((h) => h.seat as number) ?? [viewer]).join() : '';
   useEffect(() => {
     if (mine) addToBook(bookOf(view, mine.split(',').map(Number)));
   }, [mine, view]);
