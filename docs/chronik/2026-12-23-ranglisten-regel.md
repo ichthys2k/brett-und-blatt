@@ -1,0 +1,1 @@
+**23.12.2026 – Ranglisten unter Kindern erlaubt.** Entscheidung Cornelius: Ranglisten unter Kindern sind grundsätzlich erlaubt. Angepasst: `CLAUDE.md`, `AGENTS.md`, `docs/spiele/quests.md` (Punkt 5), `docs/spiele/hud-inventar.md`. Am Code und an den `FREIGABEN` ändert sich nichts.
