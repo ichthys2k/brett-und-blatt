@@ -1341,7 +1341,7 @@
 :root[data-shell='console'] .bzb-map-badge-queue {
   left: -0.3rem;
   right: auto;
-  background: var(--color-text, #333);
+  background: var(--color-ink, #333);
 }
 
 :root[data-shell='console'] .bzb-map-tip {
@@ -1492,7 +1492,7 @@
 
 :root[data-shell='console'] .bzb-mission-kicker {
   font-weight: 700;
-  color: color-mix(in srgb, #a5640f 80%, var(--color-text));
+  color: color-mix(in srgb, #a5640f 80%, var(--color-ink));
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-size: 0.85em;

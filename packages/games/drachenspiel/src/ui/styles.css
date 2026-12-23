@@ -100,13 +100,13 @@
 
 .ds-deck-choice .ds-deck-sub {
   font-size: 0.78rem;
-  color: var(--color-text-muted, #636e72);
+  color: var(--color-muted);
   margin-top: -4px;
 }
 
 .ds-deck-choice .ds-deck-desc {
   font-size: 0.75rem;
-  color: var(--color-text-muted, #636e72);
+  color: var(--color-muted);
   line-height: 1.25;
 }
 
@@ -790,7 +790,7 @@
 
 .ds-board-row.empty-hint {
   font-size: 0.8rem;
-  color: var(--color-text-muted, #b2bec3);
+  color: var(--color-muted);
   font-style: italic;
 }
 
