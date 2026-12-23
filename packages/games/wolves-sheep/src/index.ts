@@ -85,6 +85,16 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
       default: 'off',
     },
     {
+      id: 'ghosts',
+      label: 'Geistertipps',
+      description: 'Wer ausgeschieden ist, tippt nachts, wer ein Wolf ist. Der Tipp ändert nichts und wird erst am Ende gezeigt. Aus: Ausgeschiedene sehen alle Rollen.',
+      choices: [
+        { value: 'on', label: 'an' },
+        { value: 'off', label: 'aus' },
+      ],
+      default: 'on',
+    },
+    {
       id: 'narrator',
       label: 'Erzähler',
       description: 'Ab 9 Plätzen: Platz 1 leitet wie im Original, spielt nicht mit und sieht alle Rollen. Sonst erzählt die App.',
@@ -112,6 +122,8 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
     normal: { kind: 'perMove', moveMs: 60_000 },
     fast: { kind: 'perMove', moveMs: 30_000 },
   },
+  // Partien von vor den Geistertipps laufen ohne sie weiter.
+  savedOptions: { ghosts: 'off' },
   setup,
   currentPlayers,
   legalMoves,
@@ -122,6 +134,8 @@ export const gameModule: GameModule<WolvesSheepState, WolvesSheepMove> = {
   result,
   resignMove,
   systemDelayMs,
+  // Ein Geistertipp stellt keine Uhr.
+  keepsClock: (move) => move.type === 'ghost',
   timeoutMove,
   sampleHidden,
   bots: [wolvesSheepBot],

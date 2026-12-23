@@ -312,7 +312,10 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const canSave = legalMoves.some((move) => move.type === 'shepherd' && move.save);
 
   // Tags ist Wissen nur beim Drücken der Karte sichtbar. Ausgeschiedene und das Ende verbergen nichts.
-  const allKnowing = finished || (ownSeat !== null && !ownAlive && !ownTurnPending);
+  const allKnowing = finished || (!view.ghosts && ownSeat !== null && !ownAlive && !ownTurnPending);
+  // Geistertipp (#2346): nur nachts, für Ausgeschiedene, die keine Wölfe waren.
+  const canTip = view.ghosts === true && view.phase === 'night' && ownSeat !== null && !ownAlive && !isNarrator && ownRole !== 'wolf' && !ownTurnPending;
+  const ownTip = canTip ? view.ghostTips?.find((tip) => tip.seat === ownSeat && tip.night === view.day)?.target : undefined;
   const showKnowledge = allKnowing || dark || cardShown;
   const secretMark = (seat: SeatId): Role | null => {
     if (!showKnowledge) return null;
@@ -352,7 +355,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
       else hint = 'Die Herde legt sich schlafen.';
       break;
     case 'night':
-      if (!ownAlive) hint = ownSeat === null ? 'Die Herde schläft.' : 'Die Herde schläft. Du siehst jetzt alles, darfst aber nichts verraten.';
+      if (canTip) hint = 'Die Herde schläft. Als Geist darfst du tippen: Wer ist ein Wolf?';
+      else if (!ownAlive) hint = ownSeat === null || view.ghosts ? 'Die Herde schläft.' : 'Die Herde schläft. Du siehst jetzt alles, darfst aber nichts verraten.';
       else if (roundDone) hint = 'Du bist fertig. Warte auf den Morgen.';
       else if (locked) hint = latestExam ? `${name(latestExam.target)} ist: ${ROLE_LABELS[latestExam.role]}. Merke es dir gut.` : 'Deine Wahl steht.';
       else if (ownRole === 'wolf') hint = 'Wähle mit dem Rudel ein Schaf aus.';
@@ -474,6 +478,30 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
               </button>
             );
           })}
+        </div>
+      )}
+      {canTip && (
+        <div className="ws-circle" role="group" aria-label="Geistertipp">
+          {seatNames.map(
+            (seatName, seat) =>
+              view.alive[seat] && (
+                <button key={seat} type="button" className="ws-person" data-chosen={ownTip === seat} aria-pressed={ownTip === seat} onClick={() => onMove({ type: 'ghost', target: seat })}>
+                  👻 {seatName}
+                </button>
+              ),
+          )}
+        </div>
+      )}
+      {finished && (view.ghostTips?.length ?? 0) > 0 && (
+        <div className="ws-shepherd">
+          <p>👻 Geistertipps</p>
+          <ul>
+            {view.ghostTips!.map((tip) => (
+              <li key={`${tip.night}-${tip.seat}`}>
+                Nacht {tip.night}: {name(tip.seat)} tippte auf {name(tip.target)} {view.roles[tip.target] === 'wolf' ? '✅ Wolf' : '❌ kein Wolf'}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {isShepherd && (
