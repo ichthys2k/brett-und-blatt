@@ -40,6 +40,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   roomState?: WorldRoomStateLike | null;
   connection?: WorldRoomConnectionLike | null;
   iceServerUrl?: string | null;
+  /** Nachweis der Raummitgliedschaft für die Umweg-Adressen (TURN); Welten, die ihn nicht nutzen, verbinden wie bisher nur über STUN. */
+  iceProof?: { room: string; token: string } | undefined;
   forceFallback?: boolean;
   onBack: () => void;
   /** Mutschelbach: Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */

@@ -128,7 +128,9 @@ export function planCardMotion(prev: TableSpec, next: TableSpec, events: readonl
 
   // 2. Offene Karten, die die Zone gewechselt haben oder neu sichtbar sind.
   const actor = eventSeat(events, 'cardPlayed', 'seat') ?? eventSeat(events, 'cardPlayed', 'player');
-  for (const o of cards(next)) {
+  // Zuerst die gewanderten: Sie belegen ihre Herkunft, bevor neu sichtbare Karten eine Quelle suchen.
+  const moved = cards(next).sort((a, b) => Number(!prevByCard.has(a.card ?? '')) - Number(!prevByCard.has(b.card ?? '')));
+  for (const o of moved) {
     if (!o.card) continue;
     const old = prevByCard.get(o.card);
     const targetKind = kindOf.get(o.spot.zone);
@@ -148,7 +150,7 @@ export function planCardMotion(prev: TableSpec, next: TableSpec, events: readonl
       const seat = o.from ?? actor;
       const own = seat === undefined ? undefined : handOfSeat(prev, seat);
       // Ablage: Die abgebende Hand ist die, deren Zahl gesunken ist.
-      source = own?.id ?? [...spare].find(([id, n]) => n > 0 && (kindOf.get(id) === 'seat-hand' || kindOf.get(id) === 'hand'))?.[0] ?? (targetKind !== 'trick' ? stock?.id : undefined);
+      source = own?.id ?? [...spare].find(([id, n]) => n > 0 && (kindOf.get(id) === 'seat-hand' || kindOf.get(id) === 'hand'))?.[0] ?? (targetKind !== 'trick' ? [...spare].find(([id, n]) => n > 0 && kindOf.get(id) === 'stock')?.[0] : undefined);
     }
     if (!source) continue;
     const at = kindOf.get(source) === 'seat-hand' ? Math.max(0, (before.get(source) ?? 1) - 1) : 0;

@@ -106,3 +106,7 @@ Nach dem Gähndrachen kullert das Ei den Berg hinauf: neue Wegkarte, voller Mut,
 Gespeicherte Läufe: Regelnummer 2 für neue Läufe (`act`, `acts`). Läufe der Fassung 1 bleiben lesbar, haben weiter einen Akt und werden nicht umgeschrieben.
 
 **Bot-Messung** (300 ganze Läufe je Spielerzahl, gieriger Bot, gemischte Helden): allein 49 %, zu zweit 44 %, zu dritt 53 %, zu viert etwa 60 % gewonnen (nur Bären: 34 bis 47 %); den zweiten Akt erreichen 50 bis 70 %. Mit Menschen noch nicht erprobt.
+
+## Sammelbuch (22.12.2026)
+
+Zeigt getroffene Gegenüber (lachend, sobald sie mitgezogen sind), je Held die schon besessenen Karten, Andenken und Siege. Es wird nur gesammelt, nichts freigeschaltet. Stand nur auf dem Gerät unter `brett-und-blatt:dragon-egg:buch` (nur Kennungen), kein Abgleich mit dem Server; ein Pass-Block wäre neue Daten auf dem Server und braucht Cornelius' Wort. Erreichbar in der Einrichtung, unterwegs („Buch“) und am Ende eines Laufs.

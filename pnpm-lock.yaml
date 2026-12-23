@@ -2146,6 +2146,9 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../figur3d
+      '@brett-und-blatt/kenney3d':
+        specifier: workspace:*
+        version: link:../kenney3d
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../online

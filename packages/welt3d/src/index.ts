@@ -85,6 +85,7 @@ export {
 export {
   DEFAULT_FALLBACK_AFTER_MS,
   DEFAULT_FALLBACK_POSE_INTERVAL_MS,
+  STAR_RETRY_MS,
   DEFAULT_RTC_POSE_INTERVAL_MS,
   MeshHostTransport,
   type MeshHostTransportOptions,

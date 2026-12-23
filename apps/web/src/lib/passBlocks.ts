@@ -31,6 +31,8 @@ import { loadHomeNotes, mergeHomeNoteLists, sameHomeNoteLists, sanitizeHomeNoteL
 import type { HomeNote } from './mailboxCore';
 import { mergeQuestStatesForSync, sameQuestState, sanitizeQuestState, type QuestState } from '@brett-und-blatt/quests';
 import { loadQuests, saveQuests } from './questStore';
+import { loadWorksheets, mergeSyncedWorksheets, receiveWorksheets, sameWorksheets, syncedWorksheets } from './worksheetStore';
+import { sanitizeWorksheets, type Worksheet } from '@brett-und-blatt/engine';
 import { mergeInventoryBooks, sameInventoryBook, sanitizeInventoryBook, type InventoryBook } from '@brett-und-blatt/hud/light';
 import { loadInventoryBook, onInventoryBookChange, saveInventoryBook, setInventoryWritable } from '@brett-und-blatt/hud/store';
 import { passBook } from './passes';
@@ -332,6 +334,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeQuestState,
     merge: (remote, local) => mergeQuestStatesForSync(sanitizeQuestState(remote), sanitizeQuestState(local)),
     same: (a, b) => sameQuestState(sanitizeQuestState(a), sanitizeQuestState(b)),
+  });
+  // Arbeitsblätter (#2247): je Blatt gilt der jüngere Stand, Löschmarken wandern mit; bei Platzmangel reisen die zuletzt bearbeiteten.
+  registerPassBlock<Worksheet[]>({
+    name: 'arbeitsblaetter',
+    read: () => syncedWorksheets(loadWorksheets()),
+    write: receiveWorksheets,
+    sanitize: sanitizeWorksheets,
+    merge: mergeSyncedWorksheets,
+    same: sameWorksheets,
   });
   // Inventar der Welten (HUD H0, #1803): je Bereich und Gerät nur wachsende Zähler, je Zähler gilt das Maximum; nichts geht verloren.
   // Bleibt beim Pass (verschlüsselt), geht weder an Lehrkraft noch an Familie.

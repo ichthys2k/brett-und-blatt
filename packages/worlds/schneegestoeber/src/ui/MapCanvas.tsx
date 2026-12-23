@@ -4,6 +4,7 @@ import { reliefPixels } from '../gelaende';
 import { areaOf, areaSize, type Area, type MapSpec } from '../map';
 import type { Vec2 } from '../types';
 import type { Controller } from './controller';
+import { returnMarks } from './progress';
 import type { ClientStore } from './store';
 
 /*
@@ -113,12 +114,15 @@ export function MapCanvas({ map, store, controller, size, names = false, onPick,
         g.stroke();
         dot(view.ship.x, view.ship.z, unit * 5, '#d8566b', '#ffffff');
       }
-      for (const c of map.campfires) dot(c.x, c.z, unit * 2.6, '#ff8c2a', '#7a3d0a');
+      // Mit einer Mütze im Beutel leuchtet das nächste Lagerfeuer groß.
+      const goal = returnMarks(view, store.me)[0];
+      for (const c of map.campfires) dot(c.x, c.z, unit * (goal && c.x === goal.x && c.z === goal.z ? 5 : 2.6), '#ff8c2a', '#7a3d0a');
       for (const d of view.drops) dot(d.x, d.z, unit * 4, '#d8432f', '#ffffff');
       for (const b of view.bells) dot(b.x, b.z, unit * 3, '#d4a017', '#5b4300');
       for (const o of view.others) dot(o.x, o.z, unit * 2.8, '#c2562f', '#ffffff');
       for (const p of view.pings) dot(p.x, p.z, unit * 4.5, p.kind === 'hilfe' ? '#e0444a' : '#2f8fe0', '#ffffff');
-      for (const f of view.own) if (f.state !== 'out') dot(f.x, f.z, unit * (f.id === store.me ? 4.5 : 3.5), f.id === store.me ? '#14663a' : '#3fbf6f', '#ffffff');
+      for (const i of view.items) if (i.type === 'cap') dot(i.x, i.z, unit * 4, '#ffb347', '#7a3d0a');
+      for (const f of view.own) if (f.state !== 'out') dot(f.x, f.z, unit * (f.id === store.me ? 4.5 : f.state === 'snowed' ? 5 : 3.5), f.state === 'snowed' ? '#e0444a' : f.id === store.me ? '#14663a' : '#3fbf6f', '#ffffff');
       const me = view.own.find((f) => f.id === store.me);
       if (me && me.state !== 'out') {
         const [cx, cy] = at(me.x, me.z);

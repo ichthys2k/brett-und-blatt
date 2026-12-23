@@ -100,7 +100,7 @@ export function PrintLayer({ title, onClose, children }: { title: string; onClos
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return createPortal(
-    <div className="bub-druck" role="dialog" aria-label={title}>
+    <div className="bub-druck" role="dialog" aria-modal="true" aria-label={title}>
       <style>{PRINT_CSS}</style>
       <div className="bub-druck-bar">
         <strong>{title}</strong>

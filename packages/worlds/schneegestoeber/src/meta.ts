@@ -7,7 +7,7 @@ export const meta: WorldInfo = {
   description:
     'Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen und dem Sturm ausweichen: Allein, zu zweit oder zu viert in einer verschneiten Berglandschaft nach echten Höhendaten der Schwäbischen Alb. Wer keine Wärme mehr hat, ist eingeschneit und kann aufgetaut werden.',
   genre: 'adventure',
-  players: { min: 1, max: 16 },
+  players: { min: 1, max: 32 },
   cameras: ['third'],
   vrCamera: 'vrDiorama',
   hud: true,

@@ -1,7 +1,7 @@
 /*
  * Viele reine Bot-Runden von „Schneegestöber“ mit Kennzahlen (docs/spiele/schneegestoeber.md).
- * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze]
- * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen 2-km-Ausschnitt, mit 32 auf der ganzen Karte).
+ * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze] [Squad-Größen, z. B. 2,4]
+ * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge).
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('..', import.meta.url));
 const { createServer } = await import(require.resolve('vite', { paths: [`${root}apps/web`] }));
-const server = await createServer({ root, configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+const server = await createServer({ root, configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const G = await server.ssrLoadModule('/packages/worlds/schneegestoeber/src/index.ts');
 
 const per = Number(process.argv[2] ?? 67);
@@ -26,8 +26,10 @@ const started = performance.now();
 let spent = 0;
 const total = { rounds: 0, winners: 0, out: 0, storm: 0, returns: 0, caps: 0 };
 const landing = {};
-for (const squadSize of [1, 2, 4]) {
+for (const squadSize of (process.argv[6] ?? '1,2,4').split(',').map(Number)) {
   const times = [];
+  /** Rückkehr: Ausgeschiedene in den Sturmschritten 1–3, liegen gebliebene Mützen, eingesammelte Mützen, Rückkehren. */
+  const back = { early: 0, left: 0, caps: 0, returns: 0 };
   for (let i = 0; i < per; i += 1) {
     const s = G.createRound({ seed: `lauf-${squadSize}-${i}`, squadSize, botLevel: level, map, slots });
     const bots = G.createBots(s);
@@ -57,8 +59,19 @@ for (const squadSize of [1, 2, 4]) {
         }
       }
     };
+    const was = s.figures.map(() => ({ out: false, caps: 0 }));
     while (s.phase !== 'over' && s.tick < 20 * 60 * G.TICK_HZ) {
       G.stepRound(s, G.botInputs(s, bots));
+      for (const f of s.figures) {
+        const b = was[f.id];
+        const out = f.state === 'out';
+        if (out && !b.out && s.storm.step < G.RETURN_STEPS) {
+          back.early += 1;
+          if (s.figures.some((m) => m.squad === f.squad && m.state !== 'out')) back.left += 1;
+        }
+        if (f.caps.length > b.caps) back.caps += f.caps.length - b.caps;
+        [b.out, b.caps] = [out, f.caps.length];
+      }
       watch(s);
     }
     const seconds = s.tick * G.DT;
@@ -71,6 +84,7 @@ for (const squadSize of [1, 2, 4]) {
     total.out += s.stats.outByStorm + s.stats.outBySnow;
     total.storm += s.stats.outByStorm;
     total.returns += s.stats.returns;
+    back.returns += s.stats.returns;
     for (const [id, kind] of spots) {
       landing[kind] ??= { squads: 0, wins: 0 };
       landing[kind].squads += 1;
@@ -80,6 +94,7 @@ for (const squadSize of [1, 2, 4]) {
   times.sort((a, b) => a - b);
   const min = (v) => (v / 60).toFixed(1);
   console.log(`Squads zu ${squadSize}: ${per} Runden, Dauer Mittel ${min(times.reduce((a, b) => a + b, 0) / per)} min, kürzeste ${min(times[0])}, längste ${min(times.at(-1))} min`);
+  if (squadSize > 1) console.log(`  Ausgeschieden in Sturmschritt 1–3: ${back.early}, davon mit Squad ${back.left}; Mützen eingesammelt ${back.caps}, zurückgekehrt ${back.returns} (${((100 * back.returns) / Math.max(1, back.early)).toFixed(1)} %)`);
 }
 const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(1)} %`;
 console.log(`Genau ein Sieger-Squad: ${total.winners}/${total.rounds}`);

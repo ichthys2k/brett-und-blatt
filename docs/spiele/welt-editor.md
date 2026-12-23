@@ -63,3 +63,40 @@ Ausbaukonzept: https://claude.ai/artifact/J6TSXkqQvY62QdPHvq6chB. Grundsatz: Abs
 - **Klänge:** nur `umgebung-voegel`, `umgebung-grillen`, `umgebung-froesche`, `wasser-bach`, `wetter-regen`, höchstens zwei zugleich, nur in der Mehrspieler-Welt.
 - **Bedienung:** Werkzeug N; ein Klick auf ein Teil setzt die Wirkung oben darauf (Rauch auf den Schornstein), Umschalt nimmt die nächste weg.
 - **Offen:** VR und echte Handys ungemessen; Stimmung je Landschaft kommt mit dem Landschaftssatz.
+
+## Bewohner und Tiere (Etappe 3 des Ausbaus)
+
+Werkzeug „Bewohner und Tiere“ (Taste `l`, Pfote). Man setzt ein **Revier**: Art (Bewohner oder eines von zehn Tieren), Anzahl, Radius und bei Bewohnern einen der acht festen Sätze. Freitext und eigene Namen gibt es nicht.
+
+- **Gespeichert wird nur das Revier** (`WeltBau.wesen`, gemeinsames Bauen: Einträge `l:<id>`). Wo wer gerade ist, rechnet `packages/weltbau/src/wesen.ts` aus Kennung und Uhr: Alle Geräte sehen dasselbe, es geht nichts übers Netz.
+- **Bewegung:** gerade Wege innerhalb des Reviers, nie durch Festes oder Wasser (sonst über den Mittelpunkt). Bewohner setzen sich manchmal auf eine Bank, Tiere fressen.
+- **Antwort auf die eigene Figur:** Bewohner drehen sich her, winken und zeigen ihren Satz; scheue Tiere weichen aus (Rehe und Füchse früh, Hunde kaum).
+- **Grenzen:** 80 Reviere, je Revier 3 Bewohner bzw. 6 Tiere, gezeichnet werden nur die nächsten 8 Bewohner und 24 Tiere in 45 m Umkreis. Im Baubudget einer Zone zählt ein Bewohner 30, ein Tier 10.
+- **Modelle:** Kenney „Cube Pets“ (CC0) für die Tiere; Bewohner sind eigene Avatarfiguren mit festem Aussehen je Kennung.
+
+Offen: VR und Handy sind nicht geprüft; Bewohner haben noch keine Tagesabläufe (morgens Markt, abends daheim).
+
+## Aufträge (Etappe 4 des Ausbaus)
+
+Werkzeug „Aufträge“ (Taste `j`, Stern). Art, Titel, Gegenstand und „wenn geschafft, dann“ kommen aus festen Listen; die Stationen setzt man mit Klicks.
+
+| Art | Stationen | So geht es |
+|---|---|---|
+| Rundgang | 2 bis 6 | alle besuchen, Reihenfolge egal |
+| Suche | 1 bis 6 | Marken sind erst aus 12 m zu sehen |
+| Botengang | 2 | an der ersten abholen, an der zweiten abgeben |
+| Entlaufenes Huhn | 1 bis 6 | das Huhn wechselt alle 10 Minuten den Platz und bleibt nach dem Fund 10 Minuten weg |
+
+- **Regeln:** `packages/weltbau/src/auftraege.ts` (`WeltBau.auftraege`, gemeinsames Bauen: `q:<id>`), Darstellung `packages/welt3d/src/auftraege/`. Höchstens 20 Aufträge, je Station 10 Punkte im Zonenbudget.
+- **Belohnung:** nur ein Stempel. Nichts verfällt, es gibt kein Scheitern und keine Rangliste (Leitplanken in `quests.md`).
+- **Wenn, dann:** optional eine Wirkung (etwa Schmetterlinge) an der letzten Station, sichtbar nur für die Person, die den Auftrag geschafft hat.
+- **Stand:** je Gerät (`brett-und-blatt:stadtauftraege`), nicht je Pass. Ändert jemand die Stationen, fängt der Auftrag neu an.
+- **Quest-Buch:** Jeder erstmals geschaffte Auftrag meldet `worldEvent` `auftrag`; die Quest „Unterwegs in Mutschelbach“ gibt nach dreien den Stempel „Stadthelfer“.
+
+Offen: Ketten über mehrere Aufträge, eigene Auslöser außer „geschafft“, VR.
+
+## Prüflauf (Etappe 5 des Ausbaus)
+
+Im Menü des Editors: **Stadt prüfen** (`packages/weltbau/src/pruefen.ts`). Gemeldet werden Aufträge mit zu wenigen Stationen, Stationen, die vom Startplatz zu Fuß nicht erreichbar sind (Wegsuche im Meterraster, Springen und Klettern zählen nicht), Reviere ohne freien Platz und volle Zonen. Ein Klick auf eine Meldung fliegt dorthin. Es wird nichts geändert.
+
+Offen: Leistungskarte je Zone, Notizen vor Ort.

@@ -5,7 +5,7 @@
  */
 import { hasKenneyModel, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import bauernhofDaten from './bauernhof.json';
-import type { FlaechenArt, KulisseDoc } from './doc';
+import { WETTER, type FlaechenArt, type KulisseDoc, type Wetter } from './doc';
 
 export const BAUERNHOF_DOC = bauernhofDaten as unknown as KulisseDoc;
 
@@ -209,6 +209,12 @@ export function mitStimmung(doc: KulisseDoc, id: string): KulisseDoc {
 
 export const stimmungVon = (doc: KulisseDoc): string | null => STIMMUNGEN.find((s) => s.farben.wiese === doc.gelaende.farben.wiese && s.himmel.oben === doc.himmel.oben)?.id ?? null;
 
+export const WETTER_NAMEN: Record<Wetter, string> = { klar: 'Klar', schnee: 'Schnee', regen: 'Regen', laub: 'Fallendes Laub', funken: 'Glühwürmchen' };
+
+export function mitWetter(doc: KulisseDoc, wetter: Wetter): KulisseDoc {
+  return { ...structuredClone(doc), wetter };
+}
+
 /** Leeres Land mit Hügeln und Wald in der Ferne, als Grundlage der Vorlagen. */
 function land(name: string, stimmung: string, wald: string[], gras: number): KulisseDoc {
   const d = structuredClone(BAUERNHOF_DOC);
@@ -253,7 +259,7 @@ export const VORLAGEN: readonly { id: string; name: string; doc: () => KulisseDo
     id: 'winter',
     name: 'Winterwald',
     doc: () =>
-      mit(land('Eigene Kulisse', 'winter', ['nature-kit/tree_pineRoundA', 'nature-kit/tree_pineTallA', 'nature-kit/tree_pineDefaultA'], 250), [
+      mit(mitWetter(land('Eigene Kulisse', 'winter', ['nature-kit/tree_pineRoundA', 'nature-kit/tree_pineTallA', 'nature-kit/tree_pineDefaultA'], 250), 'schnee'), [
         ['nadelwald', -18, -18],
         ['nadelwald', 18, -16],
         ['teich', 14, 12],
@@ -293,6 +299,7 @@ export function lesen(roh: unknown): KulisseDoc | null {
     const f = farben[k];
     if (typeof f === 'string' && FARBE.test(f)) d.gelaende.farben[k] = f;
   }
+  if (WETTER.includes(r.wetter as Wetter)) d.wetter = r.wetter as Wetter;
   const g = obj(r.gras);
   d.gras = { anzahl: Math.round(n(g.anzahl, 0, 1600)), bis: n(g.bis, 16, 40, 36), farbe: typeof g.farbe === 'string' && FARBE.test(g.farbe) ? g.farbe : d.gras.farbe };
   const arten = Object.keys(d.gelaende.farben);

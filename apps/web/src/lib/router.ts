@@ -7,7 +7,7 @@ import { HELPER_TOOLS, type HelperTool } from './helpers';
  * die App auf jedem einfachen Webspace, ohne Einstellungen am Server.
  */
 /** Unterreiter des Lernen-Hubs (#794); „Heute“ ist `#/lernen`. */
-export const LEARN_HUB_PARTS = ['stoffe', 'bibliothek', 'erstellen', 'spielen', 'rechnen', 'klasse', 'auswertung', 'ausgeben'] as const;
+export const LEARN_HUB_PARTS = ['stoffe', 'bibliothek', 'erstellen', 'spielen', 'rechnen', 'blaetter', 'klasse', 'auswertung', 'ausgeben'] as const;
 export type LearnHubPart = (typeof LEARN_HUB_PARTS)[number];
 
 export type Route =
@@ -31,7 +31,8 @@ export type Route =
   | { name: 'learning'; source: string }
   /** Lernen-Hub (#794): Stoffe, Erstellen, Spielen, Klasse, Auswertung, Ausgeben. */
   /** `practice`: der Text einer geteilten Rechenübung (#1777), nur beim Teil „rechnen“. */
-  | { name: 'learnHub'; part: LearnHubPart; practice?: string }
+  /** `sheet`: Kennung des geöffneten Arbeitsblatts (#2247), nur beim Teil „blaetter“. */
+  | { name: 'learnHub'; part: LearnHubPart; practice?: string; sheet?: string }
   | { name: 'collection'; source: string }
   | { name: 'operator' }
   | { name: 'packView'; key: string; archive?: boolean }
@@ -165,7 +166,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'bibliothek') return { name: 'library', ...(params.rubrik ? { filter: params.rubrik } : {}) };
   if (parts[0] === 'lernstoff') {
     const part = (LEARN_HUB_PARTS as readonly string[]).includes(parts[1] ?? '') ? (parts[1] as LearnHubPart) : 'stoffe';
-    return { name: 'learnHub', part, ...(part === 'rechnen' && params.u ? { practice: params.u.slice(0, 120) } : {}) };
+    return { name: 'learnHub', part, ...(part === 'rechnen' && params.u ? { practice: params.u.slice(0, 120) } : {}), ...(part === 'blaetter' && params.blatt ? { sheet: params.blatt.slice(0, 40) } : {}) };
   }
   if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeSafe(parts[1]) } : { name: 'learn' };
   if (parts[0] === 'sammlung') return { name: 'collection', source: decodeSafe(parts[1] ?? 'meine') };
@@ -294,6 +295,7 @@ export const paths = {
   learn: '#/lernen',
   learning: (source: string) => `#/lernen/${encodeURIComponent(source)}`,
   learnHub: (part: LearnHubPart) => `#/lernstoff/${part}`,
+  worksheet: (id: string) => `#/lernstoff/blaetter?blatt=${encodeURIComponent(id)}`,
   /** Geteilte Rechenübung (#1777): die Übung steht ganz im Link. */
   practice: (code: string) => `#/lernstoff/rechnen?u=${encodeURIComponent(code)}`,
   /** Notizen, Notiztypen und Stapel bearbeiten (#101, L4): `meine` oder die Kennung eines importierten Anki-Pakets. */
