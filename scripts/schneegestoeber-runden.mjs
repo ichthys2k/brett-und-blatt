@@ -3,7 +3,7 @@
  * Aufruf: node scripts/schneegestoeber-runden.mjs [Runden je Squad-Größe, Standard 67] [Stufe] [Karte] [Plätze] [Squad-Größen, z. B. 2,4] [Spielart] [Menschen]
  * Spielarten: klassisch (Standard), kurz, koop. „Menschen“ zählt nur bei koop (Standard 1): So viele Figuren gelten als Menschen, gespielt von Bots der Stufe „mittel“ (MENSCHEN=schwer ändert das); die Stufe gilt den Bot-Squads.
  * ZEITEN=1 nennt die Dauer jeder Runde, PLAN=0 überspringt die Regeln der Aufstellung (Plätze), ORTE=1 die Stellen, an denen jemand festhängt, ORTSZEIT=1 zählt je Ort Ausschnitte, Landungen und Laufzeit.
- * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge), achalm (8 oder 16 Plätze).
+ * Karten: graukarte-1km (Standard), uracher-kessel (mit 16 Plätzen im zufälligen Ausschnitt von 2 km, mit 32 von 2,8 km Kantenlänge), achalm (8 oder 16 Plätze), lichtenstein (16 oder 32 Plätze).
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

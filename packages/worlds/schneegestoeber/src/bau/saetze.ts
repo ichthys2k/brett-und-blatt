@@ -6,7 +6,7 @@ import type { Rise, Skin, Trim } from './teile';
  * hindurch, steigt aber nicht ein), Rampen 1,5 m breit.
  */
 
-export type KitId = 'huette' | 'scheune' | 'fachwerk' | 'turm' | 'ruine' | 'hoehle' | 'wasserfall' | 'gasthof' | 'haeusle' | 'burgrest' | 'pferch';
+export type KitId = 'huette' | 'scheune' | 'fachwerk' | 'turm' | 'ruine' | 'hoehle' | 'wasserfall' | 'gasthof' | 'haeusle' | 'burgrest' | 'pferch' | 'schloss' | 'quelle';
 
 /** Bauteil des Bausatzes; `y0 <= 0` reicht am Hang bis unter das Gelände. */
 export interface KitPart {
@@ -555,6 +555,139 @@ function pferch(): Kit {
   };
 }
 
+/* ---------- Schloss auf der Felskante: Mauerring mit Torbau, hoher Turm, Palas mit Stufengiebeln und Altan über dem Tal, Kapelle, Wehrgang ---------- */
+
+function schloss(): Kit {
+  const [hw, hd] = [14, 18];
+  const t = 0.5;
+  const parts: KitPart[] = [];
+  const stone = (x0: number, x1: number, z0: number, z1: number, h: number, y0 = 0, snow = true): void => void parts.push(box(x0, x1, z0, z1, y0, h, 'stein', { land: true, ...(snow ? { snow: true } : {}) }));
+  /** Mauerzug aus Stücken von `len` Metern, abwechselnd höher und niedriger wie Zinnen; 0 ist eine Lücke. */
+  const run = (along: 'x' | 'z', at: number, from: number, heights: readonly number[], len: number): void => {
+    heights.forEach((h, i) => {
+      const [a, b] = [from + i * len, from + (i + 1) * len];
+      if (h > 0) stone(...(along === 'x' ? ([a, b, at - t, at + t] as const) : ([at - t, at + t, a, b] as const)), h);
+    });
+  };
+  // Ring: im Norden zwischen Turm und Palas geschlossen, je eine Pforte im Osten und Westen, Tor im Süden.
+  run('z', hw - t, -15, [3.6, 3.1, 3.6, 3.1, 3.6], 2);
+  run('z', hw - t, -2.4, [3.6, 3.1, 3.6, 3.1, 3.6, 3.1, 3.6, 3.1, 3.6], 2.05);
+  run('z', -hw + t, -15, [3.1, 3.6, 3.1, 3.6, 3.1, 3.6, 3.1, 3.6], 2);
+  run('z', -hw + t, 4, [3.6, 3.1, 3.6, 3.1, 3.6, 3.1], 2);
+  run('x', 16.5, -hw, [3.6, 3.1, 3.6, 3.1, 3.6], 2.12);
+  run('x', 16.5, 3.4, [3.6, 3.1, 3.6, 3.1, 3.6], 2.12);
+  run('x', -14.5, -5.8, [3.4, 3.4], 2);
+  run('x', -14.5, 10, [3.4, 3.4], 2);
+  // Torbau: zwei Pfeiler und ein Bogen mit Zinnen.
+  stone(-3.4, -1.9, 15.2, hd, 5.4);
+  stone(1.9, 3.4, 15.2, hd, 5.4);
+  stone(-1.9, 1.9, 15.6, 17.6, 4.8, 3.3);
+  for (const x of [-2.65, 0, 2.65]) stone(x - 0.55, x + 0.55, 15.6, 16.2, x === 0 ? 5.6 : 6.2, x === 0 ? 4.8 : 5.4);
+
+  // Turm in der Nordwestecke, vier Geschosse und Plattform.
+  const [tx, tz] = [-9.3, -11];
+  parts.push(...shift([...tower(3.6, 4, 'stein'), ...crates(-0.6, 0.35, 2.2, 3.1, STOREY), ...table(-1, 0.4, -0.7, 0.3, 2 * STOREY)], tx, tz, 1));
+
+  // Palas an der Felskante: unten Halle, oben Saal mit Altan zum Tal.
+  const [pw, pd, f, h, rise] = [6, 4.1, 2.9, 5.9, 5];
+  const [px, pz] = [4, -10.6];
+  const [x, z, ix, iz] = [pw - 0.15, pd - 0.15, pw - 0.3, pd - 0.3];
+  const door: Hole = [-0.9, 0.9, 0, 2.1];
+  const left: Hole = [-3.6, -2.2, 1, 2.1];
+  const right: Hole = [2.4, 4, 1, 2.1];
+  const side: Hole = [-0.9, 0.7, 1, 2.1];
+  const gable = (s: number): KitPart[] =>
+    [0, 1, 2, 3, 4].map((k) => {
+      const half = (pd + 0.45) * (1 - k / 5);
+      const [low, top] = [k === 0 ? h : h + (rise * k) / 5 + 0.3, h + (rise * (k + 1)) / 5 + 0.3];
+      return box(s < 0 ? -pw - 0.15 : pw - 0.35, s < 0 ? -pw + 0.35 : pw + 0.15, -half, half, low, top, 'putz', { snow: true });
+    });
+  parts.push(
+    ...shift([
+      slab(pw, pd),
+      ...wall('x', z, -pw, pw, 0, f, [left, door, right], 'stein'), ...wall('x', -z, -pw, pw, 0, f, [left, right], 'stein'), ...wall('z', x, -iz, iz, 0, f, [side], 'stein'), ...wall('z', -x, -iz, iz, 0, f, [], 'stein'),
+      ...wall('x', z, -pw, pw, f, h, [left, right], 'putz'), ...wall('x', -z, -pw, pw, f, h, [left, door, right], 'putz'), ...wall('z', x, -iz, iz, f, h, [side], 'putz'), ...wall('z', -x, -iz, iz, f, h, [side], 'putz'),
+      ramp(-ix, -ix + 1.5, -1.8, 3, 0, f, 3, 'boden'),
+      box(-ix + 1.65, ix, -iz, iz, 2.7, f, 'boden'), box(-ix, -ix + 1.65, -iz, -1.8, 2.7, f, 'boden'), box(-ix, -ix + 1.65, 2.2, iz, 2.7, f, 'boden'),
+      // Altan zum Tal: Brüstung, über die man wirft und hinabspringt.
+      box(-2.2, 2.2, -pd - 1.6, -pd, 2.7, f, 'boden'), box(-2.2, 2.2, -pd - 1.6, -pd - 1.45, f, f + 0.9, 'stein'), box(-2.2, -2.05, -pd - 1.45, -pd, f, f + 0.9, 'stein'), box(2.05, 2.2, -pd - 1.45, -pd, f, f + 0.9, 'stein'),
+      ...roof('x', pw - 0.45, pd, h, rise), ...gable(-1), ...gable(1),
+      // Unten lange Tafel, Kamin und Truhe, oben Saal mit Tisch und Bett.
+      ...table(0.6, 3.4, -1.9, -0.9), bench(0.8, 3.2, -0.65, -0.3), box(4.9, 5.7, 1.6, 3, 0, 1.8, 'stein'), box(-1.8, -0.6, -3.8, -3.1, 0, 0.8, 'dunkel'),
+      ...table(-1.4, 0.8, 0.6, 1.6, f), bench(-1.2, 0.6, 1.85, 2.2, f), ...bed(4.7, 5.65, -3.75, -1.9, f), box(2.4, 3.8, 3.1, 3.8, f, f + 0.8, 'dunkel'),
+    ], px, pz, 2),
+  );
+
+  // Kapelle in der Südwestecke: ein Raum mit Bänken, Tür zum Hof im Norden.
+  const [cw, cd, ch] = [4, 3, 3.2];
+  const [cx, cz] = [-8.9, 11.4];
+  const chapel: Hole = [-0.8, 0.8, 0, 2.2];
+  const tall: Hole = [-0.6, 0.6, 1, 2.6];
+  parts.push(
+    ...shift([
+      slab(cw, cd), ...wall('x', -cd + 0.15, -cw, cw, 0, ch, [chapel], 'putz'), ...wall('x', cd - 0.15, -cw, cw, 0, ch, [tall], 'putz'), ...wall('z', cw - 0.15, -cd + 0.3, cd - 0.3, 0, ch, [tall], 'putz'), ...wall('z', -cw + 0.15, -cd + 0.3, cd - 0.3, 0, ch, [], 'putz'),
+      ...roof('x', cw, cd, ch, 3.2, 0.1), bench(1, 2.8, 0.2, 0.55), bench(1, 2.8, 1.3, 1.65), box(-3.7, -3.1, -0.9, 0.9, 0, 1, 'stein'),
+    ], cx, cz, 3),
+  );
+
+  // Wehrgang an der Ostmauer mit Rampe zum Hof.
+  parts.push(box(10.4, hw - 2 * t, 7, 16, 0, 1.9, 'boden', { mod: 4 }));
+
+  // Hof: abgedeckter Brunnen, Holzstapel, Prellsteine.
+  parts.push(
+    box(2.4, 4.6, 1.6, 3.8, 0, 0.9, 'stein', { land: true }), box(2.7, 4.3, 1.9, 3.5, 0.9, 1, 'dunkel', { land: true }),
+    box(-9.8, -7.2, -1.2, 0, 0, 1.4, 'holz', { land: true, snow: true }), box(5.4, 7, 10, 11.4, 0, 1.4, 'kiste', { land: true, snow: true }), box(-2.6, -1.4, 4.6, 5.8, 0, 1.2, 'stein', { land: true, snow: true }),
+  );
+  const at = (list: readonly Trim[], dx: number, dz: number, mod: number): (Trim & { mod: number })[] => list.map((b) => ({ ...b, mod, a: [b.a[0] + dx, b.a[1], b.a[2] + dz], b: [b.b[0] + dx, b.b[1], b.b[2] + dz] }));
+  return {
+    id: 'schloss', hw, hd, fine: true, parts,
+    mods: [{ x0: -hw, x1: hw, z0: -hd, z1: hd }, { x0: tx - 3.6, x1: tx + 3.6, z0: tz - 3.6, z1: tz + 3.6 }, { x0: px - pw, x1: px + pw, z0: pz - pd, z1: pz + pd }, { x0: cx - cw, x1: cx + cw, z0: cz - cd, z1: cz + cd }, { x0: 10.4, x1: hw - 2 * t, z0: 7, z1: 16 }],
+    trims: [
+      ...at([
+        ...frame('x', 3.6, [-0.8, 0.8, 0, 2.2], 0, 'dunkel'), ...[0, 1, 2, 3].flatMap((n) => lamp(0, n * STOREY + 2.5, 0)),
+        // Kranzgesims unter den Zinnen und Fahne.
+        ...[-1, 1].flatMap((s) => [bar([-3.6, 11.9, s * 3.7], [3.6, 11.9, s * 3.7], 0.34, 'putz'), bar([s * 3.7, 11.9, -3.6], [s * 3.7, 11.9, 3.6], 0.34, 'putz')]),
+        bar([2.9, 12, -2.9], [2.9, 17, -2.9], 0.12, 'dunkel'), bar([2.9, 16.6, -2.85], [2.9, 16.6, -0.9], 0.7, 'rot'),
+      ], tx, tz, 1),
+      ...at([
+        ...[left, right].flatMap((o) => [...frame('x', pd + 0.02, o, 0, 'weiss'), ...frame('x', pd + 0.02, o, f, 'rot'), ...frame('x', -pd - 0.02, o, 0, 'weiss'), ...frame('x', -pd - 0.02, o, f, 'rot')]),
+        ...frame('x', pd + 0.02, door, 0, 'dunkel'), ...frame('x', -pd - 0.02, door, f, 'dunkel'), ...frame('z', pw + 0.02, side, 0, 'weiss'), ...frame('z', pw + 0.02, side, f, 'rot'), ...frame('z', -pw - 0.02, side, f, 'rot'),
+        ...[-1, 1].map((s) => bar([-pw, f, s * (pd + 0.02)], [pw, f, s * (pd + 0.02)], 0.2, 'stein')),
+        bar([4.88, 0.3, 2.3], [4.88, 0.8, 2.3], 0.4, 'glut'), ...lamp(0, 2.4, 0), ...lamp(3, 2.4, 1), ...lamp(-2, h - 0.45, 0), ...lamp(3.4, h - 0.45, 0),
+      ], px, pz, 2),
+      ...at([...frame('x', -cd, chapel, 0, 'dunkel'), ...frame('x', cd, tall, 0, 'rot'), ...frame('z', cw, tall, 0, 'rot'), ...lamp(0, 2.7, 0), bar([0, ch + 3, 0], [0, ch + 4.6, 0], 0.14, 'dunkel'), bar([-0.5, ch + 4, 0], [0.5, ch + 4, 0], 0.14, 'dunkel')], cx, cz, 3),
+    ],
+    loot: [
+      ...([[0.6, 1.8, 4], [1.4, -1.6, 4], [0.4, 1.4, 3], [0.4, 1.4, 1], [0.4, 0.4, 0]] as const).map(([lx, lz, n]) => ({ x: tx + lx, z: tz + lz, y: n * STOREY, mod: 1 })),
+      { x: px - 1, z: pz + 1.6, y: 0, mod: 2 }, { x: px + 3.6, z: pz + 0.6, y: 0, mod: 2 }, { x: px + 2.6, z: pz - 1.6, y: f, mod: 2 }, { x: px + 3.4, z: pz + 1.6, y: f, mod: 2 }, { x: px, z: pz - pd - 0.8, y: f, mod: 2 },
+      { x: cx - 1.6, z: cz + 1.4, y: 0, mod: 3 }, { x: cx + 0.2, z: cz + 0.8, y: 0, mod: 3 }, { x: 11.8, z: 10, y: 1.9, mod: 4 }, { x: 11.8, z: 14.4, y: 1.9, mod: 4 },
+      { x: 1, z: 10, y: 0, land: true }, { x: 8, z: -1, y: 0, land: true }, { x: -4, z: -3, y: 0, land: true },
+    ],
+    doors: [{ x: tx, z: tz + 3.6, out: 1, w: 1.6, mod: 1 }, { x: px, z: pz + pd, out: 1, w: 1.8, mod: 2 }, { x: cx, z: cz - cd, out: 3, w: 1.6, mod: 3 }, { x: 11.7, z: 7, out: 3, w: 2.4, y: 1.9, mod: 4 }],
+  };
+}
+
+/* ---------- Karstquelle: Felsen im Halbrund um ein gefasstes Becken, daneben ein offenes Dach ---------- */
+
+function quelle(): Kit {
+  const parts: KitPart[] = [];
+  const land = { land: true } as const;
+  // Felsen hinter dem Becken, zur Mitte hin am höchsten.
+  const back: readonly (readonly [number, number, number, number, number])[] = [[-6.4, -4.2, -3.2, -1, 1.6], [-4.8, -2.4, -5, -2.8, 2.6], [-2.4, 0.2, -5.6, -3.4, 3.6], [0.2, 2.8, -5.4, -3.4, 3.2], [2.8, 5, -4.8, -2.8, 2.3], [4.4, 6.4, -2.8, -0.8, 1.5]];
+  for (const [x0, x1, z0, z1, h] of back) parts.push(box(x0, x1, z0, z1, 0, h, 'fels', { ...land, snow: true }));
+  // Becken: flaches Eis, eine Einfassung, über die man steigt.
+  parts.push(box(-3, 3.4, -3.4, 1.6, 0, 0.14, 'eis', land), box(-3.4, 3.8, 1.6, 2, 0, 0.42, 'stein', land), box(-3.4, -3, -2.8, 1.6, 0, 0.42, 'stein', land), box(3.4, 3.8, -2.8, 1.6, 0, 0.42, 'stein', land));
+  // Dach auf vier Pfosten mit Bank und Trog.
+  for (const [x, z] of [[-6.2, 3.2], [-6.2, 6], [-3, 3.2], [-3, 6]] as const) parts.push(box(x - 0.14, x + 0.14, z - 0.14, z + 0.14, 0, 2.5, 'dunkel'));
+  parts.push(...roof('x', 1.8, 1.6, 2.5, 1.2, 0.3).map((p) => ({ ...p, x0: p.x0 - 4.6, x1: p.x1 - 4.6, z0: p.z0 + 4.6, z1: p.z1 + 4.6 })), bench(-5.6, -3.6, 5, 5.4));
+  parts.push(box(4.6, 6, 3.6, 5, 0, 1.3, 'fels', { ...land, snow: true }));
+  return {
+    id: 'quelle', hw: 6.6, hd: 6.4, fine: true, parts, trims: lamp(-4.6, 2.2, 4.6),
+    loot: [{ x: 0.2, z: -1.4, y: 0.14, land: true }, { x: -4.6, z: 4.2, y: 0, land: true }, { x: 2, z: 3.6, y: 0, land: true }, { x: 5, z: 1, y: 0, land: true }],
+    doors: [],
+  };
+}
+
 export const KITS: Readonly<Record<KitId, Kit>> = {
-  huette: huette(), scheune: scheune(), fachwerk: fachwerk(), turm: turm(), ruine: ruine(), hoehle: hoehle(), wasserfall: wasserfall(), gasthof: gasthof(), haeusle: haeusle(), burgrest: burgrest(), pferch: pferch(),
+  huette: huette(), scheune: scheune(), fachwerk: fachwerk(), turm: turm(), ruine: ruine(), hoehle: hoehle(), wasserfall: wasserfall(), gasthof: gasthof(), haeusle: haeusle(), burgrest: burgrest(), pferch: pferch(), schloss: schloss(), quelle: quelle(),
 };

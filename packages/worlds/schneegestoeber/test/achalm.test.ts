@@ -74,7 +74,9 @@ describe('Karte „Achalm“: Aufstellung', () => {
   it('bietet 8 und 16 Plätze an; Uracher Kessel und Graukarte bleiben bei allen drei Größen', () => {
     expect(slotsOf(map)).toEqual([8, 16]);
     expect(fitSlots(map, 32)).toBe(16);
-    for (const m of MAPS.filter((q) => q !== map)) expect(slotsOf(m)).toEqual([8, 16, 32]);
+    // Karten ohne eigene Platzzahlen; Lichtenstein hat welche und prüft sie in `lichtenstein.test.ts`.
+    for (const m of MAPS.filter((q) => !('rules' in q))) expect(slotsOf(m)).toEqual([8, 16, 32]);
+    expect(MAPS.filter((q) => !('rules' in q)).map((q) => q.id)).toEqual(['uracher-kessel', 'graukarte-1km']);
     expect(planOf({ ...DEFAULT_SETUP, map: 'achalm', slots: 32 }, 40)).toMatchObject({ slots: 16, people: 16 });
     expect(planOf({ ...DEFAULT_SETUP, map: 'achalm', mode: 'koop', slots: 8 }, 16)).toMatchObject({ slots: 16, people: coopPeople(map) });
     expect(coopPeople(map)).toBe(12);

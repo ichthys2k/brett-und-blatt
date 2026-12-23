@@ -77,7 +77,7 @@ function traps(kit: KitId): string[] {
 }
 
 describe('Möbel und Mauern', () => {
-  it.each(['huette', 'scheune', 'fachwerk', 'turm', 'ruine', 'hoehle', 'wasserfall', 'gasthof', 'haeusle', 'burgrest', 'pferch'] as const)('%s: nirgends sitzt eine Figur fest', (kit) => {
+  it.each(['huette', 'scheune', 'fachwerk', 'turm', 'ruine', 'hoehle', 'wasserfall', 'gasthof', 'haeusle', 'burgrest', 'pferch', 'schloss', 'quelle'] as const)('%s: nirgends sitzt eine Figur fest', (kit) => {
     expect(traps(kit).slice(0, 12)).toEqual([]);
   });
 });

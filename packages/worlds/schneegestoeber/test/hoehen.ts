@@ -9,3 +9,5 @@ const load = async (id: string): Promise<void> => {
 export const loadUrach = (): Promise<void> => load('urach-10m');
 /** Höhenfeld der Karte „Achalm“. */
 export const loadAchalm = (): Promise<void> => load('achalm-10m');
+/** Höhenfeld der Karte „Lichtenstein“. */
+export const loadLichtenstein = (): Promise<void> => load('lichtenstein-10m');

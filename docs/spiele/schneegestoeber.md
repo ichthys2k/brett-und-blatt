@@ -1,6 +1,6 @@
 # Schneegestöber (Arbeitstitel)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein) und „Achalm“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und drei Spielarten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und drei Spielarten** in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -17,10 +17,11 @@ Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen, dem
 
 ## Karten
 
-Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem anderen Spiel. Die Aufstellung bietet drei Karten, `src/karten/index.ts`:
+Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem anderen Spiel. Die Aufstellung bietet vier Karten, `src/karten/index.ts`:
 
 - **Uracher Kessel** (Standard, `src/karten/urach.ts`): 6 × 5 km echte Landschaft rund um Bad Urach, siehe unten.
 - **Achalm** (`src/karten/achalm.ts`): 2,4 × 2,4 km rund um den Reutlinger Hausberg, für kurze Runden mit 8 oder 16 Plätzen, siehe unten.
+- **Lichtenstein** (`src/karten/lichtenstein.ts`): 3,2 × 3,0 km Albtrauf mit Schloss, Honau im Tal und Hochfläche, 16 oder 32 Plätze, siehe unten.
 - **Graukarte** (`GRAUKARTE_1KM`): 1 × 1 km, flach, frei erfunden, acht Orte, fünf Lagerfeuer. Sie bleibt für Tests und kurze Runden.
 
 ### Uracher Kessel
@@ -61,6 +62,25 @@ Alles, worin eine Karte von den Vorgaben der Spielart abweicht, steht als Daten 
 **32 Plätze** bietet die Achalm nicht an. Zehn Bot-Runden (allein und zu viert) liefen zwar durch (9,3 und 9,7 min, je ein Sieger, niemand hing fest), aber auf 1,3 km stehen doppelt so viele Figuren je Fläche wie bei 16, Netz und Bildlast sind mit 32 nicht gemessen, und die Karte ist für kleine Gruppen gedacht.
 
 Geprüft in `test/achalm.test.ts`; Testlagen für den Browser: `gipfel`, `aussicht`, `burg`, `gasthof`, `hof`, `ortsrand`, `pferch`.
+
+### Lichtenstein
+
+| Thema | Stand |
+|---|---|
+| Lage | UTM32 Ost 517600–520800, Nord 5360400–5363400; Ursprung der Karte 519200 / 5361900, x nach Osten, z nach Süden |
+| Datenquelle | **Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0** (DGM1). Verändert: zugeschnitten, auf 10 m gemittelt, Höhen gestaucht. Der Hinweis steht auch in der Aufstellung und in `THIRD_PARTY.md` |
+| Datei | `data/lichtenstein-10m.bin`, 320 × 300 Werte, 77 KB; erzeugt mit `node scripts/schneegestoeber-gelaende.mjs lichtenstein <Ordner mit den entpackten DGM1-Kacheln>` |
+| Höhen | 511 bis 834 m über Meer, im Spiel auf 60 % gestaucht: 0 bis 194 m |
+| Orte | 19, frei gesetzt: Schloss Lichtenstein und Honau (`hot`); Forsthaus, Mühle an der Echaz, Traifelberg, Holzelfingen, Hof auf der Alb, Weiler im Süden und Hof am Westrand (`town`); Ruine Alter Lichtenstein, Olgahöhle, Echazquelle, Hütte an der Steige, Traifelbergfelsen, Schafstall, Hof auf der Heide, Wacholderheide, Turm auf der Kuppe und Hof in der Senke (`village`). Echt sind nur die Namen und die ungefähre Lage; Bauten, Wege und Wiesen bilden nichts nach |
+| Bauten | 59, zwei neue Bausätze in `src/bau/saetze.ts`. `schloss`: 28 × 36 m, Mauerring mit Tor im Süden und zwei Pforten, Turm mit vier Geschossen und Plattform, Palas mit Halle, Saal und Altan über dem Tal, Kapelle, Wehrgang, abgedeckter Brunnen; ein erfundener Bau, nicht der echte. `quelle`: Felsenhalbrund mit vereistem Becken und offenem Dach |
+| Bewuchs | 8 974 Bäume, davon 331 Obstbäume auf vier Streuobstwiesen |
+| Wege | 27 Linienzüge aus dem Höhenfeld (`node scripts/schneegestoeber-wege.mjs lichtenstein`, Ergebnis `src/karten/lichtenstein-wege.ts`), höchstens 38 % steil, keine fremden Wegedaten. Tal und Hochfläche sind mehrfach verbunden, jeder Ort ist vom Schloss aus und zurück erreichbar |
+| Lagerfeuer, Kästen | 41 Lagerfeuer, 388 Kästen und Heuballen |
+| Ausschnitt | Bis 16 Plätze 1,6 km mit mindestens fünf Orten, bis 32 2,2 km mit acht; „Kurze Runde“ 1,3 und 1,5 km. Das Schloss liegt immer darin, Honau dank `rules.outskirts` in 63 % der Runden mit 16 und in allen mit 32 Plätzen („Kurze Runde“ 53 und 70 %) |
+| Enger Kreis, Sturm | In „Klassisch“ formen Bots ab Sturmschritt 4 auch dicht vor Fremden Bälle (`rules.tightFrom`); mit 5 schieden zu viert 34 % durch den Sturm aus. Sturmzeiten 0,85-fach |
+| Schlitten | Zuerst an Schloss, Traifelberg und Forsthaus oben am Trauf, dann Steige und Höfe |
+
+8 Plätze bietet die Karte nicht an: Der Ausschnitt müsste so klein werden, dass Schloss und Tal nicht mehr zusammen hineinpassen. Geprüft in `test/lichtenstein.test.ts`; Testlagen für den Browser: `schloss`, `schlosshof`, `schlossturm`, `altan`, `honau`, `altburg`, `olgahoehle`, `quelle`, `traifelberg`.
 
 ### Orte und Bauten
 
@@ -243,6 +263,22 @@ Der Schnitt zeichnet Vorder- und Rückseiten der Bauten; was das auf einem Handy
 
 Die Spalte „vorher“ stammt für die 16 Figuren vom Stand mit Bäumen, aber vor dem Bündeln; die Werte an Bord und im Gleitflug aus der ersten Messung der Karte (höchster Wert damals 116 an der Talmühle). Bilder je Sekunde sind nicht gemessen; echte Handys und eine Brille stehen aus.
 
+Karte „Lichtenstein“ (23.12.2026, 1280 × 720, 32 Plätze, Höchstwert über gut 3 s, Rechner ohne Grafikkarte; „mit 32“: alle übrigen Figuren vor die eigene gestellt):
+
+| Lage | Aufrufe / Dreiecke | mit 32 |
+|---|---|---|
+| Vor dem Schloss | 26 / 72 000 | 55 / 80 000 |
+| Schlosshof | 22 / 68 000 | 47 / 73 000 |
+| Schlossturm, Plattform | 25 / 69 000 | 41 / 71 000 |
+| Altan | 24 / 67 000 | 30 / 69 000 |
+| Honau | 23 / 66 000 | 47 / 69 000 |
+| Ruine Alter Lichtenstein | 24 / 58 000 | 42 / 60 000 |
+| Olgahöhle | 23 / 64 000 | 29 / 64 000 |
+| Echazquelle | 24 / 56 000 | 34 / 57 000 |
+| Traifelberg | 20 / 59 000 | 28 / 59 000 |
+
+An Bord des Luftschiffs waren es 26 bis 34 Aufrufe.
+
 Karte „Achalm“ (23.12.2026, 1280 × 720, `__schneegestoeber.leistung()`; „mit 16“: 15 weitere Figuren vor die eigene gestellt, Höchstwert über gut 3 s, Rechner ohne Grafikkarte):
 
 | Lage | Aufrufe / Dreiecke | mit 16 |
@@ -362,7 +398,7 @@ Siehe `docs/jugendschutz.md`, Abschnitt „Geprüft: Schneegestöber“.
 
 ## Prüfen
 
-`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Die Controller-Probe geht in jeder Spielart alle Zeilen der Aufstellung hinunter und hinauf (`PROBE_BREITE`, `PROBE_HOEHE` für andere Bildgrößen). Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`; auf der Achalm `gipfel`, `aussicht`, `burg`, `gasthof`, `hof`, `ortsrand`, `pferch`; mit Schlitten `schlitten`, `fahrt`, `zuzweit`, `rempler`). Fahrregeln, Netz, Vorhersage und Bots auf Schlitten prüft `test/schlitten.test.ts`. Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
+`corepack pnpm exec vitest run packages/worlds/schneegestoeber`. Die Controller-Probe geht in jeder Spielart alle Zeilen der Aufstellung hinunter und hinauf (`PROBE_BREITE`, `PROBE_HOEHE` für andere Bildgrößen). Im Browser: `window.__schneegestoeber.demo(Sekunden)` spult bei der Raumleitung vor (Bots spielen alle Figuren); `scripts/welten-bilder.mjs` nutzt das für das Vorschaubild. `window.__schneegestoeber.lage(name)` stellt bei der Raumleitung eine Testlage her (`LAGEN` in `src/lagen.ts`: Fangen, Treffer, Eingeschneit, Auftauen, Mütze, Feuer, Eule, Ende; an Schauplätzen `strasse`, `haus`, `oben`, `scheune`, `turm`, `ruine`, `bergfried`, `hoehle`, `eingang`, `wasserfall`, `wald`, `feld`; auf der Achalm `gipfel`, `aussicht`, `burg`, `gasthof`, `hof`, `ortsrand`, `pferch`; auf Lichtenstein `schloss`, `schlosshof`, `schlossturm`, `altan`, `honau`, `altburg`, `olgahoehle`, `quelle`, `traifelberg`; mit Schlitten `schlitten`, `fahrt`, `zuzweit`, `rempler`). Fahrregeln, Netz, Vorhersage und Bots auf Schlitten prüft `test/schlitten.test.ts`. Bauten in den Regeln prüft `test/orte.test.ts`, einzelne Häuser stellt `withBuilding` auf eine Prüfwiese.
 
 ## Kennzahlen der Bot-Runden
 
@@ -453,6 +489,23 @@ Stand vor dem Feinschliff (Zahlen danach oben). `node scripts/schneegestoeber-ru
 Der Sturm-Anteil ist in „Klassisch“ deutlich höher als im Uracher Kessel (5,3 % in 10 Runden je Squad-Größe am selben Tag). Eine Aufschlüsselung über je 12 Runden (allein und zu viert) zeigt: Er fällt fast ganz in den letzten Schritt, in dem sich der Kreis schließt; vorher kostet der Sturm kaum jemanden. Viele Bot-Runden enden also erst mit dem Sturm. Mehr Sturmzeit hätte den Anteil gesenkt, aber die Runden über 10 Minuten getrieben.
 
 Der Uracher Kessel ist unverändert: 30 Runden klassisch mit 16 Plätzen und 10 kurze mit 32 ergaben vor und nach der Änderung dieselben Kennzahlen, `test/klassisch.test.ts` vergleicht Schritt für Schritt.
+
+### Lichtenstein
+
+`node scripts/schneegestoeber-runden.mjs <Runden> mittel lichtenstein <Plätze> <Squad-Größe> <Spielart>`, allein / zu zweit / zu viert, 23.12.2026:
+
+| Kennzahl | Klassisch, 16 | Klassisch, 32 | Kurze Runde, 16 | Kurze Runde, 32 |
+|---|---|---|---|---|
+| Runden | 20 / 20 / 20 | 10 / 10 / 12 | 10 / 10 / 10 | 10 / 10 / 10 |
+| Dauer Mittel (min) | 10,6 / 11,1 / 10,5 | 11,3 / 11,1 / 11,0 | 6,9 / 7,1 / 6,9 | 7,4 / 7,2 / 7,1 |
+| Kürzeste–längste (min) | 8,8–11,6 | 9,7–11,6 | 5,3–8,0 | 6,0–8,0 |
+| Genau ein Sieger-Squad | 60 von 60 | 32 von 32 | 30 von 30 | 30 von 30 |
+| Ausscheiden durch den Sturm | allein und zu zweit 10,8 %, zu viert 13,6 % | 8,1 %, zu viert 9,6 % | 8,8 % | 12,6 % |
+| Über 20 s nicht vom Fleck | 1 von 960 (22 s) | 3 von 1024 (längstens 115 s) | 0 von 480 | 0 von 960 |
+
+Danach fiel eine Hütte neben dem Schloss weg; 24 weitere Runden klassisch mit 16 Plätzen (8 je Squad-Größe) bestätigten die Werte: 9,6 bis 11,6 min zu zweit und zu viert, Sturm 8,3 %, niemand hing fest, 6 Schlitten je Runde, 11 % der Figuren und 15 % der Squads fuhren, im Mittel 282 m weit. „Gemeinsam gegen Bots“ mit 4 Menschen und 16 Plätzen: nur 5 Runden, 9,1 min (8,2–10,1), Team geschafft 4 von 5.
+
+Gegenprobe: Uracher Kessel und Achalm, klassisch, 16 Plätze, je 5 Runden allein und zu viert: Alle ausgegebenen Kennzahlen sind mit und ohne die neue Karte gleich.
 
 ### Mit Schlitten
 
@@ -588,6 +641,15 @@ S0–S2 sind nach Issue #2204 beschlossen; die Gliederung ab S3 ist ein Vorschla
 - Allein mit 8 Plätzen enden einzelne Runden schon nach gut 5 Minuten.
 - Die Stadtränder von Reutlingen und Eningen sind mit je vier Häusern nur angedeutet. In der „Kurzen Runde“ mit 8 Plätzen kommen sie nie vor.
 - Der Zaun des Pferchs ist ein geschlossener Bretterzaun, der am Hang in Stufen steht.
+
+## Offene Punkte der Karte „Lichtenstein“
+
+- Nur mit Bots gemessen, kein Spieltest mit Menschen; auf echten Handys, in der Brille und online mit mehreren Geräten nicht gemessen.
+- Selten bleibt ein Bot in der Steilwand unter dem Trauf hängen (4 von 1 984 Figuren in „Klassisch“, längstens 115 s): Das zufällige Ziel beim Umherstreifen (`src/bot.ts`) kann in der Wand liegen. Abhilfe wäre, dort die Steigung zu prüfen; das ändert aber die Bots auf allen Karten und blieb deshalb hier aus.
+- Mit 16 Plätzen liegt die Mühle an der Echaz nie und Holzelfingen selten (höchstens jede zehnte Runde) im Ausschnitt, weil das Schloss immer dabei ist. Mit 32 Plätzen kommen beide vor.
+- Einzelne Hangstücke sind begehbar, aber langsam.
+- Die Olgahöhle ist wie die Höhlen im Uracher Kessel auf den Hang gesetzt; Honau und Holzelfingen sind mit wenigen Häusern nur angedeutet.
+- „Gemeinsam gegen Bots“ ist für eine Siegquote zu selten gemessen.
 
 ## Offene Punkte zu den Spielarten
 
