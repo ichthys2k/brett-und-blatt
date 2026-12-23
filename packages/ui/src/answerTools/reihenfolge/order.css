@@ -1,0 +1,61 @@
+/* Reihenfolge legen (#2297): jeder Teil ein Knopf mit seinem Platz davor. Alle Klassen tragen den Präfix bub-ord. */
+.bub-ord {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+.bub-ord-message {
+  margin: 0;
+  line-height: 1.3;
+}
+.bub-ord-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bub-ord-part {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink, inherit);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bub-ord-part[aria-pressed='true'] {
+  border-color: var(--color-accent, currentColor);
+  font-weight: 700;
+}
+.bub-ord-place {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border: 2px dashed var(--color-line);
+  border-radius: 50%;
+  font-weight: 800;
+}
+.bub-ord-part[aria-pressed='true'] .bub-ord-place {
+  border-style: solid;
+  border-color: var(--color-accent, currentColor);
+}
+.bub-ord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}

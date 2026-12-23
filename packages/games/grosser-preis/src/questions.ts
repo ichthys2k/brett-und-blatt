@@ -19,6 +19,8 @@ export interface PrizeQuestion extends TypedFields {
   info?: string;
   /** Falsche Antworten für die Auswahl am Handy (Etappe 2). */
   wrong?: string[];
+  /** „Reihenfolge legen“ aus eigenen Tafeln: Teile in richtiger Reihenfolge. Nur in der Quelle, nie im Spielstand. */
+  order?: string[];
 }
 
 export interface SourceQuestion extends PrizeQuestion {

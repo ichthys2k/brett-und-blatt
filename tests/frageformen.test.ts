@@ -24,6 +24,7 @@ import {
   sentenceTargets,
   quizTable,
   mathToPlain,
+  orderToolCode,
   parseAnswerTool,
   contentPackCollection,
   deriveItems,
@@ -173,6 +174,11 @@ function samples(): Map<string, ChoiceItem> {
   if (!found.has('Werkzeug formen')) {
     const tool = formTableToolCode('la', 'Präsens', [''], ['es', 'est', 'sum'].map((f) => ({ label: f, cells: [{ forms: [f] }] })), FORM_ANSWER);
     found.set('Werkzeug formen', { kind: 'choice', id: 'formen', question: 'Fülle die Tabelle aus.', correct: FORM_ANSWER, wrong: ['a, b, c', 'd, e, f', 'g, h, i'], tool });
+  }
+  // Reihenfolge-Fragen (#2297) entstehen aus eigenen Tafeln und Notizen; die mitgelieferten Pakete haben noch keine.
+  if (!found.has('Werkzeug reihenfolge')) {
+    const sorted = ['b', 'a', 'c'];
+    found.set('Werkzeug reihenfolge', { kind: 'choice', id: 'reihenfolge', question: 'Ordne nach dem Alphabet.', correct: 'a → b → c', wrong: ['a → c → b', 'b → a → c', 'c → b → a'], tool: orderToolCode(sorted) });
   }
   for (const [tool, call] of Object.entries(OWN_CALLS)) {
     if (!found.has(`Werkzeug ${tool}`)) found.set(`Werkzeug ${tool}`, { kind: 'choice', id: tool, question: `Aufgabe ${tool}?`, correct: answerToolResult(parseAnswerTool(call)!), wrong: ['1', '2', '3'], tool: call });

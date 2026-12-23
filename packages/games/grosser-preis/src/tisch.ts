@@ -3,16 +3,19 @@
  * Die Lösung erscheint erst nach dem Aufdecken auf dem Schild.
  */
 import { moveButtons, signImageLines, tableQuestion, type TableSpec, type Zone } from '@brett-und-blatt/engine';
-import { currentQuestion, describeMove, openCell, survivors, teamName, type PrizeMove, type PrizeState } from './rules';
+import { currentQuestion, describeMove, openCell, orderPartsOf, survivors, teamName, type PrizeMove, type PrizeState } from './rules';
 
 export function table(view: PrizeState, moves: readonly PrizeMove[], _seat: number | null): TableSpec {
   const cell = openCell(view);
   const scores = view.scores.map((score, team) => `${teamName(team)} ${score}`).join(' · ');
   const q = currentQuestion(view);
+  // Reihenfolge-Fragen: die gemischten Teile gehören zur Frage.
+  const parts = q && view.phase !== 'solution' ? orderPartsOf(q) : null;
+  const mixed = parts ? [parts.join(' · ')] : [];
   const lines = view.royale
     ? [
         'Battle Royale',
-        ...(q ? [`Frage ${view.royale.number} von ${view.royale.total}`, q.question, ...signImageLines(q.image)] : []),
+        ...(q ? [`Frage ${view.royale.number} von ${view.royale.total}`, q.question, ...mixed, ...signImageLines(q.image)] : []),
         ...(view.phase === 'solution' && q ? [`Lösung: ${q.answer}`] : []),
         `Noch im Spiel: ${survivors(view).length}`,
       ]
@@ -20,7 +23,7 @@ export function table(view: PrizeState, moves: readonly PrizeMove[], _seat: numb
       ? ['Der große Preis', `${teamName(view.turn)} ist an der Reihe`, scores]
       : [
           `${view.categories[view.open!.column]!.name} · ${cell.value} Punkte`,
-          ...(q ? [q.question, ...signImageLines(q.image)] : ['Joker!']),
+          ...(q ? [q.question, ...mixed, ...signImageLines(q.image)] : ['Joker!']),
           ...(view.phase === 'solution' && q ? [`Lösung: ${q.answer}`] : []),
           scores,
         ];
