@@ -1,7 +1,7 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
 import {
-  answerMatches, applyOp, createTower, towerApplyMove, towerBotMove, towerCurrentSeats, towerLegalMoves, towerPlayerView, type Grade, type TowerState,
+  answerMatches, applyOp, createTower, towerApplyMove, towerBotMove, towerCurrentSeats, towerLegalMoves, towerPlayerView, TOWER_GRADES, type Grade, type TowerState,
 } from '../src';
 
 function start(grades: Grade[], seed: string): TowerState {
@@ -58,5 +58,16 @@ describe('Turm der Eule', () => {
     for (let i = 0; i < 60; i++) if (finish(start(grades, `lauf-${i}`), 0.9, `bot-${i}`).outcome === 'won') won++;
     console.log(grades.join('+'), `${won}/60`);
     expect(won).toBeGreaterThan(20);
+  });
+});
+
+describe('Turm: alle Klassen', () => {
+  it('führt in jeder Klasse mit richtigem Rechnen bis zur Spitze', () => {
+    for (const grade of TOWER_GRADES) {
+      let state = towerApplyMove(createTower(1, `klasse-${grade}`), 0, { type: 'grade', grade }).state;
+      const rng = Rng.fromSeed(`bot-${grade}`);
+      for (let step = 0; !state.outcome && step < 2000; step++) state = towerApplyMove(state, 0, towerBotMove(towerPlayerView(state, 0), 1, rng)).state;
+      expect(state.outcome, `Klasse ${grade}`).toBe('won');
+    }
   });
 });
