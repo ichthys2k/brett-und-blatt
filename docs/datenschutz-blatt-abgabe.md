@@ -1,6 +1,6 @@
 # Datenschutz: Antworten zum digitalen Arbeitsblatt abgeben
 
-**Entwurf, von Cornelius freizugeben.** Stand 23.12.2026 (Issue #2247). Die Funktion ist gebaut, in Produktion aber aus (Schalter `blatt-abgabe`). Dieser Text steht noch nicht auf der Datenschutzseite (`apps/web/src/components/LegalTexts.tsx`); er wird erst mit der Freigabe veröffentlicht.
+Von Cornelius am 23.12.2026 freigegeben (Issue #2247). Der Schalter `blatt-abgabe` ist für alle aus und wird zunächst nur mit einer Testklasse (`FREIGABEN_TEST`) erprobt. Die Kurzfassung steht auf der Datenschutzseite (`apps/web/src/components/LegalTexts.tsx`).
 
 ## Worum es geht
 
