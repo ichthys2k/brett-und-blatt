@@ -50,6 +50,14 @@ export const BAUSPERREN_LISTE: ReadonlyArray<readonly [string, number, number, n
   ['Laden', 45, -9.4, 2.5, 2.5],
 ];
 
+/** Die Bahnen des Glockenlaufs (`parcours.ts`): Dort gebaute Teile würden die Strecke verstellen. */
+export const PARCOURS_SPERREN: typeof BAUSPERREN_LISTE = [
+  ['Glockenlauf (Süd)', 34.75, -23, 20.25, 7],
+  ['Glockenlauf (Ost)', 52.25, -35, 4.25, 12],
+  ['Glockenlauf (Nord)', 36, -49.5, 19.5, 3.5],
+  ['Glockenlauf (Wandsprung)', 16.65, -28.5, 2.2, 2],
+];
+
 export function bauSperren(): Bausperre[] {
-  return BAUSPERREN_LISTE.map(([name, x, z, bx, bz]) => ({ x0: x - bx, z0: z - bz, x1: x + bx, z1: z + bz, name }));
+  return [...BAUSPERREN_LISTE, ...PARCOURS_SPERREN].map(([name, x, z, bx, bz]) => ({ x0: x - bx, z0: z - bz, x1: x + bx, z1: z + bz, name }));
 }

@@ -38,6 +38,15 @@ Stand: 19.12.2026 · Vorhaben #2037 · Etappen A1 #2038 (Server und Protokoll, u
 - **Dorf:** Das Dorf hat heute keinen Beutel (`kreislaufOn` ist dort aus), deshalb entsteht dort keine Beute und es gibt noch keine eigene Kiste; die Anbindung ist allgemein und greift, sobald das Dorf einen Beutel bekommt. Der Server erlaubt dort ohnehin nur `mine`/`find`.
 - **Bewusst offen:** keine Block-Texturen auf den Gegenständen (Farbwürfel), kein Ton beim Aufheben außer dem vorhandenen Setz-Klang, kein Server-Mitschnitt der eigenen Kiste (nur Gerät), Zeigerziel in VR ist der Magnet (kein Greifen), Antwort verloren nach Verbindungsabbruch = Gegenstand weg (Server hat schon gebucht).
 
+## Beute am Boden seit 23.12.2026 (ersetzt Magnet, Farbwürfel und „offline direkt in den Beutel“ aus A2)
+
+- **Modelle:** `packages/worlds/kloetzchenland/src/bodenmodelle.ts` beschreibt jede Art als wenige Quader: Blöcke mit ihrer Kachel aus dem Block-Atlas und in ihrer Form, Werkzeuge und Ausrüstung mit den Quadern der Hand (`hand.ts`), Kleinteile einfarbig. `WorldItemsFx` zeichnet alles in **zwei** Aufrufen (Modelle, Ringe), höchstens 600 Quader und 100 Ringe (unter 10 000 Dreiecken), die nächsten zuerst; Kacheln, Nebel und Tageslicht kommen aus dem Block-Material (`linkBlocks`).
+- **Aufheben:** beim Darüberlaufen (1,25 Blöcke, frühestens 0,8 s nach dem Erscheinen) oder gezielt bis 3 Blöcke: Gegenstand im Blick und „Benutzen“ (`O`, LT, Knopf im Ereignisband), am Handy antippen, in der Brille mit der Hand berühren (`WorldItemsView.aimAt`/`grab`, `ui/WorldBeute.tsx`). Keine neue Taste. Eigene Würfe nimmt man erst wieder, wenn man einmal weggegangen ist, oder gezielt.
+- **Allein** (`src/beute.ts`, `ui/beuteBridge.ts`): derselbe `WorldItemStore` läuft im Browser, ohne Verfall. Liegendes steht je Pass auf einem Merkzettel (`brett-und-blatt:welt:kloetzchenland:beute`, `SCOPED_KEYS`); gebucht wird nur, was dort steht, und zusammen mit dem Streichen. Verlassen, Neuladen, Welt zurücksetzen und Wechsel in einen Raum legen den Rest in den Beutel, nach einem Absturz geschieht das beim nächsten Betreten. Ein zweites Fenster bucht nichts doppelt. Über 120 Einträgen wandern die ältesten in den Beutel. Rückschalter `?beute=0` (dann wie früher direkt in den Beutel).
+- **Im Raum** gelten Verfall, Rechte und Obergrenzen unverändert; der Server ist nicht geändert.
+- **Offen (eigene Etappen):** Werkzeuge bei Mitspielern, Beute der Klötzchen-Wesen.
+- **Probe:** `node scripts/welt-net-probe.mjs --nur beute` (allein, Handy, zu zweit).
+
 ## Schnittstelle für Etappe B
 
 1. Ablegen: `worldItemSpawn { items: [{ item, count, pos, src: 'drop' }] }` (Server: nicht in öffentlichen Welten); der Beutel muss die Menge vorher abbuchen (`consume`), bei ausbleibendem `appear` binnen 3 s zurückbuchen (analog `ItemsBridge.awaiting`, dort Gegenrichtung nötig).

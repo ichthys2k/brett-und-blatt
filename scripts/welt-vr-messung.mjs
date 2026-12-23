@@ -166,7 +166,7 @@ function checkBudget(label, sum) {
 }
 
 /** Stadt Mutschelbach (#2161): Stellen (x, z, Kameradrehung), an denen die Welt gemessen wird. */
-const STADT_STELLEN = { start: null, markt: [0, 6], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270] };
+const STADT_STELLEN = { start: null, markt: [0, 6], glockenlauf: [17, -21], brettgasse: [-27, -27], portalplatz: [33, 33], mauer: [0, 70], umland: [0, 200], bruecke: [0, 258], bucht: [-55, 255], biber: [-95, 243], wiese: [45, 312], brueckenhaus: [-14, 248], rutsche: [-58, 254], seerosen: [-34, 262], steg: [40, 270] };
 
 /** Kopf um die Hochachse drehen (Grad). */
 async function turnHead(page, deg) {
