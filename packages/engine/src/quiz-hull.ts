@@ -1,8 +1,10 @@
 import { describeLeadMove, isLeadMove, judgeMoves, leadAllowed, type LeadAnswer, type LeadHook, type LeadMove, type ReviewMark } from './lead';
 import { decodeLearnOption, LEARN_OPTION_ID, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import type { TextTolerance } from './math/textAnswer';
+import { textToleranceOf } from './math/textAnswer';
+import { fitsAnswerMode } from './anki/learnItems';
 import { stemFromChoice, type QuestionStem } from './question-stem';
-import { QUIZ_BOT_KNOWS, TYPED_MAX, canTypeAnswer, checkTyped, itemsForAnswerMode, isTypedText, redactTypedQuestion, typedOption, typedSettingOf, answerModeOptions } from './typed-answers';
+import { QUIZ_BOT_KNOWS, TYPED_MAX, canTypeAnswer, checkTyped, itemsForAnswerMode, isTypedText, redactTypedQuestion, typedOption, typedSettingOf, typedWhenMixed, answerModeOptions, MIXED_ANSWERS } from './typed-answers';
 import { isLegalMove, isSelfCallMove } from './module-helpers';
 import { Rng, type RngState } from './random';
 import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, OptionSpec, SeatId } from './types';
@@ -42,7 +44,12 @@ export interface QuizQuestion extends QuestionStem {
   /** Die Antwort ist eine Zahl: beim Tippen Zifferntastatur statt Buchstaben. Nur in der Sicht gesetzt. */
   numeric?: boolean;
   words?: boolean;
+  /** Bei „gemischt“: Diese Aufgabe wird mit ihrem Werkzeug eingegeben, die übrigen werden gewählt. */
+  typed?: boolean;
 }
+
+/** Wird diese Frage eingegeben statt gewählt? Entweder alle (`antworten=tippen`) oder einzeln bei „gemischt“. */
+export const isTypedQuestion = (quiz: { typed?: boolean }, question: { typed?: boolean } | null | undefined): boolean => !!quiz.typed || !!question?.typed;
 
 export interface QuizLast {
   seat: SeatId;
@@ -161,14 +168,20 @@ export function questionsFromOption(options: Options, rng: Rng, optionId: string
   const all = decoded.items as ChoiceItem[];
   const oldRules = options[QUIZ_RULES_OPTION.id] === 'alt';
   const typed = !!typedSettingOf(options).typed && (oldRules || all.filter(canTypeAnswer).length >= QUIZ_HULL_MIN);
-  const questions = rng.shuffle(oldRules ? all : itemsForAnswerMode(all, typed, QUIZ_HULL_MIN)).flatMap((item): QuizQuestion[] => {
+  const mixed = !oldRules && options.antworten === MIXED_ANSWERS;
+  const questions = rng.shuffle(oldRules || mixed ? all : itemsForAnswerMode(all, typed, QUIZ_HULL_MIN)).flatMap((item): QuizQuestion[] => {
     const answers = [item.correct, ...item.wrong.slice(0, 3)];
     if (answers.length < 2 || new Set(answers).size !== answers.length || (!item.question && !item.image)) return [];
     const order = rng.shuffle(answers.map((_, i) => i));
     const traps = item.traps ? ['-', ...item.traps.slice(0, 3)] : null;
+    const stem = stemFromChoice(item);
+    const byTool = mixed && typedWhenMixed({ ...item, tool: stem.tool });
+    // Manche Werkzeuge (Formentabelle) lassen sich gar nicht wählen.
+    if (mixed && !byTool && !fitsAnswerMode(item, false)) return [];
     return [
       {
-        ...stemFromChoice(item),
+        ...stem,
+        ...(byTool ? { typed: true } : {}),
         options: order.map((i) => answers[i]!),
         correct: order.indexOf(0),
         ...(traps && traps.some((t) => t !== '-') ? { traps: order.map((i) => traps[i] ?? '-') } : {}),
@@ -349,7 +362,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
   /** Getippte letzte Antworten, deren Ausgang sich noch ändern lässt: Ein schon genutzter Zug lässt sich nicht mehr streichen. */
   const judgeable = (state: State): LeadAnswer[] => {
     const quiz = state.quiz;
-    if (!quiz.typed || quiz.oldRules || module.result(state.inner)) return [];
+    if (quiz.oldRules || module.result(state.inner)) return [];
     return quiz.lasts.flatMap((last, seat) => {
       if (!last || last.said === undefined) return [];
       if (last.right ? !quiz.cleared[seat] || quiz.used[seat] : quiz.cleared[seat]) return [];
@@ -414,7 +427,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       // Die Zeitrunde (`clockOption`) gibt es in der Hülle nicht: Für eine Frage wäre keine Pause.
       ...withoutClock(module.options, module.clockOption),
       { ...learnOptionSpec(['choice'], QUIZ_HULL_MIN), id: optionId, ...(optionId === LEARN_OPTION_ID ? {} : { label: 'Lernstoff für die Fragen' }) },
-      ...answerModeOptions().filter((spec) => !module.options.some((o) => o.id === spec.id)),
+      ...answerModeOptions(undefined, true).filter((spec) => !module.options.some((o) => o.id === spec.id)),
       ...(PILOT_GAMES.has(module.info.id) ? [QUIZ_RULES_OPTION] : []),
     ],
     ...(PILOT_GAMES.has(module.info.id) ? { savedOptions: { ...module.savedOptions, [QUIZ_RULES_OPTION.id]: 'alt' } } : module.savedOptions ? { savedOptions: module.savedOptions } : {}),
@@ -439,6 +452,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
           lasts: Array.from({ length: size }, () => null),
           results: [],
           ...(own && !own.typed ? {} : typedSettingOf(options)),
+          ...(own && options.antworten === MIXED_ANSWERS ? { textLevel: textToleranceOf(options.tippfehler) } : {}),
           ...(own && options[QUIZ_RULES_OPTION.id] === 'alt' ? { oldRules: true } : {}),
           rng: rng.state,
         },
@@ -453,7 +467,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       // Ohne Frage gehen der Zwangszug und Zurufe außer der Reihe („Eins!“).
       const free = (forced === null ? module.legalMoves(state.inner, actor).filter(isSelfCallMove) : [forced]).map(play);
       // Getippt (#1129): ein Beispielzug; erlaubt ist jeder kurze Text (isLegal). Die Antworten selbst stehen nicht in den Zügen.
-      if (state.quiz.typed) return q ? [...free, { type: 'quizTyped', text: '?' }] : free;
+      if (isTypedQuestion(state.quiz, q)) return q ? [...free, { type: 'quizTyped', text: '?' }] : free;
       return [...free, ...(q?.options ?? []).map((_, option): Move => ({ type: 'quizAnswer', option }))];
     },
     isLegal(state, actor, move) {
@@ -473,8 +487,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       // Alte Partien: nur wer dran ist. Sonst begrenzt, damit niemand die Zugliste mit Antworten füllt.
       if (!module.currentPlayers(state.inner).includes(actor) && (state.quiz.oldRules || state.quiz.results.filter((r) => r.seat === actor).length >= QUIZ_EARLY_MAX)) return false;
       const q = questionFor(state.quiz, actor as SeatId);
-      if (move.type === 'quizAnswer') return Number.isInteger(move.option) && move.option >= -1 && (state.quiz.typed ? move.option === -1 : move.option < (q?.options.length ?? 0));
-      if (move.type === 'quizTyped') return !!state.quiz.typed && isTypedText(move.text);
+      if (move.type === 'quizAnswer') return Number.isInteger(move.option) && move.option >= -1 && (isTypedQuestion(state.quiz, q) ? move.option === -1 : move.option < (q?.options.length ?? 0));
+      if (move.type === 'quizTyped') return isTypedQuestion(state.quiz, q) && isTypedText(move.text);
       if (move.type === 'quizBot') return LEVELS.includes(move.level);
       return false;
     },
@@ -522,7 +536,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const current = quiz.asked.map((_, s) => {
         const q = s === seat && needsQuestion(quiz, s) ? quiz.questions[quiz.asked[s]! % quiz.questions.length] : undefined;
         // Beim Tippen bleiben die Antworten verborgen, sonst ließen sie sich abschreiben; ob es Vergleichszeichen sind, verrät nichts.
-        return q ? (quiz.typed ? redactTypedQuestion(q) : hide(q)) : null;
+        return q ? (isTypedQuestion(quiz, q) ? redactTypedQuestion(q) : hide(q)) : null;
       });
       const free = seat !== 'spectator' && needsQuestion(quiz, seat) && forcedMove(state.inner, seat) !== null;
       const last = seat === 'spectator' ? null : (quiz.lasts[seat] ?? null);
