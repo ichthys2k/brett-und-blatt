@@ -25,6 +25,7 @@ export {
   setFrameImageResolver,
   type AvatarFrameId,
 } from './avatarRenderer';
+export { paperChess, paperMarble, paperPawn, paperSvg, paperUri, type PaperChessType } from './pieces/paper';
 export { TintFilter, TintFilters, tintFilter, tintId } from './pieces/tint';
 export {
   BOARD_3D_DEFAULT_FIGURES,
@@ -49,6 +50,7 @@ export {
   type Board3DFigures,
   type Table3DFigureSet,
 } from './pieces/board3d';
+export { BOARD_STYLE_GAMES, BOARD_STYLE_IDS, BOARD_STYLE_LABELS, DEFAULT_BOARD_STYLE, reloadBoardStyle, resolveBoardStyle, setBoardStyle, useBoardStyle, type BoardStyleId } from './pieces/boardStyle';
 export { PIECE_SET_DEFAULTS, PIECE_SET_IDS, PIECE_SET_LABELS, chosenPieceSet, reloadPieceSets, resolvePieceSet, setPieceImageResolver, setPieceSet, usePieceSet, type PieceSetId } from './pieces/pieceSets';
 export { ClockRing, PlayerChip, formatClock, type PlayerChipProps } from './PlayerChip';
 export { clockTone, type ClockTone } from './clockTone';

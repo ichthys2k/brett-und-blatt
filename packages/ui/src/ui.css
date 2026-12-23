@@ -3049,3 +3049,9 @@ body:has(.bub-dragging) .bub-inspect-float {
   border-color: #eab308;
   color: #18181b;
 }
+
+/* Tipp auf ein Remis-Angebot (Dame, Schach). */
+.bub-draw .bub-draw-hint {
+  outline: 3px dashed var(--color-warning);
+  outline-offset: 2px;
+}

@@ -16,7 +16,7 @@ function Stone({ seat, win = false }: { seat: SeatId; win?: boolean }) {
   );
 }
 
-function Board({ view, legalMoves, onMove }: BoardProps<GomokuState, GomokuMove>) {
+function Board({ view, legalMoves, onMove, hint }: BoardProps<GomokuState, GomokuMove>) {
   const playable = new Set(legalMoves.map((move) => move.cell));
   const winning = new Set(view.winLine ?? []);
   const size = view.size ?? 15;
@@ -39,7 +39,7 @@ function Board({ view, legalMoves, onMove }: BoardProps<GomokuState, GomokuMove>
         cellClassName={(col, row) => {
           const cell = row * size + col;
           if (winning.has(cell)) return 'gomoku-win-cell';
-          return cell === view.lastMove ? 'gomoku-last' : '';
+          return [cell === view.lastMove ? 'gomoku-last' : '', hint?.cell === cell ? 'gomoku-hint' : ''].join(' ');
         }}
         cellLabel={(col, row) => {
           const cell = row * size + col;

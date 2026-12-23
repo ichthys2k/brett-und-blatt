@@ -445,6 +445,14 @@ fieldset button :is(.bub-av-img, .bub-av-clip) {
   padding-bottom: 0;
 }
 
+/* Flache Bildschirme (Beamer, 720 Zeilen, #2297): kleineres Treppchen, damit die Knöpfe ohne Rollen erreichbar sind. */
+@media (max-height: 760px) and (min-width: 560px) {
+  [data-look='tavern'] .bub-podium {
+    max-width: 19rem;
+    margin-top: 4.5rem;
+  }
+}
+
 /* Kulissen der Spiele (#316, #755): die gemalte Kulisse liegt als eigene Ebene (.kns-scene) hinter Einrichtung
    und Lobby (mit Schleier), als Rand um den Spieltisch im Querformat und in der Siegerehrung; auf `body` bleibt
    sie für Tisch-Bildschirm und Sofortstart. Nur im Taverne-Aussehen, ausschaltbar unter Optionen. */

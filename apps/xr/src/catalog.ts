@@ -44,6 +44,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['binokel', 'Binokel'],
   ['button-quiz', 'Button Quiz'],
   ['einer-gegen-alle', 'Einer gegen die Klasse'],
+  ['grosser-preis', 'Der große Preis'],
   ['checkers', 'Dame'],
   ['dominoes', 'Domino'],
   ['doppelkopf', 'Doppelkopf'],

@@ -5,6 +5,9 @@ import {
   EventFeed,
   HudActionButton,
   HudRoot,
+  ResultCard,
+  RunTrack,
+  useBestTime,
   KeyLegend,
   Minimap,
   MinimapWindow,
@@ -21,7 +24,7 @@ import {
   type WorldMenuItem,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
-import { legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
+import { formatRunClock, legendEntries, starsForTime, type ActionDef } from '@brett-und-blatt/hud/light';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import {
   AvatarRig3D,
@@ -53,6 +56,7 @@ import { vrArmLook, vrLocomotionToggles, type WorldCameraTarget } from '@brett-u
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, ORBIT_EYE, ORBIT_EYE_CROUCHED, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
 import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
+import type { PushEvent } from '@brett-und-blatt/physik3d/push';
 import { WorldPhysics, type CharacterMotionState, type CharacterMoveInput, type WorldPhysicsOptions } from '@brett-und-blatt/physik3d';
 import { emoteById, emoteDuration, emoteReady, emoteText, RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
 import { BUBBLE_MAX, PhraseBubbles, phraseReady, readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
@@ -62,6 +66,8 @@ import { MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@bret
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
+import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
 import './mutschelbach.css';
 import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_NAMEN, SCHNELLREISE, karteBauen, schnellreiseZiel } from '../schnellreise';
@@ -72,6 +78,8 @@ import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
 import { echazAuen } from '../auen';
+import { DAMM_STUFEN, auenOrtAn, auenOrte, dammTeile, rutscht, type AuenOrtId } from '../auenOrte';
+import { Rutschbahn } from './Rutschbahn';
 import { landschaftenFuer } from '../landschaften';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
@@ -246,7 +254,7 @@ interface SceneProps {
   onSound?: MutschelbachWorldViewProps['onSound'];
   manager: WorldInputManager;
   sozial: SozialLaufzeit;
-  warpRef: RefObject<((x: number, z: number, yaw?: number) => void) | null>;
+  warpRef: RefObject<((x: number, z: number, yaw?: number, hoehe?: number) => void) | null>;
   onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => void;
   /** VR-Sitzung (#2161): läuft sie, mit den Bausteinen zum Laufen aller Welten. */
   vr: VrSzene;
@@ -254,6 +262,11 @@ interface SceneProps {
   /** Blick auf den Tisch: die Kamera kreist über diesem Tisch statt hinter der Figur. */
   blickRef: RefObject<string | null>;
   onBlickEnde: () => void;
+  /** Ort in den Echaz-Auen in Reichweite (#2254). */
+  onAuenOrt: (id: AuenOrtId | null) => void;
+  dammStufe: number;
+  /** Glockenlauf: Parcours im Kirchviertel. */
+  parcours: ParcoursSzene;
 }
 
 interface VrSzene {
@@ -291,11 +304,22 @@ interface SozialLaufzeit {
 
 /** Tiefer fällt niemand: darunter geht es zurück zum Startplatz. */
 const ABSTURZ_Y = -20;
+/** Fest verbaute Teile des Parcours, gegen die auch die Kamera stößt. */
+const imBaustein = (x: number, z: number, y: number): boolean => PARCOURS_BOXEN.some((b) => x > b.x0 - 0.2 && x < b.x1 + 0.2 && z > b.z0 - 0.2 && z < b.z1 + 0.2 && y > b.y0 && y < b.y1 + 0.2);
+
+interface ParcoursSzene {
+  apiRef: RefObject<ParcoursApi | null>;
+  gefunden: ReadonlySet<string>;
+  onMutschel(id: string): void;
+  onStand(stand: ParcoursStand): void;
+  onEreignis(e: LaufEreignis, spur: readonly (readonly [number, number, number])[]): void;
+}
+
 
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours }: SceneProps) {
   const tischNah = useRef<string | null>(null);
   const tischAt = useRef(0);
   const [fern, setFern] = useState<Readonly<Record<string, number>>>({});
@@ -321,6 +345,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const boden = useCallback((x: number, z: number) => welt.relief.y(x, z), [welt]);
   const umgebung = useMemo(() => wesenUmgebung(welt), [welt]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
+  const plaetze = useMemo(() => auenOrte(welt), [welt]);
+  const aueTeile = useMemo(() => [...auen.teile, ...plaetze.teile], [auen, plaetze]);
+  const damm = useMemo(() => (plaetze.orte.some((o) => o.id === 'biberdamm') ? dammTeile(dammStufe) : []), [plaetze, dammStufe]);
+  const auenOrtRef = useRef<AuenOrtId | null>(null);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
@@ -359,9 +387,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: dauerColliders(welt),
+      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...parcoursColliders()],
+      platforms: PLATTFORMEN,
       sections: weltAbschnitte(welt),
-      sensors: wasserSensoren(),
+      sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -372,8 +401,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     [welt],
   );
   const physikRef = useRef<CharacterMotionState | null>(null);
+  const pushRef = useRef<PushEvent[]>([]);
+  const [plattenWeg, setPlattenWeg] = useState<readonly string[]>([]);
+  const uhrRef = useRef<() => number>(() => Date.now() / 1000);
   // Bänke der gerade gültigen Welt (auch nach Änderungen aus dem Welt-Editor).
-  const baenke = useMemo(() => sitzplaetze(welt.teile), [welt]);
+  const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile]), [welt, plaetze]);
   const bankId = useRef('');
   const bankAt = useRef(0);
   useEffect(() => {
@@ -391,9 +423,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
 
   // Prüfhaken für Bildschirmfotos und Proben: setzt die Figur und die Kameradrehung.
   useEffect(() => {
-    const w = window as unknown as { __mutschelWarp?: (x: number, z: number, yaw?: number) => void };
-    const warp = (x: number, z: number, yaw?: number) => {
-      const y = standHoehe(welt.relief, x, z);
+    const w = window as unknown as { __mutschelWarp?: (x: number, z: number, yaw?: number, hoehe?: number) => void };
+    const warp = (x: number, z: number, yaw?: number, hoehe?: number) => {
+      const y = hoehe ?? standHoehe(welt.relief, x, z);
       state.current.pos = [x, y, z];
       teleportRef.current = [x, y + 0.05, z];
       onAufstehen();
@@ -469,12 +501,14 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       isInWater(physikRef.current) &&
       (smp.input.move[1] < -0.6 || [...(xrSession.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[5]?.pressed === true));
     const duckt = !offen && (smp.input.crouchHeld === true || vrTaucht);
+    // Auf der Otterrutsche geht es von selbst bergab.
+    const gleitet = rutscht(plaetze.rutsche, s.pos);
     eingabeRef.current = {
-      moveX: wx,
-      moveZ: wz,
+      moveX: gleitet ? 0 : wx,
+      moveZ: gleitet ? 1 : wz,
       jumpHeld: !offen && smp.input.jumpHeld,
       jumpPressed: sprungLatch.current,
-      sprintHeld: sprint,
+      sprintHeld: sprint || gleitet,
       crouchHeld: duckt,
       actionPressed: aktionLatch.current,
       // Im Wasser taucht nur die Duck-Taste; Stick oder Taste zurück schwimmt einfach rückwärts.
@@ -548,6 +582,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       vx = vy = vz = 0;
       grounded = true;
     }
+    if (gleitet) clip = 'sitzen';
     pose.current.pos = [s.pos[0], s.pos[1], s.pos[2]];
     sozial.ownPos.current = pose.current.pos;
     sozial.ownYaw.current = pose.current.yaw;
@@ -555,7 +590,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     pose.current.grounded = grounded;
     pose.current.clip = clip;
     const eigenEmote = sozial.ownEmote.current;
-    pose.current.action = eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz ? 'sitzen' : null;
+    pose.current.action = eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz || gleitet ? 'sitzen' : null;
     const teil = stadtteilAt(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren';
     if (teil !== districtId.current) {
       districtId.current = teil;
@@ -565,6 +600,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if ((near?.id ?? null) !== nearId.current) {
       nearId.current = near?.id ?? null;
       onNear(near);
+    }
+    const amOrt = auenOrtAn(plaetze.orte, s.pos[0], s.pos[2]);
+    if (amOrt !== auenOrtRef.current) {
+      auenOrtRef.current = amOrt;
+      onAuenOrt(amOrt);
     }
     if (tablesRef.current && performance.now() - tischAt.current > 400) {
       tischAt.current = performance.now();
@@ -621,13 +661,15 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         elevation: s.pitch,
         distance: abstand.current,
         eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
-        blocked: (x, z, y) => welt.kollision.blockedAt(x, z, 0.2, y),
+        blocked: (x, z, y) => welt.kollision.blockedAt(x, z, 0.2, y) || imBaustein(x, z, y),
         // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
         ground: (x, z) => (taucht ? welt.relief.y(x, z) : Math.max(schwimmt ? welt.relief.y(x, z) : standHoehe(welt.relief, x, z), WASSER_Y)),
       });
       // Beim Tauchen und beim Schwimmen nahe der Brücke geht die Kamera tief mit, sonst verdeckt Wasser oder Steg die Figur.
       // In der Ich-Ansicht bleibt die Kamera am Auge (sonst blickte sie senkrecht nach unten).
-      const tief = schwimmt && !kamera.hideFigure ? kameraHoehe(taucht, s.pos[0], s.pos[2]) : null;
+      // Im Becken des Parcours bleibt die Kamera oben: Es liegt über dem Boden, nicht im Fluss.
+      const imBecken = s.pos[0] > BECKEN.x0 && s.pos[0] < BECKEN.x1 && s.pos[2] > BECKEN.z0 && s.pos[2] < BECKEN.z1;
+      const tief = schwimmt && !imBecken && !kamera.hideFigure ? kameraHoehe(taucht, s.pos[0], s.pos[2]) : null;
       if (tief !== null) {
         const figur: [number, number, number] = [s.pos[0], s.pos[1] + 0.7, s.pos[2]];
         camera.position.set(...tiefeKamera(welt.relief, kamera.position, figur, tief));
@@ -737,7 +779,22 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
         {/* Durchscheinend und von beiden Seiten: So sieht man Tauchende und von unten die Oberfläche. */}
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} transparent opacity={0.72} side={DoubleSide} depthWrite={false} forceSinglePass />
       </mesh>
-      <WorldPhysics options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} teleportRef={teleportRef} />
+      <WorldPhysics options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      <Parcours
+        physikRef={physikRef}
+        pushRef={pushRef}
+        apiRef={parcours.apiRef}
+        vr={vr.presenting}
+        gefunden={parcours.gefunden}
+        onMutschel={parcours.onMutschel}
+        onPlatten={setPlattenWeg}
+        onStand={parcours.onStand}
+        onEreignis={(e, spur) => {
+          // Zurück zum Rastplatz läuft wie eine Schnellreise, damit die Mitspieler den Sprung richtig lesen.
+          if (e.art === 'sturz') warpRef.current?.(e.ziel[0], e.ziel[2], undefined, e.ziel[1]);
+          parcours.onEreignis(e, spur);
+        }}
+      />
       <Gelaende relief={welt.relief} focusRef={state} weite={sicht.gelaende} />
       <Suspense fallback={null}>
         <OrteZeichnung relief={welt.relief} tag={tag} />
@@ -750,7 +807,9 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
             <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={state} maxDistance={sicht.nah} />
           </>
         )}
-        <KenneyMerged placements={auen.teile} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />
+        <KenneyMerged placements={aueTeile} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />
+        {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={state} maxDistance={sicht.aue} />}
+        {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
         {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet hidePerson={ichAnsicht} outline={false} />}
         {remotes.filter((r) => naehe.fig.has(r.id)).map((r) => {
@@ -831,8 +890,51 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
   };
 }
 
+interface AuenPanelRueckrufe {
+  holz: boolean;
+  stufe: number;
+  onOpenGame?: MutschelbachWorldViewProps['onOpenGame'];
+  nimmHolz: () => void;
+  legeHolz: () => void;
+}
+
+/** Fenster an den Orten der Echaz-Auen (#2254). */
+export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell {
+  const voll = r.stufe >= DAMM_STUFEN;
+  if (id === 'brueckenhaus') {
+    return {
+      titel: 'Brückenhaus',
+      text: 'Willkommen in den Echaz-Auen. Westlich der Brücke: Seerosen, Otterrutsche und ganz hinten der Biberdamm. Östlich: der Entensteg.',
+      buttons: [],
+    };
+  }
+  if (id === 'otterrutsche') return { titel: 'Otterrutsche', text: 'Lauf auf die Bahn und rutsch ins tiefe Wasser.', buttons: [] };
+  if (id === 'seerosen') return { titel: 'Seerosen', text: 'Spring von Blatt zu Blatt bis ans andere Ufer. Wer hineinfällt, schwimmt einfach.', buttons: [] };
+  if (id === 'entensteg') {
+    return {
+      titel: 'Entensteg',
+      text: 'Am Tisch auf dem Steg treffen sich die Enten.',
+      buttons: r.onOpenGame ? [{ label: 'Enten-Rallye spielen', run: () => r.onOpenGame?.('duck-rally', 'local') }] : [],
+    };
+  }
+  const stand = `Damm: ${r.stufe} von ${DAMM_STUFEN} Stämmen.`;
+  if (id === 'holzstapel') {
+    return {
+      titel: 'Holzstapel',
+      text: voll ? 'Der Damm ist fertig.' : r.holz ? 'Du trägst schon einen Stamm. Bring ihn flussabwärts zum Damm.' : stand,
+      buttons: voll || r.holz ? [] : [{ label: 'Stamm nehmen', run: r.nimmHolz, bleibt: true }],
+    };
+  }
+  return {
+    titel: 'Biberdamm',
+    text: voll ? 'Fertig! Danke fürs Helfen.' : `${stand} ${r.holz ? '' : 'Holz liegt am Stapel oben am Ufer.'}`.trim(),
+    buttons: !voll && r.holz ? [{ label: 'Stamm einbauen', run: r.legeHolz, bleibt: true }] : [],
+  };
+}
+
 export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
+  const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
   const stageRef = useRef<HTMLDivElement>(null);
   const vm = useVollbildMaus(stageRef);
   const useKey = useRef<(() => void) | null>(null);
@@ -872,6 +974,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   useEffect(() => {
     setBlick((b) => (b && b !== gezeigt ? null : b));
   }, [gezeigt]);
+  // Orte in den Auen (#2254). Der Biberdamm zählt nur bis zum Verlassen der Welt: nichts wird gespeichert.
+  const [auenOrt, setAuenOrt] = useState<AuenOrtId | null>(null);
+  const [holz, setHolz] = useState(false);
+  const [dammStufe, setDammStufe] = useState(0);
   // Bank geht vor nichts: Orte (Tische, Portale) haben Vorrang, sitzend gibt es nur „Aufstehen“.
   const bankPanel: PanelModell | null = sitzt
     ? { titel: 'Bank', buttons: [{ label: 'Aufstehen', run: aufstehen }] }
@@ -881,7 +987,21 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const blickPanel: PanelModell | null = blick
     ? { titel: 'Blick auf den Tisch', text: 'Umsehen dreht um das Brett, das Mausrad holt näher heran.', buttons: [{ label: 'Zurück', run: blickEnde, bleibt: true }] }
     : null;
-  const panel = blickPanel ?? bankPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : null);
+  const auenPanel = auenOrt
+    ? auenPanelFor(auenOrt, {
+        holz,
+        stufe: dammStufe,
+        onOpenGame,
+        nimmHolz: () => setHolz(true),
+        legeHolz: () => {
+          setHolz(false);
+          setDammStufe((n) => Math.min(DAMM_STUFEN, n + 1));
+          if (dammStufe + 1 === DAMM_STUFEN) pushRef.current('Der Biberdamm ist fertig. Die Biber freuen sich!', 'info');
+        },
+      })
+    : null;
+  // Orte der Stadt und Bänke gehen vor den Orten in den Auen.
+  const panel = blickPanel ?? bankPanel ?? (near ? panelFor(near, { portals, onUsePortal, tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : auenPanel);
   // --- VR (#2161): Knopf im Weltmenü, Laufen wie in den anderen Welten, HUD-Tafeln nur in der Sitzung. ---
   const vrStore = useMemo<WorldVrStore>(() => createWorldVrStore(), []);
   const vrSupported = useWorldVrSupported();
@@ -927,7 +1047,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Außer Reichweite: die Orts-Tafel schließt.
   useEffect(() => {
     setVrTafelState((t) => (t === 'ort' ? null : t));
-  }, [near?.id]);
+  }, [near?.id, auenOrt]);
   // Die Stadt ändert sich, während man in ihr ist (gemeinsame Baustelle, #2116).
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -943,6 +1063,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const device = useInputDevice();
   const feed = useEventFeed();
   const { push } = feed;
+  pushRef.current = push;
   const [forceTouch, setForceTouch] = useState(false);
   const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
@@ -950,7 +1071,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [karteOffen, setKarteOffen] = useState(false);
   const [hilfeOffen, setHilfeOffen] = useState(false);
   const [menuOffen, setMenuOffen] = useState(false);
-  const fensterOffen = ansicht !== null || karteOffen || hilfeOffen || menuOffen;
+  // --- Glockenlauf: Stand, Bestzeit, Mutscheln, Ergebnis ---
+  const [laufStand, setLaufStand] = useState<ParcoursStand>({ lauf: neuerLauf(), zeitMs: 0, imGebiet: false });
+  const [ergebnis, setErgebnis] = useState<{ ms: number; stars: number; newBest: boolean; stuerze: number } | null>(null);
+  const [gefunden, setGefunden] = useState<ReadonlySet<string>>(mutschelnLesen);
+  const { best, record } = useBestTime(BESTZEIT_KEY);
+  const parcoursApi = useRef<ParcoursApi | null>(null);
+  const fensterOffen = ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null;
   const manager = useMemo(
     () =>
       new WorldInputManager({
@@ -974,7 +1101,37 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   useEffect(() => {
     if ((overlayOpen || fensterOffen) && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
   }, [overlayOpen, fensterOffen]);
-  const warpRef = useRef<((x: number, z: number, yaw?: number) => void) | null>(null);
+  const warpRef = useRef<((x: number, z: number, yaw?: number, hoehe?: number) => void) | null>(null);
+  const zumStart = () => {
+    parcoursApi.current?.abbrechen();
+    const p = RASTPLAETZE[0]!.pos;
+    warpRef.current?.(p[0], p[2], -Math.PI / 2, p[1]);
+  };
+  const parcours: ParcoursSzene = {
+    apiRef: parcoursApi,
+    gefunden,
+    onStand: setLaufStand,
+    onMutschel: (id) => {
+      if (gefunden.has(id)) return;
+      const neu = new Set(gefunden).add(id);
+      mutschelnSchreiben(neu);
+      setGefunden(neu);
+      push(neu.size === MUTSCHELN.length ? 'Alle acht Mutscheln gefunden!' : `Mutschel gefunden (${neu.size} von ${MUTSCHELN.length})`, 'info');
+    },
+    onEreignis: (e, spur) => {
+      if (e.art === 'start') {
+        setErgebnis(null);
+        push('Glockenlauf: Die Uhr läuft!', 'info');
+      } else if (e.art === 'rast') push(`${RASTPLAETZE[e.index]!.name}: ${formatRunClock(e.zeitMs)}`, 'info');
+      else if (e.art === 'abbruch') push('Glockenlauf abgebrochen.', 'info');
+      else if (e.art === 'ziel') {
+        const stars = starsForTime(e.zeitMs, RICHTZEIT_MS);
+        const update = record(e.zeitMs, stars);
+        if (update.newBest) geistSpeichern(spur);
+        setErgebnis({ ms: e.zeitMs, stars, newBest: update.newBest, stuerze: laufStand.lauf.stuerze });
+      }
+    },
+  };
   const [karte, setKarte] = useState(() => karteBauen([SPAWN[0], SPAWN[1]], []));
   const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere, party)), []);
 
@@ -1196,6 +1353,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   );
 
   const reisen = (id: string) => {
+    parcoursApi.current?.abbrechen();
     const z = schnellreiseZiel(id);
     if (z) warpRef.current?.(z.x, z.z, z.yaw);
   };
@@ -1251,7 +1409,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       id: 'schnellreise',
       title: 'Schnellreise',
       hint: 'Setzt dich an den Eingang des Stadtteils',
-      items: SCHNELLREISE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
+      items: [
+        ...SCHNELLREISE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
+        { id: 'glockenlauf', label: 'Glockenlauf (Parcours)', hint: 'An den Start bei der Marienkirche', onSelect: zumStart, attrs: { 'data-schnellreise': 'glockenlauf' } },
+        // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
+        ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
+      ],
     },
     {
       id: 'world',
@@ -1351,11 +1514,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           onSound={onSound}
           manager={manager}
           warpRef={warpRef}
+          parcours={parcours}
           onMap={onMap}
           sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, partyRef, ownPoseRef, namesRef, namenHoehe, ownId, poseOf, ownPos, ownYaw }}
           {...(tables ? { tables } : {})}
           blickRef={blickRef}
           onBlickEnde={blickEnde}
+          onAuenOrt={setAuenOrt}
+          dammStufe={dammStufe}
           vr={{ presenting: vrPresenting, walk: vrWalk, turn: vrLoco.turn, vignette: vrLoco.vignette, comfort: vrComfort, triggerSperre }}
         />
         {vrSupported && (
@@ -1396,6 +1562,34 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: <KeyLegend entries={legende} />,
+          run:
+            laufStand.lauf.phase === 'running' || laufStand.imGebiet ? (
+              <RunTrack
+                phase={laufStand.lauf.phase}
+                timeMs={laufStand.lauf.phase === 'ready' ? null : laufStand.zeitMs}
+                label="Glockenlauf"
+                progress={{ done: laufStand.lauf.rast, total: RASTPLAETZE.length - 1, noun: 'Rastplätze' }}
+                bestMs={best?.ms ?? null}
+                note={`Mutscheln ${gefunden.size} von ${MUTSCHELN.length}`}
+              />
+            ) : null,
+          result: ergebnis ? (
+            <ResultCard
+              title="Die Glocke läutet!"
+              timeMs={ergebnis.ms}
+              bestMs={best?.ms ?? ergebnis.ms}
+              newBest={ergebnis.newBest}
+              stars={{ have: ergebnis.stars, total: 3 }}
+              note="Zurück gleiten: Sprung halten."
+              againLabel="Nochmal"
+              backLabel="Weiter"
+              onAgain={() => {
+                setErgebnis(null);
+                zumStart();
+              }}
+              onBack={() => setErgebnis(null)}
+            />
+          ) : null,
         }}
       >
         <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />

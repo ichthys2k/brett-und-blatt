@@ -1,0 +1,1 @@
+**23.12.2026 – Rumpelpfad: Abschnittsschilder lesbar.** Die Schilder wachsen mit dem Abstand und erscheinen nur zwischen 10 und 46 m, damit sie weder hinter den Menüknöpfen liegen noch sich in der Ferne stapeln (`apps/web/src/console/rumpelpfad/RumpelStage.tsx`).

@@ -165,7 +165,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'library':
       return later(<ConsoleMyPacks />);
     case 'sheetSolve':
-      return later(<ConsoleSheetSolve key={`${route.key ?? route.sheet ?? ''}:${route.version}`} sheet={route.sheet} shareKey={route.key} version={route.version} />);
+      return later(<ConsoleSheetSolve key={`${route.key ?? route.sheet ?? ''}:${route.version}:${route.classSheet ?? ''}`} sheet={route.sheet} shareKey={route.key} version={route.version} classCode={route.classCode} classSheet={route.classSheet} />);
     case 'collection':
       return later(<ConsoleCollection key={route.source} source={route.source} />);
     case 'apps':

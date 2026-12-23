@@ -34,11 +34,10 @@ describe('3D-Brett: Voreinstellungen', () => {
     mod.setBoard3D('chess', false);
     expect(storage.data.get('brett-und-blatt:brett-3d:chess')).toBe('0');
     mod.setBoard3D('chess', true);
-    expect(storage.data.has('brett-und-blatt:brett-3d:chess')).toBe(false);
+    // Immer ausdrücklich gespeichert: Die Voreinstellung hängt vom Brettstil ab.
+    expect(storage.data.get('brett-und-blatt:brett-3d:chess')).toBe('1');
     mod.setBoard3D('checkers', false);
     expect(storage.data.get('brett-und-blatt:brett-3d:checkers')).toBe('0');
-    mod.setBoard3D('checkers', true);
-    expect(storage.data.has('brett-und-blatt:brett-3d:checkers')).toBe(false);
   });
 
   it('andere Spiele bleiben flach, bis man 3D wählt', async () => {
@@ -46,7 +45,7 @@ describe('3D-Brett: Voreinstellungen', () => {
     mod.setBoard3D('mill', true);
     expect(storage.data.get('brett-und-blatt:brett-3d:mill')).toBe('1');
     mod.setBoard3D('mill', false);
-    expect(storage.data.has('brett-und-blatt:brett-3d:mill')).toBe(false);
+    expect(storage.data.get('brett-und-blatt:brett-3d:mill')).toBe('0');
   });
 
   it('die Monster bleiben gespeichert, wenn man sie wählt', async () => {

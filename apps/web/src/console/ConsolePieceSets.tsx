@@ -1,4 +1,4 @@
-import { BOARD_3D_FIGURES, BOARD_3D_GAMES, CardInspectProvider, KnsChoiceRow, KnsSection, KnsToggleRow, setBoard3D, setBoard3DFigures, useBoard3D, useBoard3DFigures, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
+import { BOARD_STYLE_IDS, BOARD_STYLE_LABELS, setBoardStyle, useBoardStyle, BOARD_3D_FIGURES, BOARD_3D_GAMES, CardInspectProvider, KnsChoiceRow, KnsSection, KnsToggleRow, setBoard3D, setBoard3DFigures, useBoard3D, useBoard3DFigures, PIECE_SET_IDS, PIECE_SET_LABELS, setPieceSet, useInspect, usePieceSet, type PieceSetId } from '@brett-und-blatt/ui';
 import { PIECE_GAMES, type PieceGame } from '../lib/pieceGames';
 import { t } from '../i18n';
 
@@ -10,11 +10,26 @@ export function ConsolePieceSets({ title, hint }: { title: string; hint: string 
   return (
     <CardInspectProvider>
       <KnsSection title={title} hint={hint}>
+        <BoardStyleRow />
         {PIECE_GAMES.map((game) => (
           <PieceSetChoice key={game.id} game={game} />
         ))}
       </KnsSection>
     </CardInspectProvider>
+  );
+}
+
+/** Stil der flachen Spielbretter: eine Wahl für alle Brettspiele. */
+export function BoardStyleRow() {
+  const style = useBoardStyle();
+  return (
+    <KnsChoiceRow
+      label={t('pieces.boardStyle')}
+      hint={t('pieces.boardStyleHint')}
+      value={style}
+      choices={BOARD_STYLE_IDS.map((id) => ({ value: id, label: BOARD_STYLE_LABELS[id] }))}
+      onChange={setBoardStyle}
+    />
   );
 }
 

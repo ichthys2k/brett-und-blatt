@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec, type ItemDef, type RecipeDef } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec, type ItemDef, type RecipeDef, TERRAIN_CAPTION_HEIGHT } from '@brett-und-blatt/hud/light';
 import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
 import { GEAR_KINDS, STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, gearName, toolName, type GearKey, type GearKind, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
 
@@ -421,6 +421,8 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { from: KISTENBLOCK_ID, to: [BEUTEL_ID] },
   ],
   allowDrop: false,
+  // Geländekarte: Koordinaten, Höhe und Landschaft stehen unter der Minikarte.
+  minimapCaption: TERRAIN_CAPTION_HEIGHT,
 };
 
 /**

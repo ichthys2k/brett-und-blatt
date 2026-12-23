@@ -1,5 +1,6 @@
 import './lib/testDate';
 import { initFigureStyle } from '@brett-und-blatt/figur3d/light';
+import { runMapPurge } from '@brett-und-blatt/hud/map-data';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -37,6 +38,8 @@ startClassProgressSync();
 startClassCardSync(onGameRecorded);
 syncPassEntry();
 passSyncSoon(3000);
+// Erkundete Karten entfernter Pässe nachlöschen.
+void runMapPurge({ get: (k) => window.localStorage.getItem(k), set: (k, v) => window.localStorage.setItem(k, v) });
 // Browser-Erweiterung „Brezelbach“ (#1027): meldet sich, wenn sie installiert ist.
 startExtensionBridge();
 

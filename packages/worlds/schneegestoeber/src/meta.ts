@@ -14,6 +14,7 @@ export const meta: WorldInfo = {
   experiment: true,
   howToPlay: [
     'Ziel: Als letztes Squad noch Wärme haben. Ein Treffer mit dem Schneeball kostet eine Wärmestufe; wer keine mehr hat, ist eingeschneit und wird zum Schneemann. Mitglieder deines Squads tauen dich wieder auf. Niemand wird verletzt.',
+    'Drei Spielarten: „Klassisch“ ist die lange Runde. Die „Kurze Runde“ hat eine kleinere Karte und einen schnelleren Sturm und dauert meist sieben bis neun Minuten. Bei „Gemeinsam gegen Bots“ sind alle im Raum ein Team gegen Bot-Squads: Ihr seht euch auf der Karte, taut euch auch über Squads hinweg auf und gewinnt zusammen, wenn zuletzt noch jemand von euch dabei ist.',
     'Zu Beginn fliegst du im Luftschiff über die Landschaft. Öffne die Karte, tippe dein Ziel an und springe mit „Absprung“ ab. Im Gleitflug kannst du noch lenken.',
     'Laufen: W A S D oder linker Stick. Umsehen: Maus ziehen, Q und E, rechter Stick oder mit dem Finger wischen.',
     'Werfen: Linksklick, F oder RT. Der Bogen am Boden zeigt, wohin der Ball fliegt. Fangen: R, Rechtsklick oder X im richtigen Augenblick, wenn ein Ball auf dich zufliegt.',
@@ -22,6 +23,6 @@ export const meta: WorldInfo = {
     'Bergauf bist du langsamer, auf Wegen schneller; an Felswänden rutschst du ab. Mit dem Gleitschirm springst du von einer Kante ins Tal: hinstellen, hinunterschauen, benutzen.',
     'Schlitten stehen an Orten und Wegen: H oder LT steigt auf und wieder ab. Lenke mit den Lauftasten oder dem Stick, nach hinten bremst. Bergab bist du viel schneller als zu Fuß, bergauf bleibt der Schlitten stehen. Andere hören ihn. Auf dem Hörnerschlitten ist Platz für zwei: Wer hinten sitzt, kann werfen.',
     'Der Sturm zieht sich in Kreisen zusammen. Die Karte zeigt den Kreis und den nächsten. Draußen wird dir kalt.',
-    'Zeigen: V setzt eine Marke, die nur dein Squad sieht. G öffnet feste Sätze wie „Hierhin!“. Freitext gibt es nicht.',
+    'Zeigen: V setzt eine Marke, die nur dein Squad sieht (gemeinsam gegen Bots euer ganzes Team). G öffnet feste Sätze wie „Hierhin!“. Freitext gibt es nicht.',
   ],
 };

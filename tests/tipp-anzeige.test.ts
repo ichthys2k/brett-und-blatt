@@ -22,29 +22,11 @@ function readsHint(source: string): boolean {
 }
 
 /**
- * Spiele, deren Oberfläche `hint` schon auswertet, die aber kein `hints: true` setzen: Der Code dafür läuft nie.
- * Bestand beim Anlegen dieser Prüfung. Wird bei einem Spiel der Tipp eingeschaltet oder der Code entfernt,
- * hier streichen (der Test meldet überflüssige Einträge); neue Spiele kommen nicht dazu.
+ * Spiele, deren Oberfläche `hint` schon auswertet, die aber bewusst kein `hints: true` setzen: Der Tipp nennte
+ * hier die Lösung der Aufgabe. Wird bei einem Spiel der Tipp eingeschaltet oder der Code entfernt, hier streichen
+ * (der Test meldet überflüssige Einträge); neue Spiele kommen nicht dazu.
  */
-const HINT_UNUSED = new Set<string>([
-  'black-peter',
-  'checkers',
-  'dragon-towers',
-  'factor-grid',
-  'four-player-chess',
-  'knowledge-wheel',
-  'low-flight',
-  'maexle',
-  'mill',
-  'number-wall',
-  'pairs',
-  'president',
-  'quartett',
-  'reversi',
-  'six-player-chess',
-  'target-number',
-  'ultimate-tic-tac-toe',
-]);
+const HINT_UNUSED = new Set<string>(['factor-grid', 'knowledge-wheel', 'number-wall', 'pairs', 'target-number']);
 
 const games = Object.entries(metas).map(([path, info]) => {
   const folder = folderOf(path);

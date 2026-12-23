@@ -238,6 +238,12 @@ export interface GameUi<V = unknown, M = unknown> {
    */
   endAction?: (view: V) => { label: string; path: string } | null;
   /**
+   * Siegerehrung nach eigenen Seiten statt nach Plätzen (Der große Preis: Teams, die auch ohne eigenen Platz spielen).
+   * Aus der öffentlichen Sicht; `null` = gewöhnliche Ehrung der Plätze. `result.winners` zeigt auf die Stellen in `entries`,
+   * `title` steht auch in der Statuszeile.
+   */
+  ceremony?: (view: V) => { title: string; result: Result; entries: { name: string; score: number; symbol: ReactNode }[] } | null;
+  /**
    * Zusätzlicher Abschnitt in der Einrichtung, z. B. Atelier und Album eines Spiels oder eine
    * eingefügte Partie. `options` ist nur zum Lesen; Werte setzt der Abschnitt über `setOption`.
    */

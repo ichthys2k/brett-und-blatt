@@ -36,10 +36,10 @@ export interface Auen {
   wesen: Wesen[];
 }
 
-type AuenWelt = Pick<Welt, 'teile' | 'blocker' | 'relief' | 'wesen' | 'wirkungen' | 'auftraege'>;
+export type AuenWelt = Pick<Welt, 'teile' | 'blocker' | 'relief' | 'wesen' | 'wirkungen' | 'auftraege'>;
 
 /** Alles, worüber keine Zierde liegen soll: Teile der Welt (auch Gebautes ohne Kollision), Blocker und gesetzte Punkte. */
-function belegt(welt: AuenWelt): Kollision {
+export function belegt(welt: AuenWelt): Kollision {
   const { x0, z0, x1, z1 } = AUE_GEBIET;
   const innen = (b: Blocker) => b.x1 > x0 - 40 && b.x0 < x1 + 40 && b.z1 > z0 - 40 && b.z0 < z1 + 40;
   const boxen: Blocker[] = welt.blocker.filter(innen);

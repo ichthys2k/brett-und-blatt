@@ -140,3 +140,19 @@ describe('Mutschelbach je Pass (#824)', () => {
     expect(store.get('brett-und-blatt:brezelbach')).toBe('{"dorf":"lena"}');
   });
 });
+
+describe('Karten entfernter Pässe', () => {
+  it('merkt beim Entfernen das Kartenbuch vor, auch beim beiseite gelegten Pass; beim Wechseln nicht', () => {
+    const store = legacy();
+    store.set('brett-und-blatt:karte', '{"id":"karte-mia","stamps":{}}');
+    const book = createPassBook(store);
+    const mia = book.touch(A)!;
+    const lena = book.createNew(A)!;
+    store.set('brett-und-blatt:karte', '{"id":"karte-lena","stamps":{}}');
+    expect(store.get('brett-und-blatt:karte-loeschen')).toBeNull();
+    book.remove(mia);
+    expect(store.get('brett-und-blatt:karte-loeschen')).toBe('["karte-mia"]');
+    book.remove(lena);
+    expect(store.get('brett-und-blatt:karte-loeschen')).toBe('["karte-mia","karte-lena"]');
+  });
+});

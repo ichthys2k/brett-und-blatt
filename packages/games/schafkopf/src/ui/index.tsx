@@ -16,6 +16,7 @@ import {
 } from '@brett-und-blatt/ui';
 import { schafkopfCardDescription } from '../cardDescription.js';
 import { useState } from 'react';
+import './styles.css';
 import {
   getContract,
   type SchafkopfContract,
@@ -36,7 +37,11 @@ export function SchafkopfBoard({
   table,
   handOnly,
   display,
+  hint,
 }: BoardProps<SchafkopfState, SchafkopfMove>) {
+  // Tipp: vorgeschlagener Knopf bzw. vorgeschlagene Karte.
+  const tip = (type: SchafkopfMove['type']) => (hint?.type === type ? ' schafkopf-hint' : '');
+  const tipMove = (move: SchafkopfMove) => (hint && JSON.stringify(hint) === JSON.stringify(move) ? ' schafkopf-hint' : '');
   const mySeat: number = typeof viewer === 'number' ? viewer : 0;
   // Sortiert nach dem laufenden Spiel (vor der Ansage nach dem üblichen Standardspiel).
   const myHand: CardId[] = sortHand(view.hands[mySeat] || [], getContract(view));
@@ -136,7 +141,7 @@ export function SchafkopfBoard({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium bub-game-button"
+                className={`px-4 py-2 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-lg text-sm font-medium bub-game-button${tip('pass')}`}
                 onClick={() => onMove({ type: 'pass' })}
               >
                 Weiter
@@ -147,7 +152,7 @@ export function SchafkopfBoard({
                   <button
                     key={(m as { type: 'wantToPlay'; contractType: SchafkopfGameType }).contractType}
                     type="button"
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
+                    className={`px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary${tipMove(m)}`}
                     onClick={() => onMove(m)}
                   >
                     Ich spiele ({formatGameTypeName((m as { type: 'wantToPlay'; contractType: SchafkopfGameType }).contractType)})
@@ -171,7 +176,7 @@ export function SchafkopfBoard({
                   <button
                     key={idx}
                     type="button"
-                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary"
+                    className={`px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow bub-game-button bub-game-primary${tipMove(m)}`}
                     onClick={() => onMove(m)}
                   >
                     {formatContract(decl)}
@@ -191,14 +196,14 @@ export function SchafkopfBoard({
           <div className="flex gap-2">
             <button
               type="button"
-              className="px-3 py-1.5 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 rounded-lg text-xs font-semibold bub-game-button"
+              className={`px-3 py-1.5 bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 rounded-lg text-xs font-semibold bub-game-button${tip('skipDoubling')}`}
               onClick={() => onMove({ type: 'skipDoubling' })}
             >
               Nein
             </button>
             <button
               type="button"
-              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow bub-game-button"
+              className={`px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow bub-game-button${tip('double')}`}
               onClick={() => onMove({ type: 'double' })}
             >
               Stoßen!
@@ -246,7 +251,7 @@ export function SchafkopfBoard({
                 card={card === 'back' ? null : card}
                 deckStyle={view.deckStyle}
                 description={card === 'back' ? undefined : schafkopfCardDescription(card, view)}
-                highlight={playableCards.has(card) ? 'target' : null}
+                highlight={hint?.type === 'play' && hint.card === card ? 'hint' : playableCards.has(card) ? 'target' : null}
                 onClick={() => {
                   if (view.phase === 'play' && card !== 'back') {
                     onMove({ type: 'play', card });
@@ -314,7 +319,7 @@ export function SchafkopfBoard({
           actions={
             <button
               type="button"
-              className="bub-round-summary-btn bg-emerald-500 hover:bg-emerald-400 text-stone-950"
+              className={`bub-round-summary-btn bg-emerald-500 hover:bg-emerald-400 text-stone-950${tip('nextGame')}`}
               onClick={() => onMove({ type: 'nextGame' })}
             >
               Nächstes Spiel

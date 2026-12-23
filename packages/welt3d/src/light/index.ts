@@ -37,6 +37,7 @@ export * from '../voxel/atlas';
 export * from '../voxel/chunks';
 export * from '../voxel/terrain';
 export * from '../voxel/biome';
+export * from '../voxel/karte';
 export * from '../voxel/strukturen';
 export * from '../voxel/hoehlen';
 export * from '../voxel/dungeons';

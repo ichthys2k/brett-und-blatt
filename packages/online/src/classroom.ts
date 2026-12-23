@@ -112,6 +112,40 @@ export function classPackPhase(pack: Pick<ClassPack, 'from' | 'until'>, now: num
   if (pack.from !== undefined && now < pack.from) return 'planned';
   return 'visible';
 }
+/**
+ * Arbeitsblatt der Klasse (#2247, Weg C; Schalter `blatt-abgabe`): die Leitung gibt ein weitergegebenes Blatt an die Klasse,
+ * Mitglieder geben ihre Antworten verschlüsselt ab. `key` ist der Linkschlüssel des verschlüsselt abgelegten Blatts; wie bei den
+ * Paketen der Klasse geht er nur an Mitglieder, der Server könnte das Blatt damit aber lesen. Die Antworten selbst liegen nicht
+ * hier, sondern je Kind in einem eigenen Speichereintrag (`sheetStorageKey`), verschlüsselt für die Leitung.
+ */
+export interface ClassSheet {
+  id: string;
+  name: string;
+  key: string;
+  version: 'A' | 'B';
+  at: number;
+  /** Wer abgegeben hat: öffentliche Mitglieds-Kennung → Zeitpunkt (nur für die Löschfrist, wird nie ausgeliefert). */
+  done?: Record<string, number>;
+}
+/** Ein Blatt der Klasse in der Sicht eines Mitglieds. */
+export interface ClassSheetView {
+  id: string;
+  name: string;
+  key: string;
+  version: 'A' | 'B';
+  at: number;
+  /** Habe ich abgegeben? */
+  submitted: boolean;
+  /** Nur für die Leitung: Kennungen der Mitglieder mit Abgabe. */
+  by?: string[];
+}
+export const CLASS_MAX_SHEETS = 10;
+/** Größe einer verschlüsselten Abgabe (Base64-Zeichen); 10 Blätter × 60 Kinder × 30 000 ≈ 18 MB je Klasse. */
+export const SHEET_BLOB_MAX_CHARS = 30_000;
+/** So lange bleibt eine Abgabe höchstens auf dem Server. */
+export const SHEET_SUBMISSION_TTL_MS = 90 * 86_400_000;
+export const sheetStorageKey = (sheetId: string, memberId: string): string => `abgabe:${sheetId}:${memberId}`;
+
 /** Größe des verschlüsselten Lernstands je Mitglied (Base64-Zeichen). */
 export const PROGRESS_MAX_CHARS = 60_000;
 const SHARE_KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -231,6 +265,8 @@ export interface ClassState {
   tools?: ClassTool[];
   /** Aufgaben der Klasse (#798). */
   tasks?: ClassTask[];
+  /** Arbeitsblätter der Klasse mit Abgabe (#2247, Weg C). */
+  sheets?: ClassSheet[];
   /** Räume, die Mitglieder für die Klasse geöffnet haben (#151). */
   rooms?: ClassRoomEntry[];
   /** Darf die Leitung den Lernstand der Mitglieder sehen? Nur wenn die Leitung es einschaltet; gesendet wird erst nach der Einwilligung des Mitglieds. */
@@ -309,6 +345,8 @@ export interface ClassView {
   packs: ClassPack[];
   /** Aufgaben der Klasse (#798), nur für Mitglieder; die Leitung sieht auch lange abgelaufene. Nach Frist aufsteigend. */
   tasks: ClassTask[];
+  /** Arbeitsblätter der Klasse (#2247, Weg C), nur für Mitglieder und nur mit Schalter `blatt-abgabe`; sonst fehlt das Feld. */
+  sheets?: ClassSheetView[];
   /** Nur für die Leitung (#1145): Werkzeug-Zugänge, ohne Prüfwert. */
   tools?: { id: string; label: string; by: string; at: number; used?: number }[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
@@ -321,7 +359,7 @@ export interface ClassView {
   aiPerWeek: number;
   /** Vorgabe der Leitung für das Subtraktionsverfahren (#1839), nur für Mitglieder; fehlt: keine Vorgabe. */
   subtraction?: SubtractionMethod;
-  /** Öffentliche Schlüssel der Leitungen, nur für Mitglieder und nur bei eingeschaltetem Lernstand. */
+  /** Öffentliche Schlüssel der Leitungen, nur für Mitglieder und nur bei eingeschaltetem Lernstand oder Blättern mit Abgabe. */
   leadKeys: { id: string; key: string }[];
   members: (Pick<ClassMember, 'id' | 'name' | 'avatar' | 'crest' | 'frame' | 'lead' | 'card'> & { progressAt?: number; pet?: string; seenAt?: number })[];
   /** Nur für die Leitung. */
@@ -606,7 +644,7 @@ export function putCard(state: ClassState, token: unknown, card: unknown, now: n
 }
 
 /** Die Sicht für ein Gerät. Ein Fremder sieht nur Name und Zustand, nicht die Mitglieder. */
-export function classView(state: ClassState, token: unknown, now = Date.now(), blocked: readonly string[] = [], companions = false): ClassView {
+export function classView(state: ClassState, token: unknown, now = Date.now(), blocked: readonly string[] = [], companions = false, sheetsOn = false): ClassView {
   const member = validToken(token) ? state.members[token] : undefined;
   const lead = member?.lead === true;
   const waiting = validToken(token) && !!state.pending[token];
@@ -640,7 +678,10 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     dueCards: state.dueCards === true,
     aiPerWeek: state.aiPerWeek ?? 0,
     ...(member && state.subtraction ? { subtraction: state.subtraction } : {}),
-    leadKeys: member && state.learning ? Object.values(state.members).flatMap((m) => (m.lead && m.key ? [{ id: m.id, key: m.key }] : [])) : [],
+    ...(member && sheetsOn && state.sheets?.length
+      ? { sheets: state.sheets.map(({ id, name, key, version, at, done }) => ({ id, name, key, version, at, submitted: done?.[member.id] !== undefined, ...(lead ? { by: Object.keys(done ?? {}) } : {}) })) }
+      : {}),
+    leadKeys: member && (state.learning || (sheetsOn && state.sheets?.length)) ? Object.values(state.members).flatMap((m) => (m.lead && m.key ? [{ id: m.id, key: m.key }] : [])) : [],
     me: member?.id ?? null,
     lead,
     waiting,
@@ -1153,6 +1194,83 @@ export function markProgress(state: ClassState, token: string, now: number): voi
 export function clearProgress(state: ClassState, token: string): void {
   const member = state.members[token];
   if (member) delete member.progressAt;
+}
+
+// ---------------------------------------------------------------- Arbeitsblätter mit Abgabe (#2247, Weg C)
+
+/** Die Leitung gibt ein Blatt an die Klasse. Ohne Schlüssel einer Leitung könnte niemand verschlüsseln. */
+export function addClassSheet(state: ClassState, token: unknown, sheet: { name?: unknown; key?: unknown; version?: unknown }, now: number): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const name = typeof sheet.name === 'string' ? cleanName(sheet.name, CLASS_PACK_NAME_MAX) : null;
+  if (!name || typeof sheet.key !== 'string' || !SHARE_KEY.test(sheet.key)) return fail('Name oder Link des Blatts fehlt.');
+  const version = sheet.version === 'B' ? 'B' : 'A';
+  if (!Object.values(state.members).some((m) => m.lead && m.key)) return fail('Der Schlüssel der Leitung fehlt. Bitte die Seite neu laden.');
+  const sheets = state.sheets ?? [];
+  const same = sheets.find((s) => s.key === sheet.key && s.version === version);
+  if (same) same.name = name;
+  else {
+    if (sheets.length >= CLASS_MAX_SHEETS) return fail(`Eine Klasse kann höchstens ${CLASS_MAX_SHEETS} Blätter haben.`);
+    sheets.push({ id: randomId(), name, key: sheet.key, version, at: now });
+  }
+  state.sheets = sheets;
+  state.lastActive = now;
+  return ok;
+}
+
+/** Die Leitung nimmt ein Blatt zurück; `drop` sind die Speichereinträge der Abgaben, die gelöscht werden müssen. */
+export function removeClassSheet(state: ClassState, token: unknown, id: unknown): { error: string } | { ok: true; drop: string[] } {
+  const denied = mustLead(state, token);
+  if (denied) return denied as { error: string };
+  const sheet = state.sheets?.find((s) => s.id === id);
+  if (!sheet) return { error: 'Dieses Blatt gibt es nicht.' };
+  state.sheets = state.sheets!.filter((s) => s !== sheet);
+  if (state.sheets.length === 0) delete state.sheets;
+  return { ok: true, drop: Object.keys(sheet.done ?? {}).map((member) => sheetStorageKey(sheet.id, member)) };
+}
+
+/** Legt die Abgabe eines Kindes an (eine neue ersetzt die alte). Nur Mitglieder ohne Leitung; `storageKey`: dorthin gehört der Block. */
+export function submitClassSheet(state: ClassState, token: unknown, id: unknown, blob: unknown, now: number): { error: string } | { ok: true; storageKey: string } {
+  const member = validToken(token) ? state.members[token] : undefined;
+  if (!member) return { error: 'Du bist nicht in dieser Klasse.' };
+  if (member.lead) return { error: 'Die Leitung gibt nichts ab.' };
+  const sheet = state.sheets?.find((s) => s.id === id);
+  if (!sheet) return { error: 'Dieses Blatt gibt es in der Klasse nicht (mehr).' };
+  if (typeof blob !== 'string' || blob.length === 0 || !PROGRESS_BLOB.test(blob)) return { error: 'Ungültige Abgabe.' };
+  if (blob.length > SHEET_BLOB_MAX_CHARS) return { error: 'Deine Antworten sind zu lang zum Abgeben.' };
+  sheet.done = { ...sheet.done, [member.id]: now };
+  state.lastActive = now;
+  return { ok: true, storageKey: sheetStorageKey(sheet.id, member.id) };
+}
+
+/** Das Kind zieht seine Abgabe zurück. */
+export function withdrawClassSheet(state: ClassState, token: unknown, id: unknown): { error: string } | { ok: true; drop: string[] } {
+  const member = validToken(token) ? state.members[token] : undefined;
+  if (!member) return { error: 'Du bist nicht in dieser Klasse.' };
+  const sheet = state.sheets?.find((s) => s.id === id);
+  if (!sheet) return { ok: true, drop: [] };
+  if (sheet.done) delete sheet.done[member.id];
+  return { ok: true, drop: [sheetStorageKey(sheet.id, member.id)] };
+}
+
+/** Streicht Abgaben von Kindern, die nicht mehr in der Klasse sind, und abgelaufene; gibt die zu löschenden Speichereinträge zurück. */
+export function pruneClassSheets(state: ClassState, now: number): string[] {
+  const present = new Set(Object.values(state.members).map((m) => m.id));
+  const drop: string[] = [];
+  for (const sheet of state.sheets ?? []) {
+    for (const [member, at] of Object.entries(sheet.done ?? {})) {
+      if (present.has(member) && now < at + SHEET_SUBMISSION_TTL_MS) continue;
+      delete sheet.done![member];
+      drop.push(sheetStorageKey(sheet.id, member));
+    }
+  }
+  return drop;
+}
+
+/** Wann die nächste Abgabe abläuft (für den Wecker der Klasse), oder `null`. */
+export function nextSheetExpiry(state: ClassState): number | null {
+  const times = (state.sheets ?? []).flatMap((s) => Object.values(s.done ?? {}));
+  return times.length ? Math.min(...times) + SHEET_SUBMISSION_TTL_MS : null;
 }
 
 // ---------------------------------------------------------------- Fällige Karten der Klasse (#224)
