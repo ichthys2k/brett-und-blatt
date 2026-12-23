@@ -98,7 +98,7 @@ function Grid({
   canTap,
   onTap,
   small,
-  hintSlot = null,
+  hintSlots = [],
   knownMap,
   selectedSlot = null,
 }: {
@@ -109,7 +109,7 @@ function Grid({
   canTap?: (slot: number) => boolean;
   onTap?: (slot: number) => void;
   small?: boolean;
-  hintSlot?: number | null;
+  hintSlots?: number[];
   knownMap?: Map<number, number>;
   selectedSlot?: number | null;
 }) {
@@ -122,7 +122,7 @@ function Grid({
             value={cell.open ? cell.value : null}
             knownValue={cell.open ? undefined : knownMap?.get(slot)}
             junior={junior}
-            className={`${fresh.has(slot) ? 'lf-fresh' : ''}${canTap?.(slot) ? ' lf-tap' : ''}${hintSlot === slot ? ' lf-hint' : ''}${selectedSlot === slot ? ' lf-selected' : ''}`}
+            className={`${fresh.has(slot) ? 'lf-fresh' : ''}${canTap?.(slot) ? ' lf-tap' : ''}${hintSlots.includes(slot) ? ' lf-hint' : ''}${selectedSlot === slot ? ' lf-selected' : ''}`}
             onClick={canTap?.(slot) && onTap ? () => onTap(slot) : undefined}
           />
         ) : (
@@ -172,7 +172,16 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
   const top = view.discard[view.discard.length - 1];
   const mine = view.players[me]!;
   const drawnFromDeck = view.drawn?.from === 'deck';
-  const hintSlot = hint && 'slot' in hint ? hint.slot : null;
+  /** Welche Felder eines Platzes der Tipp meint. */
+  const hintSlotsOf = (seat: SeatId): number[] => {
+    if (!myTurn || !hint) return [];
+    if (hint.type === 'reveal' || hint.type === 'swap' || hint.type === 'flip') return seat === me ? [hint.slot] : [];
+    if (hint.type === 'actionPeek') return seat === hint.targetSeat ? [hint.slot] : [];
+    if (hint.type === 'actionSwap') return seat === me ? [hint.mySlot] : seat === hint.targetSeat ? [hint.targetSlot] : [];
+    if (hint.type === 'actionDoubleFlip') return seat === me ? [hint.slot1, hint.slot2] : [];
+    return [];
+  };
+  const tip = (type: LowFlightMove['type']) => (hint?.type === type ? ' lf-hint' : '');
 
   function getKnownMap(seat: SeatId): Map<number, number> {
     const map = new Map<number, number>();
@@ -309,6 +318,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
                   junior={junior}
                   fresh={freshSlots(events, seat)}
                   knownMap={getKnownMap(seat)}
+                  hintSlots={hintSlotsOf(seat)}
                   canTap={(slot) => canTapOppSlot(seat, slot)}
                   onTap={(slot) => tapOppSlot(seat, slot)}
                   small
@@ -345,7 +355,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
               value={top}
               junior={junior}
               label={`Ablage: ${valueLabel(top, junior)}`}
-              className={`${myTurn && ((!view.drawn && has('takeDiscard')) || drawnFromDeck) ? 'lf-tap' : ''}${discarding ? ' lf-armed' : ''}${hint?.type === 'takeDiscard' ? ' lf-hint' : ''}`}
+              className={`${myTurn && ((!view.drawn && has('takeDiscard')) || drawnFromDeck) ? 'lf-tap' : ''}${discarding ? ' lf-armed' : ''}${tip('takeDiscard')}${tip('discardDrawn')}`}
               onClick={myTurn && ((!view.drawn && has('takeDiscard')) || drawnFromDeck) ? tapDiscard : undefined}
             />
           ) : (
@@ -368,7 +378,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
               {hiddenSlots(mine.grid).length > 0 && (
                 <button
                   type="button"
-                  className={`lf-button${discarding ? ' lf-button-on' : ''} bub-game-button`}
+                  className={`lf-button${discarding ? ' lf-button-on' : ''} bub-game-button${tip('flip')}`}
                   onClick={() => {
                     setActionState({ type: 'none' });
                     setDiscarding((d) => !d);
@@ -378,14 +388,14 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
                 </button>
               )}
               {legalMoves.some((m) => m.type === 'actionExtraTurn') && (
-                <button type="button" className="lf-button lf-action-btn bub-game-button" onClick={() => onMove({ type: 'actionExtraTurn' })}>
+                <button type="button" className={`lf-button lf-action-btn bub-game-button${tip('actionExtraTurn')}`} onClick={() => onMove({ type: 'actionExtraTurn' })}>
                   ⚡ Doppelzug (Nochmal)
                 </button>
               )}
               {legalMoves.some((m) => m.type === 'actionPeek') && (
                 <button
                   type="button"
-                  className={`lf-button lf-action-btn${actionState.type === 'peek' ? ' lf-button-on' : ''} bub-game-button`}
+                  className={`lf-button lf-action-btn${actionState.type === 'peek' ? ' lf-button-on' : ''} bub-game-button${tip('actionPeek')}`}
                   onClick={() => {
                     setDiscarding(false);
                     setActionState((s) => (s.type === 'peek' ? { type: 'none' } : { type: 'peek' }));
@@ -397,7 +407,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
               {legalMoves.some((m) => m.type === 'actionSwap') && (
                 <button
                   type="button"
-                  className={`lf-button lf-action-btn${actionState.type === 'swap' ? ' lf-button-on' : ''} bub-game-button`}
+                  className={`lf-button lf-action-btn${actionState.type === 'swap' ? ' lf-button-on' : ''} bub-game-button${tip('actionSwap')}`}
                   onClick={() => {
                     setDiscarding(false);
                     setActionState((s) => (s.type === 'swap' ? { type: 'none' } : { type: 'swap' }));
@@ -409,7 +419,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
               {legalMoves.some((m) => m.type === 'actionDoubleFlip') && (
                 <button
                   type="button"
-                  className={`lf-button lf-action-btn${actionState.type === 'doubleFlip' ? ' lf-button-on' : ''} bub-game-button`}
+                  className={`lf-button lf-action-btn${actionState.type === 'doubleFlip' ? ' lf-button-on' : ''} bub-game-button${tip('actionDoubleFlip')}`}
                   onClick={() => {
                     setDiscarding(false);
                     setActionState((s) => (s.type === 'doubleFlip' ? { type: 'none' } : { type: 'doubleFlip' }));
@@ -426,7 +436,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
           cols={view.cols}
           junior={junior}
           fresh={freshSlots(events, me)}
-          hintSlot={myTurn ? hintSlot : null}
+          hintSlots={hintSlotsOf(me)}
           knownMap={getKnownMap(me)}
           selectedSlot={actionState.type === 'swap' ? actionState.mySlot : actionState.type === 'doubleFlip' ? actionState.firstSlot : null}
           canTap={canTap}
@@ -469,7 +479,7 @@ export function LowFlightBoard({ view, legalMoves, onMove, viewer, activeSeat, s
             legalMoves.some((m) => m.type === 'ready') ? (
               <button
                 type="button"
-                className="bub-round-summary-btn"
+                className={`bub-round-summary-btn${tip('ready')}`}
                 onClick={() => onMove({ type: 'ready' })}
               >
                 Nächste Runde

@@ -15,6 +15,7 @@ import {
   MeshToonMaterial,
   Vector3,
   type Material,
+  type Object3D,
 } from 'three';
 import {
   createFigureAnimState,
@@ -32,6 +33,7 @@ import type { Vec3 } from '../light/types';
 import { prefersReducedMotion } from '../camera/WorldCameraRig';
 import {
   createHeldBlockAttachment,
+  handBoneOf,
   syncHeldBlockOnAvatar,
   type HeldBlockHandle,
   type HeldToolSpec,
@@ -310,6 +312,8 @@ export interface AvatarRig3DProps {
   heldBlockColor?: string | null;
   /** Werkzeug in der Hand statt des Würfels (Welten-Ausbau 3.D, #1841). */
   heldTool?: HeldToolSpec | null;
+  /** Bekommt den Unterarm der rechten Hand, damit die Welt Werkzeuge vieler Figuren in einem Aufruf zeichnen kann. */
+  handBoneRef?: RefObject<Object3D | null>;
   /** Deckkraft je Bild (0..1) aus einem Ref, ohne Neuaufbau; die Figur wird dafür mit eigenen Materialien gebaut (#1837). */
   fadeRef?: RefObject<number>;
 }
@@ -332,6 +336,7 @@ export function AvatarRig3D({
   tintColor,
   heldBlockColor,
   heldTool,
+  handBoneRef,
   fadeRef,
 }: AvatarRig3DProps) {
   const fadeable = fadeRef !== undefined;
@@ -365,12 +370,14 @@ export function AvatarRig3D({
     if (initial) stepAvatarRigRuntime(runtime, initial, 0);
     if (clipRef) clipRef.current = runtime.personAnim.clip;
     runtimeRef.current = runtime;
+    if (handBoneRef) handBoneRef.current = handBoneOf(runtime.person.root);
 
     return () => {
       holder.remove(runtime.personGroup);
       if (runtime.petGroup) holder.remove(runtime.petGroup);
       disposeAvatarRigRuntime(runtime);
       runtimeRef.current = null;
+      if (handBoneRef) handBoneRef.current = null;
     };
     // `spec` steckt vollständig in `specText`; `hidePerson`/`heldBlockColor` schalten ohne Neuaufbau.
     // eslint-disable-next-line react-hooks/exhaustive-deps

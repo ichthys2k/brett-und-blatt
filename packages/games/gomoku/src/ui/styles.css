@@ -118,3 +118,8 @@
     animation: none;
   }
 }
+
+/* Tipp: das vorgeschlagene Feld. */
+.gomoku-board .bub-cell.gomoku-hint {
+  box-shadow: inset 0 0 0 3px #f2b705;
+}

@@ -43,6 +43,7 @@
     "@brett-und-blatt/game-go": "workspace:*",
     "@brett-und-blatt/game-gomoku": "workspace:*",
     "@brett-und-blatt/game-grafschaft": "workspace:*",
+    "@brett-und-blatt/game-grosser-preis": "workspace:*",
     "@brett-und-blatt/game-hangman": "workspace:*",
     "@brett-und-blatt/game-kniffel": "workspace:*",
     "@brett-und-blatt/game-knowledge-wheel": "workspace:*",

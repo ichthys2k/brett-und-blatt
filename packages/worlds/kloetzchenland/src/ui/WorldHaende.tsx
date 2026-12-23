@@ -10,11 +10,11 @@ import type { NightBridge } from './nachtSteuerung';
  * der Brille an den Controllern (rechts, Schild und Bogen links). Formen und Bewegungen stehen in `../hand.ts`.
  */
 
-const WOOD = new Color('#8a5a2c');
+export const WOOD = new Color('#8a5a2c');
 /** Ich-Ansicht: zum Auge hin verkleinert sieht das Bild gleich aus, aber das Werkzeug steckt nicht im Block direkt davor. */
 const NEAR_SCALE = 0.25;
 const STRING = new Color('#f3f0e6');
-const TIER = Object.fromEntries(Object.entries(TOOL_TIER_COLORS).map(([k, v]) => [k, new Color(v)])) as Record<string, Color>;
+export const TIER = Object.fromEntries(Object.entries(TOOL_TIER_COLORS).map(([k, v]) => [k, new Color(v)])) as Record<string, Color>;
 
 interface Props {
   /** Was die Hand hält (`itemInHand`). */
