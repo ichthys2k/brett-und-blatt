@@ -2241,3 +2241,47 @@ describe('Sprachchat in privaten 3D-Räumen', () => {
     expect(pub.snapshot().lobby.voice).toBeUndefined();
   });
 });
+
+describe('Fernreisen in Welt-Räumen (#2251)', () => {
+  const pose = (x: number, z: number, flags = 1) => `[0,${x},0,${z},0,0,0,0,0,${flags},1]`;
+  const sprung = 1 | (1 << 5);
+  const welt = () => {
+    const env = setup();
+    env.room.makeWorld();
+    const [anna, ben] = ['anna', 'ben'].map((n) => env.client(n)) as [Client, Client];
+    anna.hello();
+    ben.hello();
+    anna.send({ type: 'world', on: true });
+    return { env, anna, ben };
+  };
+  const posen = (c: Client) => c.all().filter((m) => m.type === 'worldPose').length;
+  const sende = (env: { advance(ms: number): void }, c: Client, packet: string) => {
+    env.advance(WORLD_FAR_POSE_INTERVAL_MS);
+    c.send({ type: 'worldPose', packet });
+  };
+
+  it('lässt Sprünge zu den Reisezielen der Stadt durch, sonst nirgendwohin', () => {
+    const { env, anna, ben } = welt();
+    ben.send({ type: 'world', on: true });
+    sende(env, anna, pose(2000, 2000));
+    ben.clear();
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(500, 500, sprung) });
+    expect(posen(ben)).toBe(0);
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(-17, -27.6, sprung) });
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(-17, -27.6) });
+    expect(posen(ben)).toBeGreaterThan(0);
+  });
+
+  it('nimmt nach dem Alleinsein die erste Pose als neuen Ausgangspunkt', () => {
+    const { env, anna, ben } = welt();
+    sende(env, anna, pose(0, 0));
+    // Allein sendet der Client nichts; inzwischen ist Anna weit gegangen.
+    ben.send({ type: 'world', on: true });
+    ben.clear();
+    sende(env, anna, pose(2500, -800));
+    expect(posen(ben)).toBe(1);
+  });
+});
