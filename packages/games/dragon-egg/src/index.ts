@@ -1,9 +1,9 @@
-import { describeRunMove } from '@brett-und-blatt/abenteuer';
+import { describeRunMove, describeTowerMove, isTower, type RunMove, type RunView, type TowerMove, type TowerView } from '@brett-und-blatt/abenteuer';
 import type { GameModule } from '@brett-und-blatt/engine';
 import { dragonEggBot } from './bots';
 import { meta } from './meta';
 import {
-  applyMove, currentPlayers, legalMoves, MAX_SAVE_LENGTH, playerView, result, resumedRun, sampleHidden, setup, timeoutMove, WEEK_PATTERN,
+  applyMove, currentPlayers, isLegal, legalMoves, MAX_SAVE_LENGTH, playerView, result, resumedRun, sampleHidden, setup, timeoutMove, WEEK_PATTERN,
   type DragonEggMove, type DragonEggState, type DragonEggView,
 } from './rules';
 
@@ -12,6 +12,16 @@ export type { DragonEggMove, DragonEggState, DragonEggView } from './rules';
 export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView> = {
   info: meta,
   options: [
+    {
+      id: 'path',
+      label: 'Abenteuer',
+      description: 'Im Turm der Eule ist jede Karte eine Rechnung, die du selbst ausrechnest (Probe für Klasse 5 und 6). Er wird nicht gespeichert.',
+      choices: [
+        { value: '', label: 'Weg zum Drachenei' },
+        { value: 'tower', label: 'Turm der Eule (Mathe)' },
+      ],
+      default: '',
+    },
     {
       id: 'resume',
       label: 'Gespeicherter Lauf',
@@ -48,10 +58,12 @@ export const gameModule: GameModule<DragonEggState, DragonEggMove, DragonEggView
   setup,
   currentPlayers,
   legalMoves,
+  isLegal,
   applyMove,
   playerView,
   result,
-  describeMove: (view, move) => describeRunMove(view, view.seat, move),
+  describeMove: (view, move) =>
+    isTower(view) ? describeTowerMove(view as TowerView, view.seat, move as TowerMove) : describeRunMove(view as RunView, view.seat, move as RunMove),
   sampleHidden,
   timeoutMove,
   bots: [dragonEggBot],
