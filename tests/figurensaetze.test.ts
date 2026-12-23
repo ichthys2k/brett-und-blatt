@@ -87,6 +87,28 @@ describe('Figurensätze (#325)', () => {
     expect(fehlt).toEqual([]);
   });
 
+  it('„Papier“ schaltet bei Schach und Dame auf das flache Brett', async () => {
+    const store: Record<string, string> = {};
+    const p = await lade(store);
+    p.setPieceSet('checkers', 'paper');
+    expect(p.resolvePieceSet('checkers')).toBe('paper');
+    expect(store['brett-und-blatt:brett-3d:checkers']).toBe('0');
+    p.setPieceSet('ludo', 'paper');
+    expect(store['brett-und-blatt:brett-3d:ludo']).toBeUndefined();
+  });
+
+  it('den Satz „Papier“ gibt es vollständig für Schach, Dame und Ludo', () => {
+    const fehlt: string[] = [];
+    const braucht = {
+      chess: [...'kqrbnp'].flatMap((t) => [`${t}-w`, `${t}-b`]),
+      checkers: ['man-w', 'man-b', 'king-w', 'king-b'],
+      ludo: ['pawn-n'],
+    };
+    for (const [game, namen] of Object.entries(braucht))
+      for (const name of namen) if (!existsSync(new URL(`../packages/games/${game}/src/ui/figuren/paper-${name}.svg`, import.meta.url))) fehlt.push(`${game}/${name}`);
+    expect(fehlt).toEqual([]);
+  });
+
   it('die Figurenwahl reist im Einstellungsblock des Passes mit', () => {
     expect(SYNCED_KEYS.figuren).toBe(KEY);
     expect(nameToKey('figuren')).toBe(KEY);

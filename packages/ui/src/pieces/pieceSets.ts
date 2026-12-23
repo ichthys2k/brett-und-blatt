@@ -1,18 +1,21 @@
 import { useSyncExternalStore } from 'react';
+import { BOARD_3D_DEFAULT_ON, setBoard3D } from './board3d';
 
 /**
  * Figurensätze der Brettspiele (#325): „classic“ ist der Standardsatz (Zeichen bzw. Neo-SVG bei Schach),
- * die drei anderen sind gemalte Bilder. Die Wahl gilt je Spiel und Gerät.
+ * „wood“, „metal“ und „fable“ sind gemalte Bilder,
+ * „paper“ sind gezeichnete Aufkleber (`scripts/grafik/papierfiguren.mjs`, Pilot mit Schach, Dame und Ludo). Die Wahl gilt je Spiel und Gerät.
  */
-export type PieceSetId = 'classic' | 'wood' | 'metal' | 'fable';
+export type PieceSetId = 'classic' | 'wood' | 'metal' | 'fable' | 'paper';
 
-export const PIECE_SET_IDS: readonly PieceSetId[] = ['classic', 'wood', 'metal', 'fable'];
+export const PIECE_SET_IDS: readonly PieceSetId[] = ['classic', 'wood', 'metal', 'fable', 'paper'];
 
 export const PIECE_SET_LABELS: Record<PieceSetId, string> = {
   classic: 'Klassisch',
   wood: 'Holz',
   metal: 'Metall',
   fable: 'Märchen',
+  paper: 'Papier',
 };
 
 /**
@@ -101,6 +104,8 @@ export function setPieceSet(gameId: string, set: PieceSetId | null): void {
   if (set === null) delete next[gameId];
   else next[gameId] = set;
   chosen = next;
+  // Die Papierfiguren liegen auf dem flachen Brett: Wer sie wählt, soll sie auch sehen (Schach und Dame starten sonst in 3D).
+  if (set === 'paper' && BOARD_3D_DEFAULT_ON.includes(gameId)) setBoard3D(gameId, false);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {

@@ -295,10 +295,12 @@ function PiecePin({
   shadow?: boolean;
 }) {
   const gradId = useId();
-  const pawn = pawnImage(usePieceSet('ludo'));
+  const set = usePieceSet('ludo');
+  const pawn = pawnImage(set);
 
   // Avatar als Stein: Sockel und Zeichen in der Spielerfarbe bleiben, damit die Mannschaft auch ohne Farbe erkennbar ist.
-  if (avatar) {
+  // „Papier“ ist nie Standard, also ausdrücklich gewählt – dann gehen die Papierfiguren vor.
+  if (avatar && set !== 'paper') {
     return (
       <g
         className={`ludo-piece ${isMovable ? 'ludo-piece-movable' : 'ludo-piece-static'}`}
@@ -323,6 +325,42 @@ function PiecePin({
           <PlayerFigure spec={avatar} view="pet" who="pet" person={false} size={60} clip="stehen" loop={false} />
         </foreignObject>
         <text x="0" y="17.5" textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontSize="11" fontWeight="bold" stroke="rgba(0,0,0,0.65)" strokeWidth="1" paintOrder="stroke">
+          {style.symbol}
+        </text>
+      </g>
+    );
+  }
+
+  // Papierfigur: Aufkleber in der Spielerfarbe. Der Rand ist in Bildschirm-Pixeln, klein bleibt er also gut sichtbar.
+  if (set === 'paper') {
+    const body = 'M22 92Q22 66 38 52Q26 42 28 28Q32 8 50 8T72 28Q74 42 62 52Q78 66 78 92Q50 100 22 92Z';
+    return (
+      <g
+        className={`ludo-piece ${isMovable ? 'ludo-piece-movable' : 'ludo-piece-static'}`}
+        onClick={onClick}
+        role={isMovable ? 'button' : undefined}
+        tabIndex={isMovable ? 0 : undefined}
+        aria-label={isMovable ? 'Figur ziehen' : undefined}
+        onKeyDown={
+          isMovable
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onClick?.();
+                }
+              }
+            : undefined
+        }
+      >
+        {shadow && <ellipse cx="0" cy="19" rx="23" ry="8" fill="rgba(0, 0, 0, 0.25)" />}
+        <g transform="translate(-38 -53) scale(0.76)" strokeLinejoin="round">
+          <path d={body} fill="#fffdf6" stroke="#fffdf6" strokeWidth="7" vectorEffect="non-scaling-stroke" />
+          <path d={body} fill={style.fill} stroke="#2b2233" strokeWidth="5" />
+          <circle cx="41" cy="28" r="4.5" fill="#2b2233" />
+          <circle cx="59" cy="28" r="4.5" fill="#2b2233" />
+          <path d="M43 39q7 6 14 0" fill="none" stroke="#2b2233" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
+        <text x="0" y="3" textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontSize="17" fontWeight="bold" stroke="rgba(0,0,0,0.55)" strokeWidth="0.8" paintOrder="stroke">
           {style.symbol}
         </text>
       </g>
