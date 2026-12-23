@@ -1,8 +1,17 @@
-import { type Actor, cleanEntry, decodeLearnOption, findWord, forbiddenWordIn, type GameEvent, hasMath, learnOptionSpec, type MoveResult, type Options, type OptionSpec, rankProposals, type Result, Rng, sameWord, type SeatId, teamMembers, teamOption, teamsFromOptions, type TermItem, type TimePresets } from '@brett-und-blatt/engine';
+import { type Actor, cleanEntry, OWN_WORDS_OPTION_ID, ownWordsOptionSpec, parseOwnWords, decodeLearnOption, findWord, forbiddenWordIn, type GameEvent, hasMath, learnOptionSpec, type MoveResult, type Options, type OptionSpec, rankProposals, type Result, Rng, sameWord, type SeatId, teamMembers, teamOption, teamsFromOptions, type TermItem, type TimePresets } from '@brett-und-blatt/engine';
 import { duelPack, type DuelPack, type DuelTerm } from './catalog';
 
 export type DuelMode = 'write' | 'speak';
-export type DuelPhase = 'block' | 'explain' | 'done';
+/** `ready`: nur in der Zeitrunde, bis wer erklärt „Los“ tippt. */
+export type DuelPhase = 'block' | 'ready' | 'explain' | 'done';
+
+/** Ein abgehandelter Begriff der Zeitrunde, für den Rückblick. */
+export interface RoundLogEntry {
+  term: string;
+  team: number;
+  round: number;
+  outcome: 'guessed' | 'skipped' | 'buzzed' | 'open';
+}
 
 /** Höchstens so viele Sperrwörter je Begriff (die meistgenannten gelten). */
 export const MAX_BLOCKED = 3;
@@ -58,6 +67,10 @@ export interface DuelState {
   rows?: string[];
   /** Je gespielter Begriff eigenen Stoffs: welches Team ihn erklärt hat und ob er erraten wurde. */
   learned?: { row: string; team: number; guessed: boolean }[];
+  /** Zeitrunde (#2346): Sekunden je Runde, Stelle im Begriffsstapel und Rückblick. `turnIndex` zählt dann die Runden. */
+  time?: { seconds: number; pos: number; log: RoundLogEntry[] };
+  /** Die Begriffe wurden beim Aufbau eingetippt (#2346): In der Sicht stehen nur die, die man sehen darf. */
+  ownList?: true;
 }
 
 /** So viele Begriffe braucht eigener Stoff mindestens. */
@@ -86,7 +99,10 @@ export type DuelMove =
   /** Sprech-Modus: Das eigene Team hat erraten (drückt, wer erklärt). */
   | { type: 'correct' }
   /** Sprech-Modus: Ein Sperrwort ist gefallen (das andere Team, auch außer der Reihe, oder wer erklärt). */
-  | { type: 'buzz' };
+  | { type: 'buzz' }
+  /** Zeitrunde: Runde starten bzw. Zeit um (Spielleitung). */
+  | { type: 'start' }
+  | { type: 'timeUp' };
 
 export const options: OptionSpec[] = [
   {
@@ -118,17 +134,45 @@ export const options: OptionSpec[] = [
       { value: '12', label: '12' },
       { value: '20', label: '20' },
     ],
+    when: { timeRound: ['off'] },
+  },
+  {
+    id: 'timeRound',
+    label: 'Zeitrunde',
+    description: 'Viele Begriffe nacheinander gegen die Uhr, danach ein Rückblick. Sperrwörter gibt dann das Spiel vor.',
+    default: 'off',
+    choices: [{ value: 'off', label: 'aus' }, ...['30', '60', '90', '120'].map((value) => ({ value, label: `${value} Sekunden` }))],
+  },
+  {
+    id: 'rounds',
+    label: 'Zeitrunden',
+    default: '2',
+    choices: [
+      { value: '2', label: '2 (je Team eine)' },
+      { value: '4', label: '4' },
+      { value: '6', label: '6' },
+    ],
+    when: { timeRound: ['30', '60', '90', '120'] },
   },
   teamOption(),
   // Eigener Lernstoff (#795): Begriffe, mit Tabuwörtern als Sperrwort-Vorschlägen; ohne Tabuwörter wird nur erklärt.
   learnOptionSpec(['term'], DUEL_LEARN_MIN),
+  // Schnelleingabe (#2346): eigene Begriffe.
+  ownWordsOptionSpec({ min: DUEL_LEARN_MIN, label: 'Eigene Begriffe', hint: `Ein Begriff je Zeile, mindestens ${DUEL_LEARN_MIN}.` }),
 ];
+
+/** Die Rundenuhr der Zeitrunde; ein neuer Begriff stellt sie nicht neu. */
+export const systemDelayMs = (state: DuelState): number => (state.time && state.phase === 'explain' ? state.time.seconds * 1000 : 0);
+export const systemTimerKey = (state: DuelState): string => `${state.phase}:${state.turnIndex}`;
 
 export const timePresets: TimePresets = {
   relaxed: { kind: 'none' },
   normal: { kind: 'perMove', moveMs: 45_000, bankMs: 45_000 },
   fast: { kind: 'perMove', moveMs: 25_000, bankMs: 20_000 },
 };
+
+/** In der Zeitrunde läuft nur die Rundenuhr, keine Zugzeit. */
+export const timePresetsFor = (opts: Options): TimePresets => (opts.timeRound && opts.timeRound !== 'off' ? { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } } : timePresets);
 
 export function packOf(state: DuelState): DuelPack {
   return state.ownPack ?? duelPack(state.packId);
@@ -140,12 +184,18 @@ export function termOf(state: DuelState, index: number | null): DuelTerm | undef
 
 export function setup(seats: number, opts: Options, seed: string): DuelState {
   const rng = Rng.fromSeed(seed, 'umschreibe-duell');
-  const decoded = decodeLearnOption(opts.lern, DUEL_LEARN_MIN);
+  const typed = parseOwnWords(opts[OWN_WORDS_OPTION_ID]);
+  const typedPack: DuelPack | null = typed.length >= DUEL_LEARN_MIN ? { id: 'eigene', name: 'Eigene Begriffe', terms: typed.map((name) => ({ name, hints: [], clues: [] })) } : null;
+  const decoded = typedPack ? null : decodeLearnOption(opts.lern, DUEL_LEARN_MIN);
   const own = decoded?.kind === 'term' ? duelPackFromLearn(decoded.items as TermItem[], decoded.name) : null;
   const ownUsable = own && own.pack.terms.length >= DUEL_LEARN_MIN ? own : null;
-  const pack = ownUsable?.pack ?? duelPack(opts.pack ?? 'alltag');
-  const totalTurns = Math.min(pack.terms.length, [8, 12, 20].includes(Number(opts.turns)) ? Number(opts.turns) : 12);
-  const deck = rng.shuffle(pack.terms.map((_, i) => i)).slice(0, totalTurns);
+  const pack = typedPack ?? ownUsable?.pack ?? duelPack(opts.pack ?? 'alltag');
+  const seconds = [30, 60, 90, 120].find((n) => String(n) === opts.timeRound);
+  const rounds = [2, 4, 6].find((n) => String(n) === opts.rounds) ?? 2;
+  const totalTurns = seconds ? rounds : Math.min(pack.terms.length, [8, 12, 20].includes(Number(opts.turns)) ? Number(opts.turns) : 12);
+  const ids = pack.terms.map((_, i) => i);
+  // Zeitrunde: je Runde ein frisch gemischter Stapel.
+  const deck = seconds ? Array.from({ length: rounds }, () => rng.shuffle(ids)).flat() : rng.shuffle(ids).slice(0, totalTurns);
   const teams = teamsFromOptions(opts, seats, 2, 2);
   const team = rng.int(2);
   const state: DuelState = {
@@ -169,6 +219,8 @@ export function setup(seats: number, opts: Options, seed: string): DuelState {
     scores: [0, 0],
     lastTurn: null,
     ...(ownUsable ? { ownPack: ownUsable.pack, rows: ownUsable.rows, learned: [] } : {}),
+    ...(typedPack ? { ownPack: typedPack, ownList: true as const } : {}),
+    ...(seconds ? { time: { seconds, pos: 0, log: [] }, phase: 'ready' as const } : {}),
   };
   return { ...state, rotation: state.rotation.map((r, t) => (t === team ? 1 : r)) };
 }
@@ -194,9 +246,11 @@ function mayGuess(state: DuelState, seat: SeatId): boolean {
 
 export function currentPlayers(state: DuelState): Actor[] {
   if (state.phase === 'block') return blockers(state).filter((s) => state.proposals[s] === null);
+  if (state.phase === 'ready') return [state.explainer];
   if (state.phase !== 'explain') return [];
-  if (state.mode === 'speak') return [state.explainer];
-  return [state.explainer, ...guessers(state).filter((s) => mayGuess(state, s))];
+  const clock: Actor[] = state.time ? ['system'] : [];
+  if (state.mode === 'speak') return [state.explainer, ...clock];
+  return [state.explainer, ...guessers(state).filter((s) => mayGuess(state, s)), ...clock];
 }
 
 /** Wörter, die beim Erklären tabu sind: der Begriff, seine anderen Namen und die Sperrwörter. */
@@ -228,7 +282,10 @@ function validProposal(state: DuelState, words: unknown): words is string[] {
 }
 
 export function isLegal(state: DuelState, actor: Actor, move: DuelMove): boolean {
-  if (typeof actor !== 'number' || !move || typeof move !== 'object') return false;
+  if (!move || typeof move !== 'object') return false;
+  if (actor === 'system') return move.type === 'timeUp' && state.time !== undefined && state.phase === 'explain';
+  if (typeof actor !== 'number') return false;
+  if (state.phase === 'ready') return move.type === 'start' && actor === state.explainer;
   if (state.phase === 'block') {
     return move.type === 'block' && blockers(state).includes(actor) && state.proposals[actor] === null && validProposal(state, move.words);
   }
@@ -253,15 +310,14 @@ export function isLegal(state: DuelState, actor: Actor, move: DuelMove): boolean
 }
 
 export function legalMoves(state: DuelState, actor: Actor): DuelMove[] {
-  if (typeof actor !== 'number') return [];
+  if (actor === 'system') return state.time && state.phase === 'explain' ? [{ type: 'timeUp' }] : [];
+  if (state.phase === 'ready') return actor === state.explainer ? [{ type: 'start' }] : [];
   const term = termOf(state, state.term);
   if (state.phase === 'block') {
     if (!blockers(state).includes(actor) || state.proposals[actor] !== null) return [];
     const hints = (term?.hints ?? []).filter((h) => !h.includes(' ') && !(term && sameWord(h, term.name)));
-    const blocks: { type: 'block'; words: string[] }[] = [
-      { type: 'block', words: hints.slice(0, MAX_BLOCKED) },
-      { type: 'block', words: [] },
-    ];
+    // Eigene Begriffe haben keine Merkwörter: Dann gibt es nur das leere Beispiel.
+    const blocks: { type: 'block'; words: string[] }[] = [...(hints.length ? [{ type: 'block' as const, words: hints.slice(0, MAX_BLOCKED) }] : []), { type: 'block', words: [] }];
     return blocks.filter((m) => validProposal(state, m.words));
   }
   if (state.phase !== 'explain') return [];
@@ -275,9 +331,11 @@ export function legalMoves(state: DuelState, actor: Actor): DuelMove[] {
   }
   if (state.mode === 'write' && guessers(state).includes(actor)) {
     if (mayGuess(state, actor)) {
-      // Beispiele: der Begriff selbst und ein anderer aus dem Paket.
-      const other = packOf(state).terms.find((t, i) => i !== state.term);
-      for (const text of [term?.name, other?.name]) if (text && cleanEntry(text) === text) moves.push({ type: 'guess', text });
+      // Ein Beispiel; nie der gesuchte Begriff, denn die erlaubten Züge gehen an die Ratenden.
+      // Von eingetippten Begriffen nur ein schon gespielter.
+      const played = state.ownList ? new Set(state.deck.slice(0, playedCount(state))) : null;
+      const other = packOf(state).terms.find((t, i) => i !== state.term && (!played || played.has(i)));
+      if (other && cleanEntry(other.name) === other.name) moves.push({ type: 'guess', text: other.name });
     }
     if (!state.passed.includes(actor)) moves.push({ type: 'pass' });
   }
@@ -288,7 +346,54 @@ function pointsFor(clues: number): number {
   return clues <= 2 ? 3 : clues <= 4 ? 2 : 1;
 }
 
+/** Zustand für den nächsten Begriff: ohne Hinweise, Vorschläge und Tipps des letzten. */
+const freshTerm = (state: DuelState): Pick<DuelState, 'proposals' | 'blocked' | 'clues' | 'guesses' | 'passed'> => ({
+  proposals: Array.from({ length: state.seats }, () => null),
+  blocked: [],
+  clues: [],
+  guesses: [],
+  passed: [],
+});
+
+/** Zeitrunde: feste Sperrwörter aus den Merkwörtern des Begriffs (eigene Begriffe haben keine). */
+function fixedBlocked(state: DuelState, index: number): string[] {
+  const term = termOf(state, index);
+  return (term?.hints ?? []).filter((h) => !h.includes(' ') && !(term && sameWord(h, term.name))).slice(0, MAX_BLOCKED);
+}
+
+/** Zeitrunde: nächster Begriff derselben Runde oder, wenn die Zeit um oder der Stapel leer ist, die nächste Runde. */
+function nextInRound(state: DuelState, outcome: RoundLogEntry['outcome'], scoringTeam: number, guessedBy: SeatId | null, timeUp: boolean, events: GameEvent[]): DuelState {
+  const time = state.time!;
+  const term = termOf(state, state.term);
+  const points = outcome === 'guessed' || outcome === 'buzzed' ? 1 : 0;
+  const log = [...time.log, { term: term?.name ?? '', team: state.team, round: state.turnIndex, outcome }];
+  const scores = state.scores.map((s, t) => (t === scoringTeam ? s + points : s));
+  const lastTurn: TurnSummary | null = outcome === 'open' ? state.lastTurn : { term: term?.name ?? '', team: state.team, explainer: state.explainer, blocked: state.blocked, outcome, points, guessedBy };
+  events.push({ type: outcome === 'open' ? 'timeUp' : outcome, team: scoringTeam, points, term: term?.name ?? '' });
+  const row = state.term !== null ? state.rows?.[state.term] : undefined;
+  const learned = row && state.learned && outcome !== 'open' ? { learned: [...state.learned, { row, team: state.team, guessed: outcome === 'guessed' }] } : {};
+  const pos = time.pos + 1;
+  const perRound = packOf(state).terms.length;
+  if (!timeUp && pos < (state.turnIndex + 1) * perRound) {
+    const index = state.deck[pos]!;
+    return { ...state, ...learned, ...freshTerm(state), scores, lastTurn, time: { ...time, pos, log }, term: index, blocked: fixedBlocked(state, index) };
+  }
+  const turnIndex = state.turnIndex + 1;
+  const after = { ...state, ...learned, ...freshTerm(state), scores, lastTurn, turnIndex };
+  if (turnIndex >= state.totalTurns) {
+    events.push({ type: 'gameOver' });
+    return { ...after, time: { ...time, pos, log }, phase: 'done', term: null };
+  }
+  const team = 1 - state.team;
+  const members = teamMembers(state.teams, team);
+  const explainer = members[state.rotation[team]! % members.length]!;
+  events.push({ type: 'nextTerm', team, explainer });
+  const start = turnIndex * perRound;
+  return { ...after, time: { ...time, pos: start, log }, team, explainer, rotation: state.rotation.map((r, t) => (t === team ? r + 1 : r)), phase: 'ready', term: state.deck[start]! };
+}
+
 function endTurn(state: DuelState, outcome: TurnSummary['outcome'], points: number, scoringTeam: number, guessedBy: SeatId | null, events: GameEvent[]): DuelState {
+  if (state.time) return nextInRound(state, outcome, scoringTeam, guessedBy, false, events);
   const term = termOf(state, state.term);
   const lastTurn: TurnSummary = { term: term?.name ?? '', team: state.team, explainer: state.explainer, blocked: state.blocked, outcome, points, guessedBy };
   const scores = state.scores.map((s, t) => (t === scoringTeam ? s + points : s));
@@ -329,6 +434,11 @@ export function applyMove(state: DuelState, actor: Actor, move: DuelMove): MoveR
   const team = state.team;
 
   switch (move.type) {
+    case 'start':
+      events.push({ type: 'roundStarted', team });
+      return { state: { ...state, phase: 'explain', blocked: fixedBlocked(state, state.term!) }, events };
+    case 'timeUp':
+      return { state: nextInRound(state, 'open', team, null, true, events), events };
     case 'block': {
       const proposals = state.proposals.map((p, s) => (s === seat ? move.words : p));
       let next: DuelState = { ...state, proposals };
@@ -384,11 +494,22 @@ export function seesTerm(state: DuelState, viewer: SeatId | 'spectator'): boolea
   return viewer === state.explainer || state.teams[viewer] !== state.team;
 }
 
+/** Stelle im Stapel bis zu den schon gespielten Begriffen. */
+const playedCount = (state: DuelState): number => (state.time ? state.time.pos : state.turnIndex);
+
+/** Eigene Begriffe: In der Sicht stehen nur die gespielten und der sichtbare, der Rest als Platzhalter. */
+function visiblePack(state: DuelState, sees: boolean): DuelPack {
+  const shown = new Set(state.deck.slice(0, playedCount(state)));
+  if (sees && state.term !== null) shown.add(state.term);
+  return { ...state.ownPack!, terms: state.ownPack!.terms.map((t, i) => (shown.has(i) ? t : { name: '?', hints: [], clues: [] })) };
+}
+
 export function playerView(state: DuelState, viewer: SeatId | 'spectator'): DuelState {
   const sees = seesTerm(state, viewer);
   return {
     ...state,
-    deck: state.deck.slice(0, state.turnIndex),
+    ...(state.ownList ? { ownPack: visiblePack(state, sees) } : {}),
+    deck: state.deck.slice(0, playedCount(state)),
     term: sees ? state.term : null,
     blocked: sees ? state.blocked : [],
     proposals: state.proposals.map((p, s) => (p === null || s === viewer ? p : [])),
@@ -401,6 +522,11 @@ export function sampleHidden(view: DuelState, _seat: SeatId, rng: Rng): DuelStat
   if (view.term !== null) used.add(view.term);
   const rest = rng.shuffle(pack.terms.map((_, i) => i).filter((i) => !used.has(i)));
   const term = view.term ?? rest.shift() ?? 0;
+  if (view.time) {
+    const length = view.totalTurns * pack.terms.length;
+    const filler = Array.from({ length: Math.max(0, length - view.deck.length - 1) }, (_, i) => i % pack.terms.length);
+    return { ...view, term, deck: [...view.deck, term, ...filler] };
+  }
   const future = rest.slice(0, Math.max(0, view.totalTurns - view.turnIndex - 1));
   return { ...view, term, deck: [...view.deck, term, ...future] };
 }
@@ -412,6 +538,7 @@ export function learningReport(state: DuelState, seat: SeatId): { row: string; s
 }
 
 export function timeoutMove(state: DuelState, seat: SeatId): DuelMove {
+  if (state.phase === 'ready') return { type: 'start' };
   if (state.phase === 'block') return { type: 'block', words: [] };
   if (seat === state.explainer) return { type: 'skip' };
   return { type: 'pass' };

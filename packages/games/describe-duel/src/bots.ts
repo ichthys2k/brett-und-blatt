@@ -32,6 +32,7 @@ export const duelBot: BotDefinition<DuelState, DuelMove> = {
     return base + rng.int(jitter);
   },
   chooseMove({ view, seat, level, rng }) {
+    if (view.phase === 'ready') return { type: 'start' };
     const term = termOf(view, view.term);
     if (view.phase === 'block') {
       const hints = (term?.hints ?? []).filter((h) => !h.includes(' ') && !(term && sameWord(h, term.name)));
@@ -48,10 +49,10 @@ export const duelBot: BotDefinition<DuelState, DuelMove> = {
     }
     if (!guessers(view).includes(seat) || view.mode === 'speak' || blockers(view).includes(seat)) return { type: 'pass' };
     const tried = new Set(view.guesses.map((g) => normalizeWord(g.text)));
-    const played = new Set(view.deck);
+    const played = new Set(view.time ? view.deck.slice(view.turnIndex * packOf(view).terms.length) : view.deck);
     const ranked = packOf(view)
       .terms.map((t, i) => ({ t, i, score: fit(t, view.clues) }))
-      .filter((c) => !played.has(c.i) && !tried.has(normalizeWord(c.t.name)))
+      .filter((c) => c.t.name !== '?' && !played.has(c.i) && !tried.has(normalizeWord(c.t.name)))
       .sort((a, b) => b.score - a.score);
     if (ranked.length === 0) return { type: 'pass' };
     // Leicht rät manchmal daneben, schwer nimmt den besten Treffer.

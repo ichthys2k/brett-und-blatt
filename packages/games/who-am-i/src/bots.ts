@@ -15,11 +15,21 @@ export const whoBot: BotDefinition<WhoState, WhoMove> = {
   id: 'spuernase',
   name: 'Spürnase',
   levels: ['easy', 'medium', 'hard'],
-  delayMs({ rng }) {
+  delayMs({ view, seat, rng }) {
+    // Helfende Bots lassen in der Zeitrunde Zeit zum Raten.
+    if (view.phase === 'run' && seat !== view.turn) return 8_000 + rng.int(1_000);
     return 900 + rng.int(1_400);
   },
   chooseMove({ view, seat, level, rng }) {
     const pack = packOf(view);
+    if (view.phase === 'ready') return { type: 'start' };
+    if (view.phase === 'run') {
+      if (seat !== view.turn) return { type: 'botWait' };
+      // Ein ratender Bot probiert einen Begriff, der noch nicht dran war, oder geht weiter.
+      const used = new Set(view.time!.deck.slice(view.time!.round * pack.terms.length));
+      const names = pack.terms.filter((t) => t.name !== '?' && !used.has(t.id)).map((t) => t.name);
+      return names.length === 0 || rng.int(3) === 0 ? { type: 'skip' } : { type: 'guessText', text: rng.pick(names) };
+    }
     if (view.phase === 'answer' && view.pending) {
       const question = view.pending.question;
       const term = termOf(pack, view.terms[view.turn] ?? null);
@@ -31,7 +41,9 @@ export const whoBot: BotDefinition<WhoState, WhoMove> = {
     const left = candidates(view, seat);
     const open = openQuestions(view, seat);
     const guess = (pool = left): WhoMove => {
-      const term = rng.pick(pool.length > 0 ? pool : pack.terms);
+      const named = (pool.length > 0 ? pool : pack.terms).filter((t) => t.name !== '?');
+      if (named.length === 0) return { type: 'pass' };
+      const term = rng.pick(named);
       return view.mode === 'free' ? { type: 'guessText', text: term.name } : { type: 'guess', term: term.id };
     };
     if (left.length <= GUESS_AT[level] || open.length === 0) return guess();

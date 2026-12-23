@@ -16,7 +16,7 @@ export function table(view: WhoState, moves: readonly WhoMove[], seat: number | 
     zones.push({ kind: 'seat-hand', id: `kopf-${s}`, seat: s, count: 1 });
     if (term !== null) objects.push({ kind: 'card', id: `begriff-${s}`, spot: { zone: `kopf-${s}`, at: 0 }, card: term, face: { center: termOf(pack, term)?.name ?? term, corner: '', color: '#1d1510', background: view.solved[s] ? '#d8e8d0' : '#fbf5e6' } });
   });
-  const { zone, actions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m));
+  const { zone, actions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves.filter((m) => m.type !== 'botWait'), (m) => describeMove(view, m));
   if (zone) zones.push(zone);
   return { zones, objects, actions, seating: { count: view.seats, me: seat }, ...(seat === null ? {} : { hint: view.solved[seat] ? 'Du hast deinen Begriff erraten' : 'Dein Begriff ist verdeckt – frag dich heran' }) };
 }

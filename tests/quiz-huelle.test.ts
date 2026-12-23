@@ -52,7 +52,7 @@ const optionsFor = (hull: AnyGameModule) => {
 
 describe('Auswahl der Spiele', () => {
   it('jedes Echtzeit-Spiel ist ausgeschlossen, jeder Ausschluss nennt ein Spiel', () => {
-    expect(base.filter((m) => m.systemDelayMs && !(m.info.id in QUIZ_EXCLUDED)).map((m) => m.info.id)).toEqual([]);
+    expect(base.filter((m) => m.systemDelayMs && !m.clockOption && !(m.info.id in QUIZ_EXCLUDED)).map((m) => m.info.id)).toEqual([]);
     expect(Object.keys(QUIZ_EXCLUDED).filter((id) => !base.some((m) => m.info.id === id))).toEqual([]);
   });
 });

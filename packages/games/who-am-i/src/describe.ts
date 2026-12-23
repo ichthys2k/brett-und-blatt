@@ -14,6 +14,16 @@ export function describeMove(view: WhoState, move: WhoMove): string {
       return `Raten: ${move.text}`;
     case 'pass':
       return 'Passen';
+    case 'start':
+      return 'Runde starten';
+    case 'correct':
+      return 'Richtig geraten';
+    case 'skip':
+      return 'Nächster Begriff';
+    case 'timeUp':
+      return 'Zeit ist um';
+    case 'botWait':
+      return 'Kurz warten';
     case 'answer':
       return move.value === null ? 'Weiß nicht' : (['Ja', 'Nein', 'Vielleicht'][move.value] ?? 'Antworten');
   }

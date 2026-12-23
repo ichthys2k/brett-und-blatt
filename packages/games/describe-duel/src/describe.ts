@@ -17,5 +17,9 @@ export function describeMove(_view: DuelState, move: DuelMove): string {
       return 'Erraten!';
     case 'buzz':
       return 'Sperrwort gefallen!';
+    case 'start':
+      return 'Runde starten';
+    case 'timeUp':
+      return 'Zeit ist um';
   }
 }
