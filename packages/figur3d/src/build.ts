@@ -168,6 +168,17 @@ class Resources {
   }
 }
 
+/**
+ * Fasst Klötzchen zu einem Netz zusammen. Der abgerundete Würfel (Stufe „schön“) hat keinen Index, der harte Würfel (kleine
+ * Klötzchen wie Brille, Muster, Zubehör) schon; `mergeGeometries` gibt bei dieser Mischung `null` zurück, und die Figur stünde
+ * ohne die betroffenen Teile da. Deshalb wird bei einer Mischung alles ohne Index zusammengefasst.
+ */
+function mergeBlocks(geos: BufferGeometry[]): BufferGeometry | null {
+  if (geos.length === 1) return geos[0]!;
+  const mixed = geos.some((geo) => geo.index) && geos.some((geo) => !geo.index);
+  return mergeGeometries(mixed ? geos.map((geo) => (geo.index ? geo.toNonIndexed() : geo)) : geos, false);
+}
+
 function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureSpec, res: Resources, quality: Figure3dQuality, outline: boolean, head?: FigureHead, merge = false): Part3d {
   const group = new Group();
   group.name = who;
@@ -278,7 +289,7 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
     bones.get(block.bone)!.add(mesh);
   }
   if (skinGeos.length > 0) {
-    const geo = skinGeos.length === 1 ? skinGeos[0]! : mergeGeometries(skinGeos, false);
+    const geo = mergeBlocks(skinGeos);
     if (geo) {
       if (skinGeos.length > 1) res.geometries.push(geo);
       const material = res.skinMaterial();
@@ -292,7 +303,7 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
     }
   }
   for (const lump of lumps.values()) {
-    const geo = lump.geos.length === 1 ? lump.geos[0]! : mergeGeometries(lump.geos, false);
+    const geo = mergeBlocks(lump.geos);
     if (!geo) continue;
     if (lump.geos.length > 1) res.geometries.push(geo);
     const mesh = new Mesh(geo, lump.material);

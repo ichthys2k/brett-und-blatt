@@ -35,7 +35,16 @@ function runsContractChecks(source: string): boolean {
   return assigned !== null && new RegExp(`of\\s+${assigned[1]}\\b`).test(source);
 }
 
+const allStyles = Object.keys(import.meta.glob(['../apps/*/src/**/*.css', '../packages/*/src/**/*.css', '../packages/games/*/src/**/*.css']));
+
 describe('Repo-Regeln', () => {
+  // `--color-text` gibt es nicht: Die Ersatzfarbe blieb im Dunkelmodus dunkel auf dunkel (Ergebniskarte ohne sichtbaren Text).
+  it('Schriftfarbe heißt `--color-ink`, nie `--color-text`', () => {
+    expect(allStyles.length).toBeGreaterThan(50);
+    const wrong = allStyles.filter((path) => /--color-text\b/.test(fs.readFileSync(new URL(path, import.meta.url), 'utf8')));
+    expect(wrong).toEqual([]);
+  });
+
   it('jedes fertige Spiel führt die Vertragsprüfungen wirklich aus', () => {
     const missing = games
       .filter(({ info }) => !info.draft)

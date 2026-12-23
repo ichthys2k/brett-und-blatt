@@ -415,7 +415,7 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       return { width: Math.min(phone ? 320 : form === 'tv' ? 640 : 520, inner - 2 * (button + GAP)), height: phone ? Math.round(text * 1.2) + 12 : Math.round(text * 1.3 * 2 + 18), target: 0 };
     case 'result': {
       // Ergebniskarte (G3 #1968): Titel, Werte in zwei Spalten, Hinweis und eine Knopfreihe; quer niedriger durch weniger Zeilen.
-      const rows = form === 'phone-landscape' ? 3 : 5;
+      const rows = form === 'phone-landscape' ? 4 : 6;
       return { width: Math.min(phone ? 340 : form === 'tv' ? 560 : 400, inner), height: Math.round(text * 1.3 * rows + HUD_MIN_TARGET + 24), target: HUD_MIN_TARGET };
     }
     case 'keyLegend': {

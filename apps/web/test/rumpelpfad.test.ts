@@ -131,7 +131,7 @@ describe('Rumpelpfad: Hindernisse nach Serverzeit', () => {
     expect(onBar!.dir[1]).toBeCloseTo(1, 5);
     expect(sweeperHit(sw, 0, [sw.x + 3, sw.bottom + sw.height + 0.01, 0])).toBeNull();
     expect(sweeperHit(sw, 0, [sw.x + 3, 0, 3])).toBeNull();
-    expect(sweeperHit(sw, 0, [sw.x + 8, 0, 0])).toBeNull();
+    expect(sweeperHit(sw, 0, [sw.x + 10, 0, 0])).toBeNull();
     const back = sweeperHit({ ...sw, dir: -1 }, 0, [sw.x + 3, 0, 0]);
     expect(back!.dir[1]).toBeCloseTo(-1, 5);
   });
@@ -321,6 +321,37 @@ describe('Rumpelpfad: Stellen in der Simulation', () => {
       respawned = s.step(IDLE, FIXED_STEP).events.some((e) => e.kind === 'hazard' || e.action === 'respawn');
     }
     expect(respawned).toBe(true);
+  });
+});
+
+describe('Rumpelpfad: nicht zu umgehen (Meldung 23.12.2026)', () => {
+  it('jeder Drehbalken und Klopfer erreicht beide Ränder des Wegs', () => {
+    // Äußerste Stellen, an denen eine Figur noch steht (Körperradius 0,3 m).
+    const edges = [-(RUMPEL_HALF_WIDTH - 0.3), RUMPEL_HALF_WIDTH - 0.3];
+    for (const z of edges) {
+      for (const sw of RUMPEL_SWEEPERS) {
+        const hit = Array.from({ length: sw.periodMs / 20 }, (_, i) => i * 20).some((t) => sweeperHit(sw, t, [sw.x, sw.bottom, z]));
+        expect(hit, `${sw.id} bei z=${z}`).toBe(true);
+      }
+      for (const p of RUMPEL_PISTONS) {
+        const hit = Array.from({ length: p.periodMs / 20 }, (_, i) => i * 20).some((t) => pistonHit(p, t, [p.x, 0, z]));
+        expect(hit, `${p.id} bei z=${z}`).toBe(true);
+      }
+    }
+  });
+
+  it('niemand springt auf die Geländer und läuft obendrüber vorbei', async () => {
+    const rail = RUMPEL_BLOCKS.find((b) => b.id === 'klo-rail-r')!;
+    const s = await sim([rail.center[0], 0.08, RUMPEL_HALF_WIDTH - 1]);
+    const towardRail: CharacterMoveInput = { ...IDLE, moveZ: 1, sprintHeld: true };
+    let highest = 0;
+    for (let i = 0; i < 360; i += 1) {
+      const press = i % 20 === 0;
+      s.step({ ...towardRail, jumpHeld: i % 20 < 14, jumpPressed: press, actionPressed: i % 45 === 10 }, FIXED_STEP);
+      const pos = s.getState().pos;
+      highest = Math.max(highest, pos[2]);
+    }
+    expect(highest).toBeLessThan(RUMPEL_HALF_WIDTH);
   });
 });
 

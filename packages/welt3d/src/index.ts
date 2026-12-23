@@ -31,7 +31,7 @@ export {
   type TouchZone,
   type WorldTouchControlsProps,
 } from './input/TouchSticks';
-export { WorldItemsFx, ITEMS_DRAW_DISTANCE, type WorldItemsFxOptions } from './items/WorldItemsFx';
+export { WorldItemsFx, ITEMS_DRAW_DISTANCE, ITEMS_MAX_BOXES, ITEMS_MAX_RINGS, type ItemPart, type ItemTileRect, type WorldItemsFxOptions } from './items/WorldItemsFx';
 export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from './camera/WorldCameraRig';
 export {
   WorldVrBridge,
