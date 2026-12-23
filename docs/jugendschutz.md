@@ -169,6 +169,15 @@ In Online-Partien sieht man im 3D-Tisch der Web-App als Ring in Platzfarbe, wora
 - [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 8 je Sekunde und Person (das Gerät sendet höchstens 5), dazu die Bremse je Verbindung; nur Sitzende der laufenden Partie, nur an diesen Raum.
 - [x] Personenbezogenes gespeichert? **Nein.** Weder am Server noch auf dem Gerät (dort nur die Wahl „Zeiger zeigen“); ein Zeiger verfällt nach etwa 3 s.
 
+
+## Geprüft: Der große Preis, getippte Antworten an der Wand (#2297, 23.12.2026)
+Quizshow im privaten Raum (Raumcode). Kinder tippen kurze Antworten, die nur die Leitung (Raumleitung) sieht. Dass sie einzelne ohne Namen an die Wand und auf die Handys freigibt, liegt hinter dem Schalter `grosser-preis-freitext` (in Produktion **aus**).
+- [x] Freitext für Fremde? **Nein.** Die Räume sind nie öffentlich. Ohne Schalter sieht getippten Text nur die Leitung (und das Kind selbst); mit Schalter nur nach Freigabe je Antwort. Schätzzahlen (nur Zahlen) darf die Leitung auch ohne Schalter zeigen.
+- [x] Abschaltbar? **Ja:** Der Schalter `grosser-preis-freitext` in `FREIGABEN` setzt beim Start die verborgene Option; Clients können sie nicht selbst setzen (der Server lehnt `setOption` ab und überschreibt beim Start). Auch mit Schalter erscheint ohne Antippen nichts. Melden und Ausblenden je Person bringt das Spiel nicht mit.
+- [x] Ratenbegrenzung? Bestehend je Verbindung; je Kind und Frage genau eine Antwort.
+- [x] Personenbezogenes gespeichert? Antworten stehen nur im laufenden Spielstand des Raums; die Partie wird nicht zum Nachspielen gespeichert.
+- Offen für Cornelius: ob und wann der Schalter in Produktion an soll (vorher Datenschutztext).
+
 ## Geprüft: Abgabe zum digitalen Arbeitsblatt (#2247, Weg C, 23.12.2026)
 
-Schalter `blatt-abgabe`, in Produktion aus. Ein Kind schickt auf Knopfdruck seine Antworten (auch frei Geschriebenes) an die Leitung der eigenen, geschlossenen Klasse. Kein Kanal zwischen Kindern, keine Antwort zurück, keine Rangliste; nur die Leitung kann lesen (verschlüsselt), Fremde sehen nichts. Zurückziehen geht jederzeit, Löschung spätestens nach 90 Tagen. Einen Melde-Knopf gibt es nicht: Die Lehrkraft ist selbst die verantwortliche erwachsene Person. Vor dem Einschalten: Datenschutztext (`docs/datenschutz-blatt-abgabe.md`).
+Schalter `blatt-abgabe`, für alle aus, Probe nur mit einer Testklasse (`FREIGABEN_TEST`). Ein Kind schickt auf Knopfdruck seine Antworten (auch frei Geschriebenes) an die Leitung der eigenen, geschlossenen Klasse. Kein Kanal zwischen Kindern, keine Antwort zurück, keine Rangliste; nur die Leitung kann lesen (verschlüsselt), Fremde sehen nichts. Zurückziehen geht jederzeit, Löschung spätestens nach 90 Tagen. Einen Melde-Knopf gibt es nicht: Die Lehrkraft ist selbst die verantwortliche erwachsene Person. Datenschutztext: `docs/datenschutz-blatt-abgabe.md`.

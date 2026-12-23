@@ -240,9 +240,9 @@ export interface GameUi<V = unknown, M = unknown> {
   /**
    * Siegerehrung nach eigenen Seiten statt nach Plätzen (Der große Preis: Teams, die auch ohne eigenen Platz spielen).
    * Aus der öffentlichen Sicht; `null` = gewöhnliche Ehrung der Plätze. `result.winners` zeigt auf die Stellen in `entries`,
-   * `title` steht auch in der Statuszeile.
+   * `title` steht auch in der Statuszeile. `seatNames`: Namen je Platz (Der große Preis, Battle Royale).
    */
-  ceremony?: (view: V) => { title: string; result: Result; entries: { name: string; score: number; symbol: ReactNode }[] } | null;
+  ceremony?: (view: V, seatNames: string[]) => { title: string; result: Result; entries: { name: string; score: number; symbol: ReactNode }[] } | null;
   /**
    * Zusätzlicher Abschnitt in der Einrichtung, z. B. Atelier und Album eines Spiels oder eine
    * eingefügte Partie. `options` ist nur zum Lesen; Werte setzt der Abschnitt über `setOption`.

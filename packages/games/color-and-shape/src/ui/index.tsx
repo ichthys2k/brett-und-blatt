@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { GridBoard, ScorePop, useElementSize, useLatestEvent, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { arrangeLabel, GridBoard, HandSortBar, ScorePop, useElementSize, useHandOrder, useLatestEvent, useMovedFocus, usePointerDrag, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { boardMap, checkPlacement, colorOf, shapeOf, type ColorShapeMove, type ColorShapeState, type Placed, type TileId } from '../rules';
 import './styles.css';
@@ -34,6 +34,12 @@ export function Tile({ tile, className = '' }: { tile: TileId; className?: strin
   );
 }
 
+/** Sortierungen des Bänkchens: die Kennung eines Steins zählt erst nach Farbe, dann nach Form. */
+const SORT_MODES = ['color', 'number'] as const;
+const SORT_LABELS = { number: 'Form' };
+const sortTiles = (tiles: readonly TileId[], mode: (typeof SORT_MODES)[number]) =>
+  [...tiles].sort((a, b) => (mode === 'number' ? shapeOf(a) - shapeOf(b) : 0) || a - b);
+
 /** Kleinste Feldgröße auf dem Tisch; darunter wird verschoben statt verkleinert. */
 const MIN_CELL = 34;
 
@@ -45,6 +51,15 @@ function Board({ view, legalMoves, onMove, viewer, hint, events }: BoardProps<Co
   const myTurn = legalMoves.length > 0;
   /** Planen im Vorfeld ist erlaubt, sobald es der eigene Platz ist und das Spiel läuft – auch wenn man noch nicht am Zug ist. */
   const canPlan = seat !== null && !view.over;
+  const handOrder = useHandOrder<TileId, (typeof SORT_MODES)[number]>({
+    storageKey: 'brett-und-blatt:color-and-shape-sortierung',
+    hand,
+    seat,
+    modes: SORT_MODES,
+    sortBy: sortTiles,
+  });
+  const rackRef = useRef<HTMLDivElement>(null);
+  useMovedFocus(handOrder.moved, rackRef);
   const [pending, setPending] = useState<Placed[]>([]);
   const [selected, setSelected] = useState<TileId | null>(null);
   const [swapMode, setSwapMode] = useState(false);
@@ -152,6 +167,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, events }: BoardProps<Co
   };
 
   const tapRack = (tile: TileId) => {
+    if (handOrder.arranging) return handOrder.tap(tile);
     if (!canPlan) return;
     if (swapMode) {
       setSwapTiles(swapTiles.includes(tile) ? swapTiles.filter((t) => t !== tile) : [...swapTiles, tile]);
@@ -164,7 +180,7 @@ function Board({ view, legalMoves, onMove, viewer, hint, events }: BoardProps<Co
   const swapAllowed = swapTiles.length > 0 && legalMoves.some((m) => m.type === 'swap' && m.tiles.length === swapTiles.length);
   const pass = legalMoves.find((m) => m.type === 'pass');
   const lastPlaced = new Set(view.lastPlaced.map((p) => `${p.x},${p.y}`));
-  const rack = hand.filter((t) => !pending.some((p) => p.tile === t));
+  const rack = handOrder.hand.filter((t) => !pending.some((p) => p.tile === t));
   const hintRack = new Set(hint?.type === 'swap' ? hint.tiles : hintTiles.map((p) => p.tile));
 
   return (
@@ -231,31 +247,33 @@ function Board({ view, legalMoves, onMove, viewer, hint, events }: BoardProps<Co
       </div>
 
       {seat !== null && (
-        <div className="ff-rack" role="group" aria-label="Dein Bänkchen">
+        <div ref={rackRef} className="ff-rack" role="group" aria-label="Dein Bänkchen">
           {rack.map((tile) => {
             const isDragged = (dragState.isDragging || dragState.snapping) && dragState.item === tile;
             // Die CSS-Vergrößerung (scale 1.15) wird als äußere Transformation angewandt und würde
             // die Verschiebung mit skalieren – daher den Versatz durch den Faktor teilen, damit der
             // Stein exakt dem Mauszeiger folgt.
             const dragTransform = isDragged ? `translate3d(${(dragState.delta.x / 1.15).toFixed(1)}px, ${(dragState.delta.y / 1.15).toFixed(1)}px, 0)` : undefined;
-            const dragBind = canPlan && !swapMode ? bindDrag(tile) : undefined;
+            const dragBind = canPlan && !swapMode && !handOrder.arranging ? bindDrag(tile) : undefined;
+            const marked = handOrder.arranging ? handOrder.picked === String(tile) : selected === tile || swapTiles.includes(tile);
             return (
               <button
                 key={tile}
                 type="button"
                 className={`ff-rack-tile ${isDragged ? 'bub-dragging' : ''} ${dragState.snapping && isDragged ? 'bub-snapping' : ''}`}
-                data-selected={selected === tile || swapTiles.includes(tile) || undefined}
+                data-hand-id={tile}
+                data-selected={marked || undefined}
                 data-hint={hintRack.has(tile) || undefined}
-                disabled={!canPlan}
-                aria-pressed={selected === tile || swapTiles.includes(tile)}
-                aria-label={tileName(tile)}
+                disabled={!canPlan && !handOrder.arranging}
+                aria-pressed={marked}
+                aria-label={arrangeLabel(handOrder, tile, tileName(tile)) ?? tileName(tile)}
                 onClick={() => tapRack(tile)}
                 onPointerDown={dragBind?.onPointerDown}
                 style={{
                   transform: dragTransform,
                   position: isDragged ? 'relative' : undefined,
                   zIndex: isDragged ? 1000 : undefined,
-                  touchAction: canPlan && !swapMode ? 'none' : undefined,
+                  touchAction: dragBind ? 'none' : undefined,
                 }}
               >
                 <Tile tile={tile} />
@@ -263,6 +281,18 @@ function Board({ view, legalMoves, onMove, viewer, hint, events }: BoardProps<Co
             );
           })}
         </div>
+      )}
+
+      {seat !== null && hand.length > 1 && (
+        <HandSortBar
+          className="ff-sort"
+          sort={handOrder.sort}
+          modes={handOrder.modes}
+          labels={SORT_LABELS}
+          draggable={false}
+          onChoose={handOrder.choose}
+          arrange={{ active: handOrder.arranging, picked: handOrder.picked !== null, onToggle: handOrder.toggleArranging }}
+        />
       )}
 
       <div className="ff-bar" aria-live="polite">

@@ -1,12 +1,16 @@
 import { sortHand, cardEyePoints, cardSuit, type CardId, type SeatId } from '@brett-und-blatt/engine';
 import {
   CardFan,
+  arrangeLabel,
+  TrickHandSortBar,
+  useTrickHand,
   PlayingCard,
   resolveSharedCardBack,
   RoundSummary,
   type RoundSummaryPlayer,
   SeatRing,
   TRICK_HAND_MIN_STEP,
+  LastTrickButton,
   TrickTable,
   trickHandCardWidth,
   useTrickDisplay,
@@ -44,7 +48,8 @@ export function SkatBoard({
   const mySeat: number = typeof viewer === 'number' ? viewer : view.activeSeats[0];
   const isDeclarer = mySeat === view.declarerSeat;
   // Sortiert nach dem laufenden Spiel (vor der Ansage nach dem üblichen Standardspiel).
-  const myHand: CardId[] = sortHand(view.hands[mySeat] || [], getContract(view));
+  const handOrder = useTrickHand({ game: 'skat', cards: view.hands[mySeat] || [], contract: getContract(view), seat: typeof viewer === 'number' ? viewer : null, round: view.gameNumber });
+  const myHand: CardId[] = handOrder.hand;
 
   const [selectedToDiscard, setSelectedToDiscard] = useState<CardId[]>([]);
   // Tipp beim Drücken: die beiden vorgeschlagenen Karten vorauswählen.
@@ -96,6 +101,12 @@ export function SkatBoard({
           <span>
             Geber: {seatNames[view.dealerSeat] ?? `Spieler ${view.dealerSeat + 1}`}
           </span>
+          <LastTrickButton
+            plays={view.completedTricks.at(-1)?.cards.map((p) => ({ seat: p.player, cards: [p.card] }))}
+            winner={view.completedTricks.at(-1)?.winner}
+            nameOf={(seat) => seatNames[seat] ?? `Spieler ${seat + 1}`}
+            deckStyle={view.deckStyle}
+          />
         </div>
       </div>
   );
@@ -212,10 +223,11 @@ export function SkatBoard({
 
   // Eigene Handkarten
   const hand = (
-      <div className="flex w-full flex-col items-center gap-2 mt-auto">
+      <div ref={handOrder.container} className="flex w-full flex-col items-center gap-2 mt-auto">
         <div className="text-xs font-medium text-stone-500 dark:text-stone-400 flat:hidden">
           Deine Hand ({myHand.filter((c: CardId) => c !== 'back').length} Karten)
         </div>
+        <TrickHandSortBar order={handOrder} />
         <CardFan
           className="w-full pb-1"
           count={myHand.length}
@@ -228,13 +240,16 @@ export function SkatBoard({
             const card = myHand[idx]!;
             const isSelected = selectedToDiscard.includes(card);
             return (
+              <div data-hand-id={card}>
               <PlayingCard
                 card={card === 'back' ? null : card}
                 deckStyle={view.deckStyle}
                 description={card === 'back' ? undefined : skatCardDescription(card, view)}
-                highlight={(hint?.type === 'play' && hint.card === card) || (hint?.type === 'discard' && hint.cards.includes(card)) ? 'hint' : playableCards.has(card) ? 'target' : null}
-                selected={isSelected}
+                highlight={handOrder.arranging ? null : (hint?.type === 'play' && hint.card === card) || (hint?.type === 'discard' && hint.cards.includes(card)) ? 'hint' : playableCards.has(card) ? 'target' : null}
+                selected={handOrder.arranging ? handOrder.picked === card : isSelected}
+                label={arrangeLabel(handOrder, card, skatCardDescription(card, view))}
                 onClick={() => {
+                  if (handOrder.arranging) return handOrder.tap(card);
                   if (view.phase === 'discard' && isDeclarer) {
                     if (selectedToDiscard.includes(card)) {
                       setSelectedToDiscard(selectedToDiscard.filter((c) => c !== card));
@@ -246,6 +261,7 @@ export function SkatBoard({
                   }
                 }}
               />
+              </div>
             );
           }}
         />
@@ -423,7 +439,8 @@ function OpenHand({ view, mySeat, seatNames, cardWidth = 40 }: { view: SkatState
 function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, chatter, hint, quiet: table }: BoardProps<SkatState, SkatMove> & { quiet: QuietTable }) {
   const mySeat: number = typeof viewer === 'number' ? viewer : view.activeSeats[0]!;
   const isDeclarer = mySeat === view.declarerSeat;
-  const myHand: CardId[] = sortHand(view.hands[mySeat] || [], getContract(view));
+  const handOrder = useTrickHand({ game: 'skat', cards: view.hands[mySeat] || [], contract: getContract(view), seat: typeof viewer === 'number' ? viewer : null, round: view.gameNumber });
+  const myHand: CardId[] = handOrder.hand;
   const [discard, setDiscard] = useState<CardId[]>([]);
   useEffect(() => {
     if (hint?.type === 'discard') setDiscard(hint.cards);
@@ -463,6 +480,12 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
       ) : (
         <p className="skat-quiet-game">{speaking ?? (view.declarerSeat !== null ? `${nameOf(view.declarerSeat)} ${view.declarerSeat === mySeat ? 'hast' : 'hat'} das Reizen gewonnen (${view.highestBid})` : ' ')}</p>
       )}
+      <LastTrickButton
+        plays={view.completedTricks.at(-1)?.cards.map((p) => ({ seat: p.player, cards: [p.card] }))}
+        winner={view.completedTricks.at(-1)?.winner}
+        nameOf={nameOf}
+        deckStyle={view.deckStyle}
+      />
       <OpenHand view={view} mySeat={mySeat} seatNames={seatNames} cardWidth={32} />
       <div className="skat-quiet-trick">
         <TrickTable slots={slots} bottomSeat={mySeat} deckStyle={view.deckStyle} cardWidth={60} collecting={displayTrick.collecting} />
@@ -471,7 +494,8 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
   );
 
   const mine = (
-    <div className="skat-quiet-hand">
+    <div ref={handOrder.container} className="skat-quiet-hand">
+      <TrickHandSortBar order={handOrder} />
       <CardFan
         className="w-full"
         count={myHand.length}
@@ -483,17 +507,21 @@ function QuietSkat({ view, legalMoves, onMove, viewer, seatNames, activeSeat, ch
         renderCard={(idx) => {
           const card = myHand[idx]!;
           return (
+            <div data-hand-id={card}>
             <PlayingCard
               card={card === 'back' ? null : card}
               deckStyle={view.deckStyle}
               description={card === 'back' ? undefined : skatCardDescription(card, view)}
-              highlight={(hint?.type === 'play' && hint.card === card) || (hint?.type === 'discard' && hint.cards.includes(card)) ? 'hint' : playable.has(card) ? 'target' : null}
-              selected={discard.includes(card)}
+              highlight={handOrder.arranging ? null : (hint?.type === 'play' && hint.card === card) || (hint?.type === 'discard' && hint.cards.includes(card)) ? 'hint' : playable.has(card) ? 'target' : null}
+              selected={handOrder.arranging ? handOrder.picked === card : discard.includes(card)}
+              label={arrangeLabel(handOrder, card, skatCardDescription(card, view))}
               onClick={() => {
+                if (handOrder.arranging) return handOrder.tap(card);
                 if (view.phase === 'discard' && isDeclarer) setDiscard((now) => (now.includes(card) ? now.filter((c) => c !== card) : now.length < 2 ? [...now, card] : now));
                 else if (view.phase === 'play' && card !== 'back') onMove({ type: 'play', card });
               }}
             />
+            </div>
           );
         }}
       />

@@ -3050,6 +3050,26 @@ body:has(.bub-dragging) .bub-inspect-float {
   color: #18181b;
 }
 
+/* Schmal nebeneinander in eine Zeile; die Zielhöhe der Konsole bleibt. */
+:root[data-shell='console'] .bub-hand-sort .bub-hand-sort-btn.bub-game-button {
+  padding-inline: 0.6rem;
+  font-size: 0.8rem;
+}
+
+/* Handy und flacher Bildschirm: ohne Vorwort, damit die Hand Platz behält. */
+@media (max-width: 480px) {
+  .bub-hand-sort-label {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .bub-hand-sort-label,
+  .bub-hand-sort-hint {
+    display: none;
+  }
+}
+
 /* Tipp auf ein Remis-Angebot (Dame, Schach). */
 .bub-draw .bub-draw-hint {
   outline: 3px dashed var(--color-warning);

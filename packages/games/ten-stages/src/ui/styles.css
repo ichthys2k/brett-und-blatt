@@ -454,11 +454,6 @@
   opacity: 0.85;
 }
 
-.zst-sort {
-  min-height: 2.75rem;
-  font-size: 0.8rem;
-}
-
 .zst-hand {
   display: flex;
   flex-wrap: wrap;

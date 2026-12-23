@@ -225,7 +225,7 @@ export function ConsoleLobby({
 
         {isHost && (
           <KnsSection title={t('console.lobby.room')}>
-            <KnsToggleRow label={t('online.publicListing')} hint={t('online.publicListingHint')} checked={lobby.isPublic} onChange={(isPublic) => send({ type: 'setPublic', isPublic })} />
+            {!game?.info.hostSeat && <KnsToggleRow label={t('online.publicListing')} hint={t('online.publicListingHint')} checked={lobby.isPublic} onChange={(isPublic) => send({ type: 'setPublic', isPublic })} />}
             <KnsToggleRow label={t('join.allow')} hint={t('join.allowHint')} checked={lobby.acceptRequests ?? lobby.isPublic} onChange={(allowed) => send({ type: 'setAcceptRequests', allowed })} />
             <KnsToggleRow label={t('online.namesLocked')} hint={t('online.namesLockedHint')} checked={lobby.namesLocked ?? false} onChange={(locked) => send({ type: 'setNamesLocked', locked })} />
             {!room.match && <KnsToggleRow label={t('online.takeBack')} hint={t('online.takeBackHint')} checked={lobby.takeBack ?? true} onChange={(allowed) => send({ type: 'setTakeBack', allowed })} />}

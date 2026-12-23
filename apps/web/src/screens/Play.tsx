@@ -442,7 +442,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
 
   let status: string;
   // Eigene Siegerehrung eines Spiels (Teams statt Plätze).
-  const ownCeremony = result ? (ui.ceremony?.(publicView) ?? null) : null;
+  const ownCeremony = result ? (ui.ceremony?.(publicView, seats.map((seat) => seat.name)) ?? null) : null;
   if (result) status = ownCeremony?.title ?? resultTitle(result, session, online);
   else if (session.paused) status = t('play.paused');
   else {

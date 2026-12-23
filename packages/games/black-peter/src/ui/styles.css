@@ -151,3 +151,10 @@
   outline: 3px dashed var(--color-warning);
   outline-offset: 2px;
 }
+
+/* Letzter Zug (#2313). */
+.bp-last-draw {
+  margin: 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
