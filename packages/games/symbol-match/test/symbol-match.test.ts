@@ -25,7 +25,7 @@ describe('symbol-match: Lernstoff', () => {
   });
 
   it('Sicht zeigt nur die Paare der offenen Karten und meldet Funde und Fehlgriffe', () => {
-    let state = gameModule.setup(2, opts(13), 'lern');
+    let state = gameModule.setup(2, opts(13, { countdown: 'off' }), 'lern');
     const view = gameModule.playerView(state, 0);
     const cards = buildCards(3);
     const open = new Set([...cards[state.center!]!, ...cards[state.stacks[0]![0]!]!, ...cards[state.stacks[1]![0]!]!]);

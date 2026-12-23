@@ -11,7 +11,7 @@
  * Karte offen in `hand` liegt (und die verdeckten Karten darunter in `spitDown`), sowie seinen
  * persönlichen Spit-Vorrat (`draw`), von dem beim „Spit!“/Festfahren aufgedeckt wird.
  */
-import { Rng, parseDeckStyle, type DeckStyle, cardRank, createDeck, type Actor, type CardId, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, START_COUNT, START_TICK_MS, countingIn, startCountdown, parseDeckStyle, type DeckStyle, cardRank, createDeck, type Actor, type CardId, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 
 export const HAND_SIZE = 5;
 export const DRAW_SIZE = 15;
@@ -69,6 +69,8 @@ export interface SpeedState {
   round: number;
   lastRound: RoundSummary | null;
   rng: RngState;
+  /** Startzähler (#2313); fehlt in älteren Spielständen. */
+  countdown?: number;
 }
 
 export type SpeedMove =
@@ -77,7 +79,9 @@ export type SpeedMove =
   /** Aktiv eine Karte vom eigenen Nachziehstapel auf die Hand nehmen (bei `drawMode: 'manual'`). */
   | { type: 'draw' }
   | { type: 'stuck' }
-  | { type: 'ready' };
+  | { type: 'ready' }
+  /** Systemzug: der Startzähler. */
+  | { type: 'count' };
 
 /** Passt eine Karte auf eine andere? Genau ein Rang Abstand, mit „Ass rund“ auch K–A. */
 export function fits(card: CardId, top: CardId | undefined, wrap: boolean): boolean {
@@ -179,6 +183,7 @@ export function setup(seats: number, options: Options, seed: string): SpeedState
     round: 1,
     lastRound: null,
     rng: rng.state,
+    ...startCountdown(options),
   };
   deal(state, rng);
   state.rng = rng.state;
@@ -189,7 +194,16 @@ function seatsWhere(state: SpeedState, test: (p: PlayerState) => boolean): SeatI
   return state.players.flatMap((p, seat) => (test(p) ? [seat] : []));
 }
 
+export function systemDelayMs(state: SpeedState): number {
+  return state.phase === 'play' && countingIn(state) ? START_TICK_MS : 0;
+}
+
+export function systemTimerKey(state: SpeedState): string {
+  return `${state.round}-${state.countdown ?? 0}`;
+}
+
 export function currentPlayers(state: SpeedState): Actor[] {
+  if (state.phase === 'play' && countingIn(state)) return ['system'];
   if (state.phase === 'play') return seatsWhere(state, (p) => !p.stuck);
   if (state.phase === 'roundEnd') return seatsWhere(state, (p) => !p.ready);
   return [];
@@ -202,7 +216,8 @@ export function playsFor(state: Pick<SpeedState, 'piles' | 'wrap'>, hand: readon
 }
 
 export function legalMoves(state: SpeedState | SpeedView, actor: Actor): SpeedMove[] {
-  if (actor === 'system') return [];
+  if (actor === 'system') return state.phase === 'play' && countingIn(state) ? [{ type: 'count' }] : [];
+  if (countingIn(state)) return [];
   const player = state.players[actor];
   if (!player) return [];
   if (state.phase === 'roundEnd') return player.ready ? [] : [{ type: 'ready' }];
@@ -222,8 +237,10 @@ export function legalMoves(state: SpeedState | SpeedView, actor: Actor): SpeedMo
  * auf einem anderen Stapel, wenn sie dort passt. Erst wenn sie nirgends passt, ist der Zug ungültig.
  */
 export function isLegal(state: SpeedState, actor: Actor, move: SpeedMove): boolean {
+  if (actor === 'system') return move.type === 'count' && state.phase === 'play' && countingIn(state);
+  if (countingIn(state)) return false;
   if (move.type !== 'play') return legalMoves(state, actor).some((m) => m.type === move.type);
-  if (actor === 'system' || state.phase !== 'play') return false;
+  if (state.phase !== 'play') return false;
   const player = state.players[actor];
   if (!player || player.stuck || !player.hand.includes(move.card)) return false;
   return targetsFor(state.piles, move.card, state.wrap).length > 0;
@@ -245,8 +262,12 @@ function clone(state: SpeedState): SpeedState {
 
 export function applyMove(state: SpeedState, actor: Actor, move: SpeedMove): MoveResult<SpeedState> {
   if (!isLegal(state, actor, move)) throw new Error('Dieser Zug ist gerade nicht erlaubt.');
-  const seat = actor as SeatId;
   const next = clone(state);
+  if (move.type === 'count') {
+    next.countdown = state.countdown! - 1;
+    return { state: next, events: [] };
+  }
+  const seat = actor as SeatId;
   const player = next.players[seat]!;
   const events: GameEvent[] = [];
 
@@ -395,6 +416,7 @@ function startRound(state: SpeedState, events: GameEvent[]): void {
   state.rng = rng.state;
   state.round++;
   state.phase = 'play';
+  if (state.countdown !== undefined) state.countdown = START_COUNT;
   events.push({ type: 'roundStarted', round: state.round });
 }
 

@@ -18,7 +18,7 @@
  * Ausnahme: Kam seitdem nur eine neue Karte, gilt der Treffer auch, wenn er auf der Lage davor
  * richtig war. Wer im letzten Moment richtig gesehen hat, wird nicht bestraft.
  */
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, START_TICK_MS, countingIn, startCountdown, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 
 // ── Karten ───────────────────────────────────────────────────────────────────
 
@@ -138,13 +138,17 @@ export interface FruitBellState {
   mistakes: number[];
   last: LastRing | null;
   rng: RngState;
+  /** Startzähler (#2313); fehlt in älteren Spielständen. */
+  countdown?: number;
 }
 
 export type FruitBellMove =
   /** Die Glocke läuten; `seen` ist der Zählerstand der Lage, die man gesehen hat. */
   | { type: 'ring'; seen: number }
   /** Systemzug: die nächste Karte aufdecken. */
-  | { type: 'flip' };
+  | { type: 'flip' }
+  /** Systemzug: der Startzähler. */
+  | { type: 'count' };
 
 export function setup(seats: number, options: Options, seed: string): FruitBellState {
   const opts = parseOptions(options);
@@ -172,6 +176,7 @@ export function setup(seats: number, options: Options, seed: string): FruitBellS
     mistakes: down.map(() => 0),
     last: null,
     rng: rng.state,
+    ...startCountdown(options),
   };
 }
 
@@ -232,10 +237,11 @@ interface RingCheck {
   locked: boolean[];
   outOrder: SeatId[];
   seats: number;
+  countdown?: number;
 }
 
 function ringAllowed(s: RingCheck, seat: SeatId, move: FruitBellMove): boolean {
-  if (s.phase !== 'play' || move.type !== 'ring' || !Number.isInteger(move.seen)) return false;
+  if (s.phase !== 'play' || countingIn(s) || move.type !== 'ring' || !Number.isInteger(move.seen)) return false;
   if (seat < 0 || seat >= s.seats || s.locked[seat] || s.outOrder.includes(seat)) return false;
   return move.seen === s.epoch || (move.seen === s.epoch - 1 && s.lastChange === 'flip');
 }
@@ -244,6 +250,7 @@ function ringAllowed(s: RingCheck, seat: SeatId, move: FruitBellMove): boolean {
 
 export function currentPlayers(state: FruitBellState): Actor[] {
   if (state.phase !== 'play') return [];
+  if (countingIn(state)) return ['system'];
   const actors: Actor[] = [];
   if (hitFruit(state, tops(state)) !== null) {
     for (let s = 0; s < state.seats; s++) if (!state.locked[s] && !state.outOrder.includes(s)) actors.push(s);
@@ -254,6 +261,7 @@ export function currentPlayers(state: FruitBellState): Actor[] {
 
 export function systemDelayMs(state: FruitBellState): number {
   if (state.phase !== 'play') return 0;
+  if (countingIn(state)) return START_TICK_MS;
   if (state.lastChange === 'start') return START_PAUSE_MS;
   if (state.lastChange === 'collect') return COLLECT_PAUSE_MS;
   return TEMPOS[state.options.tempo];
@@ -261,18 +269,18 @@ export function systemDelayMs(state: FruitBellState): number {
 
 /** Jeder Treffer stellt den Takt neu (danach die Pause), neue Karten nicht. */
 export function systemTimerKey(state: FruitBellState): string {
-  return `${state.epoch}`;
+  return countingIn(state) ? `start-${state.countdown}` : `${state.epoch}`;
 }
 
 export function legalMoves(state: FruitBellState, actor: Actor): FruitBellMove[] {
   if (state.phase !== 'play') return [];
-  if (actor === 'system') return [{ type: 'flip' }];
+  if (actor === 'system') return [{ type: countingIn(state) ? 'count' : 'flip' }];
   const move: FruitBellMove = { type: 'ring', seen: state.epoch };
   return currentPlayers(state).includes(actor) ? [move] : [];
 }
 
 export function isLegal(state: FruitBellState | FruitBellView, actor: Actor, move: FruitBellMove): boolean {
-  if (actor === 'system') return state.phase === 'play' && move.type === 'flip';
+  if (actor === 'system') return state.phase === 'play' && move.type === (countingIn(state) ? 'count' : 'flip');
   return ringAllowed(state, actor, move);
 }
 
@@ -293,7 +301,8 @@ export function applyMove(state: FruitBellState, actor: Actor, move: FruitBellMo
   if (!isLegal(state, actor, move)) throw new Error('Dieser Zug ist gerade nicht erlaubt.');
   const next = clone(state);
   const events: GameEvent[] = [];
-  if (actor === 'system') flip(next, events);
+  if (move.type === 'count') next.countdown = state.countdown! - 1;
+  else if (actor === 'system') flip(next, events);
   else ring(next, actor, move as Extract<FruitBellMove, { type: 'ring' }>, events);
   checkEnd(next, events);
   return { state: next, events };

@@ -177,6 +177,88 @@ export const OPPONENTS: Record<OpponentId, OpponentDef> = {
       { id: 'tantrum', name: 'Trotzanfall', weight: 1, maxInRow: 1, effects: [{ kind: 'tire', amount: 1, all: true }, { kind: 'grumble', amount: 8, all: true }] },
     ],
   },
+  crab: {
+    id: 'crab',
+    name: 'Kneifkrabbe',
+    grummel: 40,
+    look: 'Breite rote Krabbe mit zwei großen Scheren, Stielaugen und schiefem Grinsen.',
+    moves: [
+      { id: 'pinch', name: 'Doppelkneifen', weight: 4, maxInRow: 2, effects: [{ kind: 'grumble', amount: 4, times: 2 }] },
+      { id: 'shell-up', name: 'In den Panzer ziehen', weight: 2, maxInRow: 1, effects: [{ kind: 'calm', amount: 10 }] },
+      { id: 'snap', name: 'Mit den Scheren klappern', weight: 2, maxInRow: 1, effects: [{ kind: 'momentum', amount: 2 }, { kind: 'grumble', amount: 3 }] },
+    ],
+  },
+  jellyfish: {
+    id: 'jellyfish',
+    name: 'Gereizte Qualle',
+    grummel: 36,
+    look: 'Schwebende violette Qualle mit glockenförmigem Schirm und langen gewellten Tentakeln.',
+    moves: [
+      { id: 'sting-talk', name: 'Giftige Spitze', weight: 4, maxInRow: 2, effects: [{ kind: 'grumble', amount: 9 }] },
+      { id: 'wobble', name: 'Herumwabern', weight: 2, maxInRow: 1, effects: [{ kind: 'calm', amount: 7 }, { kind: 'distract', amount: 1 }] },
+      { id: 'zap', name: 'Kurzschluss', weight: 2, maxInRow: 1, effects: [{ kind: 'grumble', amount: 4, all: true }] },
+    ],
+  },
+  pufferfish: {
+    id: 'pufferfish',
+    name: 'Aufgeblasener Kugelfisch',
+    grummel: 44,
+    look: 'Kugelrunder gelber Fisch voller Stacheln mit aufgeblasenen Backen und kleinen Flossen.',
+    moves: [
+      { id: 'puff', name: 'Aufpumpen', weight: 2, maxInRow: 1, effects: [{ kind: 'momentum', amount: 2 }, { kind: 'calm', amount: 6 }] },
+      { id: 'burst', name: 'Luft ablassen', weight: 3, maxInRow: 1, effects: [{ kind: 'grumble', amount: 11 }] },
+      { id: 'grouse', name: 'Grummelblasen', weight: 3, maxInRow: 2, effects: [{ kind: 'grumble', amount: 3, times: 3 }] },
+    ],
+  },
+  seagull: {
+    id: 'seagull',
+    name: 'Freche Möwe',
+    grummel: 34,
+    look: 'Weiße Möwe mit grauen Flügeln, gelbem Schnabel und einer geklauten Pommes.',
+    moves: [
+      { id: 'squawk', name: 'Kreischen', weight: 4, maxInRow: 2, effects: [{ kind: 'grumble', amount: 8 }] },
+      { id: 'swipe', name: 'Wegschnappen', weight: 2, maxInRow: 1, effects: [{ kind: 'tire', amount: 1 }, { kind: 'grumble', amount: 4 }] },
+      { id: 'circle', name: 'Spöttisch kreisen', weight: 2, maxInRow: 1, effects: [{ kind: 'calm', amount: 8 }, { kind: 'momentum', amount: 1 }] },
+    ],
+  },
+  octopus: {
+    id: 'octopus',
+    name: 'Chaos-Krake',
+    grummel: 52,
+    look: 'Große türkisfarbene Krake mit acht Armen, die alle etwas anderes festhalten.',
+    moves: [
+      { id: 'tangle', name: 'Alles verknoten', weight: 2, maxInRow: 1, effects: [{ kind: 'distract', amount: 1, all: true }, { kind: 'grumble', amount: 3, all: true }] },
+      { id: 'slap', name: 'Achtarmig meckern', weight: 3, maxInRow: 1, effects: [{ kind: 'grumble', amount: 3, times: 4 }] },
+      { id: 'ink', name: 'Tintenwolke', weight: 2, maxInRow: 1, effects: [{ kind: 'calm', amount: 10 }, { kind: 'distract', amount: 1 }] },
+      { id: 'grab', name: 'Festhalten', weight: 2, maxInRow: 1, effects: [{ kind: 'tire', amount: 1 }, { kind: 'grumble', amount: 7 }] },
+    ],
+  },
+  shark: {
+    id: 'shark',
+    name: 'Großmaul-Hai',
+    grummel: 110,
+    look: 'Grauer Hai, aufrecht stehend, mit breitem Grinsen voller Zähne und hoher Rückenflosse.',
+    moves: [
+      { id: 'boast', name: 'Großes Maul', weight: 3, maxInRow: 2, effects: [{ kind: 'grumble', amount: 13 }] },
+      { id: 'circle-you', name: 'Umkreisen', weight: 2, maxInRow: 1, effects: [{ kind: 'momentum', amount: 2 }, { kind: 'calm', amount: 8 }] },
+      { id: 'show-teeth', name: 'Zähne zeigen', weight: 2, maxInRow: 1, effects: [{ kind: 'tire', amount: 1, all: true }, { kind: 'grumble', amount: 5, all: true }] },
+      { id: 'splash-all', name: 'Mit der Flosse schlagen', weight: 2, maxInRow: 1, effects: [{ kind: 'grumble', amount: 9, all: true }] },
+    ],
+  },
+  'tide-dragon': {
+    id: 'tide-dragon',
+    name: 'Gezeitendrache',
+    grummel: 165,
+    look: 'Mächtiger blaugrüner Seedrache mit Flossenkamm, langen Barteln und einer Perle zwischen den Krallen.',
+    cycle: ['roar', 'ebb', 'whirl', 'breakers', 'flood'],
+    moves: [
+      { id: 'roar', name: 'Brandungsgrollen', weight: 1, maxInRow: 1, effects: [{ kind: 'grumble', amount: 12 }] },
+      { id: 'ebb', name: 'Ebbe', weight: 1, maxInRow: 1, effects: [{ kind: 'calm', amount: 14 }, { kind: 'momentum', amount: 1 }] },
+      { id: 'whirl', name: 'Strudel', weight: 1, maxInRow: 1, effects: [{ kind: 'distract', amount: 1, all: true }, { kind: 'grumble', amount: 5, all: true }] },
+      { id: 'breakers', name: 'Dreifache Welle', weight: 1, maxInRow: 1, effects: [{ kind: 'grumble', amount: 5, times: 3 }] },
+      { id: 'flood', name: 'Sturmflut', weight: 1, maxInRow: 1, effects: [{ kind: 'tire', amount: 1, all: true }, { kind: 'grumble', amount: 9, all: true }] },
+    ],
+  },
 };
 
 /** Gruppe, Grummel und Lärm je Spielerzahl (Index 0 = allein). Mit dem Bot abgestimmt. */

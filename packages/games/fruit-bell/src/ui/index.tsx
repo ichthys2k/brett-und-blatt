@@ -148,7 +148,7 @@ export function FruitBellBoard({ view, onMove, viewer, seatNames, humanSeats, ev
 
   // Allein am Gerät: Leertaste läutet überall, außer in Eingabefeldern und auf anderen Knöpfen.
   useEffect(() => {
-    if (!single || view.phase !== 'play') return;
+    if (!single || view.phase !== 'play' || view.countdown) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key !== ' ' || e.repeat) return;
       const t = e.target as HTMLElement | null;
@@ -158,7 +158,7 @@ export function FruitBellBoard({ view, onMove, viewer, seatNames, humanSeats, ev
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [single, view.phase, view.epoch]);
+  }, [single, view.phase, view.epoch, view.countdown]);
 
   const tops = viewTops(view);
   const sums = fruitSums(tops);
@@ -274,6 +274,7 @@ export function FruitBellBoard({ view, onMove, viewer, seatNames, humanSeats, ev
 }
 
 export const gameUi: GameUi<FruitBellView, FruitBellMove> = {
+  startCountdown: (view) => view.countdown ?? null,
   /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
   keys: [{ keys: 'Leertaste', label: 'Glocke läuten (allein am Gerät)' }],
   Board: FruitBellBoard,

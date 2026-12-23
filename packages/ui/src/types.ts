@@ -141,6 +141,11 @@ export interface AlbumSpec<V = unknown> {
 /** Was ein Spiel der Oberfläche liefert. Die Plattform findet es über den Export `gameUi`. */
 export interface GameUi<V = unknown, M = unknown> {
   /**
+   * Startzähler (#2313): Wie weit wird gerade angezählt? 0 = fertig, null = diese Partie zählt nicht an. Der Spieltisch
+   * legt die Zahl über das Spielfeld (auch in 3D) und verdeckt es so lange; gesperrt sind die Züge durch die Regeln.
+   */
+  startCountdown?: (view: V) => number | null;
+  /**
    * Eigene Tastatur-Kürzel des Spiels (#1887, Tastenregel „zu jedem Kurzbefehl ein sichtbarer Weg“): Das Anleitungsfenster
    * (Knopf „?“) listet sie unter „Tastatur“. Jede Taste hat zusätzlich einen sichtbaren Knopf im Spiel.
    */

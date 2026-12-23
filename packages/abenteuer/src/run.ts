@@ -3,7 +3,7 @@
  * Begegnungen laufen über den Regelkern aus `encounter.ts`.
  */
 import { Rng, type RngState } from '@brett-und-blatt/engine';
-import { ACTS, BALANCE, FIGHTS, FIGHTS_ACT2, type FightKind } from './balance';
+import { ACTS, BALANCE, FIGHTS, FIGHTS_ACT2, FIGHTS_ACT3, type FightKind } from './balance';
 import { CARDS, cardDef, isUpgraded, UPGRADE_MARK } from './cards';
 import { applyMove as applyEncounterMove, createEncounter, legalMoves as encounterMoves } from './encounter';
 import { EVENTS, type Boon } from './events';
@@ -296,8 +296,9 @@ export function fightKind(node: Pick<MapNode, 'row' | 'type'>): FightKind {
 function startFight(ctx: Ctx, kind: FightKind): void {
   const { players } = ctx.state;
   const count = players.length;
-  const second = (ctx.state.act ?? 1) > 1;
-  const base = ctx.rng.pick((second ? FIGHTS_ACT2 : FIGHTS)[kind]);
+  const act = ctx.state.act ?? 1;
+  const extra = act === 3 ? BALANCE.act3 : act === 2 ? BALANCE.act2 : undefined;
+  const base = ctx.rng.pick([FIGHTS, FIGHTS_ACT2, FIGHTS_ACT3][act - 1]![kind]);
   const solo = kind === 'trial' || kind === 'guardian';
   const size = solo ? base.length : Math.min(5, base.length + count - 1);
   const opponents = Array.from({ length: size }, (_, i) => base[i % base.length]!);
@@ -306,8 +307,8 @@ function startFight(ctx: Ctx, kind: FightKind): void {
     {
       players: players.map((p) => ({ hero: p.hero, courage: p.courage, maxCourage: p.maxCourage, deck: p.deck, keepsakes: p.keepsakes, snacks: p.snacks })),
       opponents,
-      grummelPercent: Math.round((scale.grummel[count - 1]! * (second ? BALANCE.act2.grummel[count - 1]! : 100)) / 100),
-      loudnessPercent: Math.round((scale.loudness[count - 1]! * (second ? BALANCE.act2.loudness[count - 1]! : 100)) / 100),
+      grummelPercent: Math.round((scale.grummel[count - 1]! * (extra?.grummel[count - 1] ?? 100)) / 100),
+      loudnessPercent: Math.round((scale.loudness[count - 1]! * (extra?.loudness[count - 1] ?? 100)) / 100),
     },
     String(ctx.rng.next()),
   );

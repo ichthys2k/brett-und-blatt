@@ -118,3 +118,8 @@ Von Cornelius gewählt: „Kartenbilder und Länder“ (Vorschlag: https://claud
 ## Stile der Gegenüber (23.12.2026)
 
 Cornelius fand die Gegenüber zu kindlich und wollte alle drei Entwürfe wählbar: sanft (`svg.ts`), kantig und wild (`buehne2d/src/stile/`). Ein neues Gegenüber braucht alle drei Zeichnungen (Test). In 3D entsteht kantig/wild als Relief aus der Zeichnung; in VR stehen die sanften Figuren.
+
+## Dritter Akt: Gezeitenbucht (23.12.2026)
+
+Von Cornelius gewählt: „Drittes Land: das Meer“. Fünf neue Gegenüber (Kneifkrabbe, Gereizte Qualle, Aufgeblasener Kugelfisch, Freche Möwe, Chaos-Krake), Prüfung Großmaul-Hai, Wächter Gezeitendrache. Land, Herr und Jungdrache nutzen die vorhandenen Meer-Bilder des Drachenspiels. Alte gespeicherte Läufe behalten ihre ein oder zwei Akte. **Bot-Messung** (200 Läufe je Spielerzahl, nur Bären): 40 bis 46 % ganze Läufe gewonnen; 42 bis 49 % erreichen den dritten Akt und gewinnen ihn dann fast immer. Der dritte Akt ist damit für den Bot eher eine Zugabe; mit Menschen noch nicht erprobt.
+

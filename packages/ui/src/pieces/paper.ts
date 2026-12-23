@@ -94,6 +94,31 @@ export function paperShip(length: number): string {
   return hull + deck + sails;
 }
 
+/** Hase in Spielerfarbe, von vorn. */
+export const paperHare = (fill: string): string =>
+  `<path ${LINE} fill="${fill}" d="M36 46Q18 8 31 3Q46 4 47 40Z"/><path ${LINE} fill="${fill}" d="M64 46Q82 8 69 3Q54 4 53 40Z"/>` +
+  `<path fill="#f4a9b8" d="M36 34Q27 13 33 11Q40 14 41 32ZM64 34Q73 13 67 11Q60 14 59 32Z"/><ellipse ${LINE} fill="${fill}" cx="50" cy="65" rx="36" ry="31"/>` +
+  `<circle fill="#fff" cx="37" cy="56" r="7"/><circle fill="#fff" cx="63" cy="56" r="7"/><circle fill="${INK}" cx="38" cy="57" r="4"/><circle fill="${INK}" cx="62" cy="57" r="4"/>` +
+  `<ellipse fill="#f4a9b8" cx="50" cy="67" rx="6" ry="4"/>`;
+
+/** Maulwurf im Erdhügel. */
+export const paperMole = (): string =>
+  `<path ${LINE} fill="#5b4a66" d="M16 84Q12 18 50 14Q88 18 84 84Z"/><circle fill="#fff" cx="36" cy="40" r="6"/><circle fill="#fff" cx="64" cy="40" r="6"/>` +
+  `<circle fill="${INK}" cx="37" cy="41" r="3.5"/><circle fill="${INK}" cx="63" cy="41" r="3.5"/><ellipse ${LINE} fill="#f4a9b8" cx="50" cy="55" rx="14" ry="9"/>` +
+  `<path ${LINE} fill="#9a5f34" d="M4 92Q8 72 28 74Q38 66 52 72Q66 66 76 76Q94 74 96 92Z"/>` +
+  `<ellipse ${LINE} fill="#f4a9b8" cx="23" cy="72" rx="10" ry="7"/><ellipse ${LINE} fill="#f4a9b8" cx="77" cy="72" rx="10" ry="7"/>`;
+
+/** Rübe mit Blättern. */
+export const paperTurnip = (): string =>
+  `<path ${LINE} fill="#3f9a55" d="M50 40Q22 30 20 6Q42 8 50 34Q50 10 62 2Q76 20 54 36Q68 18 90 20Q82 40 52 42Z"/>` +
+  `<path ${LINE} fill="#fbf0d6" d="M18 56Q18 36 50 36T82 56Q80 78 54 88L50 98L46 88Q20 78 18 56Z"/><path ${LINE} fill="#8e5bb5" d="M18 56Q18 36 50 36T82 56Q66 62 50 58Q34 62 18 56Z"/>`;
+
+/** Gummiente in Spielerfarbe, schwimmt nach rechts. */
+export const paperDuck = (fill: string): string =>
+  `<path ${LINE} fill="${fill}" d="M6 56Q14 48 30 56Q40 54 44 46Q34 36 38 24Q44 8 60 9Q78 12 77 30Q76 40 69 45Q90 52 92 68Q86 92 50 92Q12 90 6 56Z"/>` +
+  `<path ${LINE} fill="#f08c2e" d="M75 22Q94 21 97 29Q90 38 73 34Z"/><circle fill="${INK}" cx="61" cy="24" r="5"/><circle fill="#fff" cx="63" cy="22" r="1.8"/>` +
+  `<path fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" d="M32 66Q48 58 66 66Q58 80 44 77"/>`;
+
 /** Die hellen und dunklen Steine aller Brettspiele. */
 export const PAPER_SIDES = {
   w: { fill: '#fbf0d6', shade: '#d9b98a', eye: INK },

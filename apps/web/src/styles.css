@@ -190,6 +190,68 @@ body {
     inset 0 0 18px color-mix(in srgb, var(--bub-turn) 45%, transparent);
 }
 
+/* „Zug bestätigen“ (components/MoveConfirm.tsx, #2313): Leiste unter dem Spielfeld, auch leer in voller Höhe. */
+.bub-move-confirm {
+  display: flex;
+  flex: none;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.bub-move-confirm-text {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bub-move-confirm button {
+  flex: none;
+  min-height: 2.75rem;
+}
+
+/* Startzähler der Tempospiele (components/StartCountdown.tsx, #2313): verdeckt das Feld, bis es losgeht. */
+.bub-start-count {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.bub-start-count[data-counting] {
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+
+.bub-start-count span {
+  font-size: clamp(4rem, 28vmin, 11rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-ink);
+  text-shadow: 0 0 0.2em var(--color-bg);
+  animation: bub-start-count 0.5s ease-out;
+}
+
+@keyframes bub-start-count {
+  from {
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bub-start-count span {
+    animation: none;
+  }
+}
+
 /* Meldungen über dem Spielfeld (components/TurnAlert.tsx, #2212). Fangen nie Eingaben ab. */
 .bub-turn-layer {
   position: absolute;

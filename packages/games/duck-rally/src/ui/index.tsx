@@ -1,6 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
 import { toolDrawsImage } from '@brett-und-blatt/engine';
-import { AnswerPad, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
+import { paperDuck, paperSvg, paperUri, useBoardStyle, AnswerPad, type BoardProps, type GameUi, LearnPicker, math, QuestionStem } from '@brett-und-blatt/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DISTANCE_PER_TASK,
@@ -117,6 +117,13 @@ function RubberDuckSVG(props: {
   const { color = '#facc15', size = 44, className = 'dr-duck-svg' } = props;
   const art = duckImage(DUCK_COLORS.indexOf(color));
   const dim = typeof size === 'number' ? `${size}px` : size;
+  if (useBoardStyle() !== 'classic') {
+    return (
+      <svg className={`${className} dr-paper-duck`} viewBox="0 0 114 110" width={size} height={size} style={{ width: dim, height: dim, flexShrink: 0 }} aria-hidden="true">
+        <image href={paperUri(paperSvg(paperDuck(color)))} width="114" height="110" />
+      </svg>
+    );
+  }
   return (
     <>
       {art && (

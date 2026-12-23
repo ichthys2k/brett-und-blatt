@@ -3,38 +3,39 @@
  * (`bn2-arm-v`, `bn2-arm-h`, `bn2-head`, `bn2-body`), bewegt per CSS (`buehne2d.css`).
  * Alle Werte stehen fest im Code; von außen kommen nur die geprüften Kennungen.
  */
+import { SEA_SANFT } from './sea';
 import { STYLE_FIGURES } from './stile';
 import { ACTIONS, FIGURE_IDS, FIGURE_NAMES, FIGURE_STYLES, MOODS, MOOD_NAMES, type Action, type FigureId, type FigureStyle, type Mood } from './types';
 
-const INK = '#2b2233';
+export const INK = '#2b2233';
 
 type Attrs = Record<string, string | number>;
-const el = (tag: string, attrs: Attrs) =>
+export const el = (tag: string, attrs: Attrs) =>
   `<${tag} ${Object.entries(attrs)
     .map(([key, value]) => `${key}="${value}"`)
     .join(' ')}/>`;
-const ellipse = (cx: number, cy: number, rx: number, ry: number, fill: string, extra: Attrs = {}) => el('ellipse', { cx, cy, rx, ry, fill, ...extra });
-const circle = (cx: number, cy: number, r: number, fill: string, extra: Attrs = {}) => el('circle', { cx, cy, r, fill, ...extra });
-const rect = (x: number, y: number, width: number, height: number, rx: number, fill: string, extra: Attrs = {}) => el('rect', { x, y, width, height, rx, fill, ...extra });
-const path = (d: string, fill: string, extra: Attrs = {}) => el('path', { d, fill, ...extra });
-const line = (d: string, color: string, width: number, extra: Attrs = {}) =>
+export const ellipse = (cx: number, cy: number, rx: number, ry: number, fill: string, extra: Attrs = {}) => el('ellipse', { cx, cy, rx, ry, fill, ...extra });
+export const circle = (cx: number, cy: number, r: number, fill: string, extra: Attrs = {}) => el('circle', { cx, cy, r, fill, ...extra });
+export const rect = (x: number, y: number, width: number, height: number, rx: number, fill: string, extra: Attrs = {}) => el('rect', { x, y, width, height, rx, fill, ...extra });
+export const path = (d: string, fill: string, extra: Attrs = {}) => el('path', { d, fill, ...extra });
+export const line = (d: string, color: string, width: number, extra: Attrs = {}) =>
   el('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'bn2-line', ...extra });
-const group = (joint: string, ...content: string[]) => `<g class="bn2-${joint}">${content.join('')}</g>`;
+export const group = (joint: string, ...content: string[]) => `<g class="bn2-${joint}">${content.join('')}</g>`;
 /** Feste Haltung innerhalb eines Gelenks; die CSS-Bewegung sitzt außen und überschreibt sie nicht. */
-const posed = (transform: string, ...content: string[]) => `<g transform="${transform}">${content.join('')}</g>`;
+export const posed = (transform: string, ...content: string[]) => `<g transform="${transform}">${content.join('')}</g>`;
 
-const openEye = (x: number, y: number, r: number) => group('eye', circle(x, y, r, '#fff'), circle(x + 1.4, y + 0.6, r * 0.62, INK), circle(x + 3, y - 1.6, r * 0.22, '#fff'));
+export const openEye = (x: number, y: number, r: number) => group('eye', circle(x, y, r, '#fff'), circle(x + 1.4, y + 0.6, r * 0.62, INK), circle(x + 3, y - 1.6, r * 0.22, '#fff'));
 /** Lachend geschlossenes Auge. */
-const happyEye = (x: number, y: number, r: number) => group('eye', line(`M${x - r} ${y + 2} Q${x} ${y - r - 3} ${x + r} ${y + 2}`, INK, 4.5));
+export const happyEye = (x: number, y: number, r: number) => group('eye', line(`M${x - r} ${y + 2} Q${x} ${y - r - 3} ${x + r} ${y + 2}`, INK, 4.5));
 /** Halb geschlossenes, müdes Auge; das Lid hat die Farbe des Fells. */
-const tiredEye = (x: number, y: number, r: number, lid: string) =>
+export const tiredEye = (x: number, y: number, r: number, lid: string) =>
   group('eye', openEye(x, y, r), path(`M${x - r - 1} ${y + 0.5} A${r + 1} ${r + 1} 0 0 1 ${x + r + 1} ${y + 0.5}Z`, lid), line(`M${x - r - 1} ${y + 0.5} L${x + r + 1} ${y + 0.5}`, INK, 2.5));
-const eyes = (mood: Mood, left: [number, number], right: [number, number], r: number, lid: string) =>
+export const eyes = (mood: Mood, left: [number, number], right: [number, number], r: number, lid: string) =>
   [left, right].map(([x, y]) => (mood === 'won' ? happyEye(x, y, r) : mood === 'down' ? tiredEye(x, y, r, lid) : openEye(x, y, r))).join('');
 
-const cheek = (x: number, y: number, big = false) => ellipse(x, y, big ? 9 : 7, big ? 6 : 4.5, '#ff8f8a', { opacity: big ? 0.85 : 0.6 });
-const feet = (color: string, y = 222) => group('feet', ellipse(80, y, 17, 9, color), ellipse(122, y, 17, 9, color));
-const armPath = (x: number, y: number, x2: number, y2: number, color: string, paw: string) =>
+export const cheek = (x: number, y: number, big = false) => ellipse(x, y, big ? 9 : 7, big ? 6 : 4.5, '#ff8f8a', { opacity: big ? 0.85 : 0.6 });
+export const feet = (color: string, y = 222) => group('feet', ellipse(80, y, 17, 9, color), ellipse(122, y, 17, 9, color));
+export const armPath = (x: number, y: number, x2: number, y2: number, color: string, paw: string) =>
   line(`M${x} ${y} Q${(x + x2) / 2 + (x2 > x ? 8 : -8)} ${(y + y2) / 2 + 4} ${x2} ${y2}`, color, 17, { class: 'bn2-limb' }) + circle(x2, y2, 11, paw);
 
 function bear(mood: Mood): string {
@@ -158,7 +159,7 @@ function crow(mood: Mood): string {
 }
 
 /** Zackenkranz (Stacheln): abwechselnd Außen- und Innenradius zwischen zwei Winkeln (Grad, 0 = rechts). */
-const spikes = (cx: number, cy: number, outer: number, inner: number, count: number, from: number, to: number) => {
+export const spikes = (cx: number, cy: number, outer: number, inner: number, count: number, from: number, to: number) => {
   const at = (deg: number, r: number) => `${Math.round(cx + Math.cos((deg * Math.PI) / 180) * r)} ${Math.round(cy + Math.sin((deg * Math.PI) / 180) * r)}`;
   const step = (to - from) / count;
   const points = Array.from({ length: count }, (_, i) => `L${at(from + i * step + step / 2, outer)} L${at(from + (i + 1) * step, inner)}`);
@@ -999,7 +1000,7 @@ function hatchling(mood: Mood): string {
   ].join('');
 }
 
-const FIGURES: Record<FigureId, (mood: Mood) => string> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling };
+const FIGURES: Record<FigureId, (mood: Mood) => string> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling, ...SEA_SANFT };
 
 /**
  * Eine Figur als SVG-Text (ViewBox 218 × 246, Boden bei y = 228). Die Stile liegen in

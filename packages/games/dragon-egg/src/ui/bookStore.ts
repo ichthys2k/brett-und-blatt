@@ -3,7 +3,7 @@
  * wem man das Ei erreicht hat. Nur Kennungen, nur auf diesem Gerät (kein Abgleich mit dem Server).
  * Es schaltet nichts frei und ändert keine Regel.
  */
-import { CARDS, HEROES, KEEPSAKES, OPPONENTS, UPGRADE_MARK, type HeroId, type OpponentId, type RunView } from '@brett-und-blatt/abenteuer';
+import { CARDS, GUARDIANS, HEROES, KEEPSAKES, OPPONENTS, UPGRADE_MARK, type HeroId, type OpponentId, type RunView } from '@brett-und-blatt/abenteuer';
 
 export const BOOK_KEY = 'brett-und-blatt:dragon-egg:buch';
 /** So viele gewonnene Läufe werden gezählt; mehr braucht das Buch nicht. */
@@ -57,7 +57,7 @@ export function bookOf(view: RunView, seats: readonly number[]): Book {
     if (view.outcome === 'won') book.wins.push(`${player.hero}:${view.map.flat().map((n) => n.type[0]).join('')}`.slice(0, 39));
   }
   // Wer den Wächter hinter sich hat, hat ihn zum Lachen gebracht, auch wenn die Begegnung schon vorbei ist.
-  const boss: OpponentId[] = view.outcome === 'won' ? ((view.act ?? 1) > 1 ? ['yawn-dragon', 'hatchling'] : ['yawn-dragon']) : (view.act ?? 1) > 1 ? ['yawn-dragon'] : [];
+  const boss: OpponentId[] = GUARDIANS.slice(0, (view.act ?? 1) - (view.outcome === 'won' ? 0 : 1));
   book.met.push(...boss);
   book.cheered.push(...boss);
   return sanitizeBook(book);
