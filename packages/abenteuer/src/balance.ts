@@ -15,7 +15,21 @@ export const FIGHTS: Record<FightKind, OpponentId[][]> = {
   guardian: [['yawn-dragon']],
 };
 
+/** Zweiter Akt: eigene Gegenüber. Grummel und Lärm kommen aus `fights`, dazu der Aufschlag `act2`. */
+export const FIGHTS_ACT2: Record<FightKind, OpponentId[][]> = {
+  early: [['snail'], ['goose'], ['mole'], ['sheep']],
+  middle: [['snail', 'goose'], ['mole', 'squirrel'], ['sheep', 'crow'], ['goose', 'frog']],
+  late: [['mole', 'goose'], ['sheep', 'snail'], ['goose', 'badger'], ['mole', 'goat']],
+  trial: [['peacock']],
+  guardian: [['hatchling']],
+};
+
+/** Der Lauf führt durch so viele Akte; alte gespeicherte Läufe behalten einen. */
+export const ACTS = 2;
+
 export const BALANCE = {
+  /** Grummel und Lärm im zweiten Akt in Prozent der Werte unten, je Spielerzahl; Gegenüber sind dort von Haus aus zäher. */
+  act2: { grummel: [97, 100, 100, 101], loudness: [91, 95, 95, 97] },
   /** Grummel und Lärm in Prozent je Art und Spielerzahl. */
   fights: {
     early: { grummel: [120, 125, 155, 155], loudness: [125, 195, 238, 270] },

@@ -51,7 +51,7 @@ function baustelle(anfang: Record<string, unknown> = {}) {
   const neu = () => new Baustelle(ablage, { sperren: [], jetzt: () => uhr.z, hash: async (t) => t, zufall: () => 'x'.repeat(20), saat: async () => null });
   return { daten, uhr, fehler, neu, site: neu() };
 }
-const schutz = (site: Baustelle) => [...site.jetzigerStand.keys()].filter((k) => k.startsWith('a:'));
+const schutz = (site: Baustelle) => [...site.jetzigerStand.keys()].filter((k) => k.startsWith('h:'));
 const setze = (k: string, v: unknown, altWert: unknown = null) => ({ k, v, alt: altWert }) as Schritt;
 
 /** Am Flussufer, weit weg von der Brücke: Dort hat sich der Boden deutlich verändert. */
@@ -130,14 +130,14 @@ describe('Bestandsschutz an der Echaz (#2249)', () => {
     const stand = zusammensetzen(site.jetzigerStand, WELT_ID, WELT_SEED);
     expect(stand.alt!.length).toBeGreaterThan(0);
     const { id } = (await site.einladen('a'))!;
-    const k = `a:${stand.alt![0]![0]},${stand.alt![0]![1]}`;
-    const r = await site.baue(id, [{ k, v: null, alt: true }, { k: 'a:1,2', v: true, alt: null }]);
+    const k = `h:${stand.alt![0]![0]},${stand.alt![0]![1]}`;
+    const r = await site.baue(id, [{ k, v: null, alt: true }, { k: 'h:1,2', v: true, alt: null }]);
     expect(r.abgelehnt).toBeUndefined();
     expect(site.jetzigerStand.has(k)).toBe(true);
-    expect(site.jetzigerStand.has('a:1,2')).toBe(true);
+    expect(site.jetzigerStand.has('h:1,2')).toBe(true);
     const gesendet: VomBauer[] = [];
     const a = new Abgleich((m) => gesendet.push(m));
-    a.baue([{ k: 'a:1,2', v: true, alt: null }]);
+    a.baue([{ k: 'h:1,2', v: true, alt: null }]);
     a.zurueck();
     expect(gesendet).toHaveLength(1);
   });
@@ -213,12 +213,12 @@ describe('Bestandsschutz an der Echaz (#2249)', () => {
     const { site } = baustelle();
     await site.laden();
     const { id } = (await site.einladen('a'))!;
-    await site.baue(id, [setze('t:n1', kiste(UX, alt.y(UX, UZ), UZ)), setze('a:1,2', true)]);
+    await site.baue(id, [setze('t:n1', kiste(UX, alt.y(UX, UZ), UZ)), setze('h:1,2', true)]);
     const r = await site.nimmZurueck(id, 0, 5000, false);
     expect(site.jetzigerStand.has('t:n1')).toBe(false);
-    expect(site.jetzigerStand.has('a:1,2')).toBe(true);
+    expect(site.jetzigerStand.has('h:1,2')).toBe(true);
     await site.widerrufe(r.z!);
-    expect(site.jetzigerStand.has('a:1,2')).toBe(true);
+    expect(site.jetzigerStand.has('h:1,2')).toBe(true);
   });
 
   it('alte Clients bekommen für Gebautes Schutz, neue nicht', async () => {

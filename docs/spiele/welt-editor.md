@@ -12,7 +12,7 @@ Stand 20.12.2026. Plan als Artefakt: https://claude.ai/artifact/HQzeHXBC8WFvqNRE
 - **Speicher je Gerät:** `apps/web/src/lib/weltbauStore.ts` (`brett-und-blatt:weltbau:mutschelbach`, Vorlagen unter `…:vorlagen`), Export und Import als JSON-Datei. `bearbeiteteWelt` rechnet Teile, Blocker und Kollision; die Begehung `#/mutschelbach` nutzt sie.
 
 ## Bedienung
-Werkzeuge 0 bis 9, Z und U (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße weg, Gelände formen, Vorlage, Fläche, Pipette); rechte Maustaste dreht die Kamera, mittlere schiebt, Rad zoomt, WASD/Pfeile schieben, Q/E drehen; R dreht, Bild ↑/↓ hebt und senkt um eine halbe Zelle, +/− skaliert, Entf löscht, Strg+D kopiert, Strg+Z/Y rückgängig/wiederholen, Esc zurück.
+Werkzeuge 0 bis 9, Z, U und N (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße weg, Gelände formen, Vorlage, Fläche, Pipette); rechte Maustaste dreht die Kamera, mittlere schiebt, Rad zoomt, WASD/Pfeile schieben, Q/E drehen; R dreht, Bild ↑/↓ hebt und senkt um eine halbe Zelle, +/− skaliert, Entf löscht, Strg+D kopiert, Strg+Z/Y rückgängig/wiederholen, Esc zurück.
 
 ## Grenzen und Offenes
 - **Teilen per Link (E4, erste Stufe):** „Teilen“ legt den Bau im Browser verschlüsselt unter `/pakete/<Kennung>` ab (dieselbe Ablage wie geteilte Lernpakete, der Server sieht nur Datensalat; Schlüssel nur im Link `#/mutschelbach/bauen?k=…`, Schreibgeheimnis nur auf dem Gerät, ein Jahr ohne Abruf, dann weg; `apps/web/src/lib/weltbauTeilen.ts`). Der Empfänger bekommt eine Rückfrage „Geteilten Bau laden?“, der eigene Bau ist mit Rückgängig zurückholbar. Ohne eigenen `FREIGABEN`-Schalter, weil nichts Lesbares und nichts je Kind auf dem Server liegt. Noch nicht: gemeinsames Bauen, Live-Ansicht fremder Städte in der Mehrspieler-Welt.
@@ -55,3 +55,11 @@ Ausbaukonzept: https://claude.ai/artifact/J6TSXkqQvY62QdPHvq6chB. Grundsatz: Abs
 - **Gebiete** (`flaechen.ts`, Feld `flaechen` im Dokument, live als `f:<x>,<z>`): Zellen zu 4 m mit Art, Dichte 1–3 und Zufallsvariante; `anwenden` streut daraus Teile mit den Kennungen `s:<x>_<z>_<i>`. Handarbeit an ihnen steht in `weg`/`bewegt` und fällt nur beim Ummalen, Wegnehmen oder Neuwürfeln der Zelle weg. Höchstens 2500 Zellen; die Arten sind Daten (`FLAECHEN_ARTEN`) und hängen an keiner Welt.
 - **Linien** (`linien.ts`): Zaun entlang der Zellkanten, Fluss als Kacheln, die sich selbst verbinden. Beides sind normale Teile.
 - **Bedienung:** Werkzeug 0 (Gebiet, Umschalt nimmt weg), Z (Zaun), U (Fluss, Umschalt nimmt weg), Schublade „Natur“.
+
+## Stimmung (22.12.2026, Etappe 2 des Ausbaus)
+
+- **Daten** (`packages/weltbau/src/atmosphaere.ts`): `stimmung` (Tageszeit und Wetter der ganzen Stadt, fehlt = heller Tag) und `wirkungen` (`{id, a, p, r}`, höchstens 200, je Art Kosten im Baubudget). Live als `a:stadt` und `e:<id>`.
+- **Darstellung** (`packages/welt3d/src/atmosphaere/Atmosphaere.tsx`): ersetzt die festen Lichter einer Szene; Teilchen nur als Punkte, Licht ohne echte Lampen, höchstens 14 Wirkungen mit Teilchen zugleich.
+- **Klänge:** nur `umgebung-voegel`, `umgebung-grillen`, `umgebung-froesche`, `wasser-bach`, `wetter-regen`, höchstens zwei zugleich, nur in der Mehrspieler-Welt.
+- **Bedienung:** Werkzeug N; ein Klick auf ein Teil setzt die Wirkung oben darauf (Rauch auf den Schornstein), Umschalt nimmt die nächste weg.
+- **Offen:** VR und echte Handys ungemessen; Stimmung je Landschaft kommt mit dem Landschaftssatz.

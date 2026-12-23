@@ -87,6 +87,7 @@ export interface TowerQuestion extends TypedFields {
   /** Nur in der Sicht beim Tippen: Hinweise für die Tastatur. */
   signs?: boolean;
   numeric?: boolean;
+  words?: boolean;
 }
 
 export interface Climber {

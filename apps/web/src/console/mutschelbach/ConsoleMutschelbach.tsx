@@ -6,9 +6,10 @@ import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbit
 import { SPAWN, WASSER_Y, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Group } from 'three';
 import { navigate, paths } from '../../lib/router';
+import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { bearbeiteteWelt, ladeBau } from '../../lib/weltbauStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
@@ -37,6 +38,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   const start: [number, number] = [Number(params.x ?? SPAWN[0]), Number(params.z ?? SPAWN[1])];
   // `yaw` zeigt von der Figur zur Kamera, `pitch` ist die Neigung (positiv schaut nach unten).
   const state = useRef({ pos: [start[0], welt.relief.y(start[0], start[1]), start[1]] as [number, number, number], yaw: (Number(params.blick ?? 180) * Math.PI) / 180, pitch: ORBIT_ELEVATION_START });
+  const atmoFokus = useCallback(() => state.current.pos, []);
   const abstand = useRef(zoomRef.current ?? ORBIT_DEFAULT);
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
@@ -101,10 +103,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
 
   return (
     <>
-      <color attach="background" args={['#bfe3f2']} />
-      <fog attach="fog" args={['#bfe3f2', weite * 0.55, weite * 1.3]} />
-      <hemisphereLight args={['#ffffff', '#8fa77a', 1.0]} />
-      <directionalLight position={[120, 220, 80]} intensity={1.9} />
+      <Atmosphaere stimmung={welt.stimmung} wirkungen={welt.wirkungen} fokus={atmoFokus} nebel={[weite * 0.55, weite * 1.3]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, WASSER_Y, 0]}>
         <planeGeometry args={[6000, 6000]} />
         <meshStandardMaterial color="#4fa8d6" roughness={0.35} />

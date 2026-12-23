@@ -120,6 +120,30 @@ describe('Lauf', () => {
     expect(() => runApplyMove(state, 1, { type: 'vote', node: '0-0' })).toThrow();
   });
 
+  it('führt nach dem ersten Wächter in den zweiten Akt, alte Läufe enden dort', () => {
+    const atDragon = (acts: number | undefined) => {
+      let state = createRun(bears(1), 'akt');
+      Object.assign(state, { acts, act: acts === undefined ? undefined : 1, version: acts === undefined ? 1 : RUN_RULES_VERSION });
+      state.map[0]![0]!.type = 'guardian';
+      state = runApplyMove(state, 0, { type: 'vote', node: state.map[0]![0]!.id }).state;
+      if (state.phase.kind !== 'encounter') throw new Error('keine Begegnung');
+      const { encounter } = state.phase;
+      for (const foe of encounter.foes) Object.assign(foe, { grummel: 1, calm: 0 });
+      encounter.players[0]!.courage = 5;
+      for (let i = 0; state.phase.kind === 'encounter' && i < 50; i++) state = runApplyMove(state, 0, runBotMove(runPlayerView(state, 0))).state;
+      return state;
+    };
+    const next = atDragon(2);
+    expect(next).toMatchObject({ act: 2, position: null, outcome: null });
+    expect(next.phase.kind).toBe('reward');
+    expect(next.players[0]!.courage).toBe(next.players[0]!.maxCourage);
+    expect(next.players[0]!.keepsakes).toHaveLength(1);
+    expect(loadRun(JSON.stringify(next))).toMatchObject({ ok: true });
+    const old = atDragon(undefined);
+    expect(old.outcome).toBe('won');
+    expect(loadRun(JSON.stringify(old))).toMatchObject({ ok: true });
+  });
+
   it('trägt Mut mit und endet erst, wenn alle leer sind', () => {
     let state = createRun(bears(2), 'mut');
     state.players[0]!.courage = 7;
@@ -167,10 +191,10 @@ describe('Inhalte', () => {
     expect(state.players[0]!.honey).toBe(gain === 'leftover' ? 2 : gain === 'card' ? 0 : 1);
   });
 
-  it('hat rund zehn Andenken, sechs Vorräte und neun Gegenüber mit Aussehen', () => {
+  it('hat rund zehn Andenken, sechs Vorräte und fünfzehn Gegenüber mit Aussehen', () => {
     expect(Object.keys(KEEPSAKES).length).toBeGreaterThanOrEqual(10);
     expect(Object.keys(SNACKS)).toHaveLength(6);
-    expect(Object.keys(OPPONENTS)).toHaveLength(9);
+    expect(Object.keys(OPPONENTS)).toHaveLength(15);
     for (const foe of Object.values(OPPONENTS)) {
       expect(foe.look.length).toBeGreaterThan(20);
       for (const id of foe.cycle ?? []) expect(foe.moves.map((m) => m.id)).toContain(id);

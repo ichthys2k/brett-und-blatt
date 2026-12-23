@@ -14,6 +14,12 @@ export function elevensFace(card: string): CardFace | null {
   return { center: card.slice(1), corner: card.slice(1), color: '#fbf5e6', background: color };
 }
 
+/** Offene Karte mit Kennung (Bewegungsplan), ohne Bild auch ohne Kennung. */
+function known(card: string): { face: CardFace | null; card?: string } {
+  const face = elevensFace(card);
+  return face ? { face, card } : { face };
+}
+
 export function table(view: ElevensState, moves: readonly ElevensMove[], seat: number | null): TableSpec {
   const count = view.hands.length;
   const zones: Zone[] = [{ kind: 'stock', id: 'stapel', at: [-0.3, 0.05], count: view.stock.length }];
@@ -24,12 +30,12 @@ export function table(view: ElevensState, moves: readonly ElevensMove[], seat: n
     const row = view.rows[color];
     if (!row) return;
     const cards = row.low === row.high ? [row.low] : [row.low, row.high];
-    cards.forEach((n, i) => objects.push({ kind: 'card', id: `${id}-${i}-${color}${n}`, spot: { zone: id, at: i }, face: elevensFace(`${color}${n}`) }));
+    cards.forEach((n, i) => objects.push({ kind: 'card', id: `${id}-${i}-${color}${n}`, spot: { zone: id, at: i }, ...known(`${color}${n}`) }));
   });
   const mine = seat === null ? [] : (view.hands[seat] ?? []);
   if (seat !== null) {
     zones.push({ kind: 'hand', id: 'hand', owner: seat });
-    mine.forEach((card, i) => objects.push({ kind: 'card', id: card, spot: { zone: 'hand', at: i }, face: elevensFace(card) }));
+    mine.forEach((card, i) => objects.push({ kind: 'card', id: card, spot: { zone: 'hand', at: i }, ...known(card) }));
   }
   for (let s = 0; s < count; s++) {
     if (s !== seat) zones.push({ kind: 'seat-hand', id: `hand-${s}`, seat: s, count: view.hands[s]?.length ?? 0 });

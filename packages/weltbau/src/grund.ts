@@ -98,7 +98,7 @@ function nurGeaendert(s: Schritt): GelaendeBlockDoc | null {
 export function altZellenAusSchritten(schritte: readonly Schritt[], seed: string): [number, number][] {
   const stand = new Map<string, Eintrag>();
   for (const s of schritte) {
-    if (s.k.startsWith('a:')) continue;
+    if (s.k.startsWith('h:')) continue;
     const v = s.k.startsWith('c:') ? nurGeaendert(s) : s.v;
     if (v !== null) stand.set(s.k, v);
   }

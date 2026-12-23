@@ -1,4 +1,5 @@
 import { hasKenneyModel, type KenneyRotY, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+import { istTageszeit, istWetter, istWirkArt, wirkRadius, WIRKUNGEN_MAX, type Wirkung } from './atmosphaere';
 import { flaechenSchluessel, istArt, type Flaeche } from './flaechen';
 import { gelaendeLesen } from './gelaende';
 import { ALT_MAX, altBauZellen } from './grund';
@@ -169,6 +170,23 @@ export function lesen(daten: unknown, welt: string, basis: string, hatModell: (k
     zellen.set(flaechenSchluessel(c), { c: [c[0], c[1]], a: r.a, d, s });
   }
   if (zellen.size > 0) doc.flaechen = [...zellen.values()];
+  if (o.stimmung !== undefined) {
+    const s = (o.stimmung ?? {}) as Record<string, unknown>;
+    if (istTageszeit(s.zeit) && istWetter(s.wetter)) doc.stimmung = { zeit: s.zeit, wetter: s.wetter };
+    else verworfen += 1;
+  }
+  const wirkungen = new Map<string, Wirkung>();
+  for (const raw of (Array.isArray(o.wirkungen) ? o.wirkungen : []).slice(0, WIRKUNGEN_MAX + 1)) {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const id = kennung(r.id);
+    const p = vec(r.p);
+    if (!id || !p || !istWirkArt(r.a) || typeof r.r !== 'number' || !Number.isFinite(r.r) || wirkungen.size >= WIRKUNGEN_MAX) {
+      verworfen += 1;
+      continue;
+    }
+    wirkungen.set(id, { id, a: r.a, p: [p[0], p[1], p[2]], r: wirkRadius(r.a, r.r) });
+  }
+  if (wirkungen.size > 0) doc.wirkungen = [...wirkungen.values()];
   const g = gelaendeLesen(o.gelaende, LIMITS.radius);
   if (g.doc) doc.gelaende = g.doc;
   verworfen += g.verworfen;

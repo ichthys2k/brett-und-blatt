@@ -4,7 +4,7 @@
  * WorldPhysics (Rapier auf der 32×32 m-Insel), AvatarRig3D (Figur + Passtier), tisch3d-GLB-Gebäude,
  * W5-Voxel-Module, lokale Persistenz und WorldNet mit Live-Baurechten.
  */
-import { DEFAULT_FIGURE, Rng, deriveItems, figureFromSeed, mathToPlain, parsePlayerFigure, type FigureSpec, type LearnItem, checkTypedChoice, stemFromChoice, typedFieldsOf, type TypedFields } from '@brett-und-blatt/engine';
+import { DEFAULT_FIGURE, Rng, deriveItems, figureFromSeed, mathToPlain, parsePlayerFigure, type FigureSpec, type LearnItem, checkTypedChoice, isSentenceAnswer, stemFromChoice, typedFieldsOf, type TypedFields } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   CommandCard,
@@ -248,6 +248,8 @@ export interface Brezel3dWorldViewProps {
 }
 
 interface VillageTaskQuestion extends TypedFields {
+  /** Auch beim Tippen wählen (Satzantwort). */
+  choose?: boolean;
   id: string;
   question: string;
   image?: string;
@@ -305,6 +307,8 @@ function buildTaskQuestion(items: readonly LearnItem[], attempt: number, typed: 
           question: q,
           ...(c.image ? { image: c.image } : {}),
           ...typedFieldsOf(stemFromChoice(c)),
+          // Satzantworten werden auch beim Tippen gewählt.
+          ...(typed && wrong.length >= 3 && isSentenceAnswer(c) ? { choose: true } : {}),
           options: shuffled.map((o) => o.text) as unknown as VillageTaskQuestion['options'],
           correctIndex: shuffled.findIndex((o) => o.isOk),
         };
@@ -2246,10 +2250,10 @@ export function Brezel3dWorldView({
                   image={currentTask.image}
                   compact
                   enlarge={false}
-                  typed={typedTasks ? { questionKey: `${currentTask.id}:${taskAttempt}`, tool: currentTask.tool, form: currentTask.form, hint: currentTask.hint, onSubmit: handleTypedTask } : null}
+                  typed={typedTasks && !currentTask.choose ? { questionKey: `${currentTask.id}:${taskAttempt}`, tool: currentTask.tool, form: currentTask.form, hint: currentTask.hint, onSubmit: handleTypedTask } : null}
                 />
               </div>
-              <div className="b3d-task-grid" style={typedTasks ? { display: 'none' } : undefined}>
+              <div className="b3d-task-grid" style={typedTasks && !currentTask.choose ? { display: 'none' } : undefined}>
                 {currentTask.options.map((opt, idx) => (
                   <button
                     key={`${currentTask.id}-${idx}`}

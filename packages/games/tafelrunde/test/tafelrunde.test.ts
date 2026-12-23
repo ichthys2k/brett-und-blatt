@@ -1,4 +1,4 @@
-import { canonicalJson, computeBotMove, isLegalMove, LocalSession, replay, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
+import { canonicalJson, computeBotMove, encodeLearnOption, isLegalMove, LocalSession, replay, resolveOptions, Rng, type BotLevel } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -568,6 +568,52 @@ describe('Verstärkungen', () => {
     expect(restored.state).toEqual(s);
     expect(restored.config.options.augments).toBe('off');
     restored.dispose();
+  });
+});
+
+describe('Lernfrage', () => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ kind: 'choice' as const, id: `n-${i}`, question: `Frage ${i}?`, correct: `Ja ${i}`, wrong: [`Nein ${i}`, `Vielleicht ${i}`, `Nie ${i}`], info: `Weil ${i}` }));
+  const lern = encodeLearnOption({ name: 'Probe', kind: 'choice', items });
+  const learning = (seats = 2): TafelrundeState => {
+    let s = gameModule.setup(seats, resolveOptions(gameModule, { augments: 'off', lern }), 'lernen');
+    for (let seat = 0; seat < seats; seat++) s = play(s, seat, { type: 'coach', coach: 'bruno' });
+    return s;
+  };
+
+  it('stellt jedem Platz beim Planen eine eigene Frage ohne Lösung', () => {
+    const s = learning();
+    const view = gameModule.playerView(s, 0);
+    expect(view.own!.question!.correct).toBe(-1);
+    expect(view.own!.question!.info).toBeUndefined();
+    expect(view.own!.question!.id).not.toBe(gameModule.playerView(s, 1).own!.question!.id);
+    expect(JSON.stringify(view)).not.toContain('Weil');
+    expect(gameModule.legalMoves(s, 0).filter((m) => m.type === 'answer')).toHaveLength(4);
+    expect(gameModule.describeMove!(view, { type: 'answer', option: 1 })).toBe(`Antwort B: ${view.own!.question!.options[1]}`);
+    // Auch mit der Sicht darf der Browser antworten (Prüfung vor dem Senden).
+    expect(gameModule.isLegal!(view as unknown as TafelrundeState, 0, { type: 'answer', option: 3 })).toBe(true);
+  });
+
+  it('gibt für richtig eine Mutschel, für falsch nichts, je Runde nur einmal', () => {
+    const s = learning();
+    const correct = s.players[0]!.question!.correct;
+    const right = play(s, 0, { type: 'answer', option: correct });
+    expect(right.players[0]!.gold).toBe(s.players[0]!.gold + 1);
+    expect(right.learn!.results).toMatchObject([{ seat: 0, right: true }]);
+    expect(isLegalMove(gameModule, right, 0, { type: 'answer', option: 0 })).toBe(false);
+    expect(gameModule.playerView(right, 0).own!.answer!.question.correct).toBe(correct);
+    expect(gameModule.playerView(right, 1).learn!.results).toEqual([]);
+    const wrong = play(s, 0, { type: 'answer', option: (correct + 1) % 4 });
+    expect(wrong.players[0]!.gold).toBe(s.players[0]!.gold);
+    const next = round(round(right));
+    expect(next.players[0]!.question).not.toBeNull();
+    expect(next.players[0]!.answer).toBeNull();
+  });
+
+  it('ohne Lernstoff gibt es keine Frage', () => {
+    const s = started();
+    expect(s.learn).toBeNull();
+    expect(gameModule.playerView(s, 0).own!.question).toBeNull();
+    expect(gameModule.legalMoves(s, 0).some((m) => m.type === 'answer')).toBe(false);
   });
 });
 

@@ -19,6 +19,7 @@ export function TypedAnswer({
   label = 'Deine Antwort',
   signs = false,
   numeric = false,
+  words = false,
 }: {
   onSubmit: (text: string) => void;
   disabled?: boolean;
@@ -27,6 +28,8 @@ export function TypedAnswer({
   signs?: boolean;
   /** Die erwartete Antwort ist eine Zahl; sonst bekommt das Handy die Buchstabentastatur. */
   numeric?: boolean;
+  /** Die Lösung besteht aus Wörtern: kein Ziffernblock, nur die Tastatur des Geräts. */
+  words?: boolean;
 }) {
   const [text, setText] = useState('');
   const keys: readonly string[] = signs ? SIGN_KEYS : KEYS;
@@ -63,13 +66,13 @@ export function TypedAnswer({
           onChange={(e) => setText(e.target.value)}
         />
       </label>
-      <div className="bub-typed-keys" role="group" aria-label={signs ? 'Vergleichszeichen' : 'Ziffernblock'}>
+      {!words && <div className="bub-typed-keys" role="group" aria-label={signs ? 'Vergleichszeichen' : 'Ziffernblock'}>
         {keys.map((key) => (
           <button key={key} type="button" className="bub-game-button bub-typed-key" disabled={disabled} onClick={() => press(key)} aria-label={key === '⌫' ? 'Zeichen löschen' : key === '␣' ? 'Leerzeichen' : key}>
             {key}
           </button>
         ))}
-      </div>
+      </div>}
       <button type="submit" className="bub-game-button bub-game-primary bub-typed-send" disabled={disabled || !text.trim()}>
         Antworten
       </button>

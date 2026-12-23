@@ -66,7 +66,7 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
         ...(def ? { caption: def.name } : {}),
         ...(def && 'text' in def && def.text ? { text: String(def.text) } : {}),
       };
-      objects.push({ kind: 'card', id: `karte-${card.uid}`, spot: { zone: 'hand', at: i }, face });
+      objects.push({ kind: 'card', id: `karte-${card.uid}`, spot: { zone: 'hand', at: i }, face, card: card.uid });
     });
   }
 

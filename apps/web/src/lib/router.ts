@@ -75,6 +75,7 @@ export type Route =
   | { name: 'gallery' }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
   | { name: 'backdrops' }
+  | { name: 'backdropBuild' }
   /** Prüfstand der Spielfiguren (#1579), Unterreiter „Spielfiguren“ im Pass. */
   | { name: 'figures' }
   | { name: 'learnTools' }
@@ -205,7 +206,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'impressum') return { name: 'imprint' };
   if (parts[0] === 'datenschutz') return { name: 'privacy' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
-  if (parts[0] === 'kulissen') return { name: 'backdrops' };
+  if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'werkzeuge') return { name: 'learnTools' };
   if (parts[0] === 'demo') return { name: 'demo' };
@@ -337,6 +338,7 @@ export const paths = {
   gallery: '#/bausteine',
   /** Schauseite der 3D-Kulissen (#1498). */
   backdrops: '#/kulissen',
+  backdropBuild: '#/kulissen/bauen',
   /** Prüfstand der Spielfiguren (#1579). */
   figures: '#/figuren',
   /** Demoseite der Lernwerkzeuge. */

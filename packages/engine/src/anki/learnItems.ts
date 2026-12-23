@@ -1,4 +1,5 @@
 import { findClozes, replaceClozes } from './clozeParse';
+import { mathToPlain } from './math';
 import { fractionToTex } from '../math/rational';
 import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
@@ -122,6 +123,11 @@ export interface ChoiceItem extends LearnBase {
   typing?: TypingRule;
   /** Alternativen aus „Auch richtig“ des Begriffs: Beim Tippen zählen sie wie die Lösung, als Falschantwort erscheinen sie nie. */
   aliases?: string[];
+  /**
+   * Die Lösung ist ein Satz oder verlangt die Auswahl (`isSentenceAnswer`): Beim Tippen bleibt die Frage weg. Setzt
+   * `encodeLearnOption`; ältere gespeicherte Werte haben das Feld nicht, ihre Partien bleiben nachspielbar.
+   */
+  long?: boolean;
 }
 
 export interface ClozeGap {
@@ -1312,7 +1318,7 @@ const LEARN_LIST_TEXT_MAX = 200;
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category', 'image'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint', 'typing', 'aliases'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint', 'typing', 'aliases', 'long'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category', 'image'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category', 'image'],
@@ -1324,7 +1330,7 @@ const OPTION_FIELDS = {
   sentence: ['text', 'task', 'names', 'more', 'given', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
-const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict']);
+const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict', 'long']);
 const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps', 'labels', 'names', 'more']);
 
 export interface LearnOptionValue<K extends LearnKind = LearnKind> {
@@ -1334,11 +1340,30 @@ export interface LearnOptionValue<K extends LearnKind = LearnKind> {
   items: LearnItemOf<K>[];
 }
 
+/** Wörter einer Antwort ohne Klammerzusätze; Zahlen und einzelne Buchstaben zählen nicht. */
+const answerWords = (text: string): number => mathToPlain(text).replace(/\([^)]*\)/g, ' ').split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
+
+/**
+ * Lässt sich diese Auswahlfrage sinnvoll nur durch Wählen beantworten? Ja, wenn die Frage auf die Antworten zeigt („Welches dieser
+ * Wörter …“), nach dem Warum fragt oder die Lösung (samt allen Alternativen) ein Satz bzw. eine lange Wendung ist. Aufgaben mit
+ * eigenem Antwort-Werkzeug zählen nie dazu; bewusst zum Tippen gedachte Einträge (`tippen::genau`) nicht wegen ihrer Länge.
+ */
+export function isSentenceAnswer(item: { question?: string; correct: string; aliases?: readonly string[]; tool?: string; typing?: unknown }): boolean {
+  if (item.tool) return false;
+  const question = mathToPlain(item.question ?? '').trim();
+  if (/welche\p{L}*\s+(\S+\s+)?(dieser|diesen|der folgenden|von diesen)(?!\p{L})|welche aussage/iu.test(question)) return true;
+  const answers = [item.correct, ...(item.aliases ?? [])];
+  if (/^(warum|wieso|weshalb)(?!\p{L})/iu.test(question)) return answers.every((a) => answerWords(a) >= 2);
+  if (item.typing) return false;
+  return answers.every((a) => answerWords(a) >= 4 || (answerWords(a) >= 3 && /[.!?]$/.test(mathToPlain(a).trim())));
+}
+
 function encodeEntry(item: LearnItem): unknown[] {
   const values = OPTION_FIELDS[item.kind].map((f) => {
     const v = (item as unknown as Record<string, unknown>)[f];
     if (f === 'values') return (v as ProfileValue[]).map((p) => [p.label, p.value, p.unit, p.higherWins ? 1 : 0]);
     if (f === 'strict') return v ? 1 : null;
+    if (f === 'long') return item.kind === 'choice' && isSentenceAnswer(item) ? 1 : null;
     return v === undefined ? null : v;
   });
   while (values.length && values[values.length - 1] === null) values.pop();
@@ -1439,6 +1464,8 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     out.wrong ??= [];
     if (out.strict !== undefined) out.strict = out.strict === 1;
     if (out.strict === false) delete out.strict;
+    if (out.long !== undefined) out.long = out.long === 1;
+    if (out.long === false) delete out.long;
     if (out.typing !== undefined && !isTypingRule(out.typing)) delete out.typing;
     // Das Werkzeug ist Beiwerk (#1775): Unbrauchbares fällt weg, die Frage bleibt (mit Eingabefeld).
     if (out.tool !== undefined && answerToolError(out.tool as string) !== null) delete out.tool;

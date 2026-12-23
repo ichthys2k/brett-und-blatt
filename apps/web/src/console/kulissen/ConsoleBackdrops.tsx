@@ -1,9 +1,11 @@
 import { resolveOptions, settleSystemMoves, describeMoves, type Actor } from '@brett-und-blatt/engine';
 import { BACKDROPS, BACKDROP_ASSIGNMENT, BACKDROP_SAMPLE_GAMES, TABLE_KIND_NAMES, type TableKind } from '@brett-und-blatt/tisch3d';
-import { KnsChoiceRow, KnsEmpty, KnsInfoRow, KnsPage, KnsSection, KnsSplit } from '@brett-und-blatt/ui';
+import { KnsButton, KnsChoiceRow, KnsEmpty, KnsInfoRow, KnsPage, KnsSection, KnsSplit } from '@brett-und-blatt/ui';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import type { SceneStats } from '../../components/table3d/Table3D';
 import { findGame, loadGame, type LoadedGame } from '../../lib/registry';
+import { navigate, paths } from '../../lib/router';
+import { ladeEntwurf } from '../../lib/kulisseStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
 /*
@@ -29,6 +31,8 @@ export function backdropUsage(id: string): { kinds: TableKind[]; games: string[]
 const gameName = (id: string) => findGame(id)?.name ?? id;
 
 export function ConsoleBackdrops() {
+  // Ein gespeicherter Entwurf steht als „Eigene Kulisse“ bereit.
+  useState(ladeEntwurf);
   const ids = Object.keys(BACKDROPS);
   const [id, setId] = useState(ids.includes('marktplatz') ? 'marktplatz' : ids[0]!);
   const backdrop = BACKDROPS[id]!;
@@ -43,6 +47,7 @@ export function ConsoleBackdrops() {
   return (
     <ConsoleFrame tab={null}>
       <KnsPage title="Kulissen" subtitle="Schauseite der 3D-Kulissen (#1498)">
+        <KnsButton onClick={() => (navigate(paths.backdropBuild))}>Eigene Kulisse bauen</KnsButton>
         <KnsSplit nav={ids.map((b) => ({ id: b, label: BACKDROPS[b]!.name, icon: ICONS[b] ?? '🎭' }))} current={id} onSelect={setId} label="Kulissen">
           <KnsSection title={backdrop.name} hint={backdrop.description}>
             <KnsInfoRow label="Kennung" value={backdrop.id} />
@@ -75,7 +80,7 @@ interface Sample {
 }
 
 /** Ein Beispielspiel in seiner Startaufstellung; Züge spielt man für den Platz am Zug selbst. */
-function SampleTable({ gameId, backdropId, onStats }: { gameId: string; backdropId: string; onStats: (s: SceneStats) => void }) {
+export function SampleTable({ gameId, backdropId, onStats }: { gameId: string; backdropId: string; onStats: (s: SceneStats) => void }) {
   const [sample, setSample] = useState<Sample | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {

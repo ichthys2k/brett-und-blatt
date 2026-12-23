@@ -57,10 +57,10 @@ interface Sicherung {
 /** Ergänzt Bestandsschutz im Stand und nennt die neuen Schlüssel. */
 function schuetze(stand: Map<string, Eintrag>, zellen: readonly (readonly [number, number])[]): string[] {
   let anzahl = 0;
-  for (const k of stand.keys()) if (k.startsWith('a:')) anzahl += 1;
+  for (const k of stand.keys()) if (k.startsWith('h:')) anzahl += 1;
   const neu: string[] = [];
   for (const [i, j] of zellen) {
-    const k = `a:${i},${j}`;
+    const k = `h:${i},${j}`;
     if (stand.has(k) || anzahl + neu.length >= ALT_MAX) continue;
     stand.set(k, true);
     neu.push(k);
@@ -251,7 +251,7 @@ export class Baustelle {
     // Sicherung von vor dem neuen Boden: Schutz für das Zurückgeholte nachtragen.
     if (info.grund !== 2) schuetze(ziel, altBauZellen(zusammensetzen(ziel, 'mutschelbach', ''), WELT_SEED));
     // Bestandsschutz bleibt auch beim Zurückspielen eines älteren Stands.
-    for (const [k, v] of this.stand) if (k.startsWith('a:')) ziel.set(k, v);
+    for (const [k, v] of this.stand) if (k.startsWith('h:')) ziel.set(k, v);
     const geaendert = [...new Set([...this.stand.keys(), ...ziel.keys()])];
     await this.speichere(ziel, geaendert);
     return true;
@@ -329,7 +329,7 @@ export class Baustelle {
   private async alsLeitung(schritte: Schritt[], quelle: readonly Verlaufseintrag[]): Promise<{ z: number; geaendert: string[] }> {
     await this.sichere();
     // Bestandsschutz wird nie weggenommen.
-    const neu = anwendenSchritte(this.stand, schritte.filter((s) => s.v !== null || !s.k.startsWith('a:')));
+    const neu = anwendenSchritte(this.stand, schritte.filter((s) => s.v !== null || !s.k.startsWith('h:')));
     const gemacht = unterschied(this.stand, neu);
     const geaendert = gemacht.map((s) => s.k);
     // Zurückgeholtes aus der Zeit vor dem neuen Boden bekommt ihn nachträglich.

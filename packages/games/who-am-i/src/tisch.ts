@@ -14,7 +14,7 @@ export function table(view: WhoState, moves: readonly WhoMove[], seat: number | 
   view.terms.forEach((term, s) => {
     if (s === seat) return;
     zones.push({ kind: 'seat-hand', id: `kopf-${s}`, seat: s, count: 1 });
-    if (term !== null) objects.push({ kind: 'card', id: `begriff-${s}`, spot: { zone: `kopf-${s}`, at: 0 }, face: { center: termOf(pack, term)?.name ?? term, corner: '', color: '#1d1510', background: view.solved[s] ? '#d8e8d0' : '#fbf5e6' } });
+    if (term !== null) objects.push({ kind: 'card', id: `begriff-${s}`, spot: { zone: `kopf-${s}`, at: 0 }, card: term, face: { center: termOf(pack, term)?.name ?? term, corner: '', color: '#1d1510', background: view.solved[s] ? '#d8e8d0' : '#fbf5e6' } });
   });
   const { zone, actions } = seat === null ? { zone: null, actions: [] } : moveButtons(moves, (m) => describeMove(view, m));
   if (zone) zones.push(zone);
