@@ -82,11 +82,18 @@ function Schildchen({ text, turn, position, imBlick }: { text: string; turn: boo
     canvas.height = 96;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = turn ? '#ffd35c' : 'rgba(30,22,14,.85)';
+      // Im Aussehen „Sticker“ ein heller Aufkleber mit dunkler Kontur.
+      const sticker = typeof document !== 'undefined' && document.documentElement?.dataset.look === 'sticker';
+      ctx.fillStyle = sticker ? (turn ? '#f6dc9a' : '#fffdf8') : turn ? '#ffd35c' : 'rgba(30,22,14,.85)';
       ctx.beginPath();
       ctx.roundRect(4, 8, 504, 80, 24);
       ctx.fill();
-      ctx.fillStyle = turn ? '#2b1d0e' : '#fff4d8';
+      if (sticker) {
+        ctx.lineWidth = turn ? 8 : 5;
+        ctx.strokeStyle = '#26211c';
+        ctx.stroke();
+      }
+      ctx.fillStyle = sticker ? '#26211c' : turn ? '#2b1d0e' : '#fff4d8';
       ctx.font = `${turn ? 800 : 600} 52px system-ui, "Noto Color Emoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

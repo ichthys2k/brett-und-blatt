@@ -30,7 +30,43 @@ function anpassen(g: CanvasRenderingContext2D, text: string, maxB: number, start
   return size;
 }
 
+/** Aussehen „Sticker“ der App: helle Schilder mit dunkler Kontur statt Holz. */
+const stickerLook = (): boolean => typeof document !== 'undefined' && document.documentElement?.dataset.look === 'sticker';
+
+/** Papierschild wie ein Aufkleber: weißer Rand, Tintenkontur, Farbstreifen des Viertels. */
+function aufkleber(g: CanvasRenderingContext2D, w: number, h: number, farbe: string, text: string, sub?: string): void {
+  const r = Math.min(h * 0.24, 24);
+  const rand = Math.max(3, h * 0.05);
+  abgerundet(g, 1, 1, w - 2, h - 2, r);
+  g.fillStyle = '#ffffff';
+  g.fill();
+  abgerundet(g, rand, rand, w - rand * 2, h - rand * 2, r * 0.8);
+  g.fillStyle = '#fffdf8';
+  g.fill();
+  g.save();
+  g.clip();
+  g.fillStyle = farbe;
+  g.fillRect(0, h * 0.82, w, h * 0.18);
+  g.restore();
+  g.lineWidth = Math.max(3, h * 0.045);
+  g.strokeStyle = '#26211c';
+  g.stroke();
+  g.fillStyle = '#26211c';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (sub) {
+    anpassen(g, text, w * 0.88, h * 0.42);
+    g.fillText(text, w / 2, h * 0.32);
+    anpassen(g, sub, w * 0.84, h * 0.25, 600);
+    g.fillText(sub, w / 2, h * 0.65);
+  } else {
+    anpassen(g, text, w * 0.88, h * 0.52);
+    g.fillText(text, w / 2, h * 0.47);
+  }
+}
+
 function brett(g: CanvasRenderingContext2D, w: number, h: number, rand: string, text: string, sub?: string): void {
+  if (stickerLook()) return aufkleber(g, w, h, rand, text, sub);
   const r = Math.min(h * 0.22, 22);
   abgerundet(g, 2, 2, w - 4, h - 4, r);
   g.fillStyle = 'rgba(42,28,18,1)';
@@ -89,6 +125,14 @@ function fahne(g: CanvasRenderingContext2D, w: number, h: number, farbe: string,
     g.fill();
   }
   g.restore();
+  if (stickerLook()) {
+    g.lineWidth = w * 0.09;
+    g.strokeStyle = '#ffffff';
+    g.strokeRect(0, 0, w, h);
+    g.lineWidth = w * 0.025;
+    g.strokeStyle = '#26211c';
+    g.strokeRect(w * 0.05, w * 0.05, w * 0.9, h - w * 0.1);
+  }
 }
 
 function zeichnerFuer(s: Schild): Zeichner {
