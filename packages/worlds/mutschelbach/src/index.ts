@@ -18,6 +18,7 @@ export * from './schnellreise';
 export * from './sozial';
 export { MUTSCHEL_HUD } from './hud';
 export * from './landschaften';
+export * from './auen';
 export * from './schilder';
 export * from './fahnen';
 export * from './atlas';
