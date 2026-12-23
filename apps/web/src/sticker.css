@@ -1,0 +1,121 @@
+/*
+ * Aussehen „Sticker“: Aufkleber wie die Papierfiguren (dunkle Kontur, weißer Rand, Schlagschatten ohne
+ * Weichzeichnung), helles Papier, kein Holz und keine Kulissen. Zum Ausprobieren neben Taverne und Schlicht.
+ * tests/look.test.ts prüft die Kontraste und erwartet zuerst den hellen, dann den dunklen Token-Block.
+ * Dicke Konturen nur um Antippbares.
+ */
+:root[data-look='sticker'] {
+  --color-bg: #fbf5e8;
+  --color-surface: #fffdf6;
+  --color-surface-2: #f4ead6;
+  --color-ink: #2b2233;
+  --color-muted: #5d5368;
+  --color-line: #d8ccb6;
+  --color-accent: #256b4c;
+  --color-accent-ink: #ffffff;
+  --color-warning: #8a4b14;
+  --color-danger: #a32a1c;
+  --stk-edge: #2b2233;
+  --stk-shadow: #2b223338;
+  --stk-highlight: #fde7a8;
+  --stk-tile-1: #cfe3f5;
+  --stk-tile-2: #fbd9c9;
+  --stk-tile-3: #ddecc4;
+  --stk-tile-4: #f9e2a2;
+  --stk-tile-5: #cdebe6;
+  --stk-tile-6: #e9dbf3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look='sticker'] {
+    --color-bg: #1e1a26;
+    --color-surface: #2a2434;
+    --color-surface-2: #352d42;
+    --color-ink: #f7f0e3;
+    --color-muted: #c3bacd;
+    --color-line: #4a4159;
+    --color-accent: #7fd3ad;
+    --color-accent-ink: #14251d;
+    --color-warning: #eda45a;
+    --color-danger: #ff8a75;
+    --stk-edge: #cfc6da;
+    --stk-shadow: #00000066;
+    --stk-highlight: #6a5622;
+    --stk-tile-1: #24405a;
+    --stk-tile-2: #5a352a;
+    --stk-tile-3: #35471f;
+    --stk-tile-4: #57451a;
+    --stk-tile-5: #1f4640;
+    --stk-tile-6: #43305a;
+  }
+}
+
+/* ---------- Antippbares als Aufkleber ---------- */
+
+:root[data-shell='console'][data-look='sticker'] :is(.kns-button, .kns-chip, .kns-tile, .kns-iconbutton) {
+  border: 2px solid var(--stk-edge);
+  box-shadow: 0 3px 0 var(--stk-shadow);
+}
+
+:root[data-shell='console'][data-look='sticker'] :is(.kns-button, .kns-chip, .kns-iconbutton):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--stk-shadow);
+}
+
+:root[data-shell='console'][data-look='sticker'] :is(.kns-button-primary, .kns-chip[aria-pressed='true']) {
+  border-color: var(--stk-edge);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-section-body {
+  border: 2px solid var(--stk-edge);
+  border-radius: calc(2.25 * var(--kns-u));
+  box-shadow: 0 3px 0 var(--stk-shadow);
+}
+
+/* ---------- Spielkacheln: Farbfelder statt Holz, Symbol mit weißem Stanzrand ---------- */
+
+:root[data-look='sticker'] .kns-tile {
+  border-radius: calc(2.25 * var(--kns-u));
+  background-color: var(--stk-tile-1);
+}
+
+:root[data-look='sticker'] li:nth-child(6n + 2) > .kns-tile {
+  background-color: var(--stk-tile-2);
+}
+
+:root[data-look='sticker'] li:nth-child(6n + 3) > .kns-tile {
+  background-color: var(--stk-tile-3);
+}
+
+:root[data-look='sticker'] li:nth-child(6n + 4) > .kns-tile {
+  background-color: var(--stk-tile-4);
+}
+
+:root[data-look='sticker'] li:nth-child(6n + 5) > .kns-tile {
+  background-color: var(--stk-tile-5);
+}
+
+:root[data-look='sticker'] li:nth-child(6n) > .kns-tile {
+  background-color: var(--stk-tile-6);
+}
+
+:root[data-look='sticker'] .kns-tile-art {
+  filter: drop-shadow(2px 0 #fffdf6) drop-shadow(-2px 0 #fffdf6) drop-shadow(0 2px #fffdf6) drop-shadow(0 -2px #fffdf6) drop-shadow(2px 3px 0 var(--stk-shadow));
+}
+
+/* ---------- Navigation ---------- */
+
+:root[data-shell='console'][data-look='sticker'] .kns-tab[aria-current='page'] {
+  border: 2px solid var(--stk-edge);
+  border-radius: 999px;
+  background: var(--stk-highlight);
+}
+
+:root[data-shell='console'][data-look='sticker'] .kns-tile-art {
+  font-size: calc(var(--kns-hero) * 1.5);
+}
+
+/* Kacheln mit zweizeiligem Hinweis: Symbol kleiner, damit es den Namen nicht verdeckt. */
+:root[data-shell='console'][data-look='sticker'] .kns-linktile .kns-tile-art {
+  font-size: var(--kns-hero);
+}

@@ -3,6 +3,7 @@ import { snowLevel } from '@brett-und-blatt/brezelbach';
 import { useSeasonEvent } from '../lib/useSeasonEvent';
 import { snowEnabled, onSeasonSetting } from '../lib/seasonEvent';
 import { useRoute } from '../lib/router';
+import { useActiveLook } from '../lib/look';
 
 /*
  * Schneezauber über die ganze Seite (W9, #894, Plan `docs/spiele/brezelbach-weihnacht.md` 4.5): ein einziges, leises
@@ -174,7 +175,9 @@ export function SnowField() {
   const event = useSeasonEvent();
   const route = useRoute();
   const inGame = route.name === 'play' || route.name === 'room';
-  const on = event === 'weihnacht' && snowEnabled() && !isWorldRoute(route.name);
+  // Im Aussehen „Sticker“ bleibt die Seite ruhig: keine Flocken über dem Inhalt.
+  const sticker = useActiveLook() === 'sticker';
+  const on = event === 'weihnacht' && snowEnabled() && !sticker && !isWorldRoute(route.name);
   const calm = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [, setTick] = useState(0);
 

@@ -123,3 +123,26 @@ describe('Kulissen-Schleier: Lesbarkeit nach WCAG AA (#755)', () => {
 });
 
 
+
+describe('Aussehen Sticker: Kontraste nach WCAG AA', () => {
+  const sticker = fs.readFileSync(new URL('../apps/web/src/sticker.css', import.meta.url), 'utf8');
+  const tokens = [...sticker.matchAll(/:root\[data-look='sticker'\]\s*\{([^}]*)\}/g)].map((match) => Object.fromEntries([...match[1]!.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/g)].map((entry) => [entry[1]!, entry[2]!])));
+  const tiles = [1, 2, 3, 4, 5, 6].map((n) => `stk-tile-${n}`);
+  const pairs = [
+    ...PAIRS.filter(([, back]) => back.startsWith('color-')),
+    ['color-ink', 'stk-highlight'],
+    ...tiles.map((tile) => ['color-ink', tile] as const),
+  ] as const;
+
+  it('hat einen hellen und einen dunklen Token-Block', () => {
+    expect(tokens).toHaveLength(2);
+  });
+
+  for (const [index, name] of ['hell', 'dunkel'].entries()) {
+    for (const [fore, back] of pairs) {
+      it(`${name}: ${fore} auf ${back} erreicht 4,5:1`, () => {
+        expect(contrast(tokens[index]![fore]!, tokens[index]![back]!)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});

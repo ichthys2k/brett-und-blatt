@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
 /*
- * Aussehen der App, je Gerät: „Taverne“ (Standard) oder „Schlicht“. Die Farben
- * stehen in look.css und hängen am Attribut data-look auf <html>. Wer erhöhten
+ * Aussehen der App, je Gerät: „Taverne“ (Standard), „Sticker“ oder „Schlicht“. Die Farben
+ * stehen in look.css bzw. sticker.css und hängen am Attribut data-look auf <html>. Wer erhöhten
  * Kontrast eingestellt hat, bekommt immer „Schlicht“.
  *
  * Zusätzlich lassen sich Tischoberfläche (`data-table`) und Raumkulisse (`data-room`)
  * wählen (#107).
  */
-export type Look = 'plain' | 'tavern';
+export type Look = 'plain' | 'tavern' | 'sticker';
 export type TableSurface = 'auto' | 'oak' | 'walnut' | 'green-felt' | 'red-felt' | 'slate' | 'marble';
 export type RoomScene = 'tavern' | 'castle' | 'library' | 'garden';
 
@@ -38,7 +38,8 @@ export function resetPlainOnce(storage: Pick<Storage, 'getItem' | 'setItem' | 'r
 function loadLook(): Look {
   try {
     resetPlainOnce(window.localStorage);
-    return window.localStorage.getItem(LOOK_KEY) === 'plain' ? 'plain' : 'tavern';
+    const stored = window.localStorage.getItem(LOOK_KEY);
+    return stored === 'plain' || stored === 'sticker' ? stored : 'tavern';
   } catch {
     return 'tavern';
   }
@@ -99,6 +100,7 @@ export function activeRoom(): RoomScene {
 const BAR_COLORS: Record<Look, { light: string; dark: string }> = {
   plain: { light: '#1f6f5c', dark: '#121417' },
   tavern: { light: '#5a3b22', dark: '#1d1510' },
+  sticker: { light: '#fbf5e8', dark: '#1e1a26' },
 };
 
 /** Vorab-Laden der gewählten Tisch-Textur (#313). */
