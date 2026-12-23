@@ -91,6 +91,7 @@ export function WorldMobs({
       (mesh.material as MeshLambertMaterial).dispose();
       mesh.dispose();
       delete (window as unknown as { __kloetzchenWesen?: number }).__kloetzchenWesen;
+      delete (window as unknown as { __kloetzchenGitter?: unknown }).__kloetzchenGitter;
       delete (window as unknown as { __kloetzchenNacht?: unknown }).__kloetzchenNacht;
     },
     [link, mesh],
@@ -208,6 +209,8 @@ export function WorldMobs({
       attr.needsUpdate = n > 0;
     }
     (window as unknown as { __kloetzchenWesen?: number }).__kloetzchenWesen = link.world.mobs.size;
+    // Für Browserproben: die Blöcke, um Bauten vor und nach einem Moduswechsel zu vergleichen.
+    (window as unknown as { __kloetzchenGitter?: unknown }).__kloetzchenGitter = link.world.grid;
     // Für Browserproben: nur im Überlebensmodus, wie die übrigen Messwerte dieser Welt.
     if (link.night) (window as unknown as { __kloetzchenNacht?: unknown }).__kloetzchenNacht = { welt: link.world, licht: link.night.light, pfeile: link.night.arrows, wuerfe: link.night.balls };
   });
