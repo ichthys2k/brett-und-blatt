@@ -1,5 +1,5 @@
 import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
-import { BIOME } from './biome/index';
+import { ALLE_BIOME } from './biome/index';
 import { hash2 } from './rng';
 import type { Relief } from './relief';
 import { bodenAt, type Boden } from './umland';
@@ -59,11 +59,11 @@ function linear(c: number): number {
 
 /** Bodenfarbe mit der Tönung der Landschaften (#2256): Wiese, Acker und Fels, Wege und Sand bleiben. */
 function grundFarbe(boden: Boden, x: number, z: number): readonly [number, number, number] {
-  const f = FARBEN[boden];
+  let f = FARBEN[boden];
   if (boden === 'weg' || boden === 'sand') return f;
-  for (const { landschaft, boden: t } of BIOME) {
+  for (const { landschaft, boden: t } of ALLE_BIOME) {
     const a = landschaftsAnteil(landschaft, x, z) * t.staerke;
-    if (a > 0) return [f[0] + (t.farbe[0] - f[0]) * a, f[1] + (t.farbe[1] - f[1]) * a, f[2] + (t.farbe[2] - f[2]) * a];
+    if (a > 0) f = [f[0] + (t.farbe[0] - f[0]) * a, f[1] + (t.farbe[1] - f[1]) * a, f[2] + (t.farbe[2] - f[2]) * a];
   }
   return f;
 }

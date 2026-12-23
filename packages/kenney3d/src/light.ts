@@ -23,6 +23,8 @@ export interface KenneyPlacement extends KenneyPartRef {
   rotY?: KenneyRotY;
   /** Gleichmäßig (Zahl) oder je Achse im Modellraum (vor der Drehung). */
   scale?: number | KenneyVec3;
+  /** Einfarbig in diesem Ton (RGB 0..255) statt in den Farben des Modells, etwa trockenes Gras; nur `KenneyMerged`. */
+  farbe?: readonly [number, number, number];
 }
 
 /** Achsparallele Box (min/max). */

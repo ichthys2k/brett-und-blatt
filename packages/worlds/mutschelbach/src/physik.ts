@@ -1,8 +1,9 @@
 import type { WorldColliderSections } from '@brett-und-blatt/physik3d';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { brueckenColliders } from './bruecke';
+import { FERN_GEBIET, type Rechteck } from './ferne';
 import type { Welt } from './welt';
-import { WELT_R } from './spec';
+import { WELT_R, type Blocker } from './spec';
 
 /*
  * Boden und feste Körper von Mutschelbach für die Rapier-Physik der Welten (Springen, Ducken, Klettern, Kantengriff).
@@ -16,7 +17,7 @@ export const BODEN_SCHRITT = 4;
 /** Fehlt einem Block die Höhe (reiner Blocker), ragt er so weit über den Boden. */
 const STANDARD_HOEHE = 3;
 
-/** Höhenfeld des Bodens über die ganze begehbare Welt (Rand eine Zelle größer als `WELT_R`). */
+/** Höhenfeld des Bodens über die ganze alte Welt, ohne das ferne Land (Rand eine Zelle größer als `WELT_R`). */
 export function bodenHoehenfeld(welt: Pick<Welt, 'relief'>, radius = WELT_R): WorldStaticColliderSpec {
   const n = Math.ceil((radius * 2) / BODEN_SCHRITT) + 2;
   const x0 = -(n * BODEN_SCHRITT) / 2;
@@ -28,7 +29,7 @@ export function bodenHoehenfeld(welt: Pick<Welt, 'relief'>, radius = WELT_R): Wo
 }
 
 /** Quader für jeden festen Block; sie reichen vom Boden (oder ihrer Unterkante) bis zur Oberkante. */
-export function blockColliders(welt: Pick<Welt, 'relief' | 'blocker'>): WorldStaticColliderSpec[] {
+export function blockColliders(welt: Pick<Welt, 'relief'> & { blocker: readonly Blocker[] }, kennung = 'block'): WorldStaticColliderSpec[] {
   const out: WorldStaticColliderSpec[] = [];
   welt.blocker.forEach((b, i) => {
     const cx = (b.x0 + b.x1) / 2;
@@ -39,7 +40,7 @@ export function blockColliders(welt: Pick<Welt, 'relief' | 'blocker'>): WorldSta
     const oben = Math.max(b.y1 ?? grund + STANDARD_HOEHE, unten + 0.5);
     out.push({
       kind: 'cuboid',
-      id: `block-${i}`,
+      id: `${kennung}-${i}`,
       position: [cx, (unten + oben) / 2, cz],
       half: [Math.max(0.05, (b.x1 - b.x0) / 2), (oben - unten) / 2, Math.max(0.05, (b.z1 - b.z0) / 2)],
     });
@@ -52,9 +53,10 @@ export const ABSCHNITT = 128;
 
 /**
  * Boden und Blöcke abschnittsweise: Das Höhenfeld eines Abschnitts entsteht erst beim Laden, die Blöcke sind vorab
- * einsortiert (ein Block über eine Grenze steht in beiden Abschnitten).
+ * einsortiert (ein Block über eine Grenze steht in beiden Abschnitten). `fern` liefert die Blöcke des fernen Landes, die
+ * ebenfalls erst beim Laden entstehen (`fernKacheln.ts`).
  */
-export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R): WorldColliderSections {
+export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[]): WorldColliderSections {
   const bloecke = new Map<string, WorldStaticColliderSpec[]>();
   blockColliders(welt).forEach((c) => {
     if (c.kind !== 'cuboid') return;
@@ -72,14 +74,18 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
   const n = ABSCHNITT / BODEN_SCHRITT;
   // Boden nur dort, wo er die Welt berührt.
   const inWelt = (i: number) => i * ABSCHNITT < radius && (i + 1) * ABSCHNITT > -radius;
+  const schneidet = (r: Rechteck, ix: number, iz: number) => ix * ABSCHNITT < r.x1 + 20 && (ix + 1) * ABSCHNITT > r.x0 - 20 && iz * ABSCHNITT < r.z1 + 20 && (iz + 1) * ABSCHNITT > r.z0;
   return {
     size: ABSCHNITT,
     radius: 96,
     near: 32,
     keep: 160,
     at(ix, iz) {
-      const fest = bloecke.get(`${ix},${iz}`) ?? [];
-      if (!inWelt(ix) || !inWelt(iz)) return fest;
+      const nah = bloecke.get(`${ix},${iz}`) ?? [];
+      const ferne = schneidet(FERN_GEBIET, ix, iz);
+      const weit = ferne ? fern?.(ix, iz) : undefined;
+      const fest = weit?.length ? [...nah, ...blockColliders({ relief: welt.relief, blocker: weit }, `fern-${ix},${iz}`)] : nah;
+      if (!ferne && (!inWelt(ix) || !inWelt(iz))) return fest;
       const x0 = ix * ABSCHNITT;
       const z0 = iz * ABSCHNITT;
       const heights = new Float32Array((n + 1) * (n + 1));
@@ -94,17 +100,28 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
 /** Abstand der unsichtbaren Randwände von der Mitte (innere Fläche knapp außerhalb der begehbaren Grenze `WELT_R - 20`). */
 export const RAND = WELT_R - 19.5;
 
-/** Vier unsichtbare Wände um die Welt, damit niemand über den Rand des Bodens hinaus schwimmt. */
+/** Unsichtbare Wände um die Welt, damit niemand über den Rand des Bodens hinaus kommt; im Süden offen zum fernen Land. */
 export function randColliders(): WorldStaticColliderSpec[] {
-  const wand = (id: string, x: number, z: number, hx: number, hz: number): WorldStaticColliderSpec => ({
+  // Innenfläche der Wand liegt auf der genannten Linie.
+  const wand = (id: string, x0: number, z0: number, x1: number, z1: number): WorldStaticColliderSpec => ({
     kind: 'cuboid',
     id,
-    position: [x, 190, z],
-    half: [hx, 210, hz],
+    position: [(x0 + x1) / 2, 190, (z0 + z1) / 2],
+    half: [(x1 - x0) / 2, 210, (z1 - z0) / 2],
     wall: { noJump: true, noLedge: true },
   });
-  const m = RAND + 2;
-  return [wand('rand-o', m, 0, 2, m), wand('rand-w', -m, 0, 2, m), wand('rand-s', 0, m, m, 2), wand('rand-n', 0, -m, m, 2)];
+  const m = RAND + 4;
+  const f = { x0: FERN_GEBIET.x0 - 0.5, x1: FERN_GEBIET.x1 + 0.5, z1: FERN_GEBIET.z1 + 0.5 };
+  return [
+    wand('rand-o', RAND, -m, m, m),
+    wand('rand-w', -m, -m, -RAND, m),
+    wand('rand-n', -m, -m, m, -RAND),
+    wand('rand-s-west', -m, RAND, f.x0, m),
+    wand('rand-s-ost', f.x1, RAND, m, m),
+    wand('rand-fern-w', f.x0 - 4, RAND, f.x0, f.z1 + 4),
+    wand('rand-fern-o', f.x1, RAND, f.x1 + 4, f.z1 + 4),
+    wand('rand-fern-s', f.x0 - 4, f.z1, f.x1 + 4, f.z1 + 4),
+  ];
 }
 
 /** Immer geladene Körper neben den Abschnitten: Brücke und Rand. */

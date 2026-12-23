@@ -17,6 +17,11 @@ Vorhaben [#2137](https://github.com/ichthys2k/brett-und-blatt/issues/2137), Stan
 - Schritte je Untergrund (`untergrund.ts`, `schrittKlangAt`): Pflaster in der Stadt, Stein auf Weg und Fels, Sand am Ufer, Gras sonst, im Wasser still; `WorldStage` spielt sie über `onSound` nach 1,7 m Strecke.
 - Nicht gebaut: Rutschen an steilen Hängen (sie sperren einfach); Springen gibt es in Mutschelbach noch nicht.
 
+## Fernes Land (#2257)
+
+- Südlich von z = 1488 (`FERN_AB` in `ferne.ts`) schließt neues Gelände an: Albpass und Savannenkessel. Innerhalb der alten Welt darf sich keine Höhe ändern, sonst verrutscht Gebautes; `test/ferne.test.ts` prüft das mit Prüfsummen, die nie angepasst werden.
+- Ein weiteres Land bekommt seine Formel in `ferne.ts`, sein Gebiet in den Grenzen (`begrenze`, `randColliders`) und seine Landschaft in `FERNE_BIOME`; Pflanzen kommen kachelweise aus `fernKacheln.ts`.
+
 ## Offen (T2–T5)
 
 - Feinschliff Darstellung: Wege, weichere Fernsicht.
