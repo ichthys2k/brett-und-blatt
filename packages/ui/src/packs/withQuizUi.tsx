@@ -170,7 +170,7 @@ export function QuizDock<V, M>({ view, seat, activeSeat, seatNames, onMove }: Qu
                   {quizTrapOf(last) ? <> Das sieht nach diesem Fehler aus: {errorRuleLabel(quizTrapOf(last)!)}.</> : null}
                 </>
               )}
-              {view.quiz.typed && <SentenceReview spec={last.question.tool} correct={last.question.options[last.question.correct] ?? ''} />}
+              {(view.quiz.typed || last.question.typed) && <SentenceReview spec={last.question.tool} correct={last.question.options[last.question.correct] ?? ''} />}
               {last.question.info ? <> {math(last.question.info)}</> : null}
               {speechMode() !== 'off' && (
                 <button
@@ -197,7 +197,7 @@ export function QuizDock<V, M>({ view, seat, activeSeat, seatNames, onMove }: Qu
               takeLead={takeLead}
               onFeedbackSpeaking={setFeedbackSpeaking}
               onAnswer={(option) => answer({ type: 'quizAnswer', option })}
-              {...(view.quiz.typed ? { onType: (text: string) => answer({ type: 'quizTyped', text }) } : {})}
+              {...(view.quiz.typed || question.typed ? { onType: (text: string) => answer({ type: 'quizTyped', text }) } : {})}
             />
           )}
           {!question && stored && <p className="bub-quiz-stored">✓ Dein nächster Zug ist frei.</p>}
