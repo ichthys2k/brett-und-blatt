@@ -6,7 +6,7 @@ import type { ControllerGrade } from '../lib/controllerGrade';
 import { crestUrl } from '../lib/crest';
 import { useGameClip } from '../lib/gameShots';
 import { sceneFor, sceneUrl } from '../lib/gameScene';
-import { useActiveLook, useScenesOn } from '../lib/look';
+import { useActiveLook, useScenesOn, type Look } from '../lib/look';
 import { tileStickerUrl } from '../lib/tileSticker';
 
 export const GRADE_BADGE: Record<ControllerGrade, string> = { direct: '🎮', carousel: '🎮↔', cursor: '🖱️' };
@@ -25,7 +25,11 @@ export function useTileScene(gameId: string): string | undefined {
 
 /** Bild der Kachel: in der Taverne das gemalte Wappen, im Aussehen „Sticker“ der Aufkleber; sonst das Emoji. */
 export function useTileArt(gameId: string): string | undefined {
-  const look = useActiveLook();
+  return tileArtUrl(useActiveLook(), gameId);
+}
+
+/** Wie `useTileArt`, für Listen: `look` einmal mit `useActiveLook` holen. */
+export function tileArtUrl(look: Look, gameId: string): string | undefined {
   if (look === 'tavern') return crestUrl(gameId);
   return look === 'sticker' ? tileStickerUrl(gameId) : undefined;
 }
