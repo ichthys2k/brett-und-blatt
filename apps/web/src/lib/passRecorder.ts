@@ -12,6 +12,7 @@ import { checkNotice } from './rewards';
 import { deviceCounterId } from './deviceCounter';
 import { bakeNoteFor, creditBrezelbach } from './brezelbachReward';
 import { stampsFor } from './stamps';
+import { resignedSeats } from './resigned';
 import { countQuestEvent } from './questStore';
 import { recordRank } from './tafelRank';
 import { countLearnAnswers } from './questLearning';
@@ -25,6 +26,8 @@ import { GARDEN_GAME, noteGardenGame } from './hofGarden';
 
 export const BOOK_KEY = 'brett-und-blatt:partiebuch';
 export const TROPHIES_KEY = 'brett-und-blatt:pokale';
+/** Zeile in der Siegerehrung, wenn das Aufgeben keine Backzeit bringt (#2378). */
+export const NO_BAKE_NOTE = 'Nach dem Aufgeben gibt es keine Backzeit.';
 /** Spiele mit dauerhafter Rangliste (`GameInfo.ranking`). */
 const RANKED_GAMES: readonly string[] = ['tafelrunde'];
 
@@ -34,6 +37,12 @@ export interface RecordRow {
   game: PlayedGame;
   /** Gewertete Partie (Mindestdauer und -züge, #570): zählt für die Stufen. */
   rated: boolean;
+  /** Aufgegeben (#2378): keine Backzeit und kein Quest-Fortschritt. */
+  gaveUp?: boolean;
+  /** Keine Backzeit (#2378): selbst aufgegeben oder die Partie war durch Aufgeben oder online zu schnell vorbei. */
+  noReward?: boolean;
+  /** Festes Blatt (#2369): Kennung des Blatts, damit jeder weitere Versuch keine Backzeit mehr bringt. */
+  rewardId?: string;
 }
 
 export interface RecordInput {
@@ -51,6 +60,10 @@ export interface RecordInput {
   moves?: number;
   /** Schwellen des Spiels für „gewertet“ (`GameInfo.ratedAfter`); sonst die der Plattform. */
   ratedAfter?: { ms: number; moves: number };
+  /** Plätze, die auf diesem Gerät aufgegeben haben (`resignedSeats`). */
+  resigned?: readonly number[];
+  /** Startwert eines festen Blatts (#2369). */
+  sheetSeed?: string;
   /** Online: der eigene Platz (null: Zuschauer, dann wird nichts aufgezeichnet). */
   online?: { yourSeat: number | null; tournament: boolean };
 }
@@ -64,6 +77,23 @@ export function countsAsGame(result: Result, seriesRoundsDone?: number | null): 
   if (seriesRoundsDone === undefined || seriesRoundsDone === null) return true;
   if (result.reason === undefined) return true;
   return seriesRoundsDone > 0;
+}
+
+/** Hat dieser Platz selbst aufgegeben (#2378)? */
+export function gaveUp(input: RecordInput, index: number): boolean {
+  if ((input.resigned ?? []).includes(index)) return true;
+  return input.result.reason === 'resign' && outcomeFor(input.result, index) === 'loss';
+}
+
+/**
+ * Bringt diese Zeile keine Backzeit (#2378)? Wer aufgibt, bekommt nichts, auch nach langer Partie. Damit auch niemand den
+ * Gegner durch dessen sofortiges Aufgeben füttert, zählt eine durch Aufgeben oder Zeitablauf beendete Partie erst, wenn sie
+ * gewertet ist; online ebenso jede Partie, weil dort nicht jedes Ausscheiden am Ergebnis zu erkennen ist.
+ */
+export function earnsNothing(input: RecordInput, index: number, rated: boolean): boolean {
+  if (gaveUp(input, index)) return true;
+  const forfeited = input.result.reason === 'resign' || input.result.reason === 'time';
+  return !rated && (Boolean(input.online) || forfeited || (input.resigned ?? []).length > 0);
 }
 
 /** Welche Zeilen entstehen aus einem Partieende? Rein, ohne Speicher. */
@@ -89,6 +119,9 @@ export function rowsFor(input: RecordInput): RecordRow[] {
     return {
       passId,
       rated,
+      ...(gaveUp(input, index) ? { gaveUp: true } : {}),
+      ...(earnsNothing(input, index, rated) ? { noReward: true } : {}),
+      ...(input.sheetSeed ? { rewardId: `blatt:${input.gameId}:${input.sheetSeed}` } : {}),
       game: {
         id: input.sessionId,
         gameId: input.gameId,
@@ -152,7 +185,9 @@ export function saveRows(rows: readonly RecordRow[], seats: readonly SeatConfig[
       recordRank(row.passId, device, { place: row.game.place, players: row.game.seats.length, humans: row.game.seats.filter((seat) => seat.kind === 'human').length });
     }
     // Quests (#1650): das Partieende zählt für die Quests des Passes dieser Zeile (nie für Gäste, siehe oben).
+    // Nach Aufgeben nicht (#2378), denn Quests können Backzeit bringen.
     try {
+      if (!row.gaveUp)
       countQuestEvent(row.passId, {
         kind: 'gameFinished',
         at: row.game.endedAt,
@@ -255,6 +290,8 @@ export function usePassRecorder(options: {
         return null;
       }
     });
+    const config = session.config as { sheet?: unknown; seed?: unknown };
+    const sheetSeed = config.sheet && typeof config.seed === 'string' ? config.seed : null;
     const places = seatPlace ? seats.map((_, index) => seatPlace(view, index)) : undefined;
     let roundsDone: number | null = null;
     try {
@@ -274,7 +311,7 @@ export function usePassRecorder(options: {
     } catch {
       // Zugabe, darf nie stören
     }
-    const rows = rowsFor({ gameId, sessionId: session.id, result, seats, endedAt: now, durationMs: now - started.current.at, scores, ...(places ? { places } : {}), ...(moves !== undefined ? { moves } : {}), ...(ratedAfter ? { ratedAfter } : {}), ...(online ? { online: { yourSeat: online.yourSeat, tournament: online.tournament } } : {}) });
+    const rows = rowsFor({ resigned: resignedSeats(session.id), ...(sheetSeed ? { sheetSeed } : {}), gameId, sessionId: session.id, result, seats, endedAt: now, durationMs: now - started.current.at, scores, ...(places ? { places } : {}), ...(moves !== undefined ? { moves } : {}), ...(ratedAfter ? { ratedAfter } : {}), ...(online ? { online: { yourSeat: online.yourSeat, tournament: online.tournament } } : {}) });
     // Lokale Partien: Zugliste für das Anheften in der Chronik merken (online kennt der Browser Seed und Züge nicht, siehe #99).
     // Im Hot-Seat bekommt jeder beteiligte Pass die Zugliste in seine Ablage (#561); ein Gast zeichnet nichts auf (#558).
     try {
@@ -305,7 +342,10 @@ export function usePassRecorder(options: {
       if (saved) setTrophy(true);
       // Brezelbach (#825): jede gewertete Zeile bringt dem Dorf ihres Passes Backzeit.
       try {
-        setBake(bakeNoteFor(creditBrezelbach(rows, seats, now)));
+        const credited = bakeNoteFor(creditBrezelbach(rows, seats, now));
+        const active = passBook.activeId();
+        const own = rows.filter((row) => row.passId === null || row.passId === active);
+        setBake(credited ?? (own.length > 0 && own.every((row) => row.gaveUp) ? NO_BAKE_NOTE : null));
       } catch {
         // Brezelbach ist eine Zugabe und darf nie den Tisch stören.
       }

@@ -43,6 +43,7 @@ import { MoveHistory } from '../components/MoveHistory';
 import { hasHistory, isOpenGame, moveHistory } from '../lib/moveHistory';
 import { Replay, canReplay } from '../components/Replay';
 import { usePassRecorder } from '../lib/passRecorder';
+import { markResigned } from '../lib/resigned';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
 import { BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
@@ -513,7 +514,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     const resignName = seats[resignSeat]; const resignLabel = resignName ? (resignName.avatar ? `${resignName.avatar} ${resignName.name}` : resignName.name) : '';
     const question = humans.length > 1 && !online ? t('play.resignConfirmNamed', { name: resignLabel }) : t('play.resignConfirm');
     void askConfirm({ title: question, action: t('play.resign'), danger: true }).then((ok) => {
-      if (ok) session.resign(resignSeat);
+      if (!ok) return;
+      // Vor dem Aufgeben merken, weil das Partieende sofort folgen kann (#2378).
+      markResigned(session.id, resignSeat);
+      session.resign(resignSeat);
     });
   };
 
