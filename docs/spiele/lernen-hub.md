@@ -55,6 +55,7 @@ Die Spiele kennen kein Anki. Sie kennen nur Lernarten. Die Lernschicht übersetz
 - **Ereignis → Reihenfolge, Schätzfrage, Auswahlfrage:** Ein paar Ereignisse werden nach Jahr sortiert. Oder: „In welchem Jahr …?“ als Schätzfrage.
 - **Steckbrief → Auswahlfrage, Schätzfrage, Wer bin ich?:** „Welches Tier ist am schwersten?“, Ja/Nein-Fragen aus den Werten.
 - **Begriff ↔ Paar:** Begriff ↔ Erklärung.
+- **Reihenfolge legen (#2297):** Eine Quizfrage mit `reihenfolge(erstes; zweites; drittes)` im Feld „Richtig“ wird zur Auswahlfrage (Antworten sind Reihenfolgen) mit dem Werkzeug `reihenfolge([…])` zum Legen (`packages/engine/src/order.ts`, Plan [`grosser-preis.md`](grosser-preis.md)).
 - **Bild mit Zonen → Auswahlfrage (#2012):** Je Zone zwei Fragen: „Was ist markiert?“ (Bild mit markierter Zone, Antwort die Beschriftung) und „Wo ist …?“ (Bild mit Nummern, Antwort die Nummer; beim Tippen das Werkzeug `zone(<tafel>)` zum Antippen). Falschantworten stammen nur aus derselben Tafel. Spiele ohne Bildanzeige bekommen diese Fragen nicht (`LearnPicker images`). Konzept: [`lernen-hotspot.md`](lernen-hotspot.md).
 - **Stufe fehlt** (fremde Pakete): Sie wird geschätzt aus der FSRS-Schwierigkeit im Lernstand, aus der Reihenfolge im Stapel oder aus einem Tag `stufe::3`.
 

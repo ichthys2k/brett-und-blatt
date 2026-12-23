@@ -155,12 +155,17 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   const autostartUrl = `${base}${paths.setup(info.id, { ...publicOptions, autostart: '1' })}`;
   // Online-Partie: neuer Raum, in dem dieses Spiel schon eingestellt ist (die Raumseite übernimmt es als Gastgeber).
   const canOnline = Boolean(GAME_SERVER) && supportsOnline(info);
+  // Schon gewählte Inhalte (eigene Tafel, Lernpaket) sollen im neuen Raum nicht noch einmal gewählt werden müssen.
+  const roomContent = (): Record<string, string> => {
+    const options = game.ui.prepareOptions ? game.ui.prepareOptions(draft.options) : draft.options;
+    return Object.fromEntries(game.module.options?.flatMap((spec) => (spec.hidden && options[spec.id] && options[spec.id] !== spec.default ? [[spec.id, String(options[spec.id])]] : [])) ?? []);
+  };
   const createOnline = async (isPublic: boolean) => {
     setOnlineBusy(true);
     setOnlineError(null);
     try {
       const code = await createRoom({ isPublic });
-      setPendingRoomGame(code, info.id);
+      setPendingRoomGame(code, info.id, undefined, undefined, roomContent());
       navigate(paths.room(code));
     } catch (e) {
       setOnlineError(t(onlineErrorKey(e)));
@@ -178,7 +183,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
         setOnlineError(result.error);
         return;
       }
-      setPendingRoomGame(result.room, info.id);
+      setPendingRoomGame(result.room, info.id, undefined, undefined, roomContent());
       navigate(paths.room(result.room));
     } finally {
       setOnlineBusy(false);

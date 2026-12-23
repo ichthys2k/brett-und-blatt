@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setPendingRoomGame, takePendingRoomGame } from '../src/lib/pendingRoomGame';
+import { setPendingRoomGame, takePendingRoomGame, takePendingRoomSetup } from '../src/lib/pendingRoomGame';
 
 function memory(): Storage {
   const data = new Map<string, string>();
@@ -28,5 +28,15 @@ describe('vorgemerktes Spiel für einen neuen Raum', () => {
     const storage = memory();
     setPendingRoomGame('ABC', 'skat', 0, storage);
     expect(takePendingRoomGame('ABC', 10 * 60_000 + 1, storage)).toBeNull();
+  });
+});
+
+describe('vorgemerkte Optionen', () => {
+  it('gibt die gewählten Inhalte mit dem Spiel zurück und verbraucht sie', () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) } as unknown as Storage;
+    setPendingRoomGame('abc', 'grosser-preis', 0, storage, { tafel: 'x' });
+    expect(takePendingRoomSetup('abc', 1, storage)).toEqual({ gameId: 'grosser-preis', options: { tafel: 'x' } });
+    expect(takePendingRoomSetup('abc', 1, storage)).toBeNull();
   });
 });
