@@ -2,14 +2,17 @@
 import { CHARGE_GAIN, type ChargeMove, type RechargeView } from '@brett-und-blatt/engine';
 import { math, QuizPanel } from '@brett-und-blatt/ui';
 import { Panel } from './cards';
+import { DrawTask } from './DrawTask';
 
-const LEVEL_NAMES = { leicht: 'Leichte Aufgabe', knifflig: 'Knifflige Aufgabe' } as const;
+const LEVEL_NAMES = { leicht: 'Leichte Aufgabe', knifflig: 'Knifflige Aufgabe', zeichnen: 'Zeichenaufgabe' } as const;
 
 export function ChargePanel({ charge, seat, onMove, onClose }: { charge: RechargeView; seat: number; onMove: (move: ChargeMove) => void; onClose: () => void }) {
   const { left, current, last } = charge.seats[seat]!;
   return (
     <Panel title="Aufladen" onClose={onClose}>
-      {current ? (
+      {current?.drawing ? (
+        <DrawTask key={current.id} question={current.question} solution={current.drawing} onRate={(ok) => onMove({ type: 'chargeAnswer', option: ok ? 0 : 1 })} />
+      ) : current ? (
         <QuizPanel
           key={current.id}
           question={current}
@@ -23,7 +26,9 @@ export function ChargePanel({ charge, seat, onMove, onClose }: { charge: Recharg
           {last && (
             <p className="degg-charge-result" role="status">
               {last.right ? (
-                `Richtig! +${CHARGE_GAIN[last.level]} Tatendrang.`
+                `${last.question.drawing ? 'Gut gezeichnet!' : 'Richtig!'} +${CHARGE_GAIN[last.level]} Tatendrang.`
+              ) : last.question.drawing ? (
+                'Nicht schlimm. Die Zeichenaufgabe kommt später wieder.'
               ) : (
                 <>
                   Noch nicht. Zu „{math(last.question.question)}“ passt: <b>{math(last.question.options[last.question.correct] ?? '')}</b>. Die Aufgabe kommt später wieder.
