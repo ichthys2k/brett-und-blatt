@@ -8,6 +8,8 @@ export interface HandCard {
   title: string;
   text: string;
   kind: string;
+  /** Adresse eines Kartenbilds; ohne Bild bleibt die Karte reine Schrift. */
+  art?: string;
   tone: 'deed' | 'stance' | 'habit';
   /** Gerade nicht spielbar (bleibt anwählbar, damit man sie lesen kann). */
   blocked?: boolean;
@@ -35,6 +37,7 @@ export function Hand({ cards, onPick, label, extend = (_key, props) => props }: 
           data-tone={card.tone}
           data-key={card.key}
           data-hint={card.hinted || undefined}
+          data-art={card.art ? '' : undefined}
           aria-pressed={card.selected ?? false}
           aria-disabled={card.blocked || undefined}
           aria-label={`${card.title}, ${card.cost} Tatendrang. ${card.text}`}
@@ -43,6 +46,7 @@ export function Hand({ cards, onPick, label, extend = (_key, props) => props }: 
         >
           <span className="bn2-cost">{card.cost}</span>
           <span className="bn2-kind">{card.kind}</span>
+          {card.art && <img className="bn2-art" src={card.art} alt="" draggable={false} />}
           <span className="bn2-title">{card.title}</span>
           <span className="bn2-text">{card.text}</span>
         </button>

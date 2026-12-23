@@ -363,6 +363,8 @@ export interface PieceLook {
   color: 'light' | 'dark' | 'red' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'teal' | 'turquoise' | 'grey';
   /** Damestein als Dame (Krone obenauf). */
   crowned?: boolean;
+  /** Heller Ring obenauf, damit sich ein dunkler Damestein vom dunklen Feld abhebt. Nur bei `checker`. */
+  rim?: boolean;
   /** Optionaler Schlüssel im 3D-Figurenkatalog (z. B. `ludo.kegel`, #1458). Ohne Eintrag oder beim Laden: Grundkörper. */
   model?: string;
   /** Platz, dem der Stein gehört: Mit „Begleiter am Tisch“ zeigt der 3D-Tisch dort das Passtier des Platzes (#1583). */
