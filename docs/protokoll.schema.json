@@ -1297,6 +1297,32 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "tableFocus"
+            },
+            "zone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "zone",
+            "at"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "encounter"
             },
             "op": {
@@ -3015,6 +3041,36 @@
             "from",
             "kind",
             "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "tableFocus"
+            },
+            "seat": {
+              "type": "number"
+            },
+            "zone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "seat",
+            "zone",
+            "at"
           ]
         },
         {

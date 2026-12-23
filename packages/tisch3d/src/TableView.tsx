@@ -6,7 +6,7 @@
  * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
-import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type GameEvent, type FigureSpec, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { drop, dropTargets, focusOf, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, spotOfFocus, type TableFocus, type CardObject, type GameEvent, type FigureSpec, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { BufferGeometry, Color, Float32BufferAttribute, type Group } from 'three';
@@ -20,7 +20,7 @@ import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces,
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
-import { CARD_H, CardMesh, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
+import { CARD_H, CardMesh, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 
@@ -95,6 +95,13 @@ function useHost(): TableHost {
 
 export const PALETTE: Record<PieceLook['color'], string> = { light: '#efe3c8', dark: '#1f1712', red: '#a32a1c', yellow: '#e6b450', green: '#2f5d3a', blue: '#1e5bb8', orange: '#d9731a', purple: '#7b2fa8', teal: '#0d8478', turquoise: '#19b8d0', grey: '#7d7d7d' };
 export const GOLD = '#e6b450';
+/** Platzfarben der Zeiger anderer (Reihenfolge wie die Plätze). */
+const SEAT_COLORS = ['#e0402f', '#2f7de0', '#f2c230', '#3fa35a', '#9b4fd0', '#f08030', '#12a594', '#19c2dc'];
+
+/** Zeiger eines anderen Platzes (`tableFocus`): Stelle in gemeinsamer Zählung, `hand` = dessen verdeckte Hand. */
+export interface TableMarker extends TableFocus {
+  seat: number;
+}
 const LINE = '#2f1f12';
 /** Ziele auf hellen Sechseckfeldern (Sechser-Schach): Gold ginge im Holz unter. */
 const HEX_TARGET = '#17804a';
@@ -817,6 +824,10 @@ export interface TableIntents {
 }
 
 export interface TableViewProps {
+  /** Meldet, worauf man gerade zeigt oder was man greift (für die anderen; `null` = nichts). Nur Zone und Stelle. */
+  onFocus?: (focus: TableFocus | null) => void;
+  /** Zeiger der anderen, als Ring in Platzfarbe. */
+  markers?: readonly TableMarker[];
   spec: TableSpec;
   /** Räumlicher Fokus: Pfeile springen zum nächsten Ziel, „confirm“ tippt an, „cancel“ hebt die Auswahl auf; `{ tap }` tippt eine Stelle an (2D-Leiste). */
   intents?: TableIntents;
@@ -851,7 +862,7 @@ function Merged({ version, children }: { version: string; children: ReactNode })
 /** Zonen, deren Netze sich nie von selbst bewegen. */
 const CARD_KINDS = new Set<Zone['kind']>(['hand', 'pile', 'stock', 'row', 'trick', 'seat-hand', 'chips']);
 
-export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events, hideOwnHand = false }: TableViewProps) {
+export function TableView({ onFocus, markers, spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events, hideOwnHand = false }: TableViewProps) {
   const cardFlights = useCardFlights(spec, events, passive);
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
@@ -1024,9 +1035,8 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     // Nur bei geänderter Auswahl melden.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectionKey]);
-  const cursorPos: Vec3 | null = (() => {
-    if (!focusKey) return null;
-    const spot = parse(focusKey);
+  /** Punkt knapp über einer Stelle (für Fokusring und Zeiger der anderen). */
+  const above = (spot: Spot): Vec3 | null => {
     const zone = zoneById.get(spot.zone);
     if (!zone) return null;
     if (zone.kind === 'rack') {
@@ -1035,7 +1045,19 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     }
     const p = arenaPos(zone, spot.at) ?? cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at);
     return [p[0], Math.max(p[1], BOARD_TOP) + 0.004, p[2]];
-  })();
+  };
+  const cursorPos = focusKey ? above(parse(focusKey)) : null;
+  /** Lage eines fremden Zeigers; `null`, wenn es die Stelle an diesem Tisch nicht gibt. */
+  const markerPos = (marker: TableMarker): Vec3 | null => {
+    if (marker.zone === 'hand') {
+      // Ohne Sitzordnung (Brettspiele) liegt die Ablage der anderen gegenüber.
+      const angle = spec.seating ? seatAngle(marker.seat, spec.seating.me, spec.seating.count) : Math.PI;
+      return aroundTable(seatHandSlot(0, 1).position, angle);
+    }
+    const spot = spotOfFocus(spec, marker);
+    const p = spot && above(spot);
+    return p && p.every(Number.isFinite) ? p : null;
+  };
 
   const bench = zones.some((z) => z.kind === 'bench');
   const floorSize = Math.max(arena || bench ? 0.75 : 0.3, ...zones.flatMap((z) => (z.kind === 'grid' || z.kind === 'points' ? [Math.max(...z.plate)] : [])));
@@ -1112,6 +1134,21 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     seenBoardPieces.current = new Map(currentBoardMap);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spec.objects]);
+
+  // Worauf man gerade zeigt: Gegriffenes (bzw. sein Ziel), sonst Zeiger, Auswahl, Fokus des Steuerkreuzes.
+  const ownSpot: Spot | null = (() => {
+    if (!onFocus) return null;
+    if (grab.held) return parse(String(grab.held.over ?? grab.held.id));
+    if (pointed && (litKeys.has(pointed) || pathKeys.has(pointed) || starts.has(pointed))) return parse(pointed);
+    return path.at(-1) ?? (focusKey ? parse(focusKey) : null);
+  })();
+  const ownFocus = ownSpot ? focusOf(spec, ownSpot) : null;
+  const ownFocusKey = ownFocus ? `${ownFocus.zone}:${ownFocus.at}` : '';
+  useEffect(() => {
+    onFocus?.(ownFocus);
+    // Nur bei geänderter Stelle melden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownFocusKey]);
 
   /** Ein Objekt an seinem Platz: antippbar, greifbar, umwerfbar – und nie hart gebeamt (#1477). */
   const renderObject = (o: PieceObject, position: Vec3, size: number, extra?: { inRack?: boolean }) => {
@@ -1229,7 +1266,13 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     // Noch in der Luft: Am Ziel liegt die Karte erst nach der Landung.
     if (cardFlights.pending(spot, cardsAt.get(k)?.card)) return null;
     const active = litKeys.has(k) || pathKeys.has(k);
-    return <CardMesh key={key} face={face} position={position} rotation={rotation} lit={litKeys.has(k)} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
+    const card = <CardMesh key={key} face={face} position={position} rotation={rotation} lit={litKeys.has(k)} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
+    if (!onFocus || !host.screenPointer) return card;
+    return (
+      <group key={key} onPointerOver={(e) => (e.stopPropagation(), point(k)(active))} onPointerOut={() => point(k)(false)}>
+        {card}
+      </group>
+    );
   };
   const zoneNodes = (list: readonly Zone[]) => list.flatMap((z) => {
     switch (z.kind) {
@@ -1540,6 +1583,23 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         const p = spotPosition(zone, spot.at);
         return <HoverMark position={[p[0], BOARD_TOP + 0.003, p[2]]} area={area} />;
       })()}
+      {/* Zeiger der anderen: Ring in Platzfarbe mit dunklem Rand, nimmt keine Klicks. */}
+      {markers?.map((marker) => {
+        const p = markerPos(marker);
+        if (!p) return null;
+        return (
+          <group key={`zeiger-${marker.seat}`} position={p} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh renderOrder={5} raycast={() => null}>
+              <ringGeometry args={[0.017, 0.031, 32]} />
+              <meshBasicMaterial color="#1d1510" transparent opacity={0.7} depthTest={false} toneMapped={false} />
+            </mesh>
+            <mesh renderOrder={6} raycast={() => null}>
+              <ringGeometry args={[0.02, 0.028, 32]} />
+              <meshBasicMaterial color={SEAT_COLORS[marker.seat % SEAT_COLORS.length]} transparent depthTest={false} toneMapped={false} />
+            </mesh>
+          </group>
+        );
+      })}
       {/* Fokus des Steuerkreuzes */}
       {cursorPos && (
         <mesh position={cursorPos} rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>

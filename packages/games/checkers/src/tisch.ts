@@ -14,7 +14,7 @@ export function table(view: CheckersState, moves: readonly CheckersMove[], seat:
   const flip = seat === 1;
   const at = (i: number) => (flip ? n * n - 1 - i : i);
   const cell = BOARD / n;
-  const zones: Zone[] = [{ kind: 'grid', id: 'brett', cols: n, rows: n, cell, plate: [BOARD + 0.03, BOARD + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'] }];
+  const zones: Zone[] = [{ kind: 'grid', id: 'brett', ...(flip ? { shared: { at: Array.from({ length: n * n }, (_, i) => n * n - 1 - i) } } : {}), cols: n, rows: n, cell, plate: [BOARD + 0.03, BOARD + 0.03], color: '#3f2a18', checkered: ['#d9b98a', '#6b4728'] }];
   const last = view.lastMove ? new Set([view.lastMove.from, view.lastMove.to]) : new Set<number>();
   const objects: TableObject[] = view.cells.flatMap((p, i) => (p ? [{ id: `dame-${i}-${p.seat}${p.king ? 'k' : ''}`, shape: 'checker' as const, model: p.king ? 'checkers.dame' : 'checkers.stein', color: p.seat === 0 ? ('light' as const) : ('dark' as const), ...(p.king ? { crowned: true } : {}), spot: { zone: 'brett', at: at(i) }, ...(last.has(i) ? { mark: 'last' as const } : {}) }] : []));
   // Geschlagene Steine ordentlich in 2 Reihen à 6 Steinen auf den seitlichen Ablagebrettern neben dem Spielfeld.

@@ -199,6 +199,8 @@ export class RoomConnection {
   private nextSignal = 1;
   /** Sprachchat (#352): Vermittlungsdaten anderer Geräte, nicht im Zustand. */
   private rtcListeners = new Set<(message: Extract<ServerMessage, { type: 'rtc' }>) => void>();
+  /** Zeiger der anderen am Spieltisch: flüchtig, nicht im Zustand (sonst zeichnete sich der ganze Raum neu). */
+  private tableFocusListeners = new Set<(message: Extract<ServerMessage, { type: 'tableFocus' }>) => void>();
   /** Echtzeit-Welten (#1616): WebSocket-Rückfall für Posen und Ereignisse, nicht im Zustand. */
   private worldPoseListeners = new Set<(message: Extract<ServerMessage, { type: 'worldPose' }>) => void>();
   /** Weltgegenstände (#2039): Beute am Boden, Antworten auf das Aufheben. */
@@ -241,6 +243,11 @@ export class RoomConnection {
   onRtc = (listener: (message: Extract<ServerMessage, { type: 'rtc' }>) => void): (() => void) => {
     this.rtcListeners.add(listener);
     return () => this.rtcListeners.delete(listener);
+  };
+
+  onTableFocus = (listener: (message: Extract<ServerMessage, { type: 'tableFocus' }>) => void): (() => void) => {
+    this.tableFocusListeners.add(listener);
+    return () => this.tableFocusListeners.delete(listener);
   };
 
   /** Echtzeit-Welten (#1616): gedrosselten WebSocket-Posen-Rückfall abonnieren. */
@@ -473,6 +480,9 @@ export class RoomConnection {
         return;
       case 'rtc':
         for (const listener of this.rtcListeners) listener(message);
+        return;
+      case 'tableFocus':
+        for (const listener of this.tableFocusListeners) listener(message);
         return;
       case 'worldPose':
         for (const listener of this.worldPoseListeners) listener(message);
